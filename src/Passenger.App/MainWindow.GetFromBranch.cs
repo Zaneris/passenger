@@ -13,8 +13,8 @@ public partial class MainWindow
     /// <summary>Each file takes <paramref name="revision"/>'s text of it (at <c>Then</c>, else at <c>Origin</c>, where the last
     /// commit has a file renamed since), written in that version's encoding and line breaks, the open ones showing it; a file
     /// the revision has none of goes to the Trash. One command Undo takes back whole; refused, nothing written, where a file is
-    /// binary in the revision, a symbolic link in it or here (whose text is a link's target, never a file's) or, in a folder
-    /// not trusted, stored through a filter. What came of it, said in the status bar.</summary>
+    /// binary in the revision, a symbolic link in it or here (whose text is a link's target, never a file's), in a folder not
+    /// trusted stored through a filter, or git could not say what the revision has. What came of it is in the status bar.</summary>
     public async Task<VcsOutcome> GetFromAsync(string revision, string version, IReadOnlyList<(string Path, string Then, string? Origin)> files)
     {
         VcsController vcs = session.Vcs;
@@ -34,14 +34,24 @@ public partial class MainWindow
             {
                 return Told(false, VcsWords.LinkHere(Path.GetFileName(path)));
             }
-            string at = then;
-            FileVersion? was = await vcs.VersionAsync(revision, then, path);
-            if (was is null && origin is not null && !PathNames.Same(origin, then))
+            FileVersion? was;
+            bool link;
+            try
             {
-                at = origin;
-                was = await vcs.VersionAsync(revision, origin, path);
+                string at = then;
+                was = await vcs.VersionAsync(revision, then, path);
+                if (was is null && origin is not null && !PathNames.Same(origin, then))
+                {
+                    at = origin;
+                    was = await vcs.VersionAsync(revision, origin, path);
+                }
+                link = was is not null && await vcs.IsLinkAtAsync(revision, at);
             }
-            if (was is not null && await vcs.IsLinkAtAsync(revision, at))
+            catch (GitUnreadException unread)
+            {
+                return Told(false, VcsWords.DidNotTakeVersion(Words.Verbatim(Path.GetFileName(path)), version, unread.Why));
+            }
+            if (link)
             {
                 return Told(false, VcsWords.LinkInVersion(Path.GetFileName(path), version));
             }

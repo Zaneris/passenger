@@ -38,13 +38,17 @@ public partial class MainWindow
         Closed += (_, _) => UiLanguage.Changed -= follow;
     }
 
-    /// <summary>The menu bar, the action buttons' tips, the signposts and Git's annotations said again in the language put in
-    /// force, as Settings previews or applies it.</summary>
+    /// <summary>The menu bar, the system's lists of Passenger, the action buttons' tips, the signposts and Git's annotations said
+    /// again in the language put in force, as Settings previews or applies it.</summary>
     private void FollowLanguage()
     {
         if (menuBar is not null)
         {
             BuildMenuBar();
+        }
+        if (keepsWorkspace)
+        {
+            Passenger.App.Welcome.RecentShortcuts.Follow(this);
         }
         signposts?.FollowLanguage();
         session.Vcs.FollowLanguage();
@@ -442,9 +446,9 @@ public partial class MainWindow
     /// has no room for while it shows.</summary>
     private void OnMenuClicked(object? sender, RoutedEventArgs e)
     {
-        ActionContext context = actions!.Context();
+        ActionContext context = barKeysContext ?? actions!.Context();
         MenuFlyout flyout = new();
-        foreach (MenuEntry menu in MainMenu.Build(actions.All).Skip(MainMenuPlace.ShowsBar ? MainMenuPlace.MenusShown : 0))
+        foreach (MenuEntry menu in MainMenu.Build(actions!.All).Skip(MainMenuPlace.ShowsBar ? MainMenuPlace.MenusShown : 0))
         {
             flyout.Items.Add(FlyoutEntry(menu, context));
         }
@@ -454,28 +458,29 @@ public partial class MainWindow
         flyout.ShowAt(MenuButton);
     }
 
-    /// <summary>What a listed submenu holds as it opens where it opened: every tool window the dock has, one serving nothing
-    /// in the open folder greyed with its action's why; the recent solutions; the solution windows open; the kinds Add's
-    /// New makes where the Explorer's row is; or the frameworks of the project whose row it is.</summary>
+    /// <summary>What a listed submenu holds as it opens where it opened: every tool window the open folder has, ticked
+    /// while it is on the bar; the recent solutions, or, while they are not kept, that they aren't,
+    /// greyed, saying where they are kept again; the solution windows open; the kinds Add's top makes where the Explorer's
+    /// row is; or the frameworks of the project whose row it is.</summary>
     private IReadOnlyList<ListedItem> Listed(string submenu, ActionContext context) => submenu switch
     {
-        MainMenu.ToolWindows => [.. Dock.Windows.OrderBy(w => w.Title.Shown, Collation.Shown).Select(w => new ListedItem(w.Title, () => ShowToolWindow(w.Id))
-        {
-            WhyNot = w.Action is { } shows ? actions!.WhyNot(shows, actions.Context()) : w.Unserved,
-        })],
-        MainMenu.RecentSolutions => [.. RecentMenu().Select(RecentItem)],
+        MainMenu.ToolWindows => [.. Docking.ToolWindowRows.Of(Dock).Select(row => new ListedItem(row.Window.Title, row.Choose, row.OnBar) { Ticked = true, Keys = row.Window.Action })],
+        MainMenu.RecentSolutions => RecentListedOnce is { } once ? [new ListedItem(Passenger.App.Welcome.WelcomeWords.RecentNotKeptTitle, () => { }) { WhyNot = once }]
+            : [.. RecentListed().Select(RecentItem)],
         MainMenu.OpenSolutionWindows => SolutionWindows(),
         MainMenu.NewKinds => NewKinds(RowOf(context)),
         MainMenu.TargetFrameworks => RowFrameworks(RowOf(context)),
         _ => throw new UnreachableException($"No window lists a submenu called {submenu}"),
     };
 
-    private static NativeMenuItem NativeListed(ListedItem item) => new(NativeWords(item.Title.Shown))
+    private NativeMenuItem NativeListed(ListedItem item) => new(NativeWords(item.Title.Shown))
     {
-        Command = new MenuCommand(item.Run),
+        // Its keys, which the system runs it by too, run its action wherever they are pressed.
+        Command = new MenuCommand(item.Keys is { } keyed ? () => RunFromMenu(keyed) : item.Run),
+        Gesture = item.Keys is { } keys ? actions!.MenuBarGesture(keys) : null,
         IsEnabled = item.WhyNot is null,
         ToolTip = (item.WhyNot ?? item.Tip)?.Shown,
-        ToggleType = item.Checked is null ? MenuItemToggleType.None : MenuItemToggleType.Radio,
+        ToggleType = item.Toggles,
         IsChecked = item.Checked == true,
     };
 
@@ -515,6 +520,17 @@ public partial class MainWindow
 
         /// <summary>What its tip says while it can be chosen: where a recent solution is, its title telling it apart alone.</summary>
         public Words? Tip { get; init; }
+
+        /// <summary>The action that does what choosing it does, whose keys it shows; null for one with none.</summary>
+        public string? Keys { get; init; }
+
+        /// <summary>Whether its check is a tick of its own, not the one in force among several.</summary>
+        public bool Ticked { get; init; }
+
+        public MenuItemToggleType Toggles => Checked is null ? MenuItemToggleType.None : Ticked ? MenuItemToggleType.CheckBox : MenuItemToggleType.Radio;
+
+        /// <summary>What follows its title muted: what a .NET Framework target is chosen for.</summary>
+        public Words? Detail { get; init; }
 
         /// <summary>Whether it begins a group of its own, a separator before it.</summary>
         public bool Apart { get; init; }
@@ -572,7 +588,10 @@ public partial class MainWindow
                     IReadOnlyList<ListedItem> listed = Listed(item.Title!, context);
                     if (listed.Count > 0)
                     {
-                        menu.Items.Add(new Separator());
+                        if (menu.Items.LastOrDefault() is not (null or Separator))
+                        {
+                            menu.Items.Add(new Separator());
+                        }
                         foreach (Control each in Grouped<Control>(listed, FlyoutListed, () => new Separator()))
                         {
                             menu.Items.Add(each);
@@ -580,12 +599,16 @@ public partial class MainWindow
                     }
                     continue;
                 }
-                menu.Items.Add(FlyoutEntry(item, context));
+                // A list that came to nothing leaves no line of its own.
+                if (!item.IsSeparator || menu.Items.LastOrDefault() is not (null or Separator))
+                {
+                    menu.Items.Add(FlyoutEntry(item, context));
+                }
             }
             return menu;
         }
         IdeAction action = actions![entry.Action!]!;
-        MenuItem actionItem = new() { [ShownWords.HeaderProperty] = action.TitleWhere(context) };
+        MenuItem actionItem = ToolWindows.ListMenus.Does(new MenuItem { [ShownWords.HeaderProperty] = action.TitleWhere(context) }, action.Id);
         // Greyed, it says why on hover, as running it would (a library's Publish..., a project's tests).
         ToolWindows.ListMenus.Grey(actionItem, action.WhyNot(context));
         actions.ShowKeys(actionItem, action.Id);
@@ -625,14 +648,22 @@ public partial class MainWindow
         return item;
     }
 
-    private static MenuItem FlyoutListed(ListedItem listed)
+    private MenuItem FlyoutListed(ListedItem listed)
     {
         MenuItem item = new()
         {
             [ShownWords.HeaderProperty] = listed.Title,
-            ToggleType = listed.Checked is null ? MenuItemToggleType.None : MenuItemToggleType.Radio,
+            ToggleType = listed.Toggles,
             IsChecked = listed.Checked == true,
         };
+        if (listed.Detail is { } detail)
+        {
+            MenuChoice.Detailed(item, listed.Title, detail);
+        }
+        if (listed.Keys is { } keys)
+        {
+            actions!.ShowKeys(item, keys);
+        }
         ToolWindows.ListMenus.Grey(item, listed.WhyNot);
         if (listed is { WhyNot: null, Tip: { } tip })
         {
@@ -643,22 +674,33 @@ public partial class MainWindow
     }
 
     /// <summary>A menu item chosen: its action run where its keys would have gone, in the context its menu opened in when
-    /// that is known. False when it cannot run there, which the status bar says.</summary>
+    /// that is known. False when it cannot run there, which the status bar says. macOS's bar runs an item by its keys too, by
+    /// which a tool window's hides it again; chosen there by hand it shows, whatever has the keys.</summary>
     public bool RunFromMenu(string action, ActionContext? context = null)
     {
+        bool byKeys = context is null && !NativeMenus.ChosenByHand();
         context ??= actions!.Context();
-        if (context.Focused is Terminal.TerminalView terminal && actions!.MenuBarGesture(action) is { } keys
+        if (context is { InFileMenu: true, Focused: Visual at } && action != AppActions.CopyPath && Popups.Open is { } popup && popup.IsVisualAncestorOf(at))
+        {
+            // A file's menu in a popup's list: what it opens takes the popup's place.
+            Popups.Close();
+        }
+        bool shows = !byKeys && Dock.Windows.Any(window => window.Action == action);
+        if (!shows && context.Focused is Terminal.TerminalView terminal && actions!.MenuBarGesture(action) is { } keys
             && (!keys.KeyModifiers.HasFlag(KeyModifiers.Meta) || actions[action] is { InEditor: true }))
         {
             // The terminal takes every key but the IDE's Cmd ones; the menu only caught it on its way there.
-            terminal.RaiseEvent(new KeyEventArgs { RoutedEvent = KeyDownEvent, Key = keys.Key, KeyModifiers = keys.KeyModifiers, Source = terminal });
+            PressIn(terminal, keys);
             return true;
         }
-        return Request(action, context);
+        return Request(action, byKeys ? context.ForKeys() : context);
     }
 
+    private static void PressIn(Terminal.TerminalView terminal, KeyGesture keys) =>
+        terminal.RaiseEvent(new KeyEventArgs { RoutedEvent = KeyDownEvent, Key = keys.Key, KeyModifiers = keys.KeyModifiers, Source = terminal });
+
     /// <summary>The editing actions a text box with the keys (a search field, a dialog's) takes itself, as a native Edit menu
-    /// sends them there; the rest go to the editor shown.</summary>
+    /// sends them there.</summary>
     private static readonly Dictionary<string, Action<TextBox>> TextBoxEdits = new(StringComparer.Ordinal)
     {
         [EditorActions.Undo] = box => box.Undo(),
@@ -678,8 +720,8 @@ public partial class MainWindow
     };
 
     /// <summary>Why words with the keys refuse an action they take (<see cref="WordsEdits"/>): Copy with none selected.</summary>
-    private static string? WhyNotInWords(SelectableWords words, string action) =>
-        (action == EditorActions.Copy && string.IsNullOrEmpty(words.SelectedText) ? Refusals.NothingSelected : null)?.Shown;
+    private static Words? WhyNotInWords(SelectableWords words, string action) =>
+        action == EditorActions.Copy && string.IsNullOrEmpty(words.SelectedText) ? Refusals.NothingSelected : null;
 
     /// <summary>Runs an editing action on a text box, where it takes it (<see cref="TextBoxEdits"/>).</summary>
     private static bool Edit(TextBox box, string action)

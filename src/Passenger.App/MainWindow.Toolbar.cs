@@ -9,7 +9,6 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
-using Avalonia.VisualTree;
 using Passenger.App.Settings;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
@@ -40,7 +39,7 @@ public partial class MainWindow
     private ShrinkingRow? tools;
 
     private Button? moreTools;
-    private readonly PassingTool hotReloadPlace = new();
+    private readonly PassingTool rowPassingRoom = new();
     private readonly TitleSearch searchPlace = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Small, 0) };
 
     /// <summary>The title bar's two groups as the window's XAML gives them.</summary>
@@ -65,14 +64,19 @@ public partial class MainWindow
         tools ??= MadeTools();
         foreach (Panel holder in (Panel[])[ToolbarStart, ToolbarEnd, tools])
         {
-            foreach (Control held in holder.Children)
+            foreach (Control each in holder.Children)
             {
-                ShrinkingRow.Bring(held);
+                ShrinkingRow.Bring(each);
             }
             holder.Children.Clear();
         }
         searchPlace.Child = null;
-        hotReloadPlace.Button = null;
+        foreach (PassingTool left in (PassingTool[])[PassingRoom, rowPassingRoom])
+        {
+            (left.HotReload, left.Pause) = (null, null);
+        }
+        PassingTool held = row ? rowPassingRoom : PassingRoom;
+        (held.HotReload, held.Pause) = (HotReloadButton, PauseButton);
         // On the one bar the row takes the start group's place, and stands under the bar otherwise.
         bool inBar = row && SystemMenuBar;
         ToolRowHost.Children.Remove(tools);
@@ -102,7 +106,8 @@ public partial class MainWindow
             ToolbarEnd.Children.AddRange(barGroups.Value.End);
         }
         ToolRow.IsVisible = row && !inBar;
-        ShowBarHeight();
+        // A theme chosen in the first start's question may bring the row, which waits as the bar's buttons do.
+        ShowToolbar(firstStart is null);
         ShrinkingRow.SetLeast(BuildConfigButton, row ? RowBuildLeast : barGroups.Value.BuildLeast);
         ShrinkingRow.SetLeast(RunConfigButton, row ? RowConfigurationLeast : barGroups.Value.RunLeast);
         // The branch goes behind More first, as the status bar names it too.
@@ -115,7 +120,7 @@ public partial class MainWindow
         {
             ShrinkingRow.SetGoesWhole(staying, !row);
         }
-        ToolButtons.Word(RunButton, row ? ActionTitles.RunProgram : null);
+        ToolButtons.Word(RunButton, row ? ActionButtons.WordOf(RunButton) ?? ActionTitles.RunProgram : null, ActionTitles.RunProgram, ActionTitles.Rerun);
         ShrinkingRow.SetKeepsWidth(RunButton, row);
         ToolButtons.Word(SearchButton, row ? WindowWords.SearchField : null);
         SearchButton.Classes.Set(StyleClasses.SearchField, row);
@@ -180,8 +185,7 @@ public partial class MainWindow
     private readonly Button undoButton = new() { Name = "UndoButton" };
     private readonly Button redoButton = new() { Name = "RedoButton" };
 
-    /// <summary>The row, with More after its last button in sight, a press on a button leaving the keys where they are, and
-    /// Left and Right taking them along it as Tab does, once Next Region gave them to it.</summary>
+    /// <summary>The row, with More after its last button in sight, and Left and Right taking them along it as Tab does, once Next Region gave them to it.</summary>
     private ShrinkingRow MadeTools()
     {
         Button more = null!;
@@ -212,8 +216,7 @@ public partial class MainWindow
         AutomationProperties.SetControlTypeOverride(row, AutomationControlType.ToolBar);
         row[ShownWords.NameProperty] = WindowWords.ToolbarRegion;
         WindowDecorationProperties.SetElementRole(row, WindowDecorationsElementRole.User);
-        row.AddHandler(PointerPressedEvent, LeaveKeys, RoutingStrategies.Tunnel, handledEventsToo: true);
-        row.AddHandler(KeyDownEvent, (_, e) => RowKeys.Step(row, [.. row.Children.Select(c => c is PassingTool place ? place.Button : c).OfType<Button>(), more], e), RoutingStrategies.Bubble);
+        row.AddHandler(KeyDownEvent, (_, e) => RowKeys.Step(row, [.. row.Children.SelectMany(c => c is PassingTool place ? place.Buttons : (IEnumerable<Control>)[c]).OfType<Button>(), more], e), RoutingStrategies.Bubble);
         return row;
     }
 
@@ -232,12 +235,11 @@ public partial class MainWindow
         ShrinkingRow.SetGoesWith(undoButton, redoButton);
         // Run, Debug, Stop and what they run stay however narrow the window.
         Button[] stay = [BuildConfigButton, RunConfigButton, RunTargetButton, RunButton, DebugButton, StopButton];
-        hotReloadPlace.Button = HotReloadButton;
         foreach (Button[] group in groups)
         {
             if (row.Children.Count > 0)
             {
-                Control rule = group.Contains(BranchButton) ? hotReloadPlace : ToolBars.Rule();
+                Control rule = ToolBars.Rule();
                 if (group.All(b => !stay.Contains(b)))
                 {
                     ShrinkingRow.SetGoesWith(rule, ShrinkingRow.GetGoesWith(group[0]) ?? group[0]);
@@ -246,17 +248,8 @@ public partial class MainWindow
             }
             row.Children.AddRange(group);
         }
-    }
-
-    /// <summary>A press on one of the row's buttons leaves the keys where they are, so what is undone, saved or run is what
-    /// the person works in and they type on: the button takes none until the press has passed.</summary>
-    private static void LeaveKeys(object? sender, PointerPressedEventArgs e)
-    {
-        if ((e.Source as Visual)?.FindAncestorOfType<Button>(includeSelf: true) is { Focusable: true, IsKeyboardFocusWithin: false } pressed)
-        {
-            pressed.Focusable = false;
-            UiThread.Post(() => pressed.Focusable = true);
-        }
+        // Last, so what comes with a run moves nothing.
+        row.Children.Add(rowPassingRoom);
     }
 
     /// <summary>Where a toolbar widget's menu opens: at the widget, or, gone whole where the bar has no room, at the row's More,

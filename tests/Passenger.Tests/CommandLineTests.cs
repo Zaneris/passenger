@@ -55,7 +55,7 @@ public sealed class CommandLineTests : IDisposable
         await EachApartConcurrentAsync(
         [
             .. Rows<(string, string)>("a malformed value or a flag its mode does not take ends Passenger with exit code 2 and the reason",
-                [("--screenshot out.png --scale NaN", "--scale takes a number from 0.5 to 8, not 'NaN'"), ("--screenshot out.png --size 400x300", "--size is at least the window's smallest, 960x500, not '400x300'"), ("--screenshot out.png --size 3000x3000 --scale 8", "--size 3000x3000 at --scale 8 is 24000x24000 pixels, more than 16384 a side"), ("--screenshot out.png --crop 0,0,2000,100", "--crop 0,0,2000,100 reaches past the 1600x1000 window"), ("--screenshot out.png --key 1000", "--key takes a keystroke such as cmd+shift+L, not '1000': unknown key '1000'"), ("--screenshot out.png --file Typo.cs", "--file 'Typo.cs' does not exist"), ("--screenshot missing/out.png", "--screenshot 'missing/out.png' would be written to a folder that does not exist"), ("notes.txt --caret +2:1 --screenshot out.png", "--caret takes LINE or LINE:COLUMN from 1, not '+2:1'"), (". notes.txt --screenshot out.png", "'notes.txt' would be a second folder or file after '.'; Passenger opens one, and more files with --file"), ("--screenshot out.png --theme dark --theme light", "--theme is given twice"), ("--screenshot out.png --file-icons default", "unknown flag '--file-icons'"), ("--no-mcp --screenshot out.png", "--no-mcp stops a window listening for agents, and --screenshot's lets in only its own --agent"), ("--screenshot out.png --agent no-agent-by-this-name", "--agent's program 'no-agent-by-this-name' is neither a file nor on the PATH"), ("--mcp --size 1600x1000", "--size is for a --screenshot, and none is asked for"), ("--mcp --mcp-attach", "--mcp starts a Passenger of its own and --mcp-attach joins a running one; give one of them"), ("--mcp-attach . --file notes.txt", "--mcp-attach joins a running Passenger's window and takes only its process id and a folder, not --file"), ("--mcp-attach 99999999999 .", "--mcp-attach takes the process id of a running Passenger, not '99999999999'"), ("--headless --mcp", "--headless is a person's window with nobody at it, a test run's"), (". --new-window", "--new-window opens a window with nothing open, and takes nothing else, not ."), ("--screenshot out.png --language xx", "--language takes en, de, es, fr, hi, it, ja, pa, pt, tr, zh-Hans or a region's tag of one of them, not 'xx'"), ("--screenshot out.png --look sakura", "--look takes passenger, cubicle, high contrast, harbour"), ("--screenshot out.png --scheme relative/../folder::Dusk", "--scheme 'relative/../folder::Dusk' names no source Passenger reads")],
+                [("--screenshot out.png --scroll 400,300", "--scroll takes X,Y,NOTCHES, not '400,300'"), ("--screenshot out.png --scroll 400,300,down", "--scroll takes X,Y,NOTCHES, not '400,300,down'"), ("--screenshot out.png --scale NaN", "--scale takes a number from 0.5 to 8, not 'NaN'"), ("--screenshot out.png --size 400x300", "--size is at least the window's smallest, 960x500, not '400x300'"), ("--screenshot out.png --size 3000x3000 --scale 8", "--size 3000x3000 at --scale 8 is 24000x24000 pixels, more than 16384 a side"), ("--screenshot out.png --crop 0,0,2000,100", "--crop 0,0,2000,100 reaches past the 1600x1000 window"), ("--screenshot out.png --key 1000", "--key takes a keystroke such as cmd+shift+L, not '1000': unknown key '1000'"), ("--screenshot out.png --file Typo.cs", "--file 'Typo.cs' does not exist"), ("--screenshot missing/out.png", "--screenshot 'missing/out.png' would be written to a folder that does not exist"), ("notes.txt --caret +2:1 --screenshot out.png", "--caret takes LINE or LINE:COLUMN from 1, not '+2:1'"), (". notes.txt --screenshot out.png", "'notes.txt' would be a second folder or file after '.'; Passenger opens one, and more files with --file"), ("--screenshot out.png --theme dark --theme light", "--theme is given twice"), ("--screenshot out.png --file-icons default", "unknown flag '--file-icons'"), ("--no-mcp --screenshot out.png", "--no-mcp stops a window listening for agents, and --screenshot's lets in only its own --agent"), ("--screenshot out.png --agent no-agent-by-this-name", "--agent's program 'no-agent-by-this-name' is neither a file nor on the PATH"), ("--mcp --size 1600x1000", "--size is for a --screenshot, and none is asked for"), ("--mcp --mcp-attach", "--mcp starts a Passenger of its own and --mcp-attach joins a running one; give one of them"), ("--mcp-attach . --file notes.txt", "--mcp-attach joins a running Passenger's window and takes only its process id and a folder, not --file"), ("--mcp-attach 99999999999 .", "--mcp-attach takes the process id of a running Passenger, not '99999999999'"), ("--headless --mcp", "--headless is a person's window with nobody at it, a test run's"), (". --new-window", "--new-window opens a window with nothing open, and takes nothing else, not ."), ("--screenshot out.png --language xx", "--language takes en, de, es, fr, hi, it, ja, pa, pt, ru, tr, zh-Hans or a region's tag of one of them, not 'xx'"), ("--screenshot out.png --look sakura", "--look takes passenger, cubicle, high contrast, harbour"), ("--screenshot out.png --scheme relative/../folder::Dusk", "--scheme 'relative/../folder::Dusk' names no source Passenger reads")],
                 (t, row) => t.A_malformed_value_or_a_flag_its_mode_does_not_take_ends_Passenger_with_exit_code_2_and_the_reason(row.Item1, row.Item2)),
             .. Rows<(string, string, string)>("a malformed variable ends Passenger with exit code 2 and the reason before anything starts",
                 [(global::Passenger.Dap.AdapterEnvironment.EvaluationTimeoutVariable, "3s", Milliseconds), (global::Passenger.App.Mcp.AgentCall.EveryVariable, "-1000", Milliseconds), (global::Passenger.App.Mcp.McpHost.LanguageServerVariable, "no", "off or on"), (global::Passenger.Core.Waits.ScaleVariable, "0", "a number above 0")],
@@ -67,8 +67,8 @@ public sealed class CommandLineTests : IDisposable
     }
 
     /// <summary>The gate's screenshot steps and a double-clicked solution as one flow: a crop and a click at the
-    /// window's corner, a click by name, the window buttons, an agent through --mcp-attach, and a solution or project
-    /// opened as the workspace.</summary>
+    /// window's corner, a click by name or an action by its id, the window buttons, an agent through --mcp-attach, and a
+    /// solution or project opened as the workspace.</summary>
     [Gate]
     [AvaloniaFact]
     public async Task The_gates_screenshot_steps_and_a_double_click_hold_as_one_flow()
@@ -76,7 +76,7 @@ public sealed class CommandLineTests : IDisposable
         await Flow.ApartAllAsync(4, () => new CommandLineTests(),
             ("a screenshot s agent uses the window s tools unasked through mcp attach and one that fails takes no picture", t => t.A_screenshot_s_agent_uses_the_window_s_tools_unasked_through_mcp_attach_and_one_that_fails_takes_no_picture()),
             ("a screenshot with window buttons shows the traffic lights a person sees on macOS and changes nothing elsewhere", t => t.A_screenshot_with_window_buttons_shows_the_traffic_lights_a_person_sees_on_macOS_and_changes_nothing_elsewhere()),
-            ("a screenshot step clicks a control by its name and a name no shown control has ends it with exit code 2", t => t.A_screenshot_step_clicks_a_control_by_its_name_and_a_name_no_shown_control_has_ends_it_with_exit_code_2()),
+            ("a screenshot step clicks a control by its name or runs an action by its id and a name neither has ends it with exit code 2", t => t.A_screenshot_step_clicks_a_control_by_its_name_or_runs_an_action_by_its_id_and_a_name_neither_has_ends_it_with_exit_code_2()),
             ("a screenshot named with the file before its folder and a click at the corner is taken at its crop, AppKit's own arguments left to AppKit", t => t.A_screenshot_named_with_the_file_before_its_folder_and_a_click_at_the_corner_is_taken_at_its_crop_AppKits_own_arguments_left_to_AppKit()));
         Flow.StepApart<CommandLineTests>("a solution or project given as a double click gives it opens as the workspace and neither as text", t => t.A_solution_or_project_given_as_a_double_click_gives_it_opens_as_the_workspace_and_neither_as_text());
     }
@@ -98,11 +98,11 @@ public sealed class CommandLineTests : IDisposable
             .. Rows<(string, string)>("a worktree named with a path or outside any repository ends Passenger with exit code 2 and the reason",
                 [("--worktree feature-x .", "--worktree opens a worktree of the repository Passenger is started in, and takes no folder or file, not '.'"), ("--worktree feature-x", "--worktree opens a worktree of the repository Passenger is started in, and '")],
                 (t, row) => t.A_malformed_value_or_a_flag_its_mode_does_not_take_ends_Passenger_with_exit_code_2_and_the_reason(row.Item1, row.Item2)),
-            .. Rows<(string, string, string)>("a malformed variable of the language server's load or of a typing pause ends Passenger with exit code 2 and the reason",
-                [(global::Passenger.App.CSharp.CSharpService.SlowLoadVariable, "5m", Milliseconds), (global::Passenger.App.Editors.TypingPauses.Variable, "0", Milliseconds)],
+            .. Rows<(string, string, string)>("a malformed variable of the language server's load, of a typing pause or of the pause before unsaved text is kept ends Passenger with exit code 2 and the reason",
+                [(global::Passenger.App.CSharp.CSharpService.SlowLoadVariable, "5m", Milliseconds), (global::Passenger.App.Editors.TypingPauses.Variable, "0", Milliseconds), (global::Passenger.App.History.UnsavedTexts.Variable, "soon", Milliseconds)],
                 (t, row) => t.A_malformed_variable_ends_Passenger_with_exit_code_2_and_the_reason_before_anything_starts(row.Item1, row.Item2, row.Item3)),
             .. Rows<(string, string)>("a screenshot's language, theme or picture step given wrongly ends Passenger with exit code 2 and the reason",
-                [("--screenshot out.png --set-language xx", "--set-language takes en, de, es, fr, hi, it, ja, pa, pt, tr, zh-Hans or a region's tag of one of them, not 'xx'"), ("--screenshot out.png --wait-for #", "--wait-for "), ("--screenshot out.png --set-theme dusk", "--set-theme takes dark, light or system, not 'dusk'"), ("--screenshot out.png --set-look sakura", "--set-look takes passenger, cubicle, high contrast, harbour"), ("--screenshot out.png --picture missing/first.png", "--picture 'missing/first.png' would be written to a folder that does not exist"), ("--mcp --picture out.png", "--picture is for a --screenshot, and none is asked for")],
+                [("--screenshot out.png --set-language xx", "--set-language takes en, de, es, fr, hi, it, ja, pa, pt, ru, tr, zh-Hans or a region's tag of one of them, not 'xx'"), ("--screenshot out.png --wait-for #", "--wait-for "), ("--screenshot out.png --set-theme dusk", "--set-theme takes dark, light or system, not 'dusk'"), ("--screenshot out.png --set-look sakura", "--set-look takes passenger, cubicle, high contrast, harbour"), ("--screenshot out.png --picture missing/first.png", "--picture 'missing/first.png' would be written to a folder that does not exist"), ("--mcp --picture out.png", "--picture is for a --screenshot, and none is asked for")],
                 (t, row) => t.A_malformed_value_or_a_flag_its_mode_does_not_take_ends_Passenger_with_exit_code_2_and_the_reason(row.Item1, row.Item2)),
             .. Rows<(string, string)>("a variable naming no https address for a host ends Passenger with exit code 2 and the reason before anything starts",
                 [(global::Passenger.App.Updates.ReleaseFeed.Variable, "http://192.0.2.10/repos/Zaneris/passenger/releases")],
@@ -120,6 +120,7 @@ public sealed class CommandLineTests : IDisposable
         await Flow.ApartAllAsync(4, () => new CommandLineTests(),
             ("a screenshot's picture after a theme change is the one a window started in it draws", t => t.A_screenshots_picture_after_a_theme_change_is_the_one_a_window_started_in_it_draws()),
             ("a screenshot writes no file its steps type into but one a step saves and says so and leaves no state of its own behind", t => t.A_screenshot_writes_no_file_its_steps_type_into_but_one_a_step_saves_and_says_so_and_leaves_no_state_of_its_own_behind()),
+            ("a screenshot's wheel turned down shows what stands further on and turned back what was shown", t => t.A_screenshots_wheel_turned_down_shows_what_stands_further_on_and_turned_back_what_was_shown()),
             ("a screenshot's picture in another language is the one a window started in it draws", t => t.A_screenshots_picture_in_another_language_is_the_one_a_window_started_in_it_draws()),
             ("a screenshot waits for what its steps bring and one that never comes ends it keeping the window as it stood", t => t.A_screenshot_waits_for_what_its_steps_bring_and_one_that_never_comes_ends_it_keeping_the_window_as_it_stood()),
             ("a screenshot opens on the settings kept where its state is named and its keys type shifted characters", t => t.A_screenshot_opens_on_the_settings_kept_where_its_state_is_named_and_its_keys_type_shifted_characters()),
@@ -224,7 +225,7 @@ public sealed class CommandLineTests : IDisposable
         Assert.True(code == 0 && File.Exists(Path.Combine(folder, "cubicle.png")), $"The screenshot in Cubicle was not taken: exit code {code}\n{error}");
     }
 
-    private async Task A_screenshot_step_clicks_a_control_by_its_name_and_a_name_no_shown_control_has_ends_it_with_exit_code_2()
+    private async Task A_screenshot_step_clicks_a_control_by_its_name_or_runs_an_action_by_its_id_and_a_name_neither_has_ends_it_with_exit_code_2()
     {
         (int code, string error) = await Run(". --click-name RunConfigButton --size 960x500 --scale 1 --screenshot out.png");
         Assert.True(code == 0 && File.Exists(Path.Combine(folder, "out.png")), $"The screenshot after a click on RunConfigButton was not taken: exit code {code}\n{error}");
@@ -233,6 +234,16 @@ public sealed class CommandLineTests : IDisposable
         Assert.True(code == 2 && error.Contains("screenshot: --click-name Nothing: no control named Nothing is shown in the window", StringComparison.Ordinal)
             && !File.Exists(Path.Combine(folder, "nothing.png")),
             $"A click on a name no control has was to end the screenshot with exit code 2 saying so; it exited {code} and wrote:\n{error}");
+
+        // An action's id no shown control has runs the action: Settings, whose search for IntelliJ shows its Keymap choice to click.
+        (code, error) = await Run([".", "--click-name", AppActions.ShowSettings, "--type", "IntelliJ", "--click-name", "KeymapChoice", "--size", "1600x1000", "--scale", "1",
+            "--screenshot", "settings.png"], settings);
+        Assert.True(code == 0 && File.Exists(Path.Combine(folder, "settings.png")),
+            $"--click-name {AppActions.ShowSettings} was to open Settings as its keys do; the run exited {code} and wrote:\n{error}");
+
+        (code, error) = await Run($". --click-name {AppActions.Rename} --screenshot renamed.png");
+        Assert.True(code == 2 && error.Contains($"screenshot: --click-name {AppActions.Rename}: ", StringComparison.Ordinal) && !File.Exists(Path.Combine(folder, "renamed.png")),
+            $"--click-name of an action that cannot run with no file open was to end the screenshot with exit code 2 saying why; it exited {code} and wrote:\n{error}");
     }
 
     /// <summary>A screenshot's picture is of the dialog its steps left in front, so a crop that fits the main window but
@@ -334,6 +345,27 @@ public sealed class CommandLineTests : IDisposable
         {
             TestFolders.Delete(pictures);
             TestFolders.Delete(state);
+        }
+    }
+
+    /// <summary>--scroll turns the wheel over a point in a screenshot run, down for notches above 0 and up below (#3582).</summary>
+    private async Task A_screenshots_wheel_turned_down_shows_what_stands_further_on_and_turned_back_what_was_shown()
+    {
+        Dictionary<string, string> still = new() { [global::Passenger.App.SystemMotion.Variable] = "full,blink=none" };
+        string pictures = TestFolders.Create("pictures-");
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, "long.txt"), string.Join('\n', Enumerable.Range(1, 200).Select(i => $"line {i} of two hundred")));
+            string top = Path.Combine(pictures, "top.png"), down = Path.Combine(pictures, "down.png"), back = Path.Combine(pictures, "back.png");
+            (int code, string error) = await Run(["long.txt", "--size", "960x500", "--scale", "1", "--theme", "dark", "--hover", "700,300", "--picture", top,
+                "--scroll", "700,300,12", "--wait-for", "still", "--picture", down, "--scroll", "700,300,-12", "--wait-for", "still", "--screenshot", back], settings, still);
+            Assert.True(code == 0, $"The screenshot with its wheel turned was not taken: exit code {code}\n{error}");
+            Assert.True(Differing(top, down) > EdgePixels, "The wheel turned 12 notches down over a file of 200 lines left the picture as it was");
+            Assert.True(Differing(top, back) <= EdgePixels, $"The wheel turned back differs from the first picture in {Differing(top, back)} pixels");
+        }
+        finally
+        {
+            TestFolders.Delete(pictures);
         }
     }
 
@@ -442,8 +474,8 @@ public sealed class CommandLineTests : IDisposable
         string state = TestFolders.Create("agent-state-");
         const string Initialize = """{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}""";
         const string Initialized = """{"jsonrpc":"2.0","method":"notifications/initialized"}""";
-        const string Type = """{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"app_type","arguments":{"app":"ide","control":"CodeEditor","text":"agent "}}}""";
-        const string Read = """{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"editor_text","arguments":{"path":"notes.txt","from":2,"to":2}}}""";
+        const string Type = """{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"ui_use","arguments":{"action":"type","app":"ide","control":"CodeEditor","text":"agent "}}}""";
+        const string Read = """{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"code_read","arguments":{"path":"notes.txt","from":2,"to":2}}}""";
         string answers = Path.Combine(agent, "answers.txt");
         string command;
         if (OperatingSystem.IsWindows())
@@ -499,7 +531,7 @@ public sealed class CommandLineTests : IDisposable
             string answered = File.Exists(answers) ? await File.ReadAllTextAsync(answers, TestContext.Current.CancellationToken) : "(no answers)";
             Assert.True(code == 0 && File.Exists(Path.Combine(folder, "out.png")), $"The screenshot after its agent was not taken: exit code {code}\n{error}\nThe agent's answers:\n{answered}");
             Assert.True(answered.Contains("agent two", StringComparison.Ordinal) && !answered.Contains("\"isError\":true", StringComparison.Ordinal),
-                $"The agent's app_type was to be used unasked in the capture's window, its editor_text then reading line 2 as \"agent two\"; it was answered:\n{answered}");
+                $"The agent's ui_use was to be used unasked in the capture's window, its code_read then reading line 2 as \"agent two\"; it was answered:\n{answered}");
 
             string fails = OperatingSystem.IsWindows() ? "powershell -NoProfile -Command exit 3" : "sh -c \"exit 3\"";
             (code, error) = await Run([".", "--agent", fails, "--screenshot", "failed.png"], state);
@@ -804,8 +836,8 @@ public sealed class CommandLineTests : IDisposable
             }.ToJsonString(), TestContext.Current.CancellationToken);
             const string Initialize = """{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}""";
             const string Initialized = """{"jsonrpc":"2.0","method":"notifications/initialized"}""";
-            const string Choices = """{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"app_tree","arguments":{"app":"ide","filter":"ComboBoxItem","properties":["ToolTip.Tip"]}}}""";
-            const string Hindi = """{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"settings_set","arguments":{"changes":{"displayLanguage":"hi"}}}}""";
+            const string Choices = """{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"ui_tree","arguments":{"app":"ide","filter":"ComboBoxItem","properties":["ToolTip.Tip"]}}}""";
+            const string Hindi = """{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"ide_set","arguments":{"changes":{"displayLanguage":"hi"}}}}""";
             string answers = Path.Combine(agent, "answers.txt");
             string script = Path.Combine(agent, "agent.sh");
             await File.WriteAllTextAsync(script, $$"""
@@ -942,6 +974,9 @@ public sealed class CommandLineTests : IDisposable
             await heard;
         }
 
+        ChildResult said = await ChildProcesses.RunAsync(ChildProcesses.Command(Passenger, [LaunchOptions.VersionFlag], folder), cancel: TestContext.Current.CancellationToken);
+        Assert.True(said.Succeeded && said.Output.Trim() == $"Passenger {Product.Named}", $"Asked for its version, Passenger did not say it whole and end: {said.Output}{said.Error}");
+
         (int code, string error) = await Run(". --size 960x500 --scale 1 --screenshot out.png");
         Assert.True(code == 0 && File.Exists(Path.Combine(folder, "out.png")), $"The screenshot named from the folder it was started in was not written there: exit code {code}\n{error}");
     }
@@ -1031,7 +1066,8 @@ public sealed class CommandLineTests : IDisposable
     }
 
     /// <summary>What a start needs of the tests' Passenger copied into <paramref name="copy"/>: the files beside it, the
-    /// folders of its natives for this system, without symbols; none of the servers, debugger or previewers it starts later.</summary>
+    /// folders of its natives for this system and Roslyn's compiler, which it takes from the server's folder, without symbols;
+    /// none of the servers, debugger or previewers it starts later.</summary>
     private static string PortableCopy(string copy)
     {
         string from = Path.GetDirectoryName(Passenger)!;
@@ -1040,7 +1076,9 @@ public sealed class CommandLineTests : IDisposable
             ? Directory.EnumerateDirectories(Path.Combine(from, "runtimes")).Where(each => Path.GetFileName(each).StartsWith(system, StringComparison.Ordinal))
             : [];
         string[] beside = [.. ((string[])["amd64", "arm64", "x86", "bin"]).Select(name => Path.Combine(from, name)).Where(Directory.Exists)];
-        foreach (string file in Directory.EnumerateFiles(from).Concat(beside.Concat(natives).SelectMany(each => Directory.EnumerateFiles(each, "*", SearchOption.AllDirectories))))
+        IEnumerable<string> compiler = Directory.EnumerateFiles(Path.Combine(from, "roslyn"), "Microsoft.CodeAnalysis*.dll")
+            .Where(each => Path.GetFileNameWithoutExtension(each) is "Microsoft.CodeAnalysis" or "Microsoft.CodeAnalysis.CSharp");
+        foreach (string file in Directory.EnumerateFiles(from).Concat(compiler).Concat(beside.Concat(natives).SelectMany(each => Directory.EnumerateFiles(each, "*", SearchOption.AllDirectories))))
         {
             if (file.EndsWith(".pdb", StringComparison.OrdinalIgnoreCase))
             {

@@ -12,9 +12,6 @@ public partial class MainWindow
 {
     private CoverageView? coverage;
 
-    /// <summary>Whether the person's own run with coverage is under way, whose end brings the Coverage window forward.</summary>
-    private bool coverageAsked;
-
     /// <summary>The Coverage tool window, built as it is first shown or asked for.</summary>
     public CoverageView CoverageWindow => coverage ?? (CoverageView)Dock[ToolWindowIds.Coverage].Content;
 
@@ -35,12 +32,15 @@ public partial class MainWindow
             CoverageView view = new();
             coverage = view;
             view.ActionRequested += (_, action) => Request(action);
-            view.GoToRequested += (_, node) => IdeErrors.Observe(GoToReportedAsync(node.Path, node.Line, compiled: true));
+            view.GoToRequested += (_, node) => IdeErrors.Observe(GoToMeasuredAsync(node));
             view.Show(session.Tests.Coverage, session.Tests.Unmeasured);
             return view;
         }, Docking.ToolAnchor.RightTop)
         {
+            Purpose = ToolWindowPurposes.Coverage,
             Serves = ToolWindowServes.EveryFolder,
+            Comes = Docking.ToolWindowComes.WhenShown,
+            Leaves = Docking.ToolWindowLeaves.WithSession,
             Action = AppActions.ShowCoverage,
             Menus = [new MenuPlace("Tests", 2, 1)],
             ExpandAll = () => CoverageWindow.ExpandAll(),
@@ -48,6 +48,11 @@ public partial class MainWindow
         });
         Editors.Opened += (_, document) => MarkCoverage(session, document);
     }
+
+    /// <summary>Goes to where a row's first line stands now.</summary>
+    private Task GoToMeasuredAsync(CoverageNode node) =>
+        node.Path is { } path && session.Tests.Coverage is { } measured && Editors.TextOf(path) is { } text && measured.LineNow(path, node.Line, TestReachState.LinesOf(text.ToString())) is { } line
+            ? GoToReportedAsync(path, line) : GoToReportedAsync(node.Path, node.Line, compiled: true);
 
     /// <summary>A session's coverage marks the open files and fills the Coverage window while it is the window's.</summary>
     private void BindCoverage(ProjectSession next)
@@ -65,18 +70,12 @@ public partial class MainWindow
         coverage?.Show(of.Tests.Coverage, of.Tests.Unmeasured);
     }
 
-    /// <summary>A file's lines marked as the session's coverage measured them, its compiler's lines read as the editor's in
-    /// its text; none where it measured none of them.</summary>
+    /// <summary>A file's lines marked as the session's coverage measured them, each where it stands in the text now; none for a line
+    /// changed since.</summary>
     private static void MarkCoverage(ProjectSession of, OpenDocument document) =>
-        document.Coverage = document.HoldsText && of.Tests.Coverage?.In(document.Path) is { Count: > 0 } lines
-            ? new CoveredLines(document.Text, CoverageReport.Placed(lines, CSharp.ServerPlaces.Compiled(document.Path, document.Text.Snapshot))) : null;
-
-    /// <summary>A person's run with coverage, the Coverage window brought forward once it has measured some.</summary>
-    private void CoverTests(Action run)
-    {
-        coverageAsked = true;
-        run();
-    }
+        document.Coverage = document.HoldsText && of.Tests.Coverage is { } measured && measured.In(document.Path).Count > 0
+            && measured.Marks(document.Path, TestReachState.LinesOf(document.Text.Snapshot.ToString())) is { Count: > 0 } lines
+            ? new CoveredLines(document.Text, lines) : null;
 
     /// <summary>The Coverage window forward after the person's own run with coverage, once it measured some.</summary>
     private void ShowMeasured(bool asked, ProjectSession running)

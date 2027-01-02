@@ -22,6 +22,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Cerrar</target>
         <note>The tip of a tab's ×, which closes it.</note>
       </trans-unit>
+      <trans-unit id="CloseOrOthers">
+        <source>{close} ({click} closes the other tabs)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{close} ({click} cierra las demás pestañas)</target>
+        <note>The tip of a tab's ×. {close} is what a click on it does (Close, Close Session), {click} a click with Alt held as this system writes it (⌥Click, Alt+Click).</note>
+      </trans-unit>
       <trans-unit id="GoToSource">
         <source>Go to Source</source>
         <target state="translated" state-qualifier="leveraged-mt">Ir al código fuente</target>
@@ -198,6 +203,21 @@
         <source>level {level}, {position} of {size}</source>
         <target state="translated" state-qualifier="leveraged-mt">nivel {level}, {position} de {size}</target>
         <note>A clause a screen reader hears after a tree row's words, where the system does not say its place (macOS): {level} how deep the row stands, 1 for a row nothing is over; {position} which it is of the rows under the same row, counted from 1; {size} how many those are, itself among them.</note>
+      </trans-unit>
+      <trans-unit id="ShowInSettings">
+        <source>Show in Settings</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mostrar en Configuración</target>
+        <note>A link in the banner of a question Passenger asks: opens the page of Settings that has what it asks about.</note>
+      </trans-unit>
+      <trans-unit id="LinesMore">
+        <source>and {count, plural, one {# more} other {# more}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">y {count, plural, one {# más} other {# más}}</target>
+        <note>Under the first lines of a long list in a question: how many lines there are that it doesn't show.</note>
+      </trans-unit>
+      <trans-unit id="ShowAllLines">
+        <source>Show All {count, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mostrar los {count, number}</target>
+        <note>The button under the first lines of a long list in a question, which then shows every line; {count} is how many lines there are.</note>
       </trans-unit>
     </body>
   </file>

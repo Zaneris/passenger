@@ -21,7 +21,7 @@ internal sealed class DockDrag
         this.right = right;
         this.leftEdge = leftEdge;
         this.rightEdge = rightEdge;
-        Gesture = new DragGesture<ToolWindow>(host, Overlay, Zone, Drop);
+        Gesture = new DragGesture<ToolWindow>(host, Overlay, Zone, Drop, window => window.Title);
     }
 
     /// <summary>The layer over the whole frame, stripes too, that lights the place up.</summary>

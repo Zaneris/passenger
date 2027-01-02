@@ -3,8 +3,8 @@ namespace Passenger.Core;
 /// <summary>What keeps each .NET and Avalonia tool Passenger runs for a folder's code from sending usage data to its maker,
 /// each named once, as its own documentation names it, and each taking <see cref="On"/>: the .NET SDK's (its commands, and
 /// MSBuild wherever it runs on .NET), Microsoft.Testing.Platform's test programs', Avalonia's build task's,
-/// dotnet-svcutil's, Azure Functions Core Tools' and Aspire's CLI's. A tool's start is given each one the person's
-/// environment does not set (<see cref="ChildProcesses.SendingNoTelemetry(System.Diagnostics.ProcessStartInfo)"/>).</summary>
+/// dotnet-svcutil's, Azure Functions Core Tools', a database project's build's and Aspire's CLI's. A tool's start is given
+/// each one the person's environment does not set (<see cref="ChildProcesses.SendingNoTelemetry(System.Diagnostics.ProcessStartInfo)"/>).</summary>
 [IdentifierHome]
 public static class TelemetryOptOuts
 {
@@ -23,9 +23,12 @@ public static class TelemetryOptOuts
     /// <summary>Azure Functions Core Tools' func.</summary>
     public const string FunctionsCoreTools = "FUNCTIONS_CORE_TOOLS_TELEMETRY_OPTOUT";
 
+    /// <summary>A database project's build's (Microsoft.Build.Sql).</summary>
+    public const string DatabaseBuild = "DACFX_TELEMETRY_OPTOUT";
+
     /// <summary>The value each takes to send nothing.</summary>
     public const string On = "1";
 
     /// <summary>Every one, the .NET SDK's first.</summary>
-    public static readonly IReadOnlyList<string> All = [DotnetCli, TestingPlatform, Avalonia, Svcutil, FunctionsCoreTools, AspireVariables.TelemetryOptOut];
+    public static readonly IReadOnlyList<string> All = [DotnetCli, TestingPlatform, Avalonia, Svcutil, FunctionsCoreTools, DatabaseBuild, AspireVariables.TelemetryOptOut];
 }

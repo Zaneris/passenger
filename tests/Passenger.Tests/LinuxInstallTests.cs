@@ -38,6 +38,8 @@ public sealed class LinuxInstallTests
         await Flow.StepApartAsync("an update whose last move fails leaves the installed passenger as it was", () => new LinuxInstallTests(), t => t.An_update_whose_last_move_fails_leaves_the_installed_passenger_as_it_was());
         await Flow.StepApartAsync("an installed install sh installs the release from names and run again refreshes the menu entry", () => new LinuxInstallTests(), t => t.An_installed_install_sh_installs_the_release_from_names_and_run_again_refreshes_the_menu_entry());
         await Flow.StepApartAsync("an install keeping the release replaced leaves it in the updates folder and nothing beside the install", () => new LinuxInstallTests(), t => t.An_install_keeping_the_release_replaced_leaves_it_in_the_updates_folder_and_nothing_beside_the_install());
+        await Flow.StepApartAsync("an uninstall takes what updates kept beside the install and nothing else there", () => new LinuxInstallTests(), t => t.An_uninstall_takes_what_updates_kept_beside_the_install_and_nothing_else_there());
+        await Flow.StepApartAsync("a portable copys data stays through an update an uninstall and an install after it", () => new LinuxInstallTests(), t => t.A_portable_copys_data_stays_through_an_update_an_uninstall_and_an_install_after_it());
         await Flow.StepApartAsync("an install finding fonts fontconfig lists not refreshes its cache or says to (true)", () => new LinuxInstallTests(), t => t.An_install_finding_fonts_fontconfig_lists_not_refreshes_its_cache_or_says_to(true));
         await Flow.StepApartAsync("an install finding fonts fontconfig lists not refreshes its cache or says to (false)", () => new LinuxInstallTests(), t => t.An_install_finding_fonts_fontconfig_lists_not_refreshes_its_cache_or_says_to(false));
     }
@@ -131,6 +133,106 @@ public sealed class LinuxInstallTests
             Assert.True(Held(former) == before,
                 $"An update made Phusion Passenger's {what} at ~/.local/bin/passenger {Held(former)} where it was {before}: the person's program is gone");
         }
+    }
+
+    /// <summary>An update put in place as Passenger closed keeps the release it replaced beside the install until the next
+    /// start, which never comes to a Passenger uninstalled: the uninstall removes it, and a release unpacked and not yet in
+    /// place. A person's own folder there stays, and what a link of an update folder's name leads to.</summary>
+    private async Task An_uninstall_takes_what_updates_kept_beside_the_install_and_nothing_else_there()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Skip(NoShell);
+            return;
+        }
+        string root = PathNames.Canonical(TestFolders.Create("install-"));
+        string home = Directory.CreateDirectory(Path.Combine(root, "home")).FullName;
+        string installed = Path.Combine(home, ".local", "opt", "passenger");
+        ChildResult install = await Install(Unpacked(Path.Combine(root, "download"), "1"), home);
+        Assert.True(install.Succeeded, $"The install failed: {install.Said}");
+        string replaced = UpdateFolders.Beside(installed, "1.0.0");
+        string waiting = UpdateFolders.Beside(installed, "2.0.0");
+        Unpacked(replaced, "0");
+        Unpacked(waiting, "2");
+        string own = Directory.CreateDirectory(Path.Combine(home, ".local", "opt", "tools")).FullName;
+        string elsewhere = Directory.CreateDirectory(Path.Combine(root, "elsewhere")).FullName;
+        File.WriteAllText(Path.Combine(elsewhere, "notes.txt"), "kept");
+        Directory.CreateSymbolicLink(UpdateFolders.Beside(installed, "linked"), elsewhere);
+
+        install = await Install(Path.Combine(installed, "install.sh"), home, uninstall: true);
+
+        Assert.True(install.Succeeded, $"The uninstall refused: {install.Said}");
+        string[] left = [.. new[] { installed, replaced, waiting }.Where(Directory.Exists)];
+        Assert.True(left.Length == 0, $"The uninstall left {string.Join(", ", left)}, which nothing removes once Passenger is gone");
+        Assert.True(Directory.Exists(own) && File.Exists(Path.Combine(elsewhere, "notes.txt")), $"The uninstall removed what is the person's: {own} or {elsewhere}");
+    }
+
+    /// <summary>The data folder that makes an installed copy portable holds its settings and history: an update carries it
+    /// into the new release, never a data folder of the copy it comes from, and leaves it, saying where, if it can't be
+    /// moved; an uninstall leaves it alone in the folder, where an install after it takes it up (#4095).</summary>
+    private async Task A_portable_copys_data_stays_through_an_update_an_uninstall_and_an_install_after_it()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Skip(NoShell);
+            return;
+        }
+        string root = PathNames.Canonical(TestFolders.Create("install-"));
+        string home = Directory.CreateDirectory(Path.Combine(root, "home")).FullName;
+        string opt = Path.Combine(home, ".local", "opt"), installed = Path.Combine(opt, "passenger"), data = Path.Combine(installed, ThisCopy.DataName);
+        ChildResult install = await Install(Unpacked(Path.Combine(root, "first"), "1"), home);
+        Assert.True(install.Succeeded, $"The first release's install failed: {install.Said}");
+        TestFolders.Write(data, "settings.json", "mine");
+        string second = Unpacked(Path.Combine(root, "second"), "2");
+        string theirs = Path.Combine(Path.GetDirectoryName(second)!, ThisCopy.DataName);
+        TestFolders.Write(theirs, "settings.json", "theirs");
+
+        install = await Install(second, home);
+
+        Assert.True(install.Succeeded, $"The update over a portable copy failed: {install.Said}");
+        Assert.Equal(("2", "mine", "theirs"), (Release(), Settings(data), Settings(theirs)));
+        Assert.Equal(["passenger"], Directory.EnumerateFileSystemEntries(opt).Select(Path.GetFileName));
+
+        // A disk full as the release is copied in, before anything is moved; then as the data is, where a move has to copy.
+        string before = Held(installed);
+        string programs = Directory.CreateDirectory(Path.Combine(root, "programs")).FullName;
+        Script(Path.Combine(programs, "cp"), "#!/bin/sh\nmkdir -p \"$3/app\"\necho \"cp: No space left on device\" >&2\nexit 1\n");
+        string third = Unpacked(Path.Combine(root, "third"), "3");
+        install = await Install(third, home, programs);
+        Assert.False(install.Succeeded, $"An update the disk had no room for said it was installed: {install.Output}");
+        Assert.Equal(before, Held(installed));
+        Assert.Equal(["passenger"], Directory.EnumerateFileSystemEntries(opt).Select(Path.GetFileName));
+        File.Delete(Path.Combine(programs, "cp"));
+        Script(Path.Combine(programs, "mv"), "#!/bin/sh\ncase $1 in\n    *.old-*/data) mkdir \"$2\"; echo part > \"$2/settings.json\"; exit 1 ;;\nesac\nexec /bin/mv \"$@\"\n");
+        install = await Install(third, home, programs);
+        Assert.False(Directory.Exists(data), "What a disk with no room took of the data is used as if it were all of it");
+        string aside = Assert.Single(Directory.EnumerateDirectories(opt), folder => folder != installed);
+        Assert.Equal("mine", Settings(Path.Combine(aside, ThisCopy.DataName)));
+        Assert.True(!install.Succeeded && install.Error.Contains(aside, StringComparison.Ordinal), $"Data that could not be moved was left behind unsaid: {install.Said}");
+        Directory.Move(Path.Combine(aside, ThisCopy.DataName), data);
+        Directory.Delete(aside, recursive: true);
+
+        // Kept elsewhere and linked to, it stays there and the link leads to it still.
+        string elsewhere = Path.Combine(root, "elsewhere");
+        Directory.Move(data, elsewhere);
+        Directory.CreateSymbolicLink(data, elsewhere);
+        install = await Install(Unpacked(Path.Combine(root, "linked"), "3"), home);
+        Assert.True(install.Succeeded, $"The update over a copy whose data is a link failed: {install.Said}");
+        Assert.Equal((elsewhere, "mine"), (new DirectoryInfo(data).LinkTarget, Settings(elsewhere)));
+
+        install = await Install(Path.Combine(installed, "install.sh"), home, uninstall: true);
+
+        Assert.True(install.Succeeded && install.Output.Contains(data, StringComparison.Ordinal), $"The uninstall did not say where a portable copy's settings stay: {install.Said}");
+        Assert.Equal([ThisCopy.DataName], Directory.EnumerateFileSystemEntries(installed).Select(Path.GetFileName));
+        Assert.Equal("mine", Settings(data));
+
+        install = await Install(Unpacked(Path.Combine(root, "fourth"), "4"), home);
+
+        Assert.True(install.Succeeded, $"An install where an uninstall left a portable copy's settings refused: {install.Said}");
+        Assert.Equal(("4", "mine"), (Release(), Settings(data)));
+
+        string Release() => File.ReadAllText(Path.Combine(installed, "app", "release.txt"));
+        static string Settings(string folder) => File.ReadAllText(Path.Combine(folder, "settings.json"));
     }
 
     [UnsupportedOSPlatform("windows")]

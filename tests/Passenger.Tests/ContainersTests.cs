@@ -534,6 +534,7 @@ public sealed class ContainersTests
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in engine is a shell script");
         Flow.StepApart<ContainersTests>("prune asks its question before the window is quiet however late the engine answers", t => t.Prune_asks_its_question_before_the_window_is_quiet_however_late_the_engine_answers());
+        Flow.StepApart<ContainersTests>("delete on a container a compose project or an image asks and removes nothing cancelled", t => t.Delete_on_a_container_a_Compose_project_or_an_image_asks_and_removes_nothing_cancelled());
         Flow.StepApart<ContainersTests>("stats come though the cli says much on its errors and say why the stream ended", t => t.Stats_come_though_the_cli_says_much_on_its_errors_and_say_why_the_stream_ended());
         Flow.StepApart<ContainersTests>("the stats table's number columns only widen while a stream lasts and a new stream starts from the titles", t => t.The_stats_tables_number_columns_only_widen_while_a_stream_lasts_and_a_new_stream_starts_from_the_titles());
         string metricsEngine = TestFolders.Create("ctr-metrics-");
@@ -586,6 +587,9 @@ public sealed class ContainersTests
                 File.WriteAllText(calls, string.Empty);
                 Flow.Step("a Docker Compose projects own project name is its runs from reading its files to its take down",
                     () => A_Docker_Compose_projects_own_project_name_is_its_runs_from_reading_its_files_to_its_take_down(composeWindow, calls));
+                File.WriteAllText(calls, string.Empty);
+                Flow.Step("an engine that fails to say whose a projects containers are has the run ask before it makes them again",
+                    () => An_engine_that_fails_to_say_whose_a_projects_containers_are_has_the_run_ask_before_it_makes_them_again(composeWindow, engineFolder));
                 File.WriteAllText(calls, string.Empty);
                 Flow.Step("a runs Compose part comes up before the part after it starts in the Run windows console and Stop takes it down",
                     () => A_runs_Compose_part_comes_up_before_the_part_after_it_starts_in_the_Run_windows_console_and_Stop_takes_it_down(composeWindow, calls));
@@ -706,6 +710,66 @@ public sealed class ContainersTests
         }
     }
 
+    /// <summary>Delete, as Remove, asks for a container, a whole Compose project and an image, naming them, as what was written
+    /// inside or built here goes with them (#3809): cancelled, the engine is asked for nothing; agreed to, it removes them. A
+    /// network goes at once.</summary>
+    private void Delete_on_a_container_a_Compose_project_or_an_image_asks_and_removes_nothing_cancelled()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in engine is a shell script");
+        string engineFolder = TestFolders.Create("remove-asks-engine-");
+        (string cli, _) = StandInEngine(engineFolder, up: true, compose: true,
+            images: ["""{"CreatedAt":"2026-11-20 10:00:00 -0500 EST","CreatedSince":"3 weeks ago","ID":"5a5d1ma6e001","Repository":"shop-web","Size":"4.27MB","Tag":"latest"}"""],
+            networks: ["""{"CreatedAt":"2026-11-20 10:00:00 -0500 EST","Driver":"bridge","ID":"5a5d0e70001","Name":"shop-net","Scope":"local"}"""]);
+        MainWindow window = ContainerRunsTests.Open(TestFolders.Create("remove-asks-"), engine: new ContainerEngine(cli: cli));
+        try
+        {
+            ContainersView view = Shown(window);
+            int removing = 0;
+            window.Actions.Work.Changed += (_, change) => removing += change.Work.Id == AppActions.ContainerRemove && change.Ended ? 1 : 0;
+            Asks(ContainerRowKind.Container, "solo", ContainerWords.RemoveContainerAsks("false", "solo"));
+            Asks(ContainerRowKind.Project, "shop", ContainerWords.RemoveProjectAsks(count: 1, project: "shop", containers: Words.Verbatim("shop-web-1")));
+            Asks(ContainerRowKind.Image, "shop-web:latest", ContainerWords.RemoveImageAsks("shop-web:latest"));
+
+            // A network goes at once: the next run makes it again.
+            Chosen(ContainerRowKind.Network, "shop-net");
+            int taken = removing;
+            Ui.Press(window, "DELETE");
+            Ui.WaitFor(() => removing > taken, "the engine to be told to remove the network");
+
+            void Asks(ContainerRowKind kind, string name, Words question)
+            {
+                Chosen(kind, name);
+                int before = removing;
+                Ui.Press(window, "DELETE");
+                Assert.True(window.Asked is { IsVisible: true }, $"{name} was removed with no question asked");
+                ConfirmDialog asked = DialogButtonsTests.Check(window.Asked!);
+                Assert.Contains(asked.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == question.Shown);
+                Ui.ClickButton(asked, "Cancel");
+                Ui.Settle();
+                Assert.True(removing == before, $"{name} was removed though the question was cancelled");
+                Assert.True(window.Perform(AppActions.ContainerRemove), $"Remove did not run again: {window.Status}");
+                Ui.Settle();
+                Ui.ClickButton(window.Asked!, ContainerWords.Remove.Shown);
+                Ui.WaitFor(() => removing > before, $"the engine to be told to remove {name}");
+            }
+
+            void Chosen(ContainerRowKind kind, string name)
+            {
+                foreach (ContainerRow group in view.Rows.Where(r => r.Kind == ContainerRowKind.Group && !r.Expanded).ToList())
+                {
+                    view.Toggle(group);
+                }
+                Ui.WaitFor(() => view.Choose(r => r.Kind == kind && r.Label == name), () => $"{name}'s row among {string.Join(", ", view.Rows.Select(r => r.Label))}");
+                ListKeys.Hold(view.GetVisualDescendants().OfType<TreeList>().First());
+                Ui.Settle();
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     /// <summary>A Compose project the test brought up: listed with its services, ports and health, the port a link the browser
     /// opens; a container's log streaming into its console with links, the address its program names as its own linked where
     /// its container publishes it; and the project's log merging its services, each a toggle, which Find searches by a
@@ -771,8 +835,8 @@ public sealed class ContainersTests
     }
 
     /// <summary>One busy container chosen in the window: its Stats show the engine's numbers while that tab shows, and nothing
-    /// streams once it is hidden; its Files tab opens a file of its read-only; and Stop, Start, Restart and Remove act on it,
-    /// asking nothing.</summary>
+    /// streams once it is hidden; its Files tab opens a file of its read-only; and Stop, Start and Restart act on it, asking
+    /// nothing, and Remove once agreed to.</summary>
     private static void A_containers_stats_show_its_numbers_its_files_open_read_only_and_stop_start_restart_and_remove_act_on_it(MainWindow window)
     {
         string name = Docker.Container("solo", "trap 'exit 0' TERM; echo 'from inside' > /tmp/note.txt; while true; do :; done");
@@ -808,9 +872,11 @@ public sealed class ContainersTests
             string started = Docker.Run("inspect", "-f", "{{.State.StartedAt}}", name);
             Assert.True(window.Perform(AppActions.ContainerRestart), "Restart did not run");
             Ui.WaitFor(() => Docker.Said("inspect", "-f", "{{.State.StartedAt}}", name) is { } now && now != started, $"{name} restarted");
-            Assert.True(window.Perform(AppActions.ContainerRemove), "Remove did not run");
-            Ui.WaitFor(() => Docker.State(name) is null && Row(view, name) is null, $"{name} removed, and gone from the window");
             Assert.Null(window.Asked);
+            Assert.True(window.Perform(AppActions.ContainerRemove), "Remove did not run");
+            Ui.Settle();
+            Ui.ClickButton(window.Asked!, ContainerWords.Remove.Shown);
+            Ui.WaitFor(() => Docker.State(name) is null && Row(view, name) is null, $"{name} removed, and gone from the window");
         }
         finally
         {
@@ -1590,6 +1656,49 @@ public sealed class ContainersTests
             "Stop to take down the containers carrying the .dcproj's project name");
     }
 
+    /// <summary>The engine fails the look at the project's containers and would run <c>up</c> all the same: the run asks first, saying
+    /// what the engine said, and brings nothing up where the person answers Cancel, or an agent ran it; told to, it runs (#4271).</summary>
+    private static void An_engine_that_fails_to_say_whose_a_projects_containers_are_has_the_run_ask_before_it_makes_them_again(MainWindow window, string engine)
+    {
+        string calls = Path.Combine(engine, "calls");
+        string fails = Path.Combine(engine, "ps-fails");
+        string folder = ComposeProject("ctr-unseen-window-", "<DockerComposeProjectName>my-shop</DockerComposeProjectName>");
+        SwitchProject(window, Path.Combine(folder, "Shop.slnx"), "the .dcproj solution to open");
+        Assert.True(window.SelectConfiguration("docker-compose"), $"No configuration of the .dcproj: [{string.Join(", ", window.Configurations.Select(c => c.Name))}]");
+        File.WriteAllText(fails, string.Empty);
+        try
+        {
+            Task<Words?> running = window.RunAsync();
+            ConfirmDialog asked = Asked(running);
+            Assert.Contains("the engine is busy", string.Join('\n', asked.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text)), StringComparison.Ordinal);
+            Ui.Press(asked, "ENTER");
+            Assert.NotNull(Ui.Await(running, "Run to end once Enter answered", TimeSpan.FromMinutes(1)));
+            Assert.False(Up(), "The run answered Cancel brought its services up");
+
+            running = window.RunAsync();
+            Asked(running);
+            File.Delete(fails);
+            Ui.ClickButton(window.ReplaceQuestion!, ContainerWords.RunAllTheSame.Shown);
+            Ui.Launched(window, running, "the run told to go on to come up");
+            Assert.True(Up(), "The run told to go on brought nothing up");
+        }
+        finally
+        {
+            File.Delete(fails);
+            window.Perform(AppActions.Stop);
+            Ui.WaitFor(() => !window.IsRunning, "the run to stop");
+        }
+
+        bool Up() => File.ReadAllLines(calls).Any(c => c.Contains(" up ", StringComparison.Ordinal));
+
+        ConfirmDialog Asked(Task<Words?> running)
+        {
+            Ui.PumpUntil(() => window.ReplaceQuestion is not null || running.IsCompleted, "the run to ask about containers it couldn't see", TimeSpan.FromMinutes(1));
+            Assert.True(window.ReplaceQuestion is not null, $"The run went on with the engine failing to say whose the containers are: {(running.IsCompleted ? running.Result : null)}");
+            return DialogButtonsTests.Check(window.ReplaceQuestion!);
+        }
+    }
+
     /// <summary>A run of several parts in the folder's passenger-runs.json whose Compose part names the project's compose file:
     /// Run brings its services up as the folder's container run (its .dcproj's project name kept) before the command after it
     /// starts, the Compose part's tab the Run window's own console with its log followed, and Stop takes its containers down
@@ -1945,6 +2054,9 @@ public sealed class ContainersTests
             $"  context) echo '[{{\"Name\":\"remote\",\"Endpoints\":{{\"docker\":{{\"Host\":\"{host}\"}}}}}}]'; exit 0 ;;",
             "  info) echo '{\"SecurityOptions\":[\"name=seccomp,profile=builtin\"]}'; exit 0 ;;",
             $"  events) {Wait} ;;",
+            "  ps) if [ -f \"$here/ps-fails\" ]; then echo 'the engine is busy' >&2; exit 1; fi ;;",
+            "esac",
+            "case \"$1\" in",
             "  ps|network) if [ -f \"$here/up\" ]; then case \" $* \" in *\" -q \"*|*\" -aq \"*) if [ \"$1\" = ps ]; then echo c0ffee000001; else echo beef00000001; fi ;; esac; fi; exit 0 ;;",
             "  compose) ;;",
             "  *) exit 0 ;;",
@@ -1967,6 +2079,18 @@ public sealed class ContainersTests
         return cli;
     }
 
+    /// <summary>Chooses a container's row (none with null) and holds the toolbar to greying these actions alone, each saying why.</summary>
+    private static void Greyed(ContainersView view, string? name, string[] actions)
+    {
+        if (name is not null)
+        {
+            Ui.Click(view.GetVisualDescendants().OfType<RunRowView>().Single(r => r.Shown?.Label.English == name).GetVisualDescendants().OfType<TextBlock>().First(text => text.Text == name));
+            Ui.Settle();
+        }
+        Assert.Equal(actions.Order(StringComparer.Ordinal), view.ToolbarActions.Where(tool => !tool.Button.IsEnabled).Select(tool => tool.Action).Order(StringComparer.Ordinal));
+        Assert.All(view.ToolbarActions.Where(tool => !tool.Button.IsEnabled), tool => Assert.NotNull(ToolButtons.WhyGreyed(tool.Button)));
+    }
+
     /// <summary>A container restarted after each crash, and one that exited with an error, show red as failed; one a Stop
     /// ended (SIGKILL's 137) and one that exited cleanly show stopped, each dot's tip saying its state and exit code in
     /// Passenger's words, as German and the pseudo-locale say a running and an exited container's state and a healthy and
@@ -1983,7 +2107,8 @@ public sealed class ContainersTests
             $$$"""5a5d0c0ffee2) echo '[{"Id":"5a5d0c0ffee2","Name":"/solo","State":{"Status":"exited","StartedAt":"{{{Started}}}","FinishedAt":"2026-12-11T10:05:00.000000000Z","ExitCode":0},"Config":{"Image":"{{{SupportedVersions.Images.Containers.Busybox}}}"}}]' ;;""",
             $$$$"""5a5d0c0ffee6) echo '[{"Id":"5a5d0c0ffee6","Name":"/sick","State":{"Status":"running","StartedAt":"2026-12-11T10:00:01Z","Health":{"Status":"unhealthy","FailingStreak":3,"Log":[{"Start":"2026-12-11T10:04:00Z","ExitCode":1,"Output":"probe-said-no"}]}},"Config":{"Image":"{{{{SupportedVersions.Images.Containers.Busybox}}}}","Healthcheck":{"Test":["CMD-SHELL","exit 1"]}}}]' ;;""",
             "*) exit 1 ;; esac"]);
-        (string cli, _) = StandInEngine(TestFolders.Create("ctr-failed-"), up: true, inspect: inspected, images: [
+        string engine = TestFolders.Create("ctr-failed-");
+        (string cli, _) = StandInEngine(engine, up: true, inspect: inspected, images: [
             // As Docker's CLI lists an image, then as Podman's own does.
             """{"CreatedAt":"2026-11-20 10:00:00 -0500 EST","CreatedSince":"3 weeks ago","ID":"5a5d1ma6e001","Repository":"busybox","Size":"4.27MB","Tag":"1.38"}""",
             """{"Id":"5a5d1ma6e002","Names":["docker.io/library/redis:8.0"],"Size":4261550,"Created":1763650800}"""], more: [
@@ -2000,6 +2125,15 @@ public sealed class ContainersTests
         {
             ContainersView view = Shown(window);
             Ui.WaitFor(() => Row(view, "crashy") is not null && Row(view, "halted") is not null, "the stand-in's containers listed");
+            // The toolbar offers what the row chosen can take: nothing but Refresh with none, no Start of one that runs, no Stop of one that doesn't.
+            Greyed(view, null, [.. view.ToolbarActions.Select(tool => tool.Action).Where(action => action != AppActions.ContainersRefresh)]);
+            string[] services = [.. RunWindows.ServiceActions.Select(service => service.Action)];
+            Greyed(view, "crashy", [.. services, AppActions.ContainerStart]);
+            Greyed(view, "solo", [.. services, AppActions.ContainerStop, AppActions.ContainerPause, AppActions.ContainerShell]);
+            // A pull ends when it is stopped or its images have come, however long that takes, and no sooner (#4216).
+            Assert.Equal((Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan), (ContainerCommands.LimitOf("pull"), ContainerCommands.LimitOf("scale")));
+            Pull(() => window.Perform(AppActions.StopWork), ContainerWords.CommandFailed($"docker pull {SupportedVersions.Images.Containers.Busybox}", ContainerWords.Stopped));
+            Pull(() => File.WriteAllText(Path.Combine(engine, "pulled"), string.Empty), ContainerWords.CommandDone($"docker pull {SupportedVersions.Images.Containers.Busybox}"));
             foreach ((string name, string colour, string said) in (ReadOnlySpan<(string, string, string)>)[
                 ("crashy", TokenKeys.Error, "Restarting, exit code 1"), ("broken", TokenKeys.Error, "Exited, exit code 1"),
                 ("halted", TokenKeys.TextMuted, "Exited, exit code 137 (SIGKILL)"), ("solo", TokenKeys.TextMuted, "Exited, exit code 0")])
@@ -2042,6 +2176,16 @@ public sealed class ContainersTests
         finally
         {
             window.Close();
+        }
+
+        void Pull(Action end, Words said)
+        {
+            string calls = Path.Combine(engine, "calls");
+            int before = File.ReadLines(calls).Count(call => call == "pull");
+            Assert.True(window.Perform(AppActions.ContainerPull), $"Pull did not run: {window.Status}");
+            Ui.PumpUntil(() => File.ReadLines(calls).Count(call => call == "pull") > before, "the pull to begin");
+            end();
+            Ui.WaitFor(() => window.Status == said.Shown, () => $"the pull to end saying {said.Shown}, where the window says {window.Status}");
         }
     }
 
@@ -2201,11 +2345,11 @@ public sealed class ContainersTests
     /// <summary>A docker of the test's own, up or down as its <c>state</c> file says (held: down, its events kept until the
     /// state changes), each command's first word written to <c>calls</c>: a Linux server at <paramref name="host"/>, with Compose
     /// v2 and buildx only where <paramref name="compose"/>, holding a Compose project "shop"'s web (port 8080) and a stopped
-    /// container whose id begins as web's, its events going on while up, its logs, stats, inspect, images (none by default) and
+    /// container whose id begins as web's, its events going on while up, its logs, stats, inspect, images and networks (none by default) and
     /// more <c>docker ps</c> lines as given, its version a second late where <paramref name="late"/>. The CLI and state file.</summary>
     internal static (string Cli, string State) StandInEngine(string folder, bool up, string host = "unix:///nowhere/docker.sock",
         string logs = "echo 'hello from the stand-in web'", string stats = "exit 1", IReadOnlyList<string>? more = null, bool compose = false, bool late = false,
-        string? inspect = null, IReadOnlyList<string>? images = null)
+        string? inspect = null, IReadOnlyList<string>? images = null, IReadOnlyList<string>? networks = null)
     {
         string state = Path.Combine(folder, "state");
         File.WriteAllText(state, up ? "up" : "down");
@@ -2234,7 +2378,11 @@ public sealed class ContainersTests
             "  images)",
             .. (images ?? []).Select(line => $"    echo '{line}'"),
             "    ;;",
-            "  volume|network) ;;",
+            "  volume) ;;",
+            "  pull) while [ ! -f \"$here/pulled\" ]; do sleep 0.1; done ;;",
+            "  network)",
+            .. (networks ?? []).Select(line => $"    echo '{line}'"),
+            "    ;;",
             $"  logs) {logs} ;;",
             $"  stats) {stats} ;;",
             .. inspect is null ? (string[])[] : [$"  inspect) {inspect} ;;"],

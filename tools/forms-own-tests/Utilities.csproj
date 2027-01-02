@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The helpers Windows Forms' own tests share, and what stands in for the packages they are written with. -->
+  <Import Project="Shared.targets" />
+  <PropertyGroup>
+    <AssemblyName>System.Windows.Forms.TestUtilities</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- They name what they use of Windows Forms, whose IDataObject and COM's are two. -->
+    <Using Remove="System.Windows.Forms" />
+    <PackageReference Include="AwesomeAssertions" />
+    <PackageReference Include="Moq" />
+    <PackageReference Include="xunit.v3.assert" />
+    <PackageReference Include="xunit.v3.extensibility.core" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="$(Sources)test/util/System.Windows.Forms/**/*.cs" />
+    <Compile Include="$(Sources)Common/tests/TestUtilities/**/*.cs" />
+    <Compile Include="$(Sources)System.Windows.Forms.Primitives/tests/TestUtilities/**/*.cs" />
+    <!-- Of two that do the same, as the helpers are one assembly here. -->
+    <Compile Remove="$(Sources)System.Windows.Forms.Primitives/tests/TestUtilities/ModuleInitializer.cs" />
+    <Compile Include="StandIns/**/*.cs" />
+  </ItemGroup>
+</Project>

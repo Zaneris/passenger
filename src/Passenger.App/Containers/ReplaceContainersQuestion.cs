@@ -16,4 +16,12 @@ public static class ReplaceContainersQuestion
         {
             Lasting = true,
         };
+
+    /// <summary>The same question where the engine didn't say whose the project's containers are (<paramref name="why"/>).</summary>
+    public static ConfirmDialog OfUnseen(string configuration, string project, Words why) =>
+        new ConfirmDialog(ContainerWords.NotSeenTitle, ContainerWords.MightReplace(configuration, project, why), ContainerWords.RunAllTheSame,
+            detail: DialogFooter.Paragraph(ContainerWords.RunAllTheSameThen))
+        {
+            Lasting = true,
+        };
 }

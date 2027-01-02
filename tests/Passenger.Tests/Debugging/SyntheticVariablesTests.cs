@@ -65,6 +65,78 @@ public class SyntheticVariablesTests(ITestOutputHelper testOutputHelper)
         Assert.Equal(["Halved() returned", "Halved() returned", "Sum() returned"], locals.Where(v => v.Name.EndsWith(" returned", StringComparison.Ordinal)).Select(v => v.Name));
     }
 
+    /// <summary>Lines whose calls return by reference (PassengerCases' RefReturns), stepped over one after another: each step goes to the
+    /// next line, listing what the call had returned, which reads as the local that then holds it, its members too, for a number, a class,
+    /// a struct, an enum, a decimal, a Guid, a nullable, a generic method's, a property's, an indexer's and a span's (#3817).</summary>
+    [Fact]
+    public Task A_step_over_a_call_returning_any_type_by_reference_goes_to_the_next_line_listing_what_it_refers_to() => Flow.ApartAllAsync(3, () => new SyntheticVariablesTests(testOutputHelper),
+        ("with Just My Code", t => t.Steps_over_calls_returning_by_reference(justMyCode: true, recorded: false)),
+        ("without Just My Code", t => t.Steps_over_calls_returning_by_reference(justMyCode: false, recorded: false)),
+        ("with calls recorded, each its moment", t => t.Steps_over_calls_returning_by_reference(justMyCode: true, recorded: true)));
+
+    private async Task Steps_over_calls_returning_by_reference(bool justMyCode, bool recorded)
+    {
+        const string Program = "PassengerCases", File = "RefReturns.cs";
+        // The local each line sets, and the call that gives it: none where the line makes none of its own.
+        (string Local, string? Called)[] lines =
+        [
+            ("number", "Number()"), ("fraction", "Fraction()"), ("word", "Word()"), ("theObject", "Object()"), ("one", "OfOne()"), ("two", "OfTwo()"), ("readOnly", "Readonly()"),
+            ("price", "Price()"), ("id", "Id()"), ("perhaps", "Maybe()"), ("day", "Day()"), ("copied", "OfOne()"), ("byValue", "ByValue()"), ("uncalled", null),
+            ("generic", "Of()"), ("genericNumber", "Of()"), ("property", "First"), ("indexer", "Item"), ("span", null), ("ofSpan", "Item"), ("ints", null), ("ofInts", "Item"), ("before", "Number()"), ("tagged", "Tag()"), ("none", "None()"),
+        ];
+        int line = Debuggees.Line(Program, File, "ref int number = ref Number();");
+        string source = Debuggees.Source(Program, File);
+        await using DebugSession host = DebugSession.ForLaunch(testOutputHelper);
+        await host.InitializeAsync().LaunchAsync(Debuggees.Program(Program), stopAtEntry: false, justMyCode: justMyCode, arguments: ["refreturns"]).WaitForInitializedEvent();
+        if (recorded)
+        {
+            await host.RequestAsync(DapCommands.Record, new RecordArguments(true, Passenger.App.Settings.AppSettings.DefaultRecordedCallsASecond));
+        }
+        await host.BreakpointsAsync(line, source).ConfigurationDoneAsync();
+        StoppedEvent stop = await host.WaitForStoppedEvent();
+        int thread = stop.ThreadId!.Value;
+        foreach ((string local, string? called) in lines)
+        {
+            (StoppedEvent? next, string wrote) = await host.StepOverAsync(thread).WaitForStopOrEnd();
+            line++;
+            Assert.True(next is { Reason: StopReasons.Step } && next.ReadStopInfo().line == line,
+                $"The step over the line that sets {local} {(next is null ? $"never stopped: the program ran to its end, writing {wrote}" : $"stopped at line {next.ReadStopInfo().line} for {next.Reason}")}, not at line {line}");
+            List<DapVariable> rows = await host.LocalsAsync(next!);
+            DapVariable holds = Assert.Single(rows, row => row.Name == local);
+            DapVariable[] listed = [.. rows.Where(row => row.Name.EndsWith(" returned", StringComparison.Ordinal))];
+            if (called is null)
+            {
+                Assert.True(listed.Length == 0, $"The line that sets {local} calls nothing of its own, and lists {string.Join(", ", listed.Select(row => $"{row.Name} {row.Value}"))}");
+                continue;
+            }
+            if (local == "tagged" && !recorded)
+            {
+                // A struct of two registers handed on at once, which the runtime gives a debugger nowhere: only a recording has it.
+                continue;
+            }
+            DapVariable gave = Assert.Single(listed, row => row.Name == $"{called} returned");
+            if (local == "none")
+            {
+                Assert.True((gave.Value, holds.Value) == ("null", "true"), $"{called}, which returns a reference to nothing, reads {gave.Value}, and {local} {holds.Value}");
+                continue;
+            }
+            Assert.True((gave.Value, gave.Type) == (holds.Value, holds.Type), $"{called} returned reads {gave.Value} ({gave.Type}), where {local}, which holds it, reads {holds.Value} ({holds.Type})");
+            string[] members = await MembersAsync(gave), held = local == "theObject" ? ["Value = 3"] : await MembersAsync(holds);
+            Assert.True(members.SequenceEqual(held), $"{called} returned opens into {string.Join(", ", members)}, where {local} holds {string.Join(", ", held)}");
+        }
+        if (recorded)
+        {
+            TimelineResponse timeline = await host.RequestAsync<TimelineResponse>(DapCommands.Timeline, new TimelineArguments(thread));
+            string[] said = [.. timeline.Moments.Select(moment => moment.Said.Format).Where(each => each.Contains(" returned ", StringComparison.Ordinal))];
+            string[] own = [.. lines.Where(each => each.Called is not null && each.Local is not ("ofSpan" or "ofInts")).SelectMany(each => each.Local == "tagged" ? [each.Called!, "Same()"] : new[] { each.Called! })];
+            Assert.True(said.Select(each => each[..each.IndexOf(" returned ", StringComparison.Ordinal)]).SequenceEqual(own) && said[0] == "Number() returned 5",
+                $"The recording holds the returns {string.Join(" | ", said)}, where the program's own calls were {string.Join(" | ", own)}, Number's of 5");
+        }
+
+        async Task<string[]> MembersAsync(DapVariable row) =>
+            row.VariablesReference == 0 ? [] : [.. (await host.VariablesAsync(row.VariablesReference)).Select(member => $"{member.Name} = {member.Value}")];
+    }
+
     private async Task A_step_over_lists_what_each_call_returned_in_the_order_they_returned_and_names_them_for_an_expression()
     {
         int line = Line("string described = Describe(Count());");

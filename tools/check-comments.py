@@ -3,8 +3,8 @@
 property, field, function, recipe or style) at most 5, and one inside a body at most 1. Prints each comment over its
 limit as path:line, what it sits on, its limit and its length, and fails when any is; so too a C# member's documentation
 holding two summaries, one of them another member's left behind as a member came between. What a comment says (only of
-what it sits on, never how something else works) is the reader's to hold; this holds its length. A symbolic link in a
-folder it walks is refused, naming it (tools/unlinked.py).
+what it sits on, never how something else works) is the reader's to hold; this holds its length, and says last how many
+files it checked. A path that isn't there fails, as a symbolic link in a folder it walks does (tools/unlinked.py), named.
 
 python3 -I tools/check-comments.py [PATH...]    (just comments)
 """
@@ -210,8 +210,12 @@ def files(paths):
 
 
 def main():
+    # Quoted, so a list of files given as one argument shows the line breaks in what it took for a name.
+    missing = [repr(p) for p in sys.argv[1:] if not os.path.exists(p)]
+    if missing:
+        sys.exit(f"check-comments.py: no such file or folder, so nothing was checked: {', '.join(missing)}")
     paths = [os.path.abspath(p) for p in sys.argv[1:]] or [ROOT]
-    over = 0
+    over = checked = 0
     for path in sorted(files(paths)):
         check = checker(path)
         if check is None or not held(path):
@@ -220,6 +224,7 @@ def main():
             lines = source.read().split("\n")
         if written_by_tool(lines):
             continue
+        checked += 1
         for first, kind, limit, count in check(lines):
             if count > limit:
                 over += 1
@@ -227,7 +232,7 @@ def main():
         for first in doubled_summaries(lines) if check is check_cs else []:
             over += 1
             print(f"{os.path.relpath(path, ROOT)}:{first + 1}: two summaries on one member, one of them another member's")
-    print(f"{over} comments over their limits or doubled", file=sys.stderr)
+    print(f"{over} comments over their limits or doubled in {checked} files", file=sys.stderr)
     return 1 if over else 0
 
 

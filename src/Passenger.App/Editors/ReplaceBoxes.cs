@@ -6,7 +6,8 @@ using Passenger.Editor;
 namespace Passenger.App.Editors;
 
 /// <summary>A replacement's box, the Find bar's and Find in Files': one line, Shift+Enter putting a line break into it at
-/// the caret, which the replacement writes as the file's own; its tooltip says so, and what a regex's replacement reads.</summary>
+/// the caret, which the replacement writes as the file's own; its tooltip says so, and what a regex's replacement reads.
+/// Tab goes to it from the search, then to the buttons that replace, before anything else of what holds them.</summary>
 public static class ReplaceBoxes
 {
     /// <summary>The key that puts a line break into the box.</summary>
@@ -20,6 +21,21 @@ public static class ReplaceBoxes
     {
         ShownWords.Set(box, ToolTip.TipProperty, Tip);
         box.AddHandler(InputElement.KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
+    }
+
+    /// <summary>The keys' way through what searches and replaces, whatever order its parts are laid in: the search, the
+    /// replacement, the buttons that replace, then the rest as it stands, Shift+Tab the same way back.</summary>
+    /// <param name="holder">The bar or popup, whose order is its own: in a window's bar the parts after the buttons are its
+    /// options, not the first that takes Tab in the window.</param>
+    public static void Lead(Control holder, TextBox search, TextBox replacement, params ReadOnlySpan<Button> replace)
+    {
+        KeyboardNavigation.SetTabNavigation(holder, KeyboardNavigationMode.Local);
+        search.TabIndex = 0;
+        replacement.TabIndex = 1;
+        for (int i = 0; i < replace.Length; i++)
+        {
+            replace[i].TabIndex = i + 2;
+        }
     }
 
     /// <summary>Whether a key is the box's line break, which a handler of its owner's on the box leaves to it: the

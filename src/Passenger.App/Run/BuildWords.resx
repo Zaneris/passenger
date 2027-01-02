@@ -28,6 +28,10 @@
     <value>{kind, select, rebuild {Rebuild succeeded} clean {Clean succeeded} publish {Publish succeeded} other {Build succeeded}}</value>
     <comment>A build (a build, rebuild, clean or publish) that succeeded.</comment>
   </data>
+  <data name="Without" xml:space="preserve">
+    <value>{built}, without {projects}: {count, plural, one {its file isn''t there} other {their files aren''t there}}</value>
+    <comment>How a build of a solution ended that passed over projects whose files are gone. {built} is such as Build succeeded, {projects} their names, {count} how many.</comment>
+  </data>
   <data name="SucceededWarned" xml:space="preserve">
     <value>{kind, select, rebuild {Rebuild succeeded with {warnings, plural, one {# warning} other {# warnings}}} clean {Clean succeeded with {warnings, plural, one {# warning} other {# warnings}}} publish {Publish succeeded with {warnings, plural, one {# warning} other {# warnings}}} other {Build succeeded with {warnings, plural, one {# warning} other {# warnings}}}}</value>
     <comment>A build that succeeded, with how many warnings it gave.</comment>
@@ -323,5 +327,9 @@
   <data name="UnityBatchEnded" xml:space="preserve">
     <value>Unity ended with exit code {code, number} before saying it built the player: its words are in the Build window above</value>
     <comment>Why a Unity player was not built where the batch-mode editor ended without building it: {code} its exit code.</comment>
+  </data>
+  <data name="ExportingUnity" xml:space="preserve">
+    <value>{development, select, true {Building {platform}'s development player…} other {Building {platform}'s player…}}</value>
+    <comment>Exporting a Unity project's player: {platform} the platform as Unity names it (macOS); development true for a development build, a player with its debugging on.</comment>
   </data>
 </root>

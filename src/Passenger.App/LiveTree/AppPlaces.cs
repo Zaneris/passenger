@@ -24,7 +24,7 @@ public static class AppPlaces
     /// recorded by its file alone (line 0), and one in a file not on this machine as reported.</summary>
     public static SourcePlace InEditor(SourcePlace place, Func<string, TextSnapshot?> texts)
     {
-        if (place.Line <= 0 || !ServerPlaces.CountedAsXml(place.File) || !File.Exists(place.File))
+        if (place.Line <= 0 || !ServerPlaces.CountedAsXml(place.File) || !FoundPaths.Askable(place.File) || !File.Exists(place.File))
         {
             return place;
         }
@@ -33,12 +33,13 @@ public static class AppPlaces
     }
 
     /// <summary>An element's details with every place in them at the editor's line, each file read once; a Windows Forms one's
-    /// read from its designer code (<see cref="DesignerPlaces"/>).</summary>
-    public static ElementDetails InEditor(ElementDetails details, EditorArea editors)
+    /// read from its designer code (<see cref="DesignerPlaces"/>). Those of an <paramref name="app"/> whose XAML is followed go
+    /// through the edits since the text it holds (<see cref="XamlHotReload.InTextNow"/>).</summary>
+    public static ElementDetails InEditor(ElementDetails details, EditorArea editors, LiveApp? app)
     {
         Func<string, TextSnapshot?> texts = ServerPlaces.Texts(editors);
         details = DesignerPlaces.Placed(details, texts);
-        SourcePlace? Placed(SourcePlace? place) => place is null ? null : InEditor(place, texts);
+        SourcePlace? Placed(SourcePlace? place) => place is null ? null : InEditor(app?.Xaml?.InTextNow(place) ?? place, texts);
         return details with
         {
             Source = Placed(details.Source),

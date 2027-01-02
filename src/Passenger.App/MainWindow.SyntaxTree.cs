@@ -16,7 +16,10 @@ public partial class MainWindow
         ToolWindow window = new(ToolWindowIds.SyntaxTree, ToolWindowTitles.SyntaxTree, IconKeys.SyntaxTree,
             () => view = new SyntaxTreeView(SelectSource), ToolAnchor.RightTop)
         {
+            Purpose = ToolWindowPurposes.SyntaxTree,
             Serves = ToolWindowServes.EveryFolder,
+            Comes = ToolWindowComes.WhenShown,
+            Leaves = ToolWindowLeaves.WithFiles,
             Action = AppActions.ShowSyntaxTree,
         };
         Dock.Add(window);
@@ -25,7 +28,7 @@ public partial class MainWindow
         Editors.CaretMoved += (_, _) => Follow();
         Closed += (_, _) => ChangeSource(null);
 
-        OpenDocument? Source() => Dock.IsShown(ToolWindowIds.SyntaxTree)
+        OpenDocument? Source() => Dock.IsSeen(ToolWindowIds.SyntaxTree)
             && Editors.ActiveFile is { Syntax: not null } active
             && ReferenceEquals(Editors.CodeEditor.Document, active.Text) ? active : null;
 

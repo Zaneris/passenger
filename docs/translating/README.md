@@ -1,10 +1,10 @@
 # Translating Passenger
 
-Passenger is read in English and in ten more languages: German (`de`), French (`fr`), Spanish (`es`), Italian (`it`),
-Hindi (`hi`), Punjabi (`pa`), Simplified Chinese (`zh-Hans`), Japanese (`ja`), Turkish (`tr`) and Brazilian Portuguese
-(`pt`). Their first translations were made by machine and are marked so, for people who speak each language to make
-better. This guide is how a translation is written, so every language reads the same way and every change builds. Beside
-it:
+Passenger is read in English and in eleven more languages: German (`de`), French (`fr`), Spanish (`es`), Italian
+(`it`), Hindi (`hi`), Punjabi (`pa`), Simplified Chinese (`zh-Hans`), Japanese (`ja`), Russian (`ru`), Turkish (`tr`)
+and Brazilian Portuguese (`pt`). Their first translations were made by machine and are marked so, for people who speak
+each language to make better. This guide is how a translation is written, so every language reads the same way and
+every change builds. Beside it:
 
 - [`decisions.md`](decisions.md): the choices made once for every language (which Portuguese, which Chinese, how the
   reader is addressed, the names Passenger gives its own features).
@@ -215,7 +215,8 @@ so a reviewer can take an area at a time.
 Each release's notes are written in English as `docs/release-notes/X.Y.Z.md`, and translated into every language
 Passenger carries as `docs/release-notes/<language>/X.Y.Z.md` (`docs/release-notes/de/0.5.2.md`). What's New shows a
 version's notes in the language a person reads Passenger in, and the English where that language has none; a patch
-release's earlier notes of its minor version beneath its own, each the same way. The GitHub release's notes stay English.
+release's earlier notes of its minor version beneath its own, each the same way. The GitHub release's notes stay
+English, and so do a preview's (`X.Y.Z-preview.N.md`), which no language translates.
 
 They are translated at the end of each release's preparation, once the English is final, as the words are, by each
 language's glossary: action names, menus and Settings' places as the window shows them in that language (`Settings ›

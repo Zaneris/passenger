@@ -6,7 +6,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
     <PackageReference Include="Tint" />
     <ProjectReference Include="../Passenger.Editor/Passenger.Editor.csproj" />
     <ProjectReference Include="../Passenger.Lsp/Passenger.Lsp.csproj" />
@@ -14,6 +13,22 @@
     <!-- A .feature file's folds, from Gherkin's own reading of it (Gherkin/FeatureReading). -->
     <ProjectReference Include="../Passenger.Workspace/Passenger.Workspace.csproj" />
   </ItemGroup>
+
+  <!-- Roslyn's compiler, the server's own (RoslynServer.targets), which the app's process takes from roslyn/: compiled
+       against this machine's server, the same assemblies on every system. -->
+  <PropertyGroup>
+    <RoslynServerFor>$(NETCoreSdkRuntimeIdentifier)</RoslynServerFor>
+  </PropertyGroup>
+  <Import Project="../Passenger.Lsp/RoslynServer.targets" />
+  <ItemGroup>
+    <RoslynServerAssembly Include="Microsoft.CodeAnalysis;Microsoft.CodeAnalysis.CSharp" />
+  </ItemGroup>
+  <!-- And its Visual Basic, for a form's code in it, loaded once one is read. -->
+  <Target Name="ReferenceRoslynVisualBasic" AfterTargets="ReferenceRoslynServer">
+    <ItemGroup>
+      <Reference Include="@(RoslynVisualBasicAssembly)" Condition="'%(Filename)' == 'Microsoft.CodeAnalysis.VisualBasic'" Private="false" />
+    </ItemGroup>
+  </Target>
 
   <!-- What C#'s refactorings refuse in the words they are asked, one rule for the extension and the dialogs, compiled here
        beside the CodeBrackets it reads through. -->

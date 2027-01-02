@@ -22,20 +22,21 @@ public static class ExceptionTypes
             .Select(s => s.ContainerName is { Length: > 0 } container ? $"{container}.{s.Name}" : s.Name)
             .Distinct(StringComparer.Ordinal)];
 
-    /// <summary>The types that match what is typed, best first: those whose name starts with it, then those that contain it,
+    /// <summary>The types that match what is typed, best first: those whose name starts with its first word, then the others that hold each,
     /// each by name; a name with dots is matched against the full name.</summary>
     public static IReadOnlyList<string> Matching(IEnumerable<string> types, string typed)
     {
-        string query = typed.Trim();
-        if (query.Length == 0)
+        TypedWords words = TypedWords.Of(typed);
+        if (words.IsEmpty)
         {
             return [.. types.OrderBy(Name, StringComparer.OrdinalIgnoreCase)];
         }
-        bool full = query.Contains('.');
+        string query = words.Words[0];
+        bool full = typed.Contains('.');
         return [.. types
             .Select(type => (Type: type, Text: full ? type : Name(type)))
+            .Where(t => words.Fit(t.Text))
             .Select(t => (t.Type, At: t.Text.IndexOf(query, StringComparison.OrdinalIgnoreCase)))
-            .Where(t => t.At >= 0)
             .OrderBy(t => t.At == 0 ? 0 : 1)
             .ThenBy(t => Name(t.Type), StringComparer.OrdinalIgnoreCase)
             .ThenBy(t => t.Type, StringComparer.Ordinal)

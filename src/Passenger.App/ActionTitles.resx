@@ -324,6 +324,14 @@
     <value>Add .NET to the Shell's PATH…</value>
     <comment>The title of the action app.dotnet.addToPath, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="TakeOutDotnetLines" xml:space="preserve">
+    <value>Take Old .NET Lines out of the Shell's Startup File…</value>
+    <comment>The title of the action app.dotnet.takeOutLines, as the menus, Find Action and its tips show it: lines an earlier Passenger wrote there.</comment>
+  </data>
+  <data name="DotnetInUse" xml:space="preserve">
+    <value>Show the .NET in Use</value>
+    <comment>The title of the action app.dotnet.inUse, as the menus, Find Action and its tips show it: the status bar then says which .NET installation Passenger uses, and why.</comment>
+  </data>
   <data name="AddCommand" xml:space="preserve">
     <value>Add the {command} Command…</value>
     <comment>The title of the action app.command.add; {command} is the command's name, passenger-ide.</comment>
@@ -616,6 +624,14 @@
     <value>Update Database to {migration}</value>
     <comment>Update Database to Chosen Migration's title; {migration} is the migration chosen in the Migrations window.</comment>
   </data>
+  <data name="RollBackToNamed" xml:space="preserve">
+    <value>Roll Back to {migration} ({count, number} taken back)…</value>
+    <comment>Update Database to Chosen Migration's title where it takes back migrations the database has: the {count} applied after {migration}. A question comes first.</comment>
+  </data>
+  <data name="UpdateDatabaseOf" xml:space="preserve">
+    <value>Update {database}</value>
+    <comment>Update Database's title in a menu where the database is known; {database} is it by its name: grove.db (SQLite, Grove.Web).</comment>
+  </data>
   <data name="ScriptMigrations" xml:space="preserve">
     <value>Script Migrations…</value>
     <comment>The title of the action app.migrations.script, as the menus, Find Action and its tips show it.</comment>
@@ -844,6 +860,14 @@
     <value>Add Docker Support…</value>
     <comment>The title of the action app.explorer.addDockerSupport, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="UpgradeFramework" xml:space="preserve">
+    <value>Upgrade Projects to a Newer .NET…</value>
+    <comment>The title of the action app.explorer.upgradeFramework, as the menus, Find Action and its tips show it: projects of .NET Framework written in today's project format and, where the person wants it, moved to modern .NET, and projects of an older .NET moved to a newer one.</comment>
+  </data>
+  <data name="FormsAnywhere" xml:space="preserve">
+    <value>Run Windows Forms Apps on macOS and Linux…</value>
+    <comment>The title of the action app.explorer.formsAnywhere, as the menus, Find Action and its tips show it: the solution's Windows Forms apps are changed to run on macOS and Linux too.</comment>
+  </data>
   <data name="AddDockerCompose" xml:space="preserve">
     <value>Add Docker Compose…</value>
     <comment>The title of the action app.explorer.addDockerCompose, as the menus, Find Action and its tips show it.</comment>
@@ -860,6 +884,14 @@
     <value>Manage NuGet Packages</value>
     <comment>The title of the action app.explorer.manageNuGet, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="UpdatePackage" xml:space="preserve">
+    <value>Update Package</value>
+    <comment>The title of the action app.explorer.updatePackage, as a package's menu in the Explorer shows it: the package moved to its newest version in that project.</comment>
+  </data>
+  <data name="ShowInNuGet" xml:space="preserve">
+    <value>Show in NuGet</value>
+    <comment>The title of the action app.explorer.showInNuGet, as a package's menu in the Explorer shows it: the NuGet window with that package chosen.</comment>
+  </data>
   <data name="ManageNuGetForSolution" xml:space="preserve">
     <value>Manage NuGet Packages for Solution</value>
     <comment>The title of the action app.explorer.manageNuGetForSolution, as the menus, Find Action and its tips show it.</comment>
@@ -868,9 +900,21 @@
     <value>Manage User Secrets</value>
     <comment>The title of the action app.explorer.manageUserSecrets, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="ManageUserSecretsNamed" xml:space="preserve">
+    <value>Manage User Secrets of {project}</value>
+    <comment>The title of the action app.explorer.manageUserSecrets as Find Action, the main menu and its tips show it where one project is meant.</comment>
+  </data>
   <data name="EditProjectFile" xml:space="preserve">
     <value>Edit Project File</value>
     <comment>The title of the action app.explorer.editProjectFile, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="ProjectProperties" xml:space="preserve">
+    <value>Project Properties…</value>
+    <comment>The title of the action app.explorer.projectProperties, as Find Action and its tips show it: a project's settings in a form.</comment>
+  </data>
+  <data name="ProjectPropertiesInMenu" xml:space="preserve">
+    <value>Properties…</value>
+    <comment>Project Properties' name in a project row's menu.</comment>
   </data>
   <data name="EditSolutionFile" xml:space="preserve">
     <value>Edit Solution File</value>
@@ -891,6 +935,10 @@
   <data name="ExcludeFromProject" xml:space="preserve">
     <value>Exclude from Project</value>
     <comment>The title of the action app.explorer.excludeFromProject, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="RunCustomTool" xml:space="preserve">
+    <value>Run Custom Tool</value>
+    <comment>The title of the action app.explorer.runCustomTool, as the menus, Find Action and its tips show it: the code of the files chosen in the Explorer, or of the one shown, made again by the custom tool their project names (a .settings file's class). Named as Visual Studio names it in each language.</comment>
   </data>
   <data name="CompareFiles" xml:space="preserve">
     <value>Compare Files</value>
@@ -944,21 +992,41 @@
     <value>Build Selected Projects</value>
     <comment>The title of the action app.build.selected, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="BuildNamed" xml:space="preserve">
+    <value>Build {project}</value>
+    <comment>The title of the action app.build.selected as Find Action, the main menu and its tips show it where one project is meant: that project built.</comment>
+  </data>
   <data name="RebuildSelected" xml:space="preserve">
     <value>Rebuild Selected Projects</value>
     <comment>The title of the action app.build.rebuildSelected, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="RebuildNamed" xml:space="preserve">
+    <value>Rebuild {project}</value>
+    <comment>The title of the action app.build.rebuildSelected as Find Action, the main menu and its tips show it where one project is meant.</comment>
   </data>
   <data name="CleanSelected" xml:space="preserve">
     <value>Clean Selected Projects</value>
     <comment>The title of the action app.build.cleanSelected, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="CleanNamed" xml:space="preserve">
+    <value>Clean {project}</value>
+    <comment>The title of the action app.build.cleanSelected as Find Action, the main menu and its tips show it where one project is meant: its build's output deleted.</comment>
+  </data>
   <data name="Publish" xml:space="preserve">
     <value>Publish…</value>
     <comment>The title of the action app.build.publish, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="PublishNamed" xml:space="preserve">
+    <value>Publish {project}…</value>
+    <comment>The title of the action app.build.publish as Find Action, the main menu and its tips show it where one project is meant.</comment>
+  </data>
   <data name="PublishAgain" xml:space="preserve">
     <value>Publish Again</value>
     <comment>The title of the action app.build.publishAgain, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="PublishAgainNamed" xml:space="preserve">
+    <value>Publish {project} Again ({profile})</value>
+    <comment>The title of the action app.build.publishAgain where there is something to publish again: the project, and in parentheses what it was last published with (a publish profile's name, a folder, or an export's preset or platform).</comment>
   </data>
   <data name="RunProgram" xml:space="preserve">
     <value>Run</value>
@@ -1024,6 +1092,10 @@
     <value>Stop All</value>
     <comment>The title of the action app.stopAll, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="StopWork" xml:space="preserve">
+    <value>Stop Background Work</value>
+    <comment>The title of the action app.stopWork, as the menus, Find Action and its tips show it: it ends what the status bar says is under way that is no program and no build (an import, a push).</comment>
+  </data>
   <data name="Rerun" xml:space="preserve">
     <value>Rerun</value>
     <comment>The title of the action app.rerun, as the menus, Find Action and its tips show it.</comment>
@@ -1035,6 +1107,14 @@
   <data name="RunWindowStop" xml:space="preserve">
     <value>Stop Program in Run Window</value>
     <comment>The title of the action app.runWindow.stop, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="DebugWindowRerun" xml:space="preserve">
+    <value>Rerun Program in Debug Window</value>
+    <comment>The title of the action app.debugWindow.rerun, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="DebugWindowStop" xml:space="preserve">
+    <value>Stop Program in Debug Window</value>
+    <comment>The title of the action app.debugWindow.stop, as the menus, Find Action and its tips show it.</comment>
   </data>
   <data name="EditConfigurations" xml:space="preserve">
     <value>Edit Configurations…</value>
@@ -1071,10 +1151,6 @@
   <data name="ShowRun" xml:space="preserve">
     <value>Run Tool Window</value>
     <comment>The title of the action showing the Run tool window, where Run alone runs a program.</comment>
-  </data>
-  <data name="ShowAspire" xml:space="preserve">
-    <value>Aspire Tool Window</value>
-    <comment>The title of the action showing the Aspire tool window.</comment>
   </data>
   <data name="AspireRefresh" xml:space="preserve">
     <value>Refresh Aspire Resources</value>
@@ -1219,6 +1295,10 @@
   <data name="GoToImplementation" xml:space="preserve">
     <value>Go to Implementation</value>
     <comment>The title of the action app.code.goToImplementation, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="GoToInterceptor" xml:space="preserve">
+    <value>Go to Interceptor</value>
+    <comment>The title of the action app.code.goToInterceptor, as the menus, Find Action and its tips show it: it goes from a call to the interceptor (a method a source generator writes) that takes its place as the code compiles.</comment>
   </data>
   <data name="GoToTypeDeclaration" xml:space="preserve">
     <value>Go to Type Declaration</value>
@@ -1716,9 +1796,21 @@
     <value>Pin to Line</value>
     <comment>The title of the action app.debug.pinToLine, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="GoToPin" xml:space="preserve">
+    <value>Go to Pinned Value…</value>
+    <comment>The title of the action app.debug.goToPin, as the menus, Find Action and its tips show it: lists the values pinned to lines, to go to one.</comment>
+  </data>
+  <data name="UnpinAll" xml:space="preserve">
+    <value>Unpin All Values</value>
+    <comment>The title of the action app.debug.unpinAll, as the menus, Find Action and its tips show it: takes away every value pinned to a line.</comment>
+  </data>
   <data name="UnpinFromLine" xml:space="preserve">
     <value>Unpin from Line</value>
     <comment>Pin to Line's title on an expression pinned to the caret's line already.</comment>
+  </data>
+  <data name="WhenChanged" xml:space="preserve">
+    <value>When Did This Change?</value>
+    <comment>The title of the action app.debug.whenDidThisChange, and of the item of a value's menu, as the menus, Find Action and its tips show it: goes back through the program's recorded calls to where the value last changed.</comment>
   </data>
   <data name="MarkObject" xml:space="preserve">
     <value>Mark Object</value>
@@ -1944,6 +2036,10 @@
     <value>Build for XAML Preview</value>
     <comment>The title of the action app.xaml.buildForPreview, which the XAML preview's link shows too.</comment>
   </data>
+  <data name="AddDesignData" xml:space="preserve">
+    <value>Add Design-Time Data</value>
+    <comment>The title of the action app.editor.addDesignData, a button on the XAML preview's bar too: it writes Design.DataContext, the data a page is drawn with while it is designed, into the page.</comment>
+  </data>
   <data name="MarkdownPreview" xml:space="preserve">
     <value>Markdown Preview</value>
     <comment>The title of the action app.editor.markdownPreview, as the menus, Find Action and its tips show it.</comment>
@@ -1992,6 +2088,54 @@
     <value>Move Down</value>
     <comment>The title of the action app.design.moveDown, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="FormAlignLefts" xml:space="preserve">
+    <value>Align Left Edges</value>
+    <comment>The title of the action app.design.alignLefts, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="FormAlignCenters" xml:space="preserve">
+    <value>Align Centers in a Column</value>
+    <comment>The title of the action app.design.alignCenters, as the menus, Find Action and its tips show it. The controls stand one above another, their centers on one vertical line.</comment>
+  </data>
+  <data name="FormAlignRights" xml:space="preserve">
+    <value>Align Right Edges</value>
+    <comment>The title of the action app.design.alignRights, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="FormAlignTops" xml:space="preserve">
+    <value>Align Top Edges</value>
+    <comment>The title of the action app.design.alignTops, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="FormAlignMiddles" xml:space="preserve">
+    <value>Align Centers in a Row</value>
+    <comment>The title of the action app.design.alignMiddles, as the menus, Find Action and its tips show it. The controls stand side by side, their centers on one horizontal line.</comment>
+  </data>
+  <data name="FormAlignBottoms" xml:space="preserve">
+    <value>Align Bottom Edges</value>
+    <comment>The title of the action app.design.alignBottoms, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="FormSameWidth" xml:space="preserve">
+    <value>Make Same Width</value>
+    <comment>The title of the action app.design.sameWidth, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="FormSameHeight" xml:space="preserve">
+    <value>Make Same Height</value>
+    <comment>The title of the action app.design.sameHeight, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="FormSameSize" xml:space="preserve">
+    <value>Make Same Width and Height</value>
+    <comment>The title of the action app.design.sameSize, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="FormSpaceAcross" xml:space="preserve">
+    <value>Space Evenly Across</value>
+    <comment>The title of the action app.design.spaceAcross, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="FormSpaceDown" xml:space="preserve">
+    <value>Space Evenly Down</value>
+    <comment>The title of the action app.design.spaceDown, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="FormTabOrder" xml:space="preserve">
+    <value>Tab Order</value>
+    <comment>The title of the action app.design.tabOrder, as the menus, Find Action and its tips show it: the order the Tab key goes through a form's controls.</comment>
+  </data>
   <data name="SvgPreview" xml:space="preserve">
     <value>SVG Preview</value>
     <comment>The title of the action app.editor.svgPreview, as the menus, Find Action and its tips show it.</comment>
@@ -2004,9 +2148,21 @@
     <value>Close Solution</value>
     <comment>The title of the action app.closeSolution, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="SwitchSolution" xml:space="preserve">
+    <value>Switch Solution…</value>
+    <comment>The action opening the title bar's list of the solutions open and the recent ones, the keys in it.</comment>
+  </data>
   <data name="RestoreDefaultLayout" xml:space="preserve">
     <value>Restore Default Layout</value>
     <comment>The title of the action app.window.restoreDefaultLayout, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="RenameTerminalTab" xml:space="preserve">
+    <value>Rename Terminal Tab…</value>
+    <comment>The title of the action app.terminal.renameTab, as Find Action and its tips show it.</comment>
+  </data>
+  <data name="ClearConsole" xml:space="preserve">
+    <value>Clear Console</value>
+    <comment>The title of the action app.console.clear, as Find Action, a console's button and its menu show it: empties the console with the keys, or the terminal's buffer.</comment>
   </data>
   <data name="NewTerminalSession" xml:space="preserve">
     <value>New Terminal Session</value>
@@ -2116,9 +2272,25 @@
     <value>Update NuGet Package in All Projects</value>
     <comment>The title of the action app.nuget.updateEverywhere, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="NuGetRemoveUnreferenced" xml:space="preserve">
+    <value>Remove Unreferenced…</value>
+    <comment>The title of the action app.nuget.removeUnreferenced, as Find Action and the NuGet window's button show it: takes the versions of packages no project references out of Directory.Packages.props, once asked.</comment>
+  </data>
   <data name="NuGetUpdateSelected" xml:space="preserve">
     <value>Update Selected NuGet Packages</value>
     <comment>The title of the action app.nuget.updateSelected, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="UnityPackagesRefresh" xml:space="preserve">
+    <value>Refresh Unity Packages</value>
+    <comment>The title of the action app.unity.packages.refresh, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="UnityPackagesUpdateAll" xml:space="preserve">
+    <value>Update All Unity Packages</value>
+    <comment>The title of the action app.unity.packages.updateAll, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="LiveTreeParts" xml:space="preserve">
+    <value>Leave Out Template Parts</value>
+    <comment>The title of the action app.liveTree.leaveOutParts, a choice turned on and off: the Live Visual Tree lists the app's own controls without the parts their templates make.</comment>
   </data>
   <data name="LiveTreeRefresh" xml:space="preserve">
     <value>Refresh Live Visual Tree</value>
@@ -2156,6 +2328,10 @@
     <value>Branches…</value>
     <comment>The title of the action app.vcs.branches, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="DeleteGoneBranches" xml:space="preserve">
+    <value>Delete Local Branches Gone from Remote…</value>
+    <comment>The title of the action app.vcs.deleteGoneBranches, as the menus, Find Action and its tips show it.</comment>
+  </data>
   <data name="NextChange" xml:space="preserve">
     <value>Next Change</value>
     <comment>The title of the action app.vcs.nextChange, as the menus, Find Action and its tips show it.</comment>
@@ -2167,6 +2343,10 @@
   <data name="RollbackLines" xml:space="preserve">
     <value>Rollback Lines</value>
     <comment>The title of the action app.vcs.rollbackLines, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="Rollback" xml:space="preserve">
+    <value>Rollback…</value>
+    <comment>A changed file's menu item in the Commit window: put it back as the last commit has it, once the person agrees.</comment>
   </data>
   <data name="Stage" xml:space="preserve">
     <value>Stage</value>
@@ -2183,6 +2363,22 @@
   <data name="DiffSettings" xml:space="preserve">
     <value>Diff Settings</value>
     <comment>The title of the action app.vcs.diffSettings, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="NextDifference" xml:space="preserve">
+    <value>Next Difference</value>
+    <comment>A diff's button: to the change after.</comment>
+  </data>
+  <data name="PreviousDifference" xml:space="preserve">
+    <value>Previous Difference</value>
+    <comment>A diff's button: to the change before.</comment>
+  </data>
+  <data name="AcceptLeftSide" xml:space="preserve">
+    <value>Accept Left Side</value>
+    <comment>The merge window's arrow on the left side's change.</comment>
+  </data>
+  <data name="AcceptRightSide" xml:space="preserve">
+    <value>Accept Right Side</value>
+    <comment>The merge window's arrow on the right side's change.</comment>
   </data>
   <data name="DiffJumpToSource" xml:space="preserve">
     <value>Jump to Source</value>
@@ -2363,5 +2559,9 @@
   <data name="DiagramText" xml:space="preserve">
     <value>Open Diagram as Text</value>
     <comment>The title of the action app.dependencyMap.diagramText: the class diagram's .cd file opened in the editor as its XML.</comment>
+  </data>
+  <data name="MoveTeamFilesIn" xml:space="preserve">
+    <value>Move Team Files into .passenger</value>
+    <comment>The title of the action app.moveTeamFilesIn, as Find Action and its tips show it: moves passenger-runs.json and passenger-layers.json, which Git tracks at the folder's top, into the folder's .passenger.</comment>
   </data>
 </root>

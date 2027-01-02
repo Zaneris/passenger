@@ -16,13 +16,15 @@ public interface ILineMark
 
 /// <summary>A line (from zero) of a file, or a place on it given its column, carried with the file's text while it is open
 /// (<see cref="Attach"/>) by an anchor there. A line's anchor is at its first character: text inserted before it or at its
-/// very start pushes it along, so a line broken at its start goes down with its code, and a line removed lands where the
-/// removal did. An edit that leaves the anchor inside its line puts it back at the line's start, so the line keeps its own
-/// first character. A place's anchor stays before text inserted at it and moves with what is around it, on its line or
-/// another. Closed, it stays where it was.</summary>
+/// very start pushes it along, and a line removed lands where the removal did; a second one, at its code, takes it down where
+/// the line is broken in its indent. An edit that leaves either elsewhere on its line puts it back. A place's anchor stays
+/// before text inserted at it and moves with what is around it, on its line or another. Closed, it stays where it was.</summary>
 public sealed class AnchoredLine(int line, int? column = null)
 {
     private Anchor? anchor;
+
+    /// <summary>At where a line's code begins (<see cref="TextNavigation.CodeStart"/>); null for a place.</summary>
+    private Anchor? code;
     private TextDocument? text;
 
     /// <summary>The line as last read from its anchor (<see cref="Follow"/>), or as given.</summary>
@@ -41,6 +43,7 @@ public sealed class AnchoredLine(int line, int? column = null)
         anchor = Column is int at
             ? document.AnchorAt(span.Start + Math.Clamp(at, 0, span.Length), AnchorGravity.Before)
             : document.AnchorAt(span.Start, AnchorGravity.After);
+        code = Column is null ? document.AnchorAt(TextNavigation.CodeStart(now, span), AnchorGravity.After) : null;
     }
 
     /// <summary>Makes the place its line's, anchored from now on as a line is.</summary>
@@ -61,7 +64,8 @@ public sealed class AnchoredLine(int line, int? column = null)
     public void Detach()
     {
         anchor?.Remove();
-        anchor = null;
+        code?.Remove();
+        (anchor, code) = (null, null);
         text = null;
     }
 
@@ -102,12 +106,13 @@ public sealed class AnchoredLine(int line, int? column = null)
         }
         TextSnapshot now = text.Snapshot;
         int offset = anchor.Offset;
-        int line = now.GetLineFromOffset(offset);
-        int start = now.GetLineStart(line);
-        int? column = Column is null ? null : offset - start;
-        if (Column is null && start != offset)
+        int line = code is null ? now.GetLineFromOffset(offset) : TextNavigation.LineOfCode(now, offset, code.Offset);
+        LineSpan span = now.GetLine(line);
+        int? column = code is null ? offset - span.Start : null;
+        if (code is not null)
         {
-            anchor.MoveTo(start);
+            Keep(anchor, offset, span.Start);
+            Keep(code, code.Offset, TextNavigation.CodeStart(now, span));
         }
         if (line == Line && column == Column)
         {
@@ -115,6 +120,14 @@ public sealed class AnchoredLine(int line, int? column = null)
         }
         (Line, Column) = (line, column);
         return true;
+    }
+
+    private static void Keep(Anchor held, int at, int place)
+    {
+        if (at != place)
+        {
+            held.MoveTo(place);
+        }
     }
 
     /// <summary>The longest line compared on the stack.</summary>

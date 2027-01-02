@@ -36,14 +36,14 @@ public sealed class McpIosSimulatorTests : McpRig
         {
             McpClient client = await Start(["--mcp", folder], languageServer: false);
             // Each program it takes on is in its log as it does.
-            await Call(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["logEveryProgram"] = true } });
-            await Until(async () => (await Call(client, McpTools.Workspace)).GetProperty("runConfigurations").EnumerateArray().Any(c => c.GetString() == head),
+            await Call(client, McpTools.IdeSet, new() { ["changes"] = new Dictionary<string, object> { ["logEveryProgram"] = true } });
+            await Until(async () => (await Call(client, McpTools.IdeWorkspace)).GetProperty("runConfigurations").EnumerateArray().Any(c => c.GetString() == head),
                 "the head's run configuration");
-            async Task<string?> ChosenAsync() => (await Call(client, McpTools.Workspace)).GetProperty("chosenConfiguration").GetString();
+            async Task<string?> ChosenAsync() => (await Call(client, McpTools.IdeWorkspace)).GetProperty("chosenConfiguration").GetString();
             string? chosen = await ChosenAsync();
             Assert.True(chosen is not null && chosen != head, $"The folder opened on {chosen} chosen");
 
-            CallToolResult refused = await Result(client, McpTools.Run, new() { ["configuration"] = head });
+            CallToolResult refused = await Result(client, McpTools.RunStart, new() { ["configuration"] = head });
             Assert.True(refused.IsError == true && Text(refused).Contains($"{Refusals.NoRunTarget(head).English} ({McpTools.IdeAction} {AppActions.ChooseRunTarget} with input \"{head}:\"",
                 StringComparison.Ordinal), $"run of the head with no simulator chosen did not say how an agent chooses one: {Text(refused)}");
             Assert.Equal(chosen, await ChosenAsync());
@@ -53,7 +53,7 @@ public sealed class McpIosSimulatorTests : McpRig
             Assert.Equal(chosen, await ChosenAsync());
 
             // Longer than the build, the boot, the install and the start take: the answer comes at the start, not at the wait's end.
-            JsonElement ran = await Call(client, McpTools.Run, new() { ["configuration"] = head, ["waitSeconds"] = 3600 });
+            JsonElement ran = await Call(client, McpTools.RunStart, new() { ["configuration"] = head, ["waitSeconds"] = 3600 });
             string status = ran.GetProperty("status").GetString() ?? string.Empty;
             Assert.True(ran.GetProperty("stillRunning").GetBoolean() && status.StartsWith($"Running {head}, ", StringComparison.Ordinal),
                 $"run did not answer once the app started on {target.Name}: {ran}");

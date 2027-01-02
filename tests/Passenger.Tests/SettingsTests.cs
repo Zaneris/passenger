@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Avalonia;
 using Avalonia.Controls;
@@ -16,6 +17,8 @@ using Passenger.App.State;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.TestTables;
+using Passenger.Text;
 
 namespace Passenger.Tests;
 
@@ -32,6 +35,7 @@ public sealed class SettingsTests : IDisposable
     public void Settings_previews_applies_and_cancels_each_change_where_a_person_sees_it()
     {
         Flow.StepApart<SettingsTests>("visual edits preview without saving and cancel restores the last apply", t => t.Visual_edits_preview_without_saving_and_cancel_restores_the_last_apply());
+        Flow.StepApart<SettingsTests>("a pages restore defaults puts back the settings its rows show and greys while none differs", t => t.A_pages_Restore_Defaults_puts_back_the_settings_its_rows_show_and_greys_while_none_differs());
         Flow.StepApart<SettingsTests>("preview overlays other windows and external changes without undoing them on close", t => t.Preview_overlays_other_windows_and_external_changes_without_undoing_them_on_close());
         Flow.StepApart<SettingsTests>("soft wrap and the terminals size and cursor show as changed in settings and go back as it closes unapplied", t => t.Soft_wrap_and_the_terminals_size_and_cursor_show_as_changed_in_settings_and_go_back_as_it_closes_unapplied());
         Flow.StepApart<SettingsTests>("a change reaches every editor and the next window opens on it", t => t.A_change_reaches_every_editor_and_the_next_window_opens_on_it());
@@ -126,6 +130,8 @@ public sealed class SettingsTests : IDisposable
                 () => Every_family_the_font_lists_offer_draws_as_its_row_comes_into_view(window));
             Flow.Step("the pages stand in a tree the keys and the pointer open, a page of no rows of its own listing those under it with what each is for, and a search keeps the pages and options it matches under the pages above them, each row made as its page first shows it",
                 () => The_pages_stand_in_a_tree_and_a_search_keeps_the_pages_and_options_it_matches_under_the_pages_above_them(window));
+            Flow.Step("everyday words find the setting they mean in the person's language and in English, what comes closest is shown where nothing holds them all, and indentation leads to the .editorconfig",
+                () => Everyday_words_find_the_setting_they_mean_and_what_comes_closest_where_nothing_holds_them_all(window));
         }
         finally
         {
@@ -262,7 +268,7 @@ public sealed class SettingsTests : IDisposable
             // What the system shows of Passenger outside its words: Windows' file types and, from the next start, macOS's panels.
             (string Extension, string Name)[] types = [.. Installation.FileTypeNames(LanguageSetting.InForce("de"))];
             (string Extension, string Name)[] english = [.. Installation.FileTypeNames(UiLanguage.English)];
-            Assert.True(types.Length == 4 && types.Zip(english).All(t => t.First.Name.Length > 0 && t.First.Name != t.Second.Name),
+            Assert.True(types.Length == 7 && types.Zip(english).All(t => t.First.Name.Length > 0 && t.First.Name != t.Second.Name),
                 $"Windows names the file types Passenger registers [{string.Join(", ", types)}] in German, as [{string.Join(", ", english)}] in English: a German Explorer reads them in English");
             string note = Declared.DisplayLanguage.Row!.Note!.Shown;
             Assert.True(note.Contains("Passenger", StringComparison.Ordinal) && OperatingSystem.IsMacOS() == note.Contains("macOS", StringComparison.Ordinal),
@@ -389,9 +395,20 @@ public sealed class SettingsTests : IDisposable
             Assert.All(window.EditorArea.Groups, g => Assert.Equal(15, g.Editor.FontSize));
             Assert.Equal(LineNumbering.On, window.EditorArea.CodeEditor.LineNumbers);
 
+            // Apply lit by a change alone, greyed again once it is applied or taken back, OK lit throughout (#3060).
             dialog = window.ShowSettings();
+            Ui.Settle();
+            Button apply = Footer(dialog, "Apply");
+            Assert.True(!apply.IsEffectivelyEnabled && Footer(dialog, "OK").IsEffectivelyEnabled, "Apply is lit with nothing changed, or OK greyed, as Settings opens");
+            Assert.True(Ui.WordsOf(apply, ToolTip.TipProperty) == SettingsWords.NothingToApply.Shown,
+                $"Greyed Apply's tip says \"{Ui.WordsOf(apply, ToolTip.TipProperty)}\", not that nothing has changed, so a person can't tell why it won't act");
             dialog.Change(s => s with { EditorFontSize = 17 });
-            dialog.Apply();
+            Assert.True(apply.IsEffectivelyEnabled, "Apply stays greyed with the font size changed");
+            Ui.Click(apply);
+            Assert.True(!apply.IsEffectivelyEnabled && window.Settings.EditorFontSize == 17, "Apply stays lit once the change is in force, so it says something still waits");
+            dialog.Change(s => s with { EditorFontSize = 22 });
+            dialog.Change(s => s with { EditorFontSize = 17 });
+            Assert.False(apply.IsEffectivelyEnabled, "Apply is lit for a change taken back, which leaves nothing to apply");
             dialog.Change(s => s with { EditorFontSize = 22 });
             Assert.Equal(22, window.EditorArea.CodeEditor.FontSize);
             Ui.Click(dialog.GetVisualDescendants().OfType<Button>().First(b => b.Content as string == "Cancel"));
@@ -400,8 +417,32 @@ public sealed class SettingsTests : IDisposable
 
             dialog = window.ShowSettings();
             dialog.Change(s => s with { EditorFontSize = 20 });
-            dialog.Change(s => s with { EditorFontFamily = "Passenger Missing Font" });
-            Assert.NotNull(dialog.Refused);
+            AppSettings taken = dialog.Working;
+            // Each refused value greys OK and Apply naming its row, which says why (#3060): a font, a number weighed against another, a list's address.
+            foreach ((Setting refused, AppSettings with) in (IEnumerable<(Setting, AppSettings)>)[
+                (Declared.SignpostComplexityYellowFrom, taken with { SignpostComplexityYellowFrom = 500, SignpostComplexityRedFrom = 16 }),
+                (Declared.SymbolServerAddresses, taken with { SymbolServerAddresses = "http://symbols.example.com" }),
+                (Declared.EditorFontFamily, taken with { EditorFontFamily = "Passenger Missing Font" })])
+            {
+                dialog.Change(_ => with);
+                Assert.NotNull(dialog.Refused);
+                string label = refused.Row!.Label.English;
+                Assert.False(Footer(dialog, "OK").IsEffectivelyEnabled || Footer(dialog, "Apply").IsEffectivelyEnabled, $"OK or Apply could put in force a value of {label} Settings refuses");
+                string refusing = SettingsWords.ValueRefusedIn(SettingsDialog.PlaceOf(refused.Row.Page, refused.Row.Label)).Shown;
+                Assert.All((string[])["OK", "Apply"], words => Assert.True(Ui.WordsOf(Footer(dialog, words), ToolTip.TipProperty) == refusing,
+                    $"Greyed {words}'s tip says \"{Ui.WordsOf(Footer(dialog, words), ToolTip.TipProperty)}\", not the page and row whose value Settings refuses"));
+                Assert.True(dialog.RefusalSaid(refused) is { } said && said == refused.RefusalOf(dialog.Working)?.Shown,
+                    $"{label}'s row says \"{dialog.RefusalSaid(refused)}\" under its editor, where OK's tip sends the person to read why Settings refuses its value");
+            }
+            // A greyed number box dims its arrows with its digits, as a greyed button dims its icon.
+            SettingRow yellow = Declared.SignpostComplexityYellowFrom.Row!;
+            dialog.Page = yellow.Page;
+            dialog.Change(s => s with { SignpostComplexity = false });
+            Ui.Settle();
+            NumericUpDown greyed = Editor<NumericUpDown>(dialog, yellow.Label.English);
+            PathIcon[] arrows = [.. greyed.GetVisualDescendants().OfType<RepeatButton>().SelectMany(b => b.GetVisualDescendants().OfType<PathIcon>())];
+            Assert.True(!greyed.IsEffectivelyEnabled && arrows.Length > 0 && arrows.All(a => a.Opacity < 1),
+                $"The greyed number box of {yellow.Label.English} draws its {arrows.Length} arrows at [{string.Join(", ", arrows.Select(a => a.Opacity))}], as bright as a lit one's beside its dimmed digits");
             Assert.Equal(CodeEditor.CodeFont, window.EditorArea.CodeEditor.FontFamily);
             Ui.Press(dialog, "ESCAPE");
             Assert.False(dialog.IsVisible);
@@ -411,6 +452,122 @@ public sealed class SettingsTests : IDisposable
         {
             window.Close();
             store.Release();
+        }
+    }
+
+    /// <summary>A page's Restore Defaults puts back the settings its rows show, both of a row of two, unapplied until Apply as
+    /// any change is, each row showing them again; it greys, saying so, while none differs; the Keymap page's puts back its
+    /// shortcuts, and Live Templates' Restore Default a built-in template, the same way; and every page's in turn leaves no
+    /// setting Settings shows apart from a fresh Passenger's (#3061).</summary>
+    private void A_pages_Restore_Defaults_puts_back_the_settings_its_rows_show_and_greys_while_none_differs()
+    {
+        MainWindow window = Open();
+        try
+        {
+            AppSettings fresh = new();
+            AppSettings before = window.Settings;
+            SettingsDialog dialog = window.ShowSettings();
+            dialog.Page = SettingsDialog.EditorPage;
+            Ui.Settle();
+            Button restore = dialog.RestoreDefaultsButton;
+            Assert.True(restore.IsEffectivelyVisible && !restore.IsEffectivelyEnabled && Ui.WordsOf(restore, ToolTip.TipProperty) == SharedWords.Refused(SettingsWords.RestoreDefaults, SettingsWords.NothingToRestoreHere).Shown,
+                $"Restore Defaults is {(restore.IsEffectivelyVisible ? "lit" : "missing")} on the Editor page with nothing changed, or its tip says \"{Ui.WordsOf(restore, ToolTip.TipProperty)}\"");
+            dialog.Change(s => s with { LineNumbers = LineNumbering.Off, EditorFontSize = 19, SoftWrap = true, SoftWrapFiles = "*.md" });
+            Assert.True(restore.IsEffectivelyEnabled, "Restore Defaults stays greyed with the Editor page's settings changed");
+            // Lit, it gives no tip while its words show, as a button of words gives none, and its words once its icon stands alone.
+            ShrinkingButton shrinking = dialog.RestoreDefaultsButton;
+            Assert.True(shrinking.WordsShown && ToolTip.GetTip(shrinking) is null, $"Lit Restore Defaults beside its words gives the tip \"{ToolTip.GetTip(shrinking)}\", repeating them");
+            shrinking.Measure(new Size(shrinking.LeastWidth, shrinking.DesiredSize.Height));
+            Assert.True(!shrinking.WordsShown && Ui.WordsOf(shrinking, ToolTip.TipProperty) == SettingsWords.RestoreDefaults.Shown,
+                $"Restore Defaults as its icon alone gives the tip \"{Ui.WordsOf(shrinking, ToolTip.TipProperty)}\", not its words");
+            shrinking.GetVisualParent<Control>()!.InvalidateMeasure();
+            Ui.Settle();
+            // A search narrows what the page shows, never what it restores.
+            dialog.Query = "line numbers";
+            Ui.Settle();
+            Ui.Click(restore);
+            Assert.True(dialog.Working.LineNumbers == fresh.LineNumbers && dialog.Working.EditorFontSize == fresh.EditorFontSize
+                && dialog.Working.SoftWrap == fresh.SoftWrap && dialog.Working.SoftWrapFiles == fresh.SoftWrapFiles,
+                "Restore Defaults under a search left a setting of the Editor page, or the second of its soft wrap row's, apart from a fresh Passenger's");
+            Assert.True(Chosen(Editor<ComboBox>(dialog, Declared.LineNumbers.Row!.Label.English)) == SettingsWords.LineNumbersOn.Shown && window.EditorArea.CodeEditor.LineNumbers == fresh.LineNumbers,
+                "The row, or the editor's preview, still shows the line numbers as changed once their default was restored");
+            Assert.True(!restore.IsEffectivelyEnabled && window.Settings == before, "Restore Defaults stays lit once nothing differs, or put its settings in force before Apply");
+            dialog.Query = string.Empty;
+            Ui.Settle();
+            // The heading's row keeps Restore Defaults' height on a page without it, so no page's rows move.
+            Control headingRow = restore.GetVisualParent<Control>()!;
+            double withButton = headingRow.Bounds.Height;
+            dialog.Page = SettingsDialog.TrustPage;
+            Ui.Settle();
+            Assert.True(!restore.IsVisible && headingRow.Bounds.Height == withButton,
+                $"The heading's row is {headingRow.Bounds.Height} high on a page without Restore Defaults, {withButton} with it, so the rows under it jump between pages");
+
+            dialog.Page = SettingsDialog.KeymapPage;
+            Ui.Settle();
+            dialog.Rebind(AppActions.SplitRight, "meta shift F12");
+            Assert.True(restore.IsEffectivelyEnabled, "The Keymap page's Restore Defaults stays greyed with a shortcut changed");
+            Ui.Click(restore);
+            Assert.True(dialog.Working.Shortcuts.Count + dialog.Working.VSCodeShortcuts.Count + dialog.Working.IntelliJShortcuts.Count + dialog.Working.EmacsShortcuts.Count == 0
+                && !restore.IsEffectivelyEnabled, "The Keymap page's Restore Defaults left the person's shortcut, or stays lit");
+
+            dialog.Page = SettingsDialog.LiveTemplatesPage;
+            Ui.Settle();
+            LiveTemplatesPane templates = dialog.Templates;
+            Assert.True(templates.Choose("while"), "The Live Templates page does not list while");
+            string shipped = templates.DescriptionBox.Text ?? string.Empty;
+            Assert.False(templates.RestoreButton.IsEffectivelyEnabled, "Restore This Template is lit for a built-in template as it came");
+            Assert.True(Ui.WordsOf(templates.RestoreButton, ToolTip.TipProperty)?.StartsWith(SettingsWords.RestoreTemplate.Shown, StringComparison.Ordinal) == true,
+                $"The template's restore is named \"{Ui.WordsOf(templates.RestoreButton, ToolTip.TipProperty)}\", a letter from the page's Restore Defaults");
+            templates.DescriptionBox.Text = "Loops while it holds";
+            Ui.Settle();
+            Assert.True(templates.RestoreButton.IsEffectivelyEnabled, "Restore This Template stays greyed for a built-in template changed");
+            Ui.Click(templates.RestoreButton);
+            Assert.True(templates.DescriptionBox.Text == shipped && !templates.RestoreButton.IsEffectivelyEnabled && dialog.Working.LiveTemplates.Count == 0,
+                $"Restore This Template left while described \"{templates.DescriptionBox.Text}\", or a change of it kept, or itself lit");
+            // The page's Restore Defaults puts back a carried template changed and keeps one of the person's own, and the choice.
+            templates.DescriptionBox.Text = "Loops while it holds";
+            Ui.Click(templates.NewButton);
+            templates.ShortcutBox.Text = "mine";
+            templates.TextBox.Text = "Mine();";
+            Ui.Settle();
+            Assert.True(templates.Choose("while"), "The Live Templates page no longer lists while");
+            // The list scrolled away from the template chosen stays where it is through the restore that makes it again.
+            IScrollable listed = templates.GetVisualDescendants().OfType<ListBox>().First().Scroll!;
+            listed.Offset = new Vector(0, Math.Max(0, listed.Offset.Y - (2 * ListRow.Height)));
+            Ui.Settle();
+            Vector scrolled = templates.Scrolled;
+            Ui.Click(restore);
+            templates = dialog.Templates;
+            Assert.True(templates.Chosen?.Abbreviation == "while" && templates.DescriptionBox.Text == shipped && templates.Rows.Any(t => t.Abbreviation == "mine")
+                && dialog.Working.LiveTemplates.Count == 1,
+                $"Restore Defaults left {templates.Chosen?.Abbreviation ?? "nothing"} chosen, while described \"{templates.DescriptionBox.Text}\", and the person's own template {(templates.Rows.Any(t => t.Abbreviation == "mine") ? "kept" : "gone")}");
+            Ui.Settle();
+            Assert.True(templates.Scrolled == scrolled, $"The templates' list made again by the restore stands scrolled to {templates.Scrolled}, where it stood at {scrolled}");
+            Assert.True(Ui.WordsOf(restore, ToolTip.TipProperty) == SharedWords.Refused(SettingsWords.RestoreDefaults, SettingsWords.TemplatesAsCarried).Shown,
+                $"Restore Defaults greyed with the person's own template standing says \"{Ui.WordsOf(restore, ToolTip.TipProperty)}\", not that Passenger's own templates are as it carries them");
+
+            // Every setting moved but those a preview lays on the window, then each page's Restore Defaults: none left moved.
+            string[] onScreen = [SettingsDialog.Appearance, SettingsDialog.LayoutPage, SettingsDialog.AccessibilityPage];
+            Setting[] moved = [.. Declared.Every.Where(s => s != Declared.DisplayLanguage && !onScreen.Contains(s.Row?.Page)
+                && (OperatingSystem.IsWindows() || (s != Declared.OpenFormsInDesigner && s != Declared.ContainerEngine)))];
+            dialog.Change(s => moved.Aggregate(s, (away, setting) => setting.Other(away)));
+            foreach (string page in SettingsDialog.EveryPage)
+            {
+                dialog.Page = page;
+                Ui.Settle();
+                if (restore.IsEffectivelyVisible && restore.IsEffectivelyEnabled)
+                {
+                    Ui.Click(restore);
+                }
+            }
+            string[] left = [.. moved.Select(s => s.MemberPath).Intersect(SettingMembers.Changed(fresh, dialog.Working))];
+            Assert.True(left.Length == 0, $"After every page's Restore Defaults these settings still differ from a fresh Passenger's: {string.Join(", ", left)}");
+            dialog.Close();
+            Assert.Equal(before, window.Settings);
+        }
+        finally
+        {
+            window.Close();
         }
     }
 
@@ -501,8 +658,8 @@ public sealed class SettingsTests : IDisposable
             dialog.Page = SettingsDialog.Appearance;
             Ui.Settle();
             ComboBox factor = Editor<ComboBox>(dialog, "Display scale");
-            Assert.Equal("100%", factor.SelectedItem);
-            factor.SelectedItem = "150%";
+            Assert.Equal("100%", Chosen(factor));
+            Choose(factor, "150%");
             Ui.Settle();
             Assert.Equal(1, window.Settings.DisplayScale);
             Assert.True(Scale(window.EditorArea.CodeEditor) == 1.5, "Settings did not show the display scale chosen before Apply");
@@ -563,9 +720,9 @@ public sealed class SettingsTests : IDisposable
             dialog.Page = SettingsDialog.Appearance;
             Ui.Settle();
             factor = Editor<ComboBox>(dialog, "Display scale");
-            Assert.Equal("150%", factor.SelectedItem);
+            Assert.Equal("150%", Chosen(factor));
             Assert.Equal(1.5, Scale(factor));
-            factor.SelectedItem = "200%";
+            Choose(factor, "200%");
             Ui.Settle();
             Assert.Equal(2, Scale(window.EditorArea.CodeEditor));
             dialog.Close();
@@ -575,12 +732,12 @@ public sealed class SettingsTests : IDisposable
             dialog.Page = SettingsDialog.Appearance;
             Ui.Settle();
             factor = Editor<ComboBox>(dialog, "Display scale");
-            factor.SelectedItem = "125%";
+            Choose(factor, "125%");
             dialog.Apply();
             Ui.Settle();
             Assert.Equal(1.25, Scale(factor));
             Assert.Equal(1.25, Scale(window.EditorArea.CodeEditor));
-            factor.SelectedItem = "100%";
+            Choose(factor, "100%");
             dialog.Ok();
             Ui.Settle();
             Assert.Equal(1, Scale(window.EditorArea.CodeEditor));
@@ -609,7 +766,7 @@ public sealed class SettingsTests : IDisposable
             SettingsDialog dialog = window.ShowSettings();
             dialog.Page = SettingsDialog.Appearance;
             Ui.Settle();
-            Assert.Equal(["75%", "80%", "90%", "100%", "125%", "150%", "175%", "200%", "250%", "300%"], (string[])Editor<ComboBox>(dialog, "Display scale").ItemsSource!);
+            Assert.Equal(["75%", "80%", "90%", "100%", "125%", "150%", "175%", "200%", "250%", "300%"], Choices(Editor<ComboBox>(dialog, "Display scale")).AsEnumerable());
             string least = SettingsWords.DisplayScaleLeast(Numbers.Percent(Declared.LeastDisplayScale * 100, 0)).English;
             Assert.True(dialog.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text?.Contains($"It {least}.", StringComparison.Ordinal) == true),
                 $"Settings' note under Display scale does not say it {least}");
@@ -630,12 +787,12 @@ public sealed class SettingsTests : IDisposable
                 ComboBox box = Editor<ComboBox>(dialog, "Display scale");
                 Ui.Click(box);
                 Assert.True(box.IsDropDownOpen, "A click on the display scale's box did not open its list");
-                ComboBoxItem item = Assert.IsType<ComboBoxItem>(box.ContainerFromIndex(Array.IndexOf((string[])box.ItemsSource!, chosen)));
-                Assert.True(Scale(item) == shown && Scale(box) == shown, $"At {SizeSetting.Percent(shown)} the list's popup was drawn at {Scale(item)} and the dialog at {Scale(box)}");
+                ComboBoxItem item = Assert.IsType<ComboBoxItem>(box.Items[Array.IndexOf(Choices(box), chosen)]);
+                Assert.True(Scale(item) == shown && Scale(box) == shown, $"At {SizeSetting.Percent(shown).English} the list's popup was drawn at {Scale(item)} and the dialog at {Scale(box)}");
                 Ui.Click(item);
                 Assert.False(box.IsDropDownOpen, $"The list stayed open under the pointer after {chosen} was chosen");
                 Assert.Equal(size, Scale(window.EditorArea.CodeEditor));
-                Assert.Equal(chosen, Editor<ComboBox>(dialog, "Display scale").SelectedItem);
+                Assert.Equal(chosen, Chosen(Editor<ComboBox>(dialog, "Display scale")));
                 shown = size;
 
                 Assert.True(window.MinWidth == Math.Min(MainWindow.SmallestWidth * size, area.Width) && window.MinHeight == Math.Min(MainWindow.SmallestHeight * size, area.Height),
@@ -713,7 +870,7 @@ public sealed class SettingsTests : IDisposable
             dialog.Page = SettingsDialog.Appearance;
             Ui.Settle();
             Assert.Equal(expected, window.Settings.DisplayScale);
-            Assert.Equal(SizeSetting.Percent(expected), Editor<ComboBox>(dialog, "Display scale").SelectedItem);
+            Assert.Equal(SizeSetting.Percent(expected).Shown, Chosen(Editor<ComboBox>(dialog, "Display scale")));
             dialog.Close();
         }
         finally
@@ -929,7 +1086,7 @@ public sealed class SettingsTests : IDisposable
             string[] top = ["Appearance", "Accessibility", "General", "Keymap", "Editor", "Explorer", "Terminal", "Version Control", "Build, Run and Debug",
                 "Languages and Frameworks", "Agents"];
             Assert.Equal(top, dialog.Listed);
-            Assert.Equal("Settings | Editor | Code Style | GDScript", SettingsDialog.PlaceOfPage(SettingsDialog.GDScriptCodeStylePage));
+            Assert.Equal(PlacePath.Of("Settings", "Editor", "Code Style", "GDScript").English, SettingsDialog.PlaceOfPage(SettingsDialog.GDScriptCodeStylePage));
             // A page with no rows of its own lists those under it, each saying what it is for.
             string[] unsaid = [.. SettingsDialog.EveryPage.Except(dialog.Pages).SelectMany(group => SettingsDialog.EveryPage.Where(p => SettingsDialog.ParentOf(p) == group))
                 .Where(p => SettingsDialog.AboutOf(p) is null)];
@@ -1017,7 +1174,8 @@ public sealed class SettingsTests : IDisposable
                 dialog.Page = page;
                 Ui.Settle();
                 string about = SettingsDialog.AboutOf(page)!.Shown;
-                TextBlock[] words = [.. right.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && !string.IsNullOrEmpty(t.Text))];
+                TextBlock[] words = [.. right.GetVisualDescendants().OfType<TextBlock>()
+                    .Where(t => t.IsEffectivelyVisible && !string.IsNullOrEmpty(t.Text) && !dialog.RestoreDefaultsButton.IsVisualAncestorOf(t))];
                 Assert.True(words.Length > 2 && words[0].Text == SettingsDialog.NameOf(page).Shown && words[1].Text == about && words.Count(t => t.Text == about) == 1,
                     $"{page}'s page begins [{string.Join(" | ", words.Take(3).Select(t => t.Text))}], where it says first under its heading what it is for, once");
             }
@@ -1025,6 +1183,83 @@ public sealed class SettingsTests : IDisposable
         finally
         {
             dialog.Close();
+        }
+    }
+
+    /// <summary>A setting is found by the words a person has for it, little words passed over, in English whatever the
+    /// language and in the person's own; words no setting holds together show those holding most of them, said so; and a
+    /// search for indentation finds the row that opens or makes the folder's .editorconfig (#3612).</summary>
+    private void Everyday_words_find_the_setting_they_mean_and_what_comes_closest_where_nothing_holds_them_all(MainWindow window)
+    {
+        string wrap = SettingsWords.SoftWrapFilesLabel.English;
+        string idle = SettingsWords.SaveWhenIdleLabel.English;
+        string size = SettingsWords.EditorFontSizeLabel.English;
+        string indentation = SettingsWords.IndentationLabel.English;
+        (string Typed, string Finds)[] english =
+        [
+            ("word wrap", wrap), ("turn off blame", SettingsWords.SignpostAuthorsLabel.English), ("trailing spaces", indentation), ("indent size", indentation),
+            ("tabs or spaces", indentation), ("save automatically", idle), ("make text bigger", size), ("auto save", idle), ("format on save", SettingsWords.ReformatOnSaveLabel.English),
+        ];
+        (string Language, (string Typed, string Finds)[] Words)[] own =
+        [
+            ("de", [("zeilen umbrechen", wrap), ("die schrift größer machen", size), ("automatisch speichern", idle), ("leerzeichen am zeilenende", indentation)]),
+            ("ru", [("перенос строк", wrap), ("увеличить шрифт", size), ("табы или пробелы", indentation)]),
+            ("ja", [("行の折り返し", wrap), ("文字を大きく", size), ("行末の空白", indentation)]),
+        ];
+        foreach ((string? language, (string Typed, string Finds)[] words) in ((string?, (string, string)[])[])[(null, english), .. own.Select(o => ((string?)o.Language, ((string, string)[])[.. english, .. o.Words]))])
+        {
+            // A language no installed face draws is never in force.
+            if (language is not null && LanguageSetting.FellBack(language) is not null)
+            {
+                continue;
+            }
+            UiLanguage.Put(LanguageSetting.InForce(language));
+            SettingsDialog dialog = window.ShowSettings();
+            foreach ((string typed, string finds) in words)
+            {
+                string[] found = Found(dialog, typed);
+                Assert.True(found.Contains(finds) && !dialog.ShowsClosest, $"In {language ?? "English"} '{typed}' finds [{string.Join(", ", found)}]{(dialog.ShowsClosest ? " as the closest" : string.Empty)}, where it means {finds}");
+            }
+            dialog.Close();
+        }
+        UiLanguage.Put(LanguageSetting.InForce(null));
+
+        SettingsDialog shown = window.ShowSettings();
+        foreach ((string typed, string closest) in (ReadOnlySpan<(string, string)>)[("wrap zebra", wrap), ("autosaving", idle), ("字号 zebra", string.Empty)])
+        {
+            string[] near = Found(shown, typed);
+            Assert.True(closest.Length == 0 ? near.Length == 0 && !shown.ShowsClosest : near.Contains(closest) && shown.ShowsClosest,
+                $"'{typed}', which no setting holds, shows [{string.Join(", ", near)}], {(shown.ShowsClosest ? "said to be" : "not said to be")} the closest, where {(closest.Length == 0 ? "nothing is near" : closest + " is")}");
+        }
+        string file = Path.Combine(folder, EditorConfig.FileName);
+        foreach (bool made in (ReadOnlySpan<bool>)[false, true])
+        {
+            Assert.Equal(made, File.Exists(file));
+            Found(shown, "indent size");
+            shown.Page = SettingsDialog.EditorPage;
+            Ui.Settle();
+            Button open = shown.GetVisualDescendants().OfType<Button>().Single(b => b.Name == SettingsDialog.OpenEditorConfigName);
+            Assert.Equal((made ? ActionTitles.OpenRepositoryFile(EditorConfig.FileName) : SettingsWords.MakeFile(EditorConfig.FileName)).Shown, open.Content);
+            Ui.Click(open);
+            Ui.WaitFor(() => window.EditorArea.Active?.Name == EditorConfig.FileName, () => $"Settings' button to open the folder's .editorconfig, where {window.EditorArea.Active?.Name ?? "nothing"} is shown ({window.Status})");
+            Assert.False(shown.IsVisible, "Settings stays over the .editorconfig its button opened, with no change waiting");
+            window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, window.EditorArea.Active!);
+            shown = window.ShowSettings();
+        }
+        shown.Close();
+
+        static string[] Found(SettingsDialog dialog, string typed)
+        {
+            dialog.Query = typed;
+            Ui.Settle();
+            List<string> found = [];
+            foreach (string page in dialog.Pages)
+            {
+                dialog.Page = page;
+                found.AddRange(dialog.Shown);
+            }
+            Ui.Settle();
+            return [.. found];
         }
     }
 
@@ -1271,6 +1506,25 @@ public sealed class SettingsTests : IDisposable
             JsonObject unset = new() { ["mainMenuBar"] = false };
             AppSettings.Renamed(unset);
             Assert.True(unset.Count == 0, $"A main menu nobody set as a bar is kept as {unset.ToJsonString()}, so no theme could give it");
+            // XAML's choice of applying a save and C#'s became one: as kept, C#'s and XAML's, then what they come to.
+            Cases.Each<(bool? Code, bool? Xaml, bool Persons, bool Repositorys)>(
+                [(false, true, true, false), (true, true, true, true), (true, false, false, false), (false, false, false, false), (null, false, false, false), (null, null, true, true)], row =>
+                {
+                    JsonObject kept = [];
+                    if (row.Code is { } code)
+                    {
+                        kept["hotReloadOnSave"] = code;
+                    }
+                    if (row.Xaml is { } xaml)
+                    {
+                        kept["xamlHotReloadOnSave"] = xaml;
+                    }
+                    IReadOnlyDictionary<string, JsonElement> shared = RepositorySettings.Named(kept.ToDictionary(k => k.Key, k => JsonSerializer.SerializeToElement(k.Value)));
+                    AppSettings.Renamed(kept);
+                    Assert.Equal(row.Persons, kept["hotReloadOnSave"]?.GetValue<bool>() ?? new AppSettings().HotReloadOnSave);
+                    Assert.Equal(row.Repositorys, shared.TryGetValue("hotReloadOnSave", out JsonElement repositorys) ? repositorys.GetBoolean() : new AppSettings().HotReloadOnSave);
+                    Assert.False(kept.ContainsKey("xamlHotReloadOnSave") || shared.ContainsKey("xamlHotReloadOnSave"), "XAML's own choice is still kept beside the one");
+                }, row => $"C# {row.Code}, XAML {row.Xaml}");
             int searched = Passenger.Core.GodotExecutables.SearchedOnThisThread;
             SettingsDialog dialog = window.ShowSettings();
             Ui.Settle();
@@ -1362,7 +1616,29 @@ public sealed class SettingsTests : IDisposable
         try
         {
             SettingsDialog dialog = TerminalPage(window);
+            // The shells this machine has are offered, one chosen the setting's line, a line still typed (#3055).
+            ComboBox shells = Editor<ComboBox>(dialog, SettingsWords.TerminalShellLabel.Shown);
+            string[] installed = OperatingSystem.IsWindows() ? [] : [.. Passenger.Terminal.InstalledShells.Listed(File.ReadAllText(Passenger.Terminal.InstalledShells.ShellsFile), File.Exists)];
+            Ui.WaitFor(() => shells.ItemCount > 0, "the installed shells to be offered");
+            string[] offered = [.. shells.Items.OfType<string>()];
+            Assert.True(OperatingSystem.IsWindows() ? offered.Any(s => s.Contains("cmd.exe", StringComparison.OrdinalIgnoreCase)) : offered.SequenceEqual(installed),
+                $"Shell offers [{string.Join(", ", offered)}], not the shells {(OperatingSystem.IsWindows() ? "Windows has" : $"{Passenger.Terminal.InstalledShells.ShellsFile} names: [{string.Join(", ", installed)}]")}");
+            shells.SelectedItem = offered[^1];
+            Ui.Settle();
+            Assert.Equal(offered[^1], dialog.Working.TerminalShell);
             Ui.Click(ShellPath(dialog));
+            // An editable drop-down is a field: its row's width, one frame with the keys at every focused field's weight (#3055).
+            Thickness focused = (Thickness)dialog.FindResource(TokenKeys.FocusedEdge)!;
+            Border frame = shells.GetVisualDescendants().OfType<Border>().First(b => b.Name == "Background");
+            Border inner = ShellPath(dialog).GetVisualDescendants().OfType<Border>().First(b => b.Name == "PART_BorderElement");
+            Assert.True(Math.Abs(shells.Bounds.Width - OptionRow.EditorWidth) < 0.5 && frame.BorderThickness == focused && inner.Background is null or ISolidColorBrush { Color.A: 0 },
+                $"The Shell drop-down with the keys is {shells.Bounds.Width} wide, framed {frame.BorderThickness} over its text box's ground {inner.Background}, "
+                + $"where a field stands {OptionRow.EditorWidth} wide, framed {focused} alone");
+            NumericUpDown size = Editor<NumericUpDown>(dialog, SettingsWords.TerminalFontSizeLabel.Shown);
+            Ui.Click(size);
+            Assert.True(size.BorderThickness == focused, $"A number box with the keys is framed {size.BorderThickness}, where every focused field's frame is {focused}");
+            Ui.Click(ShellPath(dialog));
+            Ui.Press(dialog, Ui.Command("A"));
             dialog.KeyTextInput("\"\"");
             Ui.Settle();
             Assert.True(ShellProblem(dialog) == "This names no program to start: the program's path comes first, its arguments after it",
@@ -1387,10 +1663,11 @@ public sealed class SettingsTests : IDisposable
         {
             again.KeepSettings();
             again.Perform(AppActions.NewTerminalSession);
-            Ui.WaitFor(() => again.TerminalPanel.Active is { } shell && TerminalTests.Screen(shell).Contains("could not start", StringComparison.Ordinal),
+            Ui.WaitFor(() => again.TerminalPanel.Active is { } shell && TerminalRig.Screen(shell).Contains("could not start", StringComparison.Ordinal),
                 () => $"the new terminal tab to say why no shell started: {string.Join(", ", again.TerminalPanel.Tabs.Select(t => t.Name))}");
-            string said = TerminalTests.Screen(again.TerminalPanel.Active!);
-            Assert.True(said.Contains("Passenger could not start a shell: the Shell path in Settings | Terminal names no program to start", StringComparison.Ordinal),
+            string said = TerminalRig.Screen(again.TerminalPanel.Active!);
+            string why = Passenger.App.ToolWindows.ToolWindowWords.ShellUnstarted(Passenger.App.ToolWindows.ToolWindowWords.ShellPathNamesNone(SettingsDialog.PlaceOf(SettingsDialog.TerminalPage, SettingsWords.TerminalShellLabel))).Shown;
+            Assert.True(said.Replace("\n", string.Empty, StringComparison.Ordinal).Contains(why, StringComparison.Ordinal),
                 $"The terminal tab met with a shell path naming no program said:\n{said}");
 
             SettingsDialog dialog = TerminalPage(again);
@@ -1415,10 +1692,13 @@ public sealed class SettingsTests : IDisposable
             path.SelectAll();
             dialog.KeyTextInput(missing);
             Ui.Settle();
+            string notThere = SettingsWords.ShellNotThere(Words.Verbatim(missing)).Shown;
+            Ui.WaitFor(() => dialog.GetVisualDescendants().OfType<TextBlock>().Any(t => t.IsEffectivelyVisible && t.Text == notThere),
+                $"the Shell row to say {missing} is not there, as Godot's and Unity's rows say theirs");
             dialog.Ok();
             Ui.Settle();
             again.Perform(AppActions.NewTerminalSession);
-            Ui.WaitFor(() => again.TerminalPanel.Active is { IsRunning: false } shell && TerminalTests.Screen(shell).Contains("Passenger could not start a shell", StringComparison.Ordinal),
+            Ui.WaitFor(() => again.TerminalPanel.Active is { IsRunning: false } shell && TerminalRig.Screen(shell).Contains("Passenger could not start a shell", StringComparison.Ordinal),
                 () => $"the tab of {missing}, which is not there, to say no shell started; the tabs: {string.Join(", ", again.TerminalPanel.Tabs.Select(t => t.Name))}");
             Ui.Settle();
             Assert.True(again.TerminalPanel.Tabs.Count == 3 && again.TerminalPanel.ActiveTab is { HasEnded: true },
@@ -1439,13 +1719,14 @@ public sealed class SettingsTests : IDisposable
         }
 
         static TextBox ShellPath(SettingsDialog dialog) =>
-            ((Visual)dialog.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "Shell path").Parent!).GetVisualDescendants().OfType<TextBox>().First();
+            ((Visual)dialog.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == SettingsWords.TerminalShellLabel.Shown).Parent!).GetVisualDescendants().OfType<TextBox>().First();
 
         static string? ShellProblem(SettingsDialog dialog) =>
             dialog.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(t => t.IsEffectivelyVisible && t.Text?.Contains("no program to start", StringComparison.Ordinal) == true)?.Text;
-
-        static Button Footer(SettingsDialog dialog, string words) => dialog.GetVisualDescendants().OfType<Button>().First(b => b.Content as string == words);
     }
+
+    /// <summary>The dialog's footer button of these words.</summary>
+    private static Button Footer(SettingsDialog dialog, string words) => dialog.GetVisualDescendants().OfType<Button>().First(b => b.Content as string == words);
 
     /// <summary>Whether a window's keymap gives Debug Service the keys.</summary>
     private static bool Binds(MainWindow window, string keys) =>

@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- What Passenger gives the build of a .NET Framework project of the format from before the SDK: the files MSBuild reads
+       (build/), and on Windows the program that does by .NET Framework's own types what .NET's MSBuild can't. Carried under
+       netframework/ beside Passenger, its own assembly alone. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- Any .NET Framework 4.x a machine still has since Windows 10 runs it. -->
+    <TargetFramework>net462</TargetFramework>
+    <!-- What the SDK gives such a program by itself on Windows alone: said on every system, or the lock file a Mac writes
+         fails the locked restore there (NU1004). -->
+    <RuntimeIdentifiers>$(RuntimeIdentifiers);win-x86</RuntimeIdentifiers>
+    <RootNamespace>Passenger.NetFramework</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Prefer32Bit>false</Prefer32Bit>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The SDK adds it by itself only where the machine has no reference assemblies of its own: named here on every one, or
+         the locked restore fails where it has (NU1004). -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" PrivateAssets="all" />
+    <!-- MSBuild's tasks as .NET Framework itself brings them on every Windows, which make and sign ClickOnce's manifests. -->
+    <Reference Include="Microsoft.Build.Framework" />
+    <Reference Include="Microsoft.Build.Tasks.v4.0" />
+    <Reference Include="Microsoft.Build.Utilities.v4.0" />
+    <Reference Include="System.Configuration" />
+    <Reference Include="System.Data" />
+    <Reference Include="System.Design" />
+    <Reference Include="System.Web" />
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+</Project>

@@ -184,4 +184,28 @@
     <value>Don't Ask Again</value>
     <comment>The question Let Your AI Agents Use Passenger?: the answer after which Passenger never offers to connect agents again.</comment>
   </data>
+  <data name="RulesBlockNothing" xml:space="preserve">
+    <value>Rules in {agents} that blocked tools of Passenger's block nothing now, as those tools have new names: {rules}</value>
+    <comment>A bar over the editors after an update; {agents} are the coding agents whose own settings hold the rules (Claude Code), {rules} the rules as written there (mcp__passenger__vcs_commit).</comment>
+  </data>
+  <data name="WriteRulesAnew" xml:space="preserve">
+    <value>Write Rules Anew…</value>
+    <comment>The bar's link, and a button of Settings | Agents, that asks whether to write an agent's own rules by the tools' new names.</comment>
+  </data>
+  <data name="RulesAnewAsked" xml:space="preserve">
+    <value>Write the Rules in {agents} Anew?</value>
+    <comment>The title of the question asked before Passenger writes an agent's own rules by its tools' new names; {agents} are the agents (Claude Code).</comment>
+  </data>
+  <data name="RulesAnewSays" xml:space="preserve">
+    <value>Each rule is written by the name its tool has now. A tool that took over the work of several is blocked whole, so more may be blocked than before, and is allowed only where each of them was.</value>
+    <comment>What writing an agent's rules anew does, over the lines of each file it changes.</comment>
+  </data>
+  <data name="WriteAnew" xml:space="preserve">
+    <value>Write Anew</value>
+    <comment>The button of the question whether to write an agent's own rules by the tools' new names.</comment>
+  </data>
+  <data name="AgentRulesOld" xml:space="preserve">
+    <value>Its rules name tools of Passenger's by names they no longer have, so they do nothing now: {rules}</value>
+    <comment>Settings | Agents, under an agent; {rules} are the rules as its settings have them.</comment>
+  </data>
 </root>

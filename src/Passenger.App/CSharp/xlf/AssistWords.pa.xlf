@@ -7,6 +7,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{renamed}, {places, plural, one {# ਅਜਿਹੀ ਥਾਂ ਛੱਡਦੇ ਹੋਏ ਜਿਸ ਨੂੰ ਇਹ ਜਿਵੇਂ ਹੈ ਉਵੇਂ ਨਹੀਂ ਵੇਖ ਸਕਦਾ} other {# ਅਜਿਹੀਆਂ ਥਾਵਾਂ ਛੱਡਦੇ ਹੋਏ ਜਿਨ੍ਹਾਂ ਨੂੰ ਇਹ ਜਿਵੇਂ ਹਨ ਉਵੇਂ ਨਹੀਂ ਵੇਖ ਸਕਦਾ}} ({where})</target>
         <note>A GDScript rename made, and the places in scripts it could not read that may name what it renamed, listed in brackets.</note>
       </trans-unit>
+      <trans-unit id="CSharpTooDeep">
+        <source>Passenger read no deeper than this, so the file is read as text: it has no colors, folds or C# language server, and what it declares reads as missing</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ਨੇ ਇਸ ਤੋਂ ਡੂੰਘਾ ਨਹੀਂ ਪੜ੍ਹਿਆ, ਇਸ ਲਈ ਫ਼ਾਈਲ ਟੈਕਸਟ ਵਜੋਂ ਪੜ੍ਹੀ ਜਾਂਦੀ ਹੈ: ਇਸ ਵਿੱਚ ਰੰਗ, ਫੋਲਡ ਜਾਂ C# ਲੈਂਗੂਏਜ ਸਰਵਰ ਨਹੀਂ ਹੈ, ਅਤੇ ਇਹ ਜੋ ਐਲਾਨਦੀ ਹੈ ਉਹ ਗੁੰਮ ਦਿਸਦਾ ਹੈ</target>
+        <note>A note in a C# file nested too deeply, where reading stopped, and what the Syntax Tree window says of it.</note>
+      </trans-unit>
       <trans-unit id="FillOf">
         <source>{fill} of {library}</source>
         <target state="translated" state-qualifier="leveraged-mt">{library} ਦਾ {fill}</target>
@@ -87,6 +92,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{done}, ਪਰ {count, plural, one {# ਵਰਤੋਂ ਜਿਵੇਂ ਸੀ ਉਵੇਂ ਛੱਡੀ} other {# ਵਰਤੋਂ ਜਿਵੇਂ ਸਨ ਉਵੇਂ ਛੱਡੀਆਂ}}: {uses}</target>
         <note>What a refactoring did ({done}), and the uses it left as they were, each its file and line and why.</note>
       </trans-unit>
+      <trans-unit id="ShareTakenAsLastRead">
+        <source>{count, plural, one {# open file is on a share that doesn't answer: its text from before was used} other {# open files are on a share that doesn't answer: their text from before was used}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# ਖੁੱਲ੍ਹੀ ਫ਼ਾਈਲ ਅਜਿਹੇ ਸ਼ੇਅਰ ਤੇ ਹੈ ਜੋ ਜਵਾਬ ਨਹੀਂ ਦੇ ਰਿਹਾ: ਉਸ ਦਾ ਪਹਿਲਾਂ ਵਾਲਾ ਟੈਕਸਟ ਵਰਤਿਆ ਗਿਆ} other {# ਖੁੱਲ੍ਹੀਆਂ ਫ਼ਾਈਲਾਂ ਅਜਿਹੇ ਸ਼ੇਅਰ ਤੇ ਹਨ ਜੋ ਜਵਾਬ ਨਹੀਂ ਦੇ ਰਿਹਾ: ਉਨ੍ਹਾਂ ਦਾ ਪਹਿਲਾਂ ਵਾਲਾ ਟੈਕਸਟ ਵਰਤਿਆ ਗਿਆ}}</target>
+        <note>Said after what a rename or another refactoring did, in the status bar. Open files on a network share could not be read again first, so a change another program made in them may be missed.</note>
+      </trans-unit>
       <trans-unit id="UseLeftAt">
         <source>{place}, {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">{place}, {why}</target>
@@ -117,6 +127,16 @@
         <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਵਰਤੋਂ ਨਹੀਂ ਮਿਲੀ</target>
         <note>The status bar after Highlight Usages in File found no usage of the name at the caret.</note>
       </trans-unit>
+      <trans-unit id="CalledFromOutsideTip">
+        <source>Nothing in the solution uses {name}, but .NET, a framework or another program calls it</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸੋਲਿਊਸ਼ਨ ਵਿੱਚ ਕੋਈ {name} ਨੂੰ ਨਹੀਂ ਵਰਤਦਾ, ਪਰ .NET, ਕੋਈ ਫਰੇਮਵਰਕ ਜਾਂ ਕੋਈ ਹੋਰ ਪ੍ਰੋਗਰਾਮ ਇਸ ਨੂੰ ਕਾਲ ਕਰਦਾ ਹੈ</target>
+        <note>The tip of a C# declaration's signpost that says "called from outside": {name} is the type or member.</note>
+      </trans-unit>
+      <trans-unit id="GeneratedUsagesTip">
+        <source>{count, plural, one {# more place uses {name}, in generated code} other {# more places use {name}, in generated code}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {ਜਨਰੇਟ ਕੀਤੇ ਕੋਡ ਵਿੱਚ # ਹੋਰ ਥਾਂ {name} ਨੂੰ ਵਰਤਦੀ ਹੈ} other {ਜਨਰੇਟ ਕੀਤੇ ਕੋਡ ਵਿੱਚ # ਹੋਰ ਥਾਵਾਂ {name} ਨੂੰ ਵਰਤਦੀਆਂ ਹਨ}}</target>
+        <note>The tip of a C# declaration's signpost ("4 usages", "used only by generated code"): how many places in generated code use the type or member {name}, which the signpost doesn't count.</note>
+      </trans-unit>
       <trans-unit id="UsagesFoundPress">
         <source>{count, plural, one {# usage} other {# usages}} of {name} found (press {keys} again to remove the highlighting, {escape} to remove all highlighting)</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} ਦੀਆਂ {count, plural, one {# ਵਰਤੋਂ} other {# ਵਰਤੋਂ}} ਮਿਲੀਆਂ (ਹਾਈਲਾਈਟਿੰਗ ਹਟਾਉਣ ਲਈ {keys} ਦੁਬਾਰਾ ਦਬਾਓ, ਸਾਰੀ ਹਾਈਲਾਈਟਿੰਗ ਹਟਾਉਣ ਲਈ {escape})</target>
@@ -131,21 +151,6 @@
         <source>{place}. {note}</source>
         <target state="translated" state-qualifier="leveraged-mt">{place}। {note}</target>
         <note>An .editorconfig key's card for a Passenger setting it says over: the setting's place in Settings, then its note.</note>
-      </trans-unit>
-      <trans-unit id="Next">
-        <source>Next</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਅੱਗੇ</target>
-        <note>The button of a refactoring's dialog that makes the refactoring with the options chosen.</note>
-      </trans-unit>
-      <trans-unit id="MoveToFilePage">
-        <source>Specify a name of a file</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਫ਼ਾਈਲ ਦਾ ਨਾਂ ਦੱਸੋ</target>
-        <note>The heading over Move to Another File's options.</note>
-      </trans-unit>
-      <trans-unit id="MoveToNamespacePage">
-        <source>Specify namespace</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਨੇਮਸਪੇਸ ਦੱਸੋ</target>
-        <note>The heading over Move to Namespace's options.</note>
       </trans-unit>
       <trans-unit id="MoveToFileAbout">
         <source>Specify the name of a new file beside {file} to move {kind} ''{type}'' to</source>
@@ -176,11 +181,6 @@
         <source>''{type}'' is in {file} already</source>
         <target state="translated" state-qualifier="leveraged-mt">“{type}” ਪਹਿਲਾਂ ਤੋਂ {file} ਵਿੱਚ ਹੈ</target>
         <note>Why Move to Another File cannot go on: the file named is the type's own; {type} is the type's name, {file} the file's name.</note>
-      </trans-unit>
-      <trans-unit id="SelectBaseAndMembers">
-        <source>Select base type and members</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਬੇਸ ਟਾਈਪ ਅਤੇ ਮੈਂਬਰ ਚੁਣੋ</target>
-        <note>The heading over Extract Interface's and Pull Members Up's options.</note>
       </trans-unit>
       <trans-unit id="ExtractInterfaceAbout">
         <source>Specify the name of the interface to extract from ''{type}'' and the members that you want to move to base type</source>
@@ -216,11 +216,6 @@
         <source>Members to form interface</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇੰਟਰਫੇਸ ਬਣਾਉਣ ਵਾਲੇ ਮੈਂਬਰ</target>
         <note>The label over Extract Interface's list of the type's members.</note>
-      </trans-unit>
-      <trans-unit id="ChooseInheritors">
-        <source>Choose inheritors</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਇਨਹੈਰੀਟਰ ਚੁਣੋ</target>
-        <note>The heading over Push Members Down's options.</note>
       </trans-unit>
       <trans-unit id="PullMembersUpAbout">
         <source>Choose the base type of ''{type}'' and the members that you want to move to base type</source>
@@ -292,14 +287,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਡਿਫਾਲਟ ਮੁੱਲ</target>
         <note>The title of Change Signature's column of each parameter's default value, or the value every call passes for a new one.</note>
       </trans-unit>
-      <trans-unit id="DefineSignatureChanges">
-        <source>Define signature changes</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਸਿਗਨੇਚਰ ਦੀਆਂ ਤਬਦੀਲੀਆਂ ਤੈਅ ਕਰੋ</target>
-        <note>The heading over Change Signature's options.</note>
-      </trans-unit>
       <trans-unit id="ChangeSignatureAbout">
-        <source>Specify a new name, return type, and parameters, then ensure the signature preview shows the correct signature</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਨਵਾਂ ਨਾਂ, ਰਿਟਰਨ ਟਾਈਪ ਅਤੇ ਪੈਰਾਮੀਟਰ ਦੱਸੋ, ਫਿਰ ਯਕੀਨੀ ਬਣਾਓ ਕਿ ਸਿਗਨੇਚਰ ਪੂਰਵਦਰਸ਼ਨ ਸਹੀ ਸਿਗਨੇਚਰ ਦਿਖਾਉਂਦਾ ਹੈ</target>
+        <source>The declaration, its overrides and every call change together, and one Undo takes them all back</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਡਿਕਲੇਰੇਸ਼ਨ, ਉਸਦੇ ਓਵਰਰਾਈਡ ਅਤੇ ਹਰ ਕਾਲ ਇਕੱਠੇ ਬਦਲਦੇ ਹਨ, ਅਤੇ ਇੱਕ ਵਾਰ ਅਣਕੀਤਾ ਕਰਨ ਨਾਲ ਸਭ ਵਾਪਸ ਹੋ ਜਾਂਦਾ ਹੈ</target>
         <note>Under Change Signature's heading.</note>
       </trans-unit>
       <trans-unit id="AddParameter">
@@ -607,6 +597,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{waited} ਤੋਂ ਬਾਅਦ ਵੀ {loading} ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ; ਲੈਂਗੂਏਜ ਸਰਵਰ ਦਾ ਲੌਗ ਦੱਸਦਾ ਹੈ ਕਿ ਇਹ ਕਿੱਥੇ ਹੈ</target>
         <note>The status bar's warning once the C# language server has loaded for long: {loading} is the solution's name or how many projects (3 projects), {waited} how long (2 minutes).</note>
       </trans-unit>
+      <trans-unit id="LoadingWithFailed">
+        <source>{state} ({count, plural, one {{project} failed to load} other {# projects failed to load, {project} first}}: {error})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{state} ({count, plural, one {{project} ਲੋਡ ਨਹੀਂ ਹੋ ਸਕਿਆ} other {# ਪ੍ਰੋਜੈਕਟ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੇ, ਪਹਿਲਾ {project}}}: {error})</target>
+        <note>What the C# language server is doing ({state}, such as "Still loading Shop.slnx after 2 minutes") while some of the projects it loads have failed already: {project} the first that did and {error} why, which ends in no period.</note>
+      </trans-unit>
       <trans-unit id="StillStarting">
         <source>Still starting C# for {loading} after {waited}, waiting for {awaited, select, server {the language server} other {its design-time builds}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{waited} ਤੋਂ ਬਾਅਦ ਵੀ {loading} ਲਈ C# ਸ਼ੁਰੂ ਹੋ ਰਿਹਾ ਹੈ, {awaited, select, server {ਲੈਂਗੂਏਜ ਸਰਵਰ} other {ਇਸ ਦੇ ਡਿਜ਼ਾਈਨ-ਟਾਈਮ ਬਿਲਡਾਂ}} ਦੀ ਉਡੀਕ ਵਿੱਚ</target>
@@ -727,6 +722,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{what} ਲਾਗੂ ਨਹੀਂ ਹੋਇਆ: ਪ੍ਰੋਜੈਕਟ ਕੰਪਾਇਲ ਕਰਨ ਤੋਂ ਬਾਅਦ ਲੈਂਗੂਏਜ ਸਰਵਰ ਨੇ ਅਜਿਹਾ ਕੋਈ ਫਿਕਸ ਨਹੀਂ ਦਿੱਤਾ</target>
         <note>Why a using chosen from the list opened before the C# language server had compiled the file's project was not added: {what} is the using (using System.Text;); the server's own fixes, once they came, did not include it.</note>
       </trans-unit>
+      <trans-unit id="FixAll">
+        <source>Fix All: {fix}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਭ ਠੀਕ ਕਰੋ: {fix}</target>
+        <note>In Show Fixes, a change made everywhere at once in place of here alone; {fix} what the change is called there.</note>
+      </trans-unit>
       <trans-unit id="NoFixesHere">
         <source>No fixes or refactorings here</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇੱਥੇ ਕੋਈ ਫਿਕਸ ਜਾਂ ਰੀਫੈਕਟਰਿੰਗ ਨਹੀਂ</target>
@@ -767,6 +767,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} ਪੜ੍ਹੀ ਨਹੀਂ ਜਾ ਸਕੀ: {why}</target>
         <note>Why a change was not made, as a clause: {file} is a file it needed, {why} the system's words.</note>
       </trans-unit>
+      <trans-unit id="ControlNotInPage">
+        <source>{page} has no control named {control} any more, with what is changed in it and not saved yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">{page} ਵਿੱਚ, ਇਸਦੀਆਂ ਅਜੇ ਨਾ ਸੰਭਾਲੀਆਂ ਤਬਦੀਲੀਆਂ ਸਮੇਤ, ਹੁਣ {control} ਨਾਂ ਦਾ ਕੋਈ ਕੰਟਰੋਲ ਨਹੀਂ ਹੈ</target>
+        <note>Why a control's rename in a Web Forms site's code was not made, as a clause: {page} is the page's file name, {control} the control's name in the code.</note>
+      </trans-unit>
       <trans-unit id="YetToRead">
         <source>the C# language server has yet to read {file}</source>
         <target state="translated" state-qualifier="leveraged-mt">C# ਲੈਂਗੂਏਜ ਸਰਵਰ ਨੇ ਅਜੇ ਤੱਕ {file} ਨਹੀਂ ਪੜ੍ਹੀ</target>
@@ -776,6 +781,36 @@
         <source>a source generator makes {written} of {own}, and no name of {own}''s is known to make ''{name}''</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇੱਕ ਸੋਰਸ ਜਨਰੇਟਰ {own} ਤੋਂ {written} ਬਣਾਉਂਦਾ ਹੈ, ਅਤੇ {own} ਦਾ ਕੋਈ ਅਜਿਹਾ ਨਾਂ ਪਤਾ ਨਹੀਂ ਜਿਸ ਤੋਂ “{name}” ਬਣੇ</target>
         <note>Why a rename was not made, as a clause: {written} is the name a generator makes of the member {own}, {name} the new name, which no name of the member's would make.</note>
+      </trans-unit>
+      <trans-unit id="ActionTaken">
+        <source>the controller {controller} has an action ''{name}'' already, which answers the same requests</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੰਟਰੋਲਰ {controller} ਵਿੱਚ ਪਹਿਲਾਂ ਹੀ ‘{name}’ ਨਾਂ ਦਾ ਐਕਸ਼ਨ ਹੈ, ਜੋ ਉਹਨਾਂ ਹੀ ਬੇਨਤੀਆਂ ਦਾ ਜਵਾਬ ਦਿੰਦਾ ਹੈ</target>
+        <note>Why Rename refuses an ASP.NET MVC action's new name, after "Rename was not applied: ". {controller} the controller's name without "Controller" (Home), {name} the new name.</note>
+      </trans-unit>
+      <trans-unit id="BoundNameMissing">
+        <source>{model} has no property ''{name}'', so this name does nothing</source>
+        <target state="translated" state-qualifier="leveraged-mt">{model} ਵਿੱਚ ‘{name}’ ਨਾਂ ਦੀ ਕੋਈ ਪ੍ਰਾਪਰਟੀ ਨਹੀਂ ਹੈ, ਇਸ ਲਈ ਇਹ ਨਾਂ ਕੁਝ ਨਹੀਂ ਕਰਦਾ</target>
+        <note>A warning in C# code on a name in ASP.NET's [Bind(Include = "Title,Price")] or TryUpdateModel(order, new[] { "Title" }), which list the properties a sent form may fill in. {model} the class (Order), {name} the name written.</note>
+      </trans-unit>
+      <trans-unit id="XamlSourceLeft">
+        <source>{file} still says {sources}, which is in another project now</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਵਿੱਚ ਹਾਲੇ ਵੀ {sources} ਲਿਖਿਆ ਹੈ, ਜੋ ਹੁਣ ਕਿਸੇ ਹੋਰ ਪ੍ਰੋਜੈਕਟ ਵਿੱਚ ਹੈ</target>
+        <note>Said after a file is moved to another project: a XAML file ({file}, App.axaml) names it by its path ({sources}, /Styles/Colors.axaml; several may be listed), which Passenger left as written.</note>
+      </trans-unit>
+      <trans-unit id="BoundNameShared">
+        <source>''{name}'' stays at {places}, shared with {models}</source>
+        <target state="translated" state-qualifier="leveraged-mt">‘{name}’ {places} ’ਤੇ ਉਵੇਂ ਹੀ ਰਿਹਾ, ਕਿਉਂਕਿ {models} ਵੀ ਇਸਨੂੰ ਵਰਤਦਾ ਹੈ</target>
+        <note>Said after a C# property's rename is made, as a clause after it ("Renamed in 3 files; 'Title' stays at ..."): what named it for ASP.NET's model binding (a constant that two [Bind]s name, the class that holds the attributes of two models) was left, as it is another class's too. {name} the old name, {places} each place, file and line ("Fields.cs:3"), {models} the other classes ("Product").</note>
+      </trans-unit>
+      <trans-unit id="BoundTwinMissing">
+        <source>{metadata} gives attributes to ''{name}'', which {model} has no property of</source>
+        <target state="translated" state-qualifier="leveraged-mt">{metadata} ‘{name}’ ਨੂੰ ਐਟਰੀਬਿਊਟ ਦਿੰਦਾ ਹੈ, ਪਰ {model} ਵਿੱਚ ਅਜਿਹੀ ਕੋਈ ਪ੍ਰਾਪਰਟੀ ਨਹੀਂ ਹੈ</target>
+        <note>A warning in C# code on ASP.NET's [MetadataType(typeof(OrderMetadata))], which names the class whose members hold the attributes of the model's properties of the same names. {metadata} that class (OrderMetadata), {name} its member, {model} the model (Order).</note>
+      </trans-unit>
+      <trans-unit id="BoundNameCased">
+        <source>ASP.NET Core doesn''t find ''{name}'': the property is ''{property}'', and [Bind] tells letter case apart</source>
+        <target state="translated" state-qualifier="leveraged-mt">ASP.NET Core ਨੂੰ ‘{name}’ ਨਹੀਂ ਲੱਭਦਾ: ਪ੍ਰਾਪਰਟੀ ‘{property}’ ਹੈ, ਅਤੇ [Bind] ਵੱਡੇ ਅਤੇ ਛੋਟੇ ਅੱਖਰਾਂ ਵਿੱਚ ਫ਼ਰਕ ਕਰਦਾ ਹੈ</target>
+        <note>A warning in C# code on a name in ASP.NET Core's [Bind("Title,Price")] that differs from the property's in letter case alone. {name} the name written (title), {property} the property's (Title).</note>
       </trans-unit>
       <trans-unit id="NameAlready">
         <source>{name} is its name already</source>
@@ -852,6 +887,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} ਮੁੜ ਫਾਰਮੈਟ ਹੋ ਰਹੀ ਹੈ…</target>
         <note>What Reformat Code says it is doing: {file} is the file's name.</note>
       </trans-unit>
+      <trans-unit id="CleaningUp">
+        <source>Cleaning up {file}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਦੀ ਸਫ਼ਾਈ ਹੋ ਰਹੀ ਹੈ…</target>
+        <note>What Code Cleanup says it is doing: {file} is the file's name.</note>
+      </trans-unit>
       <trans-unit id="AlreadyFormatted">
         <source>Already formatted</source>
         <target state="translated" state-qualifier="leveraged-mt">ਪਹਿਲਾਂ ਤੋਂ ਫਾਰਮੈਟ ਹੈ</target>
@@ -891,11 +931,6 @@
         <source>{done} the whole file: {tool} formats no selection</source>
         <target state="translated" state-qualifier="leveraged-mt">ਪੂਰੀ ਫ਼ਾਈਲ {done}: {tool} ਚੋਣ ਫਾਰਮੈਟ ਨਹੀਂ ਕਰਦਾ</target>
         <note>Said once a reformat asked of a selection laid out the whole file: {done} is what it did (Reformatted), {tool} the formatter (Biome).</note>
-      </trans-unit>
-      <trans-unit id="CleanedUpReformatted">
-        <source>Code cleanup reformatted</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਕੋਡ ਕਲੀਨਅੱਪ ਨੇ ਮੁੜ ਫਾਰਮੈਟ ਕੀਤਾ</target>
-        <note>Said once Code Cleanup reformatted a XAML file.</note>
       </trans-unit>
       <trans-unit id="AlreadyClean">
         <source>Already clean</source>
@@ -1086,6 +1121,11 @@
         <source>{count, number} no language server reads</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, number} ਜਿਨ੍ਹਾਂ ਨੂੰ ਕੋਈ ਲੈਂਗੂਏਜ ਸਰਵਰ ਨਹੀਂ ਪੜ੍ਹਦਾ</target>
         <note>The files a run over many files passed over, in the list after passing over: {count} is how many.</note>
+      </trans-unit>
+      <trans-unit id="PassedNotLaidOut">
+        <source>{count, plural, one {# not laid out ({first})} other {# not laid out (the first {first})}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# ਜਿਸਨੂੰ ਫਾਰਮੈਟ ਨਹੀਂ ਕੀਤਾ ਗਿਆ ({first})} other {# ਜਿਨ੍ਹਾਂ ਨੂੰ ਫਾਰਮੈਟ ਨਹੀਂ ਕੀਤਾ ਗਿਆ (ਪਹਿਲੀ {first})}}</target>
+        <note>The files a run over many files could not lay out as their formatter refused them, in the list after passing over: {count} is how many, {first} the first of them with why (FileWhy: src/Main.xml: it isn't well formed).</note>
       </trans-unit>
       <trans-unit id="PassedUnsaved">
         <source>{count, number} that could not be saved</source>
@@ -1507,6 +1547,11 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <target state="translated" state-qualifier="leveraged-mt">ਫੀਲਡ ਅਤੇ ਕੌਂਸਟੈਂਟ</target>
         <note>The completion list's filter by kind of member: fields and constants alone.</note>
       </trans-unit>
+      <trans-unit id="FilterAttachedProperties">
+        <source>Attached properties</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਜੁੜੀਆਂ ਪ੍ਰਾਪਰਟੀਆਂ</target>
+        <note>The completion list's filter by kind of member: XAML's attached properties alone (Grid.Row, DockPanel.Dock).</note>
+      </trans-unit>
       <trans-unit id="FilterEvents">
         <source>Events</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇਵੈਂਟ</target>
@@ -1581,6 +1626,11 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <source>{declared} has {count, plural, one {# usage} other {# usages}} that would no longer compile once it is deleted:</source>
         <target state="translated" state-qualifier="leveraged-mt">{declared} ਦੀਆਂ {count, plural, one {# ਵਰਤੋਂ ਹੈ} other {# ਵਰਤੋਂ ਹਨ}} ਜੋ ਇਸ ਦੇ ਮਿਟਣ ਤੋਂ ਬਾਅਦ ਕੰਪਾਈਲ ਨਹੀਂ ਹੋਣਗੀਆਂ:</target>
         <note>Safe Delete's question, above the usages listed: {declared} names what it takes out (The method 'Save'), {count} counts the usages.</note>
+      </trans-unit>
+      <trans-unit id="NoUsageFoundOf">
+        <source>No usage of {declared} was found. Delete it anyway?</source>
+        <target state="translated" state-qualifier="leveraged-mt">{declared} ਦੀ ਕੋਈ ਵਰਤੋਂ ਨਹੀਂ ਮਿਲੀ। ਫਿਰ ਵੀ ਮਿਟਾਉਣਾ ਹੈ?</target>
+        <note>Safe Delete's question where a project that may use it did not load, which is said under it: {declared} names what it takes out (the method 'Save').</note>
       </trans-unit>
       <trans-unit id="DeleteAnyway">
         <source>Delete Anyway</source>
@@ -1912,6 +1962,11 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <target state="translated" state-qualifier="leveraged-mt">{programs} ਜਿਸ ਨਾਲ ਚੱਲਦੇ ਹਨ ਉਨ੍ਹਾਂ ਵਿੱਚੋਂ ਕੋਈ {key} ਨਹੀਂ ਦਿੰਦਾ</target>
         <note>Why Go to Declaration from a configuration key goes nowhere: {programs} names the programs running the code (Shop, Admin or Shop), {key} the key.</note>
       </trans-unit>
+      <trans-unit id="KeyNotSeen">
+        <source>{key} is in no file Passenger reads; code of {programs} or the environment may give it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{key} ਅਜਿਹੀ ਕਿਸੇ ਫ਼ਾਈਲ ਵਿੱਚ ਨਹੀਂ ਹੈ ਜਿਸ ਨੂੰ Passenger ਪੜ੍ਹਦਾ ਹੈ; ਇਸ ਨੂੰ {programs} ਦਾ ਕੋਡ ਜਾਂ ਇਨਵਾਇਰਨਮੈਂਟ ਦੇ ਸਕਦਾ ਹੈ</target>
+        <note>What a configuration key's card and Go to Declaration say of {key} where the code run with {programs} (Shop, Admin or Shop) loads or sets configuration itself.</note>
+      </trans-unit>
       <trans-unit id="GivenByNothing">
         <source>{key}: given by nothing {programs} runs with</source>
         <target state="translated" state-qualifier="leveraged-mt">{key}: {programs} ਜਿਸ ਨਾਲ ਚੱਲਦੇ ਹਨ ਉਨ੍ਹਾਂ ਵਿੱਚੋਂ ਕੋਈ ਇਸ ਨੂੰ ਨਹੀਂ ਦਿੰਦਾ</target>
@@ -1928,6 +1983,11 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <source>user secrets</source>
         <target state="translated" state-qualifier="leveraged-mt">ਯੂਜ਼ਰ ਸੀਕ੍ਰੇਟ</target>
         <note>A program's user secrets, as a configuration file a key is given in (Shop's user secrets).</note>
+      </trans-unit>
+      <trans-unit id="SettingsAndSecretsFiles">
+        <source>appsettings.json and user secrets</source>
+        <target state="translated" state-qualifier="leveraged-mt">appsettings.json ਅਤੇ ਯੂਜ਼ਰ ਸੀਕ੍ਰੇਟ</target>
+        <note>Where a fix adds a configuration section whose names are partly secrets' (Add the section Seed to Shop's appsettings.json and user secrets).</note>
       </trans-unit>
       <trans-unit id="GivenAs">
         <source>{where} ({key})</source>
@@ -1949,10 +2009,20 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <target state="translated" state-qualifier="leveraged-mt">{key} ਨੂੰ {where} ਵਿੱਚ ਜੋੜੋ…</target>
         <note>A fix's title: ask the configuration key {key}'s value and add it to {where} (appsettings.json, Shop's user secrets).</note>
       </trans-unit>
+      <trans-unit id="AddSectionTo">
+        <source>Add the section {section} to {where}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸੈਕਸ਼ਨ {section} ਨੂੰ {where} ਵਿੱਚ ਜੋੜੋ</target>
+        <note>A fix's title: add the configuration section {section}, with the names the code reads under it, to {where} (appsettings.json, Shop's appsettings.json and user secrets).</note>
+      </trans-unit>
       <trans-unit id="KeyNothingGives">
         <source>a configuration key nothing gives</source>
         <target state="translated" state-qualifier="leveraged-mt">ਅਜਿਹੀ ਕੌਨਫਿਗਰੇਸ਼ਨ ਕੁੰਜੀ ਜਿਸ ਨੂੰ ਕੋਈ ਨਹੀਂ ਦਿੰਦਾ</target>
         <note>What a fix that adds a configuration key adds, beside its title.</note>
+      </trans-unit>
+      <trans-unit id="SectionNothingGives">
+        <source>a configuration section nothing gives</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਅਜਿਹਾ ਕੌਨਫਿਗਰੇਸ਼ਨ ਸੈਕਸ਼ਨ ਜਿਸ ਨੂੰ ਕੋਈ ਨਹੀਂ ਦਿੰਦਾ</target>
+        <note>What a fix that adds a configuration section adds, beside its title.</note>
       </trans-unit>
       <trans-unit id="KeyValueKept">
         <source>{owner, select, apart {The value of {key}, kept in {program}''s {where, select, secrets {user secrets, out of its files} other {appsettings.json}}} other {The value of {key}, kept in the project''s {where, select, secrets {user secrets, out of its files} other {appsettings.json}}}}</source>
@@ -1980,9 +2050,9 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <note>The name Undo gives a fix that adds the configuration key {key}.</note>
       </trans-unit>
       <trans-unit id="AddedKeyTo">
-        <source>Added {key} to {project}''s {where, select, secrets {user secrets} other {appsettings.json}}{made, select, given {, giving it a UserSecretsId} other {}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} ਦੇ {where, select, secrets {ਯੂਜ਼ਰ ਸੀਕ੍ਰੇਟ} other {appsettings.json}} ਵਿੱਚ {key} ਜੋੜਿਆ{made, select, given {, ਉਸ ਨੂੰ ਇੱਕ UserSecretsId ਦਿੰਦੇ ਹੋਏ} other {}}</target>
-        <note>What a configuration fix did: the key {key} is in the project {project}'s user secrets or appsettings.json, and the project was given a UserSecretsId where it had none (UserSecretsId is MSBuild's property, as written).</note>
+        <source>Added {key} to {project}''s {where, select, secrets {user secrets} both {appsettings.json and user secrets} other {appsettings.json}}{made, select, given {, giving it a UserSecretsId} other {}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} ਦੇ {where, select, secrets {ਯੂਜ਼ਰ ਸੀਕ੍ਰੇਟ} both {appsettings.json ਅਤੇ ਯੂਜ਼ਰ ਸੀਕ੍ਰੇਟ} other {appsettings.json}} ਵਿੱਚ {key} ਜੋੜਿਆ{made, select, given {, ਉਸ ਨੂੰ ਇੱਕ UserSecretsId ਦਿੰਦੇ ਹੋਏ} other {}}</target>
+        <note>What a configuration fix did: the key {key} is in the project {project}'s user secrets, its appsettings.json or, for a section, both, and the project was given a UserSecretsId where it had none (UserSecretsId is MSBuild's property, as written).</note>
       </trans-unit>
       <trans-unit id="PageOf">
         <source>{what}: {page}</source>
@@ -2897,6 +2967,11 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <target state="translated" state-qualifier="leveraged-mt">ਸੁਝਾਏ ਨਾਂ</target>
         <note>The heading of the names Rename's box suggests.</note>
       </trans-unit>
+      <trans-unit id="KeepStoredValues">
+        <source>Keep the values scenes and prefabs store under the old name ([FormerlySerializedAs])</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸੀਨ ਅਤੇ ਪ੍ਰੀਫ਼ੈਬ ਪੁਰਾਣੇ ਨਾਂ ਹੇਠ ਜੋ ਮੁੱਲ ਸਾਂਭਦੇ ਹਨ, ਉਹ ਰੱਖੋ ([FormerlySerializedAs])</target>
+        <note>The check box under Rename's box for a Unity script's field that the project's scenes, prefabs or assets store: checked, the field gets [FormerlySerializedAs("old")] (code, kept as written); cleared, the assets are written anew under the new name.</note>
+      </trans-unit>
       <trans-unit id="AlsoRenameFiles">
         <source>Also rename files to reflect this change</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਤਬਦੀਲੀ ਨੂੰ ਦਿਖਾਉਣ ਲਈ ਫ਼ਾਈਲਾਂ ਦਾ ਨਾਂ ਵੀ ਬਦਲੋ</target>
@@ -2967,6 +3042,11 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <target state="translated" state-qualifier="leveraged-mt">{programs} ਜਿਸ ਨਾਲ ਚੱਲਦੇ ਹਨ ਉਨ੍ਹਾਂ ਵਿੱਚੋਂ ਕੋਈ ਕੌਨਫਿਗਰੇਸ਼ਨ ਕੁੰਜੀ “{key}” ਨਹੀਂ ਦਿੰਦਾ: {sources} ਨਹੀਂ।</target>
         <note>A warning on a configuration key the code reads; {programs} the programs that run the code (Api or Worker), {key} the key, {sources} where it was looked for, as a choice (appsettings.json, a launch profile or an AppHost).</note>
       </trans-unit>
+      <trans-unit id="ConfigurationSectionUngiven">
+        <source>Nothing {programs} runs with gives the configuration section ''{key}'': not {sources}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{programs} ਜਿਸ ਨਾਲ ਚੱਲਦੇ ਹਨ ਉਨ੍ਹਾਂ ਵਿੱਚੋਂ ਕੋਈ ਕੌਨਫਿਗਰੇਸ਼ਨ ਸੈਕਸ਼ਨ “{key}” ਨਹੀਂ ਦਿੰਦਾ: {sources} ਨਹੀਂ।</target>
+        <note>A warning on a configuration section the code requires; {programs} the programs that run the code (Api or Worker), {key} the section, {sources} where it was looked for, as a choice (appsettings.json, a launch profile or an AppHost).</note>
+      </trans-unit>
       <trans-unit id="ALaunchProfile">
         <source>a launch profile</source>
         <target state="translated" state-qualifier="leveraged-mt">ਲਾਂਚ ਪ੍ਰੋਫਾਈਲ</target>
@@ -2976,6 +3056,11 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <source>{count, plural, one {its user secrets} other {their user secrets}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {ਇਸ ਦੇ ਯੂਜ਼ਰ ਸੀਕ੍ਰੇਟ} other {ਇਨ੍ਹਾਂ ਦੇ ਯੂਜ਼ਰ ਸੀਕ੍ਰੇਟ}}</target>
         <note>Where a configuration key may be given, in a list of them: the user secrets of the program, or programs ({count}), that run the code.</note>
+      </trans-unit>
+      <trans-unit id="ADotEnvFile">
+        <source>a .env file</source>
+        <target state="translated" state-qualifier="leveraged-mt">.env ਫ਼ਾਈਲ</target>
+        <note>Where a configuration key may be given, in a list of them.</note>
       </trans-unit>
       <trans-unit id="AComposeFile">
         <source>a compose file</source>
@@ -3227,6 +3312,11 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <target state="translated" state-qualifier="leveraged-mt">ਪੂਰੀ ਦਸਤਾਵੇਜ਼ੀ ਦਿਖਾਓ</target>
         <note>A link in the card the pointer brings over a C# symbol, under what it says of one whose documentation says more: grows the card in place into the whole documentation, as Quick Documentation shows it.</note>
       </trans-unit>
+      <trans-unit id="ShowFullNames">
+        <source>Show Full Names</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪੂਰੇ ਨਾਮ ਦਿਖਾਓ</target>
+        <note>A link in the card over an error or a warning in C# code, whose types are written without their namespaces: writes them whole in place, as the compiler does.</note>
+      </trans-unit>
       <trans-unit id="DocumentedRemarks">
         <source>Remarks</source>
         <target state="translated" state-qualifier="leveraged-mt">ਟਿੱਪਣੀਆਂ</target>
@@ -3456,6 +3546,26 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <source>Surround with &lt;{element}&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;{element}&gt; ਨਾਲ ਘੇਰੋ</target>
         <note>What one of XAML's Surround With layout templates is: the element it wraps the code in.</note>
+      </trans-unit>
+      <trans-unit id="SignpostShowCommit">
+        <source>Show Commit in the Git Log</source>
+        <target state="translated" state-qualifier="leveraged-mt">Git ਲੌਗ ਵਿੱਚ ਕਮਿਟ ਦਿਖਾਓ</target>
+        <note>The menu of a signpost naming who changed a declaration most: chooses the newest commit among them in the Git window's log.</note>
+      </trans-unit>
+      <trans-unit id="SignpostShowComplexity">
+        <source>Show What Each Line Adds</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਦਿਖਾਓ ਕਿ ਹਰ ਲਾਈਨ ਕਿੰਨਾ ਜੋੜਦੀ ਹੈ</target>
+        <note>The menu of a signpost giving a function's cognitive complexity: shows what each of its lines adds, at the line's end.</note>
+      </trans-unit>
+      <trans-unit id="SignpostHideComplexity">
+        <source>Hide What Each Line Adds</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਲੁਕਾਓ ਕਿ ਹਰ ਲਾਈਨ ਕਿੰਨਾ ਜੋੜਦੀ ਹੈ</target>
+        <note>The menu of a signpost giving a function's cognitive complexity: hides what each of its lines adds, shown at the line's end.</note>
+      </trans-unit>
+      <trans-unit id="SignpostSettings">
+        <source>Signpost Settings…</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਾਈਨਪੋਸਟ ਸੈਟਿੰਗਾਂ…</target>
+        <note>The menu of a signpost: opens the page of Settings that has the signposts' rows.</note>
       </trans-unit>
       <trans-unit id="MacroConstant">
         <source>Constant value</source>
@@ -3874,10 +3984,215 @@ Click to toggle the increments at the ends of lines</source>
         <target state="translated" state-qualifier="leveraged-mt">dotnet restore ਗਲਤੀ ਨਾਲ ਖਤਮ ਹੋਇਆ; ਇਸ ਨੇ ਜੋ ਕਿਹਾ ਉਹ C# ਲੈਂਗੂਏਜ ਸਰਵਰ ਦੇ ਲੌਗ ਵਿੱਚ ਹੈ</target>
         <note>Why a restore failed, where the C# language server named no error of it: said after Restore failed.</note>
       </trans-unit>
+      <trans-unit id="NetFrameworkUnreferenced">
+        <source>{project} can't be checked for {framework}: .NET Framework's reference assemblies aren't there. Restoring its packages brings them (Microsoft.NETFramework.ReferenceAssemblies)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} ਨੂੰ {framework} ਲਈ ਜਾਂਚਿਆ ਨਹੀਂ ਜਾ ਸਕਦਾ: .NET Framework ਦੀਆਂ ਸੰਦਰਭ ਅਸੈਂਬਲੀਆਂ ਮੌਜੂਦ ਨਹੀਂ ਹਨ। ਇਸ ਦੇ ਪੈਕੇਜ ਰੀਸਟੋਰ ਕਰਨ ਨਾਲ ਉਹ ਆ ਜਾਂਦੀਆਂ ਹਨ (Microsoft.NETFramework.ReferenceAssemblies)</target>
+        <note>The one error shown in a C# file, and in Problems on its project, in place of an error on every type it names, where the project is compiled for a .NET Framework target ({framework}, as net48) and that framework's reference assemblies were never restored.</note>
+      </trans-unit>
       <trans-unit id="FolderUnwritable">
         <source>{folder} is read-only, so MSBuild cannot write the files the project loads with: make it writable, or open a copy of it elsewhere ({error})</source>
         <target state="translated" state-qualifier="leveraged-mt">{folder} ਸਿਰਫ਼ ਪੜ੍ਹਨਯੋਗ ਹੈ, ਇਸ ਲਈ MSBuild ਉਹ ਫ਼ਾਈਲਾਂ ਨਹੀਂ ਲਿਖ ਸਕਦਾ ਜਿਨ੍ਹਾਂ ਨਾਲ ਪ੍ਰੋਜੈਕਟ ਲੋਡ ਹੁੰਦਾ ਹੈ: ਇਸ ਨੂੰ ਲਿਖਣਯੋਗ ਬਣਾਓ, ਜਾਂ ਇਸ ਦੀ ਕਾਪੀ ਕਿਤੇ ਹੋਰ ਖੋਲ੍ਹੋ ({error})</target>
         <note>A project load problem met where MSBuild cannot write: {folder} the folder, {error} the load's own error in MSBuild's words.</note>
+      </trans-unit>
+      <trans-unit id="InterceptedBy">
+        <source>Intercepted by</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੰਟਰਸੈਪਟ ਕਰਨ ਵਾਲਾ</target>
+        <note>A heading in the card of the mark after an intercepted call's name, over the name of the interceptor (a method a source generator writes) that takes the place of the call as the code compiles, shown as code and linking to it. A heading of its own, standing alone: no sentence goes on into the name under it.</note>
+      </trans-unit>
+      <trans-unit id="NoInterceptor">
+        <source>No interceptor takes the place of a call here</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੱਥੇ ਕੋਈ ਇੰਟਰਸੈਪਟਰ ਕਿਸੇ ਕਾਲ ਦੀ ਥਾਂ ਨਹੀਂ ਲੈਂਦਾ</target>
+        <note>What Go to Interceptor says where the caret is on no call an interceptor (a method a source generator writes) takes the place of.</note>
+      </trans-unit>
+      <trans-unit id="WentToInterceptor">
+        <source>Went to the interceptor at {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} 'ਤੇ ਇੰਟਰਸੈਪਟਰ 'ਤੇ ਗਏ</target>
+        <note>What Go to Interceptor says once it has gone to the interceptor (a method a source generator writes in a call's place). {place} is the file's name and line, as "Program.g.cs:12".</note>
+      </trans-unit>
+      <trans-unit id="ComponentNotSent">
+        <source>{component} runs in the browser here, but it is in {project}, which isn''t sent there. Move it to {client}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{component} ਇੱਥੇ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਚੱਲਦਾ ਹੈ, ਪਰ ਇਹ {project} ਵਿੱਚ ਹੈ, ਜੋ ਉੱਥੇ ਨਹੀਂ ਭੇਜਿਆ ਜਾਂਦਾ। ਇਸ ਨੂੰ {client} ਵਿੱਚ ਲੈ ਜਾਓ</target>
+        <note>Problems, on the render mode a Blazor component is given (@rendermode InteractiveWebAssembly), where the component's project is the server's, whose code never reaches the browser: {component} its name, {project} its project, {client} the client project whose code is sent to the browser. It builds, and fails only as the page runs.</note>
+      </trans-unit>
+      <trans-unit id="ServiceNotRegistered">
+        <source>{client}''s {program} doesn''t register {service}, so this {kind, select, page {page} other {component}} fails once it runs in the browser</source>
+        <target state="translated" state-qualifier="leveraged-mt">{client} ਦਾ {program} {service} ਨੂੰ ਰਜਿਸਟਰ ਨਹੀਂ ਕਰਦਾ, ਇਸ ਲਈ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਚੱਲਦਿਆਂ ਹੀ ਇਹ {kind, select, page {ਪੰਨਾ} other {ਕੰਪੋਨੈਂਟ}} ਅਸਫਲ ਹੋ ਜਾਂਦਾ ਹੈ</target>
+        <note>Problems, on a service a Blazor page or component injects (@inject) that runs in the browser, where the client project's program registers no such service: {client} the client project, {program} its file (Program.cs), {service} the service's type, {kind} page or component, what injects it.</note>
+      </trans-unit>
+      <trans-unit id="NothingInteractiveOn">
+        <source>Nothing makes this interactive on {route}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{route} ਉੱਤੇ ਇਸ ਨੂੰ ਕੁਝ ਵੀ ਇੰਟਰਐਕਟਿਵ ਨਹੀਂ ਬਣਾਉਂਦਾ</target>
+        <note>Problems and the faded mark on an event handler (@onclick) of a Blazor component drawn on the server alone, as no render mode is set anywhere: {route} the address of a page that shows it (/baskets). The button is there and does nothing.</note>
+      </trans-unit>
+      <trans-unit id="NothingInteractive">
+        <source>Nothing makes this interactive</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਨੂੰ ਕੁਝ ਵੀ ਇੰਟਰਐਕਟਿਵ ਨਹੀਂ ਬਣਾਉਂਦਾ</target>
+        <note>As NothingInteractiveOn, where no page that shows the component is known by its address.</note>
+      </trans-unit>
+      <trans-unit id="MoveComponent">
+        <source>Move {component} to {client}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{component} ਨੂੰ {client} ਵਿੱਚ ਲੈ ਜਾਓ</target>
+        <note>A fix's title: a Blazor component's file moved into the client project, whose code is sent to the browser.</note>
+      </trans-unit>
+      <trans-unit id="ComponentUnsentDetail">
+        <source>a component not sent to the browser</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬ੍ਰਾਊਜ਼ਰ ਨੂੰ ਨਾ ਭੇਜਿਆ ਕੰਪੋਨੈਂਟ</target>
+        <note>The quiet detail beside MoveComponent in Show Fixes: the problem it fixes.</note>
+      </trans-unit>
+      <trans-unit id="ComponentNotMoved">
+        <source>{file} was not moved</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਨੂੰ ਨਹੀਂ ਲਿਜਾਇਆ ਗਿਆ</target>
+        <note>Why MoveComponent did nothing, where nothing more is known: {file} the component's file.</note>
+      </trans-unit>
+      <trans-unit id="FormNameless">
+        <source>Sent from a static page, this form needs a {attribute}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਥਿਰ ਪੰਨੇ ਤੋਂ ਭੇਜੇ ਜਾਣ ਵਾਲੇ ਇਸ ਫ਼ਾਰਮ ਨੂੰ {attribute} ਚਾਹੀਦਾ ਹੈ</target>
+        <note>A warning on a Blazor form on a page nothing makes interactive: ASP.NET Core answers its sending 400 where it has no name; {attribute} what gives it one, FormName or @formname.</note>
+      </trans-unit>
+      <trans-unit id="FormNameShared">
+        <source>Another form of this page is named {name} too, so neither can be sent</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਪੰਨੇ ਦੇ ਇੱਕ ਹੋਰ ਫ਼ਾਰਮ ਦਾ ਨਾਂ ਵੀ {name} ਹੈ, ਇਸ ਲਈ ਦੋਵਾਂ ਵਿੱਚੋਂ ਕੋਈ ਨਹੀਂ ਭੇਜਿਆ ਜਾ ਸਕਦਾ</target>
+        <note>A warning on the name of a Blazor form on a page nothing makes interactive, where two forms have the one name; {name} the name.</note>
+      </trans-unit>
+      <trans-unit id="FormNameAdded">
+        <source>Add {attribute}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{attribute} ਜੋੜੋ</target>
+        <note>The fix of FormNameless; {attribute} FormName or @formname, given a name taken from the page's.</note>
+      </trans-unit>
+      <trans-unit id="FormNameChanged">
+        <source>Name it {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸਦਾ ਨਾਂ {name} ਰੱਖੋ</target>
+        <note>The fix of FormNameShared: the form given a name no other form of the page has, {name}.</note>
+      </trans-unit>
+      <trans-unit id="FormNameDetail">
+        <source>a form a static page can''t receive</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਅਜਿਹਾ ਫ਼ਾਰਮ ਜੋ ਸਥਿਰ ਪੰਨਾ ਪ੍ਰਾਪਤ ਨਹੀਂ ਕਰ ਸਕਦਾ</target>
+        <note>What the fixes of FormNameless and FormNameShared are for, beside them in Show Fixes, in lower case.</note>
+      </trans-unit>
+      <trans-unit id="ComponentRequired">
+        <source>with its required parameters</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸਦੇ ਲੋੜੀਂਦੇ ਪੈਰਾਮੀਟਰਾਂ ਨਾਲ</target>
+        <note>At the end of a component's row in a Razor tag's completion list: choosing it writes the parameters it requires too. In lower case.</note>
+      </trans-unit>
+      <trans-unit id="ComponentRequiredIn">
+        <source>{space}, with its required parameters</source>
+        <target state="translated" state-qualifier="leveraged-mt">{space}, ਇਸਦੇ ਲੋੜੀਂਦੇ ਪੈਰਾਮੀਟਰਾਂ ਨਾਲ</target>
+        <note>As ComponentRequired, for a component of a namespace the file does not use, {space}, which is written with it.</note>
+      </trans-unit>
+      <trans-unit id="ParameterUnknown">
+        <source>{component} has no parameter {name}, so this fails as the page runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">{component} ਵਿੱਚ {name} ਨਾਂ ਦਾ ਕੋਈ ਪੈਰਾਮੀਟਰ ਨਹੀਂ ਹੈ, ਇਸ ਲਈ ਪੰਨਾ ਚੱਲਦਿਆਂ ਹੀ ਇਹ ਅਸਫਲ ਹੋ ਜਾਂਦਾ ਹੈ</target>
+        <note>A warning on an attribute of a Blazor component's tag that its class has no parameter for, which builds and throws as the page is shown; {component} the component, {name} the attribute as written.</note>
+      </trans-unit>
+      <trans-unit id="ParameterMeant">
+        <source>Change to {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ਵਿੱਚ ਬਦਲੋ</target>
+        <note>The fix of ParameterUnknown: the parameter with the nearest name, {name}, written in place of the one the component doesn't have.</note>
+      </trans-unit>
+      <trans-unit id="ParameterRemoved">
+        <source>Remove {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ਹਟਾਓ</target>
+        <note>The other fix of ParameterUnknown: the attribute taken out of the tag, with its value.</note>
+      </trans-unit>
+      <trans-unit id="ParameterUnknownDetail">
+        <source>a parameter the component doesn''t have</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਅਜਿਹਾ ਪੈਰਾਮੀਟਰ ਜੋ ਕੰਪੋਨੈਂਟ ਵਿੱਚ ਨਹੀਂ ਹੈ</target>
+        <note>What the fixes of ParameterUnknown are for, beside them in Show Fixes, in lower case.</note>
+      </trans-unit>
+      <trans-unit id="MoveIntoCode">
+        <source>Move into @code</source>
+        <target state="translated" state-qualifier="leveraged-mt">@code ਵਿੱਚ ਲੈ ਜਾਓ</target>
+        <note>A refactoring offered on the class of a Razor component's code-behind (Form.razor.cs): its members go into the @code block of Form.razor and the file goes. "@code" is Razor's own and stays as written.</note>
+      </trans-unit>
+      <trans-unit id="FindingComponentUses">
+        <source>Finding what uses {components}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{components} ਦੀ ਵਰਤੋਂ ਕਿੱਥੇ ਹੈ, ਲੱਭਿਆ ਜਾ ਰਿਹਾ ਹੈ…</target>
+        <note>The status bar as Razor components are about to move to another folder; {components} their names, two of them and how many more where there are many.</note>
+      </trans-unit>
+      <trans-unit id="ImportsUnfollowed">
+        <source>{file} may have lost what its old folder gave it, its protection too: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਨੇ ਸ਼ਾਇਦ ਉਹ ਗੁਆ ਦਿੱਤਾ ਹੋਵੇ ਜੋ ਇਸਦਾ ਪੁਰਾਣਾ ਫੋਲਡਰ ਦਿੰਦਾ ਸੀ, ਇਸਦੀ ਸੁਰੱਖਿਆ ਵੀ: {why}</target>
+        <note>A warning after a Razor page was moved while Passenger could not read the C# code: {file} its file, {why} why not, as a clause. Its protection is an attribute such as [Authorize], which its old folder's _Imports.razor may have given it.</note>
+      </trans-unit>
+      <trans-unit id="ImportsGiven">
+        <source>{file} was given {lines}, as its old folder gave it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਨੂੰ {lines} ਦਿੱਤਾ ਗਿਆ, ਜਿਵੇਂ ਇਸਦਾ ਪੁਰਾਣਾ ਫੋਲਡਰ ਦਿੰਦਾ ਸੀ</target>
+        <note>The status bar after a Razor component was moved or copied to another folder: {file} its file, {lines} the lines now written in it that its old folder's _Imports.razor gave it, such as @attribute [Authorize].</note>
+      </trans-unit>
+      <trans-unit id="ComponentUsesFollowed">
+        <source>{files, plural, one {# file} other {# files}} changed to follow</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਨਾਲ {files, plural, one {# ਫ਼ਾਈਲ ਬਦਲੀ ਗਈ} other {# ਫ਼ਾਈਲਾਂ ਬਦਲੀਆਂ ਗਈਆਂ}}</target>
+        <note>Said after Razor components were moved to another folder, whose namespace they take: how many files were given a using of it or changed otherwise, as a clause after what was moved.</note>
+      </trans-unit>
+      <trans-unit id="ComponentUsesUnfollowed">
+        <source>What uses {components} was left as it was: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{components} ਨੂੰ ਵਰਤਣ ਵਾਲੀਆਂ ਥਾਵਾਂ ਉਵੇਂ ਹੀ ਰਹੀਆਂ: {why}</target>
+        <note>Said after Razor components were moved to another folder while the C# language server could not say what uses them; {why} why, a sentence.</note>
+      </trans-unit>
+      <trans-unit id="ComponentLacks">
+        <source>{component} uses {names}, which {project} doesn''t reference</source>
+        <target state="translated" state-qualifier="leveraged-mt">{component} ਵਿੱਚ {names} ਦੀ ਵਰਤੋਂ ਹੈ, ਜਿਸਦਾ ਹਵਾਲਾ {project} ਵਿੱਚ ਨਹੀਂ ਹੈ</target>
+        <note>Said after a Razor component was moved to another project; {names} the types it names that the project it is in now cannot see, {project} that project.</note>
+      </trans-unit>
+      <trans-unit id="ComponentMoved">
+        <source>{component} moved to {client}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{component} ਨੂੰ {client} ਵਿੱਚ ਲਿਜਾਇਆ ਗਿਆ</target>
+        <note>What MoveComponent came to, in the status bar.</note>
+      </trans-unit>
+      <trans-unit id="OpenToRegister">
+        <source>Open {program} to register {service}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{service} ਰਜਿਸਟਰ ਕਰਨ ਲਈ {program} ਖੋਲ੍ਹੋ</target>
+        <note>A fix's title: opens the client's program (Program.cs) where its services are registered, for the person to register {service} there.</note>
+      </trans-unit>
+      <trans-unit id="ServiceUnregisteredDetail">
+        <source>a service not registered in the browser</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਰਜਿਸਟਰ ਨਾ ਕੀਤੀ ਸੇਵਾ</target>
+        <note>The quiet detail beside OpenToRegister in Show Fixes: the problem it is for.</note>
+      </trans-unit>
+      <trans-unit id="AddRenderMode">
+        <source>Add {directive}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{directive} ਜੋੜੋ</target>
+        <note>A fix's title: writes a Blazor directive ({directive}, @rendermode InteractiveServer) at the top of the component, so its buttons work.</note>
+      </trans-unit>
+      <trans-unit id="NothingInteractiveDetail">
+        <source>a component nothing makes interactive</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਅਜਿਹਾ ਕੰਪੋਨੈਂਟ ਜਿਸ ਨੂੰ ਕੁਝ ਵੀ ਇੰਟਰਐਕਟਿਵ ਨਹੀਂ ਬਣਾਉਂਦਾ</target>
+        <note>The quiet detail beside AddRenderMode in Show Fixes: the problem it fixes.</note>
+      </trans-unit>
+      <trans-unit id="ComponentInBrowser">
+        <source>Runs in the browser</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਚੱਲਦਾ ਹੈ</target>
+        <note>The row above a Blazor component, saying where its code runs; ComponentSetBy or ComponentSetHere goes on with what sets it.</note>
+      </trans-unit>
+      <trans-unit id="ComponentOnServer">
+        <source>Runs on the server</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਰਵਰ ਉੱਤੇ ਚੱਲਦਾ ਹੈ</target>
+        <note>As ComponentInBrowser, for a component whose code runs on the server, its page kept up over a connection.</note>
+      </trans-unit>
+      <trans-unit id="ComponentAuto">
+        <source>Runs on the server at first, then in the browser</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪਹਿਲਾਂ ਸਰਵਰ ਉੱਤੇ, ਫਿਰ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਚੱਲਦਾ ਹੈ</target>
+        <note>As ComponentInBrowser, for the automatic render mode (InteractiveAuto): on the server until the browser has fetched the code.</note>
+      </trans-unit>
+      <trans-unit id="ComponentSetBy">
+        <source>{where}, set by {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{where}, {file} ਵਿੱਚ ਤੈਅ</target>
+        <note>The row above a Blazor component: {where} where it runs (ComponentInBrowser and its like), {file} the file whose render mode decides it (App.razor). A press goes there.</note>
+      </trans-unit>
+      <trans-unit id="ComponentSetHere">
+        <source>{where}, set here</source>
+        <target state="translated" state-qualifier="leveraged-mt">{where}, ਇੱਥੇ ਹੀ ਤੈਅ</target>
+        <note>As ComponentSetBy, where the component's own file sets it.</note>
+      </trans-unit>
+      <trans-unit id="ComponentStatic">
+        <source>Drawn on the server, not interactive</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਰਵਰ ਉੱਤੇ ਬਣਦਾ ਹੈ, ਇੰਟਰਐਕਟਿਵ ਨਹੀਂ</target>
+        <note>The row above a Blazor component nothing makes interactive: the server draws it as its page is asked for, and its buttons do nothing.</note>
+      </trans-unit>
+      <trans-unit id="ComponentSetTip">
+        <source>Go to where it is set</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਜਿੱਥੇ ਇਹ ਤੈਅ ਹੈ ਉੱਥੇ ਜਾਓ</target>
+        <note>The tip of the row above a Blazor component, whose press goes to the render mode that decides where it runs.</note>
       </trans-unit>
     </body>
   </file>

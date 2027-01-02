@@ -59,8 +59,9 @@ public sealed record MergeState(MergeOperation Operation, string Ours, string? T
     private string StoppedAt => Subject is null ? $"{Commit}" : $"{Commit} {Subject}";
 
     /// <summary>The words the Conflicts dialog and the merge window use for the sides.
-    /// <paramref name="stash"/> names the stash an unstash with conflicts applied, which git keeps no record of.</summary>
-    public ConflictSides Sides(string? stash) => Operation switch
+    /// <paramref name="stash"/> names the stash an unstash with conflicts applied, which git keeps no record of, and <paramref name="putBack"/> the one
+    /// git keeps of changes set aside for what has finished (<see cref="Git.PutBackInConflictAsync"/>), which are the person's own.</summary>
+    public ConflictSides Sides(string? stash, string? putBack = null) => Operation switch
     {
         MergeOperation.Merge => new(GitWords.SidesMerge(Named(Theirs), Named(Ours)), Ours, Theirs, GitWords.SideYoursBranch(Named(Ours)), GitWords.SideChangesFromBranch(Named(Theirs)),
             Swapped: false),
@@ -70,6 +71,9 @@ public sealed record MergeState(MergeOperation Operation, string Ours, string? T
             GitWords.SideRebasedAndFrom(Named(Ours)), Swapped: true),
         MergeOperation.CherryPick => new(GitWords.SidesCherryPick(Named(Commit)), Ours, null, GitWords.SideLocalChanges, GitWords.SideFromCherryPick(Named(Commit)), Swapped: false),
         MergeOperation.Revert => new(GitWords.SidesRevert(Named(Commit)), Ours, null, GitWords.SideLocalChanges, GitWords.SideChangesFrom(Named(Commit)), Swapped: false),
+        // Put back onto the branch, the person's changes are git's theirs.
+        MergeOperation.None when putBack is not null => new(GitWords.SidesPutBack(branch: Named(Ours), stash: Named(putBack)), null, Ours, GitWords.SideUncommitted,
+            GitWords.SideBranchNow(Named(Ours)), Swapped: true),
         _ when stash is not null => new(GitWords.SidesUnstash(Named(stash)), Ours, null, GitWords.SideLocalChangesUnstash, GitWords.SideFromStash, Swapped: false),
         _ => new(GitWords.SidesConflicts, Ours, null, GitWords.SideYourVersion, GitWords.SideTheirVersion, Swapped: false),
     };

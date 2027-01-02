@@ -7,6 +7,7 @@ using Microsoft.CodeAnalysis.EditAndContinue;
 using Microsoft.CodeAnalysis.Extensions;
 using Microsoft.CodeAnalysis.Text;
 using Passenger.Core;
+using Passenger.WindowsForms.Build;
 
 namespace Passenger.Roslyn.Extension;
 
@@ -80,8 +81,18 @@ internal static class HotReload
         Debugger debugger = new([.. message.Capabilities]);
         Originals originals = new();
         originals.Take(message.Originals);
-        DebuggingSessionId id = service.StartDebuggingSession(solution, debugger, originals, reportDiagnostics: false);
-        sessions[id.Ordinal] = new Session(service, id, debugger, originals) { Committed = solution };
+        OffWindowsEdits offWindows = new();
+        DebuggingSessionId id;
+        // The service hands each session it starts the outputs' provider it has then.
+        lock (sessions)
+        {
+            if (service is EditAndContinueService own)
+            {
+                own.GetTestAccessor().SetOutputProvider(offWindows.OutputsOf);
+            }
+            id = service.StartDebuggingSession(solution, debugger, originals, reportDiagnostics: false);
+        }
+        sessions[id.Ordinal] = new Session(service, id, debugger, originals, offWindows) { Committed = solution };
         return new HotReloadStarted(id.Ordinal, null);
     }
 
@@ -147,6 +158,7 @@ internal static class HotReload
     {
         session.Debugger.Take(message);
         session.Originals.Take(message.Originals);
+        session.OffWindows.Take(message.Folders ?? []);
         // A new edit session, which reads the active statements again: paused or held, Edit and Continue; running, Hot Reload.
         session.Service.BreakStateOrCapabilitiesChanged(session.Id, message.Paused || message.Held);
         EmitSolutionUpdateResults results = await session.Service.EmitSolutionUpdateAsync(session.Id, solution,
@@ -161,7 +173,8 @@ internal static class HotReload
                 ImmutableDictionary<ProjectId, RunningProjectOptions>.Empty, NoTrackedSpans, cancel).ConfigureAwait(false);
         }
 
-        List<HotReloadProblem> problems = [.. results.GetAllDiagnostics().Select(d => Problem(d, results.Solution))];
+        // What a person can mend comes before what failed inside Roslyn, which code that doesn't compile can bring about.
+        List<HotReloadProblem> problems = [.. results.GetAllDiagnostics().Select(d => Problem(d, results.Solution)).OrderBy(p => p.Detail is not null)];
         IReadOnlyList<string> changed = await ChangedAsync(session.Committed, results.Solution ?? solution, scope, cancel).ConfigureAwait(false);
         if (results.ModuleUpdates.Status == ModuleUpdateStatus.None)
         {
@@ -189,7 +202,22 @@ internal static class HotReload
         List<HotReloadModuleUpdate> updates = [];
         foreach (ManagedHotReloadUpdate update in results.ModuleUpdates.Updates)
         {
-            updates.Add(Update(update, await FirstChangesAsync(session.Committed.GetProject(update.ProjectId), pending.GetProject(update.ProjectId), cancel).ConfigureAwait(false)));
+            IReadOnlyList<HotReloadFirstChange> first = await FirstChangesAsync(session.Committed.GetProject(update.ProjectId), pending.GetProject(update.ProjectId), cancel).ConfigureAwait(false);
+            try
+            {
+                updates.Add(Update(update, session.OffWindows.Through(update, pending.GetProject(update.ProjectId)), first) with
+                {
+                    Project = pending.GetProject(update.ProjectId)?.FilePath,
+                    Files = await ChangedAsync(session.Committed, pending, new HashSet<ProjectId> { update.ProjectId }, cancel).ConfigureAwait(false),
+                });
+            }
+            catch (EditException refused)
+            {
+                session.Service.DiscardSolutionUpdate(session.Id);
+                session.Baselines.Discard();
+                session.OffWindows.Discard();
+                return new HotReloadEmitted(null, "blocked", [], [.. problems, OffWindowsEdits.Problem(update.ModuleName, first, refused)], changed);
+            }
         }
         lock (session)
         {
@@ -271,6 +299,7 @@ internal static class HotReload
             session.Committed = pending;
             session.Pending = null;
             session.Baselines.Commit();
+            session.OffWindows.Commit();
         }
         return new HotReloadDone(null);
     }
@@ -290,6 +319,7 @@ internal static class HotReload
             session.Service.DiscardSolutionUpdate(session.Id);
             session.Pending = null;
             session.Baselines.Discard();
+            session.OffWindows.Discard();
         }
         return new HotReloadDone(null);
     }
@@ -411,9 +441,11 @@ internal static class HotReload
         FileLinePositionSpan place = diagnostic.Location.GetMappedLineSpan();
         bool placed = diagnostic.Location != Location.None && place.IsValid && !string.IsNullOrEmpty(place.Path);
         string? project = diagnostic.Location.SourceTree is { } tree && solution?.GetDocument(tree) is { } document ? document.Project.Name : null;
+        string message = diagnostic.GetMessage(CultureInfo.InvariantCulture);
+        Wording? failed = failures.Contains(diagnostic.Id) ? Wordings.RoslynFailedAtEdit : null;
         return new HotReloadProblem(
             diagnostic.Id,
-            diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture),
+            failed?.English ?? message,
             diagnostic.Severity == DiagnosticSeverity.Error,
             EditAndContinueDiagnosticDescriptors.IsEncDiagnostic(diagnostic.Id),
             placed ? place.Path : null,
@@ -421,14 +453,20 @@ internal static class HotReload
             placed ? place.StartLinePosition.Character : 0,
             placed ? place.EndLinePosition.Line : 0,
             placed ? place.EndLinePosition.Character : 0,
-            project);
+            project,
+            failed,
+            failed is null ? null : message);
     }
 
-    private static HotReloadModuleUpdate Update(ManagedHotReloadUpdate update, IReadOnlyList<HotReloadFirstChange> firstChanges) => new(
+    /// <summary>The ids under which Roslyn tells of an exception of its own met in an edit, its stack in the message (#4349).</summary>
+    private static readonly HashSet<string> failures =
+        [.. new[] { RudeEditKind.InternalError, RudeEditKind.MemberBodyInternalError }.Select(kind => EditAndContinueDiagnosticDescriptors.GetDescriptor(kind).Id)];
+
+    private static HotReloadModuleUpdate Update(ManagedHotReloadUpdate update, byte[] il, IReadOnlyList<HotReloadFirstChange> firstChanges) => new(
         update.Module,
         update.ModuleName,
         [.. update.MetadataDelta],
-        [.. update.ILDelta],
+        il,
         [.. update.PdbDelta],
         [.. update.UpdatedMethods],
         [.. update.UpdatedTypes],
@@ -438,12 +476,13 @@ internal static class HotReload
         [.. update.RequiredCapabilities],
         firstChanges);
 
-    private sealed class Session(IEditAndContinueService service, DebuggingSessionId id, Debugger debugger, Originals originals)
+    private sealed class Session(IEditAndContinueService service, DebuggingSessionId id, Debugger debugger, Originals originals, OffWindowsEdits offWindows)
     {
         public IEditAndContinueService Service { get; } = service;
         public DebuggingSessionId Id { get; } = id;
         public Debugger Debugger { get; } = debugger;
         public Originals Originals { get; } = originals;
+        public OffWindowsEdits OffWindows { get; } = offWindows;
         /// <summary>The projects whose modules the program has loaded, with what they build on, as its emits have said them;
         /// null until one names a project's module.</summary>
         public HashSet<ProjectId>? Projects { get; set; }

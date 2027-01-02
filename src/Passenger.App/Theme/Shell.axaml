@@ -3,6 +3,7 @@
         xmlns:app="using:Passenger.App"
         xmlns:editors="using:Passenger.App.Editors"
         xmlns:editor="using:Passenger.Editor"
+        xmlns:toolWindows="using:Passenger.App.ToolWindows"
         xmlns:globalization="using:System.Globalization">
     <!-- The shell's controls over the Fluent theme. Fluent paints a button's hover and press on its
          content presenter, so each state is restyled there. A later style wins over an earlier one, so the base
@@ -19,9 +20,14 @@
         <!-- A form's drop-down (ComboBox.form, FormDropDown): one width for every drop-down in a column where there is room,
              so their edges line up. -->
         <x:Double x:Key="Passenger.DropDownWidth">280</x:Double>
+        <!-- The frame of a field with the keys, one weight for every field: a line of text's, a number box's, an editable
+             drop-down's. -->
+        <Thickness x:Key="Passenger.FocusedEdge">2</Thickness>
         <!-- The room round a menu's frame its shadow is drawn in (Passenger.PopupShadow's reach), inside the menu's own popup:
              the margin of what the popup holds, by which the popup places the frame where it would stand without it. -->
         <Thickness x:Key="Passenger.MenuShadowRoom">12,12,12,20</Thickness>
+        <!-- The same round a popup over the window (Border.popup), which PopupHost puts there. -->
+        <Thickness x:Key="Passenger.PopupShadowRoom">32,24,32,40</Thickness>
         <!-- The widest the items of every menu stand for a name one of them holds, a context menu's, a menu a widget or a run
              icon opens, the main menu's and a submenu of each: wider only as its other items and their keys need (MenuRows),
              a longer name giving way in it (MenuTrimming). Fluent's own limit, which knows neither, is none. -->
@@ -134,22 +140,23 @@
     <Style Selector="MenuItem:checked:radio /template/ ContentControl#PART_ToggleIconPresenter">
         <Setter Property="Content">
             <Template>
-                <PathIcon Data="{DynamicResource Icon.Check}" Foreground="{Binding $parent[MenuItem].Foreground}" Width="14" Height="14" />
+                <PathIcon Data="{DynamicResource Icon.Check}" Width="14" Height="14" />
             </Template>
         </Setter>
     </Style>
     <Style Selector="MenuItem:checked:toggle /template/ ContentControl#PART_ToggleIconPresenter">
         <Setter Property="Content">
             <Template>
-                <PathIcon Data="{DynamicResource Icon.Check}" Foreground="{Binding $parent[MenuItem].Foreground}" Width="14" Height="14" />
+                <PathIcon Data="{DynamicResource Icon.Check}" Width="14" Height="14" />
             </Template>
         </Setter>
     </Style>
     <!-- A menu's frame: its rounded edge and a soft shadow, drawn in room round the frame inside the menu's popup, the
          margin of what the popup holds (the menu, the menu button's list, a submenu's frame), by which the popup places
          the frame where it would open without that room, at the pointer, under a widget or beside an item, on whichever
-         side it has room. -->
+         side it has room. The menu doesn't clip, as a templated control does, or its frame's shadow would end at the frame. -->
     <Style Selector="ContextMenu">
+        <Setter Property="ClipToBounds" Value="False" />
         <Setter Property="Margin" Value="{DynamicResource Passenger.MenuShadowRoom}" />
     </Style>
     <Style Selector="ContextMenu /template/ Border">
@@ -158,6 +165,7 @@
     <!-- A menu flyout framed as a context menu, its items laid out in its width as every other menu's are, so their words
          give way inside it rather than running on past its edge, where no bar scrolls them sideways. -->
     <Style Selector="MenuFlyoutPresenter">
+        <Setter Property="ClipToBounds" Value="False" />
         <Setter Property="Margin" Value="{DynamicResource Passenger.MenuShadowRoom}" />
         <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
     </Style>
@@ -323,6 +331,22 @@
     <Style Selector="Border.tag">
         <Setter Property="CornerRadius" Value="{DynamicResource Passenger.BadgeRadius}" />
         <Setter Property="Padding" Value="6,0" />
+    </Style>
+    <!-- A control's number in its form's Tab order, legible on whatever the form draws under it; given one now, on the accent. -->
+    <Style Selector="Border.tabNumber">
+        <Setter Property="Background" Value="{DynamicResource Passenger.Panel}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Passenger.Accent}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="4,0" />
+    </Style>
+    <Style Selector="Border.tabNumber > TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.Text}" />
+    </Style>
+    <Style Selector="Border.tabNumber.given">
+        <Setter Property="Background" Value="{DynamicResource Passenger.Accent}" />
+    </Style>
+    <Style Selector="Border.tabNumber.given > TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.AccentText}" />
     </Style>
     <!-- A filter in force, on the chosen ground, its × nearer its end than its words are to its start. -->
     <Style Selector="Border.chip">
@@ -542,11 +566,10 @@
         <Setter Property="Background" Value="{DynamicResource Passenger.Field}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Passenger.FieldBorder}" />
     </Style>
-    <!-- A focused field keeps its own ground (Fluent turns it black, white in light) and gains the accent edge. After the
-         field's own edge, which would otherwise win and leave the focused field's edge grey. -->
+    <!-- A focused field keeps its own ground (Fluent turns it black, white in light); its frame is every focused field's,
+         below. -->
     <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
         <Setter Property="Background" Value="{DynamicResource Passenger.Field}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Passenger.Accent}" />
     </Style>
     <Style Selector="TextBox:focus">
         <Setter Property="Foreground" Value="{DynamicResource Passenger.Text}" />
@@ -582,6 +605,12 @@
     <Style Selector="ComboBox.form">
         <Setter Property="MaxWidth" Value="{DynamicResource Passenger.DropDownWidth}" />
         <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <!-- An editable one is a field (a program's command line, the programs this computer has offered in it): as wide as its
+         row lets a field stand, never held to a list of choices' width. -->
+    <Style Selector="ComboBox.form[IsEditable=True]">
+        <Setter Property="MaxWidth" Value="Infinity" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
     </Style>
     <!-- Work under way in a dialog (a clone, a template's creation, a question's wait): a thin line, centred beside the words
          saying what runs or as wide as the row under them. -->
@@ -634,26 +663,31 @@
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="VerticalAlignment" Value="Stretch" />
     </Style>
-    <!-- The number's text box is part of the one box: no frame or ground of its own when focused, under the pointer or
-         disabled (Fluent draws a second, brighter frame round the number alone), the box's frame taking the accent while
-         it has the keys; disabled, its buttons stand on the page's ground as the field does. -->
-    <Style Selector="NumericUpDown /template/ TextBox#PART_TextBox:focus /template/ Border#PART_BorderElement">
+    <!-- Every field with the keys shows one frame, the accent at one weight: a line of text's, a number box's, an editable
+         drop-down's. After each one's own frame under the pointer, which would otherwise win, and before a box's own text
+         box, which draws none. -->
+    <Style Selector="TextBox:focus /template/ Border#PART_BorderElement, NumericUpDown:focus-within, ComboBox[IsEditable=True]:focus-within /template/ Border#Background">
+        <Setter Property="Border.BorderBrush" Value="{DynamicResource Passenger.Accent}" />
+        <Setter Property="Border.BorderThickness" Value="{DynamicResource Passenger.FocusedEdge}" />
+    </Style>
+    <!-- A number's text box, and an editable drop-down's, is part of the one box: no frame or ground of its own when
+         focused, under the pointer or disabled (Fluent draws a second, brighter frame round the text alone, its ground over
+         the box's edge), the box's frame taking the accent while it has the keys; disabled, a number box's buttons stand on
+         the page's ground as the field does. -->
+    <Style Selector="NumericUpDown /template/ TextBox#PART_TextBox:focus /template/ Border#PART_BorderElement, ComboBox /template/ TextBox#PART_EditableTextBox:focus /template/ Border#PART_BorderElement">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
-    <Style Selector="NumericUpDown /template/ TextBox#PART_TextBox:pointerover /template/ Border#PART_BorderElement">
+    <Style Selector="NumericUpDown /template/ TextBox#PART_TextBox:pointerover /template/ Border#PART_BorderElement, ComboBox /template/ TextBox#PART_EditableTextBox:pointerover /template/ Border#PART_BorderElement">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
-    <Style Selector="NumericUpDown /template/ TextBox#PART_TextBox:disabled /template/ Border#PART_BorderElement">
+    <Style Selector="NumericUpDown /template/ TextBox#PART_TextBox:disabled /template/ Border#PART_BorderElement, ComboBox /template/ TextBox#PART_EditableTextBox:disabled /template/ Border#PART_BorderElement">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
     <Style Selector="ButtonSpinner /template/ RepeatButton:disabled /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="Transparent" />
-    </Style>
-    <Style Selector="NumericUpDown:focus-within">
-        <Setter Property="BorderBrush" Value="{DynamicResource Passenger.Accent}" />
     </Style>
     <!-- A check box's and a radio button's words wrap as every wrapping words do, only between words, a word wider than their
          room ending in an ellipsis, whole in its tip: Fluent's templates (THIRD_PARTY_NOTICES.md) with their presenter's
@@ -720,11 +754,6 @@
     <Style Selector="Run.muted">
         <Setter Property="Foreground" Value="{DynamicResource Passenger.TextMuted}" />
     </Style>
-    <!-- What a menu item says muted after its words (MenuChoice's detail: a local branch's upstream) in the keys' colour on
-         the chosen item's band, as its keys are: after the muted style, which it overrides. -->
-    <Style Selector="MenuItem:selected > app|ShrinkingRow > TextBlock.muted, MenuItem:pointerover > app|ShrinkingRow > TextBlock.muted">
-        <Setter Property="Foreground" Value="{DynamicResource Passenger.Menu.SelectedKeys}" />
-    </Style>
     <!-- A call's signature its arguments no longer fit, among those that do (Parameter Info): there to read, its words set
          back, never its ground, so the one chosen keeps a chosen row's look. -->
     <Style Selector="Border.unfit > SelectableTextBlock">
@@ -761,6 +790,12 @@
     </Style>
     <Style Selector="TextBox /template/ ScrollViewer#PART_ScrollViewer[AllowAutoHide=True] /template/ ScrollContentPresenter#PART_ContentPresenter, ScrollViewer.clearOfBar[AllowAutoHide=True] /template/ ScrollContentPresenter#PART_ContentPresenter">
         <Setter Property="Grid.ColumnSpan" Value="1" />
+    </Style>
+    <!-- A text box whose lines wrap keeps the upright bar's room beside them whether it shows or not: a bar that took that
+         room as it came could stay for the one line more its own coming had made. -->
+    <Style Selector="TextBox[TextWrapping=Wrap] /template/ ScrollViewer#PART_ScrollViewer[AllowAutoHide=True] /template/ ScrollContentPresenter#PART_ContentPresenter">
+        <Setter Property="Grid.ColumnSpan" Value="2" />
+        <Setter Property="Margin" Value="{DynamicResource Passenger.ScrollBarRoom}" />
     </Style>
     <!-- Words in a row that gives way when narrow (a list's row, the toolbar) end in an ellipsis, never cut mid-letter. -->
     <Style Selector="app|ShrinkingRow > TextBlock">
@@ -1014,6 +1049,41 @@
     <Style Selector="Border.titleBar Button.widget:pressed /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource Passenger.TitleBar.Pressed}" />
     </Style>
+    <!-- A widget greyed on the bar, its words quieter (a run configuration that cannot run here) or the widget disabled,
+         in the bar's own quieter words, which read on its ground where the window's would not. -->
+    <Style Selector="Border.titleBar Button.widget TextBlock.muted">
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.TitleBar.TextMuted}" />
+    </Style>
+    <!-- A widget's menu, whose words the bar's quieter ones above would reach, reads its muted words as every menu does. -->
+    <Style Selector="ContextMenu TextBlock.muted">
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.TextMuted}" />
+    </Style>
+    <!-- What a menu item says muted after its words (MenuChoice's detail: a local branch's upstream) in the keys' colour on
+         the chosen item's band, as its keys are: after the muted style, which it overrides. -->
+    <Style Selector="MenuItem:selected > app|ShrinkingRow > TextBlock.muted, MenuItem:pointerover > app|ShrinkingRow > TextBlock.muted">
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.Menu.SelectedKeys}" />
+    </Style>
+    <!-- What stands before a menu item's words: its icon in the menu's icon colour, its tick in the words' own, and both as
+         the words are on the chosen item's band and where the item is greyed. The title bar's own icons' style reaches the
+         menus opened from it, and ranks above one naming no class or state, so theirs are given apart. -->
+    <Style Selector="Border.titleBar MenuItem > PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.Icon}" />
+    </Style>
+    <Style Selector="MenuItem /template/ ContentControl#PART_ToggleIconPresenter > PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.Text}" />
+    </Style>
+    <Style Selector="Border.titleBar MenuItem /template/ ContentControl#PART_ToggleIconPresenter > PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.Text}" />
+    </Style>
+    <Style Selector="MenuItem:selected > PathIcon, MenuItem:selected /template/ ContentControl#PART_ToggleIconPresenter > PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.Menu.SelectedText}" />
+    </Style>
+    <Style Selector="MenuItem:disabled > PathIcon, MenuItem:disabled /template/ ContentControl#PART_ToggleIconPresenter > PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.TextDisabled}" />
+    </Style>
+    <Style Selector="Border.titleBar Button.widget:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.TitleBar.TextMuted}" />
+    </Style>
     <Style Selector="Border.titleBar Button.tool:pressed /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource Passenger.TitleBar.Pressed}" />
     </Style>
@@ -1089,11 +1159,12 @@
     <Style Selector="ToggleButton.tool:checked /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource Passenger.Selected}" />
     </Style>
-    <!-- An action that cannot run now keeps its place, dimmed. -->
+    <!-- An action that cannot run now keeps its place, dimmed: a tool's icon, and any button's icons beside its greyed words
+         (a widget's, Restore Defaults'), a greyed number box's arrows with its digits. -->
     <Style Selector="Button.tool:disabled /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="Transparent" />
     </Style>
-    <Style Selector="Button.tool:disabled PathIcon">
+    <Style Selector="Button:disabled PathIcon, RepeatButton:disabled PathIcon">
         <Setter Property="Opacity" Value="0.35" />
     </Style>
 
@@ -1431,12 +1502,35 @@
     <Style Selector="TextBox.cell:focus">
         <Setter Property="Foreground" Value="{DynamicResource Passenger.Text}" />
     </Style>
+    <!-- A menu's or a tool bar's item typed on a form's design: the form's own ground, colours and font, with no frame or step
+         in of a field's, whatever the theme. -->
+    <Style Selector="TextBox.onForm">
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="TextBox.onForm /template/ Border#PART_BorderElement, TextBox.onForm:pointerover /template/ Border#PART_BorderElement, TextBox.onForm:focus /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <!-- What it says while empty is in the form's gray as it is, which Fluent draws half through. -->
+    <Style Selector="TextBox.onForm /template/ TextBlock">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
     <!-- A value typed over in its row (ValueField): inside the row's height, its words a step in from its edge. -->
     <Style Selector="TextBox.inRow">
         <Setter Property="MinWidth" Value="0" />
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="Height" Value="{x:Static app:ValueField.Tall}" />
         <Setter Property="Padding" Value="6,0" />
+    </Style>
+    <!-- A row of a table edited in place (EditableTable): marked across its width under the pointer, as a list's row is. -->
+    <Style Selector="Border.editedRow">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.editedRow:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Passenger.Hover}" />
     </Style>
     <!-- A table's drop-down cell (a parameter's modifier): flat as the text cells beside it until the pointer is over it. -->
     <Style Selector="ComboBox.cell">
@@ -1574,6 +1668,11 @@
         <Setter Property="Background" Value="{DynamicResource Passenger.Selected}" />
         <Setter Property="Foreground" Value="{DynamicResource Passenger.Text}" />
     </Style>
+    <!-- On for some of what it is of: the band without the mark. -->
+    <Style Selector="ToggleButton.segment:indeterminate /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Passenger.Selected}" />
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.TextMuted}" />
+    </Style>
 
     <!-- The one emphasised action on a page: only its colours differ, so it is the size and shape of the buttons beside
          it, deepening under the pointer and further while pressed as they do. -->
@@ -1646,6 +1745,15 @@
     <Style Selector="Button.link:pressed /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource Passenger.LinkHover}" />
+    </Style>
+    <!-- An empty state's link wraps as the words over it do, the keys it names on one line (EmptyState.OfLink). -->
+    <Style Selector="toolWindows|EmptyState Button.link">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="Button">
+                <ContentPresenter Name="PART_ContentPresenter" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}"
+                                  Content="{TemplateBinding Content, Converter={x:Static toolWindows:EmptyState.OfLink}}" Padding="{TemplateBinding Padding}" />
+            </ControlTemplate>
+        </Setter>
     </Style>
 
     <!-- A file's name in the colour of how version control says it changed. -->
@@ -1799,7 +1907,7 @@
         <Setter Property="ClipToBounds" Value="True" />
         <Setter Property="CornerRadius" Value="{DynamicResource Passenger.ControlRadius}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Passenger.Divider}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Passenger.Welcome.TileBorder}" />
     </Style>
     <Style Selector="StackPanel.firstStartCaption">
         <Setter Property="Orientation" Value="Horizontal" />
@@ -1989,6 +2097,10 @@
     </Style>
     <Style Selector="Panel.mdPicture">
         <Setter Property="Margin" Value="0,0,8,8" />
+    </Style>
+    <!-- A Mermaid block's diagram, its words following the page's. -->
+    <Style Selector="editors|MarkdownDiagram">
+        <Setter Property="WordsSize" Value="{DynamicResource {x:Static editors:MarkdownSizes.WordsKey}}" />
     </Style>
 
     <!-- A Markdown file's preview beside its editor, on the editor's ground: the notes' blocks, a narrower page's margins. -->

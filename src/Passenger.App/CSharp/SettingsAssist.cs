@@ -69,7 +69,7 @@ internal sealed class SettingsAssist(AssistContext context, CodeCompletion compl
 
     /// <summary>Go to Declaration from a key in a settings file or a secrets.json; false where the caret is on no key, for
     /// the JSON server's.</summary>
-    public override Task<bool> DefinitionAsync(int offset) => GoToDeclarationAsync(context, navigation, offset);
+    public override Task<Action?> DefinitionAsync(int offset) => GoToDeclarationAsync(context, navigation, offset);
 
     /// <summary>Where Go to Declaration goes from a key in a settings file or a secrets.json: the options property it sets,
     /// else the code that reads it or binds its section; null where the offset is on no key.</summary>
@@ -119,6 +119,62 @@ internal sealed class SettingsAssist(AssistContext context, CodeCompletion compl
         [.. ((await ConfigurationOfAsync(csharp, projects, cancel))?.Files ?? []).Select(f => (f.Project, File: AppSettingsFiles.Loaded(f.Project, f.Path)))
             .Where(loaded => loaded.File is not null).Select(loaded => (loaded.Project, loaded.File!)).Distinct()];
 
+    /// <summary>What all the code that runs with some code's programs reads of its configuration and gives it
+    /// (<see cref="ConfiguredCode.Code"/>); null without the server.</summary>
+    internal static Task<ConnectionReadsFound?> WholeOfAsync(CSharpService? csharp, ConfiguredCode code, CancellationToken cancel = default) =>
+        ConfigurationOfAsync(csharp, code.Code, cancel);
+
+    /// <summary>A section as the code reads it, as JSON to be filled in: each name its options class or a read has under it, with
+    /// the value it has without the configuration, else its type's empty one; those left out whose value the code works out, or
+    /// that may go without one no text can stand for. Null where the code names nothing under it.</summary>
+    internal static System.Text.Json.Nodes.JsonObject? SectionOf(IReadOnlyList<ConfigurationKey> keys, string section)
+    {
+        string[] path = section.Split(':');
+        System.Text.Json.Nodes.JsonObject made = [];
+        // The options class's own names over a read's.
+        foreach (ConfigurationKey key in keys.Where(k => k.Kind is ConfigurationKinds.Option or ConfigurationKinds.Read).OrderBy(k => k.Kind == ConfigurationKinds.Option ? 0 : 1))
+        {
+            string[] segments = key.Key.Split(':');
+            if (segments.Length <= path.Length || segments[path.Length] == "*" || !path.SequenceEqual(segments.Take(path.Length), StringComparer.OrdinalIgnoreCase)
+                || made.Any(m => m.Key.Equals(segments[path.Length], StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+            string name = segments[path.Length];
+            if (segments.Length > path.Length + 1 || key.Type == ConfigurationTypes.Object)
+            {
+                if (SectionOf(keys, $"{section}:{name}") is { } nested)
+                {
+                    made[name] = nested;
+                }
+            }
+            else if (Unfilled(key) is { } value)
+            {
+                made[name] = value;
+            }
+        }
+        return made.Count == 0 ? null : made;
+    }
+
+    /// <summary>What stands for a key's value until the person gives it; null for one better left out.</summary>
+    private static System.Text.Json.Nodes.JsonNode? Unfilled(ConfigurationKey key)
+    {
+        bool optional = key.TypeName.EndsWith('?');
+        return key switch
+        {
+            { Initial: { Length: > 0 } initial } => System.Text.Json.Nodes.JsonNode.Parse(initial),
+            { Initial: not null } => null,
+            { Type: ConfigurationTypes.Boolean } when !optional => false,
+            { Type: ConfigurationTypes.Number } when !optional => 0,
+            { Type: ConfigurationTypes.Enum, Values: [{ } first, ..] } when !optional => first,
+            { Type: ConfigurationTypes.Array } => new System.Text.Json.Nodes.JsonArray(),
+            { Type: ConfigurationTypes.Dictionary } => new System.Text.Json.Nodes.JsonObject(),
+            // A type read from a string of its own form (a TimeSpan, a Guid) takes no empty one.
+            { Type: ConfigurationTypes.String } when key.TypeName.TrimEnd('?') is "string" || !key.Guarded => string.Empty,
+            _ => null,
+        };
+    }
+
     /// <summary>What the code of the projects named reads of its configuration, asked of Passenger's extension for the code as
     /// the server holds it; null without the server.</summary>
     private static async Task<ConnectionReadsFound?> ConfigurationOfAsync(CSharpService? csharp, IReadOnlyList<string> projects, CancellationToken cancel)
@@ -165,7 +221,19 @@ internal sealed class SettingsAssist(AssistContext context, CodeCompletion compl
         CancellationTokenSource cancel = completion.Asking();
         int caret = context.Caret;
         TextSnapshot asked = context.Editor.Document.Snapshot;
-        if (await SettingsCompletionAsync(web, asked, caret, cancel.Token) is not { } own || cancel.IsCancellationRequested || context.Editor.Document.Snapshot != asked)
+        TextDocument document = context.Editor.Document;
+        (int Start, IReadOnlyList<CompletionItem> Items, string Tail)? found = await SettingsCompletionAsync(web, asked, caret, cancel.Token);
+        if (cancel.IsCancellationRequested || context.Editor.Document != document)
+        {
+            return;
+        }
+        if (document.Snapshot != asked)
+        {
+            // Typed on meanwhile: the list is made for the text as it stands now, as no later key asks for one.
+            await StartSettingsCompletion(web);
+            return;
+        }
+        if (found is not { } own)
         {
             return;
         }

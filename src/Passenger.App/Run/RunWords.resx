@@ -24,4 +24,8 @@
     <value>Run configuration</value>
     <comment>Beside each run configuration Run Anything lists.</comment>
   </data>
+  <data name="ChosenConfiguration" xml:space="preserve">
+    <value>Chosen run configuration</value>
+    <comment>Beside the run configuration chosen in the toolbar, in Choose and Run, Choose and Debug and Run Anything, which open on it.</comment>
+  </data>
 </root>

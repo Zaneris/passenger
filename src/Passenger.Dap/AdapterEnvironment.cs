@@ -74,6 +74,12 @@ public static class AdapterEnvironment
     [IdentifierHome]
     public const string HoldLetGoVariable = "PASSENGER_ENGINE_HOLD_LET_GO";
 
+    /// <summary>The variable that, set to 1, has the engine wait, the program just asked to end, until the runtime's next event
+    /// of it has come and holds it (on Windows its word of the Ctrl+Break) or it has ended, as either came at times before
+    /// the engine let it run on: a test's hold.</summary>
+    [IdentifierHome]
+    public const string HoldAskedVariable = "PASSENGER_ENGINE_HOLD_ASKED";
+
     /// <summary>The variable that, set to 1, has the engine take each catch the runtime finds of an exception as it gives
     /// some under load, in no frame and the thread's exception held by no object, as is a stop's at such a catch: a test's
     /// hold.</summary>
@@ -125,6 +131,10 @@ public static class AdapterEnvironment
     /// <summary>Whether <see cref="HoldLetGoVariable"/> holds the engine so; a value other than 1 is fatal, as a malformed
     /// flag is.</summary>
     public static bool HoldLetGo => Flag(HoldLetGoVariable);
+
+    /// <summary>Whether <see cref="HoldAskedVariable"/> holds the engine so; a value other than 1 is fatal, as a malformed
+    /// flag is.</summary>
+    public static bool HoldAsked => Flag(HoldAskedVariable);
 
     /// <summary>Whether <see cref="UnplaceCatchesVariable"/> holds the engine so; a value other than 1 is fatal, as a
     /// malformed flag is.</summary>

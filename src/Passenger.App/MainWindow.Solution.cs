@@ -79,7 +79,7 @@ public partial class MainWindow
 
         void Name(IEnumerable<SolutionEntry> entries, string kind)
         {
-            List<string> names = [.. entries.Select(e => e.Name).Order(StringComparer.OrdinalIgnoreCase)];
+            List<string> names = [.. entries.Select(e => e is ProjectModel project ? project.Shown : e.Name).Order(StringComparer.OrdinalIgnoreCase)];
             if (names.Count > 0)
             {
                 going.Add(WindowWords.SolutionEntriesNamed(kind, names.Count, Plural.Listed(Words.Names(names))));
@@ -104,13 +104,35 @@ public partial class MainWindow
     public async Task AddExistingProjectsAsync(string? into)
     {
         IReadOnlyList<string> picked = await PickFiles(into is null ? WindowWords.AddExistingProjectToSolution : WindowWords.AddExistingProjectToFolder(FolderName(into)),
-            [Pickers.Type(WindowWords.Projects, ["*.csproj", "*.fsproj", "*.vbproj", "*" + SharedProjects.Extension])], true);
+            [Pickers.Type(WindowWords.Projects, ["*.csproj", "*.fsproj", "*.vbproj", "*" + DatabaseProjects.Extension, "*" + SharedProjects.Extension])], true);
         if (picked.Count == 0)
         {
             return;
         }
         using CommandHistory.Recording recording = Editors.Commands.RecordWrites(WindowWords.AddExistingProjectCommand(Plural.Listed(Words.Names(picked.Select(Path.GetFileNameWithoutExtension).OfType<string>()))));
         Explorer.RevealAdded(into, await AddEachAsync(picked, (solution, project) => SolutionEdits.AddProject(solution, into, project), Path.GetFileNameWithoutExtension, recording, projects: true));
+    }
+
+    /// <summary>On the line of a .slnx that lists a project its build leaves out unsaid, the fix Show Fixes and Refactorings and an
+    /// agent's code_fixes find: the solution says that the project is built, one command of Undo.</summary>
+    private IReadOnlyList<CSharp.EditorFix> PassedOverFixes(Workspace.OpenDocument file, int offset)
+    {
+        if (Solution is not { PassedOver.Count: > 0 } solution || !PathNames.Same(solution.Path, file.Path))
+        {
+            return [];
+        }
+        int line = file.Text.Snapshot.GetPosition(offset).Line;
+        ProjectSession at = session;
+        return [.. solution.PassedOver.Where(p => p.At.Line == line).Select(p =>
+        {
+            string name = Path.GetFileNameWithoutExtension(p.Project);
+            return new CSharp.EditorFix(WindowWords.BuildWithSolution(name), ProjectWords.NotBuiltWithSolution(project: name, solution: Path.GetFileName(solution.Path)), new Text.TextRange(offset, 0), string.Empty)
+            {
+                Elsewhere = async (_, _) => at != session ? CSharp.RefactorOutcome.Refused(Refusals.SolutionClosed)
+                    : await EditSolutionAsync(written => SolutionEdits.BuildProject(written, p.Project), WindowWords.BuiltWithSolution(name), WindowWords.BuildWithSolution(name)) is { } refused
+                        ? CSharp.RefactorOutcome.Refused(refused) : new CSharp.RefactorOutcome(WindowWords.BuiltWithSolution(name), null, [new CSharp.RefactoredFile(solution.Path, CSharp.RefactoredChange.Changed, [])], []),
+            };
+        })];
     }
 
     /// <summary>Add Existing Item: the files the person picks, listed in a solution folder, as one command Undo takes back
@@ -220,11 +242,11 @@ public partial class MainWindow
 
     /// <summary>Run Unit Tests on projects or solution folders in the Solution view: the tests of the test projects
     /// among them, as found once the run's build has ended.</summary>
-    private void RunProjectTests(IReadOnlyList<string> projects, Words what, bool debug, bool cover = false)
+    private void RunProjectTests(IReadOnlyList<string> projects, Words what, Testing.TestWay way)
     {
         HashSet<string> chosen = new(projects, StringComparer.Ordinal);
-        RunTests(() => session.Tests.RunMatchingAsync(Folder!, m => m.ProjectPath is { } project && chosen.Contains(project),
-            unfound => unfound is null ? Testing.TestingWords.NoneFoundIn(what) : Testing.TestingWords.NoneFoundInWhy(what, unfound), debug, cover));
+        RunMatching(way, m => m.ProjectPath is { } project && chosen.Contains(project),
+            unfound => unfound is null ? Testing.TestingWords.NoneFoundIn(what) : Testing.TestingWords.NoneFoundInWhy(what, unfound));
     }
 
     private static SolutionFolder? FindFolder(IEnumerable<SolutionEntry> entries, string path)

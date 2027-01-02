@@ -78,6 +78,27 @@ public class TerminalScreenTests
             $"This machine's shell back in front by the system's word, the folder was '{screen.WorkingDirectory}', elsewhere {screen.IsElsewhere}: a shell marking no prompt keeps relative paths no links");
         screen.Feed("\e]7;file://far-server.example.com/home/me/shop\a");
         Assert.True(screen.IsElsewhere, "Another machine's folder said again as before was passed over once the system's word had ended it");
+        int prompts = 0;
+        screen.Prompted += () => prompts++;
+        screen.Feed($"\r\n\e]133;A;aid=4242;cwd=/far\a\r\n\e]133;A;aid={own};cwd=/tmp/a;b\a");
+        Assert.True(prompts == 1 && screen.WorkingDirectory == "/tmp/a;b", $"The folder said with this machine's own prompt, and not with another's, is '{screen.WorkingDirectory}' after {prompts} prompts");
+        screen.Feed("\e]133;C;cmdline=npm run dev; ls\a");
+        Assert.Equal("npm run dev; ls", screen.Command?.Line);
+        // A terminal made wider or narrower at a prompt forgets the prompt's line, never whose shell runs what is typed next.
+        foreach ((string ran, string by) in (ReadOnlySpan<(string, string)>)[("\e]133;C;cmdline=vim\a", "marked as run"), (string.Empty, "entered")])
+        {
+            screen.Feed($"\r\n\e]133;A;aid={own}\a");
+            screen.Resize(screen.Columns + 5, 5);
+            if (ran.Length > 0)
+            {
+                screen.Feed(ran);
+            }
+            else
+            {
+                screen.Entered();
+            }
+            Assert.True(screen.Command is { Own: true }, $"A command {by} after the terminal was resized at this machine's prompt is no longer its shell's, so its tab is not named after it");
+        }
         TerminalScreen unmarked = new(40, 5);
         unmarked.Feed("\e]7;file://far-server.example.com/home/me/shop\a\e]133;A;aid=\a");
         Assert.True(unmarked.IsElsewhere, "A prompt marked with an empty mark ended another machine's folder in a terminal whose shell was given no mark");

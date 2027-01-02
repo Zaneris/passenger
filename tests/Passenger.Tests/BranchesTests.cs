@@ -87,9 +87,145 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
         Flow.StepApart("show diff on an added row of the working tree comparison shows the file beside the branchs empty side", () => new BranchesTests(template), t => t.Show_diff_on_an_added_row_of_the_working_tree_comparison_shows_the_file_beside_the_branchs_empty_side());
         Flow.StepApart("the branch menu over 5000 branches costs the window what 30 do and more branches searches them all", () => new BranchesTests(template), t => t.The_branch_menu_over_5000_branches_costs_the_window_what_30_do_and_more_branches_searches_them_all());
         Flow.StepApart("get from a branch takes its version of a changed file one it lacks and one only it has each one undo and a closed files diff with it is edited in place", () => new BranchesTests(template), t => t.Get_from_a_branch_takes_its_version_of_a_changed_file_one_it_lacks_and_one_only_it_has_each_one_undo_and_a_closed_files_diff_with_it_is_edited_in_place());
-        Flow.StepApart("a checkout with uncommitted changes asks to bring stash or discard them saying where git cannot bring them and unstashes on return", () => new BranchesTests(template), t => t.A_checkout_with_uncommitted_changes_asks_to_bring_stash_or_discard_them_saying_where_git_cannot_bring_them_and_unstashes_on_return());
-        Flow.StepApart("a cherry-pick with changes in its way asks to stash or discard them and an agents is refused naming the files", () => new BranchesTests(template), t => t.A_cherry_pick_with_changes_in_its_way_asks_to_stash_or_discard_them_and_an_agents_is_refused_naming_the_files());
+        Flow.StepApart("a checkout with uncommitted changes asks to bring stash or discard them or to put them back after it where git cannot bring them", () => new BranchesTests(template), t => t.A_checkout_with_uncommitted_changes_asks_to_bring_stash_or_discard_them_or_to_put_them_back_after_it_where_git_cannot_bring_them());
+        Flow.StepApart("a cherry-pick with changes in its way asks to stash them and put them back and an agents is refused naming the files", () => new BranchesTests(template), t => t.A_cherry_pick_with_changes_in_its_way_asks_to_stash_them_and_put_them_back_and_an_agents_is_refused_naming_the_files());
+        Flow.StepApart("a rebase and an update with changes in their way ask as a checkout does and carry any others along", () => new BranchesTests(template), t => t.A_rebase_and_an_update_with_changes_in_their_way_ask_as_a_checkout_does_and_carry_any_others_along());
         Flow.StepApart("the branch menu lists each remotes branches searches them with the locals and checks one out tracking it", () => new BranchesTests(template), t => t.The_branch_menu_lists_each_remotes_branches_searches_them_with_the_locals_and_checks_one_out_tracking_it());
+        Flow.StepApart("branches whose upstream is gone are marked and those checked in a list of them go as one undo", () => new BranchesTests(template), t => t.Branches_whose_upstream_is_gone_are_marked_and_those_checked_in_a_list_of_them_go_as_one_undo());
+        Flow.StepApart("a commits menu in the log checks out the branches at it", () => new BranchesTests(template), t => t.A_commits_menu_in_the_log_checks_out_the_branches_at_it());
+    }
+
+    /// <summary>A commit's menu in the Git log offers to check out the branch at it, or a submenu of several, a remote's one of
+    /// no local branch among them (#3777): never the branch checked out, nor a remote's whose Checkout is a local one's there;
+    /// Checkout Revision stays. One in another working tree is greyed as in the panel.</summary>
+    private void A_commits_menu_in_the_log_checks_out_the_branches_at_it()
+    {
+        Git("branch", "second", "feature");
+        Git("push", "-q", "origin", "feature:refs/heads/review");
+        string elsewhere = TestFolders.Create("branches-worktree-");
+        Git("worktree", "add", "-q", Path.Combine(elsewhere, "second"), "second");
+        try
+        {
+            MainWindow window = Open();
+            GitLogView log = window.GitLog;
+            ListBox rows = log.GetVisualDescendants().OfType<ListBox>().First(l => ReferenceEquals(l.ItemsSource, log.Rows));
+
+            Assert.Equal([ToolWindowWords.CheckoutRevision.Shown], Offered("main"));
+            Assert.Equal([ToolWindowWords.CheckoutNamed("team/login").Shown, ToolWindowWords.CheckoutRevision.Shown], Offered("team/login"));
+            rows.ContextMenu!.Close();
+            Ui.ChooseFromMenu(rows, ToolWindowWords.CheckoutNamed("team/login").Shown);
+            Ui.WaitFor(() => window.Vcs.Branch == "team/login", () => $"team/login checked out from its commit's menu: {window.Status}");
+
+            Assert.Equal([ToolWindowWords.CheckoutBranch.Shown, ToolWindowWords.CheckoutRevision.Shown], Offered("feature"));
+            MenuItem several = Items().Single(i => MenuChoice.NameOf(i) == ToolWindowWords.CheckoutBranch.Shown);
+            several.Open();
+            Ui.Settle();
+            Assert.Equal(["feature", "second", "origin/review"], several.Items.OfType<MenuItem>().Select(i => MenuChoice.NameOf(i)));
+            Ui.WaitFor(() => several.Items.OfType<MenuItem>().Where(i => !i.IsEnabled).Select(i => MenuChoice.NameOf(i)).SequenceEqual(["second"]), "second alone greyed, as another working tree has it");
+            rows.ContextMenu!.Close();
+            Ui.ChooseFromMenu(rows, ToolWindowWords.CheckoutBranch.Shown, "origin/review");
+            Ui.WaitFor(() => window.Vcs.Branch == "review", () => $"origin/review checked out as review from its commit's menu: {window.Status}");
+            Assert.Equal("origin/review", Git("rev-parse", "--abbrev-ref", "review@{upstream}").Trim());
+            window.Close();
+
+            // The checkouts a branch's commit offers, its row chosen and its menu left open.
+            IEnumerable<string?> Offered(string branch)
+            {
+                rows.ContextMenu?.Close();
+                string hash = Git("rev-parse", branch).Trim();
+                Ui.WaitFor(() => log.Rows.Any(r => r.Commit.Hash == hash), $"{branch}'s commit in the log");
+                log.Select(log.Rows.First(r => r.Commit.Hash == hash).Commit);
+                Ui.Settle();
+                rows.RaiseEvent(new Avalonia.Input.ContextRequestedEventArgs());
+                Ui.Settle();
+                return [.. Items().TakeWhile(i => MenuChoice.NameOf(i) != ActionTitles.NewBranch.Shown).Select(i => MenuChoice.NameOf(i)).Where(h => h != ActionTitles.GitLogOtherEnd.Shown)];
+            }
+
+            IEnumerable<MenuItem> Items() => rows.ContextMenu!.Items.OfType<MenuItem>();
+        }
+        finally
+        {
+            TestFolders.Delete(elsewhere);
+        }
+    }
+
+    /// <summary>Branches whose upstream the remote deleted, as last fetched: each marked in the panel, one tracking none or one
+    /// still there not; Delete Local Branches Gone from Remote… lists them but the one in another worktree, those with commits
+    /// nothing else holds saying so and unchecked, two holding the same ones both; nothing goes before Delete, and what goes comes
+    /// back by one Undo, upstreams too.</summary>
+    private void Branches_whose_upstream_is_gone_are_marked_and_those_checked_in_a_list_of_them_go_as_one_undo()
+    {
+        string beside = TestFolders.Create("branches-gone-worktree-");
+        string tree = Path.Combine(beside, "elsewhere");
+        // One whose name goes on where another's ends, with a dot as a version's does: its own settings are none of that one's.
+        Git("branch", "squashed.1", "main");
+        Git("config", "branch.squashed.1.remote", "origin");
+        Git("config", "branch.squashed.1.merge", "refs/heads/main");
+        Git("branch", "done", "main");
+        Git("branch", "elsewhere", "main");
+        Git("switch", "-q", "-c", "squashed", "main");
+        Commit("Squashed.cs", "class Squashed { }\n", "Squashed");
+        Git("branch", "twin");
+        Git("switch", "-q", "main");
+        Git("push", "-q", "-u", "origin", "done", "elsewhere", "squashed", "twin");
+        Git("worktree", "add", "-q", tree, "elsewhere");
+        foreach (string gone in (string[])["done", "elsewhere", "squashed", "twin"])
+        {
+            TestGit.Run(origin, "branch", "-q", "-D", gone);
+        }
+        Git("fetch", "-q", "--prune");
+        MainWindow window = Open();
+        BranchesPanel panel = window.GitBranches;
+        ListBox rows = List(panel);
+        Assert.Equal(["done", "elsewhere", "squashed", "twin"], panel.Branches.Where(b => b.UpstreamGone).Select(b => b.Name).Order(StringComparer.Ordinal));
+        foreach ((string name, bool marked) in (ReadOnlySpan<(string, bool)>)[("done", true), ("feature", false)])
+        {
+            Assert.True(panel.Select(name), $"The branches panel has no {name}");
+            Ui.Settle();
+            TextBlock[] said = [.. Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(Ui.Row(rows, panel.Selected!)).OfType<TextBlock>().Where(t => t.IsEffectivelyVisible)];
+            Assert.True(said.Any(t => t.Text == ToolWindowWords.UpstreamGoneTag.Shown) == marked, $"{name}'s row says {string.Join(", ", said.Select(t => t.Text))}");
+        }
+        string[] before = LocalBranches();
+        string squashed = Git("rev-parse", "squashed").Trim(), settings = Settings();
+
+        GoneBranchesDialog dialog = Listed();
+        Assert.Equal([("done", true), ("squashed", false), ("twin", false)], dialog.Choices.Select(c => (c.Name, c.IsChosen)));
+        Ui.Press(dialog, "ESCAPE");
+        Ui.Settle();
+        Assert.Equal(before, LocalBranches());
+
+        dialog = Listed();
+        dialog.Choices[0].IsChosen = false;
+        Assert.False(dialog.DeleteButton.IsEnabled, "Delete is offered with no branch checked");
+        dialog.Choices[0].IsChosen = true;
+        dialog.Choices[1].IsChosen = true;
+        Ui.Click(dialog.DeleteButton);
+        Ui.Landed(() => !window.Vcs.IsBusy && window.GoneBranchesWindow is null && LocalBranches().Length == before.Length - 2, "the two checked to go");
+        Assert.Equal(before.Except(["done", "squashed"]), LocalBranches());
+        window.Perform(AppActions.ShowGit);
+        panel.FocusRows();
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        Ui.Run(window, Passenger.Editor.EditorActions.Undo);
+        Ui.WaitFor(() => LocalBranches().SequenceEqual(before), () => $"one Undo to bring both back: {string.Join(", ", LocalBranches())}; {window.Status}");
+        Assert.Equal((squashed, "refs/heads/squashed"), (Git("rev-parse", "squashed").Trim(), Git("config", "branch.squashed.merge").Trim()));
+        Assert.Equal(settings, Settings());
+
+        // One committed on since the list was read stays, saying so.
+        dialog = Listed();
+        Git("update-ref", "refs/heads/done", "feature");
+        Ui.Click(dialog.DeleteButton);
+        Ui.Landed(() => !window.Vcs.IsBusy && window.GoneBranchesWindow is null, "the refusal");
+        Assert.Contains("done", LocalBranches());
+        Assert.Equal(GitWords.BranchMoved("done").Shown, window.Status);
+
+        string Settings() => string.Join('\n', Git("config", "--local", "--get-regexp", "^branch[.]").Split('\n').Order(StringComparer.Ordinal));
+
+        GoneBranchesDialog Listed()
+        {
+            Assert.True(window.Perform(AppActions.DeleteGoneBranches), window.Status);
+            Ui.WaitFor(() => window.GoneBranchesWindow is { IsVisible: true }, () => $"the list of branches gone from their remote: {window.Status}");
+            return DialogButtonsTests.Check(window.GoneBranchesWindow!);
+        }
     }
 
     /// <summary>The toolbar's branch menu lists a local branch with what it tracks, and each remote's branches in a menu of its
@@ -99,11 +235,19 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
     private void The_branch_menu_lists_each_remotes_branches_searches_them_with_the_locals_and_checks_one_out_tracking_it()
     {
         Git("push", "-q", "origin", "team/login:refs/heads/review");
+        Git("tag", "shelved-2");
+        // As git svn names one with no prefix: of no remote, by its whole name.
+        Git("update-ref", "refs/remotes/git-svn", "main");
         MainWindow window = Open();
         ContextMenu menu = OpenBranchWidget(window);
+        Assert.DoesNotContain("shelved-2", menu.Items.OfType<MenuItem>().Select(MenuChoice.NameOf));
+        window.KeyTextInput("shelv");
+        Ui.Settle();
+        Assert.Equal(["shelved-2"], menu.Items.OfType<MenuItem>().Select(MenuChoice.NameOf).Skip(2));
+        Ui.Press(window, "ESCAPE");
         string[] listed = Said(menu);
         string[] branches = [.. listed.SkipWhile(i => i != "Local")];
-        Assert.True(branches.Length == 6 && branches[1] == "main [origin/main]" && branches[4..] is ["Remote", "origin"]
+        Assert.True(branches.Length == 7 && branches[1] == "main [origin/main]" && branches[4..] is ["Remote", "origin", "git-svn"]
             && branches[2..4].Order(StringComparer.Ordinal).SequenceEqual(["feature [origin/feature]", "team/login"]),
             $"The branch menu lists [{string.Join(", ", listed)}]");
 
@@ -140,10 +284,10 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
 
     /// <summary>Checkout with changes not yet committed asks what becomes of them, their files listed: Bring takes them
     /// along as git does; Stash puts them away, new files too, and checking that branch out again unstashes them, as
-    /// its box asked; where the branch checked out changes a file they change too, Bring is greyed saying why and Stash is
-    /// Enter's, and Discard… rolls them back once the person agrees; with Don't ask again ticked, the way chosen is
-    /// Settings' from then on and nothing is asked; and a checkout with no change asks nothing.</summary>
-    private void A_checkout_with_uncommitted_changes_asks_to_bring_stash_or_discard_them_saying_where_git_cannot_bring_them_and_unstashes_on_return()
+    /// its box asked; where the branch checked out changes a file they change too, stashing them and putting them back, or
+    /// committing, is asked instead; Discard… rolls them back once the person agrees; with Don't ask again ticked, the way
+    /// chosen is Settings' from then on and nothing is asked; and a checkout with no change asks nothing.</summary>
+    private void A_checkout_with_uncommitted_changes_asks_to_bring_stash_or_discard_them_or_to_put_them_back_after_it_where_git_cannot_bring_them()
     {
         string shop = Path.Combine(folder, "Shop.cs");
         string longer = Shop.Replace("int count", "long count", StringComparison.Ordinal);
@@ -184,19 +328,64 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
             Assert.Empty(StashList());
             Assert.Equal("Checked out feature, and the changes left on it were unstashed", window.Status);
 
-            // Feature.cs changed too, which main has none of: git cannot bring the changes, so Bring is greyed and Stash takes Enter.
-            File.WriteAllText(Path.Combine(folder, "Feature.cs"), "class Feature { int more; }\n");
+            // Left again and feature renamed: they wait for it under its new name, and a branch made under the old one gets none of them.
+            question = Asked(window, panel, rows, "main");
+            Ui.ClickButton(question, MainWindow.StashChanges);
+            Ui.Landed(() => window.Vcs.Branch == "main", "the checkout of main, Shop.cs's change stashed again");
+            BranchInfo left = Ui.Await(window.Vcs.LocalBranchesAsync(), "the branches").Single(b => b.Name == "feature");
+            Assert.True(Ui.Landed(window.Vcs.RenameBranchAsync(left, "renamed"), "feature renamed").Succeeded, window.Status);
+            Assert.True(Ui.Landed(window.Vcs.NewBranchAsync("feature"), "another feature").Succeeded, window.Status);
+            Assert.True(File.ReadAllText(shop) == Shop && StashList().Length == 1, "A branch made under the old name was given the changes of the one renamed");
+            Git("switch", "-q", "main");
+            Git("branch", "-q", "-D", "feature");
+            Ui.Await(window.Vcs.RefreshAsync(), "Git read again");
+            Ui.WaitFor(() => panel.Select("renamed"), "the branches panel listing the renamed branch");
+            Choose(panel, rows, "renamed", "Checkout");
+            Ui.WaitFor(() => window.Vcs.Branch == "renamed" && File.ReadAllText(shop) == longer, () => $"the renamed branch checked out and its stashed change unstashed: {window.Status}");
+            left = Ui.Await(window.Vcs.LocalBranchesAsync(), "the branches").Single(b => b.Name == "renamed");
+            Assert.True(Ui.Landed(window.Vcs.RenameBranchAsync(left, "feature"), "feature named as it was").Succeeded, window.Status);
+            Ui.WaitFor(() => panel.Select("feature"), "the branches panel listing feature again");
+
+            // Feature.cs changed too, which main has none of, so git cannot bring it; Commit… shows the Commit window alone (#3599).
+            string feature = Path.Combine(folder, "Feature.cs");
+            File.WriteAllText(feature, "class Feature { int more; }\n");
             Ui.WaitFor(() => window.Vcs.Changes.Count == 2, "Feature.cs changed too, Git listing both");
             question = Asked(window, panel, rows, "main");
-            Button bring = Answers(question)[0];
-            Assert.False(bring.IsEnabled, "Bring is offered where git would refuse to bring Feature.cs's change to main");
-            Assert.Equal("Git cannot bring them: main changes Feature.cs too, which checking it out would write over", Ui.WordsOf(bring, ToolTip.TipProperty));
-            Assert.True(Answers(question)[1].IsDefault, "Stash is not Enter's where Bring cannot be had");
+            InTheWayAsks(question, "checkout", discards: true);
+            Assert.False(window.DockHost.IsShown(ToolWindowIds.Commit), "The Commit window was shown before Commit… was chosen");
+            Ui.ClickButton(question, VcsWords.CommitAnswer.Shown);
+            Ui.WaitFor(() => window.DockHost.IsShown(ToolWindowIds.Commit), "the Commit window, as Commit… asks");
+            Assert.True(window.Vcs.Branch == "feature" && StashList().Length == 0 && File.ReadAllText(shop) == longer, "Commit… checked main out or stashed the changes");
+            window.DockHost.Show(ToolWindowIds.Git);
+
+            // Stashed and put back over main, which has no Feature.cs: a conflict, so the stash is kept.
+            question = Asked(window, panel, rows, "main");
+            Ui.ClickButton(question, VcsWords.StashAndPutBack("checkout").Shown);
+            Ui.WaitFor(() => window.Vcs.Branch == "main" && window.Vcs.Conflicts.Count == 1, () => $"main checked out and the changes put back over it, Feature.cs in conflict: {window.Status}");
+            Assert.True(StashList().Length == 1, "Putting the changes back met a conflict and the stash is gone");
+            Ui.Settle();
+            foreach (Window owned in window.OwnedWindows.ToList())
+            {
+                owned.Close();
+            }
+            Git("reset", "-q", "--hard");
+            File.Delete(feature);
+            Git("stash", "drop", "-q");
+            Task read = window.Vcs.RefreshAsync();
+            Ui.Landed(() => read.IsCompleted && window.Vcs.Changes.Count == 0, "Git read again with nothing changed");
+
+            // Discard… there rolls every change back once the person agrees, then checks main out.
+            Choose(panel, rows, "feature", "Checkout");
+            Ui.Landed(() => window.Vcs.Branch == "feature", "feature checked out again");
+            File.WriteAllText(shop, longer);
+            File.WriteAllText(feature, "class Feature { int more; }\n");
+            Ui.WaitFor(() => window.Vcs.Changes.Count == 2, "Shop.cs and Feature.cs changed on feature");
+            question = Asked(window, panel, rows, "main");
             Ui.ClickButton(question, MainWindow.DiscardUncommitted);
             Ui.WaitFor(() => window.Vcs.Branch == "main", () => $"main checked out once the changes were discarded: {window.Status}");
-            Assert.Equal(["Discard Changes: Discard the changes to these 2 files and check out main? This cannot be undone."], confirmed);
-            Assert.True(File.ReadAllText(shop) == Shop && !File.Exists(Path.Combine(folder, "Feature.cs")) && StashList().Length == 0,
-                "Discard… left a change, Feature.cs, or a stash behind");
+            Assert.True(confirmed is [{ } discarding] && discarding.Contains(VcsWords.DiscardAsked(2, "Feature.cs", "main").Shown, StringComparison.Ordinal) && discarding.Contains(VcsWords.LocalHistoryKeeps.Shown, StringComparison.Ordinal),
+                $"Discard… asked: {string.Join(" | ", confirmed)}");
+            Assert.True(File.ReadAllText(shop) == Shop && !File.Exists(feature) && StashList().Length == 0, "Discard… left a change, Feature.cs, or a stash behind");
 
             // Don't ask again with Bring: kept in Settings, the next checkout with changes brings them, asking nothing.
             File.WriteAllText(shop, longer);
@@ -234,11 +423,20 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
 
     private string[] StashList() => Git("stash", "list", "--format=%gs").Split('\n', StringSplitOptions.RemoveEmptyEntries);
 
-    /// <summary>Cherry-Pick with an uncommitted change in its way asks what a checkout asks, the change's file listed: Stash
-    /// (Enter's) or Discard…, Bring never offered as git cannot bring it, and git never left to refuse in its first line
-    /// alone; Stash makes the commit on the head and unstashes the change after it, as its box asks. An agent's cherry-pick,
-    /// which asks nobody, is refused naming the file in its way, nothing changed.</summary>
-    private void A_cherry_pick_with_changes_in_its_way_asks_to_stash_or_discard_them_and_an_agents_is_refused_naming_the_files()
+    /// <summary>The one question of uncommitted changes in a change's way offers to stash them, make it and put them back, then
+    /// Commit…, then Discard… where it <paramref name="discards"/>, then Cancel, which Enter takes.</summary>
+    private static void InTheWayAsks(ChoiceDialog question, string kind, bool discards)
+    {
+        Button[] answers = [.. question.GetVisualDescendants().OfType<Button>().Where(b => b is not Avalonia.Controls.Primitives.ToggleButton && b.Content is string && b.IsEffectivelyVisible)];
+        string[] offered = [.. answers.Select(b => (string)b.Content!)];
+        Assert.True(offered.Length == (discards ? 4 : 3) && offered.Contains(VcsWords.DiscardAnswer.Shown) == discards && offered.Contains(VcsWords.StashAndPutBack(kind).Shown) && offered.Contains(VcsWords.CommitAnswer.Shown), $"The question offers [{string.Join(", ", offered)}]");
+        Assert.True(answers.Single(b => b.IsDefault).IsCancel, "Enter does something to the changes in the way, where Cancel is to be its answer");
+    }
+
+    /// <summary>Cherry-Pick with an uncommitted change in its way asks what a checkout asks (<see cref="InTheWayAsks"/>), and
+    /// git is never left to refuse in its first line alone: the commit is made on the head and the change put back after it.
+    /// An agent's cherry-pick, which asks nobody, is refused naming the file in its way, nothing changed.</summary>
+    private void A_cherry_pick_with_changes_in_its_way_asks_to_stash_them_and_put_them_back_and_an_agents_is_refused_naming_the_files()
     {
         string shop = Path.Combine(folder, "Shop.cs");
         string twice = Shop.Replace("count++", "count += 2", StringComparison.Ordinal);
@@ -260,14 +458,8 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
             Ui.ChooseFromMenu(commits, "Cherry-Pick");
             Ui.PumpUntil(() => window.ChangesQuestion is { IsVisible: true }, "the question of the change in the cherry-pick's way");
             ChoiceDialog question = DialogButtonsTests.Check(window.ChangesQuestion!);
-            Button[] answers = [.. question.GetVisualDescendants().OfType<Button>().Where(b => b is not Avalonia.Controls.Primitives.ToggleButton && b.Content is string && b.IsEffectivelyVisible)];
-            Assert.Equal(["Cancel", MainWindow.DiscardUncommitted, MainWindow.StashChanges], answers.Select(b => (string)b.Content!).Order(StringComparer.Ordinal));
-            Assert.True(answers.Single(b => b.IsDefault).Content is MainWindow.StashChanges, "Stash is not Enter's where git cannot bring the change");
-            Assert.Contains(question.GetVisualDescendants().OfType<TextBlock>(),
-                t => t.Text == $"Your changes to Shop.cs are in the way of the cherry-pick of {picked.Short}. Stash them, or discard them?");
-            CheckBox after = question.GetVisualDescendants().OfType<CheckBox>().Single(c => (string?)c.Content == $"Unstash them after the cherry-pick of {picked.Short}");
-            Assert.True(after.IsChecked, "The box unstashing the change after the cherry-pick was not ticked to begin with");
-            Ui.ClickButton(question, MainWindow.StashChanges);
+            InTheWayAsks(question, "pick", discards: true);
+            Ui.ClickButton(question, VcsWords.StashAndPutBack("pick").Shown);
             Ui.WaitFor(() => File.ReadAllText(shop) == longer.Replace("count++", "count += 2", StringComparison.Ordinal),
                 () => $"Twice picked onto main and the change in its way unstashed after it: {window.Status}");
             Assert.Equal("Twice", Git("log", "-1", "--format=%s").Trim());
@@ -284,6 +476,74 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
             Assert.Null(window.ChangesQuestion);
             Assert.True(Git("rev-parse", "HEAD").Trim() == head && StashList().Length == 0 && File.ReadAllText(shop).Contains("long count", StringComparison.Ordinal),
                 "The agent's refused cherry-pick moved the head, stashed the change or wrote over it");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>Rebase onto and Update Project ask as a checkout does where the commits they bring in change a file changed here,
+    /// and put it back once made; a change they leave alone goes along with no question, which Git's own rebase refused.</summary>
+    private void A_rebase_and_an_update_with_changes_in_their_way_ask_as_a_checkout_does_and_carry_any_others_along()
+    {
+        string shop = Path.Combine(folder, "Shop.cs");
+        string notes = Path.Combine(folder, "Notes.txt");
+        Commit("Notes.txt", "one\n", "Notes");
+        Git("push", "-q", "origin", "main");
+        string twice = Shop.Replace("count++", "count += 2", StringComparison.Ordinal);
+        Git("switch", "-q", "-c", "work", "main");
+        Commit("Shop.cs", twice, "Twice");
+        Git("switch", "-q", "main");
+        MainWindow window = Open(seen: true);
+        try
+        {
+            BranchesPanel panel = window.GitBranches;
+            ListBox rows = List(panel);
+
+            // A change work leaves alone: rebased with it set aside and put back.
+            File.WriteAllText(notes, "two\n");
+            Ui.WaitFor(() => window.Vcs.Changes.Count == 1, "Notes.txt changed, Git listing it");
+            Git("switch", "-q", "-c", "other");
+            Task read = window.Vcs.RefreshAsync();
+            Ui.Landed(() => read.IsCompleted && window.Vcs.Branch == "other", "other checked out elsewhere");
+            Choose(panel, rows, "work", "Rebase 'other' onto 'work'");
+            Ui.WaitFor(() => Git("log", "-1", "--format=%s").Trim() == "Twice" && !window.Vcs.IsBusy, () => $"other rebased onto work with Notes.txt changed: {window.Status}");
+            Assert.Null(window.ChangesQuestion);
+            Assert.Equal("two\n", File.ReadAllText(notes));
+            Git("checkout", "-q", "--", "Notes.txt");
+            Git("switch", "-q", "main");
+
+            // One work changes too: asked, and put back after the rebase.
+            string longer = Shop.Replace("int count", "long count", StringComparison.Ordinal);
+            string both = longer.Replace("count++", "count += 2", StringComparison.Ordinal);
+            File.WriteAllText(shop, longer);
+            read = window.Vcs.RefreshAsync();
+            Ui.Landed(() => read.IsCompleted && window.Vcs.Branch == "main" && window.Vcs.Changes.Count == 1, "main checked out with Shop.cs changed");
+            Assert.True(panel.Select("work"), "The branches panel has no work");
+            Ui.ChooseFromMenu(rows, "Rebase 'main' onto 'work'");
+            Ui.PumpUntil(() => window.ChangesQuestion is { IsVisible: true }, "the question of the change in the rebase's way");
+            ChoiceDialog question = DialogButtonsTests.Check(window.ChangesQuestion!);
+            InTheWayAsks(question, "rebase", discards: false);
+            Ui.ClickButton(question, VcsWords.StashAndPutBack("rebase").Shown);
+            Ui.WaitFor(() => File.ReadAllText(shop) == both, () => $"main rebased onto work and Shop.cs's change put back: {window.Status}");
+            Assert.Empty(StashList());
+
+            // The same commit come from the remote, as Update Project brings it.
+            Git("push", "-q", "origin", "work:main");
+            Git("reset", "-q", "--hard", "HEAD~1");
+            File.WriteAllText(shop, longer);
+            read = window.Vcs.RefreshAsync();
+            Ui.Landed(() => read.IsCompleted && window.Vcs.Changes.Count == 1, "main behind origin/main with Shop.cs changed");
+            window.Perform(AppActions.UpdateProject);
+            Ui.PumpUntil(() => window.ChangesQuestion is { IsVisible: true }, "the question of the change in the update's way");
+            question = DialogButtonsTests.Check(window.ChangesQuestion!);
+            InTheWayAsks(question, "update", discards: false);
+            Assert.True(Git("log", "-1", "--format=%s").Trim() == "Notes", "The update brought the commits in before it was answered");
+            Ui.ClickButton(question, VcsWords.StashAndPutBack("update").Shown);
+            Ui.WaitFor(() => File.ReadAllText(shop) == both, () => $"origin/main brought in and Shop.cs's change put back: {window.Status}");
+            Assert.Equal("Twice", Git("log", "-1", "--format=%s").Trim());
+            Assert.Empty(StashList());
         }
         finally
         {
@@ -438,7 +698,20 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
         Assert.Empty(asked);
         Assert.DoesNotContain("main", LocalBranches());
         Choose(panel, rows, "signin", "Delete");
-        Assert.Equal(["Delete Unmerged Branch: The branch signin was not fully merged to hotfix. Delete it and its unmerged commits?"], asked);
+        Assert.Equal([$"{VcsWords.DeleteBranchTitle.Shown}: {VcsWords.DeleteBranchAsked("signin").Shown}"], asked);
+        Assert.Equal(["feature", "hotfix"], LocalBranches());
+        // Each a step of Undo's, what a branch tracked with it.
+        panel.FocusRows();
+        Ui.Run(window, Passenger.Editor.EditorActions.Undo);
+        Ui.WaitFor(() => LocalBranches() is ["feature", "hotfix", "signin"], () => $"Undo to bring signin back: {string.Join(", ", LocalBranches())}; {window.Status}");
+        Ui.Run(window, Passenger.Editor.EditorActions.Undo);
+        Ui.WaitFor(() => LocalBranches() is ["feature", "hotfix", "main", "signin"], () => $"Undo to bring main back: {string.Join(", ", LocalBranches())}; {window.Status}");
+        Assert.Equal("origin/main", Git("rev-parse", "--abbrev-ref", "main@{upstream}").Trim());
+        for (int redone = 0; redone < 2; redone++)
+        {
+            Ui.Run(window, Passenger.Editor.EditorActions.Redo);
+            Ui.Landed(() => !window.Vcs.IsBusy, "Redo's delete");
+        }
         Assert.Equal(["feature", "hotfix"], LocalBranches());
 
         panel.Toggle(panel.Rows.Single(r => r.Title == "Tags"));
@@ -469,10 +742,12 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
 
     /// <summary>The panel's side buttons act only where they can, each greyed elsewhere with a tip saying why after its name:
     /// Update Selected on a local branch tracking a remote's (which it updates), never a remote's branch (Fetch's), a tag,
-    /// HEAD or a group; Delete on any branch or tag but the one checked out; New Branch… and Navigate on any, Navigate in a
+    /// HEAD or a group; Delete on any branch or tag but the one checked out, and on a remote; New Branch… and Navigate on any, Navigate in a
     /// log filtered to a branch lacking the head too; Mark/Unmark As Favorite on a branch. The menu and Delete key agree.</summary>
     private void Each_side_button_is_greyed_with_why_where_the_chosen_row_gives_it_nothing_to_act_on()
     {
+        // Of no remote, as git svn names one with no prefix.
+        Git("update-ref", "refs/remotes/git-svn", "main");
         MainWindow window = Open();
         BranchesPanel panel = window.GitBranches;
         ListBox rows = List(panel);
@@ -491,8 +766,9 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
             ("refs/heads/team/login", [all[0], $"Update Selected: {Refusals.Untracked("team/login").Shown}", all[2], all[3], all[4]]),
             ("refs/heads/feature", all),
             ("remote", nothing),
-            ("remote/origin", nothing),
+            ("remote/origin", [nothing[0], nothing[1], all[2], nothing[3], nothing[4]]),
             ("refs/remotes/origin/main", [all[0], $"Update Selected: {Refusals.FetchedNotUpdated("origin/main").Shown}", all[2], all[3], all[4]]),
+            ("refs/remotes/git-svn", [all[0], $"Update Selected: {Refusals.FetchedNotUpdated("git-svn").Shown}", $"Delete: {Refusals.DeletedNowhere("git-svn").Shown}", all[3], all[4]]),
             ("tags", nothing),
             ("refs/tags/v1.0", [all[0], $"Update Selected: {Refusals.NoLocalBranchChosen.Shown}", all[2], $"Mark/Unmark As Favorite: {Refusals.NoBranchChosen.Shown}", all[4]])])
         {
@@ -505,9 +781,14 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
                 continue;
             }
             // The row's menu offers what the buttons do where they do it, its Update greyed with the same why.
-            MenuItem[] menu = MenuOf(rows);
+            MenuItem[] menu = Ui.MenuOf(rows);
             Assert.Equal(SideButton(panel, "New Branch…").IsEnabled, menu.Any(i => i.Header as string == $"New Branch from '{branch.Name}'…"));
-            Assert.Equal(SideButton(panel, "Delete").IsEnabled, menu.Any(i => i.Header as string == "Delete"));
+            Assert.Equal(SideButton(panel, "Delete").IsEnabled, menu.Any(i => i.Header as string == "Delete" && i.IsEnabled));
+            if (branch.Name == "git-svn")
+            {
+                MenuItem checkout = menu.Single(i => i.Header as string == "Checkout");
+                Ui.WaitFor(() => !checkout.IsEnabled && ToolTip.GetTip(checkout) as string == Refusals.TrackedNowhere("git-svn").Shown, () => $"Checkout of a branch of no remote greyed: {ToolTip.GetTip(checkout)}");
+            }
             if (menu.FirstOrDefault(i => i.Header as string == "Update") is { } update)
             {
                 Assert.Equal(SideButton(panel, "Update Selected").IsEnabled, update.IsEnabled);
@@ -533,8 +814,12 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
         Ui.Landed(() => log.Selected?.Hash == Git("rev-parse", "feature").Trim(), "feature's head chosen in the log once filtered to main");
         Assert.Null(log.BranchFilter);
 
-        // The Delete key leaves the branch checked out, as the greyed Delete does.
-        window.Confirm = (_, _, _) => throw new InvalidOperationException("Delete on the branch checked out asked to delete it");
+        // The Delete key leaves the branch checked out, as the greyed Delete does, and one of no remote, which an agent's checkout refuses too.
+        window.Confirm = (_, _, _) => throw new InvalidOperationException("Delete on a branch it can't delete asked to delete it");
+        BranchInfo nowhere = panel.Branches.Single(b => b.Name == "git-svn");
+        Assert.Equal(Refusals.DeletedNowhere("git-svn"), Ui.Await(window.DeleteBranchAsync(nowhere), "Delete of a branch of no remote")?.Problem);
+        Assert.Equal(Refusals.TrackedNowhere("git-svn"), Ui.Await(window.CheckoutAsync(nowhere, panel.Branches), "Checkout of a branch of no remote")?.Problem);
+        Assert.Equal(Refusals.TrackedNowhere("git-svn"), Ui.Await(window.Vcs.WhyNotCheckoutRefAsync(nowhere, panel.Branches), "why an agent's checkout can't either"));
         Assert.True(panel.Select("main"));
         panel.FocusRows();
         Ui.Press(window, "Delete");
@@ -658,7 +943,7 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
         Ui.Press(window, "ENTER");
         DiffWindow shown = Assert.IsType<DiffWindow>(OpenDiffs.Landed(window, "Shop.cs as feature has it, in a window of its own"));
         Assert.Same(shown, window.Frontmost);
-        Assert.Equal(Shop, shown.View.Left.Document.Snapshot.ToString());
+        Assert.Equal(Shop, OpenDiffs.ViewOf(shown).Left.Document.Snapshot.ToString());
         Assert.True(window.GitWindow.Shown == changes, "The diff's window opened, the Git window no longer showed the branch's files");
         shown.Close();
         Ui.Settle();
@@ -759,7 +1044,7 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
         Assert.Equal(
             [
                 "Checkout", "New Branch from 'feature'…", "New Tag at 'feature'…", "New Worktree from 'feature'…", "Checkout and Rebase onto 'main'", "Compare with 'main'", "Show Diff with Working Tree",
-                "Rebase 'main' onto 'feature'", "Merge 'feature' into 'main'", "Update", "Push…", "Push to…", "Rename…", "Delete",
+                "Rebase 'main' onto 'feature'", "Merge 'feature' into 'main'", "Update", "Push…", "Push to…", "Rename…", ToolWindowWords.ToggleFavorite.English, "Delete",
             ], feature.Items.OfType<MenuItem>().Select(i => i.Header as string));
 
         Reach(window, feature.Items.OfType<MenuItem>(), "Merge 'feature' into 'main'");
@@ -1034,18 +1319,6 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
     private static uint Colour(Control control, string key) =>
         control.TryFindResource(key, control.ActualThemeVariant, out object? found) && found is ISolidColorBrush { Color: var colour }
             ? colour.ToUInt32() : throw new Xunit.Sdk.XunitException($"The look gives no colour {key}");
-
-    /// <summary>The chosen row's menu as it opens under the pointer, closed again.</summary>
-    private static MenuItem[] MenuOf(ListBox rows)
-    {
-        ContextMenu menu = rows.ContextMenu ?? throw new InvalidOperationException("The branches panel's rows have no menu");
-        rows.RaiseEvent(new Avalonia.Input.ContextRequestedEventArgs());
-        Ui.Settle();
-        MenuItem[] items = [.. menu.Items.OfType<MenuItem>()];
-        menu.Close();
-        Ui.Settle();
-        return items;
-    }
 
     /// <summary>The rows as the panel shows them: indented by depth, the current and favourite marked, and a local branch's
     /// upstream after it.</summary>

@@ -42,7 +42,8 @@ public sealed class JsonSchemaTests
 
     /// <summary>What a folder's files name on the web, a stand-in on this machine, is asked for only while the folder is
     /// trusted: a JSON file's schema and a YAML file's, each marked saying why until then and asked for once by the trust
-    /// itself, and a page's stylesheet; once the trust is taken back no other is.</summary>
+    /// itself, and a page's stylesheet; an address only another folder's file names isn't; once the trust is taken back no other
+    /// is.</summary>
     [AvaloniaFact]
     public void What_a_folders_files_name_on_the_web_is_downloaded_only_while_the_folder_is_trusted()
     {
@@ -64,13 +65,14 @@ public sealed class JsonSchemaTests
         }
         string? was = Environment.GetEnvironmentVariable(JsonSchemas.Variable);
         Environment.SetEnvironmentVariable(JsonSchemas.Variable, web.Root + "/");
-        using IDisposable asked = WorkspaceTrust.Ask(folder);
+        string other = PathNames.Canonical(TestFolders.Create("schema-other-"));
+        using IDisposable asked = WorkspaceTrust.Ask(folder), askedOther = WorkspaceTrust.Ask(other);
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         try
         {
             window.ApplySettings(window.Settings with { DownloadStylesheets = true });
             Ui.WaitFor(() => window.AskingTrust is { IsVisible: true }, "the trust question");
-            Ui.ClickButton(window.AskingTrust!, WorkspaceTrustDialog.Untrusted);
+            Ui.ClickButton(window.AskingTrust!, WindowWords.OpenWithoutTrusting.English);
             OpenDocument json = Withheld("before.json", Address("before-json")), yaml = Withheld("before.yaml", Address("before-yaml"));
             Assert.Equal([WebWords.NotDownloadedUntrusted($"{web.Root}/before.css")], Styles("before.html").Unread);
             Assert.True(fetched.IsEmpty, $"Before the folder was trusted, {string.Join(", ", fetched)} were asked of the web");
@@ -85,12 +87,24 @@ public sealed class JsonSchemaTests
             string[] once = ["/before-json", "/before-yaml", "/before.css"];
             Assert.Equal(once, fetched.Order(StringComparer.Ordinal));
 
+            // A file of another folder is not trusted by this one's trust, until a file here names the same address.
+            Withheld(TestFolders.Write(other, "far.json", $"{{\n  \"$schema\": \"{Address("far-json")}\",\n  \"name\": 5\n}}\n"), Address("far-json"));
+            Assert.Equal(once, fetched.Order(StringComparer.Ordinal));
+            File.Copy(Path.Combine(other, "far.json"), Path.Combine(folder, "near.json"));
+            window.OpenFile(Path.Combine(folder, "near.json"));
+            Ui.Settle();
+            OpenDocument near = window.EditorArea.Active!;
+            Ui.WaitFor(() => near.Markers.Any(m => m.Message.Contains("Incorrect type", StringComparison.Ordinal)),
+                () => $"near.json checked by the schema refused to a file of another folder, where it has [{string.Join("; ", near.Markers.Select(m => m.Message))}]", TimeSpan.FromMinutes(2));
+            once = [.. once, "/far-json"];
+            Assert.Equal(once.Order(StringComparer.Ordinal), fetched.Order(StringComparer.Ordinal));
+
             WorkspaceTrust.TakeBack(folder);
             Ui.WaitFor(() => !window.Session.Trusted, "the folder's trust taken back");
             Withheld("after.json", Address("after-json"));
             Withheld("after.yaml", Address("after-yaml"));
             Assert.Equal([WebWords.NotDownloadedUntrusted($"{web.Root}/after.css")], Styles("after.html").Unread);
-            Assert.Equal(once, fetched.Order(StringComparer.Ordinal));
+            Assert.Equal(once.Order(StringComparer.Ordinal), fetched.Order(StringComparer.Ordinal));
         }
         finally
         {

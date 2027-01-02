@@ -23,7 +23,10 @@ public partial class MainWindow
             () => ilViewer = new IlViewerPane(assist, () => FollowIlViewer(), action => Request(action),
                 symbol => IdeErrors.Observe(OpenCompiledSymbolAsync(symbol))), ToolAnchor.RightTop)
         {
+            Purpose = ToolWindowPurposes.IlViewer,
             Serves = ToolWindowServes.EveryFolder,
+            Comes = ToolWindowComes.WhenShown,
+            Leaves = ToolWindowLeaves.WithFiles,
             Action = AppActions.ShowIlViewer,
         };
         Dock.Add(window);
@@ -120,7 +123,7 @@ public partial class MainWindow
             return;
         }
 
-        if (!Dock.IsShown(ToolWindowIds.IlViewer))
+        if (!Dock.IsSeen(ToolWindowIds.IlViewer))
         {
             ilRead?.Cancel();
             ilRequest = null;

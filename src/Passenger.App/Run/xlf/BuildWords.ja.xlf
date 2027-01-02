@@ -22,6 +22,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {リビルドに成功しました} clean {クリーンに成功しました} publish {発行に成功しました} other {ビルドに成功しました}}</target>
         <note>A build (a build, rebuild, clean or publish) that succeeded.</note>
       </trans-unit>
+      <trans-unit id="Without">
+        <source>{built}, without {projects}: {count, plural, one {its file isn''t there} other {their files aren''t there}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{built}。{projects} は含まれていません: {count, plural, other {ファイルがありません}}</target>
+        <note>How a build of a solution ended that passed over projects whose files are gone. {built} is such as Build succeeded, {projects} their names, {count} how many.</note>
+      </trans-unit>
       <trans-unit id="SucceededWarned">
         <source>{kind, select, rebuild {Rebuild succeeded with {warnings, plural, one {# warning} other {# warnings}}} clean {Clean succeeded with {warnings, plural, one {# warning} other {# warnings}}} publish {Publish succeeded with {warnings, plural, one {# warning} other {# warnings}}} other {Build succeeded with {warnings, plural, one {# warning} other {# warnings}}}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {リビルドに成功しました (警告 {warnings, plural, other {# 件}})} clean {クリーンに成功しました (警告 {warnings, plural, other {# 件}})} publish {発行に成功しました (警告 {warnings, plural, other {# 件}})} other {ビルドに成功しました (警告 {warnings, plural, other {# 件}})}}</target>
@@ -391,6 +396,11 @@
         <source>Unity ended with exit code {code, number} before saying it built the player: its words are in the Build window above</source>
         <target state="translated" state-qualifier="leveraged-mt">Unity はプレイヤーをビルドしたと示す前に終了コード {code, number} で終了しました: その出力は上のビルド ウィンドウにあります</target>
         <note>Why a Unity player was not built where the batch-mode editor ended without building it: {code} its exit code.</note>
+      </trans-unit>
+      <trans-unit id="ExportingUnity">
+        <source>{development, select, true {Building {platform}'s development player…} other {Building {platform}'s player…}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{development, select, true {{platform} の開発用プレイヤーをビルドしています…} other {{platform} のプレイヤーをビルドしています…}}</target>
+        <note>Exporting a Unity project's player: {platform} the platform as Unity names it (macOS); development true for a development build, a player with its debugging on.</note>
       </trans-unit>
     </body>
   </file>

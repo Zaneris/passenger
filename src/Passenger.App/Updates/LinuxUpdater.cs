@@ -87,6 +87,8 @@ public sealed partial class LinuxUpdater : InPlaceUpdater
 
     public override string Installed => Folder;
 
+    protected override string Running => running;
+
     public override Words? Asks => kind == InstallKind.System && asRoot.Way == RootInstall.Pkexec && !Writable()
         ? UpdatesWords.AsksPassword(Words.Verbatim(Folder)) : null;
 
@@ -130,7 +132,7 @@ public sealed partial class LinuxUpdater : InPlaceUpdater
         }
         if (await PackageOfAsync(executable, cancel).ConfigureAwait(false) is { } package)
         {
-            return new UpdatedElsewhere(UpdatesWords.SystemPackage(Words.Verbatim(package.Manager), Words.Verbatim(package.Name)), Download: false);
+            return new UpdatedElsewhere(UpdatesWords.SystemPackage(Words.Verbatim(package.Manager), Words.Verbatim(package.Name)), Download: false) { OfPreview = UpdatesWords.PreviewNotPackaged };
         }
         if (kind == InstallKind.Unpacked || !File.Exists(Path.Combine(Folder, "install.sh")))
         {
@@ -214,12 +216,36 @@ public sealed partial class LinuxUpdater : InPlaceUpdater
                 Remove(unpacked);
             }
         }
+        if (await PatchedAsync(release, package.Download, folder, progress, (files, patch) => Make(files, patch, unpacked, cancel), cancel).ConfigureAwait(false))
+        {
+            return new UpdateOutcome.Ready($"Passenger {release.Version} made ready at {passenger} from its patch: every file is the release's");
+        }
         (string saved, string expected) = await DownloadCheckedAsync(package, folder, progress, cancel).ConfigureAwait(false);
         await UnpackAsync(saved, unpacked, cancel).ConfigureAwait(false);
         File.Delete(saved);
         Check(passenger, release.Version);
         return new UpdateOutcome.Ready(
             $"Passenger {release.Version} downloaded to {saved} and unpacked to {passenger}: {package.Download.Name}'s SHA-256 is {ReleaseSums.Name}' {expected}");
+    }
+
+    /// <summary>One person's release made of the install and a patch in the folder an archive is unpacked in, put in place once it is
+    /// checked as an unpacked one is.</summary>
+    private Task Make(ReleasedFiles files, string patch, string unpacked, CancellationToken cancel)
+    {
+        string partial = Path.Combine(unpacked, "partial");
+        Remove(partial);
+        try
+        {
+            string making = Path.Combine(partial, "passenger");
+            PatchedRelease.InFolder(patch, files, running, Folder, making, cancel);
+            Check(making, files.Version);
+            Directory.Move(making, Path.Combine(unpacked, "passenger"));
+        }
+        finally
+        {
+            Remove(partial);
+        }
+        return Task.CompletedTask;
     }
 
     /// <summary>The release for everyone: its archive kept in <paramref name="folder"/>, for install.sh to check and

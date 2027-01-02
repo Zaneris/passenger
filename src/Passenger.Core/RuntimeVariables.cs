@@ -6,6 +6,9 @@ namespace Passenger.Core;
 [IdentifierHome]
 public static class RuntimeVariables
 {
+    /// <summary>dotnetup's data folder, which holds the .NET it keeps for the person.</summary>
+    public const string DotnetupData = "DOTNET_DOTNETUP_DATA_DIR";
+
     /// <summary>The runtime's list of startup hooks, each an assembly it calls before the program's Main; Passenger's own
     /// go first through StartupHooks.First.</summary>
     public const string StartupHooks = "DOTNET_STARTUP_HOOKS";
@@ -96,4 +99,8 @@ public static class RuntimeVariables
     /// raise BindingDiagnostics.BindingFailed, and .NET MAUI record its XAML's places too (Microsoft.Maui.VisualDiagnostics);
     /// read as either first loads XAML, so it stays in the environment.</summary>
     public const string XamlDiagnosticsSourceInfo = "ENABLE_XAML_DIAGNOSTICS_SOURCE_INFO";
+
+    /// <summary>"1" lets WPF tell of each element joining or leaving its tree (VisualDiagnostics.EnableVisualTreeChanged) with no
+    /// debugger attached and Windows not in its developer mode.</summary>
+    public const string XamlDiagnosticsTreeChanges = "ENABLE_XAML_DIAGNOSTICS_VISUAL_TREE_NOTIFICATIONS";
 }

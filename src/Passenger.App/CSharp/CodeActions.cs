@@ -3,10 +3,9 @@ using Avalonia;
 using Passenger.App.Editors;
 using Passenger.App.Web;
 using Passenger.App.Workspace;
-using Passenger.App.Xaml;
 using Passenger.Core;
 using Passenger.Editor;
-using Passenger.Languages.WinForms;
+using Passenger.Languages.CSharp;
 using Passenger.Lsp;
 using Passenger.Roslyn.Extension;
 using Passenger.Text;
@@ -43,14 +42,16 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         file is null ? [] : [.. EditorFixes?.Invoke(file, offset) ?? [], .. context.Languages.Fixes(file, offset)];
 
     /// <summary>Passenger's own fixes at an offset of a file (<see cref="OwnFixes"/>) once each language's reading of it is
-    /// up to its text: what Show Fixes and Refactorings and an agent's code_actions both list first.</summary>
+    /// up to its text, and a C# member's pulls into the interfaces lacking it: what an agent's code_fixes lists of what
+    /// Show Fixes and Refactorings does.</summary>
     internal async Task<IReadOnlyList<EditorFix>> OwnFixesAsync(OpenDocument? file, int offset)
     {
         if (file is null)
         {
             return [];
         }
-        return [.. (await OwnOffersAsync(new OffersAsked(file, Selection.At(offset)))).Select(o => (EditorFix)o.Row.Value)];
+        IReadOnlyList<EditorFix> own = [.. (await OwnOffersAsync(new OffersAsked(file, Selection.At(offset)))).Select(o => (EditorFix)o.Row.Value)];
+        return context.CSharp?.For(file)?.Lsp is { IsCSharp: true } lsp ? [.. own, .. await PullsIntoInterfacesAsync(lsp, file, Selection.At(offset))] : own;
     }
 
     /// <summary>Some of Passenger's own fixes listed as Show Fixes and Refactorings lists them, under a title, the one chosen made.</summary>
@@ -84,6 +85,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
                 ? making(again.Range, patience)
                 : Task.FromResult(RefactorOutcome.Refused(AssistWords.NoLongerFits(fix.Title))));
             context.Say(outcome.Problem ?? outcome.Said);
+            Follow(outcome);
             return;
         }
         if (now.Asks is { } asks)
@@ -227,7 +229,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
             return;
         }
         // The server's own words for the action and its choices.
-        popups.ShowModal(new ChoicePopup(Words.Verbatim(action.Title), [.. choices.Select(c => new Choice(Words.Verbatim(c.Text), string.Empty, c))]), at, what, async choice =>
+        popups.ShowModal(new ChoicePopup(ServerTitles.Shown(action.Title), [.. choices.Select(c => new Choice(Words.Verbatim(c.Text), string.Empty, c))]), at, what, async choice =>
         {
             if (choice?.Value is ActionChoice chosen && await Apply(document, chosen.Action, chosen.Scope, what, null, id))
             {
@@ -239,12 +241,15 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     /// <summary>A code action's change made (<see cref="ApplyAsync"/>), what it came to said in the status bar, and a name the
     /// server asks be renamed then offered to rename. <paramref name="listed"/> follows the files from when the actions were
     /// asked for. One whose edit the server works out as it is made waits, as the work of the action <paramref name="id"/>,
-    /// for a file not open written a moment before (<see cref="AssistContext.PatientlyAsync{T}"/>). Whether every file took it.</summary>
+    /// for a file not open written a moment before (<see cref="AssistContext.PatientlyAsync{T}"/>). The first body it leaves
+    /// to be written is selected, for typing to replace. Whether every file took it.</summary>
     private async Task<bool> Apply(OpenDocument document, CodeAction action, string? scope, Words what, Asked? listed, string? id)
     {
-        (RefactorOutcome made, bool applied) = id is not null && (action.Edit is null || scope is not null)
+        using BodyLeftToWrite? body = document.Syntax is null ? null : new BodyLeftToWrite(document.Text);
+        ((RefactorOutcome made, bool applied), Words? unread) = id is not null && (action.Edit is null || scope is not null)
             ? await context.PatientlyAsync(id, patience => ApplyAsync(document, action, scope, what, listed, patience), done => done.Outcome.Problem is not null)
-            : await ApplyAsync(document, action, scope, what, listed);
+            : (await ApplyAsync(document, action, scope, what, listed), null);
+        made = made.Telling(unread);
         if (!Applied(made, what))
         {
             return false;
@@ -253,10 +258,20 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         {
             context.Say(made.Said);
         }
+        Follow(made);
         if (made.RenameAt is { } place && context.Editors.Active == document && PathNames.Same(DocumentUris.ToPath(place.Uri), document.Path))
         {
             Editor.Selections = SelectionSet.Single(ServerLines.Of(document.Text.Snapshot).OffsetOf(place.Range.Start));
             Rename();
+        }
+        else if (context.Editors.Active == document && document.Syntax is { } syntax && body?.In(syntax.Current.Root) is { } throws)
+        {
+            Editor.GoTo(throws);
+            // In Vim's normal mode the caret alone goes there: a selection would be its visual mode.
+            if (Editor.VimModeShown is null or VimMode.Insert)
+            {
+                Editor.Select(throws);
+            }
         }
         return applied;
     }
@@ -293,6 +308,10 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
                 {
                     continue;
                 }
+            }
+            if (chosen.Edit is { } extracting && TakenOut(document, extracting) is { } taken)
+            {
+                return await TakeOutAsync(document, taken, what);
             }
             return await ApplyChosenAsync(document, chosen, what, resolving ?? listed, patience);
         }
@@ -412,7 +431,8 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     /// property, an Aspire resource's of its own, else through the language server.</summary>
     public void Rename() => context.Languages.Rename(context.Caret);
 
-    /// <summary>Rename through the language server at the editor's caret, a type's files offered with it.</summary>
+    /// <summary>Rename through the language server at the editor's caret, a type's files offered with it; where there is no
+    /// name to rename (a C# keyword, a comment), the status bar says so in place of the box.</summary>
     public void ShowServerRename()
     {
         if (context.Ask(Renaming) is not { } served || context.Editors.Active is not { } document)
@@ -422,13 +442,20 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         TextSnapshot text = Editor.Document.Snapshot;
         int caret = Editor.Selections.Primary.Caret;
         TextRange word = RenamedAt(document, text, caret);
-        if (word.Length == 0 || !(WordCharacters.IsWord(text[word.Start]) || (context.WebCurrent is { } named && WebAssist.IsWebWordChar(named, text[word.Start]))))
+        if (word.Length == 0 || !(WordCharacters.IsWord(text[word.Start]) || (context.WebCurrent is { } named && WebAssist.IsWebWordChar(named, text[word.Start])))
+            || document.Syntax?.Current is { } parsed && !RenamedNames.MayStandAt(parsed.Root, word.Start))
         {
+            context.Say(AssistWords.CannotBeRenamed);
             return;
         }
         RenameBox box = ShowRenameBox(document, text, word);
         box.RenamesFilesChanged += (_, on) => RenameSettings = RenameSettings with { RenameFiles = on };
+        box.KeepsStoredChanged += (_, on) => RenameSettings = RenameSettings with { KeepStoredValues = on };
         IdeErrors.Observe(OfferFileRenamesAsync(box, document, served, text, word.Start));
+        if (context.Languages.CSharp.InUnityProject(document))
+        {
+            IdeErrors.Observe(OfferKeepStoredAsync(box, document, served, text, word.Start));
+        }
         if (document.Language == Languages.Language.CSharp && !served.IsRazor && popups.Modal == box)
         {
             IdeErrors.Observe(OfferRenameSuggestionsAsync(box, document, served, text, word.Start));
@@ -460,8 +487,28 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         }
     }
 
+    /// <summary>Keep the stored values under the old name, offered in Rename's box once the name is a Unity script's field the
+    /// project's assets store, while the box is open on the text it was opened on.</summary>
+    private async Task OfferKeepStoredAsync(RenameBox box, OpenDocument document, LspDocument served, TextSnapshot text, int offset)
+    {
+        CancellationToken open = popups.WhileOpen(box);
+        try
+        {
+            if (await context.Languages.CSharp.UnityStoresAsync(await served.SymbolAtAsync(offset)) && !open.IsCancellationRequested && popups.Modal == box
+                && document.Text.Snapshot == text)
+            {
+                box.OfferKeepStored(RenameSettings.KeepStoredValues);
+                popups.Place(box, offset, above: true);
+            }
+        }
+        catch (LanguageServerFailed)
+        {
+            // The rename asks the same server, and says why it could not.
+        }
+    }
+
     /// <summary>Also rename files to reflect this change, offered in Rename's box once the server says the name is a type's
-    /// declared in files named after it, while the box is open; asked again where it could not (<see
+    /// declared in files named after it, or an MVC action's that shows a view named so, while the box is open; asked again where it could not (<see
     /// cref="AssistContext.AnsweredAsync"/>), only of the text the box was opened on.</summary>
     private async Task OfferFileRenamesAsync(RenameBox box, OpenDocument document, LspDocument served, TextSnapshot text, int offset)
     {
@@ -473,12 +520,13 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         try
         {
             await context.AnsweredAsync(document, served,
-                (lsp, asking) => document.Text.Snapshot == text ? TypeRename.NamedAsync(context.Editors, folder, lsp, offset, asking) : Task.FromResult<TypeRename.Named?>(null),
-                named =>
+                async (lsp, asking) => document.Text.Snapshot != text ? null : await TypeRename.NamedAsync(context.Editors, folder, lsp, offset, asking) is { } type ? type.Files
+                    : (await context.Languages.Views.ActionViewsAsync(document, lsp, offset, asking))?.Files,
+                files =>
                 {
-                    if (named is { Files.Count: > 0 } && popups.Modal == box)
+                    if (files is { Count: > 0 } && popups.Modal == box)
                     {
-                        box.OfferFiles(named.Files, RenameSettings.RenameFiles);
+                        box.OfferFiles(files, RenameSettings.RenameFiles);
                         popups.Place(box, offset, above: true);
                     }
                 }, open);
@@ -509,6 +557,11 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     /// answer (<see cref="PopupPlacement.Carried"/>).</summary>
     internal void AskRename(OpenDocument document, int at, RenameBox box, Func<Anchor, string, Patience, Task<RefactorOutcome>> rename)
     {
+        if (context.Editors.Active != document)
+        {
+            // The person went to another file while the name was read: no box of this one's opens over it.
+            return;
+        }
         string old = box.Text;
         ChangeTracker opened = new(document.Text);
         popups.ShowModal(box, at, async name =>
@@ -521,9 +574,18 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
             }
             // Held on the name through what is written while the rename is out, however often it is worked out.
             Anchor held = HeldAt(document, now);
+            string word = AssistContext.NameAt(document.Text.Snapshot, now);
             try
             {
-                Told(Renaming, await context.PatientlyAsync(AppActions.Rename, patience => rename(held, name, patience)));
+                RefactorOutcome outcome = await context.PatientlyAsync(AppActions.Rename, patience => rename(held, name, patience));
+                Told(Renaming, outcome);
+                if (outcome is { Problem: null, Files.Count: > 0 })
+                {
+                    context.TellRenamed(old, name);
+                    // Without what the box's name has before the word (a CSS class's dot).
+                    string before = old.EndsWith(word, StringComparison.Ordinal) ? old[..^word.Length] : string.Empty;
+                    context.TellRenamed(word, name.StartsWith(before, StringComparison.Ordinal) ? name[before.Length..] : name);
+                }
             }
             finally
             {
@@ -537,8 +599,10 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     internal void AskRename(OpenDocument document, int at, string old, Func<Anchor, string, Patience, Task<RefactorOutcome>> rename) =>
         AskRename(document, at, new RenameBox(old), rename);
 
-    /// <summary>Whether a name can be written as a C# identifier: as it is, or after an @ (a keyword's name).</summary>
-    private static bool IsCSharpName(string name) => Microsoft.CodeAnalysis.CSharp.SyntaxFacts.IsValidIdentifier(name.StartsWith('@') ? name[1..] : name);
+    /// <summary>Whether a name can be written as an identifier of the file's language: as it is, or escaped as a keyword's
+    /// name is, after an @ in C#, in brackets in Visual Basic, whose identifiers take the same characters.</summary>
+    private static bool IsIdentifier(OpenDocument document, string name) => Microsoft.CodeAnalysis.CSharp.SyntaxFacts.IsValidIdentifier(
+        document.Language == Languages.Language.VisualBasic ? (name is ['[', .. var inside, ']'] ? inside : name) : name.StartsWith('@') ? name[1..] : name);
 
     /// <summary>A place in an open file a rename starts from, held on its name through what is typed until the server is
     /// asked: what is typed at the name's start goes before it, and at its end or inside after it. Its holder removes it.</summary>
@@ -590,6 +654,11 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         {
             return await RenameSymbolAsync(document, at, name, renameFiles, patience);
         }
+        catch (WorkspaceEditFailed failed)
+        {
+            // What such code is made of holds the name no more.
+            return RefactorOutcome.Refused(SharedWords.Failed(Renaming, failed.Why));
+        }
         finally
         {
             at.Remove();
@@ -598,6 +667,52 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
 
     /// <summary>Rename as a refusal names it, its action's title without the "…".</summary>
     private static Words Renaming => ActionTitles.Rename.TrimmedEnd('…');
+
+    /// <summary>What a page's or a view's markup names of the folder's C# or its own at a place, renamed; null for a place that names nothing of
+    /// either.</summary>
+    internal async Task<RefactorOutcome?> RenameNamedAsync(INamesCode names, OpenDocument document, int offset, string name, bool renameFiles, Patience? patience)
+    {
+        if (await context.Languages.Views.ActionNamedAsync(document, offset, name) is ({ } action, _))
+        {
+            return await RenameActionAsync(action, name, renameFiles, patience);
+        }
+        if (await names.NamedAtAsync(document, offset) is not (string old, _, { } declared))
+        {
+            return null;
+        }
+        if (old == name)
+        {
+            return new RefactorOutcome(AssistWords.NameAlready(Words.Verbatim(name)), null, [], []);
+        }
+        if (!PathNames.Same(declared.Path, document.Path))
+        {
+            return await RenameDeclaredAsync(declared, old, name, renameFiles, patience);
+        }
+        using Asked asked = WorkspaceEdits.Track(context.Editors);
+        return context.CSharp?.Session is { IsLoaded: true } session && await names.CodeAsync(document) is { } code ? await context.Languages.Xaml.CodeRenameAsync(code, session, asked, offset, old, name)
+            : RefactorOutcome.Refused(context.CSharp?.NotRunning ?? context.WhyNoCSharp);
+    }
+
+    /// <summary>Rename's box for such a name in the file shown; <paramref name="none"/> said where the place names nothing of the folder's C#.</summary>
+    internal async Task AskNamedRenameAsync(INamesCode names, OpenDocument shown, int caret, Words none)
+    {
+        (string Name, int Start)? at = await context.Languages.Views.ActionNamedAsync(shown, caret) is ({ } action, int link) ? (action.Name, link)
+            : await names.NamedAtAsync(shown, caret) is (string named, int begins, _) ? (named, begins) : null;
+        if (at is not (string old, int start))
+        {
+            context.Say(none);
+            return;
+        }
+        RenameBox box = new(old);
+        AskRename(shown, start, box, async (held, name, patience) =>
+            await RenameNamedAsync(names, shown, held.Offset, name, RenameSettings.RenameFiles, patience) ?? RefactorOutcome.Refused(none));
+        box.RenamesFilesChanged += (_, on) => RenameSettings = RenameSettings with { RenameFiles = on };
+        if (await context.Languages.Views.ActionViewsAsync(shown, null, start) is { Files: { Count: > 0 } files } && popups.Modal == box)
+        {
+            box.OfferFiles(files, RenameSettings.RenameFiles);
+            popups.Place(box, start, above: true);
+        }
+    }
 
     /// <summary>What the folder's C# declares at <paramref name="declared"/> (Roslyn's line and column), read as
     /// <paramref name="written"/>, its own name or the property or a command the MVVM Toolkit makes of it, renamed from its
@@ -636,27 +751,6 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         {
             hold.Dispose();
         }
-    }
-
-    /// <summary>A component of a Windows Forms class's designer code renamed from <paramref name="old"/> to <paramref name="name"/>,
-    /// where its field is declared: the string its Name is set to and its section's comment (<see cref="DesignerWriter.Renamed"/>),
-    /// placed in the text they were read from; none for any other field.</summary>
-    private List<PlacedEdits> DesignedRenames(IReadOnlyList<LspLocation> definitions, string old, string name)
-    {
-        List<PlacedEdits> placed = [];
-        foreach (string path in definitions.Select(d => DocumentUris.ToPath(d.Uri)).Distinct(PathNames.Comparer))
-        {
-            string text = context.ReadOpenOrDisk(path);
-            foreach (string designed in DesignerCode.Designed(text))
-            {
-                if (DesignerCode.Read(text, designed) is { } source && source.MadeAt(old) is not null && source.Fields.Any(f => f.Name == old)
-                    && DesignerWriter.Renamed(text, source, old, name) is { Count: > 0 } edits)
-                {
-                    placed.Add(new PlacedEdits(path, ServerPlaces.EditsOf(TextSnapshot.From(text), edits), text));
-                }
-            }
-        }
-        return placed;
     }
 
     /// <summary>Writes in the IDE's log a rename the server answered with nothing, none of its files known to be behind: where
@@ -702,6 +796,16 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         {
             return twice is not null ? RefactorOutcome.Refused(Refusals.NotApplied(Renaming, Words.Verbatim(twice))) : await RenameInScriptAsync(script, memberAt, name, patience);
         }
+        // A string that names an MVC action renames the action.
+        if (document.Language == Languages.Language.CSharp && await context.Languages.Views.ActionNamedAsync(document, at.Offset, name) is ({ } action, _))
+        {
+            return await RenameActionAsync(action, name, renameFiles, patience);
+        }
+        // The member that holds the attributes of a model's property is renamed from that property, which it follows.
+        if (document.Language == Languages.Language.CSharp && await context.Languages.CSharp.TwinModelAsync(context.Now(document), at.Offset) is { Path: { } model, At: { } its } spoken)
+        {
+            return await RenameDeclaredAsync(new Passenger.Xaml.Metadata.SourcePlace(model, its.Line, its.Character), spoken.Name, name, renameFiles, patience);
+        }
         // A named element's field is made from its XAML, so it is renamed as the element is, there and in the code-behind.
         IReadOnlyList<LspLocation> definitions = document.Language == Languages.Language.CSharp ? await context.Now(document).DefinitionAsync(at.Offset) : [];
         if (document.Language == Languages.Language.CSharp && await context.Languages.Xaml.NamedElementOfAsync(document, definitions, at.Offset) is { Path: { } elementFile } element)
@@ -715,9 +819,10 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         // Asked before the rename, where the type is declared still.
         TypeRename.Named? type = component?.Type ?? (context.WebOf(document) is null && context.CSharp?.Session?.Folder is { } folder
             ? await TypeRename.NamedAsync(context.Editors, folder, context.Now(document), at.Offset) : null);
+        ViewAssist.ActionViews? views = type is null && document.Language == Languages.Language.CSharp ? await context.Languages.Views.ActionViewsAsync(document, context.Now(document), at.Offset) : null;
         TextSnapshot text = document.Text.Snapshot;
         string old = component?.Type.Type ?? text.GetText(RenamedAt(document, text, at.Offset));
-        if (context.WebOf(document) is null && !IsCSharpName(name))
+        if (context.WebOf(document) is null && !IsIdentifier(document, name))
         {
             return RefactorOutcome.Refused(AssistWords.NotIdentifierKeepsName(Words.Verbatim(name), Words.Verbatim(old)));
         }
@@ -725,11 +830,12 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         {
             return new RefactorOutcome(AssistWords.NameAlreadyNothingRenamed(Words.Verbatim(old)), null, [], []);
         }
+        Words? without = definitions is [{ } declaredAt, ..] ? context.ChangedWithout(declaredAt) : null;
         // The open files as the request went: what is typed meanwhile carries the answer on.
         using Asked asked = WorkspaceEdits.Track(context.Editors);
         // A Godot script's member by any of Godot's names for it is renamed from the code's own, its other names following.
         GodotNamesFound? godot = component is null ? await context.Languages.CSharp.GodotNamesAsync(document, context.Now(document), at.Offset, uses: true) : null;
-        (string own, string written, string? misnamed) = godot is null ? (name, name, null) : CSharpAssist.GodotRenamed(godot, name);
+        (string own, _, string? misnamed) = godot is null ? (name, name, null) : CSharpAssist.GodotRenamed(godot, name);
         if (misnamed is not null)
         {
             return RefactorOutcome.Refused(Refusals.NotApplied(Renaming, Words.Verbatim(misnamed)));
@@ -737,7 +843,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         // Asked of the server running now: one there before may have been started again since.
         System.Text.Json.JsonElement? renamed = godot is { Via: not GodotNameVia.Own, Symbol: { Path: { } declaring, At: { } declared } } && context.CSharp?.Session is { } godotServer
             ? await godotServer.RenameAsync(new UriSpan(DocumentUris.FromPath(declaring), declared, declared), own)
-            : component is null ? await context.Now(document).RenameAsync(at.Offset, name)
+            : component is null ? await context.Now(document).RenameAsync(at.Offset, name, WorkspaceEdits.Answered(context.Editors, asked))
             : context.CSharp?.Session is { } session ? await session.RenameAsync(component.Name, name) : null;
         // A server renaming the name with a sigil the name shown leaves out (.card, #main, $accent, @accent) is asked again with it.
         if (renamed is { } bare && context.WebOf(document) is not null && SigilOf(bare, document.Path, text, RenamedAt(document, text, at.Offset), name) is char sigil)
@@ -761,34 +867,19 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
             return new RefactorOutcome(AssistWords.CannotBeRenamed, null, [], []);
         }
         // A type declared whole again elsewhere (a file copied beside its original), renamed where this file declares it, is renamed here alone.
-        if (type is { Apart: true } && PathNames.Same(type.Declaring, document.Path))
+        bool alone = type is { Apart: true } && PathNames.Same(type.Declaring, document.Path);
+        if (alone)
         {
             edit = TypeRename.Only(edit, document.Path);
         }
-        NamedSymbol? symbol = component is null && document.Language == Languages.Language.CSharp ? godot?.Symbol ?? await context.Now(document).SymbolAtAsync(at.Offset) : null;
-        // Its uses in XAML, found where it is declared still: a binding's path, x:DataType, x:Static, a handler, a tag.
-        (IReadOnlyList<(string Path, IReadOnlyList<LspTextEdit> Edits)> inXaml, Words? unfollowed) = symbol is not null
-            ? await context.Languages.Xaml.CodeRenameAsync(symbol, own, asked, patience) : ([], null);
-        if (unfollowed is not null)
+        Carried carried = alone ? Carried.None
+            : component is not null ? await CarriedAsync(component, name, asked, patience)
+            : document.Language == Languages.Language.CSharp ? await CarriedAsync(document.Path, context.Now(document), () => at.Offset, name, asked, patience, godot)
+            : document.Language == Languages.Language.Razor ? await CarriedFromRazorAsync(context.Now(document), at.Offset, name, asked, patience)
+            : document.Language == Languages.Language.VisualBasic ? CarriedInBasic(edit, old, name) : Carried.None;
+        if (carried.Problem is { } uncarried)
         {
-            return RefactorOutcome.Refused(Refusals.NotApplied(Renaming, unfollowed));
-        }
-        // Its uses in a Godot project's scenes: a connection's method or signal, an exported member's key.
-        (IReadOnlyList<PlacedEdits> inScenes, Words? unscened) = symbol is not null ? await context.Languages.CSharp.GodotRenameAsync(symbol, own) : ([], null);
-        if (unscened is not null)
-        {
-            return RefactorOutcome.Refused(Refusals.NotApplied(Renaming, unscened));
-        }
-        // What the MVVM Toolkit makes of a field or method, which no rename of its own name reaches: its property or command, its change methods.
-        ToolkitFound toolkit = symbol is not null ? await context.Now(document).ToolkitRenamesAsync(at.Offset, own) : ToolkitFound.None;
-        if (toolkit.Problem is { } unmade)
-        {
-            return RefactorOutcome.Refused(Refusals.NotApplied(Renaming, unmade.Said));
-        }
-        // Its uses in the code by Godot's other names for it, which no rename of its own name reaches.
-        if (godot is { Uses.Count: > 0 })
-        {
-            edit = TypeRename.With(edit, CSharpAssist.GodotNameEdits(godot, written));
+            return RefactorOutcome.Refused(Refusals.NotApplied(Renaming, uncarried));
         }
         // A GDScript's member's uses its own language's server never reads: its scenes' connections, the C# strings naming it.
         IReadOnlyList<PlacedEdits> scripted = Passenger.Workspace.GodotFileKinds.IsScript(document.Path) ? await context.Languages.CSharp.GodotScriptRenameAsync(document, at.Offset, name) : [];
@@ -796,37 +887,60 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         {
             edit = TypeRename.With(edit, scripted);
         }
-        if (await StaleAsync(document, edit, asked, patience) is { } stale)
+        if (await StaleAsync(document, TypeRename.With(edit, carried.InCode), asked, patience) is { } stale)
         {
             return RefactorOutcome.Refused(Refusals.NotApplied(Renaming, stale));
         }
-        if (inXaml.Count > 0)
+        if (carried.Edits.Count > 0)
         {
-            edit = TypeRename.With(edit, inXaml);
+            edit = TypeRename.With(edit, carried.Edits);
         }
-        if (inScenes.Count > 0)
-        {
-            edit = TypeRename.With(edit, inScenes);
-        }
-        if (toolkit.Uses.Count > 0)
-        {
-            edit = TypeRename.With(edit, [.. toolkit.Uses.GroupBy(u => u.Path, PathNames.Comparer).Select(file => (file.Key, (IReadOnlyList<LspTextEdit>)[.. file.Select(u =>
-                new LspTextEdit(new LspRange(new LspPosition(u.At.Line, u.At.Character), new LspPosition(u.End.Line, u.End.Character)), u.Name))]))]);
-        }
-        // A Windows Forms component's field: the Name its designer code sets and its section's comment, which no rename of the field reaches.
-        if (symbol is not null && DesignedRenames(definitions, old, own) is { Count: > 0 } designed)
-        {
-            edit = TypeRename.With(edit, designed);
-        }
-        TakenAlong along = type is null ? new(edit, []) : await TakenAlongAsync(type, name, renameFiles, edit, asked);
+        TakenAlong along = type is not null ? await TakenAlongAsync(type, name, renameFiles, edit, asked) : views is not null && renameFiles
+            ? await WithViewsAsync(views, name, edit, asked) : new(edit, []);
         edit = along.Edit;
         List<(string From, string To)> moves = [.. along.Moves];
         IReadOnlyList<RefactoredFile> edited = await WorkspaceEdits.FilesAsync(context.Editors, edit, asked);
         // A scene's places were read from the project's index, which a save the folder's watcher has yet to tell of leaves behind.
-        if (await context.Languages.CSharp.GodotOutOfDateAsync([.. inScenes, .. scripted], asked, patience) is { } overtaken)
+        if (await context.Languages.CSharp.GodotOutOfDateAsync([.. carried.Edits, .. scripted], asked, patience) is { } overtaken)
         {
             return RefactorOutcome.Refused(Refusals.NotApplied(Renaming, overtaken));
         }
+        RefactorOutcome outcome = await MadeAsync(old, name, edit, moves, edited, asked, carried.Left);
+        return outcome.Problem is null ? outcome with { Said = With(outcome.Said, without), Without = without } : outcome;
+    }
+
+    /// <summary>A rename's edit with the views of an action that go along, and what names them.</summary>
+    private async Task<TakenAlong> WithViewsAsync(ViewAssist.ActionViews views, string name, System.Text.Json.JsonElement edit, Asked asked) =>
+        new(TypeRename.With(edit, await context.Languages.Views.ViewRenameAsync(views, name, path => WorkspaceEdits.Answered(context.Editors, asked)(path))),
+            [.. views.Files.Select(f => (From: f, To: TypeRename.Renamed(f, name))).Where(m => m.From != m.To)]);
+
+    /// <summary>An action of ASP.NET MVC 5 renamed from a string that names it: as its method is where one has its name, else in every string
+    /// alone, its methods keeping their own names.</summary>
+    private async Task<RefactorOutcome> RenameActionAsync(Roslyn.Extension.ActionNamesFound action, string name, bool renameFiles, Patience? patience)
+    {
+        if (action.Method is { Path: { } path, At: { } at } method)
+        {
+            return await RenameDeclaredAsync(new Passenger.Xaml.Metadata.SourcePlace(PathNames.Canonical(path), at.Line, at.Character), method.Name, name, renameFiles, patience);
+        }
+        if (action.Name == name)
+        {
+            return new RefactorOutcome(AssistWords.NameAlready(Words.Verbatim(name)), null, [], []);
+        }
+        if (ViewAssist.Taken(action, name) is { } taken)
+        {
+            return RefactorOutcome.Refused(Refusals.NotApplied(Renaming, taken));
+        }
+        using Asked asked = WorkspaceEdits.Track(context.Editors);
+        System.Text.Json.JsonElement edit = TypeRename.With(NoEdit, await context.Languages.Views.ActionStringsAsync(action, name, path => WorkspaceEdits.Answered(context.Editors, asked)(path)));
+        TakenAlong along = renameFiles && await ViewAssist.ViewsOfAsync(action) is { } views ? await WithViewsAsync(views, name, edit, asked) : new(edit, []);
+        return await MadeAsync(action.Name, name, along.Edit, [.. along.Moves], await WorkspaceEdits.FilesAsync(context.Editors, along.Edit, asked), asked);
+    }
+
+    /// <summary>A rename's edit made and its files moved, as one command: what it came to, and what goes by the old name still
+    /// (<paramref name="stays"/>).</summary>
+    private async Task<RefactorOutcome> MadeAsync(string old, string name, System.Text.Json.JsonElement edit, List<(string From, string To)> moves, IReadOnlyList<RefactoredFile> edited, Asked asked,
+        Words? stays = null)
+    {
         List<string> dropped = [];
         using CommandHistory.Recording recording = context.Editors.Commands.Record(AssistWords.RenameCommand(Words.Verbatim(old), Words.Verbatim(name)));
         TypeRename.Applied applied;
@@ -834,8 +948,8 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         Words? enginesUnfollowed;
         try
         {
-            applied = TypeRename.Apply(context.Editors, edit, moves, asked, dropped, recording);
-            enginesUnfollowed = await EnginesFollowAsync(edit, applied, recording, left);
+            (applied, Words? unlisted) = await AppliedAsync(edit, moves, asked, dropped, recording);
+            enginesUnfollowed = await EnginesFollowAsync(edit, applied, recording, left) ?? unlisted;
             // Written whether or not every file moved: the code is renamed either way.
             await WorkspaceEdits.LandedAsync(recording, context.Say);
         }
@@ -843,6 +957,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         {
             return RefactorOutcome.Refused(SharedWords.Failed(Renaming, failed.Why));
         }
+        context.TellRenamed(old, name);
         List<RefactoredFile> changed = [.. edited.Where(f => !(context.Editors.Find(f.Path) is { } open && dropped.Contains(open.Name)))];
         Words renamedIn = changed.Count > 1 ? AssistWords.RenamedInFiles(changed.Count) : AssistWords.Renamed;
         Words said = dropped.Count > 0 ? Refusals.EditedMeanwhile(AssistWords.Renamed, dropped)
@@ -855,6 +970,10 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         if (enginesUnfollowed is not null || left.Count > 0)
         {
             said = AssistWords.ThenAlso(said, enginesUnfollowed ?? Words.Verbatim(string.Join("; ", left)));
+        }
+        if (stays is not null)
+        {
+            said = AssistWords.ThenAlso(said, stays);
         }
         return new RefactorOutcome(said, null, [.. changed, .. applied.Moved.Select(m => new RefactoredFile(m.From, RefactoredChange.Moved, [], m.To))], dropped) { Unmoved = applied.Unmoved };
     }
@@ -874,11 +993,27 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         IReadOnlyList<string> moved = WorkspaceEdits.Moved(edit);
         List<(string From, string To)> moves = [.. (renameFiles ? type.Files : []).Select(f => (From: f, To: TypeRename.Renamed(f, name))).Concat(markup.Moves)
             .Where(m => m.From != m.To && File.Exists(m.From) && !moved.Any(p => PathNames.Same(p, m.From))).Distinct()];
+        // What is nested under one goes with it, as where the file is renamed: a form without its .resx doesn't open.
+        foreach ((string from, string to) in moves.ToArray())
+        {
+            moves.AddRange(context.Nested(from, Path.GetFileName(to)).Where(n => File.Exists(n.From) && !moves.Any(m => PathNames.Same(m.From, n.From)) && !moved.Any(p => PathNames.Same(p, n.From))));
+        }
         return new TakenAlong(edit, moves);
     }
 
-    /// <summary>A type's rename's edit with what it takes along (<see cref="TakenAlongAsync"/>), and the files it moves.</summary>
+    /// <summary>A rename's edit with what it takes along (a type's <see cref="TakenAlongAsync"/>, an action's views), and the files it moves.</summary>
     private sealed record TakenAlong(System.Text.Json.JsonElement Edit, IReadOnlyList<(string From, string To)> Moves);
+
+    /// <summary>An edit made and its files moved, with the projects that name one following: what it came to, and why one could not follow.</summary>
+    private async Task<(TypeRename.Applied Applied, Words? Unlisted)> AppliedAsync(System.Text.Json.JsonElement edit, List<(string From, string To)> moves, Asked? asked, List<string> dropped, CommandHistory.Recording recording)
+    {
+        TypeRename.Applied applied = new(0, [], null);
+        Words? unlisted = null;
+        await context.ChangeFilesAsync([.. WorkspaceEdits.Paths(edit), .. moves.SelectMany(m => new[] { m.From, m.To })], recording,
+            () => applied = TypeRename.Apply(context.Editors, edit, moves, asked, dropped, recording,
+                (moving, moved) => unlisted = context.FollowMoved([.. moved.Select(m => (m.From, PathNames.Canonical(m.To)))], moving)));
+        return (applied, unlisted);
+    }
 
     /// <summary>The game engines' projects following the files a change moved or deleted within its command: those its edit
     /// renamed and those a type's rename took along, their companions with them (<see cref="CSharpAssist.MovesFollowAsync"/>),
@@ -924,24 +1059,28 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     /// editor started for it where none runs.</summary>
     private static readonly TimeSpan ScriptServed = TimeSpan.FromSeconds(90);
 
+    /// <summary>Reformat Code laid out a whole file, as the person or an agent asked of it.</summary>
+    public event EventHandler<OpenDocument>? ReformattedWhole;
+
     public async Task Reformat()
     {
         using (BackgroundWork.Scope())
         {
-            await ReformatCore();
+            await LayOutShownAsync(Tidying.Reformat);
         }
     }
 
-    /// <summary>Reformat Code on the file shown, held as the action's work from its first moment until it is done, which it
-    /// tells what it came to: reformatted or not, or why not.</summary>
-    private async Task ReformatCore()
+    /// <summary>Reformat Code or Code Cleanup on the file shown, held as the action's work from its first moment until it is
+    /// done, which it tells what it came to: laid out or not, or why not.</summary>
+    private async Task LayOutShownAsync(Tidying kind)
     {
         if (context.Editors.Active is not { } document)
         {
             return;
         }
-        Words what = ActionTitles.Reformat;
-        using Working? working = context.Work?.Begin(AppActions.Reformat, AssistWords.Reformatting(Words.Verbatim(document.Name)), stoppable: false);
+        Words what = TitleOf(kind);
+        Words name = Words.Verbatim(document.Name);
+        using Working? working = context.Work?.Begin(ActionOf(kind), kind == Tidying.Cleanup ? AssistWords.CleaningUp(name) : AssistWords.Reformatting(name), stoppable: false);
         Words? unready = null;
         LspDocument? Server()
         {
@@ -954,10 +1093,17 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         }
         try
         {
-            if (await ReformatAsync(document, Selected(document), Server) is { } done)
+            // Code Cleanup is the whole file's, but of markup, which it lays out alone.
+            TextRange? within = kind == Tidying.Reformat || XamlAssist.LaysOut(document.Path) ? Selected(document) : null;
+            Task<LspDocument?> Asked() => Task.FromResult(Server());
+            if (await (kind == Tidying.Cleanup ? CleanUpAsync(document, Asked, within) : ReformatAsync(document, within, Asked)) is { } done)
             {
                 context.Say(done.Said);
                 working?.Tell(done.Applied, done.Said);
+                if (done.Applied && within is null && kind == Tidying.Reformat)
+                {
+                    ReformattedWhole?.Invoke(this, document);
+                }
             }
             else if (unready is not null)
             {
@@ -1051,7 +1197,8 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     /// formatted already), and what to say of it, or why it was not applied.</summary>
     internal sealed record Reformatted(bool Applied, bool Changed, Words Said)
     {
-        /// <summary>Why a reformat refused was not applied, as <see cref="Refused"/> was told; null where it says so otherwise.</summary>
+        /// <summary>Why a file was not laid out, as <see cref="Refused"/> was told, or its usings alone were tidied; null where
+        /// it was, or where <see cref="Said"/> alone says why.</summary>
         public Words? Why { get; init; }
 
         /// <summary>A reformat not applied, saying why.</summary>
@@ -1093,23 +1240,31 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         ReformatAsync(document, within, () => Task.FromResult(server()), cancel);
 
     /// <summary><see cref="ReformatAsync(OpenDocument, TextRange?, Func{LspDocument?}, CancellationToken)"/> with a server
-    /// that may be waited for.</summary>
-    internal async Task<Reformatted?> ReformatAsync(OpenDocument document, TextRange? within, Func<Task<LspDocument?>> server, CancellationToken cancel = default)
+    /// that may be waited for, for Reformat Code or, as its last step, Code Cleanup (<paramref name="kind"/>).</summary>
+    internal async Task<Reformatted?> ReformatAsync(OpenDocument document, TextRange? within, Func<Task<LspDocument?>> server, CancellationToken cancel = default,
+        Tidying kind = Tidying.Reformat)
     {
-        if (Reformatted.ReadOnly(document, ActionTitles.Reformat) is { } refused)
+        Words what = TitleOf(kind);
+        if (Reformatted.ReadOnly(document, what) is { } refused)
         {
             return refused;
         }
         if (UsesDotnetFormat(document))
         {
-            return await DotnetFormatOneAsync(document, Tidying.Reformat, within is not null, cancel);
+            return await DotnetFormatOneAsync(document, kind, within is not null, cancel);
         }
+        using ChangeTracker asked = new(document.Text);
         within = within is { } range ? WholeLines(document.Text.Snapshot, range) : null;
-        if (await context.Languages.FormatAsync(document, within) is { } done)
+        if (await context.Languages.FormatAsync(document, within, what) is { } done)
         {
             return done;
         }
-        return await server() is { } lsp ? await ServerFormatAsync(lsp, document, ActionTitles.Reformat, within, cancel) : null;
+        if (document.Language.Told is not null)
+        {
+            // Its server holds it with its code blanked out, and would write it so.
+            return Reformatted.Refused(what, Refusals.PageNotLaidOut);
+        }
+        return await server() is { } lsp ? await ServerFormatAsync(lsp, document, what, asked.MapRange(within), cancel) : null;
     }
 
     /// <summary>How long a save waits for a language server's layout before it goes on without it.</summary>
@@ -1123,6 +1278,10 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     /// why it was left as it was, in the status bar's words, the save going on regardless.</summary>
     internal async Task<Words?> ReformatOnSaveAsync(OpenDocument document)
     {
+        if (document.Language.Told is not null)
+        {
+            return null;
+        }
         Words what = Settings.SettingsWords.ReformatOnSaveLabel;
         Words? unready = null;
         LspDocument? ServerOf()
@@ -1258,72 +1417,55 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     {
         using (BackgroundWork.Scope())
         {
-            await CleanupCore();
+            await LayOutShownAsync(Tidying.Cleanup);
         }
     }
 
-    /// <summary>Code Cleanup on the file, through the language server's own fixes: the unnecessary usings removed
-    /// (IDE0005's fix), the usings sorted, then the file reformatted.</summary>
-    private async Task CleanupCore()
+    /// <summary>Code Cleanup on a file, the window's and an agent's alike, wherever it is asked: in a file the C# server serves the
+    /// unnecessary usings removed and the rest sorted first, then, unless <paramref name="layOut"/> is false, the file laid out
+    /// as Reformat Code lays it out (<see cref="ReformatAsync(OpenDocument, TextRange?, Func{Task{LspDocument?}}, CancellationToken, Tidying)"/>);
+    /// what it did said in the status bar's words. Null with no server to ask where it takes one, or once the file has closed.</summary>
+    internal async Task<Reformatted?> CleanUpAsync(OpenDocument document, Func<Task<LspDocument?>> server, TextRange? within = null, bool layOut = true, CancellationToken cancel = default)
     {
-        // Code Cleanup on XAML reformats it, by the same code style.
-        if (context.Editors.Active is { } shown && XamlService.IsXaml(shown.Path))
+        if (Reformatted.ReadOnly(document, ActionTitles.CodeCleanup) is { } refused)
         {
-            Reformatted done = await context.Languages.Xaml.ReformatMarkupAsync(shown, Selected(shown), ActionTitles.CodeCleanup);
-            context.Say(!done.Applied ? done.Said : done.Changed ? AssistWords.CleanedUpReformatted : AssistWords.AlreadyClean);
-            return;
+            return refused;
         }
-        if (context.Ask(ActionTitles.CodeCleanup) is not { } lsp || context.Editors.Active is not { } document)
-        {
-            return;
-        }
-        try
-        {
-            context.Say(CleanedUp(await CleanUpAsync(lsp, document)));
-        }
-        catch (LanguageServerFailed failed)
-        {
-            context.Failed(ActionTitles.CodeCleanup, failed);
-        }
-    }
-
-    /// <summary>What Code Cleanup says it did to a file.</summary>
-    public static Words CleanedUp(IReadOnlyList<Words> done) => done.Count == 0 ? AssistWords.AlreadyClean : AssistWords.CleanedUpDid(done.Aggregate(AssistWords.CommaThen));
-
-    /// <summary>Code Cleanup on a C# file: the unnecessary usings removed, the usings sorted, then, unless
-    /// <paramref name="layOut"/> is false, the file reformatted by Settings' C# formatter; what it did, in the status bar's
-    /// words ("removed unused usings"), none when the file was clean.</summary>
-    public async Task<IReadOnlyList<Words>> CleanUpAsync(LspDocument lsp, OpenDocument document, bool layOut = true)
-    {
         List<Words> done = [];
-        (bool removed, bool sorted) = await TidyUsings(lsp, document);
-        if (removed)
+        if (context.CSharp?.For(document) is not null)
         {
-            done.Add(AssistWords.RemovedUnusedUsings);
-        }
-        if (sorted)
-        {
-            done.Add(AssistWords.SortedUsings);
-        }
-        string unformatted = document.Text.Snapshot.ToString();
-        if (!layOut)
-        {
-            return done;
-        }
-        if ((UsesDotnetFormat(document) ? await DotnetFormatOneAsync(document, Tidying.Cleanup, false, CancellationToken.None)
-            : await ServerFormatAsync(lsp, document, ActionTitles.CodeCleanup)) is { } formatted)
-        {
-            if (!formatted.Applied)
+            if (await server() is not { } lsp)
             {
-                context.Say(formatted.Said);
+                return null;
             }
-            else if (document.Text.Snapshot.ToString() != unformatted)
+            (bool removed, bool sorted) = await TidyUsings(lsp, document);
+            if (removed)
+            {
+                done.Add(AssistWords.RemovedUnusedUsings);
+            }
+            if (sorted)
+            {
+                done.Add(AssistWords.SortedUsings);
+            }
+        }
+        if (layOut)
+        {
+            Reformatted? laid = await ReformatAsync(document, within, server, cancel, Tidying.Cleanup);
+            if (laid is not { Applied: true })
+            {
+                // The usings tidied stand, with why the rest does not.
+                return laid is null || done.Count == 0 ? laid : new Reformatted(true, true, Clauses.Then(CleanedUp(done), laid.Said)) { Why = laid.Why ?? laid.Said };
+            }
+            if (laid.Changed)
             {
                 done.Add(AssistWords.ReformattedClause);
             }
         }
-        return done;
+        return new Reformatted(true, done.Count > 0, CleanedUp(done));
     }
+
+    /// <summary>What Code Cleanup says it did to a file.</summary>
+    private static Words CleanedUp(IReadOnlyList<Words> done) => done.Count == 0 ? AssistWords.AlreadyClean : AssistWords.CleanedUpDid(done.Aggregate(AssistWords.CommaThen));
 
     /// <summary>Runs the server's action of that title at a range, if it offers one; whether it did.</summary>
     private async Task<bool> ApplyNamed(LspDocument lsp, OpenDocument document, TextRange range, IReadOnlyList<Diagnostic> diagnostics, string title)
@@ -1365,11 +1507,29 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     /// what it makes, moves or deletes followed as a refactoring's are (<see cref="AssistContext.ChangeFilesAsync"/>), once
     /// its files have landed: the files it changed and moved and those it left, with that it is done when the status bar said
     /// it was waiting for one, or that a file could not follow its type, or why not, each said as <paramref name="what"/>. A
-    /// type it renames takes along what Rename's does (<see cref="TakenAlongAsync"/>), whatever action made it.</summary>
+    /// type or member it renames carries what Rename's does (<see cref="CarriedByAsync"/>), and a type its files.</summary>
     internal async Task<RefactorOutcome> ApplyEditAsync(System.Text.Json.JsonElement edit, Asked? asked, Words title, Words what)
     {
         List<(string From, string To)> moves = [];
-        foreach ((TypeRename.Named type, string name) in await TypeRename.RenamedByAsync(context.Editors, edit, asked))
+        TypeRename.Renames renames = await TypeRename.RenamedByAsync(context.Editors, edit, asked);
+        Carried carried;
+        try
+        {
+            carried = await CarriedByAsync(renames, asked);
+        }
+        catch (LanguageServerFailed failed)
+        {
+            return RefactorOutcome.Refused(Refusals.NotApplied(what, failed.Why));
+        }
+        if ((carried.Problem ?? await context.Languages.CSharp.GodotOutOfDateAsync(carried.Edits, asked, null)) is { } uncarried)
+        {
+            return RefactorOutcome.Refused(Refusals.NotApplied(what, uncarried));
+        }
+        if (carried.Edits.Count > 0)
+        {
+            edit = TypeRename.With(edit, carried.Edits);
+        }
+        foreach ((TypeRename.Named type, string name, _) in renames.Types)
         {
             TakenAlong along = await TakenAlongAsync(type, name, RenameSettings.RenameFiles, edit, asked);
             edit = along.Edit;
@@ -1378,15 +1538,14 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         List<string> dropped = [];
         IReadOnlyList<RefactoredFile> files = await WorkspaceEdits.FilesAsync(context.Editors, edit, asked);
         bool waited;
-        TypeRename.Applied applied = new(0, [], null);
+        TypeRename.Applied applied;
         List<string> left = [];
         Words? unfollowed;
         using CommandHistory.Recording recording = context.Editors.Commands.Record(title);
         try
         {
-            await context.ChangeFilesAsync([.. WorkspaceEdits.Paths(edit), .. moves.SelectMany(m => new[] { m.From, m.To })], recording,
-                () => applied = TypeRename.Apply(context.Editors, edit, moves, asked, dropped, recording));
-            unfollowed = await EnginesFollowAsync(edit, applied, recording, left);
+            (applied, Words? unlisted) = await AppliedAsync(edit, moves, asked, dropped, recording);
+            unfollowed = await EnginesFollowAsync(edit, applied, recording, left) ?? unlisted;
             waited = await WorkspaceEdits.LandedAsync(recording, context.Say);
         }
         catch (WorkspaceEditFailed failed)
@@ -1394,7 +1553,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
             return RefactorOutcome.Refused(Refusals.NotApplied(what, failed.Why));
         }
         Words said = applied.Unmoved is { } unmoved ? AssistWords.MadeBut(what, unmoved)
-            : (unfollowed ?? (left.Count > 0 ? Words.Verbatim(string.Join("; ", left)) : null)) is { } godot ? AssistWords.MadeBut(what, godot)
+            : (unfollowed ?? (left.Count > 0 ? Words.Verbatim(string.Join("; ", left)) : carried.Left)) is { } behind ? AssistWords.MadeBut(what, behind)
             : waited ? AssistWords.Done(what) : string.Empty;
         return new RefactorOutcome(said, null, [.. files, .. applied.Moved.Select(m => new RefactoredFile(m.From, RefactoredChange.Moved, [], m.To))], dropped) { Unmoved = applied.Unmoved };
     }

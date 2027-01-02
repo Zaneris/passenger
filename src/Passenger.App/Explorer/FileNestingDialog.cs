@@ -50,6 +50,7 @@ public sealed class FileNestingDialog : IdeWindow
             Row(Words.Verbatim(rule.Key), Words.Verbatim(string.Join("; ", rule.Select(r => r.Child))));
         }
         Row(Words.Verbatim(FileNesting.EnvironmentParent), Words.Verbatim(FileNesting.EnvironmentChildren));
+        Row(Words.Verbatim(FileNesting.LanguageParent), Words.Verbatim(FileNesting.LanguageChildren));
         Row(Words.Verbatim(FileNesting.ComposeParent), Words.Verbatim(FileNesting.ComposeChildren));
         Rules = table;
         Border framed = new() { Classes = { StyleClasses.Framed }, Child = new ScrollViewer { Content = table, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled } };

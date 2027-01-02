@@ -35,6 +35,9 @@ public static class BuildConfigurations
     /// <summary>The platform a project builds for unless given another, which its build is never given.</summary>
     public const string AnyCpu = "AnyCPU";
 
+    /// <summary>The configuration the .NET SDK optimizes the code of.</summary>
+    public const string Release = "Release";
+
     /// <summary>What projects declare, with no solution: each configuration any of them declares, in the order first
     /// declared, with each platform any declares (Debug and Release, AnyCPU, for projects that declare nothing).</summary>
     public static IReadOnlyList<BuildConfiguration> Declared(IEnumerable<(string? Configurations, string? Platforms)> projects)
@@ -48,7 +51,7 @@ public static class BuildConfigurations
         }
         if (configurations.Count == 0)
         {
-            configurations.AddRange(["Debug", "Release"]);
+            configurations.AddRange(["Debug", Release]);
         }
         if (platforms.Count == 0)
         {

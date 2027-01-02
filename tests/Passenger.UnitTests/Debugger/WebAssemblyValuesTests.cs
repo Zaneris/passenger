@@ -11,6 +11,8 @@ namespace Passenger.UnitTests.Debugger;
 /// collection's gathered as one; a breakpoint's file matched whole by its pattern.</summary>
 public sealed class WebAssemblyValuesTests
 {
+    private sealed class Nested;
+
     private static JsonElement Json(string text) => JsonDocument.Parse(text).RootElement.Clone();
 
     [Fact]
@@ -51,7 +53,7 @@ public sealed class WebAssemblyValuesTests
                 modules.Heard(Json("""{"scriptId":"15","url":"http://localhost/_framework/dotnet.js"}"""));
             }
             HashSet<string> unoptimized = ["Debug.dll"];
-            WebAssemblyModules modules = new(new OwnCode([app], Apart: [Path.Combine(app, "generated")]), unoptimized.Contains);
+            WebAssemblyModules modules = new(new OwnCode([app], Apart: [Path.Combine(app, "generated")]), unoptimized.Contains, _ => null);
             Tell(modules);
             Assert.Equal(("App.dll", "Library.dll", (string?)null), (modules.ModuleOf(Frame("dotnet://1_0", null)), modules.ModuleOf(Frame("dotnet://2_0", null)), modules.ModuleOf(Frame("15", null))));
             Assert.True(modules.IsOwn(Frame("dotnet://1_0", Path.Combine(app, "Pages", "Counter.razor"))) && modules.IsOwn(Frame("dotnet://3_0", null)),
@@ -60,9 +62,32 @@ public sealed class WebAssemblyValuesTests
                 "A library built optimized whose sources are elsewhere, or set apart, was judged the user's code");
             Assert.True(modules.IsOwn(Frame("dotnet://9_9", Path.Combine(app, "Told.cs"))) && !modules.IsOwn(Frame("dotnet://9_9", Path.Combine(library, "Told.cs"))),
                 "A frame of a module the proxy told nothing of was not judged by its own file");
-            WebAssemblyModules alone = new(new OwnCode([app], Alone: true), unoptimized.Contains);
+            WebAssemblyModules alone = new(new OwnCode([app], Alone: true), unoptimized.Contains, _ => null);
             Tell(alone);
             Assert.False(alone.IsOwn(Frame("dotnet://3_0", null)), "A module built unoptimized was the user's where their files alone make code theirs");
+        }),
+        ("a frame is named by its type and method, a constructor's, a generic type's and an explicit implementation's too", () =>
+        {
+            string Named(string method, IReadOnlyDictionary<string, int>? types) => new WebAssemblyFrame("dotnet:scope:1", method, null, 0, 0, null, null).ShortMethod(types);
+            Dictionary<string, int> types = new() { ["App.Pages.Counter"] = 9, ["App.Pages.Counter.Row"] = 9, ["App.Grid"] = 3, ["Program"] = 0 };
+            foreach ((string method, string known, string alone) in new[]
+            {
+                ("App.Pages.Counter.OnInitialized", "Counter.OnInitialized", "Counter.OnInitialized"),
+                ("App.Pages.Counter..ctor", "Counter..ctor", "Counter..ctor"),
+                ("App.Pages.Counter..cctor", "Counter..cctor", "Counter..cctor"),
+                ("App.Grid<System.Int32>.Reload", "Grid<int>.Reload", "Grid<int>.Reload"),
+                ("App.Grid<System.Collections.Generic.List<App.Item>>..ctor", "Grid<List<Item>>..ctor", "Grid<List<Item>>..ctor"),
+                ("App.Pages.Counter.System.IDisposable.Dispose", "Counter.System.IDisposable.Dispose", "IDisposable.Dispose"),
+                ("App.Pages.Counter.Row.Show", "Counter.Row.Show", "Row.Show"),
+                ("App.Pages.Counter.<Load>b__0_1", "Counter.<Load>b__0_1", "Counter.<Load>b__0_1"),
+                ("Program.<Main>$", "Program.<Main>$", "Program.<Main>$"),
+                ("Main", "Main", "Main"),
+            })
+            {
+                Assert.Equal((known, alone), (Named(method, types), Named(method, null)));
+            }
+            Assert.Equal((typeof(WebAssemblyFrame).Namespace!.Length, typeof(Nested).Namespace!.Length),
+                (AssemblyFacts.TypesIn(typeof(WebAssemblyFrame).Assembly.Location)![typeof(WebAssemblyFrame).FullName!], AssemblyFacts.TypesIn(typeof(Nested).Assembly.Location)![typeof(Nested).FullName!.Replace('+', '.')]));
         }),
         ("values show as C# writes them with C#'s type names and only objects open", () =>
         {
@@ -110,6 +135,14 @@ public sealed class WebAssemblyValuesTests
             Assert.True(WebAssemblyValues.Lifted("Items[]") is null && WebAssemblyValues.Lifted("[4]") is null && WebAssemblyValues.Lifted("Name[x]") is null,
                 "A name that is no member's lifted element was read as one");
         }),
+        ("a page's failure begins with what happened, past the exceptions that only hold it", () => Cases.Each(
+        [
+            ("ManagedError: AggregateException_ctor_DefaultMessage (Root component type 'App.Gone' could not be found (in 'App').)\n   at Start()", "Root component type 'App.Gone' could not be found (in 'App').\n   at Start()", true),
+            ("One or more errors occurred. (One or more errors occurred. (No such item))", "No such item", false),
+            ("AggregateException_ctor_DefaultMessage (cut", "AggregateException_ctor_DefaultMessage (cut", false),
+            ("crit: App[0]\n      Unhandled", "crit: App[0]\n      Unhandled", true),
+            ("a page's own words (all of them)", "a page's own words (all of them)", false),
+        ], row => Assert.Equal((row.Item2, row.Item3), (WebAssemblyValues.Plain(row.Item1), WebAssemblyValues.Fails(row.Item1))), row => row.Item1)),
         ("a breakpoint's pattern matches its file whole by either separator and in any case only where asked", () =>
         {
             Regex either = new(WebAssemblyValues.PatternOf("/app/Pages/Counter.razor", ignoreCase: true));

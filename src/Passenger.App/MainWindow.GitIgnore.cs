@@ -11,28 +11,32 @@ public partial class MainWindow
 {
     private void AddGitIgnoreActions()
     {
-        actions!.Add(new IdeAction(AppActions.AddToGitIgnore, ActionTitles.AddToGitIgnore, ActionGroups.Git, context => IdeErrors.Observe(IgnoreAsync(Target(context, fileOnly: false)!)))
+        actions!.Add(new IdeAction(AppActions.AddToGitIgnore, ActionTitles.AddToGitIgnore, ActionGroups.Git, context => IdeErrors.Observe(IgnoreAsync([Target(context, fileOnly: false)!])))
         {
-            WhyNot = context => NeedsFolder(context) ?? (session.Vcs.Repository is null ? session.Vcs.NoRepository : WhyNoTarget(context, fileOnly: false))
+            WhyNot = context => WhyNoRepository(context, Target(context, fileOnly: false)) ?? WhyNoTarget(context, fileOnly: false)
                 ?? (Unversioned(Target(context, fileOnly: false)!) ? null : Refusals.NotUnversioned),
             Menus = [new MenuPlace("Git", 2, 10)],
         });
         actions!.Add(new IdeAction(AppActions.GoToIgnoringLine, ActionTitles.GoToIgnoringLine, ActionGroups.Git, context => IdeErrors.Observe(GoToIgnoringLineAsync(Target(context, fileOnly: false)!)))
         {
-            WhyNot = context => NeedsFolder(context) ?? (session.Vcs.Repository is null ? session.Vcs.NoRepository : WhyNoTarget(context, fileOnly: false)),
+            WhyNot = context => WhyNoRepository(context, Target(context, fileOnly: false)) ?? WhyNoTarget(context, fileOnly: false)
+                ?? (TrackedChange(Target(context, fileOnly: false)!) ? Refusals.TrackedNotIgnored : null),
             Menus = [new MenuPlace("Git", 2, 11)],
             Words = ["Why ignored", "check-ignore", ".gitignore"],
         });
 
+        // Listed as changed, it is tracked; one unchanged is asked of git as it is gone to.
+        bool TrackedChange(string path) => session.VcsFor(path).Changes.Any(c => c.Kind != ChangeKind.Unversioned && PathNames.Same(c.Path, path));
+
         // Unversioned as the Commit window lists it: the path itself, or a file under the folder.
-        bool Unversioned(string path) => session.Vcs.Changes.Any(c => c.Kind == ChangeKind.Unversioned && (PathNames.Same(c.Path, path) || PathNames.IsUnder(c.Path, path)));
+        bool Unversioned(string path) => session.VcsFor(path).Changes.Any(c => c.Kind == ChangeKind.Unversioned && (PathNames.Same(c.Path, path) || PathNames.IsUnder(c.Path, path)));
     }
 
     /// <summary>Go to Ignoring Line: the ignore file's line git says decides a path opened at that line, and what it decides
     /// said: ignored, kept by a <c>!</c> line, matched though tracked, or matched by no line.</summary>
     public async Task GoToIgnoringLineAsync(string path)
     {
-        if (session.Vcs.Repository is not { } git)
+        if (session.VcsFor(path).Repository is not { } git)
         {
             return;
         }

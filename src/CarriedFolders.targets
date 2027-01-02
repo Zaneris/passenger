@@ -1,0 +1,26 @@
+<Project>
+  <!-- What the app carries beside itself (a language server, a helper, a tool) lies among a Mac app's code, where codesign
+       takes a folder with a dot in its name for a bundle and refuses the app's seal. So every system's build fails on such
+       a folder, long before a release is packaged, but for one CarriedForWindowsAlone matches in a build for Windows: what
+       only Windows loads, which any other build leaves out where it is carried, or fails too.
+       The project importing this names the system it is built for as CommandFor does (windows). -->
+  <PropertyGroup>
+    <!-- By its place below the app's folder, its names parted by '/', one at its end too. -->
+    <CarriedForWindowsAlone>^(fsautocomplete|coverage/collector|coverage/console)/runtimes/win/</CarriedForWindowsAlone>
+  </PropertyGroup>
+
+  <!-- After the project's own files and those of the projects it references are gathered, each with its place (TargetPath). -->
+  <Target Name="HoldCarriedFolders" AfterTargets="GetCopyToOutputDirectoryItems" Condition="'$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <_CarriedFile Include="@(AllItemsFullPathWithTargetPath)" />
+      <_CarriedFile>
+        <Folder>$([System.Text.RegularExpressions.Regex]::Replace($([System.String]::Copy('%(TargetPath)').Replace('\', '/')), '[^/]*$', ''))</Folder>
+      </_CarriedFile>
+      <_CarriedFolder Include="@(_CarriedFile->'%(Folder)'->Distinct())" />
+      <_DottedFolder Include="@(_CarriedFolder)" Condition="$([System.String]::Copy('%(Identity)').Contains('.'))" />
+      <_DottedFolder Remove="@(_DottedFolder)" Condition="'$(CommandFor)' == 'windows' And $([System.Text.RegularExpressions.Regex]::IsMatch('%(Identity)', '$(CarriedForWindowsAlone)'))" />
+    </ItemGroup>
+    <Error Condition="'@(_DottedFolder)' != ''"
+           Text="The app would carry a folder with a dot in its name, which codesign takes for a bundle among a Mac app's code, so no release could be packaged for macOS: @(_DottedFolder, ', '). Where only Windows loads what it holds, leave it out of every other system's build (as src/Passenger.Lsp/FSharpServer.targets leaves out runtimes/win/) and add it to CarriedForWindowsAlone in src/CarriedFolders.targets; else carry it under a folder with no dot in its name." />
+  </Target>
+</Project>

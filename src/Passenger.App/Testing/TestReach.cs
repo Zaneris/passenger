@@ -150,7 +150,7 @@ public sealed partial record TestReachState
     }
 
     /// <summary>Where each line of a text as mapped (from one) stands in it now, zero for a line changed or taken out.</summary>
-    private static int[] Moved(uint[] was, uint[] now)
+    internal static int[] Moved(uint[] was, uint[] now)
     {
         int[] moved = new int[was.Length];
         int from = 0;

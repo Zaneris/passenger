@@ -98,6 +98,43 @@ public sealed class MethodBoundsTests
             Assert.True(bound == (body is null ? null : Code.IndexOf(body, StringComparison.Ordinal)),
                 $"A breakpoint on the line beginning {line} binds at {(bound is int at ? Code[at..Math.Min(Code.Length, at + 12)] : "the line's statement")}, where it binds at {body ?? "the line's statement"}");
         })),
+        ("the names a member declares are its own, with its lambdas' and queries' and its class's parameters, never its type's members", () => Cases.Each(
+        [
+            ("Console.WriteLine(Local", "total twice x value", "count Order"),
+            ("count += more;", "more add start value", "count Again numbers"),
+            ("where x > limit", "x y numbers limit start", "count more"),
+            ("private int count", "start", "Count"),
+        ], row =>
+        {
+            (string code, string declares, string not) = row;
+            ParsedText parsed = new(CSharpParsing.Parse(Code), TextSnapshot.From(Code));
+            IReadOnlySet<string> names = MethodBounds.NamesIn(parsed, parsed.Text.GetLineFromOffset(Code.IndexOf(code, StringComparison.Ordinal)))!;
+            Assert.True(declares.Split(' ').All(names.Contains) && !not.Split(' ').Any(names.Contains),
+                $"At {code} the names declared are {string.Join(" ", names)}, where {declares} are and {not} are not");
+        })),
+        ("a frame reads what an expression on a line names only where that line is its method's", () => Cases.Each(
+        [
+            // Where the frame stopped, the line the expression is written on, the expression, whether the frame reads it there.
+            ("Console.WriteLine(Local", "var total", "total", true),
+            ("Console.WriteLine(Local", "int Local(int value)", "value", false),
+            ("Console.WriteLine(Local", "int Local(int value)", "total", true),
+            ("Console.WriteLine(Local", "Func<int, int> twice", "x", false),
+            ("Console.WriteLine(Local", "count += more;", "more", false),
+            ("value + total", "var total", "total", false),
+            ("Action add", "void Again()", "count", true),
+            ("add();", "public void Other(int more)", "more", false),
+            ("add();", "private int count", "count", true),
+            ("return_missing", "var total", "total", false),
+            ("Action add", "private int count", "more", false),
+        ], row =>
+        {
+            (string stopped, string line, string expression, bool reads) = row;
+            ParsedText parsed = new(CSharpParsing.Parse(Code), TextSnapshot.From(Code));
+            int at = Code.IndexOf(stopped, StringComparison.Ordinal);
+            TextPosition stop = at < 0 ? new TextPosition(-1, 0) : parsed.Text.GetPosition(at);
+            Assert.True(MethodBounds.Reads(parsed, stop, parsed.Text.GetLineFromOffset(Code.IndexOf(line, StringComparison.Ordinal)), expression) == reads,
+                $"A frame stopped at {stopped} would {(reads ? "not read" : "read")} {expression} for the line of {line}");
+        })),
         ("a place in no code that runs is in no method", () =>
         {
             ParsedText parsed = new(CSharpParsing.Parse(Code), TextSnapshot.From(Code));
@@ -105,5 +142,6 @@ public sealed class MethodBoundsTests
             Assert.Null(MethodBounds.At(parsed, type.Line, type.Column));
             Assert.Null(MethodBounds.At(parsed, parsed.Text.LineCount + 3, 0));
             Assert.Null(MethodBounds.At(parsed, -1, 0));
+            Assert.Null(MethodBounds.NamesIn(parsed, type.Line));
         }));
 }

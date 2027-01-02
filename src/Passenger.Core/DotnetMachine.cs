@@ -25,6 +25,23 @@ public sealed record DotnetInstallation(string Root, IReadOnlyList<string> Sdks,
     public static bool Serves(string installed, string needs, bool anyMajor = false) =>
         (anyMajor || installed.Split('.')[0] == needs.Split('.')[0]) && VersionOrder.Instance.Compare(installed, needs) >= 0;
 
+    /// <summary>The frameworks a runtime configuration names that no version <paramref name="installed"/> serves, as the
+    /// host rolls forward by <paramref name="rollForward"/> (<see cref="Serves"/>).</summary>
+    public static IReadOnlyList<(string Name, string Version)> Lacking(RuntimeConfig config, Func<string, IReadOnlyList<string>> installed, string? rollForward)
+    {
+        bool anyMajor = rollForward is { } roll && (roll.Equals("Major", StringComparison.OrdinalIgnoreCase) || roll.Equals("LatestMajor", StringComparison.OrdinalIgnoreCase));
+        return [.. config.Frameworks
+            .Where(f => f.Version is { Length: > 0 })
+            .Select(f => (f.Name, Version: f.Version!))
+            .Where(f => !installed(f.Name).Any(version => Serves(version, f.Version, anyMajor)))];
+    }
+
+    /// <summary>How the host rolls a program forward: by the program's own variable (<paramref name="environment"/>), else this
+    /// process's, else its configuration's word.</summary>
+    public static string? RollForward(RuntimeConfig config, IReadOnlyDictionary<string, string> environment) =>
+        environment.FirstOrDefault(v => v.Key.Equals(RuntimeVariables.RollForward, StringComparison.OrdinalIgnoreCase)).Value
+            ?? Environment.GetEnvironmentVariable(RuntimeVariables.RollForward) ?? config.RollForward;
+
     /// <summary>The versions of a shared framework (Microsoft.WindowsDesktop.App) an installation's folder holds, newest first.</summary>
     public static IReadOnlyList<string> Framework(string root, string name) => Versions(Path.Combine(root, "shared", name), Directory.Exists);
 

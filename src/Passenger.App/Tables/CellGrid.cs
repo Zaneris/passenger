@@ -10,6 +10,7 @@ using Avalonia.Media;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Text;
 
 namespace Passenger.App.Tables;
 
@@ -23,7 +24,7 @@ namespace Passenger.App.Tables;
 /// right-click opens on the cell under it (the chosen ones, when it falls among them). A table whose cells may be written
 /// (<see cref="Table.IsEditable"/>) is written in place: a cell opens for writing on Enter, F2, a double-click or a
 /// character typed, and Enter, Tab or a click away writes it.</summary>
-public sealed partial class CellGrid : Control, IOwnKeys
+public sealed partial class CellGrid : Control, IDrawsText, IOwnKeys, ITakesEdits
 {
     private const double RowHeight = ListRow.Height;
     private const double Pad = Gaps.Normal;
@@ -60,6 +61,7 @@ public sealed partial class CellGrid : Control, IOwnKeys
     private double charWidth;
     private Typeface plain = new(CodeEditor.CodeFont);
     private Typeface bold = new(CodeEditor.CodeFont, FontStyle.Normal, FontWeight.SemiBold);
+    private Typeface italic = new(CodeEditor.CodeFont, FontStyle.Italic);
     private Vector scroll;
     private bool updatingBars;
     private Palette? palette;
@@ -69,10 +71,17 @@ public sealed partial class CellGrid : Control, IOwnKeys
     /// <summary>A column being sized by its header's edge, or -1.</summary>
     private int sizing = -1;
 
+    /// <summary>The columns a person sized by their header's edge, which a change of language leaves as wide.</summary>
+    private readonly HashSet<int> sized = [];
+
     private bool choosing;
 
     /// <summary>The column whose title the pointer is over, which shows its sort's arrow; -1 for none.</summary>
     private int pointed = -1;
+
+    /// <summary>The cell the pointer is over, and what the grid's tip says.</summary>
+    private (int Row, int Column)? over;
+    private Words? tipped;
 
     /// <summary>The cells Find matched, by <see cref="Spot"/>, and the one it stands on.</summary>
     private HashSet<long> matched = [];
@@ -134,12 +143,32 @@ public sealed partial class CellGrid : Control, IOwnKeys
     /// <summary>The box a cell is being written in, null while none is.</summary>
     public TextBox? Writing => box;
 
+    /// <summary>Whether whole columns or whole rows are chosen, whose last cell, where the caret stands, may be far out of sight.</summary>
+    private bool ChoseWhole => table is { } shown && Chosen is var (top, left, bottom, right)
+        && (bottom > top && bottom - top + 1 == shown.RowCount || right > left && right - left + 1 == shown.ColumnCount);
+
+    /// <summary>The rows chosen by their places in the file's order, one standing empty for a new one left out.</summary>
+    private int[] RowsToDelete(Table of)
+    {
+        (int top, _, int bottom, _) = Chosen;
+        return [.. Enumerable.Range(top, bottom - top + 1).Where(row => !of.IsNewRow(row)).Select(of.FileRow)];
+    }
+
+    /// <summary>Why the Delete key clears nothing with whole rows or columns chosen: over rows, what takes them out instead.</summary>
+    private Words WhyNotCleared() => table is { } shown && Chosen is (_, 0, _, var right) && right == shown.ColumnCount - 1
+        && RowsToDelete(shown) is { Length: > 0 } rows && shown.DeleteTitle(rows.Length) is { } deleting ? Refusals.DeleteClearsOneCell(deleting) : Refusals.OneCellToWrite;
+
     /// <summary>The cell under the caret opened for writing, holding its text or the character typed in place of it;
-    /// false where the cell may not be written.</summary>
+    /// false where the cell may not be written, or whole rows or columns are chosen.</summary>
     public bool BeginWriting(string? typed = null)
     {
         if (table is null || box is not null || table.RowCount == 0)
         {
+            return false;
+        }
+        if (ChoseWhole)
+        {
+            WriteRefused?.Invoke(this, Refusals.OneCellToWrite);
             return false;
         }
         if (!table.IsEditable(caret.Row, caret.Column))
@@ -234,15 +263,18 @@ public sealed partial class CellGrid : Control, IOwnKeys
         }
     }
 
+    /// <summary>The cell being written, written as Enter would, the keys left on it; nothing while none is.</summary>
+    public void TakeTyped() => EndWriting(keep: true, focus: true);
+
     /// <summary>A cell's text as its box is given it: a field the row lacks as nothing at all.</summary>
     private static string Shown(Table table, int row, int column) => table.IsAbsent(row, column) ? string.Empty : table.Cell(row, column);
 
-    /// <summary>While a cell is written its box takes Enter, Tab and Escape; else Enter and F2 open a cell for writing, and
-    /// a tool window's table takes Enter and F4 on its chosen row where its window acts on them.</summary>
+    /// <summary>While a cell is written its box takes Enter, Tab and Escape, but Enter with Ctrl or Cmd, a table's Submit; else Enter and F2 open a cell for writing, and
+    /// a tool window's table takes Enter, F4 and F2 on its chosen row where its window acts on them.</summary>
     public bool TakesKey(KeyEventArgs e) => box is not null
-        ? e.Key is Key.Enter or Key.Tab or Key.Escape
+        ? e.Key is Key.Tab or Key.Escape || e.Key == Key.Enter && (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) == 0
         : e.KeyModifiers == KeyModifiers.None && table is { RowCount: > 0 } shown && (Lists
-            ? rowChosen && ((e.Key == Key.Enter && RowActed is not null) || (e.Key == ListKeys.SourceKey && RowSourced is not null))
+            ? rowChosen && ((e.Key == Key.Enter && RowActed is not null) || (e.Key == ListKeys.SourceKey && RowSourced is not null) || (e.Key == ListKeys.EditKey && RowEdited is not null))
             : e.Key is Key.Enter or Key.F2 && shown.IsEditable(caret.Row, caret.Column));
 
     /// <summary>The cells' menu, Copy and Select All with their keys, at the pointer, or from the keys (the menu key,
@@ -273,7 +305,7 @@ public sealed partial class CellGrid : Control, IOwnKeys
         if (cells && (at is not { } place || place.X >= gutter))
         {
             int column = at is { } pointer ? ColumnAt(pointer.X - gutter + scroll.X) : caret.Column;
-            (Words Title, (int Column, bool Descending)? Sort)[] sorts = [(TableWords.SortAscending, (column, false)), (TableWords.SortDescending, (column, true)), (TableWords.FileOrder, null)];
+            (Words Title, (int Column, bool Descending)? Sort)[] sorts = [(TableWords.SortAscending, (column, false)), (TableWords.SortDescending, (column, true)), (table.UnsortedTitle, null)];
             for (int i = 0; i < sorts.Length; i++)
             {
                 (int Column, bool Descending)? sort = sorts[i].Sort;
@@ -281,8 +313,7 @@ public sealed partial class CellGrid : Control, IOwnKeys
             }
             menu.Items.Insert(sorts.Length, new Separator());
         }
-        (int top, _, int bottom, _) = Chosen;
-        int[] rows = cells ? [.. Enumerable.Range(top, bottom - top + 1).Where(row => !table.IsNewRow(row)).Select(table.FileRow)] : [];
+        int[] rows = cells ? RowsToDelete(table) : [];
         if (rows.Length > 0 && table.DeleteTitle(rows.Length) is { } deleting)
         {
             Table from = table;
@@ -306,15 +337,15 @@ public sealed partial class CellGrid : Control, IOwnKeys
         get => table;
         set
         {
-            // The same rows in another order keep the columns as they were sized.
-            bool resorted = value is not null && table is not null && ReferenceEquals(value.Unsorted, table.Unsorted);
+            // The same rows in another order, or fewer or more of them, keep the columns as they were sized.
+            bool sameColumns = value is not null && table is not null && ReferenceEquals(value.Unsorted.NarrowedFrom, table.Unsorted.NarrowedFrom);
             object? kept = rowChosen && table is { RowCount: > 0 } was && caret.Row < was.RowCount ? was.StandsFor(caret.Row) : null;
             object? under = hovered >= 0 && table is not null && hovered < table.RowCount ? table.StandsFor(hovered) : null;
             int keptAt = caret.Row;
             table = value;
             texts.Clear();
             ForgetRowTexts();
-            if (!resorted)
+            if (!sameColumns)
             {
                 Fit();
             }
@@ -506,6 +537,10 @@ public sealed partial class CellGrid : Control, IOwnKeys
         return Containers.ContainerSecrets.InSaid(RowWriter.Written(made, columns, rows));
     }
 
+    bool ITakesEdits.Takes(string action) => action is EditorActions.Copy or EditorActions.SelectAll or EditorActions.Delete or EditorActions.Backspace;
+
+    void ITakesEdits.Execute(string action) => Execute(action);
+
     /// <summary>An editing action sent to the focused table: true when it acts.</summary>
     public bool Execute(string action)
     {
@@ -524,10 +559,22 @@ public sealed partial class CellGrid : Control, IOwnKeys
                 Choose((0, 0), (table.RowCount - 1, table.ColumnCount - 1));
                 return true;
             case EditorActions.Delete or EditorActions.Backspace:
-                // A cell, never the text under the table, is what the keys clear.
-                if (table is { RowCount: > 0 } shown && shown.IsEditable(caret.Row, caret.Column) && !shown.IsNewRow(caret.Row) && shown.Cell(caret.Row, caret.Column).Length > 0)
+                // A cell, never the text under the table, is what the keys clear; one holding nothing stays as it is.
+                if (ChoseWhole)
                 {
-                    CellWritten?.Invoke(this, new CellWrite(shown, [shown.FileRow(caret.Row)], caret.Column, string.Empty));
+                    WriteRefused?.Invoke(this, WhyNotCleared());
+                }
+                else if (table is { RowCount: > 0 } shown && !shown.IsNewRow(caret.Row) && shown.Cell(caret.Row, caret.Column).Length > 0
+                    && !shown.IsNull(caret.Row, caret.Column) && !shown.IsAbsent(caret.Row, caret.Column))
+                {
+                    if (shown.IsEditable(caret.Row, caret.Column))
+                    {
+                        CellWritten?.Invoke(this, new CellWrite(shown, [shown.FileRow(caret.Row)], caret.Column, string.Empty) { Clears = true });
+                    }
+                    else
+                    {
+                        WriteRefused?.Invoke(this, shown.WhyNotWritten(caret.Row, caret.Column));
+                    }
                 }
                 return true;
         }
@@ -579,6 +626,7 @@ public sealed partial class CellGrid : Control, IOwnKeys
         }
         int columns = table?.ColumnCount ?? 0;
         widths = new double[columns];
+        sized.Clear();
         Func<int, int, string>? cells = table?.Cells();
         for (int column = 0; column < columns; column++)
         {
@@ -589,6 +637,22 @@ public sealed partial class CellGrid : Control, IOwnKeys
         gutter = Math.Max(3, last.ToString(CultureInfo.InvariantCulture).Length) * charWidth + 2 * Pad;
     }
 
+    /// <summary>The columns fitted again to their cells as they now read, those a person sized left as wide.</summary>
+    private void FitAgain()
+    {
+        Func<int, int, string>? cells = table?.Cells();
+        for (int column = 0; column < widths.Length; column++)
+        {
+            if (!sized.Contains(column))
+            {
+                widths[column] = FittedWidth(column, cells);
+            }
+        }
+        Place();
+        scroll = ClampScroll(scroll);
+        InvalidateArrange();
+    }
+
     private double FittedWidth(int column, Func<int, int, string>? cells)
     {
         if (table is null || cells is null)
@@ -596,12 +660,12 @@ public sealed partial class CellGrid : Control, IOwnKeys
             return 0;
         }
         // The title leaves its sort's arrow room.
-        double title = Math.Min(Shown(cells(-1, column)).Length, MostCharacters) * charWidth + ArrowRoom;
+        double title = CharactersWide(Shown(cells(-1, column))) * charWidth + ArrowRoom;
         int longest = 0;
         int rows = Math.Min(table.RowCount, Math.Max(50, SampledCells / Math.Max(1, table.ColumnCount)));
         for (int row = 0; row < rows && longest < MostCharacters; row++)
         {
-            longest = Math.Max(longest, Shown(cells(row, column)).Length);
+            longest = Math.Max(longest, CharactersWide(Shown(cells(row, column))));
         }
         return Math.Max(Math.Clamp(longest, FewestCharacters, MostCharacters) * charWidth, title) + 2 * Pad;
     }
@@ -614,6 +678,11 @@ public sealed partial class CellGrid : Control, IOwnKeys
             lefts[column + 1] = lefts[column] + widths[column];
         }
     }
+
+    /// <summary>How many of the code font's characters a line takes across, a wide one (a Japanese date's) two, as far as the
+    /// most a column is fitted to.</summary>
+    private static int CharactersWide(string line) =>
+        Math.Min(MostCharacters, TextNavigation.ColumnAfter(line.AsSpan(0, Math.Min(line.Length, MostCharacters)), 0, tabWidth: 1));
 
     /// <summary>A cell's text as one line: its first, the rest marked as there.</summary>
     private static string Shown(string text)
@@ -694,9 +763,20 @@ public sealed partial class CellGrid : Control, IOwnKeys
             if (e.ClickCount == 2)
             {
                 Resize(edge, FittedWidth(edge, table?.Cells()));
+                sized.Remove(edge);
                 return;
             }
             sizing = edge;
+            (double width, bool given) = (lefts[edge + 1] - lefts[edge], sized.Contains(edge));
+            HeldDrag.Begin(this, () =>
+            {
+                sizing = -1;
+                Resize(edge, width);
+                if (!given)
+                {
+                    sized.Remove(edge);
+                }
+            });
             e.Pointer.Capture(this);
             return;
         }
@@ -784,6 +864,7 @@ public sealed partial class CellGrid : Control, IOwnKeys
         if (sizing >= 0)
         {
             Resize(sizing, at.X - gutter + scroll.X - lefts[sizing]);
+            sized.Add(sizing);
             return;
         }
         if (choosing)
@@ -794,6 +875,8 @@ public sealed partial class CellGrid : Control, IOwnKeys
             return;
         }
         Cursor = EdgeAt(at) >= 0 ? SizeColumn : null;
+        over = table is { RowCount: > 0, ColumnCount: > 0 } && at.Y >= RowHeight && at.X >= gutter
+            && at.X < gutter + ContentWidth - scroll.X && at.Y < RowHeight + ContentHeight - scroll.Y ? CellAt(at) : null;
         Point(table is { ColumnCount: > 0 } && at.Y < RowHeight && at.X >= gutter ? ColumnAt(at.X - gutter + scroll.X) : -1);
     }
 
@@ -805,17 +888,24 @@ public sealed partial class CellGrid : Control, IOwnKeys
             Hover(-1);
             return;
         }
+        over = null;
         Point(-1);
     }
 
     /// <summary>The title the pointer is over, whose arrow then shows and whose tip says its column's type where its table
-    /// names one.</summary>
+    /// names one; over a cell whose value doesn't fit its column, the tip says why.</summary>
     private void Point(int column)
     {
+        Words? tip = over is { } cell ? table!.WhyUnfit(cell.Row, cell.Column) : HeaderTip(column);
+        if (tip != tipped)
+        {
+            tipped = tip;
+            ShownWords.Set(this, ToolTip.TipProperty, tip);
+        }
+        SetValue(PointerTips.OverProperty, over is { } at && tip is not null ? new Rect(0, RowHeight + (at.Row * RowHeight) - scroll.Y, Bounds.Width, RowHeight) : null);
         if (column != pointed)
         {
             pointed = column;
-            ShownWords.Set(this, ToolTip.TipProperty, HeaderTip(column));
             InvalidateVisual();
         }
     }
@@ -862,6 +952,11 @@ public sealed partial class CellGrid : Control, IOwnKeys
         if (e.Key is Key.Enter or Key.F2 && e.KeyModifiers == KeyModifiers.None && BeginWriting())
         {
             e.Handled = true;
+            return;
+        }
+        if (ListKeys.Removes(e) || AppActions.Presses(EditorActions.Backspace, e))
+        {
+            e.Handled = Execute(EditorActions.Delete);
             return;
         }
         KeyModifiers command = Keystroke.Command;
@@ -1051,6 +1146,7 @@ public sealed partial class CellGrid : Control, IOwnKeys
         }
         plain = new Typeface(font);
         bold = new Typeface(font, FontStyle.Normal, FontWeight.SemiBold);
+        italic = new Typeface(font, FontStyle.Italic);
         charWidth = CodeEditor.MeasureFont(plain, TypeRamp.Code).CharWidth;
         Fit();
         scroll = ClampScroll(scroll);
@@ -1189,11 +1285,36 @@ public sealed partial class CellGrid : Control, IOwnKeys
             FindMarks.Draw(context, place.Deflate(1), Spot((row, column)) == currentMatch, colours.SearchMatch, colours.SearchCurrent, colours.CaretPen);
         }
         bool number = table!.IsNumber(row, column);
-        // A number on a change's ground stands as numbers do, in the text's colour, which every such ground is read with.
-        IBrush brush = table.IsAbsent(row, column) ? colours.Muted : number && table.MarkOf(row, column) == CellMark.None ? colours.Number : colours.Text;
-        if (Text(row, column, place.Width, plain, brush) is { } text)
+        bool nothing = table.IsNull(row, column);
+        // On a change's ground a number and NULL take the text's colour, which every such ground is read with.
+        bool marked = table.MarkOf(row, column) != CellMark.None;
+        IBrush brush = table.IsAbsent(row, column) || nothing && !marked ? colours.Muted : number && !marked ? colours.Number : colours.Text;
+        if (Text(row, column, place.Width, nothing ? italic : plain, brush) is { } text)
         {
             DrawText(context, text, place, number);
+            DrawUnfit(TextLeft(text, place, number), Math.Min(text.WidthIncludingTrailingWhitespace, place.Width - (2 * Pad)));
+        }
+        else
+        {
+            DrawUnfit(place.X + Pad, place.Width - (2 * Pad));
+        }
+
+        // An error's wave under a value that doesn't fit its column, as the editor draws one; under the whole cell where it is empty.
+        void DrawUnfit(double left, double width)
+        {
+            if (width <= 0 || table!.WhyUnfit(row, column) is null)
+            {
+                return;
+            }
+            StreamGeometry wave = new();
+            using (StreamGeometryContext path = wave.Open())
+            {
+                Underlines.Trace(path, Underlines.Of(MarkerKind.Error), width);
+            }
+            using (context.PushTransform(Matrix.CreateTranslation(left, place.Bottom - 3)))
+            {
+                context.DrawGeometry(null, colours.UnfitPen, wave);
+            }
         }
     }
 
@@ -1212,9 +1333,12 @@ public sealed partial class CellGrid : Control, IOwnKeys
 
     private static void DrawText(DrawingContext context, FormattedText text, Rect place, bool number)
     {
-        double x = number ? place.Right - Pad - text.WidthIncludingTrailingWhitespace : place.X + Pad;
-        context.DrawText(text, new Point(Math.Max(place.X + Pad, x), place.Y + Math.Round((RowHeight - text.Height) / 2)));
+        context.DrawText(text, new Point(TextLeft(text, place, number), place.Y + Math.Round((RowHeight - text.Height) / 2)));
     }
+
+    /// <summary>Where a cell's text starts: at its left edge, or a number so that it ends at its right.</summary>
+    private static double TextLeft(FormattedText text, Rect place, bool number) =>
+        Math.Max(place.X + Pad, number ? place.Right - Pad - text.WidthIncludingTrailingWhitespace : 0);
 
     /// <summary>The column a row's number is kept under among the laid-out texts, past any sheet's last.</summary>
     private const int Gutter = 0xFFFF;
@@ -1260,7 +1384,7 @@ public sealed partial class CellGrid : Control, IOwnKeys
 
     /// <summary>The theme's brushes the table draws with, read once per look.</summary>
     private sealed record Palette(IBrush Background, IBrush Text, IBrush Number, IBrush Header, IBrush HeaderText, IBrush HeaderChosen,
-        IBrush RowNumber, IBrush Grid, IBrush Edge, IBrush Selection, IBrush SelectionInactive, IBrush SearchMatch, IBrush SearchCurrent, IPen CaretPen,
+        IBrush RowNumber, IBrush Grid, IBrush Edge, IBrush Selection, IBrush SelectionInactive, IBrush SearchMatch, IBrush SearchCurrent, IPen CaretPen, IPen UnfitPen,
         Geometry? Up, Geometry? Down, IBrush Changed, IBrush Added, IBrush Deleted, IBrush ChangedMark, IBrush AddedMark, IBrush DeletedMark, IBrush Muted,
         IBrush RowText, IBrush Hover, CornerRadius Corners, Typeface WordsFace, Typeface StrongFace)
     {
@@ -1300,6 +1424,7 @@ public sealed partial class CellGrid : Control, IOwnKeys
                 Brush(TokenKeys.Editor_SearchMatch),
                 Brush(TokenKeys.Editor_SearchCurrent),
                 new Pen(Brush(TokenKeys.Accent), 1),
+                new Pen(Brush(TokenKeys.Editor_Error), 1),
                 control.TryFindResource(IconKeys.ArrowUp, out object? up) ? up as Geometry : null,
                 control.TryFindResource(IconKeys.ArrowDown, out object? down) ? down as Geometry : null,
                 Brush(TokenKeys.Diff_Modified),
@@ -1320,4 +1445,8 @@ public sealed partial class CellGrid : Control, IOwnKeys
 
 /// <summary>Cells written, or rows taken out, in a table as it was shown: the rows by their places in the file's order, the
 /// column and the text written (empty for rows taken out).</summary>
-public sealed record CellWrite(Table Table, IReadOnlyList<int> Rows, int Column, string Text);
+public sealed record CellWrite(Table Table, IReadOnlyList<int> Rows, int Column, string Text)
+{
+    /// <summary>Whether the cell was cleared (the Delete key), its text the table's to choose where empty text is none of its values.</summary>
+    public bool Clears { get; init; }
+}

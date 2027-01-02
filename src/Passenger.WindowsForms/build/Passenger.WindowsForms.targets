@@ -1,0 +1,445 @@
+<Project>
+  <!-- What a reference to Passenger.WindowsForms adds to the build of a Windows Forms app that is to run off Windows: once the app
+       is compiled, calls only Windows takes go through Passenger.WindowsForms.dll, which goes with the app and does the
+       original where it runs on Windows, and the app starts there, as macOS wants an app's windows on its main thread. The
+       projects the app references are changed in copies of its own. A build for Windows, and one on Windows for no system
+       named, has none of it. PassengerWindowsFormsEdits=false leaves every assembly as it was compiled.
+       The app's own code ends its lines as on Windows (CR LF: Environment.NewLine, StringBuilder.AppendLine, a StreamWriter's), and
+       reads a text it splits or replaces by Environment.NewLine by either end. PassengerWindowsFormsSystemLineEnds=true
+       keeps the system's (LF) for all of it. -->
+  <PropertyGroup>
+    <PassengerFormsOffWindows Condition="'$(PassengerFormsOffWindows)' == '' And '$(RuntimeIdentifier)' != ''">$([MSBuild]::ValueOrDefault('$(RuntimeIdentifier)', '').StartsWith('win').Equals(false))</PassengerFormsOffWindows>
+    <PassengerFormsOffWindows Condition="'$(PassengerFormsOffWindows)' == ''">$([MSBuild]::IsOSPlatform('Windows').Equals(false))</PassengerFormsOffWindows>
+    <PassengerWindowsFormsEdits Condition="'$(PassengerWindowsFormsEdits)' == ''">true</PassengerWindowsFormsEdits>
+    <!-- The package's own files, beside these targets; a build of Passenger's own tests says where its are. -->
+    <PassengerFormsHelpers Condition="'$(PassengerFormsHelpers)' == ''">$(MSBuildThisFileDirectory)../tools/Passenger.WindowsForms.dll</PassengerFormsHelpers>
+    <!-- What stands in for an app's own SQL Server, for one that has a client of it and no other: it brings an engine of its own. -->
+    <PassengerFormsSqlServer Condition="'$(PassengerFormsSqlServer)' == ''">$(MSBuildThisFileDirectory)../tools/sql/Passenger.WindowsForms.SqlServer.dll</PassengerFormsSqlServer>
+    <!-- SQLite's own library for each system, each below its name as a NuGet package has them. -->
+    <PassengerFormsSqlite Condition="'$(PassengerFormsSqlite)' == ''">$(MSBuildThisFileDirectory)../tools/sqlite/</PassengerFormsSqlite>
+    <PassengerFormsBuild Condition="'$(PassengerFormsBuild)' == ''">$(MSBuildThisFileDirectory)../tools/Passenger.WindowsForms.Build.dll</PassengerFormsBuild>
+    <!-- What answers Windows' functions, for the names of those the app calls by hand. -->
+    <PassengerFormsAnswers Condition="'$(PassengerFormsAnswers)' == ''">$(MSBuildThisFileDirectory)../tools/layer/Passenger.Win32.dll</PassengerFormsAnswers>
+    <PassengerFormsManagement Condition="'$(PassengerFormsManagement)' == ''">$(MSBuildThisFileDirectory)../tools/System.Management.dll</PassengerFormsManagement>
+    <PassengerFormsWebView2 Condition="'$(PassengerFormsWebView2)' == ''">$(MSBuildThisFileDirectory)../tools/Microsoft.Web.WebView2.Core.dll</PassengerFormsWebView2>
+    <!-- What a Windows Forms app runs over off Windows, and Microsoft's own Windows Forms written to run over it, for each .NET a folder: a build that has none (Passenger's own
+         tests') makes an app that passenger-forms runs. -->
+    <PassengerFormsLayer Condition="'$(PassengerFormsLayer)' == ''">$(MSBuildThisFileDirectory)../tools/layer/</PassengerFormsLayer>
+    <PassengerFormsNatives Condition="'$(PassengerFormsNatives)' == ''">$(MSBuildThisFileDirectory)../tools/runtimes/</PassengerFormsNatives>
+    <PassengerFormsReleases Condition="'$(PassengerFormsReleases)' == ''">$(MSBuildThisFileDirectory)../tools/</PassengerFormsReleases>
+    <!-- Code edited while the app runs may call any of them, where such an edit can be: in a build that is not optimized. -->
+    <PassengerWindowsFormsNames Condition="'$(PassengerWindowsFormsNames)' == '' And '$(Optimize)' != 'true'">true</PassengerWindowsFormsNames>
+    <PassengerFormsNames Condition="'$(PassengerWindowsFormsNames)' == 'true'">names </PassengerFormsNames>
+    <PassengerFormsHost>$(DOTNET_HOST_PATH)</PassengerFormsHost>
+    <PassengerFormsHost Condition="'$(PassengerFormsHost)' == ''">dotnet</PassengerFormsHost>
+  </PropertyGroup>
+
+  <!-- A project for one of Windows' processors (x86, by habit or for a driver of Windows') is for any here, or the SDK refuses to build it for this system and .NET to load it. -->
+  <PropertyGroup Condition="'$(PassengerFormsOffWindows)' == 'true' And '$(PassengerWindowsFormsEdits)' == 'true' And '$(PlatformTarget)' != ''">
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+  </PropertyGroup>
+
+  <!-- What the app calls that only Windows does is told where it is written: a suggestion on Windows, a warning in a build that is to
+       run elsewhere, and never an error, so a project that takes warnings for errors builds as it did. -->
+  <PropertyGroup Condition="'$(PassengerFormsOffWindows)' == 'true'">
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);PWF1001;PWF1002;PWF1003;PWF1004;PWF1101;PWF1102;PWF1201;PWF1301;PWF1401</WarningsNotAsErrors>
+    <!-- The Windows App SDK packs an app's resources for Windows alone by a program (MakePri.exe) that runs only there. -->
+    <AppxGeneratePriEnabled>false</AppxGeneratePriEnabled>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(PassengerFormsOffWindows)' == 'true'">
+    <!-- Not GlobalAnalyzerConfigFiles, which Roslyn's targets have read before a package's are. -->
+    <EditorConfigFiles Include="$(MSBuildThisFileDirectory)Passenger.WindowsForms.globalconfig" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(PassengerFormsOffWindows)' == 'true' And '$(PassengerWindowsFormsEdits)' == 'true'">
+    <Reference Include="Passenger.WindowsForms" HintPath="$(PassengerFormsHelpers)" Private="true" Visible="false" />
+  </ItemGroup>
+
+  <!-- Whether the app has a client of SQL Server, by a package, a project it references or a file: known once its packages are, and before
+       its references are found, so that what is added goes with it as any of them. -->
+  <Target Name="AddSqlServerForOffWindows" AfterTargets="ResolvePackageAssets" BeforeTargets="ResolveAssemblyReferences"
+          Condition="'$(PassengerFormsOffWindows)' == 'true' And '$(PassengerWindowsFormsEdits)' == 'true' And Exists('$(PassengerFormsSqlServer)')">
+    <ItemGroup>
+      <PassengerFormsClient Include="@(ResolvedCompileFileDefinitions->'%(Filename)');@(Reference->'%(Identity)')" />
+      <PassengerFormsClientFound Include="@(PassengerFormsClient)" Condition="'%(Identity)' == 'System.Data.SqlClient' Or '%(Identity)' == 'Microsoft.Data.SqlClient'" />
+      <PassengerFormsServer Include="$([System.IO.Path]::GetDirectoryName('$(PassengerFormsSqlServer)'))/Passenger.WindowsForms.SqlServer.dll;$([System.IO.Path]::GetDirectoryName('$(PassengerFormsSqlServer)'))/Microsoft.SqlServer.TransactSql.ScriptDom.dll;$([System.IO.Path]::GetDirectoryName('$(PassengerFormsSqlServer)'))/**/*.resources.dll" Condition="'@(PassengerFormsClientFound)' != ''" />
+      <None Include="@(PassengerFormsServer)" Link="Passenger.WindowsForms/sql/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+    </ItemGroup>
+    <PropertyGroup>
+      <PassengerFormsHelpers Condition="'@(PassengerFormsClientFound)' != ''">$(PassengerFormsHelpers);$(PassengerFormsSqlServer)</PassengerFormsHelpers>
+    </PropertyGroup>
+    <!-- An app that brings SQLite's library by a package keeps its own. -->
+    <ItemGroup>
+      <PassengerFormsOwnSqlite Include="@(NativeCopyLocalItems);@(RuntimeTargetsCopyLocalItems)" Condition="'%(Filename)' == 'libe_sqlite3'" />
+    </ItemGroup>
+    <PropertyGroup>
+      <PassengerFormsHasSqlite Condition="'@(PassengerFormsOwnSqlite)' != ''">true</PassengerFormsHasSqlite>
+    </PropertyGroup>
+    <ItemGroup Condition="'@(PassengerFormsClientFound)' != ''">
+      <PassengerFormsSystem Include="osx-arm64;osx-x64" File="libe_sqlite3.dylib" />
+      <PassengerFormsSystem Include="linux-x64;linux-arm64" File="libe_sqlite3.so" />
+      <PassengerFormsSystem Remove="@(PassengerFormsSystem)" Condition="'$(PassengerFormsHasSqlite)' == 'true' Or ('$(RuntimeIdentifier)' != '' And '%(Identity)' != '$(RuntimeIdentifier)')" />
+      <PassengerFormsLibrary Include="@(PassengerFormsSystem->'$(PassengerFormsSqlite)%(Identity)/native/%(File)')" Place="runtimes/%(PassengerFormsSystem.Identity)/native/%(PassengerFormsSystem.File)" />
+      <None Include="@(PassengerFormsLibrary)" Link="Passenger.WindowsForms/sql/%(PassengerFormsLibrary.Place)" Condition="'$(RuntimeIdentifier)' == ''" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+      <None Include="@(PassengerFormsLibrary)" Link="Passenger.WindowsForms/sql/%(Filename)%(Extension)" Condition="'$(RuntimeIdentifier)' != ''" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Said in the app itself, by code of its own language, as passenger-forms and a published app each have to read it. -->
+  <Target Name="KeepSystemLineEnds" BeforeTargets="BeforeCompile" Condition="'$(PassengerFormsOffWindows)' == 'true' And '$(PassengerWindowsFormsEdits)' == 'true' And '$(PassengerWindowsFormsSystemLineEnds)' == 'true' And ('$(OutputType)' == 'WinExe' Or '$(OutputType)' == 'Exe')">
+    <PropertyGroup>
+      <PassengerFormsLineEnds>$(IntermediateOutputPath)Passenger.WindowsForms.LineEnds$(DefaultLanguageSourceExtension)</PassengerFormsLineEnds>
+    </PropertyGroup>
+    <ItemGroup>
+      <PassengerFormsSaid Include="System.Reflection.AssemblyMetadataAttribute">
+        <_Parameter1>Passenger.Forms.SystemLineEnds</_Parameter1>
+        <_Parameter2>true</_Parameter2>
+      </PassengerFormsSaid>
+    </ItemGroup>
+    <WriteCodeFragment Condition="!Exists('$(PassengerFormsLineEnds)')" Language="$(Language)" AssemblyAttributes="@(PassengerFormsSaid)" OutputFile="$(PassengerFormsLineEnds)" />
+    <ItemGroup>
+      <Compile Include="$(PassengerFormsLineEnds)" Visible="false" />
+      <FileWrites Include="$(PassengerFormsLineEnds)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- The scripts an app's database is made by where nobody has made it: looked for at each build, as one may have come or
+       gone. Once the projects referenced are built, as Passenger's own tests have the step itself from one of them. -->
+  <Target Name="ScriptsForOffWindows" AfterTargets="ResolveProjectReferences" DependsOnTargets="AddSqlServerForOffWindows"
+          Condition="'$(PassengerFormsOffWindows)' == 'true' And '$(PassengerWindowsFormsEdits)' == 'true' And '$(DesignTimeBuild)' != 'true' And ('$(OutputType)' == 'WinExe' Or '$(OutputType)' == 'Exe') And Exists('$(PassengerFormsSqlServer)')">
+    <PropertyGroup>
+      <PassengerFormsScripts>$(IntermediateOutputPath)off-windows/scripts</PassengerFormsScripts>
+      <PassengerFormsSolution Condition="'$(SolutionDir)' != '' And '$(SolutionDir)' != '*Undefined*'">$(SolutionDir.TrimEnd('/\'))</PassengerFormsSolution>
+    </PropertyGroup>
+    <Exec Condition="'@(PassengerFormsClientFound)' != ''" Command="&quot;$(PassengerFormsHost)&quot; &quot;$(PassengerFormsBuild)&quot; scripts &quot;$(MSBuildProjectDirectory)&quot; &quot;$(PassengerFormsSolution)&quot; &quot;$(PassengerFormsScripts)&quot; &quot;$(OutDir)Passenger.WindowsForms.SqlServer.scripts&quot;" StandardOutputImportance="high" />
+    <ItemGroup Condition="'@(PassengerFormsClientFound)' != ''">
+      <PassengerFormsScript Include="$(PassengerFormsScripts)/**/*" />
+      <None Include="@(PassengerFormsScript)" Link="Passenger.WindowsForms.SqlServer.scripts/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" Visible="false" />
+      <!-- The copy beside the app too, so that a build takes away that of a script that is gone. -->
+      <FileWrites Include="@(PassengerFormsScript);@(PassengerFormsScript->'$(OutDir)Passenger.WindowsForms.SqlServer.scripts/%(RecursiveDir)%(Filename)%(Extension)');$(PassengerFormsScripts).list" />
+    </ItemGroup>
+  </Target>
+
+  <!-- A publish goes to others, and a script may hold what isn't for them: it carries those PassengerWindowsFormsScripts names, and says which the app
+       will lack. The app has that in a file, to say it too. -->
+  <Target Name="PublishScriptsForOffWindows" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(PassengerFormsScripts)' != '' And '@(PassengerFormsClientFound)' != ''">
+    <PropertyGroup>
+      <PassengerFormsLeft>$(IntermediateOutputPath)off-windows/Passenger.WindowsForms.SqlServer.left</PassengerFormsLeft>
+    </PropertyGroup>
+    <Exec Command="&quot;$(PassengerFormsHost)&quot; &quot;$(PassengerFormsBuild)&quot; published &quot;$(PassengerFormsScripts)&quot; &quot;$(MSBuildProjectDirectory)&quot; &quot;$(PassengerFormsSolution)&quot; &quot;$(PassengerFormsLeft)&quot; &quot;$(PassengerWindowsFormsScripts)&quot; @(IntermediateAssembly->'&quot;%(FullPath)&quot;', ' ') @(PassengerFormsOther->'&quot;%(FullPath)&quot;', ' ') @(AppConfigWithTargetPath->'&quot;%(FullPath)&quot;', ' ')" StandardOutputImportance="high" />
+    <!-- Of an earlier publish to the same folder. -->
+    <RemoveDir Directories="$(PublishDir)Passenger.WindowsForms.SqlServer.scripts" />
+    <Delete Files="$(PublishDir)Passenger.WindowsForms.SqlServer.left" />
+    <ItemGroup>
+      <PassengerFormsCarried Include="$(PassengerWindowsFormsScripts)" />
+      <ResolvedFileToPublish Include="@(PassengerFormsCarried->'%(FullPath)')" RelativePath="Passenger.WindowsForms.SqlServer.scripts/%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+      <ResolvedFileToPublish Include="$(PassengerFormsLeft)" RelativePath="Passenger.WindowsForms.SqlServer.left" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" Condition="Exists('$(PassengerFormsLeft)')" />
+    </ItemGroup>
+  </Target>
+
+  <!-- dotnet's MSBuild makes no assembly of a component's types, on Windows neither, and stops at one with MSB4803 naming none; Passenger's builds make it there. One
+       made once stands for it everywhere, and what makes the component is then told where it is written. -->
+  <Target Name="TellComReferences" BeforeTargets="PassengerComAsked;ResolveComReferences" Condition="'@(COMReference)' != '' And '$(MSBuildRuntimeType)' == 'Core'">
+    <Warning Code="PWF1004" File="$(MSBuildProjectFullPath)" Condition="'$(PassengerMakesComTypes)' != 'true'" Text="The project references Windows components (COM) by COMReference: @(COMReference, ', '). dotnet can't build that by itself on any system. Build the project once on Windows, in Passenger or with Visual Studio's MSBuild, reference the Interop.*.dll that leaves in obj as an assembly in place of each COMReference, and it builds everywhere; the components themselves are there on Windows alone." />
+  </Target>
+
+  <!-- Once for each time the compiler writes the assembly: one it left alone was changed already. -->
+  <Target Name="EditForOffWindows" AfterTargets="CoreCompile" Condition="'$(PassengerFormsOffWindows)' == 'true' And '$(DesignTimeBuild)' != 'true'"
+          Inputs="@(IntermediateAssembly);$(PassengerFormsBuild);$(PassengerFormsHelpers);$(PassengerFormsAnswers)" Outputs="$(IntermediateOutputPath)$(TargetName).off-windows">
+    <WriteLinesToFile File="$(IntermediateOutputPath)$(TargetName).off-windows-references" Lines="@(ReferencePathWithRefAssemblies)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <PropertyGroup>
+      <PassengerFormsStart Condition="'$(OutputType)' == 'WinExe' Or '$(OutputType)' == 'Exe'"> start</PassengerFormsStart>
+      <PassengerFormsWork>answers &quot;$(PassengerFormsAnswers)&quot; with &quot;$(IntermediateOutputPath)$(TargetName).off-windows-references&quot; $(PassengerFormsNames)app</PassengerFormsWork>
+      <PassengerFormsWork Condition="'$(PassengerWindowsFormsEdits)' != 'true'">tell</PassengerFormsWork>
+      <PassengerFormsStart Condition="'$(PassengerWindowsFormsEdits)' != 'true'"></PassengerFormsStart>
+    </PropertyGroup>
+    <Exec Command="&quot;$(PassengerFormsHost)&quot; &quot;$(PassengerFormsBuild)&quot; $(PassengerFormsWork) &quot;@(IntermediateAssembly->'%(FullPath)')&quot; &quot;$(PassengerFormsHelpers)&quot;$(PassengerFormsStart)" StandardOutputImportance="high" />
+    <Touch Files="$(IntermediateOutputPath)$(TargetName).off-windows" AlwaysCreate="true" />
+    <ItemGroup>
+      <FileWrites Include="$(IntermediateOutputPath)$(TargetName).off-windows;$(IntermediateOutputPath)$(TargetName).off-windows-references" />
+    </ItemGroup>
+  </Target>
+
+  <!-- System.Management answers on Windows alone: an app that has it is given one that answers elsewhere in its place, built and published. -->
+  <Target Name="ManagementOffWindows" AfterTargets="ResolveAssemblyReferences" Condition="'$(PassengerFormsOffWindows)' == 'true' And '$(PassengerWindowsFormsEdits)' == 'true' And '$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <PassengerFormsStub Include="@(ReferenceCopyLocalPaths)" Condition="'%(Filename)%(Extension)' == 'System.Management.dll'" />
+      <ReferenceCopyLocalPaths Remove="@(PassengerFormsStub)" />
+      <ReferenceCopyLocalPaths Include="$(PassengerFormsManagement)" Condition="'@(PassengerFormsStub)' != ''" />
+    </ItemGroup>
+  </Target>
+  <Target Name="PublishManagementOffWindows" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(PassengerFormsOffWindows)' == 'true' And '$(PassengerWindowsFormsEdits)' == 'true'">
+    <ItemGroup>
+      <PassengerFormsPublishedStub Include="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == 'System.Management.dll'" />
+      <ResolvedFileToPublish Remove="@(PassengerFormsPublishedStub)" />
+      <ResolvedFileToPublish Include="$(PassengerFormsManagement)" RelativePath="System.Management.dll" CopyToPublishDirectory="PreserveNewest" Condition="'@(PassengerFormsPublishedStub)' != ''" />
+    </ItemGroup>
+  </Target>
+
+  <!-- What Microsoft's WebView2 control asks for its pages, in the place of the one that starts Edge: for an app that has it, by a package or by a project it references. The control
+       itself stays Microsoft's. -->
+  <Target Name="WebView2OffWindows" AfterTargets="ResolveAssemblyReferences" Condition="'$(PassengerFormsOffWindows)' == 'true' And '$(PassengerWindowsFormsEdits)' == 'true' And '$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <PassengerFormsPages Include="@(ReferenceCopyLocalPaths)" Condition="'%(Filename)%(Extension)' == 'Microsoft.Web.WebView2.Core.dll'" />
+      <ReferenceCopyLocalPaths Remove="@(PassengerFormsPages)" />
+      <ReferenceCopyLocalPaths Include="$(PassengerFormsWebView2)" Condition="'@(PassengerFormsPages)' != ''" />
+    </ItemGroup>
+  </Target>
+  <Target Name="PublishWebView2OffWindows" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(PassengerFormsOffWindows)' == 'true' And '$(PassengerWindowsFormsEdits)' == 'true'">
+    <ItemGroup>
+      <PassengerFormsPublishedPages Include="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == 'Microsoft.Web.WebView2.Core.dll'" />
+      <ResolvedFileToPublish Remove="@(PassengerFormsPublishedPages)" />
+      <ResolvedFileToPublish Include="$(PassengerFormsWebView2)" RelativePath="Microsoft.Web.WebView2.Core.dll" CopyToPublishDirectory="PreserveNewest" Condition="'@(PassengerFormsPublishedPages)' != ''" />
+    </ItemGroup>
+  </Target>
+
+  <!-- The packages the app is built with that call what only Windows has and know no other system, each told once at the line that brings it: when they or
+       the project have changed, as the compiler tells what it finds when it compiles. -->
+  <Target Name="FindPackagesOffWindows" AfterTargets="ResolveAssemblyReferences" Condition="'$(PassengerFormsOffWindows)' == 'true' And '$(DesignTimeBuild)' != 'true' And ('$(OutputType)' == 'WinExe' Or '$(OutputType)' == 'Exe') And Exists('$(ProjectAssetsFile)')">
+    <PropertyGroup>
+      <PassengerFormsPackages>$(IntermediateOutputPath)$(TargetName).off-windows-packages</PassengerFormsPackages>
+    </PropertyGroup>
+    <ItemGroup>
+      <PassengerFormsPackaged Include="@(ReferenceCopyLocalPaths)" Condition="'%(ReferenceCopyLocalPaths.NuGetPackageId)' != '' And '%(Extension)' == '.dll' And '%(ReferenceCopyLocalPaths.DestinationSubDirectory)' == ''" />
+      <PassengerFormsNaming Include="$(DirectoryPackagesPropsPath)" Condition="'$(ManagePackageVersionsCentrally)' == 'true'" />
+      <PassengerFormsNaming Include="$(MSBuildProjectFullPath);$(DirectoryBuildPropsPath);$(DirectoryBuildTargetsPath)" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(PassengerFormsPackages)" Lines="@(PassengerFormsPackaged->'%(NuGetPackageId)|%(FullPath)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <FileWrites Include="$(PassengerFormsPackages);$(PassengerFormsPackages).told" />
+    </ItemGroup>
+  </Target>
+  <Target Name="TellPackagesOffWindows" AfterTargets="FindPackagesOffWindows" Condition="'@(PassengerFormsPackaged)' != ''"
+          Inputs="$(PassengerFormsPackages);$(ProjectAssetsFile);$(PassengerFormsBuild);$(PassengerFormsAnswers);@(PassengerFormsNaming)" Outputs="$(PassengerFormsPackages).told">
+    <Exec Command="&quot;$(PassengerFormsHost)&quot; &quot;$(PassengerFormsBuild)&quot; packages &quot;$(PassengerFormsAnswers)&quot; &quot;$(ProjectAssetsFile)&quot; &quot;$(PassengerFormsPackages)&quot; @(PassengerFormsNaming->'&quot;%(FullPath)&quot;', ' ')" StandardOutputImportance="low" />
+    <Touch Files="$(PassengerFormsPackages).told" AlwaysCreate="true" />
+  </Target>
+
+  <!-- The assemblies of the projects it references: each that needs it is taken from its changed copy as the app's files are
+       gathered. -->
+  <Target Name="EditOthersForOffWindows" AfterTargets="ResolveAssemblyReferences" Condition="'$(PassengerFormsOffWindows)' == 'true' And '$(PassengerWindowsFormsEdits)' == 'true' And '$(DesignTimeBuild)' != 'true' And ('$(OutputType)' == 'WinExe' Or '$(OutputType)' == 'Exe')">
+    <!-- What stands in for SQL Server is found through a project that has it, an app's tests of the app: it goes in a folder of its own, and is no project's. -->
+    <PropertyGroup>
+      <PassengerFormsServerIn>$([System.IO.Path]::GetFullPath($([System.IO.Path]::GetDirectoryName('$(PassengerFormsSqlServer)'))))</PassengerFormsServerIn>
+    </PropertyGroup>
+    <ItemGroup>
+      <PassengerFormsFound Include="@(ReferenceCopyLocalPaths)" Condition="$([MSBuild]::ValueOrDefault('%(FullPath)', '').StartsWith('$(PassengerFormsServerIn)'))" />
+      <ReferenceCopyLocalPaths Remove="@(PassengerFormsFound)" />
+      <PassengerFormsOther Include="@(ReferenceCopyLocalPaths)" Condition="'%(ReferenceCopyLocalPaths.ReferenceSourceTarget)' == 'ProjectReference' And '%(Extension)' == '.dll'" />
+      <FileWrites Include="$(IntermediateOutputPath)$(TargetName).off-windows-libraries-references" Condition="'@(PassengerFormsOther)' != ''" />
+    </ItemGroup>
+    <WriteLinesToFile Condition="'@(PassengerFormsOther)' != ''" File="$(IntermediateOutputPath)$(TargetName).off-windows-libraries-references" Lines="@(ReferencePath)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <Exec Condition="'@(PassengerFormsOther)' != ''" Command="&quot;$(PassengerFormsHost)&quot; &quot;$(PassengerFormsBuild)&quot; answers &quot;$(PassengerFormsAnswers)&quot; with &quot;$(IntermediateOutputPath)$(TargetName).off-windows-libraries-references&quot; $(PassengerFormsNames)others &quot;$(IntermediateOutputPath)off-windows&quot; &quot;$(PassengerFormsHelpers)&quot; @(PassengerFormsOther->'&quot;%(FullPath)&quot;', ' ')" StandardOutputImportance="high" />
+    <ItemGroup>
+      <PassengerFormsChanged Include="@(PassengerFormsOther)" Condition="Exists('$(IntermediateOutputPath)off-windows/%(Filename)%(Extension)')" />
+      <ReferenceCopyLocalPaths Remove="@(PassengerFormsChanged)" />
+      <ReferenceCopyLocalPaths Include="@(PassengerFormsChanged->'$(IntermediateOutputPath)off-windows/%(Filename)%(Extension)')" />
+      <FileWrites Include="@(PassengerFormsChanged->'$(IntermediateOutputPath)off-windows/%(Filename)%(Extension)')" />
+    </ItemGroup>
+  </Target>
+
+  <!-- And so are its libraries, projects' and those given as files: each marked for one processor, with nothing of it inside, is taken from a copy without the mark. -->
+  <Target Name="FreeOthersOffWindows" AfterTargets="EditOthersForOffWindows" Condition="'$(PassengerFormsOffWindows)' == 'true' And '$(PassengerWindowsFormsEdits)' == 'true' And '$(DesignTimeBuild)' != 'true' And ('$(OutputType)' == 'WinExe' Or '$(OutputType)' == 'Exe')">
+    <PropertyGroup>
+      <PassengerFormsFreed>$(IntermediateOutputPath)off-windows/any-processor/</PassengerFormsFreed>
+    </PropertyGroup>
+    <ItemGroup>
+      <PassengerFormsMarked Include="@(ReferenceCopyLocalPaths)" Condition="'%(ReferenceCopyLocalPaths.NuGetPackageId)' == '' And '%(Extension)' == '.dll' And '%(ReferenceCopyLocalPaths.DestinationSubDirectory)' == ''" />
+    </ItemGroup>
+    <Exec Condition="'@(PassengerFormsMarked)' != ''" Command="&quot;$(PassengerFormsHost)&quot; &quot;$(PassengerFormsBuild)&quot; any-processor &quot;$(PassengerFormsFreed.TrimEnd('/'))&quot; @(PassengerFormsMarked->'&quot;%(FullPath)&quot;', ' ')" />
+    <ItemGroup>
+      <PassengerFormsMarkedFreed Include="@(PassengerFormsMarked)" Condition="Exists('$(PassengerFormsFreed)%(Filename)%(Extension)')" />
+      <ReferenceCopyLocalPaths Remove="@(PassengerFormsMarkedFreed)" />
+      <ReferenceCopyLocalPaths Include="@(PassengerFormsMarkedFreed->'$(PassengerFormsFreed)%(Filename)%(Extension)')" />
+      <FileWrites Include="@(PassengerFormsMarkedFreed->'$(PassengerFormsFreed)%(Filename)%(Extension)')" />
+    </ItemGroup>
+  </Target>
+
+  <!-- An app that is its own program off Windows: it starts on .NET alone, with Microsoft's Windows Forms and what that runs over in a folder beside it, all of it one
+       folder's, so nothing of ours stands among the app's own. A library is edited and no more. -->
+  <PropertyGroup>
+    <PassengerFormsOwnProgram Condition="'$(PassengerFormsOffWindows)' == 'true' And '$(PassengerWindowsFormsEdits)' == 'true' And ('$(OutputType)' == 'WinExe' Or '$(OutputType)' == 'Exe') And '$(UseWindowsForms)' == 'true' And Exists('$(PassengerFormsLayer)')">true</PassengerFormsOwnProgram>
+    <PassengerFormsRelease>$(PassengerFormsReleases)net$([MSBuild]::GetTargetFrameworkVersion('$(TargetFramework)'))/</PassengerFormsRelease>
+    <!-- Of a build for no one system this machine's alone, which a publish then has for each. -->
+    <PassengerFormsMachine>$(RuntimeIdentifier)</PassengerFormsMachine>
+    <PassengerFormsMachine Condition="'$(PassengerFormsMachine)' == '' And $([MSBuild]::IsOSPlatform('OSX'))">osx-$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant())</PassengerFormsMachine>
+    <PassengerFormsMachine Condition="'$(PassengerFormsMachine)' == ''">linux-$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant())</PassengerFormsMachine>
+  </PropertyGroup>
+
+  <!-- A test project says what it is only once this is read, by its test framework's own files. What runs there is a test host, on no screen, so the forms its tests make are shown to
+       nobody (PassengerWindowsFormsSeen=true shows them): .NET runs the assembly named here before the host's Main. -->
+  <Target Name="KnowTestsOffWindows" BeforeTargets="ProcessFrameworkReferences;PrepareForBuild" Condition="'$(PassengerFormsOffWindows)' == 'true' And '$(PassengerWindowsFormsEdits)' == 'true' And '$(UseWindowsForms)' == 'true' And ('$(IsTestProject)' == 'true' Or '$(IsTestingPlatformApplication)' == 'true') And Exists('$(PassengerFormsLayer)')">
+    <PropertyGroup>
+      <PassengerFormsOwnProgram Condition="'$(OutputType)' == 'WinExe' Or '$(OutputType)' == 'Exe'">true</PassengerFormsOwnProgram>
+      <PassengerFormsOfTests Condition="'$(PassengerFormsOwnProgram)' == 'true'">true</PassengerFormsOfTests>
+    </PropertyGroup>
+    <!-- NUnit runs no test of an assembly the SDK marks as Windows' alone. Without the mark each call of Windows Forms would be warned of, as it isn't on Windows. -->
+    <PropertyGroup Condition="'$(PassengerFormsOfTests)' == 'true'">
+      <GenerateSupportedOSPlatformAttribute>false</GenerateSupportedOSPlatformAttribute>
+      <NoWarn>$(NoWarn);CA1416</NoWarn>
+    </PropertyGroup>
+    <ItemGroup Condition="'$(PassengerFormsOfTests)' == 'true' And '$(PassengerWindowsFormsSeen)' != 'true'">
+      <RuntimeHostConfigurationOption Remove="STARTUP_HOOKS" />
+      <RuntimeHostConfigurationOption Include="STARTUP_HOOKS" Value="Passenger.WindowsForms" />
+    </ItemGroup>
+  </Target>
+
+  <!-- PublishSingleFile: .NET lays out what the file holds in a folder of the person's at the first start (DOTNET_BUNDLE_EXTRACT_BASE_DIR), as Windows Forms and what it runs
+       over are read from files. That is the SDK's IncludeAllContentForSelfExtract, which it warns of; an app that names it itself has it as the SDK does it. -->
+  <PropertyGroup Condition="'$(PassengerFormsOwnProgram)' == 'true' And '$(PublishSingleFile)' == 'true' And '$(IncludeAllContentForSelfExtract)' == ''">
+    <PassengerFormsOneFile>true</PassengerFormsOneFile>
+    <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);NETSDK1244</MSBuildWarningsAsMessages>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(PassengerFormsOneFile)' == 'true'">
+    <RuntimeHostConfigurationOption Include="Passenger.Forms.OneFile" Value="true" />
+  </ItemGroup>
+
+  <!-- The app's own files that are neither code nor a library stay beside the one file, as the SDK leaves them for Windows; ours all go into it, but for the symbols. -->
+  <Target Name="OneFileOffWindows" BeforeTargets="_ComputeFilesToBundle" Condition="'$(PassengerFormsOneFile)' == 'true'">
+    <ItemGroup>
+      <PassengerFormsInFile Include="@(ResolvedFileToPublish)" Condition="$([MSBuild]::ValueOrDefault('%(ResolvedFileToPublish.RelativePath)', '').StartsWith('Passenger.WindowsForms'))" />
+      <PassengerFormsSymbols Include="@(PassengerFormsInFile)" Condition="'%(PassengerFormsInFile.Extension)' == '.pdb'" />
+      <PassengerFormsAppOwn Include="@(ResolvedFileToPublish)" Exclude="@(PassengerFormsInFile)" />
+      <PassengerFormsBeside Include="@(PassengerFormsAppOwn)" Condition="'%(PassengerFormsAppOwn.Extension)' != '.dll' And '%(PassengerFormsAppOwn.Extension)' != '.exe' And '%(PassengerFormsAppOwn.Extension)' != '.pdb' And '%(PassengerFormsAppOwn.AssetType)' != 'native' And '%(PassengerFormsAppOwn.AssetType)' != 'runtime' And '%(PassengerFormsAppOwn.IsKeyOutput)' != 'true' And !$([MSBuild]::ValueOrDefault('%(PassengerFormsAppOwn.RelativePath)', '').EndsWith('.deps.json')) And !$([MSBuild]::ValueOrDefault('%(PassengerFormsAppOwn.RelativePath)', '').EndsWith('.runtimeconfig.json'))" />
+      <ResolvedFileToPublish Remove="@(PassengerFormsSymbols);@(PassengerFormsBeside)" />
+      <ResolvedFileToPublish Include="@(PassengerFormsBeside)" ExcludeFromSingleFile="true" />
+    </ItemGroup>
+  </Target>
+
+  <!-- What lies beside a published app that is its own, for one that may not write in its folder and has one of the person's in its place (OwnFolder): the runtime's files, ours
+       and the app's symbols are nobody's to look for. -->
+  <Target Name="ListBesideOffWindows" AfterTargets="ComputeResolvedFilesToPublishList" DependsOnTargets="PublishScriptsForOffWindows;PublishManagementOffWindows" Condition="'$(PassengerFormsOwnProgram)' == 'true'">
+    <ItemGroup>
+      <PassengerFormsListed Include="@(ResolvedFileToPublish)" Condition="!$([MSBuild]::ValueOrDefault('%(ResolvedFileToPublish.RelativePath)', '').Replace('\', '/').StartsWith('Passenger.WindowsForms/')) And !$([MSBuild]::ValueOrDefault('%(ResolvedFileToPublish.NuGetPackageId)', '').StartsWith('Microsoft.NETCore.App.Runtime.')) And !$([MSBuild]::ValueOrDefault('%(ResolvedFileToPublish.RelativePath)', '').EndsWith('.resources.dll'))" />
+      <PassengerFormsListedCode Include="@(PassengerFormsListed)" Condition="'%(PassengerFormsListed.Extension)' == '.dll' Or '%(PassengerFormsListed.Extension)' == '.exe' Or '%(PassengerFormsListed.AssetType)' == 'native' Or '%(PassengerFormsListed.AssetType)' == 'runtime'" />
+      <PassengerFormsListedFile Include="@(PassengerFormsListed)" Exclude="@(PassengerFormsListedCode)" Condition="'%(PassengerFormsListed.Extension)' != '.pdb' And '%(PassengerFormsListed.IsKeyOutput)' != 'true' And '%(PassengerFormsListed.RelativePath)' != '$(AssemblyName)' And '%(PassengerFormsListed.RelativePath)' != '$(AssemblyName).deps.json' And '%(PassengerFormsListed.RelativePath)' != '$(AssemblyName).runtimeconfig.json'" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(IntermediateOutputPath)off-windows/beside.in" Lines="@(PassengerFormsListedFile->'=%(RelativePath)%09%(FullPath)');@(PassengerFormsListedCode->'&gt;%(RelativePath)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <Exec Command="&quot;$(PassengerFormsHost)&quot; &quot;$(PassengerFormsBuild)&quot; beside &quot;@(IntermediateAssembly->'%(FullPath)')&quot; &quot;$(ApplicationId)&quot; &quot;$(IntermediateOutputPath)off-windows/beside.in&quot; &quot;$(IntermediateOutputPath)off-windows/beside.txt&quot;" />
+    <ItemGroup>
+      <ResolvedFileToPublish Include="$(IntermediateOutputPath)off-windows/beside.txt" RelativePath="Passenger.WindowsForms/beside.txt" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
+  <!-- dotnet publish -r for a Mac makes what a Mac takes for an app, NAME.app, and for Linux a folder with a desktop entry, its icon and an install.sh. One file stays one file, and
+       PassengerWindowsFormsBundle=false leaves a publish as the SDK makes it. ApplicationId names the app to the systems where the project has one. -->
+  <PropertyGroup Condition="'$(PassengerFormsOwnProgram)' == 'true' And '$(RuntimeIdentifier)' != '' And '$(PublishSingleFile)' != 'true' And '$(UseAppHost)' != 'false' And '$(PassengerWindowsFormsBundle)' != 'false'">
+    <PassengerFormsGiven Condition="$(RuntimeIdentifier.StartsWith('osx-'))">mac</PassengerFormsGiven>
+    <PassengerFormsGiven Condition="$(RuntimeIdentifier.StartsWith('linux-'))">linux</PassengerFormsGiven>
+  </PropertyGroup>
+
+  <Target Name="GiveOffWindows" AfterTargets="ComputeFilesToPublish" DependsOnTargets="_GetAppHostPaths;_GetAppHostCreationConfiguration" Condition="'$(PassengerFormsGiven)' != ''">
+    <PropertyGroup>
+      <PassengerFormsGivenIn>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'off-windows', 'given'))</PassengerFormsGivenIn>
+      <PassengerFormsIcon Condition="'$(ApplicationIcon)' != ''">$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(ApplicationIcon)'))</PassengerFormsIcon>
+      <PassengerFormsMacOnly Condition="'$(PassengerFormsGiven)' == 'mac'">&quot;$(AppHostSourcePath)&quot; @(IntermediateSatelliteAssembliesWithTargetPath->'%(Culture)', ' ')</PassengerFormsMacOnly>
+    </PropertyGroup>
+    <RemoveDir Directories="$(PassengerFormsGivenIn)" />
+    <Exec Command="&quot;$(PassengerFormsHost)&quot; &quot;$(PassengerFormsBuild)&quot; given $(PassengerFormsGiven) &quot;@(IntermediateAssembly->'%(FullPath)')&quot; &quot;$(PassengerFormsIcon)&quot; &quot;$(ApplicationId)&quot; &quot;$(PassengerFormsGivenIn)&quot; $(PassengerFormsMacOnly)" StandardOutputImportance="high" />
+    <!-- The program stands where a Mac looks for it, and all else where its seal takes any file: beside the program it takes no folder of a name with a dot, and no file but code. -->
+    <PropertyGroup Condition="'$(PassengerFormsGiven)' == 'mac'">
+      <PassengerFormsBundle>$([System.IO.File]::ReadAllText('$(PassengerFormsGivenIn)/name')).app/</PassengerFormsBundle>
+      <PassengerFormsStarts>$(PassengerFormsGivenIn)/$(AssemblyName)</PassengerFormsStarts>
+    </PropertyGroup>
+    <CreateAppHost Condition="'$(PassengerFormsGiven)' == 'mac'" AppHostSourcePath="$(AppHostSourcePath)" AppHostDestinationPath="$(PassengerFormsStarts)" AppBinaryName="../Resources/app/$(AssemblyName)$(TargetExt)"
+                   IntermediateAssembly="@(IntermediateAssembly->'%(FullPath)')" EnableMacOSCodeSign="true" DotNetSearchLocations="$(AppHostDotNetSearch)" AppRelativeDotNet="$(AppHostRelativeDotNet)" />
+    <ItemGroup>
+      <PassengerFormsBeside Remove="@(PassengerFormsBeside)" />
+      <PassengerFormsBeside Include="$(PassengerFormsGivenIn)/files/*" />
+      <PassengerFormsBeside>
+        <From>%(FullPath)</From>
+      </PassengerFormsBeside>
+    </ItemGroup>
+    <ItemGroup Condition="'$(PassengerFormsGiven)' == 'mac'">
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(ResolvedFileToPublish.RelativePath)' == '$(AssemblyName)'" />
+      <ResolvedFileToPublish>
+        <RelativePath>$(PassengerFormsBundle)Contents/Resources/app/%(ResolvedFileToPublish.RelativePath)</RelativePath>
+      </ResolvedFileToPublish>
+      <ResolvedFileToPublish Include="$(PassengerFormsStarts)" RelativePath="$(PassengerFormsBundle)Contents/MacOS/$(AssemblyName)" CopyToPublishDirectory="PreserveNewest" />
+      <ResolvedFileToPublish Include="@(PassengerFormsBeside)" Condition="'%(PassengerFormsBeside.Extension)' == '.plist'" RelativePath="$(PassengerFormsBundle)Contents/%(PassengerFormsBeside.Filename)%(PassengerFormsBeside.Extension)" CopyToPublishDirectory="PreserveNewest" />
+      <ResolvedFileToPublish Include="@(PassengerFormsBeside)" Condition="'%(PassengerFormsBeside.Extension)' == '.icns'" RelativePath="$(PassengerFormsBundle)Contents/Resources/%(PassengerFormsBeside.Filename)%(PassengerFormsBeside.Extension)" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+    <!-- A file of the app's own by one of these names is the one that goes. -->
+    <ItemGroup Condition="'$(PassengerFormsGiven)' == 'linux'">
+      <PassengerFormsByName Include="@(PassengerFormsBeside->'%(Filename)%(Extension)')" />
+      <PassengerFormsByName Remove="@(ResolvedFileToPublish->'%(RelativePath)')" />
+      <ResolvedFileToPublish Include="@(PassengerFormsByName->'%(From)')" RelativePath="%(PassengerFormsByName.Identity)" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+    <!-- An app of an earlier publish here goes first, all but what it wrote beside itself as it was tried. -->
+    <Exec Condition="'$(PassengerFormsGiven)' == 'mac' And Exists('$(PublishDir)$(PassengerFormsBundle)')" Command="&quot;$(PassengerFormsHost)&quot; &quot;$(PassengerFormsBuild)&quot; clear &quot;$(PublishDir)$(PassengerFormsBundle.TrimEnd('/'))&quot;" StandardOutputImportance="high" />
+  </Target>
+
+  <!-- Sealed by nobody's name, as Apple Silicon wants of any code, a Mac offers whoever downloads it to open it anyway; not sealed whole, it calls it damaged. -->
+  <Target Name="SealOffWindows" AfterTargets="CopyFilesToPublishDirectory" Condition="'$(PassengerFormsGiven)' == 'mac'">
+    <Exec Command="&quot;$(PassengerFormsHost)&quot; &quot;$(PassengerFormsBuild)&quot; listed &quot;$(PublishDir)$(PassengerFormsBundle.TrimEnd('/'))&quot;" />
+    <Exec Condition="Exists('/usr/bin/codesign')" Command="/usr/bin/codesign --force --sign - &quot;$(PublishDir)$(PassengerFormsBundle.TrimEnd('/'))&quot;" StandardErrorImportance="low" ContinueOnError="WarnAndContinue" />
+    <Warning Condition="!Exists('/usr/bin/codesign')" Code="PWF0011" Text="$(PassengerFormsBundle.TrimEnd('/')) isn't sealed, which only a Mac does, so one that downloads it calls it damaged: publish it on a Mac, or run codesign --force --sign - on it there" />
+  </Target>
+  <Target Name="TellGivenOffWindows" AfterTargets="Publish" Condition="'$(PassengerFormsGiven)' != ''">
+    <Message Importance="high" Text="  $(MSBuildProjectName) -> $([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(PublishDir)'))$([MSBuild]::ValueOrDefault('$(PassengerFormsBundle)', '').TrimEnd('/'))" />
+    <PropertyGroup>
+      <PassengerFormsUntold>nothing tells a person who has none</PassengerFormsUntold>
+      <PassengerFormsUntold Condition="'$(PassengerFormsGiven)' == 'linux'">only its entry in the menu (install.sh) tells a person who has none</PassengerFormsUntold>
+    </PropertyGroup>
+    <Message Importance="high" Condition="'$(SelfContained)' != 'true'" Text="  It starts where .NET $([MSBuild]::GetTargetFrameworkVersion('$(TargetFramework)')) is installed, and $(PassengerFormsUntold): --self-contained makes one that brings its own" />
+  </Target>
+
+  <Target Name="HoldToServedOffWindows" BeforeTargets="ProcessFrameworkReferences;PrepareForBuild" Condition="'$(PassengerFormsOwnProgram)' == 'true'">
+    <ItemGroup>
+      <PassengerFormsServed Include="$(PassengerFormsReleases)net*/forms.txt" />
+      <PassengerFormsServes Include="$([System.IO.Path]::GetFileName($([System.IO.Path]::GetDirectoryName('%(PassengerFormsServed.FullPath)'))))" />
+      <PassengerFormsSystems Include="$([System.IO.Directory]::GetDirectories('$(PassengerFormsNatives)'))" />
+      <PassengerFormsSystemNames Include="@(PassengerFormsSystems->'%(Filename)')" />
+      <PassengerFormsSystemNames Remove="osx" />
+      <PassengerFormsWpf Include="@(FrameworkReference);@(TransitiveFrameworkReference)" Condition="'%(Identity)' == 'Microsoft.WindowsDesktop.App.WPF' Or '%(Identity)' == 'Microsoft.WindowsDesktop.App'" />
+    </ItemGroup>
+    <Error Code="PWF0005" Condition="!Exists('$(PassengerFormsRelease)forms.txt')" Text="$(MSBuildProjectName) is built for $(TargetFramework), and this version of Passenger.WindowsForms runs apps off Windows that are built for one of these: @(PassengerFormsServes, ', '). Move its TargetFramework to the nearest of them, or build it for Windows alone with -r win-x64" />
+    <Error Code="PWF0006" Condition="'$(UseWPF)' == 'true' Or ('@(PassengerFormsWpf)' != '' And '$(PassengerFormsOfTests)' != 'true')" Text="$(MSBuildProjectName), or a project or package it references, uses WPF beside Windows Forms (UseWPF, ElementHost, WindowsBase). WPF runs on Windows alone, so this app can only be built for Windows: add -r win-x64, or take WPF out of it" />
+    <Error Code="PWF0008" Condition="!Exists('$(PassengerFormsNatives)$(PassengerFormsMachine)')" Text="$(MSBuildProjectName) is built for $(PassengerFormsMachine), and this version of Passenger.WindowsForms runs apps off Windows on one of these: @(PassengerFormsSystemNames, ', ')" />
+  </Target>
+
+  <!-- Windows' desktop framework is nowhere else to start on. -->
+  <Target Name="StartOnDotNetOffWindows" AfterTargets="ProcessFrameworkReferences;ResolveFrameworkReferences" Condition="'$(PassengerFormsOwnProgram)' == 'true'">
+    <ItemGroup>
+      <RuntimeFramework Remove="Microsoft.WindowsDesktop.App.WindowsForms;Microsoft.WindowsDesktop.App" />
+      <PassengerFormsNoPack Include="@(UnavailableRuntimePack)" Condition="$([System.String]::Copy('%(Identity)').StartsWith('Microsoft.WindowsDesktop.App'))" />
+      <UnavailableRuntimePack Remove="@(PassengerFormsNoPack)" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="LayerOffWindows" BeforeTargets="AssignTargetPaths" Condition="'$(PassengerFormsOwnProgram)' == 'true'">
+    <ItemGroup>
+      <PassengerFormsLayerFile Include="$(PassengerFormsLayer)**/*" />
+      <PassengerFormsPart Include="@(PassengerFormsLayerFile)" To="%(PassengerFormsLayerFile.RecursiveDir)" />
+      <!-- Whoever is given the app is given the licences of what it carries. -->
+      <PassengerFormsPart Include="$(MSBuildThisFileDirectory)../THIRD-PARTY-NOTICES.txt" To="" />
+      <PassengerFormsPart Include="$(PassengerFormsRelease)*.dll" To="" />
+      <PassengerFormsPart Include="$(PassengerFormsRelease)winforms/*.dll" To="winforms/" />
+      <PassengerFormsPart Include="$(PassengerFormsNatives)$(RuntimeIdentifier)/native/*" To="" Condition="'$(RuntimeIdentifier)' != ''" />
+      <PassengerFormsPart Include="$(PassengerFormsNatives)osx/native/*" To="" Condition="$([MSBuild]::ValueOrDefault('$(RuntimeIdentifier)', '').StartsWith('osx-'))" />
+      <None Include="@(PassengerFormsPart)" Link="Passenger.WindowsForms/%(PassengerFormsPart.To)%(PassengerFormsPart.Filename)%(PassengerFormsPart.Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+      <PassengerFormsNative Include="$(PassengerFormsNatives)*/native/*" Condition="'$(RuntimeIdentifier)' == ''" />
+      <PassengerFormsNative System="$([System.IO.Path]::GetFileName($([System.IO.Path]::GetDirectoryName($([System.IO.Path]::GetDirectoryName('%(FullPath)'))))))" />
+      <PassengerFormsNative Condition="'%(System)' == '$(PassengerFormsMachine)' Or ('%(System)' == 'osx' And $(PassengerFormsMachine.StartsWith('osx-')))" IsHere="true" />
+      <None Include="@(PassengerFormsNative)" Condition="'%(PassengerFormsNative.IsHere)' == 'true'" Link="Passenger.WindowsForms/runtimes/%(PassengerFormsNative.System)/native/%(PassengerFormsNative.Filename)%(PassengerFormsNative.Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+      <None Include="@(PassengerFormsNative)" Condition="'%(PassengerFormsNative.IsHere)' != 'true'" Link="Passenger.WindowsForms/runtimes/%(PassengerFormsNative.System)/native/%(PassengerFormsNative.Filename)%(PassengerFormsNative.Extension)" CopyToOutputDirectory="Never" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+      <PassengerFormsAssembly Include="$(PassengerFormsRelease)winforms/*.dll" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Each time the SDK writes the file, in a build and in a publish that has one of its own. -->
+  <Target Name="NameFormsOffWindows" AfterTargets="GenerateBuildDependencyFile" DependsOnTargets="LayerOffWindows" Condition="'$(PassengerFormsOwnProgram)' == 'true' And '$(GenerateDependencyFile)' == 'true'"
+          Inputs="$(ProjectDepsFilePath);$(PassengerFormsBuild);$(PassengerFormsRelease)forms.txt" Outputs="$(IntermediateOutputPath)$(TargetName).off-windows.deps">
+    <Exec Command="&quot;$(PassengerFormsHost)&quot; &quot;$(PassengerFormsBuild)&quot; dependencies &quot;$(ProjectDepsFilePath)&quot; Passenger.WindowsForms/winforms $([System.IO.File]::ReadAllText('$(PassengerFormsRelease)forms.txt').Trim()) @(PassengerFormsAssembly->'%(Filename)%(Extension)', ' ')" />
+    <Touch Files="$(IntermediateOutputPath)$(TargetName).off-windows.deps" AlwaysCreate="true" />
+    <ItemGroup>
+      <FileWrites Include="$(IntermediateOutputPath)$(TargetName).off-windows.deps" />
+    </ItemGroup>
+  </Target>
+  <Target Name="NameFormsPublishedOffWindows" AfterTargets="GeneratePublishDependencyFile" DependsOnTargets="LayerOffWindows" Condition="'$(PassengerFormsOwnProgram)' == 'true' And '$(GenerateDependencyFile)' == 'true' And '$(_UseBuildDependencyFile)' != 'true'">
+    <Exec Command="&quot;$(PassengerFormsHost)&quot; &quot;$(PassengerFormsBuild)&quot; dependencies &quot;$(IntermediateDepsFilePath)&quot; Passenger.WindowsForms/winforms $([System.IO.File]::ReadAllText('$(PassengerFormsRelease)forms.txt').Trim()) @(PassengerFormsAssembly->'%(Filename)%(Extension)', ' ')" />
+  </Target>
+</Project>

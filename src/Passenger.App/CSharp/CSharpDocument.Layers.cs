@@ -18,7 +18,7 @@ public sealed partial class CSharpDocument
     /// is written, by Passenger's extension's binding of the code; none while the folder has no rules.</summary>
     internal async Task<IReadOnlyList<Diagnostic>> LayerFindingsAsync(LspDocument lsp, CancellationToken cancel)
     {
-        if (lsp.IsRazor || service.Layers is not { } rules)
+        if (!lsp.IsCSharp || service.Layers is not { } rules)
         {
             return [];
         }

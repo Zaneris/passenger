@@ -206,6 +206,32 @@ public sealed partial class TerminalView
             }
         }
 
+        /// <summary>The rows a program's line wrapped over are one line, from its first row, scrolled out of view or not.</summary>
+        public override IEnumerable<(string Text, TextRange Range)> LinesInView()
+        {
+            if (Screen is not { } screen)
+            {
+                yield break;
+            }
+            Index();
+            int first = (int)Math.Clamp(view.TopLine - screen.FirstLine, 0, lineCount - 1);
+            int last = (int)Math.Clamp(view.TopLine + screen.Rows - 1 - screen.FirstLine, first, lineCount - 1);
+            while (first > 0 && screen.LineAt(screen.FirstLine + first - 1).Wrapped)
+            {
+                first--;
+            }
+            for (int line = first; line <= last;)
+            {
+                int end = line;
+                while (end < lineCount - 1 && screen.LineAt(screen.FirstLine + end).Wrapped)
+                {
+                    end++;
+                }
+                yield return (string.Concat(screen.TextOf(screen.FirstLine + line, screen.FirstLine + end)), TextRange.FromBounds(starts[line], starts[end + 1] - 1));
+                line = end + 1;
+            }
+        }
+
         /// <summary>Selects a range of the lines as a drag over them does; an empty range lets go of what was selected, as
         /// the cursor is the program's to move.</summary>
         public override void Select(TextRange range)

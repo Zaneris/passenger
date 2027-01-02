@@ -2,9 +2,40 @@
 
 use core::ffi::c_void;
 
-/// The region the debugger made under `name`, mapped whole; None where it cannot be opened.
-pub fn map_region(name: &str) -> Option<(*mut u8, usize)> {
-    imp::map_region(name)
+/// The region the debugger made under `name`, mapped whole, apart from the code at `runtime` where the system has such a place;
+/// None where it cannot be opened.
+pub fn map_region(name: &str, runtime: usize) -> Option<(*mut u8, usize)> {
+    imp::map_region(name, runtime)
+}
+
+/// Past what an x64 instruction reaches from anywhere the runtime puts code, twice over.
+const APART: usize = 4 << 30;
+
+/// Whether the `size` bytes at `base` lie apart from the code at `runtime`. What moved code reads by its address has to: on x64 Windows
+/// a breakpoint in such code ended the program, or didn't bind, where a byte it read lay about 1 GB above the runtime's, and none did
+/// further off. As far as seen, for the JIT compiles the method twice there, by one distance and by another.
+pub fn apart(base: *const u8, size: usize, runtime: usize) -> bool {
+    (base as usize).saturating_sub(runtime) >= APART || runtime.saturating_sub(base as usize + size) >= APART
+}
+
+/// Has `map` map `size` bytes where the system likes (0), or where that isn't apart from `runtime`, at a place that is; the
+/// first where none is to be had.
+fn placed(size: usize, runtime: usize, map: impl Fn(usize) -> Option<*mut u8>, unmap: impl Fn(*mut u8)) -> Option<*mut u8> {
+    let first = map(0)?;
+    if apart(first, size, runtime) {
+        return Some(first);
+    }
+    // Whole pages of any system's.
+    let places = (1..=32).flat_map(|step| [runtime.checked_sub(step * 2 * APART), runtime.checked_add(step * 2 * APART)]).flatten().map(|at| at & !0xFFFF);
+    for at in places {
+        let Some(other) = map(at) else { continue };
+        if apart(other, size, runtime) {
+            unmap(first);
+            return Some(other);
+        }
+        unmap(other);
+    }
+    Some(first)
 }
 
 /// Unmaps a region `map_region` mapped, which the recorder did not take.
@@ -54,6 +85,16 @@ pub fn copy_readable(from: *const u8, to: *mut u8, length: usize) -> bool {
         return true;
     }
     imp::copy_readable(from, to, length)
+}
+
+/// What of the calling thread's stack above this call's own frame lies within `reach` of `address`: from where, and to where.
+pub fn stack_around(address: usize, reach: usize) -> (usize, usize) {
+    let here = &address as *const usize as usize;
+    let (low, high) = stack::bounds();
+    if address < low.max(here) || address >= high {
+        return (address, address);
+    }
+    (address.saturating_sub(reach).max(here).next_multiple_of(8), (address + reach).min(high) & !7)
 }
 
 /// Whether `address` lies on the calling thread's stack.
@@ -128,7 +169,7 @@ mod imp {
         unsafe { munmap(base as *mut c_void, size) };
     }
 
-    pub fn map_region(name: &str) -> Option<(*mut u8, usize)> {
+    pub fn map_region(name: &str, runtime: usize) -> Option<(*mut u8, usize)> {
         let named = c_name(name)?;
         let name = named.as_ptr() as *const c_char;
         unsafe {
@@ -143,8 +184,11 @@ mod imp {
             } else {
                 let size = (first as *const u64).add(1).read_unaligned() as usize;
                 munmap(first, 4096);
-                let whole = if size >= 4096 { mmap(core::ptr::null_mut(), size, PROTECTION, SHARED, descriptor, 0) } else { -1isize as *mut c_void };
-                if whole as isize == -1 { None } else { Some((whole as *mut u8, size)) }
+                let map = |at: usize| {
+                    let base = mmap(at as *mut c_void, size, PROTECTION, SHARED, descriptor, 0);
+                    (base as isize != -1).then_some(base as *mut u8)
+                };
+                if size >= 4096 { super::placed(size, runtime, map, |base| unmap_region(base, size)).map(|base| (base, size)) } else { None }
             };
             close(descriptor);
             mapped
@@ -308,6 +352,7 @@ mod imp {
     unsafe extern "system" {
         fn OpenFileMappingW(access: u32, inherit: i32, name: *const u16) -> *mut c_void;
         fn MapViewOfFile(mapping: *mut c_void, access: u32, offset_high: u32, offset_low: u32, length: usize) -> *mut c_void;
+        fn MapViewOfFileEx(mapping: *mut c_void, access: u32, offset_high: u32, offset_low: u32, length: usize, at: *mut c_void) -> *mut c_void;
         fn UnmapViewOfFile(address: *const c_void) -> i32;
         fn CloseHandle(handle: *mut c_void) -> i32;
         fn QueryPerformanceCounter(count: *mut i64) -> i32;
@@ -320,7 +365,7 @@ mod imp {
 
     const ALL_ACCESS: u32 = 0x000F_001F;
 
-    pub fn map_region(name: &str) -> Option<(*mut u8, usize)> {
+    pub fn map_region(name: &str, runtime: usize) -> Option<(*mut u8, usize)> {
         let mut wide = [0u16; 128];
         let mut length = 0;
         for unit in name.encode_utf16() {
@@ -341,8 +386,11 @@ mod imp {
             } else {
                 let size = (first as *const u64).add(1).read_unaligned() as usize;
                 UnmapViewOfFile(first);
-                let whole = if size >= 4096 { MapViewOfFile(mapping, ALL_ACCESS, 0, 0, size) } else { core::ptr::null_mut() };
-                if whole.is_null() { None } else { Some((whole as *mut u8, size)) }
+                let map = |at: usize| {
+                    let base = MapViewOfFileEx(mapping, ALL_ACCESS, 0, 0, size, at as *mut c_void) as *mut u8;
+                    (!base.is_null()).then_some(base)
+                };
+                if size >= 4096 { super::placed(size, runtime, map, |base| unmap_region(base, size)).map(|base| (base, size)) } else { None }
             };
             // The view keeps the section for as long as the program runs.
             CloseHandle(mapping);
@@ -388,5 +436,67 @@ mod imp {
         let (mut low, mut high) = (0usize, 0usize);
         unsafe { GetCurrentThreadStackLimits(&mut low, &mut high) };
         (low != 0 && high > low).then_some((low, high))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use core::cell::RefCell;
+
+    const SIZE: usize = 32 << 20;
+    const CODE: usize = 0x7FFF_B03C_0000;
+
+    /// Where the region lies once the system first gives `first`, and any place asked for but those `taken` says are.
+    fn place(first: usize, taken: impl Fn(usize) -> bool) -> (usize, Vec<usize>) {
+        let mapped = RefCell::new(Vec::new());
+        let map = |at: usize| {
+            let at = if at == 0 { first } else { at };
+            (!taken(at)).then(|| {
+                mapped.borrow_mut().push(at);
+                at as *mut u8
+            })
+        };
+        let at = placed(SIZE, CODE, map, |base| mapped.borrow_mut().retain(|&at| at != base as usize)).unwrap() as usize;
+        (at, mapped.into_inner())
+    }
+
+    /// Where Windows put the recorder's own library, 0.8 GB over the runtime's, its code could not be debugged: nothing it reads by its
+    /// address is left there, wherever within the reach of an instruction the system first puts it.
+    #[test]
+    fn a_region_is_mapped_apart_from_the_runtimes_code() {
+        for near in [0, 0x3486_0000, 0x7FF0_0000, 0xFFFF_0000] {
+            for first in [CODE + near, CODE - near, CODE - near - SIZE] {
+                let (at, left) = place(first, |_| false);
+                assert!(apart(at as *const u8, SIZE, CODE) && left == [at], "given {first:X} beside {CODE:X} it lies at {at:X}, {left:X?} left mapped");
+            }
+        }
+        assert_eq!(place(0x1480_A680_0000, |_| false).0, 0x1480_A680_0000, "one that lies apart is moved");
+        let (at, _) = place(CODE + (1 << 30), |at| at > CODE - (40 << 30) && at != CODE + (1 << 30));
+        assert!(apart(at as *const u8, SIZE, CODE), "it isn't looked for past the places that are taken");
+        let near = CODE + (1 << 30);
+        assert_eq!(place(near, |at| at != near), (near, vec![near]), "with no place apart it isn't mapped at all");
+        assert!(!apart(near as *const u8, SIZE, CODE));
+    }
+
+    /// The system does map at such a place.
+    #[cfg(unix)]
+    #[test]
+    fn the_system_maps_apart_from_where_it_likes_to() {
+        unsafe extern "C" {
+            fn mmap(at: *mut core::ffi::c_void, length: usize, protection: i32, flags: i32, file: i32, offset: i64) -> *mut core::ffi::c_void;
+            fn munmap(at: *mut core::ffi::c_void, length: usize) -> i32;
+        }
+        let private = if cfg!(target_os = "macos") { 0x1002 } else { 0x22 };
+        let map = |at: usize| {
+            let base = unsafe { mmap(at as *mut core::ffi::c_void, SIZE, 3, private, -1, 0) };
+            (base as isize != -1).then_some(base as *mut u8)
+        };
+        let unmap = |base: *mut u8| _ = unsafe { munmap(base as *mut core::ffi::c_void, SIZE) };
+        let liked = map(0).unwrap() as usize;
+        unmap(liked as *mut u8);
+        let at = placed(SIZE, liked, map, unmap).unwrap();
+        assert!(apart(at, SIZE, liked), "beside {liked:X} it is mapped at {at:?}");
+        unmap(at);
     }
 }

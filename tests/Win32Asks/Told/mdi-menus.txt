@@ -1,0 +1,52 @@
+Alt+Minus, then Escape, told = two.ENTERMENULOOP(0) two.INITMENU two.MENUSELECT(0,2090) two.INITMENUPOPUP two.MENUSELECT(F120,2083) two.ENTERIDLE two.UNINITMENUPOPUP two.MENUSELECT(0,2090) two.ENTERIDLE two.MENUSELECT(0,FFFF) two.EXITMENULOOP(0)
+Alt+Minus, then Escape = a menu at 8,30 of 189,178; two Normal {X=200,Y=100,Width=276,Height=159}; active two
+Alt+Minus, down and up, told = two.ENTERMENULOOP(0) two.INITMENU two.MENUSELECT(0,2090) two.INITMENUPOPUP two.MENUSELECT(F120,2083) two.ENTERIDLE two.MENUSELECT(F010,2080) two.ENTERIDLE two.MENUSELECT(F000,2080) two.ENTERIDLE two.MENUSELECT(F010,2080) two.ENTERIDLE two.UNINITMENUPOPUP two.MENUSELECT(0,2090) two.ENTERIDLE two.MENUSELECT(0,FFFF) two.EXITMENULOOP(0)
+Alt+Minus, down and up = a menu at 8,30 of 189,178; two Normal {X=200,Y=100,Width=276,Height=159}; active two
+Alt+Minus, up from the first, told = two.ENTERMENULOOP(0) two.INITMENU two.MENUSELECT(0,2090) two.INITMENUPOPUP two.MENUSELECT(F120,2083) two.ENTERIDLE two.MENUSELECT(F040,2080) two.ENTERIDLE two.MENUSELECT(F060,2080) two.ENTERIDLE two.UNINITMENUPOPUP two.MENUSELECT(0,2090) two.ENTERIDLE two.MENUSELECT(0,FFFF) two.EXITMENULOOP(0)
+Alt+Minus, up from the first = a menu at 8,30 of 189,178; two Normal {X=200,Y=100,Width=276,Height=159}; active two
+Alt+Minus, Alt again, told = two.ENTERMENULOOP(0) two.INITMENU two.MENUSELECT(0,2090) two.INITMENUPOPUP two.MENUSELECT(F120,2083) two.ENTERIDLE two.UNINITMENUPOPUP two.MENUSELECT(0,FFFF) two.EXITMENULOOP(0)
+Alt+Minus, Alt again = a menu at 8,30 of 189,178; two Normal {X=200,Y=100,Width=276,Height=159}; active two
+moved by the arrows, then Enter, told = two.ENTERMENULOOP(0) two.INITMENU two.MENUSELECT(0,2090) two.INITMENUPOPUP two.MENUSELECT(F120,2083) two.ENTERIDLE two.MENUSELECT(F010,2080) two.UNINITMENUPOPUP two.MENUSELECT(0,FFFF) two.EXITMENULOOP(0) two.SYSCOMMAND(F010 0) two.ENTERSIZEMOVE two.MOVING(9) two.MOVE(219,131) two.MOVE(230,131) two.MOVE(230,142) two.EXITSIZEMOVE
+moved by the arrows, then Enter = a menu at 8,30 of 189,178; two Normal {X=222,Y=111,Width=276,Height=159}; active two
+moved by the arrows, then Escape, told = two.ENTERMENULOOP(0) two.INITMENU two.MENUSELECT(0,2090) two.INITMENUPOPUP two.MENUSELECT(F120,2083) two.ENTERIDLE two.MENUSELECT(F010,2080) two.UNINITMENUPOPUP two.MENUSELECT(0,FFFF) two.EXITMENULOOP(0) two.SYSCOMMAND(F010 0) two.ENTERSIZEMOVE two.MOVING(9) two.MOVE(241,142) two.MOVE(241,153) two.MOVE(230,142) two.EXITSIZEMOVE
+moved by the arrows, then Escape = a menu at 8,30 of 189,178; two Normal {X=222,Y=111,Width=276,Height=159}; active two
+moved by the arrows with Control, told = two.ENTERMENULOOP(0) two.INITMENU two.MENUSELECT(0,2090) two.INITMENUPOPUP two.MENUSELECT(F120,2083) two.ENTERIDLE two.MENUSELECT(F010,2080) two.UNINITMENUPOPUP two.MENUSELECT(0,FFFF) two.EXITMENULOOP(0) two.SYSCOMMAND(F010 0) two.ENTERSIZEMOVE two.MOVING(9) two.MOVE(231,142) two.MOVE(231,143) two.EXITSIZEMOVE
+moved by the arrows with Control = a menu at 8,30 of 189,178; two Normal {X=223,Y=112,Width=276,Height=159}; active two
+sized by the arrows at the right and the foot, told = two.ENTERMENULOOP(0) two.INITMENU two.MENUSELECT(0,2090) two.INITMENUPOPUP two.MENUSELECT(F120,2083) two.ENTERIDLE two.MENUSELECT(F000,2080) two.UNINITMENUPOPUP two.MENUSELECT(0,FFFF) two.EXITMENULOOP(0) two.SYSCOMMAND(F000 0) two.ENTERSIZEMOVE two.SIZING(2) two.SIZE(271,120) two.SIZING(8) two.SIZE(271,131) two.EXITSIZEMOVE
+sized by the arrows at the right and the foot = a menu at 8,30 of 189,178; two Normal {X=223,Y=112,Width=287,Height=170}; active two
+sized by the arrows at the left, told = two.ENTERMENULOOP(0) two.INITMENU two.MENUSELECT(0,2090) two.INITMENUPOPUP two.MENUSELECT(F120,2083) two.ENTERIDLE two.MENUSELECT(F000,2080) two.UNINITMENUPOPUP two.MENUSELECT(0,FFFF) two.EXITMENULOOP(0) two.SYSCOMMAND(F000 0) two.ENTERSIZEMOVE two.SIZING(1) two.MOVE(220,143) two.SIZE(282,131) two.EXITSIZEMOVE
+sized by the arrows at the left = a menu at 8,30 of 189,178; two Normal {X=212,Y=112,Width=298,Height=170}; active two
+sized by the arrows, then Escape, told = two.ENTERMENULOOP(0) two.INITMENU two.MENUSELECT(0,2090) two.INITMENUPOPUP two.MENUSELECT(F120,2083) two.ENTERIDLE two.MENUSELECT(F000,2080) two.UNINITMENUPOPUP two.MENUSELECT(0,FFFF) two.EXITMENULOOP(0) two.SYSCOMMAND(F000 0) two.ENTERSIZEMOVE two.SIZING(2) two.SIZE(293,131) two.SIZE(282,131) two.EXITSIZEMOVE
+sized by the arrows, then Escape = a menu at 8,30 of 189,178; two Normal {X=212,Y=112,Width=298,Height=170}; active two
+large by its letter, told = two.ENTERMENULOOP(0) two.INITMENU two.MENUSELECT(0,2090) two.INITMENUPOPUP two.MENUSELECT(F120,2083) two.ENTERIDLE two.MENUSELECT(F030,2080) two.UNINITMENUPOPUP two.MENUSELECT(0,FFFF) two.EXITMENULOOP(0) two.SYSCOMMAND(F030 0) two.MOVE(0,0) two.SIZE(696,432)
+large by its letter = a menu at 8,30 of 189,178; two Maximized {X=-8,Y=-31,Width=712,Height=471}; active two
+itself again by its letter, told = two.SYSCOMMAND(F120 0) two.MOVE(220,143) two.SIZE(282,131)
+itself again by its letter = no menu; two Normal {X=212,Y=112,Width=298,Height=170}; active two
+small by its letter, told = two.ENTERMENULOOP(0) two.INITMENU two.MENUSELECT(0,2090) two.INITMENUPOPUP two.MENUSELECT(F120,2083) two.ENTERIDLE two.MENUSELECT(F020,2080) two.UNINITMENUPOPUP two.MENUSELECT(0,FFFF) two.EXITMENULOOP(0) two.SYSCOMMAND(F020 0) two.MOVE(0,382) two.SIZE(0,0)
+small by its letter = a menu at 8,30 of 189,178; two Minimized {X=0,Y=382,Width=314,Height=50}; active one
+on to the next by its letter, told = two.ENTERMENULOOP(0) two.INITMENU two.MENUSELECT(0,2090) two.INITMENUPOPUP two.MENUSELECT(F120,2083) two.ENTERIDLE two.MENUSELECT(F040,2080) two.UNINITMENUPOPUP two.MENUSELECT(0,FFFF) two.EXITMENULOOP(0) two.SYSCOMMAND(F040 0)
+on to the next by its letter = a menu at 8,30 of 189,178; two Normal {X=212,Y=112,Width=298,Height=170}; active one
+a letter of none, told = two.ENTERMENULOOP(0) two.INITMENU two.MENUSELECT(0,2090) two.INITMENUPOPUP two.MENUSELECT(F120,2083) two.ENTERIDLE two.MENUCHAR two.UNINITMENUPOPUP two.MENUSELECT(0,FFFF) two.EXITMENULOOP(0) parent.SYSCOMMAND(F100 7A)
+a letter of none = a menu at 8,30 of 189,178; two Normal {X=212,Y=112,Width=298,Height=170}; active two
+an item by the mouse, told = two.ENTERMENULOOP(0) two.INITMENU two.MENUSELECT(0,2090) two.INITMENUPOPUP two.MENUSELECT(F120,2083) two.ENTERIDLE two.UNINITMENUPOPUP two.MENUSELECT(0,2090) two.ENTERIDLE two.MENUSELECT(0,FFFF) two.EXITMENULOOP(0)
+an item by the mouse = a menu at 8,30 of 189,178; two Normal {X=212,Y=112,Width=298,Height=170}; active two
+a press beside it, told = two.ENTERMENULOOP(0) two.INITMENU two.MENUSELECT(0,2090) two.INITMENUPOPUP two.MENUSELECT(F120,2083) two.ENTERIDLE two.UNINITMENUPOPUP two.MENUSELECT(0,FFFF) two.EXITMENULOOP(0)
+a press beside it = a menu at 8,30 of 189,178; two Normal {X=212,Y=112,Width=298,Height=170}; active two
+a press on the icon, told = two.SYSCOMMAND(F093 F3012A) two.ENTERMENULOOP(0) two.INITMENU two.MENUSELECT(0,A090) two.INITMENUPOPUP two.ENTERIDLE two.UNINITMENUPOPUP two.MENUSELECT(0,2090) two.ENTERIDLE two.MENUSELECT(0,FFFF) two.EXITMENULOOP(0)
+a press on the icon = a menu at 8,30 of 189,178; two Normal {X=212,Y=112,Width=298,Height=170}; active two
+a press on the icon while its menu is up, told = two.SYSCOMMAND(F093 F3012A) two.ENTERMENULOOP(0) two.INITMENU two.MENUSELECT(0,A090) two.INITMENUPOPUP two.ENTERIDLE two.UNINITMENUPOPUP two.MENUSELECT(0,FFFF) two.EXITMENULOOP(0)
+a press on the icon while its menu is up = a menu at 8,30 of 189,178; two Normal {X=212,Y=112,Width=298,Height=170}; active two
+the icon pressed twice, told = two.SYSCOMMAND(F093 F3012A) two.ENTERMENULOOP(0) two.INITMENU two.MENUSELECT(0,A090) two.INITMENUPOPUP two.UNINITMENUPOPUP two.MENUSELECT(0,FFFF) two.EXITMENULOOP(0) two.SYSCOMMAND(F060 0) two.CLOSE
+the icon pressed twice = no menu; two closed; active one
+the right button on the title, told = 
+the right button on the title = no menu; two Normal {X=200,Y=100,Width=276,Height=159}; active two
+the right button on the title of one behind, told = 
+the right button on the title of one behind = no menu; two Normal {X=200,Y=100,Width=276,Height=159}; active two
+the mouse over an item, then the arrows, told = two.ENTERMENULOOP(0) two.INITMENU two.MENUSELECT(0,2090) two.INITMENUPOPUP two.MENUSELECT(F120,2083) two.ENTERIDLE two.MENUSELECT(F000,A080) two.ENTERIDLE two.MENUSELECT(F020,2080) two.ENTERIDLE two.UNINITMENUPOPUP two.MENUSELECT(0,2090) two.ENTERIDLE two.MENUSELECT(0,FFFF) two.EXITMENULOOP(0)
+the mouse over an item, then the arrows = a menu at 8,30 of 189,178; two Normal {X=200,Y=100,Width=276,Height=159}; active two
+the second item held to, told = two.SYSCOMMAND(F093 E7011E) two.ENTERMENULOOP(0) two.INITMENU two.MENUSELECT(0,A090) two.INITMENUPOPUP two.ENTERIDLE two.MENUSELECT(F010,A080) two.ENTERIDLE two.UNINITMENUPOPUP two.MENUSELECT(0,FFFF) two.EXITMENULOOP(0) two.SYSCOMMAND(F010 1170138) two.ENTERSIZEMOVE two.EXITSIZEMOVE
+the second item held to = no menu; two Normal {X=200,Y=100,Width=276,Height=159}; active two
+Alt+Minus of a large one, then Escape, told = 
+Alt+Minus of a large one, then Escape = no menu; two Maximized {X=-8,Y=-31,Width=712,Height=471}; active two
+closed by its letter, told = two.ENTERMENULOOP(0) two.INITMENU two.MENUSELECT(0,2090) two.INITMENUPOPUP two.MENUSELECT(F120,2083) two.ENTERIDLE two.MENUSELECT(F060,2080) two.UNINITMENUPOPUP two.MENUSELECT(0,FFFF) two.EXITMENULOOP(0) two.SYSCOMMAND(F060 0) two.CLOSE
+closed by its letter = a menu at 8,30 of 189,178; two closed; active one

@@ -7,6 +7,11 @@
         <target state="translated" state-qualifier="leveraged-mt">32-बिट (x86) प्रोग्राम के रूप में चलता है</target>
         <note>How a 32-bit program runs on 64-bit Windows, as what Passenger cannot do with one says it, after "it" or the program's name.</note>
       </trans-unit>
+      <trans-unit id="RunsAsX64">
+        <source>runs as an x64 program</source>
+        <target state="translated" state-qualifier="leveraged-mt">x64 प्रोग्राम के रूप में चलता है</target>
+        <note>How an x64 program runs on Arm64 Windows or Apple silicon, by emulation, as what Passenger cannot do with one says it, after "it" or the program's name.</note>
+      </trans-unit>
       <trans-unit id="Unreadable32Bit">
         <source>process {id} runs as a 32-bit (x86) program, whose runtime's reader of its memory this 64-bit Passenger cannot load</source>
         <target state="translated" state-qualifier="leveraged-mt">प्रोसेस {id} 32-बिट (x86) प्रोग्राम के रूप में चलता है, जिसके रनटाइम का मेमोरी रीडर यह 64-बिट Passenger लोड नहीं कर सकता</target>
@@ -21,6 +26,11 @@
         <source>process {id}</source>
         <target state="translated" state-qualifier="leveraged-mt">प्रोसेस {id}</target>
         <note>A process named by its number alone, where its program could not be read.</note>
+      </trans-unit>
+      <trans-unit id="NeedsAdministrator">
+        <source>it runs as another account or with an administrator's rights, so Passenger attaches to it only when started as an administrator</source>
+        <target state="translated" state-qualifier="leveraged-mt">यह किसी दूसरे खाते से या एडमिनिस्ट्रेटर के अधिकारों के साथ चल रहा है, इसलिए Passenger इससे तभी जुड़ता है जब उसे एडमिनिस्ट्रेटर के रूप में शुरू किया गया हो</target>
+        <note>Why the debugger can't attach to a program Windows keeps from Passenger (a site in IIS), said after "Cannot attach to w3wp:" and in the tip of its row in Attach to Process.</note>
       </trans-unit>
     </body>
   </file>

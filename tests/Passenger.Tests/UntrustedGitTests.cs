@@ -161,12 +161,12 @@ public sealed class UntrustedGitTests : IDisposable
             Git git = await OpenAsync(clone);
             Assert.False((await git.FetchAsync(TestContext.Current.CancellationToken)).Succeeded, "A fetch in a folder not trusted reached its remote");
             Assert.False((await git.PushAsync(cancel: TestContext.Current.CancellationToken)).Succeeded, "A push in a folder not trusted reached its remote");
-            Assert.Null(await git.BytesAtAsync("origin/main", Path.Combine(git.Root, "a.txt")));
+            await Assert.ThrowsAsync<GitUnreadException>(() => git.BytesAtAsync("origin/main", Path.Combine(git.Root, "a.txt")));
             Assert.False(Ran("uploadpack"), "Git in a folder not trusted ran the upload-pack its remote's settings name");
             Assert.False(Ran("receivepack"), "Git in a folder not trusted ran the receive-pack its remote's settings name");
         }
         Git trusted = await OpenAsync(clone);
-        await trusted.BytesAtAsync("origin/main", Path.Combine(trusted.Root, "a.txt"));
+        await Assert.ThrowsAsync<GitUnreadException>(() => trusted.BytesAtAsync("origin/main", Path.Combine(trusted.Root, "a.txt")));
         Assert.True(Ran("uploadpack"), "A partial clone's read never ran the remote's upload-pack once trusted, so the test proves nothing of the folder not trusted");
         await trusted.PushAsync(cancel: TestContext.Current.CancellationToken);
         Assert.True(Ran("receivepack"), "A push never ran the remote's receive-pack once trusted, so the test proves nothing of the folder not trusted");
@@ -190,7 +190,7 @@ public sealed class UntrustedGitTests : IDisposable
             GitLookup found = await Git.OpenAsync(tree);
             Git git = found.Tree ?? throw new InvalidOperationException($"No working tree was found at {tree}: {found.Refused}");
             Assert.True(PathNames.Same(tree, git.Root), $"Git's working tree in a folder not trusted is {git.Root}, where the folder is {tree}");
-            Assert.True(found.WorkTreeNamed is { } named && PathNames.Same(elsewhere, PathNames.Canonical(named)),
+            Assert.True(found.WorkTreeNamed is { } named && PathNames.Same(elsewhere, PathNames.Canonical(named)) && named == PathNames.Unslashed(named),
                 $"The working tree the repository names, {elsewhere}, was not said: {found.WorkTreeNamed}");
             FileChange changed = Assert.Single((await git.StatusAsync()).Changes);
             Assert.Equal(Path.Combine(tree, "a.txt"), changed.Path);

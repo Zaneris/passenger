@@ -12,6 +12,13 @@ public sealed record TestFramework(string Name)
     /// or those making the project a Testing Platform application.</summary>
     public IReadOnlyList<string> Adapters { get; init; } = [];
 
+    /// <summary>The adapter's package of its versions below <c>Below</c>, which <see cref="Adapters"/> don't run; null where
+    /// they run every one.</summary>
+    public (int Below, string Package)? OldAdapter { get; init; }
+
+    /// <summary>The assembly its versions from before it came as a package are, which only Visual Studio brings; null for none.</summary>
+    public string? VisualStudios { get; init; }
+
     /// <summary>What the names of its packages and its extensions' begin with; null for one that comes in none.</summary>
     public string? Family { get; init; }
 
@@ -76,8 +83,11 @@ public sealed record TestFramework(string Name)
     public bool InFamily(string package) => Family is { } family && package.StartsWith(family, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Whether a project references a package of its family.</summary>
-    public bool IsOf(ProjectModel project) => project.Packages.Any(p => InFamily(p.Name));
+    public bool IsOf(ProjectModel project) => project.PackageNames.Any(InFamily);
 
     /// <summary>Whether a project references one of its own packages.</summary>
-    public bool References(ProjectModel project) => project.Packages.Any(p => Packages.Contains(p.Name, StringComparer.OrdinalIgnoreCase));
+    public bool References(ProjectModel project) => project.PackageNames.Any(p => Packages.Contains(p, StringComparer.OrdinalIgnoreCase));
+
+    /// <summary>The package of the adapter that runs the tests of a version of it.</summary>
+    public string? AdapterOf(string version) => OldAdapter is { } old && int.TryParse(version.Split('.')[0], out int major) && major < old.Below ? old.Package : Adapters.FirstOrDefault();
 }

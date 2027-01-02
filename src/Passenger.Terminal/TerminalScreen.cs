@@ -94,6 +94,12 @@ public sealed class TerminalScreen
     /// <summary>A command the shell marked as run ended, with its exit status (OSC 133's D after its C).</summary>
     public event Action<ShellCommand>? CommandEnded;
 
+    /// <summary>This machine's shell waits at a prompt, by its own mark, its folder read (<see cref="WorkingDirectory"/>).</summary>
+    public event Action? Prompted;
+
+    /// <summary>A command was entered at a prompt, or its shell marked it as run.</summary>
+    public event Action? CommandStarted;
+
     /// <summary>The command at the shell's latest prompt (OSC 133's A), and the one before it; null before any.</summary>
     public ShellCommand? Command { get; private set; }
 
@@ -118,6 +124,10 @@ public sealed class TerminalScreen
     /// null before any, or once a reflow numbered the lines again.</summary>
     public long? EnteredAt { get; private set; }
 
+    /// <summary>Whether this machine's shell waits at its prompt, nothing entered there yet, kept when a reflow numbers the
+    /// lines again and the prompt's command is forgotten, so the next one is still known as this shell's.</summary>
+    private bool ownWaits;
+
     /// <summary>Enter went to the program: on the main screen, its line and its prompt's command are taken as entered.</summary>
     public void Entered()
     {
@@ -126,9 +136,15 @@ public sealed class TerminalScreen
             return;
         }
         EnteredAt = ScreenTop + CursorRow;
+        if (ownWaits)
+        {
+            Command ??= new ShellCommand(ScreenTop + CursorRow) { Own = true };
+            ownWaits = false;
+        }
         if (Command is { } command && command.Prompt <= EnteredAt)
         {
             command.Entered = true;
+            CommandStarted?.Invoke();
         }
     }
 
@@ -172,7 +188,7 @@ public sealed class TerminalScreen
     /// <summary>The window title the program set (OSC 0 or 2).</summary>
     public string Title { get; private set; } = string.Empty;
 
-    /// <summary>The folder the shell said it is in (OSC 7), or null; null too while it is another machine's.</summary>
+    /// <summary>The folder the shell said it is in (its prompt's own mark, or OSC 7), or null; null too while it is another machine's.</summary>
     public string? WorkingDirectory => IsElsewhere ? null : folder;
 
     /// <summary>The folder a shell of this machine last said it is in.</summary>
@@ -1476,18 +1492,25 @@ public sealed class TerminalScreen
                     CommandBefore = Command;
                     same = new ShellCommand(line);
                     Command = same;
+                    ownWaits = false;
                 }
                 if (ShellMarks.IsOwn(rest, OwnMark))
                 {
                     same.Own = true;
                     MarksOwnPrompts = true;
+                    ownWaits = true;
                     BackInFront();
+                    folder = ShellMarks.FolderIn(rest) ?? folder;
+                    Prompted?.Invoke();
                 }
                 break;
             case 'C':
-                Command ??= new ShellCommand(line);
+                Command ??= new ShellCommand(line) { Own = ownWaits };
+                ownWaits = false;
                 Command.Ran = true;
+                Command.Line = ShellMarks.LineIn(rest);
                 MarksRuns = true;
+                CommandStarted?.Invoke();
                 break;
             case 'D' when Command is { Ran: true, Status: null } ended:
                 ReadOnlySpan<char> status = rest.StartsWith(";") ? rest[1..] : [];
@@ -1820,6 +1843,9 @@ public sealed class ShellCommand(long prompt)
     public bool Ran { get; internal set; }
 
     public bool Entered { get; internal set; }
+
+    /// <summary>The command's line, where its shell says it as it runs (zsh, fish); null else.</summary>
+    public string? Line { get; internal set; }
 
     /// <summary>Its exit status, once the shell said it ended; null before.</summary>
     public int? Status { get; internal set; }

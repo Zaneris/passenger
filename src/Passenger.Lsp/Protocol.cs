@@ -4,6 +4,7 @@
 
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using Passenger.Core;
 using Passenger.Text;
 
@@ -58,6 +59,10 @@ public sealed record TextDocumentPositionParams(TextDocumentIdentifier TextDocum
 /// <summary>A C# hover asked of Passenger's extension for the symbol's whole documentation (<see cref="Hover.Documentation"/>).</summary>
 public sealed record WholeHoverParams(TextDocumentIdentifier TextDocument, LspPosition Position,
     [property: JsonPropertyName(Roslyn.Extension.CodeParts.Whole)] bool Whole);
+
+/// <summary>C#'s signatures asked of Passenger's extension, and whether by the person or as they type (<see cref="Roslyn.Extension.CodeParts.Asked"/>).</summary>
+public sealed record SignaturesParams(TextDocumentIdentifier TextDocument, LspPosition Position,
+    [property: JsonPropertyName(Roslyn.Extension.CodeParts.Asked)] bool Asked);
 
 public sealed record LspTextEdit(LspRange Range, string NewText);
 
@@ -264,10 +269,25 @@ public sealed class CompletionItem
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<bool>? OverloadFits { get; init; }
 
-    /// <summary>How well the item fits where its list was asked for, as the server's matching says: higher fits better,
-    /// 0 where it says nothing (<see cref="CompletionList.WithPriorities"/>). Never sent back.</summary>
+    /// <summary>How well the item fits where its list was asked for, as the server's matching says, or Passenger's own for a list
+    /// whose server says nothing: higher fits better, 0 where neither does (<see cref="CompletionList.WithPriorities"/>). Never
+    /// sent back.</summary>
     [JsonIgnore]
-    public int MatchPriority { get; internal set; }
+    public int MatchPriority { get; set; }
+
+    /// <summary>Whether only what begins one of its name's words finds it, not a stretch within one. Never sent back.</summary>
+    [JsonIgnore]
+    public bool ByWords { get; init; }
+
+    /// <summary>The item as its server gave it, where the list shows it by another name: what the server is asked about. Null for
+    /// one shown as given.</summary>
+    [JsonIgnore]
+    public CompletionItem? Given { get; init; }
+
+    /// <summary>Whether it is a type or member of a namespace not imported, which goes in with its using: one of a C# list's
+    /// later part (<see cref="CompletionList.Later"/>). Never sent back.</summary>
+    [JsonIgnore]
+    public bool NeedsUsing { get; internal set; }
 
     /// <summary>What the item names where its <see cref="Kind"/> says too little (a parameter, a local, a named argument, an
     /// extension method); as listed where the server says nothing more. Never sent back.</summary>
@@ -283,6 +303,10 @@ public sealed class CompletionItem
     /// or a name or code said as written (a type, a file). Never sent back.</summary>
     [JsonIgnore]
     public Words? Said { get; init; }
+
+    /// <summary>Whether the list is asked for again once an item no server gave is written, for what goes at the caret it leaves.</summary>
+    [JsonIgnore]
+    public bool Reopens { get; init; }
 
     private InsertTextFormat? insertTextFormat;
     private LspTextEdit? textEdit;
@@ -540,7 +564,7 @@ public static class WorkspaceSymbols
 
 /// <summary>A symbol in a document's outline, its members as children. Range is the whole
 /// declaration; SelectionRange is its name.</summary>
-public sealed record DocumentSymbol(string Name, string? Detail, SymbolKind Kind, LspRange Range, LspRange SelectionRange, IReadOnlyList<DocumentSymbol>? Children = null)
+public sealed partial record DocumentSymbol(string Name, string? Detail, SymbolKind Kind, LspRange Range, LspRange SelectionRange, IReadOnlyList<DocumentSymbol>? Children = null)
 {
     /// <summary>An outline's symbols from the top to the deepest holding a place, outermost first: of siblings that both
     /// hold it (one ends where the next begins), the later.</summary>
@@ -555,6 +579,17 @@ public sealed record DocumentSymbol(string Name, string? Detail, SymbolKind Kind
         }
         return path;
     }
+
+    /// <summary>An outline of a text told otherwise than it stands, its elements' names (<c>tr.wide#first</c>) without the classes and ids
+    /// that the text doesn't have so: what stands in for its code.</summary>
+    public static IReadOnlyList<DocumentSymbol> AsWritten(IReadOnlyList<DocumentSymbol> outline, string text) => [.. outline.Select(symbol => symbol with
+    {
+        Name = ElementNamePart.Replace(symbol.Name, part => text.Contains(part.Value[1..], StringComparison.Ordinal) ? part.Value : string.Empty),
+        Children = symbol.Children is { } children ? AsWritten(children, text) : null,
+    })];
+
+    [GeneratedRegex("[.#][^.#]*", RegexOptions.CultureInvariant)]
+    private static partial Regex ElementNamePart { get; }
 }
 
 /// <summary>Each of LSP's symbol kinds by its name as an agent reads it.</summary>

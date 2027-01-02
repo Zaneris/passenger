@@ -25,7 +25,7 @@ public partial class MainWindow
 
     private void AddRemoteActions()
     {
-        actions!.Add(new IdeAction(AppActions.PushTo, ActionTitles.PushTo, ActionGroups.Git, _ => IdeErrors.Observe(ShowPushAsync(null, elsewhere: true)))
+        actions!.Add(new IdeAction(AppActions.PushTo, ActionTitles.PushTo, ActionGroups.Git, _ => ObserveGit(ShowPushAsync(null, elsewhere: true)))
         {
             WhyNot = context => NeedsFolder(context) ?? (session.Vcs.Repository is null ? session.Vcs.NoRepository
                 : session.Vcs.WhyNotRemote ?? (session.Vcs.Branch is null ? Refusals.Detached : null)),
@@ -125,10 +125,12 @@ public partial class MainWindow
                 return;
             }
             string? tracked = pushed.UpstreamBranch is { } full && full.StartsWith("refs/heads/", StringComparison.Ordinal) ? full["refs/heads/".Length..] : pushed.UpstreamBranch;
-            start = new PushStart(pushed.Name, pushed.UpstreamRemote, tracked, await vcs.RemotesAsync(), elsewhere);
+            start = new PushStart(pushed.Name, pushed.UpstreamRemote, tracked, await vcs.RemotesAsync(), elsewhere) { IsCurrent = pushed.IsCurrent };
             first = start.Remote is { } remote && RefNames.WhyNot(start.RemoteBranch, "branch") is null ? await vcs.PushPreviewAsync(start.Branch, remote, start.RemoteBranch) : null;
         }
-        PushDialog dialog = new(start, vcs.PushPreviewAsync, first);
+        PushDialog dialog = null!;
+        dialog = new PushDialog(start, vcs.PushPreviewAsync, new PushedCommits(() => vcs, async commit => vcs.Repository is { } repository ? await repository.CommitFilesAsync(commit) : [],
+            (commit, file) => ObserveGit(ShowCommitDiffAsync(commit, file, over: dialog)), path => OpenFile(path), action => Request(action)), first);
         pushDialog = dialog;
         dialog.Closed += (_, _) => pushDialog = pushDialog == dialog ? null : pushDialog;
         if (await dialog.ShowDialog<PushPlan?>(Frontmost) is not { } plan || (vcs != session.Vcs && !session.Others.Contains(vcs)))
@@ -140,6 +142,16 @@ public partial class MainWindow
         {
             return;
         }
-        await vcs.PushToAsync(plan);
+        if (dialog.UpdatesFirst && await UpdateProjectAsync(vcs) is not { Succeeded: true })
+        {
+            return;
+        }
+        VcsOutcome pushedTo = await vcs.PushToAsync(plan);
+        if (pushedTo.UpdateFirst)
+        {
+            // Update brings in what the branch checked out tracks, so it is the way on for a push of that alone.
+            bool updates = vcs == session.Vcs && start.IsCurrent && start.UpstreamRemote == plan.Remote && start.UpstreamBranch == plan.RemoteBranch;
+            status.Say(pushedTo.Said, Run.ProblemSeverity.Error, updates ? new StatusPlace(ActionTitles.UpdateProject.TrimmedEnd('…'), () => Request(AppActions.UpdateProject)) : null);
+        }
     }
 }

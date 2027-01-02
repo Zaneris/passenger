@@ -11,6 +11,7 @@ using Microsoft.Data.Sqlite;
 using MySqlConnector;
 using Npgsql;
 using Passenger.App.Containers;
+using Passenger.App.Tables;
 using Passenger.Core;
 
 namespace Passenger.App.Database;
@@ -20,6 +21,7 @@ public sealed record DatabaseFilter(string Column, string Value, string Operator
 /// <summary>A table filter's comparisons, as its <see cref="DatabaseFilter.Operator"/> names them.</summary>
 public static class DatabaseFilters
 {
+    public const string Sql = "SQL condition";
     public const string Contains = "Contains";
     public const string EqualTo = "Equals";
     public const string IsNull = "Is NULL";
@@ -68,7 +70,7 @@ internal static partial class DatabaseClient
             through = host;
         }
         SqlOpening opening = new(whole, source.Mark == DatabaseMark.ReadOnly, through, held, transacted);
-        DbConnection connection = engine.Connect(opening);
+        DbConnection connection = Held(engine, engine.Connect(opening));
         try
         {
             try
@@ -79,7 +81,7 @@ internal static partial class DatabaseClient
             {
                 // A file this process may not write (another program holds it, the person may not) opens read-only, as nothing could write it anyway.
                 await connection.DisposeAsync();
-                connection = apart;
+                connection = Held(engine, apart);
                 await connection.OpenAsync(cancel);
             }
             catch (DbException failed) when (held && DatabaseSsl.WhyNotSent(failed, through ?? engine.Endpoint(whole).Host) is { } why)
@@ -98,6 +100,16 @@ internal static partial class DatabaseClient
         }
     }
 
+    /// <summary>A connection whose file, where it is one, no reader in this process takes the engine's lock off until it is disposed.</summary>
+    private static DbConnection Held(SqlEngine engine, DbConnection connection)
+    {
+        if (engine.IsFile && engine.FileOf(connection.ConnectionString) is { Length: > 0 } file && File.Exists(file))
+        {
+            DatabaseReach.Keep(connection, file);
+        }
+        return connection;
+    }
+
     /// <summary>What a read held to the first <paramref name="read"/> of <paramref name="whole"/> things (a count where it is
     /// known) says beside its rows: how many it read, and that its filter and sort hold among those alone; <paramref name="noun"/>
     /// is rows, items or elements.</summary>
@@ -105,9 +117,11 @@ internal static partial class DatabaseClient
         whole is { } all ? DatabaseWords.ReadFirstOf(noun, read, all) : DatabaseWords.ReadFirst(noun, read);
 
     /// <summary>A connection's string whole, as every client of it opens it: its secret parts read from the system's store
-    /// where they are kept there, and a found connection's own settings laid over it, each secret marked so no message says it.</summary>
+    /// where they are kept there, and a found connection's own settings laid over it, each secret marked so no message says it;
+    /// refused before any is read where its login would go elsewhere than where it belongs (<see cref="LoginServers.Check"/>).</summary>
     internal static string Whole(DatabaseSource source)
     {
+        LoginServers.Check(source);
         string whole = source.ConnectionString;
         if (source.SecretKept && SystemCredentials.Read(DatabaseController.CredentialService, source.Account) is { Length: > 0 } secret)
         {
@@ -237,12 +251,14 @@ internal static partial class DatabaseClient
         {
             return await store.Page(source, schema, checked((int)offset), cancel, filter, sort);
         }
-        await using DbConnection connection = await OpenAsync(source, cancel);
         (string sql, List<(string Name, object? Value)> parameters) = Selecting(source, schema, filter, sort);
+        await using DbConnection connection = await OpenAsync(source, cancel);
+        // Only the paging clause has parameters when the condition is SQL. A quoted '@take' in it is the person's text.
+        int parametersFrom = parameters.Count == 0 ? sql.Length : 0;
         parameters.Add(("@offset", offset));
         parameters.Add(("@take", pageSize + 1));
         sql += source.Sql.Paging;
-        DatabaseRows rows = await ReadAsync(connection, sql, parameters, cancel, pageSize);
+        DatabaseRows rows = await ReadAsync(connection, sql, parameters, cancel, pageSize, parametersFrom: parametersFrom, exact: true);
         return new DatabaseRows(rows.Columns, rows.Rows, rows.More)
         {
             Schema = schema,
@@ -284,12 +300,29 @@ internal static partial class DatabaseClient
         return Convert.ToInt64(result.Rows[0][0], CultureInfo.InvariantCulture);
     }
 
+    /// <summary>How many rows a table holds, named as a statement on the connection names it.</summary>
+    internal static async Task<long> CountAsync(DatabaseSource source, string table, CancellationToken cancel)
+    {
+        await using DbConnection connection = await OpenAsync(source, cancel);
+        using CancellationTokenRegistration interrupt = Interrupt(connection, cancel);
+        DatabaseRows result = await ReadAsync(connection, $"SELECT {source.Sql.CountAll} FROM {table}", [], cancel, limit: 1);
+        return Convert.ToInt64(result.Rows[0][0], CultureInfo.InvariantCulture);
+    }
+
     private static (string From, List<(string Name, object? Value)> Parameters) Filtered(DatabaseSource source, DatabaseSchema schema, DatabaseFilter? filter)
     {
         DatabaseKind kind = source.Kind;
         List<(string Name, object? Value)> parameters = [];
         string where = string.Empty;
-        if (filter is not null)
+        if (filter is { Operator: DatabaseFilters.Sql })
+        {
+            if (!SqlText.ReadCondition(filter.Value, kind))
+            {
+                throw new RefusedException(DatabaseWords.OneReadCondition);
+            }
+            where = $" WHERE ({InFolder(source, filter.Value)})";
+        }
+        else if (filter is not null)
         {
             if (!schema.Columns.Any(c => c.Name == filter.Column)) { throw new RefusedException(DatabaseWords.ChooseTableColumn); }
             string column = Quote(kind, filter.Column);
@@ -335,6 +368,12 @@ internal static partial class DatabaseClient
             return await store.Objects(source, cancel);
         }
         await using DbConnection connection = await OpenAsync(source, cancel);
+        return await ObjectsAsync(connection, source, cancel);
+    }
+
+    internal static async Task<IReadOnlyList<(string Schema, IReadOnlyList<DatabaseObject> Objects)>> ObjectsAsync(
+        DbConnection connection, DatabaseSource source, CancellationToken cancel)
+    {
         List<DatabaseObject> objects = [];
         List<string> schemas = [];
         (string? Schemas, string Tables, string? Routines) sql = source.Sql.ObjectQueries;
@@ -369,6 +408,20 @@ internal static partial class DatabaseClient
         return [.. schemas.Union(listed.Select(o => o.Schema)).Select(schema => (schema, (IReadOnlyList<DatabaseObject>)[.. listed.Where(o => o.Schema == schema)]))];
     }
 
+    /// <summary>The schema the session reads a bare name in, such as the first of PostgreSQL's search path that exists.</summary>
+    internal static async Task<string?> OwnSchemaAsync(DbConnection connection, DatabaseSource source, CancellationToken cancel)
+    {
+        if (source.Sql.OwnSchemaQuery is not { Length: > 0 } query)
+        {
+            return string.Empty;
+        }
+        DatabaseRows rows = await ReadAsync(connection, query, [], cancel, limit: 1);
+        return rows.Rows is [[{ } value, ..], ..] && value is not DBNull ? Text(value) : null;
+    }
+
+    /// <summary>The most columns completion knows of a database.</summary>
+    private const int CatalogLimit = 50000;
+
     /// <summary>The tables and views of the connection's database with their columns, for completion, each partition known
     /// as one (<see cref="DatabasePartitions"/>).</summary>
     internal static async Task<SqlCatalog> CatalogAsync(DatabaseSource source, CancellationToken cancel)
@@ -379,27 +432,23 @@ internal static partial class DatabaseClient
         }
         await using DbConnection connection = await OpenAsync(source, cancel);
         (string, object?)[] named = source.Sql.CatalogParameters(source);
-        DatabaseRows rows = await ReadAsync(connection, source.Sql.CatalogQuery, named, cancel, limit: 50000);
-        // The schema a name with no schema is read in, as the session reads it: the first of PostgreSQL's search path that is there.
-        string? own = source.Sql.OwnSchemaQuery is { Length: > 0 } asked ? (await ReadAsync(connection, asked, [], cancel, limit: 1)).Rows is [[{ } value, ..], ..] && value is not DBNull ? Text(value) : null
-            : string.Empty;
+        DatabaseRows rows = await source.Sql.CatalogRowsAsync(connection, named, CatalogLimit, cancel);
+        string? own = await OwnSchemaAsync(connection, source, cancel);
         string? databaseDefaultSchema = await source.Sql.DatabaseSchemaAsync(connection, named, cancel);
         DatabasePartitions partitions = await DatabasePartitions.ReadAsync(connection, source.Kind, cancel);
         HashSet<(string, string)> listed = [.. rows.Rows.Select(r => (Text(r[0]), Text(r[1])))];
         return new SqlCatalog([.. rows.Rows.GroupBy(r => (Schema: Text(r[0]), Table: Text(r[1])))
-            .Select(g => new SqlTableInfo(g.Key.Schema, g.Key.Table, [.. g.Select(r => (Text(r[2]), Text(r[3])))])
+            .Select(g => new SqlTableInfo(g.Key.Schema, g.Key.Table, [.. g.Where(r => r[2] is not (null or DBNull)).Select(r => (Text(r[2]), Text(r[3])))])
             {
                 IsPartition = partitions.StandsUnder(g.Key.Schema, g.Key.Table, (schema, table) => listed.Contains((schema, table))),
             })], own, source.Database, databaseDefaultSchema);
-
-        static string Text(object? value) => Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
     }
 
     /// <summary>Runs each of <paramref name="runs"/> in turn on one connection, telling each one's result sets (each read to
     /// <paramref name="limit"/> rows), the rows it changed or its failure, after which nothing more runs; its parameters
-    /// given the <paramref name="values"/> asked by name, where they were.</summary>
+    /// given the <paramref name="values"/> asked by name, where they were; <paramref name="stood"/> told the database the last of them ran in.</summary>
     internal static async Task RunAsync(DatabaseSource source, IReadOnlyList<string> runs, int limit, Action<SqlResult> told, CancellationToken cancel,
-        IReadOnlyDictionary<string, string>? values = null)
+        IReadOnlyDictionary<string, string>? values = null, Action<string>? stood = null)
     {
         if (source.Engine.Store is { } store)
         {
@@ -408,13 +457,14 @@ internal static partial class DatabaseClient
         }
         await using DbConnection connection = await OpenAsync(source, cancel);
         await RunOnAsync(source, connection, null, runs, limit, told, cancel, values);
+        stood?.Invoke(connection.Database);
     }
 
     /// <summary>Runs each of <paramref name="runs"/> in turn on a connection held open, in its <paramref name="transaction"/>
     /// where it has one, as <see cref="RunAsync"/> does; false where one failed. Where a run goes <paramref name="alone"/>, its
     /// text is sent as one statement, which no driver parts and whose server refuses a second in it.</summary>
     internal static async Task<bool> RunOnAsync(DatabaseSource source, DbConnection connection, DbTransaction? transaction, IReadOnlyList<string> runs, int limit,
-        Action<SqlResult> told, CancellationToken cancel, IReadOnlyDictionary<string, string>? values = null, bool alone = false)
+        Action<SqlResult> told, CancellationToken cancel, IReadOnlyDictionary<string, string>? values = null, bool alone = false, SqlSession? held = null)
     {
         // A read-only connection's text was read as reading in MySQL's usual mode, which its session must then be in.
         if (source is { Engine: SqlEngine { HasSqlModes: true }, Mark: DatabaseMark.ReadOnly } && runs.FirstOrDefault(run => !SqlText.ReadSurely(run, source.Kind)) is { } unsure
@@ -429,8 +479,18 @@ internal static partial class DatabaseClient
             string run = runs[at];
             long began = System.Diagnostics.Stopwatch.GetTimestamp();
             List<DatabaseRows> sets = [];
+            bool ran = false;
             try
             {
+                if (held is not null)
+                {
+                    if (await held.EndsAsync(run, cancel))
+                    {
+                        told(new SqlResult(run, [], -1, null, System.Diagnostics.Stopwatch.GetElapsedTime(began)));
+                        continue;
+                    }
+                    transaction = await held.HeldAsync(cancel);
+                }
                 await using DbCommand command = connection.CreateCommand();
                 command.CommandText = InFolder(source, values is null ? run : Bind(command, run, parameters[at], values, source.Kind));
                 command.Transaction = transaction;
@@ -446,7 +506,7 @@ internal static partial class DatabaseClient
                 using CancellationTokenRegistration interrupt = Interrupt(connection, cancel);
                 int affected;
                 bool cut = false;
-                DbDataReader reader = single is null ? await command.ExecuteReaderAsync(cancel) : await single.ExecuteReaderAsync(cancel);
+                DbDataReader reader = single is null ? await ExactlyAsync(command, cancel) : await single.ExecuteReaderAsync(cancel);
                 try
                 {
                     do
@@ -478,12 +538,20 @@ internal static partial class DatabaseClient
                 {
                     await LetGoAsync(reader, cut);
                 }
+                ran = true;
                 told(new SqlResult(run, sets, affected, null, System.Diagnostics.Stopwatch.GetElapsedTime(began)));
             }
             catch (DbException failed) when (!cancel.IsCancellationRequested)
             {
                 told(new SqlResult(run, sets, -1, DatabaseController.Failure(failed, source), System.Diagnostics.Stopwatch.GetElapsedTime(began)));
                 return false;
+            }
+            finally
+            {
+                if (held is not null)
+                {
+                    await held.SettleAsync(run, ran);
+                }
             }
         }
         return true;
@@ -577,10 +645,23 @@ internal static partial class DatabaseClient
         return source.Sql.Plan(rows, notices);
     }
 
+    /// <summary>Commits a transaction, which Stop no longer ends once it is begun; one whose answer never came throws <see cref="WriteUnknown"/>.</summary>
+    internal static async Task CommitAsync(DatabaseSource source, DbConnection connection, DbTransaction transaction)
+    {
+        try
+        {
+            await transaction.CommitAsync(CancellationToken.None);
+        }
+        catch (Exception failed) when (!source.Sql.Answered(connection, failed))
+        {
+            throw new WriteUnknown(DatabaseController.Failure(failed, source), failed);
+        }
+    }
+
     /// <summary>Writes a table's changes in one transaction: each row deleted or changed found by its primary key, locked,
     /// and refused where it no longer holds what was read (deleted or changed elsewhere since), then each row added; nothing
     /// is written unless all of it is. The text written in a cell is read by the server as it reads a value of its column's
-    /// type, or converted to the type its column was read as.</summary>
+    /// type, or converted to the type its column was read as where it is a value of it.</summary>
     internal static async Task SubmitAsync(DatabaseSource source, DatabaseSchema schema, DatabaseRows page, PendingEdits edits, CancellationToken cancel)
     {
         if (source.Engine.Store is { Submit: { } submit })
@@ -617,14 +698,14 @@ internal static partial class DatabaseClient
                 : $"INSERT INTO {table} ({string.Join(", ", given.Select(g => Quote(source.Kind, g.Column)))}) VALUES ({string.Join(", ", given.Select((_, i) => string.Create(CultureInfo.InvariantCulture, $"@v{i}")))})");
             for (int i = 0; i < given.Length; i++)
             {
-                Written(command, string.Create(CultureInfo.InvariantCulture, $"@v{i}"), given[i].Read, given[i].Text);
+                Written(command, string.Create(CultureInfo.InvariantCulture, $"@v{i}"), given[i]);
             }
             Place(command);
             await command.ExecuteNonQueryAsync(cancel);
         }
-        await transaction.CommitAsync(cancel);
+        await CommitAsync(source, connection, transaction);
 
-        string Where(string[] names) => string.Join(" AND ", names.Select((name, i) => string.Create(CultureInfo.InvariantCulture, $"{Quote(source.Kind, name)}=@k{i}")));
+        string Where(string[] names) => string.Join(" AND ", names.Select((name, i) => Quote(source.Kind, name) + "=" + source.Sql.Compared(string.Create(CultureInfo.InvariantCulture, $"@k{i}"), TypeOf(name))));
 
         DbCommand Command(string sql)
         {
@@ -639,7 +720,14 @@ internal static partial class DatabaseClient
         {
             for (int i = 0; i < key.Values.Length; i++)
             {
-                Add(command, string.Create(CultureInfo.InvariantCulture, $"@k{i}"), key.Values[i]);
+                DbParameter parameter = Add(command, string.Create(CultureInfo.InvariantCulture, $"@k{i}"), key.Values[i] is ExactNumber exact ? exact.Digits : key.Values[i]);
+                if (parameter is NpgsqlParameter { Value: not (DBNull or byte[] or bool) } literal)
+                {
+                    // Its text read as the key's own type, as a char's trailing blanks, a money's or an array's would compare otherwise.
+                    literal.Value = RowValues.Text(literal.Value, TypeOf(keys[i]));
+                    literal.NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Unknown;
+                }
+                source.Sql.Fit(parameter, TypeOf(keys[i]), compared: true);
             }
         }
 
@@ -651,19 +739,20 @@ internal static partial class DatabaseClient
             Keyed(command, key);
             Place(command);
             DatabaseRows now;
-            await using (DbDataReader reader = await command.ExecuteReaderAsync(cancel))
+            await using (DbDataReader reader = await ExactlyAsync(command, cancel))
             {
                 now = await RowsAsync(reader, 2, cancel);
             }
             if (now.RowCount != 1)
             {
-                throw new RefusedException(Refusals.RowGone(schema.Table.ToString(), key.ToString()));
+                throw new RefusedException(keys.All(k => source.Sql.TellsApart(TypeOf(k))) ? Refusals.RowGone(key: key.ToString(), table: schema.Table.ToString())
+                    : Refusals.RowNotToldApart(key: key.ToString(), table: schema.Table.ToString()));
             }
             for (int i = 0; i < columns.Length; i++)
             {
                 if (Array.IndexOf(now.Columns, columns[i]) is not (>= 0 and int at) || !PendingEdits.Same(now.Rows[0][at], read[i]))
                 {
-                    throw new RefusedException(Refusals.RowChanged(schema.Table.ToString(), key.ToString()));
+                    throw new RefusedException(Refusals.RowChanged(key: key.ToString(), table: schema.Table.ToString()));
                 }
             }
         }
@@ -673,50 +762,53 @@ internal static partial class DatabaseClient
             await using DbCommand command = Command(sql);
             for (int i = 0; i < set.Length; i++)
             {
-                Written(command, string.Create(CultureInfo.InvariantCulture, $"@v{i}"), set[i].Read, set[i].Text);
+                Written(command, string.Create(CultureInfo.InvariantCulture, $"@v{i}"), set[i]);
             }
             Keyed(command, key);
             Place(command);
-            int affected = await command.ExecuteNonQueryAsync(cancel);
-            if (affected != 1)
+            if (await source.Sql.ChangedAsync(command, cancel) != 1)
             {
-                throw new RefusedException(Refusals.RowChanged(schema.Table.ToString(), key.ToString()));
+                throw new RefusedException(Refusals.RowChanged(key: key.ToString(), table: schema.Table.ToString()));
             }
         }
 
         // A value of the column as read on the page, whose type a new row's text is converted to.
         object? Like(int column) => page.Rows.Select(r => r[column]).FirstOrDefault(v => v is not null);
 
-        void Written(DbCommand command, string name, object? like, string? text)
+        void Written(DbCommand command, string name, (string Column, object? Like, string? Text) cell)
         {
+            string? text = cell.Text;
             DbParameter parameter = command.CreateParameter();
             parameter.ParameterName = name;
-            parameter.Value = text is null ? DBNull.Value : Typed(like, text);
+            parameter.Value = text is null ? DBNull.Value : Typed(cell.Column, cell.Like, text);
             if (parameter is NpgsqlParameter literal && text is not null)
             {
                 // PostgreSQL reads the text as it reads a literal of the column's type.
                 literal.NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Unknown;
             }
+            source.Sql.Fit(parameter, TypeOf(cell.Column), compared: false);
             command.Parameters.Add(parameter);
         }
 
-        object Typed(object? like, string text) => source.Engine.SpeaksPostgres ? text : like switch
+        string TypeOf(string column) => schema.Columns.FirstOrDefault(c => c.Name == column)?.Type ?? string.Empty;
+
+        // The value a text is for its column, as an import gives it; the text itself where it is none, for the database to judge.
+        object Typed(string column, object? like, string text)
         {
-            bool => text.Trim() switch
+            if (source.Engine.SpeaksPostgres)
             {
-                "1" => true,
-                "0" => false,
-                string word => bool.TryParse(word, out bool truth) ? truth : throw new StatementRefusedException(Refusals.NotTrueOrFalse(text)),
-            },
-            IConvertible and not string => Convert.ChangeType(text, like.GetType(), CultureInfo.InvariantCulture),
-            _ => text,
-        };
+                return text;
+            }
+            string type = TypeOf(column);
+            Type? bound = source.Engine.Takes(type) == ColumnTakes.TrueOrFalse ? typeof(bool) : like is IConvertible and not string ? like.GetType() : null;
+            return bound is not null && new ColumnFit(source.Kind, column, type).Fits(text) && ImportTypes.TryConvert(text, bound, out object value) ? value : text;
+        }
     }
 
     /// <summary>A statement's rows, at most <paramref name="limit"/>, its server given <paramref name="seconds"/> to answer
     /// (0 for as long as it takes, until <paramref name="cancel"/>).</summary>
     internal static async Task<DatabaseRows> ReadAsync(DbConnection connection, string sql, IReadOnlyList<(string Name, object? Value)> parameters, CancellationToken cancel, int limit = 10000,
-        int seconds = 30)
+        int seconds = 30, int parametersFrom = 0, bool exact = false)
     {
         await using DbCommand command = connection.CreateCommand();
         command.CommandText = sql;
@@ -725,15 +817,36 @@ internal static partial class DatabaseClient
         {
             Add(command, name, value);
         }
-        Place(command);
+        Place(command, parametersFrom);
         using CancellationTokenRegistration interrupt = Interrupt(connection, cancel);
-        await using DbDataReader reader = await command.ExecuteReaderAsync(cancel);
+        await using DbDataReader reader = exact ? await ExactlyAsync(command, cancel) : await command.ExecuteReaderAsync(cancel);
         return await RowsAsync(reader, limit, cancel);
     }
 
+    /// <summary>A number by its database's text: a decimal where that holds all of it, the text where it is no number of digits (NaN).</summary>
+    private static object Number(string text) => ImportTypes.TryConvert(text, typeof(decimal), out object number) ? number : text.Any(char.IsAsciiDigit) ? new ExactNumber(text) : text;
+
+    /// <summary>PostgreSQL's types that hold what .NET's don't (more digits, NaN, 24:00, months, a network's mask), read as its own text.</summary>
+    private static readonly string[] AsText = ["numeric", "time with", "time(", "interval", "inet", "cidr"];
+
+    /// <summary>Runs a statement whose rows a person reads, each value as its server has it: PostgreSQL is asked first what columns it has, which runs nothing of
+    /// it, as its driver gives a value's text only where it was told to beforehand.</summary>
+    internal static async Task<DbDataReader> ExactlyAsync(DbCommand command, CancellationToken cancel)
+    {
+        if (command is NpgsqlCommand asked)
+        {
+            await using NpgsqlDataReader described = await asked.ExecuteReaderAsync(CommandBehavior.SchemaOnly, cancel);
+            bool[] text = [.. Enumerable.Range(0, described.FieldCount).Select(i => described.GetDataTypeName(i) is var type && !type.EndsWith(']')
+                && AsText.Any(named => type.StartsWith(named, StringComparison.Ordinal)))];
+            asked.UnknownResultTypeList = text.Contains(true) ? text : null;
+        }
+        return await command.ExecuteReaderAsync(cancel);
+    }
+
     /// <summary>A command's @name parameters as its driver binds them: DuckDB's $name, ClickHouse's {name:Type} of the value's
-    /// type, Snowflake's ? in the order they stand; the others' as written.</summary>
-    internal static void Place(DbCommand command)
+    /// type, Snowflake's ? in the order they stand; the others' as written. Only the part from <paramref name="parametersFrom"/>
+    /// on is SQL in which Passenger put parameters.</summary>
+    internal static void Place(DbCommand command, int parametersFrom = 0)
     {
         if (command.Connection is not (DuckDB.NET.Data.DuckDBConnection or ClickHouse.Driver.ADO.ClickHouseConnection or Snowflake.Data.Client.SnowflakeDbConnection)
             || command.Parameters.Count == 0)
@@ -759,7 +872,7 @@ internal static partial class DatabaseClient
             (string written, string bound) = Placed(command.Connection, name, placed.Count);
             placed.Add((bound, value));
             return written;
-        });
+        }, count: -1, startat: parametersFrom);
         foreach ((string name, object? value) in placed.DistinctBy(p => p.Name))
         {
             DbParameter parameter = command.CreateParameter();
@@ -851,10 +964,19 @@ internal static partial class DatabaseClient
             byte[] bytes = sql.GetSqlBytes(column).Value;
             return SqlServerClrTypes.Text(kind, bytes) ?? (object)bytes;
         }
+        // This driver rounds a number to what a decimal holds, saying nothing.
+        if (reader is MySqlDataReader my && my.GetFieldType(column) == typeof(decimal))
+        {
+            return Number(my.GetMySqlDecimal(column).ToString());
+        }
         object value;
         try
         {
             value = reader.GetValue(column);
+        }
+        catch (OverflowException) when (reader is SqlDataReader longer)
+        {
+            return Number(longer.GetSqlDecimal(column).ToString());
         }
         catch (Exception unloaded) when (reader is SqlDataReader clr && unloaded is FileNotFoundException or FileLoadException)
         {
@@ -872,6 +994,7 @@ internal static partial class DatabaseClient
         }
         return value switch
         {
+            string digits when reader is NpgsqlDataReader && reader.GetDataTypeName(column).StartsWith("numeric", StringComparison.Ordinal) => Number(digits),
             SqlVector<float> single => DatabaseVector.Of(single.Memory.Span),
             SqlVector<Half> half => DatabaseVector.Of(half.Memory.Span),
             Stream stream => DatabaseComposite.BytesOf(stream),
@@ -916,11 +1039,12 @@ internal static partial class DatabaseClient
         }
     })];
 
-    private static void Add(DbCommand command, string name, object? value)
+    private static DbParameter Add(DbCommand command, string name, object? value)
     {
         DbParameter parameter = command.CreateParameter();
         parameter.ParameterName = name;
         parameter.Value = value ?? DBNull.Value;
         command.Parameters.Add(parameter);
+        return parameter;
     }
 }

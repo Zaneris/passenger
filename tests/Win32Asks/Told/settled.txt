@@ -1,0 +1,75 @@
+small of 6 46 high, 96 to 340 wide = both down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down
+small of 6 62 high, 96 to 340 wide = both down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down
+small of 6 80 high, 96 to 340 wide = both down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down none none
+small of 6 98 high, 96 to 340 wide = both down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down none none
+small of 6 116 high, 96 to 340 wide = both down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down none none
+small of 6 134 high, 96 to 340 wide = none none none none none none none none none none none none none none none none none none none none none none none none none none none none none none none none none none none
+small of 9 46 high, 96 to 340 wide = both down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down
+small of 9 62 high, 96 to 340 wide = both down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down
+small of 9 80 high, 96 to 340 wide = both down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down
+small of 9 98 high, 96 to 340 wide = both down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down
+small of 9 116 high, 96 to 340 wide = both down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down none none
+small of 9 134 high, 96 to 340 wide = both down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down none none
+large of 6 46 high, 96 to 340 wide = down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down
+large of 6 62 high, 96 to 340 wide = down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down
+large of 6 80 high, 96 to 340 wide = down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down
+large of 6 98 high, 96 to 340 wide = down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down
+large of 6 116 high, 96 to 340 wide = down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down
+large of 6 134 high, 96 to 340 wide = down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down
+rows 46 high, 96 to 340 wide = both both both both both both both both both both both both both down down down down down down down down down down down down down down down down down down down down down down
+rows 62 high, 96 to 340 wide = both both both both both both both both both both both both both down down down down down down down down down down down down down down down down down down down down down down
+rows 80 high, 96 to 340 wide = both both both both both both both both both both both both both down down down down down down down down down down down down down down down down down down down down down down
+rows 98 high, 96 to 340 wide = both both both both both both both both both both both both both down down down down down down down down down down down down down down down down down down down down down down
+rows 116 high, 96 to 340 wide = both both both both both both both both both both both both both down down down down down down down down down down down down down down down down down down down down down down
+rows 134 high, 96 to 340 wide = both both both both both both both both both both both both both down down down down down down down down down down down down down down down down down down down down down down
+tree 46 high, 96 to 340 wide = both both both both both both both both both both both both both both both both both both down down down down down down down down down down down down down down down down down
+tree 62 high, 96 to 340 wide = both both both both both both both both both both both both both both both both both both down down down down down down down down down down down down down down down down down
+tree 80 high, 96 to 340 wide = both both both both both both both both both both both both both both both both both both down down down down down down down down down down down down down down down down down
+tree 98 high, 96 to 340 wide = both both both both both both both both both both both both both both both both both both down down down down down down down down down down down down down down down down down
+tree 116 high, 96 to 340 wide = both both both both both both both both both both both both both both both both none none none none none none none none none none none none none none none none none none none
+tree 134 high, 96 to 340 wide = across across across across across across across across across across across across across across across across none none none none none none none none none none none none none none none none none none none
+list 46 high, 96 to 340 wide = both both both both both both both both both both both both both both both both down down down down down down down down down down down down down down down down down down down
+list 62 high, 96 to 340 wide = both both both both both both both both both both both both both both both both down down down down down down down down down down down down down down down down down down down
+list 80 high, 96 to 340 wide = both both both both both both both both both both both both both both both both down down down down down down down down down down down down down down down down down down down
+list 98 high, 96 to 340 wide = both both both both both both both both both both both both both none none none none none none none none none none none none none none none none none none none none none none
+list 116 high, 96 to 340 wide = across across across across across across across across across across across across across none none none none none none none none none none none none none none none none none none none none none none
+list 134 high, 96 to 340 wide = across across across across across across across across across across across across across none none none none none none none none none none none none none none none none none none none none none none
+columns 46 high, 96 to 340 wide = across across across across across across across across across across across across across across across across across across across across across across across across across across across across across across across across across across across
+columns 62 high, 96 to 340 wide = across across across across across across across across across across across across across across across across across across across across across across across across across across across across across across across across across across across
+columns 80 high, 96 to 340 wide = across across across across across across across across across across across across across across across across across across across across across across across across across across across across across across across across across across across
+columns 98 high, 96 to 340 wide = across across across across across across across across across across across across across across across across across across across across across across none none none none none none none none none none none none none
+columns 116 high, 96 to 340 wide = across across across across across across across across across across across across across across across across across across across across across across none none none none none none none none none none none none none
+columns 134 high, 96 to 340 wide = across across across across across across across across across across across across across across across across across across across across across across none none none none none none none none none none none none none
+SmallIcon of 6 by its size, high, 340 wide = down from 40, none from 67
+SmallIcon of 6 by its size, high, 100 wide = down from 40, none from 124
+SmallIcon of 6 by its size, wide, 300 high = across from 40, none from 81
+SmallIcon of 6 by its size, wide, 60 high = both from 40, down from 98
+SmallIcon of 6, where the first, the second and the last stand = {X=0,Y=2,Width=73,Height=19} {X=160,Y=2,Width=73,Height=19} {X=160,Y=40,Width=73,Height=19}
+SmallIcon of 9 by its size, high, 340 wide = down from 40, none from 105
+SmallIcon of 9 by its size, high, 100 wide = down from 40, none from 181
+SmallIcon of 9 by its size, wide, 300 high = across from 40, none from 81
+SmallIcon of 9 by its size, wide, 60 high = both from 40, down from 98
+SmallIcon of 9, where the first, the second and the last stand = {X=0,Y=2,Width=73,Height=19} {X=160,Y=2,Width=73,Height=19} {X=0,Y=78,Width=73,Height=19}
+LargeIcon of 2 by its size, high, 340 wide = down from 40, none from 60
+LargeIcon of 2 by its size, high, 100 wide = down from 40, none from 135
+LargeIcon of 2 by its size, wide, 300 high = across from 40, none from 78
+LargeIcon of 2 by its size, wide, 60 high = both from 40, down from 95, none from 154
+LargeIcon of 2, where the first, the second and the last stand = {X=0,Y=0,Width=74,Height=54} {X=75,Y=0,Width=74,Height=54} {X=75,Y=0,Width=74,Height=54}
+LargeIcon of 4 by its size, high, 340 wide = down from 40, none from 60
+LargeIcon of 4 by its size, high, 100 wide = down from 40, none from 285
+LargeIcon of 4 by its size, wide, 300 high = both from 40, none from 78
+LargeIcon of 4 by its size, wide, 60 high = both from 40, down from 95, none from 304
+LargeIcon of 4, where the first, the second and the last stand = {X=0,Y=0,Width=74,Height=54} {X=75,Y=0,Width=74,Height=54} {X=225,Y=0,Width=74,Height=54}
+columns of no width in Segoe UI 9 = {X=0,Y=0,Width=120,Height=15}, in Segoe UI 9 {X=0,Y=0,Width=120,Height=15}, and back {X=0,Y=0,Width=120,Height=15}
+columns of no width in Segoe UI 14 = {X=0,Y=0,Width=120,Height=25}, in Segoe UI 9 {X=0,Y=0,Width=120,Height=15}, and back {X=0,Y=0,Width=120,Height=25}
+columns of no width in Tahoma 8.25 = {X=0,Y=0,Width=120,Height=13}, in Segoe UI 9 {X=0,Y=0,Width=120,Height=15}, and back {X=0,Y=0,Width=120,Height=13}
+columns of no width in Microsoft Sans Serif 8.25 = {X=0,Y=0,Width=120,Height=13}, in Segoe UI 9 {X=0,Y=0,Width=120,Height=15}, and back {X=0,Y=0,Width=120,Height=13}
+columns of no width in Consolas 11 = {X=0,Y=0,Width=120,Height=18}, in Segoe UI 9 {X=0,Y=0,Width=120,Height=15}, and back {X=0,Y=0,Width=120,Height=18}
+columns of no width in Arial 20 = {X=0,Y=0,Width=120,Height=32}, in Segoe UI 9 {X=0,Y=0,Width=120,Height=15}, and back {X=0,Y=0,Width=120,Height=32}
+small of 6 made narrower and wider again = down down down down down down down down down down
+small of 9 made narrower and wider again = down down down down down down down down down down
+large of 6 made narrower and wider again = down down down down down down down down down down
+rows made narrower and wider again = down down both down down down down down down down
+tree made narrower and wider again = down both both both down down down down down down
+list made narrower and wider again = down both both both down down down down down down
+columns made narrower and wider again = across across across across across across across across across across

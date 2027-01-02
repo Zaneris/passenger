@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- DebuggableConsoleApp's sources as a 32-bit .NET Framework program, its symbols a Windows PDB, which the debugger
+       reads by the reader .NET Framework itself brings. -->
+  <Import Project="../NetFramework.props" />
+
+  <PropertyGroup>
+    <AssemblyName>DebuggableConsoleApp</AssemblyName>
+    <RootNamespace>DebuggableConsoleApp</RootNamespace>
+    <PlatformTarget>x86</PlatformTarget>
+    <DebugType>full</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../DebuggableConsoleApp/**/*.cs" />
+  </ItemGroup>
+
+</Project>

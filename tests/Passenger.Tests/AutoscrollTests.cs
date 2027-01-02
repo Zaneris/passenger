@@ -92,8 +92,9 @@ public sealed class AutoscrollTests : IDisposable
         Ui.PumpUntil(() => editor.ScrollOffset.X > 40, $"the text to scroll right toward the pointer {Away} right of the press");
         Assert.True(editor.ScrollOffset.Y == down, $"The pointer level with the press scrolled the text from {down} to {editor.ScrollOffset.Y} down");
 
-        window.MouseMove(origin - new Vector(Away, Away), RawInputModifiers.None);
+        // Read before the move, which on a slow machine scrolls all the way left by itself.
         Vector before = editor.ScrollOffset;
+        window.MouseMove(origin - new Vector(Away, Away), RawInputModifiers.None);
         Ui.PumpUntil(() => editor.ScrollOffset.X < before.X && editor.ScrollOffset.Y < before.Y,
             $"the text to scroll up and left toward the pointer above and left of the press, from {before}");
         End(window, editor);

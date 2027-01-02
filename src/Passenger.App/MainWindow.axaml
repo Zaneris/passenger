@@ -95,6 +95,15 @@
                      configuration's, their choices still in the Run and Build menus (ShrinkingRow.GoesWhole). -->
                 <app:ShrinkingRow Name="ToolbarEnd" DockPanel.Dock="Right" Spacing="{x:Static app:Gaps.Hair}" VerticalAlignment="Center"
                             WindowDecorationProperties.ElementRole="User">
+                    <!-- First, its room kept free: what comes as a program starts moves no button a pointer is on. -->
+                    <app:PassingTool Name="PassingRoom" Kept="True">
+                        <app:PassingTool.HotReload>
+                            <Button Name="HotReloadButton" IsVisible="False" />
+                        </app:PassingTool.HotReload>
+                        <app:PassingTool.Pause>
+                            <Button Name="PauseButton" IsVisible="False" />
+                        </app:PassingTool.Pause>
+                    </app:PassingTool>
                     <Button Name="BuildButton" />
                     <!-- The build configuration every build takes, shown once the folder offers any
                          (MainWindow.BuildConfigurations.cs). -->
@@ -127,7 +136,6 @@
                     <Button Name="RunButton" />
                     <Button Name="DebugButton" />
                     <Button Name="ProfileButton" />
-                    <Button Name="HotReloadButton" IsVisible="False" />
                     <Button Name="StopButton" />
                     <Border Classes="toolbarRule" />
                     <Button Name="SearchButton" />
@@ -151,18 +159,32 @@
                  where one may be hidden (MainWindow.Banners.cs). The open folder is not trusted, so none of its code runs,
                  with Trust Folder (MainWindow.Trust.cs). -->
             <app:Banner Name="TrustBanner" Wraps="True" />
+            <!-- The agents' own rules that blocked tools of Passenger's by names they no longer have (MainWindow.AgentRules.cs). -->
+            <app:Banner Name="AgentRulesBanner" Wraps="True" />
             <!-- What .NET the machine or the folder lacks, with its fix (MainWindow.Dotnet.cs). -->
             <app:Banner Name="DotnetBanner" Wraps="True" />
             <!-- What the folder's mobile projects need that the machine lacks, with how to get it (MainWindow.Mobile.cs). -->
             <app:Banner Name="MobileBanner" Wraps="True" />
             <!-- The solution above the open folder that names its projects, with Open Solution (MainWindow.SolutionAbove.cs). -->
             <app:Banner Name="SolutionBanner" Wraps="True" />
+            <!-- Whether the solution's Windows Forms apps are to run on macOS and Linux too, asked once (MainWindow.FormsQuestion.cs). -->
+            <app:Banner Name="FormsBanner" Wraps="True" />
+            <!-- The solution's projects of the format from before .NET's SDK, with their conversion (MainWindow.SolutionSteps.cs). -->
+            <app:Banner Name="ClassicBanner" Wraps="True" />
             <!-- What a start could not reopen, until the person hides it (MainWindow.Welcome.cs). -->
             <app:Banner Name="NotReopenedBanner" Wraps="True" />
+            <!-- That the share the open folder lies on isn't answering, while it isn't (MainWindow.ShareAway.cs). -->
+            <app:Banner Name="ShareBanner" Wraps="True" />
             <!-- The files left open with their changes as their folder went, with Save Elsewhere (MainWindow.FolderGone.cs). -->
             <app:Banner Name="GoneBanner" Wraps="True" />
+            <!-- That text typed in a file no tab shows was never saved, with Compare (MainWindow.Unsaved.cs). -->
+            <app:Banner Name="UnsavedBanner" Wraps="True" />
+            <!-- What a page moved to another folder lost or gained there, its protection above all, until hidden (MainWindow.MovedPages.cs). -->
+            <app:Banner Name="MovedBanner" Wraps="True" />
             <!-- That MSBuild reaches none of the processes it starts, and what goes without them (MainWindow.Nodes.cs). -->
             <app:Banner Name="NodesBanner" Wraps="True" />
+            <!-- A question Passenger asks once of its own accord about the folder or its files (MainWindow.Questions.cs). -->
+            <app:Banner Name="QuestionBanner" Wraps="True" />
             <!-- Tool windows round the editor: stripes of their buttons down both edges. -->
             <docking:DockHost Name="Dock">
                 <docking:DockHost.Center>
@@ -186,13 +208,20 @@
                     <Panel Name="BreadcrumbHost" VerticalAlignment="Center" ClipToBounds="True" />
                     <!-- What the status bar says, with whether it is an error or a warning (a project's load) while it says it;
                          a link to where it has more to see while it has a place (StatusBar.Say), its whole text on hover. -->
-                    <Button Name="StatusMessage" Classes="statusMessage">
-                        <DockPanel>
-                            <PathIcon Name="StatusIcon" DockPanel.Dock="Left" Classes="lead" Width="14" Height="14" IsVisible="False" VerticalAlignment="Center" />
-                            <app:WorkingRing Name="StatusWorking" Brush="{DynamicResource Passenger.StatusBar.Working}" DockPanel.Dock="Left" Classes="lead" Width="14" Height="14" IsVisible="False" VerticalAlignment="Center" />
-                            <app:LiveText Name="StatusText" Classes="status" editor:ShownWords.Text="{x:Static app:WindowWords.NoSolution}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                        </DockPanel>
-                    </Button>
+                    <app:ShrinkingRow VerticalAlignment="Center">
+                        <Button Name="StatusMessage" Classes="statusMessage">
+                            <DockPanel>
+                                <PathIcon Name="StatusIcon" DockPanel.Dock="Left" Classes="lead" Width="14" Height="14" IsVisible="False" VerticalAlignment="Center" />
+                                <app:WorkingRing Name="StatusWorking" Brush="{DynamicResource Passenger.StatusBar.Working}" DockPanel.Dock="Left" Classes="lead" Width="14" Height="14" IsVisible="False" VerticalAlignment="Center" />
+                                <app:LiveText Name="StatusText" Classes="status" editor:ShownWords.Text="{x:Static app:WindowWords.NoSolution}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
+                        </Button>
+                        <!-- Stops the work those words say is under way (an import, a push), where the toolbar's Stop is for
+                             programs and builds: right after them, whole however they are cut. -->
+                        <Button Name="StopWorkButton" Classes="statusItem" app:ShrinkingRow.KeepsWidth="True" IsVisible="False" Click="OnStopWorkClicked">
+                            <PathIcon Data="{DynamicResource Icon.Stop}" Foreground="{DynamicResource Passenger.StatusBar.Icon}" Width="12" Height="12" />
+                        </Button>
+                    </app:ShrinkingRow>
                 </app:StatusLine>
                 <app:ShrinkingRow Classes="statusWidgets" DockPanel.Dock="Right" Spacing="{x:Static app:Gaps.Group}" VerticalAlignment="Center">
                     <!-- Git, in a working tree: the branch checked out, a click opening the branches as the toolbar's Git

@@ -21,6 +21,7 @@ public static class GodotScriptTemplates
     public const string FileName = "Passenger.cs";
 
     /// <summary>The name Godot's dialog lists a template by, which says it is Passenger's.</summary>
+    [VerbatimWords("the template's name, as its file has it")]
     public const string Name = "Passenger (this project's style)";
 
     /// <summary>The base classes a template is offered for, Node's applying to every node without one of its own.</summary>

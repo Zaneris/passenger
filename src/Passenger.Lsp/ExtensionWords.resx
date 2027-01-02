@@ -284,6 +284,86 @@
     <value>it changes the code a source generator makes at {place}, which no file holds as that code writes it</value>
     <comment>Why a language server's change was not made, after 'Introduce Parameter was not applied:': it reaches C# a generator writes (a Razor component's) where the file it is made from does not hold that code as written; {place} the file and line (Home.razor:17).</comment>
   </data>
+  <data name="ComponentMoveUnread" xml:space="preserve">
+    <value>the uses of {type}, whose namespace could not be worked out</value>
+    <comment>What moving a Razor component's file left as it was, after the file's name; {type} the component's.</comment>
+  </data>
+  <data name="ImportLineLeft" xml:space="preserve">
+    <value>{fileName} gave it {line}, which goes over several lines and was not brought along</value>
+    <comment>Said of a Razor component moved to another folder, as a clause after its file's name: the _Imports.razor of the folder it left gave it a directive that goes over several lines, its first {line}.</comment>
+  </data>
+  <data name="PageGuardedThere" xml:space="preserve">
+    <value>{line} was not brought along, as pages are protected there: who could open it before may not now</value>
+    <comment>Said of a Razor component moved to another folder, as a clause after its file's name: a page opened to anybody by its old folder came under a folder that asks for authorization; {line} is @attribute [AllowAnonymous] as written.</comment>
+  </data>
+  <data name="PageOpenThere" xml:space="preserve">
+    <value>anybody can open it there: {line} of its new folder undoes every [Authorize]</value>
+    <comment>Said of a Razor component moved to another folder, as a clause after its file's name: a page that asked for authorization came under a folder that opens its pages to anybody; {line} is @attribute [AllowAnonymous] as written, [Authorize] an attribute's name.</comment>
+  </data>
+  <data name="ImportGivesOther" xml:space="preserve">
+    <value>{line} was not brought along, as its new folder gives it {other}</value>
+    <comment>Said of a Razor component moved to another folder, as a clause after its file's name: a class takes the attribute only once, and the new folder gives another; both as written.</comment>
+  </data>
+  <data name="OwnGaveWay" xml:space="preserve">
+    <value>its own {line} was taken out, as its new folder gives it {other} and a class takes only one</value>
+    <comment>Said of a Razor component moved to another folder, as a clause after its file's name: both attributes as written.</comment>
+  </data>
+  <data name="GivenTwice" xml:space="preserve">
+    <value>it does not build there: its code-behind and its new folder both give it {line}, which a class takes only once</value>
+    <comment>Said of a Razor component moved to another folder, as a clause after its file's name: {line} the attribute as written.</comment>
+  </data>
+  <data name="HelperLost" xml:space="preserve">
+    <value>its tags that {helper} ran for go to the browser as they are written</value>
+    <comment>Said of a Razor page moved to another folder, as a clause after its file's name: {helper} a tag helper's class (AnchorTagHelper), which made the page's tags and does not reach it there.</comment>
+  </data>
+  <data name="HelpersPrefixed" xml:space="preserve">
+    <value>its tag helpers do not run there: {line} of its new folder asks for a prefix its tags lack</value>
+    <comment>Said of a Razor page moved to another folder, as a clause after its file's name: {line} the line of the new folder's _ViewImports.cshtml as written, such as @tagHelperPrefix th:, after which only tags beginning with th: run a tag helper.</comment>
+  </data>
+  <data name="PageStartLost" xml:space="preserve">
+    <value>{file} no longer runs before it, where its layout may be set</value>
+    <comment>Said of a Razor page moved to another folder, as a clause after its file's name: {file} a _ViewStart.cshtml of the folder it left, whose code ran before the page's and may set its layout.</comment>
+  </data>
+  <data name="PageStartThere" xml:space="preserve">
+    <value>{file} runs before it there and may set another layout</value>
+    <comment>Said of a Razor page moved to another folder, as a clause after its file's name: {file} a _ViewStart.cshtml of its new folder, whose code runs before the page's and may set its layout.</comment>
+  </data>
+  <data name="ConventionFollows" xml:space="preserve">
+    <value>{call} names {path} now</value>
+    <comment>Said after a folder of Razor pages, or a page, was moved or renamed, as a clause after the name of the code's file: {call} the call in it as it was written, such as AuthorizeFolder("/Admin"), {path} the folder or page it was changed to name (/Staff).</comment>
+  </data>
+  <data name="ConventionLost" xml:space="preserve">
+    <value>{call} in {file} protected it where it was and no longer does</value>
+    <comment>Said of a Razor page moved to another folder, as a clause after its file's name: {call} a call in the program's code as written, such as AuthorizeFolder("/Admin"), {file} the code's file (Program.cs).</comment>
+  </data>
+  <data name="ConventionOpens" xml:space="preserve">
+    <value>{call} in {file} opens it to anybody there</value>
+    <comment>Said of a Razor page moved to another folder, as a clause after its file's name: {call} a call in the program's code as written, such as AllowAnonymousToFolder("/Open"), {file} the code's file (Program.cs).</comment>
+  </data>
+  <data name="ConventionClosed" xml:space="preserve">
+    <value>{call} in {file} opened it to anybody where it was and no longer does</value>
+    <comment>Said of a Razor page moved to another folder, as a clause after its file's name: {call} a call in the program's code as written, such as AllowAnonymousToFolder("/Open"), {file} the code's file (Program.cs).</comment>
+  </data>
+  <data name="ComponentOutOfReach" xml:space="preserve">
+    <value>a use of {type}, which is in {project} now, and {user} does not reference it</value>
+    <comment>What moving a Razor component's file to another project left as it was, after the file's name; {type} the component, {project} the project it is in now, {user} the project of the file that uses it.</comment>
+  </data>
+  <data name="ComponentCodeLeft" xml:space="preserve">
+    <value>the code of {type}, which goes in the namespace {space} beside other types</value>
+    <comment>What moving a Razor component's file left as it was, after its code-behind file's name: that file declares other types too; {type} the component, {space} the namespace its folder gives it now.</comment>
+  </data>
+  <data name="CodeBehindWithoutPart" xml:space="preserve">
+    <value>{fileName} is there, but declares no partial class {type}</value>
+    <comment>Why a Razor component's @code block was not taken to its code-behind, as a clause; {fileName} the code-behind there, {type} the component's class.</comment>
+  </data>
+  <data name="CodeBehindStays" xml:space="preserve">
+    <value>{fileName} holds what @code can''t: a constructor, a modifier, a constraint, another type or a # directive outside the class</value>
+    <comment>Why a Razor component's code-behind was not moved into its @code block, as a clause; {fileName} the code-behind. "# directive" is a line such as #if, #region or #pragma.</comment>
+  </data>
+  <data name="CodeNotMovedWhole" xml:space="preserve">
+    <value>not all of the code in {fileName} would come along</value>
+    <comment>Why the code in a Razor component's @code block was not moved to its code-behind, as a clause after a colon; {fileName} the component's file.</comment>
+  </data>
   <data name="MovedUseLeft" xml:space="preserve">
     <value>a use of {type} in code made from this file, which Move to Namespace cannot change</value>
     <comment>A use Move to Namespace left as it was, in the C# a generator writes from a file (a Razor component's markup), written with a namespace the file does not hold as the code does; {type} the type's name.</comment>
@@ -683,5 +763,29 @@
   <data name="SignatureNeedsRestart" xml:space="preserve">
     <value>Changing the signature of {kind, select, constructor {constructor} operator {operator} indexer {indexer} property {property} event {event} other {method}} ''{member}'' requires restarting the application: {file}:{line} still calls it as it was</value>
     <comment>Why Hot Reload cannot apply an edit: a member's signature changed while code loaded still calls it as it was; {member} as the compiler names it, {file} and {line} where a call stands.</comment>
+  </data>
+  <data name="OffWindowsNeedsRestart" xml:space="preserve">
+    <value>Applying this edit requires restarting the application: its calls in {assembly} could not be made to work off Windows</value>
+    <comment>Why Hot Reload cannot apply an edit to a Windows Forms app run on macOS or Linux: its build has some calls go elsewhere, and the edit's calls could not be; {assembly} is the edited assembly's file.</comment>
+  </data>
+  <data name="RoslynFailedAtEdit" xml:space="preserve">
+    <value>Applying this edit requires restarting the application: Roslyn failed as it compared it with the running code</value>
+    <comment>Why Hot Reload cannot apply an edit: the C# compiler, Roslyn, met an error of its own as it worked out what the edit changes.</comment>
+  </data>
+  <data name="SourceGeneratedJson" xml:space="preserve">
+    <value>Use source-generated JSON through {context}</value>
+    <comment>A change offered in Show Fixes for a call that reads or writes JSON in an app for native AOT; source-generated as .NET's documentation says it, {context} the class it goes through, as code names it.</comment>
+  </data>
+  <data name="EndpointJson" xml:space="preserve">
+    <value>Give the endpoints'' JSON types to {context}</value>
+    <comment>A change offered in Show Fixes at a web app's endpoint in an app for native AOT: a class is told of every type the app's endpoints read and write as JSON; {context} the class, as code names it.</comment>
+  </data>
+  <data name="AppBaseDirectory" xml:space="preserve">
+    <value>Use AppContext.BaseDirectory</value>
+    <comment>A change offered in Show Fixes; AppContext.BaseDirectory is code and stays as it is.</comment>
+  </data>
+  <data name="ArrayByNew" xml:space="preserve">
+    <value>Make the array with new</value>
+    <comment>A change offered in Show Fixes for a call that makes an array; new is C#'s keyword and stays as it is.</comment>
   </data>
 </root>

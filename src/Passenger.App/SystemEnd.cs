@@ -24,6 +24,24 @@ public static class SystemEnd
     /// there to answer in the time given.</summary>
     public static bool Asked { get; private set; }
 
+    /// <summary>Whether the system may end the session by a close of the windows as an app's own quit closes them, as Windows
+    /// ends one as its person signs out, where its shutdown and every other system say what they are.</summary>
+    public static bool SignsOutAsQuit { get; set; } = OperatingSystem.IsWindows();
+
+    /// <summary>Whether a window's close is the system's, ending the session or Passenger: nobody may be there to answer.</summary>
+    internal static bool Ends(Avalonia.Controls.WindowClosingEventArgs closing) => Asked || closing.CloseReason == Avalonia.Controls.WindowCloseReason.OSShutdown
+        || SignsOutAsQuit && closing is { CloseReason: Avalonia.Controls.WindowCloseReason.ApplicationShutdown, IsProgrammatic: false };
+
+    private static bool sessionEnds;
+
+    /// <summary>Whether the system ends Passenger, asked by its signal or as its session ends, by how the last window closed: what
+    /// Passenger would begin as it ends, an update's install above all, would be cut short, and is left for the next start.</summary>
+    public static bool Ending => Asked || sessionEnds;
+
+    /// <summary>A window closes, by the system or not: the last to close says which for Passenger, as a session's end that another
+    /// window held up may have been called off.</summary>
+    internal static void Closing(Avalonia.Controls.WindowClosingEventArgs closing) => sessionEnds = Ends(closing);
+
     /// <summary>Ends as <paramref name="ending"/>, what the process started, has ended, or once the time to wait for it is up,
     /// when the process's own exit ends what is left of it; an app's end on a device, which that would not, has its own.</summary>
     internal static Task EndedInTime(Task ending)
@@ -82,7 +100,7 @@ public static class SystemEnd
     }
 
     /// <summary>The request taken back, for a test whose process outlives the windows it closed.</summary>
-    public static void Forget() => Asked = false;
+    public static void Forget() => Asked = sessionEnds = false;
 
     /// <summary>The process gone, however far its end got, <see cref="Limit"/> after the system asked it to end, its state's
     /// changes written first, or later while an app's end on a device is under way: once every start there is out, within

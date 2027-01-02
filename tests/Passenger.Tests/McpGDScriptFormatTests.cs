@@ -12,9 +12,9 @@ public sealed class McpGDScriptFormatTests : McpRig
         string folder = TestFolders.Create("mcp-gdscript-format-");
         TestFolders.Write(folder, "main.gd", "extends Node\nvar speed:=2.0\nfunc _ready():\n    var party = [\n        \"Godot\",\n        \"Godette\"\n    ]\n    print (party,speed*2)\n");
         await using McpClient client = await Start(["--mcp", folder], languageServer: false);
-        Assert.Equal("Reformatted", (await Call(client, McpTools.Format, new() { ["path"] = "main.gd" })).GetString());
+        Assert.Equal("Reformatted", (await Call(client, McpTools.CodeRefactor, new() { ["kind"] = "reformat", ["path"] = "main.gd" })).GetProperty("said").GetString());
         Assert.Equal("extends Node\nvar speed := 2.0\n\n\nfunc _ready():\n\tvar party = [\n\t\t\"Godot\",\n\t\t\"Godette\",\n\t]\n\tprint(party, speed * 2)\n",
             File.ReadAllText(Path.Combine(folder, "main.gd")));
-        Assert.Equal("Already formatted", (await Call(client, McpTools.Format, new() { ["path"] = "main.gd" })).GetString());
+        Assert.Equal("Already formatted", (await Call(client, McpTools.CodeRefactor, new() { ["kind"] = "reformat", ["path"] = "main.gd" })).GetProperty("said").GetString());
     }
 }

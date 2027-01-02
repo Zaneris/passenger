@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="ru" original="../StateWords.resx">
+    <body>
+      <trans-unit id="DefaultsStand">
+        <source>its defaults stand</source>
+        <target state="translated" state-qualifier="leveraged-mt">действуют значения по умолчанию</target>
+        <note>What stands in place of a state file that did not read, as the words saying it was set aside end.</note>
+      </trans-unit>
+      <trans-unit id="InForceWritten">
+        <source>what this Passenger has in force is written in its place</source>
+        <target state="translated" state-qualifier="leveraged-mt">в исходный файл записаны текущие данные этого экземпляра Passenger</target>
+        <note>What stands in place of a state file that did not read as it was written, as the words saying it was set aside end.</note>
+      </trans-unit>
+      <trans-unit id="SetAside">
+        <source>{file} did not read, so {stands}: what it held is kept as {kept}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось прочитать {file}. Исходное содержимое сохранено в {kept}, а {stands}</target>
+        <note>The status bar where a state file (settings.json) did not read and was set aside; {kept} is the file it was moved to.</note>
+      </trans-unit>
+      <trans-unit id="Unread">
+        <source>{file} does not read ({why}): the values in force stand until it reads</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} не читается ({why}): действующие значения сохраняются, пока он не прочитается</target>
+        <note>The status bar where a state file does not read and is left as it is; {why} is the JSON reader's words, or InConflict's.</note>
+      </trans-unit>
+      <trans-unit id="InConflict">
+        <source>Git left a merge conflict in it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Git оставил в нём конфликт слияния</target>
+        <note>Why a file of a folder's .passenger does not read, {why} in Unread: it holds conflict markers.</note>
+      </trans-unit>
+      <trans-unit id="Passed">
+        <source>{file}'s {values}: {count, plural, one {its default stands} other {their defaults stand}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: {values} — {count, plural, =1 {действует значение по умолчанию} one {действуют значения по умолчанию} few {действуют значения по умолчанию} many {действуют значения по умолчанию} other {действуют значения по умолчанию}}</target>
+        <note>The status bar where values of a state file were of the wrong kind and passed over; {values} says each, {count} counts them.</note>
+      </trans-unit>
+      <trans-unit id="PassedOwnStands">
+        <source>{file}'s {values}: {count, plural, one {your own setting stands} other {your own settings stand}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: {values}: {count, plural, one {действует ваша собственная настройка} few {действуют ваши собственные настройки} many {действуют ваши собственные настройки} other {действуют ваши собственные настройки}}</target>
+        <note>The status bar where a repository's settings file holds values that can't be used, of the wrong kind or a choice this Passenger does not have, and the person's own stay in force; {values} says each, {count} counts them.</note>
+      </trans-unit>
+      <trans-unit id="PassedValue">
+        <source>{name} is {value}, where {kind} goes</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: {value}, а требуется {kind}</target>
+        <note>One value of a state file passed over: its name, the value as written and the kind of value its setting takes.</note>
+      </trans-unit>
+      <trans-unit id="AnotherKind">
+        <source>another kind of value</source>
+        <target state="translated" state-qualifier="leveraged-mt">другой вид значения</target>
+        <note>The kind of value a state file's unknown setting takes.</note>
+      </trans-unit>
+      <trans-unit id="KnownChoice">
+        <source>a choice this Passenger has</source>
+        <target state="translated" state-qualifier="leveraged-mt">вариант, который есть в этом Passenger</target>
+        <note>What goes where a settings file names a choice this Passenger does not have (one a later version added, or a misspelt one), as the kind of value in PassedValue.</note>
+      </trans-unit>
+      <trans-unit id="TrueOrFalse">
+        <source>true or false</source>
+        <target state="translated" state-qualifier="leveraged-mt">true или false</target>
+        <note>The kind of value a state file's yes-or-no setting takes.</note>
+      </trans-unit>
+      <trans-unit id="Text">
+        <source>text</source>
+        <target state="translated" state-qualifier="leveraged-mt">текст</target>
+        <note>The kind of value a state file's setting of words takes.</note>
+      </trans-unit>
+      <trans-unit id="Number">
+        <source>a number</source>
+        <target state="translated" state-qualifier="leveraged-mt">число</target>
+        <note>The kind of value a state file's numeric setting takes.</note>
+      </trans-unit>
+      <trans-unit id="Object">
+        <source>an object</source>
+        <target state="translated" state-qualifier="leveraged-mt">объект</target>
+        <note>The kind of value a state file's setting of named values takes, as JSON names it.</note>
+      </trans-unit>
+      <trans-unit id="List">
+        <source>a list</source>
+        <target state="translated" state-qualifier="leveraged-mt">список</target>
+        <note>The kind of value a state file's setting of several values takes.</note>
+      </trans-unit>
+      <trans-unit id="AtLine">
+        <source>{why}, at line {line}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{why}, строка {line}</target>
+        <note>Why a state file did not read, with the line where its text stopped reading: {why} the JSON reader's own words, {line} the line.</note>
+      </trans-unit>
+      <trans-unit id="NotTheFiles">
+        <source>Passed over in {file}: {refused}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Пропущено в {file}: {refused}</target>
+        <note>The status bar where a repository's .passenger/settings.json ({file}) sets a setting only the person sets; {refused} says each, as "theme is yours alone to set, never a repository's: …".</note>
+      </trans-unit>
+      <trans-unit id="TeamFilesTracked">
+        <source>{files} {count, plural, one {stays} other {stay}} at the folder's top while Git tracks {count, plural, one {it} other {them}}: {action} moves {count, plural, one {it} other {them}} into .passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">Пока Git отслеживает {count, plural, =1 {файл {files}, он остаётся} one {файлы {files}, они остаются} few {файлы {files}, они остаются} many {файлы {files}, они остаются} other {файлы {files}, они остаются}} в корне папки. Команда «{action}» переместит {count, plural, =1 {его} one {их} few {их} many {их} other {их}} в .passenger</target>
+        <note>The status bar as a folder opens whose team files ({files}, listed; {count} of them) an earlier Passenger kept at its top and Git tracks, so Passenger leaves them there; {action} is Move Team Files into .passenger, which the status bar offers.</note>
+      </trans-unit>
+      <trans-unit id="SharedName">
+        <source>{name} (shared)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} (общая)</target>
+        <note>The name a run configuration or a database connection that came with the folder, in its .passenger, goes by beside the person's own of the same name ({name}).</note>
+      </trans-unit>
+      <trans-unit id="PutBeside">
+        <source>{names} {count, plural, one {is in this folder''s .passenger too, set otherwise: yours stays as it was, and the folder''s is beside it as {put}} other {are in this folder''s .passenger too, set otherwise: yours stay as they were, and the folder''s are beside them as {put}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, =1 {Запись {names} есть и в папке .passenger этой папки, но с другими параметрами: ваша осталась прежней, а запись папки добавлена рядом как {put}} one {Записи {names} есть и в папке .passenger этой папки, но с другими параметрами: ваши остались прежними, а записи папки добавлены рядом как {put}} few {Записи {names} есть и в папке .passenger этой папки, но с другими параметрами: ваши остались прежними, а записи папки добавлены рядом как {put}} many {Записи {names} есть и в папке .passenger этой папки, но с другими параметрами: ваши остались прежними, а записи папки добавлены рядом как {put}} other {Записи {names} есть и в папке .passenger этой папки, но с другими параметрами: ваши остались прежними, а записи папки добавлены рядом как {put}}}</target>
+        <note>The status bar once a folder is trusted, or opens, whose .passenger holds run configurations or database connections ({names}, listed; {count} of them) of the names of the person's own; {put} lists the names the folder's go by beside them.</note>
+      </trans-unit>
+      <trans-unit id="StaysYours">
+        <source>This folder''s .passenger has another version of {what}: yours stays as it is</source>
+        <target state="translated" state-qualifier="leveraged-mt">В папке .passenger этой папки есть другая версия: {what}. Ваша остаётся без изменений</target>
+        <note>The status bar once a folder is trusted, or opens, whose .passenger holds something the person set otherwise and which cannot stand beside it; {what} lists it (the breakpoint at Program.cs:12, the changes to Web).</note>
+      </trans-unit>
+      <trans-unit id="BreakpointAt">
+        <source>the breakpoint at {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">точка останова в {place}</target>
+        <note>A breakpoint the folder's .passenger has otherwise than the person, in the list of what stays as the person has it; {place} is its file and line (Program.cs:12) or its method.</note>
+      </trans-unit>
+      <trans-unit id="BookmarkNumbered">
+        <source>bookmark {digit}</source>
+        <target state="translated" state-qualifier="leveraged-mt">закладка {digit}</target>
+        <note>A numbered bookmark whose digit the folder's .passenger uses for another line, in the list of what stays as the person has it.</note>
+      </trans-unit>
+      <trans-unit id="ChangesTo">
+        <source>the changes to {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">изменения в {name}</target>
+        <note>The changes to a generated run configuration, or a test session, the folder's .passenger has otherwise than the person, in the list of what stays as the person has it.</note>
+      </trans-unit>
+      <trans-unit id="NotTakenIn">
+        <source>{file} does not read, so what it keeps of this folder is not shown: it stays as {kept}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Файл {file} не читается, поэтому сохранённое в нём для этой папки не показано: он остаётся как {kept}</target>
+        <note>The status bar once a folder is trusted, or opens, where a file of Passenger's own state folder with what the person set for the folder ({file}, breakpoints.json) does not read; {kept} is its path, which a click shows.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointWith">
+        <source>the breakpoint at {place} (the folder''s has {text})</source>
+        <target state="translated" state-qualifier="leveraged-mt">точка останова в {place} (у точки из папки: {text})</target>
+        <note>A breakpoint the folder's .passenger has otherwise than the person, in the list of what stays as the person has it; {place} is its file and line (Program.cs:12) or its method, {text} the condition or log message the folder's has (count &gt; 3).</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

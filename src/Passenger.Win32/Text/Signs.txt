@@ -1,0 +1,465 @@
+Webdings|21|1F577
+Webdings|22|1F578
+Webdings|23|1F572
+Webdings|24|1F576
+Webdings|25|1F3C6
+Webdings|26|1F396
+Webdings|27|1F587
+Webdings|28|1F5E8
+Webdings|29|1F5E9
+Webdings|2A|1F5F0
+Webdings|2B|1F5F1
+Webdings|2C|1F336
+Webdings|2D|1F397
+Webdings|2E|1F67E
+Webdings|2F|1F67C
+Webdings|30|1F5D5 2013
+Webdings|31|1F5D6 25A1
+Webdings|32|1F5D7 29C9
+Webdings|33|23F4 25C0
+Webdings|34|23F5 25B6
+Webdings|35|23F6 25B2
+Webdings|36|23F7 25BC
+Webdings|37|23EA 00AB
+Webdings|38|23E9 00BB
+Webdings|39|23EE 23EA
+Webdings|3A|23ED 23E9
+Webdings|3B|23F8
+Webdings|3C|23F9 25A0
+Webdings|3D|23FA 25CF
+Webdings|3E|1F5DA
+Webdings|3F|1F5F3
+Webdings|40|1F6E0 2692
+Webdings|41|1F3D7
+Webdings|42|1F3D8
+Webdings|43|1F3D9
+Webdings|44|1F3DA
+Webdings|45|1F3DC
+Webdings|46|1F3ED
+Webdings|47|1F3DB
+Webdings|48|1F3E0 2302
+Webdings|49|1F3D6
+Webdings|4A|1F3DD
+Webdings|4B|1F6E3
+Webdings|4C|1F50D
+Webdings|4D|1F3D4
+Webdings|4E|1F441
+Webdings|4F|1F442
+Webdings|50|1F3DE
+Webdings|51|1F3D5
+Webdings|52|1F6E4
+Webdings|53|1F3DF
+Webdings|54|1F6F3
+Webdings|55|1F56C
+Webdings|56|1F56B
+Webdings|57|1F568
+Webdings|58|1F508
+Webdings|59|1F394 2665
+Webdings|5A|1F39D
+Webdings|5B|1F5EC
+Webdings|5C|1F67D
+Webdings|5D|1F5ED
+Webdings|5E|1F5EA
+Webdings|5F|1F5EB
+Webdings|60|2B94 21BB
+Webdings|61|2714 2713
+Webdings|62|1F6B2
+Webdings|63|2B1C 25A1
+Webdings|64|1F6E1
+Webdings|65|1F4E6
+Webdings|66|1F6F1
+Webdings|67|2B1B 25A0
+Webdings|68|1F691
+Webdings|69|1F6C8 2139
+Webdings|6A|1F6E9
+Webdings|6B|1F6F0
+Webdings|6C|1F7C8 2726
+Webdings|6D|1F574
+Webdings|6E|2B24 25CF
+Webdings|6F|1F6E5
+Webdings|70|1F694
+Webdings|71|1F5D8 21BB
+Webdings|72|1F5D9 2715
+Webdings|73|2753 003F
+Webdings|74|1F6F2
+Webdings|75|1F687
+Webdings|76|1F68D
+Webdings|77|26F3 2691
+Webdings|78|29B8 2298
+Webdings|79|26D4 2296
+Webdings|7A|1F6AD
+Webdings|7B|1F5EE
+Webdings|7C|23D0 007C
+Webdings|7D|1F5EF
+Webdings|7E|1F5F2 26A1
+Webdings|80|1F6B9
+Webdings|81|1F6BA
+Webdings|82|1F6C9
+Webdings|83|1F6CA
+Webdings|84|1F6BC
+Webdings|85|1F47D
+Webdings|86|1F3CB
+Webdings|87|26F7
+Webdings|88|1F3C2
+Webdings|89|1F3CC
+Webdings|8A|1F3CA
+Webdings|8B|1F3C4
+Webdings|8C|1F3CD
+Webdings|8D|1F3CE
+Webdings|8E|1F698
+Webdings|8F|1F5E0
+Webdings|90|1F6E2
+Webdings|91|1F4B0
+Webdings|92|1F3F7
+Webdings|93|1F4B3
+Webdings|94|1F46A
+Webdings|95|1F5E1
+Webdings|96|1F5E2
+Webdings|97|1F5E3
+Webdings|98|272F
+Webdings|99|1F584
+Webdings|9A|1F585
+Webdings|9B|1F583 2709
+Webdings|9C|1F586
+Webdings|9D|1F5B9
+Webdings|9E|1F5BA
+Webdings|9F|1F5BB
+Webdings|A0|1F575
+Webdings|A1|1F570
+Webdings|A2|1F5BD
+Webdings|A3|1F5BE
+Webdings|A4|1F4CB
+Webdings|A5|1F5D2
+Webdings|A6|1F5D3
+Webdings|A7|1F56E 1F4D6
+Webdings|A8|1F4DA
+Webdings|A9|1F5DE
+Webdings|AA|1F5DF
+Webdings|AB|1F5C3
+Webdings|AC|1F5C2
+Webdings|AD|1F5BC
+Webdings|AE|1F3AD
+Webdings|AF|1F39C 266B
+Webdings|B0|1F398
+Webdings|B1|1F399
+Webdings|B2|1F3A7
+Webdings|B3|1F4BF
+Webdings|B4|1F39E
+Webdings|B5|1F4F7
+Webdings|B6|1F39F
+Webdings|B7|1F3AC
+Webdings|B8|1F4FD
+Webdings|B9|1F4F9
+Webdings|BA|1F4FE
+Webdings|BB|1F4FB
+Webdings|BC|1F39A
+Webdings|BD|1F39B
+Webdings|BE|1F4FA
+Webdings|BF|1F4BB
+Webdings|C0|1F5A5
+Webdings|C1|1F5A6
+Webdings|C2|1F5A7
+Webdings|C3|1F579
+Webdings|C4|1F3AE
+Webdings|C5|1F57B
+Webdings|C6|1F57C
+Webdings|C7|1F4DF
+Webdings|C8|1F581
+Webdings|C9|1F580
+Webdings|CA|1F5A8
+Webdings|CB|1F5A9
+Webdings|CC|1F5BF
+Webdings|CD|1F5AA
+Webdings|CE|1F5DC
+Webdings|CF|1F512
+Webdings|D0|1F513
+Webdings|D1|1F5DD
+Webdings|D2|1F4E5
+Webdings|D3|1F4E4
+Webdings|D4|1F573
+Webdings|D5|1F323 2600
+Webdings|D6|1F324
+Webdings|D7|1F325
+Webdings|D8|1F326
+Webdings|D9|2601
+Webdings|DA|1F328
+Webdings|DB|1F327
+Webdings|DC|1F329
+Webdings|DD|1F32A
+Webdings|DE|1F32C
+Webdings|DF|1F32B
+Webdings|E0|1F31C 263E
+Webdings|E1|1F321
+Webdings|E2|1F6CB
+Webdings|E3|1F6CF
+Webdings|E4|1F37D
+Webdings|E5|1F378
+Webdings|E6|1F6CE
+Webdings|E7|1F6CD
+Webdings|E8|24C5
+Webdings|E9|267F
+Webdings|EA|1F6C6 26A0
+Webdings|EB|1F588
+Webdings|EC|1F393
+Webdings|ED|1F5E4
+Webdings|EE|1F5E5
+Webdings|EF|1F5E6
+Webdings|F0|1F5E7
+Webdings|F1|1F6EA 2708
+Webdings|F2|1F43F
+Webdings|F3|1F426
+Webdings|F4|1F41F
+Webdings|F5|1F415
+Webdings|F6|1F408
+Webdings|F7|1F66C
+Webdings|F8|1F66E
+Webdings|F9|1F66D
+Webdings|FA|1F66F
+Webdings|FB|1F5FA
+Webdings|FC|1F30D
+Webdings|FD|1F30F
+Webdings|FE|1F30E
+Webdings|FF|1F54A
+Wingdings|21|1F589 270E
+Wingdings|22|2702
+Wingdings|23|2701
+Wingdings|24|1F453
+Wingdings|25|1F56D
+Wingdings|26|1F56E
+Wingdings|27|1F56F
+Wingdings|28|1F57F 260E
+Wingdings|29|2706
+Wingdings|2A|1F582
+Wingdings|2B|1F583 2709
+Wingdings|2C|1F4EA
+Wingdings|2D|1F4EB
+Wingdings|2E|1F4EC
+Wingdings|2F|1F4ED
+Wingdings|30|1F5C0
+Wingdings|31|1F5C1
+Wingdings|32|1F5CE
+Wingdings|33|1F5CF
+Wingdings|34|1F5D0
+Wingdings|35|1F5C4
+Wingdings|36|231B
+Wingdings|37|1F5AE 2328
+Wingdings|38|1F5B0
+Wingdings|39|1F5B2
+Wingdings|3A|1F5B3
+Wingdings|3B|1F5B4
+Wingdings|3C|1F5AB
+Wingdings|3D|1F5AC
+Wingdings|3E|2707
+Wingdings|3F|270D
+Wingdings|40|1F58E
+Wingdings|41|270C
+Wingdings|42|1F44C
+Wingdings|43|1F44D
+Wingdings|44|1F44E
+Wingdings|45|261C 2190
+Wingdings|46|261E 2192
+Wingdings|47|261D 2191
+Wingdings|48|261F 2193
+Wingdings|49|1F590
+Wingdings|4A|263A
+Wingdings|4B|1F610
+Wingdings|4C|2639
+Wingdings|4D|1F4A3
+Wingdings|4E|2620
+Wingdings|4F|1F3F3 2690
+Wingdings|50|1F3F1
+Wingdings|51|2708
+Wingdings|52|263C
+Wingdings|53|1F4A7
+Wingdings|54|2744
+Wingdings|55|1F546 271D
+Wingdings|56|271E
+Wingdings|57|1F548
+Wingdings|58|2720
+Wingdings|59|2721
+Wingdings|5A|262A
+Wingdings|5B|262F
+Wingdings|5C|1F549 0950
+Wingdings|5D|2638
+Wingdings|5E|2648
+Wingdings|5F|2649
+Wingdings|60|264A
+Wingdings|61|264B
+Wingdings|62|264C
+Wingdings|63|264D
+Wingdings|64|264E
+Wingdings|65|264F
+Wingdings|66|2650
+Wingdings|67|2651
+Wingdings|68|2652
+Wingdings|69|2653
+Wingdings|6A|1F670 0026
+Wingdings|6B|1F675 0026
+Wingdings|6C|25CF
+Wingdings|6D|274D
+Wingdings|6E|25A0
+Wingdings|6F|25A1
+Wingdings|70|1F790 25A1
+Wingdings|71|2751
+Wingdings|72|2752
+Wingdings|73|2B27 2666
+Wingdings|74|29EB 2666
+Wingdings|75|25C6
+Wingdings|76|2756
+Wingdings|77|2B25 2666
+Wingdings|78|2327 2612
+Wingdings|79|2BB9 2353
+Wingdings|7A|2318
+Wingdings|7B|1F3F5 2740
+Wingdings|7C|1F3F6 273F
+Wingdings|7D|1F676 275D
+Wingdings|7E|1F677 275E
+Wingdings|80|24EA
+Wingdings|81|2460
+Wingdings|82|2461
+Wingdings|83|2462
+Wingdings|84|2463
+Wingdings|85|2464
+Wingdings|86|2465
+Wingdings|87|2466
+Wingdings|88|2467
+Wingdings|89|2468
+Wingdings|8A|2469
+Wingdings|8B|24FF
+Wingdings|8C|2776
+Wingdings|8D|2777
+Wingdings|8E|2778
+Wingdings|8F|2779
+Wingdings|90|277A
+Wingdings|91|277B
+Wingdings|92|277C
+Wingdings|93|277D
+Wingdings|94|277E
+Wingdings|95|277F
+Wingdings|96|1F662
+Wingdings|97|1F660
+Wingdings|98|1F661
+Wingdings|99|1F663
+Wingdings|9A|1F65E
+Wingdings|9B|1F65C
+Wingdings|9C|1F65D
+Wingdings|9D|1F65F
+Wingdings|9E|00B7
+Wingdings|9F|2022
+Wingdings|A0|2B1D 00B7
+Wingdings|A1|2B58 25CB
+Wingdings|A2|1F786 25CB
+Wingdings|A3|1F788 25CB
+Wingdings|A4|25C9
+Wingdings|A5|25CE
+Wingdings|A6|1F53F 274D
+Wingdings|A7|25AA
+Wingdings|A8|25FB 25A1
+Wingdings|A9|1F7C0 2726
+Wingdings|AA|2726
+Wingdings|AB|2605
+Wingdings|AC|2736
+Wingdings|AD|2734
+Wingdings|AE|2739
+Wingdings|AF|2735
+Wingdings|B0|2BD0
+Wingdings|B1|2316 2295
+Wingdings|B2|27E1
+Wingdings|B3|2311
+Wingdings|B4|2BD1
+Wingdings|B5|272A
+Wingdings|B6|2730
+Wingdings|B7|1F550
+Wingdings|B8|1F551
+Wingdings|B9|1F552
+Wingdings|BA|1F553
+Wingdings|BB|1F554
+Wingdings|BC|1F555
+Wingdings|BD|1F556
+Wingdings|BE|1F557
+Wingdings|BF|1F558
+Wingdings|C0|1F559
+Wingdings|C1|1F55A
+Wingdings|C2|1F55B
+Wingdings|C3|2BB0
+Wingdings|C4|2BB1
+Wingdings|C5|2BB2
+Wingdings|C6|2BB3
+Wingdings|C7|2BB4
+Wingdings|C8|2BB5
+Wingdings|C9|2BB6
+Wingdings|CA|2BB7
+Wingdings|CB|1F66A
+Wingdings|CC|1F66B
+Wingdings|CD|1F655
+Wingdings|CE|1F654
+Wingdings|CF|1F657
+Wingdings|D0|1F656
+Wingdings|D1|1F650
+Wingdings|D2|1F651
+Wingdings|D3|1F652
+Wingdings|D4|1F653
+Wingdings|D5|232B
+Wingdings|D6|2326
+Wingdings|D7|2B98 25C0
+Wingdings|D8|2B9A 27A2 25B6
+Wingdings|D9|2B99 25B2
+Wingdings|DA|2B9B 25BC
+Wingdings|DB|2B88 25C0
+Wingdings|DC|2B8A 27B2 25B6
+Wingdings|DD|2B89 25B2
+Wingdings|DE|2B8B 25BC
+Wingdings|DF|1F868 2190
+Wingdings|E0|1F86A 2192
+Wingdings|E1|1F869 2191
+Wingdings|E2|1F86B 2193
+Wingdings|E3|1F86C 2196
+Wingdings|E4|1F86D 2197
+Wingdings|E5|1F86F 2199
+Wingdings|E6|1F86E 2198
+Wingdings|E7|1F878 2190
+Wingdings|E8|1F87A 2794 2192
+Wingdings|E9|1F879 2191
+Wingdings|EA|1F87B 2193
+Wingdings|EB|1F87C 2196
+Wingdings|EC|1F87D 2197
+Wingdings|ED|1F87F 2199
+Wingdings|EE|1F87E 2198
+Wingdings|EF|21E6 2190
+Wingdings|F0|21E8 2192
+Wingdings|F1|21E7 2191
+Wingdings|F2|21E9 2193
+Wingdings|F3|2B04 2194
+Wingdings|F4|21F3 2195
+Wingdings|F5|2B01 2196
+Wingdings|F6|2B00 2197
+Wingdings|F7|2B03 2199
+Wingdings|F8|2B02 2198
+Wingdings|F9|1F8AC
+Wingdings|FA|1F8AD
+Wingdings|FB|2717
+Wingdings|FC|2713
+Wingdings|FD|2612
+Wingdings|FE|2611
+Marlett|30|1F5D5 2581
+Marlett|31|1F5D6 25A1
+Marlett|32|1F5D7 2750
+Marlett|33|25C0 25C4
+Marlett|34|25B6 25BA
+Marlett|35|25B2
+Marlett|36|25BC
+Marlett|37|2B73 25BC
+Marlett|38|25B8 25B6
+Marlett|39|25BE 25BC
+Marlett|61|2713 2714
+Marlett|62|2714
+Marlett|67|25A0
+Marlett|68|2022
+Marlett|69|2022
+Marlett|6E|25CF
+Marlett|72|2715 2716 00D7
+Marlett|73|003F
+Marlett|74|25B4 25B2
+Marlett|75|25BE 25BC
+Marlett|76|2B0D 2195
+Marlett|77|25C2 25C0

@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.App.CSharp;
+using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Text;
 
@@ -11,9 +12,11 @@ namespace Passenger.App.Navigation;
 /// <summary>A place Recent Locations shows: where it is, its file's name, the type and member it is in when known, and its
 /// line with those either side as the file has them (the first of them <see cref="FirstLine"/>, from zero), coloured as
 /// the file is.</summary>
-public sealed record RecentLocation(HistoryPlace Place, string Name, string? Member, int FirstLine, string Lines, IHighlighter? Colours)
+public sealed record RecentLocation(HistoryPlace Place, string Name, string? Member, int FirstLine, string Lines, IHighlighter? Colours) : INamesFile
 {
-    /// <summary>What tells its file apart from another of its name among the places shown (<see cref="Workspace.NamesApart"/>);
+    public string? NamedFile => Place.Path;
+
+    /// <summary>What tells its file apart from another of its name among the places shown (<see cref="NamesApart"/>);
     /// null where none shares its name.</summary>
     public string? Told { get; init; }
 
@@ -24,11 +27,7 @@ public sealed record RecentLocation(HistoryPlace Place, string Name, string? Mem
 
     /// <summary>Whether a query typed into the popup finds it: in its file's name or what tells it apart, what it is in, or its code.</summary>
     public bool Matches(string query) =>
-        query.Length == 0
-        || Name.Contains(query, StringComparison.OrdinalIgnoreCase)
-        || Told?.Contains(query, StringComparison.OrdinalIgnoreCase) == true
-        || Member?.Contains(query, StringComparison.OrdinalIgnoreCase) == true
-        || Lines.Contains(query, StringComparison.OrdinalIgnoreCase);
+        Passenger.Core.TypedWords.Of(query).Fit(Name, Told, Member, Lines);
 }
 
 /// <summary>Recent Locations: the places left and edited, the latest first, each with its file (told apart from another of

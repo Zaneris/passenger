@@ -23,8 +23,9 @@ public class ProjectKindsTests
         ("a MAUI app", ProjectKind.Maui),
         ("an Avalonia app for Android", ProjectKind.Mobile),
         ("a WPF and Windows Forms app", ProjectKind.Wpf),
+        ("a Windows Forms app on .NET Framework", ProjectKind.WindowsForms),
         ("a web app of components and pages", ProjectKind.Blazor),
-        ("a Blazor Web App's client", ProjectKind.Blazor),
+        ("a Blazor Web App's client", ProjectKind.BlazorClient),
         ("a library named like an API", ProjectKind.Library),
         ("a project MSBuild could not evaluate", ProjectKind.Other),
     ];
@@ -32,13 +33,17 @@ public class ProjectKindsTests
     [Fact]
     public void A_project_is_the_kind_its_evaluation_says_never_its_name_and_each_kind_has_words_of_its_own() => Cases.All(
         ("a project is the kind its evaluation says", () => Cases.Each(Kinds, row => Assert.Equal(row.Kind, ProjectKinds.Of(Made(row.Project))), row => row.Project)),
-        ("a docker compose project and a shared project are their kinds by their files never evaluated", A_docker_compose_project_and_a_shared_project_are_their_kinds_by_their_files_never_evaluated),
+        ("a docker compose a shared and a database project are their kinds by their files", A_docker_compose_a_shared_and_a_database_project_are_their_kinds_by_their_files),
         ("every kind but other has words of its own said after a projects name", Every_kind_but_other_has_words_of_its_own_said_after_a_projects_name));
 
-    private static void A_docker_compose_project_and_a_shared_project_are_their_kinds_by_their_files_never_evaluated()
+    private static void A_docker_compose_a_shared_and_a_database_project_are_their_kinds_by_their_files()
     {
         Assert.Equal(ProjectKind.Compose, ProjectKinds.Of(ProjectModel.Unevaluated("/work/docker-compose.dcproj")));
         Assert.Equal(ProjectKind.Shared, ProjectKinds.Of(ProjectModel.Unevaluated("/work/Shop.Shared/Shop.Shared.shproj")));
+        const string database = "/work/Shop.Database/Shop.Database.sqlproj";
+        ProjectModel read = ProjectModel.From(database, Plain("Library", ["netstandard2.1"]) with { Path = database });
+        Assert.Equal((ProjectKind.Database, ProjectKind.Database), (ProjectKinds.Of(ProjectModel.Unevaluated(database)), ProjectKinds.Of(read)));
+        Assert.Empty(read.ShownFrameworks);
     }
 
     private static void Every_kind_but_other_has_words_of_its_own_said_after_a_projects_name()
@@ -65,6 +70,10 @@ public class ProjectKindsTests
         "an Avalonia app for Android" => Evaluated("Library", frameworks: ["net11.0-android"],
             properties: new() { [CarriedProperties.AndroidApplication] = "true", [CarriedProperties.EnableAvaloniaXamlCompilation] = "true" }),
         "a WPF and Windows Forms app" => Evaluated("WinExe", frameworks: ["net11.0-windows"], shared: [FrameworkNames.WindowsDesktop]),
+        "a Windows Forms app on .NET Framework" => ProjectModel.From(Project, Plain("WinExe", ["net48"]) with
+        {
+            Dependencies = [new FrameworkDependencies(null, [], []) { NetFrameworkDesktop = [FrameworkNames.WindowsForms] }],
+        }),
         "a web app of components and pages" => Evaluated("Exe", web: true, content: ["Components/App.razor", "Pages/Error.cshtml"]),
         "a Blazor Web App's client" => Evaluated("Exe", web: true, packages: ["Microsoft.AspNetCore.Components.WebAssembly"]),
         "a library named like an API" => ProjectModel.From(Folder + "/Shop.Api/Shop.Api.csproj", Plain("Library") with { Path = Folder + "/Shop.Api/Shop.Api.csproj" }),

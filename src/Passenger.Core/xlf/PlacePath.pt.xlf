@@ -3,9 +3,9 @@
   <file datatype="xml" source-language="en" target-language="pt" original="../PlacePath.resx">
     <body>
       <trans-unit id="Then">
-        <source>{place} | {step}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{place} | {step}</target>
-        <note>A place a person goes to, as every message names one (a menu item, a page of Settings, a tab of a tool window, another program's menu): {place} its steps so far (File, Settings | Editor), {step} the next (Save, Saving). Keep ' | ' as it stands, as the window shows it in every language.</note>
+        <source>{place} | {step}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} | {step}</target>
+        <note>A place a person goes to, as every message names one (a menu item, a page of Settings, a tab of a tool window, another program's menu): {place} its steps so far (File, Settings | Editor), {step} the next (Save, Saving). Keep the separator as it stands in every language: a no-break space, then '|' and a space, so a place wrapped over lines never breaks before its '|'.</note>
       </trans-unit>
     </body>
   </file>

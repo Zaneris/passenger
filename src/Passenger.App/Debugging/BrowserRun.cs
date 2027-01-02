@@ -25,6 +25,7 @@ public sealed partial class BrowserRun : IAsyncDisposable
     private readonly Process browser;
     private readonly Process proxy;
     private readonly string? apart;
+    private int ended;
 
     private BrowserRun(Process browser, Process proxy, CdpConnection page, string? apart)
     {
@@ -51,7 +52,7 @@ public sealed partial class BrowserRun : IAsyncDisposable
     public static async Task<BrowserRun> StartAsync(BrowserDebugging debugging, string profiles, Action<string> say, Action networkEnded, CancellationToken cancel)
     {
         string profile = Path.Combine(profiles, "browser");
-        (Process browser, int port)? started = await StartBrowserAsync(debugging.Browser, profile, networkEnded, cancel);
+        (Process browser, int port)? started = await StartBrowserAsync(debugging.Browser, profile, PassengerApp.ShowsNoWindow, networkEnded, cancel);
         string? apart = null;
         if (started is null)
         {
@@ -59,7 +60,7 @@ public sealed partial class BrowserRun : IAsyncDisposable
             apart = Path.Combine(profiles, $"browser-{Guid.NewGuid():N}");
             try
             {
-                started = await StartBrowserAsync(debugging.Browser, apart, networkEnded, cancel)
+                started = await StartBrowserAsync(debugging.Browser, apart, PassengerApp.ShowsNoWindow, networkEnded, cancel)
                     ?? throw new RefusedException(DebuggingWords.BrowserEndedUndebuggable(debugging.Browser.Name));
             }
             catch
@@ -121,7 +122,7 @@ public sealed partial class BrowserRun : IAsyncDisposable
     /// (DevToolsActivePort in the profile); null where it ended at once with exit code 0, handing its page to another browser
     /// on that profile. One that ended otherwise throws <see cref="InvalidOperationException"/> with its own last words, and
     /// where the system refused its sandbox, what lets Chromium run. Given up or failed, it leaves no browser running.</summary>
-    private static async Task<(Process Browser, int Port)?> StartBrowserAsync(ChromiumFound found, string profile, Action networkEnded, CancellationToken cancel)
+    internal static async Task<(Process Browser, int Port)?> StartBrowserAsync(ChromiumFound found, string profile, bool unseen, Action networkEnded, CancellationToken cancel)
     {
         Containers.OwnFiles.Folder(profile);
         string written = Path.Combine(profile, "DevToolsActivePort");
@@ -132,7 +133,7 @@ public sealed partial class BrowserRun : IAsyncDisposable
             // This machine's addresses go past it as they always do: the app and its proxy are reached directly.
             arguments.Add($"--proxy-server={proxy}");
         }
-        if (PassengerApp.ShowsNoWindow)
+        if (unseen)
         {
             arguments.Add("--headless=new");
         }
@@ -305,7 +306,7 @@ public sealed partial class BrowserRun : IAsyncDisposable
     }
 
     /// <summary>The id of the browser's one page, the blank one it started on.</summary>
-    private static async Task<string> PageTargetAsync(int port, CancellationToken cancel)
+    internal static async Task<string> PageTargetAsync(int port, CancellationToken cancel)
     {
         using HttpRequestMessage asked = OutboundHttp.Request(HttpMethod.Get, new Uri(string.Create(CultureInfo.InvariantCulture, $"http://127.0.0.1:{port}/json/list")));
         using HttpResponseMessage answer = await Http.SendAsync(asked, cancel);
@@ -317,17 +318,28 @@ public sealed partial class BrowserRun : IAsyncDisposable
             : throw new RefusedException(DebuggingWords.BrowserNoPage);
     }
 
+    /// <summary>Ends the browser and the proxy, however the page's conversation ends; again, nothing.</summary>
     public async ValueTask DisposeAsync()
     {
-        await Page.DisposeAsync();
-        ChildProcesses.Kill(proxy);
-        ChildProcesses.Kill(browser);
+        if (Interlocked.Exchange(ref ended, 1) != 0)
+        {
+            return;
+        }
+        try
+        {
+            await Page.DisposeAsync();
+        }
+        finally
+        {
+            ChildProcesses.Kill(proxy);
+            ChildProcesses.Kill(browser);
+        }
         // The browser lets go of its profile as it ends.
         await Task.WhenAny(browser.WaitForExitAsync(), Task.Delay(TimeSpan.FromSeconds(5)));
         Delete(apart);
     }
 
-    private static void Delete(string? folder)
+    internal static void Delete(string? folder)
     {
         if (folder is null)
         {

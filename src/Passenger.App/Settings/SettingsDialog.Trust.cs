@@ -34,7 +34,7 @@ public sealed partial class SettingsDialog
         trustApplied = trust.Kept;
         TrustedFolders.Set(trust.Kept);
         Add(TrustPage, SettingsWords.TrustedFoldersLabel, new StackPanel { MaxWidth = OptionRow.EditorWidth, Children = { TrustedFolders } },
-            SettingsWords.TrustedFoldersWords, SettingsWords.TrustedFoldersNote);
+            SettingsWords.TrustedFoldersWords, SettingsWords.TrustedFoldersNote, personsAlone: Refusals.NotTheRepositorys(SettingsWords.TrustedFoldersLabel, Refusals.PersonsTrust));
     }
 
     /// <summary>The answers' change put in force, from those applied last to those the table has now.</summary>
@@ -45,17 +45,22 @@ public sealed partial class SettingsDialog
             return;
         }
         TrustState now = TrustedFolders.Answers();
-        if (!Alike(now.Trusted, trustApplied.Trusted) || !Alike(now.Untrusted, trustApplied.Untrusted))
+        if (!Alike(now, trustApplied))
         {
             TrustState from = trustApplied;
             TrustState kept = trust.Apply(from, now);
             trustApplied = kept;
-            if (!Alike(kept.Trusted, now.Trusted) || !Alike(kept.Untrusted, now.Untrusted))
+            if (!Alike(kept, now))
             {
                 TrustedFolders.Set(kept);
             }
         }
-
-        static bool Alike(IReadOnlyList<string> one, IReadOnlyList<string> other) => new HashSet<string>(one, PathNames.Comparer).SetEquals(other);
     }
+
+    /// <summary>Whether the table's answers differ from those applied last.</summary>
+    private bool TrustWaiting => trust is not null && !Alike(TrustedFolders.Answers(), trustApplied);
+
+    private static bool Alike(TrustState one, TrustState other) => Alike(one.Trusted, other.Trusted) && Alike(one.Untrusted, other.Untrusted);
+
+    private static bool Alike(IReadOnlyList<string> one, IReadOnlyList<string> other) => new HashSet<string>(one, PathNames.Comparer).SetEquals(other);
 }

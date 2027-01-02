@@ -34,20 +34,28 @@ public sealed class WpfLiveTreeTests : IClassFixture<RestoredFolders>, IDisposab
     private readonly string folder = string.Empty;
     private readonly string? traceBefore = Environment.GetEnvironmentVariable(Wire.TraceVariable);
 
-    public WpfLiveTreeTests(RestoredFolders folders)
+    /// <summary>Whether the apps run on .NET Framework, where the debugger has them load the same inspectors.</summary>
+    private readonly bool onFramework;
+
+    public WpfLiveTreeTests(RestoredFolders folders) : this(folders, onFramework: false)
+    {
+    }
+
+    private WpfLiveTreeTests(RestoredFolders folders, bool onFramework)
     {
         this.folders = folders;
+        this.onFramework = onFramework;
         if (!OperatingSystem.IsWindows())
         {
             return;
         }
-        folder = PathNames.Canonical(folders.Take("wpftree-", made =>
+        folder = PathNames.Canonical(folders.Take(onFramework ? "wpftree48-" : "wpftree-", made =>
         {
             foreach (string file in Directory.GetFiles(Debuggees.Source("WpfTreeApp")))
             {
                 File.Copy(file, Path.Combine(made, Path.GetFileName(file)));
             }
-            return WpfApp.Project(made, "WpfTreeApp");
+            return onFramework ? WpfApp.FrameworkProject(made, "WpfTreeApp") : WpfApp.Project(made, "WpfTreeApp");
         }));
         // What the inspector did as the app started, quoted by a failure's message; the app launched inherits it.
         Environment.SetEnvironmentVariable(Wire.TraceVariable, Trace);
@@ -86,6 +94,24 @@ public sealed class WpfLiveTreeTests : IClassFixture<RestoredFolders>, IDisposab
         Flow.StepApart("a debugged Windows Forms app takes an edit of its form's design without being started again", () => new WpfLiveTreeTests(folders), t => t.A_debugged_windows_forms_app_takes_an_edit_of_its_forms_design_without_being_started_again());
     }
 
+    /// <summary>The same two apps built for .NET Framework, looked into as they are debugged: the same elements, values, places,
+    /// failed bindings, stops and clicks.</summary>
+    [AvaloniaFact]
+    public void Apps_debugged_on_net_framework_are_looked_into_as_dotnets_are()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        using IDisposable hang = Limits.BeginHang();
+        WpfLiveTreeTests New() => new(folders, onFramework: true);
+        Flow.StepApart("a WPF app shows its elements, where each value comes from, and goes to their XAML", New, t => t.A_debugged_wpf_app_shows_its_elements_where_each_value_comes_from_and_goes_to_their_xaml());
+        Flow.StepApart("a WPF app's misspelt binding shows in the debug console linked to its line and in Problems", New, t => t.A_debugged_wpf_apps_misspelt_binding_shows_in_the_debug_console_linked_to_its_line_and_in_problems());
+        Flow.StepApart("XAML Binding Errors stops a WPF app where its binding fails", New, t => t.Xaml_binding_errors_stops_a_debugged_wpf_app_where_its_binding_fails());
+        Flow.StepApart("Select Element chooses the element clicked in a WPF app", New, t => t.Select_element_chooses_the_element_clicked_in_a_wpf_app());
+        Flow.StepApart("a breakpoint on a WPF page's element and one on an attribute each stop at its XAML", New,
+            t => t.A_breakpoint_on_a_wpf_pages_element_and_one_on_an_attribute_each_stop_at_its_xaml_as_the_element_joins_the_window());
+        Flow.StepApart("a Windows Forms app shows its controls, where each value comes from in its designer code, and Select Element chooses the one clicked", New,
+            t => t.A_debugged_windows_forms_app_shows_its_controls_where_each_value_comes_from_in_its_designer_code_and_select_element_chooses_the_one_clicked());
+    }
+
     private void A_debugged_wpf_app_shows_its_elements_where_each_value_comes_from_and_goes_to_their_xaml()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
@@ -96,6 +122,7 @@ public sealed class WpfLiveTreeTests : IClassFixture<RestoredFolders>, IDisposab
         Assert.Contains(tree.Rows, r => r.Element is { Type: "StackPanel", Name: "Panel" });
         Assert.Contains(tree.Rows, r => r.Element is { Type: "TextBlock", Name: "Greeting" });
         Assert.Contains(tree.Rows, r => r.Element is { Type: "Button", Name: "Delete" });
+        Ui.WaitFor(() => tree.Rows.First(r => r.Element.Name == "Delete").Says == "Delete", () => $"Delete's row to say its caption, not {tree.Rows.First(r => r.Element.Name == "Delete").Says}");
         Assert.True(window.LiveApp is { Kind: LiveAppKind.Wpf } && window.LiveApp.Framework.StartsWith("WPF ", StringComparison.Ordinal),
             $"The app was taken for {window.LiveApp?.Kind}, {window.LiveApp?.Framework}");
 
@@ -279,6 +306,7 @@ public sealed class WpfLiveTreeTests : IClassFixture<RestoredFolders>, IDisposab
             $"The app was taken for {window.LiveApp?.Kind}, {window.LiveApp?.Framework}");
         Assert.Equal("MainForm", tree.Rows[0].Element.Type);
         Assert.Contains(tree.Rows, r => r.Element is { Type: "ToolStripMenuItem", Name: "HelpItem" });
+        Ui.WaitFor(() => tree.Rows.First(r => r.Element.Name == "HelpItem").Says is { Length: > 0 }, "the menu item's row to say its caption");
 
         ElementDetails count = Choose(window, "Count");
         PropertyValue text = count.Properties.Single(p => p.Name == "Text");
@@ -329,18 +357,30 @@ public sealed class WpfLiveTreeTests : IClassFixture<RestoredFolders>, IDisposab
         Assert.Contains("Design changes applied: MainForm.Designer.cs (MainForm)", window.Debugger.LastApplied!.Said.English, StringComparison.Ordinal);
         Choose(window, "Counter");
         Assert.Equal("\"Counted\"", Choose(window, "Count").Properties.Single(p => p.Name == "Text").Value);
+        // A form inside another is one of the app's open forms and among the other's controls: a control added comes into it once.
+        Ui.TypeToDebugged(window, "inside");
+        Ui.WaitFor(() => Console().Contains("inside there", StringComparison.Ordinal), "the app to open a form inside another");
+        before = window.Debugger.LastApplied;
+        pane.Choose(string.Empty);
+        WinFormsDesignerTests.AddFromToolbox(window, "Button");
+        Ui.WaitFor(() => window.Debugger.LastApplied is { } now && now != before && now.Said.English.Contains("Design changes", StringComparison.Ordinal), () => $"the button to reach the app, not \"{window.Debugger.LastApplied?.Said}\"; {window.Status}");
+        Ui.TypeToDebugged(window, "buttons");
+        Ui.WaitFor(() => Console().Contains("buttons ", StringComparison.Ordinal), "the app to say how many buttons its forms have");
+        Assert.Contains("buttons 1 1", Console(), StringComparison.Ordinal);
         Stop(window);
         window.Close();
+
+        string Console() => window.BottomPanel.Debug.Console.Document.Snapshot.ToString();
     }
 
     /// <summary>FormsTreeApp's project, written once for every step that runs it.</summary>
-    private string FormsFolder() => PathNames.Canonical(folders.Take("formstree-", made =>
+    private string FormsFolder() => PathNames.Canonical(folders.Take(onFramework ? "formstree48-" : "formstree-", made =>
     {
         foreach (string file in Directory.GetFiles(Debuggees.Source("FormsTreeApp")))
         {
             File.Copy(file, Path.Combine(made, Path.GetFileName(file)));
         }
-        return WpfApp.Project(made, "FormsTreeApp", forms: true);
+        return onFramework ? WpfApp.FrameworkProject(made, "FormsTreeApp", forms: true) : WpfApp.Project(made, "FormsTreeApp", forms: true);
     }));
 
     /// <summary>Under Debug, a breakpoint on the line of a WPF page's element, and one on another element's attribute, each
@@ -374,7 +414,7 @@ public sealed class WpfLiveTreeTests : IClassFixture<RestoredFolders>, IDisposab
         string frames = string.Join(" < ", stop.Frames.Take(12).Select(f => $"{f.Name} {Path.GetFileName(f.Source?.Path)}:{f.Line}"));
         Assert.True(stop.Top?.Source?.Path == Xaml && stop.Top.Line == count + 1, $"The stop was shown at {stop.Top?.Source?.Path}:{stop.Top?.Line}, not Count's line {count + 1} ({frames})");
         Assert.True(stop.Frames.Count > 1, $"The stop showed no frames of the app's below its XAML: {frames}");
-        Assert.Contains("Count", Ui.Await(window.Debugger.Session!.EvaluateAsync("((System.Windows.FrameworkElement)element).Name", stop.Top!.Id, EvaluateContexts.Watch), "the element made").Result,
+        Assert.Contains("Count", Ui.Await(window.Debugger.Session!.EvaluateAsync("((System.Windows.FrameworkElement)element).Name", stop.Top!, EvaluateContexts.Watch), "the element made").Result,
             StringComparison.Ordinal);
         Ui.WaitFor(() => window.EditorArea.Active?.Path == Xaml && window.EditorArea.CodeEditor.CaretPosition.Line == count, "the editor to show Count's line");
 
@@ -385,13 +425,13 @@ public sealed class WpfLiveTreeTests : IClassFixture<RestoredFolders>, IDisposab
         Ui.WaitFor(() => resumed, "the program to go on");
         stop = Stopped(window, "the stop as Right joins the window, and not Left, which starts on its line before it");
         Assert.True(stop.Top?.Source?.Path == Xaml && stop.Top.Line == shared + 1, $"The second stop was shown at {stop.Top?.Source?.Path}:{stop.Top?.Line}, not Right's line {shared + 1}");
-        Assert.Equal("\"right\"", Ui.Await(session.EvaluateAsync("((System.Windows.Controls.TextBlock)element).Text", stop.Top!.Id, EvaluateContexts.Watch), "the element stopped at").Result);
+        Assert.Equal("\"right\"", Ui.Await(session.EvaluateAsync("((System.Windows.Controls.TextBlock)element).Text", stop.Top!, EvaluateContexts.Watch), "the element stopped at").Result);
         resumed = false;
         Ui.Run(window, AppActions.Resume);
         Ui.WaitFor(() => resumed, "the program to go on");
         stop = Stopped(window, "the stop as Hello joins the window, its Text set");
         Assert.True(stop.Top?.Source?.Path == Xaml && stop.Top.Line == hello + 1, $"The third stop was shown at {stop.Top?.Source?.Path}:{stop.Top?.Line}, not Hello's line {hello + 1}");
-        Assert.Equal("\"Nobody greeted\"", Ui.Await(session.EvaluateAsync("((System.Windows.Controls.TextBlock)element).Text", stop.Top!.Id, EvaluateContexts.Watch), "Hello's Text").Result);
+        Assert.Equal("\"Nobody greeted\"", Ui.Await(session.EvaluateAsync("((System.Windows.Controls.TextBlock)element).Text", stop.Top!, EvaluateContexts.Watch), "Hello's Text").Result);
         Stop(window);
 
         // Built with no element's place recorded, as a Release build is, each XAML breakpoint says why it cannot stop.

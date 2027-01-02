@@ -48,11 +48,11 @@ public partial class MainWindow
     /// <summary>The key that takes a choice the other way (<see cref="RunOffersPopup.Otherwise"/>), in words.</summary>
     private static Words OtherwiseKey => KeyWords.Of(Avalonia.Input.Key.Enter, Avalonia.Input.KeyModifiers.Shift);
 
-    /// <summary>The configurations as the toolbar's menu lists them, each saying <paramref name="detail"/> beside it, or
-    /// greyed with why where it cannot launch here.</summary>
-    private IEnumerable<RunOffer> ConfigurationChoices(Words detail) =>
-        Configurations.Where(c => !c.IsScript || !c.Generated).Concat(Configurations.Where(c => c is { IsScript: true, Generated: true }))
-            .Select(c => new RunOffer(Words.Verbatim(c.Name), detail, Configuration: c, Refused: WhyNotHere(c)));
+    /// <summary>The configurations as every list shows them (<see cref="Listed"/>), each saying beside its name what stands
+    /// there (why it cannot run, say), that it is the one chosen, on which the popup opens, or else <paramref name="detail"/>.</summary>
+    private IEnumerable<RunOffer> ConfigurationChoices(Words detail) => Configurations.Select(Listed).Select(l => new RunOffer(l.Shown,
+        (l.IsChosen, l.Beside) switch { (true, { } beside) => Clauses.Then(RunWords.ChosenConfiguration, beside), (true, null) => RunWords.ChosenConfiguration, _ => l.Beside ?? detail },
+        l.Configuration) { IsChosen = l.IsChosen, IsRefused = l.WhyNot is not null, Tip = l.Tip });
 
     /// <summary>What was chosen, run: a configuration, chosen as the toolbar's is, then run or debugged by its action; a command
     /// line in a Terminal tab of its own; an action by itself.</summary>

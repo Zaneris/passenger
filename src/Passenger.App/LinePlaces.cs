@@ -17,7 +17,10 @@ public static class LinePlaces
 
     /// <summary>A place and a line of <paramref name="text"/>.</summary>
     public static string WithLine(string place, TextSnapshot text, int offset) =>
-        string.Create(CultureInfo.InvariantCulture, $"{place}:{text.GetLineFromOffset(Math.Min(offset, text.Length)) + 1}");
+        WithLine(place, text.GetLineFromOffset(Math.Min(offset, text.Length)));
+
+    /// <summary>A place and a line, counted from 0.</summary>
+    public static string WithLine(string place, int line) => string.Create(CultureInfo.InvariantCulture, $"{place}:{line + 1}");
 
     /// <summary>A place and the lines a selection spans: one line, its own; several, the first to the last, a selection that
     /// ends at a line's start ending on the line before it.</summary>

@@ -30,7 +30,7 @@ internal static class Components
         {
             return held;
         }
-        return Controls(root).FirstOrDefault(c => c.Site is not null && NameOf(c, root) == name);
+        return Controls(root).FirstOrDefault(c => Own(c) && NameOf(c, root) == name);
     }
 
     private static IEnumerable<Control> Controls(Control holder)
@@ -79,11 +79,18 @@ internal static class Components
     /// their items), then the rest of the container's (the tray's, a list's columns).</summary>
     public static List<DesignedBox> Boxes(IDesignerHost host, Control root, Point origin, int bar)
     {
+        Size bars = Passenger.Inspector.WinForms.ControlDrawing.BarsOf(root);
         List<DesignedBox> boxes =
         [
-            new DesignedBox(string.Empty, root.GetType().Name, null, 0, 0, root.ClientSize.Width, bar + root.ClientSize.Height, true)
+            new DesignedBox(string.Empty, root.GetType().Name, null, 0, 0, root.ClientSize.Width + bars.Width, bar + root.ClientSize.Height + bars.Height, true)
             {
                 DefaultEvent = DefaultEvent(root),
+                Stopped = Stopped.Of(root, host),
+                ClientX = 0,
+                ClientY = bar,
+                ClientWidth = root.ClientSize.Width,
+                ClientHeight = root.ClientSize.Height,
+                Scaling = Scaling(root),
                 Snaps = Snaps(root, host, root.Parent is { } frame ? Framed(frame.RectangleToScreen(root.Bounds), origin) : Rectangle.Empty),
             },
         ];
@@ -104,13 +111,43 @@ internal static class Components
     }
 
     private static DesignedBox Box(IComponent component, Control root, string? owner, Rectangle at, bool holds) =>
-        new(NameOf(component, root), component.GetType().Name, owner, at.X, at.Y, at.Width, at.Height, holds)
+        new(NameOf(component, root), component is Absent { Stands: { } stop } ? stop.Type : component.GetType().Name, owner, at.X, at.Y, at.Width, at.Height, holds)
         {
             DefaultEvent = DefaultEvent(component),
             Place = ListOf(component) is { } list ? list.IndexOf(component) : null,
             Places = ListOf(component)?.Count ?? 0,
             Control = component is Control,
+            TabPlace = (component as Control)?.TabIndex,
+            Text = component is ToolStripItem and not ToolStripSeparator ? ((ToolStripItem)component).Text : null,
+            Items = component switch
+            {
+                StatusStrip => new DesignItems("Items", typeof(ToolStripStatusLabel).FullName!),
+                MenuStrip or ToolStripDropDown => new DesignItems("Items", typeof(ToolStripMenuItem).FullName!),
+                ToolStrip => new DesignItems("Items", typeof(ToolStripButton).FullName!),
+                ToolStripDropDownItem => new DesignItems("DropDownItems", typeof(ToolStripMenuItem).FullName!),
+                _ => null,
+            },
+            Laid = component switch
+            {
+                Control control => new DesignBounds(control.Left, control.Top, control.Width, control.Height),
+                ToolStripItem item => new DesignBounds(item.Bounds.X, item.Bounds.Y, item.Width, item.Height),
+                _ => null,
+            },
+            Tray = TypeDescriptor.GetProperties(component)["TrayLocation"]?.GetValue(component) is Point place ? new DesignBounds(place.X, place.Y, 0, 0) : null,
+            Scaling = component is Control scaled ? Scaling(scaled) : null,
         };
+
+    /// <summary>What Windows Forms' scaling changes of a control besides its bounds, as it stands.</summary>
+    public static DesignScaling Scaling(Control control) =>
+        new(Sides(control.Margin), Sides(control.Padding), [control.MinimumSize.Width, control.MinimumSize.Height], [control.MaximumSize.Width, control.MaximumSize.Height])
+        {
+            Dimensions = control is ContainerControl container ? [container.CurrentAutoScaleDimensions.Width, container.CurrentAutoScaleDimensions.Height] : null,
+            Border = ControlStyling.Adorned(control),
+            FixedWidth = ControlStyling.Styled(control, ControlStyles.FixedWidth),
+            FixedHeight = ControlStyling.Styled(control, ControlStyles.FixedHeight),
+        };
+
+    private static int[] Sides(Padding padding) => [padding.Left, padding.Top, padding.Right, padding.Bottom];
 
     /// <summary>The list a component is an item of, in order (a strip's or a menu item's items, a list's or a grid's columns, a
     /// tab control's pages); none for one of no such list.</summary>
@@ -125,35 +162,59 @@ internal static class Components
     };
 
     /// <summary>The boxes of what a control holds: its controls (those not shown, a tab page not chosen, with none), a strip's
-    /// items and the items under them.</summary>
+    /// items and the items under them. A designer's own controls are left out, a strip's Type Here sited as its strip and a
+    /// context menu's stand-in menu, whose item is sited as the menu's part.</summary>
     private static void Walk(Control holder, IDesignerHost host, Control root, Point origin, List<DesignedBox> boxes, HashSet<IComponent> placed, bool shown)
     {
-        if (holder is ToolStrip strip)
+        if (holder is ToolStrip strip && Own(strip))
         {
             Items(strip.Items, strip, host, root, origin, boxes, placed, shown);
         }
-        foreach (Control control in holder.Controls)
+        foreach (Control control in holder.Controls.Cast<Control>().Where(c => !Hosted(c, holder)))
         {
             bool drawn = shown && control.IsHandleCreated && Visible(control);
-            if (control.Site is not null)
+            if (Own(control))
             {
                 placed.Add(control);
                 Rectangle at = drawn ? Framed(control.Parent!.RectangleToScreen(control.Bounds), origin) : Rectangle.Empty;
-                boxes.Add(Box(control, root, Named(holder, root), at, host.GetDesigner(control) is ParentControlDesigner) with { Snaps = drawn ? Snaps(control, host, at) : null });
+                Rectangle? client = drawn ? Framed(control.RectangleToScreen(control.ClientRectangle), origin) : null;
+                boxes.Add(Box(control, root, Named(holder, root), at, host.GetDesigner(control) is ParentControlDesigner) with
+                {
+                    Snaps = drawn ? Snaps(control, host, at) : null,
+                    Stopped = Stopped.Of(control, host),
+                    Tab = shown && control is TabPage page && holder is TabControl { IsHandleCreated: true } tabs ? TabOf(tabs, page, origin) : null,
+                    ClientX = client?.X,
+                    ClientY = client?.Y,
+                    ClientWidth = client?.Width,
+                    ClientHeight = client?.Height,
+                });
             }
             Walk(control, host, root, origin, boxes, placed, drawn);
         }
     }
 
+    /// <summary>A page's tab in the frame, as its tab control draws it; none for one scrolled out of its row.</summary>
+    private static DesignBounds? TabOf(TabControl tabs, TabPage page, Point origin)
+    {
+        Rectangle tab = Rectangle.Intersect(tabs.GetTabRect(tabs.TabPages.IndexOf(page)), tabs.ClientRectangle);
+        return tab.IsEmpty ? null : Framed(tabs.RectangleToScreen(tab), origin) is var at ? new DesignBounds(at.X, at.Y, at.Width, at.Height) : null;
+    }
+
+    /// <summary>Whether a control is a strip item's own (a tool strip's text box), sited under its item's name: the item is the design's.</summary>
+    private static bool Hosted(Control control, Control holder) => holder is ToolStrip strip && strip.Items.OfType<ToolStripControlHost>().Any(h => h.Control == control);
+
+    /// <summary>Whether a control is one of the design's, sited as itself.</summary>
+    private static bool Own(Control control) => control.Site?.Component == control;
+
     /// <summary>A strip's or a menu item's items, a box each (the designer's own, a strip's Type Here, sited in no container,
-    /// left out): one the strip shows where it is, the rest, a menu's, with none.</summary>
+    /// left out): one the strip shows where it is, the rest, a menu's or one the strip has no room for, with none.</summary>
     private static void Items(ToolStripItemCollection items, IComponent owner, IDesignerHost host, Control root, Point origin, List<DesignedBox> boxes, HashSet<IComponent> placed, bool shown)
     {
         foreach (ToolStripItem item in items.Cast<ToolStripItem>().Where(i => i.Site is not null))
         {
             placed.Add(item);
-            // Available is the item's own choice: Visible says false for any item of a strip whose window is never shown.
-            Rectangle at = shown && owner is ToolStrip strip && item.Available ? Framed(strip.RectangleToScreen(item.Bounds), origin) : Rectangle.Empty;
+            // Visible says false for any item of a strip whose window is never shown; one out of room is placed in the overflow's menu.
+            Rectangle at = shown && owner is ToolStrip strip && item.Available && item.Placement == ToolStripItemPlacement.Main ? Framed(strip.RectangleToScreen(item.Bounds), origin) : Rectangle.Empty;
             boxes.Add(Box(item, root, Named(owner, root), at, false));
             if (item is ToolStripDropDownItem { HasDropDownItems: true } menu)
             {
@@ -185,7 +246,7 @@ internal static class Components
     /// <summary>Whether a control is shown as the design has it: the designer's shadowed Visible aside, its window's style.</summary>
     private static bool Visible(Control control) => Passenger.Inspector.WinForms.ControlDrawing.Shows(control);
 
-    private static Rectangle Framed(Rectangle screen, Point origin) => new(screen.X - origin.X, screen.Y - origin.Y, screen.Width, screen.Height);
+    internal static Rectangle Framed(Rectangle screen, Point origin) => new(screen.X - origin.X, screen.Y - origin.Y, screen.Width, screen.Height);
 
     /// <summary>The event a double click on a component hooks, as its type's <c>[DefaultEvent]</c> says.</summary>
     private static string? DefaultEvent(object component) => TypeDescriptor.GetDefaultEvent(component)?.Name;

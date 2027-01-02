@@ -4,11 +4,15 @@ namespace Passenger.App.Containers;
 
 /// <summary>The <c>docker</c> words each of the Containers window's actions runs on a row, or why it cannot: a container's
 /// own command, Compose's for a project or one of its services, and an image's, volume's or network's. The window's actions
-/// and an agent's <c>container_action</c> both take them from here.</summary>
+/// and an agent's <c>container_act</c> both take them from here.</summary>
 public static class ContainerCommands
 {
     /// <summary>The actions an agent may name, and what each runs.</summary>
     public static readonly IReadOnlyList<string> AgentActions = ["start", "stop", "restart", "remove"];
+
+    /// <summary>How long an action's command may take: as long as it does where it downloads or builds images, which only the person
+    /// stops; any other is given five minutes.</summary>
+    public static TimeSpan LimitOf(string action) => action is "pull" or "scale" ? Timeout.InfiniteTimeSpan : TimeSpan.FromMinutes(5);
 
     /// <summary>The words for an action on a row, or why it cannot run there, on the engine as it last answered.</summary>
     public static (IReadOnlyList<string>? Words, Words? WhyNot) For(string action, ContainerRow? row, EngineState? engine = null)
@@ -49,7 +53,7 @@ public static class ContainerCommands
                 "start" => (["start", container.Id], null),
                 "stop" => (["stop", container.Id], null),
                 "restart" => (["restart", container.Id], null),
-                "pause" => (container.IsPaused ? ["unpause", container.Id] : ["pause", container.Id], container.IsRunning || container.IsPaused ? null : Refusals.NotRunning(container.Name)),
+                "pause" => container.IsPaused ? (["unpause", container.Id], null) : container.IsRunning ? (["pause", container.Id], null) : (null, Refusals.NotRunning(container.Name)),
                 "remove" => (["rm", "-f", container.Id], null),
                 "pull" => (["pull", container.Image], null),
                 _ => (null, null),
@@ -69,6 +73,15 @@ public static class ContainerCommands
         }
         return (null, null);
     }
+
+    /// <summary>Why an action would change nothing on a row as it was last read, for the window's to grey: a Start with all of it
+    /// running, a Stop or a Pause with none; null where it would.</summary>
+    public static Words? NothingToDo(string action, ContainerRow? row) => row is { Containers.Count: > 0 } ? action switch
+    {
+        "start" when row.Containers.All(c => c.IsRunning || c.IsPaused) => ContainerWords.RunsAlready(row.Name),
+        "stop" or "pause" when !row.Containers.Any(c => c.IsRunning || c.IsPaused) => Refusals.NotRunning(row.Name),
+        _ => null,
+    } : null;
 
     /// <summary>How a service row its run left unstarted says what starts it.</summary>
     public static Words NotStarted(ContainerRow row) => Refusals.NotStarted(row.Name, ContainerRun.StartsService);

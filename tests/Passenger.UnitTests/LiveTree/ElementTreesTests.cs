@@ -16,6 +16,29 @@ public sealed class ElementTreesTests
         public List<Part> Held { get; } = [];
     }
 
+    /// <summary>A row says its element's own text first, a line; a button or a list's item with none of its own the first
+    /// text in it, whatever is under it; a panel nothing of what it holds; and nothing of a password's box, or in one.</summary>
+    [Fact]
+    public void A_row_says_its_elements_own_text_else_a_buttons_first_words_and_never_a_passwords()
+    {
+        Part Holding(string name, params Part[] held)
+        {
+            Part part = new(name);
+            part.Held.AddRange(held);
+            return part;
+        }
+        Assert.Equal("Add an order", Says(new Part("Text:Add an order")));
+        Assert.Equal("Two lines, one row", Says(new Part("Text:  Two lines,\r\n\t one row ")));
+        Assert.Equal("Add", Says(Holding("Button", Holding("Border", new Part("Icon"), new Part("Text: "), new Part("Text:Add"), new Part("Text:an order")))));
+        Assert.Null(Says(Holding("Panel", new Part("Text:Add"))));
+        Assert.Null(Says(Holding("Button", new Part("Icon"))));
+        Assert.Null(Says(Holding("Password:hunter2", new Part("Text:hunter2"))));
+        Assert.Equal("Sign in", Says(Holding("Button", Holding("Password:hunter2", new Part("Text:hunter2")), new Part("Text:Sign in"))));
+
+        static string? Says(Part part) => ElementTrees.Says(part, p => p.Name.IndexOf(':') is var at and >= 0 ? p.Name[(at + 1)..] : null,
+            p => p.Name.StartsWith("Password", StringComparison.Ordinal), p => p.Name == "Button", p => p.Held);
+    }
+
     /// <summary>Elements each holding the next, the first outermost.</summary>
     private static Part Chain(int deep)
     {
@@ -50,7 +73,7 @@ public sealed class ElementTreesTests
         Assert.Equal([.. Enumerable.Range(0, Element.DeepestNesting).Select(i => $"Link{i}")], all.Select(e => e.Type));
         Assert.Equal([.. Enumerable.Range(1, Element.DeepestNesting).Select(i => (long)i)], all.Select(e => e.Id));
         Assert.True(all[^1] is { Children: [], Deeper: true } && all.Take(all.Count - 1).All(e => e.Deeper is null),
-            "The element at the bound did not say it holds more, or another did: the Live Visual Tree and app_tree would not say what they left out");
+            "The element at the bound did not say it holds more, or another did: the Live Visual Tree and ui_tree would not say what they left out");
     }
 
     private void Each_element_is_made_in_the_frameworks_order_from_where_its_holder_is()

@@ -1,5 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
+using Avalonia.VisualTree;
 using Passenger.App.CSharp;
+using Passenger.App.Editors;
 using Passenger.App.Run;
 using Passenger.App.Workspace;
 using Passenger.Core;
@@ -55,7 +57,7 @@ public partial class MainWindow
         (projects, cancel) => buildRun.BuildTestsAsync(projects, cancel), RunForDebugger, () => settings, work, () => Engine)
     {
         ContainerTools = () => ContainerToolsFrom ?? Containers.ContainerToolsSource.Default(Releases),
-        X86Debugger = () => X86DebuggerFrom ?? Debugging.X86DebuggerSource.Default(Releases),
+        DebuggerHosts = () => DebuggerHostsFrom ?? Debugging.DebuggerHosts.Default(Releases),
         DockerHub = DockerHub,
         GodotEnvironment = GodotFolders,
         StartsLanguageServer = StartsLanguageServer,
@@ -96,6 +98,7 @@ public partial class MainWindow
     private BuildRunParts BuildRunParts() => new(Bottom, Editors, Dock, () => settings, Say, ShowInTerminal,
         OpenBrowserOnceListening, () => StateFolder, work, ShowAspireEngineAsync)
     {
+        TakeDisk = TakeDisk,
         Reveal = project =>
         {
             containersView?.Reveal(project);
@@ -105,7 +108,10 @@ public partial class MainWindow
         DevCertificates = DevCertificates,
         AskCertificate = AskCertificateAsync,
         AskReplace = AskReplaceAsync,
+        AskSigningPassword = AskSigningPasswordAsync,
         AskRunAgain = AskRunAgainAsync,
+        AskFormsPackage = AskFormsPackageAsync,
+        AskAotLinker = AskAotLinkerAsync,
         AsksNoOne = AgentsOwn,
         Unseen = Unseen,
         SdkChosen = ChosenSdk,
@@ -116,26 +122,59 @@ public partial class MainWindow
         NeedsTerminal = OfferTerminal,
         OfferRebuild = OfferRebuild,
         LandFiles = LandFilesAsync,
+        KeepCount = KeepCountAsync,
         InEditor = (chosen, debug, cancel) => chosen.UnityEditor ? PlayInUnityEditorAsync(debug) : PlayInGodotEditorAsync(chosen, debug, cancel),
         StopInEditor = () => Task.WhenAll(StopInGodotEditorAsync(), StopInUnityEditorAsync()),
         UnityPlayer = BuildUnityPlayerAsync,
         PlaysInEditor = () => PlaysInGodotEditor || PlaysInUnityEditor,
     };
 
-    /// <summary>Opens a folder, or a solution (.sln, .slnx) or C# project (.csproj) over its folder, as the workspace (a
+    /// <summary>Opens a folder, or a solution (.sln, .slnx) or project over its folder, as the workspace (a
     /// person's choice through <see cref="Open"/>): the one open only read again, its server and files kept; another's
     /// session left first (the person asked first where that stops a program Hot Reload changed), the new one made once
     /// what it ran has ended. Done once open, given up or taken over by a later open. <paramref name="opener"/>, the agent
     /// whose open it is, stays let in; <paramref name="opened"/> runs once the session has begun or been read again.</summary>
-    public Task OpenFolder(string path, Mcp.AgentConnection? opener = null, Action? opened = null) => OpenFolder(path, opener, opened, looked: false);
+    public Task OpenFolder(string path, Mcp.AgentOpening? opener = null, Action? opened = null) => OpenFolder(path, opener, opened, looked: false);
 
-    /// <summary><see cref="OpenFolder(string, Mcp.AgentConnection?, Action?)"/> gone on with once the person answered what leaving
+    /// <summary><see cref="OpenFolder(string, Mcp.AgentOpening?, Action?)"/> gone on with once the person answered what leaving
     /// the open folder asked: the folder was looked at for links (<see cref="OpenOnceLookedAsync"/>) before they were asked.</summary>
-    private Task OpenAnsweredAsync(string path, Action? opened) => OpenFolder(path, null, opened, looked: true);
+    private Task OpenAnsweredAsync(string path, Mcp.AgentOpening? opener, Action? opened) => OpenFolder(path, opener, opened, looked: true);
 
-    /// <summary><see cref="OpenFolder(string, Mcp.AgentConnection?, Action?)"/>, the folder <paramref name="looked"/> at already
-    /// for links to another computer.</summary>
-    private Task OpenFolder(string path, Mcp.AgentConnection? opener, Action? opened, bool looked)
+    /// <summary><see cref="OpenAnsweredAsync"/> where what leaving asked was answered so that the folder may go
+    /// (<paramref name="goesOn"/>); else it stays open, an agent told so.</summary>
+    private Task OpenOnceAnsweredAsync(bool goesOn, string path, Mcp.AgentOpening? opener, Action? opened) =>
+        goesOn ? OpenAnsweredAsync(path, opener, opened) : opener is null ? Task.CompletedTask : throw opener.Unsettled(session.Folder ?? path);
+
+    private Task OpenFolder(string path, Mcp.AgentOpening? opener, Action? opened, bool looked) =>
+        RemoteVolume.Of(path) is { } volume ? OpenOnShareAsync(volume, path, opener, opened, looked) : OpenFolder(path, opener, opened, looked, asked: false);
+
+    /// <summary><see cref="OpenFolder(string, Mcp.AgentOpening?, Action?)"/> of a folder on a share, opened once the share
+    /// says that it is there, at once where it does; the status bar says so where it isn't answering, and nothing opens.</summary>
+    private async Task OpenOnShareAsync(RemoteVolume volume, string path, Mcp.AgentOpening? opener, Action? opened, bool looked)
+    {
+        Task<bool> answers = volume.AnswersAsync();
+        Synchronously.Run(() => answers.EndedWithin(RemoteVolume.AtOnce));
+        using IDisposable? held = answers.IsCompleted ? null : BackgroundWork.Scope();
+        if (!answers.IsCompleted)
+        {
+            status.Text = EditorWords.WaitingForShare(volume.Name);
+        }
+        if (!await answers)
+        {
+            status.Text = RemoteVolumeWords.NotAnswering(volume.Name);
+            return;
+        }
+        Task open;
+        using (volume.Work())
+        {
+            open = OpenFolder(path, opener, opened, looked, asked: false);
+        }
+        await open;
+    }
+
+    /// <summary><see cref="OpenFolder(string, Mcp.AgentOpening?, Action?)"/>, the folder <paramref name="looked"/> at already
+    /// for links to another computer, the share of the folder left <paramref name="asked"/> already whether it is there.</summary>
+    private Task OpenFolder(string path, Mcp.AgentOpening? opener, Action? opened, bool looked, bool asked)
     {
         UiThread.Check();
         StopLooking();
@@ -155,42 +194,58 @@ public partial class MainWindow
         // Another folder's files are its own: this one's are kept with it and close, saved.
         if (session.Folder is not null)
         {
-            // An agent's open is refused first (WhyNotLeave), and nobody is at an agent's own IDE to ask.
+            // Nobody is at an agent's own IDE to ask. An agent's open was refused for it before it was asked of, and is where it came since.
+            if (opener is not null && WhyNotLeave(path) is { } why)
+            {
+                throw new InvalidOperationException(why);
+            }
             if (opener is null && !AgentsOwn && HeldByLeaving() is { Count: > 0 } held)
             {
                 return OpenHeldAsync(held, path, opening, opened);
             }
-            if (opener is null && AsksOfLetGo)
+            if (AsksOfLetGo)
             {
-                return OpenLetGoAsync(path, opening, opened);
+                return OpenLetGoAsync(path, opening, opener, opened);
             }
-            if (opener is null && AsksOfDatabase)
+            if (AsksOfDatabase)
             {
-                return OpenDatabaseAsync(path, opening, opened);
+                return OpenDatabaseAsync(path, opening, opener, opened);
             }
-            if (!LeaveFolder())
+            if (HoldsNewDiagram)
+            {
+                return OpenDiagramAnsweredAsync(path, opener, opened);
+            }
+            if (AsksOfTerminal)
+            {
+                return OpenTerminalAskedAsync(path, opening, opener, opened);
+            }
+            if (!asked && AskedOfVolume() is { } answers)
+            {
+                return OnceVolumeAskedAsync(answers, () => OpenFolder(path, opener, opened, looked: true, asked: true));
+            }
+            if (!LeaveFolder(gone: LeaveAway()))
             {
                 return Task.CompletedTask;
             }
             EndSession();
         }
-        AgentsGoTo(opening, opener);
+        AgentsGoTo(opening, opener?.Connection);
         Autosave();
         // The session with no folder ends too, with what it ran; its open files stay, the new session's.
         Task none = session.LeaveAsync();
         ending = ending.IsCompleted ? none : Task.WhenAll(ending, none);
-        // The folder's documents read off the window's thread meanwhile, so its restore takes them in with no read.
-        Task reading = keepsWorkspace ? Task.WhenAll(Hold(opening).ReadAsync(), TakeKeptTrustAsync()) : Task.CompletedTask;
         int open = ++opens;
+        // The folder's documents read off the window's thread meanwhile, so its restore takes them in with no read.
+        Task reading = keepsWorkspace ? HoldReadAsync(opening, open) : Task.CompletedTask;
         openAsked = AskedAt();
         if (ending.IsCompleted && reading.IsCompleted)
         {
-            Begin(opening, fileNamed ? named : null);
+            Begin(opening, fileNamed ? named : null, opener);
             opened?.Invoke();
             return Task.CompletedTask;
         }
         (this.opening, openingAt) = (opening, open);
-        return BeginOnceEndedAsync(open, opening, fileNamed ? named : null, reading, opened);
+        return BeginOnceEndedAsync(open, opening, fileNamed ? named : null, opener, reading, opened);
     }
 
     /// <summary>The folder open now, opened again: with the solution it has, read again; with another (a solution or project
@@ -211,7 +266,7 @@ public partial class MainWindow
         Remember(AskedAt());
     }
 
-    private async Task BeginOnceEndedAsync(int open, string folder, string? named, Task reading, Action? opened)
+    private async Task BeginOnceEndedAsync(int open, string folder, string? named, Mcp.AgentOpening? opener, Task reading, Action? opened)
     {
         // Held while it waits, so a screenshot or a test finds the folder open rather than the moment between.
         using IDisposable held = BackgroundWork.Scope();
@@ -220,14 +275,15 @@ public partial class MainWindow
         await reading;
         if (open == opens && Ended is null)
         {
-            Begin(folder, named);
+            Begin(folder, named, opener);
             opened?.Invoke();
         }
     }
 
     /// <summary>The folder's session made and the window bound to it: the Explorer, Git, the language server, the tests
-    /// found from code, what the store kept of the folder, and the folder among the recent ones.</summary>
-    private void Begin(string folder, string? named)
+    /// found from code, what the store kept of the folder, the folder among the recent ones, and what is seen of it first
+    /// (<see cref="ShowFirst"/>), but for an agent's open (<paramref name="opener"/>).</summary>
+    private void Begin(string folder, string? named, Mcp.AgentOpening? opener)
     {
         // Begun, the folder is the session's: kept as opening, a Close Solution after would leave the window holding it.
         opening = null;
@@ -244,6 +300,7 @@ public partial class MainWindow
         Bottom.Build.Clear();
         Bottom.Debug.Clear();
         Bind(opened);
+        IdeErrors.Observe(FollowRepositorySettingsAsync());
         // In the view the folder keeps from the start, so its rows are made once.
         explorerView = kept?.Workspace.Value.ExplorerView ?? Passenger.App.Explorer.ExplorerViewKind.Solution;
         Explorer.Load(opened.Workspace!, explorerView, kept?.Workspace.Value.ExplorerRows ?? []);
@@ -253,9 +310,17 @@ public partial class MainWindow
         // Hidden while the folder is open; made again as it shows (Welcome).
         welcome = null;
         RestoreWorkspace();
+        terminal?.FolderCame();
+        FollowUnsaved(opened);
+        if (localHistoryView is { Shown: null } history && history.IsAttachedToVisualTree())
+        {
+            ShowLatestHistory();
+        }
+        IdeErrors.Observe(TeamFilesInAsync(folder));
         ShowWorkspaceName();
         UpdateStatus();
         ShowUnreadSolution();
+        SayStateNews();
         Remember(openAsked);
         IdeErrors.Observe(KeepSnapshotsAsync());
         // Untrusted, the folder is asked of once the window has it, nothing of its code begun meanwhile.
@@ -265,6 +330,10 @@ public partial class MainWindow
         }
         answeredFor = null;
         RunWaitingToOpen(folder);
+        if (opener is null)
+        {
+            ShowFirst(opened);
+        }
     }
 
     /// <summary>What the open folder had in the window goes, kept with it in the store first: its editors close, each saved
@@ -273,6 +342,8 @@ public partial class MainWindow
     private bool LeaveFolder(bool gone = false)
     {
         KeepWorkspace();
+        // A folder gone keeps nothing where it was.
+        leftOpen = gone ? session.State?.Workspace.Value : null;
         if (!Editors.CloseAll(keepUnsaved: gone) && !gone)
         {
             return false;
@@ -282,13 +353,16 @@ public partial class MainWindow
     }
 
     /// <summary>Ends the session left: programs and builds at once, the debugger, the tests and the folder's terminals as
-    /// asked, then its language server; a session with no folder takes its place, the window's views of the folder
-    /// emptied and its documents in the store let go, and its end is what the next folder waits for. The terminals stay where
-    /// the folder is <paramref name="gone"/>: what removed it, an agent perhaps, may be running in one.</summary>
+    /// asked, then its language server; a session with no folder takes its place, what the tool windows kept of the folder let
+    /// go (<see cref="Docking.DockHost.LeaveFolder"/>), its documents in the store too, and its end is what the next folder
+    /// waits for. The terminals stay where the folder is <paramref name="gone"/>: what removed it, an agent perhaps, may be
+    /// running in one.</summary>
     private void EndSession(bool gone = false)
     {
         ProjectSession leaving = session;
         StopLooking();
+        readmeClosed = false;
+        terminalNames = gone ? terminalNames : [];
         IdeErrors.Write($"Closed {leaving.Folder}");
         Task terminals = Task.CompletedTask;
         if (!gone && terminal is { Tabs.Count: > 0 })
@@ -299,8 +373,13 @@ public partial class MainWindow
         ending = leaving.LeaveAsync(("the terminal", terminals));
         LetGoFolder();
         Bind(ProjectSession.None(Setup()));
-        localHistoryView?.CloseAll();
-        Explorer.Unload();
+        IdeErrors.Observe(FollowRepositorySettingsAsync());
+        // A popup lists the folder's files, and what one found there may still be replaced in.
+        if (popups.IsOpen)
+        {
+            popups.Close();
+        }
+        Dock.LeaveFolder();
     }
 
     /// <summary>What a handler of <paramref name="next"/>'s parts does, done only while it is the window's session: what it
@@ -324,13 +403,21 @@ public partial class MainWindow
         signposts?.Bind(next.Vcs);
         // The tool windows follow what the folder holds, before anything of the session shows one.
         Dock.Serve();
+        FolderHolds held = next.Holds;
         next.HoldsChanged += (_, _) => WhileBound(next, () =>
         {
             Dock.Serve();
+            FolderHolds changed = held ^ next.Holds;
+            held = next.Holds;
             // A design shown before the folder's projects were read brings its windows once they serve it.
-            FollowDesignWindows();
+            if ((changed & ToolWindowServes.Designs.Kinds) != FolderHolds.None)
+            {
+                FollowDesignWindows();
+            }
         });
         ForgetRunMarks();
+        Bottom.RunWindow.Program = null;
+        Bottom.RunWindow.ShowParts([]);
         buildRun = new BuildRunController(next, BuildRunParts());
         BuildRunController runs = buildRun;
         runs.FollowTrust();
@@ -340,6 +427,11 @@ public partial class MainWindow
         BindSoundCues(next);
         BindErrorFiles(next);
         BindStaleAnalyzers(next);
+        BindMissingNatives(next);
+        BindUnstatedPackages(next);
+        BindAotReadiness(next);
+        BindPackagesFolders(next);
+        BindSolutionSteps(next);
         next.WorkspaceChanged += (_, _) => WhileBound(next, () =>
         {
             Editors.ProjectsChanged();
@@ -348,6 +440,11 @@ public partial class MainWindow
         });
         buildRun.RunningChanged += (_, _) => WhileBound(next, () =>
         {
+            if (!next.RunProgram.IsRunning)
+            {
+                // It asked about the program that ran.
+                questions?.Leave(Passenger.App.Settings.Declared.RunWithHotReload);
+            }
             ShowStop();
             ShowHotReloadButtons();
         });
@@ -359,8 +456,6 @@ public partial class MainWindow
         BindDebug(next);
         BindModules(next);
         BindExceptionCard(next);
-        BindClones(next);
-        ResetCodeMetrics();
         ReadLayers();
         profiler?.Rebind();
         liveTree?.Bind(next);
@@ -369,6 +464,7 @@ public partial class MainWindow
         overlays?.Bind(next);
         gameAudio?.Bind(next);
         BindVcs(next);
+        FollowVolume(next);
         BindBookmarks(next);
         BindGamePane(next);
         BindErrorPins(next);
@@ -417,15 +513,21 @@ public partial class MainWindow
         Dock[ToolWindowIds.Problems].Title = ToolWindowTitles.Problems;
         Explorer.Tree.Unloaded = next.Unloaded;
         next.CSharpChanged += (_, _) => WhileBound(next, () => OnCSharpChanged(next.CSharp));
-        next.Xaml.ProjectChanged += (_, project) => WhileBound(next, () => assist.XamlProjectRead(project));
+        next.Xaml.ProjectChanged += (_, project) => WhileBound(next, () =>
+        {
+            assist.XamlProjectRead(project);
+            next.Pages.Changed();
+        });
         next.MSBuild.Message += (_, message) => WhileBound(next, () => status.Text = message);
         if (next.Web is { } web)
         {
             web.StateChanged += (_, _) => WhileBound(next, () =>
             {
                 status.ShowLanguage(LanguageLabel());
+                ShowUncheckedProblems();
                 structure?.FollowServer();
                 Editors.OutlinesMayHaveCome();
+                usages.Refresh();
             });
             // Each stop is logged with why, so the log is where to see more; one left stopped is started again from its words.
             web.Stopped += (_, lost) =>
@@ -491,6 +593,8 @@ public partial class MainWindow
             ListenForUnityEditors();
             // Each file's project, which Problems lists the solution's under, as the projects now are.
             ShowSolutionProblems();
+            // What the solution lists that isn't there, or isn't built, as it now says.
+            ShowProjectProblems();
         });
         next.ProjectsEvaluated += (_, evaluated) => WhileBound(next, () =>
         {
@@ -506,9 +610,9 @@ public partial class MainWindow
                 FindTests();
             }
             // A package installed, updated or removed, or a folder's projects come, show in the NuGet window once evaluated.
-            if (evaluated.PackagesChanged && nuget is { } shown && (shown.Rows.Count > 0 || shown.IsShown))
+            if (evaluated.PackagesChanged)
             {
-                IdeErrors.Observe(nuget.RefreshAsync());
+                ListPackagesAgain();
             }
         });
         // The code a project's builds made shows in its rows, and the Explorer's filter takes it, as its builds land.
@@ -525,6 +629,7 @@ public partial class MainWindow
             // A file shown before its AppHost was evaluated pulled its diagnostics as no service's.
             next.CSharp?.AspireRolesChanged();
         });
+        next.ComposeDotnet.Changed += (_, _) => WhileBound(next, FollowActionButtons);
         if (next.Watcher is { } watcher)
         {
             watcher.Changed += (_, changes) => WhileBound(next, () => OnFolderChanged(changes));
@@ -551,6 +656,7 @@ public partial class MainWindow
         BindMobile(next);
         BindSolutionAbove(next);
         BindFolderGone(next);
+        BindUnsaved();
     }
 
     /// <summary>A session's debugger in the window: what it asks to run, what it says, where it stops and the toolbar's
@@ -559,9 +665,8 @@ public partial class MainWindow
     {
         Debugging.DebugController debugger = next.Debug;
         BindHotReload(next);
-        debugger.MemberAtCaret = () => Editors.ActiveFile is { Syntax: { } syntax } document
-            && Debugging.CalledMembers.At(syntax.Current, Editors.CodeEditor.Selections.Primary.Caret) is { } member
-            ? (document.Path, member) : null;
+        debugger.CaretAt = () => Editors.ActiveFile is { } document ? (document, Editors.CodeEditor.Selections.Primary.Caret) : null;
+        debugger.ServedBy = file => next.CSharp?.For(file)?.Lsp;
         // Problems' Breakpoints follows what the debuggers say of each breakpoint, and the sessions coming and going.
         void ListBreakpoints()
         {
@@ -570,7 +675,7 @@ public partial class MainWindow
                 Bottom.Problems.ShowBreakpoints(debugger.BreakpointProblems());
             }
         }
-        debugger.Breakpoints.Changed += (_, _) => ListBreakpoints();
+        debugger.Breakpoints.AnyChanged += (_, _) => ListBreakpoints();
         debugger.StateChanged += (_, _) => ListBreakpoints();
         ListBreakpoints();
         debugger.Breakpoints.WaitsEnded += (_, ended) =>
@@ -580,6 +685,7 @@ public partial class MainWindow
                 Say(ended.Words);
             }
         };
+        debugger.RerunWhyNot = WhyNotRerunDebugged;
         debugger.ActionRequested += (_, action) =>
         {
             if (session == next && next.Debug == debugger)
@@ -635,6 +741,7 @@ public partial class MainWindow
                 OpenQuerySql(sql);
             }
         };
+        debugger.MemoryAsked += (_, asked) => WhileBound(next, () => ShowDebugTab(actions!.Context(), () => DebugWindow.ShowMemoryAt(asked.Address, asked.Expression)));
         debugger.QuickValueRead += (_, read) =>
         {
             if (session == next && next.Debug == debugger)
@@ -643,6 +750,17 @@ public partial class MainWindow
             }
         };
         debugger.StateChanged += (_, _) => WhileBound(next, () => OnDebugStateChanged());
+        // With nothing left to read in it, the Debug window that came for what was debugged goes back.
+        debugger.AllEnded += (_, leftToRead) => WhileBound(next, () =>
+        {
+            if (!leftToRead)
+            {
+                Dock.Go(ToolWindowIds.Debug);
+            }
+        });
+        debugger.PageFailed += (_, tab) => WhileBound(next, () => status.Say(Debugging.DebuggingWords.PageFailed, Run.ProblemSeverity.Error,
+            new StatusPlace(Debugging.DebuggingWords.ShowPageError, () => IdeErrors.Observe(ShowConsoleOfAsync(tab)))));
+        debugger.Resumed += (_, resumed) => WhileBound(next, () => GiveFrontBack(resumed));
         debugger.Stopped += (_, stopped) =>
         {
             if (session == next && next.Debug == debugger)
@@ -661,6 +779,7 @@ public partial class MainWindow
         if (service is not null)
         {
             service.ReadLayersAgain = ReadLayers;
+            service.ComponentPlaced = (document, mode) => signposts?.Place(document, mode);
             service.Generated.Listed += (_, listed) =>
             {
                 if (service == session.CSharp)
@@ -749,7 +868,13 @@ public partial class MainWindow
                 status.Say(said.Text, said.Severity, said.Problem is { } problem ? LoadProblemPlace(problem) : null);
             };
             // A start or load running long is warned of with the log, which says where it is; its late end said plainly.
-            service.LoadRanLong += (_, said) => status.Say(said.Text, said.Severity, said.Severity is null ? null : LogPlace);
+            service.LoadRanLong += (_, said) =>
+            {
+                if (!LoadsNothing)
+                {
+                    status.Say(said.Text, said.Severity, said.Severity is null ? null : LogPlace);
+                }
+            };
             // A request past its patience is said, never waited on in silence (#1233).
             service.WaitedLong += (_, said) => status.Say(said.Text, said.Severity, LogPlace);
             // A server at work past its check is waited for, said while it is, its words gone once it answers (#2568).

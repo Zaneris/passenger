@@ -175,9 +175,18 @@ internal static class DocumentClient
     internal static async Task SubmitAsync(DatabaseSource source, DatabaseSchema schema, DatabaseRows page, PendingEdits edits, CancellationToken cancel)
     {
         PendingEdits left = edits;
+        bool writes = false;
         try
         {
             await WriteAsync();
+        }
+        catch (Exception failed) when (writes && Unanswered(failed))
+        {
+            Words why = failed is OperationCanceledException ? DatabaseWords.Stopped : DatabaseController.Failure(failed, source);
+            bool first = ReferenceEquals(left, edits);
+            WriteUnknown unknown = new(why, failed, oneOfSeveral: !first);
+            Exception told = first ? unknown : new PartlyWritten(left, unknown.Why, failed);
+            throw told;
         }
         catch (Exception failed) when (!ReferenceEquals(left, edits) && failed is not PartlyWritten)
         {
@@ -198,29 +207,30 @@ internal static class DocumentClient
                 {
                     if (await collection.CountDocumentsAsync(read, cancellationToken: cancel) == 0)
                     {
-                        throw new RefusedException(Refusals.RowChanged(schema.Table.ToString(), changed.ToString()));
+                        throw new RefusedException(Refusals.RowChanged(key: changed.ToString(), table: schema.Table.ToString()));
                     }
                 }
+                writes = true;
                 foreach ((RowKey deleted, object?[] read) in edits.Deleted)
                 {
                     if ((await collection.DeleteOneAsync(AsRead(key, deleted, read, page.Columns, Enumerable.Range(0, read.Length)), cancel)).DeletedCount == 0)
                     {
-                        throw new RefusedException(Refusals.RowChanged(schema.Table.ToString(), deleted.ToString()));
+                        throw new RefusedException(Refusals.RowChanged(key: deleted.ToString(), table: schema.Table.ToString()));
                     }
                     left = left with { Deleted = left.Deleted.Remove(deleted) };
                 }
                 foreach ((RowKey changed, ChangedRow row) in edits.Changed)
                 {
-                    BsonDocument set = new(row.Written.Select(w => new BsonElement(page.Columns[w.Key], Written(w.Value, row.Read[w.Key]))));
+                    BsonDocument set = new(row.Written.Select(w => new BsonElement(page.Columns[w.Key], Written(w.Value, Like(schema, page, w.Key, row.Read[w.Key])))));
                     if ((await collection.UpdateOneAsync(held[changed], new BsonDocument("$set", set), cancellationToken: cancel)).MatchedCount == 0)
                     {
-                        throw new RefusedException(Refusals.RowChanged(schema.Table.ToString(), changed.ToString()));
+                        throw new RefusedException(Refusals.RowChanged(key: changed.ToString(), table: schema.Table.ToString()));
                     }
                     left = left with { Changed = left.Changed.Remove(changed) };
                 }
                 foreach (AddedRow added in edits.Added)
                 {
-                    await collection.InsertOneAsync(new BsonDocument(added.Written.Select(w => new BsonElement(page.Columns[w.Key], Written(w.Value, null)))), cancellationToken: cancel);
+                    await collection.InsertOneAsync(new BsonDocument(added.Written.Select(w => new BsonElement(page.Columns[w.Key], Written(w.Value, Like(schema, page, w.Key, null))))), cancellationToken: cancel);
                     left = left with { Added = left.Added.Remove(added) };
                 }
                 return true;
@@ -236,9 +246,10 @@ internal static class DocumentClient
                     cancellationToken: cancel);
                 if (!now.IsSuccessStatusCode || (await JsonNode.ParseAsync(now.Content, cancellationToken: cancel))?["_etag"]?.ToJsonString() != read["_etag"]?.ToJsonString())
                 {
-                    throw new RefusedException(Refusals.RowChanged(schema.Table.ToString(), changed.ToString()));
+                    throw new RefusedException(Refusals.RowChanged(key: changed.ToString(), table: schema.Table.ToString()));
                 }
             }
+            writes = true;
             foreach (RowKey deleted in edits.Deleted.Keys)
             {
                 JsonObject read = DocumentOf(page, keys, deleted);
@@ -253,7 +264,7 @@ internal static class DocumentClient
                 PartitionKey partition = PartitionOf(document, paths);
                 foreach ((int column, string? text) in row.Written)
                 {
-                    document[page.Columns[column]] = WrittenJson(text, row.Read[column]);
+                    document[page.Columns[column]] = WrittenJson(text, Like(schema, page, column, row.Read[column]));
                 }
                 using MemoryStream body = new(Encoding.UTF8.GetBytes(document.ToJsonString()));
                 using ResponseMessage replaced = await container.ReplaceItemStreamAsync(body, Convert.ToString(changed.Values[0], CultureInfo.InvariantCulture), partition,
@@ -266,7 +277,7 @@ internal static class DocumentClient
                 JsonObject document = [];
                 foreach ((int column, string? text) in added.Written)
                 {
-                    document[page.Columns[column]] = WrittenJson(text, null);
+                    document[page.Columns[column]] = WrittenJson(text, Like(schema, page, column, null));
                 }
                 document[key] ??= Guid.NewGuid().ToString("D");
                 using MemoryStream body = new(Encoding.UTF8.GetBytes(document.ToJsonString()));
@@ -282,11 +293,25 @@ internal static class DocumentClient
             {
                 if (answer.StatusCode == HttpStatusCode.PreconditionFailed)
                 {
-                    throw new RefusedException(Refusals.RowChanged(schema.Table.ToString(), written.ToString()));
+                    throw new RefusedException(Refusals.RowChanged(key: written.ToString(), table: schema.Table.ToString()));
                 }
                 Checked(answer);
             }
         });
+    }
+
+    /// <summary>Whether a store's failure is none of its own answers: the connection broke, the wait ran out or Stop ended it, so what was sent may be written.</summary>
+    internal static bool Unanswered(Exception failed)
+    {
+        for (Exception? cause = failed; cause is not null; cause = cause.InnerException)
+        {
+            if (cause is OperationCanceledException or TimeoutException or System.Net.Sockets.SocketException or System.Net.Http.HttpRequestException or MongoConnectionException
+                or CosmosException { StatusCode: HttpStatusCode.RequestTimeout })
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     /// <summary>A MongoDB document found by its key and the plain fields of <paramref name="held"/> as they were read, a field
@@ -307,7 +332,7 @@ internal static class DocumentClient
     {
         if (!ByMongo(source) && source.Database.Length == 0)
         {
-            told(new SqlResult(runs.FirstOrDefault() ?? string.Empty, [], -1, Refusals.NoCosmosDatabase(source.Name), TimeSpan.Zero));
+            told(new SqlResult(runs.FirstOrDefault() ?? string.Empty, [], -1, Refusals.NoCosmosDatabase(source.Named), TimeSpan.Zero));
             return;
         }
         using MongoClient? mongo = ByMongo(source) ? Mongo(source) : null;
@@ -501,7 +526,23 @@ internal static class DocumentClient
         _ => BsonValue.Create(value),
     };
 
-    /// <summary>A cell's text written as the kind of value its field held, a field it lacked taking a number, true or false
+    /// <summary>A value of the kind a field's text is to be written as: what the document <paramref name="read"/> there, else one of the kind most of the others
+    /// hold, by the documents the table was described from, or the page's for a field that came since; null where none holds any.</summary>
+    internal static object? Like(DatabaseSchema schema, DatabaseRows page, int column, object? read) => read is not (null or AbsentField) ? read
+        : (schema.Columns.FirstOrDefault(c => c.Name == page.Columns[column])?.Type is { } known and not ("mixed" or "null") ? known
+            : page.Rows.Select(row => row[column]).Where(value => value is not (null or AbsentField)).GroupBy(TypeName).MaxBy(kind => kind.Count())?.Key) switch
+        {
+            "string" => string.Empty,
+            "int" => 0L,
+            "number" => 0d,
+            "bool" => false,
+            "date" => DateTime.UnixEpoch,
+            "objectId" => BsonObjectId.Empty,
+            "decimal128" => new BsonDecimal128(0m),
+            _ => null,
+        };
+
+    /// <summary>A cell's text written as the kind of value its field held (<see cref="Like"/>), one nothing is known of taking a number, true or false
     /// where the words read as one, else the words; NULL as null.</summary>
     internal static BsonValue Written(string? text, object? read)
     {
@@ -518,6 +559,7 @@ internal static class DocumentClient
             int or long when long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out long whole) => whole,
             double or decimal or int or long when double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) => number,
             bool when bool.TryParse(text, out bool truth) => truth,
+            BsonObjectId when ObjectId.TryParse(text.Trim(), out ObjectId id) => new BsonObjectId(id),
             DateTime when DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out DateTime at) => new BsonDateTime(at),
             null or AbsentField when long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out long whole) => whole,
             null or AbsentField when double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) => number,

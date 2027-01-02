@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.VisualTree;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
@@ -22,7 +23,8 @@ public static class SearchBox
     public static readonly ToolLayout.Fills InBar = new(140, 260);
 
     /// <summary>A search field named <paramref name="name"/> ("Search packages", "Filter properties"), which its
-    /// placeholder says too unless it is given words of its own.</summary>
+    /// placeholder says too unless it is given words of its own. Escape empties it before it does anything else there, in a
+    /// dialog too, which it closes only once nothing is typed.</summary>
     public static TextBox Of(Words name, Words? placeholder = null)
     {
         // Where a field's words start, so what lines up with a field's words lines up with a search's magnifier.
@@ -31,6 +33,15 @@ public static class SearchBox
         TextBox box = InPopup(name, placeholder ?? name);
         box.InnerLeftContent = magnifier;
         ToolFlow.SetFills(box, InBar);
+        // Heard last, so what its list does with the emptied words comes first (ListFilter) and what holds it closes only without any.
+        box.KeyDown += (_, e) =>
+        {
+            if (!e.Handled && e is { Key: Key.Escape, KeyModifiers: KeyModifiers.None } && box.Text is { Length: > 0 })
+            {
+                box.Text = string.Empty;
+                e.Handled = true;
+            }
+        };
         return box;
     }
 

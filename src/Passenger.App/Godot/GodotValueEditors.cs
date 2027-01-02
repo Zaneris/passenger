@@ -16,7 +16,8 @@ namespace Passenger.App.Godot;
 
 /// <summary>A running game's array (a packed one too) as its items, or a dictionary as its keys and values: a row each,
 /// typed as its value reads (as the property's element type where it names one, else as the item's own, else as the text
-/// reads), taken at Enter or as the field is left; Add makes one more, a row's remove takes it away. An item that is itself
+/// reads), taken at Enter or as the field is left; Add makes one more, a row's remove takes it away, and an item's arrows
+/// (or Move Line Up and Down's keys in its field) move it up or down the list. An item that is itself
 /// an array or a dictionary opens its own form under the rows, and one that is an object its own properties. Each change
 /// sends the whole value to the game (a nested item's through the form it is in), and the rows then show what it holds;
 /// changes go one at a time, each made on what the one before left.</summary>
@@ -51,18 +52,65 @@ public sealed class GodotItemsEditor : Border
     private readonly GodotElement keys;
     private object? shown;
 
-    /// <summary>What stands for each row, by its index, whatever the rows taken out before it: a change a row asked for is
-    /// made on the row it was, however long it waited for its turn.</summary>
-    private readonly List<object> rowsNow = [];
+    /// <summary>Each row by its index, whatever the rows taken out before it: a change a row asked for is made on the row it
+    /// was, however long it waited for its turn, and its controls stay its own as the rows show what the game holds.</summary>
+    private readonly List<Row> rowsNow = [];
 
-    /// <summary>Whether the rows are being cleared: a field going with them hands on nothing.</summary>
+    /// <summary>Whether the rows are being shown again: a field changed or going with them hands on nothing.</summary>
     private bool showing;
 
     /// <summary>The last change asked for, the next one's turn coming once it ends.</summary>
     private Task lastChange = Task.CompletedTask;
 
     /// <summary>How each field hands on what is typed in it, by the row it is in.</summary>
-    private readonly List<(object Row, Action Take)> typed = [];
+    private readonly List<(Row Row, Action Take)> typed = [];
+
+    /// <summary>A row's controls, made as it first shows and kept while it stays, at whatever index the changes move it to:
+    /// a field with the keys, or an arrow under the pointer, is the same control once a change before it lands.</summary>
+    private sealed class Row
+    {
+        public Grid? Grid { get; set; }
+
+        /// <summary>An item's index before it.</summary>
+        public TextBlock? At { get; set; }
+
+        /// <summary>An entry's key.</summary>
+        public RowField? Key { get; set; }
+
+        /// <summary>The value as typed text, or (<see cref="Opens"/>) the button its own form opens with.</summary>
+        public RowField? Value { get; set; }
+
+        public Opener? Opens { get; set; }
+
+        public Button? Up { get; set; }
+
+        public Button? Down { get; set; }
+
+        public Button? Remove { get; set; }
+    }
+
+    /// <summary>A row's field, with the text it showed last, which what the person types is told apart from, and how it
+    /// hands on what was typed.</summary>
+    private sealed class RowField(TextBox box)
+    {
+        public TextBox Box => box;
+
+        public string Was { get; set; } = string.Empty;
+
+        public Action Take { get; set; } = () => { };
+    }
+
+    /// <summary>The button an item that is a form of its own opens it with, and the item it showed last with its name.</summary>
+    private sealed class Opener(Button button, TextBlock words)
+    {
+        public Button Button => button;
+
+        public TextBlock Words => words;
+
+        public object? Item { get; set; }
+
+        public string Named { get; set; } = string.Empty;
+    }
 
     public GodotItemsEditor(GodotGame game, long element, GodotProperty property, GodotHint hint, IGodotTuner tuner)
         : this(property.Name, property.Type, property.Value, hint, tuner, async value =>
@@ -133,25 +181,68 @@ public sealed class GodotItemsEditor : Border
 
     private IReadOnlyList<KeyValuePair<object?, object?>> Pairs => shown is GodotDictionary dictionary ? dictionary.Entries : [];
 
+    /// <summary>The rows as a value holds them, each row's controls kept where it stays and put at its index now; a row
+    /// the value no longer holds goes.</summary>
     private void Show(object? value)
     {
         shown = value;
-        showing = true;
-        rows.Children.Clear();
-        fields.Clear();
-        typed.Clear();
-        showing = false;
         int count = Entries ? Pairs.Count : Listed.Count;
         rowsNow.RemoveRange(Math.Min(count, rowsNow.Count), Math.Max(0, rowsNow.Count - count));
         while (rowsNow.Count < count)
         {
-            rowsNow.Add(new object());
+            rowsNow.Add(new Row());
         }
-        for (int i = 0; i < count; i++)
+        showing = true;
+        try
         {
-            rows.Children.Add(Entries ? EntryRow(i) : ItemRow(i));
+            fields.Clear();
+            typed.Clear();
+            for (int i = 0; i < count; i++)
+            {
+                Row row = rowsNow[i];
+                if (Entries)
+                {
+                    ShowEntry(row, i);
+                }
+                else
+                {
+                    ShowItem(row, i);
+                }
+                Place(row.Grid!, i);
+                foreach (RowField field in new[] { row.Key, row.Value }.OfType<RowField>())
+                {
+                    fields.Add(field.Box);
+                    typed.Add((row, field.Take));
+                }
+            }
+            if (rows.Children.Count > count)
+            {
+                rows.Children.RemoveRange(count, rows.Children.Count - count);
+            }
+        }
+        finally
+        {
+            showing = false;
         }
         empty.IsVisible = count == 0;
+    }
+
+    /// <summary>A row's grid at its index among the rows, moved there rather than made again, so what is in it keeps the keys.</summary>
+    private void Place(Control grid, int index)
+    {
+        if (index < rows.Children.Count && rows.Children[index] == grid)
+        {
+            return;
+        }
+        int at = rows.Children.IndexOf(grid);
+        if (at >= 0)
+        {
+            rows.Children.Move(at, index);
+        }
+        else
+        {
+            rows.Children.Insert(index, grid);
+        }
     }
 
     /// <summary>A change made once those asked for before it have ended, so it reads the value they left.</summary>
@@ -171,7 +262,7 @@ public sealed class GodotItemsEditor : Border
     }
 
     /// <summary>A change a row asked for, in its turn, at the index the row is at by then; none where it has gone.</summary>
-    private void InTurn(object row, Func<int, Task> change) => IdeErrors.Observe(InTurnAsync(async () =>
+    private void InTurn(Row row, Func<int, Task> change) => IdeErrors.Observe(InTurnAsync(async () =>
     {
         if (rowsNow.IndexOf(row) is >= 0 and int at)
         {
@@ -179,52 +270,111 @@ public sealed class GodotItemsEditor : Border
         }
     }));
 
-    private Control ItemRow(int index)
+    /// <summary>An item's row at an index: its index, its value, its arrows and its remove.</summary>
+    private void ShowItem(Row row, int index)
     {
-        Grid row = new() { ColumnDefinitions = new ColumnDefinitions("32,*,Auto") };
-        object asked = rowsNow[index];
-        TextBlock at = new TextBlock { Classes = { StyleClasses.Muted, StyleClasses.Code }, Text = index.ToString(System.Globalization.CultureInfo.InvariantCulture), VerticalAlignment = VerticalAlignment.Center };
-        Control field = Opens(Listed[index], string.Create(CultureInfo.InvariantCulture, $"{name}[{index}]"), asked, Replaced) is { } opens ? opens
-            : Field(Listed[index], asked, text => InTurn(asked, now => SetItemAsync(now, text)));
-        Grid.SetColumn(field, 1);
-        Button remove = ToolButtons.Glyph(IconKeys.Close, GodotWording.RemoveItem(index), () => Remove(asked));
-        Grid.SetColumn(remove, 2);
-        row.Children.Add(at);
-        row.Children.Add(field);
-        row.Children.Add(remove);
-        return row;
+        if (row.Grid is null)
+        {
+            row.Grid = new Grid { ColumnDefinitions = new ColumnDefinitions("32,*,Auto,Auto,Auto") };
+            row.At = new TextBlock { Classes = { StyleClasses.Muted, StyleClasses.Code }, VerticalAlignment = VerticalAlignment.Center };
+            row.Up = ToolButtons.Of(IconKeys.ArrowUp, Settings.SettingsWords.MoveUp, () => Move(row, -1));
+            row.Down = ToolButtons.Of(IconKeys.ArrowDown, Settings.SettingsWords.MoveDown, () => Move(row, 1));
+            row.Remove = ToolButtons.Glyph(IconKeys.Close, GodotWording.RemoveItem(index), () => Remove(row));
+            Grid.SetColumn(row.Up, 2);
+            Grid.SetColumn(row.Down, 3);
+            Grid.SetColumn(row.Remove, 4);
+            row.Grid.Children.AddRange([row.At, row.Up, row.Down, row.Remove]);
+        }
+        row.At!.Text = index.ToString(CultureInfo.InvariantCulture);
+        ShowValue(row, Listed[index], string.Create(CultureInfo.InvariantCulture, $"{name}[{index}]"), Replaced, text => InTurn(row, now => SetItemAsync(now, text)));
+        row.Up!.IsEnabled = index > 0;
+        row.Down!.IsEnabled = index < Listed.Count - 1;
+        ToolButtons.Tip(row.Remove!, GodotWording.RemoveItem(index));
     }
 
-    private Control EntryRow(int index)
+    /// <summary>An item moved one place up (-1) or down (1) the list, what is typed in the rows handed on first, as a
+    /// remove hands it on.</summary>
+    private void Move(Row row, int by)
     {
-        Grid row = new() { ColumnDefinitions = new ColumnDefinitions("2*,3*,Auto") };
+        foreach ((Row _, Action take) in typed.ToList())
+        {
+            take();
+        }
+        InTurn(row, at => MoveAsync(at, by));
+    }
+
+    /// <summary>The list with the item at an index and its neighbour swapped, sent whole; nothing where it has no neighbour there.</summary>
+    private async Task MoveAsync(int index, int by)
+    {
+        int to = index + by;
+        if (to < 0 || to >= Listed.Count)
+        {
+            return;
+        }
+        List<object?> moved = [.. Listed];
+        (moved[index], moved[to]) = (moved[to], moved[index]);
+        (rowsNow[index], rowsNow[to]) = (rowsNow[to], rowsNow[index]);
+        await SendAsync(GodotVariant.Packed(type, moved, items), () => (rowsNow[index], rowsNow[to]) = (rowsNow[to], rowsNow[index]));
+    }
+
+    /// <summary>An entry's row at an index: its key, its value and its remove.</summary>
+    private void ShowEntry(Row row, int index)
+    {
         KeyValuePair<object?, object?> entry = Pairs[index];
-        object asked = rowsNow[index];
-        TextBox key = Field(entry.Key, asked, text => InTurn(asked, now => SetEntryAsync(now, text, key: true)));
-        Control value = Opens(entry.Value, $"{name}[{GodotVariant.Shown(entry.Key, quoted: true)}]", asked, ReplacedValue) is { } opens ? opens
-            : Field(entry.Value, asked, text => InTurn(asked, now => SetEntryAsync(now, text, key: false)));
-        value.Margin = new Thickness(Gaps.Tight, 0, 0, 0);
-        Grid.SetColumn(value, 1);
-        Button remove = ToolButtons.Glyph(IconKeys.Close, GodotWording.RemoveEntry(GodotVariant.Shown(entry.Key, quoted: true)), () => Remove(asked));
-        Grid.SetColumn(remove, 2);
-        row.Children.Add(key);
-        row.Children.Add(value);
-        row.Children.Add(remove);
-        return row;
+        string key = GodotVariant.Shown(entry.Key, quoted: true);
+        if (row.Grid is null)
+        {
+            row.Grid = new Grid { ColumnDefinitions = new ColumnDefinitions("2*,3*,Auto") };
+            row.Key = Field(row, text => InTurn(row, now => SetEntryAsync(now, text, key: true)));
+            row.Remove = ToolButtons.Glyph(IconKeys.Close, GodotWording.RemoveEntry(key), () => Remove(row));
+            Grid.SetColumn(row.Remove, 2);
+            row.Grid.Children.AddRange([row.Key.Box, row.Remove]);
+        }
+        Put(row.Key!, entry.Key);
+        ShowValue(row, entry.Value, $"{name}[{key}]", ReplacedValue, text => InTurn(row, now => SetEntryAsync(now, text, key: false)));
+        ToolButtons.Tip(row.Remove!, GodotWording.RemoveEntry(key));
+    }
+
+    /// <summary>A row's value: a field it is typed in, or the button its own form opens with (<see cref="Opens"/>), the one
+    /// it had kept while the value stays of its kind; made after its index or key, so Tab reaches it next.</summary>
+    private void ShowValue(Row row, object? item, string named, Func<int, object?, object?> within, Action<string> taken)
+    {
+        Control? was = (Control?)row.Value?.Box ?? row.Opens?.Button;
+        GodotType of = GodotVariant.TypeOf(item);
+        if (of is GodotType.Array or GodotType.Dictionary || of >= GodotType.PackedByteArray || item is GodotObjectId)
+        {
+            row.Value = null;
+            row.Opens ??= Opens(row, within);
+            row.Opens.Item = item;
+            row.Opens.Named = named;
+            row.Opens.Words.Text = GodotVariant.Shown(item);
+            row.Opens.Button[ShownWords.TipProperty] = item is GodotObjectId ? GodotWording.OwnPropertiesTip(named) : GodotWording.ItemsTip(named);
+        }
+        else
+        {
+            row.Opens = null;
+            row.Value ??= Field(row, taken);
+            Put(row.Value, item);
+        }
+        Control now = (Control?)row.Value?.Box ?? row.Opens!.Button;
+        if (now != was)
+        {
+            if (was is not null)
+            {
+                row.Grid!.Children.Remove(was);
+            }
+            Grid.SetColumn(now, 1);
+            now.Margin = Entries ? new Thickness(Gaps.Tight, 0, 0, 0) : default;
+            row.Grid!.Children.Insert(1, now);
+        }
     }
 
     /// <summary>The button an item that is a form of its own opens it with, under the rows: an array's or a dictionary's,
     /// whose changes send this whole value with the item <paramref name="within"/> puts at its row's index; an object's own
-    /// properties. Null for an item typed as text.</summary>
-    private Button? Opens(object? item, string named, object row, Func<int, object?, object?> within)
+    /// properties. It opens the item it shows as it is clicked.</summary>
+    private Opener Opens(Row row, Func<int, object?, object?> within)
     {
-        GodotType of = GodotVariant.TypeOf(item);
-        bool nested = of is GodotType.Array or GodotType.Dictionary || of >= GodotType.PackedByteArray;
-        if (!nested && item is not GodotObjectId)
-        {
-            return null;
-        }
-        TextBlock words = new TextBlock { Classes = { StyleClasses.Code }, Text = GodotVariant.Shown(item), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+        TextBlock words = new TextBlock { Classes = { StyleClasses.Code }, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
         Button button = new()
         {
             HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -232,9 +382,11 @@ public sealed class GodotItemsEditor : Border
             Padding = new Thickness(Gaps.Tight, Gaps.Hair, Gaps.Normal, Gaps.Hair),
             Content = words,
         };
-        button[ShownWords.TipProperty] = item is GodotObjectId ? GodotWording.OwnPropertiesTip(named) : GodotWording.ItemsTip(named);
+        Opener opener = new(button, words);
         button.Click += (_, _) =>
         {
+            (object? item, string named) = (opener.Item, opener.Named);
+            GodotType of = GodotVariant.TypeOf(item);
             Control form = item is GodotObjectId held
                 ? objectForm(held.Id, named)
                 : new GodotItemsEditor(named, of, item, new GodotHint(of == GodotType.Dictionary ? GodotEditing.Entries : GodotEditing.Items) { Element = GodotVariant.ElementOf(of) },
@@ -242,12 +394,12 @@ public sealed class GodotItemsEditor : Border
             slot.Child = form;
             slot.IsVisible = true;
         };
-        return button;
+        return opener;
     }
 
     /// <summary>A nested form's change, in this value's turn: the whole value sent with it, the item held then answered; the
     /// item as it was where its row has gone.</summary>
-    private async Task<object?> SendItemAsync(object row, object? changed, Func<int, object?, object?> within, string named, object? item)
+    private async Task<object?> SendItemAsync(Row row, object? changed, Func<int, object?, object?> within, string named, object? item)
     {
         object? held = item;
         await InTurnAsync(async () =>
@@ -290,10 +442,10 @@ public sealed class GodotItemsEditor : Border
     }
 
     /// <summary>A row's Remove pressed: a button that takes no focus leaves what is typed in another row's field unhanded, which
-    /// the rows made again would lose, so it is handed on first; what is typed in the row going goes with it.</summary>
-    private void Remove(object row)
+    /// would wait behind the removal, so it is handed on first; what is typed in the row going goes with it.</summary>
+    private void Remove(Row row)
     {
-        foreach ((object each, Action take) in typed.ToList())
+        foreach ((Row each, Action take) in typed.ToList())
         {
             if (each != row)
             {
@@ -303,38 +455,55 @@ public sealed class GodotItemsEditor : Border
         InTurn(row, RemoveAsync);
     }
 
-    /// <summary>A field showing a value as it is typed back in a row, which hands what was typed on at Enter or as it is left,
-    /// where that differs from what it showed; Escape puts back what it showed.</summary>
-    private TextBox Field(object? value, object row, Action<string> taken)
+    /// <summary>A field a row's value is typed back in, which hands what was typed on at Enter or as it is left, where that
+    /// differs from what it showed; Escape puts back what it showed; an item's moves it up or down the list at Move Line
+    /// Up's or Down's keys.</summary>
+    private RowField Field(Row row, Action<string> taken)
     {
-        string was = GodotVariant.Shown(value, quoted: value is string or GodotName or GodotNodePath);
-        TextBox field = new ValueField { Text = was };
-        field.KeyDown += (_, e) =>
+        TextBox box = new ValueField { Text = string.Empty };
+        RowField field = new(box);
+        box.KeyDown += (_, e) =>
         {
             if (e.Key == Key.Enter)
             {
                 e.Handled = true;
                 Take();
             }
-            else if (e.Key == Key.Escape && field.Text != was)
+            else if (!Entries && (AppActions.Presses(EditorActions.MoveLineUp, e) || AppActions.Presses(EditorActions.MoveLineDown, e)))
             {
                 e.Handled = true;
-                field.Text = was;
+                Move(row, AppActions.Presses(EditorActions.MoveLineUp, e) ? -1 : 1);
+            }
+            else if (e.Key == Key.Escape && box.Text != field.Was)
+            {
+                e.Handled = true;
+                box.Text = field.Was;
             }
         };
-        field.LostFocus += (_, _) => Take();
-        fields.Add(field);
-        typed.Add((row, Take));
+        box.LostFocus += (_, _) => Take();
+        field.Take = Take;
         return field;
 
         void Take()
         {
-            if (field.Text is { } text && text != was && !showing)
+            if (box.Text is { } text && text != field.Was && !showing)
             {
-                was = text;
+                field.Was = text;
                 taken(text);
             }
         }
+    }
+
+    /// <summary>A field shows a value as it is typed back, but where the person typed in it what is not handed on yet, which
+    /// stays theirs to hand on.</summary>
+    private static void Put(RowField field, object? value)
+    {
+        string now = GodotVariant.Shown(value, quoted: value is string or GodotName or GodotNodePath);
+        if (field.Box.Text == field.Was)
+        {
+            field.Box.Text = now;
+        }
+        field.Was = now;
     }
 
     /// <summary>A typed item read as <paramref name="of"/> reads it where that is known and reads it, else as the text
@@ -427,7 +596,7 @@ public sealed class GodotItemsEditor : Border
     private async Task RemoveAsync(int index)
     {
         object? left = Entries ? Typed([.. Pairs.Where((_, i) => i != index)]) : GodotVariant.Packed(type, [.. Listed.Where((_, i) => i != index)], items);
-        object row = rowsNow[index];
+        Row row = rowsNow[index];
         rowsNow.RemoveAt(index);
         slot.Child = null;
         slot.IsVisible = false;

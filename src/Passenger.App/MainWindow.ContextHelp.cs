@@ -43,7 +43,7 @@ public partial class MainWindow
             return;
         }
         (LspDocument Lsp, bool Script)? help = HelpServer(file);
-        using Working? work = actions!.Work.Begin(AppActions.ContextHelp, GodotWording.FindingInClassReference);
+        using Working? work = actions!.Work.Begin(AppActions.ContextHelp, GodotWording.FindingInClassReference, stoppable: false);
         int offset = Editors.CodeEditor.Selections.Primary.Caret;
         string? godot = settings.GodotExecutable;
         try
@@ -90,7 +90,7 @@ public partial class MainWindow
     /// <summary>Context Help in a shader: the place in Godot's shading reference of what is at the caret, browsed.</summary>
     private async Task ShaderHelpAsync(OpenDocument shader)
     {
-        using Working? work = actions!.Work.Begin(AppActions.ContextHelp, GodotWording.FindingInShadingReference);
+        using Working? work = actions!.Work.Begin(AppActions.ContextHelp, GodotWording.FindingInShadingReference, stoppable: false);
         int offset = Editors.CodeEditor.Selections.Primary.Caret;
         string? godot = settings.GodotExecutable;
         string version = GodotDocs.VersionOf((await BackgroundWork.Run(() => GodotLaunch.Found(godot)))?.Version);

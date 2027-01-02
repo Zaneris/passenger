@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Passenger.Editor;
 
 namespace Passenger.App;
@@ -84,10 +85,33 @@ public sealed class RowIcon : Control
         set => SetValue(ForegroundKeyProperty, value);
     }
 
+    private IImage? picture;
+
+    /// <summary>A picture drawn in place of the geometry while it is set, in its own colours. <see cref="DrawPicture"/> draws it.
+    /// A package icon uses this. It is not a styled property: a change of one allocates, and a list changes it for each row it
+    /// shows again.</summary>
+    public IImage? Picture
+    {
+        get => picture;
+        set
+        {
+            if (!ReferenceEquals(picture, value))
+            {
+                picture = value;
+                InvalidateVisual();
+            }
+        }
+    }
+
     public override void Render(DrawingContext context)
     {
         // As hit as the PathIcon's Border, whose background is transparent.
         context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));
+        if (picture is not null)
+        {
+            DrawPicture(context, picture, Bounds.Size, LayoutHelper.GetLayoutScale(this));
+            return;
+        }
         Geometry? data = Data ?? (DataKey is { } key ? Resource(key) as Geometry : null);
         IBrush? brush = Foreground ?? Resource(ForegroundKey ?? TokenKeys.Icon) as IBrush;
         if (data is null)
@@ -134,6 +158,22 @@ public sealed class RowIcon : Control
         {
             context.DrawGeometry(look.Apply(brush), null, drawn);
         }
+    }
+
+    /// <summary>Draws a picture fitted into <paramref name="box"/> in its own shape and colours. The picture is centred on whole
+    /// device pixels and smoothed when drawn smaller. This is the only place an icon picture is drawn.</summary>
+    internal static void DrawPicture(DrawingContext context, IImage picture, Size box, double scale)
+    {
+        Size size = picture.Size;
+        if (size.Width <= 0 || size.Height <= 0)
+        {
+            return;
+        }
+        Vector fit = Stretch.Uniform.CalculateScaling(box, size, StretchDirection.Both);
+        Size shown = new(size.Width * fit.X, size.Height * fit.Y);
+        Point at = LayoutHelper.RoundLayoutPoint(new Point((box.Width - shown.Width) / 2, (box.Height - shown.Height) / 2), scale);
+        using DrawingContext.PushedState smoothed = context.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = BitmapInterpolationMode.HighQuality });
+        context.DrawImage(picture, new Rect(size), new Rect(at, shown));
     }
 
     /// <summary>A clip on the whole device pixels the compositor's clip to a visual's bounds takes, each edge on the

@@ -83,9 +83,15 @@ public static class TemplateScopes
             || (previous.IsKind(SyntaxKind.CloseBracketToken) && previous.Parent is AttributeListSyntax);
     }
 
-    /// <summary>Whether a word stands where a statement starts: nothing but the word since the statement began.</summary>
+    /// <summary>Whether a word stands where a statement starts: nothing but the word since the statement began. A dot or an
+    /// operator is no word, and after a call's bracket it goes on with the call.</summary>
     private static bool Statementlike(SyntaxToken token)
     {
+        if (!token.IsKind(SyntaxKind.IdentifierToken) && !SyntaxFacts.IsKeywordKind(token.Kind())
+            && token.Kind() is not (SyntaxKind.OpenBraceToken or SyntaxKind.CloseBraceToken or SyntaxKind.SemicolonToken or SyntaxKind.ColonToken))
+        {
+            return false;
+        }
         SyntaxToken previous = token.GetPreviousToken();
         return previous.RawKind == 0 || previous.Kind() is SyntaxKind.SemicolonToken or SyntaxKind.OpenBraceToken or SyntaxKind.CloseBraceToken
             or SyntaxKind.ColonToken or SyntaxKind.CloseParenToken or SyntaxKind.ElseKeyword or SyntaxKind.DoKeyword;

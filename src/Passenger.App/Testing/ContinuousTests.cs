@@ -404,15 +404,17 @@ public sealed class ContinuousTests : IDisposable
         foreach (ProjectModel project in testProjects)
         {
             Checked(cancel);
-            work?.Say(TestingWords.ContinuousBuilding(project.Name));
+            work?.Say(TestingWords.ContinuousBuilding(project.Shown));
             ChildResult build = await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(
                 ["build", project.Path, "-nologo", "-nodeReuse:false", PropertySwitch.Of(MSBuildNames.UseArtifactsOutput, "true"), PropertySwitch.Of(MSBuildNames.ArtifactsPath, built),
+                    // This build is Passenger's own, whose hook tells which lines each test ran, whatever the project turns off in its own.
+                    PropertySwitch.Of(MSBuildNames.StartupHookSupport, "true"),
                     .. model?.BuildArgumentsFor(project.Path) ?? []], opened), cancel: cancel);
             if (!build.Succeeded)
             {
                 string why = string.Join("; ", build.Output.Split('\n').Where(l => l.Contains(": error ", StringComparison.Ordinal)).Select(l => l.Trim()).Distinct().Take(3));
                 LastRan = [];
-                return (TestingWords.ContinuousUnbuilt(project.Name, why.Length > 0 ? Words.Verbatim(why) : ExitCodes.Words(build.ExitCode)), false);
+                return (TestingWords.ContinuousUnbuilt(project.Shown, why.Length > 0 ? Words.Verbatim(why) : ExitCodes.Words(build.ExitCode)), false);
             }
         }
         Checked(cancel);
@@ -669,7 +671,7 @@ public sealed class ContinuousTests : IDisposable
                 continue;
             }
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            File.Copy(file, target, overwrite: true);
+            HeldFiles.Copy(file, target, overwrite: true);
             lock (copied)
             {
                 copied[target] = stamp;

@@ -26,9 +26,9 @@ internal sealed class ProgramHolds
     /// <summary>When the latest event was heard, which only the program's running to it brings.</summary>
     private long latestEvent = long.MinValue;
 
-    /// <summary>The threads held apart since those folded, each from the continue that let the rest of the program go to its
-    /// evaluation's end, null while it runs.</summary>
-    private readonly List<(int Thread, long Start, long? End)> apart = [];
+    /// <summary>When each thread was held apart since those folded, oldest first, each from the continue that let the rest of the
+    /// program go to its evaluation's end, null while it runs.</summary>
+    private readonly Dictionary<int, List<(long Start, long? End)>> apart = [];
 
     /// <summary>A continue the program was seen neither running after nor stopped since (<see cref="Unseen"/>), with the
     /// threads an evaluation was left running on; null once an event or another continue settles it.</summary>
@@ -117,9 +117,13 @@ internal sealed class ProgramHolds
     /// <summary>Holds <paramref name="thread"/> apart from <paramref name="asked"/>, where it is not held apart already.</summary>
     private void HoldApart(int thread, long asked)
     {
-        if (!apart.Exists(held => held.Thread == thread && held.End is null))
+        if (!apart.TryGetValue(thread, out List<(long Start, long? End)>? held))
         {
-            apart.Add((thread, asked, null));
+            apart[thread] = held = [];
+        }
+        if (held is not [.., (_, null)])
+        {
+            held.Add((asked, null));
         }
     }
 
@@ -129,10 +133,9 @@ internal sealed class ProgramHolds
     {
         lock (gate)
         {
-            int running = apart.FindIndex(held => held.Thread == thread && held.End is null);
-            if (running >= 0)
+            if (apart.GetValueOrDefault(thread) is [.., (long start, null)] held)
             {
-                apart[running] = apart[running] with { End = at };
+                held[^1] = (start, at);
             }
         }
     }
@@ -191,7 +194,8 @@ internal sealed class ProgramHolds
         {
             int after = Sorted.FirstAfter(ended, hold => hold.End, at);
             return (after < ended.Count ? ended[after].Start : open) is long start && start <= at
-                || apart.Exists(held => held.Thread == thread && held.Start <= at && (held.End is not long end || at <= end));
+                || apart.TryGetValue(thread, out List<(long Start, long? End)>? held) && Sorted.FirstAfter(held, each => each.Start, at) is > 0 and int next
+                    && (held[next - 1].End is not long end || at <= end);
         }
     }
 
@@ -203,7 +207,17 @@ internal sealed class ProgramHolds
         {
             folded = HeldBy(ended.Count);
             ended.Clear();
-            apart.RemoveAll(held => held.End is not null);
+            foreach ((int thread, List<(long Start, long? End)> held) in apart.ToList())
+            {
+                if (held is [.., (_, null)])
+                {
+                    held.RemoveRange(0, held.Count - 1);
+                }
+                else
+                {
+                    apart.Remove(thread);
+                }
+            }
         }
     }
 

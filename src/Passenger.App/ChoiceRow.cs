@@ -10,7 +10,7 @@ namespace Passenger.App;
 /// <see cref="Choice"/>, which raises nothing. Its toggles wrap onto another line where the row has no room for them all, so
 /// none is cut, unless it lays them in a row of its own (<see cref="HoldIn"/>: every row of tabs). Each kind is its own
 /// look: tabs (<see cref="ToolWindows.ToolTabs.Strip{TKey}"/>), a few choices side by side (<see cref="Segments{TKey}"/>).</summary>
-public abstract class ChoiceRow<TKey> : WrapPanel
+public abstract class ChoiceRow<TKey> : WrapPanel, IChoices
     where TKey : notnull
 {
     private readonly List<(TKey Key, ToggleButton Toggle)> toggles = [];
@@ -62,6 +62,12 @@ public abstract class ChoiceRow<TKey> : WrapPanel
 
     /// <summary>The toggles, in their order.</summary>
     public IReadOnlyList<ToggleButton> Toggles => [.. toggles.Select(t => t.Toggle)];
+
+    void IChoices.Press(int at)
+    {
+        Choice = toggles[at].Key;
+        Chosen?.Invoke(this, toggles[at].Key);
+    }
 
     /// <summary>A key's toggle.</summary>
     public ToggleButton this[TKey key] => toggles.First(t => EqualityComparer<TKey>.Default.Equals(t.Key, key)).Toggle;
@@ -126,6 +132,16 @@ public abstract class ChoiceRow<TKey> : WrapPanel
         TogglesChanged();
         return toggle;
     }
+}
+
+/// <summary>A row of toggles of which one is chosen, whatever its keys are.</summary>
+public interface IChoices
+{
+    /// <summary>The toggles, in their order.</summary>
+    IReadOnlyList<ToggleButton> Toggles { get; }
+
+    /// <summary>Chooses a toggle as a press on it does.</summary>
+    void Press(int at);
 }
 
 /// <summary>A toggle a press turns on but never off, as one of a row of which one is chosen is (a tab, a segment): pressed

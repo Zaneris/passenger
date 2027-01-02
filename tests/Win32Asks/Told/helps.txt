@@ -1,0 +1,14 @@
+F1 in words = words down F1, words
+Shift and F1 in words = words down ShiftKey, words down F1, words
+Control and F1 in words = words down ControlKey, words down F1, words
+F1 in push = push down F1, push
+Shift and F1 in push = push down ShiftKey, push down F1, push
+Control and F1 in push = push down ControlKey, push down F1, push
+F1 in combo = combo down F1, combo
+Shift and F1 in combo = combo down ShiftKey, combo down F1, combo
+Control and F1 in combo = combo down ControlKey, combo down F1, combo
+F1 in ends = ends down F1, ends
+Shift and F1 in ends = ends down ShiftKey, ends down F1, ends
+Control and F1 in ends = ends down ControlKey, ends down F1, ends
+F1 with the form first = form down F1, words down F1, words
+F1 in a form with nothing on = form down F1

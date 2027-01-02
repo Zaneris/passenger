@@ -88,9 +88,9 @@
         <note>The person cancelled the question about rolling migrations back.</note>
       </trans-unit>
       <trans-unit id="Updated">
-        <source>{target, select, latest {Updated the database of {context} to the latest migration} none {Updated the database of {context} to before the first migration} other {Updated the database of {context} to {migration}}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{target, select, latest {已将 {context} 的数据库更新到最新迁移} none {已将 {context} 的数据库更新到第一个迁移之前} other {已将 {context} 的数据库更新到 {migration}}}</target>
-        <note>The database updated: to the latest migration, to before the first (none), or to the migration named.</note>
+        <source>{target, select, latest {Updated {database} to {context}'s latest migration} none {Updated {database} to before {context}'s first migration} other {Updated {database} to {context}'s {migration}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{target, select, latest {已将 {database} 更新到 {context} 的最新迁移} none {已将 {database} 更新到 {context} 的第一个迁移之前} other {已将 {database} 更新到 {context} 的 {migration}}}</target>
+        <note>The database updated: its name (grove.db (SQLite, Grove.Web)), and to which of a context's migrations: the latest, before the first (none), or the one named.</note>
       </trans-unit>
       <trans-unit id="Scripted">
         <source>{idempotent, select, yes {Scripted the migrations of {context}, idempotent, into {file}} other {Scripted the migrations of {context} into {file}}}</source>
@@ -497,6 +497,11 @@
         <target state="translated" state-qualifier="leveraged-mt">未回滚或移除任何内容：问题所涉及的内容在此期间已更改</target>
         <note>Why Remove Last Migration did nothing after the person agreed to roll an applied migration back and remove it: the list of migrations, the context, a project or the environment changed while the question stood.</note>
       </trans-unit>
+      <trans-unit id="ChosenSince">
+        <source>Nothing was changed: the choices or the migrations in the Migrations window are others than when this was asked for</source>
+        <target state="translated" state-qualifier="leveraged-mt">未做任何更改：“迁移”窗口中的选择或迁移已与提出此请求时不同</target>
+        <note>Why a command of the Migrations window (Update Database, Add Migration, Remove Last Migration, a script) stopped before it changed anything: while it built, read or asked, another project, startup project, context, environment or configuration was chosen, or the list of migrations was read anew.</note>
+      </trans-unit>
       <trans-unit id="RollBackAndRemove">
         <source>Roll Back and Remove</source>
         <target state="translated" state-qualifier="leveraged-mt">回滚并移除</target>
@@ -846,6 +851,531 @@
         <source>{context}'s model has changes no migration covers: Add Migration… makes one</source>
         <target state="translated" state-qualifier="leveraged-mt">{context} 的模型有任何迁移都未涵盖的更改：“添加迁移…”可创建一个</target>
         <note>A Problems warning on a DbContext whose model has changes no migration covers: {context} its name.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseOf">
+        <source>{file} ({kind}, {place})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}（{kind}，{place}）</target>
+        <note>A database kept in a file, as the Migrations window names it beside the context: its file's name, its kind (SQLite), and the project or folder it is in.</note>
+      </trans-unit>
+      <trans-unit id="ItsDatabase">
+        <source>its database</source>
+        <target state="translated" state-qualifier="leveraged-mt">该上下文的数据库</target>
+        <note>A context's database where EF Core did not say which it is, in a sentence: Updated its database to GroveContext's latest migration.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseUnknown">
+        <source>not known: EF Core did not say</source>
+        <target state="translated" state-qualifier="leveraged-mt">未知：EF Core 未说明</target>
+        <note>Beside the label Database, where EF Core did not say which database a context opens.</note>
+      </trans-unit>
+      <trans-unit id="MadeBy">
+        <source>made by {factory}</source>
+        <target state="translated" state-qualifier="leveraged-mt">由 {factory} 创建</target>
+        <note>A link beside the context's database: the design-time factory class that makes the context for dotnet ef, in the app's place.</note>
+      </trans-unit>
+      <trans-unit id="Drops">
+        <source>drops {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">删除 {place}</target>
+        <note>What a migration does, in its row and as a clause of a sentence: the table or column (Trees.Height) it drops, with what it holds.</note>
+      </trans-unit>
+      <trans-unit id="ChangesType">
+        <source>changes the type of {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">更改 {place} 的类型</target>
+        <note>What a migration does, in its row and as a clause of a sentence: the column it gives a type of another kind, which may not hold every value as it is.</note>
+      </trans-unit>
+      <trans-unit id="MayLose">
+        <source>may lose data</source>
+        <target state="translated" state-qualifier="leveraged-mt">可能丢失数据</target>
+        <note>What EF Core warned of a migration as it was added, in its row and as a clause of a sentence.</note>
+      </trans-unit>
+      <trans-unit id="AndMore">
+        <source>{loss} and {count, number} more</source>
+        <target state="translated" state-qualifier="leveraged-mt">{loss} 及另外 {count, number} 项</target>
+        <note>What a migration drops, in its row, where there is more than one such step: the first (drops Trees.Height), and how many more.</note>
+      </trans-unit>
+      <trans-unit id="AddedLoses">
+        <source>it {loss}: look it through before you update the database</source>
+        <target state="translated" state-qualifier="leveraged-mt">它{loss}：更新数据库之前请先检查</target>
+        <note>Said after a migration was added, where it may lose data: what it does (drops Trees.Height, may lose data).</note>
+      </trans-unit>
+      <trans-unit id="TableHolds">
+        <source>{table}: {rows, plural, one {# row} other {# rows}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{table}：{rows, plural, other {# 行}}</target>
+        <note>What an update would lose: a table it drops, and how many rows it holds.</note>
+      </trans-unit>
+      <trans-unit id="ColumnHolds">
+        <source>{column}: {rows, plural, one {# row holds a value} other {# rows hold a value}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{column}：{rows, plural, other {# 行有值}}</target>
+        <note>What an update would lose: a column it drops or narrows, and how many rows hold a value in it.</note>
+      </trans-unit>
+      <trans-unit id="HoldsUnknown">
+        <source>{place}: what it holds could not be counted</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place}：无法统计其中的内容</target>
+        <note>What an update would lose: a table or column it drops or narrows, whose rows could not be counted.</note>
+      </trans-unit>
+      <trans-unit id="CountingStage">
+        <source>Counting what {database} holds</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在统计 {database} 中的内容</target>
+        <note>Update Database's stage: counting the rows of the tables and columns its migrations drop.</note>
+      </trans-unit>
+      <trans-unit id="KeepingCopy">
+        <source>Keeping a copy, {file}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在保留副本 {file}…</target>
+        <note>Update Database's stage: the database's file copied before the update.</note>
+      </trans-unit>
+      <trans-unit id="UpdateQuestion">
+        <source>{count, plural, one {Apply # migration to this database?} other {Apply # migrations to this database?}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {将 # 个迁移应用到此数据库？}}</target>
+        <note>Update Database's question, before a database that is not one of this machine's in Development.</note>
+      </trans-unit>
+      <trans-unit id="UpdateLosesQuestion">
+        <source>{count, plural, one {Apply # migration to this database? What it drops is gone for good: rolling back does not bring it back.} other {Apply # migrations to this database? What they drop is gone for good: rolling back does not bring it back.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {将 # 个迁移应用到此数据库？它们删除的内容将永久消失：回滚也无法恢复。}}</target>
+        <note>Update Database's question, where its migrations drop tables or columns that hold data.</note>
+      </trans-unit>
+      <trans-unit id="UpdateUnread">
+        <source>The database could not be read, so which of them it has already is not known.</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法读取该数据库，因此不知道其中已有哪些迁移。</target>
+        <note>A sentence after Update Database's question.</note>
+      </trans-unit>
+      <trans-unit id="AppliesLabel">
+        <source>Applies</source>
+        <target state="translated" state-qualifier="leveraged-mt">应用</target>
+        <note>A question's row: the migrations an update of the database applies.</note>
+      </trans-unit>
+      <trans-unit id="LosesLabel">
+        <source>Loses</source>
+        <target state="translated" state-qualifier="leveraged-mt">丢失</target>
+        <note>A question's row: the tables and columns an update of the database drops, with how many rows they hold.</note>
+      </trans-unit>
+      <trans-unit id="MarkedProduction">
+        <source>{database}, marked production in DB Deck</source>
+        <target state="translated" state-qualifier="leveraged-mt">{database}，在数据库工作台中标记为生产</target>
+        <note>A question's row: the database, which the person marked production in DB Deck.</note>
+      </trans-unit>
+      <trans-unit id="MarkedReadOnly">
+        <source>{database}, marked read-only in DB Deck</source>
+        <target state="translated" state-qualifier="leveraged-mt">{database}，在数据库工作台中标记为只读</target>
+        <note>A question's row: the database, which the person marked read-only in DB Deck.</note>
+      </trans-unit>
+      <trans-unit id="EnvironmentUnnamed">
+        <source>{environment}, which nothing in the project names</source>
+        <target state="translated" state-qualifier="leveraged-mt">{environment}，项目中没有任何内容指定它</target>
+        <note>A question's row: the environment typed in the Migrations window, which no settings file or launch profile names.</note>
+      </trans-unit>
+      <trans-unit id="KeepCopy">
+        <source>Keep a copy of it first, {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">先保留一份副本 {file}</target>
+        <note>A check box in Update Database's question: the database's file copied beside it before the update.</note>
+      </trans-unit>
+      <trans-unit id="CopyKept">
+        <source>a copy is kept, {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">已保留副本 {file}</target>
+        <note>Said after an update of the database: the copy of its file kept before it.</note>
+      </trans-unit>
+      <trans-unit id="CopyStands">
+        <source>The copy from before is {file}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">之前的副本是 {file}。</target>
+        <note>A sentence after a failed update: the copy of the database's file kept before it.</note>
+      </trans-unit>
+      <trans-unit id="NotCopied">
+        <source>Nothing was updated: the copy {file} could not be made: {problem}</source>
+        <target state="translated" state-qualifier="leveraged-mt">未更新任何内容：无法创建副本 {file}：{problem}</target>
+        <note>Update Database stopped, as the copy the person asked for of its file could not be made.</note>
+      </trans-unit>
+      <trans-unit id="UpdateChangedSince">
+        <source>Nothing was updated: which database the app uses changed meanwhile</source>
+        <target state="translated" state-qualifier="leveraged-mt">未更新任何内容：应用使用的数据库在此期间已更改</target>
+        <note>The app's own database was to be updated, and the build before it changed which one that is.</note>
+      </trans-unit>
+      <trans-unit id="AgentNames">
+        <source>Nothing was updated. To go on, call again with the input "{target} {database}"</source>
+        <target state="translated" state-qualifier="leveraged-mt">未更新任何内容。若要继续，请使用输入“{target} {database}”再次调用</target>
+        <note>An agent's Update Database where a person would be asked first: how the agent goes on, by naming the database.</note>
+      </trans-unit>
+      <trans-unit id="MigrationBroke">
+        <source>{migration} failed: {problem}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{migration} 失败：{problem}。</target>
+        <note>An update of the database failed: the migration it stopped at, and why, in the database's own words. A sentence follows.</note>
+      </trans-unit>
+      <trans-unit id="RollBackBroke">
+        <source>Rolling back {migration} failed: {problem}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">回滚 {migration} 失败：{problem}。</target>
+        <note>A roll back failed: the migration it stopped at, and why, in the database's own words. A sentence follows.</note>
+      </trans-unit>
+      <trans-unit id="AppliedBefore">
+        <source>{count, plural, one {{migrations} was applied before it, and the database stands there.} other {{migrations} were applied before it, and the database stands there.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {在它之前已应用 {migrations}，数据库停留在那里。}}</target>
+        <note>A sentence after a failed update: the migrations that did go in before the one that failed.</note>
+      </trans-unit>
+      <trans-unit id="UndoneBefore">
+        <source>{count, plural, one {{migrations} was rolled back before it, and the database stands there.} other {{migrations} were rolled back before it, and the database stands there.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {在它之前已回滚 {migrations}，数据库停留在那里。}}</target>
+        <note>A sentence after a failed roll back: the migrations taken back before the one that failed.</note>
+      </trans-unit>
+      <trans-unit id="NothingBefore">
+        <source>The database stands as it did before.</source>
+        <target state="translated" state-qualifier="leveraged-mt">数据库保持原样。</target>
+        <note>A sentence after a failed update: no migration went in.</note>
+      </trans-unit>
+      <trans-unit id="OpenMigration">
+        <source>Open {migration}</source>
+        <target state="translated" state-qualifier="leveraged-mt">打开 {migration}</target>
+        <note>A button beside a failed update: opens the file of the migration that failed.</note>
+      </trans-unit>
+      <trans-unit id="ShowOutput">
+        <source>Show Output</source>
+        <target state="translated" state-qualifier="leveraged-mt">显示输出</target>
+        <note>A button beside a failed update: shows what dotnet ef wrote, in the Build window.</note>
+      </trans-unit>
+      <trans-unit id="Broke">
+        <source>Failed</source>
+        <target state="translated" state-qualifier="leveraged-mt">失败</target>
+        <note>A migration's state in its row: the last update of the database stopped at it.</note>
+      </trans-unit>
+      <trans-unit id="EnvironmentUnknown">
+        <source>No settings file or launch profile of {project} names {environment}: the app reads its plain settings, and the database they name</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 的设置文件和启动配置文件都没有指定 {environment}：应用会读取其通用设置以及其中指定的数据库</target>
+        <note>A notice in the Migrations window: the environment typed is one nothing in the startup project names, most likely a slip.</note>
+      </trans-unit>
+      <trans-unit id="OwnElsewhere">
+        <source>The app itself uses another database, {database}: {factory} makes the context for dotnet ef alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">应用本身使用另一个数据库 {database}：{factory} 仅为 dotnet ef 创建上下文</target>
+        <note>A notice in the Migrations window: a design-time factory class names another database than the app's own.</note>
+      </trans-unit>
+      <trans-unit id="OwnUpToDate">
+        <source>The app itself uses another database, {database}, which has every migration: {factory} makes the context for dotnet ef alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">应用本身使用另一个数据库 {database}，其中已有所有迁移：{factory} 仅为 dotnet ef 创建上下文</target>
+        <note>A notice in the Migrations window: a design-time factory class names another database than the app's own, which lacks no migration.</note>
+      </trans-unit>
+      <trans-unit id="OwnLacks">
+        <source>The app itself uses another database, {database}, which lacks {count, plural, one {# migration} other {# migrations}}: {factory} makes the context for dotnet ef alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">应用本身使用另一个数据库 {database}，其中{count, plural, other {缺少 # 个迁移}}：{factory} 仅为 dotnet ef 创建上下文</target>
+        <note>A notice in the Migrations window: a design-time factory class names another database than the app's own, and how many migrations that one lacks.</note>
+      </trans-unit>
+      <trans-unit id="OwnHoldsSecret">
+        <source>Its connection string holds a password, which dotnet ef takes on its command line alone: Script Migrations makes the SQL for it</source>
+        <target state="translated" state-qualifier="leveraged-mt">其连接字符串包含密码，而 dotnet ef 只能在命令行上接收它：“为迁移生成脚本”可为它生成 SQL</target>
+        <note>A sentence after the notice that the app itself uses another database: why Passenger offers no button to update it.</note>
+      </trans-unit>
+      <trans-unit id="UpdateOwnFix">
+        <source>Update {database}</source>
+        <target state="translated" state-qualifier="leveraged-mt">更新 {database}</target>
+        <note>A button beside a notice in the Migrations window: updates the database the app itself uses to the latest migration.</note>
+      </trans-unit>
+      <trans-unit id="Narrows">
+        <source>narrows {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">缩小 {place}</target>
+        <note>What a migration does, in its row and as a clause of a sentence: the column (Trees.Name) it gives a shorter length or a smaller size.</note>
+      </trans-unit>
+      <trans-unit id="FailedSentence">
+        <source>{failed}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{failed}。</target>
+        <note>Why an update failed, made a sentence where another follows it.</note>
+      </trans-unit>
+      <trans-unit id="MarkedForThePerson">
+        <source>Nothing was updated: {database}. An agent never updates a database the person marked; {action} makes the SQL for it</source>
+        <target state="translated" state-qualifier="leveraged-mt">未更新任何内容：{database}。智能体绝不更新用户标记过的数据库；{action} 可为它生成 SQL</target>
+        <note>An agent's Update Database, refused as the person marked the database production or read-only in DB Deck; {database} says so, {action} is Script Migrations' id.</note>
+      </trans-unit>
+      <trans-unit id="AddCommand">
+        <source>Add Migration {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">添加迁移 {name}</target>
+        <note>A migration added, as Undo and Redo name it.</note>
+      </trans-unit>
+      <trans-unit id="RemoveCommand">
+        <source>Remove Migration {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">移除迁移 {name}</target>
+        <note>The last migration removed, as Undo and Redo name it.</note>
+      </trans-unit>
+      <trans-unit id="ContextsMigrations">
+        <source>{context}'s migrations</source>
+        <target state="translated" state-qualifier="leveraged-mt">{context} 的迁移</target>
+        <note>What a migration added or removed changes besides its files, named in the question before Undo: It changes GroveContextModelSnapshot.cs and GroveContext's migrations.</note>
+      </trans-unit>
+      <trans-unit id="TakingApplied">
+        <source>{migration} is applied to this database. Before its files go, it is rolled back there, which can lose the data it holds.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{migration} 已应用到此数据库。在移除其文件之前，会先在数据库中回滚它，这可能会丢失它保存的数据。</target>
+        <note>The question before Undo takes away a migration's files where the database has the migration.</note>
+      </trans-unit>
+      <trans-unit id="SetNamed">
+        <source>{provider}, {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{provider}，{folder}</target>
+        <note>A context's migrations kept for one database provider: the provider (SQLite) and the folder of the project they are in.</note>
+      </trans-unit>
+      <trans-unit id="SetLabel">
+        <source>Added to</source>
+        <target state="translated" state-qualifier="leveraged-mt">添加到</target>
+        <note>Add Migration's first row: the context the new migration is added to, with its database's provider: GroveContext (SQLite).</note>
+      </trans-unit>
+      <trans-unit id="DatedIn">
+        <source>{date}, {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{date}，{folder}</target>
+        <note>Beside a migration's name in a list of files: when it was made, and the folder it is in.</note>
+      </trans-unit>
+      <trans-unit id="WaitsFor">
+        <source>Not in {database} yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">尚未应用到 {database}</target>
+        <note>The tip of the mark on a migration's file in the Explorer that the database does not have; {database} is as the Migrations window names it: grove.db (SQLite, Grove.Web).</note>
+      </trans-unit>
+      <trans-unit id="WaitsForConflicts">
+        <source>{count, plural, one {Waiting while {files} is in conflict} other {Waiting while these are in conflict: {files}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {等待以下文件的冲突解决：{files}}}</target>
+        <note>The Migrations window while a merge's conflicts are unresolved, as no build can work then; {files} names them.</note>
+      </trans-unit>
+      <trans-unit id="TwoBranches">
+        <source>Two branches changed the model. Take theirs and add {migration} again on top</source>
+        <target state="translated" state-qualifier="leveraged-mt">两个分支都更改了模型。采用对方的版本，再在其上重新添加 {migration}</target>
+        <note>Where a merge brought migrations of two branches together: the other side's model snapshot is taken, and one's own migration, {migration}, made anew after theirs. A button does both.</note>
+      </trans-unit>
+      <trans-unit id="TwoBranchesSeveral">
+        <source>Two branches changed the model. Take theirs, then remove yours and add them again on top: {migrations}</source>
+        <target state="translated" state-qualifier="leveraged-mt">两个分支都更改了模型。采用对方的版本，然后移除您的迁移并在其上重新添加：{migrations}</target>
+        <note>As Two branches changed the model, where several migrations are one's own; no button does it.</note>
+      </trans-unit>
+      <trans-unit id="OthersFirst">
+        <source>Resolve the other conflicts first</source>
+        <target state="translated" state-qualifier="leveraged-mt">请先解决其他冲突</target>
+        <note>After Two branches changed the model, while other files are in conflict too.</note>
+      </trans-unit>
+      <trans-unit id="AddAgain">
+        <source>Take Theirs and Add {migration} Again</source>
+        <target state="translated" state-qualifier="leveraged-mt">采用对方的版本并重新添加 {migration}</target>
+        <note>The button, and the name in Undo, of taking the other branch's model snapshot and making one's own migration anew after theirs.</note>
+      </trans-unit>
+      <trans-unit id="AddingAgainStage">
+        <source>Adding {migration} again on top</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在其上重新添加 {migration}</target>
+        <note>The stage of that step, in the status bar.</note>
+      </trans-unit>
+      <trans-unit id="ConflictOf">
+        <source>the conflict of {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 的冲突</target>
+        <note>What Undo of that step also puts back, in the question before it: that Git has the file in conflict.</note>
+      </trans-unit>
+      <trans-unit id="TwoBranchesYours">
+        <source>Two branches changed the model. Keep yours and add {migration} again on top</source>
+        <target state="translated" state-qualifier="leveraged-mt">两个分支都更改了模型。保留您的版本，再在其上重新添加 {migration}</target>
+        <note>As Two branches changed the model, on the branch others work from: your side's model snapshot stays, and the migration the other branch brought, {migration}, is made anew after yours. A button does both.</note>
+      </trans-unit>
+      <trans-unit id="TwoBranchesYoursSeveral">
+        <source>Two branches changed the model. Keep yours, then remove theirs and add them again on top: {migrations}</source>
+        <target state="translated" state-qualifier="leveraged-mt">两个分支都更改了模型。保留您的版本，然后移除对方的迁移并在其上重新添加：{migrations}</target>
+        <note>As above, where the other branch brought several migrations; no button does it.</note>
+      </trans-unit>
+      <trans-unit id="TwoBranchesMerged">
+        <source>Two branches changed the model, and no migration holds all of it. Their merge is on {branch} already: leave both and add a migration on top, even if it comes out empty</source>
+        <target state="translated" state-qualifier="leveraged-mt">两个分支都更改了模型，没有任何迁移包含完整的模型。它们的合并已在 {branch} 上：请保留两者，并在其上添加一个迁移，即使它是空的</target>
+        <note>Where the merge was pushed to a remote's branch ({branch}, origin/main), so others may have its migrations in their databases. A button adds a migration.</note>
+      </trans-unit>
+      <trans-unit id="AddAgainOnYours">
+        <source>Keep Yours and Add {migration} Again</source>
+        <target state="translated" state-qualifier="leveraged-mt">保留您的版本并重新添加 {migration}</target>
+        <note>The button, and the name in Undo, of keeping your side's model snapshot and making the migration the other branch brought anew after it. Yours as in Accept Yours.</note>
+      </trans-unit>
+      <trans-unit id="AddAgainUnread">
+        <source>Whether the database has {migration} is not known: it could not be read, or the last build is from before the merge. If it does, cancel and roll it back first, from the branch that made it: added again, it would not apply over itself.</source>
+        <target state="translated" state-qualifier="leveraged-mt">不知道数据库中是否有 {migration}：无法读取该数据库，或者上次生成早于此次合并。如果有，请取消，并先从创建它的分支回滚它：重新添加后，它无法在自身之上应用。</target>
+        <note>The question before a migration is added again, where the database was not read to have it or to lack it.</note>
+      </trans-unit>
+      <trans-unit id="AddAgainAnswer">
+        <source>Add Again</source>
+        <target state="translated" state-qualifier="leveraged-mt">重新添加</target>
+        <note>That question's answer.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseStays">
+        <source>The database stays without {migrations} until it is updated again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">在再次更新之前，数据库中没有 {migrations}。</target>
+        <note>A sentence after what adding a migration again came to, and in the question of an Undo or Redo and after it: the database was rolled back, which bringing the migration's files back does not change.</note>
+      </trans-unit>
+      <trans-unit id="WrittenAnew">
+        <source>dotnet ef wrote {migration} differently this time, so what was written by hand in it before is not in it now</source>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet ef 这次写出的 {migration} 有所不同，因此之前手写的内容已不在其中</target>
+        <note>Said once a migration was added again whose file from before could not stand for the new one, with a button that compares the two.</note>
+      </trans-unit>
+      <trans-unit id="CompareBefore">
+        <source>Compare with the One Before</source>
+        <target state="translated" state-qualifier="leveraged-mt">与之前的版本比较</target>
+        <note>The button that shows a migration's file from before it was added again beside the new one.</note>
+      </trans-unit>
+      <trans-unit id="YoursUnread">
+        <source>Git could not give your branch's {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Git 无法提供您的分支的 {file}</target>
+        <note>As Git could not give the other branch's file: why that step could not begin.</note>
+      </trans-unit>
+      <trans-unit id="StandsThere">
+        <source>The database stands at {migration} already</source>
+        <target state="translated" state-qualifier="leveraged-mt">数据库已处于 {migration}</target>
+        <note>Why Update Database to {migration} is greyed: it is the last migration the database has.</note>
+      </trans-unit>
+      <trans-unit id="TheirsUnread">
+        <source>Git could not give the other branch's {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Git 无法提供另一分支的 {file}</target>
+        <note>Why that step could not begin.</note>
+      </trans-unit>
+      <trans-unit id="NotAddedAgain">
+        <source>{migration} was not added again: {why}. Undo puts the files back</source>
+        <target state="translated" state-qualifier="leveraged-mt">未能重新添加 {migration}：{why}。撤消可恢复文件</target>
+        <note>Where that step stopped after taking one branch's snapshot.</note>
+      </trans-unit>
+      <trans-unit id="NewTable">
+        <source>new table {table}</source>
+        <target state="translated" state-qualifier="leveraged-mt">新表 {table}</target>
+        <note>What a migration does, in short on its row: it makes a table. Steps are joined by commas.</note>
+      </trans-unit>
+      <trans-unit id="ColumnChanged">
+        <source>{column} changed</source>
+        <target state="translated" state-qualifier="leveraged-mt">{column} 已更改</target>
+        <note>What a migration does, in short on its row: it changes a column, Trees.Row.</note>
+      </trans-unit>
+      <trans-unit id="NewIndex">
+        <source>index on {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} 的索引</target>
+        <note>What a migration does, in short on its row: it makes an index on a column or a table.</note>
+      </trans-unit>
+      <trans-unit id="IndexGone">
+        <source>index on {table} dropped</source>
+        <target state="translated" state-qualifier="leveraged-mt">已删除 {table} 的索引</target>
+        <note>What a migration does, in short on its row: it drops an index of a table.</note>
+      </trans-unit>
+      <trans-unit id="KeysChanged">
+        <source>keys of {table} changed</source>
+        <target state="translated" state-qualifier="leveraged-mt">{table} 的键已更改</target>
+        <note>What a migration does, in short on its row: a key, a foreign key or a check of a table comes or goes.</note>
+      </trans-unit>
+      <trans-unit id="RowsChanged">
+        <source>rows of {table} changed</source>
+        <target state="translated" state-qualifier="leveraged-mt">{table} 的行已更改</target>
+        <note>What a migration does, in short on its row: it writes or deletes rows of a table.</note>
+      </trans-unit>
+      <trans-unit id="OwnSql">
+        <source>SQL of its own</source>
+        <target state="translated" state-qualifier="leveraged-mt">自定义 SQL</target>
+        <note>What a migration does, in short on its row: it runs SQL its author wrote.</note>
+      </trans-unit>
+      <trans-unit id="GroupCounted">
+        <source>{group}: {count, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{group}：{count, number}</target>
+        <note>A heading over the listed migrations: Pending, Applied or Not read, and how many there are.</note>
+      </trans-unit>
+      <trans-unit id="ChooseForSql">
+        <source>Choose a migration to see its SQL</source>
+        <target state="translated" state-qualifier="leveraged-mt">选择一个迁移以查看其 SQL</target>
+        <note>In place of the SQL beside the listed migrations while none is chosen.</note>
+      </trans-unit>
+      <trans-unit id="ReadingSql">
+        <source>Reading the SQL…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在读取 SQL…</target>
+        <note>In place of a migration's SQL while dotnet ef writes it.</note>
+      </trans-unit>
+      <trans-unit id="ReadingSqlStage">
+        <source>Reading the migrations' SQL</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在读取迁移的 SQL</target>
+        <note>The stage of dotnet ef writing the SQL of the listed migrations, in the status bar.</note>
+      </trans-unit>
+      <trans-unit id="SqlUnbuilt">
+        <source>{migration} is in no build yet, which its SQL is read from</source>
+        <target state="translated" state-qualifier="leveraged-mt">{migration} 尚未包含在任何生成中，其 SQL 从生成中读取</target>
+        <note>In place of the SQL of a migration added since the last build; a link under it refreshes, which builds.</note>
+      </trans-unit>
+      <trans-unit id="ChangesNothing">
+        <source>{migration} changes nothing in the database</source>
+        <target state="translated" state-qualifier="leveraged-mt">{migration} 不更改数据库中的任何内容</target>
+        <note>In place of the SQL of a migration that has none.</note>
+      </trans-unit>
+      <trans-unit id="ContextOf">
+        <source>{context} ({provider})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{context} ({provider})</target>
+        <note>What Add Migration adds to: a context and its database's provider, "GroveContext (SQLite)", or the provider and folder where each provider's migrations are kept apart, "StockContext (SQLite, Depot.Sqlite)".</note>
+      </trans-unit>
+      <trans-unit id="OpenTable">
+        <source>Open {table} in DB Deck</source>
+        <target state="translated" state-qualifier="leveraged-mt">在数据库工作台中打开 {table}</target>
+        <note>A button beside a failed update of the database: the table the migration stopped at, opened in DB Deck, the databases' tool window, named as its title is.</note>
+      </trans-unit>
+      <trans-unit id="NoSuchTable">
+        <source>{database} has no table {table}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{database} 中没有表 {table}</target>
+        <note>Said where a failed migration's table is asked for and the database does not have it; {database} is a connection's name.</note>
+      </trans-unit>
+      <trans-unit id="NotAddedTo">
+        <source>{count, plural, one {Not added to {sets}: dotnet ef adds to those the app is set to use} other {Not added to these: {sets}. dotnet ef adds to those the app is set to use}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {不会添加到 {sets}：dotnet ef 只添加到应用所使用的迁移中}}</target>
+        <note>A note in Add Migration: the other providers' migrations, which don't get the new one; {sets} names them by provider and folder.</note>
+      </trans-unit>
+      <trans-unit id="SetLacks">
+        <source>{set}: lacks {migrations}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{set}：缺少 {migrations}</target>
+        <note>A quiet line under the list of migrations, where each provider's are kept apart: the provider and folder that has none of a migration another has.</note>
+      </trans-unit>
+      <trans-unit id="ReadFromFiles">
+        <source>{shown}: read from its files. The app is set to use {used}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{shown}：从其文件中读取。应用设置为使用 {used}</target>
+        <note>A notice in the Migrations window: the migrations listed are those of the project chosen, by provider and folder, while the app uses another provider's.</note>
+      </trans-unit>
+      <trans-unit id="ReadFromFilesAlone">
+        <source>{shown}: read from its files. The app uses none of them</source>
+        <target state="translated" state-qualifier="leveraged-mt">{shown}：从其文件中读取。应用未使用其中任何迁移</target>
+        <note>A notice in the Migrations window: the migrations listed are those of the project chosen, by provider and folder, and the app's settings use none of them.</note>
+      </trans-unit>
+      <trans-unit id="ShowSet">
+        <source>Show {set}</source>
+        <target state="translated" state-qualifier="leveraged-mt">显示 {set}</target>
+        <note>A button beside a notice in the Migrations window: shows the migrations the app uses, by provider and folder.</note>
+      </trans-unit>
+      <trans-unit id="NotTheApps">
+        <source>Nothing was done: the app is set to use {used}, and dotnet ef would change those and their database, not {shown}</source>
+        <target state="translated" state-qualifier="leveraged-mt">未执行任何操作：应用设置为使用 {used}，dotnet ef 会更改那些迁移及其数据库，而不是 {shown}</target>
+        <note>A command of the Migrations window refused: the project chosen holds another provider's migrations than the app uses.</note>
+      </trans-unit>
+      <trans-unit id="NotTheAppsAlone">
+        <source>Nothing was done: the app's settings use none of the migrations of {shown}</source>
+        <target state="translated" state-qualifier="leveraged-mt">未执行任何操作：应用的设置未使用 {shown} 的任何迁移</target>
+        <note>A command of the Migrations window refused: the project chosen holds migrations the app's settings don't use.</note>
+      </trans-unit>
+      <trans-unit id="RunningEf6">
+        <source>{stage}: ef6 {verb}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{stage}：ef6 {verb}…</target>
+        <note>The stage of running ef6, Entity Framework 6's own tool, for a command ({stage}, the command's own stage; {verb}, its verbs).</note>
+      </trans-unit>
+      <trans-unit id="Ef6NeedsWindows">
+        <source>Entity Framework 6's migrations are made and run on Windows alone, where .NET Framework runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">Entity Framework 6 的迁移只能在运行 .NET Framework 的 Windows 上创建和执行</target>
+        <note>Why the Migrations window does nothing with an older project on macOS or Linux.</note>
+      </trans-unit>
+      <trans-unit id="Ef6TooOld">
+        <source>Entity Framework {version} brings no tool that makes migrations outside Visual Studio: update the EntityFramework package to {least} or later</source>
+        <target state="translated" state-qualifier="leveraged-mt">Entity Framework {version} 不带可在 Visual Studio 之外创建迁移的工具：请将 EntityFramework 包更新到 {least} 或更高版本</target>
+        <note>Why the Migrations window does nothing with a project of an early Entity Framework 6; {version} and {least} are versions, EntityFramework the package's name.</note>
+      </trans-unit>
+      <trans-unit id="Ef6NotThere">
+        <source>The EntityFramework {version} package isn't on this machine: restore the project's packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">此计算机上没有 EntityFramework {version} 包：请还原项目的包</target>
+        <note>Why a command of the Migrations window could not run: the package that brings its tool was not found; EntityFramework is its name.</note>
+      </trans-unit>
+      <trans-unit id="Ef6Folder">
+        <source>{context}'s migrations are made in {folder}, where its configuration has them</source>
+        <target state="translated" state-qualifier="leveraged-mt">{context} 的迁移创建在 {folder} 中，其配置将它们放在那里</target>
+        <note>A folder asked for a new migration refused: Entity Framework 6 keeps a context's migrations in one folder.</note>
+      </trans-unit>
+      <trans-unit id="Ef6NoBundle">
+        <source>Entity Framework 6 makes no bundle: {script} writes the same as SQL</source>
+        <target state="translated" state-qualifier="leveraged-mt">Entity Framework 6 不能创建捆绑包：{script} 会以 SQL 写出相同内容</target>
+        <note>Bundle Migrations refused for an older project; {script} is another action's title, Script Migrations.</note>
+      </trans-unit>
+      <trans-unit id="RemoveFilesQuestion">
+        <source>Remove {name}? Its files are deleted.</source>
+        <target state="translated" state-qualifier="leveraged-mt">移除 {name}？其文件将被删除。</target>
+        <note>Remove Last Migration's question in an Entity Framework 6 project, whose migrations are their files alone.</note>
+      </trans-unit>
+      <trans-unit id="RemoveFilesUnreadQuestion">
+        <source>Remove {name}? Its files are deleted. The database could not be read, so whether it has the migration is not known.</source>
+        <target state="translated" state-qualifier="leveraged-mt">移除 {name}？其文件将被删除。无法读取数据库，因此不知道数据库是否包含该迁移。</target>
+        <note>Remove Last Migration's question in an Entity Framework 6 project where the database could not be read.</note>
+      </trans-unit>
+      <trans-unit id="Ef6WouldLose">
+        <source>the database has changes none of the project's migrations makes, and Entity Framework 6 would lose data taking them back</source>
+        <target state="translated" state-qualifier="leveraged-mt">数据库包含项目的任何迁移都不会进行的更改，Entity Framework 6 撤回这些更改会丢失数据</target>
+        <note>Why Entity Framework 6 stopped an update of the database, a clause: the database was changed by migrations or hands the project does not have.</note>
       </trans-unit>
     </body>
   </file>

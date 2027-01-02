@@ -10,6 +10,10 @@ namespace Passenger.App;
 /// name, kept whole as the row narrows, and none on a row that stands for no symbol (a project, a total).</summary>
 public sealed class SymbolBadge
 {
+    /// <summary>The room at the sides of an icon standing where other rows of its list have a badge, so the names of both
+    /// begin at one place.</summary>
+    public static readonly Thickness AsWide = new((Tags.KindSize - RowIcon.Size) / 2, 0, (Tags.KindSize - RowIcon.Size) / 2 + Gaps.Small, 0);
+
     private readonly TextBlock letter;
     private string? colour;
 

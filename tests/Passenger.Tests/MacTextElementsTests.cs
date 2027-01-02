@@ -1,8 +1,10 @@
-using System.Text;
+using System.Collections.ObjectModel;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Passenger.App;
+using Passenger.App.Tables;
+using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Terminal;
 using Passenger.Text;
@@ -26,6 +28,10 @@ public sealed partial class MacTextElementsTests
         Flow.StepApart<MacTextElementsTests>("the editor's element is a text area reading its text by line range and character and moving its caret", t => t.The_editors_element_is_a_text_area_reading_its_text_by_line_range_and_character_and_moving_its_caret());
         Flow.StepApart<MacTextElementsTests>("typing deleting and moving the caret tell VoiceOver what changed and where the caret went", t => t.Typing_deleting_and_moving_the_caret_tell_VoiceOver_what_changed_and_where_the_caret_went());
         Flow.StepApart<MacTextElementsTests>("the terminal's element reads its lines back refuses changes and tells new output alone", t => t.The_terminals_element_reads_its_lines_back_refuses_changes_and_tells_new_output_alone());
+        Flow.StepApart<MacTextElementsTests>("a list's rows are its own children, in their order, and whatever is an element stays one", t => t.A_lists_rows_are_its_own_children_and_whatever_is_an_element_stays_one());
+        Flow.StepApart<MacTextElementsTests>("a tree is an outline whose rows say their level, what is under them, whether they are open and which is chosen", t => t.A_tree_is_an_outline_of_rows());
+        Flow.StepApart<MacTextElementsTests>("a list and a tree that gain a row tell their number of rows alone", t => t.A_list_that_gains_a_row_tells_their_number_alone());
+        Flow.StepApart<MacTextElementsTests>("a step in a table tells the chosen cell with its column, and no move over letters", t => t.A_step_in_a_table_tells_the_chosen_cell());
         Flow.StepApart<MacTextElementsTests>("a key costs no more with VoiceOver's element on a long file than on a short one", t => t.A_key_costs_no_more_with_VoiceOvers_element_on_a_long_file_than_on_a_short_one());
     }
 
@@ -85,6 +91,128 @@ public sealed partial class MacTextElementsTests
         rig.Editor.IsReadOnly = true;
         Assert.True(!MacBridge.Allows(element, "setAccessibilityValue:") && !MacBridge.Allows(element, "setAccessibilitySelectedText:"),
             "VoiceOver may change a read-only editor's text");
+    }
+
+    private void A_lists_rows_are_its_own_children_and_whatever_is_an_element_stays_one()
+    {
+        Assert.SkipUnless(OperatingSystem.IsMacOS(), "NSAccessibility is macOS's");
+        ListBox inner = new() { ItemsSource = new[] { "one", "two" } };
+        // A part is an element where the code says so.
+        Border named = new() { Child = new Button { Content = "Inside" }, [AutomationProperties.NameProperty] = "Named", [AutomationProperties.IsControlElementOverrideProperty] = true };
+        ListBox outer = new() { Items = { "first", new ListBoxItem { Content = inner }, new ListBoxItem { Content = named } } };
+        Window window = new() { Content = outer, Width = 400, Height = 300 };
+        window.Show();
+        Ui.Settle();
+        using MacBridge.Pool pool = new();
+        nint list = MacBridge.ElementOf(outer), innerList = MacBridge.ElementOf(inner), group = MacBridge.ElementOf(named);
+
+        nint[] rows = Children(list);
+        Assert.Equal((string[])["first", "AXRow", "AXRow"], (string[])[Says(rows[0], "accessibilityTitle"), .. rows[1..].Select(row => Says(row, "accessibilityRole"))]);
+        Assert.All(rows, row => Assert.Equal(list, MacBridge.Send(row, "accessibilityParent")));
+        Assert.Equal((nint[])[innerList], Children(rows[1]));
+        Assert.Equal((string[])["one", "two"], Children(innerList).Select(row => Says(row, "accessibilityTitle")));
+        Assert.Equal((nint[])[group], Children(rows[2]));
+        Assert.Equal((string[])["Inside"], Children(group).Select(each => Says(each, "accessibilityTitle")));
+        window.Close();
+
+        static string Says(nint element, string asked) => MacBridge.String(MacBridge.Send(element, asked)) ?? string.Empty;
+
+        static nint[] Children(nint element) => All(MacBridge.Send(element, "accessibilityChildren"));
+    }
+
+    private void A_tree_is_an_outline_of_rows()
+    {
+        Assert.SkipUnless(OperatingSystem.IsMacOS(), "NSAccessibility is macOS's");
+        ObservableCollection<Row> shown = [new("folder", 0, true), new("inner", 1, true), new("b", 2), new("last", 0)];
+        TreeList tree = new() { ItemsSource = shown, SelectedIndex = 1 };
+        Window window = new() { Content = tree, Width = 400, Height = 300 };
+        window.Show();
+        Ui.Settle();
+        using MacBridge.Pool pool = new();
+        nint outline = MacBridge.ElementOf(tree);
+        // One that comes later is made after the others, wherever it stands.
+        shown.Insert(1, new Row("a", 1));
+        Ui.Settle();
+
+        Assert.Equal("AXOutline", MacBridge.String(MacBridge.Send(outline, "accessibilityRole")));
+        nint[] rows = All(MacBridge.Send(outline, "accessibilityRows"));
+        Assert.Equal(["AXRow"], rows.Select(row => MacBridge.String(MacBridge.Send(row, "accessibilityRole")) ?? string.Empty).Distinct());
+        Assert.Equal("AXOutlineRow", MacBridge.String(MacBridge.Send(rows[0], "accessibilitySubrole")));
+        Assert.Equal(new nint[] { 0, 1, 1, 2, 0 }, rows.Select(row => MacBridge.Send(row, "accessibilityDisclosureLevel")));
+        Assert.Equal(new nint[] { 0, 1, 2, 3, 4 }, rows.Select(row => MacBridge.Send(row, "accessibilityIndex")));
+        Assert.Equal(new nint[] { rows[2] }, All(MacBridge.Send(outline, "accessibilitySelectedRows")));
+        Assert.Equal(new nint[] { rows[1], rows[2] }, All(MacBridge.Send(rows[0], "accessibilityDisclosedRows")));
+        Assert.Empty(All(MacBridge.Send(rows[1], "accessibilityDisclosedRows")));
+        Assert.Equal((rows[2], rows[0], 0), (MacBridge.Send(rows[3], "accessibilityDisclosedByRow"), MacBridge.Send(rows[1], "accessibilityDisclosedByRow"), MacBridge.Send(rows[4], "accessibilityDisclosedByRow")));
+        Assert.True((byte)MacBridge.Send(rows[0], "isAccessibilityDisclosed") == 1 && (byte)MacBridge.Send(rows[1], "isAccessibilityDisclosed") == 0, "A row is told open that isn't, or shut that is open");
+        window.Close();
+    }
+
+    private void A_step_in_a_table_tells_the_chosen_cell()
+    {
+        Assert.SkipUnless(OperatingSystem.IsMacOS(), "NSAccessibility is macOS's");
+        string folder = PathNames.Canonical(TestFolders.Create("cells-heard-"));
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        window.OpenFile(TestFolders.Write(folder, "list.csv", "Item,Count\nBread,2\nCheese,1\n"));
+        Ui.WaitFor(() => window.EditorArea.ActiveGroup.Table?.Table is not null, "the table");
+        CellGrid grid = window.EditorArea.ActiveGroup.Table!;
+        using MacBridge.Pool pool = new();
+        nint element = MacBridge.ElementOf(grid);
+        // A reader has read it, before which nothing is told.
+        Assert.Contains("Cheese", MacBridge.String(MacBridge.Send(element, "accessibilityValue")), StringComparison.Ordinal);
+        List<MacTextElements.Told> told = [];
+        EventHandler<MacTextElements.Told> heard = (_, said) => told.Add(said);
+        MacTextElements.Posted += heard;
+        try
+        {
+            grid.Focus();
+            grid.Choose((0, 0), (0, 0));
+            foreach ((string key, string cell) in new[] { ("RIGHT", "2, Count"), ("DOWN", "1, Count"), ("LEFT", "Cheese, Item") })
+            {
+                Ui.Press(window, key);
+                Ui.WaitFor(() => (Announcer.Of(window)!.Region as LiveText)?.Text == cell, $"\"{cell}\" told after {key}");
+            }
+            Assert.DoesNotContain(told, said => said.Element == element);
+        }
+        finally
+        {
+            MacTextElements.Posted -= heard;
+            window.Close();
+        }
+    }
+
+    private void A_list_that_gains_a_row_tells_their_number_alone()
+    {
+        Assert.SkipUnless(OperatingSystem.IsMacOS(), "NSAccessibility is macOS's");
+        foreach (ListBox list in new[] { new ListBox(), new TreeList() })
+        {
+            ObservableCollection<Row> shown = [new("a", 0), new("b", 0)];
+            list.ItemsSource = shown;
+            Window window = new() { Content = list, Width = 400, Height = 300 };
+            window.Show();
+            Ui.Settle();
+            using MacBridge.Pool pool = new();
+            nint element = MacBridge.ElementOf(list);
+            Assert.Equal(2, All(MacBridge.Send(element, "accessibilityChildren")).Length);
+            List<(nint Element, string What)> told = [];
+            Action<nint, string> hears = (holds, what) => told.Add((holds, what));
+            MacRows.Told += hears;
+            shown.Insert(0, new Row("first", 0));
+            Ui.Settle();
+            MacRows.Told -= hears;
+            Assert.Contains((element, MacRows.RowsChanged), told);
+            Assert.Equal(3, All(MacBridge.Send(element, "accessibilityChildren")).Length);
+            window.Close();
+        }
+    }
+
+    private static nint[] All(nint among) => [.. Enumerable.Range(0, among == 0 ? 0 : (int)MacBridge.Send(among, "count")).Select(i => MacBridge.Send(among, "objectAtIndex:", i))];
+
+    private sealed record Row(string Name, int Depth, bool Expands = false) : ITreeRow
+    {
+        public bool IsExpanded => Expands;
+
+        public override string ToString() => Name;
     }
 
     private void Typing_deleting_and_moving_the_caret_tell_VoiceOver_what_changed_and_where_the_caret_went()
@@ -201,35 +329,13 @@ public sealed partial class MacTextElementsTests
     private void A_key_costs_no_more_with_VoiceOvers_element_on_a_long_file_than_on_a_short_one()
     {
         Assert.SkipUnless(OperatingSystem.IsMacOS(), "NSAccessibility is macOS's");
-        long small = KeyBytes(40);
-        long large = KeyBytes(40_000);
+        using MacBridge.Pool pool = new();
+        long small = EditorRig.KeyBytes(40, Reads), large = EditorRig.KeyBytes(40_000, Reads);
         TestContext.Current.TestOutputHelper?.WriteLine($"With VoiceOver's element, a key and what it told allocated {small:N0} bytes on the UI thread in 40 lines, {large:N0} in 40,000");
         Assert.True(large - small < 8 * 1024, $"A key with VoiceOver's element allocated {large:N0} bytes on the UI thread in 40,000 lines against {small:N0} in 40: the text was read whole");
 
-        static long KeyBytes(int lines)
-        {
-            StringBuilder text = new();
-            for (int i = 0; i < lines; i++)
-            {
-                text.Append(System.Globalization.CultureInfo.InvariantCulture, $"    int value{i} = {i};\n");
-            }
-            EditorRig rig = new(text.ToString());
-            using MacBridge.Pool pool = new();
-            nint element = MacBridge.ElementOf(rig.Editor);
-            Assert.True(MacBridge.String(MacBridge.Send(element, "accessibilityValue"))?.Length == rig.Text.Length, "The element read none of the text");
-            rig.PlaceCaret(rig.Text.Length / 2);
-            Ui.Settle();
-            long least = long.MaxValue;
-            for (int i = 0; i < 4; i++)
-            {
-                long before = GC.GetAllocatedBytesForCurrentThread();
-                rig.Type(i % 2 == 0 ? "x" : "y");
-                rig.Press("LEFT");
-                least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
-            }
-            rig.Window.Close();
-            return least;
-        }
+        static void Reads(EditorRig rig) =>
+            Assert.True(MacBridge.String(MacBridge.Send(MacBridge.ElementOf(rig.Editor), "accessibilityValue"))?.Length == rig.Text.Length, "The element read none of the text");
     }
 
     private static string Said(IEnumerable<MacTextElements.Told> told) =>

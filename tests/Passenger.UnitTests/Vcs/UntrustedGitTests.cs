@@ -122,7 +122,7 @@ public sealed class UntrustedGitTests
             ("merge --no-edit --end-of-options b", "b"), ("merge --no-edit @{upstream}", null), ("merge --abort", "HEAD"), ("cherry-pick --end-of-options c", "c"), ("revert --no-edit --end-of-options c", "c^"),
             ("reset --hard --end-of-options c", "c"), ("reset -q HEAD", "HEAD"), ("stash push -m s", "HEAD"), ("stash pop stash@{0}", "stash@{0} stash@{0}^2"), ("stash branch b", null),
             ("rebase --end-of-options b", null), ("rebase --continue", null), ("rebase --skip", null), ("rebase --abort", "HEAD"), ("worktree remove --end-of-options w", null),
-            ("checkout --theirs", ""), ("checkout b", null), ("pull", null), ("submodule update", null),
+            ("checkout --theirs", ""), ("checkout --pathspec-from-file=- --pathspec-file-nul", ""), ("checkout b", null), ("pull", null), ("submodule update", null),
         ])
         {
             IReadOnlyList<(string[] Names, bool Must)>? reached = UntrustedGit.Reached(command.Split(' '));

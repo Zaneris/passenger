@@ -64,21 +64,37 @@
     <value>Prune</value>
     <comment>Prune's question's answer that prunes.</comment>
   </data>
-  <data name="RemoveVolumeTitle" xml:space="preserve">
-    <value>Remove Volume</value>
-    <comment>A volume's Remove question's title.</comment>
-  </data>
   <data name="RemoveVolumeAsks" xml:space="preserve">
     <value>Remove the volume {volume} and the data it holds? This cannot be undone.</value>
     <comment>A volume's Remove question.</comment>
   </data>
+  <data name="RemoveImageAsks" xml:space="preserve">
+    <value>Remove the image {image}? If it was built on this machine, only another build brings it back.</value>
+    <comment>An image's Remove question: one pulled from a registry can be pulled again, one built here cannot.</comment>
+  </data>
+  <data name="RemoveTitle" xml:space="preserve">
+    <value>{what, select, volume {Remove Volume} image {Remove Image} project {Remove Compose Project} service {Remove Service} other {Remove Container}}</value>
+    <comment>The title of Remove's question for a volume, an image, a container, a Compose project's service, or a whole Compose project.</comment>
+  </data>
+  <data name="RemoveContainerAsks" xml:space="preserve">
+    <value>{running, select, true {Stop and remove the container {container}?} other {Remove the container {container}?}} What was written inside it goes with it. Its volumes stay.</value>
+    <comment>A container's Remove question; running says whether it runs now.</comment>
+  </data>
+  <data name="RemoveServiceAsks" xml:space="preserve">
+    <value>{count, plural, one {Stop and remove the container of {service}, {containers}? What was written inside it goes with it. Its volumes stay.} other {Stop and remove the containers of {service}, {containers}? What was written inside them goes with them. Their volumes stay.}}</value>
+    <comment>Remove's question for a Compose service: its containers' names listed.</comment>
+  </data>
+  <data name="RemoveProjectAsks" xml:space="preserve">
+    <value>{count, plural, one {Take down the Compose project {project}? Its container {containers}, what was written inside it and its networks go. Its volumes stay.} other {Take down the Compose project {project}? Its containers {containers}, what was written inside them and its networks go. Its volumes stay.}}</value>
+    <comment>Remove's question for a whole Compose project: its containers' names listed.</comment>
+  </data>
   <data name="Remove" xml:space="preserve">
     <value>Remove</value>
-    <comment>A volume's Remove question's answer that removes it.</comment>
+    <comment>Remove's question's answer that removes it: a volume, an image, a container, a Compose project.</comment>
   </data>
   <data name="NotRemoved" xml:space="preserve">
     <value>Not removed</value>
-    <comment>A volume's Remove question was answered no.</comment>
+    <comment>Remove's question was answered no.</comment>
   </data>
   <data name="NotInspected" xml:space="preserve">
     <value>{name} could not be inspected: {why}</value>
@@ -252,6 +268,22 @@
     <value>{count, plural, one {{configuration} would replace {containers} of the Compose project {project}: Compose makes it again with Passenger's settings for this run.} other {{configuration} would replace {containers} of the Compose project {project}: Compose makes them again with Passenger's settings for this run.}}</value>
     <comment>The question's first paragraph: {containers} lists the containers, {count} how many.</comment>
   </data>
+  <data name="NotSeenTitle" xml:space="preserve">
+    <value>Some of the containers may be your own</value>
+    <comment>The title of the question before a run whose Compose project may have containers of the person's own, where the engine didn't say.</comment>
+  </data>
+  <data name="MightReplace" xml:space="preserve">
+    <value>{configuration} makes the containers of the Compose project {project} again with Passenger's settings for this run. Whether any of them are yours couldn't be seen: {why}</value>
+    <comment>The question's first paragraph where the engine didn't say whose the containers are; {why} the engine's own words.</comment>
+  </data>
+  <data name="RunAllTheSame" xml:space="preserve">
+    <value>Run All the Same</value>
+    <comment>The button that agrees to that question (Cancel is its default); RunAllTheSameThen names it.</comment>
+  </data>
+  <data name="RunAllTheSameThen" xml:space="preserve">
+    <value>Run All the Same runs it, and its containers are then the run's: Stop removes them. Cancel runs nothing and leaves them as they are.</value>
+    <comment>The question's second paragraph, on what each answer does.</comment>
+  </data>
   <data name="ReplaceThem" xml:space="preserve">
     <value>Replace Them</value>
     <comment>The button that agrees to the question asked where a container run would replace containers Passenger did not make for the folder (Cancel is its default); ReplaceThenRun names it.</comment>
@@ -263,6 +295,10 @@
   <data name="NothingAtAllChosen" xml:space="preserve">
     <value>No container, project, image, volume or network is chosen in the Containers window</value>
     <comment>A container action refused: nothing is chosen.</comment>
+  </data>
+  <data name="RunsAlready" xml:space="preserve">
+    <value>{name} is running already</value>
+    <comment>Why Start is greyed over a container, a service or a Compose project all of which runs; {name} is its name.</comment>
   </data>
   <data name="ComposeFilesElsewhere" xml:space="preserve">
     <value>{project}'s compose files are not on this computer</value>

@@ -33,6 +33,10 @@ public static class UiThread
     public static void Post(Action work, Action dropped, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0) =>
         Cross(work, DispatcherPriority.Default, dropped, file, line);
 
+    /// <summary><see cref="Post(Action, Action, string, int)"/> at a priority of its own.</summary>
+    public static void Post(Action work, DispatcherPriority priority, Action dropped, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0) =>
+        Cross(work, priority, dropped, file, line);
+
     private static void Cross(Action work, DispatcherPriority priority, Action? dropped, string file, int line)
     {
         Dispatcher? owned = owner;
@@ -81,6 +85,10 @@ public static class UiThread
 
     /// <inheritdoc cref="InvokeAsync{T}(Func{Task{T}})"/>
     public static Task<T> InvokeAsync<T>(Func<T> work) => (owner ?? Dispatcher.UIThread).InvokeAsync(work).GetTask();
+
+    /// <summary>Runs work on the UI thread at a priority of its own, for a caller, on that thread too, that goes on once it
+    /// has run: below input where what follows can wait for a key or a click.</summary>
+    public static Task InvokeAsync(Action work, DispatcherPriority priority) => (owner ?? Dispatcher.UIThread).InvokeAsync(work, priority).GetTask();
 
     /// <summary>Fails, in a Debug build, when called off the UI thread: the guard on what only the UI thread may touch.</summary>
     [System.Diagnostics.Conditional("DEBUG")]

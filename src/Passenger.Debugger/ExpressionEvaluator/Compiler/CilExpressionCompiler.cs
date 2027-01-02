@@ -97,7 +97,16 @@ internal sealed class CompiledEvaluationMethod : IDisposable
 }
 internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
 {
-    private static readonly PortableExecutableReference _intrinsicMethodsReference = MetadataReference.CreateFromImage(CreateIntrinsicMethodsAssembly());
+    /// <summary>The debugger's own methods an expression calls ($exception, $1, a variable it declares), over the debugger's
+    /// own CoreLib, which .NET's of every version is by name.</summary>
+    private static readonly PortableExecutableReference _intrinsicMethodsReference = MetadataReference.CreateFromImage(CreateIntrinsicMethodsAssembly(typeof(object).Assembly.Location));
+
+    /// <summary>The same over the program's core library, where that is another by name.</summary>
+    private PortableExecutableReference? _programsIntrinsics;
+
+    private PortableExecutableReference Intrinsics => debugger.CoreLib is { } coreLib && coreLib.ModuleName != typeof(object).Module.Name
+        ? _programsIntrinsics ??= MetadataReference.CreateFromImage(CreateIntrinsicMethodsAssembly(coreLib.ModulePath))
+        : _intrinsicMethodsReference;
 
     /// <summary>The names of System.Linq's Enumerable and of its methods, as the debugger's own runtime has them.</summary>
     private static readonly FrozenSet<string> _linqNames = typeof(Enumerable)
@@ -115,6 +124,12 @@ internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
 
     private readonly record struct MetadataBlocksKey(int ModuleVersion, CORDB_ADDRESS PreferredModule);
     private readonly Dictionary<MetadataBlocksKey, ImmutableArray<MetadataBlock>> _metadataBlocksCache = new();
+
+    /// <summary>Each module's metadata as <see cref="SpelledNames"/> spells it, empty for one it leaves as it is.</summary>
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<ModuleInfo, byte[]> _spelled = [];
+
+    private readonly SpelledUpdates _updated = new();
+
     private DelegateMaterializerAssembly? _delegateMaterializer;
     private int _cachedModuleVersion = -1;
 
@@ -161,27 +176,32 @@ internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
 
         ImmutableArray<MetadataBlock> blocks = GetMetadataBlocks(preferredModule);
         NamedTypeSymbol? definition = null;
+        CapturedNames? captured = null;
         EvaluationContext evaluationContext = context.RootValue is null
-            ? CreateMethodContext(blocks, frame)
+            ? CreateMethodContext(blocks, frame, out captured)
             : CreateTypeContext(blocks, context.RootValue, out definition);
 
         DiagnosticBag diagnostics = DiagnosticBag.GetInstance();
         try
         {
             ImmutableArray<Alias> aliases = GetAliases(exception, returnValues, marks);
-            (CompileResult? result, bool atExactType) = CodeBrackets.OnStack(expression, () => Compile(evaluationContext, expression, aliases, diagnostics, exactType, definition));
+            (CompileResult? result, bool atExactType) = CodeBrackets.OnStack(expression, () => Compile(evaluationContext, captured?.Rewritten(expression) ?? expression, aliases, diagnostics, exactType, definition));
             if (result is null || diagnostics.HasAnyErrors())
             {
-                // The compiler's own words, as it writes them.
-                errorMessage = Passenger.Core.Words.Verbatim(string.Join("; ", diagnostics.AsEnumerable()
+                // The compiler's own words, as it writes them, but for a member that is in the code and not in the program.
+                errorMessage = diagnostics.AsEnumerable().Select(LeftOut).FirstOrDefault(said => said is not null) ?? Passenger.Core.Words.Verbatim(string.Join("; ", diagnostics.AsEnumerable()
                     .Where(d => d.Severity == DiagnosticSeverity.Error)
                     .Select(d => d.GetMessage())));
+                if (context.RootValue is null && IsVisualBasic(frame))
+                {
+                    errorMessage = DebuggerWords.ReadAsCSharp(errorMessage);
+                }
                 errors = [.. diagnostics.AsEnumerable().Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.Id)];
                 evaluationContext.GetErrorMessageAndMissingAssemblyIdentities(diagnostics, DebuggerDiagnosticFormatter.Instance, preferredUICulture: null,
                     EvaluationContextBase.SystemLinqIdentity, out _, out ImmutableArray<AssemblyIdentity> missing);
-                missingAssemblies = [.. missing.Select(identity => identity.Name)];
-                string linq = EvaluationContextBase.SystemLinqIdentity.Name;
-                if (!missingAssemblies.Contains(linq) && NamesLinq(expression) && !Loaded(linq))
+                missingAssemblies = [.. missing.Select(debugger.Runtime.LoadedBy)];
+                string linq = debugger.Runtime.LoadedBy(EvaluationContextBase.SystemLinqIdentity);
+                if (!missingAssemblies.Contains(linq) && NamesLinq(expression) && !Loaded(debugger.Runtime.LinqAssembly))
                 {
                     missingAssemblies = [.. missingAssemblies, linq];
                 }
@@ -195,6 +215,12 @@ internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
             diagnostics.Free();
         }
     }
+
+    /// <summary>Said of a member a COM type put in the program has in the code alone: the compiler puts in only the members the code uses
+    /// (EmbedInteropTypes), marking the type with its identifier; null for any other error.</summary>
+    private static Passenger.Core.Words? LeftOut(Diagnostic error) =>
+        error is { Id: "CS1061", Arguments: [NamedTypeSymbol type, { } member, ..] } && type.GetAttributes().Any(a => a.AttributeClass?.Name == "TypeIdentifierAttribute")
+            ? DebuggerWords.MemberNotEmbedded(type: type.Name, member: member.ToString()!) : null;
 
     /// <summary>An expression compiled in a context, which parses and binds it as deep as it nests (<see
     /// cref="CodeBrackets.OnStack{T}"/>): with the variables it declares scoped, else as written, else at the exact type of
@@ -337,6 +363,7 @@ internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
         _compileCache.Clear();
         _compileLru.Clear();
         _metadataBlocksCache.Clear();
+        _updated.Clear();
     }
 
     /// <summary>The debugger's own names an expression may use: $exception while the thread has one, the values the last
@@ -359,7 +386,7 @@ internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
         ICorDebugModule preferredModule = context.RootValue is not null ? context.RootValue.ExactType.Class.Module : frame.Function.Module;
         CSharpCompilation referenceCompilation = GetMetadataBlocks(preferredModule)
             .ToCompilation(moduleId: default, MakeAssemblyReferencesKind.AllAssemblies);
-        return _delegateMaterializer = DelegateMaterializerCompiler.Compile(referenceCompilation.References);
+        return _delegateMaterializer = DelegateMaterializerCompiler.Compile(referenceCompilation.References, debugger.Runtime.HasLoadContexts);
     }
 
     /// <summary>The metadata blocks Roslyn's evaluator binds against, one module per assembly identity (one assembly
@@ -390,14 +417,23 @@ internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
             if (moduleInfo.CurrentMetadata is { } updated)
             {
                 // Hot Reload changed the module: its metadata as the updates made it, each update a generation of its own.
-                pointer = System.Runtime.InteropServices.Marshal.UnsafeAddrOfPinnedArrayElement(updated, 0);
-                size = updated.Length;
+                byte[] held = _updated.Of(updated);
+                pointer = System.Runtime.InteropServices.Marshal.UnsafeAddrOfPinnedArrayElement(held, 0);
+                size = held.Length;
                 generationId = new Guid([.. BitConverter.GetBytes(moduleInfo.MetadataReader.Generations), .. new byte[12]]);
             }
             else
             {
                 IMetaDataTables2 tables = moduleInfo.Module.GetMetaDataInterface<IMetaDataTables2>();
                 (pointer, size) = tables.MetaDataStorage;
+                if (!_spelled.TryGetValue(moduleInfo, out byte[]? spelled))
+                {
+                    _spelled.Add(moduleInfo, spelled = SpelledNames.In(pointer, size) ?? []);
+                }
+                if (spelled.Length > 0)
+                {
+                    pointer = System.Runtime.InteropServices.Marshal.UnsafeAddrOfPinnedArrayElement(spelled, 0);
+                }
                 MetadataReader reader = moduleInfo.MetadataReader.PeMetadataReader;
                 ModuleDefinition module = reader.GetModuleDefinition();
                 generationId = module.GenerationId.IsNil ? Guid.Empty : reader.GetGuid(module.GenerationId);
@@ -481,15 +517,22 @@ internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
         }
     }
 
+    /// <summary>Whether a frame's code is Visual Basic's, whose expressions are C#'s here all the same.</summary>
+    private bool IsVisualBasic(ICorDebugILFrame frame)
+    {
+        ModuleMetadataReader read = debugger.GetModuleInfoForModule(frame.Function.Module).MetadataReader;
+        return read.DebugOf(frame.Function.Token, read.VersionOf(frame) ?? 1)?.Reader is { } pdb && ModuleMetadataReader.IsVisualBasic(pdb);
+    }
+
     /// <summary>The compilation an evaluation binds in, over the program's metadata, with the module it stands in and its id.</summary>
     private (ModuleInfo Module, ModuleId Id, CSharpCompilation Compilation) CompilationIn(ImmutableArray<MetadataBlock> blocks, ICorDebugModule module)
     {
         ModuleInfo moduleInfo = debugger.GetModuleInfoForModule(module);
         return (moduleInfo, new ModuleId(moduleInfo.MetadataReader.Mvid, moduleInfo.ModuleName),
-            AddRuntimeAccessAttributes(blocks.ToCompilation(moduleId: default, MakeAssemblyReferencesKind.AllAssemblies).AddReferences(_intrinsicMethodsReference)));
+            AddRuntimeAccessAttributes(blocks.ToCompilation(moduleId: default, MakeAssemblyReferencesKind.AllAssemblies).AddReferences(Intrinsics)));
     }
 
-    private EvaluationContext CreateMethodContext(ImmutableArray<MetadataBlock> blocks, ICorDebugILFrame frame)
+    private EvaluationContext CreateMethodContext(ImmutableArray<MetadataBlock> blocks, ICorDebugILFrame frame, out CapturedNames? captured)
     {
         (ModuleInfo moduleInfo, ModuleId moduleId, CSharpCompilation compilation) = CompilationIn(blocks, frame.Function.Module);
         mdMethodDef methodToken = frame.Function.Token;
@@ -506,27 +549,33 @@ internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
         ImmutableArray<LocalInfo<TypeSymbol>> localInfo = metadataDecoder.GetLocalInfo(localSignature);
         int ilOffset = EvaluationContextBase.NormalizeILOffset((uint)frame.IP.pnOffset);
         MetadataReader? pdbReader = moduleInfo.MetadataReader.DebugOf(methodToken, version)?.Reader;
+        bool visualBasic = pdbReader is not null && ModuleMetadataReader.IsVisualBasic(pdbReader);
         MethodDebugInfo<TypeSymbol, LocalSymbol> debugInfo = pdbReader is null
             ? MethodDebugInfo<TypeSymbol, LocalSymbol>.None
-            : MethodDebugInfo<TypeSymbol, LocalSymbol>.ReadFromPortable(pdbReader, methodToken, ilOffset, symbolProvider, isVisualBasicMethod: false);
+            : MethodDebugInfo<TypeSymbol, LocalSymbol>.ReadFromPortable(pdbReader, methodToken, ilOffset, symbolProvider, visualBasic);
+        debugInfo = visualBasic ? VisualBasicImports.Of(debugInfo, currentFrame, compilation) : debugInfo;
         ILSpan reuseSpan = debugInfo.ReuseSpan;
         ArrayBuilder<LocalSymbol> locals = ArrayBuilder<LocalSymbol>.GetInstance();
         MethodDebugInfo<TypeSymbol, LocalSymbol>.GetLocals(
             locals,
             symbolProvider,
-            debugInfo.LocalVariableNames,
+            debugInfo.LocalVariableNames.IsDefault ? debugInfo.LocalVariableNames : [.. debugInfo.LocalVariableNames.Select(name => name is null ? null! : SpelledNames.Of(name))],
             localInfo,
             debugInfo.DynamicLocalMap,
             debugInfo.TupleLocalMap);
         ImmutableSortedSet<int> hoistedLocals = debugInfo.GetInScopeHoistedLocalIndices(ilOffset, ref reuseSpan);
         locals.AddRange(debugInfo.LocalConstants);
+        ImmutableArray<LocalSymbol> named = locals.ToImmutableAndFree();
+        // Never by the look of a name: C#'s state machine of a top-level program's method holds a '$' too.
+        captured = visualBasic
+            ? CapturedNames.Of(moduleInfo.MetadataReader, currentFrame, named, hoistedLocals, type => MemberNames(type).Instance) : null;
 
         return new EvaluationContext(
             new MethodContextReuseConstraints(moduleId, methodToken, methodVersion: version, reuseSpan),
             compilation,
             currentFrame,
             currentSourceMethod,
-            locals.ToImmutableAndFree(),
+            named,
             hoistedLocals,
             debugInfo);
     }
@@ -567,7 +616,7 @@ internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
         return compilation.AddSyntaxTrees(SyntaxFactory.ParseSyntaxTree(source));
     }
 
-    private static ImmutableArray<byte> CreateIntrinsicMethodsAssembly()
+    private static ImmutableArray<byte> CreateIntrinsicMethodsAssembly(string coreLib)
     {
         const string source = """
 			namespace Microsoft.VisualStudio.Debugger.Clr;
@@ -584,7 +633,7 @@ internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
         CSharpCompilation compilation = CSharpCompilation.Create(
             "Passenger.DebuggerIntrinsics",
             [SyntaxFactory.ParseSyntaxTree(source)],
-            [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)],
+            [MetadataReference.CreateFromFile(coreLib)],
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
         using MemoryStream stream = new MemoryStream();
         EmitResult result = compilation.Emit(stream);

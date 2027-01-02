@@ -17,6 +17,9 @@ public sealed record FileLink(string Path, TextPosition Position) : LinkTarget
     /// in a XAML file, counted as an XML reader counts them; read in the file's text as it is opened
     /// (<see cref="CSharp.ServerPlaces.PositionOfCompiled"/>).</summary>
     public bool CompiledLines { get; init; }
+
+    /// <summary>The last line of the range it names (File.cs:240-263), from zero; null for one place.</summary>
+    public int? Last { get; init; }
 }
 
 /// <summary>A folder a click shows in the person's file manager, such as where a publish landed, or a file it shows chosen
@@ -29,9 +32,12 @@ public sealed record WebLink(Uri Address) : LinkTarget;
 /// Breakpoints window.</summary>
 public sealed record BreakpointLink(Debugging.Breakpoint Breakpoint) : LinkTarget;
 
+/// <summary>The word Restart in what Hot Reload says of a page keeping old code in the browser: a click restarts the program.</summary>
+public sealed record RestartLink : LinkTarget;
+
 /// <summary>A path on this machine a program linked in the terminal (OSC 8), as it named it: its file opens in the editor,
-/// or its folder in the file manager, whichever the disk has once it is clicked.</summary>
-public sealed record ProgramFileLink(string Path) : LinkTarget;
+/// or its folder in the file manager, whichever the disk has once it is clicked, at the lines its address names, if any.</summary>
+public sealed record ProgramFileLink(string Path, LinkedLines? Lines = null) : LinkTarget;
 
 /// <summary>A link in a line of text: where it starts in the line, how long it is, and what it opens. A hidden one (the
 /// terminal's file paths) is drawn as plain text until Cmd or Ctrl is held over it.</summary>
@@ -523,7 +529,8 @@ public sealed partial class ConsoleLinks : IHighlighter
                 string named = path.Value;
                 if (place.Groups["line"].Success || named.TrimEnd('.').Length == named.Length)
                 {
-                    LinkTarget? file = Named(named) is { } there ? new FileLink(there, place.Groups["line"].Success ? Position(place.Groups["line"], place.Groups["column"]) : default) : null;
+                    LinkedLines lines = place.Groups["line"].Success ? LinkedLines.Of(place) : default;
+                    LinkTarget? file = Named(named) is { } there ? new FileLink(there, lines.From) { Last = lines.Last } : null;
                     if (file is not null)
                     {
                         Claim(found, new FoundLink(place.Index, place.Length, file, Hidden: true));
@@ -881,8 +888,8 @@ public sealed partial class ConsoleLinks : IHighlighter
     [GeneratedRegex(@"\[(?<project>[^\[\]]+\.\w*proj)\]\s*$")]
     private static partial Regex Project();
 
-    /// <summary>A path, absolute or relative, and what may follow it: ":12", ":12:5", ":12-14", "(12,5)" or
+    /// <summary>A path, absolute or relative, and what may follow it: ":12", ":12:5", ":12-14", "#L12-L14", "(12,5)" or
     /// " (12, 5)".</summary>
-    [GeneratedRegex(@"(?<![\w.~/\\@+-])(?<path>(?:[A-Za-z]:[\\/]|~?[\\/]|\.{1,2}[\\/])?[\w.@+-]+(?:[\\/][\w.@+-]+)*)(?::(?<line>\d{1,9})(?::(?<column>\d{1,9}))?(?:-\d{1,9})?|\s?\((?<line>\d{1,9})(?:,\s?(?<column>\d{1,9}))?\))?(?![\w\\/])")]
+    [GeneratedRegex(@"(?<![\w.~/\\@+-])(?<path>(?:[A-Za-z]:[\\/]|~?[\\/]|\.{1,2}[\\/])?[\w.@+-]+(?:[\\/][\w.@+-]+)*)(?::(?<line>\d{1,9})(?::(?<column>\d{1,9}))?(?:-(?<last>\d{1,9}))?|#L(?<line>\d{1,9})(?:C(?<column>\d{1,9}))?(?:-L?(?<last>\d{1,9})(?:C\d{1,9})?)?|\s?\((?<line>\d{1,9})(?:,\s?(?<column>\d{1,9}))?\))?(?![\w\\/])")]
     private static partial Regex AnyPath();
 }

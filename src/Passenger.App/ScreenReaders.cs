@@ -120,9 +120,4 @@ public static partial class ScreenReaders
             return false;
         }
     }
-
-    private sealed class Ending(Action end) : IDisposable
-    {
-        public void Dispose() => end();
-    }
 }

@@ -38,6 +38,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
     private bool settingHunkBoxes;
 
     private readonly TextBlock count;
+    private readonly LinesText lines = new();
     private readonly Button settings;
     private readonly Debounce rediff;
     private FileDiff shown;
@@ -54,12 +55,9 @@ public sealed class DiffView : DockPanel, IOwnKeys
     private int comparing;
     private int wording;
     private int separating;
-    private bool following;
-
-    /// <summary>The side the other is levelled with: the one last scrolled (<see cref="DiffLines.Leads"/>).</summary>
-    private CodeEditor leader;
-    private bool softWrap;
+    private readonly LevelPanes level;
     private Words? separators;
+    private readonly Func<Task<bool>>? breaksAlike;
     private Words? note;
 
     /// <summary>What each side is, above it.</summary>
@@ -72,10 +70,11 @@ public sealed class DiffView : DockPanel, IOwnKeys
     /// <param name="mine">The file's text now: the open file's document, or a copy when it is not open.</param>
     /// <param name="editable">Whether the right side is the open file, which can be edited and have changes put back.</param>
     /// <param name="titles">What the sides are, above them: the last commit and the file by default.</param>
-    /// <param name="highlighting">How differences inside changed lines are marked: words by default.</param>
+    /// <param name="breaksAlike">Asks git, once a separator differs, whether it stores LF and CRLF alike; null: it does not.</param>
     public DiffView(Words name, FileDiff diff, TextDocument mine, bool editable, (Words Left, Words Right)? titles = null,
-        DiffHighlighting highlighting = DiffHighlighting.Words, MergeSide? noFile = null)
+        DiffHighlighting highlighting = DiffHighlighting.Words, MergeSide? noFile = null, Func<Task<bool>>? breaksAlike = null)
     {
+        this.breaksAlike = breaksAlike;
         Subject = name;
         shown = diff;
         this.highlighting = highlighting;
@@ -86,7 +85,6 @@ public sealed class DiffView : DockPanel, IOwnKeys
         Left.Show(head, SelectionSet.Single(0), default);
         Right = new CodeEditor { IsReadOnly = !editable, ChangeBackgrounds = true };
         Right.Show(mine, SelectionSet.Single(0), default);
-        leader = Right;
         DiffSigns.Give(Left);
         DiffSigns.Give(Right);
         named = (titles?.Left ?? Core.Words.Verbatim("HEAD"), titles?.Right ?? (editable ? VcsWords.YourVersion : VcsWords.YourVersionReadOnly));
@@ -124,10 +122,12 @@ public sealed class DiffView : DockPanel, IOwnKeys
 
         count = new TextBlock();
         settings = DiffLines.SettingsButton(ShowSettings);
+        Looks = new PaneLooks(Left, Right);
+        Looks.Changed += (_, _) => settings.ContextMenu = SettingsMenu();
         settings.ContextMenu = SettingsMenu();
         Button jump = ToolButtons.Of(IconKeys.Edit, ActionTips.Named(ActionTitles.DiffJumpToSource, KeyWords.Of(ListKeys.SourceKey)), AskForSource);
         jump.Name = AppActions.DiffJumpToSource;
-        Children.Add(DiffLines.Bar(name, Step, count, [jump], settings));
+        Children.Add(DiffLines.Bar(name, Step, count, [jump], settings, lines));
         Find = new Editors.FindBar { [DockProperty] = Dock.Top };
         Children.Add(Find);
         Children.Add(sides);
@@ -135,8 +135,12 @@ public sealed class DiffView : DockPanel, IOwnKeys
         Left.GotFocus += (_, _) => FollowFind(Left, opened: false);
         Right.GotFocus += (_, _) => FollowFind(Right, opened: false);
 
-        Left.ScrollChanged += (_, _) => Follow(Left);
-        Right.ScrollChanged += (_, _) => Follow(Right);
+        level = new LevelPanes([Left, Right], Right, (_, to, line) => MapLine(line, toLeft: to == Left), () =>
+        {
+            bands.Refresh();
+            PlaceHunkBoxes();
+        });
+        Right.SizeChanged += (_, _) => BringWords();
         rediff = new Debounce(RediffDelay, CompareAsync);
         mine.Changed += OnMineChanged;
         // Out of its window, the diff lets go of the file's text, which may outlive it by far, and drops a late comparison.
@@ -159,8 +163,8 @@ public sealed class DiffView : DockPanel, IOwnKeys
                 return;
             }
             away = null;
-            Left.Show(head, left.Left, left.LeftScroll, softWrap);
-            Right.Show(mine, left.Right, left.RightScroll, softWrap);
+            Left.Show(head, left.Left, left.LeftScroll, Looks.SoftWrap);
+            Right.Show(mine, left.Right, left.RightScroll, Looks.SoftWrap);
             mine.Changed += OnMineChanged;
             Show(shown);
             IdeErrors.Observe(CompareAsync());
@@ -190,8 +194,8 @@ public sealed class DiffView : DockPanel, IOwnKeys
     /// again shows its text where it was left.</summary>
     public void StandAt(SidesAt at)
     {
-        Left.Show(head, at.Left, at.LeftScroll, softWrap);
-        Right.Show(Right.Document, at.Right, at.RightScroll, softWrap);
+        Left.Show(head, at.Left, at.LeftScroll, Looks.SoftWrap);
+        Right.Show(Right.Document, at.Right, at.RightScroll, Looks.SoftWrap);
         Show(shown);
     }
 
@@ -599,32 +603,13 @@ public sealed class DiffView : DockPanel, IOwnKeys
     /// <summary>The person chose another way to highlight differences, which the next diff opens with.</summary>
     public event EventHandler<DiffHighlighting>? HighlightingChanged;
 
-    /// <summary>Whether both sides wrap the lines wider than they are (Soft-Wrap), in this diff alone: as Settings starts a
-    /// diff, until its Settings or the action's keys turn it.</summary>
-    public bool SoftWrap
-    {
-        get => softWrap;
-        set
-        {
-            if (value == softWrap)
-            {
-                return;
-            }
-            softWrap = value;
-            Left.SoftWrap = value;
-            Right.SoftWrap = value;
-            settings.ContextMenu = SettingsMenu();
-            SoftWrapChanged?.Invoke(this, value);
-        }
-    }
-
-    /// <summary>Soft-Wrap turned, which whoever shows the diff keeps for the views it makes after.</summary>
-    public event EventHandler<bool>? SoftWrapChanged;
+    /// <summary>Whether both sides wrap their lines and show whitespace, in this diff alone.</summary>
+    public PaneLooks Looks { get; }
 
     /// <summary>The words marked inside each side's changed lines, once worked out.</summary>
     public InlineChanges Words => new(Left.InlineChanges, Right.InlineChanges);
 
-    /// <summary>The toolbar's Settings, whose menu is Highlighting Differences and Soft-Wrap.</summary>
+    /// <summary>The toolbar's Settings, whose menu is Highlighting Differences, Soft-Wrap and Show Whitespaces.</summary>
     public Button SettingsButton => settings;
 
     /// <summary>The differences as they stand.</summary>
@@ -727,7 +712,34 @@ public sealed class DiffView : DockPanel, IOwnKeys
         if (end != 0 && Hunks.Count > 0)
         {
             DiffHunk hunk = end > 0 ? Hunks[0] : Hunks[^1];
-            Right.GoTo(new TextPosition(Math.Min(hunk.NewStart, Right.Document.Snapshot.LineCount - 1), 0));
+            GoTo(hunk);
+        }
+    }
+
+    /// <summary>The difference last gone to while its words are still to be brought into view across, with where the caret and
+    /// the view then stood; null once they are, or for none.</summary>
+    private (DiffHunk Hunk, TextPosition Caret, double Across)? going;
+
+    /// <summary>The caret at a difference on the file's side, its first differing words in view across on both.</summary>
+    private void GoTo(DiffHunk hunk)
+    {
+        Right.GoTo(new TextPosition(Math.Min(hunk.NewStart, Right.Document.Snapshot.LineCount - 1), 0));
+        going = (hunk, Right.CaretPosition, Right.ScrollOffset.X);
+        BringWords();
+    }
+
+    /// <summary>Brings the words of the difference last gone to into view, once the panes are laid out and its words worked
+    /// out; never where the person has moved on since.</summary>
+    private void BringWords()
+    {
+        if (going is not { } gone || Right.Bounds.Width <= 0 || !ReferenceEquals(worded, shown))
+        {
+            return;
+        }
+        going = null;
+        if (Right.CaretPosition == gone.Caret && Right.ScrollOffset.X == gone.Across && ReferenceEquals(Right.Document.Snapshot, shown.Text))
+        {
+            DiffLines.BringAcross([(Left, gone.Hunk.OldStart, gone.Hunk.OldCount), (Right, gone.Hunk.NewStart, gone.Hunk.NewCount)]);
         }
     }
 
@@ -748,7 +760,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
         DiffHunk target = step > 0
             ? Hunks.FirstOrDefault(h => h.NewStart > line, Hunks[0])
             : Hunks.LastOrDefault(h => h.NewStart + Math.Max(1, h.NewCount) <= line, Hunks[^1]);
-        Right.GoTo(new TextPosition(Math.Min(target.NewStart, Right.Document.Snapshot.LineCount - 1), 0));
+        GoTo(target);
     }
 
     private void OnMineChanged(object? sender, DocumentChangedEventArgs e)
@@ -772,7 +784,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
             return;
         }
         FileDiff from = shown;
-        FileDiff diff = await BackgroundWork.Run(() => taking is null ? from.Compare(text) : FileDiff.Compare(taking, text).StoringBreaksAlike(from.BreaksStoredAlike));
+        FileDiff diff = await BackgroundWork.Run(() => taking is null ? from.Compare(text) : FileDiff.Compare(taking, text));
         if (generation == comparing)
         {
             headTaking = null;
@@ -792,6 +804,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
             : new ChangeMark(h.OldStart, h.OldCount, ChangeMarkKind.Modified))]);
         Right.SetChangeMarks(off ? [] : diff.Marks);
         Count();
+        level.EndsMoved();
         bands.Refresh();
         IdeErrors.Observe(ShowWordsAsync(diff));
         IdeErrors.Observe(ShowSeparatorsAsync(diff));
@@ -812,6 +825,20 @@ public sealed class DiffView : DockPanel, IOwnKeys
     /// <summary>What the bar says of the differences: how many, then what differs besides the lines, alone where the
     /// lines do not.</summary>
     public string Said => count.Text ?? string.Empty;
+
+    /// <summary>Whether what it compares is lines of a file's; false where they only stand for something else (a submodule's
+    /// commits), whose number would say nothing.</summary>
+    public bool CountsLines
+    {
+        get => countsLines;
+        set
+        {
+            countsLines = value;
+            Count();
+        }
+    }
+
+    private bool countsLines = true;
 
     /// <summary>What is compared, as the bar names it.</summary>
     public Words Subject { get; }
@@ -850,18 +877,24 @@ public sealed class DiffView : DockPanel, IOwnKeys
 
     private void Count()
     {
-        Words lines = highlighting == DiffHighlighting.None ? VcsWords.HighlightingOff : VcsWords.DifferencesCount(Hunks.Count);
+        bool off = highlighting == DiffHighlighting.None;
+        lines.Lines = off || !countsLines ? null : LinesChanged.Of(Hunks);
+        Words differences = off ? VcsWords.HighlightingOff : VcsWords.DifferencesCount(Hunks.Count);
         Words[] besides = [.. new[] { separators, note }.OfType<Words>()];
-        Words[] said = besides.Length > 0 && Hunks.Count == 0 && highlighting != DiffHighlighting.None ? besides : [lines, .. besides];
+        Words[] said = besides.Length > 0 && Hunks.Count == 0 && !off ? besides : [differences, .. besides];
         ShownWords.Set(count, TextBlock.TextProperty, said.Aggregate((first, then) => Clauses.Then(first, then)));
     }
 
-    /// <summary>Says how the lines alike on both sides changed their separators, worked out off the window's thread; a
-    /// newer comparison's answer wins.</summary>
+    /// <summary>Says how the lines alike on both sides changed their separators, worked out off the window's thread, once git
+    /// said whether it keeps such a change where one changed; a newer comparison's answer wins.</summary>
     private async Task ShowSeparatorsAsync(FileDiff diff)
     {
         int generation = ++separating;
-        Words? changed = await BackgroundWork.Run(() => diff.SeparatorChanges());
+        (Words? changed, Words? kept) = await BackgroundWork.Run(() => (diff.SeparatorChanges(storedAlike: false), diff.SeparatorChanges(storedAlike: true)));
+        if (generation == separating && changed?.English != kept?.English && breaksAlike is { } ask && await ask())
+        {
+            changed = kept;
+        }
         if (generation == separating)
         {
             separators = changed;
@@ -880,6 +913,8 @@ public sealed class DiffView : DockPanel, IOwnKeys
         {
             Left.SetInlineChanges([]);
             Right.SetInlineChanges([]);
+            worded = diff;
+            BringWords();
             return;
         }
         InlineChanges changes = await BackgroundWork.Run(() => diff.InnerChanges(how));
@@ -892,14 +927,19 @@ public sealed class DiffView : DockPanel, IOwnKeys
         {
             Right.SetInlineChanges(changes.Right);
         }
+        worded = diff;
+        BringWords();
     }
+
+    /// <summary>The comparison whose words the panes mark, or were asked to mark none of.</summary>
+    private FileDiff? worded;
 
     /// <summary>Highlighting Differences' ways, as the diff's Settings and Settings' Version Control page name them.</summary>
     public static readonly IReadOnlyList<(DiffHighlighting Value, Words Name)> HighlightingWays =
         [(DiffHighlighting.Lines, VcsWords.HighlightLines), (DiffHighlighting.Words, VcsWords.HighlightWordsWay), (DiffHighlighting.Characters, VcsWords.HighlightCharacters),
             (DiffHighlighting.None, VcsWords.HighlightNone)];
 
-    /// <summary>The diff's settings: Highlighting Differences, the way in use ticked, and Soft-Wrap under it.</summary>
+    /// <summary>The diff's settings: Highlighting Differences, the way in use ticked, with Soft-Wrap and Show Whitespaces under it.</summary>
     private ContextMenu SettingsMenu()
     {
         List<Control> items = [ToolWindows.ListMenus.Heading(VcsWords.HighlightingDifferences)];
@@ -908,29 +948,12 @@ public sealed class DiffView : DockPanel, IOwnKeys
             items.Add(MenuChoice.Of(title, way == highlighting, () => Highlighting = way));
         }
         items.Add(new Separator());
-        items.Add(DiffLines.SoftWrapItem(softWrap, on => SoftWrap = on));
+        items.AddRange(Looks.Items());
         return DiffLines.SettingsMenu(items);
     }
 
-    /// <summary>Opens Settings' menu: how differences are highlighted, and whether lines wrap.</summary>
+    /// <summary>Opens Settings' menu: how differences are highlighted, whether lines wrap and whitespace shows.</summary>
     public void ShowSettings() => settings.ContextMenu?.Open(settings);
-
-    /// <summary>Scrolls one side to stand level with the other: the line at the top of the one leading maps through the
-    /// differences above it to the other's.</summary>
-    private void Follow(CodeEditor from)
-    {
-        bands.Refresh();
-        PlaceHunkBoxes();
-        if (following)
-        {
-            return;
-        }
-        following = true;
-        CodeEditor source = DiffLines.Leads(ref leader, from);
-        bool toLeft = source == Right;
-        DiffLines.ScrollTo(toLeft ? Left : Right, MapLine(DiffLines.Top(source), toLeft), source);
-        following = false;
-    }
 
     /// <summary>Where a line of one side (fractional, from zero) stands on the other.</summary>
     public double MapLine(double line, bool toLeft) => DiffLines.Map(line, Hunks.Count, i =>

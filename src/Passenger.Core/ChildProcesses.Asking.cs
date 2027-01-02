@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace Passenger.Core;
 
@@ -23,11 +24,11 @@ public static partial class ChildProcesses
     /// <summary>Whether the program a start made can be asked to end (<see cref="TakesAsking"/>).</summary>
     public static bool CanAsk(ProcessStartInfo start) => Asking.TryGetValue(start, out _);
 
-    /// <summary>Asks a program to end as Ctrl+C in its console does, so it stops as it means to: on macOS and Linux SIGINT to
-    /// its process group, as a terminal sends it; on Windows its windows closed, as a person closes them, or, showing none,
-    /// Ctrl+Break to its console process group, a batch file's input closed too, whose question whether to go on it would
-    /// wait to have answered. However it then exits, it did not fail. False where its start takes no asking
-    /// (<see cref="TakesAsking"/>) or nothing is there to hear it: only <see cref="Kill"/> ends it then.</summary>
+    /// <summary>Asks a program to end as Ctrl+C in its console does: on macOS and Linux SIGINT to its process group; on Windows
+    /// its windows closed, or, showing none, Ctrl+Break to its console process group, a batch file's input closed too, whose
+    /// question would wait for an answer. However it then exits, it did not fail. False where its start takes no asking
+    /// (<see cref="TakesAsking"/>), nothing hears it, or, on Windows, it is PowerShell, which Ctrl+Break breaks into its
+    /// debugger, waiting there: only <see cref="Kill"/> ends it then.</summary>
     public static bool AskToEnd(Process process, ProcessStartInfo start)
     {
         if (!CanAsk(start) || !DotnetProcesses.Runs(process))
@@ -39,9 +40,13 @@ public static partial class ChildProcesses
         {
             return Lifeline.Interrupt(process.Id);
         }
-        if (AppWindows.Close(process.Id, OwnStreams.TryGetValue(process, out OwnDesktopStart? own) ? own.Desktop : null))
+        if (AppWindows.Close(process.Id, OwnStreams.TryGetValue(process, out PipedProcess? own) ? own.Desktop : null))
         {
             return true;
+        }
+        if (ShellKinds.Of(start.FileName) == ShellKind.PowerShell)
+        {
+            return false;
         }
         bool asked = SharedConsole.Break(process.Id);
         if (asked && WindowsCommandLine.IsBatch(start.FileName))
@@ -80,6 +85,23 @@ public static partial class ChildProcesses
             _ = Libc.Signal(each, Interrupt);
         }
         return asked;
+    }
+
+    /// <summary>Held for the process's life where <see cref="TakeInterruptBack"/> took SIGINT back.</summary>
+    private static PosixSignalRegistration? interrupts;
+
+    /// <summary>Has the programs this process starts hear <see cref="AskToEnd(Process, ProcessStartInfo)"/> where it was itself
+    /// started with SIGINT ignored, as a shell's script starts what it runs in the background (<c>&amp;</c>): every program
+    /// started inherits that, and would run on past Ctrl+C until it is killed. The process passes over the signal as it did.
+    /// The first thing a program does, as .NET reads what is ignored once, as it first starts or hears anything.</summary>
+    public static void TakeInterruptBack()
+    {
+        if (OperatingSystem.IsWindows() || !Libc.Ignores(Interrupt))
+        {
+            return;
+        }
+        Libc.HearByDefault(Interrupt);
+        interrupts = PosixSignalRegistration.Create(PosixSignal.SIGINT, heard => heard.Cancel = true);
     }
 
     /// <summary>SIGINT, on macOS and Linux alike.</summary>

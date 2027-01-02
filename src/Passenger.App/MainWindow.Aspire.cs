@@ -87,17 +87,19 @@ public partial class MainWindow
         AspireView view = aspireView = new AspireView(Bottom.Aspire);
         view.Metrics.Paused = MetricsPaused;
         view.BindActions(Actions, id => Request(id), RowMenuItem);
+        GreyToolbar(view);
         view.RowChosen += (_, _) => lastServiceWindow = ToolWindowIds.Aspire;
         view.Browse = BrowsePage;
         view.LinkClicked += (_, link) => GoToAspireSource(link);
         view.FollowLinks(() => session);
+        BindTelemetry(view.Telemetry, ToolWindowIds.Aspire, () => view.ShownAppHost is { } path ? session.Aspire.FindApp(path) : null);
         view.AttachedToVisualTree += (_, _) => aspireDisplayChanged?.Invoke(this, EventArgs.Empty);
         view.DetachedFromVisualTree += (_, _) => aspireDisplayChanged?.Invoke(this, EventArgs.Empty);
         return view;
     }
 
     /// <summary>Whether the Aspire window shows its resources now: shown, and its view in a window and visible there.</summary>
-    private bool AspireDisplayed => Dock.IsShown(ToolWindowIds.Aspire) && aspireView is { } view
+    private bool AspireDisplayed => Dock.IsSeen(ToolWindowIds.Aspire) && aspireView is { } view
         && TopLevel.GetTopLevel(view) is not null && view.IsEffectivelyVisible;
 
     /// <summary>Whether the debugger holds a program the Stats tabs chart paused, whose metrics wait for it to run.</summary>
@@ -107,11 +109,13 @@ public partial class MainWindow
     private void BindAspire(ProjectSession next)
     {
         Bottom.ResetAspire(AspireCli());
+        Bottom.RunWindow.Telemetry.Paused = MetricsPaused;
         // A program the Stats tabs chart is read once the debugger lets it run, and said to be paused while it holds it.
         next.Debug.StateChanged += (_, _) => WhileBound(next, () =>
         {
             aspireView?.Metrics.DebuggerChanged();
             containersView?.Metrics.DebuggerChanged();
+            Bottom.RunWindow.Telemetry.Metrics?.DebuggerChanged();
         });
         AspireModel model = Bottom.Aspire;
         aspireView?.Bind(model);
@@ -290,7 +294,6 @@ public partial class MainWindow
                 }
                 ShowStop();
                 ShowChosenConfiguration(next.Configurations);
-                RunConfigurationsDialog?.ShowRunningAppHosts(next.Aspire.Apps.Where(app => !app.IsTest && app.Runner.IsRunning).Select(app => app.Configuration.Project));
             }
         };
         UpdateDisplay();
@@ -320,7 +323,7 @@ public partial class MainWindow
         return new(AspireClient.CanonicalAppHost(appHost), selected);
     }
 
-    /// <summary>An agent's run of an AppHost resource's command (container_action), as the Aspire window's menu runs it
+    /// <summary>An agent's run of an AppHost resource's command (container_act), as the Aspire window's menu runs it
     /// but asking no one: the agent's call is its confirmation, and a command that asks for input the person gives is
     /// refused. What it answered, its output after it; a failure is thrown.</summary>
     public async Task<string> ExecuteAspireResourceCommandAsync(string appHost, string resource, string command, CancellationToken cancel = default)

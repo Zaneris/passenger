@@ -1,11 +1,13 @@
 using System.IO.Compression;
 using System.Text.Json;
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.LogicalTree;
 using Avalonia.VisualTree;
 using Microsoft.Data.Sqlite;
 using Passenger.App;
@@ -143,9 +145,29 @@ public sealed partial class DatabaseTests
                 Ui.Settle();
                 Assert.Contains(Explorer(window).Rows, r => r.Title == "Products");
                 object? keys = window.FocusManager?.GetFocusedElement();
+                DatabaseNode? chosen = Explorer(window).Chosen;
                 Assert.True(search.Text?.Length == 0 && keys is ListBoxItem { DataContext: DatabaseNode on } && on == Explorer(window).Chosen,
                     $"Escape in the filter left \"{search.Text}\" in it and the keys on {(keys as ListBoxItem)?.DataContext ?? keys} with {Explorer(window).Chosen?.Title} chosen, "
                     + "where every row is listed again and the keys go back to the row chosen");
+
+                // A table found in a closed group stands under it once, however often the group is opened and closed, which is then as the person left it.
+                DatabaseNode tables = Explorer(window).Rows.First(r => r.Kind == DatabaseNodeKind.Group && r.Title == "Tables");
+                Ui.Await(Explorer(window).ToggleAsync(tables), "Tables closed");
+                Assert.False(tables.IsExpanded);
+                search.Text = "ord";
+                Ui.Settle();
+                foreach (bool open in (bool[])[true, false, true, false])
+                {
+                    Assert.Equal(open, tables.IsExpanded);
+                    Assert.Equal(open ? 1 : 0, Explorer(window).Rows.Count(r => r.Kind == DatabaseNodeKind.Table && r.Title == "Orders"));
+                    Assert.Equal(Explorer(window).Rows.Distinct().Count(), Explorer(window).Rows.Count);
+                    Ui.Await(Explorer(window).ToggleAsync(tables), "Tables opened or closed under the filter");
+                }
+                search.Text = string.Empty;
+                Ui.Settle();
+                Assert.True(tables.IsExpanded, "Clearing the filter closed a group the person had opened under it");
+                Assert.Equal(Explorer(window).Rows.Distinct().Count(), Explorer(window).Rows.Count);
+                Explorer(window).Choose(chosen!);
             });
             Flow.Step("a table's data opens among the editors, paged, sorted by its header and filtered", () =>
             {
@@ -161,9 +183,32 @@ public sealed partial class DatabaseTests
                 Ui.WaitFor(() => Data(window) is { Reading: false } failed && failed.Rows is null && place.Said is { Length: > 0 } said && said == failed.Said.Shown && !place.Grid.IsVisible,
                     () => $"the grid's place to say why Orders' first page could not be read: it says {place.Said ?? "nothing"}, the tab {Data(window)?.Said.English}");
                 // The first hundred rows are cheap, counting the whole product takes until Stop interrupts it.
-                Sql(folder, "CREATE VIEW Orders AS SELECT p.Id, q.Id AS Product FROM Products p CROSS JOIN Products q CROSS JOIN Products r CROSS JOIN Products s CROSS JOIN Products t");
+                const string longName = "ProductIdentifierFromAnotherDepartment";
+                Sql(folder, $"CREATE VIEW Orders AS SELECT p.Id, q.Id AS {longName} FROM Products p CROSS JOIN Products q CROSS JOIN Products r CROSS JOIN Products s CROSS JOIN Products t");
                 Assert.True(window.Perform(AppActions.DatabaseTableReadAgain), "Read Again did not run on Orders");
                 Ui.WaitFor(() => Data(window)?.Rows is not null && place.Said is null && place.Grid.IsVisible, "Orders' first page in the grid read again");
+                // A long column name and a change of filter mode both leave the same buttons under the pointer.
+                ComboBox column = Tab<ComboBox>(window, "DatabaseFilterColumn");
+                ComboBox filterMode = Tab<ComboBox>(window, "DatabaseFilterMode");
+                TextBox value = Tab<TextBox>(window, "DatabaseFilterValue");
+                double Left(Control part) => Avalonia.VisualExtensions.TranslatePoint(part, default, window)!.Value.X;
+                double[] Buttons() => [Left(Tab<Button>(window, "DatabaseApplyFilter")), Left(Tab<Button>(window, "DatabaseClearFilter")), Left(Tab<Button>(window, "DatabaseTableMore"))];
+                Ui.Settle();
+                double[] positions = Buttons();
+                double columnWidth = column.Bounds.Width;
+                column.SelectedItem = longName;
+                Ui.Settle();
+                Assert.Equal(longName, column.SelectedItem);
+                Assert.Equal(columnWidth, column.Bounds.Width);
+                Assert.Equal(positions, Buttons());
+                double simpleWidth = Left(value) + value.Bounds.Width - Left(column);
+                filterMode.SelectedIndex = 1;
+                Ui.Settle();
+                Assert.Equal(simpleWidth, Tab<TextBox>(window, "DatabaseFilterSql").Bounds.Width);
+                Assert.Equal(positions, Buttons());
+                filterMode.SelectedIndex = 0;
+                Ui.Settle();
+                Assert.Equal(positions, Buttons());
                 DatabaseRows? uncounted = Data(window)!.Rows;
                 Ui.Click(Tab<Button>(window, "DatabaseCountRows"), settle: false);
                 Ui.PumpUntil(() => Data(window)!.Reading, "the count under way");
@@ -284,8 +329,126 @@ public sealed partial class DatabaseTests
                 Filter(window, string.Empty);
                 Ui.WaitFor(() => Data(window)?.Rows?.RowCount == 100, "Products unfiltered");
                 Assert.False(inForce.IsEffectivelyVisible, "A filter holding nothing still shows as in force");
+                ComboBox mode = Tab<ComboBox>(window, "DatabaseFilterMode");
+                Assert.Equal(0, mode.SelectedIndex);
+                mode.SelectedIndex = 1;
+                Ui.Settle();
+                TextBox condition = Tab<TextBox>(window, "DatabaseFilterSql");
+                condition.Focus();
+                window.KeyTextInput("Na");
+                Ui.Settle();
+                Ui.Press(window, "TAB");
+                Assert.Equal("Name", condition.Text);
+                // Completion's own keys list every column where nothing is typed yet.
+                condition.Text = string.Empty;
+                Ui.Settle();
+                Ui.Press(window, Ui.Shortcut(AppActions.Complete));
+                ListBox offered = window.GetLogicalDescendants().OfType<ListBox>().Single(l => l.Name == "DatabaseFilterColumns");
+                Assert.Equal(["Id", "Name", "Note"], offered.Items.OfType<string>());
+                Ui.Press(window, "ESCAPE");
+                Assert.True(!offered.IsAttachedToVisualTree() && condition.IsKeyboardFocusWithin && condition.Text!.Length == 0, "Escape did more than close the columns offered");
+                Ui.Press(window, Ui.Shortcut(AppActions.Complete));
+                Ui.Press(window, "TAB");
+                Assert.Equal("Id", condition.Text);
+                condition.Text = "Id > 2 AND (Note IS NULL OR Id = 5)";
+                Ui.Settle();
+                Assert.Equal(100, Data(window)!.Rows!.RowCount);
+                Ui.Press(window, "ENTER");
+                Ui.WaitFor(() => Data(window)?.Rows?.Cell(0, 0) == "3", "the SQL condition applied to Products");
+                Ui.Click(count);
+                Ui.WaitFor(() => Showing() == Shows(1, 2, 103), Showing);
+                // Applying the same condition reads a fresh first page. Only Count asks for a fresh total.
+                Ui.Click(last);
+                Ui.WaitFor(() => Data(window)?.Rows?.Offset == 100, Showing);
+                Ui.Click(Tab<Button>(window, "DatabaseApplyFilter"));
+                Ui.WaitFor(() => Data(window) is { Reading: false, Rows.Offset: 0 }, Showing);
+                Assert.Equal(Shows(1, null, null), Showing());
+                Assert.False(last.IsEnabled);
+                Ui.Click(count);
+                Ui.WaitFor(() => Showing() == Shows(1, 2, 103), Showing);
+                products.Focus();
+                string file = Path.Combine(TestFolders.Create("sql-condition-"), "filtered.json");
+                Assert.True(window.Perform(AppActions.DatabaseExport), "Export Data did not run on the filtered table");
+                DatabaseExportDialog export = Dialog<DatabaseExportDialog>(window);
+                Field<ComboBox>(export, "ExportFormat").SelectedIndex = (int)ExportFormat.Json;
+                Field<TextBox>(export, "ExportFile").Text = file;
+                Ui.ClickButton(export, DatabaseWords.ExportButton.English);
+                Ui.WaitFor(() => File.Exists(file), "the filtered export");
+                using (JsonDocument result = JsonDocument.Parse(File.ReadAllText(file)))
+                {
+                    Assert.Equal(103, result.RootElement.GetArrayLength());
+                }
+                Ui.Click(last);
+                Ui.WaitFor(() => Data(window)?.Rows is { RowCount: 3, Offset: 100 }, Showing);
+                Write(window, products, (0, 1), "Pending after filtering");
+                DatabaseRows? before = Data(window)!.Rows;
+                TextBlock error = Tab<TextBlock>(window, "DatabaseFilterError");
+                condition.Text = "Id = 1; DELETE FROM Products";
+                Ui.Click(Tab<Button>(window, "DatabaseApplyFilter"));
+                Ui.WaitFor(() => error.IsEffectivelyVisible && error.Text == DatabaseWords.OneReadCondition.Shown, "a second statement refused at the filter");
+                Assert.Same(before, Data(window)!.Rows);
+                Assert.Equal(105L, Count(folder, "Products"));
+                condition.Text = "MissingColumn = 7";
+                Ui.Click(Tab<Button>(window, "DatabaseApplyFilter"));
+                Ui.WaitFor(() => error.IsEffectivelyVisible && error.Text?.Contains("MissingColumn", StringComparison.Ordinal) == true, "the server's error at the filter");
+                Assert.Same(before, Data(window)!.Rows);
+                Assert.Equal(Shows(2, 2, 103), Showing());
+                Assert.Equal("Pending after filtering", products.Table!.Cell(0, 1));
+                Assert.True(window.Perform(AppActions.DatabaseRevert), "Revert did not run");
+                Ui.Click(Tab<Button>(window, "DatabaseFirstPage"));
+                Ui.WaitFor(() => Data(window)?.Rows?.Cell(0, 0) == "3", "paging still uses the last successful condition");
+                Ui.Click(products, products.SortArrow(0).Center);
+                Ui.Click(products, products.SortArrow(0).Center);
+                Ui.WaitFor(() => products.Table?.Cell(0, 0) == "105", "the filtered rows sorted by descending id");
+                Ui.Click(Tab<Button>(window, "DatabaseReadAgain"));
+                Ui.Click(Tab<Button>(window, "DatabaseNextPage"));
+                Ui.WaitFor(() => Data(window)?.Rows is { RowCount: 3, Offset: 100 } && products.Table?.Cell(2, 0) == "3", "the same filter and order after a refresh");
+                Ui.Click(products, products.SortArrow(0).Center);
+                Ui.Click(Tab<Button>(window, "DatabaseClearFilter"));
+                Ui.WaitFor(() => Data(window)?.Rows is { RowCount: 100, Offset: 0 } && !pages.IsVisible, Showing);
+                mode.SelectedIndex = 0;
+                // Narrow, a button stands in the fields' place and opens them; a filter applied gives the rows the keys, and Find's keys the field.
+                window.Width = MainWindow.SmallestWidth;
+                Ui.Settle();
+                TextBox sought = Tab<TextBox>(window, "DatabaseFilterValue");
+                ToggleButton filterButton = Tab<ToggleButton>(window, "DatabaseFilterButton");
+                Assert.True(ShrinkingRow.HasGone(Tab<Control>(window, "DatabaseFilterPlace")) && !ShrinkingRow.HasGone(filterButton) && filterButton.Bounds.Width > 0 && filterButton.IsChecked == false,
+                    "At the window's narrowest the filter shows neither its fields nor its button");
+                // From DB Deck, where the keys stay as a table opens from it.
+                ListBox deck = Explorer(window).GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "DatabaseTree");
+                Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Title == "Products"));
+                Ui.Settle();
+                Ui.Click(deck.GetVisualDescendants().OfType<ListBoxItem>().Single(i => i.DataContext == deck.SelectedItem));
+                Assert.True(deck.IsKeyboardFocusWithin, "DB Deck's tree did not take the keys");
+                Ui.Click(filterButton);
+                Ui.Settle();
+                Assert.True(!ShrinkingRow.HasGone(filterButton) && filterButton.Opacity == 1, "The filter's button leaves the bar as its fields open under it");
+                sought.Text = "product 10";
+                sought.Focus();
+                Ui.Press(window, "ENTER");
+                Ui.WaitFor(() => Data(window) is { Reading: false, Rows.RowCount: 7 }, "the rows the narrow bar's filter keeps");
+                Ui.Settle();
+                Assert.True(filterButton.IsChecked == true, "The filter's button isn't marked while one is in force");
+                (int Row, int Column) stood = products.Caret;
+                Ui.Press(window, "DOWN");
+                Assert.True(products.IsFocused && products.Caret == (stood.Row + 1, stood.Column), $"After a filter Down went from {stood} to {products.Caret}, the keys with {window.FocusManager?.GetFocusedElement()}");
+                Ui.Press(window, Ui.Shortcut(AppActions.Find));
+                Assert.True(sought.IsKeyboardFocusWithin, $"Find's keys left the keys with {window.FocusManager?.GetFocusedElement()}");
+                sought.Text = "product 100";
+                Ui.Press(window, "ENTER");
+                Ui.WaitFor(() => Data(window) is { Reading: false, Rows.RowCount: 1 }, "the rows of the filter changed by keys alone");
+                Assert.True(window.Perform(AppActions.DatabaseTableClearFilter), "Clear Filter did not run");
+                Ui.WaitFor(() => Data(window) is { Reading: false, Rows.RowCount: 100 }, "Products unfiltered again");
+                // Submit and Revert, let go of while nothing waited, come back in sight with the first change.
+                Button[] kept = [Tab<Button>(window, "DatabaseSubmit"), Tab<Button>(window, "DatabaseRevert")];
+                Assert.All(kept, button => Assert.True(ShrinkingRow.HasGone(button)));
+                Write(window, products, (0, 1), "Waiting");
+                Ui.Settle();
+                Assert.All(kept, button => Assert.True(!ShrinkingRow.HasGone(button) && button.Opacity == 1 && button.Bounds.Width > 0, $"{button.Name} is out of sight with a change waiting"));
+                Assert.True(window.Perform(AppActions.DatabaseRevert), "Revert did not run");
                 window.Width = 1200;
                 Ui.Settle();
+                Assert.True(!ShrinkingRow.HasGone(Tab<Control>(window, "DatabaseFilterPlace")) ^ !ShrinkingRow.HasGone(filterButton), "The filter shows both its fields and its button, or neither");
             });
             Flow.Step("cells written, rows added and deleted wait as changes, Undo and Redo stepping through them, until Submit writes them as one", () =>
             {
@@ -294,6 +457,7 @@ public sealed partial class DatabaseTests
                 Write(window, grid, (0, 1), "New product");
                 Write(window, grid, (1, 2), "a note");
                 Assert.Equal(CellMark.Changed, data.Shown!.MarkOf(0, 1));
+                Assert.True(data.Shown.IsNull(2, 2) && !data.Shown.IsNull(1, 2) && !data.Shown.IsNull(100, 2), "NULL is not told from a value, or an empty row's cell is taken for it");
                 Assert.Equal("Product 1", Scalar(folder, "SELECT Name FROM Products WHERE Id=1"));
                 Assert.True(data.Document.HasPending, "A table with changes not written shows no mark on its tab");
                 grid.Choose((3, 0), (3, 0));
@@ -314,7 +478,7 @@ public sealed partial class DatabaseTests
                 Assert.True(changes.IsEffectivelyVisible && changes.Text == data.EditsSaid.Shown, $"The pending edits read '{changes.Text}'");
                 // What the bar lets go of goes in this order, Submit and Revert kept while changes wait.
                 string[] givesWay = ["DatabaseLastPage", "DatabaseFirstPage", "DatabasePageSize", "DatabaseCountRows", "DatabaseFilterPlace", "DatabaseExport",
-                    "DatabaseDeleteRows", "DatabaseAddRow", "DatabaseReadAgain"];
+                    "DatabaseDeleteRows", "DatabaseAddRow", "DatabaseTableCancel", "DatabaseReadAgain"];
                 void CheckToolbar()
                 {
                     NumericUpDown number = Tab<NumericUpDown>(window, "DatabasePageNumber");
@@ -330,7 +494,7 @@ public sealed partial class DatabaseTests
                 window.Width = 2400;
                 Ui.Settle();
                 CheckToolbar();
-                Assert.DoesNotContain(bar.Children, ShrinkingRow.HasGone);
+                Assert.DoesNotContain(bar.Children, part => ShrinkingRow.HasGone(part) && ShrinkingRow.GetStandsInFor(part) is null);
                 window.Width = MainWindow.SmallestWidth;
                 Ui.Settle();
                 CheckToolbar();
@@ -345,7 +509,7 @@ public sealed partial class DatabaseTests
                 Assert.True(window.Perform(AppActions.DatabaseRevert), "Revert did not run");
                 Assert.True(data.Edits.IsEmpty);
                 Assert.True(window.Perform(Passenger.Editor.EditorActions.Undo), "Undo did not take back the revert");
-                Assert.Equal("2 rows changed, 1 row deleted, 1 row added pending", data.EditsSaid.English);
+                Assert.Equal(DatabaseWords.ChangesPending(Words.Verbatim("2 rows changed, 1 row deleted, 1 row added")).English, data.EditsSaid.English);
                 Assert.Equal("Product 1", Scalar(folder, "SELECT Name FROM Products WHERE Id=1"));
                 // A cell shown with a secret masked is written as shown, what the mask hid kept where the mask still stands.
                 int masked = Enumerable.Range(0, data.Shown.RowCount).First(r => data.Shown.Cell(r, 0) == "5");
@@ -474,6 +638,8 @@ public sealed partial class DatabaseTests
             });
             Flow.Step("statements chosen run in turn, each set in its own grid, a failure ending the run said under them", () =>
             {
+                // A view over a table since dropped, which SQLite can't read, costs completion its own columns alone once this run has it read again.
+                Sql(folder, "CREATE TABLE Gone (x); CREATE VIEW Older AS SELECT x FROM Gone; DROP TABLE Gone");
                 CodeEditor editor = window.EditorArea.CodeEditor;
                 editor.Select(new TextRange(0, editor.Document.Snapshot.Length));
                 Assert.True(window.Perform(AppActions.DatabaseRun), "Run Statement did not run");
@@ -505,8 +671,40 @@ public sealed partial class DatabaseTests
                 editor.Selections = SelectionSet.Single(editor.Document.Snapshot.Length);
                 window.KeyTextInput(" JOIN ");
                 window.KeyTextInput("O");
-                Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("Orders"), () => $"the tables, where the list shows {string.Join(", ", window.Assist.CompletionLabels.Take(8))}");
+                Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("Orders") && window.Assist.CompletionLabels.Contains("Older"), () => $"the tables, where the list shows {string.Join(", ", window.Assist.CompletionLabels.Take(8))}");
                 Ui.Press(window, "ESCAPE");
+                // Asked for by its action too, whatever language the file is in.
+                Ui.Run(window, AppActions.Complete);
+                Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("Orders"), () => $"the tables asked for by the keys, where the status bar says {window.Status}");
+                Ui.Press(window, "ESCAPE");
+                Sql(folder, "DROP VIEW Older");
+                // Typed on before the schema came, the name has its list all the same: no later letter asks for one.
+                Func<OpenDocument, (DatabaseKind Kind, Task<SqlCatalog?> Catalog)?>? live = window.Assist.SqlLive;
+                TaskCompletionSource read = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                try
+                {
+                    window.Assist.SqlLive = document => live?.Invoke(document) is { } known ? (known.Kind, Late(known.Catalog, read.Task)) : null;
+                    Ui.Press(window, "BACK_SPACE");
+                    foreach (char letter in "Ord")
+                    {
+                        window.KeyTextInput(letter.ToString());
+                    }
+                    read.SetResult();
+                    Ui.WaitFor(() => window.Assist.CompletionLabels.FirstOrDefault() == "Orders",
+                        () => $"Orders for Ord typed before the schema came, where the list shows [{string.Join(", ", window.Assist.CompletionLabels.Take(8))}]");
+                }
+                finally
+                {
+                    read.TrySetResult();
+                    window.Assist.SqlLive = live;
+                }
+                Ui.Press(window, "ESCAPE");
+
+                static async Task<SqlCatalog?> Late(Task<SqlCatalog?> catalog, Task until)
+                {
+                    await until;
+                    return await catalog;
+                }
             });
             Flow.Step("an object's DDL opens read-only as SQL, a table's triggers are listed, and its scripts are written into the console, never run", () =>
             {
@@ -821,7 +1019,6 @@ public sealed partial class DatabaseTests
                 string? before = history.Snapshot().Events.Last(e => e.Kind == Passenger.App.History.HistoryKind.Changed && e.Path == over).Before;
                 string? kept = before is not null && history.Content(before) is { } content ? System.Text.Encoding.UTF8.GetString(content) : null;
                 Assert.True(kept == HeldBefore, $"Local History kept {kept ?? "nothing"} as what products.csv held before the export, not {HeldBefore}");
-                Func<string, string, string, Task<bool>> asks = window.Confirm;
                 window.Confirm = (_, _, _) => Task.FromResult(true);
                 try
                 {
@@ -833,7 +1030,7 @@ public sealed partial class DatabaseTests
                 }
                 finally
                 {
-                    window.Confirm = asks;
+                    window.Confirm = null!;
                 }
 
                 Sql(folder, "CREATE TABLE Big (Id INTEGER PRIMARY KEY, Name TEXT NOT NULL, Price REAL); WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n WHERE x < 1000000) "
@@ -889,7 +1086,44 @@ public sealed partial class DatabaseTests
                 Field<TextBox>(dialog, "ExportFile").Text = big;
                 ExportUnsettled(dialog);
                 Ui.AwaitPumped(held, "the second export held");
-                Assert.True(window.Perform(AppActions.Stop), "Stop did not run while the export worked");
+                // Stop is for programs and builds (#3809), an agent's too: an export is ended by the status bar's own, or by leaving, which asks.
+                Working exporting = window.Actions.Work.Of(AppActions.DatabaseExport)!;
+                Assert.True(!window.Perform(AppActions.Stop) && window.Builds.WhyNotStop() is not null, "Stop is offered while nothing but an export is under way");
+                Ui.AwaitPumped(window.Builds.StopAllAsync(), "an agent's stop");
+                Assert.False(exporting.IsStopped, "An agent's stop ended the export");
+                List<string> asked = [];
+                bool agrees = false;
+                window.Confirm = (title, _, _) =>
+                {
+                    asked.Add(title);
+                    return Task.FromResult(agrees);
+                };
+                Assert.Equal(WindowWords.ClosesOnceDatabaseAnswered.English, window.CloseSolution()?.English);
+                agrees = true;
+                Assert.True(asked is [var title] && title == DatabaseWords.WorkUnderWay.Shown && !exporting.IsStopped && window.Folder is not null, $"Closing the solution over an export asked [{string.Join(", ", asked)}]");
+                Button stop = window.FindControl<Button>("StopWorkButton")!;
+                Ui.PumpUntil(() => stop.IsEffectivelyVisible && stop.Bounds.Width > 0, "the status bar's Stop for the export it says is under way");
+                // Right after the words it is for, and there still where those are cut in the narrowest window; gone while they are a build's.
+                Button words = window.FindControl<Button>("StatusMessage")!;
+                (double wide, Words stage) = (window.Width, exporting.Stage);
+                foreach ((double width, Words said) in ((double, Words)[])[(wide, stage), (MainWindow.SmallestWidth, stage), (MainWindow.SmallestWidth, Words.Verbatim(new string('w', 300)))])
+                {
+                    window.Width = width;
+                    exporting.Say(said);
+                    Ui.PumpUntil(() => stop.TranslatePoint(default, window) is { } at && words.TranslatePoint(new Point(words.Bounds.Width, 0), window) is { } end
+                        && words.Bounds.Width > 0 && Math.Abs(at.X - end.X) < 1 && stop.Bounds.Width >= 20
+                        && window.InputHitTest(at + new Point(stop.Bounds.Width / 2, stop.Bounds.Height / 2)) is Visual hit && (hit == stop || stop.IsVisualAncestorOf(hit)),
+                        $"the status bar's Stop right after the words of its work, {width} wide");
+                }
+                window.Width = wide;
+                exporting.Say(stage);
+                using (Working building = window.Actions.Work.Begin(AppActions.Build, "Building")!)
+                {
+                    Assert.False(stop.IsVisible, "The status bar's Stop, which ends the export, stands after a build's words");
+                }
+                Ui.PumpUntil(() => stop.IsEffectivelyVisible && stop.Bounds.Width > 0, "the status bar's Stop again once the build is over");
+                Ui.Click(stop, settle: false);
+                Ui.PumpUntil(() => exporting.IsStopped, "the status bar's Stop to end the export");
                 again.SetResult();
                 Ui.WaitFor(() => told.Contains("Export stopped: big.csv is as it was"), () => string.Join("; ", told));
                 Assert.Equal(written, new FileInfo(big).Length);
@@ -898,7 +1132,6 @@ public sealed partial class DatabaseTests
                 // Over a CSV larger than Local History keeps: Undo brings the one there back from the Trash, Redo puts it there again.
                 string trash = TestFolders.Create("database-trash-");
                 Trash.Folder = trash;
-                Func<string, string, string, Task<bool>> confirms = window.Confirm;
                 window.Confirm = (_, _, _) => Task.FromResult(true);
                 try
                 {
@@ -939,9 +1172,23 @@ public sealed partial class DatabaseTests
                 }
                 finally
                 {
-                    window.Confirm = confirms;
+                    window.Confirm = null!;
                     Trash.Folder = null;
                 }
+            });
+            Flow.Step("a named instance of SQL Server is connected to by its name, where the port was left at the usual one", () =>
+            {
+                Cases.Each(new (string Host, int Port, string? Was, string Source)[]
+                {
+                    (@".\SQLEXPRESS", 1433, null, @".\SQLEXPRESS"),
+                    (@".\SQLEXPRESS", 1434, null, @".\SQLEXPRESS,1434"),
+                    (@"(localdb)\MSSQLLocalDB", 1433, null, @"(localdb)\MSSQLLocalDB"),
+                    (@".\OTHER", 1433, @".\SQLEXPRESS", @".\OTHER"),
+                    (@".\SQLEXPRESS", 1433, @".\SQLEXPRESS,1433", @".\SQLEXPRESS,1433"),
+                    ("shop", 1433, null, "shop,1433"),
+                    ("shop", 1433, "shop", "shop"),
+                }, row => Assert.Equal(row.Source, new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(DatabaseKind.SqlServer.Engine.AtHost(row.Host, row.Port,
+                    row.Was is null ? null : $"Data Source={row.Was}")).DataSource), row => $"{row.Host} at {row.Port}, was {row.Was ?? "new"}");
             });
             Flow.Step("a CSV imports into an existing table by its columns' names, a JSON file into a new table typed from its rows, and the first refused row writes nothing", () =>
             {
@@ -979,6 +1226,71 @@ public sealed partial class DatabaseTests
                 Assert.Equal(", Note, ", string.Join(", ", racing.Columns.Select(c => c.Into)));
                 racing.Close();
 
+                // Times written with an offset, going into a type that holds none, are said to lose it, and only there.
+                File.WriteAllText(Path.Combine(imports, "zoned.csv"), "At,Until\n2027-01-01 10:00:00 +02:00,2027-01-01 11:00:00\n");
+                DatabaseTable visits = new("dbo", "Visits");
+                DatabaseImportDialog zoned = new(DatabaseKind.SqlServer, imports, "dbo", [visits], visits, (table, _) => Task.FromResult(new DatabaseSchema(table,
+                    [new DatabaseColumn("At", "datetime2(7)", true, false, false), new DatabaseColumn("Until", "datetime2(7)", true, false, false)], [], [])));
+                zoned.Show(window);
+                zoned.File = Path.Combine(imports, "zoned.csv");
+                Ui.WaitFor(() => !zoned.IsReading && zoned.Columns.Count(c => c.Into is not null) == 2, () => zoned.Problem);
+                string said = zoned.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text?.Contains(DatabaseWords.ImportHolds.Shown, StringComparison.Ordinal) == true).Text!;
+                Assert.EndsWith("\n" + DatabaseWords.ImportDropsOffset("At", "datetime2(7)").Shown, said, StringComparison.Ordinal);
+                Assert.DoesNotContain(DatabaseWords.ImportDropsOffset("Until", "datetime2(7)").Shown, said, StringComparison.Ordinal);
+                zoned.Close();
+
+                // Days that read two ways are asked about once, for all of the file's columns; one past 12 anywhere answers for its column.
+                DatabaseTable sales = new("dbo", "Sales");
+                foreach ((string rows, bool asks, bool?[] order, string[] mixed) in ((string, bool, bool?[], string[])[])[("03.04.2025,2025-04-03\n05.04.2025,2025-04-05\n", true, [true, null], []),
+                    ("03.04.2025,04/05/2025\n25.04.2025,04/25/2025\n", false, [true, false], []), ("25.04.2025,1.2.2025\n04.25.2025,13.2.2025\n", false, [null, true], ["Sold"])])
+                {
+                    File.WriteAllText(Path.Combine(imports, "sold.csv"), "Sold,Paid\n" + rows);
+                    DatabaseImportDialog dated = new(DatabaseKind.SqlServer, imports, "dbo", [sales], sales, (table, _) => Task.FromResult(new DatabaseSchema(table,
+                        [new DatabaseColumn("Sold", "date", true, false, false), new DatabaseColumn("Paid", "date", true, false, false)], [], [])));
+                    Task<ImportChoice?> chosen = dated.ShowDialog<ImportChoice?>(window);
+                    dated.File = Path.Combine(imports, "sold.csv");
+                    Ui.WaitFor(() => !dated.IsReading && dated.Columns.Count(c => c.Into is not null) == 2, () => dated.Problem);
+                    Ui.ClickButton(dated, DatabaseWords.ImportButton.Shown);
+                    if (asks)
+                    {
+                        Ui.WaitFor(() => dated.OwnedWindows.OfType<ChoiceDialog>().Any(d => d.IsVisible), "the question which of a date's figures is its day");
+                        ChoiceDialog which = DialogButtonsTests.Check(dated.OwnedWindows.OfType<ChoiceDialog>().Single());
+                        Ui.ClickButton(which, DatabaseWords.DayFirst(Moments.Read(new DateOnly(2025, 4, 3))).Shown);
+                    }
+                    ImportChoice made = Ui.Await(chosen, "the import's choice, with its order of days")!;
+                    Assert.Equal(order, made.Columns.Select(c => c.DayFirst));
+                    Assert.Equal(mixed, made.MixedDates);
+                }
+
+                // Dates a file writes in both orders are the database's to read each, which the import's outcome says.
+                File.WriteAllText(Path.Combine(imports, "both.csv"), "Id,Name\n7000000,25.04.2025\n7000001,04.25.2025\n");
+                Assert.Null(Ui.Await(window.Database.ImportAsync(window.Database.Sources.Single(s => s.Name == "Shop"), new ImportChoice(new ImportFile(Path.Combine(imports, "both.csv"), false, ',', true),
+                    new DatabaseTable(string.Empty, "Products"), false, [new ImportColumn("Id", "Id", "INTEGER"), new ImportColumn("Name", "Name", "TEXT")]) { MixedDates = ["Name"] }), "the import of both orders"));
+                Assert.Equal(DatabaseWords.ImportedMixedDates(said: DatabaseWords.Imported(2, "both.csv", "Products"), columns: FewNames.Of(["Name"]), database: DatabaseKind.Sqlite.Engine.Title).English, told[^1]);
+                Sql(folder, "DELETE FROM Products WHERE Id >= 7000000");
+
+                // A file of Windows' ANSI code page is read as the editor reads it, its first such letter past the rows shown or not.
+                string[] names = [.. Enumerable.Range(0, 200).Select(i => i == 0 ? "Müller" : i == 199 ? "Zoë" : $"Plain {i}")];
+                File.WriteAllBytes(Path.Combine(imports, "ansi.csv"), System.Text.Encoding.Latin1.GetBytes("Id,Name\n" + string.Concat(names.Select((name, i) => $"{7000000 + i},{name}\n"))));
+                Assert.True(window.Perform(AppActions.DatabaseImport), "Import Data did not run on a file of the ANSI code page");
+                dialog = Dialog<DatabaseImportDialog>(window);
+                dialog.File = Path.Combine(imports, "ansi.csv");
+                Ui.WaitFor(() => !dialog.IsReading && dialog.Columns.Count == 2, () => dialog.Problem);
+                Assert.Equal("Müller", dialog.Preview!.Rows[0][1]);
+                Ui.ClickButton(dialog, "Import");
+                Ui.WaitFor(() => Value(folder, "SELECT COUNT(*) FROM Products WHERE Id >= 7000000") is 200L, () => string.Join("; ", told));
+                Assert.Equal(("Müller", "Zoë"), (Scalar(folder, "SELECT Name FROM Products WHERE Id = 7000000"), Scalar(folder, "SELECT Name FROM Products WHERE Id = 7000199")));
+                Sql(folder, "DELETE FROM Products WHERE Id >= 7000000");
+
+                // A byte its encoding doesn't read stops it, its line named, before anything is asked or written.
+                File.WriteAllBytes(Path.Combine(imports, "broken.csv"), [0xEF, 0xBB, 0xBF, .. "Id,Name\n2000,Fine\n2001,"u8, 0xFF, (byte)'\n']);
+                DatabaseImportDialog broken = new(DatabaseKind.Sqlite, imports, string.Empty, [], null, (table, _) => Task.FromResult(new DatabaseSchema(table, [], [], [])));
+                broken.Show(window);
+                broken.File = Path.Combine(imports, "broken.csv");
+                string unread = Passenger.Text.TextWords.UnreadBytes(file: "broken.csv", line: Numbers.Words(3)).Shown;
+                Ui.WaitFor(() => !broken.IsReading && broken.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == unread), () => $"{unread}, where it says: {broken.Problem}");
+                broken.Close();
+
                 File.WriteAllText(Path.Combine(imports, "again.csv"), "Id,Name\n902,Fine\n900,Taken\n");
                 Assert.True(window.Perform(AppActions.DatabaseImport), "Import Data did not run again");
                 dialog = Dialog<DatabaseImportDialog>(window);
@@ -1008,6 +1320,165 @@ public sealed partial class DatabaseTests
                 Assert.Equal(12L, Value(folder, "SELECT qty FROM stock WHERE code = 'B2'"));
                 Assert.Equal(0L, Value(folder, "SELECT ok FROM stock WHERE code = 'B2'"));
                 Assert.Null(Value(folder, "SELECT late FROM stock WHERE code = 'A1'"));
+                window.EditorArea.Activate(window.EditorArea.Documents.Single(d => d.Name == "Shop.sql"));
+                Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is not null, "the console again");
+                window.EditorArea.CodeEditor.Focus();
+            });
+            Flow.Step("a value that doesn't fit its column is marked as its cell is left and gone to at Submit, an import asks what is done with such rows, "
+                + "and typing over the whole table chosen begins no row", () =>
+            {
+                string imports = TestFolders.Create("database-unfit-");
+                List<string> told = Told(window);
+                Sql(folder, "CREATE TABLE Orchards (Id INTEGER PRIMARY KEY, Name TEXT, Acres REAL, Rows INTEGER NOT NULL DEFAULT 1); INSERT INTO Orchards VALUES (1, 'North', 2.5, 3), (2, 'South', 4, 5)");
+                DatabaseSource shop = window.Database.Sources.Single(s => s.Name == "Shop");
+                Ui.Await(Explorer(window).ReadAgainAsync(shop, shop.Database), "Shop read again with its new table");
+                Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == "Orchards"));
+                Assert.True(window.Perform(AppActions.DatabaseOpenTable), "Open Table Data did not run");
+                Ui.WaitFor(() => Data(window) is { Reading: false, Table.Name: "Orchards", Rows.RowCount: 2 }, "Orchards' rows");
+                DatabaseTableTab data = Data(window)!;
+                CellGrid grid = Tab<CellGrid>(window, "DatabaseTabResults");
+
+                // The order with no sort is a table's, never a file's.
+                grid.Focus();
+                grid.RaiseEvent(new ContextRequestedEventArgs());
+                Ui.Settle();
+                Assert.Contains(grid.Menu!.Items.OfType<MenuItem>(), item => item.Header as string == TableWords.TableOrder.Shown);
+                grid.Menu.Close();
+                Ui.Settle();
+                grid.Focus();
+                Ui.Press(window, Ui.Shortcut(EditorActions.SelectAll));
+                window.KeyTextInput("1");
+                Ui.Settle();
+                Assert.True(grid.Writing is null && data.Edits.IsEmpty, $"A character typed over the whole table chosen began writing in {grid.Caret}");
+                Assert.Equal(Refusals.OneCellToWrite.Shown, window.Status);
+                Ui.Press(window, Ui.Shortcut(EditorActions.Delete));
+                Assert.True(data.Edits.IsEmpty, $"Delete over the whole table chosen left {data.EditsSaid.English}");
+                Assert.Equal(Refusals.DeleteClearsOneCell(data.Shown!.DeleteTitle(2)!).Shown, window.Status);
+
+                // Delete clears one cell to what its column takes: NULL a number, empty text a text, and a number that takes no NULL says so.
+                void Clear(int column)
+                {
+                    grid.Focus();
+                    grid.Choose((1, column), (1, column));
+                    Ui.Press(window, Ui.Shortcut(EditorActions.Delete));
+                }
+                Clear(2);
+                Clear(1);
+                Assert.True(data.Shown!.IsNull(1, 2) && data.Shown.ValueAt(1, 1) is "", $"Delete left the cells holding {data.Shown.ValueAt(1, 1) ?? "NULL"} and {data.Shown.ValueAt(1, 2) ?? "NULL"}");
+                PendingEdits cleared = data.Edits;
+                Clear(3);
+                Assert.Equal(Refusals.UnfitAt(2, new ColumnFit(DatabaseKind.Sqlite, "Rows", "INTEGER", nullable: false).WhyNot(string.Empty)!).Shown, window.Status);
+                Clear(0);
+                Assert.Equal(Refusals.KeyCellNotWritten("Id").Shown, window.Status);
+                Assert.Same(cleared, data.Edits);
+                Assert.True(window.Perform(EditorActions.Undo) && window.Perform(EditorActions.Undo) && data.Edits.IsEmpty, "Undo did not take back the cells cleared");
+                Write(window, grid, (1, 2), "tall");
+                Words why = new ColumnFit(DatabaseKind.Sqlite, "Acres", "REAL").WhyNot("tall")!;
+                Assert.Equal(why, data.Shown!.WhyUnfit(1, 2));
+                Assert.Equal(Refusals.UnfitAt(2, why).Shown, window.Status);
+                Ui.Hover(grid, new Avalonia.Point(grid.SortArrow(2).X, 2.5 * ListRow.Height));
+                Assert.Equal(why.Shown, ToolTip.GetTip(grid) as string);
+                grid.Choose((0, 1), (0, 1));
+                Hearing heard = ActionWork.Hear();
+                Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
+                Ui.Press(DialogButtonsTests.Check(Confirm(window)), "ENTER");
+                Ui.Settle();
+                heard.Ran();
+                Assert.Equal((true, Refusals.UnfitAt(2, why)), heard.Outcome);
+                Assert.True(grid.Caret == (1, 2) && !data.Edits.IsEmpty, $"Submit called off left the grid at {grid.Caret}, {data.EditsSaid.English}");
+                Assert.Equal("real", Scalar(folder, "SELECT typeof(Acres) FROM Orchards WHERE Id = 2"));
+                Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run again");
+                Ui.ClickButton(Confirm(window), DatabaseWords.SubmitAnyway.Shown);
+                Ui.WaitFor(() => data is { Reading: false, Edits.IsEmpty: true }, () => data.Said.English);
+                Assert.Equal("text", Scalar(folder, "SELECT typeof(Acres) FROM Orchards WHERE Id = 2"));
+                Write(window, grid, (1, 2), "4.5");
+                Assert.Null(data.Shown!.WhyUnfit(1, 2));
+                Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run on a value that fits");
+                Ui.WaitFor(() => data is { Reading: false, Edits.IsEmpty: true }, () => data.Said.English);
+                Assert.Equal("real", Scalar(folder, "SELECT typeof(Acres) FROM Orchards WHERE Id = 2"));
+
+                // A row changed or deleted elsewhere since is named by its key, and then its table.
+                foreach ((string meanwhile, string back, Words refused) in ((string, string, Words)[])[
+                    ("UPDATE Orchards SET Acres = 9 WHERE Id = 2", "UPDATE Orchards SET Acres = 4.5 WHERE Id = 2", Refusals.RowChanged(key: "2", table: data.Table.ToString())),
+                    ("UPDATE Orchards SET Id = 99 WHERE Id = 2", "UPDATE Orchards SET Id = 2 WHERE Id = 99", Refusals.RowGone(key: "2", table: data.Table.ToString()))])
+                {
+                    Write(window, grid, (1, 2), "5.5");
+                    Sql(folder, meanwhile);
+                    Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run on a row changed elsewhere");
+                    Ui.WaitFor(() => !data.Reading, () => data.Said.English);
+                    Assert.Contains(refused.English, data.Said.English, StringComparison.Ordinal);
+                    Assert.True(window.Perform(AppActions.DatabaseRevert), "Revert did not run");
+                    Sql(folder, back);
+                }
+
+                // Submit's keys in a cell still being written submit it too, asking of one that doesn't fit as of one left.
+                void SubmitUnleft(string text)
+                {
+                    grid.Choose((1, 2), (1, 2));
+                    Assert.True(grid.BeginWriting(), "The cell could not be written");
+                    grid.Writing!.Text = text;
+                    Ui.Press(window, Ui.Shortcut(AppActions.KeysIn(AppActions.DatabaseSubmit)));
+                    Assert.Null(grid.Writing);
+                }
+                SubmitUnleft("tall");
+                Assert.Equal(why, data.Shown!.WhyUnfit(1, 2));
+                Ui.Press(DialogButtonsTests.Check(Confirm(window)), "ENTER");
+                Ui.Settle();
+                Assert.Equal("4.5", Scalar(folder, "SELECT CAST(Acres AS TEXT) FROM Orchards WHERE Id = 2"));
+                SubmitUnleft("6.5");
+                Ui.WaitFor(() => data is { Reading: false, Edits.IsEmpty: true }, () => data.Said.English);
+                Assert.Equal("6.5", Scalar(folder, "SELECT CAST(Acres AS TEXT) FROM Orchards WHERE Id = 2"));
+
+                File.WriteAllText(Path.Combine(imports, "orchards.csv"), "Id,Name,Acres\n10,West,3.5\n11,East,lots\n12,Far,\n");
+                DatabaseImportDialog Importing(string file)
+                {
+                    Assert.True(window.Perform(AppActions.DatabaseImport), "Import Data did not run");
+                    DatabaseImportDialog opened = Dialog<DatabaseImportDialog>(window);
+                    opened.File = Path.Combine(imports, file);
+                    Ui.WaitFor(() => !opened.IsReading && opened.Columns.Count == 3, () => opened.Problem);
+                    return opened;
+                }
+                ChoiceDialog Asked(DatabaseImportDialog importing)
+                {
+                    Ui.ClickButton(importing, DatabaseWords.ImportButton.Shown);
+                    Ui.WaitFor(() => importing.OwnedWindows.OfType<ChoiceDialog>().Any(d => d.IsVisible), () => $"the question about a row that doesn't fit: {importing.Problem}");
+                    return importing.OwnedWindows.OfType<ChoiceDialog>().Single(d => d.IsVisible);
+                }
+                DatabaseImportDialog dialog = Importing("orchards.csv");
+                Table preview = Field<CellGrid>(dialog, "ImportPreview").Table!;
+                Assert.Equal((null, new ColumnFit(DatabaseKind.Sqlite, "Acres", "REAL").WhyNot("lots"), null), (preview.WhyUnfit(0, 2), preview.WhyUnfit(1, 2), preview.WhyUnfit(2, 2)));
+                // Enter calls the import off, the dialog still there to choose another column.
+                Ui.Press(DialogButtonsTests.Check(Asked(dialog)), "ENTER");
+                Ui.Settle();
+                Assert.True(dialog.IsVisible, "The import dialog closed as its question was called off");
+                Ui.ClickButton(Asked(dialog), DatabaseWords.LeaveRowsOut(1).Shown);
+                Ui.WaitFor(() => told.Contains(DatabaseWords.ImportedLeavingOut(DatabaseWords.Imported(2, "orchards.csv", "Orchards"), 1).Shown), () => string.Join("; ", told));
+                Assert.Equal("10,12", Scalar(folder, "SELECT group_concat(Id) FROM (SELECT Id FROM Orchards WHERE Id > 9 ORDER BY Id)"));
+                File.WriteAllText(Path.Combine(imports, "lots.csv"), "Id,Name,Acres\n20,Wide,lots\n");
+                Ui.ClickButton(Asked(Importing("lots.csv")), DatabaseWords.WriteAsTheyAre(1).Shown);
+                Ui.WaitFor(() => told.Contains(DatabaseWords.Imported(1, "lots.csv", "Orchards").Shown), () => string.Join("; ", told));
+                Assert.Equal("text", Scalar(folder, "SELECT typeof(Acres) FROM Orchards WHERE Id = 20"));
+
+                // A separator left unquoted past the rows shown makes a cell too many, whose words are not dropped unasked.
+                File.WriteAllText(Path.Combine(imports, "beyond.csv"), $"Id,Acres,Name\n{string.Concat(Enumerable.Range(100, 100).Select(id => $"{id},1,Plain\n"))}200,2,hello, world\n201,2,empty,\n");
+                Ui.ClickButton(Asked(Importing("beyond.csv")), DatabaseWords.LeaveRowsOut(1).Shown);
+                Ui.WaitFor(() => told.Contains(DatabaseWords.ImportedLeavingOut(DatabaseWords.Imported(101, "beyond.csv", "Orchards"), 1).Shown), () => string.Join("; ", told));
+                Assert.Equal("201", Scalar(folder, "SELECT group_concat(Id) FROM Orchards WHERE Id > 199"));
+
+                // Written again by another program with its columns in another order, the file is read again for the person to look over.
+                File.WriteAllText(Path.Combine(imports, "moved.csv"), "Id,Name,Acres\n300,First,1.5\n");
+                dialog = Importing("moved.csv");
+                File.WriteAllText(Path.Combine(imports, "moved.csv"), "Id,Acres,Name\n300,1.5,First\n");
+                Ui.ClickButton(dialog, DatabaseWords.ImportButton.Shown);
+                Ui.WaitFor(() => dialog.Problem == Refusals.ImportColumnsMoved("moved.csv").Shown, () => $"the file said to have moved: {dialog.Problem}");
+                Assert.True(dialog.IsVisible && !dialog.IsReading, "The dialog closed on a file whose columns moved");
+                Assert.Equal(["Id", "Acres", "Name"], dialog.Columns.Select(c => c.Name));
+                Ui.ClickButton(dialog, DatabaseWords.ImportButton.Shown);
+                Ui.WaitFor(() => told.Contains(DatabaseWords.Imported(1, "moved.csv", "Orchards").Shown), () => string.Join("; ", told));
+                Assert.Equal("First", Scalar(folder, "SELECT Name FROM Orchards WHERE Id = 300 AND Acres = 1.5"));
+
+                window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, data.Document);
+                Sql(folder, "DROP TABLE Orchards");
                 window.EditorArea.Activate(window.EditorArea.Documents.Single(d => d.Name == "Shop.sql"));
                 Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is not null, "the console again");
                 window.EditorArea.CodeEditor.Focus();
@@ -1053,6 +1524,254 @@ public sealed partial class DatabaseTests
                 Ui.ClickButton(Question(window), "Commit");
                 Ui.WaitFor(() => window.EditorArea.Active != console, "the console closed once committed");
                 Assert.Equal("kept", Scalar(folder, "SELECT Note FROM Products WHERE Id=2"));
+            });
+            Flow.Step("in manual commit a COMMIT among a file's statements, or a transaction SQLite ends itself, leaves the next statement one to take back, and nothing runs while the drop-down says otherwise", () =>
+            {
+                Sql(folder, "CREATE TABLE Held (Id INTEGER PRIMARY KEY)");
+                SqlConsole sql = ConsoleOn(window, "Shop");
+                Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 1;
+                Assert.True(sql.Manual, "Manual commit was not taken");
+                Replace(window, "BEGIN; INSERT INTO Held VALUES (1); COMMIT; INSERT INTO Held VALUES (2)");
+                Assert.True(window.Perform(AppActions.DatabaseRunFile), "Run SQL File did not run");
+                Ui.WaitFor(() => !sql.Running && sql.Results.Count == 4, () => sql.Said.English);
+                Assert.True(sql.Results.All(r => r.Error is null) && sql.InTransaction, sql.Said.English);
+                Assert.Equal("1", Scalar(folder, "SELECT group_concat(Id) FROM Held"));
+                Words none = Words.Verbatim(string.Empty);
+                Assert.EndsWith(DatabaseWords.TransactionOpenSaid(DatabaseWords.EndedInRun(none, "commit", 1, Words.Verbatim("SQLite")), 1, 1).English, sql.Said.English, StringComparison.Ordinal);
+                Assert.Contains("goes to manual commit", LogsTests.WholeIdeLog(), StringComparison.Ordinal);
+                Run(window, "INSERT OR ROLLBACK INTO Held VALUES (1)");
+                Assert.True(sql.Results[0].Error is not null && !sql.InTransaction, $"A transaction SQLite rolled back is still shown open: {sql.Said.English}");
+                Assert.EndsWith(DatabaseWords.EndedInRun(none, "undone", 1, Words.Verbatim("SQLite")).English, sql.Said.English, StringComparison.Ordinal);
+                Run(window, "INSERT INTO Held VALUES (3)");
+                Assert.True(sql.InTransaction && sql.Results is [{ Error: null }], sql.Said.English);
+                Assert.Equal("1", Scalar(folder, "SELECT group_concat(Id) FROM Held"));
+                Assert.True(window.Perform(AppActions.DatabaseRollback), "Rollback did not run");
+                Ui.WaitFor(() => !sql.InTransaction && !sql.Running, () => sql.Said.English);
+                Replace(window, "INSERT INTO Held VALUES (4)");
+                // No way is known for the two to part, so the console is changed under its drop-down, with no news on its way that would bring them together.
+                Ui.Settle();
+                typeof(SqlConsole).GetProperty(nameof(SqlConsole.Manual))!.SetValue(sql, false);
+                Assert.True(window.Perform(AppActions.DatabaseRun), "Run Statement did not run");
+                Ui.WaitFor(() => !sql.Running, () => sql.Said.English);
+                Assert.Equal(Refusals.CommitShownOtherwise(DatabaseWords.AutoCommit), sql.Said);
+                Assert.Equal(0, Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex);
+                Assert.Equal("1", Scalar(folder, "SELECT group_concat(Id) FROM Held"));
+                Sql(folder, "DROP TABLE Held");
+                window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, window.EditorArea.Active!);
+            });
+            Flow.Step("in automatic commit a BEGIN left open or a ROLLBACK of nothing is asked about before anything runs, and holds once the console goes to manual commit", () =>
+            {
+                Sql(folder, "CREATE TABLE Begun (Id INTEGER PRIMARY KEY); INSERT INTO Begun VALUES (1), (2)");
+                SqlConsole sql = ConsoleOn(window, "Shop");
+                ComboBox commits = Tab<ComboBox>(window, "ConsoleCommit");
+                commits.SelectedIndex = 0;
+                string? Left() => Scalar(folder, "SELECT group_concat(Id) FROM Begun");
+                ChoiceDialog Asked(string file)
+                {
+                    Replace(window, file);
+                    Assert.True(window.Perform(AppActions.DatabaseRunFile), "Run SQL File did not run");
+                    return Question(window);
+                }
+                Ui.Press(DialogButtonsTests.Check(Asked("DELETE FROM Begun WHERE Id = 1; ROLLBACK")), "ENTER");
+                Ui.WaitFor(() => sql.Said == DatabaseWords.NotRun, () => sql.Said.English);
+                Assert.Equal("1,2", Left());
+                Ui.ClickButton(Asked("DELETE FROM Begun WHERE Id = 1; ROLLBACK"), DatabaseWords.RunInManualCommit.Shown);
+                Ui.WaitFor(() => !sql.Running && sql.Results.Count == 2, () => sql.Said.English);
+                Assert.Equal((true, 1, false, "1,2"), (sql.Manual, commits.SelectedIndex, sql.InTransaction, Left()));
+                commits.SelectedIndex = 0;
+                Ui.ClickButton(Asked("BEGIN; DELETE FROM Begun WHERE Id = 1"), DatabaseWords.RunAsItIs.Shown);
+                Ui.WaitFor(() => !sql.Running && sql.Results is [_, { Affected: 1 }], () => sql.Said.English);
+                Assert.Equal((false, "1,2"), (sql.Manual, Left()));
+                Run(window, "ROLLBACK");
+                Assert.Equal(Refusals.AutoCommits, sql.Said);
+                // BEGIN by itself, then what it is to hold, each run apart.
+                Replace(window, "BEGIN");
+                Assert.True(window.Perform(AppActions.DatabaseRun), "Run Statement did not run");
+                Ui.ClickButton(DialogButtonsTests.Check(Question(window)), DatabaseWords.ToManualCommit.Shown);
+                Ui.WaitFor(() => sql.Manual && !sql.Running, () => sql.Said.English);
+                Run(window, "DELETE FROM Begun WHERE Id = 1");
+                Assert.Equal((true, "1,2"), (sql.InTransaction, Left()));
+                Run(window, "ROLLBACK");
+                Ui.WaitFor(() => !sql.InTransaction && !sql.Running, () => sql.Said.English);
+                Assert.Equal("1,2", Left());
+                commits.SelectedIndex = 0;
+                window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, window.EditorArea.Active!);
+            });
+            Flow.Step("closing over a statement that runs says so, and stops it before its transaction is committed or rolled back", () =>
+            {
+                const string Endless = "WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n) ";
+                SqlConsole sql = ConsoleOn(window, "Shop");
+                Passenger.App.Workspace.OpenDocument console = window.EditorArea.Active!;
+                string? Left() => Scalar(folder, "SELECT group_concat(Id) FROM Begun");
+                void Started(string statement)
+                {
+                    Run(window, statement, settle: false);
+                    Ui.PumpUntil(() => sql.Running, "the endless statement running");
+                }
+                // SQLite takes the transaction back only with a write it has begun, which its file shows, grown past what it holds in memory.
+                void Writing(string statement)
+                {
+                    long before = Length();
+                    Started(statement);
+                    Ui.PumpUntil(() => Length() > before, "SQLite writing the endless rows");
+                }
+                // Asked of the disk, never through a file opened: on macOS SQLite's lock refuses that, and its close would take the lock away.
+                long Length() => new FileInfo(Path.Combine(folder, "shop.db")).Length;
+                // What settles waits for the statement, which ends only as it is stopped.
+                void Answer(Words answer)
+                {
+                    Button? button = null;
+                    Ui.PumpUntil(() => (button = window.OwnedWindows.Where(d => d.IsVisible).SelectMany(d => d.GetVisualDescendants().OfType<Button>())
+                        .FirstOrDefault(b => b.Content as string == answer.Shown && b.Bounds.Width > 0)) is not null, $"the question of the statement running, answered by {answer.Shown}");
+                    Ui.Click(button!, settle: false);
+                }
+                Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 1;
+                Run(window, "DELETE FROM Begun WHERE Id = 1");
+                Started(Endless + "SELECT COUNT(*) FROM n");
+                Assert.False(window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, console), "The console closed over its statement");
+                Answer(SharedWords.Cancel);
+                Ui.PumpUntil(() => !window.OwnedWindows.Any(d => d.IsVisible), "the question gone");
+                Assert.True(sql is { Running: true, InTransaction: true }, $"Calling the close off stopped the statement: {sql.Said.English}");
+                window.Close();
+                Answer(DatabaseWords.StopAndGoOn);
+                Ui.WaitFor(() => !sql.Running, () => sql.Said.English);
+                Ui.ClickButton(Question(window), "Cancel");
+                Ui.Settle();
+                Assert.True(window.IsVisible && sql.InTransaction, $"The transaction went with the statement stopped: {sql.Said.English}");
+                Started(Endless + "SELECT COUNT(*) FROM n");
+                Assert.False(window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, console), "The console closed over its statement");
+                Answer(DatabaseWords.StopAndCommit);
+                Ui.WaitFor(() => window.EditorArea.Active != console, () => $"the console closed once its statement was stopped: {sql.Said.English}");
+                Assert.Equal("2", Left());
+
+                // SQLite takes a whole transaction back with a write that is stopped: said, in place of a commit of nothing.
+                sql = ConsoleOn(window, "Shop");
+                console = window.EditorArea.Active!;
+                Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 1;
+                Run(window, "INSERT INTO Begun VALUES (3)");
+                Writing("INSERT INTO Begun " + Endless + "SELECT x + 10 FROM n");
+                window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, console);
+                Answer(DatabaseWords.StopAndCommit);
+                Ui.WaitFor(() => !sql.Running, () => sql.Said.English);
+                Ui.Settle();
+                Assert.Equal((DatabaseWords.EndedInRun(DatabaseWords.Stopped, "undone", 1, Words.Verbatim("SQLite")).English, true, "2"),
+                    (sql.Said.English, window.EditorArea.Active == console, Left()));
+
+                // In automatic commit a write is asked about, a read stopped as the tab goes.
+                Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 0;
+                Writing("INSERT INTO Begun " + Endless + "SELECT x + 10 FROM n");
+                Assert.False(window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, console), "The console closed over a write");
+                Answer(DatabaseWords.StopAndGoOn);
+                Ui.WaitFor(() => window.EditorArea.Active != console && !sql.Running, () => sql.Said.English);
+                sql = ConsoleOn(window, "Shop");
+                console = window.EditorArea.Active!;
+                Started(Endless + "SELECT COUNT(*) FROM n");
+                Assert.True(window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, console), "A read kept its console from closing");
+                Ui.WaitFor(() => !sql.Running, () => sql.Said.English);
+                Assert.Equal("2", Left());
+                Sql(folder, "DROP TABLE Begun");
+            });
+            Flow.Step("an UPDATE that reaches every row is marked as it is written and asked about with its table's rows, once where the answer is to hold, and not in manual commit", () =>
+            {
+                Sql(folder, "CREATE TABLE Bulk (Id INTEGER PRIMARY KEY, Note TEXT); INSERT INTO Bulk VALUES (1, 'a'), (2, 'b'), (3, 'c')");
+                SqlConsole sql = ConsoleOn(window, "Shop");
+                Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 0;
+                const string Every = "UPDATE Bulk SET Note = 'x where'";
+                Replace(window, Every);
+                Words said = new SqlWholeTable(0, 0, Deletes: false, "Bulk", Alone: true).Said(rows: null);
+                Passenger.App.Workspace.OpenDocument console = window.EditorArea.Active!;
+                Ui.WaitFor(() => console.Markers.Any(m => m.Kind == MarkerKind.Info && m.Worded == said), () => $"the UPDATE's quiet mark: {string.Join("; ", console.Markers.Select(m => m.Message))}");
+                ConfirmDialog Asked()
+                {
+                    Assert.True(window.Perform(AppActions.DatabaseRun), "Run Statement did not run");
+                    return Confirm(window);
+                }
+                ConfirmDialog asked = DialogButtonsTests.Check(Asked());
+                Assert.Equal(DatabaseWords.EveryRowTitle("false").Shown, asked.Title);
+                Assert.Contains(asked.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == DatabaseWords.EveryRowAsked(DatabaseWords.EveryRow("false", 3, "Bulk")).Shown);
+                Ui.Press(asked, "ENTER");
+                Ui.WaitFor(() => sql.Said == DatabaseWords.NotRun, () => sql.Said.English);
+                Assert.Equal("a", Scalar(folder, "SELECT Note FROM Bulk WHERE Id = 1"));
+                Replace(window, "DELETE FROM Bulk");
+                asked = Asked();
+                Assert.Equal(DatabaseWords.EveryRowTitle("true").Shown, asked.Title);
+                Ui.Press(asked, "ENTER");
+                Ui.WaitFor(() => sql.Said == DatabaseWords.NotRun && !asked.IsVisible, () => sql.Said.English);
+                // In manual commit Roll Back takes it back, so nothing is asked.
+                Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 1;
+                Run(window, "UPDATE Products SET Note = 'all'");
+                Assert.True(sql.InTransaction, sql.Said.English);
+                // Its output offers the rollback while there is one, and no longer.
+                Assert.Contains(ActionTitles.DatabaseRollback.Shown, Tab<SelectableWords>(window, "ConsoleOutput").Text!, StringComparison.Ordinal);
+                Assert.True(window.Perform(AppActions.DatabaseRollback), "Rollback did not run");
+                Ui.WaitFor(() => !sql.InTransaction && !sql.Running, () => sql.Said.English);
+                Assert.DoesNotContain(ActionTitles.DatabaseRollback.Shown, Tab<SelectableWords>(window, "ConsoleOutput").Text!, StringComparison.Ordinal);
+                Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 0;
+                Replace(window, Every);
+                asked = Asked();
+                asked.GetVisualDescendants().OfType<CheckBox>().Single().IsChecked = true;
+                Ui.ClickButton(asked, DatabaseWords.Run.Shown);
+                Ui.WaitFor(() => !sql.Running && sql.Results is [{ Error: null, Affected: 3 }], () => sql.Said.English);
+                Run(window, "DELETE FROM Bulk");
+                Assert.True(sql.Results is [{ Error: null, Affected: 3 }], $"A statement the console's answer holds for came to {sql.Said.English}");
+                Sql(folder, "DROP TABLE Bulk");
+                window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, console);
+            });
+            Flow.Step("changes written are said written where the table can't be read again after them, and a connection is made read-only once its open transaction is ended as the person says", () =>
+            {
+                Sql(folder, "CREATE TABLE Tags (Id INTEGER PRIMARY KEY, Note TEXT); INSERT INTO Tags VALUES (1, '{\"a\":1}')");
+                DatabaseSource shop = window.Database.Sources.Single(s => s.Name == "Shop");
+                Ui.Await(Explorer(window).ReadAgainAsync(shop, shop.Database), "Shop read again with its new table");
+                Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == "Tags"));
+                Assert.True(window.Perform(AppActions.DatabaseOpenTable), "Open Table Data did not run");
+                Ui.WaitFor(() => Data(window) is { Reading: false, Table.Name: "Tags", Rows.RowCount: 1 }, "Tags' row");
+                DatabaseTableTab data = Data(window)!;
+                // A condition that fails on what is written, as the page is read again through it.
+                Tab<ComboBox>(window, "DatabaseFilterMode").SelectedIndex = 1;
+                Tab<TextBox>(window, "DatabaseFilterSql").Text = "json_extract(Note, '$.a') = 1";
+                Assert.True(window.Perform(AppActions.DatabaseTableFilter), "Apply Table Data Filter did not run on Tags");
+                Ui.WaitFor(() => data is { Reading: false, Rows.RowCount: 1 }, () => data.Said.English);
+                CellGrid grid = Tab<CellGrid>(window, "DatabaseTabResults");
+                grid.Choose((0, 1), (0, 1));
+                Assert.True(grid.BeginWriting(), "Tags' note could not be written");
+                grid.Writing!.Text = "broken";
+                Ui.Press(window, "ENTER");
+                Words written = data.Edits.Written(DatabaseNouns.Row);
+                Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
+                Ui.WaitFor(() => data is { Reading: false, Edits.IsEmpty: true }, () => data.Said.English);
+                Assert.Equal("broken", Scalar(folder, "SELECT Note FROM Tags"));
+                Assert.StartsWith(DatabaseWords.WrittenNotRead(written, Words.Verbatim(string.Empty)).English, data.Said.English, StringComparison.Ordinal);
+                window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, data.Document);
+                Sql(folder, "DROP TABLE Tags");
+
+                SqlConsole sql = ConsoleOn(window, "Shop");
+                Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 1;
+                Run(window, "UPDATE Products SET Note = 'held' WHERE Id = 3");
+                Assert.True(sql.InTransaction, sql.Said.English);
+                DatabaseMark Marked() => window.Database.Sources.Single(s => s.Name == "Shop").Mark;
+                void MarkReadOnly()
+                {
+                    Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Shop"));
+                    Assert.True(window.Perform(AppActions.DatabaseReadOnly), "Read-Only Connection did not run");
+                }
+                MarkReadOnly();
+                Ui.Press(DialogButtonsTests.Check(Question(window)), "ESCAPE");
+                Ui.Settle();
+                Assert.Equal((DatabaseMark.None, true), (Marked(), sql.InTransaction));
+                MarkReadOnly();
+                Ui.ClickButton(Question(window), ActionTitles.DatabaseRollback.Shown);
+                Ui.WaitFor(() => Marked() == DatabaseMark.ReadOnly, () => window.Database.Said.English);
+                Assert.False(sql.InTransaction, "The connection is read-only with a transaction open that could still be written in");
+                Run(window, "SELECT Note FROM Products WHERE Id = 3");
+                Assert.NotEqual("held", sql.Results[0].Sets[0].Cell(0, 0));
+                // A read holds a transaction too, which would keep the console from closing.
+                Assert.True(window.Perform(AppActions.DatabaseRollback), "Rollback did not run");
+                Ui.WaitFor(() => !sql.InTransaction && !sql.Running, () => sql.Said.English);
+                MarkReadOnly();
+                Ui.Settle();
+                Assert.Equal(DatabaseMark.None, Marked());
+                Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 0;
+                Assert.True(window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, window.EditorArea.Active!), "The console did not close");
             });
             Flow.Step("a connection marked production asks before a statement that changes data, and one marked read-only refuses it", () =>
             {
@@ -1249,6 +1968,60 @@ public sealed partial class DatabaseTests
                 Assert.Equal("Shop 3.sql", Path.GetFileName(last.Path));
                 Assert.Equal("SELECT 73", window.EditorArea.Active!.Text.Snapshot.ToString());
             });
+            Flow.Step("Go to Declaration follows a view to its table, Back keeps both places and the results, and Generate Alter Script opens a separate console", () =>
+            {
+                const string query = "SELECT p.Name FROM Products p JOIN main.[Cheap] c ON p.Id = c.Id";
+                SqlConsole console = ConsoleOn(window, "Shop");
+                Passenger.App.Workspace.OpenDocument original = window.EditorArea.Active!;
+                Run(window, query);
+                SqlResult result = Assert.Single(console.Results);
+                Assert.Null(result.Error);
+                int at = query.IndexOf("Cheap", StringComparison.Ordinal) + 1;
+                string go = window.Actions.Keymap.ShortcutsFor(AppActions.GoToDeclaration)[0].First.Notation();
+                CodeEditor editor = window.EditorArea.CodeEditor;
+                editor.Focus();
+                editor.Selections = SelectionSet.Single(at);
+                Ui.Press(window, go);
+                Ui.WaitFor(() => window.EditorArea.Active?.Name == "Cheap.sql" && !window.Database.Busy, () => window.Database.Said.English);
+                OpenDocument definition = window.EditorArea.Active!;
+                Assert.True(definition.IsReadOnly);
+                int table = definition.Text.Snapshot.ToString().IndexOf("Products", StringComparison.Ordinal);
+                Assert.True(table >= 0, "The view's definition did not name Products");
+                editor.Selections = SelectionSet.Single(table);
+                Ui.Press(window, go);
+                Ui.WaitFor(() => window.EditorArea.Active?.Name == "Products.sql" && !window.Database.Busy,
+                    () => $"Go to Declaration from Cheap to Products, showing {window.EditorArea.Active?.Name} ({window.Database.Said})");
+                Assert.True(window.EditorArea.Active!.IsReadOnly);
+                Assert.Contains("CREATE TABLE Products", window.EditorArea.Active.Text.Snapshot.ToString(), StringComparison.Ordinal);
+                Ui.Run(window, AppActions.Back);
+                Ui.WaitFor(() => window.EditorArea.Active == definition, "Back to the view's definition");
+                Assert.Equal(table, editor.Selections.Primary.Caret);
+                Ui.Run(window, AppActions.Back);
+                Ui.WaitFor(() => window.EditorArea.Active == original, "Back to the original console");
+                Assert.Equal(at, editor.Selections.Primary.Caret);
+                Assert.Same(result, Assert.Single(console.Results));
+                Assert.Null(window.EditorArea.ActiveGroup.BannerLink);
+                Avalonia.Point view = editor.PointOf(at);
+                Ui.Click(editor, view + new Avalonia.Point(1, editor.LineHeight / 2), (RawInputModifiers)Keystroke.Command);
+                Ui.WaitFor(() => window.EditorArea.Active?.Name == "Cheap.sql" && !window.Database.Busy, () => window.Database.Said.English);
+                Assert.Same(definition, window.EditorArea.Active);
+                Assert.Equal(ActionTitles.DatabaseScriptAlter.Shown, window.EditorArea.ActiveGroup.BannerLink);
+                Ui.Click(window.EditorArea.ActiveGroup.BannerLinkControl);
+                Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is { } fresh && fresh != console && !window.Database.Busy,
+                    "the view's script in a fresh console");
+                SqlConsole script = window.EditorArea.ActiveGroup.Console!.Console!;
+                Assert.Equal(console.Connection, script.Connection);
+                Assert.Empty(script.Results);
+                Assert.True(definition.IsReadOnly);
+                Assert.Null(window.EditorArea.ActiveGroup.BannerLink);
+                Assert.Contains("CREATE VIEW Cheap", editor.Document.Snapshot.ToString(), StringComparison.Ordinal);
+                Assert.Equal(query, original.Text.Snapshot.ToString());
+                Replace(window, "SELECT * FROM [MissingTable]");
+                editor.Selections = SelectionSet.Single("SELECT * FROM [M".Length);
+                Ui.Run(window, AppActions.GoToDeclaration);
+                Ui.WaitFor(() => window.Status == Refusals.NoDefinition("MissingTable").Shown, () => window.Status ?? string.Empty);
+                Assert.Same(script, window.EditorArea.ActiveGroup.Console!.Console);
+            });
             Flow.Step("connections of one name are told apart, each run and given a console as its own; an edited one's held session opened again; and a failed commit keeps the folder", () =>
             {
                 foreach ((string file, string value) in (ReadOnlySpan<(string, string)>)[("a.db", "a"), ("b.db", "b")])
@@ -1292,7 +2065,8 @@ public sealed partial class DatabaseTests
                 // Each of them opens a console of its own.
                 Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Source.Id == made.Id));
                 Assert.True(window.Perform(AppActions.DatabaseConsole), "Open Query Console did not run");
-                Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console?.Connection == made.Id, "the console of the Shop made by hand");
+                // pick.sql's console is on that connection too, and in front until the new one's file is made.
+                Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is { } opened && opened != picked && opened.Connection == made.Id, "the console of the Shop made by hand");
                 SqlConsole own = window.EditorArea.ActiveGroup.Console!.Console!;
                 Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Source.Id == found.Id));
                 Assert.True(window.Perform(AppActions.DatabaseConsole), "Open Query Console did not run");
@@ -1304,7 +2078,9 @@ public sealed partial class DatabaseTests
                 window.EditorArea.Activate(window.EditorArea.Documents.Single(d => PathNames.Same(d.Path, own.Path)));
                 Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console == own, "the console of the Shop made by hand again");
                 Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 1;
+                Assert.True(own.Manual, $"Manual commit was not taken: {window.Status}, {Path.GetFileName(own.Path)} chosen for, {Path.GetFileName(window.EditorArea.Active?.Path)} in front");
                 Run(window, "SELECT v FROM t");
+                Assert.True(own.InTransaction, own.Said.English);
                 Assert.Equal("a", own.Results[0].Sets[0].Cell(0, 0));
                 Assert.True(window.Perform(AppActions.DatabaseCommit), "Commit did not run");
                 Ui.WaitFor(() => !own.InTransaction && !own.Running, () => own.Said.English);
@@ -1320,12 +2096,14 @@ public sealed partial class DatabaseTests
                 Ui.WaitFor(() => !window.Database.Busy && window.Database.Find(made.Id)?.Database == "b.db", () => window.Database.Said.English);
                 window.EditorArea.Activate(window.EditorArea.Documents.Single(d => PathNames.Same(d.Path, own.Path)));
                 Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console == own, "the console of the Shop made by hand again");
+                Assert.True(own.Manual && Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex == 1, $"Editing the connection left the console in manual commit: {own.Manual}, its drop-down at {Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex}");
                 Run(window, "SELECT v FROM t");
+                Assert.True(own.InTransaction, own.Said.English);
                 Assert.Equal("b", own.Results[0].Sets[0].Cell(0, 0));
 
                 // A commit the database refuses keeps the folder open, said, where it went on as if committed.
                 Run(window, "INSERT INTO child VALUES (99)");
-                Assert.True(own.InTransaction, own.Said.English);
+                Assert.True(own.InTransaction, $"{own.Said.English}, the console in manual commit: {own.Manual}, its drop-down at {Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex}");
                 Assert.NotNull(window.CloseSolution());
                 Ui.ClickButton(Question(window), "Write and Commit");
                 Ui.WaitFor(() => !own.Running && !own.InTransaction, () => own.Said.English);
@@ -1352,10 +2130,12 @@ public sealed partial class DatabaseTests
                 {
                     duck.Open();
                     using DuckDB.NET.Data.DuckDBCommand made = duck.CreateCommand();
-                    made.CommandText = "CREATE TABLE stock (id INTEGER PRIMARY KEY, item VARCHAR NOT NULL, count INTEGER); INSERT INTO stock VALUES (1, 'bolt', 40), (2, 'nut', 12);";
+                    made.CommandText = "CREATE TABLE stock (id INTEGER PRIMARY KEY, item VARCHAR NOT NULL, count INTEGER); INSERT INTO stock VALUES (1, 'bolt', 40), (2, 'nut', 12);"
+                        + " CREATE SCHEMA north; CREATE SCHEMA south; CREATE TABLE north.stock (n INTEGER);"
+                        + " CREATE TABLE north.prices (n INTEGER); CREATE TABLE south.prices (s INTEGER);";
                     made.ExecuteNonQuery();
                 }
-                TestFolders.Write(folder, "data/sales.csv", "item,sold\nbolt,3\nnut,5\nwasher,7\n");
+                TestFolders.Write(folder, "data/sales.csv", "item,sold,tag\nbolt,3,$take\nnut,5,@take\nwasher,7,@offset\n");
                 Assert.True(window.Perform(AppActions.DatabaseRefresh), $"Refresh Database Connections did not run: {window.Status}");
                 Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy && window.Database.Sources.Any(s => s.Kind == DatabaseKind.DuckDb && s.Name == "stock.duckdb"), () => window.Database.Said.English);
                 DatabaseSource stock = Assert.Single(window.Database.Sources, s => s.Kind == DatabaseKind.DuckDb);
@@ -1396,6 +2176,38 @@ public sealed partial class DatabaseTests
                     "[" + Environment.NewLine + "  {\"tags\":[\"steel\",\"m 6\",\"a,b\"],\"sizes\":[1,null],\"fit\":{\"size\":6}}" + Environment.NewLine + "]" + Environment.NewLine),
                     (lists.CopiedAs(AppActions.CopyAsCsv), lists.CopiedAs(AppActions.CopyAsJson)));
 
+                // The session reads main.stock, even with another stock in north.
+                window.EditorArea.CodeEditor.Focus();
+                Replace(window, "SELECT * FROM stock");
+                window.EditorArea.CodeEditor.Selections = SelectionSet.Single("SELECT * FROM s".Length);
+                Ui.Run(window, AppActions.GoToDeclaration);
+                Ui.WaitFor(() => window.Popup is Passenger.App.Vcs.ChoicePopup || window.EditorArea.Active?.Name == "main.stock.sql" && !window.Database.Busy,
+                    "Go to Declaration to resolve stock");
+                Assert.False(window.Popup is Passenger.App.Vcs.ChoicePopup, "A bare name with a match in the session's schema asked which table to open");
+                Assert.Equal("main.stock.sql", window.EditorArea.Active?.Name);
+                Ui.Run(window, AppActions.Back);
+                Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console == duckConsole, "Back to the DuckDB console");
+
+                // A different database of a file connection must never fall through to the local table of that name.
+                Replace(window, "SELECT * FROM \"Archive\".main.stock");
+                window.EditorArea.CodeEditor.Selections = SelectionSet.Single("SELECT * FROM \"Archive\".main.s".Length);
+                Ui.Run(window, AppActions.GoToDeclaration);
+                Ui.WaitFor(() => window.Status == Refusals.DefinitionInAnotherDatabase("Archive").Shown, () => window.Status ?? string.Empty);
+                Assert.Same(duckConsole, window.EditorArea.ActiveGroup.Console?.Console);
+
+                // Neither declaration of prices is in the session's schema.
+                Replace(window, "SELECT * FROM prices");
+                window.EditorArea.CodeEditor.Selections = SelectionSet.Single("SELECT * FROM p".Length);
+                Ui.Run(window, AppActions.GoToDeclaration);
+                Ui.WaitFor(() => window.Popup is Passenger.App.Vcs.ChoicePopup, "the two declarations of prices");
+                Passenger.App.Vcs.ChoicePopup choices = (Passenger.App.Vcs.ChoicePopup)window.Popup!;
+                Assert.Equal(["north.prices", "south.prices"], choices.Rows.Select(r => r.Label.English).Order(StringComparer.Ordinal));
+                choices.Query = "south";
+                Ui.WaitFor(() => choices.Rows.Count == 1, "the south schema alone");
+                Ui.Press(window, "ENTER");
+                Ui.WaitFor(() => window.EditorArea.Active?.Name == "south.prices.sql" && !window.Database.Busy, () => window.Database.Said.English);
+                Assert.True(window.EditorArea.Active!.IsReadOnly);
+
                 // DuckDB binds an import's values, and a filtered table's export its filter, at its own $name places.
                 string duckFiles = TestFolders.Create("database-duck-");
                 File.WriteAllText(Path.Combine(duckFiles, "more.csv"), "id,item,count\n3,washer,9\n");
@@ -1411,8 +2223,24 @@ public sealed partial class DatabaseTests
                 Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == "stock" && r.Source.Kind == DatabaseKind.DuckDb));
                 Assert.True(window.Perform(AppActions.DatabaseOpenTable), $"Open Table Data did not run: {window.Status}");
                 Ui.WaitFor(() => Data(window) is { Reading: false, Rows.RowCount: 3 }, () => $"stock's rows among the editors ({window.Database.Said})");
+                // A condition that reads another file resolves its name in the open folder, as a console does.
+                ComboBox mode = Tab<ComboBox>(window, "DatabaseFilterMode");
+                mode.SelectedIndex = 1;
+                // These are literal tags, even though the page's own parameters have the same names.
+                Tab<TextBox>(window, "DatabaseFilterSql").Text = "item IN (SELECT item FROM 'data/sales.csv' WHERE tag IN ('@take', '@offset'))";
+                Assert.True(window.Perform(AppActions.DatabaseTableFilter), "Apply Table Data Filter did not run on stock");
+                Ui.WaitFor(() => Data(window) is { Reading: false, Rows.RowCount: 2 }, () => Data(window)!.Said.English);
+                Assert.Equal(["nut", "washer"], Enumerable.Range(0, 2).Select(row => Data(window)!.Rows!.Cell(row, 1)));
+                Assert.True(window.Perform(AppActions.DatabaseTableCount), "Count Matching Rows did not run on stock");
+                Ui.WaitFor(() => Data(window) is { Reading: false } && Data(window)!.Said == DatabaseWords.RowsCount(2), () => Data(window)!.Said.English);
+                mode.SelectedIndex = 0;
                 Tab<ComboBox>(window, "DatabaseFilterColumn").SelectedItem = "item";
-                Filter(window, "wash");
+                // Applied while another table is being read, it waits for that, no summary in red meanwhile (#4011).
+                using (Working other = window.Actions.Work.Begin(AppActions.DatabaseOpenTable, DatabaseWords.CountingRows("another"))!)
+                {
+                    Filter(window, "wash");
+                    Assert.False(Tab<TextBlock>(window, "DatabaseFilterError").IsVisible, $"A filter that waits for another table's read says \"{Tab<TextBlock>(window, "DatabaseFilterError").Text}\" as its error");
+                }
                 Ui.WaitFor(() => Data(window) is { Reading: false, Rows.RowCount: 1 }, "stock's washer alone");
                 Tab<CellGrid>(window, "DatabaseTabResults").Focus();
                 Assert.True(window.Perform(AppActions.DatabaseExport), "Export Data did not run from the table");
@@ -1715,7 +2543,7 @@ public sealed partial class DatabaseTests
                 // The agent's edit, in a call of its own, adds a server beside the person's connections.
                 ExecutionContext.Run(ExecutionContext.Capture()!, _ =>
                 {
-                    Passenger.App.Mcp.AgentCall call = Passenger.App.Mcp.AgentCall.Begin(null, null, null, Passenger.App.Mcp.McpTools.Edit, "Edit", "a test's agent", "the test", traced: false);
+                    Passenger.App.Mcp.AgentCall call = Passenger.App.Mcp.AgentCall.Begin(null, null, null, Passenger.App.Mcp.McpTools.CodeEdit, "Edit", "a test's agent", "the test", traced: false);
                     try
                     {
                         Ui.Await(tools.Edit("appsettings.json", "\"Shop\":\"Data Source=shop.db\",",
@@ -1776,17 +2604,17 @@ public sealed partial class DatabaseTests
                 string? note = Scalar(folder, "SELECT Note FROM Products WHERE Id=3");
                 Run(window, "UPDATE Products SET Note='held anew' WHERE Id=3");
                 Assert.True(held.InTransaction, held.Said.English);
-                TestFolders.Write(folder, "appsettings.json", File.ReadAllText(settingsFile).Replace("\"Data Source=shop.db\"", "\"Data Source=shop.db;Cache=Shared\"", StringComparison.Ordinal));
-                Ui.WaitFor(() => !window.Database.IsConnected(shop), () => $"Shop written anew, found again: {window.Database.Said.English}");
-                Assert.True(window.Database.Sources.Single(s => s.Name == "Shop").Id == shop.Id && held.Connection == shop.Id && held.InTransaction,
-                    "Shop written anew in its file left its console's transaction, or the console, without it");
+                // Added goes in the same write, which says the files were read again.
+                TestFolders.Write(folder, "appsettings.json", File.ReadAllText(settingsFile).Replace("\"Data Source=shop.db\"", "\"Data Source=shop.db;Cache=Shared\"", StringComparison.Ordinal)
+                    .Replace("\"Added\":\"Data Source=renamed.db\",\n", string.Empty, StringComparison.Ordinal));
+                Ui.WaitFor(() => window.Database.Sources.All(s => s.Name != "Added"), () => $"Added, taken out of appsettings.json, gone from DB Deck's connections: {Named()}");
+                Assert.True(window.Database.Sources.Single(s => s.Name == "Shop") == shop && window.Database.IsConnected(shop) && held.Connection == shop.Id && held.InTransaction,
+                    "Shop written anew in its file was taken in under its console's open transaction, whose next statement goes on where that began");
                 Assert.True(window.Perform(AppActions.DatabaseRollback), "Rollback did not run");
                 Ui.WaitFor(() => !held.InTransaction && !held.Running, () => held.Said.English);
+                Ui.WaitFor(() => window.Database.Find(shop.Id) is { } anew && anew != shop && !window.Database.IsConnected(anew), () => $"Shop written anew, taken in once the transaction ended: {window.Database.Said.English}");
                 Assert.Equal(note, Scalar(folder, "SELECT Note FROM Products WHERE Id=3"));
                 Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 0;
-
-                TestFolders.Write(folder, "appsettings.json", File.ReadAllText(settingsFile).Replace("\"Added\":\"Data Source=renamed.db\",\n", string.Empty, StringComparison.Ordinal));
-                Ui.WaitFor(() => window.Database.Sources.All(s => s.Name != "Added"), () => $"Added, taken out of appsettings.json, gone from DB Deck's connections: {Named()}");
 
                 // XPO's XpoProvider names the engine and is left out of the string; a keyword its driver refuses still lists.
                 string foundRows = "\"Legacy\":\"XpoProvider=MySql;Server=db.example.com;Database=legacy;User Id=app\",\n\"Reports\":\"Server=reports.example.com;Initial Catalog=sales;Retired=yes\",\n";
@@ -1877,6 +2705,25 @@ public sealed partial class DatabaseTests
                     }
                 }
             });
+            Flow.Step("a console asked for opens in a tab behind where the person went to another as its file was made, which keeps what they choose, and in front where they stayed", () =>
+            {
+                SqlConsole front = ConsoleOn(window, "Stocking");
+                OpenDocument stays = window.EditorArea.Active!;
+                Assert.NotSame(front, ConsoleOn(window, "Stock"));
+                Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Stocking"));
+                OpenDocument[] before = [.. window.EditorArea.Documents];
+                Assert.True(window.Perform(AppActions.DatabaseNewConsole), "New Query Console did not run");
+                // Its file is made off the window's thread, so this comes first, as a person's own click may.
+                window.EditorArea.Activate(stays);
+                Ui.WaitFor(() => window.EditorArea.Documents.Any(d => !before.Contains(d)), "the new console's tab");
+                SqlConsole late = window.Database.ConsoleOf(window.EditorArea.Documents.Single(d => !before.Contains(d)).Path)!;
+                Assert.Same(stays, window.EditorArea.Active);
+                Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 1;
+                Assert.True(front.Manual && !late.Manual, "Manual commit chosen for the console in front went to the one that came late");
+                Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 0;
+                Assert.True(window.Perform(AppActions.DatabaseNewConsole), "New Query Console did not run");
+                Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is { } asked && asked != front && asked != late, "a new console in front of the tab it was asked for from");
+            });
             Flow.Step("a folder not trusted lists its database file greyed, its tip saying why, opened from the Explorer chosen and refused so, until the folder is trusted", () =>
             {
                 string untrusted = PathNames.Canonical(TestFolders.Create("database-untrusted-"));
@@ -1893,7 +2740,7 @@ public sealed partial class DatabaseTests
                 try
                 {
                     Ui.WaitFor(() => held.AskingTrust is { IsVisible: true }, "the trust question");
-                    Ui.ClickButton(held.AskingTrust!, WorkspaceTrustDialog.Untrusted);
+                    Ui.ClickButton(held.AskingTrust!, WindowWords.OpenWithoutTrusting.English);
                     held.ShowToolWindow(ToolWindowIds.Database);
                     Ui.WaitFor(() => held.Database.Discovered && !held.Database.Busy && held.Database.Sources.Any(s => s.Name == "weather.db"),
                         () => $"weather.db among DB Deck's connections in a folder not trusted: {held.Database.Said}");
@@ -2042,7 +2889,7 @@ public sealed partial class DatabaseTests
     }
 
     /// <summary>Writes a cell as the person does: chosen, opened for writing, its text and Enter.</summary>
-    private static void Write(MainWindow window, CellGrid grid, (int Row, int Column) cell, string text)
+    internal static void Write(MainWindow window, CellGrid grid, (int Row, int Column) cell, string text)
     {
         grid.Choose(cell, cell);
         Assert.True(grid.BeginWriting(), $"The cell {cell} could not be written");
@@ -2051,7 +2898,7 @@ public sealed partial class DatabaseTests
     }
 
     /// <summary>The console's text replaced by what is typed, a line at a time with Enter between, the caret after it.</summary>
-    private static void Replace(MainWindow window, string statement)
+    internal static void Replace(MainWindow window, string statement)
     {
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.Select(new TextRange(0, editor.Document.Snapshot.Length));

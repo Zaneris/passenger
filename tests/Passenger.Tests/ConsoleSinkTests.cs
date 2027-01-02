@@ -1,3 +1,4 @@
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Passenger.App.Containers;
 using Passenger.App.Settings;
@@ -32,7 +33,170 @@ public sealed class ConsoleSinkTests
         Flow.StepApart<ConsoleSinkTests>("a merged logs source keeps its own colours its name plain", t => t.A_merged_logs_source_keeps_its_own_colours_its_name_plain());
         Flow.StepApart<ConsoleSinkTests>("a line the other stream writes into shows whole after it and a prompt with no line break as written", t => t.A_line_the_other_stream_writes_into_shows_whole_after_it_and_a_prompt_with_no_line_break_as_written());
         Flow.StepApart<ConsoleSinkTests>("a line the sink says shows in the persons language between a programs and reads in english for an agent", t => t.A_line_the_sink_says_shows_in_the_persons_language_between_a_programs_and_reads_in_english_for_an_agent());
+        Flow.StepApart<ConsoleSinkTests>("a debugged programs log its console has too shows once and one its debugger alone is given shows", t => t.A_debugged_programs_log_its_console_has_too_shows_once_and_one_its_debugger_alone_is_given_shows());
         Flow.StepApart<ConsoleSinkTests>("a console taking a line at a time draws no ground and costs the same however much it holds", t => t.A_console_taking_a_line_at_a_time_draws_no_ground_and_costs_the_same_however_much_it_holds());
+        Flow.StepApart<ConsoleSinkTests>("a console stops with its last line at the bottom and scrolls nowhere while its output fits", t => t.A_console_stops_with_its_last_line_at_the_bottom_and_scrolls_nowhere_while_its_output_fits());
+        Flow.StepApart<ConsoleSinkTests>("a console scrolled up stays where it is read and follows its end again once scrolled back or typed into", t => t.A_console_scrolled_up_stays_where_it_is_read_until_scrolled_back_or_typed_into());
+        Flow.StepApart<ConsoleSinkTests>("the buffer chosen in Settings is every console's", t => t.The_buffer_chosen_is_every_consoles_made_before_or_after());
+    }
+
+    /// <summary>A debugged program's log, given to its console and to its debugger, shows once whichever comes first; an
+    /// entry the console never gets shows as the debugger's.</summary>
+    private void A_debugged_programs_log_its_console_has_too_shows_once_and_one_its_debugger_alone_is_given_shows()
+    {
+        OutputView console = new(toolbar: false);
+        Avalonia.Controls.Window window = new() { Width = 1000, Height = 300, Content = console };
+        window.Show();
+        try
+        {
+            console.Sink.FollowLog();
+            console.Sink.ProgramLogged("Shop.Orders: Information: Order 1 taken\n");
+            console.Sink.Write("\u001b[32minfo\u001b[39m: Shop.Orders[2]\n      Order 1 taken\n");
+            console.Sink.Write("info: Shop.Orders[2]\n      Order 2 taken\n");
+            console.Sink.ProgramLogged("Shop.Orders: Information: Order 2 taken\n");
+            console.Sink.ProgramLogged("Shop.Stock: Debug: 3 left\n");
+            console.Sink.ProgramLogged("no entry of a log's\n");
+            Ui.Settle();
+            Assert.Equal("info: Shop.Orders[2]\n      Order 1 taken\ninfo: Shop.Orders[2]\n      Order 2 taken\nno entry of a log's\nShop.Stock: Debug: 3 left\n", console.Document.Snapshot.ToString());
+
+            console.Clear();
+            console.Sink.Write("info: Shop.Orders[2]\n      Order 3 taken\n");
+            console.Clear();
+            console.Sink.ProgramLogged("Shop.Orders: Information: Order 3 taken\n");
+            Assert.False(console.Sink.HasWritten, "A cleared console says a program wrote to it for a copy it left out, so a Debug window with nothing in it stays");
+            console.Sink.ProgramLogged("Shop.Till: Information: Closed\n");
+            Assert.True(console.Sink.HasWritten, "An entry held for the console's own is no word of the program's, so the Debug window goes as the program ends and the entry shows where nobody looks");
+            Ui.Settle();
+            Assert.Equal("Shop.Till: Information: Closed\n", console.Document.Snapshot.ToString());
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>A console scrolled up keeps the line at its top there as more comes, as its oldest lines go too; one with a match
+    /// selected at its end stays; scrolled back to its end, or typed into, it follows it again.</summary>
+    private void A_console_scrolled_up_stays_where_it_is_read_until_scrolled_back_or_typed_into()
+    {
+        OutputView console = new(toolbar: false) { Limit = 3072 };
+        Avalonia.Controls.Window window = new() { Width = 700, Height = 300, Content = console };
+        window.Show();
+        try
+        {
+            Written(1, 300);
+            Assert.True(console.Follows, "A console just written to doesn't follow its end");
+            Turned(10);
+            string read = Top();
+            Written(301, 40);
+            Assert.True(!console.Follows && Top() == read, $"The console scrolled up to \"{read}\" shows \"{Top()}\" at its top once more came");
+            // Its oldest lines go meanwhile, those above what is read.
+            int before = console.Document.Snapshot.LineCount;
+            Written(341, 60);
+            Assert.True(console.Document.Snapshot.LineCount < before + 60, "The console let none of its oldest lines go, so the test shows nothing");
+            Assert.Equal(read, Top());
+
+            Turned(-500);
+            Assert.True(console.Follows, "Scrolled back to its end, the console doesn't follow it");
+            Written(401, 5);
+            Assert.True(console.Editor.StandsAtEnd && Last() == "line 405", $"The console scrolled back to its end shows it at {Last()}");
+
+            // A match found on the last lines holds them too.
+            int found = console.Document.Snapshot.ToString().IndexOf("line 405", StringComparison.Ordinal);
+            console.Editor.Selections = SelectionSet.Single(new Selection(found, found + 8));
+            Written(406, 40);
+            Assert.False(console.Editor.StandsAtEnd, "A match selected at the console's end went out of sight as more came");
+
+            console.Input = new ConsoleInput(_ => { }, () => { });
+            console.Editor.Focus();
+            window.KeyTextInput("y");
+            Ui.Settle();
+            Assert.True(console.Follows && console.Editor.StandsAtEnd, "A key typed into the console left it where it was scrolled to");
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        void Written(int from, int count)
+        {
+            console.Append(string.Concat(Enumerable.Range(from, count).Select(i => $"line {i}\n")));
+            Ui.Settle();
+        }
+
+        void Turned(double by)
+        {
+            window.MouseWheel(new Avalonia.Point(200, 150), new Avalonia.Vector(0, by));
+            Ui.Settle();
+        }
+
+        string Top()
+        {
+            TextSnapshot text = console.Document.Snapshot;
+            return text.GetLineText(Enumerable.Range(0, text.LineCount).First(line => console.Editor.PointOf(text.GetLineStart(line)).Y >= 0));
+        }
+
+        string Last() => console.Document.Snapshot.GetLineText(console.Document.Snapshot.LineCount - 2);
+    }
+
+    /// <summary>The buffer chosen in Settings is put in force for every console, one made before, wherever it stands, and one made
+    /// after alike.</summary>
+    private void The_buffer_chosen_is_every_consoles_made_before_or_after()
+    {
+        OutputView before = new();
+        MergedLog log = new("find");
+        try
+        {
+            OutputView.UseLimit(64);
+            Assert.Equal((64 * 1024, 64 * 1024, 64 * 1024), (before.Limit, log.Console.Limit, new OutputView(toolbar: false).Limit));
+        }
+        finally
+        {
+            OutputView.UseLimit(OutputView.DefaultLimitKb);
+        }
+    }
+
+    /// <summary>Output that fits its console doesn't scroll, however far the wheel turns; longer output stops with its last line
+    /// at the bottom, in a view made taller too, and is followed there as more comes (#3564).</summary>
+    private void A_console_stops_with_its_last_line_at_the_bottom_and_scrolls_nowhere_while_its_output_fits()
+    {
+        OutputView console = new();
+        Avalonia.Controls.Window window = new() { Width = 700, Height = 300, Content = console };
+        window.Show();
+        try
+        {
+            console.Append(string.Concat(Enumerable.Range(1, 5).Select(i => $"line {i}\n")));
+            Turned(-50);
+            Assert.True(console.Editor.ScrollOffset.Y == 0, $"The wheel scrolled five lines that fit {console.Editor.ScrollOffset.Y} down");
+
+            console.Append(string.Concat(Enumerable.Range(6, 95).Select(i => $"line {i}\n")));
+            AtFoot("as its output came");
+            Turned(20);
+            Assert.True(console.Editor.ScrollOffset.Y < Foot() - console.Editor.LineHeight, "The wheel did not scroll the console up");
+            Turned(-500);
+            AtFoot("once the wheel turned past its end");
+            window.Height = 420;
+            AtFoot("once its window was made taller");
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        void Turned(double by)
+        {
+            Ui.Settle();
+            window.MouseWheel(new Avalonia.Point(200, 150), new Avalonia.Vector(0, by));
+            Ui.Settle();
+        }
+
+        double Foot() => (console.Editor.RowsShown * console.Editor.LineHeight) - console.Editor.Bounds.Height;
+
+        void AtFoot(string when)
+        {
+            Ui.Settle();
+            Assert.True(Math.Abs(console.Editor.ScrollOffset.Y - Foot()) < 1, $"The console's last line stands {Foot() - console.Editor.ScrollOffset.Y} from the bottom {when}");
+        }
     }
 
     /// <summary>A console taking a program's line at a time, as dotnet watch's reports come, never draws its ground again,

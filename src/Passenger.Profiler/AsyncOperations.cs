@@ -22,20 +22,23 @@ public enum AwaitedKind
 /// machine's MoveNext the trace caught it in, whose code its source is found by.</summary>
 public sealed class AsyncMethod(string name, Words? written, string? traced, MethodCode? code)
 {
-    /// <summary>Its name: "Shop.Orders.GetAsync" for a method, as the runtime names any other ("Task.Delay").</summary>
+    /// <summary>Its name in English, as an agent reads it: "Shop.Orders.GetAsync" for a method, as the runtime names any other
+    /// ("Task.Delay").</summary>
     public string Name { get; } = name;
 
-    /// <summary>A lambda's or a local function's name as its code names it (<see cref="ProfiledNames"/>); null for any other.</summary>
+    /// <summary>A method's name as its code names it, without its type's namespace (<see cref="ProfiledNames"/>); null for an
+    /// operation of the runtime's own.</summary>
     public Words? Written { get; } = written;
-
-    /// <summary>Its name as an agent reads it: as its code names it, in English.</summary>
-    public string NameSaid => Written?.English ?? Name;
 
     /// <summary>The state machine's MoveNext as the trace names it, which its source is looked for by where its code has
     /// none; null for an operation of the runtime's own.</summary>
     public string? Traced { get; } = traced;
 
     public MethodCode? Code { get; } = code;
+
+    /// <summary>Whether it is an async method, which awaits; an operation of the runtime's own (Task.Delay's) and a delegate
+    /// Task.Run runs do not.</summary>
+    public bool Awaits { get; init; } = true;
 }
 
 /// <summary>A run's or an await's stretch of the trace, in milliseconds from its start.</summary>
@@ -233,7 +236,8 @@ internal sealed class AsyncRecord(AsyncMethod[] methods, Blocks<AsyncRecord.Run>
         }
 
         /// <summary>The record, or null where the trace held no run, kept or left out; a run still going timed to the trace's
-        /// end (<paramref name="endMs"/>), its last await with it, and, once cut, held to the cut's length too.</summary>
+        /// end (<paramref name="endMs"/>), its last await with it where it is an async method's, and, once cut, held to the
+        /// cut's length too. A delay's end comes after what awaited it ran on, so a program that ends then leaves it going.</summary>
         public AsyncRecord? Finish(IReadOnlyList<AsyncMethod> methods, double endMs)
         {
             if (runs.Count == 0 && cutAt == 0 && late == 0)
@@ -242,7 +246,10 @@ internal sealed class AsyncRecord(AsyncMethod[] methods, Blocks<AsyncRecord.Run>
             }
             foreach (int task in going.Where(g => g.Value >= 0).Select(g => g.Key).ToList())
             {
-                Resumes(task, endMs);
+                if (methods[runs[going[task]].Method].Awaits)
+                {
+                    Resumes(task, endMs);
+                }
                 int run = going[task];
                 runs[run].EndMs = Math.Max(runs[run].StartMs, endMs);
             }
@@ -607,7 +614,7 @@ internal sealed class ThreadWork
 /// thread where one runs another inline), tells what it awaits (TaskWaitBegin, which names the awaiting operation's task)
 /// and ends (TraceOperationEnd). An await told of no task is one of no task at all. What it reads is held to
 /// <paramref name="room"/> bytes (<see cref="AsyncRecord.Building"/>).</summary>
-internal sealed class AsyncReader(Func<TraceEvent, ReadOnlySpan<int>> stackOf, IReadOnlyList<(string Method, string Module)> frames, IReadOnlyList<MethodCode?> codes, long room)
+internal sealed class AsyncReader(Func<TraceEvent, ReadOnlySpan<int>> stackOf, IReadOnlyList<ProfiledFrame> frames, long room)
 {
     /// <summary>The runtime's task events.</summary>
     public const string Provider = "System.Threading.Tasks.TplEventSource";
@@ -684,11 +691,11 @@ internal sealed class AsyncReader(Func<TraceEvent, ReadOnlySpan<int>> stackOf, I
             {
                 if (frame < frames.Count && OfMachine(frames[frame].Method, nested))
                 {
-                    if (!byFrame.TryGetValue(frame, out int known))
+                    if (!byFrame.TryGetValue(frames[frame].Of, out int known))
                     {
-                        byFrame[frame] = known = methods.Count;
-                        (string name, Words? written) = Named(frames[frame].Method, machine);
-                        methods.Add(new AsyncMethod(name, written, frames[frame].Method, codes[frame]));
+                        byFrame[frames[frame].Of] = known = methods.Count;
+                        ProfiledName? called = frames[frame].Called;
+                        methods.Add(new AsyncMethod(called?.Whole.English ?? frames[frame].Method, called?.Written, frames[frame].Method, frames[frame].Code));
                     }
                     return known;
                 }
@@ -702,7 +709,7 @@ internal sealed class AsyncReader(Func<TraceEvent, ReadOnlySpan<int>> stackOf, I
         {
             byName[operation] = named = methods.Count;
             string machine = operation.StartsWith(AsyncPrefix, StringComparison.Ordinal) ? operation[AsyncPrefix.Length..] : string.Empty;
-            methods.Add(new AsyncMethod(CompilerNames.MachineOf(machine) ?? operation, null, null, null));
+            methods.Add(new AsyncMethod(CompilerNames.MachineOf(machine) ?? operation, null, null, null) { Awaits = machine.Length > 0 });
         }
         return named;
     }
@@ -730,11 +737,11 @@ internal sealed class AsyncReader(Func<TraceEvent, ReadOnlySpan<int>> stackOf, I
                 {
                     continue;
                 }
-                if (!byDelegate.TryGetValue((frame, method), out int known))
+                if (!byDelegate.TryGetValue((frames[frame].Of, method), out int known))
                 {
-                    byDelegate[(frame, method)] = known = methods.Count;
-                    Words? named = ProfiledNames.Written($"{frames[frame].Method[..at]}.{method}()");
-                    methods.Add(new AsyncMethod(TaskPrefix + method, named is null ? null : ProfilerWords.TaskOf(named), null, null));
+                    byDelegate[(frames[frame].Of, method)] = known = methods.Count;
+                    ProfiledName? named = ProfiledNames.Of($"{frames[frame].Method[..at]}.{method}()");
+                    methods.Add(new AsyncMethod(named is null ? TaskPrefix + method : ProfilerWords.TaskOf(named.Whole).English, named is null ? null : ProfilerWords.TaskOf(named.Written), null, null) { Awaits = false });
                 }
                 return known;
             }
@@ -753,17 +760,6 @@ internal sealed class AsyncReader(Func<TraceEvent, ReadOnlySpan<int>> stackOf, I
         }
         int after = at + nested.Length;
         return after < frame.Length && frame[after] is '.' or '[' && frame.AsSpan(after).Contains(".MoveNext(", StringComparison.Ordinal);
-    }
-
-    /// <summary>A state machine's method named as its code names it: "Store.LoadAsync", or a lambda's by the method it is
-    /// written in (<see cref="ProfiledNames"/>).</summary>
-    private static (string Name, Words? Written) Named(string frame, string machine)
-    {
-        string type = frame[..frame.IndexOf("+" + machine, StringComparison.Ordinal)];
-        string method = CompilerNames.MachineOf(machine) ?? machine;
-        return method.StartsWith('<') && ProfiledNames.Written($"{type}.{method}()") is { } written
-            ? (written.English, written)
-            : ($"{type.Replace('+', '.')}.{method}", null);
     }
 
     /// <summary>A number the event gives by name, an enumeration's by its value whether TraceEvent's parser gives it as one,

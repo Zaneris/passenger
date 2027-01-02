@@ -27,6 +27,21 @@
         <target state="translated" state-qualifier="leveraged-mt">{version} o posterior</target>
         <note>A package's versions, as a version range says them; {version} the least ("2.0.0 or later").</note>
       </trans-unit>
+      <trans-unit id="VersionFromBefore">
+        <source>{from} or later, before {to}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{from} o posterior, antes de {to}</target>
+        <note>A package's versions, as a version range says them: from one version, that one included, up to another, that one left out ("1.0.0 or later, before 2.0.0").</note>
+      </trans-unit>
+      <trans-unit id="VersionBefore">
+        <source>before {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">antes de {version}</target>
+        <note>A package's versions, as a version range says them: every one older than {version} ("before 2.0.0").</note>
+      </trans-unit>
+      <trans-unit id="AnyVersion">
+        <source>any version</source>
+        <target state="translated" state-qualifier="leveraged-mt">cualquier versión</target>
+        <note>A package's versions, as a version range says them where it names none, as a package's dependency may.</note>
+      </trans-unit>
       <trans-unit id="VersionExactly">
         <source>exactly {version}</source>
         <target state="translated" state-qualifier="leveraged-mt">exactamente {version}</target>
@@ -91,6 +106,11 @@
         <source>none in its nuget.config, and your account isn''t sent from a folder you haven''t trusted</source>
         <target state="translated" state-qualifier="leveraged-mt">no hay ninguna en su nuget.config y su cuenta no se envía desde una carpeta en la que no ha confiado</target>
         <note>Why a NuGet feed was sent no credentials, as a clause after "needs credentials (401 Unauthorized): ": the account the person is signed in to the computer with goes to a feed only from a trusted folder.</note>
+      </trans-unit>
+      <trans-unit id="WaitsForTrust">
+        <source>named by this folder''s nuget.config, so it is asked once you trust the folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">lo nombra el nuget.config de esta carpeta, así que se le consultará cuando confíe en la carpeta</target>
+        <note>Why a NuGet feed did not answer, as a clause after the feed's name ("own: …").</note>
       </trans-unit>
       <trans-unit id="GivenRefused">
         <source>{feed} refused the credentials given for it (401 Unauthorized)</source>
@@ -186,6 +206,31 @@
         <source>{name} wrote what is no message of NuGet's plugin protocol before it answered {method}</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} escribió algo que no es un mensaje del protocolo de complementos de NuGet antes de responder a {method}</target>
         <note>Why NuGet's credential provider failed a request, a sentence said where a feed's sign-in failed; {name} the provider's name; {method} the plugin protocol's request, as written. </note>
+      </trans-unit>
+      <trans-unit id="PackagesUnrestored">
+        <source>The packages in packages.config couldn't be restored into {folder}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">No se pudieron restaurar en {folder} los paquetes de packages.config: {why}</target>
+        <note>A row of Problems, and why a build didn't start; {folder} is the packages folder's name; {why} NuGet's own error, as it wrote it, or PackageNotInCache.</note>
+      </trans-unit>
+      <trans-unit id="PackageNotInCache">
+        <source>{package} {version} isn't in NuGet's cache ({folder})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} {version} no está en la caché de NuGet ({folder})</target>
+        <note>Why packages.config's packages couldn't be restored, after a colon; {package} and {version} name the package, {folder} is the cache's path.</note>
+      </trans-unit>
+      <trans-unit id="ScriptNotRun">
+        <source>{package} has a script for Visual Studio's Package Manager Console (init.ps1), which Passenger doesn't run</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} tiene un script para la Consola del Administrador de paquetes de Visual Studio (init.ps1), que Passenger no ejecuta</target>
+        <note>A row of Problems once a package of packages.config was restored; {package} is its name.</note>
+      </trans-unit>
+      <trans-unit id="ClassicConflict">
+        <source>{package} {version} needs {needed} {range}, and the project would have {held}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} {version} necesita {needed} {range}, y el proyecto tendría {held}</target>
+        <note>Why a package can't go into a project with a packages.config, a clause: {package} and {needed} are packages' names, {version} and {held} versions, {range} the versions wanted, as "2.0.0 or later".</note>
+      </trans-unit>
+      <trans-unit id="ClassicUnresolved">
+        <source>no versions of the packages in packages.config fit {package}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ninguna versión de los paquetes de packages.config es compatible con {package}</target>
+        <note>Why a package can't go into a project with a packages.config, a clause; {package} is its name.</note>
       </trans-unit>
     </body>
   </file>

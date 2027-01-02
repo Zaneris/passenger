@@ -23,6 +23,15 @@ public sealed class FrameworkNamesTests
             ("net10.0-windows", false),
             ("netstandard2.0", false),
         ], row => A_net_framework_target_is_told_from_the_ones_coreclr_runs(row.Item1, row.Item2))),
+        ("a net framework targets version is its reference assemblies folder", () => Cases.Each<(string, string?)>(
+        [
+            ("net48", "v4.8"),
+            ("NET472", "v4.7.2"),
+            (".NETFramework,Version=v4.8.1", "v4.8.1"),
+            (".NETFramework,Version=v4.0,Profile=Client", "v4.0"),
+            ("net10.0", null),
+            (".NETStandard,Version=v2.0", null),
+        ], row => Assert.Equal(row.Item2, FrameworkNames.NetFrameworkVersion(row.Item1)))),
         ("a target frameworks dotnet version reads in any letter case its platform left off", () => Cases.Each<(string?, string?)>(
         [
             ("NET8.0-windows", "8.0"),

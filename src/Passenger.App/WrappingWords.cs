@@ -47,6 +47,13 @@ public sealed class WrappingWords : TextBlock
         }
     }
 
+    /// <summary>What stands in the words' place where the widest of them has no room (a link's title without its keys, which its
+    /// tip says); null for words that are cut there.</summary>
+    public string? Short { get; init; }
+
+    /// <summary>Whether <see cref="Short"/> stands in their place in the room they have now.</summary>
+    public bool IsShort => Short is not null && GetMaxSizeFromConstraint().Width < LeastWidth;
+
     /// <summary>The least width the words show whole in, broken wherever they may break: their widest word's.</summary>
     public double LeastWidth
     {
@@ -63,7 +70,7 @@ public sealed class WrappingWords : TextBlock
         {
             return base.CreateTextLayout(text);
         }
-        return Laid(text, IsMeasureValid ? TextAlignment : TextAlignment.Left, TextTrimming, GetMaxSizeFromConstraint());
+        return Laid(IsShort ? Short : text, IsMeasureValid ? TextAlignment : TextAlignment.Left, TextTrimming, GetMaxSizeFromConstraint());
     }
 
     private TextLayout Laid(string? text, TextAlignment alignment, TextTrimming trimming, Size room) =>

@@ -3,36 +3,56 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Text;
 
 namespace Passenger.App.Templates;
 
 /// <summary>Where New Item makes what it makes: the folder, as the window shows it, its project's language (C#, F#, VB;
-/// null outside a project), how the folder's code is written (its namespace among it), the short names of the items the
-/// project's kind puts first, the project dotnet new finds there, which a template's constraints ask of, and the folder
-/// the window has open, which a file made is named from (none for no folder).</summary>
-public sealed record ItemTarget(string Folder, string Shown, string? Language, OwnStyle Style, IReadOnlyList<string> First, FoundProject Project, string? Open = null)
+/// null for a database's, or outside a project), how the folder's code is written (its namespace among it), the short names of the items the
+/// project's kind puts first, the project dotnet new finds there, which a template's constraints ask of, the folder the
+/// window has open, which a file made is named from (none for no folder), and the Unity project it is in, whose scripts it
+/// takes (null for none).</summary>
+public sealed record ItemTarget(string Folder, string Shown, string? Language, OwnStyle Style, IReadOnlyList<string> First, FoundProject Project, string? Open = null, string? Unity = null)
 {
     /// <summary>A file it makes as the window names it, from the folder open.</summary>
     public string ShownOf(string path) => PathNames.Shown(path, Open);
 
     /// <summary>The namespace the folder's code takes.</summary>
     public string Namespace => Style.Namespace;
+
+    /// <summary>Whether the folder's code runs in the browser, where nothing a server answers with can be made.</summary>
+    public bool InBrowser { get; init; }
+
+    /// <summary>The render modes a Razor component made there may give itself (<see cref="BlazorChoices.ModesOf"/>).</summary>
+    public IReadOnlyList<string> RenderModes { get; init; } = [];
 }
 
 /// <summary>What New Item made, by the name given and its template's name as shown (<see cref="ProjectTemplate.Titled"/>): the
 /// files dotnet new wrote and the folders it made whole, or the files of one of Passenger's own templates to write, each
-/// with its text, the first its own.</summary>
-public sealed record MadeItem(string Name, Words Template, IReadOnlyList<string> Files, IReadOnlyList<string> Folders, IReadOnlyList<(string Path, string Text)> Own);
+/// with its text, the first its own (<see cref="Companions"/> beside it).</summary>
+public sealed record MadeItem(string Name, Words Template, IReadOnlyList<string> Files, IReadOnlyList<string> Folders, IReadOnlyList<(string Path, string Text)> Own)
+{
+    /// <summary>The folders made for the files dotnet new wrote, which were not there, the highest first.</summary>
+    public IReadOnlyList<string> Under { get; init; } = [];
+
+    /// <summary>What a game engine keeps beside its own file, written with it and never opened (<see cref="OwnTemplate.Companions"/>).</summary>
+    public IReadOnlyList<(string Path, string Text)> Companions { get; init; } = [];
+
+    /// <summary>Where the caret stands in its own file as it opens (<see cref="OwnTemplate.CaretIn"/>); null for its start.</summary>
+    public TextPosition? Caret { get; init; }
+}
 
 /// <summary>The New Item dialog: the item templates for the folder's project's language and those of none, dotnet new's
 /// beside Passenger's own (<see cref="OwnTemplates"/>), down the left under a search, the project's kind's own first; on
-/// the right the name, the namespace for a template that takes one, the template's options as New Project shows them
-/// (<see cref="TemplateOptions"/>) and the command line. Create runs dotnet new into the folder and closes with what it
-/// made (<see cref="Made"/>), or for one of Passenger's own, with the file to write; else says why, nothing left made.</summary>
+/// the right the family's Type, the name, the namespace for a template that takes one, the template's options as New
+/// Project shows them (<see cref="TemplateOptions"/>) and the command line. Create runs dotnet new into the folder and
+/// closes with what it made (<see cref="Made"/>), or for one of Passenger's own, with the file to write; else says why,
+/// nothing left made.</summary>
 public sealed class NewItemDialog : IdeWindow
 {
     /// <summary>What the dialog asks itself of a template.</summary>
@@ -101,6 +121,10 @@ public sealed class NewItemDialog : IdeWindow
     /// <summary>The template made from last there, which the dialog opens on once its read lists it; let go once chosen.</summary>
     private string? last;
     private TemplateCatalog? catalog;
+
+    /// <summary>Whether the template chosen is the first of Passenger's own, shown while dotnet new's are read: the first of all,
+    /// the project's own kind's, takes its place once they are, unless the person chose or named something by then.</summary>
+    private bool standsIn;
     private CancellationTokenSource? creating;
 
     /// <summary>The name the dialog gave last: one that differs is the person's, which a template chosen later keeps.</summary>
@@ -131,11 +155,16 @@ public sealed class NewItemDialog : IdeWindow
         {
             if (!setting)
             {
+                last = null;
+                standsIn = false;
                 ChooseFamily((list.SelectedItem as TemplateRow)?.Family);
             }
         };
         TypedText.Hear(search, Filter);
         ListKeys.Search(search, list, ToName, choosable: i => rows[i].Heading is null);
+        itemName.AddHandler(KeyDownEvent, MoveFromName, RoutingStrategies.Tunnel);
+        // Before the search as Tab goes, so Shift+Tab from the name comes to the search, whose arrows move the list too.
+        list.TabIndex = 0;
         ListKeys.Act(list, new ListActs { Open = ToName });
         Border left = TemplateList.Pane(search, list, loading);
 
@@ -144,6 +173,7 @@ public sealed class NewItemDialog : IdeWindow
         {
             if (!setting && typeChooser.SelectedItem is ProjectTemplate chosen)
             {
+                standsIn = false;
                 ChooseForm(chosen);
             }
         };
@@ -167,7 +197,7 @@ public sealed class NewItemDialog : IdeWindow
         made = new StackPanel { Spacing = Gaps.Normal, Children = { makes, fileTabs, code, empty, command } };
         detailsShown = new Border { Classes = { StyleClasses.Framed }, Padding = new Thickness(Gaps.Normal), Child = saidWhole, IsVisible = false };
         detailsLink.Click += (_, _) => detailsShown.IsVisible = !detailsShown.IsVisible;
-        details = new StackPanel { Spacing = FormRows.Between, Children = { nameRow, typeRow, spaceRow, options.Panel, options.Folded, made, detailsShown } };
+        details = new StackPanel { Spacing = FormRows.Between, Children = { typeRow, nameRow, spaceRow, options.Panel, options.Folded, made, detailsShown } };
         StackPanel right = new()
         {
             [DialogFooter.InsetProperty] = true,
@@ -195,8 +225,29 @@ public sealed class NewItemDialog : IdeWindow
         {
             Show(ready);
         }
+        else
+        {
+            // Passenger's own stand at once, so a name typed as the dialog opens is not lost while dotnet new's are read.
+            groups = ItemKinds.Groups(target, null);
+            Filter();
+            standsIn = true;
+        }
         TemplatesRead = RefreshAsync(read);
-        FirstKeys = search;
+    }
+
+    /// <summary>Up, Down, Page Up and Page Down in the name move the list's choice, the name offered still chosen whole; the
+    /// list has the keys where they come to a template that takes no name.</summary>
+    private void MoveFromName(object? sender, KeyEventArgs e)
+    {
+        if (!ListKeys.Move(list, e, i => rows[i].Heading is null))
+        {
+            return;
+        }
+        e.Handled = true;
+        if (template is { TakesName: false })
+        {
+            ListKeys.Hold(list, method: NavigationMethod.Tab);
+        }
     }
 
     /// <summary>The read of the templates, done once they are listed or the dialog says why they could not be.</summary>
@@ -258,6 +309,9 @@ public sealed class NewItemDialog : IdeWindow
     /// <summary>The link that opens the template's options waiting under More options.</summary>
     public Button MoreOptions => options.MoreOptions;
 
+    /// <summary>The template's options, as they are shown.</summary>
+    public TemplateOptions Options => options;
+
     /// <summary>The list's row holding a template by its short name, for a click on it; null when it is not listed.</summary>
     public Control? Row(string shortName)
     {
@@ -311,10 +365,12 @@ public sealed class NewItemDialog : IdeWindow
             return;
         }
         string name = template.TakesName ? ItemName : template.Name;
-        if (template.Own is { } own)
+        if (Own is { } own)
         {
             name = own.Bare(name);
-            Made = new MadeItem(name, template.Titled, [], [], own.Files(target.Folder, name, target.Style with { Namespace = Namespace }));
+            string into = own.PlacedIn(target.Folder);
+            IReadOnlyList<(string Path, string Text)> files = own.Files(into, name, target.Style with { Namespace = Namespace });
+            Made = new MadeItem(name, template.Titled, [], [], files) { Companions = own.Companions(files[0].Path), Caret = own.CaretIn(files[0].Text) };
             Close(Made);
             return;
         }
@@ -367,7 +423,7 @@ public sealed class NewItemDialog : IdeWindow
             {
                 return named;
             }
-            if (template.Own is { DeclaresType: true } type && !Microsoft.CodeAnalysis.CSharp.SyntaxFacts.IsValidIdentifier(type.Bare(ItemName)))
+            if (template.Own is { DeclaresType: true } or { NamesType: true } && template.Own is { } type && !Microsoft.CodeAnalysis.CSharp.SyntaxFacts.IsValidIdentifier(type.Bare(ItemName)))
             {
                 return TemplateWords.NotCSharpName(type.Bare(ItemName));
             }
@@ -376,7 +432,7 @@ public sealed class NewItemDialog : IdeWindow
         {
             return TemplateWords.NotNamespace(Namespace);
         }
-        if (template.Own is { } own && own.Files(target.Folder, own.Bare(ItemName), target.Style).FirstOrDefault(f => Path.Exists(f.Path)) is { Path: { } there })
+        if (Own is { } own && own.Files(own.PlacedIn(target.Folder), own.Bare(ItemName), target.Style).FirstOrDefault(f => Path.Exists(f.Path)) is { Path: { } there })
         {
             return TemplateWords.AlreadyThere(Path.GetFileName(there));
         }
@@ -389,6 +445,9 @@ public sealed class NewItemDialog : IdeWindow
         ItemKinds.Arguments(template!, Variant(), ItemName, output ? target.Folder : null, spaceRow.IsVisible ? Namespace : null, options.Arguments());
 
     private TemplateVariant Variant() => template!.Variant(target.Language, null);
+
+    /// <summary>What Passenger's own template chosen makes, with its options as they stand; null for one of dotnet new's.</summary>
+    private OwnTemplate? Own => template?.Own is { Chosen: { } chosen } ? chosen(options.Value) : template?.Own;
 
     /// <summary>Why Create is greyed for the template chosen: none chosen, one dotnet new refuses in the folder
     /// (<see cref="ItemKinds.WhyNot"/>), one of dotnet new's in a folder not trusted (<see cref="ItemKinds.Untrusted"/>), or
@@ -424,6 +483,11 @@ public sealed class NewItemDialog : IdeWindow
         catalog = read;
         groups = ItemKinds.Groups(target, read);
         ShownWords.Set(loading, TextBlock.TextProperty, SharedWords.NothingMatches);
+        if (standsIn && Query.Length == 0 && ItemName == nameGiven)
+        {
+            form = null;
+        }
+        standsIn = false;
         Filter();
     }
 
@@ -457,7 +521,8 @@ public sealed class NewItemDialog : IdeWindow
             }
         }
         rows = shown;
-        if (last is not null && words.Length == 0 && shown.FirstOrDefault(r => r.Family?.Types.Any(t => ItemKinds.KeyOf(t) == last || t.Twin is { } twin && ItemKinds.KeyOf(twin) == last) == true) is { Family: { } made })
+        // Not once a name was typed: it is for the template shown.
+        if (last is not null && words.Length == 0 && ItemName == nameGiven && shown.FirstOrDefault(r => r.Family?.Types.Any(t => ItemKinds.KeyOf(t) == last || t.Twin is { } twin && ItemKinds.KeyOf(twin) == last) == true) is { Family: { } made })
         {
             form = made.Types.First(t => ItemKinds.KeyOf(t) == last || t.Twin is { } twin && ItemKinds.KeyOf(twin) == last);
             setting = true;
@@ -548,12 +613,17 @@ public sealed class NewItemDialog : IdeWindow
         ShownWords.Set(heading, TextBlock.TextProperty, chosen.Titled);
         ShownWords.Set(description, TextBlock.TextProperty, variant.Description);
         nameRow.IsVisible = chosen.TakesName;
-        spaceRow.IsVisible = chosen.Own?.DeclaresType ?? ItemKinds.TakesNamespace(variant);
+        spaceRow.IsVisible = chosen.Own is { } own ? own.DeclaresType && own.NamespaceIn is null : ItemKinds.TakesNamespace(variant);
         if (chosen.TakesName && (ItemName.Length == 0 || ItemName == nameGiven))
         {
             nameGiven = Free(chosen.DefaultName);
             TypedText.Set(itemName, nameGiven);
+            if (itemName.IsFocused)
+            {
+                itemName.SelectAll();
+            }
         }
+        FirstKeys = chosen.TakesName ? itemName : list;
         options.Show(variant, Asked, form?.Twin is null ? null : madeByRow, set: madeBy.SelectedIndex == 1);
         ShowCommand();
     }
@@ -595,10 +665,10 @@ public sealed class NewItemDialog : IdeWindow
             StopAsking();
             return;
         }
-        if (template.Own is { } own)
+        if (Own is { } own)
         {
             StopAsking();
-            IReadOnlyList<(string Path, string Text)> files = own.Files(target.Folder, own.Bare(template.TakesName ? ItemName : template.Name), target.Style with { Namespace = Namespace });
+            IReadOnlyList<(string Path, string Text)> files = own.Files(own.PlacedIn(target.Folder), own.Bare(template.TakesName ? ItemName : template.Name), target.Style with { Namespace = Namespace });
             Said(files.Select(f => f.Path));
             int chosen = Math.Clamp(fileTabs.Choice, 0, files.Count - 1);
             if (fileTabs.Keys.Count != files.Count || !fileTabs.Toggles.Select(NameOf).SequenceEqual(files.Select(f => Path.GetFileName(f.Path))))
@@ -751,8 +821,8 @@ public sealed class NewItemDialog : IdeWindow
             Words? refused = Unmade(row);
             ShownWords.Set(name, TextBlock.TextProperty, family.Said);
             name.Classes.Set(StyleClasses.Muted, refused is not null);
-            IReadOnlyList<ProjectTemplate> forms = named.GetValueOrDefault(family) ?? [.. family.Types.Where(t => t.TypeName != family.Name)];
-            ShownWords.Set(from, TextBlock.TextProperty, family.Types.Count > 1 ? Words.Joined(", ", [.. forms.Select(t => Words.Verbatim(t.TypeName))]) : null);
+            ProjectTemplate[] forms = [.. (named.GetValueOrDefault(family) ?? family.Types).Where(t => !ReferenceEquals(t, family.NamedFor))];
+            ShownWords.Set(from, TextBlock.TextProperty, family.Types.Count > 1 && forms.Length > 0 ? Words.Joined(", ", [.. forms.Select(t => Words.Verbatim(t.TypeName))]) : null);
             item[ShownWords.TipProperty] = refused ?? (row.Own is not null ? TemplateWords.OwnTip(row.Titled) : TemplateWords.DotnetNewTip(row.Name, row.ShortName));
         });
     }

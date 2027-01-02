@@ -39,6 +39,7 @@ public static class GodotLaunch
 
     /// <summary>The configuration whose build Godot's editor and a game it runs load, whatever another build made: ExportDebug
     /// and ExportRelease are an export's.</summary>
+    [VerbatimWords("a build configuration's name")]
     public const string RunsConfiguration = "Debug";
 
     /// <summary>Why no Godot runs a Godot project's game, in words for the person.</summary>
@@ -86,7 +87,7 @@ public static class GodotLaunch
         }
         if (target is not null && game.AssemblyName is { Length: > 0 } loaded && !string.Equals(loaded, Path.GetFileNameWithoutExtension(target), StringComparison.OrdinalIgnoreCase))
         {
-            throw new LaunchException(LaunchWords.CannotRun(configuration.Name, LaunchWords.GodotLoadsOtherAssembly(loaded, GodotProject.FileName, project.Name, Path.GetFileName(target))));
+            throw new LaunchException(LaunchWords.CannotRun(configuration.Name, LaunchWords.GodotLoadsOtherAssembly(loaded, GodotProject.FileName, project.Shown, Path.GetFileName(target))));
         }
         string working = configuration.WorkingDirectory is { Length: > 0 } given
             ? Path.TrimEndingDirectorySeparator(PathNames.Canonical(Path.Combine(project.Folder, expand(given))))
@@ -96,7 +97,7 @@ public static class GodotLaunch
         {
             // A launch profile running Godot names the project itself, which the launch names once below.
             own = GodotExecutables.WithoutPath(own, working, folder) ?? throw new LaunchException(LaunchWords.CannotRun(configuration.Name,
-                LaunchWords.OtherGodotPath(project.Name, folder)));
+                LaunchWords.OtherGodotPath(project.Shown, folder)));
             own = configuration.GodotEditor ? GodotExecutables.WithoutEditorFlags(own) : own;
             string variable = GodotExecutables.VariableNamed(configuration.Program, OperatingSystem.IsWindows()) ?? GodotExecutables.Variable;
             if (string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable(variable))
@@ -113,7 +114,7 @@ public static class GodotLaunch
             starts = atHand is not null && await BackgroundWork.Run(() => GodotProject.SceneOf(folder, atHand, game.MainScene)) is { } open
                 && GodotResPaths.Of(folder, open) is { } res
                 ? res
-                : throw new LaunchException(LaunchWords.CannotRun(configuration.Name, LaunchWords.NoSceneOfGameOpen(game.Name ?? project.Name)));
+                : throw new LaunchException(LaunchWords.CannotRun(configuration.Name, LaunchWords.NoSceneOfGameOpen(game.Name ?? project.Shown)));
         }
         if (!configuration.GodotEditor && starts is null && string.IsNullOrEmpty(game.MainScene) && !NamesScene(own))
         {

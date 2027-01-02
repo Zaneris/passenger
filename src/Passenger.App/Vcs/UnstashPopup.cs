@@ -20,19 +20,16 @@ public sealed class UnstashPopup : UserControl, IOwnKeys
     private readonly ListBox list;
     private readonly Func<StashInfo, bool, Task<bool>> unstash;
     private readonly Func<StashInfo, Task<bool>> drop;
-    private readonly Func<Words, Words, Words, Task<bool>> confirm;
     private readonly Action<StashInfo> show;
     private readonly Button[] actions;
     private bool running;
 
-    /// <param name="confirm">Asks before a drop (its title, the question, the button that drops).</param>
+    /// <param name="drop">Drops a stash once the person agrees; whether they did.</param>
     /// <param name="show">Shows a stash's files beside the working tree's.</param>
-    public UnstashPopup(IReadOnlyList<StashInfo> stashes, Func<StashInfo, bool, Task<bool>> unstash, Func<StashInfo, Task<bool>> drop,
-        Func<Words, Words, Words, Task<bool>> confirm, Action<StashInfo> show)
+    public UnstashPopup(IReadOnlyList<StashInfo> stashes, Func<StashInfo, bool, Task<bool>> unstash, Func<StashInfo, Task<bool>> drop, Action<StashInfo> show)
     {
         this.unstash = unstash;
         this.drop = drop;
-        this.confirm = confirm;
         this.show = show;
         Stashes = stashes;
         Width = PopupFrame.Medium;
@@ -100,36 +97,39 @@ public sealed class UnstashPopup : UserControl, IOwnKeys
         show(stash);
     }
 
-    public Task PopAsync() => Use(stash => unstash(stash, true));
+    public Task PopAsync() => Use(stash => Used(stash, pop: true));
 
-    public Task ApplyAsync() => Use(stash => unstash(stash, false));
+    public Task ApplyAsync() => Use(stash => Used(stash, pop: false));
+
+    /// <summary>The popup closes whatever a pop or an apply came to, which the status bar says.</summary>
+    private async Task<bool> Used(StashInfo stash, bool pop)
+    {
+        await unstash(stash, pop);
+        return true;
+    }
 
     /// <summary>Drop, asked first; a no leaves the popup open on the stash.</summary>
-    public Task DropAsync() => Use(drop, stash => confirm(
-        VcsWords.RemoveStashTitle(stash.Index), VcsWords.RemoveStashQuestion(stash.Index, Words.Verbatim(stash.Message)), VcsWords.RemoveStashYes));
+    public Task DropAsync() => Use(drop);
 
-    /// <summary>Runs an action on the chosen stash unless one is running, so a second press waits for the first to end.</summary>
-    private async Task Use(Func<StashInfo, Task<bool>> action, Func<StashInfo, Task<bool>>? ask = null)
+    /// <summary>Runs an action on the chosen stash unless one is running, so a second press waits for the first to end; the
+    /// popup closes after it, and stays where the person said no.</summary>
+    private async Task Use(Func<StashInfo, Task<bool>> action)
     {
         if (running || Selected is not { } stash)
         {
             return;
         }
         Run(true);
-        bool agreed;
+        bool done;
         try
         {
-            agreed = ask is null || await ask(stash);
-            if (agreed)
-            {
-                await action(stash);
-            }
+            done = await action(stash);
         }
         finally
         {
             Run(false);
         }
-        if (agreed)
+        if (done)
         {
             Done?.Invoke(this, EventArgs.Empty);
         }
@@ -180,7 +180,7 @@ public sealed class UnstashPopup : UserControl, IOwnKeys
         return button;
     }
 
-    /// <summary>A stash's row: its message, and when it was made at the right, muted.</summary>
+    /// <summary>A stash's row: its message, and the branch it was made on and when at the right, muted, as the Commit window lists it.</summary>
     private static Control Row()
     {
         TextBlock when = ListRow.DetailText();
@@ -188,8 +188,8 @@ public sealed class UnstashPopup : UserControl, IOwnKeys
         ShrinkingRow row = new() { Height = ListRow.Height, Margin = ListRow.Inset, Children = { message, when } };
         return row.Showing<StashInfo>(stash =>
         {
-            ShownWords.Set(when, TextBlock.TextProperty, Moments.Words(stash.Time, MomentParts.Recent));
-            message.Text = stash.Message;
+            ShownWords.Set(when, TextBlock.TextProperty, ToolWindows.StashesView.Made(stash));
+            message.Text = stash.Said.Message;
         });
     }
 }

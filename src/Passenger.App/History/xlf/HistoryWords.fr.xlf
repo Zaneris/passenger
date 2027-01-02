@@ -102,6 +102,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Modifier {file}</target>
         <note>A change set's title in a folder's history where it changed one file.</note>
       </trans-unit>
+      <trans-unit id="Unsaved">
+        <source>Not saved</source>
+        <target state="translated" state-qualifier="leveraged-mt">Non enregistré</target>
+        <note>A title in a file’s own history: a text typed in it that was never saved, as Passenger or the system ended first.</note>
+      </trans-unit>
+      <trans-unit id="UnsavedIn">
+        <source>{file} not saved</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} non enregistré</target>
+        <note>A title in a folder’s history: a text typed in a file that was never saved.</note>
+      </trans-unit>
       <trans-unit id="RecentChanges">
         <source>Recent Changes</source>
         <target state="translated" state-qualifier="leveraged-mt">Modifications récentes</target>

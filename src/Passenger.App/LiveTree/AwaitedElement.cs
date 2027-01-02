@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace Passenger.App.LiveTree;
 
-/// <summary>What a screenshot's <c>--wait-for</c> names in Passenger's windows: an element as an agent's app_tree finds one, or
+/// <summary>What a screenshot's <c>--wait-for</c> names in Passenger's windows: an element as an agent's ui_tree finds one, or
 /// words an editor shows; <c>no</c> before it for none in sight (<c>no EmptyState</c>), <c>{Property>=N}</c> after it for one
 /// whose property has come to a number (<c>Sparkline{Count>=50}</c>, a chart of fifty readings).</summary>
 public sealed partial record AwaitedElement(string Query, bool None, string? Property, double Least)

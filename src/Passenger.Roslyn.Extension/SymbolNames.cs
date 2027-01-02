@@ -230,13 +230,20 @@ internal static class SymbolNames
     {
         ISymbol symbol = Unreduced(found);
         (string? path, Place? at) = Declared(solution, symbol);
-        NamedSymbol named = new(symbol.Name, symbol.ToDisplayString(Short), SymbolKinds.Of(symbol), symbol.OriginalDefinition.GetDocumentationCommentId(), ContainerOf(symbol), path, at);
+        NamedSymbol named = new(symbol.Name, symbol.ToDisplayString(Short), SymbolKinds.Of(symbol), symbol.OriginalDefinition.GetDocumentationCommentId(), ContainerOf(symbol), path, at)
+        {
+            TypeNamed = TypeNamed(symbol) is { } type ? Named(solution, type) : null,
+        };
         if (path is not null || GeneratedPlace(solution, symbol) is not { } made)
         {
             return named;
         }
         return named with { Generated = made.Uri, At = made.At, MadeOf = ToolkitRenames.MakerOf(symbol, solution) is { } maker ? Named(solution, maker) : null };
     }
+
+    /// <summary>The type whose name a constructor or a finalizer is declared and called by; null for any other symbol.</summary>
+    public static INamedTypeSymbol? TypeNamed(ISymbol symbol) =>
+        symbol is IMethodSymbol { MethodKind: MethodKind.Constructor or MethodKind.StaticConstructor or MethodKind.Destructor } named ? named.ContainingType : null;
 
     /// <summary>A symbol as its declaration has it: an extension method called on its receiver (reduced, its containing type
     /// shown as the receiver's and its first parameter gone) as the static method its class declares, with the call's type
@@ -341,6 +348,14 @@ internal static class SymbolNames
     private static string? RazorFileOf(SourceGeneratedDocument generated) => MadeOf(generated) is { } made
         ? generated.Project.AdditionalDocuments.FirstOrDefault(d => RazorFiles.Is(d.FilePath) && MadeOf(generated.Project, d.FilePath!) == made)?.FilePath
         : null;
+
+    /// <summary>The files Razor's generator made of a Razor file: its markup's, and its declarations' where it writes them apart.</summary>
+    public static async Task<IReadOnlyList<SourceGeneratedDocument>> MadeOfAsync(AdditionalDocument razor, CancellationToken cancel) =>
+        razor.FilePath is { } file && MadeOf(razor.Project, file) is { } made
+            ? [.. (await razor.Project.GetSourceGeneratedDocumentsAsync(cancel).ConfigureAwait(false)).Where(generated => MadeOf(generated) == made)] : [];
+
+    /// <summary>Whether a file of Razor's generator is the one of a component's declarations.</summary>
+    public static bool IsDeclarations(SourceGeneratedDocument generated) => generated.HintName.EndsWith(Generated[1], StringComparison.OrdinalIgnoreCase);
 
     /// <summary>What a file of Razor's generator was made from, as its hint name writes it (then <see cref="Generated"/>): the
     /// Razor file's path in its project with every character but a letter or digit an underscore; null for any other

@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Text.Json;
 using ModelContextProtocol.Server;
 using Passenger.App.Aspire;
+using Passenger.App.Containers;
 using Passenger.App.Debugging;
 using Passenger.App.Run;
 
@@ -38,7 +39,7 @@ public sealed partial class PassengerTools
         CheckWorkspace();
         if (!started)
         {
-            throw new InvalidOperationException("The selected AppHost is running but does not expose that resource; workspace lists targets");
+            throw new InvalidOperationException("The selected AppHost is running but does not expose that resource; ide_workspace lists targets");
         }
         AspireAppRun app = current.Aspire.OwnedApp(chosen.Project);
         selected = await window.FollowAspireAsync(current, app, _ => window.ResolveOwnedAspireResourceAsync(resource, chosen, cancel, allowMissing: true),
@@ -56,7 +57,7 @@ public sealed partial class PassengerTools
     }
 
     private async Task<DebugSnapshot> DebugAspireTarget(string resource, string? configuration, string? arguments,
-        bool attach, int waitSeconds, CancellationToken cancel)
+        bool attach, int waitSeconds, CancellationToken cancel, Deadline? by = null)
     {
         ProjectSession current = Session;
         AgentCall.Follow(window.Actions.Work, AppActions.Debug, AppActions.RunProgram, AppActions.Build);
@@ -64,11 +65,20 @@ public sealed partial class PassengerTools
         (AspireSelection selection, bool started) = await PrepareAspireResource(resource, configuration,
             attach ? null : RunStart.Debug, arguments, cancel);
         DebugSession? previous = current.Aspire.FindService(selection)?.DebugTab?.Session;
-        if (!started && await window.RunAspireToolResourceAsync(selection, attach ? "attach" : "debug", cancel) is { } problem)
+        if (!started)
         {
-            throw new InvalidOperationException(WithBuildErrors(problem, built.Ended));
+            Task<string?> acting = window.RunAspireToolResourceAsync(selection, attach ? "attach" : "debug", cancel);
+            if (by is { } latest && await StillAttaching(acting, null, selection.Resource.Name, latest, cancel) is { } still)
+            {
+                return still;
+            }
+            if (await acting is { } problem)
+            {
+                throw new InvalidOperationException(WithBuildErrors(problem, built.Ended));
+            }
         }
-        Deadline until = Deadline.In(TimeSpan.FromSeconds(Math.Clamp(waitSeconds, 1, 120)));
+        TimeSpan wait = TimeSpan.FromSeconds(Math.Clamp(waitSeconds, 1, 120));
+        Deadline until = Deadline.In(by is { } end ? Min(end.Left, wait) : wait);
         AspireAppRun app = current.Aspire.OwnedApp(selection.AppHostPath);
         DebugSession debugged;
         try
@@ -223,11 +233,30 @@ public sealed partial class PassengerTools
         }))],
         Relationships = AspireJson.Array(resource.Data, "relationships"),
         Commands = [.. resource.Commands.Where(command => command.Enabled).Select(command => command.Name)],
-        Container = AspireJson.Properties(resource.Data, "properties").FirstOrDefault(property => property.Name == "container.id").Value
-            is { ValueKind: JsonValueKind.String } id ? id.GetString() : null,
+        Container = ContainerOf(resource),
     }, app, Session.Aspire.FindService(new AspireSelection(app.Configuration.Project, resource)));
 
-    /// <summary>The AppHost resource command an agent's container_action names: an owned AppHost's resource, by its name or
+    /// <summary>The id of the container a resource runs in; null for one that runs in none, or none yet.</summary>
+    private static string? ContainerOf(AspireResource resource) =>
+        AspireJson.Properties(resource.Data, "properties").FirstOrDefault(property => property.Name == "container.id").Value is { ValueKind: JsonValueKind.String } id ? id.GetString() : null;
+
+    /// <summary>Why a bare name that is an AppHost's resource is acted on as neither: a container, or a Compose project, of the
+    /// person's has it too, each said by a name that reaches it alone. Null where it is the resource's alone, its own
+    /// container's too.</summary>
+    private async Task<string?> NamesTwoAsync(string name, AspireSelection selected, CancellationToken cancel)
+    {
+        (EngineState state, ContainerSnapshot snapshot) = await EngineHoldsAsync(again: false, cancel, containersOnly: true);
+        if (state.Problem is not null && state.Status is not EngineStatus.NoCompose || ContainerRow.Named(snapshot, name) is not { } row
+            || row.Container is { } own && ContainerOf(selected.Resource) is { } its && (its.StartsWith(own.Id, StringComparison.Ordinal) || own.Id.StartsWith(its, StringComparison.Ordinal)))
+        {
+            return null;
+        }
+        string resource = $"the AppHost's resource is {selected.AppHostPath}::{selected.Resource.Name}";
+        return row.Container is { } container ? $"{name} is a container and an AppHost's resource too, so nothing was done: the container is {container.Id}, {resource}"
+            : $"{name} is a Compose project and an AppHost's resource too, so nothing was done: the project's services are {string.Join(", ", row.Project!.Services.Select(s => $"{name}/{s.Service}"))}, {resource}";
+    }
+
+    /// <summary>The AppHost resource command an agent's container_act names: an owned AppHost's resource, by its name or
     /// target, and the command its action names (its own name, or start, stop or restart as Aspire's resource-… one); none
     /// when it names no resource (a container), refused listing the resource's commands when it has none of that name.</summary>
     private async Task<(string? AppHost, string? Resource, string? Command)> AspireCommandOfAsync(string container, string action, CancellationToken cancel)
@@ -237,6 +266,10 @@ public sealed partial class PassengerTools
             || await window.ResolveOwnedAspireResourceAsync(container, null, cancel, allowMissing: !qualified) is not { } selected)
         {
             return default;
+        }
+        if (!qualified && await NamesTwoAsync(container, selected, cancel) is { } both)
+        {
+            throw new ArgumentException(both);
         }
         AspireResourceCommand[] shown = [.. selected.Resource.Commands.Where(command => !command.Hidden)];
         AspireResourceCommand named = shown.FirstOrDefault(command => command.Name == action) ?? shown.FirstOrDefault(command => command.Name == $"resource-{action}")
@@ -254,7 +287,7 @@ public sealed record AspireAppInfo(string AppHostPath, int ProcessId, string Sta
 
 /// <summary>A resource of a run of services as an agent's workspace has it, an AppHost's resource and the container run's
 /// compose service alike: its name, type (Project for a .NET service), state and health, the target the tools' resource
-/// takes; an AppHost's generation, display name, addresses, relationships and enabled commands (container_action runs
+/// takes; an AppHost's generation, display name, addresses, relationships and enabled commands (container_act runs
 /// them), a compose service's published ports; its container (an id, or a compose service's container's name); and for a
 /// .NET service what reaches it from here: what it is held at its start for, the Debug tab debugging it (debug tools'
 /// session) and that session's state, and whether the profiler records it.</summary>

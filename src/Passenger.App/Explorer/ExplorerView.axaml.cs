@@ -15,7 +15,8 @@ using Passenger.Workspace;
 namespace Passenger.App.Explorer;
 
 /// <summary>Files and folders dragged onto a row: moved into the folder it stands for, or copied with the platform's
-/// copy key held (Option on the Mac, Ctrl elsewhere).</summary>
+/// copy key held (Option on the Mac, Ctrl elsewhere); parts of the solution (<see cref="ExplorerNode.Place"/>), into a solution
+/// folder or to its top.</summary>
 public sealed record ExplorerDrop(IReadOnlyList<ExplorerNode> Items, ExplorerNode Target, bool Copy);
 
 /// <summary>The Explorer's views: the solution's projects (or the project opened alone), or the folder as it is on disk.</summary>
@@ -83,7 +84,11 @@ public partial class ExplorerView : UserControl
         Surface.Children.Add(drop);
         drag = new DragGesture<IReadOnlyList<ExplorerNode>>(Surface, drop, DropZoneAt, (items, at) =>
         {
-            if (TargetAt(items, at) is { } target)
+            if (OutsideAt(at) is { } outside)
+            {
+                DroppedOutside?.Invoke(this, (items, outside));
+            }
+            else if (TargetAt(items, at) is { } target)
             {
                 Dropped?.Invoke(this, new ExplorerDrop(items, target, copyHeld));
             }
@@ -92,6 +97,7 @@ public partial class ExplorerView : UserControl
         Rows.AddHandler(PointerPressedEvent, OnRowsPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
         Rows.AddHandler(PointerMovedEvent, OnRowsMoved, RoutingStrategies.Tunnel, handledEventsToo: true);
         Rows.AddHandler(PointerReleasedEvent, OnRowsReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
+        ToolWindows.ListMenus.Own(Rows);
         Rows.ContextRequested += (_, e) =>
         {
             if (Rows.SelectedItem is ExplorerNode node && MenuFor?.Invoke(node) is { Count: > 0 } items)
@@ -128,8 +134,11 @@ public partial class ExplorerView : UserControl
     /// cref="OpensOnClick"/>, by the URI the C# language server names it by.</summary>
     public event EventHandler<string>? GeneratedOpened;
 
-    /// <summary>Opens a row that opens: a file on disk, a document a source generator makes, or a project's file where
-    /// <see cref="OpensProjectFiles"/>; false for any other.</summary>
+    /// <summary>The offer to trust the folder clicked, or opened by a key.</summary>
+    public event EventHandler? TrustAsked;
+
+    /// <summary>Opens a row that opens: a file on disk, a document a source generator makes, a project's file where
+    /// <see cref="OpensProjectFiles"/>, or the offer to trust the folder; false for any other.</summary>
     private bool Open(ExplorerNode node)
     {
         if (OpensProjectFiles && node is { Kind: NodeKind.Project, Path: { } project } && File.Exists(project))
@@ -140,6 +149,11 @@ public partial class ExplorerView : UserControl
         if (node is { Kind: NodeKind.GeneratedFile, Referenced: { } made })
         {
             GeneratedOpened?.Invoke(this, made);
+            return true;
+        }
+        if (node.Kind == NodeKind.TrustOffer)
+        {
+            TrustAsked?.Invoke(this, EventArgs.Empty);
             return true;
         }
         if (!node.IsFile || node.Path is not { } path)
@@ -248,6 +262,27 @@ public partial class ExplorerView : UserControl
             if (Selected is { } chosen && chosen.Path == path)
             {
                 Tree.OpenAsFirstLook(chosen);
+            }
+        }
+    }
+
+    /// <summary>Shows what just moved in the solution where it is now, in a solution folder (by its path in the solution) or at the
+    /// solution's top, the last chosen.</summary>
+    public void RevealMoved(string? into, IReadOnlyList<SolutionPlace> moved)
+    {
+        foreach (SolutionPlace place in moved)
+        {
+            if (place.Kind == SolutionPlaceKind.Folder)
+            {
+                RevealSolutionFolder($"{into ?? "/"}{Path.GetFileName(place.Path.TrimEnd('/'))}/");
+            }
+            else if (into is null)
+            {
+                Reveal(place.Path);
+            }
+            else
+            {
+                RevealSolutionFolder(into, child: place.Path);
             }
         }
     }
@@ -720,7 +755,8 @@ public partial class ExplorerView : UserControl
     }
 
     /// <summary>A row for whichever file or folder the list hands its container: its chevron, icon, name (waved where it
-    /// has errors, quieter and marked where its file is generated code) and detail.</summary>
+    /// has errors, quieter and marked where its file is generated code) and detail, the name kept before the detail
+    /// (<see cref="ListRow.NameFirst"/>).</summary>
     private Control Row()
     {
         RowGlyphs glyphs = new();
@@ -734,10 +770,15 @@ public partial class ExplorerView : UserControl
         // How version control says the file changed, as its name's colour does (ChangedFileRow's letter).
         TextBlock change = new() { Classes = { StyleClasses.Caption, StyleClasses.Strong }, Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         TextBlock detail = ListRow.BesideText();
-        ShrinkingRow.SetKeepsWidth(glyphs, true);
-        ShrinkingRow.SetKeepsWidth(generated, true);
-        ShrinkingRow.SetKeepsWidth(change, true);
-        ShrinkingRow row = new() { Height = ListRow.Height, Children = { glyphs, name, generated, change, detail } };
+        ListRow.NameFirst(name, detail);
+        // The marks, each of a width of its own, stay whole as the name gives way.
+        ShrinkingRow.SetLeast(change, RowIcon.Size);
+        // A migration its database has not got yet.
+        RowIcon waits = RowIcon.Glyph(IconKeys.Update);
+        waits.ForegroundKey = TokenKeys.TextMuted;
+        waits.Margin = new Thickness(Gaps.Small, 0, 0, 0);
+        waits.VerticalAlignment = VerticalAlignment.Center;
+        ShrinkingRow row = new() { Height = ListRow.Height, Children = { glyphs, name, generated, waits, change, detail } };
         return row.Showing<ExplorerNode>(node =>
         {
             row.Margin = node.Indent;
@@ -749,8 +790,12 @@ public partial class ExplorerView : UserControl
             glyphs.IconKey = node.IconKey;
             glyphs.IconBrushKey = node.IconBrushKey;
             ShownWords.Set(name, TextBlock.TextProperty, node.Shown);
-            name.Classes.Set(StyleClasses.Muted, node.MadeBy is not null);
+            name.Classes.Set(StyleClasses.Muted, node.MadeBy is not null || node.Kind == NodeKind.TrustOffer);
             generated.IsVisible = node.MadeBy is not null;
+            waits.IsVisible = node.WaitsIn is not null;
+            Words? waiting = node.WaitsIn is { } database ? Migrations.MigrationsWords.WaitsFor(database) : null;
+            waits[ShownWords.TipProperty] = waiting;
+            waits[ShownWords.NameProperty] = waiting;
             name.HasErrors = node.HasErrors;
             ShownWords.Set(name, AutomationProperties.HelpTextProperty, node.HasErrors ? ExplorerWords.HasErrors : null);
             foreach (TextBlock coloured in (TextBlock[])[name, change])
@@ -769,20 +814,21 @@ public partial class ExplorerView : UserControl
     }
 
     /// <summary>A left press on a file or folder on disk may begin a drag of it, or of the rows chosen with it, and a plain
-    /// one on a file a click that opens it (<see cref="OpensOnClick"/>). The row is the one pressed on, never one the
+    /// one on a file a click that opens it (<see cref="OpensOnClick"/>), or on the offer to trust the folder one that asks. The row is the one pressed on, never one the
     /// scrollbar lies over, so a drag of the bar's thumb stays the bar's.</summary>
     private void OnRowsPressed(object? sender, PointerPressedEventArgs e)
     {
         ExplorerNode? pressed = (e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext as ExplorerNode;
         PointerPoint point = e.GetCurrentPoint(Rows);
         // Shift and Cmd (Ctrl) choose rows, and a second press is a double-click's.
-        clicked = OpensOnClick && pressed is { IsFile: true, Path: not null } or { Kind: NodeKind.GeneratedFile } && point.Properties.IsLeftButtonPressed
+        clicked = (OpensOnClick && pressed is { IsFile: true, Path: not null } or { Kind: NodeKind.GeneratedFile } || pressed is { Kind: NodeKind.TrustOffer })
+            && point.Properties.IsLeftButtonPressed
             && e.KeyModifiers == KeyModifiers.None && e.ClickCount == 1 ? (pressed, point.Position) : null;
-        if (pressed is { IsMovable: true } row)
+        if (pressed is { IsMovable: true } or { Place: not null })
         {
             // The rows chosen as it was pressed: the list then chooses the row alone.
             IReadOnlyList<ExplorerNode> chosen = SelectedNodes;
-            drag.Begin(chosen.Contains(row) ? [.. chosen.Where(n => n.IsMovable)] : [row], e);
+            drag.Begin(chosen.Contains(pressed) ? [.. chosen.Where(n => n.IsMovable == pressed.IsMovable && (n.Place is null) == (pressed.Place is null))] : [pressed], e);
         }
     }
 
@@ -831,6 +877,10 @@ public partial class ExplorerView : UserControl
                 {
                     GeneratedOpened?.Invoke(this, made);
                 }
+                else
+                {
+                    TrustAsked?.Invoke(this, EventArgs.Empty);
+                }
             }
         }
     }
@@ -860,6 +910,10 @@ public partial class ExplorerView : UserControl
         {
             return null;
         }
+        if (items[0].Place is not null)
+        {
+            return PlaceAt(items, row);
+        }
         // A file's folder holds what is dropped on it, past the file a nested one is shown under.
         ExplorerNode? target = row;
         while (target is { Kind: NodeKind.File })
@@ -878,13 +932,56 @@ public partial class ExplorerView : UserControl
         return target;
     }
 
+    /// <summary>The solution folder, or the solution's own row, parts of the solution would go into over a row: it, or what holds it; none
+    /// where all of them are there already, a folder would go inside itself, or a file to the solution's top.</summary>
+    private ExplorerNode? PlaceAt(IReadOnlyList<ExplorerNode> items, ExplorerNode row)
+    {
+        ExplorerNode? target = row;
+        while (target is { HoldsPlaces: false })
+        {
+            target = Tree.Rows.Holder(target);
+        }
+        return target is null || items.All(i => Tree.Rows.Holder(i) == target)
+            || items.Any(i => i.Kind == NodeKind.SolutionFolder && target.SolutionPath?.StartsWith(i.SolutionPath!, StringComparison.Ordinal) == true)
+            || target.Kind == NodeKind.Solution && items.Any(i => i.IsSolutionItem) ? null : target;
+    }
+
+    /// <summary>What a drag past the Explorer's own rows is over, by the point on the screen, as the Explorer may be in a window of its own:
+    /// where it would open or be typed; null for where nothing takes files. The window's.</summary>
+    public Func<IReadOnlyList<ExplorerNode>, PixelPoint, DropZone?>? Outside { get; set; }
+
+    /// <summary>Files dragged out of the Explorer, dropped at a point on the screen.</summary>
+    public event EventHandler<(IReadOnlyList<ExplorerNode> Items, PixelPoint At)>? DroppedOutside;
+
+    /// <summary>Where a point of the surface past its edge is on the screen; null within it.</summary>
+    private PixelPoint? OutsideAt(Point at) => new Rect(Surface.Bounds.Size).Contains(at) || TopLevel.GetTopLevel(this) is null ? null : Surface.PointToScreen(at);
+
     /// <summary>Where a drop lights up: the folder's row with the rows under it that show, as one place.</summary>
     private DropZone? DropZoneAt(IReadOnlyList<ExplorerNode> items, Point at)
     {
-        if (TargetAt(items, at) is not { } target)
+        return OutsideAt(at) is { } outside ? Outside?.Invoke(items, outside) : TargetAt(items, at) is { } target ? ZoneOf(target) : null;
+    }
+
+    /// <summary>The folder or project whose row files from outside the window (the file manager's) are over, which they are copied
+    /// into; null over anything else, a file's row too, and where nothing may go in.</summary>
+    public ExplorerNode? TakesFiles(DragEventArgs e) =>
+        RowAt(e.GetPosition(Rows)) is { Kind: NodeKind.Folder or NodeKind.Project, Into: { } into } row && row.KeptOutOf(into) is null ? row : null;
+
+    /// <summary>Lights the row files from outside would go into, or none.</summary>
+    public void Light(ExplorerNode? target)
+    {
+        if (target is not null && ZoneOf(target) is { Place: { } place })
         {
-            return null;
+            drop.Show(place);
         }
+        else
+        {
+            drop.Hide();
+        }
+    }
+
+    private DropZone? ZoneOf(ExplorerNode target)
+    {
         int first = Tree.Rows.IndexOf(target);
         int last = first;
         while (last + 1 < Tree.Rows.Count && Tree.Rows[last + 1].Depth > target.Depth)

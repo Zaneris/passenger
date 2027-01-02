@@ -8,6 +8,12 @@
     <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
     <OutputType>Exe</OutputType>
   </PropertyGroup>
+  <!-- Windows' apphost of the SDK's own .NET and of .NET 10, for the tests that build an app for Windows elsewhere (FormsPackageTests). -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <PackageDownload Include="Microsoft.NETCore.App.Host.win-x64" Version="[$(BundledNETCoreAppPackageVersion)];[@(KnownAppHostPack->WithMetadataValue('TargetFramework', 'net10.0')->'%(AppHostPackVersion)')]" />
+    <!-- And the other systems', for one that builds an app for each from any of them (FormsAnywhereTests). -->
+    <PackageDownload Include="Microsoft.NETCore.App.Host.osx-arm64;Microsoft.NETCore.App.Host.linux-x64" Exclude="Microsoft.NETCore.App.Host.$(NETCoreSdkRuntimeIdentifier)" Version="[$(BundledNETCoreAppPackageVersion)]" />
+  </ItemGroup>
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk.Web" />
   <Target Name="Build" />
 </Project>

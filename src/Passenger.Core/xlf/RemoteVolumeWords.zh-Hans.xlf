@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="zh-Hans" original="../RemoteVolumeWords.resx">
+    <body>
+      <trans-unit id="NotAnswering">
+        <source>{share} isn't answering</source>
+        <target state="translated" state-qualifier="leveraged-mt">{share} 没有响应</target>
+        <note>Why a file on a network share can't be saved or read, and why an action that needs the open folder is greyed: the machine the share is on doesn't answer now. {share} is the share (\\server\code), or its drive's or mount's name.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

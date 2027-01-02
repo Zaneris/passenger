@@ -1,28 +1,30 @@
+using System.Runtime.InteropServices;
 using Passenger.Core;
 
 namespace Passenger.App.Run;
 
 /// <summary>A project's apphost as a plan starts it: the file, beside the assembly it runs, and the variable naming the .NET
-/// installation it takes its runtime from (<see cref="RuntimeVariables.RootFor"/>): the SDK's, or with <paramref name="X86"/>
-/// the x86 one (<see cref="X86Programs"/>).</summary>
-public sealed record AppHost(string Program, string RootVariable, bool X86 = false);
+/// installation it takes its runtime from (<see cref="RuntimeVariables.RootFor"/>): the SDK's, or where the machine runs it
+/// as another processor's (<paramref name="Emulated"/>) that one's (<see cref="X86Programs"/>, <see cref="X64Programs"/>).</summary>
+public sealed record AppHost(string Program, string RootVariable, Architecture? Emulated = null);
 
 /// <summary>Whether a plan starts a project through the apphost the SDK made for it, as dotnet run does: the program keeps
 /// its own name, icon and, on Windows, its manifest, which <c>dotnet</c> running its assembly loses. An apphost built for
 /// the SDK's own runtime identifier starts so, on the installation the SDK is part of, and a win-x86 one under a 64-bit
-/// Windows SDK on the x86 installation, as Windows runs it, a 64-bit .NET loading no x86 assembly. One built for another
-/// system or processor (an x64 build on an Arm Mac, a Linux one on Windows) would take another installation's runtime or
+/// Windows SDK on the x86 installation, as Windows runs it, a 64-bit .NET loading no x86 assembly; so does an x64 one
+/// under Arm64 Windows' SDK or Apple silicon's, on the x64 installation. One built for another system or processor (a Linux
+/// one on Windows, an x64 one on an Arm Linux) would take another installation's runtime or
 /// none, and the debugger could not follow it, so its assembly runs under <c>dotnet</c>.</summary>
 public static class AppHosts
 {
     /// <summary>The 32-bit x86 processor's name, as PlatformTarget and a runtime identifier write it.</summary>
     public const string X86 = "x86";
 
-    /// <summary>The properties of a project's evaluation <see cref="Of"/> and <see cref="X86Programs.Builds"/> read.</summary>
+    /// <summary>The properties of a project's evaluation <see cref="Of"/>, <see cref="X86Programs.Builds"/> and <see cref="X64Programs.Builds"/> read.</summary>
     public static readonly string[] Properties =
     [
         MSBuildNames.RunCommand, MSBuildNames.RuntimeIdentifier, MSBuildNames.DefaultAppHostRuntimeIdentifier, MSBuildNames.NETCoreSdkRuntimeIdentifier,
-        MSBuildNames.NETCoreSdkPortableRuntimeIdentifier, MSBuildNames.TargetFrameworkVersion, MSBuildNames.PlatformTarget,
+        MSBuildNames.NETCoreSdkPortableRuntimeIdentifier, MSBuildNames.TargetFrameworkVersion, MSBuildNames.PlatformTarget, MSBuildNames.SelfContained,
     ];
 
     /// <summary>Whether a RunCommand is the apphost the SDK makes beside the assembly <paramref name="target"/>: the
@@ -41,7 +43,8 @@ public static class AppHosts
 
     /// <summary>The apphost that starts the assembly <paramref name="target"/> by its project's evaluation
     /// (<paramref name="properties"/>, <see cref="Properties"/> among them); null where dotnet run starts no apphost of it,
-    /// or where the apphost is built for a runtime identifier the SDK's is not, with why in that case.</summary>
+    /// or where the apphost is built for a runtime identifier the SDK's is not, or for another processor than its assembly,
+    /// with why in those cases.</summary>
     public static (AppHost? Started, string? Why) Of(IReadOnlyDictionary<string, string> properties, string target)
     {
         string? command = Value(MSBuildNames.RunCommand);
@@ -52,16 +55,52 @@ public static class AppHosts
         }
         bool x86 = OnWindows(runtime) && ProcessorOf(runtime).Equals(X86, StringComparison.OrdinalIgnoreCase)
             && OnWindows(sdk) && !ProcessorOf(sdk).Equals(X86, StringComparison.OrdinalIgnoreCase);
-        if (!x86 && !string.Equals(runtime, sdk, StringComparison.OrdinalIgnoreCase)
+        bool x64 = X64Programs.RunUnder(sdk) && ProcessorOf(runtime).Equals(X64Programs.X64, StringComparison.OrdinalIgnoreCase)
+            && (OnWindows(sdk) ? OnWindows(runtime) : runtime.StartsWith("osx", StringComparison.OrdinalIgnoreCase));
+        if (!x86 && !x64 && !string.Equals(runtime, sdk, StringComparison.OrdinalIgnoreCase)
             && !string.Equals(runtime, Value(MSBuildNames.NETCoreSdkPortableRuntimeIdentifier), StringComparison.OrdinalIgnoreCase))
         {
             return (null, $"its apphost is built for {runtime}, and the .NET it builds with is {sdk}'s");
         }
+        // PlatformTarget x64 alone gives an x64 apphost on Windows only; a Mac's SDK makes its own, whose .NET cannot load the assembly.
+        if (!x64 && X64Programs.Builds(properties))
+        {
+            return (null, $"its apphost is built for {runtime}, and its assembly for {X64Programs.X64}");
+        }
         string program = Path.Combine(Path.GetDirectoryName(target)!, Path.GetFileName(command));
-        return (new AppHost(program, RootVariable(runtime, Value(MSBuildNames.TargetFrameworkVersion)), x86), null);
+        return (new AppHost(program, RootVariable(runtime, Value(MSBuildNames.TargetFrameworkVersion)), x86 ? Architecture.X86 : x64 ? Architecture.X64 : null), null);
 
         string? Value(string name) => properties.GetValueOrDefault(name) is { Length: > 0 } value ? value : null;
     }
+
+    /// <summary>What a project builds for and the machine it does not run on, by its evaluation: its assembly is for a processor the
+    /// machine runs neither itself nor by emulation, or it carries another system's runtime; null for one its apphost or
+    /// dotnet runs, a build of any processor's for another system among them, and for a device's or a browser's.</summary>
+    public static (string Built, string Machine)? NotHere(IReadOnlyDictionary<string, string> properties)
+    {
+        string? runtime = Value(MSBuildNames.RuntimeIdentifier);
+        if ((Value(MSBuildNames.NETCoreSdkPortableRuntimeIdentifier) ?? Value(MSBuildNames.NETCoreSdkRuntimeIdentifier)) is not { } machine
+            || runtime is not null && SystemOf(runtime) is null)
+        {
+            return null;
+        }
+        bool processor = Value(MSBuildNames.PlatformTarget) is { } target && Processors.Contains(target, StringComparer.OrdinalIgnoreCase)
+            && !target.Equals(ProcessorOf(machine), StringComparison.OrdinalIgnoreCase) && !X86Programs.Builds(properties) && !X64Programs.Builds(properties);
+        bool system = runtime is not null && "true".Equals(Value(MSBuildNames.SelfContained), StringComparison.OrdinalIgnoreCase) && SystemOf(runtime) != SystemOf(machine);
+        return processor || system ? (runtime ?? Value(MSBuildNames.PlatformTarget)!.ToLowerInvariant(), machine) : null;
+
+        string? Value(string name) => properties.GetValueOrDefault(name) is { Length: > 0 } value ? value : null;
+    }
+
+    /// <summary>The processors PlatformTarget names one by one, any other of its values being any.</summary>
+    private static readonly string[] Processors = [X86, X64Programs.X64, "arm", "arm64"];
+
+    /// <summary>The desktop or server system a runtime identifier is of, a distribution's Linux's; null for a device's or a
+    /// browser's.</summary>
+    private static string? SystemOf(string runtime) => OnWindows(runtime) ? "win"
+        : runtime.StartsWith("osx", StringComparison.OrdinalIgnoreCase) ? "osx"
+        : Array.Exists(["android", "ios", "tvos", "maccatalyst", "browser", "wasi"], other => runtime.StartsWith(other, StringComparison.OrdinalIgnoreCase)) ? null
+        : "linux";
 
     /// <summary>The variable naming the .NET installation an apphost for <paramref name="runtime"/> reads first, as dotnet run
     /// sets it: its processor's from .NET 6 on (<paramref name="frameworkVersion"/>, "v10.0"), else the one of every

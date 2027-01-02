@@ -1,0 +1,49 @@
+namespace Passenger.App.Workspace;
+
+/// <summary>One restore of a folder's projects at a time, whoever asks (#3849): Passenger's builds, its package changes and the
+/// C# language server, which restores what it loads. NuGet writes a project's files in obj/ with nothing to keep a second
+/// restore out, and one of the two fails. Asked on any thread, in the order they came.</summary>
+public sealed class RestoreTurns
+{
+    private readonly SemaphoreSlim turn = new(1, 1);
+    private int waiting;
+
+    /// <summary>How many wait for the one restoring now.</summary>
+    public int Waiting => Volatile.Read(ref waiting);
+
+    /// <summary>Whether somebody restores now.</summary>
+    public bool IsTaken => turn.CurrentCount == 0;
+
+    /// <summary>The turn, once whoever has it lets go: the caller's until it is disposed, by any thread, as its restore has
+    /// ended or never began.</summary>
+    /// <param name="waits">Told once where it has to wait.</param>
+    public async Task<IDisposable> TakeAsync(Action? waits, CancellationToken cancel)
+    {
+        Task mine = turn.WaitAsync(cancel);
+        if (!mine.IsCompleted)
+        {
+            Interlocked.Increment(ref waiting);
+            try
+            {
+                waits?.Invoke();
+                await mine;
+            }
+            finally
+            {
+                Interlocked.Decrement(ref waiting);
+            }
+        }
+        else
+        {
+            await mine;
+        }
+        return new Turn(turn);
+    }
+
+    private sealed class Turn(SemaphoreSlim turn) : IDisposable
+    {
+        private SemaphoreSlim? held = turn;
+
+        public void Dispose() => Interlocked.Exchange(ref held, null)?.Release();
+    }
+}

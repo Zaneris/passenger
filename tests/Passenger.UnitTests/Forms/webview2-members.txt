@@ -1,0 +1,968 @@
+CoreWebView2.AddHostObjectToScript(string, object): void
+CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(string): System.Threading.Tasks.Task<string>
+CoreWebView2.AddWebResourceRequestedFilter(string, CoreWebView2WebResourceContext): void
+CoreWebView2.AddWebResourceRequestedFilter(string, CoreWebView2WebResourceContext, CoreWebView2WebResourceRequestSourceKinds): void
+CoreWebView2.BasicAuthenticationRequested: System.EventHandler<CoreWebView2BasicAuthenticationRequestedEventArgs> event
+CoreWebView2.BrowserProcessId: uint get
+CoreWebView2.CallDevToolsProtocolMethodAsync(string, string): System.Threading.Tasks.Task<string>
+CoreWebView2.CallDevToolsProtocolMethodForSessionAsync(string, string, string): System.Threading.Tasks.Task<string>
+CoreWebView2.CanGoBack: bool get
+CoreWebView2.CanGoForward: bool get
+CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat, System.IO.Stream): System.Threading.Tasks.Task
+CoreWebView2.ClearServerCertificateErrorActionsAsync(): System.Threading.Tasks.Task
+CoreWebView2.ClearVirtualHostNameToFolderMapping(string): void
+CoreWebView2.ClientCertificateRequested: System.EventHandler<CoreWebView2ClientCertificateRequestedEventArgs> event
+CoreWebView2.CloseDefaultDownloadDialog(): void
+CoreWebView2.ContainsFullScreenElement: bool get
+CoreWebView2.ContainsFullScreenElementChanged: System.EventHandler<object> event
+CoreWebView2.ContentLoading: System.EventHandler<CoreWebView2ContentLoadingEventArgs> event
+CoreWebView2.ContextMenuRequested: System.EventHandler<CoreWebView2ContextMenuRequestedEventArgs> event
+CoreWebView2.CookieManager: CoreWebView2CookieManager get
+CoreWebView2.CreateFromComICoreWebView2(nint): CoreWebView2
+CoreWebView2.DOMContentLoaded: System.EventHandler<CoreWebView2DOMContentLoadedEventArgs> event
+CoreWebView2.DedicatedWorkerCreated: System.EventHandler<CoreWebView2DedicatedWorkerCreatedEventArgs> event
+CoreWebView2.DefaultDownloadDialogCornerAlignment: CoreWebView2DefaultDownloadDialogCornerAlignment get set
+CoreWebView2.DefaultDownloadDialogMargin: System.Drawing.Point get set
+CoreWebView2.DocumentTitle: string get
+CoreWebView2.DocumentTitleChanged: System.EventHandler<object> event
+CoreWebView2.DownloadStarting: System.EventHandler<CoreWebView2DownloadStartingEventArgs> event
+CoreWebView2.Environment: CoreWebView2Environment get
+CoreWebView2.ExecuteScriptAsync(string): System.Threading.Tasks.Task<string>
+CoreWebView2.ExecuteScriptWithResultAsync(string): System.Threading.Tasks.Task<CoreWebView2ExecuteScriptResult>
+CoreWebView2.FaviconChanged: System.EventHandler<object> event
+CoreWebView2.FaviconUri: string get
+CoreWebView2.Find: CoreWebView2Find get
+CoreWebView2.FrameCreated: System.EventHandler<CoreWebView2FrameCreatedEventArgs> event
+CoreWebView2.FrameId: uint get
+CoreWebView2.FrameNavigationCompleted: System.EventHandler<CoreWebView2NavigationCompletedEventArgs> event
+CoreWebView2.FrameNavigationStarting: System.EventHandler<CoreWebView2NavigationStartingEventArgs> event
+CoreWebView2.GetComICoreWebView2(): nint
+CoreWebView2.GetDevToolsProtocolEventReceiver(string): CoreWebView2DevToolsProtocolEventReceiver
+CoreWebView2.GetFaviconAsync(CoreWebView2FaviconImageFormat): System.Threading.Tasks.Task<System.IO.Stream>
+CoreWebView2.GoBack(): void
+CoreWebView2.GoForward(): void
+CoreWebView2.HistoryChanged: System.EventHandler<object> event
+CoreWebView2.IsDefaultDownloadDialogOpen: bool get
+CoreWebView2.IsDefaultDownloadDialogOpenChanged: System.EventHandler<object> event
+CoreWebView2.IsDocumentPlayingAudio: bool get
+CoreWebView2.IsDocumentPlayingAudioChanged: System.EventHandler<object> event
+CoreWebView2.IsMuted: bool get set
+CoreWebView2.IsMutedChanged: System.EventHandler<object> event
+CoreWebView2.IsSuspended: bool get
+CoreWebView2.LaunchingExternalUriScheme: System.EventHandler<CoreWebView2LaunchingExternalUriSchemeEventArgs> event
+CoreWebView2.MemoryUsageTargetLevel: CoreWebView2MemoryUsageTargetLevel get set
+CoreWebView2.Navigate(string): void
+CoreWebView2.NavigateToString(string): void
+CoreWebView2.NavigateWithWebResourceRequest(CoreWebView2WebResourceRequest): void
+CoreWebView2.NavigationCompleted: System.EventHandler<CoreWebView2NavigationCompletedEventArgs> event
+CoreWebView2.NavigationStarting: System.EventHandler<CoreWebView2NavigationStartingEventArgs> event
+CoreWebView2.NewWindowRequested: System.EventHandler<CoreWebView2NewWindowRequestedEventArgs> event
+CoreWebView2.NotificationReceived: System.EventHandler<CoreWebView2NotificationReceivedEventArgs> event
+CoreWebView2.OpenDefaultDownloadDialog(): void
+CoreWebView2.OpenDevToolsWindow(): void
+CoreWebView2.OpenTaskManagerWindow(): void
+CoreWebView2.PermissionRequested: System.EventHandler<CoreWebView2PermissionRequestedEventArgs> event
+CoreWebView2.PostSharedBufferToScript(CoreWebView2SharedBuffer, CoreWebView2SharedBufferAccess, string): void
+CoreWebView2.PostWebMessageAsJson(string): void
+CoreWebView2.PostWebMessageAsJson(string, System.Collections.Generic.List<object>): void
+CoreWebView2.PostWebMessageAsString(string): void
+CoreWebView2.PrintAsync(CoreWebView2PrintSettings): System.Threading.Tasks.Task<CoreWebView2PrintStatus>
+CoreWebView2.PrintToPdfAsync(string, CoreWebView2PrintSettings): System.Threading.Tasks.Task<bool>
+CoreWebView2.PrintToPdfStreamAsync(CoreWebView2PrintSettings): System.Threading.Tasks.Task<System.IO.Stream>
+CoreWebView2.ProcessFailed: System.EventHandler<CoreWebView2ProcessFailedEventArgs> event
+CoreWebView2.Profile: CoreWebView2Profile get
+CoreWebView2.Reload(): void
+CoreWebView2.RemoveHostObjectFromScript(string): void
+CoreWebView2.RemoveScriptToExecuteOnDocumentCreated(string): void
+CoreWebView2.RemoveWebResourceRequestedFilter(string, CoreWebView2WebResourceContext): void
+CoreWebView2.RemoveWebResourceRequestedFilter(string, CoreWebView2WebResourceContext, CoreWebView2WebResourceRequestSourceKinds): void
+CoreWebView2.Resume(): void
+CoreWebView2.SaveAsUIShowing: System.EventHandler<CoreWebView2SaveAsUIShowingEventArgs> event
+CoreWebView2.SaveFileSecurityCheckStarting: System.EventHandler<CoreWebView2SaveFileSecurityCheckStartingEventArgs> event
+CoreWebView2.ScreenCaptureStarting: System.EventHandler<CoreWebView2ScreenCaptureStartingEventArgs> event
+CoreWebView2.ScriptDialogOpening: System.EventHandler<CoreWebView2ScriptDialogOpeningEventArgs> event
+CoreWebView2.ServerCertificateErrorDetected: System.EventHandler<CoreWebView2ServerCertificateErrorDetectedEventArgs> event
+CoreWebView2.SetVirtualHostNameToFolderMapping(string, string, CoreWebView2HostResourceAccessKind): void
+CoreWebView2.Settings: CoreWebView2Settings get
+CoreWebView2.ShowPrintUI(): void
+CoreWebView2.ShowPrintUI(CoreWebView2PrintDialogKind): void
+CoreWebView2.ShowSaveAsUIAsync(): System.Threading.Tasks.Task<CoreWebView2SaveAsUIResult>
+CoreWebView2.Source: string get
+CoreWebView2.SourceChanged: System.EventHandler<CoreWebView2SourceChangedEventArgs> event
+CoreWebView2.StatusBarText: string get
+CoreWebView2.StatusBarTextChanged: System.EventHandler<object> event
+CoreWebView2.Stop(): void
+CoreWebView2.TrySuspendAsync(): System.Threading.Tasks.Task<bool>
+CoreWebView2.WebMessageReceived: System.EventHandler<CoreWebView2WebMessageReceivedEventArgs> event
+CoreWebView2.WebResourceRequested: System.EventHandler<CoreWebView2WebResourceRequestedEventArgs> event
+CoreWebView2.WebResourceResponseReceived: System.EventHandler<CoreWebView2WebResourceResponseReceivedEventArgs> event
+CoreWebView2.WindowCloseRequested: System.EventHandler<object> event
+CoreWebView2AcceleratorKeyPressedEventArgs.Handled: bool get set
+CoreWebView2AcceleratorKeyPressedEventArgs.IsBrowserAcceleratorKeyEnabled: bool get set
+CoreWebView2AcceleratorKeyPressedEventArgs.KeyEventKind: CoreWebView2KeyEventKind get
+CoreWebView2AcceleratorKeyPressedEventArgs.KeyEventLParam: int get
+CoreWebView2AcceleratorKeyPressedEventArgs.PhysicalKeyStatus: CoreWebView2PhysicalKeyStatus get
+CoreWebView2AcceleratorKeyPressedEventArgs.VirtualKey: uint get
+CoreWebView2BasicAuthenticationRequestedEventArgs.Cancel: bool get set
+CoreWebView2BasicAuthenticationRequestedEventArgs.Challenge: string get
+CoreWebView2BasicAuthenticationRequestedEventArgs.GetDeferral(): CoreWebView2Deferral
+CoreWebView2BasicAuthenticationRequestedEventArgs.Response: CoreWebView2BasicAuthenticationResponse get
+CoreWebView2BasicAuthenticationRequestedEventArgs.Uri: string get
+CoreWebView2BasicAuthenticationResponse.Password: string get set
+CoreWebView2BasicAuthenticationResponse.UserName: string get set
+CoreWebView2BoundsMode.UseRasterizationScale = 1
+CoreWebView2BoundsMode.UseRawPixels = 0
+CoreWebView2BrowserExtension.EnableAsync(bool): System.Threading.Tasks.Task
+CoreWebView2BrowserExtension.Id: string get
+CoreWebView2BrowserExtension.IsEnabled: bool get
+CoreWebView2BrowserExtension.Name: string get
+CoreWebView2BrowserExtension.RemoveAsync(): System.Threading.Tasks.Task
+CoreWebView2BrowserProcessExitKind.Failed = 1
+CoreWebView2BrowserProcessExitKind.Normal = 0
+CoreWebView2BrowserProcessExitedEventArgs.BrowserProcessExitKind: CoreWebView2BrowserProcessExitKind get
+CoreWebView2BrowserProcessExitedEventArgs.BrowserProcessId: uint get
+CoreWebView2BrowsingDataKinds.AllDomStorage = 32
+CoreWebView2BrowsingDataKinds.AllProfile = 16384
+CoreWebView2BrowsingDataKinds.AllSite = 128
+CoreWebView2BrowsingDataKinds.BrowsingHistory = 4096
+CoreWebView2BrowsingDataKinds.CacheStorage = 16
+CoreWebView2BrowsingDataKinds.Cookies = 64
+CoreWebView2BrowsingDataKinds.DiskCache = 256
+CoreWebView2BrowsingDataKinds.DownloadHistory = 512
+CoreWebView2BrowsingDataKinds.FileSystems = 1
+CoreWebView2BrowsingDataKinds.GeneralAutofill = 1024
+CoreWebView2BrowsingDataKinds.IndexedDb = 2
+CoreWebView2BrowsingDataKinds.LocalStorage = 4
+CoreWebView2BrowsingDataKinds.PasswordAutosave = 2048
+CoreWebView2BrowsingDataKinds.ServiceWorkers = 32768
+CoreWebView2BrowsingDataKinds.Settings = 8192
+CoreWebView2BrowsingDataKinds.WebSql = 8
+CoreWebView2CapturePreviewImageFormat.Jpeg = 1
+CoreWebView2CapturePreviewImageFormat.Png = 0
+CoreWebView2Certificate.DerEncodedSerialNumber: string get
+CoreWebView2Certificate.DisplayName: string get
+CoreWebView2Certificate.Issuer: string get
+CoreWebView2Certificate.PemEncodedIssuerCertificateChain: System.Collections.Generic.IReadOnlyList<string> get
+CoreWebView2Certificate.Subject: string get
+CoreWebView2Certificate.ToPemEncoding(): string
+CoreWebView2Certificate.ToX509Certificate2(): System.Security.Cryptography.X509Certificates.X509Certificate2
+CoreWebView2Certificate.ValidFrom: System.DateTime get
+CoreWebView2Certificate.ValidTo: System.DateTime get
+CoreWebView2ChannelSearchKind.LeastStable = 1
+CoreWebView2ChannelSearchKind.MostStable = 0
+CoreWebView2ClientCertificate.DerEncodedSerialNumber: string get
+CoreWebView2ClientCertificate.DisplayName: string get
+CoreWebView2ClientCertificate.Issuer: string get
+CoreWebView2ClientCertificate.Kind: CoreWebView2ClientCertificateKind get
+CoreWebView2ClientCertificate.PemEncodedIssuerCertificateChain: System.Collections.Generic.IReadOnlyList<string> get
+CoreWebView2ClientCertificate.Subject: string get
+CoreWebView2ClientCertificate.ToPemEncoding(): string
+CoreWebView2ClientCertificate.ToX509Certificate2(): System.Security.Cryptography.X509Certificates.X509Certificate2
+CoreWebView2ClientCertificate.ValidFrom: System.DateTime get
+CoreWebView2ClientCertificate.ValidTo: System.DateTime get
+CoreWebView2ClientCertificateKind.Other = 2
+CoreWebView2ClientCertificateKind.Pin = 1
+CoreWebView2ClientCertificateKind.SmartCard = 0
+CoreWebView2ClientCertificateRequestedEventArgs.AllowedCertificateAuthorities: System.Collections.Generic.IReadOnlyList<string> get
+CoreWebView2ClientCertificateRequestedEventArgs.Cancel: bool get set
+CoreWebView2ClientCertificateRequestedEventArgs.GetDeferral(): CoreWebView2Deferral
+CoreWebView2ClientCertificateRequestedEventArgs.Handled: bool get set
+CoreWebView2ClientCertificateRequestedEventArgs.Host: string get
+CoreWebView2ClientCertificateRequestedEventArgs.IsProxy: bool get
+CoreWebView2ClientCertificateRequestedEventArgs.MutuallyTrustedCertificates: System.Collections.Generic.IReadOnlyList<CoreWebView2ClientCertificate> get
+CoreWebView2ClientCertificateRequestedEventArgs.Port: int get
+CoreWebView2ClientCertificateRequestedEventArgs.SelectedCertificate: CoreWebView2ClientCertificate get set
+CoreWebView2Color.A: byte
+CoreWebView2Color.B: byte
+CoreWebView2Color.G: byte
+CoreWebView2Color.R: byte
+CoreWebView2CompositionController.Cursor: nint get
+CoreWebView2CompositionController.CursorChanged: System.EventHandler<object> event
+CoreWebView2CompositionController.DragLeave(): void
+CoreWebView2CompositionController.GetNonClientRegionAtPoint(System.Drawing.Point): CoreWebView2NonClientRegionKind
+CoreWebView2CompositionController.NonClientRegionChanged: System.EventHandler<CoreWebView2NonClientRegionChangedEventArgs> event
+CoreWebView2CompositionController.QueryNonClientRegion(CoreWebView2NonClientRegionKind): System.Collections.Generic.IReadOnlyList<System.Drawing.Rectangle>
+CoreWebView2CompositionController.RootVisualTarget: object get set
+CoreWebView2CompositionController.SendMouseInput(CoreWebView2MouseEventKind, CoreWebView2MouseEventVirtualKeys, uint, System.Drawing.Point): void
+CoreWebView2CompositionController.SendPointerInput(CoreWebView2PointerEventKind, CoreWebView2PointerInfo): void
+CoreWebView2CompositionController.SystemCursorId: uint get
+CoreWebView2ContentLoadingEventArgs.IsErrorPage: bool get
+CoreWebView2ContentLoadingEventArgs.NavigationId: ulong get
+CoreWebView2ContextMenuItem.Children: System.Collections.Generic.IList<CoreWebView2ContextMenuItem> get
+CoreWebView2ContextMenuItem.CommandId: int get
+CoreWebView2ContextMenuItem.CustomItemSelected: System.EventHandler<object> event
+CoreWebView2ContextMenuItem.Icon: System.IO.Stream get
+CoreWebView2ContextMenuItem.IsChecked: bool get set
+CoreWebView2ContextMenuItem.IsEnabled: bool get set
+CoreWebView2ContextMenuItem.Kind: CoreWebView2ContextMenuItemKind get
+CoreWebView2ContextMenuItem.Label: string get
+CoreWebView2ContextMenuItem.Name: string get
+CoreWebView2ContextMenuItem.ShortcutKeyDescription: string get
+CoreWebView2ContextMenuItemKind.CheckBox = 1
+CoreWebView2ContextMenuItemKind.Command = 0
+CoreWebView2ContextMenuItemKind.Radio = 2
+CoreWebView2ContextMenuItemKind.Separator = 3
+CoreWebView2ContextMenuItemKind.Submenu = 4
+CoreWebView2ContextMenuRequestedEventArgs.ContextMenuTarget: CoreWebView2ContextMenuTarget get
+CoreWebView2ContextMenuRequestedEventArgs.GetDeferral(): CoreWebView2Deferral
+CoreWebView2ContextMenuRequestedEventArgs.Handled: bool get set
+CoreWebView2ContextMenuRequestedEventArgs.Location: System.Drawing.Point get
+CoreWebView2ContextMenuRequestedEventArgs.MenuItems: System.Collections.Generic.IList<CoreWebView2ContextMenuItem> get
+CoreWebView2ContextMenuRequestedEventArgs.SelectedCommandId: int get set
+CoreWebView2ContextMenuTarget.FrameUri: string get
+CoreWebView2ContextMenuTarget.HasLinkText: bool get
+CoreWebView2ContextMenuTarget.HasLinkUri: bool get
+CoreWebView2ContextMenuTarget.HasSelection: bool get
+CoreWebView2ContextMenuTarget.HasSourceUri: bool get
+CoreWebView2ContextMenuTarget.IsEditable: bool get
+CoreWebView2ContextMenuTarget.IsRequestedForMainFrame: bool get
+CoreWebView2ContextMenuTarget.Kind: CoreWebView2ContextMenuTargetKind get
+CoreWebView2ContextMenuTarget.LinkText: string get
+CoreWebView2ContextMenuTarget.LinkUri: string get
+CoreWebView2ContextMenuTarget.PageUri: string get
+CoreWebView2ContextMenuTarget.SelectionText: string get
+CoreWebView2ContextMenuTarget.SourceUri: string get
+CoreWebView2ContextMenuTargetKind.Audio = 3
+CoreWebView2ContextMenuTargetKind.Image = 1
+CoreWebView2ContextMenuTargetKind.Page = 0
+CoreWebView2ContextMenuTargetKind.SelectedText = 2
+CoreWebView2ContextMenuTargetKind.Video = 4
+CoreWebView2Controller.AcceleratorKeyPressed: System.EventHandler<CoreWebView2AcceleratorKeyPressedEventArgs> event
+CoreWebView2Controller.AllowExternalDrop: bool get set
+CoreWebView2Controller.Bounds: System.Drawing.Rectangle get set
+CoreWebView2Controller.BoundsMode: CoreWebView2BoundsMode get set
+CoreWebView2Controller.Close(): void
+CoreWebView2Controller.CoreWebView2: CoreWebView2 get
+CoreWebView2Controller.DefaultBackgroundColor: System.Drawing.Color get set
+CoreWebView2Controller.GotFocus: System.EventHandler<object> event
+CoreWebView2Controller.IsVisible: bool get set
+CoreWebView2Controller.LostFocus: System.EventHandler<object> event
+CoreWebView2Controller.MoveFocus(CoreWebView2MoveFocusReason): void
+CoreWebView2Controller.MoveFocusRequested: System.EventHandler<CoreWebView2MoveFocusRequestedEventArgs> event
+CoreWebView2Controller.NotifyParentWindowPositionChanged(): void
+CoreWebView2Controller.ParentWindow: nint get set
+CoreWebView2Controller.RasterizationScale: double get set
+CoreWebView2Controller.RasterizationScaleChanged: System.EventHandler<object> event
+CoreWebView2Controller.SetBoundsAndZoomFactor(System.Drawing.Rectangle, double): void
+CoreWebView2Controller.ShouldDetectMonitorScaleChanges: bool get set
+CoreWebView2Controller.ZoomFactor: double get set
+CoreWebView2Controller.ZoomFactorChanged: System.EventHandler<object> event
+CoreWebView2ControllerOptions.AllowHostInputProcessing: bool get set
+CoreWebView2ControllerOptions.DefaultBackgroundColor: System.Drawing.Color get set
+CoreWebView2ControllerOptions.IsInPrivateModeEnabled: bool get set
+CoreWebView2ControllerOptions.ProfileName: string get set
+CoreWebView2ControllerOptions.ScriptLocale: string get set
+CoreWebView2Cookie.Domain: string get
+CoreWebView2Cookie.Expires: System.DateTime get set
+CoreWebView2Cookie.IsHttpOnly: bool get set
+CoreWebView2Cookie.IsSecure: bool get set
+CoreWebView2Cookie.IsSession: bool get
+CoreWebView2Cookie.Name: string get
+CoreWebView2Cookie.Path: string get
+CoreWebView2Cookie.SameSite: CoreWebView2CookieSameSiteKind get set
+CoreWebView2Cookie.ToSystemNetCookie(): System.Net.Cookie
+CoreWebView2Cookie.Value: string get set
+CoreWebView2CookieManager.AddOrUpdateCookie(CoreWebView2Cookie): void
+CoreWebView2CookieManager.CopyCookie(CoreWebView2Cookie): CoreWebView2Cookie
+CoreWebView2CookieManager.CreateCookie(string, string, string, string): CoreWebView2Cookie
+CoreWebView2CookieManager.CreateCookieWithSystemNetCookie(System.Net.Cookie): CoreWebView2Cookie
+CoreWebView2CookieManager.DeleteAllCookies(): void
+CoreWebView2CookieManager.DeleteCookie(CoreWebView2Cookie): void
+CoreWebView2CookieManager.DeleteCookies(string, string): void
+CoreWebView2CookieManager.DeleteCookiesWithDomainAndPath(string, string, string): void
+CoreWebView2CookieManager.GetCookiesAsync(string): System.Threading.Tasks.Task<System.Collections.Generic.List<CoreWebView2Cookie>>
+CoreWebView2CookieSameSiteKind.Lax = 1
+CoreWebView2CookieSameSiteKind.None = 0
+CoreWebView2CookieSameSiteKind.Strict = 2
+CoreWebView2CrashReport.BucketId: string get
+CoreWebView2CrashReport.CrashReportId: string get
+CoreWebView2CrashReport.ExceptionCode: uint get
+CoreWebView2CrashReport.FaultOffset: ulong get
+CoreWebView2CrashReport.FaultingModuleName: string get
+CoreWebView2CrashReport.FaultingModuleVersion: string get
+CoreWebView2CrashReport.ReportTime: ulong get
+CoreWebView2CustomSchemeRegistration..ctor(string): void
+CoreWebView2CustomSchemeRegistration.AllowedOrigins: System.Collections.Generic.List<string> get set
+CoreWebView2CustomSchemeRegistration.HasAuthorityComponent: bool get set
+CoreWebView2CustomSchemeRegistration.SchemeName: string get
+CoreWebView2CustomSchemeRegistration.TreatAsSecure: bool get set
+CoreWebView2DOMContentLoadedEventArgs.NavigationId: ulong get
+CoreWebView2DedicatedWorker.DedicatedWorkerCreated: System.EventHandler<CoreWebView2DedicatedWorkerCreatedEventArgs> event
+CoreWebView2DedicatedWorker.Destroying: System.EventHandler<object> event
+CoreWebView2DedicatedWorker.PostWebMessageAsJson(string): void
+CoreWebView2DedicatedWorker.PostWebMessageAsString(string): void
+CoreWebView2DedicatedWorker.ScriptUri: string get
+CoreWebView2DedicatedWorker.WebMessageReceived: System.EventHandler<CoreWebView2WebMessageReceivedEventArgs> event
+CoreWebView2DedicatedWorkerCreatedEventArgs.OriginalSourceFrameInfo: CoreWebView2FrameInfo get
+CoreWebView2DedicatedWorkerCreatedEventArgs.Worker: CoreWebView2DedicatedWorker get
+CoreWebView2DefaultDownloadDialogCornerAlignment.BottomLeft = 2
+CoreWebView2DefaultDownloadDialogCornerAlignment.BottomRight = 3
+CoreWebView2DefaultDownloadDialogCornerAlignment.TopLeft = 0
+CoreWebView2DefaultDownloadDialogCornerAlignment.TopRight = 1
+CoreWebView2Deferral.Complete(): void
+CoreWebView2Deferral.Dispose(): void
+CoreWebView2DevToolsProtocolEventReceivedEventArgs.ParameterObjectAsJson: string get
+CoreWebView2DevToolsProtocolEventReceivedEventArgs.SessionId: string get
+CoreWebView2DevToolsProtocolEventReceiver.DevToolsProtocolEventReceived: System.EventHandler<CoreWebView2DevToolsProtocolEventReceivedEventArgs> event
+CoreWebView2DiagnosticCategory.NetworkRequest = 0
+CoreWebView2DiagnosticMonitor.Close(): void
+CoreWebView2DiagnosticMonitor.DiagnosticReceived: System.EventHandler<CoreWebView2DiagnosticReceivedEventArgs> event
+CoreWebView2DiagnosticMonitor.RemoveDiagnosticFilter(CoreWebView2DiagnosticCategory): void
+CoreWebView2DiagnosticMonitor.SetDiagnosticFilter(CoreWebView2DiagnosticCategory, string): void
+CoreWebView2DiagnosticReceivedEventArgs.Category: CoreWebView2DiagnosticCategory get
+CoreWebView2DiagnosticReceivedEventArgs.DetailsAsJson: string get
+CoreWebView2DiagnosticReceivedEventArgs.Scope: CoreWebView2DiagnosticScope get
+CoreWebView2DiagnosticReceivedEventArgs.Timestamp: long get
+CoreWebView2DiagnosticScope.Environment = 2
+CoreWebView2DiagnosticScope.Profile = 1
+CoreWebView2DiagnosticScope.Webview = 0
+CoreWebView2DownloadInterruptReason.DownloadProcessCrashed = 29
+CoreWebView2DownloadInterruptReason.FileAccessDenied = 2
+CoreWebView2DownloadInterruptReason.FileBlockedByPolicy = 8
+CoreWebView2DownloadInterruptReason.FileFailed = 1
+CoreWebView2DownloadInterruptReason.FileHashMismatch = 11
+CoreWebView2DownloadInterruptReason.FileMalicious = 6
+CoreWebView2DownloadInterruptReason.FileNameTooLong = 4
+CoreWebView2DownloadInterruptReason.FileNoSpace = 3
+CoreWebView2DownloadInterruptReason.FileSecurityCheckFailed = 9
+CoreWebView2DownloadInterruptReason.FileTooLarge = 5
+CoreWebView2DownloadInterruptReason.FileTooShort = 10
+CoreWebView2DownloadInterruptReason.FileTransientError = 7
+CoreWebView2DownloadInterruptReason.NetworkDisconnected = 14
+CoreWebView2DownloadInterruptReason.NetworkFailed = 12
+CoreWebView2DownloadInterruptReason.NetworkInvalidRequest = 16
+CoreWebView2DownloadInterruptReason.NetworkServerDown = 15
+CoreWebView2DownloadInterruptReason.NetworkTimeout = 13
+CoreWebView2DownloadInterruptReason.None = 0
+CoreWebView2DownloadInterruptReason.ServerBadContent = 19
+CoreWebView2DownloadInterruptReason.ServerCertificateProblem = 21
+CoreWebView2DownloadInterruptReason.ServerContentLengthMismatch = 24
+CoreWebView2DownloadInterruptReason.ServerCrossOriginRedirect = 25
+CoreWebView2DownloadInterruptReason.ServerFailed = 17
+CoreWebView2DownloadInterruptReason.ServerForbidden = 22
+CoreWebView2DownloadInterruptReason.ServerNoRange = 18
+CoreWebView2DownloadInterruptReason.ServerUnauthorized = 20
+CoreWebView2DownloadInterruptReason.ServerUnexpectedResponse = 23
+CoreWebView2DownloadInterruptReason.UserCanceled = 26
+CoreWebView2DownloadInterruptReason.UserPaused = 28
+CoreWebView2DownloadInterruptReason.UserShutdown = 27
+CoreWebView2DownloadOperation.BytesReceived: long get
+CoreWebView2DownloadOperation.BytesReceivedChanged: System.EventHandler<object> event
+CoreWebView2DownloadOperation.CanResume: bool get
+CoreWebView2DownloadOperation.Cancel(): void
+CoreWebView2DownloadOperation.ContentDisposition: string get
+CoreWebView2DownloadOperation.EstimatedEndTime: System.DateTime get
+CoreWebView2DownloadOperation.EstimatedEndTimeChanged: System.EventHandler<object> event
+CoreWebView2DownloadOperation.InterruptReason: CoreWebView2DownloadInterruptReason get
+CoreWebView2DownloadOperation.MimeType: string get
+CoreWebView2DownloadOperation.Pause(): void
+CoreWebView2DownloadOperation.ResultFilePath: string get
+CoreWebView2DownloadOperation.Resume(): void
+CoreWebView2DownloadOperation.State: CoreWebView2DownloadState get
+CoreWebView2DownloadOperation.StateChanged: System.EventHandler<object> event
+CoreWebView2DownloadOperation.TotalBytesToReceive: ulong? get
+CoreWebView2DownloadOperation.Uri: string get
+CoreWebView2DownloadStartingEventArgs.Cancel: bool get set
+CoreWebView2DownloadStartingEventArgs.DownloadOperation: CoreWebView2DownloadOperation get
+CoreWebView2DownloadStartingEventArgs.GetDeferral(): CoreWebView2Deferral
+CoreWebView2DownloadStartingEventArgs.Handled: bool get set
+CoreWebView2DownloadStartingEventArgs.ResultFilePath: string get set
+CoreWebView2DownloadState.Completed = 2
+CoreWebView2DownloadState.InProgress = 0
+CoreWebView2DownloadState.Interrupted = 1
+CoreWebView2Environment.BrowserProcessExited: System.EventHandler<CoreWebView2BrowserProcessExitedEventArgs> event
+CoreWebView2Environment.BrowserVersionString: string get
+CoreWebView2Environment.CompareBrowserVersions(string, string): int
+CoreWebView2Environment.CreateAsync(string, string, CoreWebView2EnvironmentOptions): System.Threading.Tasks.Task<CoreWebView2Environment>
+CoreWebView2Environment.CreateContextMenuItem(string, System.IO.Stream, CoreWebView2ContextMenuItemKind): CoreWebView2ContextMenuItem
+CoreWebView2Environment.CreateCoreWebView2CompositionControllerAsync(nint): System.Threading.Tasks.Task<CoreWebView2CompositionController>
+CoreWebView2Environment.CreateCoreWebView2CompositionControllerAsync(nint, CoreWebView2ControllerOptions): System.Threading.Tasks.Task<CoreWebView2CompositionController>
+CoreWebView2Environment.CreateCoreWebView2ControllerAsync(nint): System.Threading.Tasks.Task<CoreWebView2Controller>
+CoreWebView2Environment.CreateCoreWebView2ControllerAsync(nint, CoreWebView2ControllerOptions): System.Threading.Tasks.Task<CoreWebView2Controller>
+CoreWebView2Environment.CreateCoreWebView2ControllerOptions(): CoreWebView2ControllerOptions
+CoreWebView2Environment.CreateCoreWebView2PointerInfo(): CoreWebView2PointerInfo
+CoreWebView2Environment.CreateDiagnosticMonitor(): CoreWebView2DiagnosticMonitor
+CoreWebView2Environment.CreateFindOptions(): CoreWebView2FindOptions
+CoreWebView2Environment.CreatePrintSettings(): CoreWebView2PrintSettings
+CoreWebView2Environment.CreateSharedBuffer(ulong): CoreWebView2SharedBuffer
+CoreWebView2Environment.CreateWebFileSystemDirectoryHandle(string, CoreWebView2FileSystemHandlePermission): CoreWebView2FileSystemHandle
+CoreWebView2Environment.CreateWebFileSystemFileHandle(string, CoreWebView2FileSystemHandlePermission): CoreWebView2FileSystemHandle
+CoreWebView2Environment.CreateWebResourceRequest(string, string, System.IO.Stream, string): CoreWebView2WebResourceRequest
+CoreWebView2Environment.CreateWebResourceResponse(System.IO.Stream, int, string, string): CoreWebView2WebResourceResponse
+CoreWebView2Environment.FailureReportFolderPath: string get
+CoreWebView2Environment.GetAvailableBrowserVersionString(string): string
+CoreWebView2Environment.GetAvailableBrowserVersionString(string, CoreWebView2EnvironmentOptions): string
+CoreWebView2Environment.GetProcessExtendedInfosAsync(): System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CoreWebView2ProcessExtendedInfo>>
+CoreWebView2Environment.GetProcessInfos(): System.Collections.Generic.IReadOnlyList<CoreWebView2ProcessInfo>
+CoreWebView2Environment.NewBrowserVersionAvailable: System.EventHandler<object> event
+CoreWebView2Environment.ProcessInfosChanged: System.EventHandler<object> event
+CoreWebView2Environment.SetLoaderDllFolderPath(string): void
+CoreWebView2Environment.UserDataFolder: string get
+CoreWebView2EnvironmentOptions..ctor(string, string, string, bool, System.Collections.Generic.List<CoreWebView2CustomSchemeRegistration>): void
+CoreWebView2EnvironmentOptions..ctor(string, string, string, bool, System.Collections.Generic.List<CoreWebView2CustomSchemeRegistration>, CoreWebView2ReleaseChannels, CoreWebView2ChannelSearchKind): void
+CoreWebView2EnvironmentOptions.AdditionalBrowserArguments: string get set
+CoreWebView2EnvironmentOptions.AllowSingleSignOnUsingOSPrimaryAccount: bool get set
+CoreWebView2EnvironmentOptions.AreBrowserExtensionsEnabled: bool get set
+CoreWebView2EnvironmentOptions.ChannelSearchKind: CoreWebView2ChannelSearchKind get set
+CoreWebView2EnvironmentOptions.CustomSchemeRegistrations: System.Collections.Generic.List<CoreWebView2CustomSchemeRegistration> get
+CoreWebView2EnvironmentOptions.EnableTrackingPrevention: bool get set
+CoreWebView2EnvironmentOptions.ExclusiveUserDataFolderAccess: bool get set
+CoreWebView2EnvironmentOptions.IsCustomCrashReportingEnabled: bool get set
+CoreWebView2EnvironmentOptions.Language: string get set
+CoreWebView2EnvironmentOptions.ReleaseChannels: CoreWebView2ReleaseChannels get set
+CoreWebView2EnvironmentOptions.ScrollBarStyle: CoreWebView2ScrollbarStyle get set
+CoreWebView2EnvironmentOptions.TargetCompatibleBrowserVersion: string get set
+CoreWebView2ExecuteScriptResult.Exception: CoreWebView2ScriptException get
+CoreWebView2ExecuteScriptResult.ResultAsJson: string get
+CoreWebView2ExecuteScriptResult.Succeeded: bool get
+CoreWebView2ExecuteScriptResult.TryGetResultAsString(out string, out int): void
+CoreWebView2FaviconImageFormat.Jpeg = 1
+CoreWebView2FaviconImageFormat.Png = 0
+CoreWebView2File.Path: string get
+CoreWebView2FileSystemHandle.Kind: CoreWebView2FileSystemHandleKind get
+CoreWebView2FileSystemHandle.Path: string get
+CoreWebView2FileSystemHandle.Permission: CoreWebView2FileSystemHandlePermission get
+CoreWebView2FileSystemHandleKind.Directory = 1
+CoreWebView2FileSystemHandleKind.File = 0
+CoreWebView2FileSystemHandlePermission.ReadOnly = 0
+CoreWebView2FileSystemHandlePermission.ReadWrite = 1
+CoreWebView2Find.ActiveMatchIndex: int get
+CoreWebView2Find.ActiveMatchIndexChanged: System.EventHandler<object> event
+CoreWebView2Find.FindNext(): void
+CoreWebView2Find.FindPrevious(): void
+CoreWebView2Find.MatchCount: int get
+CoreWebView2Find.MatchCountChanged: System.EventHandler<object> event
+CoreWebView2Find.StartAsync(CoreWebView2FindOptions): System.Threading.Tasks.Task
+CoreWebView2Find.Stop(): void
+CoreWebView2FindOptions.FindTerm: string get set
+CoreWebView2FindOptions.IsCaseSensitive: bool get set
+CoreWebView2FindOptions.ShouldHighlightAllMatches: bool get set
+CoreWebView2FindOptions.ShouldMatchWord: bool get set
+CoreWebView2FindOptions.SuppressDefaultFindDialog: bool get set
+CoreWebView2Frame.AddHostObjectToScript(string, object, System.Collections.Generic.IEnumerable<string>): void
+CoreWebView2Frame.ContentLoading: System.EventHandler<CoreWebView2ContentLoadingEventArgs> event
+CoreWebView2Frame.DOMContentLoaded: System.EventHandler<CoreWebView2DOMContentLoadedEventArgs> event
+CoreWebView2Frame.DedicatedWorkerCreated: System.EventHandler<CoreWebView2DedicatedWorkerCreatedEventArgs> event
+CoreWebView2Frame.Destroyed: System.EventHandler<object> event
+CoreWebView2Frame.ExecuteScriptAsync(string): System.Threading.Tasks.Task<string>
+CoreWebView2Frame.FrameCreated: System.EventHandler<CoreWebView2FrameCreatedEventArgs> event
+CoreWebView2Frame.FrameId: uint get
+CoreWebView2Frame.IsDestroyed(): int
+CoreWebView2Frame.Name: string get
+CoreWebView2Frame.NameChanged: System.EventHandler<object> event
+CoreWebView2Frame.NavigationCompleted: System.EventHandler<CoreWebView2NavigationCompletedEventArgs> event
+CoreWebView2Frame.NavigationStarting: System.EventHandler<CoreWebView2NavigationStartingEventArgs> event
+CoreWebView2Frame.PermissionRequested: System.EventHandler<CoreWebView2PermissionRequestedEventArgs> event
+CoreWebView2Frame.PostSharedBufferToScript(CoreWebView2SharedBuffer, CoreWebView2SharedBufferAccess, string): void
+CoreWebView2Frame.PostWebMessageAsJson(string): void
+CoreWebView2Frame.PostWebMessageAsString(string): void
+CoreWebView2Frame.RemoveHostObjectFromScript(string): void
+CoreWebView2Frame.ScreenCaptureStarting: System.EventHandler<CoreWebView2ScreenCaptureStartingEventArgs> event
+CoreWebView2Frame.WebMessageReceived: System.EventHandler<CoreWebView2WebMessageReceivedEventArgs> event
+CoreWebView2FrameCreatedEventArgs.Frame: CoreWebView2Frame get
+CoreWebView2FrameInfo.FrameId: uint get
+CoreWebView2FrameInfo.FrameKind: CoreWebView2FrameKind get
+CoreWebView2FrameInfo.Name: string get
+CoreWebView2FrameInfo.ParentFrameInfo: CoreWebView2FrameInfo get
+CoreWebView2FrameInfo.Source: string get
+CoreWebView2FrameKind.Embed = 3
+CoreWebView2FrameKind.Iframe = 2
+CoreWebView2FrameKind.MainFrame = 1
+CoreWebView2FrameKind.Object = 4
+CoreWebView2FrameKind.Unknown = 0
+CoreWebView2HostResourceAccessKind.Allow = 1
+CoreWebView2HostResourceAccessKind.Deny = 0
+CoreWebView2HostResourceAccessKind.DenyCors = 2
+CoreWebView2HttpHeadersCollectionIterator.Current: System.Collections.Generic.KeyValuePair<string, string> get
+CoreWebView2HttpHeadersCollectionIterator.Dispose(): void
+CoreWebView2HttpHeadersCollectionIterator.HasCurrentHeader: bool get
+CoreWebView2HttpHeadersCollectionIterator.MoveNext(): bool
+CoreWebView2HttpHeadersCollectionIterator.Reset(): void
+CoreWebView2HttpRequestHeaders.Contains(string): bool
+CoreWebView2HttpRequestHeaders.GetEnumerator(): CoreWebView2HttpHeadersCollectionIterator
+CoreWebView2HttpRequestHeaders.GetHeader(string): string
+CoreWebView2HttpRequestHeaders.GetHeaders(string): CoreWebView2HttpHeadersCollectionIterator
+CoreWebView2HttpRequestHeaders.GetIterator(): CoreWebView2HttpHeadersCollectionIterator
+CoreWebView2HttpRequestHeaders.RemoveHeader(string): void
+CoreWebView2HttpRequestHeaders.SetHeader(string, string): void
+CoreWebView2HttpResponseHeaders.AppendHeader(string, string): void
+CoreWebView2HttpResponseHeaders.Contains(string): bool
+CoreWebView2HttpResponseHeaders.GetEnumerator(): CoreWebView2HttpHeadersCollectionIterator
+CoreWebView2HttpResponseHeaders.GetHeader(string): string
+CoreWebView2HttpResponseHeaders.GetHeaders(string): CoreWebView2HttpHeadersCollectionIterator
+CoreWebView2HttpResponseHeaders.GetIterator(): CoreWebView2HttpHeadersCollectionIterator
+CoreWebView2InitializationCompletedEventArgs..ctor(System.Exception): void
+CoreWebView2InitializationCompletedEventArgs.InitializationException: System.Exception get
+CoreWebView2InitializationCompletedEventArgs.IsSuccess: bool get
+CoreWebView2KeyEventKind.KeyDown = 0
+CoreWebView2KeyEventKind.KeyUp = 1
+CoreWebView2KeyEventKind.SystemKeyDown = 2
+CoreWebView2KeyEventKind.SystemKeyUp = 3
+CoreWebView2LaunchingExternalUriSchemeEventArgs.Cancel: bool get set
+CoreWebView2LaunchingExternalUriSchemeEventArgs.GetDeferral(): CoreWebView2Deferral
+CoreWebView2LaunchingExternalUriSchemeEventArgs.InitiatingOrigin: string get
+CoreWebView2LaunchingExternalUriSchemeEventArgs.IsUserInitiated: bool get
+CoreWebView2LaunchingExternalUriSchemeEventArgs.Uri: string get
+CoreWebView2MemoryUsageTargetLevel.Low = 1
+CoreWebView2MemoryUsageTargetLevel.Normal = 0
+CoreWebView2MouseEventKind.HorizontalWheel = 526
+CoreWebView2MouseEventKind.Leave = 675
+CoreWebView2MouseEventKind.LeftButtonDoubleClick = 515
+CoreWebView2MouseEventKind.LeftButtonDown = 513
+CoreWebView2MouseEventKind.LeftButtonUp = 514
+CoreWebView2MouseEventKind.MiddleButtonDoubleClick = 521
+CoreWebView2MouseEventKind.MiddleButtonDown = 519
+CoreWebView2MouseEventKind.MiddleButtonUp = 520
+CoreWebView2MouseEventKind.Move = 512
+CoreWebView2MouseEventKind.NonClientRightButtonDown = 164
+CoreWebView2MouseEventKind.NonClientRightButtonUp = 165
+CoreWebView2MouseEventKind.RightButtonDoubleClick = 518
+CoreWebView2MouseEventKind.RightButtonDown = 516
+CoreWebView2MouseEventKind.RightButtonUp = 517
+CoreWebView2MouseEventKind.Wheel = 522
+CoreWebView2MouseEventKind.XButtonDoubleClick = 525
+CoreWebView2MouseEventKind.XButtonDown = 523
+CoreWebView2MouseEventKind.XButtonUp = 524
+CoreWebView2MouseEventVirtualKeys.Control = 8
+CoreWebView2MouseEventVirtualKeys.LeftButton = 1
+CoreWebView2MouseEventVirtualKeys.MiddleButton = 16
+CoreWebView2MouseEventVirtualKeys.None = 0
+CoreWebView2MouseEventVirtualKeys.RightButton = 2
+CoreWebView2MouseEventVirtualKeys.Shift = 4
+CoreWebView2MouseEventVirtualKeys.XButton1 = 32
+CoreWebView2MouseEventVirtualKeys.XButton2 = 64
+CoreWebView2MoveFocusReason.Next = 1
+CoreWebView2MoveFocusReason.Previous = 2
+CoreWebView2MoveFocusReason.Programmatic = 0
+CoreWebView2MoveFocusRequestedEventArgs.Handled: bool get set
+CoreWebView2MoveFocusRequestedEventArgs.Reason: CoreWebView2MoveFocusReason get
+CoreWebView2NavigationCompletedEventArgs.HttpStatusCode: int get
+CoreWebView2NavigationCompletedEventArgs.IsSuccess: bool get
+CoreWebView2NavigationCompletedEventArgs.NavigationId: ulong get
+CoreWebView2NavigationCompletedEventArgs.WebErrorStatus: CoreWebView2WebErrorStatus get
+CoreWebView2NavigationKind.BackOrForward = 1
+CoreWebView2NavigationKind.NewDocument = 2
+CoreWebView2NavigationKind.Reload = 0
+CoreWebView2NavigationStartingEventArgs.AdditionalAllowedFrameAncestors: string get set
+CoreWebView2NavigationStartingEventArgs.Cancel: bool get set
+CoreWebView2NavigationStartingEventArgs.IsRedirected: bool get
+CoreWebView2NavigationStartingEventArgs.IsUserInitiated: bool get
+CoreWebView2NavigationStartingEventArgs.NavigationId: ulong get
+CoreWebView2NavigationStartingEventArgs.NavigationKind: CoreWebView2NavigationKind get
+CoreWebView2NavigationStartingEventArgs.RequestHeaders: CoreWebView2HttpRequestHeaders get
+CoreWebView2NavigationStartingEventArgs.Uri: string get
+CoreWebView2NewWindowRequestedEventArgs.GetDeferral(): CoreWebView2Deferral
+CoreWebView2NewWindowRequestedEventArgs.Handled: bool get set
+CoreWebView2NewWindowRequestedEventArgs.IsUserInitiated: bool get
+CoreWebView2NewWindowRequestedEventArgs.Name: string get
+CoreWebView2NewWindowRequestedEventArgs.NewWindow: CoreWebView2 get set
+CoreWebView2NewWindowRequestedEventArgs.OriginalSourceFrameInfo: CoreWebView2FrameInfo get
+CoreWebView2NewWindowRequestedEventArgs.Uri: string get
+CoreWebView2NewWindowRequestedEventArgs.WindowFeatures: CoreWebView2WindowFeatures get
+CoreWebView2NonClientRegionChangedEventArgs.RegionKind: CoreWebView2NonClientRegionKind get
+CoreWebView2NonClientRegionKind.Caption = 2
+CoreWebView2NonClientRegionKind.Client = 1
+CoreWebView2NonClientRegionKind.Close = 20
+CoreWebView2NonClientRegionKind.Maximize = 9
+CoreWebView2NonClientRegionKind.Minimize = 8
+CoreWebView2NonClientRegionKind.Nowhere = 0
+CoreWebView2Notification.BadgeUri: string get
+CoreWebView2Notification.Body: string get
+CoreWebView2Notification.BodyImageUri: string get
+CoreWebView2Notification.CloseRequested: System.EventHandler<object> event
+CoreWebView2Notification.Direction: CoreWebView2TextDirectionKind get
+CoreWebView2Notification.IconUri: string get
+CoreWebView2Notification.IsSilent: bool get
+CoreWebView2Notification.Language: string get
+CoreWebView2Notification.ReportClicked(): void
+CoreWebView2Notification.ReportClosed(): void
+CoreWebView2Notification.ReportShown(): void
+CoreWebView2Notification.RequiresInteraction: bool get
+CoreWebView2Notification.ShouldRenotify: bool get
+CoreWebView2Notification.Tag: string get
+CoreWebView2Notification.Timestamp: System.DateTime get
+CoreWebView2Notification.Title: string get
+CoreWebView2Notification.VibrationPattern: System.Collections.Generic.IReadOnlyList<ulong> get
+CoreWebView2NotificationReceivedEventArgs.GetDeferral(): CoreWebView2Deferral
+CoreWebView2NotificationReceivedEventArgs.Handled: bool get set
+CoreWebView2NotificationReceivedEventArgs.Notification: CoreWebView2Notification get
+CoreWebView2NotificationReceivedEventArgs.SenderOrigin: string get
+CoreWebView2PdfToolbarItems.Bookmarks = 256
+CoreWebView2PdfToolbarItems.FitPage = 64
+CoreWebView2PdfToolbarItems.FullScreen = 2048
+CoreWebView2PdfToolbarItems.MoreSettings = 4096
+CoreWebView2PdfToolbarItems.None = 0
+CoreWebView2PdfToolbarItems.PageLayout = 128
+CoreWebView2PdfToolbarItems.PageSelector = 512
+CoreWebView2PdfToolbarItems.Print = 2
+CoreWebView2PdfToolbarItems.Rotate = 32
+CoreWebView2PdfToolbarItems.Save = 1
+CoreWebView2PdfToolbarItems.SaveAs = 4
+CoreWebView2PdfToolbarItems.Search = 1024
+CoreWebView2PdfToolbarItems.ZoomIn = 8
+CoreWebView2PdfToolbarItems.ZoomOut = 16
+CoreWebView2PermissionKind.Autoplay = 9
+CoreWebView2PermissionKind.Camera = 2
+CoreWebView2PermissionKind.ClipboardRead = 6
+CoreWebView2PermissionKind.FileReadWrite = 8
+CoreWebView2PermissionKind.Geolocation = 3
+CoreWebView2PermissionKind.LocalFonts = 10
+CoreWebView2PermissionKind.LocalNetwork = 14
+CoreWebView2PermissionKind.LoopbackNetwork = 15
+CoreWebView2PermissionKind.Microphone = 1
+CoreWebView2PermissionKind.MidiSystemExclusiveMessages = 11
+CoreWebView2PermissionKind.MultipleAutomaticDownloads = 7
+CoreWebView2PermissionKind.Notifications = 4
+CoreWebView2PermissionKind.OtherSensors = 5
+CoreWebView2PermissionKind.PersistentStorage = 13
+CoreWebView2PermissionKind.UnknownPermission = 0
+CoreWebView2PermissionKind.WindowManagement = 12
+CoreWebView2PermissionRequestedEventArgs.GetDeferral(): CoreWebView2Deferral
+CoreWebView2PermissionRequestedEventArgs.Handled: bool get set
+CoreWebView2PermissionRequestedEventArgs.IsUserInitiated: bool get
+CoreWebView2PermissionRequestedEventArgs.PermissionKind: CoreWebView2PermissionKind get
+CoreWebView2PermissionRequestedEventArgs.SavesInProfile: bool get set
+CoreWebView2PermissionRequestedEventArgs.State: CoreWebView2PermissionState get set
+CoreWebView2PermissionRequestedEventArgs.Uri: string get
+CoreWebView2PermissionSetting.PermissionKind: CoreWebView2PermissionKind get
+CoreWebView2PermissionSetting.PermissionOrigin: string get
+CoreWebView2PermissionSetting.PermissionState: CoreWebView2PermissionState get
+CoreWebView2PermissionState.Allow = 1
+CoreWebView2PermissionState.Default = 0
+CoreWebView2PermissionState.Deny = 2
+CoreWebView2PhysicalKeyStatus.IsExtendedKey: int
+CoreWebView2PhysicalKeyStatus.IsKeyReleased: int
+CoreWebView2PhysicalKeyStatus.IsMenuKeyDown: int
+CoreWebView2PhysicalKeyStatus.RepeatCount: uint
+CoreWebView2PhysicalKeyStatus.ScanCode: uint
+CoreWebView2PhysicalKeyStatus.WasKeyDown: int
+CoreWebView2PointerEventKind.Activate = 587
+CoreWebView2PointerEventKind.Down = 582
+CoreWebView2PointerEventKind.Enter = 585
+CoreWebView2PointerEventKind.Leave = 586
+CoreWebView2PointerEventKind.Up = 583
+CoreWebView2PointerEventKind.Update = 581
+CoreWebView2PointerInfo.ButtonChangeKind: int get set
+CoreWebView2PointerInfo.DisplayRect: System.Drawing.Rectangle get set
+CoreWebView2PointerInfo.FrameId: uint get set
+CoreWebView2PointerInfo.HimetricLocation: System.Drawing.Point get set
+CoreWebView2PointerInfo.HimetricLocationRaw: System.Drawing.Point get set
+CoreWebView2PointerInfo.HistoryCount: uint get set
+CoreWebView2PointerInfo.InputData: int get set
+CoreWebView2PointerInfo.KeyStates: uint get set
+CoreWebView2PointerInfo.PenFlags: uint get set
+CoreWebView2PointerInfo.PenMask: uint get set
+CoreWebView2PointerInfo.PenPressure: uint get set
+CoreWebView2PointerInfo.PenRotation: uint get set
+CoreWebView2PointerInfo.PenTiltX: int get set
+CoreWebView2PointerInfo.PenTiltY: int get set
+CoreWebView2PointerInfo.PerformanceCount: ulong get set
+CoreWebView2PointerInfo.PixelLocation: System.Drawing.Point get set
+CoreWebView2PointerInfo.PixelLocationRaw: System.Drawing.Point get set
+CoreWebView2PointerInfo.PointerDeviceRect: System.Drawing.Rectangle get set
+CoreWebView2PointerInfo.PointerFlags: uint get set
+CoreWebView2PointerInfo.PointerId: uint get set
+CoreWebView2PointerInfo.PointerKind: uint get set
+CoreWebView2PointerInfo.Time: uint get set
+CoreWebView2PointerInfo.TouchContact: System.Drawing.Rectangle get set
+CoreWebView2PointerInfo.TouchContactRaw: System.Drawing.Rectangle get set
+CoreWebView2PointerInfo.TouchFlags: uint get set
+CoreWebView2PointerInfo.TouchMask: uint get set
+CoreWebView2PointerInfo.TouchOrientation: uint get set
+CoreWebView2PointerInfo.TouchPressure: uint get set
+CoreWebView2PreferredColorScheme.Auto = 0
+CoreWebView2PreferredColorScheme.Dark = 2
+CoreWebView2PreferredColorScheme.Light = 1
+CoreWebView2PrintCollation.Collated = 1
+CoreWebView2PrintCollation.Default = 0
+CoreWebView2PrintCollation.Uncollated = 2
+CoreWebView2PrintColorMode.Color = 1
+CoreWebView2PrintColorMode.Default = 0
+CoreWebView2PrintColorMode.Grayscale = 2
+CoreWebView2PrintDialogKind.Browser = 0
+CoreWebView2PrintDialogKind.System = 1
+CoreWebView2PrintDuplex.Default = 0
+CoreWebView2PrintDuplex.OneSided = 1
+CoreWebView2PrintDuplex.TwoSidedLongEdge = 2
+CoreWebView2PrintDuplex.TwoSidedShortEdge = 3
+CoreWebView2PrintMediaSize.Custom = 1
+CoreWebView2PrintMediaSize.Default = 0
+CoreWebView2PrintOrientation.Landscape = 1
+CoreWebView2PrintOrientation.Portrait = 0
+CoreWebView2PrintSettings.Collation: CoreWebView2PrintCollation get set
+CoreWebView2PrintSettings.ColorMode: CoreWebView2PrintColorMode get set
+CoreWebView2PrintSettings.Copies: int get set
+CoreWebView2PrintSettings.Duplex: CoreWebView2PrintDuplex get set
+CoreWebView2PrintSettings.FooterUri: string get set
+CoreWebView2PrintSettings.HeaderTitle: string get set
+CoreWebView2PrintSettings.MarginBottom: double get set
+CoreWebView2PrintSettings.MarginLeft: double get set
+CoreWebView2PrintSettings.MarginRight: double get set
+CoreWebView2PrintSettings.MarginTop: double get set
+CoreWebView2PrintSettings.MediaSize: CoreWebView2PrintMediaSize get set
+CoreWebView2PrintSettings.Orientation: CoreWebView2PrintOrientation get set
+CoreWebView2PrintSettings.PageHeight: double get set
+CoreWebView2PrintSettings.PageRanges: string get set
+CoreWebView2PrintSettings.PageWidth: double get set
+CoreWebView2PrintSettings.PagesPerSide: int get set
+CoreWebView2PrintSettings.PrinterName: string get set
+CoreWebView2PrintSettings.ScaleFactor: double get set
+CoreWebView2PrintSettings.ShouldPrintBackgrounds: bool get set
+CoreWebView2PrintSettings.ShouldPrintHeaderAndFooter: bool get set
+CoreWebView2PrintSettings.ShouldPrintSelectionOnly: bool get set
+CoreWebView2PrintStatus.OtherError = 2
+CoreWebView2PrintStatus.PrinterUnavailable = 1
+CoreWebView2PrintStatus.Succeeded = 0
+CoreWebView2ProcessExtendedInfo.AssociatedFrameInfos: System.Collections.Generic.IReadOnlyList<CoreWebView2FrameInfo> get
+CoreWebView2ProcessExtendedInfo.ProcessInfo: CoreWebView2ProcessInfo get
+CoreWebView2ProcessFailedEventArgs.CrashReport: CoreWebView2CrashReport get
+CoreWebView2ProcessFailedEventArgs.ExitCode: int get
+CoreWebView2ProcessFailedEventArgs.FailureSourceModulePath: string get
+CoreWebView2ProcessFailedEventArgs.FrameInfosForFailedProcess: System.Collections.Generic.IReadOnlyList<CoreWebView2FrameInfo> get
+CoreWebView2ProcessFailedEventArgs.ProcessDescription: string get
+CoreWebView2ProcessFailedEventArgs.ProcessFailedKind: CoreWebView2ProcessFailedKind get
+CoreWebView2ProcessFailedEventArgs.Reason: CoreWebView2ProcessFailedReason get
+CoreWebView2ProcessFailedKind.BrowserProcessExited = 0
+CoreWebView2ProcessFailedKind.FrameRenderProcessExited = 3
+CoreWebView2ProcessFailedKind.GpuProcessExited = 6
+CoreWebView2ProcessFailedKind.PpapiBrokerProcessExited = 8
+CoreWebView2ProcessFailedKind.PpapiPluginProcessExited = 7
+CoreWebView2ProcessFailedKind.RenderProcessExited = 1
+CoreWebView2ProcessFailedKind.RenderProcessUnresponsive = 2
+CoreWebView2ProcessFailedKind.SandboxHelperProcessExited = 5
+CoreWebView2ProcessFailedKind.UnknownProcessExited = 9
+CoreWebView2ProcessFailedKind.UtilityProcessExited = 4
+CoreWebView2ProcessFailedReason.AbnormalExit = 8
+CoreWebView2ProcessFailedReason.Crashed = 3
+CoreWebView2ProcessFailedReason.IntegrityFailure = 9
+CoreWebView2ProcessFailedReason.LaunchFailed = 4
+CoreWebView2ProcessFailedReason.NormalExit = 7
+CoreWebView2ProcessFailedReason.OutOfMemory = 5
+CoreWebView2ProcessFailedReason.ProfileDeleted = 6
+CoreWebView2ProcessFailedReason.Terminated = 2
+CoreWebView2ProcessFailedReason.Unexpected = 0
+CoreWebView2ProcessFailedReason.Unresponsive = 1
+CoreWebView2ProcessInfo.Kind: CoreWebView2ProcessKind get
+CoreWebView2ProcessInfo.ProcessId: int get
+CoreWebView2ProcessKind.Browser = 0
+CoreWebView2ProcessKind.Gpu = 4
+CoreWebView2ProcessKind.PpapiBroker = 6
+CoreWebView2ProcessKind.PpapiPlugin = 5
+CoreWebView2ProcessKind.Renderer = 1
+CoreWebView2ProcessKind.SandboxHelper = 3
+CoreWebView2ProcessKind.Utility = 2
+CoreWebView2Profile.AddBrowserExtensionAsync(string): System.Threading.Tasks.Task<CoreWebView2BrowserExtension>
+CoreWebView2Profile.AreWebViewScriptApisEnabledForServiceWorkers: bool get set
+CoreWebView2Profile.ClearBrowsingDataAsync(): System.Threading.Tasks.Task
+CoreWebView2Profile.ClearBrowsingDataAsync(CoreWebView2BrowsingDataKinds): System.Threading.Tasks.Task
+CoreWebView2Profile.ClearBrowsingDataAsync(CoreWebView2BrowsingDataKinds, System.DateTime, System.DateTime): System.Threading.Tasks.Task
+CoreWebView2Profile.CookieManager: CoreWebView2CookieManager get
+CoreWebView2Profile.DefaultDownloadFolderPath: string get set
+CoreWebView2Profile.Delete(): void
+CoreWebView2Profile.Deleted: System.EventHandler<object> event
+CoreWebView2Profile.GetBrowserExtensionsAsync(): System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CoreWebView2BrowserExtension>>
+CoreWebView2Profile.GetNonDefaultPermissionSettingsAsync(): System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CoreWebView2PermissionSetting>>
+CoreWebView2Profile.IsGeneralAutofillEnabled: bool get set
+CoreWebView2Profile.IsInPrivateModeEnabled: bool get
+CoreWebView2Profile.IsPasswordAutosaveEnabled: bool get set
+CoreWebView2Profile.PreferredColorScheme: CoreWebView2PreferredColorScheme get set
+CoreWebView2Profile.PreferredTrackingPreventionLevel: CoreWebView2TrackingPreventionLevel get set
+CoreWebView2Profile.ProfileName: string get
+CoreWebView2Profile.ProfilePath: string get
+CoreWebView2Profile.ServiceWorkerManager: CoreWebView2ServiceWorkerManager get
+CoreWebView2Profile.SetPermissionStateAsync(CoreWebView2PermissionKind, string, CoreWebView2PermissionState): System.Threading.Tasks.Task
+CoreWebView2Profile.SharedWorkerManager: CoreWebView2SharedWorkerManager get
+CoreWebView2ReleaseChannels.Beta = 2
+CoreWebView2ReleaseChannels.Canary = 8
+CoreWebView2ReleaseChannels.Dev = 4
+CoreWebView2ReleaseChannels.None = 0
+CoreWebView2ReleaseChannels.Stable = 1
+CoreWebView2SaveAsKind.Complete = 3
+CoreWebView2SaveAsKind.Default = 0
+CoreWebView2SaveAsKind.HtmlOnly = 1
+CoreWebView2SaveAsKind.SingleFile = 2
+CoreWebView2SaveAsUIResult.Cancelled = 4
+CoreWebView2SaveAsUIResult.FileAlreadyExists = 2
+CoreWebView2SaveAsUIResult.InvalidPath = 1
+CoreWebView2SaveAsUIResult.KindNotSupported = 3
+CoreWebView2SaveAsUIResult.Success = 0
+CoreWebView2SaveAsUIShowingEventArgs.AllowReplace: bool get set
+CoreWebView2SaveAsUIShowingEventArgs.Cancel: bool get set
+CoreWebView2SaveAsUIShowingEventArgs.ContentMimeType: string get
+CoreWebView2SaveAsUIShowingEventArgs.GetDeferral(): CoreWebView2Deferral
+CoreWebView2SaveAsUIShowingEventArgs.Kind: CoreWebView2SaveAsKind get set
+CoreWebView2SaveAsUIShowingEventArgs.SaveAsFilePath: string get set
+CoreWebView2SaveAsUIShowingEventArgs.SuppressDefaultDialog: bool get set
+CoreWebView2SaveFileSecurityCheckStartingEventArgs.CancelSave: bool get set
+CoreWebView2SaveFileSecurityCheckStartingEventArgs.DocumentOriginUri: string get
+CoreWebView2SaveFileSecurityCheckStartingEventArgs.FileExtension: string get
+CoreWebView2SaveFileSecurityCheckStartingEventArgs.FilePath: string get
+CoreWebView2SaveFileSecurityCheckStartingEventArgs.GetDeferral(): CoreWebView2Deferral
+CoreWebView2SaveFileSecurityCheckStartingEventArgs.SuppressDefaultPolicy: bool get set
+CoreWebView2ScreenCaptureStartingEventArgs.Cancel: bool get set
+CoreWebView2ScreenCaptureStartingEventArgs.GetDeferral(): CoreWebView2Deferral
+CoreWebView2ScreenCaptureStartingEventArgs.Handled: bool get set
+CoreWebView2ScreenCaptureStartingEventArgs.OriginalSourceFrameInfo: CoreWebView2FrameInfo get
+CoreWebView2ScriptDialogKind.Alert = 0
+CoreWebView2ScriptDialogKind.Beforeunload = 3
+CoreWebView2ScriptDialogKind.Confirm = 1
+CoreWebView2ScriptDialogKind.Prompt = 2
+CoreWebView2ScriptDialogOpeningEventArgs.Accept(): void
+CoreWebView2ScriptDialogOpeningEventArgs.DefaultText: string get
+CoreWebView2ScriptDialogOpeningEventArgs.GetDeferral(): CoreWebView2Deferral
+CoreWebView2ScriptDialogOpeningEventArgs.Kind: CoreWebView2ScriptDialogKind get
+CoreWebView2ScriptDialogOpeningEventArgs.Message: string get
+CoreWebView2ScriptDialogOpeningEventArgs.ResultText: string get set
+CoreWebView2ScriptDialogOpeningEventArgs.Uri: string get
+CoreWebView2ScriptException.ColumnNumber: uint get
+CoreWebView2ScriptException.LineNumber: uint get
+CoreWebView2ScriptException.Message: string get
+CoreWebView2ScriptException.Name: string get
+CoreWebView2ScriptException.ToJson: string get
+CoreWebView2ScrollbarStyle.Default = 0
+CoreWebView2ScrollbarStyle.FluentOverlay = 1
+CoreWebView2ServerCertificateErrorAction.AlwaysAllow = 0
+CoreWebView2ServerCertificateErrorAction.Cancel = 1
+CoreWebView2ServerCertificateErrorAction.Default = 2
+CoreWebView2ServerCertificateErrorDetectedEventArgs.Action: CoreWebView2ServerCertificateErrorAction get set
+CoreWebView2ServerCertificateErrorDetectedEventArgs.ErrorStatus: CoreWebView2WebErrorStatus get
+CoreWebView2ServerCertificateErrorDetectedEventArgs.GetDeferral(): CoreWebView2Deferral
+CoreWebView2ServerCertificateErrorDetectedEventArgs.RequestUri: string get
+CoreWebView2ServerCertificateErrorDetectedEventArgs.ServerCertificate: CoreWebView2Certificate get
+CoreWebView2ServiceWorker.Destroying: System.EventHandler<object> event
+CoreWebView2ServiceWorker.PostWebMessageAsJson(string): void
+CoreWebView2ServiceWorker.PostWebMessageAsString(string): void
+CoreWebView2ServiceWorker.ScriptUri: string get
+CoreWebView2ServiceWorker.WebMessageReceived: System.EventHandler<CoreWebView2WebMessageReceivedEventArgs> event
+CoreWebView2ServiceWorkerActivatedEventArgs.ActiveServiceWorker: CoreWebView2ServiceWorker get
+CoreWebView2ServiceWorkerManager.GetServiceWorkerRegistrationsAsync(): System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CoreWebView2ServiceWorkerRegistration>>
+CoreWebView2ServiceWorkerManager.GetServiceWorkerRegistrationsAsync(string): System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CoreWebView2ServiceWorkerRegistration>>
+CoreWebView2ServiceWorkerManager.ServiceWorkerRegistered: System.EventHandler<CoreWebView2ServiceWorkerRegisteredEventArgs> event
+CoreWebView2ServiceWorkerRegisteredEventArgs.ServiceWorkerRegistration: CoreWebView2ServiceWorkerRegistration get
+CoreWebView2ServiceWorkerRegistration.ActiveServiceWorker: CoreWebView2ServiceWorker get
+CoreWebView2ServiceWorkerRegistration.Origin: string get
+CoreWebView2ServiceWorkerRegistration.ScopeUri: string get
+CoreWebView2ServiceWorkerRegistration.ServiceWorkerActivated: System.EventHandler<CoreWebView2ServiceWorkerActivatedEventArgs> event
+CoreWebView2ServiceWorkerRegistration.TopLevelOrigin: string get
+CoreWebView2ServiceWorkerRegistration.Unregistering: System.EventHandler<object> event
+CoreWebView2Settings.AreBrowserAcceleratorKeysEnabled: bool get set
+CoreWebView2Settings.AreDefaultContextMenusEnabled: bool get set
+CoreWebView2Settings.AreDefaultScriptDialogsEnabled: bool get set
+CoreWebView2Settings.AreDevToolsEnabled: bool get set
+CoreWebView2Settings.AreHostObjectsAllowed: bool get set
+CoreWebView2Settings.HiddenPdfToolbarItems: CoreWebView2PdfToolbarItems get set
+CoreWebView2Settings.IsBuiltInErrorPageEnabled: bool get set
+CoreWebView2Settings.IsGeneralAutofillEnabled: bool get set
+CoreWebView2Settings.IsNonClientRegionSupportEnabled: bool get set
+CoreWebView2Settings.IsPasswordAutosaveEnabled: bool get set
+CoreWebView2Settings.IsPinchZoomEnabled: bool get set
+CoreWebView2Settings.IsReputationCheckingRequired: bool get set
+CoreWebView2Settings.IsScriptEnabled: bool get set
+CoreWebView2Settings.IsStatusBarEnabled: bool get set
+CoreWebView2Settings.IsSwipeNavigationEnabled: bool get set
+CoreWebView2Settings.IsWebMessageEnabled: bool get set
+CoreWebView2Settings.IsZoomControlEnabled: bool get set
+CoreWebView2Settings.UserAgent: string get set
+CoreWebView2SharedBuffer.Buffer: nint get
+CoreWebView2SharedBuffer.Close(): void
+CoreWebView2SharedBuffer.Dispose(): void
+CoreWebView2SharedBuffer.FileMappingHandle: System.Runtime.InteropServices.SafeHandle get
+CoreWebView2SharedBuffer.OpenStream(): System.IO.Stream
+CoreWebView2SharedBuffer.Size: ulong get
+CoreWebView2SharedBufferAccess.ReadOnly = 0
+CoreWebView2SharedBufferAccess.ReadWrite = 1
+CoreWebView2SharedWorker.Destroying: System.EventHandler<object> event
+CoreWebView2SharedWorker.Origin: string get
+CoreWebView2SharedWorker.ScriptUri: string get
+CoreWebView2SharedWorker.TopLevelOrigin: string get
+CoreWebView2SharedWorkerCreatedEventArgs.Worker: CoreWebView2SharedWorker get
+CoreWebView2SharedWorkerManager.GetSharedWorkersAsync(): System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CoreWebView2SharedWorker>>
+CoreWebView2SharedWorkerManager.SharedWorkerCreated: System.EventHandler<CoreWebView2SharedWorkerCreatedEventArgs> event
+CoreWebView2SourceChangedEventArgs.IsNewDocument: bool get
+CoreWebView2TextDirectionKind.Default = 0
+CoreWebView2TextDirectionKind.LeftToRight = 1
+CoreWebView2TextDirectionKind.RightToLeft = 2
+CoreWebView2TrackingPreventionLevel.Balanced = 2
+CoreWebView2TrackingPreventionLevel.Basic = 1
+CoreWebView2TrackingPreventionLevel.None = 0
+CoreWebView2TrackingPreventionLevel.Strict = 3
+CoreWebView2WebErrorStatus.CannotConnect = 12
+CoreWebView2WebErrorStatus.CertificateCommonNameIsIncorrect = 1
+CoreWebView2WebErrorStatus.CertificateExpired = 2
+CoreWebView2WebErrorStatus.CertificateIsInvalid = 5
+CoreWebView2WebErrorStatus.CertificateRevoked = 4
+CoreWebView2WebErrorStatus.ClientCertificateContainsErrors = 3
+CoreWebView2WebErrorStatus.ConnectionAborted = 9
+CoreWebView2WebErrorStatus.ConnectionReset = 10
+CoreWebView2WebErrorStatus.Disconnected = 11
+CoreWebView2WebErrorStatus.ErrorHttpInvalidServerResponse = 8
+CoreWebView2WebErrorStatus.HostNameNotResolved = 13
+CoreWebView2WebErrorStatus.OperationCanceled = 14
+CoreWebView2WebErrorStatus.RedirectFailed = 15
+CoreWebView2WebErrorStatus.ServerUnreachable = 6
+CoreWebView2WebErrorStatus.Timeout = 7
+CoreWebView2WebErrorStatus.UnexpectedError = 16
+CoreWebView2WebErrorStatus.Unknown = 0
+CoreWebView2WebErrorStatus.ValidAuthenticationCredentialsRequired = 17
+CoreWebView2WebErrorStatus.ValidProxyAuthenticationRequired = 18
+CoreWebView2WebMessageReceivedEventArgs.AdditionalObjects: System.Collections.Generic.IReadOnlyList<object> get
+CoreWebView2WebMessageReceivedEventArgs.Source: string get
+CoreWebView2WebMessageReceivedEventArgs.TryGetWebMessageAsString(): string
+CoreWebView2WebMessageReceivedEventArgs.WebMessageAsJson: string get
+CoreWebView2WebResourceContext.All = 0
+CoreWebView2WebResourceContext.CspViolationReport = 15
+CoreWebView2WebResourceContext.Document = 1
+CoreWebView2WebResourceContext.EventSource = 10
+CoreWebView2WebResourceContext.Fetch = 8
+CoreWebView2WebResourceContext.Font = 5
+CoreWebView2WebResourceContext.Image = 3
+CoreWebView2WebResourceContext.Manifest = 12
+CoreWebView2WebResourceContext.Media = 4
+CoreWebView2WebResourceContext.Other = 16
+CoreWebView2WebResourceContext.Ping = 14
+CoreWebView2WebResourceContext.Script = 6
+CoreWebView2WebResourceContext.SignedExchange = 13
+CoreWebView2WebResourceContext.Stylesheet = 2
+CoreWebView2WebResourceContext.TextTrack = 9
+CoreWebView2WebResourceContext.Websocket = 11
+CoreWebView2WebResourceContext.XmlHttpRequest = 7
+CoreWebView2WebResourceRequest.Content: System.IO.Stream get set
+CoreWebView2WebResourceRequest.Headers: CoreWebView2HttpRequestHeaders get
+CoreWebView2WebResourceRequest.Method: string get set
+CoreWebView2WebResourceRequest.Uri: string get set
+CoreWebView2WebResourceRequestSourceKinds.All = -1
+CoreWebView2WebResourceRequestSourceKinds.Document = 1
+CoreWebView2WebResourceRequestSourceKinds.None = 0
+CoreWebView2WebResourceRequestSourceKinds.ServiceWorker = 4
+CoreWebView2WebResourceRequestSourceKinds.SharedWorker = 2
+CoreWebView2WebResourceRequestedEventArgs.GetDeferral(): CoreWebView2Deferral
+CoreWebView2WebResourceRequestedEventArgs.Request: CoreWebView2WebResourceRequest get
+CoreWebView2WebResourceRequestedEventArgs.RequestedSourceKind: CoreWebView2WebResourceRequestSourceKinds get
+CoreWebView2WebResourceRequestedEventArgs.ResourceContext: CoreWebView2WebResourceContext get
+CoreWebView2WebResourceRequestedEventArgs.Response: CoreWebView2WebResourceResponse get set
+CoreWebView2WebResourceResponse.Content: System.IO.Stream get set
+CoreWebView2WebResourceResponse.Headers: CoreWebView2HttpResponseHeaders get
+CoreWebView2WebResourceResponse.ReasonPhrase: string get set
+CoreWebView2WebResourceResponse.StatusCode: int get set
+CoreWebView2WebResourceResponseReceivedEventArgs.Request: CoreWebView2WebResourceRequest get
+CoreWebView2WebResourceResponseReceivedEventArgs.Response: CoreWebView2WebResourceResponseView get
+CoreWebView2WebResourceResponseView.GetContentAsync(): System.Threading.Tasks.Task<System.IO.Stream>
+CoreWebView2WebResourceResponseView.Headers: CoreWebView2HttpResponseHeaders get
+CoreWebView2WebResourceResponseView.ReasonPhrase: string get
+CoreWebView2WebResourceResponseView.StatusCode: int get
+CoreWebView2WindowFeatures.HasPosition: bool get
+CoreWebView2WindowFeatures.HasSize: bool get
+CoreWebView2WindowFeatures.Height: uint get
+CoreWebView2WindowFeatures.Left: uint get
+CoreWebView2WindowFeatures.ShouldDisplayMenuBar: bool get
+CoreWebView2WindowFeatures.ShouldDisplayScrollBars: bool get
+CoreWebView2WindowFeatures.ShouldDisplayStatus: bool get
+CoreWebView2WindowFeatures.ShouldDisplayToolbar: bool get
+CoreWebView2WindowFeatures.Top: uint get
+CoreWebView2WindowFeatures.Width: uint get
+HostObjectHelper..ctor(): void
+HostObjectHelper.IsMethod(object, string): bool
+WebView2RuntimeNotFoundException..ctor(): void
+WebView2RuntimeNotFoundException..ctor(System.Exception): void
+WebView2RuntimeNotFoundException..ctor(string): void
+WebView2RuntimeNotFoundException..ctor(string, System.Exception): void

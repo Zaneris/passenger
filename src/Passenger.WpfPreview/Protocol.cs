@@ -9,4 +9,15 @@ namespace Passenger.WpfPreview;
 public sealed record WpfPreviewRequest : PreviewRequest
 {
     public required string BaseUri { get; init; }
+
+    /// <summary>The ThemeMode the application's own code sets; null for none.</summary>
+    public CodeTheme? ApplicationTheme { get; init; }
+
+    /// <summary>The one the page's own code sets, where the page is a window.</summary>
+    public CodeTheme? PageTheme { get; init; }
 }
+
+/// <summary>A ThemeMode a class's code sets, which the previewer runs none of.</summary>
+/// <param name="Mode">The one it sets; null where it sets several, or one its text doesn't tell.</param>
+/// <param name="AfterXaml">Whether it is set once the class's XAML was read, so wins over what that asks for.</param>
+public sealed record CodeTheme(string? Mode, bool AfterXaml);

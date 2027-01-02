@@ -101,6 +101,8 @@ public sealed class NewSolutionTests : IDisposable
                 {
                     Flow.Step("New Solution reads the templates of the SDK the directory chosen builds with",
                         () => readStep.New_Solution_reads_the_templates_of_the_SDK_the_directory_chosen_builds_with(welcomeWindow));
+                    Flow.Step("New Solution asks the Type first and Git last and says what its files are one way",
+                        () => New_Solution_asks_the_type_first_and_git_last_and_says_what_its_files_are_one_way(welcomeWindow));
                     Flow.Step("New Solution stopped takes away what it made and leaves a file another program wrote into its folder meanwhile",
                         () => stoppedStep.New_Solution_stopped_takes_away_what_it_made_and_leaves_a_file_another_program_wrote_into_its_folder_meanwhile(welcomeWindow));
                     Flow.Step("a WPF app from New Solution is marked where it cannot run and opens built",
@@ -134,6 +136,11 @@ public sealed class NewSolutionTests : IDisposable
 
             Flow.StepApart<NewSolutionTests>("New Project where packages are managed centrally puts its versions in Directory Packages props so it restores and builds",
                 t => t.New_Project_where_packages_are_managed_centrally_puts_its_versions_in_Directory_Packages_props_so_it_restores_and_builds());
+            Flow.StepApart<NewSolutionTests>("a Blazor Web App of two projects comes in one solution, a solution file of somebody else's beside it kept",
+                t => t.A_Blazor_Web_App_of_two_projects_comes_in_one_solution_and_a_solution_file_of_somebody_elses_is_kept());
+            Flow.StepApart<NewSolutionTests>("a Blazor Web App of two projects goes in a sln in its own folder, the very file its template writes",
+                t => t.A_Blazor_Web_App_of_two_projects_goes_in_a_sln_in_its_own_folder());
+            Flow.StepApart<NewSolutionTests>("a Unity project with no Unity editor says the version it needs and makes nothing", t => t.A_Unity_project_with_no_Unity_editor_says_the_version_it_needs_and_makes_nothing());
             Flow.StepApart<NewSolutionTests>("New Solution lists a template dotnet new refuses here greyed saying why offers one lacking its workload as before and lists none made only on another system",
                 t => t.New_Solution_lists_a_template_dotnet_new_refuses_here_greyed_saying_why_offers_one_lacking_its_workload_as_before_and_lists_none_made_only_on_another_system());
         }
@@ -216,6 +223,15 @@ public sealed class NewSolutionTests : IDisposable
         return template;
     }
 
+    /// <summary>The field a form's label names.</summary>
+    private static Control Labelled(NewProjectDialog dialog, Words label) => dialog.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == label.Shown);
+
+    /// <summary>The rows of the files New Solution gives a repository.</summary>
+    private static ToolFlow[] FileRows(NewProjectDialog dialog) => [.. dialog.GetVisualDescendants().OfType<ToolFlow>().Where(f => f.DataContext is ICheckChoice)];
+
+    /// <summary>Whether a row's second part stands under its first.</summary>
+    private static bool Under(ToolFlow row) => row.Children[1].Bounds.Y >= row.Children[0].Bounds.Bottom - 0.5;
+
     /// <summary>A template chosen by its family's row, then the Type chooser where the family holds others; whether its row
     /// is greyed, and its tip.</summary>
     private static (bool Greyed, string Tip) Chosen(NewProjectDialog dialog, string shortName)
@@ -233,6 +249,37 @@ public sealed class NewSolutionTests : IDisposable
         Border item = row.GetVisualDescendants().OfType<Border>().First(b => ToolTip.GetTip(b) is not null);
         TextBlock name = item.GetVisualDescendants().OfType<TextBlock>().First();
         return (name.Classes.Contains(StyleClasses.Muted), Ui.WordsOf(item, ToolTip.TipProperty));
+    }
+
+    /// <summary>A Unity project from New Solution where no Unity editor makes one (Settings names an editor that is not there)
+    /// says before Create the Unity version it needs and where an editor is named, links nowhere, and makes nothing; with an
+    /// editor that carries no template, whose project is empty, it says before Create that such a project draws nothing.</summary>
+    private void A_Unity_project_with_no_Unity_editor_says_the_version_it_needs_and_makes_nothing()
+    {
+        MainWindow window = Started();
+        window.ApplySettings(window.Settings with { UnityEditor = Path.Combine(place, "Nowhere", "Unity") });
+        Ui.Click(window.Welcome.NewSolutionButton);
+        NewProjectDialog dialog = Templates(window);
+        dialog.Folder = place;
+        dialog.SolutionName = "Orbit";
+        Ui.Click(dialog.FamilyRow("Unity 7 Project") ?? throw new InvalidOperationException($"New Solution lists no Unity 7 Project: [{string.Join(", ", dialog.Families.Select(f => f.Name))}]"));
+        string needed = Refusals.NoUnityEditorMakes(SupportedVersions.Unity.Least, SettingsDialog.PlaceOf(SettingsDialog.UnityPage)).Shown;
+        Ui.WaitFor(() => dialog.WindowsNote == needed, () => $"the dialog to say the Unity version a project needs: {dialog.WindowsNote}");
+        Assert.DoesNotContain("http", needed, StringComparison.OrdinalIgnoreCase);
+        Ui.Click(dialog.CreateButton);
+        Ui.WaitFor(() => dialog.Problem is not null, "Create to refuse a Unity project with no Unity editor");
+        Assert.Equal(needed, dialog.Problem);
+        Assert.False(Directory.Exists(Path.Combine(place, "Orbit")), "Create made the Unity project's folder with no Unity editor to make it");
+        dialog.Close();
+
+        string editor = TestFolders.StandIn(Path.GetDirectoryName(UnityEditors.ExecutableIn(Path.Combine(place, "Hub", SupportedVersions.Unity.Least)))!, UnityPrograms.EditorExecutable, "exit /b 0", "exit 0");
+        window.ApplySettings(window.Settings with { UnityEditor = editor });
+        Ui.Click(window.Welcome.NewSolutionButton);
+        dialog = Templates(window);
+        Ui.Click(dialog.FamilyRow("Unity 7 Project") ?? throw new InvalidOperationException($"New Solution lists no Unity 7 Project: [{string.Join(", ", dialog.Families.Select(f => f.Name))}]"));
+        Ui.WaitFor(() => dialog.WindowsNote == TemplateWords.UnityDrawsNothing.Shown, () => $"the dialog to say an empty project draws nothing: {dialog.WindowsNote}");
+        dialog.Close();
+        window.Close();
     }
 
     /// <summary>New Solution reads the templates of the SDK the directory chosen builds with, as dotnet new runs there: a
@@ -257,6 +304,39 @@ public sealed class NewSolutionTests : IDisposable
         }
         finally
         {
+            dialog.Close();
+            Ui.Settle();
+        }
+    }
+
+    /// <summary>New Solution asks a family's Type first, then the names, then the template's own options, and last the
+    /// solution's format and its Git repository; and says what each file given the repository is one way for all of them,
+    /// beside their names or under, in every language.</summary>
+    private static void New_Solution_asks_the_type_first_and_git_last_and_says_what_its_files_are_one_way(MainWindow window)
+    {
+        Ui.Click(window.Welcome.NewSolutionButton);
+        NewProjectDialog dialog = Templates(window);
+        try
+        {
+            ProjectTemplate api = dialog.Templates.First(t => t.ShortName == "webapi");
+            Ui.Click(dialog.FamilyRow(api.Family)!);
+            dialog.TypeChooser.SelectedItem = api;
+            Ui.Settle();
+            double[] down = [.. ((Control[])[dialog.TypeChooser, Labelled(dialog, TemplateWords.SolutionName), Labelled(dialog, TemplateWords.TargetFramework), Labelled(dialog, TemplateWords.SolutionFormat), FileRows(dialog)[0]])
+                .Select(c => c.TranslatePoint(default, dialog)!.Value.Y)];
+            Assert.True(down.SequenceEqual(down.Order()), $"New Solution asks the Type, the name, the framework, the solution's format and Git's files at {string.Join(", ", down)} down the form, not in that order");
+            dialog.Width = dialog.MinWidth;
+            foreach (string tag in (string[])["en", "de", "ru", "ja"])
+            {
+                UiLanguage.Put(LanguageSetting.InForce(tag));
+                Ui.Settle();
+                bool[] under = [.. FileRows(dialog).Select(Under)];
+                Assert.True(under.Distinct().Count() == 1, $"In {tag} what each of a repository's files is stands under its name for some and beside it for others: {string.Join(", ", under)}");
+            }
+        }
+        finally
+        {
+            UiLanguage.Put(LanguageSetting.InForce(null));
             dialog.Close();
             Ui.Settle();
         }
@@ -315,11 +395,14 @@ public sealed class NewSolutionTests : IDisposable
         Assert.True(window.WorkspaceModel?.OpenedAs == solution, $"The new solution {solution} was made, but the window opened {window.WorkspaceModel?.OpenedAs ?? "nothing"}");
         Assert.Contains("static void Main", File.ReadAllText(Path.Combine(folder, "Greeter", "Program.cs")), StringComparison.Ordinal);
         Assert.Equal(["Greeter"], window.WorkspaceModel!.Projects.Select(p => p.Name));
+        Assert.True(window.EditorArea.Active?.Path == Path.Combine(folder, "Greeter", "Program.cs") && window.EditorArea.CodeEditor.IsKeyboardFocusWithin,
+            $"The new solution opened on {window.EditorArea.Active?.Path ?? "an empty editor"}, the keys with {window.FocusManager?.GetFocusedElement()?.GetType().Name ?? "nothing"}, where its Program.cs takes them");
         Assert.Equal(solution, window.RecentSolutions[0].Path);
         Assert.Equal("Greeter", window.RecentSolutions[0].Title.Shown);
 
         Ui.WaitFor(() => !window.IsBuilding, "the new solution's build", TimeSpan.FromMinutes(3));
         Assert.True(File.Exists(Path.Combine(folder, "Greeter", "bin", "Debug", framework, "Greeter.dll")), $"The new solution was not built: {Ui.Said(window)}");
+        Assert.False(window.DockHost.IsShown(ToolWindowIds.Build), "The new solution's first build, which nobody asked for and which went well, opened the Build window");
         Assert.Equal(["Greeter"], window.Configurations.Select(c => c.Name));
         NewRepositoryHoldsItsFiles(window, folder, [$"Greeter.{dialog.SolutionFormat}", "Greeter/Greeter.csproj", "Greeter/Program.cs"]);
         Ui.Press(window, Ui.Shortcut(AppActions.RunProgram));
@@ -409,6 +492,79 @@ public sealed class NewSolutionTests : IDisposable
         Assert.Equal("another program's\n", File.ReadAllText(Path.Combine(shop, "notes.txt")));
     }
 
+    /// <summary>New Solution of a Blazor Web App on Auto, which dotnet new gives a solution of its own beside its two projects: that
+    /// one goes, both projects are in the one New Solution made, and a solution file another program put in the folder
+    /// meanwhile, where Create takes none that holds anything, stays to the byte.</summary>
+    private void A_Blazor_Web_App_of_two_projects_comes_in_one_solution_and_a_solution_file_of_somebody_elses_is_kept()
+    {
+        using IDisposable theme = TestsTheme();
+        MainWindow window = Started();
+        try
+        {
+            NewProjectDialog dialog = OrchardOnAuto(window);
+            TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            Task held = dialog.HoldNextMade(release.Task);
+            Ui.Click(dialog.CreateButton, settle: false);
+            Ui.PumpUntil(() => held.IsCompleted || dialog.Problem is not null, "dotnet new to make Orchard", TimeSpan.FromMinutes(5));
+            Assert.True(dialog.Problem is null, $"Orchard was not made: {dialog.Problem}");
+            string projects = Path.Combine(PathNames.Canonical(place), "Orchard", "Orchard");
+            Assert.True(File.Exists(Path.Combine(projects, "Orchard.sln")), "dotnet new brings no solution of its own any more, so nothing is left for New Solution to take away");
+            byte[] theirs = Encoding.UTF8.GetBytes("<Solution>\r\n  <!-- somebody's -->\r\n</Solution>");
+            File.WriteAllBytes(Path.Combine(projects, "Theirs.slnx"), theirs);
+
+            release.SetResult();
+            Ui.WaitFor(() => !dialog.IsVisible || dialog.Problem is not null, "the solution to be made", TimeSpan.FromMinutes(5));
+            Assert.True(dialog.Problem is null, $"The solution was not made: {dialog.Problem}");
+            Assert.Equal(["Theirs.slnx"], Directory.EnumerateFiles(projects).Select(Path.GetFileName));
+            Assert.Equal(theirs, File.ReadAllBytes(Path.Combine(projects, "Theirs.slnx")));
+            Assert.Equal(["Orchard", "Orchard.Client"], window.WorkspaceModel!.Projects.Select(p => p.Name).Order(StringComparer.Ordinal));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>In a .sln beside the code, by the project's name: the file the template writes too, and will not write over.</summary>
+    private void A_Blazor_Web_App_of_two_projects_goes_in_a_sln_in_its_own_folder()
+    {
+        using IDisposable theme = TestsTheme();
+        MainWindow window = Started();
+        try
+        {
+            NewProjectDialog dialog = OrchardOnAuto(window);
+            dialog.SameDirectory = true;
+            dialog.SolutionFormat = "sln";
+            Ui.Settle();
+            Assert.Equal("sln", dialog.SolutionFormat);
+            Ui.Click(dialog.CreateButton, settle: false);
+            Ui.WaitFor(() => !dialog.IsVisible || dialog.Problem is not null, "the solution to be made", TimeSpan.FromMinutes(5));
+            Assert.True(dialog.Problem is null, $"The solution was not made: {dialog.Problem}");
+            string folder = Path.Combine(PathNames.Canonical(place), "Orchard");
+            Assert.Equal(["Orchard.sln"], Directory.EnumerateFiles(folder, "*.sln*").Select(Path.GetFileName));
+            Assert.Equal(["Orchard", "Orchard.Client"], window.WorkspaceModel!.Projects.Select(p => p.Name).Order(StringComparer.Ordinal));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>New Solution open on a Blazor Web App on Auto called Orchard, of two projects.</summary>
+    private NewProjectDialog OrchardOnAuto(MainWindow window)
+    {
+        Ui.Click(window.Welcome.NewSolutionButton);
+        NewProjectDialog dialog = Templates(window);
+        dialog.Folder = place;
+        Type(dialog, "Orchard");
+        dialog.Query = "blazor";
+        Ui.Settle();
+        TemplateOption mode = dialog.Chosen!.Variant("C#", null).Options.Single(o => o.Name == "InteractivityPlatform");
+        ((ComboBox)dialog.Options.Editor(mode.Label)!).SelectedIndex = mode.Choices.ToList().FindIndex(c => c.Value == "Auto");
+        Ui.Settle();
+        return dialog;
+    }
+
     /// <summary>New Solution from a window with a solution open builds the new solution in the window it opens in, once its
     /// session there has begun, whatever Settings' Open project in says: asked, nothing builds while the question waits, and
     /// This Window builds it there once the old solution is left; Current Window builds it there too; New Window builds it in
@@ -440,7 +596,7 @@ public sealed class NewSolutionTests : IDisposable
         {
             OpenProjectDialog asked = window.Asking ?? throw new InvalidOperationException($"New Solution over {old} did not ask where to open it");
             Assert.False(window.IsBuilding || File.Exists(oldBuilt), "The solution open built while Open Solution asked where the new one goes");
-            Ui.Click(asked.GetVisualDescendants().OfType<Button>().Single(b => (string?)b.Content == OpenProjectDialog.ThisWindow));
+            Ui.Click(asked.GetVisualDescendants().OfType<Button>().Single(b => (string?)b.Content == WindowWords.ThisWindow.English));
         }
         else if (openIn == OpenProjectIn.NewWindow)
         {
@@ -723,9 +879,9 @@ public sealed class NewSolutionTests : IDisposable
             $"The dialog does not list what dotnet new list reports. Not listed: [{string.Join("; ", missing)}]. Listed but not reported: "
             + $"[{string.Join("; ", unmatched.Select(t => $"{t.Name} ({string.Join(',', t.ShortNames)}; {string.Join(',', t.Languages)})"))}]\n{said}");
         Assert.Equal("Console App", dialog.Templates[0].Name);
-        // WPF and Windows Forms are listed everywhere, marked off Windows, where their apps build but do not run.
+        // WPF and Windows Forms are listed everywhere, WPF marked off Windows, where its apps build but do not run.
         Assert.All(dialog.Templates.Where(t => t.Classifications.Any(c => c is "WPF" or "WinForms")),
-            t => Assert.True((t.WindowsOnly is not null) != OperatingSystem.IsWindows(), $"{t.Name} is {(t.WindowsOnly is null ? "not " : string.Empty)}marked Windows only here"));
+            t => Assert.True((t.WindowsOnly is not null) == (!OperatingSystem.IsWindows() && !t.IsForms), $"{t.Name} is {(t.WindowsOnly is null ? "not " : string.Empty)}marked Windows only here"));
     }
 
     /// <summary>One row of dotnet new list's table: its name (cut short with "..." when long), short names, languages

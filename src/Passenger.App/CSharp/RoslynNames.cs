@@ -38,18 +38,44 @@ internal static class RoslynNames
 
     public const string Configure = "Configure";
 
+    /// <summary>What .NET's trim and AOT analyzers offer that leaves their warning unsaid, whatever it warns of still so.</summary>
+    [VerbatimWords("the analyzers' own code action title, by which its action is found")]
+    public const string SuppressTrimming = "Add UnconditionalSuppressMessage attribute to parent method";
+
+    /// <summary>How the ones begin that hand the warning on to a member's callers.</summary>
+    [VerbatimWords("the analyzers' own code action title, by which its action is found")]
+    public const string Requires = "Add Requires";
+
+    /// <summary>A fix-all's title around its fix's.</summary>
+    [VerbatimWords("Roslyn's own code action title, by which its action is found")]
+    public const string FixAll = "Fix All: {0}";
+
     /// <summary>The diagnostic of a using nothing needs.</summary>
     public const string UnnecessaryUsing = "IDE0005";
+
+    /// <summary>A namespace that is not the one its file's folder asks for.</summary>
+    public const string NamespaceOfFolder = "IDE0130";
 
     /// <summary>The compiler's warnings of a local never used and of a local function never called, which it gives no
     /// unnecessary tag.</summary>
     public static readonly IReadOnlyList<string> UnusedLocals = ["CS0168", "CS8321"];
 
+    /// <summary>The compiler's error of a type every C# program is built on that no reference holds, and those a project with
+    /// no reference assemblies at all lacks: a newer type an older framework never had (IsExternalInit) is none of them.</summary>
+    public const string PredefinedTypeMissing = "CS0518";
+
+    public static readonly IReadOnlyList<string> FoundationTypes = ["System.Object", "System.Void", "System.String", "System.Int32", "System.Boolean", "System.Enum", "System.MulticastDelegate"];
+
     /// <summary>The fix that removes the usings nothing needs, the whole title.</summary>
     [VerbatimWords("Roslyn's own code action title, by which its action is found")]
     public const string RemoveUnnecessaryUsings = "Remove unnecessary usings";
 
+    /// <summary>The refactoring that names a file after its type, the whole title.</summary>
+    [VerbatimWords("Roslyn's own code action title, by which its action is found")]
+    public const string RenameFile = "Rename file to {0}";
+
     /// <summary>Sort Usings' action, the whole title.</summary>
+    [VerbatimWords("Roslyn's own code action title, by which its action is found")]
     public const string SortUsings = "Sort Usings";
 
     /// <summary>How the actions that write code for a type begin, which Generate lists: constructors, equality, members,

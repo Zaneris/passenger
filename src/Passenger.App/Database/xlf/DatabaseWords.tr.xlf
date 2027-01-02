@@ -43,9 +43,9 @@
         <note>A table's rows (a collection's documents, DynamoDB's items) added and not yet written; {noun} is row, document or item.</note>
       </trans-unit>
       <trans-unit id="ChangesPending">
-        <source>{changes} pending</source>
-        <target state="translated" state-qualifier="leveraged-mt">{changes} bekliyor</target>
-        <note>A table's changes not yet written: {changes} lists them (2 rows changed, 1 row deleted).</note>
+        <source>Not submitted: {changes}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Gönderilmedi: {changes}</target>
+        <note>A table's changes not yet written: {changes} lists them (2 rows changed, 1 row deleted); Submit writes them.</note>
       </trans-unit>
       <trans-unit id="ChangesWritten">
         <source>{changes} written</source>
@@ -202,6 +202,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{connection} üretim olarak işaretli. {changes}, {table} tablosuna yazılsın mı?</target>
         <note>The question before a table's changes are written to a connection marked production; {changes} lists them (2 rows changed, 1 row deleted).</note>
       </trans-unit>
+      <trans-unit id="SubmitUnfitAsked">
+        <source>{count, plural, one {{first}} other {# values don't fit their columns. The first: {first}}}. {database} would keep {count, plural, one {it} other {them}} as text, which may break what reads the column.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{first}} other {# değer sütununa uymuyor. İlki: {first}}}. {database} {count, plural, one {bunu} other {bunları}} metin olarak tutar, bu da sütunu okuyanları bozabilir.</target>
+        <note>Asked before a table's changes are submitted to a database that keeps any value in any column (SQLite). {first} is Refusals' UnfitAt: Row 3: Height is a number (REAL), not 'tall'.</note>
+      </trans-unit>
+      <trans-unit id="SubmitAnyway">
+        <source>Submit Anyway</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yine de Gönder</target>
+        <note>A button: submit a table's changes, their values that don't fit too.</note>
+      </trans-unit>
       <trans-unit id="Submit">
         <source>Submit</source>
         <target state="translated" state-qualifier="leveraged-mt">Gönder</target>
@@ -215,7 +225,7 @@
       <trans-unit id="PartlyWritten">
         <source>{failure} Written before it: {written}; {left}.</source>
         <target state="translated" state-qualifier="leveraged-mt">{failure} Ondan önce yazılanlar: {written}; {left}.</target>
-        <note>A submission ended partway, as no transaction held it: {failure} is what ended it, {written} what was written, {left} what still waits (2 rows changed pending).</note>
+        <note>A submission ended partway, as no transaction held it: {failure} is what ended it, {written} what was written, {left} what still waits (Not submitted: 2 rows changed).</note>
       </trans-unit>
       <trans-unit id="Written">
         <source>{written}.</source>
@@ -226,6 +236,21 @@
         <source>{written}; stopped before the table was read again.</source>
         <target state="translated" state-qualifier="leveraged-mt">{written}; tablo yeniden okunmadan önce durduruldu.</target>
         <note>A submission's changes written and Stop pressed before the table was read again.</note>
+      </trans-unit>
+      <trans-unit id="WrittenNotRead">
+        <source>{written}, but the table could not be read again, so its rows are shown as they were before: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{written}, ancak tablo yeniden okunamadı; satırlar önceki hâlleriyle gösteriliyor: {why}</target>
+        <note>A submission's changes written ({written}: 2 rows changed), where reading the table after it failed; {why} is the database's own reason.</note>
+      </trans-unit>
+      <trans-unit id="WriteUnknown">
+        <source>It isn't known whether {several, select, true {the last change was} other {this was}} written, as the connection failed while it was being saved: {why} Read the data again and compare before you write it once more.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{several, select, true {Son değişikliğin} other {Bunun}} yazılıp yazılmadığı bilinmiyor, çünkü kaydedilirken bağlantı koptu: {why} Yeniden yazmadan önce verileri tekrar okuyup karşılaştırın.</target>
+        <note>A submission, an import or a commit whose answer never came: it may have been written or not. {several} where others before it were written. {why} is the connection's failure, a sentence of its own.</note>
+      </trans-unit>
+      <trans-unit id="ReadOnlyAsked">
+        <source>{connection} can still be written to through {held}. Commit or roll back before it becomes read-only?</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} üzerinde hâlâ yazılabiliyor: {held}. Salt okunur olmadan önce işlensin mi, geri alınsın mı?</target>
+        <note>The question as a connection is marked read-only while a console on it holds a transaction open; {held} is TransactionHeld's words, several joined. The choices are Commit and Rollback.</note>
       </trans-unit>
       <trans-unit id="ChangesReverted">
         <source>Changes reverted.</source>
@@ -245,7 +270,32 @@
       <trans-unit id="StatusWithChanges">
         <source>{said} · {changes}</source>
         <target state="translated" state-qualifier="leveraged-mt">{said} · {changes}</target>
-        <note>Over a table tab's rows: the page shown, then its changes not yet written (2 rows changed pending).</note>
+        <note>Over a table tab's rows: the page shown, then its changes not yet written (Not submitted: 2 rows changed).</note>
+      </trans-unit>
+      <trans-unit id="FilterMode">
+        <source>Filter mode</source>
+        <target state="translated" state-qualifier="leveraged-mt">Filtre modu</target>
+        <note>The table filter's choice of a column and comparison or a SQL condition.</note>
+      </trans-unit>
+      <trans-unit id="FilterSimple">
+        <source>Simple</source>
+        <target state="translated" state-qualifier="leveraged-mt">Basit</target>
+        <note>The mode in which a table filter compares one column to a value.</note>
+      </trans-unit>
+      <trans-unit id="FilterSql">
+        <source>SQL</source>
+        <target state="translated" state-qualifier="leveraged-mt">SQL</target>
+        <note>The mode in which a table filter takes a SQL condition. Keep the language name SQL.</note>
+      </trans-unit>
+      <trans-unit id="FilterCondition">
+        <source>SQL condition without WHERE</source>
+        <target state="translated" state-qualifier="leveraged-mt">WHERE olmadan SQL koşulu</target>
+        <note>The name and placeholder of the SQL filter field on a table. WHERE is a SQL keyword.</note>
+      </trans-unit>
+      <trans-unit id="OneReadCondition">
+        <source>Enter a single read-only SQL condition without WHERE.</source>
+        <target state="translated" state-qualifier="leveraged-mt">WHERE yazmadan yalnızca veri okuyan tek bir SQL koşulu girin.</target>
+        <note>The table filter cannot take a statement or a condition that could change data. WHERE is a SQL keyword.</note>
       </trans-unit>
       <trans-unit id="FilterContains">
         <source>Contains</source>
@@ -312,6 +362,36 @@
         <target state="translated" state-qualifier="leveraged-mt">{console} içinde açık bir işlem var. Konsol kapanmadan önce commit edilsin mi yoksa geri alınsın mı?</target>
         <note>The question as a query console with a transaction open closes.</note>
       </trans-unit>
+      <trans-unit id="CloseRunningHeldAsked">
+        <source>A statement is still running in {console}, where a transaction is open. Stop it, then commit the transaction or roll it back before the console closes?</source>
+        <target state="translated" state-qualifier="leveraged-mt">{console} içinde bir deyim hâlâ çalışıyor ve açık bir işlem var. Deyim durdurulup konsol kapanmadan önce işlem commit edilsin mi yoksa geri alınsın mı?</target>
+        <note>The question as a query console closes while a statement runs in it, over a transaction open. The statement is stopped first.</note>
+      </trans-unit>
+      <trans-unit id="CloseRunningAsked">
+        <source>A statement is still running in {console}. Stop it and close the console?</source>
+        <target state="translated" state-qualifier="leveraged-mt">{console} içinde bir deyim hâlâ çalışıyor. Durdurulup konsol kapatılsın mı?</target>
+        <note>The question as a query console closes while a statement that may change data runs in it, each committed as it runs.</note>
+      </trans-unit>
+      <trans-unit id="StopAndCommit">
+        <source>Stop and Commit</source>
+        <target state="translated" state-qualifier="leveraged-mt">Durdur ve Commit Et</target>
+        <note>The answer that stops the statement running in a query console and commits what its transaction holds.</note>
+      </trans-unit>
+      <trans-unit id="StopAndRollBack">
+        <source>Stop and Roll Back</source>
+        <target state="translated" state-qualifier="leveraged-mt">Durdur ve Geri Al</target>
+        <note>The answer that stops the statement running in a query console and rolls its transaction back.</note>
+      </trans-unit>
+      <trans-unit id="ConsoleFileGone">
+        <source>{file} is no longer on disk: it was renamed or deleted. Its text, connection and transaction stay in this tab.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} artık diskte değil: yeniden adlandırıldı veya silindi. Metni, bağlantısı ve işlemi bu sekmede kalır.</target>
+        <note>The line over a query console's results once another program renamed or deleted its file while a transaction is open in it; Save beside it writes the file again. {file} is the file's name.</note>
+      </trans-unit>
+      <trans-unit id="ConsolesCameBack">
+        <source>{count, plural, one {{names} is} other {{names} are}} back from Passenger's own copy: gone from the repository's .passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{names} geri geldi} other {{names} geri geldi}}: .passenger içinden silinmişti, Passenger'ın kopyasından alındı</target>
+        <note>The status bar once a repository was cleaned (git clean -xdf) and DB Deck's query consoles, whose files it deleted, were put back; {names} lists their files.</note>
+      </trans-unit>
       <trans-unit id="ChangesNotWritten">
         <source>Database Changes Not Written</source>
         <target state="translated" state-qualifier="leveraged-mt">Veritabanı Değişiklikleri Yazılmadı</target>
@@ -361,6 +441,31 @@ Yaz ve Commit Et, tabloların değişikliklerini gönderir ve işlemleri commit 
         <target state="translated" state-qualifier="leveraged-mt">{folder} burada açılırken</target>
         <note>When changes would be lost, in the question before another folder opens in the window.</note>
       </trans-unit>
+      <trans-unit id="WorkUnderWay">
+        <source>Database Work Under Way</source>
+        <target state="translated" state-qualifier="leveraged-mt">Veritabanı İşi Sürüyor</target>
+        <note>The title of the question before a window, folder or Passenger closes while an import, an export or a migration's update of the database runs.</note>
+      </trans-unit>
+      <trans-unit id="WorkNamed">
+        <source>{what, select, import {the import} export {the export} other {the database update}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what, select, import {içe aktarma} export {dışa aktarma} other {veritabanı güncellemesi}}</target>
+        <note>What is under way, listed in the question before it is stopped: a file's import, an export, a migration's update of the database.</note>
+      </trans-unit>
+      <trans-unit id="StatementRunning">
+        <source>the statement running in {console}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{console} içinde çalışan deyim</target>
+        <note>What is under way, listed in the question before it is stopped: a statement a query console runs.</note>
+      </trans-unit>
+      <trans-unit id="WorkWouldStop">
+        <source>Still under way: {work}. It stops {leaving}. An import or an export then leaves nothing of itself, and an update may leave the database between two migrations.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hâlâ sürüyor: {work}; {leaving} durdurulur. İçe ya da dışa aktarma o zaman geriye bir şey bırakmaz; güncelleme ise veritabanını iki geçiş arasında bırakabilir.</target>
+        <note>Asked before the folder is left: {work} lists what is under way (WorkNamed), {leaving} is how it is left (AsWindowCloses and its kin).</note>
+      </trans-unit>
+      <trans-unit id="StopAndGoOn">
+        <source>Stop It</source>
+        <target state="translated" state-qualifier="leveraged-mt">Durdur</target>
+        <note>The answer that stops the import, export or update under way and leaves the folder.</note>
+      </trans-unit>
       <trans-unit id="ShownAsDiagram">
         <source>a database schema's diagram</source>
         <target state="translated" state-qualifier="leveraged-mt">bir veritabanı şemasının diyagramı</target>
@@ -399,6 +504,36 @@ Yaz ve Commit Et, tabloların değişikliklerini gönderir ve işlemleri commit 
 
 {statements}</target>
         <note>The question before statements that change data run on a connection marked production; {statements} are the statements themselves.</note>
+      </trans-unit>
+      <trans-unit id="EveryRowTitle">
+        <source>{deletes, select, true {Delete Every Row} other {Change Every Row}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{deletes, select, true {Her Satırı Sil} other {Her Satırı Değiştir}}</target>
+        <note>The title of the question before a query console's UPDATE or DELETE with no WHERE runs; {deletes} is true where every such statement of the run deletes.</note>
+      </trans-unit>
+      <trans-unit id="EveryRow">
+        <source>{deletes, select, true {This deletes} other {This changes}} {rows, plural, one {the only row} other {all # rows}} of {table}, as it has no WHERE.</source>
+        <target state="translated" state-qualifier="leveraged-mt">WHERE olmadığından bu, {table} tablosunun {rows, plural, one {tek satırını} other {# satırının tümünü}} {deletes, select, true {siler} other {değiştirir}}.</target>
+        <note>A statement of a query console that reaches every row of a table, its number of rows known; WHERE is SQL's word.</note>
+      </trans-unit>
+      <trans-unit id="EveryRowUncounted">
+        <source>{deletes, select, true {This deletes} other {This changes}} every row of {table}, as it has no WHERE.</source>
+        <target state="translated" state-qualifier="leveraged-mt">WHERE olmadığından bu, {table} tablosunun her satırını {deletes, select, true {siler} other {değiştirir}}.</target>
+        <note>As EveryRow, the number of rows not known: in the question, and the tip of the quiet mark under the statement while it is written.</note>
+      </trans-unit>
+      <trans-unit id="EveryRowWithin">
+        <source>{said} It runs in the database {database}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said} {database} veritabanında çalışır.</target>
+        <note>What a statement reaching every row does ({said}: This deletes all 502 rows of Trees, as it has no WHERE.), then the database of its server the query console had chosen; EveryRowAsked's sentence follows.</note>
+      </trans-unit>
+      <trans-unit id="EveryRowAsked">
+        <source>{said} Once run, it can't be taken back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said} Çalıştırıldıktan sonra geri alınamaz.</target>
+        <note>The question before such a statement runs; {said} is EveryRow's or EveryRowUncounted's sentence, or a line of them for each statement.</note>
+      </trans-unit>
+      <trans-unit id="NotAgainInConsole">
+        <source>Don't ask again in this console</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bu konsolda bir daha sorma</target>
+        <note>A question's check box: the answer holds for this query console alone, until it is closed.</note>
       </trans-unit>
       <trans-unit id="Run">
         <source>Run</source>
@@ -470,6 +605,11 @@ Yaz ve Commit Et, tabloların değişikliklerini gönderir ve işlemleri commit 
         <target state="translated" state-qualifier="leveraged-mt">{said} · açık işlem: {statements, plural, one {# deyim} other {# deyim}}, {rows, plural, one {# satır} other {# satır}} değiştirildi</target>
         <note>What a console's run came to, then the transaction it holds open in manual commit: how many statements it holds and rows they changed.</note>
       </trans-unit>
+      <trans-unit id="EndedInRun">
+        <source>{said} · {by, select, commit {{statements, plural, one {# statement} other {# statements}} committed by the script} rollback {{statements, plural, one {# statement} other {# statements}} rolled back by the script} schema {{statements, plural, one {# statement} other {# statements}} committed: {database} commits with a change of schema, which can't be taken back} prepare {{statements, plural, one {# statement} other {# statements}} prepared, waiting for COMMIT PREPARED} undone {{database} rolled back {statements, plural, one {# statement} other {# statements}}} other {{database} ended the transaction of {statements, plural, one {# statement} other {# statements}} by itself}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said} · {by, select, commit {betik commit etti: {statements, plural, one {# deyim} other {# deyim}}} rollback {betik geri aldı: {statements, plural, one {# deyim} other {# deyim}}} schema {commit edildi: {statements, plural, one {# deyim} other {# deyim}}; {database} geri alınamayan şema değişikliğiyle birlikte commit eder} prepare {hazırlandı, COMMIT PREPARED bekliyor: {statements, plural, one {# deyim} other {# deyim}}} undone {{database} geri aldı: {statements, plural, one {# deyim} other {# deyim}}} other {{database} işlemi kendiliğinden sonlandırdı, içinde {statements, plural, one {# deyim} other {# deyim}}}}</target>
+        <note>What a console's run in manual commit came to ({said}), then how many of its statements are in no transaction any more, {by} what ended it: a COMMIT or ROLLBACK among the run's statements, a change of schema, PostgreSQL's PREPARE TRANSACTION, the database undoing them all as a statement failed (undone: a deadlock), or the database by itself, not known how. COMMIT PREPARED is SQL's own.</note>
+      </trans-unit>
       <trans-unit id="Stopped">
         <source>Stopped.</source>
         <target state="translated" state-qualifier="leveraged-mt">Durduruldu.</target>
@@ -539,6 +679,16 @@ Yaz ve Commit Et, tabloların değişikliklerini gönderir ve işlemleri commit 
         <source>Imported {rows, plural, one {# row} other {# rows}} of {file} into the new table {table}</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} dosyasının {rows, plural, one {# satırı} other {# satırı}} yeni {table} tablosuna içe aktarıldı</target>
         <note>What Import Data came to, into a table it made.</note>
+      </trans-unit>
+      <trans-unit id="ImportedLeavingOut">
+        <source>{imported}, {rows, plural, one {# row} other {# rows}} left out</source>
+        <target state="translated" state-qualifier="leveraged-mt">{imported}, {rows, plural, one {# satır} other {# satır}} dışarıda bırakıldı</target>
+        <note>What Import Data came to where it left out the rows holding a value that doesn't fit its column; {imported} is Imported's or ImportedNew's sentence.</note>
+      </trans-unit>
+      <trans-unit id="ImportedMixedDates">
+        <source>{said}. Look over the dates in {columns}: the file writes them both day first and month first, so {database} read each as it could</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said}. {columns} içindeki tarihleri gözden geçirin: dosya onları hem önce gün hem önce ay olarak yazıyor, bu yüzden {database} her birini okuyabildiği gibi okudu</target>
+        <note>What an import came to, added to its words ({said}: Imported 12 rows of sales.csv into sales) where a column's dates are written in both orders in one file (25.04.2025 and 04.25.2025), so they went to the database as they stand. {columns} names the columns, {database} is the database's product.</note>
       </trans-unit>
       <trans-unit id="ImportStopped">
         <source>Import stopped: nothing of {file} was written</source>
@@ -982,6 +1132,11 @@ Yaz ve Commit Et, tabloların değişikliklerini gönderir ve işlemleri commit 
 -- {while} içinde {outcome}</target>
         <note>One statement's place in a console's output: the statement, then as a SQL comment what it came to and how long it took.</note>
       </trans-unit>
+      <trans-unit id="OutputRollsBack">
+        <source>{ran}. Until it is committed, {rollback} takes it back</source>
+        <target state="translated" state-qualifier="leveraged-mt">{ran}. Commit edilene kadar {rollback} bunu geri alır</target>
+        <note>A statement's place in a console's output (OutputRan's words, {ran}) where it changed rows in manual commit and its transaction is still open; {rollback} is the title of the console's button Roll Back.</note>
+      </trans-unit>
       <trans-unit id="OutputFailed">
         <source>{statement}
 -- {outcome}</source>
@@ -999,6 +1154,36 @@ Yaz ve Commit Et, tabloların değişikliklerini gönderir ve işlemleri commit 
         <target state="translated" state-qualifier="leveraged-mt">El ile commit</target>
         <note>A query console's commit choice: statements wait in a transaction until Commit or Roll Back.</note>
       </trans-unit>
+      <trans-unit id="BeginUnheld">
+        <source>A transaction is begun here and not ended. In automatic commit each run is a session of its own, so the transaction would be rolled back as the run ends. In manual commit it stays open until you commit it or roll it back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Burada bir işlem başlatılıyor ama bitirilmiyor. Otomatik commit modunda her çalıştırma ayrı bir oturumdur, bu yüzden çalıştırma bitince işlem geri alınır. El ile commit modunda siz commit edene ya da geri alana kadar açık kalır.</target>
+        <note>The question before a query console in automatic commit runs statements with a BEGIN and no COMMIT or ROLLBACK after it.</note>
+      </trans-unit>
+      <trans-unit id="RollbackUnheld">
+        <source>A ROLLBACK here has nothing to take back. In automatic commit each statement is committed as it runs, so what the ones before it change would stay changed. In manual commit it takes them back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Buradaki ROLLBACK komutunun geri alacağı bir şey yok. Otomatik commit modunda her deyim çalışırken commit edilir, bu yüzden öncekilerin yaptığı değişiklikler kalır. El ile commit modunda onları geri alır.</target>
+        <note>The question before a query console in automatic commit runs statements with a ROLLBACK (SQL's word) and no BEGIN before it.</note>
+      </trans-unit>
+      <trans-unit id="ToManualCommit">
+        <source>Go to Manual Commit</source>
+        <target state="translated" state-qualifier="leveraged-mt">El ile Commit Moduna Geç</target>
+        <note>The answer that puts a query console in manual commit, where nothing is left to run.</note>
+      </trans-unit>
+      <trans-unit id="RunInManualCommit">
+        <source>Run in Manual Commit</source>
+        <target state="translated" state-qualifier="leveraged-mt">El ile Commit Modunda Çalıştır</target>
+        <note>The answer that puts a query console in manual commit and runs its statements there.</note>
+      </trans-unit>
+      <trans-unit id="RunAsItIs">
+        <source>Run as It Is</source>
+        <target state="translated" state-qualifier="leveraged-mt">Olduğu Gibi Çalıştır</target>
+        <note>The answer that runs a query console's statements in automatic commit all the same.</note>
+      </trans-unit>
+      <trans-unit id="NowInManualCommit">
+        <source>In manual commit: the next statement begins a transaction.</source>
+        <target state="translated" state-qualifier="leveraged-mt">El ile commit modunda: sonraki deyim bir işlem başlatır.</target>
+        <note>On a query console's bar once BEGIN put it in manual commit.</note>
+      </trans-unit>
       <trans-unit id="ConsoleConnectionName">
         <source>Connection</source>
         <target state="translated" state-qualifier="leveraged-mt">Bağlantı</target>
@@ -1013,6 +1198,36 @@ Yaz ve Commit Et, tabloların değişikliklerini gönderir ve işlemleri commit 
         <source>Choose a connection</source>
         <target state="translated" state-qualifier="leveraged-mt">Bir bağlantı seçin</target>
         <note>A query console's connection drop-down while it holds none, its connection removed or no longer found: Run Statement asks which then.</note>
+      </trans-unit>
+      <trans-unit id="ConsoleDatabaseName">
+        <source>Database</source>
+        <target state="translated" state-qualifier="leveraged-mt">Veritabanı</target>
+        <note>A query console's database drop-down, as a screen reader names it.</note>
+      </trans-unit>
+      <trans-unit id="ConsoleDatabaseTip">
+        <source>The database of the connection's server this file's SQL runs in, and whose tables and columns completion offers</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bu dosyadaki SQL’in çalıştığı ve tamamlamanın tablolarını ve sütunlarını önerdiği, bağlantının sunucusundaki veritabanı</target>
+        <note>The tip of a query console's database drop-down.</note>
+      </trans-unit>
+      <trans-unit id="NoConsoleDatabase">
+        <source>Default database</source>
+        <target state="translated" state-qualifier="leveraged-mt">Varsayılan veritabanı</target>
+        <note>A query console's database drop-down while no database was chosen: the one its connection opens.</note>
+      </trans-unit>
+      <trans-unit id="ConsoleDatabaseDefault">
+        <source>{database} (default)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{database} (varsayılan)</target>
+        <note>A query console's database drop-down: its first row, the database its connection opens, named, where the connection's string names one; choosing it returns the console to it.</note>
+      </trans-unit>
+      <trans-unit id="ConnectionInDatabase">
+        <source>{connection} ({database})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} ({database})</target>
+        <note>A connection named with the database of its server a query console chose to run in, wherever a run on it is said: Running on Shop (archive)…; Run on Shop (archive)?</note>
+      </trans-unit>
+      <trans-unit id="RanWithin">
+        <source>{said} · in {database}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said} · veritabanı: {database}</target>
+        <note>What a console's run came to ({said}), then the database of its server the console had chosen for it.</note>
       </trans-unit>
       <trans-unit id="ConsoleCommitName">
         <source>Commit</source>
@@ -2028,6 +2243,66 @@ Yaz ve Commit Et, tabloların değişikliklerini gönderir ve işlemleri commit 
         <target state="translated" state-qualifier="leveraged-mt">Bir CSV’nin boş alanı NULL, "" ise boş metindir; JSON’un null değeri NULL’dır. İkili bir sütun Base64 veya 0x onaltılık alır; tarih ve saatler ISO 8601 olarak okunur (2024-05-01 13:45:00). Satırlar tek bir işlemde yazılır: veritabanının reddettiği ilk satır içe aktarmayı durdurur ve hiçbir şey yazılmaz.</target>
         <note>The import dialog's note: how a file's text becomes values.</note>
       </trans-unit>
+      <trans-unit id="ImportDropsOffset">
+        <source>{column} keeps each time as it is written and leaves out its offset from UTC, as {type} holds none.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{column} her saati yazıldığı gibi tutar ve UTC farkını dışarıda bırakır, çünkü {type} bunu saklamaz.</target>
+        <note>Added to the import dialog's note where a file's times are written with an offset (10:00 +02:00) and the column's type has no place for one: 10:00 is stored. {type} is the type as the database names it.</note>
+      </trans-unit>
+      <trans-unit id="DateOrderTitle">
+        <source>Day or Month First</source>
+        <target state="translated" state-qualifier="leveraged-mt">Önce gün mü, ay mı</target>
+        <note>The title of the question which of a date's figures is its day, asked before an import (DateOrderAsked).</note>
+      </trans-unit>
+      <trans-unit id="DateOrderAsked">
+        <source>The dates in {columns} can be read two ways, and nothing in the file says which. What is {date}?</source>
+        <target state="translated" state-qualifier="leveraged-mt">{columns} içindeki tarihler iki türlü okunabilir ve dosyada hangisi olduğunu söyleyen bir şey yok. {date} nedir?</target>
+        <note>Asked once before an import where every date of a column is written in figures with its day and month both 12 or less. {columns} names the columns, {date} is the first such date as the file writes it (03.04.2025). The answers are DayFirst and MonthFirst.</note>
+      </trans-unit>
+      <trans-unit id="DayFirst">
+        <source>Day First: {day}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Önce gün: {day}</target>
+        <note>An answer to DateOrderAsked, a button: the figures before the year are the day, then the month. {day} is the date so read, in the person's own form.</note>
+      </trans-unit>
+      <trans-unit id="MonthFirst">
+        <source>Month First: {day}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Önce ay: {day}</target>
+        <note>An answer to DateOrderAsked, a button: the figures before the year are the month, then the day. {day} is the date so read, in the person's own form.</note>
+      </trans-unit>
+      <trans-unit id="CheckingRows">
+        <source>Checking the file's rows…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Dosyanın satırları denetleniyor…</target>
+        <note>The import dialog's words beside Import while every row of the file is checked against the table's columns.</note>
+      </trans-unit>
+      <trans-unit id="UnfitTitle">
+        <source>Values That Don't Fit</source>
+        <target state="translated" state-qualifier="leveraged-mt">Uymayan Değerler</target>
+        <note>The title of the question asked before values that don't fit their columns are imported or submitted.</note>
+      </trans-unit>
+      <trans-unit id="ImportUnfitAsked">
+        <source>{rows, plural, one {# row of {file} holds} other {# rows of {file} hold}} a value that doesn't fit its column. {keeps, select, true {{rows, plural, one {Written as it is, {database} keeps such a value} other {Written as they are, {database} keeps such values}} as text, which may break what reads the column.} other {{rows, plural, one {Written as it is, such a value is for {database} to judge: where it refuses it, nothing is written.} other {Written as they are, such values are for {database} to judge: where it refuses one, nothing is written.}}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} dosyasının {rows, plural, one {# satırında} other {# satırında}} sütununa uymayan bir değer var. {keeps, select, true {{rows, plural, one {Olduğu gibi yazılırsa {database} bu değeri} other {Oldukları gibi yazılırsa {database} bu değerleri}} metin olarak tutar, bu da sütunu okuyanları bozabilir.} other {{rows, plural, one {Olduğu gibi yazılırsa bu değere {database} karar verir: reddedilirse hiçbir şey yazılmaz.} other {Oldukları gibi yazılırsa bu değerlere {database} karar verir: biri reddedilirse hiçbir şey yazılmaz.}}}}</target>
+        <note>Asked before an import, the first of those rows listed under it: leave them out, write them as they are, or Cancel. {keeps} whether the database keeps any value in any column, as SQLite does; {database} its product's name.</note>
+      </trans-unit>
+      <trans-unit id="UnfitFirst">
+        <source>The first of them:</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bunların ilkleri:</target>
+        <note>Over the first five rows of a question about more.</note>
+      </trans-unit>
+      <trans-unit id="UnfitRowLabel">
+        <source>Row {row, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Satır {row, number}</target>
+        <note>A row's label in the question about rows holding a value that doesn't fit, before why it doesn't.</note>
+      </trans-unit>
+      <trans-unit id="LeaveRowsOut">
+        <source>{rows, plural, one {Leave This Row Out} other {Leave These Rows Out}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{rows, plural, one {Bu Satırı Dışarıda Bırak} other {Bu Satırları Dışarıda Bırak}}</target>
+        <note>A button: import every other row.</note>
+      </trans-unit>
+      <trans-unit id="WriteAsTheyAre">
+        <source>{rows, plural, one {Write It as It Is} other {Write Them as They Are}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{rows, plural, one {Olduğu Gibi Yaz} other {Oldukları Gibi Yaz}}</target>
+        <note>A button: import the rows whose values don't fit too, those values given as the file has them.</note>
+      </trans-unit>
       <trans-unit id="ImportButton">
         <source>Import</source>
         <target state="translated" state-qualifier="leveraged-mt">İçe Aktar</target>
@@ -2453,46 +2728,6 @@ Yaz ve Commit Et, tabloların değişikliklerini gönderir ve işlemleri commit 
         <target state="translated" state-qualifier="leveraged-mt">{why} ProxyCommand şunu söyledi: {said}</target>
         <note>Why an SSH tunnel could not be opened, with what its ProxyCommand (ssh's setting) wrote; {why} and {said} are the programs' own words.</note>
       </trans-unit>
-      <trans-unit id="KindTrueOrFalse">
-        <source>true or false</source>
-        <target state="translated" state-qualifier="leveraged-mt">true veya false</target>
-        <note>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</note>
-      </trans-unit>
-      <trans-unit id="KindEncodedBytes">
-        <source>Base64 or 0x-hex bytes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Base64 veya 0x onaltılık baytlar</target>
-        <note>What a value its column takes is, after "'x' is no" where a cell is refused as no such value; Base64 and 0x-hex are the encodings' names.</note>
-      </trans-unit>
-      <trans-unit id="KindDateAndTime">
-        <source>date and time</source>
-        <target state="translated" state-qualifier="leveraged-mt">tarih ve saat</target>
-        <note>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</note>
-      </trans-unit>
-      <trans-unit id="KindDate">
-        <source>date</source>
-        <target state="translated" state-qualifier="leveraged-mt">tarih</target>
-        <note>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</note>
-      </trans-unit>
-      <trans-unit id="KindTime">
-        <source>time</source>
-        <target state="translated" state-qualifier="leveraged-mt">saat</target>
-        <note>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</note>
-      </trans-unit>
-      <trans-unit id="KindGuid">
-        <source>GUID</source>
-        <target state="translated" state-qualifier="leveraged-mt">GUID</target>
-        <note>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</note>
-      </trans-unit>
-      <trans-unit id="KindNumber">
-        <source>number</source>
-        <target state="translated" state-qualifier="leveraged-mt">sayı</target>
-        <note>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</note>
-      </trans-unit>
-      <trans-unit id="KindWholeNumber">
-        <source>whole number</source>
-        <target state="translated" state-qualifier="leveraged-mt">tam sayı</target>
-        <note>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</note>
-      </trans-unit>
       <trans-unit id="KindBytes">
         <source>bytes</source>
         <target state="translated" state-qualifier="leveraged-mt">baytlar</target>
@@ -2657,6 +2892,11 @@ Yaz ve Commit Et, tabloların değişikliklerini gönderir ve işlemleri commit 
         <source>{table}, {type}</source>
         <target state="translated" state-qualifier="leveraged-mt">{table}, {type}</target>
         <note>A console's completion item's detail, beside its name: a column of a table the statement reads, with its type as the database names it.</note>
+      </trans-unit>
+      <trans-unit id="CompletionColumnOfMore">
+        <source>{table} and {count, plural, one {# more table} other {# more tables}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{table} ve {count, plural, one {# tablo daha} other {# tablo daha}}</target>
+        <note>A console's completion item's detail, beside its name: a column that several tables have, offered before the statement names a table: one of them, and how many more have it.</note>
       </trans-unit>
       <trans-unit id="CompletionOption">
         <source>option</source>
@@ -3052,6 +3292,66 @@ Yaz ve Commit Et, tabloların değişikliklerini gönderir ve işlemleri commit 
         <source>MySQL or MariaDB</source>
         <target state="translated" state-qualifier="leveraged-mt">MySQL veya MariaDB</target>
         <note>A kind of database, as a connection, a refusal or an export names it: either of the two products, whose connections are alike.</note>
+      </trans-unit>
+      <trans-unit id="LoginChangedTitle">
+        <source>Send Your Sign-In After This Change?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Oturum Açma Bilginiz Bu Değişiklikten Sonra Gönderilsin mi?</target>
+        <note>The title of the question asked as a connection still names its server, but how it signs in there changed (its user, its encryption), what changed listed under it.</note>
+      </trans-unit>
+      <trans-unit id="LoginChangedAsked">
+        <source>{connection} now signs in another way.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} artık başka bir yolla oturum açıyor.</target>
+        <note>The question as a connection still names its server, but its shared file was changed otherwise, what changed listed under it: {connection} is its name.</note>
+      </trans-unit>
+      <trans-unit id="ChangedFrom">
+        <source>{now} (was {was})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{now} (önceki: {was})</target>
+        <note>One thing of a connection that changed, in the question whether its login is still sent: {now} is its value now (Off, a user's name), {was} its value before.</note>
+      </trans-unit>
+      <trans-unit id="NoneBefore">
+        <source>none</source>
+        <target state="translated" state-qualifier="leveraged-mt">yok</target>
+        <note>The value of a connection's option that has none, beside the one it has now or had before: none (was /certs/shop.pem).</note>
+      </trans-unit>
+      <trans-unit id="EncryptionLabel">
+        <source>Encryption</source>
+        <target state="translated" state-qualifier="leveraged-mt">Şifreleme</target>
+        <note>The label of how a connection is encrypted, in the question whether its login is still sent, before one of the SSL choices (Off; Required, not verified).</note>
+      </trans-unit>
+      <trans-unit id="CertificateLabel">
+        <source>Certificate file</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sertifika dosyası</target>
+        <note>The label of the file a server's certificate is verified by, in the question whether a connection's login is still sent.</note>
+      </trans-unit>
+      <trans-unit id="SignInLabel">
+        <source>Sign-in</source>
+        <target state="translated" state-qualifier="leveraged-mt">Oturum açma</target>
+        <note>The label of a connection's cloud sign-in, in the question whether it is still sent, before its kind and what it names.</note>
+      </trans-unit>
+      <trans-unit id="NoLongerReadOnly">
+        <source>{connection} is no longer read-only</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} artık salt okunur değil</target>
+        <note>A line over DB Deck, a console or a table as the folder's shared file took a connection's Read-only mark off: {connection} is its name. As short as it can be.</note>
+      </trans-unit>
+      <trans-unit id="NoLongerProduction">
+        <source>{connection} is no longer marked production</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} artık üretim olarak işaretli değil</target>
+        <note>A line over DB Deck, a console or a table as the folder's shared file took a connection's Production mark off: {connection} is its name. As short as it can be.</note>
+      </trans-unit>
+      <trans-unit id="MarkGoneWhy">
+        <source>The folder's shared connections no longer mark it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Klasörün paylaşılan bağlantıları artık onu işaretlemiyor</target>
+        <note>Why a connection is no longer marked read-only or production, after the line that says so: its tip, and told by a screen reader. "it" is the connection.</note>
+      </trans-unit>
+      <trans-unit id="MarkAgain">
+        <source>Mark It Again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yeniden İşaretle</target>
+        <note>The link that marks a connection read-only or production again, as it was, in the line that says it no longer is.</note>
+      </trans-unit>
+      <trans-unit id="MarkAgainTip">
+        <source>Writes the mark to .passenger, so your team gets it with your next commit if you share that folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">İşareti .passenger’a yazar; bu klasörü paylaşıyorsanız ekibiniz bir sonraki commit’inizle alır</target>
+        <note>The tip of Mark It Again: .passenger is the folder the shared connections are kept in.</note>
       </trans-unit>
     </body>
   </file>

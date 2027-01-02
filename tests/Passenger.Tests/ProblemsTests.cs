@@ -4,6 +4,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.DependencyMap;
+using Passenger.App.Mcp;
 using Passenger.App.Run;
 using Passenger.App.Settings;
 using Passenger.App.ToolWindows;
@@ -135,12 +136,17 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
             SwitchStandalone(standalone, standaloneDefaults, project.Elsewhere);
             Flow.Step("an open file's project-wide diagnostics come from the analyzers that report elsewhere alone, its suggestions and fading kept",
                 () => An_open_files_project_wide_diagnostics_come_from_the_analyzers_that_report_elsewhere_alone_its_suggestions_and_fading_kept(standalone));
+            Flow.Step("a rule whose analyzer throws is said to have failed, with its project and why, never to have found nothing",
+                () => A_rule_whose_analyzer_throws_is_said_to_have_failed(standalone));
             SwitchStandalone(standalone, standaloneDefaults, project.CSharp15);
             Flow.Step("a net11 project's collection expression arguments at LangVersion latest list no error",
                 () => A_net11_projects_collection_expression_arguments_at_lang_version_latest_list_no_error(standalone));
             SwitchStandalone(standalone, standaloneDefaults, project.Kept);
             Flow.Step("a project made of what it was is not analysed again as the server loads it again, and an error written outside goes once a terminal's build follows its fix",
                 () => A_project_made_of_what_it_was_is_not_analysed_again_and_an_error_written_outside_goes_once_a_terminals_build_follows_its_fix(standalone));
+            SwitchStandalone(standalone, standaloneDefaults, project.Kept);
+            Flow.Step("an agent that asks for one file's problems after another has the project analysed once for them all, and again only for what it can see changed",
+                () => One_files_problems_after_anothers_cost_the_project_one_analysis(standalone));
         }
         finally
         {
@@ -445,9 +451,14 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         bool Listed(int i) => problems.SolutionProblems?.Any(p => p.Path?.EndsWith($"Behind{i}.cs", StringComparison.Ordinal) == true) == true;
         Ui.WaitFor(() => Enumerable.Range(0, Behind).All(Listed), () => $"the errors of the {Behind} files in tabs behind, {Enumerable.Range(0, Behind).Count(Listed)} listed",
             TimeSpan.FromMinutes(1));
-        int most = service.AnalysisSteps().Where(s => s.At >= since && s.Kind == Passenger.App.CSharp.AnalysisStepKind.FilePullBegun)
-            .Select(s => s.Count).DefaultIfEmpty().Max();
-        Assert.True(most <= 4, $"{most} open files' pulls were under way at once after an edit with {Behind} files in tabs behind the one shown, "
+        // The files behind alone, whatever the one shown pulls as the server's word comes; one is counted ended a moment after the next has begun.
+        int under = 0, most = 0;
+        foreach (Passenger.App.CSharp.AnalysisStep step in service.AnalysisSteps().Where(s => s.At >= since && Path.GetFileName(s.Source) is { } file && file.StartsWith("Behind", StringComparison.Ordinal) && file != "BehindHelper.cs"))
+        {
+            under += step.Kind switch { Passenger.App.CSharp.AnalysisStepKind.FilePullBegun => 1, Passenger.App.CSharp.AnalysisStepKind.FilePullEnded => -1, _ => 0 };
+            most = Math.Max(most, under);
+        }
+        Assert.True(most is 1 or 2, $"{most} pulls of files behind were under way at once after an edit with {Behind} files in tabs behind the one shown, "
             + $"which are pulled one after another:\n{StepsSince(service, since, [])}");
     }
 
@@ -562,6 +573,20 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
             + "and warns where the folder's .editorconfig raises it, by the rule's severity and by its option's");
     }
 
+    /// <summary>Run Inspection by Name, and an agent, asking for a rule whose analyzer throws on one of the project's files are told
+    /// that it failed, in which project and what it threw: "no place" would read as clean code (#4284).</summary>
+    private static void A_rule_whose_analyzer_throws_is_said_to_have_failed(MainWindow window)
+    {
+        Passenger.Roslyn.Extension.EditorConfigDiagnostic rule = new("PSGE4", "Throws", "Test", "warning", false, "Elsewhere", null);
+        Hearing told = ActionWork.Hear();
+        Ui.Await(window.RunInspectionAsync(rule), "the run of a rule whose analyzer throws", TimeSpan.FromMinutes(2));
+        string expected = WindowWords.InspectionThrew(WindowWords.InspectionFoundNone(rule.Id, rule.Title, 1), Words.Verbatim("Sample"), Words.Verbatim("InvalidOperationException: on One.cs")).Shown;
+        Assert.Equal(expected, window.BottomPanel.Problems.InspectionSaid);
+        Assert.True(told.Outcome is { Failed: true } outcome && outcome.Said.Shown == expected, $"The run is told of as {told.Outcome}");
+        string answer = System.Text.Json.JsonSerializer.Serialize(Ui.Await(new PassengerTools(window).Diagnostics(rule: rule.Id, severity: "error"), "an agent's run of it", TimeSpan.FromMinutes(2)));
+        Assert.True(answer.Contains("Sample", StringComparison.Ordinal) && answer.Contains("InvalidOperationException: on One.cs", StringComparison.Ordinal), $"An agent's run of a rule whose analyzer throws is answered: {answer}");
+    }
+
     /// <summary>An open file's diagnostics from analysing its whole project run only the analyzers that can report outside
     /// the file they analyse, those with a compilation-end or symbol-start action, never every analyzer over every other file,
     /// which on a project with one huge method took minutes after each pause (#3011): reports into the open file from a
@@ -582,6 +607,74 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
             && unused is { Kind: MarkerKind.Unnecessary } or { Faded: true } && text[unused.Range.Start..unused.Range.End] == "never" && Markers().All(m => m.Code != "PSGE2"),
             $"Open.cs is marked [{Marked()}], where an analyzer's reports from the compilation's end and from a partial type's end in other files are "
             + "suggestions, the unused field fades, and an analyzer of another file's tree is not run for the open file's project-wide diagnostics");
+    }
+
+    /// <summary>An agent asks for one file's problems after another: opening each makes the server's project a new one made of what
+    /// it was, whose analysis by what reports into a file from elsewhere is taken as done (an analyzer counts them). A change in
+    /// the app leaves the library's as it was, and one inside a method of the library the app's, which sees only what the library
+    /// declares; once that is otherwise, the app's is made again (#4333).</summary>
+    private static void One_files_problems_after_anothers_cost_the_project_one_analysis(MainWindow window)
+    {
+        AnalyseSolution(window);
+        PassengerTools agent = new(window);
+        string folder = window.Folder!, second = Path.Combine(folder, "Lib", "Second.cs"), app = Path.Combine(folder, "App", "Counted.cs");
+        string was = File.ReadAllText(second), appWas = File.ReadAllText(app);
+        string rules = Path.Combine(folder, "Lib", ".editorconfig"), names = Path.Combine(folder, "Lib", "Names.txt"), counted = Path.Combine(folder, "Lib", "Counted.cs");
+        string namesWere = File.ReadAllText(names), countedWas = File.ReadAllText(counted);
+        int Counted(string after, string project = "Lib")
+        {
+            string told = System.Text.Json.JsonSerializer.Serialize(Ui.Await(agent.Diagnostics($"{project}/Counted.cs"), $"an agent's look at a file's problems {after}", TimeSpan.FromMinutes(2)));
+            System.Text.RegularExpressions.MatchCollection counted = System.Text.RegularExpressions.Regex.Matches(told, $@"{project} analysed (\d+) times");
+            Assert.True(counted.Count > 0, $"{project}'s file, asked about {after}, has no word from the analyzer that counts its project's analyses: {told}");
+            return counted.Max(m => int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture));
+        }
+        void Asked(string path) => Ui.Await(agent.Diagnostics(path), $"an agent's look at {path}'s problems", TimeSpan.FromMinutes(2));
+        try
+        {
+            int first = Counted("first");
+            Asked("Lib/Second.cs");
+            Asked("Lib/Third.cs");
+            Assert.Equal(first, Counted("after two others of its project"));
+            File.WriteAllText(app, appWas + "// Changed.\n");
+            int above = Counted("changed", "App");
+            Assert.Equal(first, Counted("after a change in a project it doesn't use"));
+            File.WriteAllText(second, was.Replace("=> 2", "=> 22", StringComparison.Ordinal));
+            Asked("Lib/Second.cs");
+            Assert.Equal(above, Counted("after a change inside a method of the library it uses", "App"));
+            File.WriteAllText(second, was.Replace("int Two()", "int Two(int more = 0)", StringComparison.Ordinal));
+            Asked("Lib/Second.cs");
+            int declared = Counted("after a method of the library takes more", "App");
+            Assert.True(declared > above, "A project was not analysed again once what it uses of another is declared otherwise");
+
+            // What is kept never answers for code that is no longer so: what a generator of the library declares for the app to use, ...
+            File.WriteAllText(names, namesWere + "More\n");
+            Assert.True(Ui.Await(Waiting.Apart(() => Waiting.UntilAsync(async () => await CountedNowAsync("App") > declared, TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken)), "the app's problems once the library's generator declares more"),
+                "The app was not analysed again once a generator of the library it uses declared more");
+            // ... a severity another program wrote, ...
+            File.WriteAllText(rules, "[*.cs]\ndotnet_diagnostic.PSGR1.severity = error\n");
+            Assert.True(Ui.Await(Waiting.Apart(() => Waiting.UntilAsync(async () => (await SaidAsync("Lib")).Contains("\"error\"", StringComparison.Ordinal), TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken)), "the library's problems once its .editorconfig was written"),
+                "A file is answered for by the severity its .editorconfig gave before");
+            // ... and a file deleted and made again as it was, which the server knows by another id.
+            File.Delete(counted);
+            Asked("Lib/Third.cs");
+            File.WriteAllText(counted, countedWas);
+            Assert.True(Ui.Await(Waiting.Apart(() => Waiting.UntilAsync(async () => await CountedNowAsync("Lib") > 0, TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken)), "the problems of a file made again"),
+                "A file deleted and made again as it was is answered for as having no problem");
+        }
+        finally
+        {
+            File.WriteAllText(second, was);
+            File.WriteAllText(app, appWas);
+            File.WriteAllText(names, namesWere);
+            File.WriteAllText(counted, countedWas);
+            File.Delete(rules);
+            Ui.Settle();
+        }
+
+        async Task<string> SaidAsync(string project) => System.Text.Json.JsonSerializer.Serialize(await agent.Diagnostics($"{project}/Counted.cs"));
+
+        async Task<int> CountedNowAsync(string project) => System.Text.RegularExpressions.Regex.Matches(await SaidAsync(project), $@"{project} analysed (\d+) times")
+            .Select(m => int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)).DefaultIfEmpty(0).Max();
     }
 
     /// <summary>Solution-wide analysis analyses each project once for what it is made of (an analyzer counts each project's
@@ -675,6 +768,15 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
                 }));
             }
         }
+
+        [Generator(LanguageNames.CSharp)]
+        public sealed class Named : IIncrementalGenerator
+        {
+            public void Initialize(IncrementalGeneratorInitializationContext context) => context.RegisterSourceOutput(
+                context.AdditionalTextsProvider.Where(t => t.Path.EndsWith("Names.txt", StringComparison.Ordinal)).Select((t, cancel) => t.GetText(cancel)?.ToString() ?? ""),
+                (made, names) => made.AddSource("Names.g.cs", "public static class Names { " + string.Concat(names.Split('\n').Where(n => n.Trim().Length > 0)
+                    .Select(n => "public static int " + n.Trim() + "() => 1; ")) + "}"));
+        }
         """;
 
     /// <summary>A project's analyzers reporting into Open.cs: PSGE1 at its compilation's end, PSGE2 from its analysis of
@@ -759,6 +861,28 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
                         });
                     }
                 }, SymbolKind.NamedType);
+            }
+        }
+
+        [DiagnosticAnalyzer(LanguageNames.CSharp)]
+        public sealed class Throwing : DiagnosticAnalyzer
+        {
+            // Off unless it is asked for, so it throws in no run but Run Inspection's.
+            private static readonly DiagnosticDescriptor Rule = new("PSGE4", "Throws", "Never said", "Test", DiagnosticSeverity.Warning, false);
+
+            public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
+
+            public override void Initialize(AnalysisContext context)
+            {
+                context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
+                context.EnableConcurrentExecution();
+                context.RegisterSyntaxTreeAction(tree =>
+                {
+                    if (tree.Tree.FilePath.EndsWith("One.cs"))
+                    {
+                        throw new System.InvalidOperationException("on One.cs");
+                    }
+                });
             }
         }
         """;
@@ -1380,6 +1504,27 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         Assert.True(problems.Rows.Where(r => r.Expands).All(r => r.IsExpanded) && Lists("Bad.cs") && Lists("Caller.cs") && Lists("Helper.cs"),
             $"Expand All left the Solution tab listing: {Listed()}");
         Ui.Run(window, EditorActions.Undo);
+
+        // Another file of a listed one's name: each is told apart on screen, the row that stood there before too.
+        string beside = project.PathOf(Path.Combine("More", "Bad.cs"));
+        Directory.CreateDirectory(Path.GetDirectoryName(beside)!);
+        try
+        {
+            File.WriteAllText(beside, "class Beside\n{\n    int one = \"one\";\n}\n");
+            ProblemRow[] Alike() => [.. problems.Rows.Where(r => r.Group is { File: true } group && Path.GetFileName(group.Key) == "Bad.cs")];
+            Ui.WaitFor(() => Alike().Length == 2, () => $"the second Bad.cs's error listed beside the first's: {Listed()}", TimeSpan.FromMinutes(1));
+            Ui.Settle();
+            foreach (ProblemRow row in Alike())
+            {
+                string[] shown = [.. Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(Ui.Row(list, row)).OfType<Avalonia.Controls.TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? string.Empty)];
+                Assert.True(row.Label != "Bad.cs" && shown.Contains(row.Label), $"The row of {row.Group!.Key}, named '{row.Label}', shows [{string.Join(", ", shown)}]");
+            }
+        }
+        finally
+        {
+            File.Delete(beside);
+        }
+        Ui.WaitFor(() => !problems.Rows.Any(r => r.Group?.Key == beside), () => $"the second Bad.cs to leave the list: {Listed()}", TimeSpan.FromMinutes(1));
     }
 
     /// <summary>Run Inspection by Name, from its keys, lists the analyzers' rules to find one by its id, runs it over the solution
@@ -1992,8 +2137,13 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
             window.OpenFile(project.PathOf("Order.cs"));
             Ui.Settle();
 
-            Ui.PlaceAfter(window.EditorArea.CodeEditor, "Screen.Ti");
-            Ui.Run(window, AppActions.QuickFix);
+            // #3803: Show Fixes' keys on the problem's row are its menu's Show Fixes, on that problem, not on what the caret stands on.
+            window.EditorArea.CodeEditor.Selections = SelectionSet.Single(0);
+            window.Perform(AppActions.ShowProblems);
+            Ui.Settle();
+            Avalonia.Controls.ListBox listed = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(window.ProblemsWindow).OfType<Avalonia.Controls.ListBox>().First();
+            Ui.Click(Ui.Row(listed, problems.Rows.First(r => r.Problem?.Message == Broken)));
+            Ui.Press(window, Ui.Shortcut(AppActions.QuickFix));
             const string Fix = "Let Domain Use Screens in passenger-layers.json";
             Ui.WaitFor(() => window.Assist.Offered.Contains(Fix), () => $"the layer rule's fix among [{string.Join(", ", window.Assist.Offered)}]");
             for (int i = 0; i < window.Assist.Offered.ToList().IndexOf(Fix); i++)
@@ -2114,7 +2264,7 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         problems.Filter = ProblemFilter.Default;
         problems.Shown = ProblemsTab.File;
         window.DockHost.Hide(ToolWindowIds.Problems);
-        window.DockHost.Hide(ToolWindowIds.DependencyMap);
+        window.DockHost.Hide(ToolWindowIds.CodeQuality);
         window.Assist.Dismiss(window);
         for (int i = 0; i < 4 && (window.IsPopupOpen || window.Assist.IsCompletionOpen || window.Assist.HoverCard is not null || window.Assist.SignatureCard is not null || window.Assist.Offered.Count > 0); i++)
         {
@@ -2384,7 +2534,7 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
             return TestFolders.PrepareAsync(async () =>
             {
                 TestProjects.CompileLibrary(Path.Combine(Directory.CreateDirectory(Path.Combine(folder, "Analyzers")).FullName, "Elsewhere.dll"), ElsewhereAnalyzers, "the project's analyzers reporting into Open.cs",
-                    typeof(Microsoft.CodeAnalysis.Diagnostics.DiagnosticAnalyzer).Assembly.Location);
+                    TestProjects.AnalyzersCompiler);
                 TestFolders.Write(folder, "Sample.csproj", TestProjects.Console().With("  <ItemGroup>\n    <Analyzer Include=\"Analyzers/Elsewhere.dll\" />\n  </ItemGroup>\n"));
                 TestFolders.Write(folder, "Program.cs", "class Program\n{\n    static void Main()\n    {\n        new Open().Set();\n    }\n}\n");
                 TestFolders.Write(folder, "Open.cs", "class Open\n{\n    private int never;\n\n    public void Set()\n    {\n    }\n}\n");
@@ -2405,11 +2555,14 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
             return TestFolders.PrepareAsync(async () =>
             {
                 TestProjects.CompileLibrary(Path.Combine(Directory.CreateDirectory(Path.Combine(folder, "Analyzers")).FullName, "Counted.dll"), CountingAnalyzer,
-                    "the analyzer counting each project's analyses", typeof(Microsoft.CodeAnalysis.Diagnostics.DiagnosticAnalyzer).Assembly.Location);
+                    "the analyzer counting each project's analyses", TestProjects.AnalyzersCompiler);
                 TestFolders.Write(folder, "Directory.Build.props",
                     "<Project>\n  <ItemGroup>\n    <Analyzer Include=\"$(MSBuildThisFileDirectory)Analyzers/Counted.dll\" />\n  </ItemGroup>\n</Project>\n");
-                TestFolders.Write(folder, "Lib/Lib.csproj", TestProjects.Library());
+                TestFolders.Write(folder, "Lib/Lib.csproj", TestProjects.Library().With("  <ItemGroup>\n    <AdditionalFiles Include=\"Names.txt\" />\n  </ItemGroup>\n"));
+                TestFolders.Write(folder, "Lib/Names.txt", "First\n");
                 TestFolders.Write(folder, "Lib/Counted.cs", "public static class Shared\n{\n    public static int Two() => 2;\n}\n");
+                TestFolders.Write(folder, "Lib/Second.cs", "public static class Second\n{\n    public static int Two() => 2;\n}\n");
+                TestFolders.Write(folder, "Lib/Third.cs", "public static class Third\n{\n    public static int Three() => 3;\n}\n");
                 TestFolders.Write(folder, "App/App.csproj", TestProjects.Console().With("  <ItemGroup>\n    <ProjectReference Include=\"../Lib/Lib.csproj\" />\n  </ItemGroup>\n"));
                 TestFolders.Write(folder, "App/Counted.cs", "class Program\n{\n    static void Main() => System.Console.WriteLine(Shared.Two());\n}\n");
                 TestFolders.Write(folder, "Kept.slnx", "<Solution>\n  <Project Path=\"Lib/Lib.csproj\" />\n  <Project Path=\"App/App.csproj\" />\n</Solution>\n");

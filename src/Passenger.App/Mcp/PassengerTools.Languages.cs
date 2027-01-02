@@ -41,6 +41,9 @@ public sealed partial class PassengerTools
     /// <summary>A Godot shader or shader include, read against Godot's shading language and checked by Godot's compiler.</summary>
     private sealed record ShaderServed(OpenDocument Document) : Served(Document, "Godot shader");
 
+    /// <summary>A Unity shader, which Passenger's own reading of ShaderLab answers for (<see cref="Passenger.Workspace.ShaderLabFile"/>).</summary>
+    private sealed record ShaderLabServed(OpenDocument Document) : Served(Document, "ShaderLab");
+
     /// <summary>A .feature file, which Passenger's own reading of Gherkin answers for (<see cref="Bdd.FeatureChecks"/>).</summary>
     private sealed record FeatureServed(OpenDocument Document) : Served(Document, "Gherkin");
 
@@ -55,22 +58,25 @@ public sealed partial class PassengerTools
     private static InvalidOperationException Lacks(Served served, string command, string instead) =>
         new($"{served.Language} files have no {command} in Passenger, so {Path.GetFileName(served.Document.Path)} has none: {instead}");
 
-    private const string MSBuildHas = "definition goes to where a property, item, target, import or SDK is defined, symbol_info says a property's "
-        + "value and where it was set, outline gives its elements, and diagnostics its evaluation's problems";
+    private const string MSBuildHas = "code_definition goes to where a property, item, target, import or SDK is defined, code_symbol says a property's "
+        + "value and where it was set, code_outline gives its elements, and code_problems its evaluation's problems";
 
-    private const string ShaderHas = "definition goes to a uniform, varying, function, struct or constant, an include's too, and from an #include to "
-        + "its file; symbol_info says what a built-in, mode, hint or declaration is; usages lists a uniform's uses, the scenes and C# naming it; "
-        + "outline gives its declarations; diagnostics Godot's compiler's errors";
+    private const string ShaderHas = "code_definition goes to a uniform, varying, function, struct or constant, an include's too, and from an #include to "
+        + "its file; code_symbol says what a built-in, mode, hint or declaration is; code_usages lists a uniform's uses, the scenes and C# naming it; "
+        + "code_outline gives its declarations; code_problems Godot's compiler's errors";
 
-    private const string FeatureHas = "definition goes from a step to its step definition and from a header to its hooks; usages lists a step's "
-        + "definition's steps; rename renames a step; code_actions defines a missing step; format lays the file out; outline gives its scenarios";
+    private const string ShaderLabHas = "code_definition goes from a property's use to its Properties line; code_usages lists its uses in the shader and the "
+        + "files it includes; code_symbol says how a command is written; code_outline gives its blocks; code_problems its marks";
 
-    private const string ConfigHas = "symbol_info says what an .editorconfig's key, value or section, a .gitattributes' attribute or value, or a "
-        + ".gitignore's line does; definition goes from an .editorconfig section to the files its glob matches and from a diagnostic's key to its "
-        + "page; diagnostics gives its marks";
+    private const string FeatureHas = "code_definition goes from a step to its step definition and from a header to its hooks; code_usages lists a step's "
+        + "definition's steps; code_rename renames a step; code_fixes defines a missing step; code_refactor reformat lays the file out; code_outline gives its scenarios";
 
-    private const string GodotHas = "definition goes from a res:// path or ExtResource to its file, from a node path to its node, and from a "
-        + "connection's method or signal to its code; rename renames a node's name in its scenes and the code's GetNode paths; outline gives its nodes";
+    private const string ConfigHas = "code_symbol says what an .editorconfig's key, value or section, a .gitattributes' attribute or value, or a "
+        + ".gitignore's line does; code_definition goes from an .editorconfig section to the files its glob matches and from a diagnostic's key to its "
+        + "page; code_problems gives its marks";
+
+    private const string GodotHas = "code_definition goes from a res:// path or ExtResource to its file, from a node path to its node, and from a "
+        + "connection's method or signal to its code; code_rename renames a node's name in its scenes and the code's GetNode paths; code_outline gives its nodes";
 
     /// <summary>The file opened as the editor would, with the service that answers for it once that can: a XAML file's
     /// project read, the C# server's workspace loaded. A file no service reads is refused at once, saying which do.</summary>
@@ -114,17 +120,7 @@ public sealed partial class PassengerTools
         }
         if (Session.Web is { } languages && languages.For(document) is { } web)
         {
-            bool waited = web.Lsp is null && !languages.CannotStart(document);
-            if (waited)
-            {
-                AgentCall.Say($"Waiting for the {WebLanguages.Name(web.Kind)} language server to start");
-            }
-            // Looked at every 50 ms: a web server's document comes as the server starts, raising nothing.
-            await Until(() => web.Lsp is not null || languages.CannotStart(document), ServerLimit, cancel);
-            if (waited)
-            {
-                AgentCall.Say(null);
-            }
+            await WebStarted(languages, document, web, cancel);
             return web.Lsp is { } server ? new ServerServed(document, LanguageOf(document), server, web)
                 : languages.CannotStart(document) ? throw new InvalidOperationException(languages.Unready("Its code help", document).English)
                 : throw new TimeoutException(Refusals.StillStarting(WebLanguages.Name(web.Kind), ServerLimit).English);
@@ -137,6 +133,10 @@ public sealed partial class PassengerTools
         {
             return new ShaderServed(document);
         }
+        if (document.Language == Languages.Language.ShaderLab)
+        {
+            return new ShaderLabServed(document);
+        }
         if (Bdd.FeatureChecks.IsFeature(document.Path))
         {
             await FeatureProjectsAsync(document.Path, cancel, bindings: ServerDown() is null);
@@ -148,7 +148,7 @@ public sealed partial class PassengerTools
             return new ServerServed(document, document.Language.Name, lsp);
         }
         throw new InvalidOperationException($"Passenger has no code help for {LanguageOf(document)} files such as {name}: the code tools answer C#, Razor, "
-            + "XAML, JavaScript, TypeScript, HTML, CSS, SCSS, Less, JSON, YAML, Dockerfiles, MSBuild files, Gherkin's .feature files, Godot's scenes and shaders, and .editorconfig, .gitattributes and .gitignore files");
+            + "XAML, JavaScript, TypeScript, HTML, CSS, SCSS, Less, JSON, YAML, Dockerfiles, MSBuild files, Gherkin's .feature files, Godot's scenes and shaders, Unity's shaders, and .editorconfig, .gitattributes and .gitignore files");
     }
 
     /// <summary>An MSBuild file's elements, indented, each with its line: a property or metadata with its value as written,
@@ -237,8 +237,7 @@ public sealed partial class PassengerTools
             throw new RefusedException(Refusals.PropertyEditedMeanwhile);
         }
         WorkspaceEdits.ApplyTo(Editors, document, placed);
-        document.Save();
-        await LandedAsync(CancellationToken.None);
+        await SaveLandedAsync(document, CancellationToken.None);
         int runs = placed.Count - 1;
         return $"Renamed {old} to {newName} in {Relative(document.Path)}{(runs == 0 ? string.Empty : $", and in {Plural.Of(runs, "script")} that {Plural.Agreeing(runs, "runs", "run")} it")}";
     }
@@ -282,6 +281,32 @@ public sealed partial class PassengerTools
         return $"Applied '{fix.Title.English}' to {Relative(web.Document.Path)}";
     }
 
+    /// <summary>A file opened whose fixes are Passenger's own alone, listed as Show Fixes and Refactorings lists them, its server running or
+    /// not: a GDScript, a Web Forms page, an MVC view, the open solution; null for any other.</summary>
+    private async Task<OpenDocument?> FixedAloneAsync(string path, CancellationToken cancel) =>
+        Godot.GodotScriptTypes.IsScript(Resolve(path)) || window.Solution is { } solution && PathNames.Same(solution.Path, Resolve(path)) ? await DocumentAsync(path, cancel) : await PageAsync(path, cancel);
+
+    /// <summary>A Web Forms page or an MVC view opened, once the C# it is read with stands as it does on the disk; null for any other file.</summary>
+    private async Task<OpenDocument?> PageAsync(string path, CancellationToken cancel)
+    {
+        if (Languages.Language.ForPath(Resolve(path)) is var language && language != Languages.Language.WebForms && language != Languages.Language.WebHandler && language != Languages.Language.RazorView)
+        {
+            return null;
+        }
+        OpenDocument page = await DocumentAsync(path, cancel);
+        await CSharpLoaded(cancel);
+        long? before = Session.CSharp?.Session?.Server.Changes;
+        await ServerSettledAsync(page.Path, _ => true, cancel);
+        // Its code written a moment ago too, without which nothing of the page's own C# is known to be wrong.
+        await TakenInAsync(page.Path, cancel);
+        if (Session.CSharp?.Session?.Server.Changes != before)
+        {
+            Session.Pages.Changed();
+            Session.Views.Changed();
+        }
+        return page;
+    }
+
     /// <summary>A XAML name at an offset, with the places it leads; null where there is none.</summary>
     private static async Task<XamlSymbol?> XamlSymbolAt(XamlServed xaml, int offset) =>
         await BackgroundWork.Run(() => XamlNavigation.At(xaml.File, offset)) is { Targets.Count: > 0 } symbol ? symbol : null;
@@ -295,7 +320,7 @@ public sealed partial class PassengerTools
             await ExpressionSettledAsync(xaml, offset, cancel);
             if (await window.Assist.Languages.Xaml.ExpressionUsesAsync(xaml.Xaml, offset) is { } read)
             {
-                return read.Uses.Count > 0 ? await Places(read.Uses, cancel) : read.None is { } none ? throw new InvalidOperationException(none.English) : [];
+                return read.Uses.Count > 0 ? await Places(read.Uses, cancel, kinds: true) : read.None is { } none ? throw new InvalidOperationException(none.English) : [];
             }
         }
         if (XamlCodeBlocks.At(xaml.File, offset) is not null)
@@ -304,7 +329,7 @@ public sealed partial class PassengerTools
             await ServerSettledAsync(xaml.Document.Path, _ => true, cancel);
             if (await window.Assist.Languages.Xaml.CodeUsesAsync(xaml.Xaml, offset) is { } coded)
             {
-                return coded.Uses.Count > 0 ? await Places(coded.Uses, cancel) : coded.None is { } none ? throw new InvalidOperationException(none.English) : [];
+                return coded.Uses.Count > 0 ? await Places(coded.Uses, cancel, kinds: true) : coded.None is { } none ? throw new InvalidOperationException(none.English) : [];
             }
         }
         if (await XamlSymbolAt(xaml, offset) is not { } symbol)
@@ -316,8 +341,22 @@ public sealed partial class PassengerTools
             await CSharpLoaded(cancel);
         }
         return await window.Assist.Languages.Xaml.XamlUsesAsync(xaml.File, symbol) is { } uses
-            ? await Places(uses, cancel)
+            ? await Places(uses, cancel, kinds: true)
             : throw new InvalidOperationException($"{XamlAssist.XamlUsesWhat.English}; {symbol.Name} is none of them");
+    }
+
+    /// <summary>Waits, up to <see cref="ServerLimit"/>, for a web language's server to start, which on a machine's first use of one
+    /// unpacks them all, or to be found unable to.</summary>
+    private static async Task WebStarted(WebLanguages languages, OpenDocument document, WebDocument web, CancellationToken cancel)
+    {
+        if (web.Lsp is not null || languages.CannotStart(document))
+        {
+            return;
+        }
+        AgentCall.Say($"Waiting for the {WebLanguages.Name(web.Kind)} language server to start");
+        // Looked at every 50 ms: a web server's document comes as the server starts, raising nothing.
+        await Until(() => web.Lsp is not null || languages.CannotStart(document), ServerLimit, cancel);
+        AgentCall.Say(null);
     }
 
     /// <summary>Waits for the C# server to load the workspace, when one runs: until then it finds no element's field in the
@@ -325,20 +364,20 @@ public sealed partial class PassengerTools
     private Task CSharpLoaded(CancellationToken cancel) => When(() => Session.CSharp is not { IsReady: false } || ServerDown() is not null, ServerLimit, cancel, ServerState());
 
     /// <summary>Waits, for a place in a MAUI page's C# expression, as a question of the page's C# waits (<see
-    /// cref="PageSettledAsync"/>); at once anywhere else.</summary>
+    /// cref="CodeSettledAsync"/>); at once anywhere else.</summary>
     private async Task ExpressionSettledAsync(Served served, int offset, CancellationToken cancel)
     {
         if (served is XamlServed xaml && XamlExpressions.At(xaml.File, offset) is ({ } expression, _) && XamlExpressions.Is(xaml.File, expression.Attribute))
         {
-            await PageSettledAsync(xaml.Document.Path, cancel);
+            await CodeSettledAsync(xaml.Document.Path, cancel);
         }
     }
 
-    /// <summary>Waits, for a XAML page whose C# the language server answers for (a MAUI page's expressions, from the code its
-    /// generator makes; an x:Code block's), as a question of a C# file waits (<see cref="Code"/>): until the server holds the
-    /// C# files come under the projects the page sees (<see cref="TakenInAsync"/>), a file a rename moved among them, and
-    /// answers for the code as its projects stand (<see cref="ServerSettledAsync"/>): restored, loaded and generated.</summary>
-    private async Task PageSettledAsync(string path, CancellationToken cancel)
+    /// <summary>Waits, for a XAML page whose C# the language server answers for (a MAUI page's expressions, an x:Code block's)
+    /// or a project whose step definitions it reads, as a question of a C# file waits (<see cref="Code"/>): until the server
+    /// holds the C# files come under the projects it sees, and those projects asked to load again (<see cref="TakenInAsync"/>),
+    /// and answers for the code as they stand (<see cref="ServerSettledAsync"/>): restored, loaded and generated.</summary>
+    private async Task CodeSettledAsync(string path, CancellationToken cancel)
     {
         bool takenIn = await TakenInAsync(path, cancel);
         await ServerSettledAsync(path, _ => true, cancel);
@@ -470,7 +509,7 @@ public sealed partial class PassengerTools
         return $"Applied '{fix.Title.English}' to {Relative(document.Path)}";
     }
 
-    /// <summary>One of XAML's fixes or refactorings at a place, as code_actions lists it and apply_code_action makes it.</summary>
+    /// <summary>One of XAML's fixes or refactorings at a place, as code_fixes lists it and code_apply_fix makes it.</summary>
     private sealed record XamlAction(string Title, string Kind, IReadOnlyList<string> Choices, object Made);
 
     /// <summary>What Show Fixes and Refactorings offers at a place of a XAML file: a running app's binding fixes, the fixes of the

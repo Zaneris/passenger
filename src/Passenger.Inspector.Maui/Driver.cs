@@ -65,7 +65,7 @@ internal sealed class Driver(Inspector inspector) : Driving<MauiElement, Window>
     }
 
     protected override InputDone Scroll(Window top, MauiElement? element, InputAction action) =>
-        throw new Refusal("Scrolling a MAUI app is not given yet: tap what scrolls it, or find the element in app_tree");
+        throw new Refusal("Scrolling a MAUI app is not given yet: tap what scrolls it, or find the element in ui_tree");
 
     protected override InputDone Type(Window top, MauiElement? element, InputAction action) =>
         throw new Refusal("Typing into a MAUI app is not given yet");

@@ -113,8 +113,23 @@ public sealed partial class SettingsDialog
             [.. shortcuts.Where(MouseShortcut.IsMouse).Select(MouseShortcut.Parse)], keepDefaults: false, out List<Words> taken);
         next[action] = shortcuts;
         Working = Working.WithOwnShortcuts(next);
+        FollowAnswers();
         ShowShortcuts();
         Say(taken);
+    }
+
+    /// <summary>The keymap chosen and the shortcuts the person set over each keymap, which the page's Restore Defaults puts
+    /// back.</summary>
+    private static readonly IReadOnlyList<IReadOnlyList<string>> KeymapMembers =
+        [.. ((string[])[nameof(AppSettings.Keymap), nameof(AppSettings.Shortcuts), nameof(AppSettings.VSCodeShortcuts), nameof(AppSettings.IntelliJShortcuts),
+            nameof(AppSettings.EmacsShortcuts)]).Select(p => SettingMembers.PathOf(MemberOf(p)))];
+
+    /// <summary>The keymap's drop-down and every action's shortcuts as the settings now stand.</summary>
+    private void ShowKeymapAgain()
+    {
+        KeymapChoice.SelectedIndex = Array.IndexOf(KeymapChoices, Working.Keymap);
+        Say([]);
+        ShowShortcuts();
     }
 
     /// <summary>Reset Shortcuts: an action's shortcuts back as the keymap has them, each taken back from an action the
@@ -124,14 +139,14 @@ public sealed partial class SettingsDialog
         Dictionary<string, string[]> next = Taken(Current, action, Defaults.ShortcutsFor(action), Defaults.MouseShortcutsFor(action), keepDefaults: true, out List<Words> taken);
         next.Remove(action);
         Working = Working.WithOwnShortcuts(next);
+        FollowAnswers();
         ShowShortcuts();
         Say(taken);
     }
 
-    /// <summary>Add Keyboard Shortcut: the Keyboard Shortcut dialog, then, when the shortcut is already assigned to
-    /// other actions, its warning, whose Remove takes it from them and whose Cancel keeps the keymap as it was. It
-    /// offers no Keep: a shortcut here runs one action, and a chord's first key bound alone would run before
-    /// it.</summary>
+    /// <summary>Add Keyboard Shortcut: the Keyboard Shortcut dialog, whose button names the action a shortcut already
+    /// assigned is taken from (<see cref="Rebind"/>, which the page then says). It offers no Keep: a shortcut here runs one
+    /// action, and a chord's first key bound alone would run before it.</summary>
     public async Task AddKeyboardShortcut(string action)
     {
         Keymap current = Current;
@@ -145,15 +160,11 @@ public sealed partial class SettingsDialog
         {
             return;
         }
-        if (current.Conflicts(action, chosen).Count > 0 && !await new ConfirmDialog(SettingsWords.Warning, SettingsWords.ShortcutConflict, SettingsWords.Remove) { Lasting = false }.ShowDialog<bool>(this))
-        {
-            return;
-        }
         Rebind(action, [.. Own(current, action), chosen.Notation()]);
     }
 
-    /// <summary>Add Mouse Shortcut: the Mouse Shortcut dialog, then, when the gesture runs another action, the warning
-    /// a key's conflict has, whose Remove takes it from that action and whose Cancel keeps the keymap as it was.</summary>
+    /// <summary>Add Mouse Shortcut: the Mouse Shortcut dialog, whose button names the action a gesture already assigned is
+    /// taken from, as a key's does.</summary>
     public async Task AddMouseShortcut(string action)
     {
         Keymap current = Current;
@@ -164,10 +175,6 @@ public sealed partial class SettingsDialog
             return;
         }
         if (current.MouseShortcutsFor(action).Contains(chosen))
-        {
-            return;
-        }
-        if (current.Conflict(action, chosen) is not null && !await new ConfirmDialog(SettingsWords.Warning, SettingsWords.ShortcutConflict, SettingsWords.Remove) { Lasting = false }.ShowDialog<bool>(this))
         {
             return;
         }
@@ -325,7 +332,7 @@ public sealed partial class SettingsDialog
     }
 
     /// <summary>Whether a search's words find the keymap's choice at the Keymap page's top.</summary>
-    private static bool FindsKeymapChoice(string[] words) => words.Length > 0
+    private static bool FindsKeymapChoice(IReadOnlyList<string> words) => words.Count > 0
         && words.All(w => WordsMatch.Finds(SettingsWords.KeymapWords.English, w) || WordsMatch.Finds(SettingsWords.KeymapWords.Shown, w)
             || KeymapChoices.Any(k => WordsMatch.Finds(DefaultKeymaps.NameOf(k), w)));
 
@@ -335,6 +342,8 @@ public sealed partial class SettingsDialog
     private void AddKeymapHeader()
     {
         keymapTable.Children.AddRange([keymapTitles, keymapList]);
+        Owned(keymapTable, NotTheRepositorys(nameof(AppSettings.Shortcuts), null));
+        Owned(KeymapChoice, NotTheRepositorys(nameof(AppSettings.Keymap), null));
         KeymapChoice.ItemsSource = KeymapChoices.Select(DefaultKeymaps.NameOf).ToArray();
         KeymapChoice.SelectedIndex = Array.IndexOf(KeymapChoices, Working.Keymap);
         ShownWords.SetName(KeymapChoice, SettingsWords.KeymapPage);

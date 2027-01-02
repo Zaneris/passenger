@@ -301,7 +301,7 @@ internal sealed partial class RestoreReports
     /// <summary>MSBuild's error line: "ORIGIN: error CODE: MESSAGE [PROJECT]", its code and project each left out at times; the
     /// project a project's or solution's file (and the framework built), never brackets of NuGet's own message ("[ Nearest
     /// version: 1.1.0 ]").</summary>
-    [GeneratedRegex(@"^(?<origin>.*?):\s*error\s*(?<code>[A-Za-z]*\d*)\s*:\s*(?<message>.*?)(?:\s*\[(?<project>[^\[\]]+?\.(?:[A-Za-z]+proj|slnx?|slnf|cs))(?:::[^\[\]]*)?\])?\s*$", RegexOptions.Singleline)]
+    [GeneratedRegex(@"^(?<origin>.*?):\s*error\s*(?<code>[A-Za-z]*\d*)\s*:\s*(?<message>.*?)(?:\s*\[(?<project>[^\[\]]+?\.(?:[A-Za-z]*proj|slnx?|slnf|cs))(?:::[^\[\]]*)?\])?\s*$", RegexOptions.Singleline)]
     private static partial Regex ErrorLine();
 
     /// <summary>An error line's origin where it is a project's file, with the place in it MSBuild names ("Web.csproj(12,5)").</summary>

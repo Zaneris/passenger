@@ -50,8 +50,10 @@ public sealed class DatabaseNode(DatabaseNodeKind kind, string title, int depth,
     /// is their English.</summary>
     public Words? Said { get; init; }
 
-    /// <summary>Words shown muted after its title: a column's type, a routine's kind.</summary>
-    public Words Detail { get; init; } = Words.Verbatim(string.Empty);
+    /// <summary>Words shown muted after its title: a column's type, a routine's kind, where a connection was found and its engine.</summary>
+    public Words Detail { get => detail; set => Set(ref detail, value); }
+
+    private Words detail = Words.Verbatim(string.Empty);
 
     /// <summary>A column's, index's or trigger's own name, and a column's type.</summary>
     public string Member { get; init; } = string.Empty;
@@ -61,6 +63,8 @@ public sealed class DatabaseNode(DatabaseNodeKind kind, string title, int depth,
     public IReadOnlyList<DatabaseObject>? Partitions { get; init; }
 
     public List<DatabaseNode>? Children { get; set; }
+
+    public bool IsRead => Children is not null;
 
     /// <summary>Whether it opens to rows under it: a Redis key opens its value among the editors instead.</summary>
     public bool Expands => Kind is not (DatabaseNodeKind.Column or DatabaseNodeKind.Key or DatabaseNodeKind.Index or DatabaseNodeKind.Routine or DatabaseNodeKind.Trigger
@@ -121,6 +125,7 @@ public sealed class DatabaseExplorer : DockPanel
     private readonly TreeRows<DatabaseNode> rows = [];
     private readonly EmptyState empty = new();
     private readonly Banner signingIn = new() { Name = "DatabaseSignInCode" };
+    private readonly MarkNotice markGone;
     private readonly CopyButton copyCode;
     private readonly Button stop;
     private readonly Func<string, MenuItem> item;
@@ -155,10 +160,13 @@ public sealed class DatabaseExplorer : DockPanel
         Children.Add(side);
         Children.Add(top);
         Children.Add(signingIn);
+        markGone = new MarkNotice(controller, "DatabaseMarkGone");
+        Children.Add(markGone.Banner);
         Children.Add(new Panel { Children = { list, empty } });
         empty.ActionRequested += (_, action) => Request(action);
         list.ItemsSource = rows;
         ReusedRows.Use(list, Row);
+        list.Reach = TreeReach.WhatIsRead;
         TreeKeys.Attach<DatabaseNode>(list, node => IdeErrors.Observe(ToggleAsync(node)), node =>
         {
             if (node.Table is not null)
@@ -174,7 +182,9 @@ public sealed class DatabaseExplorer : DockPanel
             return false;
         }, new ListActs
         {
-            // A connection's own, as its menu shows them: never a table's or a column's, which F2 and Delete leave be.
+            Copied = row => row is DatabaseNode { Kind: not (DatabaseNodeKind.Note or DatabaseNodeKind.Group) } named ? named.Title : null,
+            CopyTitle = DatabaseWords.CopyName,
+            // A connection's own, as its menu shows them: never a table's or a column's, which F2 and Delete say.
             Edit = () => OnConnection(AppActions.DatabaseConnectionEdit),
             Remove = () => OnConnection(AppActions.DatabaseConnectionRemove),
         });
@@ -202,10 +212,14 @@ public sealed class DatabaseExplorer : DockPanel
         {
             Request(action);
         }
+        else
+        {
+            controller.Refuse(Refusals.NoDatabaseConnection);
+        }
     }
 
-    /// <summary>Stop greyed with why while no operation runs, as its action is.</summary>
-    private void GreyStop() => ToolButtons.Grey(stop, whyNot(AppActions.DatabaseCancel), ActionTips.Of(stop));
+    /// <summary>Stop greyed with why while nothing runs for it to end, as its action is: an import and an export too.</summary>
+    public void GreyStop() => ToolButtons.Grey(stop, whyNot(AppActions.DatabaseCancel), ActionTips.Of(stop));
 
     /// <summary>Shows what a sign-in in the browser asks of the person over the tree, with its code to copy, while it waits
     /// for them; null takes it away.</summary>
@@ -246,6 +260,7 @@ public sealed class DatabaseExplorer : DockPanel
         if (node.IsExpanded)
         {
             node.IsExpanded = false;
+            Left(node);
             rows.Close(node);
             return;
         }
@@ -258,7 +273,20 @@ public sealed class DatabaseExplorer : DockPanel
             return;
         }
         node.IsExpanded = true;
+        Left(node);
         rows.Open(node, TreeRows<DatabaseNode>.Shown(node.Children, n => n.Children));
+    }
+
+    /// <summary>While the filter holds words, each row it showed, by whether the person has it open: the filter opens those it finds something under.</summary>
+    private readonly Dictionary<DatabaseNode, bool> left = [];
+
+    /// <summary>Keeps a row opened or closed under the filter so once it is cleared.</summary>
+    private void Left(DatabaseNode node)
+    {
+        if (left.ContainsKey(node))
+        {
+            left[node] = node.IsExpanded;
+        }
     }
 
     /// <summary>Reads again what is under a connection, forgetting what was read.</summary>
@@ -507,6 +535,9 @@ public sealed class DatabaseExplorer : DockPanel
         {
             items.Add(item(AppActions.DatabaseNewConsole));
             items.Add(new Separator());
+            items.Add(item(AppActions.DatabaseConnect));
+            items.Add(item(AppActions.DatabaseRefresh));
+            items.Add(new Separator());
             items.Add(item(AppActions.DatabaseReadOnly));
             items.Add(item(AppActions.DatabaseProduction));
             items.Add(new Separator());
@@ -519,29 +550,21 @@ public sealed class DatabaseExplorer : DockPanel
             items.Add(item(AppActions.DatabaseConnectionRename));
             items.Add(ListMenus.OnKey(item(AppActions.DatabaseConnectionRemove), ListKeys.RemoveKey));
         }
-        if (node.Kind is not (DatabaseNodeKind.Note or DatabaseNodeKind.Group))
-        {
-            items.Add(ListMenus.Item(DatabaseWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(list, node.Title))));
-        }
         return items;
     }
 
     private void Show()
     {
-        List<DatabaseNode> wanted = [.. controller.Sources.Select(s => roots.FirstOrDefault(r => r.Source with { Mark = s.Mark } == s)
-            ?? new DatabaseNode(DatabaseNodeKind.Connection, s.Name, 0, s)
-            {
-                Said = s.IsFolderFiles ? s.Named : null, Database = s.Database, Detail = s.SignIn is not null ? DatabaseWords.SignsInTo(where: s.FoundWhere ?? s.Engine.Title, server: SignInServers.Of(s).Shown)
-                    : s.Tunnel is { } tunnel ? DatabaseWords.ThroughTunnel(s.FoundWhere ?? s.Engine.Title, tunnel.Host)
-                    : s.FoundWhere ?? s.Engine.Title,
-            })];
+        List<DatabaseNode> wanted = [.. controller.Sources.Select(s => roots.FirstOrDefault(r => r.Source with { Mark = s.Mark, Apart = s.Apart } == s)
+            ?? new DatabaseNode(DatabaseNodeKind.Connection, s.Name, 0, s) { Said = s.IsFolderFiles ? s.Named : null, Database = s.Database })];
         foreach ((DatabaseNode root, DatabaseSource source) in wanted.Zip(controller.Sources))
         {
             root.Mark = source.Mark;
             root.Waits = waits(source);
-            if (root.Source.Mark != source.Mark)
+            root.Detail = DetailOf(source);
+            if (root.Source.Mark != source.Mark || root.Source.Apart != source.Apart)
             {
-                Remark(root, source.Mark);
+                Follow(root, source);
             }
         }
         if (!wanted.SequenceEqual(roots))
@@ -549,26 +572,36 @@ public sealed class DatabaseExplorer : DockPanel
             roots = wanted;
             Filter();
         }
+        markGone.Show(controller.FirstMarkGone);
         GreyStop();
         SayEmpty();
+    }
+
+    /// <summary>What a connection's row says after its name: what tells it from another of its name, else where it was found,
+    /// then its engine, and the server its cloud sign-in goes to or the host it is reached through.</summary>
+    private static Words DetailOf(DatabaseSource source)
+    {
+        Words where = (source.Apart ?? source.FoundWhere) is { } told ? DatabaseWords.Apart(told, source.Engine.Title) : source.Engine.Title;
+        return source.SignIn is not null ? DatabaseWords.SignsInTo(where: where, server: LoginServers.Of(source).Shown)
+            : source.Tunnel is { } tunnel ? DatabaseWords.ThroughTunnel(where, tunnel.Host) : where;
     }
 
     /// <summary>What the tree says in place of rows: that the filter leaves none, else that there is no connection yet.</summary>
     private void SayEmpty()
     {
         bool narrowed = roots.Count > 0 && rows.Count == 0;
-        empty.Say(narrowed ? DatabaseWords.NothingReadFits : controller.Discovered ? DatabaseWords.NoConnections : DatabaseWords.FindingFolderConnections);
+        empty.SayNone(DatabaseWords.NoConnections, narrowed ? DatabaseWords.NothingReadFits : null, controller.Discovered ? null : DatabaseWords.FindingFolderConnections);
         empty.Offer(!narrowed && controller.Discovered ? AppActions.DatabaseAdd : null, ActionTitles.DatabaseAdd);
         empty.IsVisible = roots.Count == 0 || narrowed;
     }
 
-    /// <summary>A connection's rows read since marked otherwise read through it as it is marked now, a read-only one's held so.</summary>
-    private static void Remark(DatabaseNode node, DatabaseMark mark)
+    /// <summary>A connection's rows read through it as it is marked and told apart now, a read-only one's held so.</summary>
+    private static void Follow(DatabaseNode node, DatabaseSource now)
     {
-        node.Source = node.Source with { Mark = mark };
+        node.Source = node.Source with { Mark = now.Mark, Apart = now.Apart };
         foreach (DatabaseNode under in node.Children ?? [])
         {
-            Remark(under, mark);
+            Follow(under, now);
         }
     }
 
@@ -576,10 +609,16 @@ public sealed class DatabaseExplorer : DockPanel
     /// it is empty.</summary>
     private void Filter()
     {
-        string query = search.Text?.Trim() ?? string.Empty;
+        TypedWords typed = TypedWords.Of(search.Text);
+        DatabaseNode? best = null;
         DatabaseNode? chosen = Chosen;
-        if (query.Length == 0)
+        if (typed.IsEmpty)
         {
+            foreach ((DatabaseNode node, bool open) in left)
+            {
+                node.IsExpanded = open;
+            }
+            left.Clear();
             rows.Show([.. TreeRows<DatabaseNode>.Shown(roots, n => n.Children)]);
         }
         else
@@ -587,7 +626,7 @@ public sealed class DatabaseExplorer : DockPanel
             List<DatabaseNode> matched = [];
             foreach (DatabaseNode root in roots)
             {
-                Match(root, matched);
+                Match(root, matched, typed);
             }
             rows.Show(matched);
         }
@@ -595,30 +634,37 @@ public sealed class DatabaseExplorer : DockPanel
         {
             list.SelectedItem = chosen;
         }
-        else if (query.Length > 0)
+        else if (!typed.IsEmpty)
         {
-            list.SelectedItem = rows.FirstOrDefault(r => Named(r).Contains(query, StringComparison.OrdinalIgnoreCase));
+            list.SelectedItem = best;
         }
         SayEmpty();
 
-        bool Match(DatabaseNode node, List<DatabaseNode> into)
+        // A row is found by its own name with those above it, so "shop orders" finds the table orders of the connection Shop.
+        bool Match(DatabaseNode node, List<DatabaseNode> into, TypedWords wanted)
         {
             int at = into.Count;
             into.Add(node);
-            bool any = node.Kind != DatabaseNodeKind.Note && Named(node).Contains(query, StringComparison.OrdinalIgnoreCase);
+            TypedWords more = node.Kind == DatabaseNodeKind.Note ? wanted : wanted.Under(Named(node));
+            bool any = more.IsEmpty && node.Kind != DatabaseNodeKind.Note && typed.HoldsAny(Named(node));
+            best ??= any ? node : null;
             foreach (DatabaseNode child in node.Children ?? [])
             {
-                any |= Match(child, into);
+                any |= Match(child, into, more);
             }
             if (!any)
             {
                 into.RemoveRange(at, into.Count - at);
+                return false;
             }
-            return any;
+            // Its chevron says what is shown under it, which opening it again would show twice.
+            left.TryAdd(node, node.IsExpanded);
+            node.IsExpanded = into.Count > at + 1;
+            return true;
         }
 
         // A group's name as its row shows it, a table's as it is.
-        static string Named(DatabaseNode node) => node.Said?.Shown ?? node.Title;
+        static string Named(DatabaseNode node) => node is { Kind: DatabaseNodeKind.Connection, Source.Apart: not null } ? node.Source.Named.Shown : node.Said?.Shown ?? node.Title;
     }
 
     private Control Row()
@@ -656,7 +702,7 @@ public sealed class DatabaseExplorer : DockPanel
             text.Classes.Set(StyleClasses.Muted, waiting is not null);
             ShownWords.Set(line, ToolTip.TipProperty, waiting);
             ShownWords.Set(detail, TextBlock.TextProperty, ContainerSecrets.InSaid(node.Detail));
-            detail.TextTrimming = ListRow.CutOf(inMiddle: node.Kind == DatabaseNodeKind.Connection);
+            detail.TextTrimming = ListRow.CutOf(inMiddle: node is { Kind: DatabaseNodeKind.Connection, Source: { SignIn: not null } or { Tunnel: not null } });
             detail.IsVisible = !node.Detail.IsEmpty;
             production.IsVisible = node.Kind == DatabaseNodeKind.Connection && node.Mark == DatabaseMark.Production;
             readOnly.IsVisible = node.Kind == DatabaseNodeKind.Connection && node.Mark == DatabaseMark.ReadOnly;

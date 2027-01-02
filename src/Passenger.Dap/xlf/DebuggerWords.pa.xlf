@@ -67,6 +67,31 @@
         <target state="translated" state-qualifier="leveraged-mt">ਹੁਣ ਤੱਕ ਲੋਡ ਹੋਏ ਕਿਸੇ ਮੋਡੀਊਲ ਵਿੱਚ ਇਸ ਫ਼ਾਈਲ ਦਾ ਕੋਡ ਨਹੀਂ ਹੈ: ਬ੍ਰੇਕਪੁਆਇੰਟ ਕਿਸੇ ਦੇ ਲੋਡ ਹੋਣ 'ਤੇ ਬਾਈਂਡ ਹੁੰਦਾ ਹੈ</target>
         <note>Why a breakpoint is not bound yet, while the program runs: none of its loaded assemblies holds the file's code.</note>
       </trans-unit>
+      <trans-unit id="NotInDecompiled">
+        <source>This line is not in the code the debugger decompiles of this library: step into the library and set the breakpoint in the file that opens</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਲਾਈਨ ਉਸ ਕੋਡ ਵਿੱਚ ਨਹੀਂ ਹੈ ਜੋ ਡੀਬੱਗਰ ਇਸ ਲਾਇਬ੍ਰੇਰੀ ਤੋਂ ਡੀਕੰਪਾਈਲ ਕਰਦਾ ਹੈ: ਲਾਇਬ੍ਰੇਰੀ ਦੇ ਅੰਦਰ ਸਟੈੱਪ ਕਰੋ ਅਤੇ ਖੁੱਲ੍ਹਣ ਵਾਲੀ ਫ਼ਾਈਲ ਵਿੱਚ ਬ੍ਰੇਕਪੁਆਇੰਟ ਲਗਾਓ</target>
+        <note>Why a breakpoint set in a library's decompiled file is not bound: the debugger's own decompile of the type has no line that is surely this one.</note>
+      </trans-unit>
+      <trans-unit id="OtherVersionLoaded">
+        <source>The program has loaded another version of {assembly} than this code is of</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪ੍ਰੋਗਰਾਮ ਨੇ {assembly} ਦਾ ਇਸ ਕੋਡ ਵਾਲੇ ਨਾਲੋਂ ਵੱਖਰਾ ਵਰਜਨ ਲੋਡ ਕੀਤਾ ਹੈ</target>
+        <note>Why a breakpoint set in a library's decompiled file is not bound; {assembly} is the library's name.</note>
+      </trans-unit>
+      <trans-unit id="SymbolsUnread">
+        <source>{file} could not be read ({why}), so no breakpoint in {module}''s code can bind</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਪੜ੍ਹੀ ਨਹੀਂ ਜਾ ਸਕੀ ({why}), ਇਸ ਲਈ {module} ਦੇ ਕੋਡ ਦਾ ਕੋਈ ਬ੍ਰੇਕਪੁਆਇੰਟ ਨਹੀਂ ਜੁੜ ਸਕਦਾ</target>
+        <note>Why a breakpoint is not bound, while the program runs: none of its loaded assemblies is known to hold the file's code, and the PDB, {file} (Shop.pdb), of one, {module} (Shop.exe), could not be read; {why} is the system's own words of the failure.</note>
+      </trans-unit>
+      <trans-unit id="SymbolsDamaged">
+        <source>{file} is damaged or no symbol file, so no breakpoint in {module}''s code can bind. Rebuild it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਖ਼ਰਾਬ ਹੈ ਜਾਂ ਸਿੰਬਲ ਫ਼ਾਈਲ ਨਹੀਂ ਹੈ, ਇਸ ਲਈ {module} ਦੇ ਕੋਡ ਦਾ ਕੋਈ ਬ੍ਰੇਕਪੁਆਇੰਟ ਨਹੀਂ ਜੁੜ ਸਕਦਾ। ਇਸ ਨੂੰ ਮੁੜ ਬਿਲਡ ਕਰੋ</target>
+        <note>Why a breakpoint is not bound, while the program runs: none of its loaded assemblies is known to hold the file's code, and the PDB, {file} (Shop.pdb), of one, {module} (Shop.exe), holds nothing that reads as symbols. "It" is {module}.</note>
+      </trans-unit>
+      <trans-unit id="SymbolsOfAnotherBuild">
+        <source>{file} is from another build of {module}, so no breakpoint in its code can bind. Rebuild it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} {module} ਦੇ ਕਿਸੇ ਹੋਰ ਬਿਲਡ ਦੀ ਹੈ, ਇਸ ਲਈ ਇਸ ਦੇ ਕੋਡ ਦਾ ਕੋਈ ਬ੍ਰੇਕਪੁਆਇੰਟ ਨਹੀਂ ਜੁੜ ਸਕਦਾ। ਇਸ ਨੂੰ ਮੁੜ ਬਿਲਡ ਕਰੋ</target>
+        <note>Why a breakpoint is not bound, while the program runs: none of its loaded assemblies is known to hold the file's code, and the PDB, {file} (Shop.pdb), of one, {module} (Shop.exe), was made by another build of it than the one that runs. "It" is {module}.</note>
+      </trans-unit>
       <trans-unit id="NoCode">
         <source>Its line has no code to stop at in the program as built: put the breakpoint on a line with a statement</source>
         <target state="translated" state-qualifier="leveraged-mt">ਬਿਲਡ ਕੀਤੇ ਪ੍ਰੋਗਰਾਮ ਵਿੱਚ ਇਸ ਦੀ ਲਾਈਨ 'ਤੇ ਰੁਕਣ ਲਈ ਕੋਈ ਕੋਡ ਨਹੀਂ ਹੈ: ਬ੍ਰੇਕਪੁਆਇੰਟ ਕਿਸੇ ਸਟੇਟਮੈਂਟ ਵਾਲੀ ਲਾਈਨ 'ਤੇ ਰੱਖੋ</target>
@@ -78,9 +103,9 @@
         <note>Why a breakpoint will not be hit: Just My Code passes over its method; the attribute names stay as written.</note>
       </trans-unit>
       <trans-unit id="Decompiling">
-        <source>Decompiling {assembly}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{assembly} ਡੀਕੰਪਾਈਲ ਹੋ ਰਹੀ ਹੈ</target>
-        <note>The debugger's long work, shown while it lasts: an assembly that ships no symbols decompiled to show its code; {assembly} its name as written (System.Private.CoreLib).</note>
+        <source>Decompiling {assembly} (the first time only)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{assembly} ਡੀਕੰਪਾਈਲ ਹੋ ਰਹੀ ਹੈ (ਸਿਰਫ਼ ਪਹਿਲੀ ਵਾਰ)</target>
+        <note>The debugger's long work, shown while it lasts: an assembly that ships no symbols decompiled to show its code, which is kept, so that version of it is not decompiled again; {assembly} its name as written (System.Private.CoreLib).</note>
       </trans-unit>
       <trans-unit id="FetchingSymbols">
         <source>Downloading the symbols of {assembly}</source>
@@ -202,6 +227,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਐਕਸਪ੍ਰੈਸ਼ਨ {expression} ਉਸ ਡੂੰਘਾਈ ਤੋਂ ਵੱਧ ਨੈਸਟਡ ਹੈ ਜਿੰਨੀ ਡੀਬੱਗਰ ਪੜ੍ਹਦਾ ਹੈ।</target>
         <note>Why a snapshot point is refused: one of its expressions, {expression} as written, nests too deeply to read.</note>
       </trans-unit>
+      <trans-unit id="MemberNotEmbedded">
+        <source>The program has no {member} of {type}: of a COM type put into it (EmbedInteropTypes), the compiler keeps only the members its code uses</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪ੍ਰੋਗਰਾਮ ਵਿੱਚ {type} ਦਾ {member} ਨਹੀਂ ਹੈ: ਇਸ ਵਿੱਚ ਪਾਈ ਗਈ COM ਕਿਸਮ (EmbedInteropTypes) ਦੇ ਸਿਰਫ਼ ਉਹੀ ਮੈਂਬਰ ਕੰਪਾਈਲਰ ਰੱਖਦਾ ਹੈ ਜੋ ਇਸਦਾ ਕੋਡ ਵਰਤਦਾ ਹੈ</target>
+        <note>Why an expression is not evaluated: {member} is a member of the COM type {type}, which the code knows and the program doesn't hold. EmbedInteropTypes is MSBuild's name.</note>
+      </trans-unit>
       <trans-unit id="ExpressionNestedTooDeep">
         <source>The expression nests deeper than the debugger reads</source>
         <target state="translated" state-qualifier="leveraged-mt">ਐਕਸਪ੍ਰੈਸ਼ਨ ਉਸ ਡੂੰਘਾਈ ਤੋਂ ਵੱਧ ਨੈਸਟਡ ਹੈ ਜਿੰਨੀ ਡੀਬੱਗਰ ਪੜ੍ਹਦਾ ਹੈ</target>
@@ -221,6 +251,11 @@
         <source>error: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">ਗਲਤੀ: {why}</target>
         <note>A value that could not be read, as its row shows it: {why} the compiler's errors, the debugger's refusal or what the program threw.</note>
+      </trans-unit>
+      <trans-unit id="ReadAsCSharp">
+        <source>{why} (an expression is read as C#, in Visual Basic''s code too)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{why} (ਐਕਸਪ੍ਰੈਸ਼ਨ ਨੂੰ C# ਵਜੋਂ ਪੜ੍ਹਿਆ ਜਾਂਦਾ ਹੈ, Visual Basic ਦੇ ਕੋਡ ਵਿੱਚ ਵੀ)</target>
+        <note>Why an expression is not evaluated where the program stands in Visual Basic code: {why} the C# compiler's errors.</note>
       </trans-unit>
       <trans-unit id="NotEvaluated">
         <source>Not evaluated: the program went on</source>
@@ -352,6 +387,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਐਕਸਪ੍ਰੈਸ਼ਨ ਦਾ ਮੁਲਾਂਕਣ ਨਹੀਂ ਹੋ ਸਕਦਾ ਕਿਉਂਕਿ ਇੱਕ ਥ੍ਰੈੱਡ ਅਜਿਹੀ ਥਾਂ ਰੁਕਿਆ ਹੈ ਜਿੱਥੇ ਗਾਰਬੇਜ ਕਲੈਕਸ਼ਨ ਸੰਭਵ ਨਹੀਂ, ਸ਼ਾਇਦ ਇਸ ਲਈ ਕਿ ਕੋਡ ਆਪਟੀਮਾਈਜ਼ਡ ਹੈ</target>
         <note>Why a value was not read: the runtime runs no evaluation where a thread is stopped.</note>
       </trans-unit>
+      <trans-unit id="EvaluationStackGuarded">
+        <source>Cannot evaluate expression on this thread: Windows guards this program's call stacks and would end it if code were run from where the thread was caught. Step this thread once, then evaluate</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਥ੍ਰੈੱਡ 'ਤੇ ਐਕਸਪ੍ਰੈਸ਼ਨ ਦਾ ਮੁਲਾਂਕਣ ਨਹੀਂ ਹੋ ਸਕਦਾ: Windows ਇਸ ਪ੍ਰੋਗਰਾਮ ਦੇ ਕਾਲ ਸਟੈਕਾਂ ਦੀ ਰਾਖੀ ਕਰਦਾ ਹੈ ਅਤੇ ਜਿੱਥੇ ਥ੍ਰੈੱਡ ਰੁਕਿਆ ਸੀ ਉੱਥੋਂ ਕੋਡ ਚਲਾਉਣ 'ਤੇ ਪ੍ਰੋਗਰਾਮ ਨੂੰ ਖ਼ਤਮ ਕਰ ਦੇਵੇਗਾ। ਪਹਿਲਾਂ ਇਸ ਥ੍ਰੈੱਡ ਵਿੱਚ ਇੱਕ ਕਦਮ ਚੱਲੋ, ਫਿਰ ਮੁਲਾਂਕਣ ਕਰੋ</target>
+        <note>Why a value was not read: the program runs with hardware shadow stacks (Intel CET) on .NET 9 or earlier, and the thread stands where a pause or another thread's stop caught it, at no breakpoint or step of its own.</note>
+      </trans-unit>
       <trans-unit id="EvaluationWhereStopped">
         <source>Cannot evaluate expression where the thread is stopped: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">ਜਿੱਥੇ ਥ੍ਰੈੱਡ ਰੁਕਿਆ ਹੈ ਉੱਥੇ ਐਕਸਪ੍ਰੈਸ਼ਨ ਦਾ ਮੁਲਾਂਕਣ ਨਹੀਂ ਹੋ ਸਕਦਾ: {why}</target>
@@ -411,6 +451,11 @@
         <source>Not read: a snapshot runs none of the program's code</source>
         <target state="translated" state-qualifier="leveraged-mt">ਨਹੀਂ ਪੜ੍ਹਿਆ: ਸਨੈਪਸ਼ਾਟ ਪ੍ਰੋਗਰਾਮ ਦਾ ਕੋਈ ਕੋਡ ਨਹੀਂ ਚਲਾਉਂਦਾ</target>
         <note>Why a value a snapshot would run code to read is not read: a getter, a ToString, a debugger view.</note>
+      </trans-unit>
+      <trans-unit id="NetFrameworkWatchesNoData">
+        <source>Data breakpoints need .NET: .NET Framework watches no memory for a debugger</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਡਾਟਾ ਬ੍ਰੇਕਪੁਆਇੰਟਾਂ ਲਈ .NET ਚਾਹੀਦਾ ਹੈ: .NET Framework ਡੀਬੱਗਰ ਲਈ ਮੈਮੋਰੀ ਉੱਤੇ ਨਜ਼ਰ ਨਹੀਂ ਰੱਖਦਾ</target>
+        <note>Why a row of Variables can't be watched for changes (a data breakpoint) where the program debugged runs on .NET Framework.</note>
       </trans-unit>
       <trans-unit id="DataBreakpointsOnWindowsX64">
         <source>Data breakpoints are only available on Windows x64, the one system whose .NET runtime supports them; this is {system} on {processor}</source>
@@ -617,6 +662,91 @@
         <target state="translated" state-qualifier="leveraged-mt">GDScript ਗਲਤੀਆਂ 'ਤੇ ਬ੍ਰੇਕਪੁਆਇੰਟ</target>
         <note>GDScript Errors' breakpoint, as ConditionUnreadStopped names it.</note>
       </trans-unit>
+      <trans-unit id="AnotherValue">
+        <source>another {value}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਹੋਰ {value}</target>
+        <note>What a value was before it changed, within ChangedBetween, ChangedBeforeStop, GivenAnother, ReturnedAnother and ReturnedBefore as {was}, where it reads as the one it changed to does, as two objects of one type do: {value} that text, as {Item}.</note>
+      </trans-unit>
+      <trans-unit id="ChangedBetween">
+        <source>{value} was {was} at {call}, and {now} at {next}: it changed in between</source>
+        <target state="translated" state-qualifier="leveraged-mt">{value}, {call} ’ਤੇ {was} ਸੀ ਅਤੇ {next} ’ਤੇ {now}: ਇਹ ਇਸ ਵਿਚਕਾਰ ਬਦਲਿਆ</target>
+        <note>When Did This Change?'s answer, shown with the recorded moment it goes to: {value} the expression asked about, {was} its value at that moment ({call}, a call as it began, or its return, as written: Add(12, "cake")), {now} its value at the next recorded moment that shows it, {next}.</note>
+      </trans-unit>
+      <trans-unit id="ChangedBeforeStop">
+        <source>{value} was {was} at {call}, and is {now} at the stop: it changed in between</source>
+        <target state="translated" state-qualifier="leveraged-mt">{value}, {call} ’ਤੇ {was} ਸੀ ਅਤੇ ਠਹਿਰਾਅ ’ਤੇ {now} ਹੈ: ਇਹ ਇਸ ਵਿਚਕਾਰ ਬਦਲਿਆ</target>
+        <note>When Did This Change?'s answer, shown with the recorded moment it goes to: {value} the expression asked about, {was} its value at that moment ({call}, a call as it began, or its return, as written: Add(12, "cake")), {now} its value where the program is stopped.</note>
+      </trans-unit>
+      <trans-unit id="GivenAnother">
+        <source>{value} is {now} from this call on: the call before was given {was}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{value} ਇਸ ਕਾਲ ਤੋਂ {now} ਹੈ: ਇਸ ਤੋਂ ਪਹਿਲਾਂ ਦੀ ਕਾਲ ਨੂੰ {was} ਦਿੱਤਾ ਗਿਆ ਸੀ</target>
+        <note>When Did This Change?'s answer for a method's argument, shown with the first recorded call given its value: {value} the argument, {now} what this call was given, {was} what the method's call before was.</note>
+      </trans-unit>
+      <trans-unit id="ReturnedAnother">
+        <source>It returned {now} from here on, and {was} the time before</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੱਥੋਂ {now} ਵਾਪਸ ਕੀਤਾ, ਅਤੇ ਪਿਛਲੀ ਵਾਰ {was}</target>
+        <note>When Did This Change?'s answer for what a call returned, shown with the first recorded return of that value: {now} what the method returned there, {was} what it returned the time before.</note>
+      </trans-unit>
+      <trans-unit id="ReturnedBefore">
+        <source>It returned {was} here, and {now} the next time</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੱਥੇ {was} ਵਾਪਸ ਕੀਤਾ, ਅਤੇ ਅਗਲੀ ਵਾਰ {now}</target>
+        <note>When Did This Change?'s answer for what a call returned, asked at the first recorded return of that value and shown with the one before it: {was} what the method returned there, {now} what it returned the next time.</note>
+      </trans-unit>
+      <trans-unit id="YieldedAnother">
+        <source>It yielded {now} from here on, and {was} the time before</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੱਥੋਂ {now} yield ਕੀਤਾ, ਅਤੇ ਪਿਛਲੀ ਵਾਰ {was}</target>
+        <note>When Did This Change?'s answer for what an iterator yielded, shown with the first recorded yield of that value: {now} what the iterator yielded there, {was} what it yielded the time before.</note>
+      </trans-unit>
+      <trans-unit id="YieldedBefore">
+        <source>It yielded {was} here, and {now} the next time</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੱਥੇ {was} yield ਕੀਤਾ, ਅਤੇ ਅਗਲੀ ਵਾਰ {now}</target>
+        <note>When Did This Change?'s answer for what an iterator yielded, asked at the first recorded yield of that value and shown with the one before it: {was} what the iterator yielded there, {now} what it yielded the next time.</note>
+      </trans-unit>
+      <trans-unit id="ChangesSinceLetGo">
+        <source>{said}. Calls since were let go to make room, so a later change may be missing</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said}। ਇਸ ਤੋਂ ਬਾਅਦ ਦੀਆਂ ਕੁਝ ਕਾਲਾਂ ਥਾਂ ਬਣਾਉਣ ਲਈ ਛੱਡ ਦਿੱਤੀਆਂ ਗਈਆਂ, ਇਸ ਲਈ ਬਾਅਦ ਦੀ ਕੋਈ ਤਬਦੀਲੀ ਰਹਿ ਸਕਦੀ ਹੈ</target>
+        <note>When Did This Change?'s answer, {said}, where the recording let calls made after the one it goes to go; {said} ends without a full stop.</note>
+      </trans-unit>
+      <trans-unit id="NoOtherValue">
+        <source>The recording holds no other value of {value}: it was {now} already at {call}, the first that shows it</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਰਿਕਾਰਡਿੰਗ ਵਿੱਚ {value} ਦਾ ਕੋਈ ਹੋਰ ਮੁੱਲ ਨਹੀਂ ਹੈ: ਇਸ ਨੂੰ ਦਿਖਾਉਣ ਵਾਲੇ ਪਹਿਲੇ ਪਲ {call} ’ਤੇ ਇਹ ਪਹਿਲਾਂ ਹੀ {now} ਸੀ</target>
+        <note>Why When Did This Change? goes nowhere: every recorded moment that shows {value}, the expression asked about, has its value now, {now}; {call} the oldest of them, a call or its return, as written.</note>
+      </trans-unit>
+      <trans-unit id="NoOtherValueLetGo">
+        <source>The recording holds no other value of {value}: it was {now} already at {call}, the first that shows it. Older calls were let go to make room</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਰਿਕਾਰਡਿੰਗ ਵਿੱਚ {value} ਦਾ ਕੋਈ ਹੋਰ ਮੁੱਲ ਨਹੀਂ ਹੈ: ਇਸ ਨੂੰ ਦਿਖਾਉਣ ਵਾਲੇ ਪਹਿਲੇ ਪਲ {call} ’ਤੇ ਇਹ ਪਹਿਲਾਂ ਹੀ {now} ਸੀ। ਪੁਰਾਣੀਆਂ ਕਾਲਾਂ ਥਾਂ ਬਣਾਉਣ ਲਈ ਛੱਡ ਦਿੱਤੀਆਂ ਗਈਆਂ</target>
+        <note>Why When Did This Change? goes nowhere: every recorded moment kept that shows {value}, the expression asked about, has its value now, {now}; {call} the oldest of them, a call or its return, as written; older ones are no longer kept.</note>
+      </trans-unit>
+      <trans-unit id="NoOtherValueCollected">
+        <source>{value} was {now} already at {call}. A garbage collection moved objects before it, so which older calls were given this one is not known</source>
+        <target state="translated" state-qualifier="leveraged-mt">{value}, {call} ’ਤੇ ਪਹਿਲਾਂ ਹੀ {now} ਸੀ। ਉਸ ਤੋਂ ਪਹਿਲਾਂ garbage collection ਨੇ ਆਬਜੈਕਟ ਹਿਲਾਏ, ਇਸ ਲਈ ਪਤਾ ਨਹੀਂ ਕਿ ਕਿਹੜੀਆਂ ਪੁਰਾਣੀਆਂ ਕਾਲਾਂ ਨੂੰ ਇਹੀ ਆਬਜੈਕਟ ਦਿੱਤਾ ਗਿਆ ਸੀ</target>
+        <note>Why When Did This Change? goes nowhere: every recorded moment known to show the object {value} is in has its value now, {now}; {call} the oldest of them, a call or its return, as written. .NET's garbage collector moves objects, after which their addresses no longer tell them.</note>
+      </trans-unit>
+      <trans-unit id="ChangeNeverSeen">
+        <source>No recorded call was given the object {value} is in, so nothing says when it changed</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਰਿਕਾਰਡ ਕੀਤੀ ਕਿਸੇ ਕਾਲ ਨੂੰ ਉਹ ਆਬਜੈਕਟ ਨਹੀਂ ਦਿੱਤਾ ਗਿਆ ਜਿਸ ਵਿੱਚ {value} ਹੈ, ਇਸ ਲਈ ਪਤਾ ਨਹੀਂ ਕਿ ਇਹ ਕਦੋਂ ਬਦਲਿਆ</target>
+        <note>Why When Did This Change? goes nowhere: {value} is the expression asked about.</note>
+      </trans-unit>
+      <trans-unit id="ChangeTooDeep">
+        <source>{value} lies past what a recording copies of its object</source>
+        <target state="translated" state-qualifier="leveraged-mt">{value} ਉਸ ਹਿੱਸੇ ਤੋਂ ਅੱਗੇ ਹੈ ਜੋ ਰਿਕਾਰਡਿੰਗ ਇਸਦੇ ਆਬਜੈਕਟ ਤੋਂ ਕਾਪੀ ਕਰਦੀ ਹੈ</target>
+        <note>Why When Did This Change? goes nowhere: a recording copies an object's first bytes alone; {value} is the field asked about.</note>
+      </trans-unit>
+      <trans-unit id="ChangeCallUnrecorded">
+        <source>The call {value} belongs to was not recorded, so nothing says when it changed</source>
+        <target state="translated" state-qualifier="leveraged-mt">{value} ਜਿਸ ਕਾਲ ਦਾ ਹੈ ਉਹ ਰਿਕਾਰਡ ਨਹੀਂ ਹੋਈ, ਇਸ ਲਈ ਪਤਾ ਨਹੀਂ ਕਿ ਇਹ ਕਦੋਂ ਬਦਲਿਆ</target>
+        <note>Why When Did This Change? goes nowhere: {value} is a method's argument whose call the recording doesn't hold.</note>
+      </trans-unit>
+      <trans-unit id="ChangeOfNoKind">
+        <source>A recording keeps what calls were given, their objects' fields and what they returned, and {value} is none of these</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਰਿਕਾਰਡਿੰਗ ਉਹੀ ਰੱਖਦੀ ਹੈ ਜੋ ਕਾਲਾਂ ਨੂੰ ਦਿੱਤਾ ਗਿਆ, ਉਹਨਾਂ ਦੇ ਆਬਜੈਕਟਾਂ ਦੇ ਫੀਲਡ ਅਤੇ ਜੋ ਉਹਨਾਂ ਨੇ ਵਾਪਸ ਕੀਤਾ, ਅਤੇ {value} ਇਹਨਾਂ ਵਿੱਚੋਂ ਕੁਝ ਨਹੀਂ ਹੈ</target>
+        <note>Why When Did This Change? goes nowhere: {value} is the expression asked about, a local, a static or one worked out by code.</note>
+      </trans-unit>
+      <trans-unit id="ChangeUnrecorded">
+        <source>The program's calls are not recorded, so nothing says when a value changed</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪ੍ਰੋਗਰਾਮ ਦੀਆਂ ਕਾਲਾਂ ਰਿਕਾਰਡ ਨਹੀਂ ਹੋ ਰਹੀਆਂ, ਇਸ ਲਈ ਪਤਾ ਨਹੀਂ ਕਿ ਕੋਈ ਮੁੱਲ ਕਦੋਂ ਬਦਲਿਆ</target>
+        <note>Why When Did This Change? goes nowhere: step back debugging records nothing of this program.</note>
+      </trans-unit>
       <trans-unit id="MomentLetGo">
         <source>Moment {index} is no longer kept: the recording let it go with the oldest</source>
         <target state="translated" state-qualifier="leveraged-mt">ਪਲ {index} ਹੁਣ ਨਹੀਂ ਰੱਖਿਆ: ਰਿਕਾਰਡਿੰਗ ਨੇ ਇਸ ਨੂੰ ਸਭ ਤੋਂ ਪੁਰਾਣਿਆਂ ਨਾਲ ਛੱਡ ਦਿੱਤਾ</target>
@@ -718,9 +848,9 @@
         <note>An exception the program stopped at; {type} its type's full name and {message} its message, the program's, as written.</note>
       </trans-unit>
       <trans-unit id="ExceptionThrownIn">
-        <source>Exception thrown: ''{type}'' in {assembly}.dll: ''{message}''</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਐਕਸੈਪਸ਼ਨ throw ਹੋਇਆ: {assembly}.dll ਵਿੱਚ “{type}”: “{message}”</target>
-        <note>An exception the program stopped at; {type} its type's full name, {assembly} the assembly it was thrown in and {message} its message, the program's, as written.</note>
+        <source>Exception thrown: ''{type}'' in {module}: ''{message}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਐਕਸੈਪਸ਼ਨ throw ਹੋਇਆ: {module} ਵਿੱਚ “{type}”: “{message}”</target>
+        <note>An exception the program stopped at; {type} its type's full name, {module} the file of the assembly it was thrown in (Shop.dll, Shop.exe) and {message} its message, the program's, as written.</note>
       </trans-unit>
       <trans-unit id="ExceptionWithInner">
         <source>{thrown}
@@ -1508,6 +1638,31 @@
         <target state="translated" state-qualifier="leveraged-mt">ਨਹੀਂ ਪੜ੍ਹਿਆ: ਰਿਕਾਰਡਿੰਗ ਨੇ ਇਸਦਾ ਹੋਰ ਹਿੱਸਾ ਨਹੀਂ ਰੱਖਿਆ</target>
         <note>What a recorded moment's row of step back debugging says where the recording kept none of a value, or not all of it (an object's members past the bytes it copies).</note>
       </trans-unit>
+      <trans-unit id="RecordedNotAtLine">
+        <source>Not recorded at this line</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਲਾਈਨ ’ਤੇ ਰਿਕਾਰਡ ਨਹੀਂ ਕੀਤਾ ਗਿਆ</target>
+        <note>What a local's or a parameter's row says at a line gone back to while debugging, where the recording can't surely tell what it held as the line began.</note>
+      </trans-unit>
+      <trans-unit id="RecordedMayHaveChanged">
+        <source>Not recorded at this line: it may have changed since the object was last recorded</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਲਾਈਨ ’ਤੇ ਰਿਕਾਰਡ ਨਹੀਂ ਕੀਤਾ ਗਿਆ: ਆਬਜੈਕਟ ਪਿਛਲੀ ਵਾਰ ਰਿਕਾਰਡ ਹੋਣ ਤੋਂ ਬਾਅਦ ਇਹ ਬਦਲ ਗਿਆ ਹੋ ਸਕਦਾ ਹੈ</target>
+        <note>What a member's row of an object says at a line gone back to while debugging, where the member can change and the recording copied the object earlier than that line.</note>
+      </trans-unit>
+      <trans-unit id="SetAtLine">
+        <source>This line gave {value} its value, {now}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਲਾਈਨ ਨੇ {value} ਨੂੰ ਇਸਦਾ ਮੁੱਲ {now} ਦਿੱਤਾ</target>
+        <note>When Did This Change?'s answer for a local, over the values at the line it goes to: the line that first set the local ({value}: total) to the value it still had where it was asked about ({now}: 42).</note>
+      </trans-unit>
+      <trans-unit id="ChangedAtLine">
+        <source>This line changed {value} from {was} to {now}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਲਾਈਨ ਨੇ {value} ਨੂੰ {was} ਤੋਂ ਬਦਲ ਕੇ {now} ਕੀਤਾ</target>
+        <note>When Did This Change?'s answer for a local, over the values at the line it goes to: the line that last changed the local ({value}: total) from {was} to {now}.</note>
+      </trans-unit>
+      <trans-unit id="ChangeLinesUnrecorded">
+        <source>Some lines of this call can't be told from the recording, so nothing tells which line last changed {value}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਕਾਲ ਦੀਆਂ ਕੁਝ ਲਾਈਨਾਂ ਰਿਕਾਰਡਿੰਗ ਤੋਂ ਪਤਾ ਨਹੀਂ ਲੱਗਦੀਆਂ, ਇਸ ਲਈ ਪਤਾ ਨਹੀਂ ਕਿ {value} ਨੂੰ ਆਖਰੀ ਵਾਰ ਕਿਸ ਲਾਈਨ ਨੇ ਬਦਲਿਆ</target>
+        <note>Why When Did This Change? goes nowhere for a local ({value}: total): lines that may have changed it aren't known.</note>
+      </trans-unit>
       <trans-unit id="RecordingNoSharedMemory">
         <source>Not recording: the system's shared memory (/dev/shm) has {free} free, less than the {needed} a recording takes. A container is given more by docker run's --shm-size</source>
         <target state="translated" state-qualifier="leveraged-mt">ਰਿਕਾਰਡ ਨਹੀਂ ਹੋ ਰਿਹਾ: ਸਿਸਟਮ ਦੀ ਸਾਂਝੀ ਮੈਮੋਰੀ (/dev/shm) ਵਿੱਚ {free} ਖਾਲੀ ਹੈ, ਜੋ ਰਿਕਾਰਡਿੰਗ ਲਈ ਲੋੜੀਂਦੇ {needed} ਤੋਂ ਘੱਟ ਹੈ। docker run ਦੇ --shm-size ਨਾਲ ਕੰਟੇਨਰ ਨੂੰ ਹੋਰ ਮਿਲਦੀ ਹੈ</target>
@@ -1527,6 +1682,16 @@
         <source>Not recording: Passenger can't record a 32-bit program</source>
         <target state="translated" state-qualifier="leveraged-mt">ਰਿਕਾਰਡ ਨਹੀਂ ਹੋ ਰਿਹਾ: Passenger 32-ਬਿੱਟ ਪ੍ਰੋਗਰਾਮ ਨੂੰ ਰਿਕਾਰਡ ਨਹੀਂ ਕਰ ਸਕਦਾ</target>
         <note>The Timeline of step back debugging, a step back's refusal and an agent's answer, where the program debugged runs as a 32-bit one on Windows, whose calls Passenger's recorder, built for 64-bit programs alone, cannot record.</note>
+      </trans-unit>
+      <trans-unit id="RecorderOtherProcessor">
+        <source>Not recording: Passenger can't record an x64 program on Arm64 Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਰਿਕਾਰਡ ਨਹੀਂ ਹੋ ਰਿਹਾ: Passenger Arm64 Windows 'ਤੇ x64 ਪ੍ਰੋਗਰਾਮ ਨੂੰ ਰਿਕਾਰਡ ਨਹੀਂ ਕਰ ਸਕਦਾ</target>
+        <note>The Timeline of step back debugging, a step back's refusal and an agent's answer, where the program debugged runs as an x64 one on Arm64 Windows, whose calls Passenger's recorder, built for Arm64 there, cannot record.</note>
+      </trans-unit>
+      <trans-unit id="RecorderNetFramework">
+        <source>Not recording: Passenger can't record a .NET Framework program</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਰਿਕਾਰਡਿੰਗ ਨਹੀਂ ਹੋ ਰਹੀ: Passenger .NET Framework ਪ੍ਰੋਗਰਾਮ ਨੂੰ ਰਿਕਾਰਡ ਨਹੀਂ ਕਰ ਸਕਦਾ</target>
+        <note>The Timeline of step back debugging, a step back's refusal and an agent's answer, where the program debugged runs on .NET Framework, whose calls Passenger's recorder, built for .NET alone, cannot record.</note>
       </trans-unit>
       <trans-unit id="RecordedUnreadable">
         <source>Not read: it refers to memory that could not be read</source>
@@ -1648,10 +1813,25 @@
         <target state="translated" state-qualifier="leveraged-mt">ਅਟੈਚ ਕਰਨ ਲਈ ਕੋਈ ਪ੍ਰੋਸੈੱਸ {process} ਨਹੀਂ ਹੈ</target>
         <note>Why Attach failed: no process has the id given; {process} the id.</note>
       </trans-unit>
+      <trans-unit id="TemporaryGone">
+        <source>the program's temporary folder, {folder}, isn't there, and its runtime keeps the pipes a debugger reaches it by in it</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪ੍ਰੋਗਰਾਮ ਦਾ ਅਸਥਾਈ ਫੋਲਡਰ {folder} ਮੌਜੂਦ ਨਹੀਂ ਹੈ, ਅਤੇ ਉਸਦਾ ਰਨਟਾਈਮ ਉਹ ਪਾਈਪ ਉਸੇ ਵਿੱਚ ਰੱਖਦਾ ਹੈ ਜਿਨ੍ਹਾਂ ਰਾਹੀਂ ਡੀਬਗਰ ਉਸ ਤੱਕ ਪਹੁੰਚਦਾ ਹੈ</target>
+        <note>Why a program can't be debugged, after CouldNotAttach's or CouldNotStartProgram's words: {folder} the folder its TMPDIR names.</note>
+      </trans-unit>
+      <trans-unit id="TemporaryUnread">
+        <source>its environment can't be read, so where its runtime keeps the pipes a debugger reaches it by isn't known, and they aren't in the debugger's temporary folder, {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਉਸਦਾ ਐਨਵਾਇਰਨਮੈਂਟ ਪੜ੍ਹਿਆ ਨਹੀਂ ਜਾ ਸਕਦਾ, ਇਸ ਲਈ ਪਤਾ ਨਹੀਂ ਕਿ ਉਸਦਾ ਰਨਟਾਈਮ ਉਹ ਪਾਈਪ ਕਿੱਥੇ ਰੱਖਦਾ ਹੈ ਜਿਨ੍ਹਾਂ ਰਾਹੀਂ ਡੀਬਗਰ ਉਸ ਤੱਕ ਪਹੁੰਚਦਾ ਹੈ, ਅਤੇ ਉਹ ਡੀਬਗਰ ਦੇ ਅਸਥਾਈ ਫੋਲਡਰ {folder} ਵਿੱਚ ਨਹੀਂ ਹਨ</target>
+        <note>Why a program can't be debugged, after CouldNotAttach's words: {folder} the debugger's own temporary folder.</note>
+      </trans-unit>
       <trans-unit id="CouldNotAttach">
         <source>Could not attach to process {process}: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">ਪ੍ਰੋਸੈੱਸ {process} ਨਾਲ ਅਟੈਚ ਨਹੀਂ ਹੋ ਸਕਿਆ: {why}</target>
         <note>Why Attach failed; {process} the process's id, {why} the failure.</note>
+      </trans-unit>
+      <trans-unit id="DebuggedAlready">
+        <source>another debugger is attached to it, and a program takes one at a time</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੱਕ ਹੋਰ ਡੀਬੱਗਰ ਇਸ ਨਾਲ ਜੁੜਿਆ ਹੋਇਆ ਹੈ, ਅਤੇ ਇੱਕ ਪ੍ਰੋਗਰਾਮ ਇੱਕ ਸਮੇਂ ਇੱਕੋ ਡੀਬੱਗਰ ਲੈਂਦਾ ਹੈ</target>
+        <note>Why Attach failed: Passenger's debugger in another window or tab, or another program's, holds the program.</note>
       </trans-unit>
       <trans-unit id="StepUnderWay">
         <source>A step operation is already in progress</source>
@@ -1803,6 +1983,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਰਨਟਾਈਮ ਦਾ ਆਪਣਾ ਕੋਡ ਮੈਥਡ ਦੇ ਉੱਪਰ ਚੱਲ ਰਿਹਾ ਹੈ, ਜਿਸ ਨੂੰ ਇਸ ਨੇ ਕਾਲ ਕੀਤਾ</target>
         <note>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the runtime's code runs above the method.</note>
       </trans-unit>
+      <trans-unit id="StackGuarded">
+        <source>Windows guards this program's call stacks and would end it if this thread were moved from where it was caught. Step this thread once, then set its next statement</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows ਇਸ ਪ੍ਰੋਗਰਾਮ ਦੇ ਕਾਲ ਸਟੈਕਾਂ ਦੀ ਰਾਖੀ ਕਰਦਾ ਹੈ ਅਤੇ ਜੇ ਇਸ ਥ੍ਰੈੱਡ ਨੂੰ ਉੱਥੋਂ ਹਿਲਾਇਆ ਜਾਵੇ ਜਿੱਥੇ ਇਹ ਰੁਕਿਆ ਸੀ ਤਾਂ ਪ੍ਰੋਗਰਾਮ ਨੂੰ ਖ਼ਤਮ ਕਰ ਦੇਵੇਗਾ। ਪਹਿਲਾਂ ਇਸ ਥ੍ਰੈੱਡ ਵਿੱਚ ਇੱਕ ਕਦਮ ਚੱਲੋ, ਫਿਰ ਇਸਦੀ ਅਗਲੀ ਸਟੇਟਮੈਂਟ ਸੈੱਟ ਕਰੋ</target>
+        <note>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the program runs with hardware shadow stacks (Intel CET), and the thread stands where a pause or another thread's stop caught it, at no breakpoint or step of its own.</note>
+      </trans-unit>
       <trans-unit id="WillNotMove">
         <source>the runtime will not move the thread there (0x{code})</source>
         <target state="translated" state-qualifier="leveraged-mt">ਰਨਟਾਈਮ ਥ੍ਰੈੱਡ ਨੂੰ ਉੱਥੇ ਨਹੀਂ ਲੈ ਜਾਵੇਗਾ (0x{code})</target>
@@ -1857,6 +2042,16 @@
         <source>it ended before its runtime told the debugger it had started</source>
         <target state="translated" state-qualifier="leveraged-mt">ਰਨਟਾਈਮ ਵੱਲੋਂ ਡੀਬੱਗਰ ਨੂੰ ਸ਼ੁਰੂ ਹੋਣ ਦੀ ਸੂਚਨਾ ਦੇਣ ਤੋਂ ਪਹਿਲਾਂ ਇਹ ਬੰਦ ਹੋ ਗਿਆ</target>
         <note>Why a launch failed: the program ended before its runtime started.</note>
+      </trans-unit>
+      <trans-unit id="OtherProcessor">
+        <source>it runs as a program for {program}, and this debugger is the one for {debugger}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ {program} ਦੇ ਪ੍ਰੋਗਰਾਮ ਵਜੋਂ ਚੱਲਦਾ ਹੈ, ਅਤੇ ਇਹ ਡੀਬੱਗਰ {debugger} ਦਾ ਹੈ</target>
+        <note>Why a launch or an attach failed at once: a program's debugger is one of its own processor. {program} and {debugger} are processors (x86, x64, Arm64).</note>
+      </trans-unit>
+      <trans-unit id="FrameworkTooOld">
+        <source>it runs on .NET Framework {version}, where Passenger debugs .NET Framework 4 and later</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ .NET Framework {version} 'ਤੇ ਚੱਲਦਾ ਹੈ, ਜਦਕਿ Passenger .NET Framework 4 ਅਤੇ ਉਸ ਤੋਂ ਬਾਅਦ ਵਾਲਿਆਂ ਨੂੰ ਡੀਬੱਗ ਕਰਦਾ ਹੈ</target>
+        <note>Why a launch or an attach failed: a .NET Framework before 4. {version} is its runtime's version (v2.0.50727).</note>
       </trans-unit>
       <trans-unit id="RuntimeNotHeld">
         <source>dbgshim could not take hold of process {process}'s runtime: {why}</source>
@@ -2162,6 +2357,11 @@
         <source>The expression could not be evaluated</source>
         <target state="translated" state-qualifier="leveraged-mt">ਐਕਸਪ੍ਰੈਸ਼ਨ ਦਾ ਮੁਲਾਂਕਣ ਨਹੀਂ ਹੋ ਸਕਿਆ</target>
         <note>Why an expression has no value, where the debugger was told nothing of why (a WebAssembly app's, where .NET's browser debug proxy said nothing).</note>
+      </trans-unit>
+      <trans-unit id="FrameCodeChanged">
+        <source>{method}, its code changed since</source>
+        <target state="translated" state-qualifier="leveraged-mt">{method}, ਇਸਦਾ ਕੋਡ ਉਦੋਂ ਤੋਂ ਬਦਲ ਚੁੱਕਾ ਹੈ</target>
+        <note>A frame of a recorded moment of step back debugging, as the Debug window's frames and an agent's answer name it, where Hot Reload has changed the line it stood at since, so there is no line to show; {method} the method, as frames name it (Program (top-level statements), Main(string[] args)).</note>
       </trans-unit>
       <trans-unit id="FrameLineUnrecorded">
         <source>{method}, its line not recorded</source>

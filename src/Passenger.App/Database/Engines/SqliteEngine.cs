@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Passenger.Core;
 
 namespace Passenger.App.Database;
@@ -5,6 +6,8 @@ namespace Passenger.App.Database;
 /// <summary>SQLite: a file of its own, opened through Microsoft.Data.Sqlite.</summary>
 public sealed partial class SqliteEngine : SqlEngine
 {
+    public override IReadOnlySet<string> Reserves => ReservedWords.Sqlite;
+
     public override DatabaseKind Kind => DatabaseKind.Sqlite;
 
     public override Words Title => Words.Verbatim("SQLite");
@@ -19,6 +22,8 @@ public sealed partial class SqliteEngine : SqlEngine
     public override string? XpoProvider => "SQLite";
 
     public override bool NamesConnection(string type) => type.Contains("Sqlite", StringComparison.OrdinalIgnoreCase);
+
+    public override bool HoldsTypes => false;
 
     /// <summary>SQLite's pragmas that, given nothing, read what they name; any other, or one given a value, changes it.</summary>
     private static readonly HashSet<string> ReadingPragmas =
@@ -85,7 +90,7 @@ public sealed partial class SqliteEngine : SqlEngine
 
     /// <summary>Its whole statement, made again under the target's name.</summary>
     public override IReadOnlyList<string> ViewMade(string name, string body, bool exists) =>
-        [.. exists ? [$"DROP VIEW {name}"] : Array.Empty<string>(), $"CREATE VIEW {name} AS{body[SchemaCompare.AsAt(body)..]}"];
+        [.. exists ? [$"DROP VIEW {name}"] : Array.Empty<string>(), $"CREATE VIEW {name}{body[SchemaCompare.NameEnd(body, "VIEW")..]}"];
 
     /// <summary>Dropped and made again.</summary>
     public override IReadOnlyList<string> TriggerMade(string name, string table, string definition, bool exists) =>
@@ -93,4 +98,23 @@ public sealed partial class SqliteEngine : SqlEngine
 
     /// <summary>A file's database has no schema of a name.</summary>
     public override bool NamesSchemas => false;
+
+    /// <summary>The names its numbers' columns are declared by; a column of a name neither these nor a boolean's (a DATE's, a
+    /// STRING's) may well hold text.</summary>
+    private static readonly HashSet<string> Numbers = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "INT", "INTEGER", "TINYINT", "SMALLINT", "MEDIUMINT", "BIGINT", "UNSIGNED BIG INT", "INT2", "INT8", "REAL", "DOUBLE", "DOUBLE PRECISION", "FLOAT", "NUMERIC", "DECIMAL",
+    };
+
+    /// <summary>A number of any kind, as an INTEGER's column keeps one with a fraction too; or true or false.</summary>
+    public override ColumnTakes? Takes(string type) => Named(type) is var named && Numbers.Contains(named) ? ColumnTakes.Number
+        : named.Equals("BOOLEAN", StringComparison.OrdinalIgnoreCase) || named.Equals("BOOL", StringComparison.OrdinalIgnoreCase) ? ColumnTakes.TrueOrFalse : null;
+
+    /// <summary>Digits, a point and an exponent, between spaces: what its affinity makes a number, any other text staying text.</summary>
+    public override bool ReadsNumber(string text, bool whole) => NumberText().IsMatch(text);
+
+    [GeneratedRegex(@"^[ \t\n\v\f\r]*[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?[ \t\n\v\f\r]*\z", RegexOptions.CultureInvariant)]
+    private static partial Regex NumberText();
+
+    public override bool KeepsUnfitValues => true;
 }

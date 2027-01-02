@@ -5,12 +5,12 @@ to it, read every line's values, change the code while it runs, see where the ti
 databases, watch your XAML take shape as you type, and debug every service of a compose file or an Aspire app. Your
 coding agent can use all of it too. Built on .NET 11, it reads C# 15 and steps runtime async as written
 ([.NET 11](#net-11-and-c-15)). Free and open source under MIT, for Windows, macOS and Linux ([installing](#installing)),
-in English and ten more languages ([your language](#in-your-language)).
+in English and eleven more languages ([your language](#in-your-language)).
 
 <p align="center">
   <a href="https://passenger-ide.net">Website</a> •
   <a href="https://passenger-ide.net/#download">Download</a> •
-  <a href="docs/release-notes/0.5.14.md">What's new in 0.5.14</a> •
+  <a href="docs/release-notes/0.5.12.md">What's new in 0.5.12</a> •
   <a href="#what-it-does">What it does</a> •
   <a href="#installing">Installing</a> •
   <a href="#your-coding-agent-using-the-ide-as-you-do">Your coding agent</a> •
@@ -34,15 +34,19 @@ Tools like these are usually found in paid IDEs or add-ons. In Passenger they ar
 under MIT, for work and personal projects alike, with no account, no license key and no telemetry:
 
 - **Step back debugging, on from the first session:** every program you debug records as it runs, so from any stop, an
-  unhandled exception's included, you step back through the calls that led there with their values, and see which code
-  ahead won't run.
+  unhandled exception's included, you step back line by line through what led there, your locals as they were, and see
+  which code ahead won't run.
+- **Windows Forms on Windows, macOS and Linux:** forms designed on all three, drawn by Windows Forms itself, and your app
+  run, debugged and published for all three, most of its code as it is.
+- **Old .NET Framework solutions, without Visual Studio:** opened as they are, Web Forms, MVC 5 and WCF among them, built
+  on every system, and run and debugged on Windows.
 - **A debugger with Hot Reload:** your edits put in the running program, the values methods returned, Smart Step Into,
   snapshot points that don't stop the program, decompiled libraries, and several programs debugged at once.
 - **CPU and memory profiling:** call trees, flame graphs, and heap snapshots compared.
 - **DB Deck, for your databases:** SQLite, PostgreSQL, SQL Server, MySQL, MongoDB, Redis, DynamoDB, Azure's and AWS's
-  and more, browsed, queried with completion from the live schema, and edited in one transaction.
-- **Designers and live trees:** a Windows Forms designer on Windows, drawn by Windows Forms itself, XAML previews for
-  Avalonia, WPF and .NET MAUI as you type, the running app's Live Visual Tree, WinUI's too, and XAML Hot Reload.
+  and more, browsed, queried with completion from the live schema, and edited, nothing written until you submit.
+- **XAML previews and live trees:** Avalonia, WPF and .NET MAUI pages drawn as you type, the running app's Live Visual
+  Tree, WinUI's and Windows Forms' too, and XAML Hot Reload.
 - **Coverage and continuous testing:** the lines and branches a test run reached, marked in the gutter, and the tests
   your edit reaches rerun as you save.
 - **An IDE your AI agent can drive:** Claude Code, Codex, GitHub Copilot, Antigravity or any MCP agent builds, tests,
@@ -57,6 +61,7 @@ under MIT, for work and personal projects alike, with no account, no license key
 - **Local History and a three-way merge:** every version of your files Passenger has seen, and Git's conflicts merged.
 - **Godot 4 games, in C# and GDScript:** the game run, debugged, profiled and Hot Reloaded, its C# checked against its
   scenes, its GDScript and shaders read as Godot reads them, and the running game's tree and values beside the code.
+- **Unity 7 games:** its editor's Play mode run and debugged from Passenger, with help for scenes, prefabs and shaders.
 
 Coming from Visual Studio? Its keys are the default, and VS Code's and IntelliJ IDEA's are a setting away, each as
 Rider's keymaps have it. On a Mac, where Visual Studio for Mac was retired in August 2024, Passenger is a full .NET IDE
@@ -84,12 +89,12 @@ soon as you install it.
 ### Debugging
 
 Every program you debug records as it runs, with nothing to turn on: at any stop, an unhandled exception's included,
-Step Back and Step Forward walk the calls your code made, with their arguments, return values and exceptions, async
-methods followed across threads, and the Timeline lists each call of the method you're in. The recorder runs inside your
-program and stops nothing, about 0.27 µs a recorded call, and Settings turns it off where even that counts
-([what it records and costs](docs/breakpoints.md#recorded-calls)). At every stop the editor grays the code ahead that
-the values say won't run, with the values its locals will take, in async methods too, and a snapshot point captures a
-running program's stack and values at a line without stopping it.
+Step Back and Step Forward go line by line through what your code did, with your locals as they were, async methods
+followed across threads, and the Timeline lists each call of the method you're in. When Did This Change? goes from a value
+to where it last changed. The recorder runs inside your program and stops nothing, about 0.27 µs a recorded call, and
+Settings turns it off where that counts ([what it records and costs](docs/breakpoints.md#recorded-calls)).
+At every stop the editor grays the code ahead that the values say won't run, with the values its locals will take, in
+async methods too, and a snapshot point captures a running program's stack and values at a line without stopping it.
 
 Passenger's own debugger (started from SharpDbg and ICorDebugSharp, over ICorDebug): breakpoints with conditions, hit
 counts and log messages, exception breakpoints, stepping through async code (.NET 11's runtime async too), Smart Step
@@ -97,9 +102,8 @@ Into, the values methods returned, Run to Cursor and Set Next Statement, watches
 line used drawn after it. Several programs debug at once, each in a tab of its own. A frame in a library without symbols
 shows its code, decompiled. Data breakpoints work on Windows x64, where the runtime supports them.
 
-Edit the code while debugging and Hot Reload puts it in the program, paused or running. An edit it can't apply is listed
-in Problems with why, and by default the program restarts to take it. Without the debugger, Hot Reload runs under
-`dotnet watch`.
+Save an edit while debugging and Hot Reload puts it in the program, paused or running. An edit it can't apply is listed
+in Problems with why, the restart that takes it a click away. Without the debugger, Hot Reload runs under `dotnet watch`.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="site/images/debugger-light.webp">
@@ -110,7 +114,7 @@ Run | Attach to Process (Ctrl+Alt+P, ⌘⌥P on a Mac) lists the .NET programs o
 container, and debugs the one you choose as if Passenger had started it; Reattach to Process (Alt+Shift+P) attaches to
 the last one again. On a Mac this needs no setup: no Developer Tools access, no debugger entitlement, no signing. The
 debugger reaches a program's runtime through pipes in your temporary folder, so the program has to run as you, with your
-`TMPDIR`, and with `DOTNET_EnableDiagnostics` not set to 0. .NET Framework and Mono are not Passenger's.
+`TMPDIR`, and with `DOTNET_EnableDiagnostics` not set to 0.
 
 A Blazor Web App's WebAssembly components debug in the browser as its server's code does: breakpoints, steps, frames and
 values, in Chrome, Edge or another Chromium, through .NET's own browser debug proxy, under Aspire and in containers too.
@@ -128,14 +132,53 @@ snapshots compared say which objects are new, which died and which survived.
   <img src="site/images/profiler-dark.webp" alt="A profile of a run: its timeline above the call tree">
 </picture>
 
-### Designers and XAML
+### Windows Forms, on Windows, macOS and Linux
+
+A form's design shows beside its code on every system, in C# and Visual Basic, drawn by Windows Forms itself: drag
+controls in from the Toolbox, place, anchor and dock them, type a menu's items where people will see them, edit
+properties and events, and every change is written to the `.Designer.cs` or `.Designer.vb` as Windows Forms' own designer
+writes it, one step of Undo.
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="site/images/winforms-light.webp">
+  <img src="site/images/winforms-dark.webp" alt="A form in Passenger's Windows Forms designer: the Toolbox beside it, its button chosen, and the button's properties in the Properties window">
+</picture>
+
+The app runs on macOS and Linux too, with Microsoft's own Windows Forms and the package
+[Passenger.WindowsForms](https://www.nuget.org/packages/Passenger.WindowsForms), a preview so far: Run Windows Forms Apps
+on macOS and Linux… shows what would change and which code works only on Windows, then changes the project in one step of
+Undo. Run, Debug, Hot Reload and the Live Visual Tree work there as on Windows, and Publish makes an app for each system.
+On a Mac it is less tried in real windows than on Linux, and nobody has gone through an app with VoiceOver yet.
+[Windows Forms apps on macOS and Linux](docs/windows-forms.md) says how it is published, and what works only on Windows.
+
+### .NET Framework solutions
+
+Solutions for .NET Framework 4.7 and later open as they are, with no Visual Studio: project files from before .NET's
+SDK, `packages.config`, Web Forms, MVC 5, WCF and web sites with no project file. Passenger adds what Visual Studio's
+build did, and the project files stay as they are. They build on every system and run on Windows, a web app there served
+by IIS Express where you have it, else by Passenger itself. A build in a terminal still needs what it needed before.
+
+On Windows the same debugger takes its programs, 32-bit and 64-bit, started or attached to, with portable PDBs or Windows
+ones. Hot Reload and the Live Visual Tree work while the program is debugged, and profiling and memory snapshots work too.
+Step Back and data breakpoints need modern .NET, and Passenger says so where you reach for them. When you want to move
+on, Upgrade Projects to a Newer .NET… shows each change before it makes it.
+[.NET Framework solutions](docs/net-framework.md) says what works on which system, and what doesn't. Mono isn't
+Passenger's.
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="site/images/framework-open-light.webp">
+  <img src="site/images/framework-open-dark.webp" alt="A .NET Framework 4.8 solution with an old project file and packages.config open in Passenger, one of its Windows Forms shown in the designer">
+</picture>
+
+### XAML
 
 `.axaml` files get the help C# gets, from the project's own assemblies and Avalonia's own compiler and previewer:
 completion of controls, properties, values, resources, selectors and binding paths checked against `x:DataType`, the
 XAML compiler's errors on their lines, Go to Declaration into C#, a rename across C# and XAML either way, Extract
 Resource and Extract Style, and a missing property, command or converter made from where it is used. XAML Preview draws
 the file beside it as you type, and the XAML workspace sets the file, its preview and the running app's tree side by
-side, one selection across them. A saved XAML file reaches the running Avalonia or WPF app with XAML Hot Reload.
+side, one selection across them. Properties changes the element you choose, written into the page as one step of Undo. A
+saved XAML file reaches the running Avalonia or WPF app with XAML Hot Reload.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="site/images/xaml-light.webp">
@@ -155,16 +198,13 @@ an Avalonia app's frames, and a failed Avalonia.Headless test (xUnit v3) carries
 
 WPF projects get the same XAML help on every system, with binding paths checked against the design-time data context. On
 Windows, XAML Preview draws WPF files, and a debugged WPF app's Live Visual Tree shows where each value came from and
-which styles and triggers set it, with Break When Value Changes and its failed bindings. Elsewhere a WPF or Windows
-Forms project builds for its code help and says it runs only on Windows.
+which styles and triggers set it, with Break When Value Changes and its failed bindings. Elsewhere a WPF
+project builds for its code help and says it runs only on Windows.
 
-On Windows, a Windows Forms form's design shows beside its code, drawn by Windows Forms itself as you type: drag
-controls in from the Toolbox, place, anchor and dock them, edit their properties and events, and every change is written
-to the `.Designer.cs` as Windows Forms' own designer writes it, one step of Undo. WinUI's XAML completes and is checked
-as you type, `{x:Bind}` against the page's code, and its packaged and unpackaged apps run and debug with Hot Reload.
-A .NET MAUI page previews as a phone, tablet or desktop on every system, drawn again as you edit a view it includes, and
-XAML Hot Reload reaches it running on an Android device or emulator, an iOS simulator or the Mac. The website's
-[designers page](https://passenger-ide.net/designers) has the rest.
+WinUI's XAML completes and is checked as you type, `{x:Bind}` against the page's code, and its packaged and
+unpackaged apps run and debug with Hot Reload. A .NET MAUI page previews as a phone, tablet or desktop on every system,
+drawn again as you edit a view it includes, and XAML Hot Reload reaches it running on an Android device or emulator, an
+iOS simulator or the Mac. The website's [desktop and phone page](https://passenger-ide.net/designers) has the rest.
 
 ### Containers and Aspire
 
@@ -214,8 +254,9 @@ Redshift and IBM Netezza, Azure's databases with Entra ID and AWS's with IAM or 
 Redis, DynamoDB and Cassandra, each through a driver Passenger carries. It finds the connections your app, its user
 secrets and its Compose or Aspire run already use, and connects only when you ask; SQLite and DuckDB, which run inside
 Passenger, reach no file outside your open folder. Browse a schema, write SQL with completion from the live database,
-edit rows in a grid and submit them in one transaction, read explain plans, compare schemas, draw a diagram, and reach a
-database through SSL or an SSH tunnel. The website's [DB Deck page](https://passenger-ide.net/databases) has the rest.
+edit rows in a grid and submit them together (MongoDB's and Cosmos DB's documents one by one), read explain plans,
+compare schemas, draw a diagram, and reach a database through SSL or an SSH tunnel. The website's [DB Deck
+page](https://passenger-ide.net/databases) has the rest.
 
 For Azure SQL, choose SQL Server and, under Cloud sign-in, Microsoft Entra ID. Connect and Test Connection open your
 browser when you need to sign in, in the tenant your server belongs to, and go on by themselves once you have. Your
@@ -252,7 +293,16 @@ a node picked by clicking in the game; its members' values show after their line
 after the run. A profile holds GDScript's functions and Godot's frame times beside the C# in one call tree. GdUnit4, GUT
 and GoDotTest tests run and debug in the Unit Tests window. Passenger's addon for Godot's editor debugs in Passenger the
 game Godot's own Play starts, and Passenger becomes Godot's script editor in one step. The website's
-[Godot page](https://passenger-ide.net/godot) has the rest.
+[games page](https://passenger-ide.net/godot) has the rest.
+
+### Unity 7
+
+Unity 7 and later, whose scripts run on modern .NET. With Passenger's package in the project, Play, Debug and Stop work
+Unity's own Play mode, its console shows in the Run window, and the Live Visual Tree shows the scene as it plays, a value
+changed there kept once you stop. Scenes and prefabs are read with your code: where each uses a script, and a renamed
+field that keeps its values. A `.shader`'s ShaderLab completes and is checked, Unity's tests run in the Unit Tests window,
+and New Project and Publish make a game and its players on CoreCLR. It has been tried on a Mac only. Earlier Unity
+versions run on Mono, which Passenger doesn't debug.
 
 ### The editor and C#
 
@@ -261,9 +311,11 @@ and surround templates, inlay hints, and splits and tabs in windows of their own
 file's size. C# comes from Roslyn: diagnostics, completion, quick fixes a light bulb points to, refactorings (Change
 Signature, Extract Interface, Move, Pull Members Up, Safe Delete and more), Go to Declaration, Implementation and Base
 Symbols, Find Usages, call and type hierarchies and decompiled library sources, and Problems lists the whole solution's
-without a build. Click the swatch before a color in C#, XAML or CSS to pick another. A file-based program
-(`dotnet run app.cs`) opens as a project of its own, and a solution filter (`.slnf`) loads only the projects it names.
-Vim mode is a setting away.
+without a build. F# and Visual Basic have completion, errors, navigation and renames. The type, member and blocks you're
+inside stay at the editor's top, and a code map is a setting away, as Vim mode is. Click the swatch before a color in C#,
+XAML or CSS to pick another. A file-based program (`dotnet run app.cs`) opens as a project of its own, and a solution
+filter (`.slnf`) loads only the projects it names. In an app for Native AOT, Problems says as you write what won't work in
+it, packages included.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="site/images/editor-light.webp">
@@ -271,7 +323,8 @@ Vim mode is a setting away.
 </picture>
 
 Razor and Blazor files get C# and HTML help together, and a class attribute completes from every stylesheet the page
-uses. Project files complete their properties, items and package versions, with each property's evaluated value, and
+uses. Properties… changes a project's settings with no XML to write; written by hand, project files complete their
+properties, items and package versions, with each property's evaluated value, and
 Reformat Code lays them out, `NuGet.config` and any other XML too, by your `.editorconfig`.
 JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML go through their language servers on Node.js or Bun,
 the project's own ESLint, Prettier, Oxlint, Oxfmt and Biome checking, fixing and formatting as it asks. Passenger has
@@ -284,8 +337,8 @@ thirteen themes of its own, all but three both dark and light, and every file ha
 
 ### In your language
 
-Passenger speaks German, French, Spanish, Italian, Brazilian Portuguese, Turkish, Simplified Chinese, Japanese, Hindi
-and Punjabi as well as English, following your system's language or the one Settings | General | Language names,
+Passenger speaks German, French, Spanish, Italian, Brazilian Portuguese, Turkish, Russian, Simplified Chinese, Japanese,
+Hindi and Punjabi as well as English, following your system's language or the one Settings | General | Language names,
 switched at once with no restart. Numbers, dates, sorting and search follow the language too, and .NET's common failures
 read in it. The translations were made by machine and stay marked so until someone who speaks the language reads them, as
 is happening for German now; [docs/translating](docs/translating/README.md) says how to improve one.
@@ -300,7 +353,8 @@ is happening for German now; [docs/translating](docs/translating/README.md) says
   button of its own, runs any action you bind to it.
 - **Build, run and publish:** a Solution view as MSBuild evaluates it, builds with their errors in Problems, run
   configurations from your launch profiles, consoles whose stack frames link to their lines, and Publish to a folder, a
-  container image or an Aspire AppHost's own publishers and deploy steps.
+  container image or an Aspire AppHost's own publishers and deploy steps, and with Native AOT for Windows without Visual
+  Studio's C++ tools, by a package that is a preview so far.
 - **Unit tests:** xUnit, NUnit, MSTest and TUnit, through VSTest or Microsoft.Testing.Platform, and a Godot game's
   GdUnit4, GUT and GoDotTest tests, found from the code before any build, bUnit's in `.razor` files too, any test
   debugged, and each test's last results kept across restarts; Run with Coverage marks the lines a run reached, and
@@ -308,8 +362,8 @@ is happening for German now; [docs/translating](docs/translating/README.md) says
 - **NuGet:** your `nuget.config`'s feeds, packages installed, updated and removed, central package management, and
   vulnerable versions marked with the lowest that fixes them.
 - **Local History, a terminal, tables and previews:** every version of your files Passenger has seen; a terminal
-  emulator of its own; CSV, TSV, Excel, `.resx` and XLIFF files as tables, and images, fonts, SVG and HTML files
-  previewed.
+  emulator of its own; CSV, TSV, Excel, `.resx` and XLIFF files as tables, and images, fonts, SVG, HTML and
+  Markdown files previewed, Mermaid diagrams drawn.
 - **Updates** that install themselves on Windows, macOS and Linux, then show what's new.
 
 <picture>
@@ -330,6 +384,8 @@ is happening for German now; [docs/translating](docs/translating/README.md) says
   `passenger-ide` command on your Path; uninstalling takes it off. A terminal opened after the install finds it; one
   already open keeps the Path it started with, so open a new one. Or install it with WinGet,
   `winget install PassengerIDE.Passenger`, which runs the same installer.
+  If an install was broken off, run the installer again and choose Repair, though it says Passenger is already
+  installed.
 - **Linux:** an archive for x64 or Arm64. Unpack it and run its `install.sh`, for you alone or with `--system` for
   everyone, which links `passenger-ide` in `~/.local/bin` (`/usr/local/bin` for everyone). Its
   [Linux page](https://passenger-ide.net/linux) names the libraries it needs; `install.sh` names your distribution's
@@ -338,6 +394,10 @@ is happening for German now; [docs/translating](docs/translating/README.md) says
   anywhere, a USB stick included, and make a folder named `data` in the Passenger folder it gives: that copy keeps its
   settings, layout, trusted folders and history there, never in your own folders, and says when a release is out
   without replacing itself.
+
+From 1.0.0 on, `gh attestation verify FILE --repo Zaneris/passenger` (GitHub's command line) shows that a download is the
+file Passenger's release workflow published, and from which commit; `SHA256SUMS` beside each release shows that it came
+whole.
 
 In a terminal, `passenger-ide [folder, solution or file]` opens it in Passenger, handing it to the Passenger already
 running if one is, and `passenger-ide . --file Program.cs --caret 12:5` opens a file of the folder at a line.
@@ -369,13 +429,14 @@ needs:
 </picture>
 
 Connect an AI coding agent such as Claude Code, Codex, GitHub Copilot or Antigravity to Passenger and it works through
-the IDE, not just your files. It finds where things are declared and used, reads the warnings, and renames, fixes and formats code as the IDE
-does. It builds, runs and tests, sets breakpoints, steps, reads and changes variables, applies Hot Reload and profiles a
-run. It starts, debugs and stops a compose service or an Aspire resource and reads its logs, traces and metrics, reads a
-web app's routes and live requests, runs the EF Core migrations, commits, resolves conflicts and adds packages. When the
-program is an Avalonia app, a Godot game, or a WPF app on Windows, it sees and drives it as a person testing it would,
-without taking your focus or your pointer, and through Passenger's addon it changes scenes in your Godot editor, each
-change one step of Godot's Undo. As it connects, Passenger tells it which tool does what, so you have nothing to explain.
+the IDE, not just your files. It finds where things are declared and used, reads the warnings, and renames, fixes and
+formats code as the IDE does. It builds, runs and tests, sets breakpoints, steps, reads and changes variables, applies
+Hot Reload and profiles a run. It starts, debugs and stops a compose service or an Aspire resource and reads its logs,
+traces and metrics, reads a web app's routes and live requests, runs the EF Core migrations, commits, resolves conflicts
+and adds packages. When the program is an Avalonia or Windows Forms app, a Godot game, or a WPF or WinUI app on Windows,
+it sees and drives it as a person testing it would, without taking your focus or your pointer, and through Passenger's
+addon it changes scenes in your Godot editor, each change one step of Godot's Undo. As it connects, Passenger tells it
+which tool does what, so you have nothing to explain.
 
 There are two ways in, each a flag on Passenger's own executable:
 
@@ -400,9 +461,11 @@ change there needs a window of yours on that worktree to ask you in. A build or 
 is open, and says so.
 
 Passenger finds the AI agents installed on your computer and offers once to connect them in one click, for this project
-or everywhere; Settings | Agents lists each with Connect and Disconnect, and shows exactly what it changes first. To set
-one up by hand, the same page shows each agent's setup with this copy's path filled in, each with a Copy button, and the
-website's [agents page](https://passenger-ide.net/agents#setup) has the same setups: Claude Code, Claude Desktop, Codex,
+or everywhere; Settings | Agents lists each with Connect and Disconnect, and shows exactly what it changes first. If you
+wrote rules for Passenger's tools in an agent, see [the names they have now](docs/agents.md#the-names-of-the-tools), and
+above them [what an agent can see](docs/agents.md). To set one up by hand, the same page shows each agent's setup with
+this copy's path filled in, each with a Copy button, and the website's [agents
+page](https://passenger-ide.net/agents#setup) has the same setups: Claude Code, Claude Desktop, Codex,
 GitHub Copilot, Antigravity, Grok Build, OpenCode, Pi and T3 Code. Passenger is
 `/Applications/Passenger.app/Contents/MacOS/Passenger` on a Mac, `%LOCALAPPDATA%\PassengerIDE\current\Passenger.exe` on
 Windows, and `~/.local/bin/passenger-ide` on Linux (`/usr/local/bin/passenger-ide` when installed for everyone). A

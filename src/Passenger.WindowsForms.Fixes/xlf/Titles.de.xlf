@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="de" original="../Titles.resx">
+    <body>
+      <trans-unit id="Statement">
+        <source>Run this on Windows only</source>
+        <target state="translated" state-qualifier="leveraged-mt">Dies nur unter Windows ausführen</target>
+        <note>A change offered for a line of a program's code: the line is put into a check of which system the program runs on.</note>
+      </trans-unit>
+      <trans-unit id="Value">
+        <source>Take the default value on macOS and Linux</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unter macOS und Linux den Standardwert nehmen</target>
+        <note>A change offered for a value in a program's code, which only Windows can give: elsewhere the program goes on with nothing, zero or false in its place.</note>
+      </trans-unit>
+      <trans-unit id="Method">
+        <source>Mark the method as one for Windows only</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Methode als nur für Windows bestimmt kennzeichnen</target>
+        <note>A change offered for a method of a program's code: an attribute is added to it, by which whoever calls the method is told.</note>
+      </trans-unit>
+      <trans-unit id="Otherwise">
+        <source>Run this on Windows only, and another way elsewhere</source>
+        <target state="translated" state-qualifier="leveraged-mt">Dies nur unter Windows ausführen und sonst einen anderen Weg gehen</target>
+        <note>A change offered for a line of a program's code: the line is put into a check of which system the program runs on, with an else for the programmer to fill in for macOS and Linux.</note>
+      </trans-unit>
+      <trans-unit id="Leave">
+        <source>Return at once on macOS and Linux</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unter macOS und Linux sofort zurückkehren</target>
+        <note>A change offered for a method of a program's code, all of which works on Windows alone: elsewhere the method returns before it does anything.</note>
+      </trans-unit>
+      <trans-unit id="Name">
+        <source>Take the file's name with Path.GetFileName</source>
+        <target state="translated" state-qualifier="leveraged-mt">Den Dateinamen mit Path.GetFileName nehmen</target>
+        <note>A change offered for a place in a program's code that cuts the name of a file out of its path by hand. Path.GetFileName is a function of .NET's.</note>
+      </trans-unit>
+      <trans-unit id="Folder">
+        <source>Take the folder with Path.GetDirectoryName</source>
+        <target state="translated" state-qualifier="leveraged-mt">Den Ordner mit Path.GetDirectoryName nehmen</target>
+        <note>A change offered for a place in a program's code that cuts the folder out of a file's path by hand. Path.GetDirectoryName is a function of .NET's.</note>
+      </trans-unit>
+      <trans-unit id="Separator">
+        <source>Cut at the separator of the system the app runs on</source>
+        <target state="translated" state-qualifier="leveraged-mt">Am Trennzeichen des Systems zerteilen, auf dem die App läuft</target>
+        <note>A change offered for a place in a program's code that cuts a file's path at the sign \: at / on macOS and Linux.</note>
+      </trans-unit>
+      <trans-unit id="Control">
+        <source>Turn {control} off on macOS and Linux</source>
+        <target state="translated" state-qualifier="leveraged-mt">{control} unter macOS und Linux ausschalten</target>
+        <note>A change offered for a method that a button or a menu item runs, which works on Windows alone: elsewhere the button is there but can't be pressed. {control} is its name in the program's code, such as printButton.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

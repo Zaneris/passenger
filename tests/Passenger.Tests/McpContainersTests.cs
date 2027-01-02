@@ -45,27 +45,31 @@ public sealed class McpContainersTests : McpRig, IClassFixture<RestoredFolders>
     private async Task An_agent_lists_the_engines_containers_reads_a_log_and_stops_and_starts_one()
     {
         await Docker.SkipWithoutEngineAsync();
-        string name = await Docker.ContainerAsync("agent", "echo agent-hello; trap 'exit 0' TERM; while true; do sleep 1; done");
+        string name = await Docker.ContainerAsync("agent", "seq 10001 20000; echo agent-hello; trap 'exit 0' TERM; while true; do sleep 1; done");
         try
         {
             await TakeFolderAsync();
             await using McpClient client = await Start(["--mcp", Folder], languageServer: false);
 
-            JsonElement listed = await Call(client, McpTools.Containers);
+            JsonElement listed = await Call(client, McpTools.ContainerList);
             Assert.Equal("Ready", listed.GetProperty("status").GetString());
             JsonElement mine = listed.GetProperty("containers").EnumerateArray().Single(c => c.GetProperty("name").GetString() == name);
             Assert.Equal("Running", mine.GetProperty("state").GetString());
             Assert.Equal(Docker.Image, Docker.Short(mine.GetProperty("image").GetString()!));
 
-            Assert.Contains("agent-hello", Text(await Call(client, McpTools.Containers, new() { ["container"] = name })), StringComparison.Ordinal);
+            Assert.Contains("agent-hello", Text(await Call(client, McpTools.ContainerList, new() { ["container"] = name })), StringComparison.Ordinal);
 
-            Assert.Equal($"{name}: stop done", Text(await Call(client, McpTools.ContainerAction, new() { ["container"] = name, ["action"] = "stop" })));
+            string whole = Text(await Call(client, McpTools.ContainerList, new() { ["container"] = name, ["tail"] = 10_000 }));
+            Assert.True(whole.Length <= AgentAnswers.MostCharacters && whole.Contains(AgentAnswers.LogHolds, StringComparison.Ordinal) && whole.TrimEnd().EndsWith("\n20000\nagent-hello", StringComparison.Ordinal),
+                $"A log of 10,000 lines was answered in {whole.Length} characters, beginning {whole[..200]} and ending {whole[^60..]}");
+
+            Assert.Equal($"{name}: stop done", Text(await Call(client, McpTools.ContainerAct, new() { ["container"] = name, ["action"] = "stop" })));
             Assert.Equal("exited", await Docker.StateAsync(name));
-            Assert.Equal($"{name}: start done", Text(await Call(client, McpTools.ContainerAction, new() { ["container"] = name, ["action"] = "start" })));
+            Assert.Equal($"{name}: start done", Text(await Call(client, McpTools.ContainerAct, new() { ["container"] = name, ["action"] = "start" })));
             Assert.Equal("running", await Docker.StateAsync(name));
 
-            CallToolResult unknown = await Result(client, McpTools.ContainerAction, new() { ["container"] = $"{name}-not", ["action"] = "stop" });
-            Assert.True(unknown.IsError == true && Text(unknown).Contains("containers lists them", StringComparison.Ordinal), $"A stop of no such container answered: {Text(unknown)}");
+            CallToolResult unknown = await Result(client, McpTools.ContainerAct, new() { ["container"] = $"{name}-not", ["action"] = "stop" });
+            Assert.True(unknown.IsError == true && Text(unknown).Contains($"{McpTools.ContainerList} lists them", StringComparison.Ordinal), $"A stop of no such container answered: {Text(unknown)}");
         }
         finally
         {
@@ -91,7 +95,7 @@ public sealed class McpContainersTests : McpRig, IClassFixture<RestoredFolders>
         try
         {
             await using McpClient client = await Start(["--mcp", folder], languageServer: false);
-            JsonElement built = await Call(client, McpTools.Build, new() { ["publish"] = "Shipped", ["profile"] = "DefaultContainer" });
+            JsonElement built = await Call(client, McpTools.ProjectBuild, new() { ["publish"] = "Shipped", ["profile"] = "DefaultContainer" });
             Assert.True(built.GetProperty("succeeded").GetBoolean(), $"The agent's publish of the image did not succeed: {built}");
             Assert.Equal($"{image}:latest", built.GetProperty("image").GetString());
             string? labelled = await Docker.SaidAsync("image", "inspect", "--format", $"{{{{index .Config.Labels \"{key}\"}}}}", $"{image}:latest");
@@ -116,16 +120,16 @@ public sealed class McpContainersTests : McpRig, IClassFixture<RestoredFolders>
             + "    command: [\"sh\", \"-c\", \"echo ticker-up; trap 'exit 0' TERM; while true; do sleep 1; done\"]\n");
         await using McpClient client = await Start(["--mcp", compose], languageServer: false);
 
-        JsonElement ran = await Call(client, McpTools.Run, new() { ["configuration"] = "Compose: compose.yaml" });
+        JsonElement ran = await Call(client, McpTools.RunStart, new() { ["configuration"] = "Compose: compose.yaml" });
         Assert.True(ran.GetProperty("stillRunning").GetBoolean(), $"The run did not go on: {ran}");
         string status = ran.GetProperty("status").GetString()!;
         Assert.Contains($"Compose project {project}", status, StringComparison.Ordinal);
         Assert.Contains("ticker: Running", status, StringComparison.Ordinal);
         Assert.Equal("running", await Docker.RunAsync("compose", "-p", project, "ps", "--format", "{{.State}}"));
-        Assert.True(await Waiting.UntilAsync(async () => Text(await Call(client, McpTools.Output)).Contains("ticker-up", StringComparison.Ordinal), TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken),
+        Assert.True(await Waiting.UntilAsync(async () => Text(await Call(client, McpTools.RunOutput)).Contains("ticker-up", StringComparison.Ordinal), TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken),
             "output never had the service's log");
 
-        Assert.Equal("Stopped", Text(await Call(client, McpTools.Stop)));
+        Assert.Equal("Stopped", Text(await Call(client, McpTools.RunStop)));
         Assert.Equal(string.Empty, await Docker.RunAsync("ps", "-aq", "--filter", $"label=com.docker.compose.project={project}"));
     }
 
@@ -138,15 +142,20 @@ public sealed class McpContainersTests : McpRig, IClassFixture<RestoredFolders>
         McpClient client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId])), "the agent attaching");
         try
         {
-            Task<JsonElement> running = Waiting.Apart(() => Call(client, McpTools.ContainerExec, new() { ["container"] = name, ["command"] = "echo $((6*7)) > /tmp/answer; cat /tmp/answer" }));
+            Task<JsonElement> running = Waiting.Apart(() => Call(client, McpTools.ContainerAct, new() { ["action"] = "exec", ["container"] = name, ["command"] = "echo $((6*7)) > /tmp/answer; cat /tmp/answer" }));
             Press(Admission(window, "the window to ask whether the agent may work there"), McpWords.Allow.English);
             Avalonia.Controls.Window asked = Question(window, "the question for the agent's command in the container");
-            Assert.Equal(WantsTo(McpTools.ContainerExec), asked.Title);
+            Assert.Equal(WantsTo(McpTools.ContainerAct, "exec"), asked.Title);
             Assert.False(Docker.Run("exec", name, "sh", "-c", "test -e /tmp/answer && echo there || echo absent") == "there", "The command ran before the person allowed it");
             Press(asked, McpWords.AllowUntilClose.English);
             JsonElement ran = Await(running, "the command in the container");
             Assert.Equal(0, ran.GetProperty("exitCode").GetInt32());
             Assert.Equal("42\n", ran.GetProperty("output").GetString());
+            // However much it writes, its answer is one an agent's client takes: the end of it, and its exit code.
+            JsonElement counted = Unasked(window, client, McpTools.ContainerAct, new() { ["container"] = name, ["action"] = "exec", ["command"] = "seq 1 20000; seq 1 20000 >&2; exit 3" });
+            Assert.True(counted.GetRawText().Length <= AgentAnswers.MostCharacters && counted.GetProperty("exitCode").GetInt32() == 3 && counted.GetProperty("output").GetString()!.EndsWith("\n20000\n", StringComparison.Ordinal)
+                && counted.GetProperty("errors").GetString()!.EndsWith("\n20000\n", StringComparison.Ordinal) && counted.GetProperty("more").GetString()!.Contains(AgentAnswers.RunAgain, StringComparison.Ordinal),
+                $"container_act of a command writing 40,000 lines answered {counted.GetRawText().Length} characters: {counted.GetRawText()[..300]}");
         }
         finally
         {
@@ -181,7 +190,7 @@ public sealed class McpContainersTests : McpRig, IClassFixture<RestoredFolders>
         McpClient client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId])), "the agent attaching");
         try
         {
-            Task<JsonElement> running = Waiting.Apart(() => Call(client, McpTools.Run, new() { ["configuration"] = web.Name }));
+            Task<JsonElement> running = Waiting.Apart(() => Call(client, McpTools.RunStart, new() { ["configuration"] = web.Name }));
             Press(Admission(window, "the window to ask whether the agent may work there"), McpWords.Allow.English);
             Press(Question(window, "the question for the agent's run"), McpWords.AllowUntilClose.English);
             WaitFor(() => running.IsCompleted || window.CertificateQuestion is not null, "the agent's run", TimeSpan.FromMinutes(5));
@@ -211,21 +220,21 @@ public sealed class McpContainersTests : McpRig, IClassFixture<RestoredFolders>
         McpClient client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId])), "the agent attaching");
         try
         {
-            Task<JsonElement> listing = Waiting.Apart(() => Call(client, McpTools.Containers));
+            Task<JsonElement> listing = Waiting.Apart(() => Call(client, McpTools.ContainerList));
             Press(Admission(window, "the window to ask whether the agent may work there"), McpWords.Allow.English);
             JsonElement listed = Await(listing, "the engine's containers, though its CLI has no compose to list projects");
             Assert.Equal("NoCompose", listed.GetProperty("status").GetString());
             JsonElement project = Assert.Single(listed.GetProperty("projects").EnumerateArray());
             Assert.Equal(("shop", "Running (1)"), (project.GetProperty("name").GetString(), project.GetProperty("status").GetString()));
             Assert.Equal(["shop-web-1", "solo"], listed.GetProperty("containers").EnumerateArray().Select(c => c.GetProperty("name").GetString()));
-            Assert.Contains("hello from the stand-in web", Text(Await(Waiting.Apart(() => Call(client, McpTools.Containers, new() { ["container"] = "shop-web-1" })), "the container's log")),
+            Assert.Contains("hello from the stand-in web", Text(Await(Waiting.Apart(() => Call(client, McpTools.ContainerList, new() { ["container"] = "shop-web-1" })), "the container's log")),
                 StringComparison.Ordinal);
             // The start both containers' ids share names neither: an action is never taken on the one listed first.
-            CallToolResult either = Await(Waiting.Apart(() => Result(client, McpTools.Containers, new() { ["container"] = "5a5d0c0ffee" })), "the log of an id's start two share");
+            CallToolResult either = Await(Waiting.Apart(() => Result(client, McpTools.ContainerList, new() { ["container"] = "5a5d0c0ffee" })), "the log of an id's start two share");
             Assert.True(either.IsError == true && Text(either).Contains("begins the ids of 2 containers (shop-web-1, solo)", StringComparison.Ordinal),
                 $"An id's start two containers share answered: {Text(either)}");
             // A project's log is Compose's to read, so the engine's refusal is the agent's answer.
-            CallToolResult merged = Await(Waiting.Apart(() => Result(client, McpTools.Containers, new() { ["container"] = "shop" })), "the project's log");
+            CallToolResult merged = Await(Waiting.Apart(() => Result(client, McpTools.ContainerList, new() { ["container"] = "shop" })), "the project's log");
             Assert.True(merged.IsError == true && Text(merged).Contains("'compose' is not a docker command", StringComparison.Ordinal)
                 && !Text(merged).Contains(PassengerTools.Faulted, StringComparison.Ordinal), $"The project's log answered: {Text(merged)}");
         }

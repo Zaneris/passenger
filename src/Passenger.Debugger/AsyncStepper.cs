@@ -22,10 +22,19 @@ internal sealed partial class AsyncStepper
         public mdMethodDef MethodToken;
         public uint ILOffset;
 
+        /// <summary>Those beside it in the other copy of a loop the recorder laid twice.</summary>
+        public IReadOnlyList<ICorDebugFunctionBreakpoint> InCopies = [];
+
+        public bool Is(ICorDebugFunctionBreakpoint hit) => Breakpoint == hit || InCopies.Contains(hit);
+
         public void Deactivate()
         {
             // A breakpoint the runtime cannot deactivate is one whose module or process has gone, with nothing left to stop.
             Breakpoint?.TryActivate(false);
+            foreach (ICorDebugFunctionBreakpoint each in InCopies)
+            {
+                each.TryActivate(false);
+            }
         }
 
         public void Dispose()
@@ -339,7 +348,7 @@ internal sealed partial class AsyncStepper
     /// program stops there (none when the step has ended there, its stop shown).</summary>
     public async Task<(bool HandledByAsyncStepper, bool? ShouldStop)> TryHandleBreakpoint(ICorDebugThread thread, ICorDebugFunctionBreakpoint breakpoint)
     {
-        if (_runtimeStep is { } runtime && runtime.Resume.Breakpoint == breakpoint)
+        if (_runtimeStep is { } runtime && runtime.Resume.Is(breakpoint))
         {
             return (true, await TakeRuntimeResume(runtime, thread) ? null : false);
         }
@@ -349,7 +358,7 @@ internal sealed partial class AsyncStepper
             return (true, false);
         }
 
-        if (_consumerWait is { } waiting && waiting.HandOvers.Any(handOver => handOver.Breakpoint == breakpoint))
+        if (_consumerWait is { } waiting && waiting.HandOvers.Any(handOver => handOver.Is(breakpoint)))
         {
             if (!HandsOver(waiting, thread))
             {
@@ -391,8 +400,8 @@ internal sealed partial class AsyncStepper
         {
             return (false, null);
         }
-        bool atYield = step.Yield is { } yield && yield.Breakpoint == breakpoint;
-        if (!atYield && (step.Resume is not { } resume || resume.Breakpoint != breakpoint))
+        bool atYield = step.Yield is { } yield && yield.Is(breakpoint);
+        if (!atYield && (step.Resume is not { } resume || !resume.Is(breakpoint)))
         {
             // Another breakpoint ends the async step only if it stops, which the debugger tells once its condition is tested.
             return (false, null);
@@ -420,7 +429,7 @@ internal sealed partial class AsyncStepper
 
     /// <summary>Whether the yield breakpoint of the async step under way is this one: the stepping thread leaving the
     /// method at the await, which the step goes on from however late the runtime hands it over.</summary>
-    public bool IsYield(ICorDebugFunctionBreakpoint breakpoint) => _currentAsyncStep?.Yield is { } yield && yield.Breakpoint == breakpoint;
+    public bool IsYield(ICorDebugFunctionBreakpoint breakpoint) => _currentAsyncStep?.Yield is { } yield && yield.Is(breakpoint);
 
     /// <summary>Whether a frame stands where an async step's breakpoint is: in its method, at its offset.</summary>
     private static bool Stands(ICorDebugILFrame frame, AsyncBreakpoint at)
@@ -545,11 +554,19 @@ internal sealed partial class AsyncStepper
         }
     }
 
-    private static AsyncBreakpoint Arm(ICorDebugCode ilCode, CORDB_ADDRESS module, mdMethodDef method, uint offset)
+    private AsyncBreakpoint Arm(ICorDebugCode ilCode, CORDB_ADDRESS module, mdMethodDef method, uint offset)
     {
         ICorDebugFunctionBreakpoint breakpoint = ilCode.CreateBreakpoint((int)offset);
         breakpoint.Activate(true);
-        return new AsyncBreakpoint { Breakpoint = breakpoint, ModuleAddress = module, MethodToken = method, ILOffset = offset };
+        return new AsyncBreakpoint
+        {
+            Breakpoint = breakpoint,
+            ModuleAddress = module,
+            MethodToken = method,
+            ILOffset = offset,
+            InCopies = ilCode.TryGetFunction(out ICorDebugFunction? function) is Cor.S_OK && function is not null && _debugger.FindModule(function.Module) is { } of
+                ? _debugger.SetInCopies(of, method, (int)offset) : [],
+        };
     }
 
     private ModuleMetadataReader.AsyncAwaitInfo? FindNextAwaitInfo(ModuleMetadataReader.AsyncMethodSteppingInfo asyncInfo, uint currentOffset)
@@ -619,7 +636,7 @@ internal sealed partial class AsyncStepper
             }
 
             ICorDebugClass thisClass = thisObjectValue.Class;
-            mdFieldDef fieldDef = metadataImport.EnumFieldsWithName(thisClass.Token, ModuleMetadataReader.BuilderField).SingleOrDefault();
+            mdFieldDef fieldDef = ModuleMetadataReader.BuilderFields.SelectMany(name => metadataImport.EnumFieldsWithName(thisClass.Token, name)).FirstOrDefault();
             if (fieldDef.IsNil)
             {
                 return null;
@@ -689,7 +706,7 @@ internal sealed partial class AsyncStepper
         CORDB_ADDRESS moduleAddress = function.Module.BaseAddress;
         mdMethodDef methodToken = function.Token;
 
-        return moduleAddress == asyncBp.ModuleAddress && methodToken == asyncBp.MethodToken && breakpoint == asyncBp.Breakpoint;
+        return moduleAddress == asyncBp.ModuleAddress && methodToken == asyncBp.MethodToken && asyncBp.Is(breakpoint);
     }
 
     /// <summary>Waits, where a frame runs an async iterator's state machine, for its consumer to take what it gives next,

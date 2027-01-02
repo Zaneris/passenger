@@ -163,7 +163,7 @@ public sealed class ChartsTests
     private void A_panes_lines_share_one_axis_column_measured_again_as_the_language_changes()
     {
         MetricsPane pane = new();
-        pane.ShowFed("api", Words.Verbatim(string.Empty));
+        pane.ShowFed("api", Words.Verbatim(string.Empty), Words.Verbatim(string.Empty));
         Window window = new() { Width = MainWindow.SmallestWidth, Height = 400, Content = pane };
         window.Show();
         try
@@ -234,7 +234,7 @@ public sealed class ChartsTests
         new("a Stats tab's histogram", () =>
         {
             MetricsPane pane = new();
-            pane.ShowFed("api", Words.Verbatim(string.Empty));
+            pane.ShowFed("api", Words.Verbatim(string.Empty), Words.Verbatim(string.Empty));
             for (int i = 0; i < 12; i++)
             {
                 pane.Feed([new MetricReading("Microsoft.AspNetCore.Hosting", "http.server.request.duration", "s", MetricKind.Histogram, string.Empty, 0.01 + (i * 0.002), 0.05 + (i % 3 * 0.01))]);

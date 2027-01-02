@@ -43,9 +43,14 @@
         <note>The file shown is no Godot scene, nor a script a scene runs, of a Godot project the folder builds a game of.</note>
       </trans-unit>
       <trans-unit id="NoForm">
-        <source>No form is open: open a Windows Forms form's or user control's code or its .Designer.cs</source>
-        <target state="translated" state-qualifier="leveraged-mt">未打开窗体：请打开 Windows Forms 窗体或用户控件的代码，或其 .Designer.cs</target>
+        <source>No form is open: open a Windows Forms form's or user control's code or its .Designer.cs (.Designer.vb)</source>
+        <target state="translated" state-qualifier="leveraged-mt">未打开窗体：请打开 Windows Forms 窗体或用户控件的代码，或其 .Designer.cs (.Designer.vb)</target>
         <note>A form's layout asked for of a file that is no Windows Forms form's.</note>
+      </trans-unit>
+      <trans-unit id="NoDesignDataToAdd">
+        <source>This is for a page drawn in the Avalonia XAML preview whose bindings have a data type and no design-time data</source>
+        <target state="translated" state-qualifier="leveraged-mt">此操作适用于在 Avalonia XAML 预览中绘制、绑定有数据类型但没有设计时数据的页面</target>
+        <note>Why Add Design-Time Data is greyed: the file has no preview, or its preview lacks no data.</note>
       </trans-unit>
       <trans-unit id="PreviewIsForKinds">
         <source>The preview is for {kinds}</source>
@@ -72,11 +77,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Avalonia、WPF 或 .NET MAUI 项目的 XAML</target>
         <note>A kind of file with a preview, said after "The preview is for", alone or in a list of the kinds: a XAML file of a project whose framework Passenger previews.</note>
       </trans-unit>
-      <trans-unit id="FormsDrawOnWindows">
-        <source>Windows Forms draws only on Windows, where its designer runs</source>
-        <target state="translated" state-qualifier="leveraged-mt">Windows Forms 仅在 Windows 上绘制，其设计器也在 Windows 上运行</target>
-        <note>A form's design asked for off Windows, where Windows Forms draws nothing.</note>
-      </trans-unit>
       <trans-unit id="PackageOpensOnPersonsScreen">
         <source>it runs as a Windows app package, whose windows Windows opens on the person's screen whoever starts it, and a Passenger nobody sees opens none there: built unpackaged (WindowsPackageType None) it runs on a desktop of its own, where nobody sees it, and a person's Passenger (--mcp-attach) runs it on their screen</source>
         <target state="translated" state-qualifier="leveraged-mt">它作为 Windows 应用包运行，无论由谁启动，Windows 都会在用户的屏幕上打开其窗口，而无人可见的 Passenger 不会在那里打开任何窗口：以非打包方式生成（WindowsPackageType None）时，它会在自己的桌面上运行，无人可见；用户的 Passenger（--mcp-attach）则会在用户的屏幕上运行它</target>
@@ -92,20 +92,40 @@
         <target state="translated" state-qualifier="leveraged-mt">WinUI 会将其 XAML 编译为应用中的代码，该代码不指向 XAML 的任何行，因此其中的断点都无法停止：请在它调用的 C# 中设置断点</target>
         <note>A breakpoint in a debugged WinUI app's XAML file, which the debugger cannot bind.</note>
       </trans-unit>
+      <trans-unit id="XamlMakesNoCode">
+        <source>XAML changes to {files} cannot reach {app} as it runs: its project sets PublishAot, so it makes no code as it runs, in Debug too, and its XAML is loaded by making code. It shows a change once built and run again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">对 {files} 的 XAML 更改无法在 {app} 运行时到达它：其项目设置了 PublishAot，因此它在运行时不会生成代码，在 Debug 中也是如此，而其 XAML 需要通过生成代码来加载。应用重新生成并运行后才会显示更改。</target>
+        <note>What XAML Hot Reload came to for a running Avalonia app ({app}) whose project is published with AOT: the XAML files edited are {files}. PublishAot is a project property; Debug is the build configuration.</note>
+      </trans-unit>
       <trans-unit id="MauiXamlNotOnWindows">
         <source>XAML changes to {files} cannot reach {app} as it runs: a .NET MAUI app takes its XAML's edits on Android, an iOS simulator or Mac Catalyst, not on Windows, where it runs as a WinUI app</source>
         <target state="translated" state-qualifier="leveraged-mt">对 {files} 的 XAML 更改无法在 {app} 运行时到达它：.NET MAUI 应用在 Android、iOS 模拟器或 Mac Catalyst 上接收其 XAML 的编辑，而在 Windows 上不会，它在 Windows 上作为 WinUI 应用运行</target>
         <note>What XAML Hot Reload came to for a .NET MAUI app ({app}) running on Windows, whose XAML files edited ({files}) reach it on its other platforms alone.</note>
       </trans-unit>
       <trans-unit id="NoFormDesign">
-        <source>No form's design is shown: open a form's code or its .Designer.cs and show its design</source>
-        <target state="translated" state-qualifier="leveraged-mt">未显示窗体的设计：请打开窗体的代码或其 .Designer.cs，并显示其设计</target>
+        <source>No form's design is shown: open a form's code or its .Designer.cs (.Designer.vb) and show its design</source>
+        <target state="translated" state-qualifier="leveraged-mt">未显示窗体的设计：请打开窗体的代码或其 .Designer.cs (.Designer.vb)，并显示其设计</target>
         <note>A design's action asked for while no form's design has the keys, or the Toolbox while none is shown.</note>
       </trans-unit>
       <trans-unit id="NoComponentChosen">
         <source>No component of the form is chosen: click one in its design</source>
         <target state="translated" state-qualifier="leveraged-mt">未选择窗体的组件：请在其设计中单击一个组件</target>
         <note>A design's action on its chosen components while none is chosen.</note>
+      </trans-unit>
+      <trans-unit id="TwoControlsChosen">
+        <source>Choose two or more controls first: draw a frame around them, or click each with Shift held</source>
+        <target state="translated" state-qualifier="leveraged-mt">请先选择两个或更多控件：在它们周围画一个框，或按住 Shift 逐个单击</target>
+        <note>An arrangement (Align Left Edges, Make Same Width) asked of a design with fewer chosen.</note>
+      </trans-unit>
+      <trans-unit id="ThreeControlsChosen">
+        <source>Choose three or more controls first: draw a frame around them, or click each with Shift held</source>
+        <target state="translated" state-qualifier="leveraged-mt">请先选择三个或更多控件：在它们周围画一个框，或按住 Shift 逐个单击</target>
+        <note>Space Evenly Across or Down asked of a design with fewer chosen.</note>
+      </trans-unit>
+      <trans-unit id="NoControlsToNumber">
+        <source>The form holds no controls yet: Tab has nothing to go through</source>
+        <target state="translated" state-qualifier="leveraged-mt">窗体上还没有控件：Tab 键没有可经过的对象</target>
+        <note>Tab Order asked of a form with no control on it.</note>
       </trans-unit>
       <trans-unit id="FormItselfStays">
         <source>The form itself is neither deleted nor put in front of or behind anything</source>
@@ -137,20 +157,125 @@
         <target state="translated" state-qualifier="leveraged-mt">组件栏中的组件不会在任何地方绘制，因此它不位于任何内容的前面或后面</target>
         <note>Bring to Front or Send to Back asked of a component in the tray.</note>
       </trans-unit>
-      <trans-unit id="DesignerBusy">
-        <source>The designer is still making the last change</source>
-        <target state="translated" state-qualifier="leveraged-mt">设计器仍在进行上一次更改</target>
-        <note>An edit of a design asked for while the designer makes the last one.</note>
+      <trans-unit id="NotAComponentsName">
+        <source>Nothing can be called {name}: it is a word of the language, or no name</source>
+        <target state="translated" state-qualifier="leveraged-mt">不能使用名称 {name}：它是语言的关键字，或不是有效名称</target>
+        <note>A control asked to be added to a form's design under a name ({name}, as written) that code can't name anything by, as "checked" or "1st".</note>
       </trans-unit>
-      <trans-unit id="DesignChangedMeanwhile">
-        <source>The form's code changed while the designer worked: make the change again</source>
-        <target state="translated" state-qualifier="leveraged-mt">设计器工作期间窗体的代码已更改：请重新进行更改</target>
-        <note>The form's code changed (or the designer started again) while the designer made an edit, which it then wrote nowhere.</note>
+      <trans-unit id="NameUsedInForm">
+        <source>The form uses the name {name} already, in its code or in what it derives from</source>
+        <target state="translated" state-qualifier="leveraged-mt">窗体已在其代码或所派生的类型中使用名称 {name}</target>
+        <note>A control asked to be added to a form's design under the name ({name}) of another control, of a member of the form's class, or of a member of its base, as Text.</note>
+      </trans-unit>
+      <trans-unit id="DesignChangeUnwritten">
+        <source>That change can't be written into the form's code</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法将此更改写入窗体的代码</target>
+        <note>An edit of a Windows Forms design (a move, a resize, a value, an item added) that Passenger's model of the form makes no code of, so nothing is written.</note>
+      </trans-unit>
+      <trans-unit id="NoValueFor">
+        <source>''{text}' is no value for {property}</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{text}”不是 {property} 的有效值</target>
+        <note>A value typed for a property of a Windows Forms design that the property's type does not read; {text} what was typed, {property} the property's name.</note>
+      </trans-unit>
+      <trans-unit id="NotCopiedOrPasted">
+        <source>Only controls of one container and what they hold are copied, from a form that is not localizable, and pasted into a form of the same font and scale, or a panel or tab page of one</source>
+        <target state="translated" state-qualifier="leveraged-mt">只能从不可本地化的窗体复制同一容器中的控件及其包含的内容，并且只能粘贴到字体和缩放相同的窗体，或其面板或选项卡页中</target>
+        <note>Cut, Copy or Paste in a Windows Forms design of what the design's model does not copy or paste there (a tray component, a localizable form, a container that lays out what it holds).</note>
+      </trans-unit>
+      <trans-unit id="KeptAsWritten">
+        <source>{name} is set by code the designer can''t rewrite: change it there</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 由设计器无法改写的代码设置：请在代码中更改</target>
+        <note>Why a change of a Windows Forms design was refused: the form's code sets that property or fills that list in a way the designer does not read or does not write itself; {name} the property or list, as listView1.Columns.</note>
+      </trans-unit>
+      <trans-unit id="StillUsedUnread">
+        <source>{name} is still used by code the designer does not read: take it out there first</source>
+        <target state="translated" state-qualifier="leveraged-mt">设计器不读取的代码仍在使用 {name}：请先从那里移除</target>
+        <note>Why a control of a Windows Forms design was not deleted: a line of the form's designer code that the designer does not read names it too; {name} the control, as button1.</note>
+      </trans-unit>
+      <trans-unit id="SetNowhere">
+        <source>The code sets no {name}, which this would change: set it there first</source>
+        <target state="translated" state-qualifier="leveraged-mt">代码中没有设置此操作要更改的 {name}：请先在代码中设置</target>
+        <note>Why a change of a Windows Forms design was refused: no line of the form's designer code sets that property, so there is nowhere to write it; {name} the property, as button1.Location.</note>
+      </trans-unit>
+      <trans-unit id="AddedNowhere">
+        <source>The code that puts {name} where it is isn''t code the designer reads: change it there</source>
+        <target state="translated" state-qualifier="leveraged-mt">将 {name} 放在当前位置的代码不是设计器能读取的代码：请在代码中更改</target>
+        <note>Why a control of a Windows Forms design was not moved: the line of the form's designer code that adds it to what holds it is one the designer does not read; {name} the control, as button1.</note>
+      </trans-unit>
+      <trans-unit id="HoldsInParts">
+        <source>{name} holds controls only in its pages or panels: choose one of those first</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 只能在其页面或面板中容纳控件：请先选择其中一个</target>
+        <note>Why nothing was added to a Windows Forms design's tab control or split container, which takes controls in its pages or panels alone; {name} the control, as tabControl1.</note>
+      </trans-unit>
+      <trans-unit id="NotLaidOut">
+        <source>Windows Forms could not lay the form out with that change, so nothing was written</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows Forms 无法按此更改对窗体进行布局，因此未写入任何内容</target>
+        <note>Why a change of a Windows Forms design was refused: the designer that draws the form failed to lay it out as the change would make it.</note>
+      </trans-unit>
+      <trans-unit id="ChangeFailed">
+        <source>That change failed as the designer tried it, so nothing was written: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">设计器尝试此更改时失败，因此未写入任何内容：{why}</target>
+        <note>Why a change of a Windows Forms design was refused: a control threw as the design tried the line the change would write, as the form's app would as it starts; {why} what it said, in its own language.</note>
+      </trans-unit>
+      <trans-unit id="ResxValueUnread">
+        <source>{name} in {file} isn''t a value the designer reads, so nothing was written: change it there first</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 中的 {name} 不是设计器能读取的值，因此未写入任何内容：请先在该文件中更改</target>
+        <note>Why a change of a localizable Windows Forms design was refused: its .resx keeps a value the designer cannot read; {name} the value's name there, as button1.Text, {file} the .resx, as Form1.de.resx.</note>
+      </trans-unit>
+      <trans-unit id="KindNotLocalized">
+        <source>The designer can''t tell what of a {type} is translated, so nothing was written</source>
+        <target state="translated" state-qualifier="leveraged-mt">设计器无法判断 {type} 的哪些内容需要翻译，因此未写入任何内容</target>
+        <note>Why a change of a localizable Windows Forms design was refused: Windows Forms said nothing of which of that control type's values go into the .resx; {type} the control's type, as DataGridView.</note>
+      </trans-unit>
+      <trans-unit id="FormFileKept">
+        <source>{file} could not be read whole, so the designer writes nothing to it</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法完整读取 {file}，因此设计器不会向其中写入任何内容</target>
+        <note>Why a change of a Windows Forms design was refused: it would write a value into the form's .resx file, which holds something the designer could not read; {file} the file's name.</note>
+      </trans-unit>
+      <trans-unit id="KeptByOne">
+        <source>Nothing was changed, because of {control}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">由于 {control}，未做任何更改：{why}</target>
+        <note>Why a value given to several controls chosen together in a Windows Forms design was given to none of them: one of them doesn't take it; {control} its name, as trackBar2, {why} the reason, a sentence of its own.</note>
+      </trans-unit>
+      <trans-unit id="FollowsSetting">
+        <source>{property} follows {setting}, so a value given here changes nothing</source>
+        <target state="translated" state-qualifier="leveraged-mt">{property} 由 {setting} 决定，因此在此处给出的值不会更改任何内容</target>
+        <note>Why a place or size given to a control in a Windows Forms design was not taken: another setting decides it; {property} the one given, as button1.Width, {setting} what decides it, as button1.Dock or the panel holding it, as flowLayoutPanel1.</note>
+      </trans-unit>
+      <trans-unit id="PartOf">
+        <source>{part} is a part of {container}: delete {container} to take it out</source>
+        <target state="translated" state-qualifier="leveraged-mt">{part} 是 {container} 的一部分：要移除它，请删除 {container}</target>
+        <note>Delete on a container's own part in a Windows Forms design; {part} as splitContainer1.Panel1, {container} as splitContainer1.</note>
+      </trans-unit>
+      <trans-unit id="HasNoProperty">
+        <source>{component} has no {property} to set</source>
+        <target state="translated" state-qualifier="leveraged-mt">{component} 没有可设置的 {property}</target>
+        <note>A value given in a Windows Forms design to a property the control doesn't have; {component} as listBox1, {property} as Text.</note>
+      </trans-unit>
+      <trans-unit id="PictureUnread">
+        <source>{file} could not be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法读取 {file}：{why}</target>
+        <note>Why a picture chosen for a control in a Windows Forms design was not taken; {file} the file's name, {why} the system's reason.</note>
+      </trans-unit>
+      <trans-unit id="NotAPicture">
+        <source>{file} is not a picture Windows Forms reads: a PNG, JPEG, GIF, BMP or TIFF</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 不是 Windows Forms 可读取的图片：PNG、JPEG、GIF、BMP 或 TIFF</target>
+        <note>Why a file chosen as a control's picture in a Windows Forms design was not taken; {file} the file's name.</note>
+      </trans-unit>
+      <trans-unit id="NotAnIcon">
+        <source>{file} is not an icon Windows Forms reads: an .ico file</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 不是 Windows Forms 可读取的图标：.ico 文件</target>
+        <note>Why a file chosen as a form's icon in a Windows Forms design was not taken; {file} the file's name.</note>
       </trans-unit>
       <trans-unit id="DesignChangesNothing">
         <source>That changes nothing the form's code says</source>
         <target state="translated" state-qualifier="leveraged-mt">这不会更改窗体代码中的任何内容</target>
         <note>An edit of a design that the form's code says nothing of (a control moved to where it stood).</note>
+      </trans-unit>
+      <trans-unit id="AddedInDefaultLanguage">
+        <source>A localizable form takes new components in its default language alone: set its Language to (Default) first</source>
+        <target state="translated" state-qualifier="leveraged-mt">可本地化的窗体只能在其默认语言中添加新组件：请先将其 Language 设为 (Default)</target>
+        <note>A component added from the Toolbox, pasted or added to a list's items in a localizable form's design while it is designed in another language than its default one, which Windows Forms refuses too; (Default) is how the form's Language row names its default language.</note>
       </trans-unit>
       <trans-unit id="PropertyAtDefault">
         <source>The form's code sets nothing of it: it stands at its default</source>
@@ -332,6 +457,16 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">{branch} 是远程分支，由“{fetch}”更新</target>
         <note>A remote's branch, which a fetch brings up to date where Update brings a local branch; {fetch} is where Fetch is in the menus (Git | Fetch).</note>
       </trans-unit>
+      <trans-unit id="DeletedNowhere">
+        <source>{branch} is of no remote, so there is nowhere to delete it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{branch} 不属于任何远程仓库，因此无处可删</target>
+        <note>A remote-tracking branch no remote of the repository has (git svn's), which Delete would delete on its remote; {branch} is its name.</note>
+      </trans-unit>
+      <trans-unit id="TrackedNowhere">
+        <source>{branch} is of no remote, so no local branch can track it: New Branch from it makes one</source>
+        <target state="translated" state-qualifier="leveraged-mt">{branch} 不属于任何远程仓库，没有本地分支可以跟踪它：请“从它新建分支”</target>
+        <note>A remote-tracking branch no remote of the repository has (git svn's), which Checkout would make a local branch of that tracks it; {branch} is its name. New Branch from is the item of its menu that makes a branch at it.</note>
+      </trans-unit>
       <trans-unit id="CheckedOut">
         <source>{branch} is checked out</source>
         <target state="translated" state-qualifier="leveraged-mt">{branch} 已签出</target>
@@ -341,6 +476,11 @@ Godot 的无界面编辑器
         <source>No C# language server runs for this folder</source>
         <target state="translated" state-qualifier="leveraged-mt">此文件夹没有正在运行的 C# 语言服务器</target>
         <note>The folder has no C# language server: it has neither a solution nor a project, or its window starts none.</note>
+      </trans-unit>
+      <trans-unit id="NoServerFindsUsages">
+        <source>No language server finds the usages in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有语言服务器可查找 {file} 中的用法</target>
+        <note>Why Highlight Usages in File is greyed: the file shown is in a language no language server of Passenger's finds usages in; {file} its name.</note>
       </trans-unit>
       <trans-unit id="NotCSharp">
         <source>The file is not C#</source>
@@ -497,6 +637,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">没有运行配置：请键入命令行以在“终端”中运行</target>
         <note>Run Anything with nothing typed in a folder with no run configuration.</note>
       </trans-unit>
+      <trans-unit id="NothingPinned">
+        <source>No value is pinned to a line</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有值固定到行</target>
+        <note>Go to Pinned Value and Unpin All Values with nothing pinned (Pin to Line).</note>
+      </trans-unit>
       <trans-unit id="NothingCopied">
         <source>Nothing has been copied yet</source>
         <target state="translated" state-qualifier="leveraged-mt">尚未复制任何内容</target>
@@ -582,6 +727,21 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">未找到 .NET SDK，也无法读取 shell 的设置。要使用这些设置，请退出 Passenger，然后从终端启动它。</target>
         <note>No .NET SDK was found where Passenger, started from the desktop, could not read the environment the person's login shell sets up, which may say where one is. Started from a terminal, Passenger has the terminal's; one already running keeps its own, so it is quit first.</note>
       </trans-unit>
+      <trans-unit id="NotFoundShellUnread">
+        <source>Your shell's settings, which may say where it is, couldn't be read: quit Passenger and start it from a terminal to use them. {notFound}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法读取 shell 的设置，其中可能指明了它的位置：要使用这些设置，请退出 Passenger，然后从终端启动它。{notFound}</target>
+        <note>A program ({notFound}: a sentence such as "Git is not installed" or "Node.js was not found on the PATH: …") was not found where Passenger, started from the desktop, could not read the environment the person's login shell sets up. Started from a terminal, Passenger has the terminal's; one already running keeps its own, so it is quit first.</note>
+      </trans-unit>
+      <trans-unit id="NoEarlierLines">
+        <source>No old line of Passenger's in your shell's startup files stands in the way of another .NET</source>
+        <target state="translated" state-qualifier="leveraged-mt">您的 Shell 启动文件中没有 Passenger 的旧行妨碍其他 .NET</target>
+        <note>Take Old .NET Lines out of the Shell's Startup File greyed: there is nothing to take out.</note>
+      </trans-unit>
+      <trans-unit id="ShellNamesAnother">
+        <source>Your shell names a .NET already, in {root}</source>
+        <target state="translated" state-qualifier="leveraged-mt">您的 Shell 已指定 {root} 中的 .NET</target>
+        <note>Add .NET to the Shell's PATH greyed where the open folder uses another .NET than the shell's: {root} is the folder of the one the shell names.</note>
+      </trans-unit>
       <trans-unit id="AgentChangesPathAt">
         <source>An agent never changes the person's shell PATH: ask the person, who does it with the banner over Passenger's window, or {place}</source>
         <target state="translated" state-qualifier="leveraged-mt">智能体从不更改用户的 Shell PATH：请让用户通过 Passenger 窗口上方的横幅或“{place}”来更改</target>
@@ -657,15 +817,35 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">{program} 需要终端才能执行 {call}：“{window}”窗口为其提供的是管道</target>
         <note>A program whose output said it needs a terminal for a call (TerminalNeeds) where the Run or Debug window's console gave it pipes.</note>
       </trans-unit>
+      <trans-unit id="NoTerminalTab">
+        <source>The Terminal has no tab</source>
+        <target state="translated" state-qualifier="leveraged-mt">终端没有选项卡</target>
+        <note>Why Rename Terminal Tab… is greyed: no shell or program is in the Terminal window.</note>
+      </trans-unit>
+      <trans-unit id="NoOtherTab">
+        <source>There is no other tab</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有其他选项卡</target>
+        <note>Why Close Other Tabs is greyed in a terminal tab's menu.</note>
+      </trans-unit>
       <trans-unit id="NoTerminalNeed">
         <source>No program in the {window, select, run {Run} debug {Debug} other {Profiler}} window said it needs a terminal</source>
         <target state="translated" state-qualifier="leveraged-mt">“{window, select, run {运行} debug {调试} other {性能探查器}}”窗口中没有程序表示需要终端</target>
         <note>Run or Debug in the Terminal asked for while no program the window's console holds said it needs one.</note>
       </trans-unit>
+      <trans-unit id="NetFrameworkDebuggedOnWindows">
+        <source>{name} runs on .NET Framework ({framework}), which Passenger compiles here, and runs, tests and debugs on Windows alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 在 .NET Framework ({framework}) 上运行，Passenger 在此处编译它，并且仅在 Windows 上运行、测试和调试它</target>
+        <note>Debug, Profile, Hot Reload or a test's debugging asked on macOS or Linux of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's, which compiles there but runs on Windows alone.</note>
+      </trans-unit>
       <trans-unit id="ScriptOnlyRuns">
         <source>{name} runs a package.json script with its package manager, which Run starts: Passenger debugs and profiles .NET programs</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} 使用其包管理器运行 package.json 脚本，由“运行”启动：Passenger 调试和探查的是 .NET 程序</target>
         <note>Debug or Profile asked of a configuration running a Node package's script, which Run alone starts.</note>
+      </trans-unit>
+      <trans-unit id="ShellOnlyRuns">
+        <source>{name} runs a shell command, which Run starts: Passenger debugs and profiles .NET programs</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 运行 Shell 命令，由“运行”启动：Passenger 调试和探查的是 .NET 程序</target>
+        <note>Debug or Profile asked of a configuration running a shell script, a file or commands typed in place, which Run alone starts.</note>
       </trans-unit>
       <trans-unit id="NoUnityProject">
         <source>The open folder is no Unity project and lies in none (no ProjectSettings/ProjectVersion.txt beside an Assets folder)</source>
@@ -693,9 +873,9 @@ Godot 的无界面编辑器
         <note>A Unity action asked of an agent's own Passenger, which never drives the person's Unity editor.</note>
       </trans-unit>
       <trans-unit id="NoUnityEditorInstalled">
-        <source>Unity {version}, which {project} was last opened with, is not installed where Unity Hub installs editors: install it with Unity Hub</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} 上次打开时使用的 Unity {version} 未安装在 Unity Hub 安装编辑器的位置：请使用 Unity Hub 安装它</target>
-        <note>Open in Unity Editor asked where the project's editor version is not installed: {version} the version (7000.0.0a22), {project} the Unity project's name; Unity Hub is Unity's installer.</note>
+        <source>Unity Hub knows of no Unity {version}, which {project} was last opened with: install it with Unity Hub, or add it there if you have it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity Hub 中没有 {project} 上次打开时使用的 Unity {version}：请使用 Unity Hub 安装它；如果你已有该版本，请将其添加到 Unity Hub</target>
+        <note>Open in Unity Editor asked where no editor of the project's version is found: {version} the version (7000.0.0a22), {project} the Unity project's name; Unity Hub is Unity's installer, whose list an editor installed another way can be added to.</note>
       </trans-unit>
       <trans-unit id="UnityEditorUnseen">
         <source>A Passenger nobody sees opens no Unity Editor, whose window would stand on the person's screen</source>
@@ -706,6 +886,11 @@ Godot 的无界面编辑器
         <source>The open folder is a Unity project, whose code the Unity Editor compiles itself as its scripts change: there is nothing for Passenger to build</source>
         <target state="translated" state-qualifier="leveraged-mt">打开的文件夹是 Unity 项目，其代码由 Unity 编辑器在脚本更改时自行编译：Passenger 无需生成任何内容</target>
         <note>A build asked of a folder whose projects are those Unity generated for a Unity project, which Unity's editor compiles itself.</note>
+      </trans-unit>
+      <trans-unit id="NothingToBuildOfSites">
+        <source>A web site with no project has nothing to build: ASP.NET compiles its pages as they are asked for</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有项目的网站无需生成：ASP.NET 会在页面被请求时编译它们</target>
+        <note>A build asked of a folder, or a solution, that holds nothing but ASP.NET web sites of no project file.</note>
       </trans-unit>
       <trans-unit id="NothingToBuildOfScripts">
         <source>The open folder's Godot project is GDScript alone, which Godot runs as it is: there is nothing to build (Run, Debug and Profile start its game)</source>
@@ -797,6 +982,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">找不到可转到的声明</target>
         <note>Go to Declaration found nothing to go to where it was asked.</note>
       </trans-unit>
+      <trans-unit id="PageNotLaidOut">
+        <source>Passenger doesn't lay out a page whose code stands within its markup</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 不会对代码位于标记之中的页面进行格式设置</target>
+        <note>Why Reformat Code and Code Cleanup are greyed on a Web Forms page and on a view of ASP.NET MVC 5.</note>
+      </trans-unit>
       <trans-unit id="NoReqnrollProject">
         <source>No Reqnroll or SpecFlow project's step definitions are read: open its .feature files, or wait for C# to load</source>
         <target state="translated" state-qualifier="leveraged-mt">未读取任何 Reqnroll 或 SpecFlow 项目的步骤定义：请打开其 .feature 文件，或等待 C# 加载完成</target>
@@ -842,10 +1032,40 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">{name} 不是被共享项目排除的文件</target>
         <note>A row of the Explorer (named as it is shown) that Include in Project was asked of, which is no file a shared project's items file leaves out.</note>
       </trans-unit>
+      <trans-unit id="NoCustomTool">
+        <source>{name} has no custom tool Passenger can run</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 没有 Passenger 能运行的自定义工具</target>
+        <note>A file (named as it is shown) that Run Custom Tool was asked of, whose project names none that makes code of it, or one Passenger doesn't have.</note>
+      </trans-unit>
       <trans-unit id="NotSharedFile">
         <source>{name} is no file of a shared project</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} 不是共享项目的文件</target>
         <note>A row of the Explorer (named as it is shown) that Exclude from Project was asked of, which is no file a shared project's items file names.</note>
+      </trans-unit>
+      <trans-unit id="OneProjectAlone">
+        <source>Choose one project</source>
+        <target state="translated" state-qualifier="leveraged-mt">请只选择一个项目</target>
+        <note>Why Properties… is greyed with several projects chosen in the Explorer.</note>
+      </trans-unit>
+      <trans-unit id="ProgramSettings">
+        <source>{file} keeps its settings in its own #:property lines</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 的设置在它自己的 #:property 行中</target>
+        <note>Why Properties… is greyed on a program of one C# file, which has no project file. #:property is kept as written.</note>
+      </trans-unit>
+      <trans-unit id="UnityWritesProject">
+        <source>Unity writes {project}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 由 Unity 写入</target>
+        <note>Why a Unity project's own .csproj can't be changed: Unity writes it anew each time it compiles.</note>
+      </trans-unit>
+      <trans-unit id="ClassicProject">
+        <source>{project} is in the old project format: use {action}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 采用旧的项目格式：请使用 {action}</target>
+        <note>Why Properties… is greyed on a .NET Framework project of the old format; {action} is the command that converts it, named as in the menus.</note>
+      </trans-unit>
+      <trans-unit id="NotEvaluatedYet">
+        <source>{project} hasn''t been read yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">尚未读取 {project}</target>
+        <note>Why an action on a project is greyed while the project hasn't been evaluated.</note>
       </trans-unit>
       <trans-unit id="SharedProject">
         <source>{name} is a shared project: its files build in the projects importing it</source>
@@ -941,6 +1161,11 @@ Godot 的无界面编辑器
         <source>No database operation is running</source>
         <target state="translated" state-qualifier="leveraged-mt">没有正在运行的数据库操作</target>
         <note>Stop Database Operation with none running.</note>
+      </trans-unit>
+      <trans-unit id="NoBackgroundWork">
+        <source>No background work that can be stopped is under way</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有正在进行且可停止的后台工作</target>
+        <note>Stop Background Work with nothing for it to end.</note>
       </trans-unit>
       <trans-unit id="NoSqlFile">
         <source>Open a SQL file or console first</source>
@@ -1197,6 +1422,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">数据库未提供 {name} 的定义：请在“数据库工作台”中重新读取</target>
         <note>Show DDL, or a script made from it, of an object its database gives no definition of (dropped since it was read). DB Deck is the databases' tool window, named as its title is.</note>
       </trans-unit>
+      <trans-unit id="DefinitionInAnotherDatabase">
+        <source>This name refers to another database ({database}). Open a query console there to see the definition.</source>
+        <target state="translated" state-qualifier="leveraged-mt">此名称引用了另一个数据库（{database}）。请在该数据库中打开查询控制台以查看定义。</target>
+        <note>Go to Declaration on a SQL name in a different database when this console cannot switch to it. {database} is the name in the SQL.</note>
+      </trans-unit>
       <trans-unit id="NoDatabaseObject">
         <source>Choose a table, view, routine, trigger, index or column first</source>
         <target state="translated" state-qualifier="leveraged-mt">请先选择表、视图、例程、触发器、索引或列</target>
@@ -1206,11 +1436,6 @@ Godot 的无界面编辑器
         <source>{table} has no primary key, so none of its rows can be found again to change</source>
         <target state="translated" state-qualifier="leveraged-mt">{table} 没有主键，因此无法再次找到其任何行以进行更改</target>
         <note>A change asked of a table or view with no primary key, by which a row is found again to write it.</note>
-      </trans-unit>
-      <trans-unit id="NotTrueOrFalse">
-        <source>''{text}' is neither true nor false</source>
-        <target state="translated" state-qualifier="leveraged-mt">“{text}”既不是 true 也不是 false</target>
-        <note>A cell of a column read as true or false written with other words.</note>
       </trans-unit>
       <trans-unit id="NoPreviousPage">
         <source>This is the first page</source>
@@ -1257,6 +1482,36 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">Passenger 自己的主题仓库始终是一个源</target>
         <note>Settings | Appearance | Theme sources: why the × of Passenger's own themes repository's row is greyed, after the ×'s name (Remove).</note>
       </trans-unit>
+      <trans-unit id="ListedSymbolGone">
+        <source>{name} is no longer where this list was asked for: ask for the list again</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 已不在请求此列表的位置：请重新请求列表</target>
+        <note>Rename, Safe Delete, Move, Change Signature or Find Usages asked for in a list of a symbol's usages or callers, where the code has changed since so the symbol ({name}) can't be found at its place. "the list" is the one the keys are in (Find, Hierarchy).</note>
+      </trans-unit>
+      <trans-unit id="NoConsoleShown">
+        <source>No console is shown: click in the one to clear</source>
+        <target state="translated" state-qualifier="leveraged-mt">未显示任何控制台：请点击要清除的控制台</target>
+        <note>Why Clear Console greys: the tool window in use shows no program's output, log or terminal.</note>
+      </trans-unit>
+      <trans-unit id="KeysInWindow">
+        <source>This acts on the code, and the keys are in {window}</source>
+        <target state="translated" state-qualifier="leveraged-mt">此操作作用于代码，而键盘焦点在“{window}”中</target>
+        <note>An action on the code at the caret (Cut, Paste, Duplicate Line, Safe Delete) asked for while a tool window ({window}, its title, such as Problems) has the keys, on a row or a field that can't do it: it is refused, and the code stays as it is.</note>
+      </trans-unit>
+      <trans-unit id="KeysNotInCode">
+        <source>This acts on the code, and the keys are elsewhere</source>
+        <target state="translated" state-qualifier="leveraged-mt">此操作作用于代码，而键盘焦点在别处</target>
+        <note>As KeysInWindow, with the keys in no tool window: in a dialog, a preview, a button of the toolbar.</note>
+      </trans-unit>
+      <trans-unit id="NobodyToAgree">
+        <source>Undo can't take it back, and nobody is at this Passenger to agree to it</source>
+        <target state="translated" state-qualifier="leveraged-mt">此操作无法撤消，而且没有人在使用这个 Passenger 来确认</target>
+        <note>Why an action an agent runs in a Passenger of its own, with nobody there, is not agreed to: a volume removed, a branch with commits of its own deleted.</note>
+      </trans-unit>
+      <trans-unit id="OneRowAlone">
+        <source>Choose one row: this takes one at a time</source>
+        <target state="translated" state-qualifier="leveraged-mt">请只选择一行：此操作一次只处理一行</target>
+        <note>What shows one file (Show Diff, Go to Source, Merge) asked for with several rows of a list chosen, such as the Commit window's.</note>
+      </trans-unit>
       <trans-unit id="NoRowChosen">
         <source>Choose a row first</source>
         <target state="translated" state-qualifier="leveraged-mt">请先选择一行</target>
@@ -1282,6 +1537,16 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">没有正在查找或运行的测试</target>
         <note>Why the Unit Tests window's Stop is greyed.</note>
       </trans-unit>
+      <trans-unit id="NoTestChosen">
+        <source>No test is chosen</source>
+        <target state="translated" state-qualifier="leveraged-mt">未选择任何测试</target>
+        <note>Why the Unit Tests window's Run and Debug, which take the tests chosen there, are greyed.</note>
+      </trans-unit>
+      <trans-unit id="NoCodeBehindRow">
+        <source>This isn't a .NET method, so it has no source to go to</source>
+        <target state="translated" state-qualifier="leveraged-mt">这不是 .NET 方法，因此没有可转到的源</target>
+        <note>Why the Profiler's Go to Source is greyed on a row that stands for a thread, a type or native code.</note>
+      </trans-unit>
       <trans-unit id="NoProfileShown">
         <source>No profile is shown yet</source>
         <target state="translated" state-qualifier="leveraged-mt">尚未显示任何分析结果</target>
@@ -1301,6 +1566,11 @@ Godot 的无界面编辑器
         <source>Commit or roll back the open transaction first</source>
         <target state="translated" state-qualifier="leveraged-mt">请先提交或回滚打开的事务</target>
         <note>A change of a console's commit, or of its connection, while its transaction is open.</note>
+      </trans-unit>
+      <trans-unit id="ConsoleInTransaction">
+        <source>A transaction is open in {console}. Commit it, roll it back or close the console first</source>
+        <target state="translated" state-qualifier="leveraged-mt">{console} 中有未结束的事务。请先提交、回滚该事务或关闭控制台</target>
+        <note>Why a query console's file, or a folder it is in, is not deleted: {console} is the file's name.</note>
       </trans-unit>
       <trans-unit id="NoInsertTable">
         <source>Only a database's rows are copied as SQL inserts</source>
@@ -1587,6 +1857,26 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">不含 {project} 中声明的内容，该项目未加载到 C# 语言服务器中：{error}</target>
         <note>What a list of what implements, overrides or derives from a declaration went without (subtypes, implementations, derived symbols): a project that may declare some (its own, one referencing its project, or one MSBuild could not read) did not load into the C# language server, which sees none of that project's code; {project} its name, {error} its load's first error as MSBuild or the server said it. Said after the list, or alone where it found none, its first letter made small after other words.</note>
       </trans-unit>
+      <trans-unit id="WithoutProjects">
+        <source>Without {projects}</source>
+        <target state="translated" state-qualifier="leveraged-mt">不含 {projects}</target>
+        <note>What a list over the solution's projects (NuGet's packages) went without, said over it: {projects} lists each by its name with why in parentheses (LeftOutUnloaded and its kin).</note>
+      </trans-unit>
+      <trans-unit id="LeftOutUnloaded">
+        <source>{project} (unloaded)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project}（已卸载）</target>
+        <note>One project in the list WithoutProjects gives: the person unloaded it.</note>
+      </trans-unit>
+      <trans-unit id="LeftOutMissing">
+        <source>{project} (its file is not on disk)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project}（文件不在磁盘上）</target>
+        <note>One project in the list WithoutProjects gives: the solution names it and its file is gone.</note>
+      </trans-unit>
+      <trans-unit id="LeftOutFailed">
+        <source>{project} (did not load)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project}（未能加载）</target>
+        <note>One project in the list WithoutProjects gives: MSBuild could not read it; its words are in the tip.</note>
+      </trans-unit>
       <trans-unit id="InspectionNotRun">
         <source>{rule} could not be run: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">无法运行 {rule}：{why}</target>
@@ -1675,12 +1965,17 @@ Godot 的无界面编辑器
       <trans-unit id="Undebugged">
         <source>Could not debug {program}: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">无法调试 {program}：{why}</target>
-        <note>A program the debugger cannot follow, by its name, and why (X86DebuggerMissing).</note>
+        <note>A program the debugger cannot follow, by its name, and why (DebuggerHostMissing).</note>
       </trans-unit>
       <trans-unit id="Unattached">
         <source>Cannot attach to {name}: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">无法附加到 {name}：{why}</target>
         <note>A running program the debugger cannot attach to (a test host a runner started), by the name its tab takes, and why.</note>
+      </trans-unit>
+      <trans-unit id="BuiltForAnother">
+        <source>it is built for {built}, which this machine ({machine}) can't run</source>
+        <target state="translated" state-qualifier="leveraged-mt">它是为 {built} 生成的，而此计算机 ({machine}) 无法运行</target>
+        <note>A program whose build no .NET of this machine's loads, refused before it is built or started: {built} is what its project builds it for, a runtime identifier or a processor as the project writes it (linux-x64, arm64), {machine} the machine's own runtime identifier (osx-arm64).</note>
       </trans-unit>
       <trans-unit id="X86OnWindowsAlone">
         <source>it is built for 32-bit x86 (its PlatformTarget), which .NET runs only on Windows</source>
@@ -1697,6 +1992,16 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">Android SDK 缺少 {package}，即 .NET android 工作负载生成时所针对的平台：请使用 SDK 的 sdkmanager（sdkmanager "{package}"）或 Android Studio 的 SDK Manager 安装它</target>
         <note>The Android SDK lacks the platform the workload builds against, named as its sdkmanager names the package.</note>
       </trans-unit>
+      <trans-unit id="LayoutIsThePersons">
+        <source>Only the person puts their tool windows back in the default layout from What's New: ask them to</source>
+        <target state="translated" state-qualifier="leveraged-mt">只有用户才能从“新增功能”中将自己的工具窗口还原为默认布局：请让用户执行此操作</target>
+        <note>An agent's input on the link Restore Default Layout over What's New: how the person arranged their tool windows is theirs.</note>
+      </trans-unit>
+      <trans-unit id="FormsAnswerIsThePersons">
+        <source>Only the person answers whether the solution's Windows Forms apps are to run on macOS and Linux too</source>
+        <target state="translated" state-qualifier="leveraged-mt">解决方案的 Windows Forms 应用是否也要在 macOS 和 Linux 上运行，只能由用户本人回答</target>
+        <note>An agent's input into Passenger's window pressed an answer of the banner that asks this once for each solution.</note>
+      </trans-unit>
       <trans-unit id="RestartIsThePersons">
         <source>Only the person restarts Passenger into its update, which closes their windows and ends what runs there: ask them to, with the update's notice in the status bar</source>
         <target state="translated" state-qualifier="leveraged-mt">只有用户才能重新启动 Passenger 以应用更新，这会关闭用户的窗口并结束其中运行的内容：请让用户通过状态栏中的更新通知进行操作</target>
@@ -1711,6 +2016,11 @@ Godot 的无界面编辑器
         <source>Only the person closes the solution, which ends what runs there and leaves its folder: ask them to</source>
         <target state="translated" state-qualifier="leveraged-mt">只有用户才能关闭解决方案，这会结束其中运行的内容并离开其文件夹：请让用户执行此操作</target>
         <note>An agent's Close Solution, by its ide_action or its input into Passenger's window, attached or in its own Passenger: the person closes the solution, which ends what runs there.</note>
+      </trans-unit>
+      <trans-unit id="SwitchSolutionIsThePersons">
+        <source>The list of recent solutions names the person's other work, so only the person opens it: open takes a folder or solution by its path</source>
+        <target state="translated" state-qualifier="leveraged-mt">最近的解决方案列表会显示用户的其他工作，因此只有用户才能打开它：open 按路径接受文件夹或解决方案</target>
+        <note>An agent's Switch Solution, by its ide_action or its input into Passenger's window; open is the agent's own tool, a name as written.</note>
       </trans-unit>
       <trans-unit id="CloseIsThePersons">
         <source>Only the person closes this window, which Passenger asks them about first as Settings says (Confirm before closing): ask them to</source>
@@ -1797,10 +2107,20 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">包更改正在进行</target>
         <note>A change of NuGet packages asked for while another of the folder's runs.</note>
       </trans-unit>
+      <trans-unit id="PackageBroughtThrough">
+        <source>{package} is brought in by {through}, not referenced by the project</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} 由 {through} 引入，项目并未引用它</target>
+        <note>Why Update Package and Remove are greyed on a package under a project's Dependencies that it gets only through others: {through} is the packages it comes through, the one the project references first (Serilog.Sinks.File → Serilog).</note>
+      </trans-unit>
       <trans-unit id="VulnerabilitiesUnread">
         <source>The feeds have not yet said which versions have known vulnerabilities</source>
         <target state="translated" state-qualifier="leveraged-mt">源尚未告知哪些版本存在已知漏洞</target>
         <note>A NuGet package's Install, Update or Downgrade while the audit's feeds are still asked which versions have known vulnerabilities, so the version put in might be one they name.</note>
+      </trans-unit>
+      <trans-unit id="NoUnreferencedPackages">
+        <source>The NuGet window lists no package that nothing references</source>
+        <target state="translated" state-qualifier="leveraged-mt">NuGet 窗口中没有列出无任何引用的包</target>
+        <note>Why Remove Unreferenced is greyed: every package with a version in Directory.Packages.props is referenced, or the window's Packages tab hasn't listed them.</note>
       </trans-unit>
       <trans-unit id="NoPackageChosen">
         <source>No package is chosen in the NuGet window</source>
@@ -1847,6 +2167,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">Git 跟踪此文件：只有未受版本控制的文件才能添加到 .gitignore</target>
         <note>Add to .gitignore on a file Git tracks, where only an unversioned one is ignored.</note>
       </trans-unit>
+      <trans-unit id="TrackedNotIgnored">
+        <source>Git tracks this file, so no line ignores it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Git 跟踪此文件，因此没有任何行会忽略它</target>
+        <note>Go to Ignoring Line on a changed file Git tracks: what is tracked is never ignored, whatever .gitignore says.</note>
+      </trans-unit>
       <trans-unit id="NotUnversioned">
         <source>Git tracks it or ignores it already: only an unversioned file or folder is added to .gitignore</source>
         <target state="translated" state-qualifier="leveraged-mt">Git 已跟踪或忽略它：只有未受版本控制的文件或文件夹才能添加到 .gitignore</target>
@@ -1866,6 +2191,11 @@ Godot 的无界面编辑器
         <source>The problem gives no link</source>
         <target state="translated" state-qualifier="leveraged-mt">该问题未提供链接</target>
         <note>A problem's Open Link where it gives none.</note>
+      </trans-unit>
+      <trans-unit id="UpgradeUnfixed">
+        <source>What an upgrade left for you has no fix to offer</source>
+        <target state="translated" state-qualifier="leveraged-mt">升级留给你处理的事项没有可提供的修复</target>
+        <note>Why Show Fixes is greyed on a row of Problems' Upgrade tab.</note>
       </trans-unit>
       <trans-unit id="ToolsetUnfixed">
         <source>No fix is offered for a problem of the toolset or the environment</source>
@@ -1928,9 +2258,9 @@ Godot 的无界面编辑器
         <note>Mark Object on a row whose value is no object (a number, a bool), which is copied as it goes.</note>
       </trans-unit>
       <trans-unit id="NoCloneChosen">
-        <source>Choose a group of clones in the Clones window</source>
-        <target state="translated" state-qualifier="leveraged-mt">请在“克隆”窗口中选择一组克隆</target>
-        <note>Compare Clones Side by Side and Extract Method from Clones with no group of clones chosen in the Clones window.</note>
+        <source>Choose a group of clones on the Clones tab</source>
+        <target state="translated" state-qualifier="leveraged-mt">请在“克隆”选项卡中选择一组克隆</target>
+        <note>Compare Clones Side by Side and Extract Method from Clones with no group of clones chosen on the Clones tab of the window Code Quality.</note>
       </trans-unit>
       <trans-unit id="FirstClone">
         <source>This is the group's first clone</source>
@@ -1990,7 +2320,7 @@ Godot 的无界面编辑器
       <trans-unit id="CoverageDebugged">
         <source>Coverage is not measured while debugging: a debugged test host runs its code as built, for breakpoints and Hot Reload</source>
         <target state="translated" state-qualifier="leveraged-mt">调试时不测量覆盖率：被调试的测试主机按生成的原样运行其代码，以支持断点和热重载</target>
-        <note>tests_run asked to debug and measure coverage at once; and, where a run with coverage debugs its tests, why they are not measured, in the Coverage window's summary.</note>
+        <note>test_run asked to debug and measure coverage at once; and, where a run with coverage debugs its tests, why they are not measured, in the Coverage window's summary.</note>
       </trans-unit>
       <trans-unit id="CoverageOnDevice">
         <source>A device test project's tests run in its app, where coverage is not measured</source>
@@ -2051,6 +2381,16 @@ Godot 的无界面编辑器
         <source>This is the live stop: the steps back go to the moments recorded before it</source>
         <target state="translated" state-qualifier="leveraged-mt">这是当前停止点：各项后退操作会转到之前录制的时刻</target>
         <note>Step Forward at the live stop.</note>
+      </trans-unit>
+      <trans-unit id="StepBackOfStoppedThread">
+        <source>Step Back goes through the calls of {thread}, the thread the program stopped on: choose that thread to step back</source>
+        <target state="translated" state-qualifier="leveraged-mt">“后退一步”会沿程序停止所在的线程 {thread} 的调用后退：请选择该线程以后退</target>
+        <note>Step Back asked with another thread chosen in the Debug window than the one stopped. {thread} is the stopped thread's name (Main Thread).</note>
+      </trans-unit>
+      <trans-unit id="StepsStoppedThreadAlone">
+        <source>This program's debugger steps only the thread it stopped on: choose that thread to step</source>
+        <target state="translated" state-qualifier="leveraged-mt">此程序的调试器只能单步执行其停止所在的线程：请选择该线程以单步执行</target>
+        <note>A step asked with another thread chosen in the Debug window than the one stopped, of a program debugged by Godot's GDScript debugger, which steps no other.</note>
       </trans-unit>
       <trans-unit id="NextStatementAtLiveStop">
         <source>Only the live stop takes Set Next Statement: a recorded moment has passed, and the program goes on from where it stopped</source>
@@ -2397,6 +2737,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">{project} 未加载到 C# 语言服务器中，服务器中没有其任何代码可用于回答：{error}。修复该问题后它会重新加载；不带路径的 diagnostics 会列出每个项目加载时遇到的问题</target>
         <note>A C# code tool asked about a file of a project the language server met an error loading; diagnostics is the agent's tool.</note>
       </trans-unit>
+      <trans-unit id="SdkOlderThanRead">
+        <source>This folder's .NET SDK, {sdk}, is too old for Passenger to read its projects with: {least} is the oldest it can</source>
+        <target state="translated" state-qualifier="leveraged-mt">此文件夹的 .NET SDK {sdk} 太旧，Passenger 无法用它读取其中的项目：可用的最旧版本是 {least}</target>
+        <note>The .NET SDK the folder picks (by its global.json, or the only one there) is so old that its MSBuild lacks what Passenger reads projects by; {sdk} and {least} are versions, 2.1.202 and 2.1.300.</note>
+      </trans-unit>
       <trans-unit id="NoneWhileProjectsUnloaded">
         <source>{none}, but the C# language server met errors loading {projects}, whose code it may not hold: {errors}</source>
         <target state="translated" state-qualifier="leveraged-mt">{none}，但 C# 语言服务器在加载 {projects} 时遇到错误，可能不包含其代码：{errors}</target>
@@ -2465,12 +2810,27 @@ Godot 的无界面编辑器
       <trans-unit id="McpServerIsThePersons">
         <source>Enable MCP server is the person's to change in Settings, never an agent's</source>
         <target state="translated" state-qualifier="leveraged-mt">“启用 MCP 服务器”只能由用户在“设置”中更改，智能体不能更改</target>
-        <note>An agent's settings_set of Enable MCP Server, which lets agents in without asking the person.</note>
+        <note>An agent's ide_set of Enable MCP Server, which lets agents in without asking the person.</note>
       </trans-unit>
       <trans-unit id="AgentFoldersAreThePersons">
         <source>The folders agents join unasked are the person's to change, by the window's question and in Settings, never an agent's</source>
         <target state="translated" state-qualifier="leveraged-mt">智能体无需询问即可加入的文件夹只能由用户通过窗口的提问和“设置”更改，智能体不能更改</target>
-        <note>An agent's settings_set of the folders agents join without asking the person.</note>
+        <note>An agent's ide_set of the folders agents join without asking the person.</note>
+      </trans-unit>
+      <trans-unit id="LocalHistoryIsThePersons">
+        <source>Keep Local History is the person's to change in Settings, never an agent's: turned off, nothing an agent's changes write over is kept to put back</source>
+        <target state="translated" state-qualifier="leveraged-mt">“保留本地历史记录”只能由用户在设置中更改，代理不能更改：关闭后，代理的更改覆盖的内容都不会保留以便还原</target>
+        <note>An agent's ide_set of Keep Local History, which decides whether Local History keeps each version of the open folder's files.</note>
+      </trans-unit>
+      <trans-unit id="RecentSolutionsAreThePersons">
+        <source>Keep recent solutions is the person's to change in Settings, never an agent's: turned off, the list of what they opened is cleared</source>
+        <target state="translated" state-qualifier="leveraged-mt">“记住最近的解决方案”只能由用户在设置中更改，代理不能更改：关闭后，其打开过的内容列表会被清空</target>
+        <note>An agent's ide_set of Keep recent solutions, which decides whether Passenger keeps the solutions opened lately.</note>
+      </trans-unit>
+      <trans-unit id="LocalHistoryOff">
+        <source>Local History is off, so it keeps nothing new: {place} turns it on</source>
+        <target state="translated" state-qualifier="leveraged-mt">本地历史记录已关闭，因此不保留新内容：{place} 可将其打开</target>
+        <note>Local History's window's banner, Put Label's refusal and an agent's answer while Keep Local History is off. {place} is that row's place in Settings.</note>
       </trans-unit>
       <trans-unit id="AllowingToolsIsThePersons">
         <source>Only the person allows an agent's tool beyond one call, in its question, or takes that back in Settings, never an agent</source>
@@ -2480,17 +2840,22 @@ Godot 的无界面编辑器
       <trans-unit id="UpdateChecksAreThePersons">
         <source>Check for updates is the person's to change in Settings, never an agent's: turned off, Passenger hears of no newer release, a security release included</source>
         <target state="translated" state-qualifier="leveraged-mt">“检查更新”只能由用户在“设置”中更改，智能体不能更改：关闭后，Passenger 将得不到任何新版本的消息，包括安全版本</target>
-        <note>An agent's settings_set of Check for Updates, which decides whether Passenger asks for its newer releases and downloads them.</note>
+        <note>An agent's ide_set of Check for Updates, which decides whether Passenger asks for its newer releases and downloads them.</note>
+      </trans-unit>
+      <trans-unit id="PreviewsAreThePersons">
+        <source>Get preview releases is the person's to change in Settings, never an agent's: it decides whether unfinished versions of Passenger are installed</source>
+        <target state="translated" state-qualifier="leveraged-mt">“获取预览版”只能由用户在“设置”中更改，智能体不能更改：它决定是否安装尚未完成的 Passenger 版本</target>
+        <note>An agent's ide_set of Get preview releases, which decides whether Passenger offers and installs previews of its releases.</note>
       </trans-unit>
       <trans-unit id="SettingNamesProgram">
         <source>{setting} names a program Passenger runs, or code it loads: the person sets it in Settings, never an agent</source>
         <target state="translated" state-qualifier="leveraged-mt">{setting} 指定了 Passenger 运行的程序或加载的代码：由用户在“设置”中设置，智能体不能设置</target>
-        <note>An agent's settings_set of a setting ({setting}, as settings.json names it) naming a program Passenger runs or a package of code it loads.</note>
+        <note>An agent's ide_set of a setting ({setting}, as settings.json names it) naming a program Passenger runs or a package of code it loads.</note>
       </trans-unit>
       <trans-unit id="SettingNamesServers">
         <source>{setting} decides which servers this machine sends requests to: the person sets it in Settings, never an agent</source>
         <target state="translated" state-qualifier="leveraged-mt">{setting} 决定此计算机向哪些服务器发送请求：由用户在“设置”中设置，智能体不能设置</target>
-        <note>An agent's settings_set of a setting ({setting}, as settings.json names it) deciding which servers Passenger asks of its own accord (the symbol servers a library's symbols are downloaded from).</note>
+        <note>An agent's ide_set of a setting ({setting}, as settings.json names it) deciding which servers Passenger asks of its own accord (the symbol servers a library's symbols are downloaded from).</note>
       </trans-unit>
       <trans-unit id="CommandMadeByInstaller">
         <source>On Windows, Passenger's installer puts the {command} command on your Path, and uninstalling takes it off</source>
@@ -2551,6 +2916,11 @@ Godot 的无界面编辑器
         <source>Nothing to {verb, select, run {run} debug {debug} profile {profile} other {{verb}}}: no executable project</source>
         <target state="translated" state-qualifier="leveraged-mt">没有可{verb, select, run {运行} debug {调试} profile {探查} other { {verb} }}的内容：没有可执行项目</target>
         <note>Run, Debug or Profile (the verb) where the folder has no executable project to run.</note>
+      </trans-unit>
+      <trans-unit id="NothingReadTo">
+        <source>Nothing to {verb, select, run {run} debug {debug} profile {profile} other {{verb}}} yet: the projects are still being read</source>
+        <target state="translated" state-qualifier="leveraged-mt">暂无可{verb, select, run {运行} debug {调试} profile {探查} other { {verb} }}的内容：仍在读取项目</target>
+        <note>Run, Debug or Profile (the verb) asked as a folder opens, before MSBuild has said which of its projects are executable.</note>
       </trans-unit>
       <trans-unit id="GoDotTestNeverRunsIn">
         <source>{game} never runs its GoDotTest tests: no scene of it calls GoTest.RunTests, neither its main scene nor a test scene (GoDotTest's README makes one in {folder}), so Godot is not started for them</source>
@@ -2632,6 +3002,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">未读取任何可与其步骤匹配的步骤定义（C# 语言服务器未接收 {project} 的任何内容，其加载失败：{loadError}）：没有步骤标记为未定义，也没有标记其定义无法接受的实参</target>
         <note>A feature's diagnostics where its project's last load failed with an error.</note>
       </trans-unit>
+      <trans-unit id="StepsUnmatchedNoReqnroll">
+        <source>Its steps are matched against no step definitions in {project}, as the C# language server finds neither Reqnroll nor SpecFlow among its references: no step is marked undefined there, nor an argument its definition cannot take</source>
+        <target state="translated" state-qualifier="leveraged-mt">其步骤未与 {project} 中的任何步骤定义匹配，因为 C# 语言服务器在该项目的引用中既未找到 Reqnroll，也未找到 SpecFlow：那里没有步骤标记为未定义，也没有标记其定义无法接受的实参</target>
+        <note>A feature's diagnostics where a project that compiles the feature, {project} its file's path, references neither Reqnroll nor SpecFlow.</note>
+      </trans-unit>
       <trans-unit id="NotRunning">
         <source>{name} is not running</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} 未运行</target>
@@ -2662,6 +3037,16 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">{table} 的行 {key} 在读取后已被删除，因此未写入任何内容：请重新读取该表</target>
         <note>A table's changes reaching a row deleted since it was read.</note>
       </trans-unit>
+      <trans-unit id="IndexNotWritten">
+        <source>{index} is an index of the kind {kind}, which DB Deck doesn't write a script of yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">{index} 是 {kind} 类型的索引，DB Deck 目前还不能为其编写脚本</target>
+        <note>Why an index's definition isn't shown, changed or made again, and in a table's definition the comment in its place: SQL Server's XML or spatial index. {kind} is the kind as the database names it.</note>
+      </trans-unit>
+      <trans-unit id="RowNotToldApart">
+        <source>The row {key} of {table} can't be told apart by its key, as the database shows it with fewer digits than it compares: nothing was written. Change it by a statement in a query console.</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法通过键区分 {table} 的行 {key}，因为数据库显示的位数少于其比较时使用的位数：未写入任何内容。请在查询控制台中用语句更改它。</target>
+        <note>A table's changes reaching a row that isn't found by its key as it was read, where the key's type (MySQL's float) is shown rounded.</note>
+      </trans-unit>
       <trans-unit id="RowChanged">
         <source>The row {key} of {table} changed since it was read, so nothing was written: read the table again</source>
         <target state="translated" state-qualifier="leveraged-mt">{table} 的行 {key} 在读取后已更改，因此未写入任何内容：请重新读取该表</target>
@@ -2670,7 +3055,57 @@ Godot 的无界面编辑器
       <trans-unit id="NotAValueOf">
         <source>''{text}' is no {kind} for {column}</source>
         <target state="translated" state-qualifier="leveraged-mt">“{text}”不是 {column} 的有效值（{kind}）</target>
-        <note>A file's cell its column's type does not read.</note>
+        <note>A DynamoDB attribute of bytes written with text that is no Base64.</note>
+      </trans-unit>
+      <trans-unit id="UnfitValue">
+        <source>{column} is {takes, select, whole {a whole number} number {a number} truth {true or false} date {a date} moment {a date and time} time {a time} guid {a GUID} other {Base64 or 0x-hex bytes}} ({type}), not {empty, select, true {empty text: NULL stands for no value} neither {empty text, and it takes no NULL} other {''{text}''}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{column} 应为 {takes, select, whole {整数} number {数字} truth {true 或 false} date {日期} moment {日期和时间} time {时间} guid {GUID} other {Base64 或 0x 十六进制字节}} ({type})，而不是{empty, select, true {空文本：没有值用 NULL 表示} neither {空文本，而且该列也不接受 NULL} other {“{text}”}}</target>
+        <note>Why a value doesn't fit a database column, the tip of its marked cell: Height is a number (REAL), not 'tall'. {column} the column's name; {takes} what its type takes; {type} the type as the database names it; {empty} whether the value is empty text, neither where the column takes no NULL either; {text} the value as written.</note>
+      </trans-unit>
+      <trans-unit id="UnfitAt">
+        <source>Row {row, number}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">第 {row, number} 行：{why}</target>
+        <note>A cell of a database table written with a value that doesn't fit its column, said in the status bar; {why} is UnfitValue's sentence.</note>
+      </trans-unit>
+      <trans-unit id="UnfitAtKey">
+        <source>The row {key}, on another page: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">另一页上的行 {key}：{why}</target>
+        <note>As UnfitAt, of a row not on the page shown: {key} its primary key's value; {why} is UnfitValue's sentence.</note>
+      </trans-unit>
+      <trans-unit id="ImportCellsBeyond">
+        <source>It has {cells, plural, one {# cell} other {# cells}} more than the file has columns, which would be left out: {text}</source>
+        <target state="translated" state-qualifier="leveraged-mt">它比文件的列多 {cells, plural, other {# 个单元格}}，多出的内容会被略去：{text}</target>
+        <note>Why a row of a file to import doesn't fit, under its row's number: a separator left unquoted in a text parts it in two cells. {text} is what those cells hold.</note>
+      </trans-unit>
+      <trans-unit id="ImportColumnsMoved">
+        <source>The columns of {file} have changed since they were read. Look them over as they are now, then import.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 的列在读取之后发生了变化。请查看它们现在的样子，然后再导入。</target>
+        <note>Said in Import Data, and as why an import stopped, where another program wrote the file with other columns, or in another order, after its first rows were shown; the dialog has read it again.</note>
+      </trans-unit>
+      <trans-unit id="OneCellToWrite">
+        <source>Choose one cell to write in it</source>
+        <target state="translated" state-qualifier="leveraged-mt">请只选择一个单元格来写入</target>
+        <note>A character typed, Enter or F2 in a table with whole rows, whole columns or all of it chosen.</note>
+      </trans-unit>
+      <trans-unit id="DeleteClearsOneCell">
+        <source>Delete clears one cell. To delete the rows, choose {title} in the cells' menu</source>
+        <target state="translated" state-qualifier="leveraged-mt">Delete 只清除一个单元格。要删除行，请在单元格菜单中选择“{title}”</target>
+        <note>The Delete or Backspace key in a table with whole rows or all of it chosen; {title} is that menu's item: Delete 3 Rows.</note>
+      </trans-unit>
+      <trans-unit id="CommitShownOtherwise">
+        <source>Nothing ran: the console is in {held}, and its drop-down said otherwise. It shows {held} now</source>
+        <target state="translated" state-qualifier="leveraged-mt">未运行任何内容：控制台处于“{held}”模式，而其下拉列表显示的是另一种模式。现在显示为“{held}”</target>
+        <note>A query console's run stopped because its commit drop-down showed another mode than the console was in; {held} is the mode it is in, as the drop-down names it: Auto-commit or Manual commit.</note>
+      </trans-unit>
+      <trans-unit id="ConnectionMoved">
+        <source>Nothing ran: {connection} changed since this was asked. Check it, then run again</source>
+        <target state="translated" state-qualifier="leveraged-mt">未运行任何内容：提出请求后，连接“{connection}”已更改。请检查该连接，然后重新运行</target>
+        <note>A query console's run stopped because its connection opens another database, or is marked otherwise, than as the run was asked, its question answered meanwhile; {connection} is the connection's name.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseShownOtherwise">
+        <source>Nothing ran: the console runs in the database {held}, and its drop-down said otherwise. It shows {held} now</source>
+        <target state="translated" state-qualifier="leveraged-mt">未运行任何内容：控制台在数据库“{held}”中运行，而其下拉列表显示的是另一个。现在显示为“{held}”</target>
+        <note>A query console's run stopped because its database drop-down showed another database than the console was in; {held} is the one it is in.</note>
       </trans-unit>
       <trans-unit id="RowRefused">
         <source>Row {row, number} of {file} was refused, so nothing was written: {why}</source>
@@ -2787,6 +3222,46 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">{project} 中的 Passenger 插件版本为 {version}，不接受智能体的操作：“安装 Passenger 的 Godot 插件…”会更新它，Godot 编辑器会在下次打开项目时加载它</target>
         <note>An agent's act in Godot's editor whose addon is older than one that takes it.</note>
       </trans-unit>
+      <trans-unit id="NoEngineProjectFor">
+        <source>The open folder holds no Godot project (project.godot) and no Unity project (ProjectSettings/ProjectVersion.txt beside an Assets folder), whose editors {tool} acts in</source>
+        <target state="translated" state-qualifier="leveraged-mt">打开的文件夹中既没有 Godot 项目（project.godot），也没有 Unity 项目（Assets 文件夹旁的 ProjectSettings/ProjectVersion.txt），{tool} 在它们的编辑器中执行操作</target>
+        <note>An agent's act in a game engine's editor ({tool}) asked of a folder that holds no Godot or Unity project.</note>
+      </trans-unit>
+      <trans-unit id="EngineProjectUnnamedFor">
+        <source>The folder holds a Godot project and a Unity project: name the scene by its path, which tells whose editor {tool} acts in</source>
+        <target state="translated" state-qualifier="leveraged-mt">该文件夹包含一个 Godot 项目和一个 Unity 项目：请按路径指定场景，路径决定 {tool} 在哪个编辑器中执行操作</target>
+        <note>An agent's act in a game engine's editor ({tool}) naming no scene, in a folder holding both a Godot project and a Unity project.</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorOfPersonBy">
+        <source>{tool} acts in the person's own Unity Editor, which connects to the Passenger window they use, never to an agent's own: attach to that window (--mcp-attach)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{tool} 在用户自己的 Unity 编辑器中执行操作，该编辑器连接到用户使用的 Passenger 窗口，而不会连接到智能体自己的 Passenger：请附加到该窗口（--mcp-attach）</target>
+        <note>An agent's act in the Unity Editor ({tool}) from its own Passenger, which no editor of the person's reaches.</note>
+      </trans-unit>
+      <trans-unit id="NoUnityPackageIn">
+        <source>Passenger's Unity package is not in {project}: {install} puts it there (asking the person), and the Unity Editor connects once it next loads the project's code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 的 Unity 包不在 {project} 中：{install} 会将其放入（会询问用户），Unity 编辑器在下次加载项目代码时即会连接</target>
+        <note>An agent's act in the Unity Editor on a project without Passenger's package: {project} the Unity project's name, {install} the menu place of Install Passenger's Unity Package….</note>
+      </trans-unit>
+      <trans-unit id="NoUnityEditorConnected">
+        <source>No Unity Editor on {project} is connected: open the project in Unity ({open}), whose Passenger's package connects to this window</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有连接到 {project} 的 Unity 编辑器：请在 Unity 中打开该项目（{open}），其 Passenger 包会连接到此窗口</target>
+        <note>An agent's act in the Unity Editor on a project whose editor is not connected: {project} the Unity project's name, {open} the menu place of Open in Unity Editor.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageOlderAt">
+        <source>Passenger's Unity package in {project} is version {version}, which takes no agent's edits: {install} updates it, and the Unity Editor takes it as it next loads the project's code</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 中的 Passenger Unity 包版本为 {version}，不接受智能体的编辑：{install} 会更新它，Unity 编辑器会在下次加载项目代码时加载它</target>
+        <note>An agent's act in the Unity Editor whose package is older than one that takes it: {project} the Unity project's name, {version} the package's link version, {install} the menu place of Install Passenger's Unity Package….</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageRecordsNoFramesAt">
+        <source>Passenger's Unity package in {project} is version {version}, which records none of Unity's frames, so the run holds Passenger's samples alone: {install} updates it, and the Unity Editor takes it as it next loads the project's code</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 中的 Passenger Unity 包版本为 {version}，不会记录 Unity 的帧，因此此次运行只包含 Passenger 的样本：{install} 会更新它，Unity 编辑器会在下次加载项目代码时加载它</target>
+        <note>Said as the profiler records a Unity Editor's Play mode whose project's copy of Passenger's package is too old to record Unity's own frames: {project} the Unity project's name, {version} the package's link version, {install} the menu place of Install Passenger's Unity Package….</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorPlaysFor">
+        <source>{tool} acts on the Unity Editor's scenes outside Play mode, and the editor on {project} plays: the ui_ tools reach its scenes until it stops</source>
+        <target state="translated" state-qualifier="leveraged-mt">{tool} 在播放模式之外操作 Unity 编辑器的场景，而 {project} 上的编辑器正在播放：在它停止之前，app_ 工具可访问其场景</target>
+        <note>An agent's act in the Unity Editor ({tool}) while it is in Play mode, whose scenes the agent's ui_ tools reach then: {project} the Unity project's name.</note>
+      </trans-unit>
       <trans-unit id="GodotSolutionNamesNone">
         <source>Godot carries a game's C# in an export only where a .sln or .slnx in {folder} names {project}, and none there does: Make Godot's Solution makes one</source>
         <target state="translated" state-qualifier="leveraged-mt">只有当 {folder} 中的 .sln 或 .slnx 指定了 {project} 时，Godot 才会在导出中包含游戏的 C#，而那里没有这样的文件：“创建 Godot 的解决方案”会创建一个</target>
@@ -2832,6 +3307,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">{name} 已保存</target>
         <note>Save where the file shown has nothing to save.</note>
       </trans-unit>
+      <trans-unit id="NoCodeToStopIn">
+        <source>This kind of file ({language}) has no code to stop in</source>
+        <target state="translated" state-qualifier="leveraged-mt">此类文件（{language}）中没有可停下的代码</target>
+        <note>Why no breakpoint can be set in a file: no program debugged ever stops in one of its kind. {language} is the kind, as the status bar names it (YAML, JSON, Text).</note>
+      </trans-unit>
       <trans-unit id="ShownWithNoLines">
         <source>{name} is {shown}, with no lines</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} 是{shown}，没有文本行</target>
@@ -2840,12 +3320,32 @@ Godot 的无界面编辑器
       <trans-unit id="X86DebuggerMissingBecause">
         <source>it {runs}, and {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">它{runs}，并且{why}</target>
-        <note>Why a 32-bit program is not debugged: it runs as one ({runs}), and the debugger's 32-bit host could not be had ({why}).</note>
+        <note>Why a program of another processor than Passenger's is not debugged: how it runs ({runs}: as a 32-bit program, as an x64 one), and why the debugger's host for it could not be had ({why}).</note>
+      </trans-unit>
+      <trans-unit id="DebuggerNotEmulated">
+        <source>it runs as an x64 program, by Rosetta: Passenger for Apple silicon runs it but can''t debug it</source>
+        <target state="translated" state-qualifier="leveraged-mt">它通过 Rosetta 作为 x64 程序运行：适用于 Apple 芯片的 Passenger 可以运行它，但不能调试它</target>
+        <note>Why a program built for x64 is not debugged on a Mac with Apple silicon, after the program's name: .NET's debugging library for x64 loads into no Arm64 program.</note>
+      </trans-unit>
+      <trans-unit id="DebuggerHostNone">
+        <source>it runs as an Arm64 program, and this Passenger is the x64 one: Passenger for Arm64 debugs it</source>
+        <target state="translated" state-qualifier="leveraged-mt">它以 Arm64 程序运行，而此 Passenger 是 x64 版本：适用于 Arm64 的 Passenger 可以调试它</target>
+        <note>Why a program is not debugged where Passenger's x64 build runs on Arm64 Windows, after the program's name.</note>
       </trans-unit>
       <trans-unit id="X86RuntimeLacking">
         <source>it {runs}, on the x86 .NET in {root}, which has no {named}: install the {named} for x86</source>
         <target state="translated" state-qualifier="leveraged-mt">它{runs}，使用的是 {root} 中的 x86 .NET，而其中没有 {named}：请安装适用于 x86 的 {named}</target>
         <note>Why a 32-bit program does not run: it runs as one ({runs}) on an x86 .NET that lacks what it runs on.</note>
+      </trans-unit>
+      <trans-unit id="X64RuntimeLacking">
+        <source>it {runs}, on the x64 .NET in {root}, which has no {named}: install the {named} for x64</source>
+        <target state="translated" state-qualifier="leveraged-mt">它{runs}，使用 {root} 中的 x64 .NET，其中没有 {named}：请安装适用于 x64 的 {named}</target>
+        <note>Why an x64 program does not run on Arm64 Windows or Apple silicon: it runs as one ({runs}), by emulation, on an x64 .NET that lacks what it runs on.</note>
+      </trans-unit>
+      <trans-unit id="RuntimeLacking">
+        <source>it runs on the {named}, which no .NET found here has. Looked in {places}</source>
+        <target state="translated" state-qualifier="leveraged-mt">它在 {named} 上运行，但此处找到的 .NET 均不包含它。已查找：{places}</target>
+        <note>Why a program does not start: {named} is the runtime it needs with its version (.NET Runtime 10.0), {places} the folders of the .NET installations looked in.</note>
       </trans-unit>
       <trans-unit id="AndroidBuiltOnlyOn">
         <source>Android apps are built only on {builders}: {why}</source>
@@ -2861,16 +3361,6 @@ Godot 的无界面编辑器
         <source>No Android device is connected and no emulator is made: connect a device with USB debugging on, or make an emulator in Android Studio's Device Manager or with the Android SDK's avdmanager ({avdManager} create avd)</source>
         <target state="translated" state-qualifier="leveraged-mt">未连接 Android 设备，也未创建仿真器：请连接已打开 USB 调试的设备，或在 Android Studio 的 Device Manager 中、或使用 Android SDK 的 avdmanager（{avdManager} create avd）创建仿真器</target>
         <note>The Android workload listed no device or emulator, naming the SDK's avdmanager.</note>
-      </trans-unit>
-      <trans-unit id="GitCannotBringSaying">
-        <source>Git cannot bring them to {to}: {said}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Git 无法将它们带到 {to}：{said}</target>
-        <note>A checkout's question of uncommitted changes, where git refuses to carry them, in git's own words.</note>
-      </trans-unit>
-      <trans-unit id="GitCannotBringOver">
-        <source>Git cannot bring them: {to} changes {files} too, which checking it out would write over</source>
-        <target state="translated" state-qualifier="leveraged-mt">Git 无法带上它们：{to} 也更改了 {files}，签出它会覆盖这些文件</target>
-        <note>A checkout's question of uncommitted changes, where git refuses to carry them, naming the files it would write over.</note>
       </trans-unit>
       <trans-unit id="UncommittedInTheWay">
         <source>Your uncommitted changes to {files} are in the way of {what}: commit, stash or discard them first</source>
@@ -3012,6 +3502,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">没有正在运行的内容</target>
         <note>Why Stop and Stop All are greyed: no program runs, is debugged or profiled, and no build or work they stop is under way.</note>
       </trans-unit>
+      <trans-unit id="NothingToRerun">
+        <source>Rerun cannot start {program} again: no run configuration of the folder started it</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法重新启动 {program}：它不是由此文件夹的任何运行配置启动的</target>
+        <note>Rerun in the Run or Debug window over a program no configuration started, a test run's or an export among them.</note>
+      </trans-unit>
       <trans-unit id="ContinuousTestingOffAt">
         <source>Continuous testing is off: {place} turns it on</source>
         <target state="translated" state-qualifier="leveraged-mt">连续测试已关闭：“{place}”可将其打开</target>
@@ -3141,6 +3636,146 @@ Godot 的无界面编辑器
         <source>{name}'s declaration could not be opened</source>
         <target state="translated" state-qualifier="leveraged-mt">无法打开 {name} 的声明</target>
         <note>A refactoring asked in a class diagram, whose type's or member's file could not be opened in the editor to run it there. {name} is the type's or member's name.</note>
+      </trans-unit>
+      <trans-unit id="NotTheRepositorys">
+        <source>{setting} is yours alone to set, never a repository's: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{setting} 只能由你设置，存储库不能设置：{why}</target>
+        <note>A setting ({setting}, as settings.json names it) that a repository's .passenger/settings.json may not set, said where that file sets it and on its row greyed in Settings under This repository; {why} is one of the Persons… reasons.</note>
+      </trans-unit>
+      <trans-unit id="PersonsEverywhere">
+        <source>it is in force in every window at once</source>
+        <target state="translated" state-qualifier="leveraged-mt">它同时作用于每个窗口</target>
+        <note>Why a repository may not set a setting: the look, the language, the keys and the logs are the whole app's, in every window. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsLayout">
+        <source>it lays out your windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">它决定你的窗口布局</target>
+        <note>Why a repository may not set a setting: the tool windows' and menus' arrangement is the person's. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsSight">
+        <source>it is how you see the code</source>
+        <target state="translated" state-qualifier="leveraged-mt">它决定你看到代码的样子</target>
+        <note>Why a repository may not set a setting: fonts, hints, folds and what the editor shows are the person's. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsHands">
+        <source>it is how you type and work</source>
+        <target state="translated" state-qualifier="leveraged-mt">它决定你如何输入和工作</target>
+        <note>Why a repository may not set a setting: Vim mode, typing help, saving and how things open are the person's. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsAttention">
+        <source>it asks you, or calls on your attention</source>
+        <target state="translated" state-qualifier="leveraged-mt">它会询问你，或提醒你注意</target>
+        <note>Why a repository may not set a setting: questions Passenger asks, sounds and a window coming forward are the person's. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsReach">
+        <source>it names a program, a server or a host, or reaches the network</source>
+        <target state="translated" state-qualifier="leveraged-mt">它指定程序、服务器或主机，或访问网络</target>
+        <note>Why a repository may not set a setting: what runs on the person's computer and what it sends out are theirs. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsAgents">
+        <source>it decides what agents may do</source>
+        <target state="translated" state-qualifier="leveraged-mt">它决定代理可以做什么</target>
+        <note>Why a repository may not set a setting: what AI agents may do in Passenger is the person's. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsTrust">
+        <source>it decides whose code runs on your computer</source>
+        <target state="translated" state-qualifier="leveraged-mt">它决定谁的代码在你的计算机上运行</target>
+        <note>Why a repository may not set the folders trusted. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsUnasked">
+        <source>it runs the folder's tests unasked</source>
+        <target state="translated" state-qualifier="leveraged-mt">它会在未经要求时运行文件夹的测试</target>
+        <note>Why a repository may not turn continuous testing on. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="SetByRepository">
+        <source>This repository's .passenger/settings.json sets {setting}: change it there, or in Settings under This repository</source>
+        <target state="translated" state-qualifier="leveraged-mt">此存储库的 .passenger/settings.json 设置了 {setting}：请在那里更改，或在设置的“此存储库”下更改</target>
+        <note>An action that changes a setting ({setting}, as settings.json names it) refused while the repository the window's folder is in sets it, so the person's own value would not take effect here.</note>
+      </trans-unit>
+      <trans-unit id="NoTeamFilesToMove">
+        <source>No team file Git tracks is left at the folder's top to move into .passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">文件夹顶层没有剩下需要移入 .passenger 的、由 Git 跟踪的团队文件</target>
+        <note>Move Team Files into .passenger with nothing to move: passenger-runs.json and passenger-layers.json are in the folder's .passenger, or not tracked by Git at its top.</note>
+      </trans-unit>
+      <trans-unit id="NoUnityEditorMakes">
+        <source>New Project makes a Unity project with Unity {version} or later: Unity Hub knows of none, and {place} names none</source>
+        <target state="translated" state-qualifier="leveraged-mt">新建项目使用 Unity {version} 或更高版本创建 Unity 项目，但 Unity Hub 中没有这样的版本，{place} 中也未指定</target>
+        <note>No Unity editor makes a project: {version} the least Unity version (7000.0.0a23), {place} the Settings page that names one; Unity Hub is Unity's installer.</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorTooOld">
+        <source>The Unity editor chosen is {found}: New Project makes a Unity project with Unity {version} or later</source>
+        <target state="translated" state-qualifier="leveraged-mt">所选的 Unity 编辑器是 {found}：新建项目使用 Unity {version} 或更高版本创建 Unity 项目</target>
+        <note>The Unity editor found is older than New Project takes: {found} its version, {version} the least.</note>
+      </trans-unit>
+      <trans-unit id="UnityPlayerOnBackend">
+        <source>Unity {version} builds {platform}'s player with {backends} alone, and Passenger runs and debugs .NET (CoreCLR) players only</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {version} 仅使用 {backends} 生成 {platform} 的播放器，而 Passenger 只运行和调试 .NET (CoreCLR) 播放器</target>
+        <note>Why Export of a Unity project refuses a platform: {version} the Unity editor's version (7000.0.0a23), {platform} the platform as Unity names it (Android), {backends} the scripting backends its player runs on (IL2CPP); CoreCLR and IL2CPP are Unity's names of its backends.</note>
+      </trans-unit>
+      <trans-unit id="UnityPlayerNoCoreClr">
+        <source>Unity {version} builds no CoreCLR player for {platform}, and Passenger runs and debugs .NET (CoreCLR) players only</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {version} 不为 {platform} 生成 CoreCLR 播放器，而 Passenger 只运行和调试 .NET (CoreCLR) 播放器</target>
+        <note>Why Export of a Unity project refuses a platform whose player runs on no CoreCLR in that editor: {version} the Unity editor's version (7000.0.0a23), {platform} the platform as Unity names it (iOS).</note>
+      </trans-unit>
+      <trans-unit id="UnityModuleMissing">
+        <source>{platform}'s CoreCLR player needs {module} of Unity {version}, which is not installed: add it to that editor with Unity Hub</source>
+        <target state="translated" state-qualifier="leveraged-mt">{platform} 的 CoreCLR 播放器需要 Unity {version} 的 {module}，但它未安装: 请使用 Unity Hub 将其添加到该编辑器</target>
+        <note>Why Export of a Unity project refuses a platform whose build support is not installed: {platform} the platform as Unity names it (Windows), {module} the module's name as Unity Hub lists it (Windows Build Support (CoreCLR)), {version} the editor's version; Unity Hub is Unity's installer.</note>
+      </trans-unit>
+      <trans-unit id="UnityBuildSupportUnlisted">
+        <source>Unity {version} has no build support for {platform} installed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {version} 未安装 {platform} 的生成支持</target>
+        <note>Why Export of a Unity project refuses a platform whose build support is not installed, where Unity Hub lists no modules for the editor: {version} the editor's version, {platform} the platform as Unity names it.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageExportsOlder">
+        <source>Passenger's Unity package in {project} is older than the one that exports players: {install} updates it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 中的 Passenger Unity 包早于导出播放器的版本: {install} 会更新它</target>
+        <note>Why Export of a Unity project did not start: the project's copy of Passenger's package differs from this Passenger's. {project} the Unity project's name, {install} the menu place of Install Passenger's Unity Package….</note>
+      </trans-unit>
+      <trans-unit id="LoginChanged">
+        <source>How {connection} signs in was changed, so its sign-in wasn't sent: confirm the change in DB Deck yourself</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} 的登录方式已更改，因此未发送其登录信息：请亲自在“数据库工作台”中确认该更改</target>
+        <note>A database connection refused, its server the same but its user, encryption or another setting changed in its shared file: {connection} is its name. Also what an AI agent is told, "yourself" being the person.</note>
+      </trans-unit>
+      <trans-unit id="NotSshHost">
+        <source>"{host}" can't be an SSH host, so nothing was connected: edit the connection's tunnel</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{host}”不能是 SSH 主机，因此未建立任何连接：请编辑该连接的隧道</target>
+        <note>A database connection's SSH tunnel refused before ssh sees it: {host} is the tunnel's host as a shared file gives it, holding characters no host has.</note>
+      </trans-unit>
+      <trans-unit id="NotSshPort">
+        <source>{port} can't be an SSH port, so nothing was connected: edit the connection's tunnel</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{port}”不能是 SSH 端口，因此未建立任何连接：请编辑该连接的隧道</target>
+        <note>A database connection's SSH tunnel refused before ssh sees it: {port} is the tunnel's port as a shared file gives it, outside 1 to 65535.</note>
+      </trans-unit>
+      <trans-unit id="NotSshUser">
+        <source>"{user}" can't be an SSH user, so nothing was connected: edit the connection's tunnel</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{user}”不能是 SSH 用户，因此未建立任何连接：请编辑该连接的隧道</target>
+        <note>A database connection's SSH tunnel refused before ssh sees it: {user} is the tunnel's user as a shared file gives it, holding characters no user has.</note>
+      </trans-unit>
+      <trans-unit id="MarkByThePerson">
+        <source>Only the person marks a connection again or closes the notice that it's no longer marked, never an agent</source>
+        <target state="translated" state-qualifier="leveraged-mt">只有用户才能重新标记连接或关闭其不再被标记的提示，智能体永远不能</target>
+        <note>Why an AI agent's input neither marks a database connection read-only or production again nor closes the line saying its mark went.</note>
+      </trans-unit>
+      <trans-unit id="NoEf6Connection">
+        <source>Nothing tells {context}'s connection string: name it in {startup}'s App.config or Web.config</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有任何地方给出 {context} 的连接字符串：请在 {startup} 的 App.config 或 Web.config 中指定</target>
+        <note>An Entity Framework 6 context's database asked for where the startup project's configuration file names no connection it uses.</note>
+      </trans-unit>
+      <trans-unit id="NetFrameworkReloadsDebugged">
+        <source>{name} runs on .NET Framework ({framework}), which takes changes only while it is debugged: start it with Debug</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 在 .NET Framework ({framework}) 上运行，它只在调试时接受更改：请用“调试”启动它</target>
+        <note>Why Apply Hot Reload Changes is greyed for a .NET Framework program that isn't debugged; Debug is the action's name.</note>
+      </trans-unit>
+      <trans-unit id="SigningPasswordByThePerson">
+        <source>The password of the certificate that signs it is the person's to give: publish it once in the window, keeping the password</source>
+        <target state="translated" state-qualifier="leveraged-mt">为它签名的证书密码只能由用户提供：请在窗口中发布一次并保存密码</target>
+        <note>Why an agent's ClickOnce publish is refused: its certificate file has a password that isn't kept.</note>
+      </trans-unit>
+      <trans-unit id="NetFrameworkInspectedDebugged">
+        <source>{name} runs on .NET Framework ({framework}), whose apps Passenger looks into only while it debugs them: start it with Debug</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 在 .NET Framework ({framework}) 上运行，Passenger 只在调试时才能查看其内部：请用“调试”启动它</target>
+        <note>Why the Live Visual Tree shows nothing of a WPF or Windows Forms app on .NET Framework that Run started; Debug is the action's name.</note>
       </trans-unit>
     </body>
   </file>

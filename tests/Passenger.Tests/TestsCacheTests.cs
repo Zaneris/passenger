@@ -29,6 +29,10 @@ public sealed class TestsCacheTests : IDisposable
         {
             TestFolders.Write(folder, $"Cache.Tests/Sums{i}.cs", SumsFile(i, extra: false));
         }
+        // As an older editor saved it: 8-bit, with no mark, its letters no UTF-8.
+        TestFolders.Write(folder, ".editorconfig", "root = true\n\n[Eight.cs]\ncharset = latin1\n");
+        File.WriteAllBytes(Path.Combine(folder, "Cache.Tests", "Eight.cs"),
+            System.Text.Encoding.Latin1.GetBytes("using Xunit;\n\nnamespace Cache.Tests;\n\npublic class Eight\n{\n    [Fact]\n    public void Prüfe() { }\n}\n"));
         TestFolders.Write(folder, "Tests.slnx", "<Solution>\n  <Project Path=\"Cache.Tests/Cache.Tests.csproj\" />\n</Solution>\n");
     }
 
@@ -40,15 +44,16 @@ public sealed class TestsCacheTests : IDisposable
 
     internal void A_second_opening_parses_only_the_test_files_changed_since_and_finds_every_test_the_first_did()
     {
-        (int firstParsed, string[] first, ulong? sharedCode) = Opened(Sums * 2 + 2);
+        (int firstParsed, string[] first, ulong? sharedCode) = Opened(Sums * 2 + 3);
         Assert.Contains("Cache.Tests.OwnTests.Via_its_own_attribute", first);
         Assert.Contains("Cache.Tests.ConcreteA.Own", first);
+        Assert.Contains("Cache.Tests.Eight.Prüfe", first);
         Assert.DoesNotContain("Cache.Tests.BaseChecks.Shared", first);
         Assert.True(sharedCode is not null, "The abstract class's test was not read from its file at the first opening");
-        Assert.True(firstParsed >= Sums + 5, $"The first opening parsed {firstParsed} files, where the project has {Sums + 5}");
+        Assert.True(firstParsed >= Sums + 6, $"The first opening parsed {firstParsed} files, where the project has {Sums + 6}");
 
         TestFolders.Write(folder, "Cache.Tests/Sums3.cs", SumsFile(3, extra: true));
-        (int parsed, string[] second, ulong? sharedAgain) = Opened(Sums * 2 + 3);
+        (int parsed, string[] second, ulong? sharedAgain) = Opened(Sums * 2 + 4);
         Assert.Equal([.. first.Append("Cache.Tests.Sums3.Adds_again").Order(StringComparer.Ordinal)], second);
         Assert.True(sharedAgain == sharedCode, "The abstract class's test, read from the cache, is not the one the first opening read");
         Assert.True(parsed == 1,

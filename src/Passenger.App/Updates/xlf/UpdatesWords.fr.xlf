@@ -117,6 +117,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Cette copie de Passenger est un package installé par un gestionnaire de packages : celui-ci la met à jour.</target>
         <note>Why this copy does not install a newer release itself: a package manager it does not name installed it and updates it.</note>
       </trans-unit>
+      <trans-unit id="PreviewNotPackaged">
+        <source>This copy of Passenger is a package a package manager installed, and previews don't come through package managers: the portable build on the release's page runs beside it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Cette copie de Passenger est un package installé par un gestionnaire de packages, et les préversions ne passent pas par ces gestionnaires : la version portable, sur la page de la version, fonctionne à côté de cette copie.</target>
+        <note>Why this copy does not install a newer preview (a version published before it is finished, 1.0.0-preview.2) itself: a package manager installed it.</note>
+      </trans-unit>
       <trans-unit id="NotPutBack">
         <source>{failed}, and the Passenger installed could not be put back ({back}): it is in {aside}, and Passenger {version} in {release}</source>
         <target state="translated" state-qualifier="leveraged-mt">{failed}, et la copie installée de Passenger n’a pas pu être remise en place ({back}) : elle se trouve dans {aside}, et Passenger {version} dans {release}</target>
@@ -333,9 +338,14 @@
         <note>A stage while a file Passenger's release carries is downloaded; {what} names it (Passenger's 32-bit debugger, DuckDB's engine for osx-arm64).</note>
       </trans-unit>
       <trans-unit id="DownloadingPercent">
-        <source>Downloading {what}: {percent, number}%</source>
-        <target state="translated" state-qualifier="leveraged-mt">Téléchargement : {what} ({percent, number} %)</target>
-        <note>A stage while a file Passenger's release carries is downloaded; {what} names it, {percent} how much has come, in percent.</note>
+        <source>Downloading {what} ({size}): {percent, number}%</source>
+        <target state="translated" state-qualifier="leveraged-mt">Téléchargement : {what} ({size}, {percent, number} %)</target>
+        <note>A stage while a file Passenger's release carries is downloaded; {what} names it, {size} is how large it is (33 MB), {percent} how much has come, in percent.</note>
+      </trans-unit>
+      <trans-unit id="DownloadingSized">
+        <source>Downloading {what} ({size})</source>
+        <target state="translated" state-qualifier="leveraged-mt">Téléchargement : {what} ({size})</target>
+        <note>Said once as a file Passenger's release carries begins to come; {what} names it (Passenger's 32-bit debugger), {size} is how large it is (33 MB).</note>
       </trans-unit>
       <trans-unit id="Unpacking">
         <source>Unpacking {what}</source>
@@ -457,6 +467,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger {version} est une mise à jour de sécurité : {fixes}</target>
         <note>Words on a security update: {version} is its version, {fixes} what its release notes say it fixes, as written.</note>
       </trans-unit>
+      <trans-unit id="PreviewLacksFix">
+        <source>This preview lacks a security fix that Passenger {version} has. A new preview will bring it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Il manque à cette préversion un correctif de sécurité que Passenger {version} contient. Une nouvelle préversion l’apportera</target>
+        <note>The status bar in a preview (a version of Passenger published before it is finished): a stable security release, {version}, came out after it.</note>
+      </trans-unit>
       <trans-unit id="InstallAsSoonAsYouCan">
         <source>Install it as soon as you can.</source>
         <target state="translated" state-qualifier="leveraged-mt">Installez-la dès que possible.</target>
@@ -486,6 +501,16 @@
         <source>Downloading Passenger {version}: {percent, number}%</source>
         <target state="translated" state-qualifier="leveraged-mt">Téléchargement de Passenger {version} : {percent, number} %</target>
         <note>The update notice while a release downloads; {version} is its version, {percent} how much has come, in percent.</note>
+      </trans-unit>
+      <trans-unit id="DownloadingReleaseOf">
+        <source>Downloading Passenger {version}: {percent, number}% of {size}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Téléchargement de Passenger {version} : {percent, number} % sur {size}</target>
+        <note>The update notice while a release downloads; {version} is its version, {percent} how much has come, in percent, {size} how much is downloaded in all (23 MB).</note>
+      </trans-unit>
+      <trans-unit id="DownloadingSecurityOf">
+        <source>Downloading security update Passenger {version}: {percent, number}% of {size}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Téléchargement de la mise à jour de sécurité Passenger {version} : {percent, number} % sur {size}</target>
+        <note>The update notice while a security update downloads; {version} is its version, {percent} how much has come, in percent, {size} how much is downloaded in all (23 MB).</note>
       </trans-unit>
       <trans-unit id="DownloadingSecurity">
         <source>Downloading security update Passenger {version}: {percent, number}%</source>

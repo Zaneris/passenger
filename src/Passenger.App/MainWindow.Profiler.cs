@@ -22,7 +22,8 @@ public partial class MainWindow
     private void AddProfiler() => profiler = new ProfilerCommands(new ProfilerParts(() => session, () => buildRun, Dock, actions!, Bottom.Run,
         text => Say(text), why => Refuse(why), () => StateFolder, PickSnapshotAsync, NavigateTo, NavigateTo, (process, control) => liveTree?.Reveal(process, control) == true, Editors,
         ChooseProfiledAsync, ProfiledInContainerAsync, ShowInFileManager, (title, text, yes) => ConfirmAsync(title, text, yes, null, lasting: false), ProfileAspireAsync, ShowInTerminal,
-        () => Settings.ProfileAsyncOperations, on => ApplySettings(Settings with { ProfileAsyncOperations = on })));
+        () => Settings.ProfileAsyncOperations, on => ApplySettings(Settings with { ProfileAsyncOperations = on }), AskName,
+        () => [.. new Run.INamedRun?[] { Bottom.RunWindow.ShownPart, terminal?.ActiveTab?.Run }.OfType<Run.INamedRun>()]));
 
     /// <summary>Profiles the chosen configuration as Profile does: null once it runs, else what stopped it.</summary>
     public Task<Passenger.Core.Words?> ProfileAsync(string? arguments = null) => profiler!.ProfileAsync(arguments);
@@ -56,5 +57,5 @@ public partial class MainWindow
 
     /// <summary>The system's panel, for a .nettrace file to open.</summary>
     private Task<string?> PickSnapshotAsync() =>
-        Pickers.FileAsync(this, Passenger.App.Profiling.ProfilingWords.OpenSnapshot, types: [Pickers.Type(Passenger.App.Profiling.ProfilingWords.EventPipeTraces, ["*.nettrace"])]);
+        Pickers.FileAsync(this, Passenger.App.Profiling.ProfilingWords.OpenSnapshot, types: [Pickers.Type(Passenger.App.Profiling.ProfilingWords.EventPipeTraces, [$"*{Passenger.Profiler.Snapshots.TraceExtension}", $"*{Passenger.Profiler.Snapshots.HeldExtension}"])]);
 }

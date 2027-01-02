@@ -16,7 +16,7 @@ public sealed record HistoryPlace(string Path, int Offset, int Line)
 /// <summary>Back and Forward, Last and Next Edit Location, and the places Recent Locations lists. A navigation (go to
 /// definition, a usage, a bookmark) puts the place it left behind and forgets what was ahead, and so does a file left
 /// for another, which keeps one such place behind, where it was left last; Back puts the caret's place ahead. The caret
-/// moved by a key or a click changes neither, so Forward still goes where Back came from. An edit keeps its place among
+/// moved by a key or a near click changes neither, so Forward still goes where Back came from. An edit keeps its place among
 /// the places edited, which Last Edit Location steps back through and Next Edit Location forward. Each list keeps at
 /// most <see cref="Limit"/> places, and the places in an open file move with its text, each by an anchor in it.</summary>
 public sealed class NavigationHistory

@@ -82,11 +82,11 @@ internal static partial class Native
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
-    public static partial bool GetKeyboardState(Span<byte> state);
+    public static partial bool GetKeyboardState([Out] byte[] state);
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
-    public static partial bool SetKeyboardState(ReadOnlySpan<byte> state);
+    public static partial bool SetKeyboardState(byte[] state);
 
     [LibraryImport("user32.dll")]
     public static partial uint MapVirtualKeyW(uint code, uint map);

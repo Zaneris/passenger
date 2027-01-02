@@ -32,6 +32,11 @@
         <target state="translated" state-qualifier="leveraged-mt">A anexação a {name} foi parada</target>
         <note>Attach to a program that Stop ended before the debugger had it.</note>
       </trans-unit>
+      <trans-unit id="BuiltFromAnother">
+        <source>The program was built from another version of this file: lines marked here may not match</source>
+        <target state="translated" state-qualifier="leveraged-mt">Programa compilado de outra versão deste arquivo: as linhas marcadas podem divergir</target>
+        <note>A banner over a file while the program debugged was built from another text of it that is nowhere to be had: its breakpoints and the line it stopped at may stand at other lines than those that run. One line, seen whole in a narrow window: keep it short.</note>
+      </trans-unit>
       <trans-unit id="CannotLetGo">
         <source>{name} cannot be let go: Hot Reload changed its code, after which its runtime lets no debugger go; restart it to run it without the debugger</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} não pode ser liberado: a Recarga Dinâmica alterou o código dele e, depois disso, o runtime dele não libera nenhum depurador; reinicie-o para executá-lo sem o depurador</target>
@@ -337,6 +342,26 @@
         <target state="translated" state-qualifier="leveraged-mt">Adicionar Ponto de Interrupção</target>
         <note>The Breakpoints window's + button's tip.</note>
       </trans-unit>
+      <trans-unit id="AddTracepoint">
+        <source>Add Tracepoint</source>
+        <target state="translated" state-qualifier="leveraged-mt">Adicionar Ponto de Rastreamento</target>
+        <note>An item of the menu beside the code: a breakpoint that logs its hits and lets the program go on.</note>
+      </trans-unit>
+      <trans-unit id="AddTemporaryBreakpoint">
+        <source>Add Temporary Breakpoint</source>
+        <target state="translated" state-qualifier="leveraged-mt">Adicionar Ponto de Interrupção Temporário</target>
+        <note>An item of the menu beside the code: a breakpoint taken away once it is hit.</note>
+      </trans-unit>
+      <trans-unit id="AllMuted">
+        <source>Every breakpoint is muted: none of them stops the program</source>
+        <target state="translated" state-qualifier="leveraged-mt">Todos os pontos de interrupção estão silenciados: nenhum deles para o programa</target>
+        <note>The Breakpoints window's notice at its top while Mute Breakpoints is on.</note>
+      </trans-unit>
+      <trans-unit id="Unmute">
+        <source>Unmute</source>
+        <target state="translated" state-qualifier="leveraged-mt">Reativar</target>
+        <note>The link beside AllMuted, which turns Mute Breakpoints off.</note>
+      </trans-unit>
       <trans-unit id="Import">
         <source>Import…</source>
         <target state="translated" state-qualifier="leveraged-mt">Importar…</target>
@@ -592,6 +617,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Recarga Dinâmica: o dotnet watch não conseguiu aplicar as alterações: o código não compila</target>
         <note>dotnet watch could not apply the saved edits: they do not compile.</note>
       </trans-unit>
+      <trans-unit id="WatchGeneratorFailed">
+        <source>Hot Reload: dotnet watch could not apply the changes: a source generator failed, as the Run window says</source>
+        <target state="translated" state-qualifier="leveraged-mt">Recarga Dinâmica: o dotnet watch não conseguiu aplicar as alterações: um gerador de código-fonte falhou, como mostra a janela Execução</target>
+        <note>dotnet watch could not apply the saved edits: a source generator of the project's (Razor's, say) failed on them; its error is in the Run window.</note>
+      </trans-unit>
       <trans-unit id="TheGame">
         <source>the game</source>
         <target state="translated" state-qualifier="leveraged-mt">o jogo</target>
@@ -617,10 +647,20 @@
         <target state="translated" state-qualifier="leveraged-mt">Reiniciando o aplicativo para aplicar as alterações…</target>
         <note>The status bar while the debugged program restarts for edits Hot Reload could not apply.</note>
       </trans-unit>
+      <trans-unit id="SearchPins">
+        <source>Search pinned values</source>
+        <target state="translated" state-qualifier="leveraged-mt">Pesquisar valores fixados</target>
+        <note>In the empty field of Go to Pinned Value's list.</note>
+      </trans-unit>
+      <trans-unit id="UnpinNamed">
+        <source>Unpin ''{expression}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">Desafixar “{expression}”</target>
+        <note>The editor's menu item on a line a value is pinned to: takes that pin away; {expression} is its code.</note>
+      </trans-unit>
       <trans-unit id="PinCard">
-        <source>Pinned to this line: read again at each stop with a frame in {file}. {action} with the caret on the expression here again unpins it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Fixado nesta linha: lido de novo a cada parada com um quadro em {file}. {action} com o cursor sobre a expressão aqui de novo o desafixa.</target>
-        <note>A pinned expression's hover card: how it is read, and that its action unpins it; {action} is Pin to Line's title.</note>
+        <source>Pinned to this line: read again at each stop in the method this line is in. The line's menu unpins it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Fixado nesta linha: lido de novo a cada parada no método desta linha. O menu da linha o desafixa.</target>
+        <note>A pinned expression's hover card: how it is read, and that the menu a right-click on its line opens takes it away.</note>
       </trans-unit>
       <trans-unit id="HeldApply">
         <source>Hot Reload: {name} stopped as it takes the changes: what they came to is said once it goes on</source>
@@ -1047,10 +1087,10 @@
         <target state="translated" state-qualifier="leveraged-mt">Ponto de interrupção não associado: {why}</target>
         <note>Problems' Breakpoints: a breakpoint the debugger could not bind; {why} the debugger's words, saying how to put it right.</note>
       </trans-unit>
-      <trans-unit id="BreakpointProblemOfMethod">
+      <trans-unit id="BreakpointProblemOf">
         <source>{problem} ({method})</source>
         <target state="translated" state-qualifier="leveraged-mt">{problem} ({method})</target>
-        <note>Problems' Breakpoints: a method breakpoint's line, {problem} BreakpointProblem, {method} its name as written.</note>
+        <note>Problems' Breakpoints: a breakpoint of no line of its own (on a method, an exception, a property), {problem} BreakpointProblem, {method} its name.</note>
       </trans-unit>
       <trans-unit id="DebuggerSaidNoWhy">
         <source>the debugger did not say why</source>
@@ -1292,6 +1332,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Remover Inspeção</target>
         <note>The Variables list's menu: removes a watch.</note>
       </trans-unit>
+      <trans-unit id="SetDataBreakpoint">
+        <source>Set Data Breakpoint</source>
+        <target state="translated" state-qualifier="leveraged-mt">Definir Ponto de Interrupção de Dados</target>
+        <note>The Variables list's menu: stops the program where the value changes.</note>
+      </trans-unit>
+      <trans-unit id="RemoveDataBreakpoint">
+        <source>Remove Data Breakpoint</source>
+        <target state="translated" state-qualifier="leveraged-mt">Remover Ponto de Interrupção de Dados</target>
+        <note>The Variables list's menu: removes the data breakpoint set on the value.</note>
+      </trans-unit>
       <trans-unit id="ScopeNoValue">
         <source>A scope groups the frame's values and is no value of its own</source>
         <target state="translated" state-qualifier="leveraged-mt">Um escopo agrupa os valores do quadro e não é um valor em si</target>
@@ -1409,6 +1459,31 @@
         <target state="translated" state-qualifier="leveraged-mt">Vai para o início deste método, {before} antes</target>
         <note>Under Step Back's name and keys in its tip where a step back goes to the start of the method shown, nothing recorded in it since: how long before the stop shown that was ({before}: 4 min).</note>
       </trans-unit>
+      <trans-unit id="StepBackToLine">
+        <source>Goes to the line that ran before this one</source>
+        <target state="translated" state-qualifier="leveraged-mt">Vai para a linha executada antes desta</target>
+        <note>Under Step Back's name and keys in its tip: a step back goes one line back in the method shown, its locals as they were.</note>
+      </trans-unit>
+      <trans-unit id="LineOfCall">
+        <source>{call}, as this line began</source>
+        <target state="translated" state-qualifier="leveraged-mt">{call}, no início desta linha</target>
+        <note>What is shown over the values at a line gone back to while debugging: the call it is a line of ({call}: Price(2)) and that the values are those held just before the line ran.</note>
+      </trans-unit>
+      <trans-unit id="LinesTooOften">
+        <source>Some lines between weren't recorded: this code runs too often to record all of it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Algumas linhas entre elas não foram gravadas: este código é executado com frequência demais para ser gravado por inteiro</target>
+        <note>After a step back or forward through a recording ({note} of MomentNoted) that passed over lines the recording left out, the method reading more in a second than it keeps.</note>
+      </trans-unit>
+      <trans-unit id="LinesLetGo">
+        <source>Some lines between were let go to make room for newer ones</source>
+        <target state="translated" state-qualifier="leveraged-mt">Algumas linhas entre elas foram descartadas para dar espaço a outras mais recentes</target>
+        <note>After a step back or forward through a recording ({note} of MomentNoted) that passed over lines it no longer keeps.</note>
+      </trans-unit>
+      <trans-unit id="LinesUntold">
+        <source>Some lines between can't be told from the recording</source>
+        <target state="translated" state-qualifier="leveraged-mt">A gravação não permite saber algumas das linhas entre elas</target>
+        <note>After a step back or forward through a recording ({note} of MomentNoted) that passed over lines whose way hung on what isn't recorded.</note>
+      </trans-unit>
       <trans-unit id="StepBackToCaller">
         <source>Goes to the line that called this method</source>
         <target state="translated" state-qualifier="leveraged-mt">Vai para a linha que chamou este método</target>
@@ -1488,6 +1563,21 @@
         <source>A recording reads the values of each call's own frame alone</source>
         <target state="translated" state-qualifier="leveraged-mt">Uma gravação lê apenas os valores do próprio quadro de cada chamada</target>
         <note>Why a recorded moment's frame below its top shows no values.</note>
+      </trans-unit>
+      <trans-unit id="PinOutOfReach">
+        <source>Not in reach</source>
+        <target state="translated" state-qualifier="leveraged-mt">Fora de alcance</target>
+        <note>In a pinned expression's value's place, after its name (total: Not in reach), at a stop with no frame of the method its line is in, where that name may be another method's.</note>
+      </trans-unit>
+      <trans-unit id="PastDoesNotHold">
+        <source>{kind, select, moment {Not recorded at this moment} other {Not read in this snapshot}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, moment {Não gravado neste momento} other {Não lido neste instantâneo}}</target>
+        <note>In the value's place, after the name (total: Not recorded at this moment), where a past stop shown holds none of it: in the hover card, Quick Evaluate and a pin's chip. {kind} is moment for a recorded moment, else a snapshot.</note>
+      </trans-unit>
+      <trans-unit id="PastNotWorkedOut">
+        <source>{kind, select, moment {Nothing runs at a recorded moment: name a value it recorded} other {Nothing runs in a snapshot: name a value it read}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, moment {Nada é executado em um momento gravado: indique um valor que ele gravou} other {Nada é executado em um instantâneo: indique um valor que ele leu}}</target>
+        <note>In the value's place, after an expression that code would have to work out (a sum, a call), where a past stop is shown: in Quick Evaluate and a pin's chip. {kind} is moment for a recorded moment, else a snapshot.</note>
       </trans-unit>
       <trans-unit id="SnapshotReadsUserCode">
         <source>A snapshot reads the values of the user's code alone</source>
@@ -1574,6 +1664,16 @@
         <target state="translated" state-qualifier="leveraged-mt">depurador de 32 bits do Passenger</target>
         <note>What the debugger's 32-bit host is called where it is downloaded for a 32-bit program.</note>
       </trans-unit>
+      <trans-unit id="X64Debugger">
+        <source>Passenger's x64 debugger</source>
+        <target state="translated" state-qualifier="leveraged-mt">depurador x64 do Passenger</target>
+        <note>What the debugger's x64 host is called where it is downloaded for an x64 program on Arm64 Windows.</note>
+      </trans-unit>
+      <trans-unit id="HostFromRelease">
+        <source>it comes from Passenger's own release on GitHub, once for each version: debug again to try again</source>
+        <target state="translated" state-qualifier="leveraged-mt">ele vem da própria versão do Passenger no GitHub, uma vez por versão: depure novamente para tentar de novo</target>
+        <note>Said after why the debugger's 32-bit or x64 host could not be downloaded ("… could not be downloaded (why); it comes from …"): what "it" is, where from, and what to do.</note>
+      </trans-unit>
       <trans-unit id="BreakpointsNotJson">
         <source>It is not JSON: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">Não é JSON: {why}</target>
@@ -1633,6 +1733,16 @@
         <source>{file} held no breakpoint that is not set already</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} não continha nenhum ponto de interrupção que ainda não estivesse definido</target>
         <note>Import Breakpoints added nothing.</note>
+      </trans-unit>
+      <trans-unit id="PinsPart">
+        <source>{count, plural, one {# pinned value} other {# pinned values}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# valor fixado} many {# de valores fixados} other {# valores fixados}}</target>
+        <note>What Undo of Unpin All Values pins again, in the question before it, listed as a file it changes is.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointsPart">
+        <source>{count, plural, one {# breakpoint} other {# breakpoints}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# ponto de interrupção} many {# de pontos de interrupção} other {# pontos de interrupção}}</target>
+        <note>What Undo of Remove All Breakpoints sets again, in the question before it, listed as a file it changes is.</note>
       </trans-unit>
       <trans-unit id="BreakpointsImported">
         <source>Imported {count, plural, one {# breakpoint} other {# breakpoints}} from {file}</source>
@@ -1928,6 +2038,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Recarga Dinâmica: não foi possível empacotar novamente o CSS com escopo de {library}: {why}</target>
         <note>A Debug console's line where an edited component's styles could not be bundled: {why} as the bundling said it.</note>
       </trans-unit>
+      <trans-unit id="PageTakesNoCode">
+        <source>Hot Reload doesn't reach a page open in the browser, which keeps the code it was built with: a browser lets a page take edits only over https or at localhost. Open the page at one of those to have them</source>
+        <target state="translated" state-qualifier="leveraged-mt">O Hot Reload não alcança uma página aberta no navegador, que mantém o código com que foi compilada: um navegador só permite que uma página receba alterações por https ou em localhost. Abra a página de uma dessas formas para que ela as receba</target>
+        <note>A Debug console's line, said once a run, where a web app's page is open at an http address other than localhost.</note>
+      </trans-unit>
       <trans-unit id="StaticFileNoPage">
         <source>Hot Reload: {url} changed, with no page open to {kind, select, css {apply it in} other {reload}}</source>
         <target state="translated" state-qualifier="leveraged-mt">Recarga Dinâmica: {url} foi alterado, sem nenhuma página aberta para {kind, select, css {aplicá-lo} other {recarregar}}</target>
@@ -2033,30 +2148,75 @@
         <target state="translated" state-qualifier="leveraged-mt">Erros de GDScript</target>
         <note>The Breakpoints window's heading over the breakpoint at GDScript errors.</note>
       </trans-unit>
+      <trans-unit id="PageFailed">
+        <source>The page failed in the browser</source>
+        <target state="translated" state-qualifier="leveraged-mt">A página falhou no navegador</target>
+        <note>The status bar, with a click to its error, and the tip of the red mark on the Debug window's tab of a Blazor page's WebAssembly: an exception none of its code took, written in that tab's console.</note>
+      </trans-unit>
+      <trans-unit id="ShowPageError">
+        <source>show its error</source>
+        <target state="translated" state-qualifier="leveraged-mt">mostrar o erro dela</target>
+        <note>What a click on PageFailed in the status bar does, after "Click to": the tab's console shown.</note>
+      </trans-unit>
+      <trans-unit id="PausedInPass">
+        <source>{said}, {pass}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said}, {pass}</target>
+        <note>The status bar: a debugged Blazor app paused ({said}, PausedFor or the like) in a component, and in which of its runs ({pass}: PassDrawingPage, PassLiveOnServer or PassInBrowser).</note>
+      </trans-unit>
+      <trans-unit id="PassDrawingPage">
+        <source>drawing the page on the server</source>
+        <target state="translated" state-qualifier="leveraged-mt">desenhando a página no servidor</target>
+        <note>In the status bar and a frame's tip at a stop in a Blazor component: it runs as the server draws the page's HTML (prerendering, for an interactive component), before it is live anywhere.</note>
+      </trans-unit>
+      <trans-unit id="PassDrawingPageShort">
+        <source>drawing the page</source>
+        <target state="translated" state-qualifier="leveraged-mt">desenhando a página</target>
+        <note>PassDrawingPage in few words, after a frame's method in the Debug window's list.</note>
+      </trans-unit>
+      <trans-unit id="PassLiveOnServer">
+        <source>live on the server</source>
+        <target state="translated" state-qualifier="leveraged-mt">ao vivo no servidor</target>
+        <note>Beside a frame and in the status bar at a stop in a Blazor component: the interactive component runs on the server, connected to the page.</note>
+      </trans-unit>
+      <trans-unit id="PassInBrowser">
+        <source>in the browser</source>
+        <target state="translated" state-qualifier="leveraged-mt">no navegador</target>
+        <note>Beside a frame and in the status bar at a stop in a Blazor component that runs in the browser, on WebAssembly.</note>
+      </trans-unit>
+      <trans-unit id="PassAbout">
+        <source>Blazor runs an interactive component twice: once as the server draws the page, then again where it is live</source>
+        <target state="translated" state-qualifier="leveraged-mt">O Blazor executa um componente interativo duas vezes: uma enquanto o servidor desenha a página e outra onde ele fica ao vivo</target>
+        <note>In a frame's tip under PassDrawingPage or PassLiveOnServer: why a breakpoint in a component's OnInitialized stops twice.</note>
+      </trans-unit>
+      <trans-unit id="TimeToStop">
+        <source>+{time}</source>
+        <target state="translated" state-qualifier="leveraged-mt">+{time}</target>
+        <note>The chip after a stop's line, after its values: how long the program ran from the stop before to this one ({time}: 3.4 ms), whose card says it whole (RanSinceStop and its kind).</note>
+      </trans-unit>
       <trans-unit id="RanSinceStart">
         <source>ran {time} since debugging began</source>
         <target state="translated" state-qualifier="leveraged-mt">executou por {time} desde o início da depuração</target>
-        <note>The chip after a stop's line: how long the program ran of its own from its start to its first stop, the time the debugger held it meanwhile left out.</note>
+        <note>In the card of the chip after a stop's line (TimeToStop), and what an agent reads: how long the program ran of its own from its start to its first stop, the time the debugger held it meanwhile left out.</note>
       </trans-unit>
       <trans-unit id="RanSinceStop">
         <source>ran {time} since the last stop</source>
         <target state="translated" state-qualifier="leveraged-mt">executou por {time} desde a última parada</target>
-        <note>The chip after a stop's line: how long the program ran of its own from the stop before to this one, the time the debugger held it meanwhile left out.</note>
+        <note>In the card of the chip after a stop's line (TimeToStop), and what an agent reads: how long the program ran of its own from the stop before to this one, the time the debugger held it meanwhile left out.</note>
       </trans-unit>
       <trans-unit id="HeldByDebugger">
         <source>held {time} by the debugger</source>
         <target state="translated" state-qualifier="leveraged-mt">retido por {time} pelo depurador</target>
-        <note>A clause after the chip that says how long the program ran to a stop: how long the debugger held the program meanwhile (evaluating a breakpoint's condition, handling a module's load), said where that was longer than the program ran.</note>
+        <note>A clause after how long the program ran to a stop: how long the debugger held the program meanwhile (evaluating a breakpoint's condition, handling a module's load), said where that was longer than the program ran.</note>
       </trans-unit>
       <trans-unit id="ClockSinceStart">
         <source>{time} on the clock since debugging began</source>
         <target state="translated" state-qualifier="leveraged-mt">{time} no relógio desde o início da depuração</target>
-        <note>The chip after a stop's line: how long passed on the clock from the program's start to its first stop, the time the debugger held it included, where the debugger could not tell the program's own time.</note>
+        <note>In the card of the chip after a stop's line (TimeToStop), and what an agent reads: how long passed on the clock from the program's start to its first stop, the time the debugger held it included, where the debugger could not tell the program's own time.</note>
       </trans-unit>
       <trans-unit id="ClockSinceStop">
         <source>{time} on the clock since the last stop</source>
         <target state="translated" state-qualifier="leveraged-mt">{time} no relógio desde a última parada</target>
-        <note>The chip after a stop's line: how long passed on the clock from the stop before to this one, the time the debugger held the program included, where the debugger could not tell the program's own time.</note>
+        <note>In the card of the chip after a stop's line (TimeToStop), and what an agent reads: how long passed on the clock from the stop before to this one, the time the debugger held the program included, where the debugger could not tell the program's own time.</note>
       </trans-unit>
       <trans-unit id="UpdateHandlerFailed">
         <source>Hot Reload: the program's update handler {failure}</source>
@@ -2127,6 +2287,66 @@
         <source>{count, plural, one {Edits to # file wait to be applied} other {Edits to # files wait to be applied}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Alterações em # arquivo aguardando aplicação} many {Alterações em # de arquivos aguardando aplicação} other {Alterações em # arquivos aguardando aplicação}}</target>
         <note>A line of the tip of Apply Hot Reload Changes' flame (the toolbar's, the Debug and Run windows'), under its name, while the person's code edits Hot Reload has yet to apply to the program wait: {count} how many files hold them. The flame shows a dot beside it meanwhile.</note>
+      </trans-unit>
+      <trans-unit id="AppliedOnServerAlone">
+        <source>{files}: applied on the server; the browser keeps the old code until {restart}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files}: aplicado no servidor; o navegador mantém o código antigo até o {restart}</target>
+        <note>What Hot Reload came to for Blazor components whose code runs in the browser too: the server took the edits, the page's own copy of the code did not. {files} their files' names, {restart} the word Restart (RestartLink), a link that restarts the program.</note>
+      </trans-unit>
+      <trans-unit id="BrowserKeepsOld">
+        <source>{files}: the browser keeps the old code until {restart}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files}: o navegador mantém o código antigo até o {restart}</target>
+        <note>What Hot Reload says of files whose code runs in the browser, which has not taken their edits: {files} their names, {restart} the word Restart (RestartLink), a link that restarts the program.</note>
+      </trans-unit>
+      <trans-unit id="AppliedInPagesToo">
+        <source>{said}, in the browser too ({pages, plural, one {# page} other {# pages}})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said}, também no navegador ({pages, plural, one {# página} many {# de páginas} other {# páginas}})</target>
+        <note>What Hot Reload came to where the edits' code runs in the browser as well as on the server and the open pages took them: {said} what it came to on the server (CSharpAppliedTo), {pages} how many pages run them.</note>
+      </trans-unit>
+      <trans-unit id="BrowserTakesAsItGoesOn">
+        <source>{files}: applied on the server; the browser takes the change once the program goes on</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files}: aplicado no servidor; o navegador receberá a alteração quando o programa continuar</target>
+        <note>What Hot Reload came to for Blazor components whose code runs in the browser too, applied while the program is stopped at a breakpoint: {files} their files' names. The page takes it as soon as the program runs on.</note>
+      </trans-unit>
+      <trans-unit id="BrowserTook">
+        <source>{files}: applied in the browser too ({pages, plural, one {# page} other {# pages}})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files}: aplicado também no navegador ({pages, plural, one {# página} many {# de páginas} other {# páginas}})</target>
+        <note>Hot Reload once a stopped program went on and its open pages took the edits that waited for it: {files} the files' names, {pages} how many pages run them now.</note>
+      </trans-unit>
+      <trans-unit id="BrowserTakesAsItStarts">
+        <source>{files}: applied on the server; the browser takes the change once a page starts its code there</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files}: aplicado no servidor; o navegador receberá a alteração quando uma página iniciar o código dela lá</target>
+        <note>What Hot Reload came to for Blazor components whose code runs in the browser too, where no open page has started that code yet: {files} their files' names. The next page to start it runs the edits.</note>
+      </trans-unit>
+      <trans-unit id="RendererRace">
+        <source>This exception is ASP.NET Core's own, not your code's (dotnet/aspnetcore#71412): it comes now and then as an edit is applied, and ends the app until {restart}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Esta exceção é do próprio ASP.NET Core, não do seu código (dotnet/aspnetcore#71412): surge de vez em quando ao aplicar uma alteração e encerra o aplicativo até o {restart}</target>
+        <note>What Hot Reload says where the debugger stopped at an exception that ASP.NET Core throws by itself when it takes an edit as a page it drew has just ended, and nothing catches; dotnet/aspnetcore#71412 is the report of it there. {restart} the word Restart (RestartLink), a link that restarts the program.</note>
+      </trans-unit>
+      <trans-unit id="RestartLink">
+        <source>Restart</source>
+        <target state="translated" state-qualifier="leveraged-mt">reinício</target>
+        <note>The word that ends "the browser keeps the old code until Restart" (AppliedOnServerAlone, BrowserKeepsOld), a link that restarts the program: in the form it takes there.</note>
+      </trans-unit>
+      <trans-unit id="RestartForEdits">
+        <source>restart the program, so it runs the changes</source>
+        <target state="translated" state-qualifier="leveraged-mt">reiniciar o programa para que ele execute as alterações</target>
+        <note>What a click on Hot Reload's words in the status bar does, after "Click to", where a save's changes can't go into the program as it runs: it is built and started again.</note>
+      </trans-unit>
+      <trans-unit id="RestartForBrowser">
+        <source>restart the program, so the browser runs the edits too</source>
+        <target state="translated" state-qualifier="leveraged-mt">reiniciar o programa, para que o navegador também execute as alterações</target>
+        <note>What a click on Hot Reload's words in the status bar does, after "Click to": the program starts again, its page in the browser with the edited code.</note>
+      </trans-unit>
+      <trans-unit id="FilesOldInBrowser">
+        <source>{count, plural, one {The browser keeps the old code of # file until a restart} other {The browser keeps the old code of # files until a restart}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {O navegador mantém o código antigo de # arquivo até um reinício} many {O navegador mantém o código antigo de # de arquivos até um reinício} other {O navegador mantém o código antigo de # arquivos até um reinício}}</target>
+        <note>A line of the tip of Apply Hot Reload Changes' flame, under its name, while a web app's pages run the code of edited files in the browser as it was built: {count} how many files. The flame shows a dot beside it meanwhile.</note>
+      </trans-unit>
+      <trans-unit id="HotReloadWindowsPdb">
+        <source>Hot Reload can't take edits to {project}: it was built with symbols in Windows' own format. Set DebugType to portable in it and build again</source>
+        <target state="translated" state-qualifier="leveraged-mt">O Hot Reload não pode aplicar edições a {project}: ele foi compilado com símbolos no formato próprio do Windows. Defina DebugType como portable nele e compile novamente</target>
+        <note>Why Hot Reload applied nothing: the edited project's DebugType is full or pdbonly; DebugType and portable are what the project file says.</note>
       </trans-unit>
     </body>
   </file>

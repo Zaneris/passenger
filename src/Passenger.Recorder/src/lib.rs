@@ -6,12 +6,17 @@
 //! made for another process is refused.
 
 mod calls;
+mod finds;
+mod il;
+mod kept;
 mod layout;
 mod plans;
 mod platform;
+mod reads;
 mod region;
 mod ring;
 mod threads;
+mod types;
 
 use calls::{Calls, Heap, Moment, Range, Values};
 use core::cell::Cell;
@@ -36,10 +41,12 @@ pub struct Guid(u32, u16, u16, [u8; 8]);
 const CLASS: Guid = Guid(0x3C2B_6F0A, 0x7E21, 0x4D5B, [0x9F, 0x4E, 0x2A, 0x6C, 0x8D, 0x1B, 0x5E, 0x70]);
 const IUNKNOWN: Guid = Guid(0, 0, 0, [0xC0, 0, 0, 0, 0, 0, 0, 0x46]);
 const ICLASSFACTORY: Guid = Guid(1, 0, 0, [0xC0, 0, 0, 0, 0, 0, 0, 0x46]);
-const CALLBACKS: [Guid; 3] = [
+/// Its callbacks' first four versions, the last of which hears of an update's code.
+const CALLBACKS: [Guid; 4] = [
     Guid(0x176F_BED1, 0xA55C, 0x4796, [0x98, 0xCA, 0xA9, 0xDA, 0x0E, 0xF8, 0x83, 0xE7]),
     Guid(0x8A8C_C829, 0xCCF2, 0x49FE, [0xBB, 0xAE, 0x0F, 0x02, 0x22, 0x28, 0x07, 0x1A]),
     Guid(0x4FD2_ED52, 0x7731, 0x4B8D, [0x94, 0x69, 0x03, 0xD2, 0xCC, 0x30, 0x86, 0xC5]),
+    Guid(0x7B63_B2E3, 0x107D, 0x4D48, [0xB2, 0xF6, 0xF6, 0x1E, 0x22, 0x94, 0x70, 0xD2]),
 ];
 const ICORPROFILERINFO5: Guid = Guid(0x0760_2928, 0xCE38, 0x4B83, [0x81, 0xE7, 0x74, 0xAD, 0xAF, 0x78, 0x12, 0x14]);
 const ICORPROFILERINFO13: Guid = Guid(0x6E6C_7EE2, 0x0701, 0x4EC2, [0x9D, 0x29, 0x2E, 0x87, 0x33, 0xB6, 0x69, 0x34]);
@@ -62,6 +69,11 @@ mod info {
     pub const GET_CURRENT_THREAD_ID: usize = 13;
     pub const GET_FUNCTION_INFO: usize = 15;
     pub const GET_MODULE_INFO: usize = 20;
+    pub const GET_MODULE_METADATA: usize = 21;
+    pub const GET_IL: usize = 22;
+    pub const GET_IL_ALLOCATOR: usize = 23;
+    pub const SET_IL: usize = 24;
+    pub const SET_IL_MAP: usize = 29;
     pub const GET_CLASS_LAYOUT: usize = 40;
     pub const SET_FUNCTION_ID_MAPPER2: usize = 59;
     pub const SET_ENTER_LEAVE_HOOKS3_WITH_INFO: usize = 62;
@@ -79,6 +91,9 @@ mod info {
 const WEAK_HANDLE: u32 = 1;
 
 const MONITOR_MODULE_LOADS: u32 = 0x0000_0004;
+const MONITOR_JIT_COMPILATION: u32 = 0x0000_0020;
+/// By which .NET 11 tells of an update's code as it compiles it.
+const ENABLE_REJIT: u32 = 0x4_0000;
 const MONITOR_EXCEPTIONS: u32 = 0x0000_0040;
 const MONITOR_THREADS: u32 = 0x0000_0200;
 const MONITOR_ENTERLEAVE: u32 = 0x0000_1000;
@@ -93,11 +108,15 @@ static CALLS: OnceLock<Calls> = OnceLock::new();
 /// 1 where each call's frame (and on Arm its return address) is read from what the runtime hands its hooks.
 static FRAMES: AtomicU32 = AtomicU32::new(0);
 
+/// The most unwinds followed at once on a thread, one inside another's finally; the outermost are let go past them.
+const MOST_UNWINDS: usize = 8;
+
 thread_local! {
     /// The thread's slot's offset; 0 before it takes one, 1 where none was free.
-    static SLOT: Cell<usize> = const { Cell::new(0) };
-    /// The function whose frame an exception's unwind entered last on the thread, which it leaves unless it catches there.
-    static UNWINDING: Cell<usize> = const { Cell::new(0) };
+    pub static SLOT: Cell<usize> = const { Cell::new(0) };
+    /// The functions whose frames the unwinds on the thread have entered and not left, an exception thrown in a finally's own
+    /// after that finally's: each is left, unless it catches there.
+    static UNWINDING: Cell<[usize; MOST_UNWINDS]> = const { Cell::new([0; MOST_UNWINDS]) };
     /// The code a loop's turn last returned to on the thread and whether it is the person's, so a loop asks the runtime once.
     static LAST_CALLER: Cell<(u64, bool)> = const { Cell::new((0, false)) };
 }
@@ -516,6 +535,8 @@ unsafe extern "system" fn map(function_id: usize, _data: *mut c_void, hook: *mut
         }
     }
     let Some(index) = calls.functions.take(region, function_id as u64, token, planned, value_size) else {
+        // Its reads would be taken for those of another the method's code is compiled as, whose call lies below it.
+        plans::untold(region, planned.plan);
         return function_id;
     };
     unsafe { *hook = 1 };
@@ -525,12 +546,16 @@ unsafe extern "system" fn map(function_id: usize, _data: *mut c_void, hook: *mut
 /// The ICorProfilerCallback methods the recorder answers, beside those that do nothing.
 mod callback {
     pub const INITIALIZE: usize = 3;
-    pub const SHUTDOWN: usize = 4;
     pub const MODULE_UNLOAD_STARTED: usize = 15;
+    pub const JIT_COMPILATION_STARTED: usize = 23;
     pub const THREAD_DESTROYED: usize = 30;
+    pub const EXCEPTION_SEARCH_FILTER_ENTER: usize = 57;
+    pub const EXCEPTION_SEARCH_FILTER_LEAVE: usize = 58;
     pub const EXCEPTION_UNWIND_FUNCTION_ENTER: usize = 62;
     pub const EXCEPTION_UNWIND_FUNCTION_LEAVE: usize = 63;
+    pub const EXCEPTION_CATCHER_ENTER: usize = 66;
     pub const GARBAGE_COLLECTION_STARTED: usize = 73;
+    pub const REJIT_COMPILATION_STARTED: usize = 83;
     pub const COUNT: usize = 98;
 }
 
@@ -547,7 +572,9 @@ fn start(unknown: *mut c_void) -> Option<()> {
     if std::env::var("DOTNET_PROFILER").ok().or_else(|| std::env::var("CORECLR_PROFILER").ok()).as_deref() != Some(&class_text()) {
         return None;
     }
-    let region = take(&name, std::process::id())?;
+    // The runtime's own code, by a method of what it hands over.
+    let runtime = unsafe { **(unknown as *const *const usize) };
+    let region = take(&name, std::process::id(), runtime)?;
     for variable in VARIABLES {
         // Before any of the program's code runs, so no thread reads the environment meanwhile.
         unsafe { std::env::remove_var(variable) };
@@ -584,9 +611,12 @@ fn start(unknown: *mut c_void) -> Option<()> {
     region.set_u32(header::RUNTIME_MAJOR, major as u32);
     region.set_u32(header::FRAMES_READ, (frames && cfg!(any(target_arch = "aarch64", target_arch = "x86_64"))) as u32);
     CALLS.set(Calls::new(region, platform::coarse_frequency())).ok()?;
+    // With no room for them nothing the code reads is handed over, nor where the code would read of the region as if beside it.
+    let reads = platform::apart(region.at(0), region.u64(header::SIZE) as usize, runtime) && reads::start(region, major);
     unsafe {
         let mask: unsafe extern "system" fn(*mut c_void, u32, u32) -> Hresult = method(info, info::SET_EVENT_MASK2);
-        let watched = MONITOR_ENTERLEAVE | ENABLE_FUNCTION_ARGS | ENABLE_FUNCTION_RETVAL | MONITOR_EXCEPTIONS | MONITOR_THREADS | MONITOR_MODULE_LOADS;
+        let watched = MONITOR_ENTERLEAVE | ENABLE_FUNCTION_ARGS | ENABLE_FUNCTION_RETVAL | MONITOR_EXCEPTIONS | MONITOR_THREADS | MONITOR_MODULE_LOADS
+            | if !reads { 0 } else if major >= 11 { MONITOR_JIT_COMPILATION | ENABLE_REJIT } else { MONITOR_JIT_COMPILATION };
         if mask(info, watched, HIGH_BASIC_GC) != S_OK {
             return None;
         }
@@ -599,14 +629,14 @@ fn start(unknown: *mut c_void) -> Option<()> {
             return None;
         }
     }
-    region.add_state(state::LOADED);
+    region.add_state(if reads { state::LOADED | state::LOOPS_TWICE } else { state::LOADED });
     Some(())
 }
 
 /// The region `name` names, taken for `process` (`claim`), its name let go by the last that opens it; None, unmapped,
 /// where it is not taken.
-fn take(name: &str, process: u32) -> Option<Region> {
-    let (base, size) = platform::map_region(name)?;
+fn take(name: &str, process: u32, runtime: usize) -> Option<Region> {
+    let (base, size) = platform::map_region(name, runtime)?;
     let region = unsafe { Region::new(base, size) };
     let Some(last) = claim(region, process) else {
         platform::unmap_region(base, size);
@@ -635,10 +665,6 @@ fn class_text() -> String {
     format!("{{{a:08X}-{b:04X}-{c:04X}-{:02X}{:02X}-{:02X}{:02X}{:02X}{:02X}{:02X}{:02X}}}", d[0], d[1], d[2], d[3], d[4], d[5], d[6], d[7])
 }
 
-unsafe extern "system" fn shutdown(_this: *mut c_void) -> Hresult {
-    S_OK
-}
-
 /// A module unloading, a collectible load context's: its plan is let go before another module can load where it lay.
 unsafe extern "system" fn module_unloading(_this: *mut c_void, module_id: usize) -> Hresult {
     let Some(calls) = CALLS.get() else { return S_OK };
@@ -652,6 +678,7 @@ unsafe extern "system" fn module_unloading(_this: *mut c_void, module_id: usize)
             base = 0;
         }
     }
+    reads::unloaded(module_id);
     plans::unloaded(calls.region, module_id as u64, if base == 0 { u64::MAX } else { base as u64 });
     calls.functions.unloaded(calls.region, module_id as u64);
     S_OK
@@ -665,14 +692,69 @@ unsafe extern "system" fn thread_destroyed(_this: *mut c_void, thread_id: usize)
 }
 
 unsafe extern "system" fn unwind_enter(_this: *mut c_void, function_id: usize) -> Hresult {
-    UNWINDING.with(|cell| cell.set(function_id));
+    UNWINDING.with(|cell| {
+        let mut entered = cell.get();
+        entered.rotate_right(1);
+        entered[0] = function_id;
+        cell.set(entered);
+    });
+    thrown_in(function_id);
     S_OK
 }
 
-/// An exception's unwind leaving the frame it entered last, gone: the runtime enters the frame that catches too, but
-/// never leaves it.
+/// The function whose frame an unwind on the thread entered last, no longer one it goes through: left, or it catches there.
+fn unwound_from() -> usize {
+    UNWINDING.with(|cell| {
+        let mut entered = cell.get();
+        let last = entered[0];
+        entered[0] = 0;
+        entered.rotate_left(1);
+        cell.set(entered);
+        last
+    })
+}
+
+unsafe extern "system" fn catcher_enter(_this: *mut c_void, _function_id: usize, _object: usize) -> Hresult {
+    unwound_from();
+    S_OK
+}
+
+/// A filter of a frame's asked whether it catches an exception, before anything unwinds.
+unsafe extern "system" fn filter_enter(_this: *mut c_void, function_id: usize) -> Hresult {
+    thrown_in(function_id);
+    filters(true);
+    S_OK
+}
+
+unsafe extern "system" fn filter_leave(_this: *mut c_void) -> Hresult {
+    filters(false);
+    S_OK
+}
+
+/// Tells what is kept of the calls that a filter runs on the thread, or no more.
+fn filters(asked: bool) {
+    if let (Some(kept), Some(calls)) = (kept::KEPT.get(), CALLS.get())
+        && let Some(slot) = slot_of(calls)
+    {
+        kept.filters(slot, asked);
+    }
+}
+
+/// Tells what is kept of the thread's newest call that an exception came to it, where the function is that call's.
+fn thrown_in(function_id: usize) {
+    if let (Some(kept), Some(calls)) = (kept::KEPT.get(), CALLS.get())
+        && calls.functions.hooks(function_id as u64)
+        && let Some(slot) = slot_of(calls)
+    {
+        kept.thrown(slot);
+        reads::thrown_through();
+    }
+}
+
+/// An exception's unwind leaving the frame it entered last, gone: the runtime enters the frame that catches too, which it says
+/// and never leaves.
 unsafe extern "system" fn unwind_leave(_this: *mut c_void) -> Hresult {
-    let function_id = UNWINDING.with(|cell| cell.replace(0)) as u64;
+    let function_id = unwound_from() as u64;
     let Some(calls) = CALLS.get() else { return S_OK };
     if function_id == 0 {
         return S_OK;
@@ -736,11 +818,15 @@ static CALLBACK_TABLE: [Method; callback::COUNT] = {
     table[1] = method!(add_ref);
     table[2] = method!(add_ref);
     table[callback::INITIALIZE] = method!(initialize);
-    table[callback::SHUTDOWN] = method!(shutdown);
     table[callback::MODULE_UNLOAD_STARTED] = method!(module_unloading);
+    table[callback::JIT_COMPILATION_STARTED] = method!(reads::compiling);
+    table[callback::REJIT_COMPILATION_STARTED] = method!(reads::compiling_update);
     table[callback::THREAD_DESTROYED] = method!(thread_destroyed);
+    table[callback::EXCEPTION_SEARCH_FILTER_ENTER] = method!(filter_enter);
+    table[callback::EXCEPTION_SEARCH_FILTER_LEAVE] = method!(filter_leave);
     table[callback::EXCEPTION_UNWIND_FUNCTION_ENTER] = method!(unwind_enter);
     table[callback::EXCEPTION_UNWIND_FUNCTION_LEAVE] = method!(unwind_leave);
+    table[callback::EXCEPTION_CATCHER_ENTER] = method!(catcher_enter);
     table[callback::GARBAGE_COLLECTION_STARTED] = method!(collection_started);
     table
 };

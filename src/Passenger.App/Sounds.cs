@@ -17,6 +17,9 @@ public static partial class Sounds
         last.Dispose();
     });
 
+    [VerbatimWords("a format's name")]
+    private const string OggVorbis = "Ogg Vorbis";
+
     /// <summary>How many decoded sounds the cache keeps, the newest.</summary>
     private const int Kept = 16;
 
@@ -30,7 +33,7 @@ public static partial class Sounds
         {
             return (file, null);
         }
-        string kind = extension == ".ogg" ? "Ogg Vorbis" : "MP3";
+        string kind = extension == ".ogg" ? OggVorbis : "MP3";
         try
         {
             FileInfo source = new(file);

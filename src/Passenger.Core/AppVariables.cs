@@ -42,6 +42,9 @@ public static class AspNetCoreVariables
     /// <summary>The loopback address the SDK's browser refresh from .NET 11 forwards a page's requests to.</summary>
     public const string AutoReloadProvider = "ASPNETCORE_AUTO_RELOAD_PROVIDER_ADDRESS";
 
+    /// <summary>The environments ASP.NET Core names itself, which an app may run in with no settings file of theirs.</summary>
+    public static IReadOnlyList<string> Standard { get; } = ["Development", "Staging", "Production"];
+
     /// <summary>The environment an app runs in, as ASP.NET Core reads it: <see cref="AspNetCoreEnvironment"/>, else
     /// <see cref="DotnetEnvironment"/>, else <paramref name="otherwise"/>; a blank value names none.</summary>
     public static string EnvironmentOf(Func<string, string?> variable, string otherwise) =>

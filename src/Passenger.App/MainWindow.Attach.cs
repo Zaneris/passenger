@@ -24,6 +24,12 @@ public partial class MainWindow
     /// <summary>The last session Attach to Process or Reattach opened, which Rerun reattaches.</summary>
     private Debugging.DebugSession? attachSession;
 
+    /// <summary>Whether the Debug window shows the program attached to last, which its Rerun attaches to again.</summary>
+    private bool AttachedShown => session.Debug.Chosen is { Session: { } shown } && shown == attachSession;
+
+    /// <summary>Why the Debug window's Rerun can't start the program it shows again.</summary>
+    private Words? WhyNotRerunDebugged() => AttachedShown ? null : session.Debug.Chosen is { } shown ? buildRun.WhyNotRerunDebugged(shown) : Refusals.NothingDebugged;
+
     /// <summary>The Attach to Process dialog open over the window, or null.</summary>
     public AttachToProcessDialog? AttachToProcessDialog { get; private set; }
 
@@ -31,9 +37,9 @@ public partial class MainWindow
     /// build's artifacts and the state's cache, downloaded from <see cref="Releases"/>' release of this version.</summary>
     public ContainerToolsSource? ContainerToolsFrom { get; init; }
 
-    /// <summary>Where this window's debugger's 32-bit host comes from, which its sessions hold: by default beside the app (a
+    /// <summary>Where this window's debugger's hosts for other processors come from, which its sessions hold: by default beside the app (a
     /// build of one's own) and the state's cache, downloaded from <see cref="Releases"/>' release of this version.</summary>
-    public X86DebuggerSource? X86DebuggerFrom { get; init; }
+    public DebuggerHosts? DebuggerHostsFrom { get; init; }
 
     /// <summary>Attach to Process and Reattach to Process, in the Run menu before Edit Configurations.</summary>
     private void AddAttaching()
@@ -43,33 +49,34 @@ public partial class MainWindow
             _ => attachedTo.Count == 0 ? DebuggingWords.NothingAttached : null, ("Run", 0, 11));
     }
 
-    /// <summary>Every .NET program a debugger can be attached to: this machine's, then those in running containers.</summary>
-    public Task<IReadOnlyList<DotnetProcess>> AttachableAsync()
+    /// <summary>Every .NET program a debugger can be attached to: this machine's, its .NET Framework programs after .NET's,
+    /// then those in running containers, unless <paramref name="inContainers"/> is false, where no engine is asked.</summary>
+    public Task<IReadOnlyList<DotnetProcess>> AttachableAsync(bool inContainers = true, CancellationToken cancel = default)
     {
         ContainerEngine engine = Engine;
         return BackgroundWork.Run(async () =>
         {
-            Task<IReadOnlyList<DotnetProcess>> containers = ContainerProcesses.ListAsync(engine, CancellationToken.None);
-            IReadOnlyList<DotnetProcess> local = [.. DotnetProcesses.List().Select(Unity.UnityDebugging.Known)];
-            IReadOnlyList<DotnetProcess> inContainers;
+            Task<IReadOnlyList<DotnetProcess>> containers = inContainers ? ContainerProcesses.ListAsync(engine, cancel) : Task.FromResult<IReadOnlyList<DotnetProcess>>([]);
+            IReadOnlyList<DotnetProcess> local = [.. DotnetProcesses.List().Select(Unity.UnityDebugging.Known), .. DotnetProcesses.OnNetFramework()];
+            IReadOnlyList<DotnetProcess> contained;
             try
             {
-                inContainers = await containers;
+                contained = await containers;
             }
             catch (Exception unread) when (unread is ContainerCommandException or ContainerToolsException or IOException or TimeoutException
                 or System.Text.Json.JsonException or FileNotFoundException)
             {
                 IdeLog.Write(IdeLog.Debugger, $"Attach to Process could not list the containers' programs: {unread.Message}");
-                inContainers = [];
+                contained = [];
             }
-            return (IReadOnlyList<DotnetProcess>)[.. local, .. inContainers];
-        });
+            return (IReadOnlyList<DotnetProcess>)[.. local, .. contained];
+        }, cancel);
     }
 
     /// <summary>The dialog over the window, searched for what is given; the program chosen there is attached to.</summary>
     public AttachToProcessDialog ShowAttachToProcess(string search = "")
     {
-        AttachToProcessDialog dialog = new(AttachableAsync, WasAttached, search, scope: attachScope);
+        AttachToProcessDialog dialog = new(() => AttachableAsync(), WasAttached, search, scope: attachScope);
         dialog.ScopeChanged += (_, chosen) =>
         {
             attachScope = chosen;
@@ -96,10 +103,10 @@ public partial class MainWindow
     }
 
     /// <summary>Attaches the debugger to a .NET program, its session named <paramref name="named"/> (else for the program),
-    /// the Debug window open on its frames, beside any other program debugged: null once open, else why not, as the status
+    /// the Debug window open on its frames, beside any other program debugged, another process of its name among them: null once open, else why not, as the status
     /// bar says. Its last session, still attached (Reattach), is let go of first. A container's program is attached to inside
-    /// its container, Passenger's tools copied in first where they are not; a 32-bit program by the debugger's 32-bit host,
-    /// downloaded first where this build has none (<see cref="DebugController.X86HostAsync"/>).</summary>
+    /// its container, Passenger's tools copied in first where they are not; a program of another processor by the debugger's
+    /// host for it, downloaded first where this build has none (<see cref="DebugController.HostAsync"/>). One is under way at a time, one given up let end first.</summary>
     public async Task<Words?> AttachAsync(DotnetProcess process, string? named = null)
     {
         UiThread.Check();
@@ -107,11 +114,25 @@ public partial class MainWindow
         {
             return Refusals.Unattached(process.Program, why);
         }
-        if (work.Begin(AppActions.AttachToProcess, DebuggingWords.Attaching(process.Program)) is not { } attaching)
+        if (work.Of(AppActions.AttachToProcess) is { IsStopped: true })
+        {
+            await attaching.Ended();
+        }
+        if (work.Begin(AppActions.AttachToProcess, DebuggingWords.Attaching(process.Program)) is not { } begun)
         {
             return work.Busy(AppActions.AttachToProcess);
         }
-        using Working held = attaching;
+        Task<Words?> under = AttachAsync(process, named, begun);
+        attaching = under;
+        return await under;
+    }
+
+    /// <summary>The last attach begun, under way or ended.</summary>
+    private Task attaching = Task.CompletedTask;
+
+    private async Task<Words?> AttachAsync(DotnetProcess process, string? named, Working begun)
+    {
+        using Working held = begun;
         using IDisposable background = BackgroundWork.Scope();
         DotnetProcess target = process;
         AdapterPlace? place = null;
@@ -140,8 +161,12 @@ public partial class MainWindow
         attachedTo.Add(target);
         ShowToolWindow(ToolWindowIds.Debug);
         Bottom.Debug.ShowTab(console: false);
-        Words? refused = await session.Debug.AttachAsync(target.Id, name, hotReload: place is not null && target.HotReload, place: place, work: held, own: own, kept: kept);
+        string program = name;
+        name = session.Debug.NameAttached(program, target.Id, target.Container);
+        Words? refused = await session.Debug.AttachAsync(target.Id, name, hotReload: place is not null && target.HotReload, place: place, work: held, own: own, kept: kept,
+            attachedAs: program);
         attachSession = session.Debug.SessionNamed(name);
+        Bottom.Debug.ShowRerun();
         if (refused is not null && target.Note is { } note && place is not null)
         {
             return Run.LaunchWords.WithCaveat(refused, note);

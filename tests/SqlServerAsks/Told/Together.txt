@@ -1,0 +1,572 @@
+CREATE TABLE sent (id int IDENTITY PRIMARY KEY, n int UNIQUE, t nvarchar(20))
+TOGETHER INSERT INTO sent (n, t) VALUES (@n, @t) | @n Int 1 | @t NVarChar(20) a || INSERT INTO sent (n, t) VALUES (@n, @t) | @n Int 2 | @t NVarChar(20) b || UPDATE sent SET t = @t WHERE n < @n | @n Int 9 | @t NVarChar(20) c
+  count 1
+  count 1
+  count 2
+SELECT * FROM sent
+  id int not null identity, n int, t nvarchar(20)
+  | 1 | 1 | 'c'
+  | 2 | 2 | 'c'
+  count 2
+TOGETHER INSERT INTO sent (n) VALUES (3); SELECT SCOPE_IDENTITY() || SELECT * FROM sent WHERE n = @n | @n Int 3 || DELETE FROM sent WHERE n = @n | @n Int 3
+  ? decimal(38,0)
+  | 3
+  id int not null identity, n int, t nvarchar(20)
+  | 3 | 3 | NULL
+  count 1
+  count 0
+  count 1
+TOGETHER INSERT INTO sent (n) VALUES (@n) | @n Int 4 || INSERT INTO sent (n) VALUES (@n) | @n Int 1 || INSERT INTO sent (n) VALUES (@n) | @n Int 5
+  error 2627, 14: Violation of UNIQUE KEY constraint 'UQ__sent__#'. Cannot insert duplicate key in object 'dbo.sent'. The duplicate key value is (1).
+  error 3621, 0: The statement has been terminated.
+  count 1
+  count 0
+  count 1
+SELECT n FROM sent ORDER BY n
+  n int
+  | 1
+  | 2
+  | 4
+  | 5
+  count 4
+TOGETHER INSERT INTO sent (n) VALUES (@n) | @n Int 6 || SELECT CAST('x' AS int) || INSERT INTO sent (n) VALUES (@n) | @n Int 7
+  ? int
+  error 245, 16: Conversion failed when converting the varchar value 'x' to data type int.
+  count 1
+  count 0
+  count 0
+SELECT n FROM sent ORDER BY n
+  n int
+  | 1
+  | 2
+  | 4
+  | 5
+  | 6
+  count 5
+TOGETHER INSERT INTO sent (n) VALUES (@n) | @n Int 8 || SELECT nope FROM sent || INSERT INTO sent (n) VALUES (@n) | @n Int 9
+  error 207, 16: Invalid column name 'nope'.
+  count 1
+  count 0
+  count 1
+SELECT n FROM sent ORDER BY n
+  n int
+  | 1
+  | 2
+  | 4
+  | 5
+  | 6
+  | 8
+  | 9
+  count 7
+TOGETHER INSERT INTO sent (n) VALUES (@n) | @n Int 10 || SELEC || INSERT INTO sent (n) VALUES (@n) | @n Int 11
+  error 2812, 16: Could not find stored procedure 'SELEC'.
+  count 1
+  count 0
+  count 1
+SELECT n FROM sent ORDER BY n
+  n int
+  | 1
+  | 2
+  | 4
+  | 5
+  | 6
+  | 8
+  | 9
+  | 10
+  | 11
+  count 9
+BEGIN TRAN; INSERT INTO sent (n) VALUES (20)
+  count 1
+TOGETHER INSERT INTO sent (n) VALUES (21) || SELECT CAST('x' AS int) || SELECT @@TRANCOUNT || INSERT INTO sent (n) VALUES (22)
+  ? int
+  error 245, 16: Conversion failed when converting the varchar value 'x' to data type int.
+  count 1
+  count 0
+  count 0
+  count 0
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 0
+  count 1
+SELECT n FROM sent ORDER BY n
+  n int
+  | 1
+  | 2
+  | 4
+  | 5
+  | 6
+  | 8
+  | 9
+  | 10
+  | 11
+  count 9
+SET XACT_ABORT ON
+TOGETHER INSERT INTO sent (n) VALUES (31) || INSERT INTO sent (n) VALUES (1) || INSERT INTO sent (n) VALUES (32)
+  error 2627, 14: Violation of UNIQUE KEY constraint 'UQ__sent__#'. Cannot insert duplicate key in object 'dbo.sent'. The duplicate key value is (1).
+  count 1
+  count 0
+  count 0
+SELECT n FROM sent ORDER BY n
+  n int
+  | 1
+  | 2
+  | 4
+  | 5
+  | 6
+  | 8
+  | 9
+  | 10
+  | 11
+  | 31
+  count 10
+TOGETHER BEGIN TRAN || INSERT INTO sent (n) VALUES (41) || INSERT INTO sent (n) VALUES (1) || INSERT INTO sent (n) VALUES (42) || SELECT @@TRANCOUNT
+  error 266, 16: Transaction count after EXECUTE indicates a mismatching number of BEGIN and COMMIT statements. Previous count = 0, current count = 1.
+  error 2627, 14: Violation of UNIQUE KEY constraint 'UQ__sent__#'. Cannot insert duplicate key in object 'dbo.sent'. The duplicate key value is (1).
+  count -1
+  count 1
+  count 0
+  count 0
+  count 0
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 0
+  count 1
+SET XACT_ABORT OFF
+SELECT n FROM sent ORDER BY n
+  n int
+  | 1
+  | 2
+  | 4
+  | 5
+  | 6
+  | 8
+  | 9
+  | 10
+  | 11
+  | 31
+  count 10
+CREATE PROCEDURE adds @n int, @id int OUTPUT AS INSERT INTO sent (n) VALUES (@n); SET @id = SCOPE_IDENTITY(); SELECT @id AS made; RETURN 7
+TOGETHER CALL adds | @n Int 51 | @id Int out | @r return || CALL adds | @n Int 52 | @id Int out | @r return
+  made int
+  | 18
+  made int
+  | 19
+  count 1
+  count 1
+  @id = 18
+  @r = 7
+  @id = 19
+  @r = 7
+TOGETHER CALL adds | @n Int 51 | @id Int out | @r return || CALL adds | @n Int 53 | @id Int out | @r return
+  error 2627, 14: Violation of UNIQUE KEY constraint 'UQ__sent__#'. Cannot insert duplicate key in object 'dbo.sent'. The duplicate key value is (51).
+  error 3621, 0: The statement has been terminated.
+  count -1
+  count 1
+  @id = NULL
+  @r = 7
+  @id = 21
+  @r = 7
+TOGETHER SET NOCOUNT ON; INSERT INTO sent (n) VALUES (61) || INSERT INTO sent (n) VALUES (62) || SELECT @@ROWCOUNT, @@ERROR
+  ? int not null, ? int not null
+  | 1 | 0
+  count -1
+  count 1
+  count 0
+TOGETHER DECLARE @a int = 5; SELECT @a || SELECT @a
+  ? int
+  | 5
+  error 137, 15: Must declare the scalar variable "@a".
+  count -1
+  count -1
+TOGETHER PRINT 'one' || RAISERROR('two', 16, 1) || PRINT 'three'
+  said 0, 0: one
+  error 50000, 16: two
+  error 0, 0: three
+  count -1
+  count -1
+  count -1
+TOGETHER SELECT 1
+  ? int not null
+  | 1
+  count -1
+TOGETHER SELECT 1 || SELECT 2
+  ? int not null
+  | 1
+  ? int not null
+  | 2
+  count -1
+  count -1
+DELETE FROM sent
+  count 15
+TOGETHER SET NOCOUNT ON; INSERT INTO sent (n) VALUES (@n) | @n Int 1
+  count -1
+INSERT INTO sent (n) VALUES (2)
+  count 1
+TOGETHER SET XACT_ABORT ON; SELECT @n | @n Int 1
+  ? int
+  | 1
+  count -1
+BEGIN TRAN; INSERT INTO sent (n) VALUES (1); SELECT @@TRANCOUNT; ROLLBACK
+  count 1
+  error 2627, 14: Violation of UNIQUE KEY constraint 'UQ__sent__#'. Cannot insert duplicate key in object 'dbo.sent'. The duplicate key value is (1).
+  error 3621, 0: The statement has been terminated.
+TOGETHER SET IDENTITY_INSERT sent ON; INSERT INTO sent (id, n) VALUES (@n, @n) | @n Int 100
+  count 1
+INSERT INTO sent (id, n) VALUES (200, 200)
+  error 544, 16: Cannot insert explicit value for identity column in table 'sent' when IDENTITY_INSERT is set to OFF.
+INSERT INTO sent (n) VALUES (201)
+  count 1
+SET IDENTITY_INSERT sent OFF
+TOGETHER EXEC sp_executesql N'SET IDENTITY_INSERT sent ON' || INSERT INTO sent (id, n) VALUES (@n, @n) | @n Int 300
+  error 544, 16: Cannot insert explicit value for identity column in table 'sent' when IDENTITY_INSERT is set to OFF.
+  count -1
+  count -1
+SET IDENTITY_INSERT sent OFF
+CREATE PROCEDURE onn AS SET IDENTITY_INSERT sent ON
+EXEC onn; INSERT INTO sent (id, n) VALUES (400, 400)
+  error 544, 16: Cannot insert explicit value for identity column in table 'sent' when IDENTITY_INSERT is set to OFF.
+SET IDENTITY_INSERT sent OFF
+TOGETHER BEGIN TRAN; SELECT @n | @n Int 1
+  ? int
+  | 1
+  error 266, 16: Transaction count after EXECUTE indicates a mismatching number of BEGIN and COMMIT statements. Previous count = 0, current count = 1.
+  count -1
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 1
+  count 1
+TOGETHER BEGIN TRAN; SELECT CAST('x' AS int), @n | @n Int 1
+  ? int, ? int
+  error 245, 16: Conversion failed when converting the varchar value 'x' to data type int.
+  count -1
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 0
+  count 1
+BEGIN TRAN
+TOGETHER COMMIT; SELECT @n | @n Int 1
+  ? int
+  | 1
+  error 266, 16: Transaction count after EXECUTE indicates a mismatching number of BEGIN and COMMIT statements. Previous count = 1, current count = 0.
+  count -1
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 0
+  count 1
+TOGETHER BEGIN TRAN; SELECT @n; COMMIT | @n Int 1
+  ? int
+  | 1
+  count -1
+TOGETHER RETURN; SELECT @n | @n Int 1
+  count -1
+TOGETHER DECLARE @t TABLE (id int IDENTITY, v int); INSERT INTO @t (v) VALUES (@n); SELECT * FROM @t | @n Int 1
+  id int not null identity, v int
+  | 1 | 1
+  count 1
+TOGETHER SELECT @@ROWCOUNT, @n | @n Int 1
+  ? int not null, ? int
+  | 1 | 1
+  count -1
+TOGETHER SELECT @@ROWCOUNT r, @@ERROR e, @n n | @n Int 1
+  r int not null, e int not null, n int
+  | 1 | 0 | 1
+  count -1
+TOGETHER SELECT SCOPE_IDENTITY() s, @@IDENTITY i, @n n | @n Int 1
+  s decimal(38,0), i decimal(38,0), n int
+  | NULL | 1 | 1
+  count -1
+TOGETHER INSERT INTO sent (n) VALUES (@n); SELECT SCOPE_IDENTITY() s, @@IDENTITY i | @n Int 500
+  s decimal(38,0), i decimal(38,0)
+  | 102 | 102
+  count 1
+SELECT SCOPE_IDENTITY() s, @@IDENTITY i
+  s decimal(38,0), i decimal(38,0)
+  | 101 | 102
+  count 1
+TOGETHER SELECT @n = @n + 1, @t = N'longer than that' | @n Int 5 out | @t NVarChar(6) x out
+  count -1
+  @n = 6
+  @t = 'longer'
+TOGETHER SET @d = 1.23456 | @d Decimal 0 out
+  count -1
+  @d = 1
+TOGETHER SELECT @n + 1 | @n Int NULL
+  ? int
+  | NULL
+  count -1
+TOGETHER UPDATE sent SET t = @t WHERE n = 1 | @t NVarChar(50) aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  error 2628, 16: String or binary data would be truncated in table 'Cases.dbo.sent', column 't'. Truncated value: 'aaaaaaaaaaaaaaaaaaaa'.
+  error 3621, 0: The statement has been terminated.
+  count -1
+TOGETHER THROW 50001, 'mine', 1 || SELECT 1
+  error 50001, 16: mine
+  count -1
+  count 0
+TOGETHER BEGIN TRAN; SELECT @n; EXEC('SELECT * FROM nothere') | @n Int 1
+  ? int
+  | 1
+  error 208, 16: Invalid object name 'nothere'.
+  count -1
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 1
+  count 1
+TOGETHER BEGIN TRAN; SELECT @n; SELECT * FROM nothere | @n Int 1
+  ? int
+  | 1
+  error 208, 16: Invalid object name 'nothere'.
+  count -1
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 1
+  count 1
+TOGETHER BEGIN TRAN; SELECT @n; INSERT INTO sent (n) VALUES (1) | @n Int 1
+  ? int
+  | 1
+  error 2627, 14: Violation of UNIQUE KEY constraint 'UQ__sent__#'. Cannot insert duplicate key in object 'dbo.sent'. The duplicate key value is (1).
+  count -1
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 1
+  count 1
+SELECT * FROM nothere
+  error 208, 16: Invalid object name 'nothere'.
+SELECT @@ROWCOUNT
+  ? int not null
+  | 0
+  count 1
+SELECT 5 UNION SELECT 6
+  ? int not null
+  | 5
+  | 6
+  count 2
+SELECT nope
+  error 207, 16: Invalid column name 'nope'.
+SELECT @@ROWCOUNT r, @@ERROR e
+  r int not null, e int not null
+  | 2 | 207
+  count 1
+SELECT 1/0
+  ? int
+  error 8134, 16: Divide by zero error encountered.
+SELECT @@ROWCOUNT r, @@ERROR e
+  r int not null, e int not null
+  | 0 | 8134
+  count 1
+CREATE TABLE kinds (id int IDENTITY PRIMARY KEY, v varchar(10), n nvarchar(10), c char(5), d datetime, d2 datetime2(3), da date, t time(0), m money, dc decimal(9,2), f float, r real, b varbinary(4), g uniqueidentifier, bt bit, s smallint)
+TOGETHER INSERT INTO kinds (v, n, c, d, d2, da, t, m, dc, f, r, b, bt, s) VALUES (@v, @v, @v, @d, @d, @d, @d, @m, @m, @f, @f, 0x0102, @bt, @s) | @v NVarChar(10) Čau | @d DateTime 2024-02-29T23:59:59.997 | @m Decimal 12.345 | @f Float 0.1 | @bt Bit true | @s Int 5
+  count 1
+SELECT * FROM kinds
+  id int not null identity, v varchar(10), n nvarchar(10), c char(5), d datetime, d2 datetime2(3), da date, t time(0), m money, dc decimal(9,2), f float, r real, b varbinary(4), g uniqueidentifier, bt bit, s smallint
+  | 1 | 'Cau' | 'Čau' | 'Cau  ' | 2024-02-29 23:59:59.997 | 2024-02-29 23:59:59.9970000 | 2024-02-29 00:00:00.0000000 | 23:59:59 | 12.3450 | 12.35 | 0.1 | 0.1 | 0x0102 | NULL | True | 5
+  count 1
+TOGETHER SELECT id FROM kinds WHERE v = @v AND n = @v AND c = @v | @v NVarChar(10) čau
+  id int not null identity
+  count -1
+TOGETHER SELECT id FROM kinds WHERE c = @v | @v VarChar(10) Cau
+  id int not null identity
+  | 1
+  count -1
+TOGETHER SELECT id FROM kinds WHERE d = @d | @d DateTime 2024-02-29T23:59:59.997
+  id int not null identity
+  | 1
+  count -1
+TOGETHER SELECT id FROM kinds WHERE d = @d | @d DateTime2 2024-02-29T23:59:59.997
+  id int not null identity
+  count -1
+TOGETHER SELECT id FROM kinds WHERE d >= @d | @d DateTime2 2024-02-29T23:59:59.997
+  id int not null identity
+  count -1
+TOGETHER SELECT id FROM kinds WHERE d2 = @d | @d DateTime 2024-02-29T23:59:59.997
+  id int not null identity
+  count -1
+TOGETHER SELECT id FROM kinds WHERE da = @d | @d DateTime 2024-02-29
+  id int not null identity
+  | 1
+  count -1
+TOGETHER SELECT id FROM kinds WHERE d = @d | @d Date 2024-02-29
+  id int not null identity
+  count -1
+TOGETHER SELECT id FROM kinds WHERE m = @m | @m Decimal 12.345
+  id int not null identity
+  | 1
+  count -1
+TOGETHER SELECT id FROM kinds WHERE dc = @m | @m Decimal 12.345
+  id int not null identity
+  count -1
+TOGETHER SELECT id FROM kinds WHERE f = @m | @m Decimal 0.1
+  id int not null identity
+  | 1
+  count -1
+TOGETHER SELECT id FROM kinds WHERE r = @m | @m Float 0.1
+  id int not null identity
+  count -1
+TOGETHER SELECT id FROM kinds WHERE r = @m | @m Real 0.1
+  id int not null identity
+  | 1
+  count -1
+TOGETHER SELECT id FROM kinds WHERE id = @v | @v NVarChar(10) 1
+  id int not null identity
+  | 1
+  count -1
+TOGETHER SELECT id FROM kinds WHERE id = @v | @v NVarChar(10) x
+  id int not null identity
+  error 245, 16: Conversion failed when converting the nvarchar value 'x' to data type int.
+  count -1
+TOGETHER SELECT id FROM kinds WHERE v = @i | @i Int 1
+  id int not null identity
+  error 245, 16: Conversion failed when converting the varchar value 'Cau' to data type int.
+  count -1
+TOGETHER SELECT @m * 2 a, @m / 3 b, @f * @m c | @m Decimal 12.345 | @f Float 0.1
+  a decimal(7,3), b decimal(8,6), c float
+  | 24.690 | 4.115000 | 1.2345000000000002
+  count -1
+TOGETHER SELECT @a + @b a, @a + 1 b, @b + N'x' c | @a Int 1 | @b NVarChar(5) 2
+  a int, b int, c nvarchar(6)
+  | 3 | 2 | '2x'
+  count -1
+TOGETHER SELECT TOP (@n) id FROM kinds ORDER BY id | @n Int 1
+  id int not null identity
+  | 1
+  count -1
+TOGETHER SELECT id FROM kinds ORDER BY id OFFSET @o ROWS FETCH NEXT @n ROWS ONLY | @o Int 0 | @n Int 5
+  id int not null identity
+  | 1
+  count -1
+TOGETHER SELECT id FROM kinds WHERE (@v IS NULL OR v = @v) | @v NVarChar(10) NULL
+  id int not null identity
+  | 1
+  count -1
+TOGETHER INSERT INTO kinds (d) VALUES (@d) | @d DateTime2 2024-12-31T23:59:59.9999999
+  count 1
+TOGETHER INSERT INTO kinds (d2) VALUES (@d) | @d DateTime2 2024-12-31T23:59:59.9996
+  count 1
+TOGETHER INSERT INTO kinds (v) VALUES (@v) | @v NVarChar(20) 12345678901
+  error 2628, 16: String or binary data would be truncated in table 'Cases.dbo.kinds', column 'v'. Truncated value: '1234567890'.
+  error 3621, 0: The statement has been terminated.
+  count -1
+TOGETHER INSERT INTO kinds (c) VALUES (@v) | @v NVarChar(20) 123456
+  error 2628, 16: String or binary data would be truncated in table 'Cases.dbo.kinds', column 'c'. Truncated value: '12345'.
+  error 3621, 0: The statement has been terminated.
+  count -1
+TOGETHER INSERT INTO kinds (dc) VALUES (@v) | @v Float 1234567.005
+  count 1
+TOGETHER INSERT INTO kinds (dc) VALUES (@v) | @v Float 12345678.5
+  error 8115, 16: Arithmetic overflow error converting float to data type numeric.
+  error 3621, 0: The statement has been terminated.
+  count -1
+TOGETHER INSERT INTO kinds (m) VALUES (@v) | @v Float 1.23455
+  count 1
+TOGETHER INSERT INTO kinds (s) VALUES (@v) | @v Int 40000
+  error 220, 16: Arithmetic overflow error for data type smallint, value = 40000.
+  error 3621, 0: The statement has been terminated.
+  count -1
+TOGETHER INSERT INTO kinds (s) VALUES (@v) | @v Float 3.7
+  count 1
+TOGETHER INSERT INTO kinds (bt) VALUES (@v) | @v Int 7
+  count 1
+TOGETHER INSERT INTO kinds (bt) VALUES (@v) | @v NVarChar(5) True
+  count 1
+TOGETHER INSERT INTO kinds (b) VALUES (@v) | @v NVarChar(5) ab
+  error 257, 16: Implicit conversion from data type nvarchar to varbinary is not allowed. Use the CONVERT function to run this query.
+  count -1
+TOGETHER INSERT INTO kinds (g) VALUES (@v) | @v NVarChar(50) 6f9619ff-8b86-d011-b42d-00c04fc964ff
+  count 1
+TOGETHER INSERT INTO kinds (g) VALUES (@v) | @v UniqueIdentifier 6f9619ff-8b86-d011-b42d-00c04fc964ff
+  count 1
+TOGETHER INSERT INTO kinds (t) VALUES (@v) | @v Time 23:59:59.6
+  count 1
+TOGETHER INSERT INTO kinds (da) VALUES (@v) | @v NVarChar(30) 2024-02-30
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+  count -1
+TOGETHER INSERT INTO kinds (d) VALUES (@v) | @v NVarChar(30) 2024-02-29~12:30
+  count 1
+TOGETHER INSERT INTO kinds (r, f) VALUES (@v, @v) | @v Real 3.14159
+  count 1
+TOGETHER INSERT INTO kinds (v, n) VALUES (@v, @v) | @v VarChar(20) a~~
+  count 1
+SELECT * FROM kinds WHERE id > 1 ORDER BY id
+  id int not null identity, v varchar(10), n nvarchar(10), c char(5), d datetime, d2 datetime2(3), da date, t time(0), m money, dc decimal(9,2), f float, r real, b varbinary(4), g uniqueidentifier, bt bit, s smallint
+  | 2 | NULL | NULL | NULL | 2025-01-01 00:00:00.000 | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL
+  | 3 | NULL | NULL | NULL | NULL | 2025-01-01 00:00:00.0000000 | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL
+  | 6 | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | 1234567.00 | NULL | NULL | NULL | NULL | NULL | NULL
+  | 8 | NULL | NULL | NULL | NULL | NULL | NULL | NULL | 1.2346 | NULL | NULL | NULL | NULL | NULL | NULL | NULL
+  | 10 | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | 3
+  | 11 | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | True | NULL
+  | 12 | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | True | NULL
+  | 13 | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | 6f9619ff-8b86-d011-b42d-00c04fc964ff | NULL | NULL
+  | 14 | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | 6f9619ff-8b86-d011-b42d-00c04fc964ff | NULL | NULL
+  | 15 | NULL | NULL | NULL | NULL | NULL | NULL | 23:59:59 | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL
+  | 17 | NULL | NULL | NULL | 2024-02-29 12:30:00.000 | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL
+  | 18 | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | 3.141590118408203 | 3.14159 | NULL | NULL | NULL | NULL
+  | 19 | 'a  ' | 'a  ' | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL
+  count 13
+TOGETHER SELECT @v a, LEN(@v) b, DATALENGTH(@v) c | @v Char(5) ab
+  a char(5), b int, c int
+  | 'ab   ' | 2 | 5
+  count -1
+TOGETHER SELECT @v a, LEN(@v) b, DATALENGTH(@v) c | @v NChar(5) ab
+  a nchar(5), b int, c int
+  | 'ab   ' | 2 | 10
+  count -1
+TOGETHER SELECT @v a | @v SmallMoney 1.23456
+  a smallmoney
+  | 1.2346
+  count -1
+TOGETHER SELECT @v a | @v SmallDateTime 2024-01-01T12:30:31
+  a smalldatetime
+  | 2024-01-01 12:31:00.000
+  count -1
+TOGETHER SELECT @v a, DATEADD(day, 1, @v) b | @v Date 2024-02-28
+  a date, b date
+  | 2024-02-28 00:00:00.0000000 | 2024-02-29 00:00:00.0000000
+  count -1
+CREATE TABLE asked (id int, d2 datetime2(3), d0 datetime2(0), t0 time(0)); INSERT INTO asked VALUES (1, '2024-02-29 23:59:59.997', '2024-02-29 23:59:59', '23:59:59')
+  count 1
+TOGETHER SELECT 1 a FROM asked WHERE d0 = @d | @d DateTime 2024-02-29T23:59:59.400
+  a int not null
+  count -1
+TOGETHER SELECT 1 a FROM asked WHERE d0 = @d | @d DateTime 2024-02-29T23:59:59
+  a int not null
+  | 1
+  count -1
+TOGETHER SELECT 1 a FROM asked WHERE d2 >= @d | @d DateTime 2024-02-29T23:59:59.997
+  a int not null
+  | 1
+  count -1
+TOGETHER SELECT 1 a FROM asked WHERE t0 = @d | @d Time 23:59:59.4
+  a int not null
+  count -1
+TOGETHER SELECT @v + 'x' a, CASE WHEN 'ab' LIKE @v THEN 1 ELSE 0 END b, CASE WHEN 'ab' = @v THEN 1 ELSE 0 END c, CASE WHEN 'abc' LIKE @v + '%' THEN 1 ELSE 0 END e | @v Char(5) ab
+  a varchar(6), b int not null, c int not null, e int not null
+  | 'ab   x' | 0 | 1 | 0
+  count -1
+TOGETHER SELECT @v a, DATALENGTH(@v) b | @v Binary(4) 0102
+  a binary(4), b int
+  | 0x01020000 | 4
+  count -1
+TOGETHER SELECT @v a, DATALENGTH(@v) b | @v Char ab
+  a char(2), b int
+  | 'ab' | 2
+  count -1
+TOGETHER SELECT @v = 'x' | @v Char(5) ab out
+  count -1
+  @v = 'x    '
+TOGETHER SELECT @v = N'x' | @v NChar(5) out
+  count -1
+  @v = 'x    '
+CREATE PROCEDURE pc @v char(5), @w varchar(5) OUTPUT AS SELECT @v + '|' a; SET @w = @v
+CALL pc | @v Char(3) ab | @w VarChar(5) out
+  a varchar(6)
+  | 'ab   |'
+  count 1
+  @w = 'ab   '
+CALL pc | @v VarChar(3) ab | @w Char(5) zz out
+  a varchar(6)
+  | 'ab   |'
+  count 1
+  @w = 'ab   '
+TOGETHER SELECT 1 a, @v b WHERE '' = @v | @v NVarChar(5) ~
+  a int not null, b nvarchar(5)
+  | 1 | ' '
+  count -1

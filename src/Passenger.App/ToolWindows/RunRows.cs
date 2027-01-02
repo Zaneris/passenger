@@ -154,11 +154,12 @@ public static class RunRows
             return view.Showing<RunItem<T>>(item => view.Show(draw(item.Data)));
         });
 
-    /// <summary>A list of such rows opens and closes a row by a double click, and takes a tree's keys (<see cref="TreeKeys"/>).</summary>
-    public static void Toggles<T>(TreeList list, Action<T> toggle)
+    /// <summary>A list of such rows opens and closes a row by a double click, and takes a tree's keys (<see cref="TreeKeys"/>),
+    /// with what else its rows do (<paramref name="acts"/>).</summary>
+    public static void Toggles<T>(TreeList list, Action<T> toggle, ListActs? acts = null)
         where T : class, ITreeRow
     {
-        TreeKeys.Attach<RunItem<T>>(list, item => item.Data, item => toggle(item.Data));
+        TreeKeys.Attach<RunItem<T>>(list, item => item.Data, item => toggle(item.Data), acts: acts);
     }
 
     /// <summary>The state mark's shape, so a state reads without its colour: running a dot, unhealthy a warning's triangle,

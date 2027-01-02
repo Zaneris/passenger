@@ -20,7 +20,18 @@ internal static class Shown
         };
     }
 
-    /// <summary>The text an element shows: a TextBlock's or TextBox's, a password's masked, a string content's.</summary>
+    /// <summary>The controls known by the words in them, by the types they derive from.</summary>
+    private static readonly string[] CaptionedTypes =
+    [
+        "Microsoft.UI.Xaml.Controls.Primitives.ButtonBase", "Microsoft.UI.Xaml.Controls.Primitives.SelectorItem", "Microsoft.UI.Xaml.Controls.NavigationViewItemBase",
+        "Microsoft.UI.Xaml.Controls.TreeViewItem", "Microsoft.UI.Xaml.Controls.ToolTip",
+    ];
+
+    /// <summary>Whether an element is known by the words in it where it has none of its own.</summary>
+    public static bool Captioned(object shown) => CaptionedTypes.Any(type => Projected.Is(shown, type));
+
+    /// <summary>The text an element shows: a TextBlock's or TextBox's, a password's masked, a menu item's, a content's, a
+    /// header's or a title's when it is text.</summary>
     public static string? TextOf(object shown)
     {
         if (Projected.Is(shown, "Microsoft.UI.Xaml.Controls.PasswordBox"))
@@ -31,7 +42,9 @@ internal static class Shown
         {
             return Projected.Get(shown, "Text") as string;
         }
-        return Projected.Is(shown, "Microsoft.UI.Xaml.Controls.ContentControl") && Projected.Get(shown, "Content") is string content ? content : null;
+        return Projected.Is(shown, "Microsoft.UI.Xaml.Controls.MenuFlyoutItem") ? Projected.Get(shown, "Text") as string
+            : Projected.Is(shown, "Microsoft.UI.Xaml.Controls.ContentControl") && Projected.Get(shown, "Content") is string content ? content
+            : Projected.Get(shown, "Header") as string ?? Projected.Get(shown, "Title") as string;
     }
 
     /// <summary>An element as a sentence names it: its type, then #name, or the text it shows when it has no name.</summary>

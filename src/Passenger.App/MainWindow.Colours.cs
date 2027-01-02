@@ -7,6 +7,7 @@ using Passenger.App.Xaml;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Text;
+using Passenger.Workspace;
 using Passenger.Xaml.Features;
 
 namespace Passenger.App;
@@ -112,6 +113,16 @@ public partial class MainWindow
         public TextRange? Now(EditorArea editors) => Held is { IsLive: true } held && Open is not null && editors.Find(Path) == Open ? held.Range : null;
     }
 
+    /// <summary>The framework whose Color a project's code calls, by what it references.</summary>
+    private static ColourFramework FrameworkOf(ProjectModel? project) => project switch
+    {
+        null => ColourFramework.Usual,
+        _ when string.Equals(project.Property(MSBuildNames.UseMaui), "true", StringComparison.OrdinalIgnoreCase)
+            || project.Packages.Any(p => ProjectModel.InFamily(p.Name, "Microsoft.Maui")) => ColourFramework.Maui,
+        _ when project.Packages.Any(p => ProjectModel.InFamily(p.Name, "Microsoft.WindowsAppSDK")) => ColourFramework.WinUI,
+        _ => ColourFramework.Usual,
+    };
+
     /// <summary>A colour written where a swatch's colour is, in its form, unless the text there is no longer what it was as
     /// the picker opened; in a file not open, said once the write has landed.</summary>
     private async Task WriteColourAsync(OpenDocument document, ColourUse use, Swatch swatch, Argb colour)
@@ -135,7 +146,7 @@ public partial class MainWindow
             status.Text = WindowWords.ColourEditedMeanwhile;
             return;
         }
-        string replacement = Colours.Written(use, colour, written);
+        string replacement = Colours.Written(use, colour, written, FrameworkOf(session.ProjectOf(path)));
         if (open is not null)
         {
             WorkspaceEdits.ApplyTo(Editors, open, [new TextEdit(range.Start, range.Length, replacement)]);

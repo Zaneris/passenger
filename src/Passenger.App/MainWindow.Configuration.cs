@@ -30,15 +30,14 @@ public partial class MainWindow
             return Task.CompletedTask;
         });
         Closed += (_, _) => configurationTyped.Stop();
-        actions!.Add(new IdeAction(A.ManageUserSecrets, ActionTitles.ManageUserSecrets, ActionGroups.Explorer, c => IdeErrors.Observe(ManageUserSecretsAsync(SecretsProjectOf(c)!.Path)))
+        actions!.Add(new IdeAction(A.ManageUserSecrets, ActionTitles.ManageUserSecrets, ActionGroups.Explorer, c => IdeErrors.Observe(ManageUserSecretsAsync(ProjectsMeant(c).One!.Path)))
         {
-            WhyNot = c => SecretsProjectOf(c) is not null ? null
-                : RowOf(c) is { } row ? Refusals.NotAProject(row.Name)
-                : c.File is null ? Refusals.NoFile : WindowWords.InNoProject(c.File.Name),
+            WhyNot = c => ProjectsMeant(c) is { One: null } none ? none.Why ?? Refusals.OneProjectAlone : null,
+            TitleIn = c => Naming(c, ProjectsMeant(c).One, ActionTitles.ManageUserSecrets, name => ActionTitles.ManageUserSecretsNamed(name)),
         });
         Editors.Opened += (_, document) =>
         {
-            if (AppSettingsFiles.Is(document.Path, session.SettingsLoaded) || ConfigurationFiles.SecretsIdOf(document.Path) is not null
+            if (AppSettingsFiles.Is(document.Path, session.SettingsLoaded) || ConfigurationFiles.SecretsIdOf(document.Path) is not null || DotEnvFiles.Is(document.Path)
                 || Path.GetFileName(document.Path).Equals(Run.LaunchProfile.SettingsFile, StringComparison.OrdinalIgnoreCase))
             {
                 document.Text.Changed += (_, _) => configurationTyped.Restart();
@@ -53,12 +52,6 @@ public partial class MainWindow
             }
         };
     }
-
-    /// <summary>The project Manage User Secrets acts on: the Explorer's project row where its menu or keys ask, else the project
-    /// of the file shown.</summary>
-    private ProjectModel? SecretsProjectOf(ActionContext context) => RowOf(context) is { } row
-        ? row is { Kind: NodeKind.Project, Path: { } path } ? SolutionProject(path) : null
-        : context.File is { } file ? ProjectOf(file.Path) : null;
 
     /// <summary>A project's user secrets opened in an editor tab: its UserSecretsId given first where it has none (a
     /// new GUID, set in its project file) and its secrets.json made where missing, both one command of global undo, in

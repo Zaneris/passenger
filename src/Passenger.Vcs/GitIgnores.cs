@@ -84,12 +84,30 @@ public sealed partial class Git
         {
             return null;
         }
-        GitResult listed = await OnFilesAsync(["ls-files", "-z", "--cached"], [relative.TrimEnd('/')]);
-        bool isTracked = listed.Succeeded && listed.Output.Length > 0;
+        // Every tracked file, as ls-files takes no paths on its input: the path itself, or one under a folder.
+        string named = GitForm(relative.TrimEnd('/'), await KnownComposesAsync(relative));
+        GitResult listed = await RunAsync(Root, ["ls-files", "-z", "--cached"]);
+        bool isTracked = listed.Succeeded && listed.Output.Split('\0').Any(name => name == named || name.StartsWith(named + "/", StringComparison.Ordinal));
         string file = decided.Source.StartsWith("~/", StringComparison.Ordinal)
             ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), decided.Source[2..])
             : Path.IsPathRooted(decided.Source) ? decided.Source : Full(decided.Source);
         return new IgnoringLine(file, decided.Line, decided.Pattern, !decided.Pattern.StartsWith('!') && !isTracked, isTracked);
+    }
+
+    /// <summary>Those of some files of the tree, there or not, that git ignores: matched by an ignore file, the tree's or the
+    /// person's own, and not tracked. One git for them all; thrown where it could not say (<see cref="GitUnreadException"/>).</summary>
+    public async Task<IReadOnlySet<string>> IgnoredAsync(IReadOnlyCollection<string> paths)
+    {
+        bool composed = paths.Any(path => !Ascii.IsValid(path)) && await ComposesAsync();
+        Dictionary<string, string> named = new(StringComparer.Ordinal);
+        foreach (string path in paths)
+        {
+            named[GitForm(Relative(path), composed)] = path;
+        }
+        GitResult matched = await RunAsync(Root, ["check-ignore", "-z", "--stdin"], string.Concat(named.Keys.Select(name => name + '\0')), answers: [1]);
+        // It exits 1 for none ignored, a word it says as surely as the names.
+        string[] names = Split((matched.Code == 1 ? matched : Sure(matched)).Output);
+        return new HashSet<string>(names.Select(name => named.GetValueOrDefault(name)).OfType<string>(), PathNames.Comparer);
     }
 
     /// <summary>The line of each path's ignore file deciding it, as <c>git check-ignore -v --no-index</c> answers for the

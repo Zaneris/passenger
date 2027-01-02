@@ -56,6 +56,10 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
     /// or null for none.</summary>
     private ConsolePairs? pairs;
 
+    /// <summary>What takes the output of what a person's program that ended left running out of the console
+    /// (<see cref="LetGoOfLeft"/>); null where none is shown there still.</summary>
+    private Func<Task>? leftOutput;
+
     /// <summary>The wait of a run whose process has yet to start, which Stop ends.</summary>
     private CancellationTokenSource? waiting;
 
@@ -94,6 +98,7 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
     public void Dispose()
     {
         console.Written -= OnWritten;
+        IdeErrors.Observe(LetGoOfLeft());
         if (nodesEnded is null)
         {
             EndBuilds();
@@ -316,6 +321,7 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
         {
             throw new InvalidOperationException("The process is still running.");
         }
+        IdeErrors.Observe(LetGoOfLeft());
         WasStopped = false;
         Unstarted = null;
         stop = null;
@@ -461,7 +467,55 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
         CancellationTokenSource letGo = new();
         Task outputs = reading = Task.WhenAll(Pump(ChildProcesses.Output(started), sink, ConsoleStream.Output, letGo.Token, pairs),
             Pump(ChildProcesses.Errors(started), sink, ConsoleStream.Error, letGo.Token, pairs));
-        draining = LandAsync(started, outputs, letGo, input, ending, landing);
+        draining = LandAsync(started, outputs, letGo, input, ending, landing, ChildProcesses.IsThePersons(start));
+    }
+
+    /// <summary>What a program that ended under dotnet watch left running is the person's from now on
+    /// (<see cref="ChildProcesses.Leave"/>): Stop ends dotnet watch and its builds without it.</summary>
+    public void LeaveStarted()
+    {
+        UiThread.Check();
+        if (running && process is { } watch)
+        {
+            IdeErrors.Observe(SayLeftAsync());
+
+            async Task SayLeftAsync()
+            {
+                IReadOnlyList<LeftProgram> left = await BackgroundWork.Run(() => ChildProcesses.Leave(watch.Id, runsOn: true));
+                if (left.Count > 0 && ReferenceEquals(process, watch))
+                {
+                    console.Say(LeftRunning(left));
+                }
+            }
+        }
+    }
+
+    /// <summary>What a console says of the programs a person's program left running as it ended.</summary>
+    public static Words LeftRunning(IReadOnlyList<LeftProgram> left) =>
+        LaunchWords.LeftRunning(Plural.Listed([.. left.Select(each => WindowWords.HolderProgram(each.Name, each.Id.ToString(CultureInfo.InvariantCulture)))]));
+
+    /// <summary>Takes what a program that ended left running out of the console, which is another's now, or no one's: what it
+    /// writes from here on is read into nothing, so it never waits on a full pipe. Done once that is so.</summary>
+    public Task LetGoOfLeft()
+    {
+        UiThread.Check();
+        if (leftOutput is not { } take)
+        {
+            return Task.CompletedTask;
+        }
+        leftOutput = null;
+        Task taken = take();
+        // Its last lines go above the next start's, not among them.
+        console.Flush();
+        return taken;
+    }
+
+    /// <summary>What a program that ended left running goes on writing to the console until the next start there, or the
+    /// folder's end, has <paramref name="take"/> read it into nothing.</summary>
+    public void ShowsLeft(Func<Task> take)
+    {
+        UiThread.Check();
+        leftOutput = take;
     }
 
     /// <summary>Ends a process and all it started, now, and what a runner of builds' commands left.</summary>
@@ -471,17 +525,27 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
         EndBuilds();
     }
 
-    /// <summary>Says in the console that the program ended, once it has exited and the console has what it wrote. A job it
-    /// left holding its output (a helper it started) is ended with its group after ChildProcesses' grace, so an ended
-    /// program never runs on in the console; one out of the kill's reach is let go, what it writes dropped. One Stop asked to
-    /// end takes all it left running with it, as one Stop ends does.</summary>
-    private async Task LandAsync(Process started, Task outputs, CancellationTokenSource letGo, ConsoleInput? input, TaskCompletionSource<int> ending, Landing landing)
+    /// <summary>Says in the console that the program ended, once it has exited and the console has what it wrote, never waiting
+    /// past ChildProcesses' grace for what it left holding its output. What a person's program (<paramref name="persons"/>)
+    /// left runs on, named, its output shown here until the next start; another's is ended with its group, or, out of the
+    /// kill's reach, dropped. A program Stop asked to end takes all it left running with it.</summary>
+    private async Task LandAsync(Process started, Task outputs, CancellationTokenSource letGo, ConsoleInput? input, TaskCompletionSource<int> ending, Landing landing,
+        bool persons)
     {
         // Off the UI thread from here on, whose dispatcher may end first: a program still running holds nothing.
         await started.WaitForExitAsync().ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
         // However its reads end, a failed one included, they are over.
         Task read = outputs.Ended();
-        if (!await ChildProcesses.OutputEndsAsync(started, read).ConfigureAwait(false))
+        bool held = false;
+        IReadOnlyList<LeftProgram> left = [];
+        if (persons)
+        {
+            held = !await ChildProcesses.OutputEndsByItselfAsync(read).ConfigureAwait(false);
+            left = WasStopped ? [] : ChildProcesses.Leave(started.Id);
+            // Nothing is left to hold it: a busy machine reads the last of it still.
+            held = held && (left.Count > 0 || !await ChildProcesses.OutputEndsByItselfAsync(read).ConfigureAwait(false));
+        }
+        else if (!await ChildProcesses.OutputEndsAsync(started, read).ConfigureAwait(false))
         {
             letGo.Cancel();
         }
@@ -517,7 +581,19 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
                     partialLine.Clear();
                 }
                 console.Append("\n");
+                if (left.Count > 0)
+                {
+                    console.Say(LeftRunning(left));
+                }
                 console.Say(LaunchWords.ProcessFinished(ExitCodes.Words(code)));
+                if (held)
+                {
+                    ShowsLeft(() =>
+                    {
+                        letGo.Cancel();
+                        return DropAsync(started, read);
+                    });
+                }
                 running = false;
                 ending.TrySetResult(code);
                 Exited?.Invoke(this, code);
@@ -527,6 +603,13 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
                 landing.Landed();
             }
         }, landing.Landed);
+    }
+
+    /// <summary>What a program that ended left running writes read into nothing, once the console's reads have ended.</summary>
+    private static async Task DropAsync(Process ended, Task read)
+    {
+        await read.ConfigureAwait(false);
+        ChildProcesses.DropOutput(ChildProcesses.Output(ended), ChildProcesses.Errors(ended));
     }
 
     /// <summary>A program's end until the console has all it wrote and says it ended: background work, so a screenshot or

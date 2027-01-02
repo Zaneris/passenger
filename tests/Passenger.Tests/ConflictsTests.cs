@@ -49,6 +49,7 @@ public sealed class ConflictsTests : IDisposable
         Flow.StepApart<ConflictsTests>("a merges conflicts are listed and resolved whole or in the merge window and the commit finishes the merge", t => t.A_merges_conflicts_are_listed_and_resolved_whole_or_in_the_merge_window_and_the_commit_finishes_the_merge());
         Flow.StepApart<ConflictsTests>("a file a side deleted is kept or deleted whole from the commit window never merged into an empty file", t => t.A_file_a_side_deleted_is_kept_or_deleted_whole_from_the_commit_window_never_merged_into_an_empty_file());
         Flow.StepApart<ConflictsTests>("resolve simple conflicts merges a lines different words undo takes it back and the keys take a side", t => t.Resolve_simple_conflicts_merges_a_lines_different_words_undo_takes_it_back_and_the_keys_take_a_side());
+        Flow.StepApart<ConflictsTests>("an edit across two changes of a merge leaves each to be taken and none is counted that is not in", t => t.An_edit_across_two_changes_of_a_merge_leaves_each_to_be_taken_and_none_is_counted_that_is_not_in());
         Flow.StepApart<ConflictsTests>("update project stopped by a rebases conflict names each side by its branch and the rebase goes on once it is resolved", t => t.Update_project_stopped_by_a_rebases_conflict_names_each_side_by_its_branch_and_the_rebase_goes_on_once_it_is_resolved());
         Flow.StepApart<ConflictsTests>("an unstash that conflicts opens the conflicts dialog on the stash and accept theirs takes the stashed change", t => t.An_unstash_that_conflicts_opens_the_conflicts_dialog_on_the_stash_and_accept_theirs_takes_the_stashed_change());
     }
@@ -68,6 +69,7 @@ public sealed class ConflictsTests : IDisposable
         Flow.StepApart<ConflictsTests>("every action of the edit menu that would change a merges side greys saying the result takes changes", t => t.Every_action_of_the_edit_menu_that_would_change_a_merges_side_greys_saying_the_result_takes_changes());
         Flow.StepApart<ConflictsTests>("a file in conflict says so over its text and its Merge opens the merge window in the editors size writing nothing until applied", t => t.A_file_in_conflict_says_so_over_its_text_and_its_Merge_opens_the_merge_window_in_the_editors_size_writing_nothing_until_applied());
         Flow.StepApart<ConflictsTests>("a merges Soft Wrap wraps its three panes with each change still facing itself by its Settings menu and the keys", t => t.A_merges_Soft_Wrap_wraps_its_three_panes_with_each_change_still_facing_itself_by_its_Settings_menu_and_the_keys());
+        Flow.StepApart<ConflictsTests>("a merge is aborted though a solved file was changed since, the question naming what goes and Local History keeping it", t => t.A_merge_is_aborted_though_a_solved_file_was_changed_since_the_question_naming_what_goes_and_Local_History_keeping_it());
         Flow.StepApart<ConflictsTests>("Apply Changes with a conflict open goes back to it by Enter and a solved one opens again until the merge is committed", t => t.Apply_Changes_with_a_conflict_open_goes_back_to_it_by_Enter_and_a_solved_one_opens_again_until_the_merge_is_committed());
         Flow.StepApart<ConflictsTests>("commit is greyed saying why while a file is in conflict and takes a press once it is resolved", t => t.Commit_is_greyed_saying_why_while_a_file_is_in_conflict_and_takes_a_press_once_it_is_resolved());
     }
@@ -301,6 +303,16 @@ public sealed class ConflictsTests : IDisposable
         ConflictsDialog dialog = Chosen(window, "image.png", "Modified Modified");
         Assert.Equal("image.png is binary, so it has no lines to merge: Accept Yours or Accept Theirs keeps that side's file whole", window.Status);
         Assert.True(window.Frontmost is not MergeWindow, "A merge window opened on a binary file");
+        // Enter in the dialog says the same of another, and that several are not merged at once.
+        ListBox listed = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(dialog).OfType<ListBox>().Single();
+        Ui.Click(Ui.Row(listed, dialog.Rows.Single(r => r.Conflict.Name == "icon.png")));
+        Assert.Equal(string.Empty, dialog.Problem);
+        Ui.Press(dialog, "ENTER");
+        Assert.Equal(VcsWords.BinaryNoLinesToMerge("icon.png").Shown, dialog.Problem);
+        dialog.Chosen = [.. dialog.Rows];
+        Ui.Press(dialog, "ENTER");
+        Assert.Equal(VcsWords.MergesOneFile.Shown, dialog.Problem);
+        dialog.Chosen = [dialog.Rows.Single(r => r.Conflict.Name == "image.png")];
 
         Press(dialog, "Accept Theirs");
         Ui.Landed(() => !Unmerged().Contains("image.png"), "image.png resolved");
@@ -392,9 +404,13 @@ public sealed class ConflictsTests : IDisposable
         Assert.Equal(1, view.UnresolvedConflicts);
 
         // F7 goes to the conflict; Accept Right Side, then Left Side, by Rider's keys, resolve it.
+        view.Result.GoTo(new Passenger.Text.TextPosition(0, 0));
+        Assert.Equal(VcsWords.NoChangeToAccept, window.Actions.WhyNot(AppActions.AcceptLeftSide, window.Actions.Context()));
         Ui.Press(merge, "F7");
         Assert.Equal(2, view.Result.CaretPosition.Line);
+        Assert.Null(window.Actions.WhyNot(AppActions.AcceptLeftSide, window.Actions.Context()));
         Ui.Press(merge, OperatingSystem.IsMacOS() ? "control meta LEFT" : "control alt A");
+        Assert.Equal(VcsWords.NoChangeToAccept, window.Actions.WhyNot(AppActions.AcceptRightSide, window.Actions.Context()));
         Assert.Equal(Shop.Replace("int count", "int total", StringComparison.Ordinal), view.ResultText);
         Assert.Equal(1, view.UnresolvedConflicts);
         Ui.Press(merge, OperatingSystem.IsMacOS() ? "control meta RIGHT" : "control alt R");
@@ -413,6 +429,54 @@ public sealed class ConflictsTests : IDisposable
         Assert.False(merge.Resolved);
         Assert.Equal(["Shop.cs"], Unmerged());
         Assert.True(dialog.IsVisible, "Cancelling the merge closed the Conflicts dialog");
+        window.Close();
+    }
+
+    private void An_edit_across_two_changes_of_a_merge_leaves_each_to_be_taken_and_none_is_counted_that_is_not_in()
+    {
+        const string Lines = "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\n";
+        Write("Lines.txt", Lines);
+        Git("add", "Lines.txt");
+        Git("commit", "-q", "-m", "Lines");
+        Git("switch", "-q", "-c", "feature");
+        Write("Lines.txt", Lines.Replace("three", "three theirs", StringComparison.Ordinal).Replace("eight", "eight theirs", StringComparison.Ordinal));
+        Git("commit", "-q", "-am", "Theirs");
+        Git("switch", "-q", "main");
+        Write("Lines.txt", Lines.Replace("five", "five mine", StringComparison.Ordinal).Replace("eight", "eight mine", StringComparison.Ordinal));
+        Git("commit", "-q", "-am", "Mine");
+        Conflicting("merge", "feature");
+
+        MainWindow window = Open();
+        string path = PathNames.Canonical(Path.Combine(folder, "Lines.txt"));
+        Ui.Landed(() => window.Vcs.Conflicts.Any(c => c.Path == path), "Lines.txt in conflict");
+        Task<bool> merging = window.MergeAsync(path);
+        Ui.Landed(() => window.Frontmost is MergeWindow, "the merge window");
+        MergeWindow merge = (MergeWindow)window.Frontmost;
+        MergeView view = merge.View;
+        Assert.Equal((Lines, 2, 1), (view.ResultText, view.UnresolvedChanges, view.UnresolvedConflicts));
+        view.Result.Focus();
+        // From inside the one's line to inside the other's, typed over.
+        view.Result.Selections = Passenger.Text.SelectionSet.Single(new Passenger.Text.Selection(Lines.IndexOf("ree", StringComparison.Ordinal), Lines.IndexOf("ve", StringComparison.Ordinal)));
+        merge.KeyTextInput("X");
+        Ui.Settle();
+        Assert.Equal(("one\ntwo\nthXve\nsix\nseven\neight\n", 2), (view.ResultText, view.UnresolvedChanges));
+        Press(merge, "Apply All Non-Conflicting Changes");
+        Assert.Equal(("one\ntwo\nthree theirs\nfive mine\nsix\nseven\neight\n", 0, 1), (view.ResultText, view.UnresolvedChanges, view.UnresolvedConflicts));
+        // Taken back, both are to be taken again, whatever is typed elsewhere then.
+        view.Result.Focus();
+        Ui.Press(merge, Ui.Command("Z"));
+        Assert.Equal(("one\ntwo\nthXve\nsix\nseven\neight\n", 2), (view.ResultText, view.UnresolvedChanges));
+        Ui.Press(merge, Ui.Shortcut(Passenger.Editor.EditorActions.Redo));
+        Assert.Equal(("one\ntwo\nthree theirs\nfive mine\nsix\nseven\neight\n", 0), (view.ResultText, view.UnresolvedChanges));
+        Ui.Press(merge, Ui.Command("Z"));
+        Assert.Equal(2, view.UnresolvedChanges);
+        view.Result.GoTo(new Passenger.Text.TextPosition(0, 0));
+        merge.KeyTextInput("X");
+        Ui.Settle();
+        Assert.Equal(("Xone\ntwo\nthXve\nsix\nseven\neight\n", 2, 1), (view.ResultText, view.UnresolvedChanges, view.UnresolvedConflicts));
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        Press(merge, "Cancel");
+        Assert.False(Ui.Landed(merging, "the merge window closed"), "A merge cancelled says that it resolved the file");
         window.Close();
     }
 
@@ -524,6 +588,16 @@ public sealed class ConflictsTests : IDisposable
         CommitView commit = window.CommitView;
         window.Perform(AppActions.Commit);
         Ui.Landed(() => commit.UnderWay?.StartsWith("Rebasing feature onto main", StringComparison.Ordinal) == true, "the rebase said in the Commit window");
+
+        // The branch is named, and what can be done of the rebase stands where the message and Commit did (#3614).
+        string rebasing = VcsWords.BranchRebasing(Words.Verbatim("feature")).Shown;
+        Assert.True(window.GetVisualDescendants().OfType<TextBlock>().Any(t => t.IsEffectivelyVisible && t.Text == rebasing), $"The window nowhere names the branch being rebased as {rebasing}");
+        Button go = Step(ActionTitles.ContinueRebase);
+        Assert.True(!go.IsEnabled && go.Classes.Contains(StyleClasses.Primary) && Ui.WordsOf(go, ToolTip.TipProperty)?.Contains(VcsWords.ResolveToContinue.Shown, StringComparison.Ordinal) == true,
+            $"Continue Rebase with a file in conflict is {(go.IsEnabled ? "offered" : "greyed")}, its tip \"{Ui.WordsOf(go, ToolTip.TipProperty)}\"");
+        Assert.True(Step(ActionTitles.SkipRebase).IsEnabled && Step(ActionTitles.AbortRebase).IsEnabled, "Skip Commit or Abort Rebase is greyed while the rebase waits");
+        Assert.False(commit.GetVisualDescendants().OfType<Control>().Any(c => c.IsEffectivelyVisible && c is TextBox { AcceptsReturn: true }),
+            "The message box or its options stand while a rebase waits, which takes no commit");
         Assert.True(window.Perform(AppActions.ResolveConflicts), window.Status);
         Ui.Settle();
         ConflictsDialog dialog = Assert.IsType<ConflictsDialog>(window.Frontmost);
@@ -533,6 +607,8 @@ public sealed class ConflictsTests : IDisposable
         Ui.Landed(() => window.ConflictsWindow is null && window.Vcs.Conflicts.Count == 0, "the conflict resolved and the dialog closed");
         Assert.True(commit.UnderWay?.StartsWith("Rebasing feature onto main", StringComparison.Ordinal) == true,
             $"Once its conflict was resolved the Commit window said \"{commit.UnderWay}\" of the rebase still in progress");
+
+        Assert.True(Step(ActionTitles.ContinueRebase).IsEnabled, "Continue Rebase stays greyed once every conflict is resolved");
 
         string head = Git("rev-parse", "HEAD").Trim();
         commit.Message = "A commit of my own";
@@ -546,6 +622,8 @@ public sealed class ConflictsTests : IDisposable
         Assert.Equal(["Notes", "Short", "Long", "First"], Git("log", "--format=%s").Split('\n', StringSplitOptions.RemoveEmptyEntries));
         Assert.Null(commit.UnderWay);
         window.Close();
+
+        Button Step(Words title) => commit.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && b.Content as string == title.Shown);
     }
 
     private void An_unstash_that_conflicts_opens_the_conflicts_dialog_on_the_stash_and_accept_theirs_takes_the_stashed_change()
@@ -626,6 +704,84 @@ public sealed class ConflictsTests : IDisposable
         Assert.Equal(head, Git("rev-parse", "HEAD").Trim());
         Assert.Equal(unsigned, Read("Shop.cs"));
         Assert.Empty(Unmerged());
+        window.Close();
+    }
+
+    /// <summary>A conflict solved and its file changed after, one more file the merge brought in changed too: git refuses to
+    /// abort over them (#3601). The question says how many solved conflicts go and where, Enter keeps the merge, and once
+    /// agreed the tree is as before it, a change the merge never touched kept, and what was written in Local History.</summary>
+    private void A_merge_is_aborted_though_a_solved_file_was_changed_since_the_question_naming_what_goes_and_Local_History_keeping_it()
+    {
+        const string Loads = "class Loads\n{\n    int Most() => 1;\n}\n";
+        Write("Loads.cs", Loads);
+        Git("add", "Loads.cs");
+        Git("commit", "-q", "-m", "Loads");
+        Git("switch", "-q", "-c", "feature");
+        Write("Shop.cs", Shop.Replace("int count", "short count", StringComparison.Ordinal));
+        Write("Prices.cs", Prices.Replace("Base() => 10", "Base() => 12", StringComparison.Ordinal));
+        Write("Loads.cs", Loads.Replace("=> 1", "=> 2", StringComparison.Ordinal));
+        Write("Brought.cs", "class Brought\n{\n}\n");
+        Git("add", "-A");
+        Git("commit", "-q", "-m", "Feature");
+        Git("switch", "-q", "main");
+        string mine = Shop.Replace("int count", "long count", StringComparison.Ordinal);
+        string prices = Prices.Replace("Base() => 10", "Base() => 11", StringComparison.Ordinal);
+        Write("Shop.cs", mine);
+        Write("Prices.cs", prices);
+        Write("Notes.txt", "one\n");
+        Git("add", "-A");
+        Git("commit", "-q", "-m", "Main");
+        Write("Notes.txt", "one\ntwo\n");
+        Conflicting("merge", "feature");
+        // Solved as one's own, which leaves nothing staged, and by hand, each edited since; Loads.cs, merged by itself, edited too.
+        Write("Shop.cs", mine);
+        Write("Prices.cs", Prices.Replace("Base() => 10", "Base() => 15", StringComparison.Ordinal));
+        Git("add", "Shop.cs", "Prices.cs");
+        string later = mine + "// written after\n";
+        Write("Shop.cs", later);
+        Write("Prices.cs", Read("Prices.cs") + "// by hand, and after\n");
+        Write("Loads.cs", Read("Loads.cs") + "// and here\n");
+
+        MainWindow window = Open();
+        Ui.Landed(() => window.Vcs.SolvedConflicts.Count == 2 && window.Vcs.Changes.Any(c => c.Name == "Loads.cs" && c.Staged is StagedState.Part), "the merge with its two solved conflicts and the files changed since");
+        string[] held = [.. Standing()];
+        // It says Local History keeps them only where that is so: not with it off, nor of a file it keeps nothing of.
+        window.ApplySettings(window.Settings with { KeepLocalHistory = false });
+        Ui.Settle();
+        Asks(VcsWords.CannotBeUndone);
+        window.ApplySettings(window.Settings with { KeepLocalHistory = true });
+        Ui.Settle();
+        string loads = Read("Loads.cs");
+        Write("Loads.cs", loads + "\0");
+        Asks(VcsWords.CannotBeUndone);
+        Write("Loads.cs", loads);
+        Asks(VcsWords.LocalHistoryKeeps);
+        Assert.True(window.Vcs.Merge.Operation == MergeOperation.Merge && Standing().SequenceEqual(held), "Enter aborted the merge, or changed a file of it");
+
+        Assert.True(window.Perform(AppActions.AbortMerge), window.Status);
+        Ui.WaitFor(() => window.OwnedWindows.OfType<ConfirmDialog>().Any(), "the question again");
+        Press(window.OwnedWindows.OfType<ConfirmDialog>().Single(), VcsWords.AbortAnswer.Shown);
+        Ui.Landed(() => window.Vcs.Merge.Operation == MergeOperation.None, "the merge aborted");
+        // What the question says goes is gone from disk, and what it doesn't name stands as it was.
+        Cases.Each<(string Name, string? Before)>(
+            [("Shop.cs", mine), ("Prices.cs", prices), ("Loads.cs", Loads), ("Brought.cs", null), ("Notes.txt", "one\ntwo\n")],
+            row => Assert.True((File.Exists(Path.Combine(folder, row.Name)) ? Read(row.Name) : null) == row.Before, $"The abort did not leave {row.Name} as it was before the merge"));
+        IEnumerable<string> Standing() => ((string[])["Shop.cs", "Prices.cs", "Loads.cs", "Brought.cs", "Notes.txt"]).Select(Read);
+
+        void Asks(Words keeps)
+        {
+            Assert.True(window.Perform(AppActions.AbortMerge), window.Status);
+            Ui.WaitFor(() => window.OwnedWindows.OfType<ConfirmDialog>().Any(), "the question before the merge is aborted");
+            ConfirmDialog question = DialogButtonsTests.Check(window.OwnedWindows.OfType<ConfirmDialog>().Single());
+            string asked = Clauses.Apart(VcsWords.AbortLosesSolved(VcsWords.AbortMergeAsked, 2, FewNames.Of(["Prices.cs", "Shop.cs"]), nameof(MergeOperation.Merge), 1, FewNames.Of(["Loads.cs"])), keeps).Shown;
+            Assert.True(question.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == asked), $"The question before an abort does not say: {asked}");
+            Ui.Press(question, "ENTER");
+        }
+
+        Passenger.App.History.LocalHistory history = window.LocalHistory!;
+        Ui.WaitFor(() => history.Snapshot().Events.Any(e => e.Path?.EndsWith("Shop.cs", StringComparison.Ordinal) == true
+            && new[] { e.Before, e.After }.OfType<string>().Any(hash => history.Content(hash) is { } bytes && System.Text.Encoding.UTF8.GetString(bytes) == later)),
+            "what was written after the conflict was solved in Local History");
         window.Close();
     }
 
@@ -765,7 +921,7 @@ public sealed class ConflictsTests : IDisposable
         MergeWindow merge = (MergeWindow)window.Frontmost!;
         MergeView view = merge.View;
         Ui.Settle();
-        Assert.True(!view.SoftWrap && Panes(view).All(p => !p.SoftWrap && p.RowsShown == p.Document.Snapshot.LineCount && Sideways(p)),
+        Assert.True(!view.Looks.SoftWrap && Panes(view).All(p => !p.SoftWrap && p.RowsShown == p.Document.Snapshot.LineCount && Sideways(p)),
             $"A merge opened with Soft-Wrap off in Settings is {Rows(view)}");
 
         view.Result.Focus();
@@ -791,8 +947,10 @@ public sealed class ConflictsTests : IDisposable
         Ui.Run(merge, AppActions.SoftWrap);
         Ui.Settle();
         OpenDiffs.Banded(view, 3, "Unwrapped by the Soft-Wrap action's keys with nothing scrolled");
-        Assert.True(!view.SoftWrap && Panes(view).All(p => !p.SoftWrap && p.RowsShown == p.Document.Snapshot.LineCount && Sideways(p)),
+        Assert.True(!view.Looks.SoftWrap && Panes(view).All(p => !p.SoftWrap && p.RowsShown == p.Document.Snapshot.LineCount && Sideways(p)),
             $"After the Soft-Wrap action's keys in a wrapped merge it is {Rows(view)}");
+        Ui.Run(merge, AppActions.ShowWhitespaces);
+        Assert.True(Panes(view).All(p => p.ShowWhitespaces), "Show Whitespaces in a merge didn't show it in its three panes");
         Assert.False(window.Settings.DiffSoftWrap, "A merge's own Soft-Wrap changed Settings' choice for new merges");
         Press(merge, "Cancel");
         Ui.Landed(() => !merge.IsVisible, "the merge window closed by Cancel");
@@ -825,7 +983,7 @@ public sealed class ConflictsTests : IDisposable
         static void Wrapped(MergeView view, string after)
         {
             Ui.Settle();
-            Assert.True(view.SoftWrap && Panes(view).All(p => p.SoftWrap && p.RowsShown > p.Document.Snapshot.LineCount && !Sideways(p)),
+            Assert.True(view.Looks.SoftWrap && Panes(view).All(p => p.SoftWrap && p.RowsShown > p.Document.Snapshot.LineCount && !Sideways(p)),
                 $"After {after} the merge's panes are {Rows(view)}, where each wraps its wide line and none scrolls sideways");
         }
     }

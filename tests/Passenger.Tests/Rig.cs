@@ -176,6 +176,7 @@ public sealed class TestRun : IAsyncDisposable
         {
             throw new InvalidOperationException(problem);
         }
+        MachineNeeds.Tell();
     }
 
     /// <summary>Where the run's windows look for Discord (<c>PASSENGER_DISCORD_IPC</c>): a place nothing listens.</summary>
@@ -188,6 +189,9 @@ public sealed class TestRun : IAsyncDisposable
     {
         // Before anything is started, which inherits it.
         Nice.Normal();
+        MachineNeeds.Begin();
+        // No window reads the person's own startup files, for lines an earlier Passenger wrote there.
+        ShellPath.HomeStandIn = Path.Combine(Root, "shell-home");
         // What the IDE has in flight is recorded from the first window on, for the quiet wait (Ui.Settle) to wait out.
         Passenger.Core.InFlight.Watched = true;
         // The programs the run starts, by which a failure names one that left its runtime files.
@@ -232,8 +236,10 @@ public sealed class TestRun : IAsyncDisposable
             }
         }
         // Nor the person's Godot user folders: every Godot a window starts keeps its settings, logs and user:// in the run's.
-        PersonsGodot.Begin();
+        PersonsFolders.BeginAll();
         Environment.SetEnvironmentVariable(Passenger.App.Godot.GodotUserFolders.HomeVariable, Path.Combine(Root, "godot"));
+        // Nor the person's Unity preferences and caches: the editor New Project starts keeps them in the run's (its licence still the person's licensing client's).
+        Environment.SetEnvironmentVariable(Passenger.Workspace.UnityUserFolders.HomeVariable, Path.Combine(Root, "unity"));
         // Nor the person's Biome: its daemon's socket, cache and logs, under the run's shortest folder, as its socket's path is long.
         Environment.SetEnvironmentVariable(Passenger.App.Web.WebTool.BiomeHomeVariable, Temporary != PersonsTemporary ? Temporary : Path.Combine(Root, "biome"));
         // A repository with no author of its own refuses a commit on every system, where a Mac's git would guess one from the account.
@@ -292,6 +298,8 @@ public sealed class TestRun : IAsyncDisposable
         Environment.SetEnvironmentVariable(Passenger.App.Database.AzureSignIn.EndpointVariable, "http://127.0.0.1:9/");
         // Nor Open VSX for VS Code themes: the explorer and a theme's base without a stand-in of the test's ask where nothing listens.
         Environment.SetEnvironmentVariable(Passenger.App.OpenVsx.Variable, "http://127.0.0.1:9/");
+        // Nor Unity's registry: a Unity project's packages are looked up only at a stand-in of the test's, else where nothing listens.
+        Environment.SetEnvironmentVariable(Passenger.App.Packages.UnityRegistries.Variable, "http://127.0.0.1:9/");
         // Nor GitHub for Passenger's themes repository: it is read from the copy the tests carry.
         Environment.SetEnvironmentVariable(Passenger.App.ThemeSource.Variable, Path.Combine(AppContext.BaseDirectory, "Themes"));
         // Nor Docker Hub for an image's tags: a Dockerfile server without a stand-in asks where nothing listens.
@@ -308,6 +316,8 @@ public sealed class TestRun : IAsyncDisposable
         Environment.SetEnvironmentVariable(Passenger.Core.SystemLanguages.Variable, "en-US");
         // Nor the person's high contrast: a window shows the theme its test chooses but where a test stands in.
         Environment.SetEnvironmentVariable(Passenger.App.SystemContrast.Variable, "none");
+        // Nor the person's dark or light: a window that follows the system is light but where a test stands in.
+        Environment.SetEnvironmentVariable(Passenger.App.SystemTheme.Variable, "light");
         // Nor the person's own Windows Path: a program a test's PATH lacks stays missing but where a test stands in.
         Environment.SetEnvironmentVariable(UserEnvironment.PathNowVariable, ";");
         // Nor the person's user secrets: a container run mounts a project's from the run's own folder, which a test writes.
@@ -517,7 +527,7 @@ public sealed class TestRun : IAsyncDisposable
         End(waiting: true);
         // Once more after the log's own last flush, which it hooked after the run began, and so runs before this.
         AppDomain.CurrentDomain.ProcessExit += (_, _) => End(waiting: false);
-        if (PersonsGodot.Written("after the run's last test") is { } written)
+        if (PersonsFolders.AnyWritten("after the run's last test") is { } written)
         {
             throw new InvalidOperationException(written);
         }
@@ -741,6 +751,10 @@ public sealed class TestsLeaveNothingBehindAttribute : BeforeAfterTestAttribute
                 // Removed whatever else the test failed on: one left running slows every test after it.
                 containers = Docker.LeftBy(test);
             }
+            if (IsWindowTest(methodUnderTest) && OpenWindows.Unclosed() is { } unclosed)
+            {
+                throw new InvalidOperationException($"{test.TestDisplayName} left windows that did not close: {unclosed}");
+            }
             if (containers.Count > 0)
             {
                 throw new InvalidOperationException($"{test.TestDisplayName} left the run's containers running, removed now: {string.Join("; ", containers)}");
@@ -749,7 +763,7 @@ public sealed class TestsLeaveNothingBehindAttribute : BeforeAfterTestAttribute
             {
                 throw new InvalidOperationException(unlike);
             }
-            if (PersonsGodot.Written($"as {test.TestDisplayName} ran") is { } written)
+            if (PersonsFolders.AnyWritten($"as {test.TestDisplayName} ran") is { } written)
             {
                 throw new InvalidOperationException(written);
             }
@@ -836,6 +850,8 @@ public static class OpenWindows
             ChildProcesses.Started += Heard;
             Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
             {
+                // Once, though it was hidden and is shown again: its close takes one away.
+                Open.Remove(window);
                 Open.Add(window);
                 if (window is Passenger.App.MainWindow ide && Following)
                 {
@@ -864,6 +880,7 @@ public static class OpenWindows
         }
         Open.Clear();
         Ending.Clear();
+        unclosed.Clear();
         lock (followed)
         {
             ranUnlike.Clear();
@@ -888,11 +905,55 @@ public static class OpenWindows
         };
     }
 
-    /// <summary>Closes every window still open, the last opened first, unsaved (a failed step may have taken its folder, where
-    /// a save refused would ask and keep it open into the next test), waits for what each started to end, and what each the
-    /// test closed itself started (its own limit kills what will not), then for their background work to land. A window left
-    /// open leaves no warm server for the next test: the one it would keep is ended with the rest. Whether it all landed:
-    /// work that never does, the next window test lets go of as it starts.</summary>
+    /// <summary>What went wrong closing the test's windows, for <see cref="Unclosed"/>.</summary>
+    private static readonly List<string> unclosed = [];
+
+    /// <summary>The windows of the test that did not close as they should, and why, told once; null for none. Apart from
+    /// <see cref="CloseAll"/>, which a test calls as it unwinds a failure of its own, whose place no other may take.</summary>
+    public static string? Unclosed()
+    {
+        string? said = unclosed.Count == 0 ? null : string.Join("\n", unclosed);
+        unclosed.Clear();
+        return said;
+    }
+
+    /// <summary>Runs steps in an app of their own, whose loop is gone once they are done, for a test that is no window test
+    /// and looks at what is left after it: the windows they leave open are closed, though they failed, and what every window
+    /// started is waited out there only where one was left or <paramref name="waitForEnds"/> says. Their failure is thrown
+    /// off the window's thread, where a test ending holds the session in the runner's wait for the next.</summary>
+    public static async Task InAppApartAsync(Action steps, bool waitForEnds = false)
+    {
+        (Exception? failed, string? left) = await HeadlessUnitTestSession.GetOrStartForAssembly(typeof(OpenWindows).Assembly).Dispatch(() =>
+        {
+            BackgroundWork.Forget();
+            Watch();
+            Exception? thrown = null;
+            try
+            {
+                steps();
+            }
+            catch (Exception error)
+            {
+                thrown = error;
+            }
+            if (waitForEnds || thrown is not null || Open.Count > 0)
+            {
+                CloseAll();
+            }
+            return (thrown, Unclosed());
+        }, TestContext.Current.CancellationToken);
+        await Task.Yield();
+        if (failed is not null)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(left is null ? failed : new AggregateException(failed, new InvalidOperationException(left)));
+        }
+        Assert.True(left is null, left);
+    }
+
+    /// <summary>Closes every window still open, the last opened first, unsaved (a failed step may have taken its folder), one
+    /// that refuses, asking about a program it holds or a change, once what it asks has gone, so none stands on in the next
+    /// test's app; then waits for what each, and each the test closed itself, started to end (its own limit kills what will
+    /// not; no warm server is left) and for their background work. Whether that all landed.</summary>
     public static bool CloseAll()
     {
         if (!Dispatcher.UIThread.CheckAccess())
@@ -900,30 +961,52 @@ public static class OpenWindows
             throw new InvalidOperationException("Windows left open can only be closed on their own thread");
         }
         List<Task> ending = [.. Ending.Where(ended => !ended.IsCompleted)];
+        HashSet<Window> refused = [];
         while (Open.Count > 0)
         {
             Window last = Open[^1];
-            Open.RemoveAt(Open.Count - 1);
-            if (last.IsVisible)
+            bool again = !refused.Add(last);
+            try
             {
                 if (last is Passenger.App.MainWindow left)
                 {
                     left.Autosaves = false;
                 }
-                last.Close();
-                if (last is Passenger.App.MainWindow { Ended: { } ended } closed)
+                if (again)
                 {
-                    ending.Add(closed.WarmServer is { } warm ? ended.ContinueWith(_ => warm.Drop(), TaskScheduler.Default).Unwrap() : ended);
+                    // A save still landing holds its window open, and closes it once it has.
+                    Ui.Pumped(() => !Open.Contains(last) || BackgroundWork.Pending == 0, Passenger.App.MainWindow.EndLimit);
+                    Ui.CloseWhateverItAsks(last);
                 }
+                else
+                {
+                    last.Close();
+                }
+            }
+            catch (Exception error)
+            {
+                unclosed.Add($"Closing the test's {last.GetType().Name} \"{last.Title}\" failed: {error}");
+            }
+            if (!again && Open.Contains(last))
+            {
+                // What it asks instead stands over it now, and goes first.
+                continue;
+            }
+            if (Open.Remove(last))
+            {
+                unclosed.Add($"The test's {last.GetType().Name} \"{last.Title}\" stayed open though closed as the system's shutdown closes it, so it goes on in the next test's app");
+            }
+            if (last is Passenger.App.MainWindow { Ended: { } ended } closed)
+            {
+                ending.Add(closed.WarmServer is { } warm ? ended.ContinueWith(_ => warm.Drop(), TaskScheduler.Default).Unwrap() : ended);
             }
         }
         Ending.Clear();
-        if (ending.Count == 0 && BackgroundWork.Pending == 0)
+        if (ending.Count > 0 || BackgroundWork.Pending > 0)
         {
-            return true;
+            Task? endingAll = ending.Count == 1 ? ending[0] : ending.Count > 1 ? Task.WhenAll(ending) : null;
+            Ui.Pumped(() => ending.All(e => e.IsCompleted) && BackgroundWork.Pending == 0, Passenger.App.MainWindow.EndLimit + Landing.Scaled(), scaled: false, wakeOn: endingAll);
         }
-        Task? endingAll = ending.Count == 1 ? ending[0] : ending.Count > 1 ? Task.WhenAll(ending) : null;
-        Ui.Pumped(() => ending.All(e => e.IsCompleted) && BackgroundWork.Pending == 0, Passenger.App.MainWindow.EndLimit + Landing.Scaled(), scaled: false, wakeOn: endingAll);
         return BackgroundWork.Pending == 0;
     }
 }
@@ -991,6 +1074,26 @@ public sealed class EditorRig
 
     /// <summary>Puts the caret where a click on that offset would.</summary>
     public void PlaceCaret(int offset) => Editor.Selections = SelectionSet.Single(offset);
+
+    /// <summary>What a letter typed and a step of the caret allocate on the UI thread, the least of four, in the middle of a file of so many lines, which <paramref name="heard"/>
+    /// has a screen reader's bridge follow first.</summary>
+    public static long KeyBytes(int lines, Action<EditorRig> heard)
+    {
+        EditorRig rig = new(string.Concat(Enumerable.Range(0, lines).Select(i => $"    int value{i} = {i};\n")));
+        heard(rig);
+        rig.PlaceCaret(rig.Text.Length / 2);
+        Ui.Settle();
+        long least = long.MaxValue;
+        for (int i = 0; i < 4; i++)
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            rig.Type(i % 2 == 0 ? "x" : "y");
+            rig.Press("LEFT");
+            least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+        rig.Window.Close();
+        return least;
+    }
 
     /// <summary>Adds a caret where an alt+shift click on that offset would, there being none there, as the primary.</summary>
     public void AddCaret(int offset) => Editor.Selections = Editor.Selections.Add(Selection.At(offset));
@@ -1272,8 +1375,9 @@ public static class TestFolders
         return read;
     }
 
-    /// <summary>A folder removed, waiting up to 30 s for what holds it to let go; one still held is named on Windows with
-    /// the programs that may hold it.</summary>
+    /// <summary>A folder removed, waiting up to 30 s for what holds it to let go, the window's thread going on with its work meanwhile
+    /// where it is the one that waits: a program working in the folder may wait for it (a git for its input). One still held is
+    /// named on Windows with the programs that may hold it.</summary>
     public static void Delete(string path) => Delete(path, waiting: true);
 
     /// <summary><see cref="Delete(string)"/>, or where <paramref name="waiting"/> is false tried at once, naming nothing
@@ -1311,6 +1415,10 @@ public static class TestFolders
                     catch (Exception held) when (held is IOException or UnauthorizedAccessException)
                     {
                     }
+                }
+                if (waiting && Avalonia.Application.Current is not null && Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
+                {
+                    Avalonia.Threading.Dispatcher.UIThread.RunJobs();
                 }
                 return false;
             }
@@ -1436,9 +1544,56 @@ public static class Ui
         }
     }
 
+    /// <summary>A key pressed as the system gives it, in its turn among the window's work, the loop run until it is taken: for a
+    /// window whose work never runs out (a program's output pouring into the terminal), where <see cref="Press"/>, as every
+    /// headless key, first waits for all of it.</summary>
+    public static void PressInTurn(TopLevel window, string keys)
+    {
+        Keystroke stroke = Keystroke.Parse(keys);
+        object impl = RawHeadless.TryImpl(window) ?? throw new InvalidOperationException("The window is on no headless platform");
+        bool taken = false;
+        Dispatcher.UIThread.Post(() =>
+        {
+            RawHeadless.KeyPress!(impl, stroke.Key, Raw(stroke.Modifiers), PhysicalKey.None, null);
+            RawHeadless.KeyRelease!(impl, stroke.Key, Raw(stroke.Modifiers), PhysicalKey.None, null);
+            taken = true;
+        }, DispatcherPriority.Input);
+        Assert.True(LoopUntil(() => taken, TimeSpan.FromSeconds(30)), $"The window took no {keys} in 30 s, its work never letting a key in");
+    }
+
+    /// <summary>Whether something became true within the limit (scaled), the dispatcher's loop run as in the app, which takes keys
+    /// and timers between its work, never until that work runs out as <see cref="Pumped"/> does at each frame.</summary>
+    public static bool LoopUntil(Func<bool> condition, TimeSpan limit)
+    {
+        Deadline until = Deadline.In(limit.Scaled());
+        DispatcherFrame frame = new();
+        DispatcherTimer look = new(TimeSpan.FromMilliseconds(10), DispatcherPriority.Send, (_, _) => frame.Continue = !condition() && !until.Passed);
+        look.Start();
+        try
+        {
+            Dispatcher.UIThread.PushFrame(frame);
+        }
+        finally
+        {
+            look.Stop();
+        }
+        return condition();
+    }
+
     /// <summary>A key held with the system's command key (<see cref="Keystroke.Command"/>: Cmd on a Mac, Ctrl elsewhere), as
     /// <see cref="Press"/> takes it: a text box's Select All is <c>Command("A")</c>, on the headless platform as on the screen.</summary>
     public static string Command(string key) => new Keystroke(Keystroke.Parse(key).Key, Keystroke.Command).Notation();
+
+    /// <summary>A key held down: pressed again as often as given, as the system repeats it, and let go of at the end alone.</summary>
+    public static void HoldKey(TopLevel window, string keys, int times)
+    {
+        Keystroke stroke = Keystroke.Parse(keys);
+        for (int i = 0; i < times; i++)
+        {
+            RawKeyPress(window, stroke.Key, Raw(stroke.Modifiers), PhysicalKey.None, null);
+        }
+        RawKeyRelease(window, stroke.Key, Raw(stroke.Modifiers), PhysicalKey.None, null);
+    }
 
     private static void Stroke(TopLevel window, Keystroke stroke)
     {
@@ -1956,6 +2111,25 @@ public static class Ui
         task.GetAwaiter().GetResult();
     }
 
+    /// <summary>Another program writes a file of the window's folder: done once the folder's watcher has heard of it and all that
+    /// began has landed.</summary>
+    public static void WrittenElsewhere(Passenger.App.MainWindow window, string path, string text)
+    {
+        bool heard = false;
+        void Heard(object? sender, Passenger.App.Workspace.FolderChanges changes) => heard |= changes.Paths.Contains(path);
+        window.FolderWatcher!.Changed += Heard;
+        try
+        {
+            File.WriteAllText(path, text);
+            WaitFor(() => heard, $"the folder's watcher to hear of {Path.GetFileName(path)} written elsewhere");
+            Settle();
+        }
+        finally
+        {
+            window.FolderWatcher!.Changed -= Heard;
+        }
+    }
+
     /// <summary>The system takes a window's activation away, as the person going to another window or program does: headless
     /// windows are otherwise all active at once.</summary>
     public static void Leave(Window window)
@@ -2013,21 +2187,48 @@ public static class Ui
 
     /// <summary>Closes a window as the application's shutdown does (the application menu's Quit on macOS): its owned windows
     /// asked first, each with the same reason.</summary>
-    public static void CloseAsQuit(Window window)
+    public static void CloseAsQuit(Window window) => CloseAsShutdown(window, signsOut: false);
+
+    /// <summary>Closes a window as Windows does as its person signs out or shuts it down, which Avalonia tells as the application's shutdown.</summary>
+    public static void CloseAsSignOut(Window window) => CloseAsShutdown(window, signsOut: true);
+
+    private static void CloseAsShutdown(Window window, bool signsOut)
+    {
+        bool was = Passenger.App.SystemEnd.SignsOutAsQuit;
+        Passenger.App.SystemEnd.SignsOutAsQuit = signsOut;
+        try
+        {
+            Close(window, WindowCloseReason.ApplicationShutdown, whateverItAsks: false);
+        }
+        finally
+        {
+            Passenger.App.SystemEnd.SignsOutAsQuit = was;
+        }
+    }
+
+    /// <summary>Closes a window as the system does as its session ends, which it may refuse.</summary>
+    public static void CloseAsSessionEnds(Window window) => Close(window, WindowCloseReason.OSShutdown, whateverItAsks: false);
+
+    /// <summary>Closes a window as the system's shutdown does, which asks nothing, and though it refuses that too.</summary>
+    public static void CloseWhateverItAsks(Window window) => Close(window, WindowCloseReason.OSShutdown, whateverItAsks: true);
+
+    private static void Close(Window window, WindowCloseReason reason, bool whateverItAsks)
     {
         MethodInfo close = typeof(Window).GetMethod("CloseCore", BindingFlags.Instance | BindingFlags.NonPublic)
             ?? throw new InvalidOperationException("Avalonia no longer closes a window for the system's shutdown through Window.CloseCore");
-        close.Invoke(window, [WindowCloseReason.ApplicationShutdown, false, false]);
+        close.Invoke(window, [reason, false, whateverItAsks]);
     }
 
     /// <summary>Has the system end Passenger, as its signal does once it reaches the window's thread (<see
-    /// cref="Passenger.App.SystemEnd"/>), but for the process, which is every test's.</summary>
-    public static void EndedBySystem()
+    /// cref="Passenger.App.SystemEnd"/>), but for the process, which is every test's; <paramref name="then"/> is done before the
+    /// request is forgotten, as what the process does last.</summary>
+    public static void EndedBySystem(Action? then = null)
     {
         try
         {
             Passenger.App.SystemEnd.CloseWindows();
             Settle();
+            then?.Invoke();
         }
         finally
         {
@@ -2109,10 +2310,16 @@ public static class Ui
 
     /// <summary>Lets the window's background work land, as a screenshot does, then finds what it shows, with no wait of
     /// the test's own: what that work brings (Git's answers, a search's) must be work the window counts.</summary>
-    public static void Landed(Func<bool> shown, string what)
+    public static void Landed(Func<bool> shown, string what) => Landed(shown, () => what);
+
+    /// <summary><see cref="Landed(Func{bool}, string)"/>, what the window lacks said as it stands once the work has landed.</summary>
+    public static void Landed(Func<bool> shown, Func<string> what)
     {
         Settle();
-        Assert.True(shown(), $"Once its background work had landed the window still lacked {what}");
+        if (!shown())
+        {
+            Assert.Fail($"Once its background work had landed the window still lacked {what()}");
+        }
     }
 
     /// <summary><see cref="Landed(Func{bool}, string)"/> for a task that work ends (a diff opening, a commit), failing
@@ -2400,6 +2607,9 @@ public static class Ui
         return point;
     }
 
+    /// <summary>Chooses a drop-down's choice given words (<see cref="DropDown.Choices"/>) by its English.</summary>
+    public static void Choose(ComboBox list, string choice) => list.SelectedItem = list.Items.OfType<ComboBoxItem>().Single(item => WordsOf(item) == choice);
+
     /// <summary>The words a control shows in English, the one way a test reads them: of <paramref name="property"/>, else its
     /// own (a button's Content, a menu item's or tab's Header, a text block's Text, a window's Title), the English of the words given
     /// it through ShownWords while it still shows them, else the text it was given; fails where it shows no words.</summary>
@@ -2510,6 +2720,13 @@ public static class Ui
     /// a drag's press there before them, so neither is counted a third.</summary>
     public static void DoubleClick(Control control, Point? at = null)
     {
+        DoubleClickUnsettled(control, at);
+        Settle();
+    }
+
+    /// <summary><see cref="DoubleClick"/> with none of what it began waited for, for a check of what shows at once.</summary>
+    public static void DoubleClickUnsettled(Control control, Point? at = null)
+    {
         (TopLevel top, Point point) = Aim(control, at);
         (top, point) = Apart(control, at, top, point);
         for (int i = 0; i < 2; i++)
@@ -2518,7 +2735,6 @@ public static class Ui
             RawMouseUp(top, point, MouseButton.Left);
         }
         Clicked(top, point);
-        Settle();
     }
 
     /// <summary>A drag with the left button from one point of a window to another (its units), through ten moves between,
@@ -2757,6 +2973,16 @@ public static class Ui
     {
         window.DockHost.WhyUnserved = _ => null;
         window.DockHost.Serve();
+        GiveEveryIcon(window);
+    }
+
+    /// <summary>Has every tool window on its stripe, or in its place's tabs, those waiting for their first use too.</summary>
+    public static void GiveEveryIcon(Passenger.App.MainWindow window)
+    {
+        foreach (Passenger.App.Docking.ToolWindow waiting in window.DockHost.Windows.Where(w => w.IsClosed).ToList())
+        {
+            window.DockHost.SetOnStripe(waiting.Id, true);
+        }
         Settle();
     }
 
@@ -2954,6 +3180,22 @@ public static class Ui
         }
     }
 
+    /// <summary>The items of the menu a list opens on its chosen row, as the menu key opens it, closed again; none where it opens
+    /// no menu.</summary>
+    public static MenuItem[] MenuOf(ListBox list)
+    {
+        list.RaiseEvent(new ContextRequestedEventArgs());
+        Settle();
+        if (list.ContextMenu is not { IsOpen: true } menu)
+        {
+            return [];
+        }
+        MenuItem[] items = [.. menu.Items.OfType<MenuItem>()];
+        menu.Close();
+        Settle();
+        return items;
+    }
+
     /// <summary>Opens the shown editor's menu at its caret, as the menu key does, and chooses an item as
     /// <see cref="Choose"/> does.</summary>
     public static void ChooseFromEditorMenu(Passenger.App.MainWindow window, params string[] path)
@@ -3033,6 +3275,15 @@ public static class Ui
         Settle();
     }
 
+    /// <summary>Chooses the Explorer's other view, the solution's or the files', from the list its header's name opens.</summary>
+    public static void SwitchExplorerView(Passenger.App.MainWindow window)
+    {
+        Click(window.ExplorerView.ViewSwitchButton);
+        MenuItem[] views = [.. window.OpenContextMenu?.Items.OfType<MenuItem>() ?? []];
+        Assert.True(views.Length == 2 && views.Count(v => v.IsChecked) == 1, $"The Explorer's view opened a list of [{string.Join(", ", views.Select(v => $"{WordsOf(v)} {v.IsChecked}"))}], where it has two, the one shown marked");
+        Choose(window.OpenContextMenu, WordsOf(views.Single(v => !v.IsChecked)));
+    }
+
     /// <inheritdoc cref="Choose(ContextMenu?, string[])"/>
     public static void Choose(MenuFlyout? menu, params string[] path)
     {
@@ -3054,14 +3305,17 @@ public static class Ui
         {
             GreyedSayWhy(items, where);
             string step = path[i];
-            MenuItem item = items.FirstOrDefault(m => m.Header as string == step)
-                ?? throw new InvalidOperationException($"{where} has no {step}: [{string.Join(", ", items.Select(m => $"{m.Header}{(m.IsEnabled ? "" : " (disabled)")}"))}]");
+            MenuItem item = items.FirstOrDefault(m => m.Header as string == step || Passenger.App.MenuChoice.NameOf(m) == step)
+                ?? throw new InvalidOperationException($"{where} has no {step}: [{string.Join(", ", items.Select(m => $"{Passenger.App.MenuChoice.NameOf(m)}{(m.IsEnabled ? "" : " (disabled)")}"))}]");
             if (!item.IsEffectivelyEnabled)
             {
                 throw new InvalidOperationException($"{where} has {step} disabled: {ToolTip.GetTip(item)}");
             }
             if (i == path.Length - 1)
             {
+                // A menu longer than the window scrolls to its rows.
+                item.BringIntoView();
+                Settle();
                 Click(item, settle: settle);
                 break;
             }
@@ -3255,6 +3509,14 @@ public static class Ui
         Press(window, shortcut.Notation(), settle);
     }
 
+    /// <summary>Find Usages at the code's caret by its keys, the code given the keys first, as the click that puts a caret there
+    /// gives them: in a list found before, they ask for its symbol again.</summary>
+    public static void FindUsagesAtCaret(Passenger.App.MainWindow window)
+    {
+        window.EditorArea.CodeEditor.Focus();
+        Run(window, Passenger.App.AppActions.FindUsages);
+    }
+
     /// <summary>A layout's button on a group's tab strip for the file it shows, by the action it runs: Editor Only, Editor
     /// and Preview or Preview Only for a file with a preview, a form's View Code, Code and Design or View Designer.</summary>
     public static Avalonia.Controls.Primitives.ToggleButton Layout(Passenger.App.Editors.EditorGroup group, string action) =>
@@ -3330,8 +3592,29 @@ public static class OpenDiffs
     /// fails saying <paramref name="what"/> never showed.</summary>
     public static Passenger.App.Vcs.IDiffHost Landed(Passenger.App.MainWindow window, string what)
     {
-        Ui.Landed(() => Shown(window) is not null, $"{what}, where the status bar says \"{window.Status}\"");
-        return Shown(window)!;
+        Ui.Settle();
+        Passenger.App.Vcs.IDiffHost? shown = Shown(window);
+        Assert.True(shown is { View: not null },
+            $"Once its background work had landed the window still lacked {what}, where its place says \"{(shown is null ? null : NoticeOf(window, shown)?.Said.Shown)}\" and the status bar \"{window.Status}\"");
+        return shown!;
+    }
+
+    /// <summary>What a diff's place shows in place of a diff, in the group showing its tab or in its window; null for a diff.</summary>
+    public static Passenger.App.Vcs.DiffNotice? NoticeOf(Passenger.App.MainWindow window, Passenger.App.Vcs.IDiffHost diff)
+    {
+        Visual? place = diff is Passenger.App.Vcs.DiffTab tab ? window.EditorArea.Groups.FirstOrDefault(g => g.Active == tab.Document) : (Visual)diff;
+        return place is null ? null : Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(place).OfType<Passenger.App.Vcs.DiffNotice>().FirstOrDefault();
+    }
+
+    /// <summary>Waits for the diff shown to say <paramref name="words"/> in its place, having no lines to show, and gives it.</summary>
+    public static Passenger.App.Vcs.IDiffHost Saying(Passenger.App.MainWindow window, Passenger.Core.Words words, string what)
+    {
+        Ui.Settle();
+        Passenger.App.Vcs.IDiffHost? shown = Shown(window);
+        Passenger.App.Vcs.DiffNotice? notice = shown is null ? null : NoticeOf(window, shown);
+        Assert.True(notice is { Says: true } && notice.Said.Shown == words.Shown,
+            $"{what} does not say \"{words.Shown}\" in the diff's place, but \"{notice?.Said.Shown}\", the status bar \"{window.Status}\"");
+        return shown!;
     }
 
     /// <summary>Its view, as its window or the group showing its tab has it; fails where none shows it.</summary>
@@ -3510,8 +3793,13 @@ public static class TestProjects
                     });
             }
             """;
-        CompileLibrary(path, code, "the project's generator", typeof(Microsoft.CodeAnalysis.IIncrementalGenerator).Assembly.Location);
+        CompileLibrary(path, code, "the project's generator", AnalyzersCompiler);
     }
+
+    /// <summary>Roslyn's compiler as a project's own analyzer or generator is compiled against, at the version Passenger's
+    /// own analyzers take, which every compiler a test's build runs loads: the debugger's copy, held at that version by its
+    /// expression compiler, where this process runs the server's newer one, which those compilers refuse.</summary>
+    public static string AnalyzersCompiler => Path.Combine(AppContext.BaseDirectory, "debugger", "Microsoft.CodeAnalysis.dll");
 
     /// <summary>C# compiled into a library at <paramref name="path"/>, against the runtime's own assemblies and the
     /// <paramref name="references"/> given; <paramref name="what"/> names it where it does not compile.</summary>
@@ -3531,12 +3819,26 @@ public static class TestProjects
             $$"""{"runtimeOptions": {"tfm": "net{{Environment.Version.Major}}.0", "framework": {"name": "Microsoft.NETCore.App", "version": "{{Environment.Version}}"} } }""");
     }
 
-    private static void Compile(string path, string code, string what, string[] references, Microsoft.CodeAnalysis.OutputKind kind)
+    /// <summary>C# compiled into a library a project can be compiled against: it names .NET's types where the SDK's reference
+    /// assemblies have them, not where this process's do.</summary>
+    public static void CompileReferenced(string path, string code, string what)
     {
-        IEnumerable<Microsoft.CodeAnalysis.MetadataReference> referenced = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
-            .Where(p => Path.GetFileName(p) is { } name && (name.StartsWith("System.", StringComparison.Ordinal) || name is "netstandard.dll" or "mscorlib.dll"))
-            .Concat(references)
-            .Select(p => Microsoft.CodeAnalysis.MetadataReference.CreateFromFile(p));
+        string pack = Path.Combine(Dotnet.Root(), "packs", "Microsoft.NETCore.App.Ref"), framework = $"net{Environment.Version.Major}.0";
+        string version = Directory.EnumerateDirectories(pack).First(v => Directory.Exists(Path.Combine(v, "ref", framework)));
+        Compile(path, code, what, Directory.EnumerateFiles(Path.Combine(version, "ref", framework), "*.dll"), Microsoft.CodeAnalysis.OutputKind.DynamicallyLinkedLibrary);
+    }
+
+    /// <summary>C# compiled into a library of .NET Framework's, against its reference assemblies the tests' graph restored.</summary>
+    public static void CompileNetFramework(string path, string code, string what) =>
+        Compile(path, code, what, ((string[])["mscorlib.dll", "System.dll", "System.Web.dll"]).Select(a => Path.Combine(WebFormsFrameworkTests.ReferenceAssemblies(), a)), Microsoft.CodeAnalysis.OutputKind.DynamicallyLinkedLibrary);
+
+    private static void Compile(string path, string code, string what, string[] references, Microsoft.CodeAnalysis.OutputKind kind) =>
+        Compile(path, code, what, ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
+            .Where(p => Path.GetFileName(p) is { } name && (name.StartsWith("System.", StringComparison.Ordinal) || name is "netstandard.dll" or "mscorlib.dll")).Concat(references), kind);
+
+    private static void Compile(string path, string code, string what, IEnumerable<string> assemblies, Microsoft.CodeAnalysis.OutputKind kind)
+    {
+        IEnumerable<Microsoft.CodeAnalysis.MetadataReference> referenced = assemblies.Select(p => Microsoft.CodeAnalysis.MetadataReference.CreateFromFile(p));
         Microsoft.CodeAnalysis.CSharp.CSharpCompilation compilation = Microsoft.CodeAnalysis.CSharp.CSharpCompilation.Create(Path.GetFileNameWithoutExtension(path),
             [Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(code)], referenced, new Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions(kind));
         Microsoft.CodeAnalysis.Emit.EmitResult emitted = Microsoft.CodeAnalysis.FileSystemExtensions.Emit(compilation, path);
@@ -3575,6 +3877,21 @@ public static class TestPackages
 
     public static string NUnitFourAdapter { get; } = AvaloniaApp.Metadata("NUnitFourAdapterVersion");
 
+    /// <summary>xunit 1 (xunit and xunit.extensions) and an adapter that runs it.</summary>
+    public static string XunitOne { get; } = AvaloniaApp.Metadata("XunitOneVersion");
+
+    public static string XunitOneRunner { get; } = AvaloniaApp.Metadata("XunitOneRunnerVersion");
+
+    /// <summary>NUnit 2 and its own adapter.</summary>
+    public static string NUnitTwo { get; } = AvaloniaApp.Metadata("NUnitTwoVersion");
+
+    public static string NUnitTwoAdapter { get; } = AvaloniaApp.Metadata("NUnitTwoAdapterVersion");
+
+    /// <summary>NUnit 3 and the adapter of its day.</summary>
+    public static string NUnitThree { get; } = AvaloniaApp.Metadata("NUnitThreeVersion");
+
+    public static string NUnitThreeAdapter { get; } = AvaloniaApp.Metadata("NUnitThreeAdapterVersion");
+
     /// <summary>MSTest's framework and adapter on its own runner.</summary>
     public static string MSTestRunner { get; } = AvaloniaApp.Metadata("MSTestRunnerVersion");
 
@@ -3587,6 +3904,9 @@ public static class TestPackages
 
     /// <summary>Reqnroll on xunit v3 (Reqnroll.xunit.v3), beside the tests' own xunit v3, adapter and test SDK.</summary>
     public static string Reqnroll { get; } = AvaloniaApp.Metadata("ReqnrollVersion");
+
+    /// <summary>Fantomas, the dotnet tool an F# folder's tool manifest names (tests/FSharpGraphs).</summary>
+    public static string Fantomas { get; } = AvaloniaApp.Metadata("FantomasVersion");
 
     /// <summary>Fixie and its VSTest adapter, which find a test project's tests by convention.</summary>
     public static string Fixie { get; } = AvaloniaApp.Metadata("FixieVersion");

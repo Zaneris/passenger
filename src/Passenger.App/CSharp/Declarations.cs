@@ -89,19 +89,25 @@ internal static class Declarations
     public static Outline<T> Rows<T>(ParsedText syntax, Func<Declared, int, T> row, Outline<T>? before = null, CancellationToken cancel = default)
         where T : class
     {
-        TextSnapshot text = syntax.Text;
-        return Outline<T>.Of<Node>([.. Under(syntax.Root)], node => Holds(node.Syntax) ? [.. Under(node.Syntax)] : null, (node, depth) =>
-        {
-            Part part = node.Part;
-            TextPosition last = Place(node.Syntax.Span.End);
-            Declared declared = new(part.Name, part.Kind, part.Symbol, Place(part.At), part.Type?.ToString(), last.Line);
-            return (row(declared, depth), Place(node.Syntax.SpanStart), last);
-        }, before, cancel);
-
-        TextPosition Place(int offset) => text.GetPosition(Math.Min(offset, text.Length));
-
-        static IEnumerable<Node> Under(SyntaxNode node) => node.ChildNodes().SelectMany(child => Parts(child).Select(part => new Node(child, part)));
+        return Outline<T>.Of<Found>([.. Under(syntax, syntax.Root)], node => [.. Under(syntax, node.Syntax)],
+            (node, depth) => (row(node.Declared, depth), node.First, node.Last), before, cancel);
     }
+
+    /// <summary>What is declared directly under a node, a file's root or a declaration that holds others, as <see cref="Rows{T}"/>
+    /// lists it; none under any other declaration.</summary>
+    public static IEnumerable<Found> Under(ParsedText syntax, SyntaxNode node)
+    {
+        return node is not CompilationUnitSyntax && !Holds(node) ? [] : node.ChildNodes().SelectMany(child => Parts(child).Select(part =>
+        {
+            TextPosition last = Place(child.Span.End);
+            return new Found(child, new Declared(part.Name, part.Kind, part.Symbol, Place(part.At), part.Type?.ToString(), last.Line), Place(child.SpanStart), last);
+        }));
+
+        TextPosition Place(int offset) => syntax.Text.GetPosition(Math.Min(offset, syntax.Text.Length));
+    }
+
+    /// <summary>A declaration, what it declares, and where it starts and ends in the editor's lines.</summary>
+    public sealed record Found(SyntaxNode Syntax, Declared Declared, TextPosition First, TextPosition Last);
 
     /// <summary>What a declaration declares, as an outline's row shows it: its name, its kind in words and as a symbol's,
     /// where its name is, the type it has or returns where it has one, and the last line (from zero) it spans.</summary>
@@ -109,9 +115,6 @@ internal static class Declarations
 
     /// <summary>Whether a declaration holds declarations of its own, which an outline lists under it.</summary>
     private static bool Holds(SyntaxNode node) => node is BaseNamespaceDeclarationSyntax or TypeDeclarationSyntax or EnumDeclarationSyntax;
-
-    /// <summary>A part of an outline and the declaration it is of.</summary>
-    private sealed record Node(SyntaxNode Syntax, Part Part);
 
     /// <summary>What a declaration declares, as an outline names each: its name, its kind in words and as a symbol's, where
     /// its name is, and the type it has or returns where it has one.</summary>

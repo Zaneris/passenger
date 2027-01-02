@@ -43,9 +43,14 @@
         <note>The file shown is no Godot scene, nor a script a scene runs, of a Godot project the folder builds a game of.</note>
       </trans-unit>
       <trans-unit id="NoForm">
-        <source>No form is open: open a Windows Forms form's or user control's code or its .Designer.cs</source>
-        <target state="translated" state-qualifier="leveraged-mt">No hay ningún formulario abierto: abra el código de un formulario o un control de usuario de Windows Forms, o su .Designer.cs</target>
+        <source>No form is open: open a Windows Forms form's or user control's code or its .Designer.cs (.Designer.vb)</source>
+        <target state="translated" state-qualifier="leveraged-mt">No hay ningún formulario abierto: abra el código de un formulario o un control de usuario de Windows Forms, o su .Designer.cs (.Designer.vb)</target>
         <note>A form's layout asked for of a file that is no Windows Forms form's.</note>
+      </trans-unit>
+      <trans-unit id="NoDesignDataToAdd">
+        <source>This is for a page drawn in the Avalonia XAML preview whose bindings have a data type and no design-time data</source>
+        <target state="translated" state-qualifier="leveraged-mt">Es para una página dibujada en la vista previa de XAML de Avalonia cuyos enlaces tienen un tipo de datos y no tienen datos en tiempo de diseño</target>
+        <note>Why Add Design-Time Data is greyed: the file has no preview, or its preview lacks no data.</note>
       </trans-unit>
       <trans-unit id="PreviewIsForKinds">
         <source>The preview is for {kinds}</source>
@@ -72,11 +77,6 @@
         <target state="translated" state-qualifier="leveraged-mt">el XAML de un proyecto de Avalonia, WPF o .NET MAUI</target>
         <note>A kind of file with a preview, said after "The preview is for", alone or in a list of the kinds: a XAML file of a project whose framework Passenger previews.</note>
       </trans-unit>
-      <trans-unit id="FormsDrawOnWindows">
-        <source>Windows Forms draws only on Windows, where its designer runs</source>
-        <target state="translated" state-qualifier="leveraged-mt">Windows Forms solo dibuja en Windows, donde se ejecuta su diseñador</target>
-        <note>A form's design asked for off Windows, where Windows Forms draws nothing.</note>
-      </trans-unit>
       <trans-unit id="PackageOpensOnPersonsScreen">
         <source>it runs as a Windows app package, whose windows Windows opens on the person's screen whoever starts it, and a Passenger nobody sees opens none there: built unpackaged (WindowsPackageType None) it runs on a desktop of its own, where nobody sees it, and a person's Passenger (--mcp-attach) runs it on their screen</source>
         <target state="translated" state-qualifier="leveraged-mt">se ejecuta como un paquete de aplicación de Windows, cuyas ventanas abre Windows en la pantalla de la persona, quienquiera que lo inicie, y un Passenger que nadie ve no abre ninguna allí: compilado sin empaquetar (WindowsPackageType None) se ejecuta en un escritorio propio, donde nadie lo ve, y el Passenger de una persona (--mcp-attach) lo ejecuta en su pantalla</target>
@@ -92,20 +92,40 @@
         <target state="translated" state-qualifier="leveraged-mt">WinUI compila su XAML en la aplicación como código que no designa ninguna de sus líneas, así que ningún punto de interrupción en él puede detenerse: establezca uno en el C# al que llama</target>
         <note>A breakpoint in a debugged WinUI app's XAML file, which the debugger cannot bind.</note>
       </trans-unit>
+      <trans-unit id="XamlMakesNoCode">
+        <source>XAML changes to {files} cannot reach {app} as it runs: its project sets PublishAot, so it makes no code as it runs, in Debug too, and its XAML is loaded by making code. It shows a change once built and run again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Los cambios de XAML en {files} no pueden llegar a {app} mientras se ejecuta: su proyecto establece PublishAot, así que no genera código mientras se ejecuta, tampoco en Debug, y su XAML se carga generando código. Muestra un cambio cuando se vuelve a compilar y ejecutar.</target>
+        <note>What XAML Hot Reload came to for a running Avalonia app ({app}) whose project is published with AOT: the XAML files edited are {files}. PublishAot is a project property; Debug is the build configuration.</note>
+      </trans-unit>
       <trans-unit id="MauiXamlNotOnWindows">
         <source>XAML changes to {files} cannot reach {app} as it runs: a .NET MAUI app takes its XAML's edits on Android, an iOS simulator or Mac Catalyst, not on Windows, where it runs as a WinUI app</source>
         <target state="translated" state-qualifier="leveraged-mt">Los cambios de XAML en {files} no pueden llegar a {app} mientras se ejecuta: una aplicación .NET MAUI toma las ediciones de su XAML en Android, un simulador de iOS o Mac Catalyst, no en Windows, donde se ejecuta como una aplicación WinUI</target>
         <note>What XAML Hot Reload came to for a .NET MAUI app ({app}) running on Windows, whose XAML files edited ({files}) reach it on its other platforms alone.</note>
       </trans-unit>
       <trans-unit id="NoFormDesign">
-        <source>No form's design is shown: open a form's code or its .Designer.cs and show its design</source>
-        <target state="translated" state-qualifier="leveraged-mt">No se muestra el diseño de ningún formulario: abra el código de un formulario o su .Designer.cs y muestre su diseño</target>
+        <source>No form's design is shown: open a form's code or its .Designer.cs (.Designer.vb) and show its design</source>
+        <target state="translated" state-qualifier="leveraged-mt">No se muestra el diseño de ningún formulario: abra el código de un formulario o su .Designer.cs (.Designer.vb) y muestre su diseño</target>
         <note>A design's action asked for while no form's design has the keys, or the Toolbox while none is shown.</note>
       </trans-unit>
       <trans-unit id="NoComponentChosen">
         <source>No component of the form is chosen: click one in its design</source>
         <target state="translated" state-qualifier="leveraged-mt">No hay ningún componente del formulario elegido: haga clic en uno en su diseño</target>
         <note>A design's action on its chosen components while none is chosen.</note>
+      </trans-unit>
+      <trans-unit id="TwoControlsChosen">
+        <source>Choose two or more controls first: draw a frame around them, or click each with Shift held</source>
+        <target state="translated" state-qualifier="leveraged-mt">Elija antes dos o más controles: dibuje un marco alrededor de ellos o haga clic en cada uno con Mayús pulsada</target>
+        <note>An arrangement (Align Left Edges, Make Same Width) asked of a design with fewer chosen.</note>
+      </trans-unit>
+      <trans-unit id="ThreeControlsChosen">
+        <source>Choose three or more controls first: draw a frame around them, or click each with Shift held</source>
+        <target state="translated" state-qualifier="leveraged-mt">Elija antes tres o más controles: dibuje un marco alrededor de ellos o haga clic en cada uno con Mayús pulsada</target>
+        <note>Space Evenly Across or Down asked of a design with fewer chosen.</note>
+      </trans-unit>
+      <trans-unit id="NoControlsToNumber">
+        <source>The form holds no controls yet: Tab has nothing to go through</source>
+        <target state="translated" state-qualifier="leveraged-mt">El formulario aún no tiene controles: Tab no tiene nada que recorrer</target>
+        <note>Tab Order asked of a form with no control on it.</note>
       </trans-unit>
       <trans-unit id="FormItselfStays">
         <source>The form itself is neither deleted nor put in front of or behind anything</source>
@@ -137,20 +157,125 @@
         <target state="translated" state-qualifier="leveraged-mt">Un componente de la bandeja no se dibuja en ningún sitio, así que no está delante ni detrás de nada</target>
         <note>Bring to Front or Send to Back asked of a component in the tray.</note>
       </trans-unit>
-      <trans-unit id="DesignerBusy">
-        <source>The designer is still making the last change</source>
-        <target state="translated" state-qualifier="leveraged-mt">El diseñador aún está haciendo el último cambio</target>
-        <note>An edit of a design asked for while the designer makes the last one.</note>
+      <trans-unit id="NotAComponentsName">
+        <source>Nothing can be called {name}: it is a word of the language, or no name</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nada puede llamarse {name}: es una palabra del lenguaje o no es un nombre</target>
+        <note>A control asked to be added to a form's design under a name ({name}, as written) that code can't name anything by, as "checked" or "1st".</note>
       </trans-unit>
-      <trans-unit id="DesignChangedMeanwhile">
-        <source>The form's code changed while the designer worked: make the change again</source>
-        <target state="translated" state-qualifier="leveraged-mt">El código del formulario cambió mientras trabajaba el diseñador: vuelva a hacer el cambio</target>
-        <note>The form's code changed (or the designer started again) while the designer made an edit, which it then wrote nowhere.</note>
+      <trans-unit id="NameUsedInForm">
+        <source>The form uses the name {name} already, in its code or in what it derives from</source>
+        <target state="translated" state-qualifier="leveraged-mt">El formulario ya usa el nombre {name}, en su código o en aquello de lo que deriva</target>
+        <note>A control asked to be added to a form's design under the name ({name}) of another control, of a member of the form's class, or of a member of its base, as Text.</note>
+      </trans-unit>
+      <trans-unit id="DesignChangeUnwritten">
+        <source>That change can't be written into the form's code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ese cambio no se puede escribir en el código del formulario</target>
+        <note>An edit of a Windows Forms design (a move, a resize, a value, an item added) that Passenger's model of the form makes no code of, so nothing is written.</note>
+      </trans-unit>
+      <trans-unit id="NoValueFor">
+        <source>''{text}' is no value for {property}</source>
+        <target state="translated" state-qualifier="leveraged-mt">«{text}» no es ningún valor para {property}</target>
+        <note>A value typed for a property of a Windows Forms design that the property's type does not read; {text} what was typed, {property} the property's name.</note>
+      </trans-unit>
+      <trans-unit id="NotCopiedOrPasted">
+        <source>Only controls of one container and what they hold are copied, from a form that is not localizable, and pasted into a form of the same font and scale, or a panel or tab page of one</source>
+        <target state="translated" state-qualifier="leveraged-mt">Solo se copian controles de un mismo contenedor con lo que contienen, de un formulario que no es localizable, y se pega en un formulario con la misma fuente y escala, o en un panel o una página de pestaña de él</target>
+        <note>Cut, Copy or Paste in a Windows Forms design of what the design's model does not copy or paste there (a tray component, a localizable form, a container that lays out what it holds).</note>
+      </trans-unit>
+      <trans-unit id="KeptAsWritten">
+        <source>{name} is set by code the designer can''t rewrite: change it there</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} se establece en código que el diseñador no puede reescribir: cámbielo ahí</target>
+        <note>Why a change of a Windows Forms design was refused: the form's code sets that property or fills that list in a way the designer does not read or does not write itself; {name} the property or list, as listView1.Columns.</note>
+      </trans-unit>
+      <trans-unit id="StillUsedUnread">
+        <source>{name} is still used by code the designer does not read: take it out there first</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} todavía se usa en código que el diseñador no lee: quítelo primero de ahí</target>
+        <note>Why a control of a Windows Forms design was not deleted: a line of the form's designer code that the designer does not read names it too; {name} the control, as button1.</note>
+      </trans-unit>
+      <trans-unit id="SetNowhere">
+        <source>The code sets no {name}, which this would change: set it there first</source>
+        <target state="translated" state-qualifier="leveraged-mt">El código no establece {name}, que es lo que esto cambiaría: establézcalo primero ahí</target>
+        <note>Why a change of a Windows Forms design was refused: no line of the form's designer code sets that property, so there is nowhere to write it; {name} the property, as button1.Location.</note>
+      </trans-unit>
+      <trans-unit id="AddedNowhere">
+        <source>The code that puts {name} where it is isn''t code the designer reads: change it there</source>
+        <target state="translated" state-qualifier="leveraged-mt">El diseñador no lee el código que coloca {name} donde está: cámbielo ahí</target>
+        <note>Why a control of a Windows Forms design was not moved: the line of the form's designer code that adds it to what holds it is one the designer does not read; {name} the control, as button1.</note>
+      </trans-unit>
+      <trans-unit id="HoldsInParts">
+        <source>{name} holds controls only in its pages or panels: choose one of those first</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} solo contiene controles en sus páginas o paneles: elija primero uno de ellos</target>
+        <note>Why nothing was added to a Windows Forms design's tab control or split container, which takes controls in its pages or panels alone; {name} the control, as tabControl1.</note>
+      </trans-unit>
+      <trans-unit id="NotLaidOut">
+        <source>Windows Forms could not lay the form out with that change, so nothing was written</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows Forms no pudo disponer el formulario con ese cambio, así que no se escribió nada</target>
+        <note>Why a change of a Windows Forms design was refused: the designer that draws the form failed to lay it out as the change would make it.</note>
+      </trans-unit>
+      <trans-unit id="ChangeFailed">
+        <source>That change failed as the designer tried it, so nothing was written: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ese cambio falló cuando el diseñador lo probó, así que no se escribió nada: {why}</target>
+        <note>Why a change of a Windows Forms design was refused: a control threw as the design tried the line the change would write, as the form's app would as it starts; {why} what it said, in its own language.</note>
+      </trans-unit>
+      <trans-unit id="ResxValueUnread">
+        <source>{name} in {file} isn''t a value the designer reads, so nothing was written: change it there first</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} en {file} no es un valor que el diseñador lea, así que no se escribió nada: cámbielo primero ahí</target>
+        <note>Why a change of a localizable Windows Forms design was refused: its .resx keeps a value the designer cannot read; {name} the value's name there, as button1.Text, {file} the .resx, as Form1.de.resx.</note>
+      </trans-unit>
+      <trans-unit id="KindNotLocalized">
+        <source>The designer can''t tell what of a {type} is translated, so nothing was written</source>
+        <target state="translated" state-qualifier="leveraged-mt">El diseñador no puede saber qué se traduce de {type}, así que no se escribió nada</target>
+        <note>Why a change of a localizable Windows Forms design was refused: Windows Forms said nothing of which of that control type's values go into the .resx; {type} the control's type, as DataGridView.</note>
+      </trans-unit>
+      <trans-unit id="FormFileKept">
+        <source>{file} could not be read whole, so the designer writes nothing to it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} no se pudo leer por completo, así que el diseñador no escribe nada en él</target>
+        <note>Why a change of a Windows Forms design was refused: it would write a value into the form's .resx file, which holds something the designer could not read; {file} the file's name.</note>
+      </trans-unit>
+      <trans-unit id="KeptByOne">
+        <source>Nothing was changed, because of {control}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">No se cambió nada, por {control}: {why}</target>
+        <note>Why a value given to several controls chosen together in a Windows Forms design was given to none of them: one of them doesn't take it; {control} its name, as trackBar2, {why} the reason, a sentence of its own.</note>
+      </trans-unit>
+      <trans-unit id="FollowsSetting">
+        <source>{property} follows {setting}, so a value given here changes nothing</source>
+        <target state="translated" state-qualifier="leveraged-mt">{property} depende de {setting}, así que un valor dado aquí no cambia nada</target>
+        <note>Why a place or size given to a control in a Windows Forms design was not taken: another setting decides it; {property} the one given, as button1.Width, {setting} what decides it, as button1.Dock or the panel holding it, as flowLayoutPanel1.</note>
+      </trans-unit>
+      <trans-unit id="PartOf">
+        <source>{part} is a part of {container}: delete {container} to take it out</source>
+        <target state="translated" state-qualifier="leveraged-mt">{part} es parte de {container}: elimine {container} para quitarlo</target>
+        <note>Delete on a container's own part in a Windows Forms design; {part} as splitContainer1.Panel1, {container} as splitContainer1.</note>
+      </trans-unit>
+      <trans-unit id="HasNoProperty">
+        <source>{component} has no {property} to set</source>
+        <target state="translated" state-qualifier="leveraged-mt">{component} no tiene {property} que establecer</target>
+        <note>A value given in a Windows Forms design to a property the control doesn't have; {component} as listBox1, {property} as Text.</note>
+      </trans-unit>
+      <trans-unit id="PictureUnread">
+        <source>{file} could not be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} no se pudo leer: {why}</target>
+        <note>Why a picture chosen for a control in a Windows Forms design was not taken; {file} the file's name, {why} the system's reason.</note>
+      </trans-unit>
+      <trans-unit id="NotAPicture">
+        <source>{file} is not a picture Windows Forms reads: a PNG, JPEG, GIF, BMP or TIFF</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} no es una imagen que lea Windows Forms: PNG, JPEG, GIF, BMP o TIFF</target>
+        <note>Why a file chosen as a control's picture in a Windows Forms design was not taken; {file} the file's name.</note>
+      </trans-unit>
+      <trans-unit id="NotAnIcon">
+        <source>{file} is not an icon Windows Forms reads: an .ico file</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} no es un icono que lea Windows Forms: un archivo .ico</target>
+        <note>Why a file chosen as a form's icon in a Windows Forms design was not taken; {file} the file's name.</note>
       </trans-unit>
       <trans-unit id="DesignChangesNothing">
         <source>That changes nothing the form's code says</source>
         <target state="translated" state-qualifier="leveraged-mt">Eso no cambia nada de lo que dice el código del formulario</target>
         <note>An edit of a design that the form's code says nothing of (a control moved to where it stood).</note>
+      </trans-unit>
+      <trans-unit id="AddedInDefaultLanguage">
+        <source>A localizable form takes new components in its default language alone: set its Language to (Default) first</source>
+        <target state="translated" state-qualifier="leveraged-mt">Un formulario localizable solo admite componentes nuevos en su idioma predeterminado: establezca primero su Language en (Default)</target>
+        <note>A component added from the Toolbox, pasted or added to a list's items in a localizable form's design while it is designed in another language than its default one, which Windows Forms refuses too; (Default) is how the form's Language row names its default language.</note>
       </trans-unit>
       <trans-unit id="PropertyAtDefault">
         <source>The form's code sets nothing of it: it stands at its default</source>
@@ -332,6 +457,16 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">{branch} es la rama de un remoto, que actualiza {fetch}</target>
         <note>A remote's branch, which a fetch brings up to date where Update brings a local branch; {fetch} is where Fetch is in the menus (Git | Fetch).</note>
       </trans-unit>
+      <trans-unit id="DeletedNowhere">
+        <source>{branch} is of no remote, so there is nowhere to delete it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{branch} no es de ningún remoto, así que no hay dónde eliminarla</target>
+        <note>A remote-tracking branch no remote of the repository has (git svn's), which Delete would delete on its remote; {branch} is its name.</note>
+      </trans-unit>
+      <trans-unit id="TrackedNowhere">
+        <source>{branch} is of no remote, so no local branch can track it: New Branch from it makes one</source>
+        <target state="translated" state-qualifier="leveraged-mt">{branch} no es de ningún remoto, así que ninguna rama local puede seguirla: «Nueva rama desde» crea una</target>
+        <note>A remote-tracking branch no remote of the repository has (git svn's), which Checkout would make a local branch of that tracks it; {branch} is its name. New Branch from is the item of its menu that makes a branch at it.</note>
+      </trans-unit>
       <trans-unit id="CheckedOut">
         <source>{branch} is checked out</source>
         <target state="translated" state-qualifier="leveraged-mt">{branch} tiene checkout</target>
@@ -341,6 +476,11 @@ Las bases de datos que designan sus archivos</target>
         <source>No C# language server runs for this folder</source>
         <target state="translated" state-qualifier="leveraged-mt">No se ejecuta ningún servidor de lenguaje de C# para esta carpeta</target>
         <note>The folder has no C# language server: it has neither a solution nor a project, or its window starts none.</note>
+      </trans-unit>
+      <trans-unit id="NoServerFindsUsages">
+        <source>No language server finds the usages in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ningún servidor de lenguaje encuentra los usos en {file}</target>
+        <note>Why Highlight Usages in File is greyed: the file shown is in a language no language server of Passenger's finds usages in; {file} its name.</note>
       </trans-unit>
       <trans-unit id="NotCSharp">
         <source>The file is not C#</source>
@@ -497,6 +637,11 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">No hay configuraciones de ejecución: escriba una línea de comandos para ejecutarla en el Terminal</target>
         <note>Run Anything with nothing typed in a folder with no run configuration.</note>
       </trans-unit>
+      <trans-unit id="NothingPinned">
+        <source>No value is pinned to a line</source>
+        <target state="translated" state-qualifier="leveraged-mt">No hay ningún valor anclado a una línea</target>
+        <note>Go to Pinned Value and Unpin All Values with nothing pinned (Pin to Line).</note>
+      </trans-unit>
       <trans-unit id="NothingCopied">
         <source>Nothing has been copied yet</source>
         <target state="translated" state-qualifier="leveraged-mt">Todavía no se ha copiado nada</target>
@@ -582,6 +727,21 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">No se encontró ningún SDK de .NET y no se pudo leer la configuración de su shell. Salga de Passenger e inícielo desde un terminal para usarla.</target>
         <note>No .NET SDK was found where Passenger, started from the desktop, could not read the environment the person's login shell sets up, which may say where one is. Started from a terminal, Passenger has the terminal's; one already running keeps its own, so it is quit first.</note>
       </trans-unit>
+      <trans-unit id="NotFoundShellUnread">
+        <source>Your shell's settings, which may say where it is, couldn't be read: quit Passenger and start it from a terminal to use them. {notFound}</source>
+        <target state="translated" state-qualifier="leveraged-mt">No se pudo leer la configuración de su shell, que puede indicar dónde está: salga de Passenger e inícielo desde un terminal para usarla. {notFound}</target>
+        <note>A program ({notFound}: a sentence such as "Git is not installed" or "Node.js was not found on the PATH: …") was not found where Passenger, started from the desktop, could not read the environment the person's login shell sets up. Started from a terminal, Passenger has the terminal's; one already running keeps its own, so it is quit first.</note>
+      </trans-unit>
+      <trans-unit id="NoEarlierLines">
+        <source>No old line of Passenger's in your shell's startup files stands in the way of another .NET</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ninguna línea antigua de Passenger en los archivos de inicio de su shell estorba a otro .NET</target>
+        <note>Take Old .NET Lines out of the Shell's Startup File greyed: there is nothing to take out.</note>
+      </trans-unit>
+      <trans-unit id="ShellNamesAnother">
+        <source>Your shell names a .NET already, in {root}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Su shell ya nombra un .NET, en {root}</target>
+        <note>Add .NET to the Shell's PATH greyed where the open folder uses another .NET than the shell's: {root} is the folder of the one the shell names.</note>
+      </trans-unit>
       <trans-unit id="AgentChangesPathAt">
         <source>An agent never changes the person's shell PATH: ask the person, who does it with the banner over Passenger's window, or {place}</source>
         <target state="translated" state-qualifier="leveraged-mt">Un agente nunca cambia el PATH del shell de la persona: pídaselo a la persona, que lo hace con el banner sobre la ventana de Passenger, o con {place}</target>
@@ -657,15 +817,35 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">{program} necesita un terminal para {call}: la ventana {window} le da canalizaciones</target>
         <note>A program whose output said it needs a terminal for a call (TerminalNeeds) where the Run or Debug window's console gave it pipes.</note>
       </trans-unit>
+      <trans-unit id="NoTerminalTab">
+        <source>The Terminal has no tab</source>
+        <target state="translated" state-qualifier="leveraged-mt">El terminal no tiene ninguna pestaña</target>
+        <note>Why Rename Terminal Tab… is greyed: no shell or program is in the Terminal window.</note>
+      </trans-unit>
+      <trans-unit id="NoOtherTab">
+        <source>There is no other tab</source>
+        <target state="translated" state-qualifier="leveraged-mt">No hay otra pestaña</target>
+        <note>Why Close Other Tabs is greyed in a terminal tab's menu.</note>
+      </trans-unit>
       <trans-unit id="NoTerminalNeed">
         <source>No program in the {window, select, run {Run} debug {Debug} other {Profiler}} window said it needs a terminal</source>
         <target state="translated" state-qualifier="leveraged-mt">Ningún programa de la ventana {window, select, run {Ejecución} debug {Depuración} other {Generador de perfiles}} dijo que necesitara un terminal</target>
         <note>Run or Debug in the Terminal asked for while no program the window's console holds said it needs one.</note>
       </trans-unit>
+      <trans-unit id="NetFrameworkDebuggedOnWindows">
+        <source>{name} runs on .NET Framework ({framework}), which Passenger compiles here, and runs, tests and debugs on Windows alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} se ejecuta en .NET Framework ({framework}), que Passenger compila aquí y solo ejecuta, prueba y depura en Windows</target>
+        <note>Debug, Profile, Hot Reload or a test's debugging asked on macOS or Linux of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's, which compiles there but runs on Windows alone.</note>
+      </trans-unit>
       <trans-unit id="ScriptOnlyRuns">
         <source>{name} runs a package.json script with its package manager, which Run starts: Passenger debugs and profiles .NET programs</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} ejecuta un script de package.json con su administrador de paquetes, que inicia Ejecutar: Passenger depura y genera perfiles de programas .NET</target>
         <note>Debug or Profile asked of a configuration running a Node package's script, which Run alone starts.</note>
+      </trans-unit>
+      <trans-unit id="ShellOnlyRuns">
+        <source>{name} runs a shell command, which Run starts: Passenger debugs and profiles .NET programs</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ejecuta un comando de shell, que inicia Ejecutar: Passenger depura y genera perfiles de programas .NET</target>
+        <note>Debug or Profile asked of a configuration running a shell script, a file or commands typed in place, which Run alone starts.</note>
       </trans-unit>
       <trans-unit id="NoUnityProject">
         <source>The open folder is no Unity project and lies in none (no ProjectSettings/ProjectVersion.txt beside an Assets folder)</source>
@@ -693,9 +873,9 @@ Las bases de datos que designan sus archivos</target>
         <note>A Unity action asked of an agent's own Passenger, which never drives the person's Unity editor.</note>
       </trans-unit>
       <trans-unit id="NoUnityEditorInstalled">
-        <source>Unity {version}, which {project} was last opened with, is not installed where Unity Hub installs editors: install it with Unity Hub</source>
-        <target state="translated" state-qualifier="leveraged-mt">Unity {version}, con el que se abrió {project} por última vez, no está instalado donde Unity Hub instala los editores: instálelo con Unity Hub</target>
-        <note>Open in Unity Editor asked where the project's editor version is not installed: {version} the version (7000.0.0a22), {project} the Unity project's name; Unity Hub is Unity's installer.</note>
+        <source>Unity Hub knows of no Unity {version}, which {project} was last opened with: install it with Unity Hub, or add it there if you have it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity Hub no conoce ningún Unity {version}, con el que se abrió {project} por última vez: instálelo con Unity Hub o añádalo allí si ya lo tiene</target>
+        <note>Open in Unity Editor asked where no editor of the project's version is found: {version} the version (7000.0.0a22), {project} the Unity project's name; Unity Hub is Unity's installer, whose list an editor installed another way can be added to.</note>
       </trans-unit>
       <trans-unit id="UnityEditorUnseen">
         <source>A Passenger nobody sees opens no Unity Editor, whose window would stand on the person's screen</source>
@@ -706,6 +886,11 @@ Las bases de datos que designan sus archivos</target>
         <source>The open folder is a Unity project, whose code the Unity Editor compiles itself as its scripts change: there is nothing for Passenger to build</source>
         <target state="translated" state-qualifier="leveraged-mt">La carpeta abierta es un proyecto de Unity, cuyo código compila el propio editor de Unity a medida que cambian sus scripts: Passenger no tiene nada que compilar</target>
         <note>A build asked of a folder whose projects are those Unity generated for a Unity project, which Unity's editor compiles itself.</note>
+      </trans-unit>
+      <trans-unit id="NothingToBuildOfSites">
+        <source>A web site with no project has nothing to build: ASP.NET compiles its pages as they are asked for</source>
+        <target state="translated" state-qualifier="leveraged-mt">Un sitio web sin proyecto no tiene nada que compilar: ASP.NET compila sus páginas cuando se piden</target>
+        <note>A build asked of a folder, or a solution, that holds nothing but ASP.NET web sites of no project file.</note>
       </trans-unit>
       <trans-unit id="NothingToBuildOfScripts">
         <source>The open folder's Godot project is GDScript alone, which Godot runs as it is: there is nothing to build (Run, Debug and Profile start its game)</source>
@@ -797,6 +982,11 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">No se encuentra ninguna declaración a la que ir</target>
         <note>Go to Declaration found nothing to go to where it was asked.</note>
       </trans-unit>
+      <trans-unit id="PageNotLaidOut">
+        <source>Passenger doesn't lay out a page whose code stands within its markup</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger no da formato a una página cuyo código está dentro de su marcado</target>
+        <note>Why Reformat Code and Code Cleanup are greyed on a Web Forms page and on a view of ASP.NET MVC 5.</note>
+      </trans-unit>
       <trans-unit id="NoReqnrollProject">
         <source>No Reqnroll or SpecFlow project's step definitions are read: open its .feature files, or wait for C# to load</source>
         <target state="translated" state-qualifier="leveraged-mt">No se han leído las definiciones de pasos de ningún proyecto de Reqnroll o SpecFlow: abra sus archivos .feature, o espere a que se cargue C#</target>
@@ -842,10 +1032,40 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">{name} no es ningún archivo que excluya un proyecto compartido</target>
         <note>A row of the Explorer (named as it is shown) that Include in Project was asked of, which is no file a shared project's items file leaves out.</note>
       </trans-unit>
+      <trans-unit id="NoCustomTool">
+        <source>{name} has no custom tool Passenger can run</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} no tiene ninguna herramienta personalizada que Passenger pueda ejecutar</target>
+        <note>A file (named as it is shown) that Run Custom Tool was asked of, whose project names none that makes code of it, or one Passenger doesn't have.</note>
+      </trans-unit>
       <trans-unit id="NotSharedFile">
         <source>{name} is no file of a shared project</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} no es ningún archivo de un proyecto compartido</target>
         <note>A row of the Explorer (named as it is shown) that Exclude from Project was asked of, which is no file a shared project's items file names.</note>
+      </trans-unit>
+      <trans-unit id="OneProjectAlone">
+        <source>Choose one project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Elija un solo proyecto</target>
+        <note>Why Properties… is greyed with several projects chosen in the Explorer.</note>
+      </trans-unit>
+      <trans-unit id="ProgramSettings">
+        <source>{file} keeps its settings in its own #:property lines</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} guarda su configuración en sus propias líneas #:property</target>
+        <note>Why Properties… is greyed on a program of one C# file, which has no project file. #:property is kept as written.</note>
+      </trans-unit>
+      <trans-unit id="UnityWritesProject">
+        <source>Unity writes {project}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity escribe {project}</target>
+        <note>Why a Unity project's own .csproj can't be changed: Unity writes it anew each time it compiles.</note>
+      </trans-unit>
+      <trans-unit id="ClassicProject">
+        <source>{project} is in the old project format: use {action}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} tiene el formato de proyecto antiguo: use {action}</target>
+        <note>Why Properties… is greyed on a .NET Framework project of the old format; {action} is the command that converts it, named as in the menus.</note>
+      </trans-unit>
+      <trans-unit id="NotEvaluatedYet">
+        <source>{project} hasn''t been read yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} aún no se ha leído</target>
+        <note>Why an action on a project is greyed while the project hasn't been evaluated.</note>
       </trans-unit>
       <trans-unit id="SharedProject">
         <source>{name} is a shared project: its files build in the projects importing it</source>
@@ -941,6 +1161,11 @@ Las bases de datos que designan sus archivos</target>
         <source>No database operation is running</source>
         <target state="translated" state-qualifier="leveraged-mt">No se está ejecutando ninguna operación de base de datos</target>
         <note>Stop Database Operation with none running.</note>
+      </trans-unit>
+      <trans-unit id="NoBackgroundWork">
+        <source>No background work that can be stopped is under way</source>
+        <target state="translated" state-qualifier="leveraged-mt">No hay ningún trabajo en segundo plano que se pueda detener</target>
+        <note>Stop Background Work with nothing for it to end.</note>
       </trans-unit>
       <trans-unit id="NoSqlFile">
         <source>Open a SQL file or console first</source>
@@ -1197,6 +1422,11 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">La base de datos no da ninguna definición de {name}: vuelva a leerla en Cubierta BD</target>
         <note>Show DDL, or a script made from it, of an object its database gives no definition of (dropped since it was read). DB Deck is the databases' tool window, named as its title is.</note>
       </trans-unit>
+      <trans-unit id="DefinitionInAnotherDatabase">
+        <source>This name refers to another database ({database}). Open a query console there to see the definition.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Este nombre hace referencia a otra base de datos ({database}). Abra allí una consola de consultas para ver la definición.</target>
+        <note>Go to Declaration on a SQL name in a different database when this console cannot switch to it. {database} is the name in the SQL.</note>
+      </trans-unit>
       <trans-unit id="NoDatabaseObject">
         <source>Choose a table, view, routine, trigger, index or column first</source>
         <target state="translated" state-qualifier="leveraged-mt">Elija primero una tabla, vista, rutina, desencadenador, índice o columna</target>
@@ -1206,11 +1436,6 @@ Las bases de datos que designan sus archivos</target>
         <source>{table} has no primary key, so none of its rows can be found again to change</source>
         <target state="translated" state-qualifier="leveraged-mt">{table} no tiene clave principal, así que ninguna de sus filas se puede volver a encontrar para cambiarla</target>
         <note>A change asked of a table or view with no primary key, by which a row is found again to write it.</note>
-      </trans-unit>
-      <trans-unit id="NotTrueOrFalse">
-        <source>''{text}' is neither true nor false</source>
-        <target state="translated" state-qualifier="leveraged-mt">«{text}» no es ni true ni false</target>
-        <note>A cell of a column read as true or false written with other words.</note>
       </trans-unit>
       <trans-unit id="NoPreviousPage">
         <source>This is the first page</source>
@@ -1257,6 +1482,36 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">El repositorio de temas propio de Passenger es siempre un origen</target>
         <note>Settings | Appearance | Theme sources: why the × of Passenger's own themes repository's row is greyed, after the ×'s name (Remove).</note>
       </trans-unit>
+      <trans-unit id="ListedSymbolGone">
+        <source>{name} is no longer where this list was asked for: ask for the list again</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ya no está donde se pidió esta lista: vuelve a pedir la lista</target>
+        <note>Rename, Safe Delete, Move, Change Signature or Find Usages asked for in a list of a symbol's usages or callers, where the code has changed since so the symbol ({name}) can't be found at its place. "the list" is the one the keys are in (Find, Hierarchy).</note>
+      </trans-unit>
+      <trans-unit id="NoConsoleShown">
+        <source>No console is shown: click in the one to clear</source>
+        <target state="translated" state-qualifier="leveraged-mt">No se muestra ninguna consola: haz clic en la que quieras limpiar</target>
+        <note>Why Clear Console greys: the tool window in use shows no program's output, log or terminal.</note>
+      </trans-unit>
+      <trans-unit id="KeysInWindow">
+        <source>This acts on the code, and the keys are in {window}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Esto actúa sobre el código, y el foco del teclado está en {window}</target>
+        <note>An action on the code at the caret (Cut, Paste, Duplicate Line, Safe Delete) asked for while a tool window ({window}, its title, such as Problems) has the keys, on a row or a field that can't do it: it is refused, and the code stays as it is.</note>
+      </trans-unit>
+      <trans-unit id="KeysNotInCode">
+        <source>This acts on the code, and the keys are elsewhere</source>
+        <target state="translated" state-qualifier="leveraged-mt">Esto actúa sobre el código, y el foco del teclado está en otro lugar</target>
+        <note>As KeysInWindow, with the keys in no tool window: in a dialog, a preview, a button of the toolbar.</note>
+      </trans-unit>
+      <trans-unit id="NobodyToAgree">
+        <source>Undo can't take it back, and nobody is at this Passenger to agree to it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Deshacer no puede revertirlo, y no hay nadie ante este Passenger para aceptarlo</target>
+        <note>Why an action an agent runs in a Passenger of its own, with nobody there, is not agreed to: a volume removed, a branch with commits of its own deleted.</note>
+      </trans-unit>
+      <trans-unit id="OneRowAlone">
+        <source>Choose one row: this takes one at a time</source>
+        <target state="translated" state-qualifier="leveraged-mt">Elija una fila: esto toma una a la vez</target>
+        <note>What shows one file (Show Diff, Go to Source, Merge) asked for with several rows of a list chosen, such as the Commit window's.</note>
+      </trans-unit>
       <trans-unit id="NoRowChosen">
         <source>Choose a row first</source>
         <target state="translated" state-qualifier="leveraged-mt">Elija primero una fila</target>
@@ -1282,6 +1537,16 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">No se están buscando ni ejecutando pruebas</target>
         <note>Why the Unit Tests window's Stop is greyed.</note>
       </trans-unit>
+      <trans-unit id="NoTestChosen">
+        <source>No test is chosen</source>
+        <target state="translated" state-qualifier="leveraged-mt">No hay ninguna prueba elegida</target>
+        <note>Why the Unit Tests window's Run and Debug, which take the tests chosen there, are greyed.</note>
+      </trans-unit>
+      <trans-unit id="NoCodeBehindRow">
+        <source>This isn't a .NET method, so it has no source to go to</source>
+        <target state="translated" state-qualifier="leveraged-mt">No es un método de .NET, así que no tiene código fuente al que ir</target>
+        <note>Why the Profiler's Go to Source is greyed on a row that stands for a thread, a type or native code.</note>
+      </trans-unit>
       <trans-unit id="NoProfileShown">
         <source>No profile is shown yet</source>
         <target state="translated" state-qualifier="leveraged-mt">Aún no se muestra ningún perfil</target>
@@ -1301,6 +1566,11 @@ Las bases de datos que designan sus archivos</target>
         <source>Commit or roll back the open transaction first</source>
         <target state="translated" state-qualifier="leveraged-mt">Confirme o revierta primero la transacción abierta</target>
         <note>A change of a console's commit, or of its connection, while its transaction is open.</note>
+      </trans-unit>
+      <trans-unit id="ConsoleInTransaction">
+        <source>A transaction is open in {console}. Commit it, roll it back or close the console first</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hay una transacción abierta en {console}. Primero confírmela, reviértala o cierre la consola</target>
+        <note>Why a query console's file, or a folder it is in, is not deleted: {console} is the file's name.</note>
       </trans-unit>
       <trans-unit id="NoInsertTable">
         <source>Only a database's rows are copied as SQL inserts</source>
@@ -1587,6 +1857,26 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">Sin lo declarado en {project}, que no se cargó en el servidor de lenguaje de C#: {error}</target>
         <note>What a list of what implements, overrides or derives from a declaration went without (subtypes, implementations, derived symbols): a project that may declare some (its own, one referencing its project, or one MSBuild could not read) did not load into the C# language server, which sees none of that project's code; {project} its name, {error} its load's first error as MSBuild or the server said it. Said after the list, or alone where it found none, its first letter made small after other words.</note>
       </trans-unit>
+      <trans-unit id="WithoutProjects">
+        <source>Without {projects}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sin {projects}</target>
+        <note>What a list over the solution's projects (NuGet's packages) went without, said over it: {projects} lists each by its name with why in parentheses (LeftOutUnloaded and its kin).</note>
+      </trans-unit>
+      <trans-unit id="LeftOutUnloaded">
+        <source>{project} (unloaded)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} (descargado)</target>
+        <note>One project in the list WithoutProjects gives: the person unloaded it.</note>
+      </trans-unit>
+      <trans-unit id="LeftOutMissing">
+        <source>{project} (its file is not on disk)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} (su archivo no está en el disco)</target>
+        <note>One project in the list WithoutProjects gives: the solution names it and its file is gone.</note>
+      </trans-unit>
+      <trans-unit id="LeftOutFailed">
+        <source>{project} (did not load)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} (no se cargó)</target>
+        <note>One project in the list WithoutProjects gives: MSBuild could not read it; its words are in the tip.</note>
+      </trans-unit>
       <trans-unit id="InspectionNotRun">
         <source>{rule} could not be run: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">No se pudo ejecutar {rule}: {why}</target>
@@ -1675,12 +1965,17 @@ Las bases de datos que designan sus archivos</target>
       <trans-unit id="Undebugged">
         <source>Could not debug {program}: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">No se pudo depurar {program}: {why}</target>
-        <note>A program the debugger cannot follow, by its name, and why (X86DebuggerMissing).</note>
+        <note>A program the debugger cannot follow, by its name, and why (DebuggerHostMissing).</note>
       </trans-unit>
       <trans-unit id="Unattached">
         <source>Cannot attach to {name}: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">No se puede asociar a {name}: {why}</target>
         <note>A running program the debugger cannot attach to (a test host a runner started), by the name its tab takes, and why.</note>
+      </trans-unit>
+      <trans-unit id="BuiltForAnother">
+        <source>it is built for {built}, which this machine ({machine}) can't run</source>
+        <target state="translated" state-qualifier="leveraged-mt">está compilado para {built}, que este equipo ({machine}) no puede ejecutar</target>
+        <note>A program whose build no .NET of this machine's loads, refused before it is built or started: {built} is what its project builds it for, a runtime identifier or a processor as the project writes it (linux-x64, arm64), {machine} the machine's own runtime identifier (osx-arm64).</note>
       </trans-unit>
       <trans-unit id="X86OnWindowsAlone">
         <source>it is built for 32-bit x86 (its PlatformTarget), which .NET runs only on Windows</source>
@@ -1697,6 +1992,16 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">Al Android SDK le falta {package}, la plataforma con la que compila la carga de trabajo android de .NET: instálela con el sdkmanager del SDK (sdkmanager "{package}") o con el SDK Manager de Android Studio</target>
         <note>The Android SDK lacks the platform the workload builds against, named as its sdkmanager names the package.</note>
       </trans-unit>
+      <trans-unit id="LayoutIsThePersons">
+        <source>Only the person puts their tool windows back in the default layout from What's New: ask them to</source>
+        <target state="translated" state-qualifier="leveraged-mt">Solo la persona devuelve sus ventanas de herramientas al diseño predeterminado desde Novedades: pídaselo</target>
+        <note>An agent's input on the link Restore Default Layout over What's New: how the person arranged their tool windows is theirs.</note>
+      </trans-unit>
+      <trans-unit id="FormsAnswerIsThePersons">
+        <source>Only the person answers whether the solution's Windows Forms apps are to run on macOS and Linux too</source>
+        <target state="translated" state-qualifier="leveraged-mt">Solo la persona responde si las aplicaciones de Windows Forms de la solución deben ejecutarse también en macOS y Linux</target>
+        <note>An agent's input into Passenger's window pressed an answer of the banner that asks this once for each solution.</note>
+      </trans-unit>
       <trans-unit id="RestartIsThePersons">
         <source>Only the person restarts Passenger into its update, which closes their windows and ends what runs there: ask them to, with the update's notice in the status bar</source>
         <target state="translated" state-qualifier="leveraged-mt">Solo la persona reinicia Passenger con su actualización, lo que cierra sus ventanas y termina lo que se ejecuta allí: pídaselo, con el aviso de la actualización en la barra de estado</target>
@@ -1711,6 +2016,11 @@ Las bases de datos que designan sus archivos</target>
         <source>Only the person closes the solution, which ends what runs there and leaves its folder: ask them to</source>
         <target state="translated" state-qualifier="leveraged-mt">Solo la persona cierra la solución, lo que termina lo que se ejecuta allí y sale de su carpeta: pídaselo</target>
         <note>An agent's Close Solution, by its ide_action or its input into Passenger's window, attached or in its own Passenger: the person closes the solution, which ends what runs there.</note>
+      </trans-unit>
+      <trans-unit id="SwitchSolutionIsThePersons">
+        <source>The list of recent solutions names the person's other work, so only the person opens it: open takes a folder or solution by its path</source>
+        <target state="translated" state-qualifier="leveraged-mt">La lista de soluciones recientes nombra el resto del trabajo de la persona, así que solo ella la abre: open acepta una carpeta o solución por su ruta</target>
+        <note>An agent's Switch Solution, by its ide_action or its input into Passenger's window; open is the agent's own tool, a name as written.</note>
       </trans-unit>
       <trans-unit id="CloseIsThePersons">
         <source>Only the person closes this window, which Passenger asks them about first as Settings says (Confirm before closing): ask them to</source>
@@ -1797,10 +2107,20 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">Hay un cambio de paquetes en curso</target>
         <note>A change of NuGet packages asked for while another of the folder's runs.</note>
       </trans-unit>
+      <trans-unit id="PackageBroughtThrough">
+        <source>{package} is brought in by {through}, not referenced by the project</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} llega a través de {through}; el proyecto no lo referencia</target>
+        <note>Why Update Package and Remove are greyed on a package under a project's Dependencies that it gets only through others: {through} is the packages it comes through, the one the project references first (Serilog.Sinks.File → Serilog).</note>
+      </trans-unit>
       <trans-unit id="VulnerabilitiesUnread">
         <source>The feeds have not yet said which versions have known vulnerabilities</source>
         <target state="translated" state-qualifier="leveraged-mt">Las fuentes aún no han dicho qué versiones tienen vulnerabilidades conocidas</target>
         <note>A NuGet package's Install, Update or Downgrade while the audit's feeds are still asked which versions have known vulnerabilities, so the version put in might be one they name.</note>
+      </trans-unit>
+      <trans-unit id="NoUnreferencedPackages">
+        <source>The NuGet window lists no package that nothing references</source>
+        <target state="translated" state-qualifier="leveraged-mt">La ventana NuGet no muestra ningún paquete al que nada haga referencia</target>
+        <note>Why Remove Unreferenced is greyed: every package with a version in Directory.Packages.props is referenced, or the window's Packages tab hasn't listed them.</note>
       </trans-unit>
       <trans-unit id="NoPackageChosen">
         <source>No package is chosen in the NuGet window</source>
@@ -1847,6 +2167,11 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">Git realiza el seguimiento de este archivo: solo un archivo sin versión se agrega a .gitignore</target>
         <note>Add to .gitignore on a file Git tracks, where only an unversioned one is ignored.</note>
       </trans-unit>
+      <trans-unit id="TrackedNotIgnored">
+        <source>Git tracks this file, so no line ignores it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Git realiza el seguimiento de este archivo, así que ninguna línea lo omite</target>
+        <note>Go to Ignoring Line on a changed file Git tracks: what is tracked is never ignored, whatever .gitignore says.</note>
+      </trans-unit>
       <trans-unit id="NotUnversioned">
         <source>Git tracks it or ignores it already: only an unversioned file or folder is added to .gitignore</source>
         <target state="translated" state-qualifier="leveraged-mt">Git ya realiza su seguimiento o ya lo omite: solo un archivo o una carpeta sin versión se agrega a .gitignore</target>
@@ -1866,6 +2191,11 @@ Las bases de datos que designan sus archivos</target>
         <source>The problem gives no link</source>
         <target state="translated" state-qualifier="leveraged-mt">El problema no da ningún vínculo</target>
         <note>A problem's Open Link where it gives none.</note>
+      </trans-unit>
+      <trans-unit id="UpgradeUnfixed">
+        <source>What an upgrade left for you has no fix to offer</source>
+        <target state="translated" state-qualifier="leveraged-mt">Lo que una actualización te dejó pendiente no tiene corrección que ofrecer</target>
+        <note>Why Show Fixes is greyed on a row of Problems' Upgrade tab.</note>
       </trans-unit>
       <trans-unit id="ToolsetUnfixed">
         <source>No fix is offered for a problem of the toolset or the environment</source>
@@ -1928,9 +2258,9 @@ Las bases de datos que designan sus archivos</target>
         <note>Mark Object on a row whose value is no object (a number, a bool), which is copied as it goes.</note>
       </trans-unit>
       <trans-unit id="NoCloneChosen">
-        <source>Choose a group of clones in the Clones window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Elija un grupo de clones en la ventana Clones</target>
-        <note>Compare Clones Side by Side and Extract Method from Clones with no group of clones chosen in the Clones window.</note>
+        <source>Choose a group of clones on the Clones tab</source>
+        <target state="translated" state-qualifier="leveraged-mt">Elija un grupo de clones en la pestaña Clones</target>
+        <note>Compare Clones Side by Side and Extract Method from Clones with no group of clones chosen on the Clones tab of the window Code Quality.</note>
       </trans-unit>
       <trans-unit id="FirstClone">
         <source>This is the group's first clone</source>
@@ -1990,7 +2320,7 @@ Las bases de datos que designan sus archivos</target>
       <trans-unit id="CoverageDebugged">
         <source>Coverage is not measured while debugging: a debugged test host runs its code as built, for breakpoints and Hot Reload</source>
         <target state="translated" state-qualifier="leveraged-mt">La cobertura no se mide durante la depuración: un host de pruebas depurado ejecuta su código tal como se compiló, para los puntos de interrupción y Recarga activa</target>
-        <note>tests_run asked to debug and measure coverage at once; and, where a run with coverage debugs its tests, why they are not measured, in the Coverage window's summary.</note>
+        <note>test_run asked to debug and measure coverage at once; and, where a run with coverage debugs its tests, why they are not measured, in the Coverage window's summary.</note>
       </trans-unit>
       <trans-unit id="CoverageOnDevice">
         <source>A device test project's tests run in its app, where coverage is not measured</source>
@@ -2051,6 +2381,16 @@ Las bases de datos que designan sus archivos</target>
         <source>This is the live stop: the steps back go to the moments recorded before it</source>
         <target state="translated" state-qualifier="leveraged-mt">Esta es la detención en vivo: los pasos atrás van a los momentos grabados antes de ella</target>
         <note>Step Forward at the live stop.</note>
+      </trans-unit>
+      <trans-unit id="StepBackOfStoppedThread">
+        <source>Step Back goes through the calls of {thread}, the thread the program stopped on: choose that thread to step back</source>
+        <target state="translated" state-qualifier="leveraged-mt">Paso atrás recorre las llamadas de {thread}, el subproceso en el que se detuvo el programa: elija ese subproceso para retroceder</target>
+        <note>Step Back asked with another thread chosen in the Debug window than the one stopped. {thread} is the stopped thread's name (Main Thread).</note>
+      </trans-unit>
+      <trans-unit id="StepsStoppedThreadAlone">
+        <source>This program's debugger steps only the thread it stopped on: choose that thread to step</source>
+        <target state="translated" state-qualifier="leveraged-mt">El depurador de este programa solo avanza paso a paso en el subproceso en el que se detuvo: elija ese subproceso para avanzar</target>
+        <note>A step asked with another thread chosen in the Debug window than the one stopped, of a program debugged by Godot's GDScript debugger, which steps no other.</note>
       </trans-unit>
       <trans-unit id="NextStatementAtLiveStop">
         <source>Only the live stop takes Set Next Statement: a recorded moment has passed, and the program goes on from where it stopped</source>
@@ -2397,6 +2737,11 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">{project} no se cargó en el servidor de lenguaje de C#, que no contiene nada de su código con lo que responder: {error}. Corríjalo y se vuelve a cargar; diagnostics sin ruta enumera lo que encontró cada proyecto al cargarse</target>
         <note>A C# code tool asked about a file of a project the language server met an error loading; diagnostics is the agent's tool.</note>
       </trans-unit>
+      <trans-unit id="SdkOlderThanRead">
+        <source>This folder's .NET SDK, {sdk}, is too old for Passenger to read its projects with: {least} is the oldest it can</source>
+        <target state="translated" state-qualifier="leveraged-mt">El SDK de .NET de esta carpeta, {sdk}, es demasiado antiguo para que Passenger lea sus proyectos con él: {least} es el más antiguo que admite</target>
+        <note>The .NET SDK the folder picks (by its global.json, or the only one there) is so old that its MSBuild lacks what Passenger reads projects by; {sdk} and {least} are versions, 2.1.202 and 2.1.300.</note>
+      </trans-unit>
       <trans-unit id="NoneWhileProjectsUnloaded">
         <source>{none}, but the C# language server met errors loading {projects}, whose code it may not hold: {errors}</source>
         <target state="translated" state-qualifier="leveraged-mt">{none}, pero el servidor de lenguaje de C# encontró errores al cargar {projects}, cuyo código puede no contener: {errors}</target>
@@ -2465,12 +2810,27 @@ Las bases de datos que designan sus archivos</target>
       <trans-unit id="McpServerIsThePersons">
         <source>Enable MCP server is the person's to change in Settings, never an agent's</source>
         <target state="translated" state-qualifier="leveraged-mt">Habilitar servidor MCP lo cambia la persona en Configuración, nunca un agente</target>
-        <note>An agent's settings_set of Enable MCP Server, which lets agents in without asking the person.</note>
+        <note>An agent's ide_set of Enable MCP Server, which lets agents in without asking the person.</note>
       </trans-unit>
       <trans-unit id="AgentFoldersAreThePersons">
         <source>The folders agents join unasked are the person's to change, by the window's question and in Settings, never an agent's</source>
         <target state="translated" state-qualifier="leveraged-mt">Las carpetas a las que se unen los agentes sin preguntar las cambia la persona, mediante la pregunta de la ventana y en Configuración, nunca un agente</target>
-        <note>An agent's settings_set of the folders agents join without asking the person.</note>
+        <note>An agent's ide_set of the folders agents join without asking the person.</note>
+      </trans-unit>
+      <trans-unit id="LocalHistoryIsThePersons">
+        <source>Keep Local History is the person's to change in Settings, never an agent's: turned off, nothing an agent's changes write over is kept to put back</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mantener el historial local lo cambia la persona en Configuración, nunca un agente: desactivado, no se guarda nada de lo que sobrescriben los cambios de un agente para restaurarlo</target>
+        <note>An agent's ide_set of Keep Local History, which decides whether Local History keeps each version of the open folder's files.</note>
+      </trans-unit>
+      <trans-unit id="RecentSolutionsAreThePersons">
+        <source>Keep recent solutions is the person's to change in Settings, never an agent's: turned off, the list of what they opened is cleared</source>
+        <target state="translated" state-qualifier="leveraged-mt">Recordar las soluciones recientes lo cambia la persona en Configuración, nunca un agente: desactivado, se vacía la lista de lo que ha abierto</target>
+        <note>An agent's ide_set of Keep recent solutions, which decides whether Passenger keeps the solutions opened lately.</note>
+      </trans-unit>
+      <trans-unit id="LocalHistoryOff">
+        <source>Local History is off, so it keeps nothing new: {place} turns it on</source>
+        <target state="translated" state-qualifier="leveraged-mt">El historial local está desactivado, así que no guarda nada nuevo: {place} lo activa</target>
+        <note>Local History's window's banner, Put Label's refusal and an agent's answer while Keep Local History is off. {place} is that row's place in Settings.</note>
       </trans-unit>
       <trans-unit id="AllowingToolsIsThePersons">
         <source>Only the person allows an agent's tool beyond one call, in its question, or takes that back in Settings, never an agent</source>
@@ -2480,17 +2840,22 @@ Las bases de datos que designan sus archivos</target>
       <trans-unit id="UpdateChecksAreThePersons">
         <source>Check for updates is the person's to change in Settings, never an agent's: turned off, Passenger hears of no newer release, a security release included</source>
         <target state="translated" state-qualifier="leveraged-mt">Buscar actualizaciones lo cambia la persona en Configuración, nunca un agente: desactivado, Passenger no se entera de ninguna versión más reciente, ni siquiera de una versión de seguridad</target>
-        <note>An agent's settings_set of Check for Updates, which decides whether Passenger asks for its newer releases and downloads them.</note>
+        <note>An agent's ide_set of Check for Updates, which decides whether Passenger asks for its newer releases and downloads them.</note>
+      </trans-unit>
+      <trans-unit id="PreviewsAreThePersons">
+        <source>Get preview releases is the person's to change in Settings, never an agent's: it decides whether unfinished versions of Passenger are installed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Recibir versiones preliminares lo cambia la persona en Configuración, nunca un agente: decide si se instalan versiones de Passenger sin terminar</target>
+        <note>An agent's ide_set of Get preview releases, which decides whether Passenger offers and installs previews of its releases.</note>
       </trans-unit>
       <trans-unit id="SettingNamesProgram">
         <source>{setting} names a program Passenger runs, or code it loads: the person sets it in Settings, never an agent</source>
         <target state="translated" state-qualifier="leveraged-mt">{setting} designa un programa que Passenger ejecuta, o código que carga: lo establece la persona en Configuración, nunca un agente</target>
-        <note>An agent's settings_set of a setting ({setting}, as settings.json names it) naming a program Passenger runs or a package of code it loads.</note>
+        <note>An agent's ide_set of a setting ({setting}, as settings.json names it) naming a program Passenger runs or a package of code it loads.</note>
       </trans-unit>
       <trans-unit id="SettingNamesServers">
         <source>{setting} decides which servers this machine sends requests to: the person sets it in Settings, never an agent</source>
         <target state="translated" state-qualifier="leveraged-mt">{setting} decide a qué servidores envía solicitudes este equipo: lo establece la persona en Configuración, nunca un agente</target>
-        <note>An agent's settings_set of a setting ({setting}, as settings.json names it) deciding which servers Passenger asks of its own accord (the symbol servers a library's symbols are downloaded from).</note>
+        <note>An agent's ide_set of a setting ({setting}, as settings.json names it) deciding which servers Passenger asks of its own accord (the symbol servers a library's symbols are downloaded from).</note>
       </trans-unit>
       <trans-unit id="CommandMadeByInstaller">
         <source>On Windows, Passenger's installer puts the {command} command on your Path, and uninstalling takes it off</source>
@@ -2551,6 +2916,11 @@ Las bases de datos que designan sus archivos</target>
         <source>Nothing to {verb, select, run {run} debug {debug} profile {profile} other {{verb}}}: no executable project</source>
         <target state="translated" state-qualifier="leveraged-mt">Nada que {verb, select, run {ejecutar} debug {depurar} profile {generar perfil} other {{verb}}}: ningún proyecto ejecutable</target>
         <note>Run, Debug or Profile (the verb) where the folder has no executable project to run.</note>
+      </trans-unit>
+      <trans-unit id="NothingReadTo">
+        <source>Nothing to {verb, select, run {run} debug {debug} profile {profile} other {{verb}}} yet: the projects are still being read</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nada que {verb, select, run {ejecutar} debug {depurar} profile {generar perfil} other {{verb}}} todavía: los proyectos aún se están leyendo</target>
+        <note>Run, Debug or Profile (the verb) asked as a folder opens, before MSBuild has said which of its projects are executable.</note>
       </trans-unit>
       <trans-unit id="GoDotTestNeverRunsIn">
         <source>{game} never runs its GoDotTest tests: no scene of it calls GoTest.RunTests, neither its main scene nor a test scene (GoDotTest's README makes one in {folder}), so Godot is not started for them</source>
@@ -2632,6 +3002,11 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">No se leyó ninguna definición de pasos con la que comparar sus pasos (el servidor de lenguaje de C# no incorporó nada de {project}, cuya carga falló: {loadError}): ningún paso se marca como no definido, ni ningún argumento que su definición no pueda tomar</target>
         <note>A feature's diagnostics where its project's last load failed with an error.</note>
       </trans-unit>
+      <trans-unit id="StepsUnmatchedNoReqnroll">
+        <source>Its steps are matched against no step definitions in {project}, as the C# language server finds neither Reqnroll nor SpecFlow among its references: no step is marked undefined there, nor an argument its definition cannot take</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sus pasos no se comparan con ninguna definición de pasos en {project}, porque el servidor de lenguaje de C# no encuentra Reqnroll ni SpecFlow entre sus referencias: allí ningún paso se marca como no definido, ni ningún argumento que su definición no pueda tomar</target>
+        <note>A feature's diagnostics where a project that compiles the feature, {project} its file's path, references neither Reqnroll nor SpecFlow.</note>
+      </trans-unit>
       <trans-unit id="NotRunning">
         <source>{name} is not running</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} no se está ejecutando</target>
@@ -2662,6 +3037,16 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">La fila {key} de {table} se eliminó desde que se leyó, así que no se escribió nada: vuelva a leer la tabla</target>
         <note>A table's changes reaching a row deleted since it was read.</note>
       </trans-unit>
+      <trans-unit id="IndexNotWritten">
+        <source>{index} is an index of the kind {kind}, which DB Deck doesn't write a script of yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">{index} es un índice de tipo {kind}, del que DB Deck todavía no escribe un script</target>
+        <note>Why an index's definition isn't shown, changed or made again, and in a table's definition the comment in its place: SQL Server's XML or spatial index. {kind} is the kind as the database names it.</note>
+      </trans-unit>
+      <trans-unit id="RowNotToldApart">
+        <source>The row {key} of {table} can't be told apart by its key, as the database shows it with fewer digits than it compares: nothing was written. Change it by a statement in a query console.</source>
+        <target state="translated" state-qualifier="leveraged-mt">La fila {key} de {table} no se puede distinguir por su clave, porque la base de datos la muestra con menos cifras de las que compara: no se escribió nada. Cámbiala con una instrucción en una consola de consultas.</target>
+        <note>A table's changes reaching a row that isn't found by its key as it was read, where the key's type (MySQL's float) is shown rounded.</note>
+      </trans-unit>
       <trans-unit id="RowChanged">
         <source>The row {key} of {table} changed since it was read, so nothing was written: read the table again</source>
         <target state="translated" state-qualifier="leveraged-mt">La fila {key} de {table} cambió desde que se leyó, así que no se escribió nada: vuelva a leer la tabla</target>
@@ -2670,7 +3055,57 @@ Las bases de datos que designan sus archivos</target>
       <trans-unit id="NotAValueOf">
         <source>''{text}' is no {kind} for {column}</source>
         <target state="translated" state-qualifier="leveraged-mt">«{text}» no es ningún {kind} para {column}</target>
-        <note>A file's cell its column's type does not read.</note>
+        <note>A DynamoDB attribute of bytes written with text that is no Base64.</note>
+      </trans-unit>
+      <trans-unit id="UnfitValue">
+        <source>{column} is {takes, select, whole {a whole number} number {a number} truth {true or false} date {a date} moment {a date and time} time {a time} guid {a GUID} other {Base64 or 0x-hex bytes}} ({type}), not {empty, select, true {empty text: NULL stands for no value} neither {empty text, and it takes no NULL} other {''{text}''}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{column} es {takes, select, whole {un número entero} number {un número} truth {true o false} date {una fecha} moment {una fecha y hora} time {una hora} guid {un GUID} other {una serie de bytes en Base64 o hexadecimal 0x}} ({type}), no {empty, select, true {un texto vacío: NULL indica que no hay valor} neither {un texto vacío, y tampoco admite NULL} other {«{text}»}}</target>
+        <note>Why a value doesn't fit a database column, the tip of its marked cell: Height is a number (REAL), not 'tall'. {column} the column's name; {takes} what its type takes; {type} the type as the database names it; {empty} whether the value is empty text, neither where the column takes no NULL either; {text} the value as written.</note>
+      </trans-unit>
+      <trans-unit id="UnfitAt">
+        <source>Row {row, number}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Fila {row, number}: {why}</target>
+        <note>A cell of a database table written with a value that doesn't fit its column, said in the status bar; {why} is UnfitValue's sentence.</note>
+      </trans-unit>
+      <trans-unit id="UnfitAtKey">
+        <source>The row {key}, on another page: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">La fila {key}, en otra página: {why}</target>
+        <note>As UnfitAt, of a row not on the page shown: {key} its primary key's value; {why} is UnfitValue's sentence.</note>
+      </trans-unit>
+      <trans-unit id="ImportCellsBeyond">
+        <source>It has {cells, plural, one {# cell} other {# cells}} more than the file has columns, which would be left out: {text}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tiene {cells, plural, one {# celda} other {# celdas}} más que columnas tiene el archivo, que quedarían fuera: {text}</target>
+        <note>Why a row of a file to import doesn't fit, under its row's number: a separator left unquoted in a text parts it in two cells. {text} is what those cells hold.</note>
+      </trans-unit>
+      <trans-unit id="ImportColumnsMoved">
+        <source>The columns of {file} have changed since they were read. Look them over as they are now, then import.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Las columnas de {file} han cambiado desde que se leyeron. Revísalas como están ahora y luego importa.</target>
+        <note>Said in Import Data, and as why an import stopped, where another program wrote the file with other columns, or in another order, after its first rows were shown; the dialog has read it again.</note>
+      </trans-unit>
+      <trans-unit id="OneCellToWrite">
+        <source>Choose one cell to write in it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Elija una sola celda para escribir en ella</target>
+        <note>A character typed, Enter or F2 in a table with whole rows, whole columns or all of it chosen.</note>
+      </trans-unit>
+      <trans-unit id="DeleteClearsOneCell">
+        <source>Delete clears one cell. To delete the rows, choose {title} in the cells' menu</source>
+        <target state="translated" state-qualifier="leveraged-mt">Supr vacía una sola celda. Para eliminar las filas, elija {title} en el menú de las celdas</target>
+        <note>The Delete or Backspace key in a table with whole rows or all of it chosen; {title} is that menu's item: Delete 3 Rows.</note>
+      </trans-unit>
+      <trans-unit id="CommitShownOtherwise">
+        <source>Nothing ran: the console is in {held}, and its drop-down said otherwise. It shows {held} now</source>
+        <target state="translated" state-qualifier="leveraged-mt">No se ejecutó nada: la consola está en {held} y su lista mostraba otra cosa. Ahora muestra {held}</target>
+        <note>A query console's run stopped because its commit drop-down showed another mode than the console was in; {held} is the mode it is in, as the drop-down names it: Auto-commit or Manual commit.</note>
+      </trans-unit>
+      <trans-unit id="ConnectionMoved">
+        <source>Nothing ran: {connection} changed since this was asked. Check it, then run again</source>
+        <target state="translated" state-qualifier="leveraged-mt">No se ejecutó nada: {connection} cambió desde que se pidió. Revise la conexión y vuelva a ejecutar</target>
+        <note>A query console's run stopped because its connection opens another database, or is marked otherwise, than as the run was asked, its question answered meanwhile; {connection} is the connection's name.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseShownOtherwise">
+        <source>Nothing ran: the console runs in the database {held}, and its drop-down said otherwise. It shows {held} now</source>
+        <target state="translated" state-qualifier="leveraged-mt">No se ejecutó nada: la consola trabaja en la base de datos {held} y su lista mostraba otra. Ahora muestra {held}</target>
+        <note>A query console's run stopped because its database drop-down showed another database than the console was in; {held} is the one it is in.</note>
       </trans-unit>
       <trans-unit id="RowRefused">
         <source>Row {row, number} of {file} was refused, so nothing was written: {why}</source>
@@ -2787,6 +3222,46 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">El complemento de Passenger en {project} es la versión {version}, que no admite acciones de agentes: Instalar el complemento de Godot de Passenger… lo actualiza, y el editor de Godot lo toma la próxima vez que abra el proyecto</target>
         <note>An agent's act in Godot's editor whose addon is older than one that takes it.</note>
       </trans-unit>
+      <trans-unit id="NoEngineProjectFor">
+        <source>The open folder holds no Godot project (project.godot) and no Unity project (ProjectSettings/ProjectVersion.txt beside an Assets folder), whose editors {tool} acts in</source>
+        <target state="translated" state-qualifier="leveraged-mt">La carpeta abierta no contiene ningún proyecto de Godot (project.godot) ni de Unity (ProjectSettings/ProjectVersion.txt junto a una carpeta Assets), en cuyos editores actúa {tool}</target>
+        <note>An agent's act in a game engine's editor ({tool}) asked of a folder that holds no Godot or Unity project.</note>
+      </trans-unit>
+      <trans-unit id="EngineProjectUnnamedFor">
+        <source>The folder holds a Godot project and a Unity project: name the scene by its path, which tells whose editor {tool} acts in</source>
+        <target state="translated" state-qualifier="leveraged-mt">La carpeta contiene un proyecto de Godot y uno de Unity: designe la escena por su ruta, que indica en qué editor actúa {tool}</target>
+        <note>An agent's act in a game engine's editor ({tool}) naming no scene, in a folder holding both a Godot project and a Unity project.</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorOfPersonBy">
+        <source>{tool} acts in the person's own Unity Editor, which connects to the Passenger window they use, never to an agent's own: attach to that window (--mcp-attach)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{tool} actúa en el propio editor de Unity de la persona, que se conecta a la ventana de Passenger que esta usa, nunca al propio de un agente: asóciese a esa ventana (--mcp-attach)</target>
+        <note>An agent's act in the Unity Editor ({tool}) from its own Passenger, which no editor of the person's reaches.</note>
+      </trans-unit>
+      <trans-unit id="NoUnityPackageIn">
+        <source>Passenger's Unity package is not in {project}: {install} puts it there (asking the person), and the Unity Editor connects once it next loads the project's code</source>
+        <target state="translated" state-qualifier="leveraged-mt">El paquete de Unity de Passenger no está en {project}: {install} lo pone allí (preguntando a la persona), y el editor de Unity se conecta la próxima vez que cargue el código del proyecto</target>
+        <note>An agent's act in the Unity Editor on a project without Passenger's package: {project} the Unity project's name, {install} the menu place of Install Passenger's Unity Package….</note>
+      </trans-unit>
+      <trans-unit id="NoUnityEditorConnected">
+        <source>No Unity Editor on {project} is connected: open the project in Unity ({open}), whose Passenger's package connects to this window</source>
+        <target state="translated" state-qualifier="leveraged-mt">No hay ningún editor de Unity conectado en {project}: abra el proyecto en Unity ({open}), cuyo paquete de Passenger se conecta a esta ventana</target>
+        <note>An agent's act in the Unity Editor on a project whose editor is not connected: {project} the Unity project's name, {open} the menu place of Open in Unity Editor.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageOlderAt">
+        <source>Passenger's Unity package in {project} is version {version}, which takes no agent's edits: {install} updates it, and the Unity Editor takes it as it next loads the project's code</source>
+        <target state="translated" state-qualifier="leveraged-mt">El paquete de Unity de Passenger en {project} es la versión {version}, que no admite cambios de agentes: {install} lo actualiza, y el editor de Unity lo toma la próxima vez que cargue el código del proyecto</target>
+        <note>An agent's act in the Unity Editor whose package is older than one that takes it: {project} the Unity project's name, {version} the package's link version, {install} the menu place of Install Passenger's Unity Package….</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageRecordsNoFramesAt">
+        <source>Passenger's Unity package in {project} is version {version}, which records none of Unity's frames, so the run holds Passenger's samples alone: {install} updates it, and the Unity Editor takes it as it next loads the project's code</source>
+        <target state="translated" state-qualifier="leveraged-mt">El paquete de Unity de Passenger en {project} es la versión {version}, que no graba los fotogramas de Unity, así que la ejecución solo contiene las muestras de Passenger: {install} lo actualiza, y el editor de Unity lo toma la próxima vez que cargue el código del proyecto</target>
+        <note>Said as the profiler records a Unity Editor's Play mode whose project's copy of Passenger's package is too old to record Unity's own frames: {project} the Unity project's name, {version} the package's link version, {install} the menu place of Install Passenger's Unity Package….</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorPlaysFor">
+        <source>{tool} acts on the Unity Editor's scenes outside Play mode, and the editor on {project} plays: the ui_ tools reach its scenes until it stops</source>
+        <target state="translated" state-qualifier="leveraged-mt">{tool} actúa en las escenas del editor de Unity fuera del modo Play, y el editor en {project} está en modo Play: las herramientas app_ llegan a sus escenas hasta que se detenga</target>
+        <note>An agent's act in the Unity Editor ({tool}) while it is in Play mode, whose scenes the agent's ui_ tools reach then: {project} the Unity project's name.</note>
+      </trans-unit>
       <trans-unit id="GodotSolutionNamesNone">
         <source>Godot carries a game's C# in an export only where a .sln or .slnx in {folder} names {project}, and none there does: Make Godot's Solution makes one</source>
         <target state="translated" state-qualifier="leveraged-mt">Godot solo incluye el C# de un juego en una exportación donde un .sln o .slnx de {folder} designa {project}, y ninguno lo hace allí: Crear la solución de Godot crea uno</target>
@@ -2832,6 +3307,11 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">{name} está guardado</target>
         <note>Save where the file shown has nothing to save.</note>
       </trans-unit>
+      <trans-unit id="NoCodeToStopIn">
+        <source>This kind of file ({language}) has no code to stop in</source>
+        <target state="translated" state-qualifier="leveraged-mt">Este tipo de archivo ({language}) no tiene código en el que detenerse</target>
+        <note>Why no breakpoint can be set in a file: no program debugged ever stops in one of its kind. {language} is the kind, as the status bar names it (YAML, JSON, Text).</note>
+      </trans-unit>
       <trans-unit id="ShownWithNoLines">
         <source>{name} is {shown}, with no lines</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} es {shown}, sin líneas</target>
@@ -2840,12 +3320,32 @@ Las bases de datos que designan sus archivos</target>
       <trans-unit id="X86DebuggerMissingBecause">
         <source>it {runs}, and {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">{runs}, y {why}</target>
-        <note>Why a 32-bit program is not debugged: it runs as one ({runs}), and the debugger's 32-bit host could not be had ({why}).</note>
+        <note>Why a program of another processor than Passenger's is not debugged: how it runs ({runs}: as a 32-bit program, as an x64 one), and why the debugger's host for it could not be had ({why}).</note>
+      </trans-unit>
+      <trans-unit id="DebuggerNotEmulated">
+        <source>it runs as an x64 program, by Rosetta: Passenger for Apple silicon runs it but can''t debug it</source>
+        <target state="translated" state-qualifier="leveraged-mt">se ejecuta como programa x64, mediante Rosetta: Passenger para Apple Silicon lo ejecuta, pero no puede depurarlo</target>
+        <note>Why a program built for x64 is not debugged on a Mac with Apple silicon, after the program's name: .NET's debugging library for x64 loads into no Arm64 program.</note>
+      </trans-unit>
+      <trans-unit id="DebuggerHostNone">
+        <source>it runs as an Arm64 program, and this Passenger is the x64 one: Passenger for Arm64 debugs it</source>
+        <target state="translated" state-qualifier="leveraged-mt">se ejecuta como programa Arm64, y este Passenger es el de x64: Passenger para Arm64 puede depurarlo</target>
+        <note>Why a program is not debugged where Passenger's x64 build runs on Arm64 Windows, after the program's name.</note>
       </trans-unit>
       <trans-unit id="X86RuntimeLacking">
         <source>it {runs}, on the x86 .NET in {root}, which has no {named}: install the {named} for x86</source>
         <target state="translated" state-qualifier="leveraged-mt">{runs}, en el .NET x86 de {root}, que no tiene {named}: instale {named} para x86</target>
         <note>Why a 32-bit program does not run: it runs as one ({runs}) on an x86 .NET that lacks what it runs on.</note>
+      </trans-unit>
+      <trans-unit id="X64RuntimeLacking">
+        <source>it {runs}, on the x64 .NET in {root}, which has no {named}: install the {named} for x64</source>
+        <target state="translated" state-qualifier="leveraged-mt">{runs}, con el .NET x64 de {root}, al que le falta {named}: instale {named} para x64</target>
+        <note>Why an x64 program does not run on Arm64 Windows or Apple silicon: it runs as one ({runs}), by emulation, on an x64 .NET that lacks what it runs on.</note>
+      </trans-unit>
+      <trans-unit id="RuntimeLacking">
+        <source>it runs on the {named}, which no .NET found here has. Looked in {places}</source>
+        <target state="translated" state-qualifier="leveraged-mt">se ejecuta con {named}, que ningún .NET encontrado aquí incluye. Se buscó en {places}</target>
+        <note>Why a program does not start: {named} is the runtime it needs with its version (.NET Runtime 10.0), {places} the folders of the .NET installations looked in.</note>
       </trans-unit>
       <trans-unit id="AndroidBuiltOnlyOn">
         <source>Android apps are built only on {builders}: {why}</source>
@@ -2861,16 +3361,6 @@ Las bases de datos que designan sus archivos</target>
         <source>No Android device is connected and no emulator is made: connect a device with USB debugging on, or make an emulator in Android Studio's Device Manager or with the Android SDK's avdmanager ({avdManager} create avd)</source>
         <target state="translated" state-qualifier="leveraged-mt">No hay ningún dispositivo Android conectado ni ningún emulador creado: conecte un dispositivo con la depuración USB activada, o cree un emulador en el Device Manager de Android Studio o con el avdmanager del Android SDK ({avdManager} create avd)</target>
         <note>The Android workload listed no device or emulator, naming the SDK's avdmanager.</note>
-      </trans-unit>
-      <trans-unit id="GitCannotBringSaying">
-        <source>Git cannot bring them to {to}: {said}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Git no puede llevarlos a {to}: {said}</target>
-        <note>A checkout's question of uncommitted changes, where git refuses to carry them, in git's own words.</note>
-      </trans-unit>
-      <trans-unit id="GitCannotBringOver">
-        <source>Git cannot bring them: {to} changes {files} too, which checking it out would write over</source>
-        <target state="translated" state-qualifier="leveraged-mt">Git no puede llevarlos: {to} también cambia {files}, que se sobrescribirían al hacer su checkout</target>
-        <note>A checkout's question of uncommitted changes, where git refuses to carry them, naming the files it would write over.</note>
       </trans-unit>
       <trans-unit id="UncommittedInTheWay">
         <source>Your uncommitted changes to {files} are in the way of {what}: commit, stash or discard them first</source>
@@ -3012,6 +3502,11 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">No se está ejecutando nada</target>
         <note>Why Stop and Stop All are greyed: no program runs, is debugged or profiled, and no build or work they stop is under way.</note>
       </trans-unit>
+      <trans-unit id="NothingToRerun">
+        <source>Rerun cannot start {program} again: no run configuration of the folder started it</source>
+        <target state="translated" state-qualifier="leveraged-mt">No se puede volver a iniciar {program}: no lo inició ninguna configuración de ejecución de la carpeta</target>
+        <note>Rerun in the Run or Debug window over a program no configuration started, a test run's or an export among them.</note>
+      </trans-unit>
       <trans-unit id="ContinuousTestingOffAt">
         <source>Continuous testing is off: {place} turns it on</source>
         <target state="translated" state-qualifier="leveraged-mt">Las pruebas continuas están desactivadas: {place} las activa</target>
@@ -3141,6 +3636,146 @@ Las bases de datos que designan sus archivos</target>
         <source>{name}'s declaration could not be opened</source>
         <target state="translated" state-qualifier="leveraged-mt">No se pudo abrir la declaración de {name}</target>
         <note>A refactoring asked in a class diagram, whose type's or member's file could not be opened in the editor to run it there. {name} is the type's or member's name.</note>
+      </trans-unit>
+      <trans-unit id="NotTheRepositorys">
+        <source>{setting} is yours alone to set, never a repository's: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{setting} solo lo configuras tú, nunca un repositorio: {why}</target>
+        <note>A setting ({setting}, as settings.json names it) that a repository's .passenger/settings.json may not set, said where that file sets it and on its row greyed in Settings under This repository; {why} is one of the Persons… reasons.</note>
+      </trans-unit>
+      <trans-unit id="PersonsEverywhere">
+        <source>it is in force in every window at once</source>
+        <target state="translated" state-qualifier="leveraged-mt">se aplica en todas las ventanas a la vez</target>
+        <note>Why a repository may not set a setting: the look, the language, the keys and the logs are the whole app's, in every window. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsLayout">
+        <source>it lays out your windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">organiza tus ventanas</target>
+        <note>Why a repository may not set a setting: the tool windows' and menus' arrangement is the person's. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsSight">
+        <source>it is how you see the code</source>
+        <target state="translated" state-qualifier="leveraged-mt">es cómo ves el código</target>
+        <note>Why a repository may not set a setting: fonts, hints, folds and what the editor shows are the person's. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsHands">
+        <source>it is how you type and work</source>
+        <target state="translated" state-qualifier="leveraged-mt">es cómo escribes y trabajas</target>
+        <note>Why a repository may not set a setting: Vim mode, typing help, saving and how things open are the person's. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsAttention">
+        <source>it asks you, or calls on your attention</source>
+        <target state="translated" state-qualifier="leveraged-mt">te pregunta o reclama tu atención</target>
+        <note>Why a repository may not set a setting: questions Passenger asks, sounds and a window coming forward are the person's. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsReach">
+        <source>it names a program, a server or a host, or reaches the network</source>
+        <target state="translated" state-qualifier="leveraged-mt">nombra un programa, un servidor o un host, o accede a la red</target>
+        <note>Why a repository may not set a setting: what runs on the person's computer and what it sends out are theirs. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsAgents">
+        <source>it decides what agents may do</source>
+        <target state="translated" state-qualifier="leveraged-mt">decide qué pueden hacer los agentes</target>
+        <note>Why a repository may not set a setting: what AI agents may do in Passenger is the person's. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsTrust">
+        <source>it decides whose code runs on your computer</source>
+        <target state="translated" state-qualifier="leveraged-mt">decide de quién es el código que se ejecuta en tu equipo</target>
+        <note>Why a repository may not set the folders trusted. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsUnasked">
+        <source>it runs the folder's tests unasked</source>
+        <target state="translated" state-qualifier="leveraged-mt">ejecuta las pruebas de la carpeta sin que lo pidas</target>
+        <note>Why a repository may not turn continuous testing on. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="SetByRepository">
+        <source>This repository's .passenger/settings.json sets {setting}: change it there, or in Settings under This repository</source>
+        <target state="translated" state-qualifier="leveraged-mt">.passenger/settings.json de este repositorio configura {setting}: cámbialo ahí, o en Configuración en Este repositorio</target>
+        <note>An action that changes a setting ({setting}, as settings.json names it) refused while the repository the window's folder is in sets it, so the person's own value would not take effect here.</note>
+      </trans-unit>
+      <trans-unit id="NoTeamFilesToMove">
+        <source>No team file Git tracks is left at the folder's top to move into .passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">No queda en la raíz de la carpeta ningún archivo del equipo que Git siga para mover a .passenger</target>
+        <note>Move Team Files into .passenger with nothing to move: passenger-runs.json and passenger-layers.json are in the folder's .passenger, or not tracked by Git at its top.</note>
+      </trans-unit>
+      <trans-unit id="NoUnityEditorMakes">
+        <source>New Project makes a Unity project with Unity {version} or later: Unity Hub knows of none, and {place} names none</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nuevo proyecto crea un proyecto de Unity con Unity {version} o posterior: Unity Hub no conoce ninguno y en {place} no se indica ninguno</target>
+        <note>No Unity editor makes a project: {version} the least Unity version (7000.0.0a23), {place} the Settings page that names one; Unity Hub is Unity's installer.</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorTooOld">
+        <source>The Unity editor chosen is {found}: New Project makes a Unity project with Unity {version} or later</source>
+        <target state="translated" state-qualifier="leveraged-mt">El editor de Unity elegido es {found}: Nuevo proyecto crea un proyecto de Unity con Unity {version} o posterior</target>
+        <note>The Unity editor found is older than New Project takes: {found} its version, {version} the least.</note>
+      </trans-unit>
+      <trans-unit id="UnityPlayerOnBackend">
+        <source>Unity {version} builds {platform}'s player with {backends} alone, and Passenger runs and debugs .NET (CoreCLR) players only</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {version} compila el player de {platform} solo con {backends}, y Passenger solo ejecuta y depura players de .NET (CoreCLR)</target>
+        <note>Why Export of a Unity project refuses a platform: {version} the Unity editor's version (7000.0.0a23), {platform} the platform as Unity names it (Android), {backends} the scripting backends its player runs on (IL2CPP); CoreCLR and IL2CPP are Unity's names of its backends.</note>
+      </trans-unit>
+      <trans-unit id="UnityPlayerNoCoreClr">
+        <source>Unity {version} builds no CoreCLR player for {platform}, and Passenger runs and debugs .NET (CoreCLR) players only</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {version} no compila ningún player de CoreCLR para {platform}, y Passenger solo ejecuta y depura players de .NET (CoreCLR)</target>
+        <note>Why Export of a Unity project refuses a platform whose player runs on no CoreCLR in that editor: {version} the Unity editor's version (7000.0.0a23), {platform} the platform as Unity names it (iOS).</note>
+      </trans-unit>
+      <trans-unit id="UnityModuleMissing">
+        <source>{platform}'s CoreCLR player needs {module} of Unity {version}, which is not installed: add it to that editor with Unity Hub</source>
+        <target state="translated" state-qualifier="leveraged-mt">El player de CoreCLR de {platform} necesita {module} de Unity {version}, que no está instalado: añádalo a ese editor con Unity Hub</target>
+        <note>Why Export of a Unity project refuses a platform whose build support is not installed: {platform} the platform as Unity names it (Windows), {module} the module's name as Unity Hub lists it (Windows Build Support (CoreCLR)), {version} the editor's version; Unity Hub is Unity's installer.</note>
+      </trans-unit>
+      <trans-unit id="UnityBuildSupportUnlisted">
+        <source>Unity {version} has no build support for {platform} installed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {version} no tiene instalado el soporte de compilación para {platform}</target>
+        <note>Why Export of a Unity project refuses a platform whose build support is not installed, where Unity Hub lists no modules for the editor: {version} the editor's version, {platform} the platform as Unity names it.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageExportsOlder">
+        <source>Passenger's Unity package in {project} is older than the one that exports players: {install} updates it</source>
+        <target state="translated" state-qualifier="leveraged-mt">El paquete de Unity de Passenger en {project} es anterior al que exporta players: {install} lo actualiza</target>
+        <note>Why Export of a Unity project did not start: the project's copy of Passenger's package differs from this Passenger's. {project} the Unity project's name, {install} the menu place of Install Passenger's Unity Package….</note>
+      </trans-unit>
+      <trans-unit id="LoginChanged">
+        <source>How {connection} signs in was changed, so its sign-in wasn't sent: confirm the change in DB Deck yourself</source>
+        <target state="translated" state-qualifier="leveraged-mt">Cambió la forma en que {connection} inicia sesión, así que no se envió su inicio de sesión: confirme usted mismo el cambio en DB Deck</target>
+        <note>A database connection refused, its server the same but its user, encryption or another setting changed in its shared file: {connection} is its name. Also what an AI agent is told, "yourself" being the person.</note>
+      </trans-unit>
+      <trans-unit id="NotSshHost">
+        <source>"{host}" can't be an SSH host, so nothing was connected: edit the connection's tunnel</source>
+        <target state="translated" state-qualifier="leveraged-mt">«{host}» no puede ser un host SSH, así que no se conectó nada: edite el túnel de la conexión</target>
+        <note>A database connection's SSH tunnel refused before ssh sees it: {host} is the tunnel's host as a shared file gives it, holding characters no host has.</note>
+      </trans-unit>
+      <trans-unit id="NotSshPort">
+        <source>{port} can't be an SSH port, so nothing was connected: edit the connection's tunnel</source>
+        <target state="translated" state-qualifier="leveraged-mt">{port} no puede ser un puerto SSH, así que no se conectó nada: edite el túnel de la conexión</target>
+        <note>A database connection's SSH tunnel refused before ssh sees it: {port} is the tunnel's port as a shared file gives it, outside 1 to 65535.</note>
+      </trans-unit>
+      <trans-unit id="NotSshUser">
+        <source>"{user}" can't be an SSH user, so nothing was connected: edit the connection's tunnel</source>
+        <target state="translated" state-qualifier="leveraged-mt">«{user}» no puede ser un usuario SSH, así que no se conectó nada: edite el túnel de la conexión</target>
+        <note>A database connection's SSH tunnel refused before ssh sees it: {user} is the tunnel's user as a shared file gives it, holding characters no user has.</note>
+      </trans-unit>
+      <trans-unit id="MarkByThePerson">
+        <source>Only the person marks a connection again or closes the notice that it's no longer marked, never an agent</source>
+        <target state="translated" state-qualifier="leveraged-mt">Solo la persona vuelve a marcar una conexión o cierra el aviso de que ya no está marcada, nunca un agente</target>
+        <note>Why an AI agent's input neither marks a database connection read-only or production again nor closes the line saying its mark went.</note>
+      </trans-unit>
+      <trans-unit id="NoEf6Connection">
+        <source>Nothing tells {context}'s connection string: name it in {startup}'s App.config or Web.config</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nada indica la cadena de conexión de {context}: nómbrela en el App.config o Web.config de {startup}</target>
+        <note>An Entity Framework 6 context's database asked for where the startup project's configuration file names no connection it uses.</note>
+      </trans-unit>
+      <trans-unit id="NetFrameworkReloadsDebugged">
+        <source>{name} runs on .NET Framework ({framework}), which takes changes only while it is debugged: start it with Debug</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} se ejecuta en .NET Framework ({framework}), que solo admite cambios mientras se depura: inícielo con Depurar</target>
+        <note>Why Apply Hot Reload Changes is greyed for a .NET Framework program that isn't debugged; Debug is the action's name.</note>
+      </trans-unit>
+      <trans-unit id="SigningPasswordByThePerson">
+        <source>The password of the certificate that signs it is the person's to give: publish it once in the window, keeping the password</source>
+        <target state="translated" state-qualifier="leveraged-mt">La contraseña del certificado que lo firma solo la da la persona: publíquelo una vez en la ventana y guarde la contraseña</target>
+        <note>Why an agent's ClickOnce publish is refused: its certificate file has a password that isn't kept.</note>
+      </trans-unit>
+      <trans-unit id="NetFrameworkInspectedDebugged">
+        <source>{name} runs on .NET Framework ({framework}), whose apps Passenger looks into only while it debugs them: start it with Debug</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} se ejecuta en .NET Framework ({framework}), cuyas aplicaciones Passenger solo inspecciona mientras las depura: inícielo con Depurar</target>
+        <note>Why the Live Visual Tree shows nothing of a WPF or Windows Forms app on .NET Framework that Run started; Debug is the action's name.</note>
       </trans-unit>
     </body>
   </file>

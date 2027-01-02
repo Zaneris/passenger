@@ -72,7 +72,7 @@ public partial class MainWindow
                 status.Say(said.Text, null);
             }
         };
-        editor.VimJumped += (_, from) =>
+        editor.Jumped += (_, from) =>
         {
             if (editor == Editors.CodeEditor)
             {

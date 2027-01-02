@@ -46,6 +46,15 @@ internal sealed class Inspector : Inspecting<MauiElement>
         picker.Stop();
     }
 
+    protected override string? TextOf(MauiElement element) => Shown.TextOf(element);
+
+    protected override bool HidesText(MauiElement element) => element is IEntry { IsPassword: true };
+
+    /// <summary>A radio button's content alone is views of the app's: every other control keeps its words as its own.</summary>
+    protected override bool Captioned(MauiElement element) => element is RadioButton;
+
+    protected override IEnumerable<MauiElement> Held(MauiElement element) => Children(element);
+
     protected override ElementDetails DetailsOf(MauiElement element) => new Details(this).Of(element);
 
     protected override void Pick(bool on) => picker.Choose(on);
@@ -233,7 +242,7 @@ internal sealed class Inspector : Inspecting<MauiElement>
                 OutOfView = box is { Width: > 0, Height: > 0 } && Serving.Overlap(box, where.Clip) is null ? true : null,
             };
         }
-        return look.Properties.Count == 0 ? node : node with { Values = Shown.Values(element, look.Properties) };
+        return look.Properties.Count == 0 ? node : node with { Values = Guarded(element, Shown.Values(element, look.Properties)) };
     }
 
     /// <summary>What an element holds in MAUI's visual tree, in its order.</summary>

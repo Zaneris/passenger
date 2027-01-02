@@ -18,15 +18,15 @@ public static class Pickers
     /// <summary>A folder picked; null where none was.</summary>
     public static async Task<string?> FolderAsync(Visual over, Words title, string? start = null)
     {
-        if (TopLevel.GetTopLevel(over)?.StorageProvider is not { } storage)
+        if (TopLevel.GetTopLevel(over) is not { StorageProvider: var storage } window)
         {
             return null;
         }
-        IReadOnlyList<IStorageFolder> picked = await storage.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        IReadOnlyList<IStorageFolder> picked = await PanelKeys.AskAsync(PanelKeys.Over(window), async () => await storage.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
             Title = title.Shown,
             SuggestedStartLocation = await StartAsync(storage, start),
-        });
+        }));
         return picked is [{ } one] ? one.TryGetLocalPath() : null;
     }
 
@@ -34,17 +34,17 @@ public static class Pickers
     public static async Task<IReadOnlyList<string>> FilesAsync(Visual over, Words title, string? start = null, IReadOnlyList<FilePickerFileType>? types = null,
         bool several = false)
     {
-        if (TopLevel.GetTopLevel(over)?.StorageProvider is not { } storage)
+        if (TopLevel.GetTopLevel(over) is not { StorageProvider: var storage } window)
         {
             return [];
         }
-        IReadOnlyList<IStorageFile> picked = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
+        IReadOnlyList<IStorageFile> picked = await PanelKeys.AskAsync(PanelKeys.Over(window), async () => await storage.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             Title = title.Shown,
             AllowMultiple = several,
             SuggestedStartLocation = await StartAsync(storage, start),
             FileTypeFilter = types,
-        });
+        }));
         return [.. picked.Select(f => f.TryGetLocalPath()).OfType<string>()];
     }
 
@@ -57,7 +57,7 @@ public static class Pickers
     /// that is there is one they agreed to replace.</summary>
     public static async Task<string?> SaveAsync(Visual over, Words title, string name, string extension, FilePickerFileType type, string? start = null)
     {
-        if (TopLevel.GetTopLevel(over)?.StorageProvider is not { } storage)
+        if (TopLevel.GetTopLevel(over) is not { StorageProvider: var storage } window)
         {
             return null;
         }
@@ -69,17 +69,17 @@ public static class Pickers
             FileTypeChoices = [type],
             SuggestedStartLocation = await StartAsync(storage, start),
             ShowOverwritePrompt = true,
-        }, OperatingSystem.IsLinux(), file => TopLevel.GetTopLevel(over) is Window owner
+        }, OperatingSystem.IsLinux(), file => window is Window owner
             ? new ConfirmDialog(WindowWords.FilesAlreadyExistTitle, WindowWords.FileAlreadyExistsAsked(Path.GetFileName(file), Path.GetFileName(Path.GetDirectoryName(file)) ?? string.Empty),
                 WindowWords.ReplaceAnswer) { Lasting = false }.ShowDialog<bool>(owner)
-            : Task.FromResult(false));
+            : Task.FromResult(false), PanelKeys.Over(window));
     }
 
     /// <summary>Asks until a name is chosen that is no file's yet or whose file the person agrees to replace: the panel asks about the
     /// name as it was typed, <paramref name="replaces"/> about one its extension was added to since.</summary>
-    public static async Task<string?> SaveAsync(IStorageProvider storage, FilePickerSaveOptions options, bool addsLate, Func<string, Task<bool>> replaces)
+    public static async Task<string?> SaveAsync(IStorageProvider storage, FilePickerSaveOptions options, bool addsLate, Func<string, Task<bool>> replaces, nint over = 0)
     {
-        while ((await SavePanel.AskAsync(storage, options, addsLate)).Path is { } typed)
+        while ((await SavePanel.AskAsync(storage, options, addsLate, over)).Path is { } typed)
         {
             string named = Path.HasExtension(typed) || options.DefaultExtension is not { Length: > 0 } extension ? typed : $"{typed.TrimEnd('.')}.{extension}";
             if (named == typed || !await BackgroundWork.Run(() => File.Exists(named)) || await replaces(named))

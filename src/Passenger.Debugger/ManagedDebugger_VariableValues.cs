@@ -51,8 +51,9 @@ public partial class ManagedDebugger
         ResolvedCorDebugValue resolvedValue = ResolveCorDebugValue(corDebugValue);
         FormattedValue formatted = await FormatCorDebugValueAsync(resolvedValue, threadId, frameStackDepth, escapeStringValue);
         ICorDebugValue? proxyInstance = null;
-        // A view is made by running its constructor, which no read may while code may not run.
-        if (resolvedValue.Value is { } valueToProxy && formatted.DebuggerProxyTypeName is { } debuggerProxyTypeName && !CodeMayNotRun)
+        // A view is made by running its constructor, which no read may while code may not run, nor one of what is listed as stored.
+        if (resolvedValue.Value is { } valueToProxy && formatted.DebuggerProxyTypeName is { } debuggerProxyTypeName && !CodeMayNotRun
+            && !(valueToProxy.UnwrapDebugValue() is ICorDebugObjectValue held && ListedAsStored(held) is not null))
         {
             (ICorDebugModule? module, string proxyName) = FindProxyType(debuggerProxyTypeName, valueToProxy.ExactType.Class.Module);
             if (module is not null)

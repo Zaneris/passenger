@@ -37,6 +37,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Atteindre le symbole</target>
         <note>Go to Symbol's popup title.</note>
       </trans-unit>
+      <trans-unit id="TypeAName">
+        <source>Type a name to find it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Saisissez un nom pour le trouver</target>
+        <note>Go to Symbol's list before anything is typed.</note>
+      </trans-unit>
       <trans-unit id="SymbolPlaceholder">
         <source>A type or member, by name or CamelHumps</source>
         <target state="translated" state-qualifier="leveraged-mt">Un type ou un membre, par nom ou CamelHumps</target>
@@ -48,9 +53,19 @@
         <note>Search Everywhere's popup title.</note>
       </trans-unit>
       <trans-unit id="EverythingPlaceholder">
-        <source>A type, member or file</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un type, un membre ou un fichier</target>
+        <source>A type, member, file or text</source>
+        <target state="translated" state-qualifier="leveraged-mt">Un type, un membre, un fichier ou du texte</target>
         <note>Search Everywhere's search field.</note>
+      </trans-unit>
+      <trans-unit id="TextGroup">
+        <source>Text</source>
+        <target state="translated" state-qualifier="leveraged-mt">Texte</target>
+        <note>The heading over Search Everywhere's lines of the folder's files that hold what was typed.</note>
+      </trans-unit>
+      <trans-unit id="ShowAllInFindInFiles">
+        <source>Show All in Find in Files</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tout afficher dans Rechercher dans les fichiers</target>
+        <note>The row after Search Everywhere's lines of text that opens Find in Files on what was typed.</note>
       </trans-unit>
       <trans-unit id="FileStructure">
         <source>File Structure: {file}</source>
@@ -66,6 +81,11 @@
         <source>{name} could not be read from the C# language server</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} n’a pas pu être lu depuis le serveur de langage C#</target>
         <note>A source generator's document the C# language server did not give; {name} is its name.</note>
+      </trans-unit>
+      <trans-unit id="FilesStillListed">
+        <source>The folder's files are still being listed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Les fichiers du dossier sont encore en cours d’inventaire</target>
+        <note>In Go to File, Go to Everything and Find in Files in the first moments after a large folder opens, in place of their results or under them: the results come once the list is made.</note>
       </trans-unit>
       <trans-unit id="ServerNotReady">
         <source>the C# language server is not ready: {state}</source>
@@ -117,15 +137,20 @@
         <target state="translated" state-qualifier="leveraged-mt">fenêtre Outil</target>
         <note>What a screen reader is told a Switcher's row is, after a tool window's name.</note>
       </trans-unit>
+      <trans-unit id="UnsavedSaid">
+        <source>unsaved changes</source>
+        <target state="translated" state-qualifier="leveraged-mt">modifications non enregistrées</target>
+        <note>What a screen reader is told of a tab in the Switcher after its folder, where its file has changes not saved.</note>
+      </trans-unit>
       <trans-unit id="Usages">
         <source>{title}  {count, plural, one {# usage} other {# usages}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{title}  {count, plural, one {# utilisation} many {# d’utilisations} other {# utilisations}}</target>
         <note>Show Usages' popup title; {title} names the symbol.</note>
       </trans-unit>
       <trans-unit id="UsagesGenerated">
-        <source>{title}  {count, plural, one {# usage} other {# usages}}, {generated, number} in generated code</source>
-        <target state="translated" state-qualifier="leveraged-mt">{title}  {count, plural, one {# utilisation} many {# d’utilisations} other {# utilisations}}, dont {generated, number} dans du code généré</target>
-        <note>Show Usages' popup title where some are in a source generator's code.</note>
+        <source>{title}  {count, plural, =0 {no usages} one {# usage} other {# usages}}, {generated, number} more in generated code</source>
+        <target state="translated" state-qualifier="leveraged-mt">{title}  {count, plural, =0 {aucune utilisation} one {# utilisation} many {# d’utilisations} other {# utilisations}}, {generated, number} de plus dans du code généré</target>
+        <note>Show Usages' popup title where generated code uses the symbol too: {count} usages in the person's own code, and {generated} more, not among them, in generated code.</note>
       </trans-unit>
       <trans-unit id="UsagesPlaceholder">
         <source>A file's name or code</source>
@@ -241,11 +266,6 @@
         <source>{name} and {more, plural, one {# more item} other {# more items}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} et {more, plural, one {# autre élément} many {# d’autres éléments} other {# autres éléments}}</target>
         <note>Find in Files' named scope, a choice in its Scope drop-down: the rows chosen in the Solution view as Find opened on them, the first by its name (a file, folder or project), the rest counted.</note>
-      </trans-unit>
-      <trans-unit id="GoTo">
-        <source>Go to</source>
-        <target state="translated" state-qualifier="leveraged-mt">Atteindre</target>
-        <note>A match's row menu item going to it.</note>
       </trans-unit>
       <trans-unit id="CopyLine">
         <source>Copy Line</source>

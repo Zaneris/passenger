@@ -218,7 +218,7 @@ public sealed class EfProjects(Func<ProjectModel, RestoredVersions> restored)
             }
             CSharpParseOptions options = CompilationSymbols.Of(project);
             List<(string, EfFileRead)> declared = [];
-            foreach (string file in FolderWalk.ProjectFiles(project, ".cs"))
+            foreach (string file in FolderWalk.ProjectFiles(project, Ef6.Uses(project) && Ef6.IsVisualBasic(project) ? VisualBasicNames.Extension : ".cs"))
             {
                 if (FileOf(file, options, filesNow) is { } found)
                 {
@@ -276,6 +276,7 @@ public sealed class EfProjects(Func<ProjectModel, RestoredVersions> restored)
         {
             return null;
         }
+        text = VisualBasicNames.IsFile(file) ? Ef6VisualBasic.AsCSharp(text) : text;
         EfFileRead read = EfTargets.ReadOf(text, CSharpParsing.Parse(text, options, file).GetRoot());
         now[file] = (stamp, options, read);
         return read;

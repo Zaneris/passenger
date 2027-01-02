@@ -143,7 +143,8 @@ public sealed class PropertyRow : Grid
         // Under its name, a value of no words takes no line.
         Value.MaxHeight = Stacked && string.IsNullOrEmpty(Value.Text) ? 0 : double.PositiveInfinity;
         ColumnDefinitions[2].Width = new GridLength(columns?.SourceColumn ?? 0);
-        sourceLine.Margin = Beside ? new Thickness(Gaps.Normal, 0, 0, 0) : default;
+        // Under the name's words, past its indent and what stands before them.
+        sourceLine.Margin = new Thickness(Beside ? Gaps.Normal : before, 0, 0, 0);
         SetColumnSpan(Named, Stacked ? 3 : 1);
         foreach (Control value in values)
         {

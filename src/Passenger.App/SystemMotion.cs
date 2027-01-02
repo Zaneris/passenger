@@ -215,9 +215,4 @@ public static partial class SystemMotion
             return MotionAsked.Default;
         }
     }
-
-    private sealed class Ending(Action end) : IDisposable
-    {
-        public void Dispose() => end();
-    }
 }

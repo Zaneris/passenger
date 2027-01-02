@@ -67,25 +67,45 @@
         <target state="translated" state-qualifier="leveraged-mt">削除</target>
         <note>Prune's question's answer that prunes.</note>
       </trans-unit>
-      <trans-unit id="RemoveVolumeTitle">
-        <source>Remove Volume</source>
-        <target state="translated" state-qualifier="leveraged-mt">ボリュームの削除</target>
-        <note>A volume's Remove question's title.</note>
-      </trans-unit>
       <trans-unit id="RemoveVolumeAsks">
         <source>Remove the volume {volume} and the data it holds? This cannot be undone.</source>
         <target state="translated" state-qualifier="leveraged-mt">ボリューム {volume} とそれが保持するデータを削除しますか? これは元に戻せません。</target>
         <note>A volume's Remove question.</note>
       </trans-unit>
+      <trans-unit id="RemoveImageAsks">
+        <source>Remove the image {image}? If it was built on this machine, only another build brings it back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">イメージ {image} を削除しますか? このマシンでビルドしたものは、もう一度ビルドしないと元に戻りません。</target>
+        <note>An image's Remove question: one pulled from a registry can be pulled again, one built here cannot.</note>
+      </trans-unit>
+      <trans-unit id="RemoveTitle">
+        <source>{what, select, volume {Remove Volume} image {Remove Image} project {Remove Compose Project} service {Remove Service} other {Remove Container}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what, select, volume {ボリュームの削除} image {イメージの削除} project {Compose プロジェクトの削除} service {サービスの削除} other {コンテナーの削除}}</target>
+        <note>The title of Remove's question for a volume, an image, a container, a Compose project's service, or a whole Compose project.</note>
+      </trans-unit>
+      <trans-unit id="RemoveContainerAsks">
+        <source>{running, select, true {Stop and remove the container {container}?} other {Remove the container {container}?}} What was written inside it goes with it. Its volumes stay.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{running, select, true {コンテナー {container} を停止して削除しますか?} other {コンテナー {container} を削除しますか?}} 中に書き込まれた内容も一緒に失われます。ボリュームは残ります。</target>
+        <note>A container's Remove question; running says whether it runs now.</note>
+      </trans-unit>
+      <trans-unit id="RemoveServiceAsks">
+        <source>{count, plural, one {Stop and remove the container of {service}, {containers}? What was written inside it goes with it. Its volumes stay.} other {Stop and remove the containers of {service}, {containers}? What was written inside them goes with them. Their volumes stay.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {{service} のコンテナー {containers} を停止して削除しますか? 中に書き込まれた内容も一緒に失われます。ボリュームは残ります。}}</target>
+        <note>Remove's question for a Compose service: its containers' names listed.</note>
+      </trans-unit>
+      <trans-unit id="RemoveProjectAsks">
+        <source>{count, plural, one {Take down the Compose project {project}? Its container {containers}, what was written inside it and its networks go. Its volumes stay.} other {Take down the Compose project {project}? Its containers {containers}, what was written inside them and its networks go. Its volumes stay.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {Compose プロジェクト {project} を終了して削除しますか? コンテナー {containers}、中に書き込まれた内容、ネットワークが失われます。ボリュームは残ります。}}</target>
+        <note>Remove's question for a whole Compose project: its containers' names listed.</note>
+      </trans-unit>
       <trans-unit id="Remove">
         <source>Remove</source>
         <target state="translated" state-qualifier="leveraged-mt">削除</target>
-        <note>A volume's Remove question's answer that removes it.</note>
+        <note>Remove's question's answer that removes it: a volume, an image, a container, a Compose project.</note>
       </trans-unit>
       <trans-unit id="NotRemoved">
         <source>Not removed</source>
         <target state="translated" state-qualifier="leveraged-mt">削除されませんでした</target>
-        <note>A volume's Remove question was answered no.</note>
+        <note>Remove's question was answered no.</note>
       </trans-unit>
       <trans-unit id="NotInspected">
         <source>{name} could not be inspected: {why}</source>
@@ -302,6 +322,26 @@
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {{configuration} は Compose プロジェクト {project} の {containers} を置き換えます: Compose はこの実行用に Passenger の設定でそれらを作成し直します。}}</target>
         <note>The question's first paragraph: {containers} lists the containers, {count} how many.</note>
       </trans-unit>
+      <trans-unit id="NotSeenTitle">
+        <source>Some of the containers may be your own</source>
+        <target state="translated" state-qualifier="leveraged-mt">一部のコンテナーはあなた自身のものかもしれません</target>
+        <note>The title of the question before a run whose Compose project may have containers of the person's own, where the engine didn't say.</note>
+      </trans-unit>
+      <trans-unit id="MightReplace">
+        <source>{configuration} makes the containers of the Compose project {project} again with Passenger's settings for this run. Whether any of them are yours couldn't be seen: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{configuration} は Compose プロジェクト {project} のコンテナーを、この実行用の Passenger の設定で作成し直します。あなた自身のものが含まれているかどうかを確認できませんでした: {why}</target>
+        <note>The question's first paragraph where the engine didn't say whose the containers are; {why} the engine's own words.</note>
+      </trans-unit>
+      <trans-unit id="RunAllTheSame">
+        <source>Run All the Same</source>
+        <target state="translated" state-qualifier="leveraged-mt">それでも実行</target>
+        <note>The button that agrees to that question (Cancel is its default); RunAllTheSameThen names it.</note>
+      </trans-unit>
+      <trans-unit id="RunAllTheSameThen">
+        <source>Run All the Same runs it, and its containers are then the run's: Stop removes them. Cancel runs nothing and leaves them as they are.</source>
+        <target state="translated" state-qualifier="leveraged-mt">[それでも実行] で実行し、コンテナーはその実行のものになります: [停止] で削除されます。[キャンセル] では何も実行せず、そのままにします。</target>
+        <note>The question's second paragraph, on what each answer does.</note>
+      </trans-unit>
       <trans-unit id="ReplaceThem">
         <source>Replace Them</source>
         <target state="translated" state-qualifier="leveraged-mt">置き換える</target>
@@ -316,6 +356,11 @@
         <source>No container, project, image, volume or network is chosen in the Containers window</source>
         <target state="translated" state-qualifier="leveraged-mt">コンテナー ウィンドウでコンテナー、プロジェクト、イメージ、ボリューム、ネットワークのいずれも選択されていません</target>
         <note>A container action refused: nothing is chosen.</note>
+      </trans-unit>
+      <trans-unit id="RunsAlready">
+        <source>{name} is running already</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} は既に実行中です</target>
+        <note>Why Start is greyed over a container, a service or a Compose project all of which runs; {name} is its name.</note>
       </trans-unit>
       <trans-unit id="ComposeFilesElsewhere">
         <source>{project}'s compose files are not on this computer</source>

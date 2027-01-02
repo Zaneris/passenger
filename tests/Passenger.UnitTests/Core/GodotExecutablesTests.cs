@@ -72,12 +72,13 @@ public sealed class GodotExecutablesTests : IDisposable
         string onPath = Download(Folder("bin"), "4.7.2");
         string named = Download(Folder("opt"), "4.6.1");
         string chosen = Download(Folder("chosen"), "4.5");
-        Assert.Equal(chosen, GodotExecutables.Find((chosen, "Settings | Godot"), (named, GodotExecutables.Variable), [Path.GetDirectoryName(onPath)!], [], windows: false)?.Executable);
+        string setting = PlacePath.Of("Settings", "Godot").English;
+        Assert.Equal(chosen, GodotExecutables.Find((chosen, setting), (named, GodotExecutables.Variable), [Path.GetDirectoryName(onPath)!], [], windows: false)?.Executable);
         Assert.Equal(named, GodotExecutables.Find(null, (named, GodotExecutables.Variable), [Path.GetDirectoryName(onPath)!], [], windows: false)?.Executable);
         GodotFound? path = GodotExecutables.Find(null, null, [Folder("empty"), Path.GetDirectoryName(onPath)!], [], windows: false);
         Assert.True(path is { WhyNot: null, Version: "4.7.2" } && path.From == GodotExecutables.OnThePath && path.Executable == onPath, $"The PATH's Godot was found as {path}");
         string gone = Path.Combine(root, "gone", "godot");
-        Assert.Equal($"Settings | Godot names {gone}, which is not there", GodotExecutables.Find((gone, "Settings | Godot"), (named, GodotExecutables.Variable), [], [], windows: false)?.WhyNot?.English);
+        Assert.Equal($"{setting} names {gone}, which is not there", GodotExecutables.Find((gone, setting), (named, GodotExecutables.Variable), [], [], windows: false)?.WhyNot?.English);
     }
 
     private void GODOT_names_Godot_over_GODOT4_and_neither_set_names_none()

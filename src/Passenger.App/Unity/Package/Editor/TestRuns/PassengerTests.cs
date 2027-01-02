@@ -11,6 +11,7 @@ namespace Passenger.Unity
     /// window: listed (tests, each mode's told as testsListed once the framework has its tree), run by their full names in
     /// their mode (runTests), each test case's outcome told as it ends (testFinished), and the run's end (runFinished). This
     /// assembly is compiled only where the project has the Test Framework.</summary>
+    [NoAutoStaticsCleanup]
     public static partial class PassengerTests
     {
         private static TestRunnerApi api;

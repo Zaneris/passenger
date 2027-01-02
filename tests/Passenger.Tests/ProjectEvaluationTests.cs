@@ -76,7 +76,7 @@ public sealed class ProjectEvaluationTests : IDisposable
     public void The_gates_project_evaluations_hold_as_one_flow()
     {
         Flow.StepApart<ProjectEvaluationTests>("a project shows its files and packages as MSBuild evaluates its conditions imports wildcards and central versions", t => t.A_project_shows_its_files_and_packages_as_MSBuild_evaluates_its_conditions_imports_wildcards_and_central_versions());
-        Flow.StepApart<ProjectEvaluationTests>("an evaluation waiting to land gives way to input", t => t.An_evaluation_waiting_to_land_gives_way_to_input());
+        Flow.StepApart<ProjectEvaluationTests>("an evaluation waiting to land gives way to input wherever its round ends", t => t.An_evaluation_waiting_to_land_gives_way_to_input_wherever_its_round_ends());
         Flow.StepApart<ProjectEvaluationTests>("a project file edited on disk shows what it says now", t => t.A_project_file_edited_on_disk_shows_what_it_says_now());
         Flow.StepApart<ProjectEvaluationTests>("a project host whose answer does not read is ended and the next change is evaluated by a new one", t => t.A_project_host_whose_answer_does_not_read_is_ended_and_the_next_change_is_evaluated_by_a_new_one());
         Flow.StepApart<ProjectEvaluationTests>("a folder opened again shows its projects from their last evaluation before any is evaluated again", t => t.A_folder_opened_again_shows_its_projects_from_their_last_evaluation_before_any_is_evaluated_again());
@@ -113,37 +113,95 @@ public sealed class ProjectEvaluationTests : IDisposable
     }
 
     /// <summary>An evaluation the host answered while the window's thread was busy waits there below input (#3392): work at
-    /// input's priority, as a key or a click comes, runs before it, so a large solution's stream of evaluations as it loads
-    /// never holds a person's keys behind it; and it lands once input has gone.</summary>
-    private void An_evaluation_waiting_to_land_gives_way_to_input()
+    /// input's priority, as a key or a click comes, runs before it, whether its round's end was queued before that work or
+    /// after it (#3740). It lands once input has gone, and only then is the round over, its projects complete and kept for the
+    /// folder's next opening; the folder let go before it lands, it is dropped and never kept.</summary>
+    private void An_evaluation_waiting_to_land_gives_way_to_input_wherever_its_round_ends()
     {
-        MainWindow window = Open();
-        Passenger.App.Workspace.ProjectModels models = window.Session.Models;
-        TaskCompletionSource release = new();
-        Task reached = models.HoldEvaluation(PathNames.Canonical(Path.Combine(folder, "App", "App.csproj")), release.Task);
-        models.EvaluateAll();
-        window.Session.Evaluate();
-        Ui.PumpUntil(() => reached.IsCompleted, "the round evaluating App held before it asks the host");
-        int landed = 0;
-        void Counted(object? sender, IReadOnlyCollection<string> changed) => landed++;
-        models.Changed += Counted;
-        try
+        foreach ((bool endsFirst, bool letGo) in ((bool, bool)[])[(true, false), (false, false), (true, true)])
         {
-            // Let go on the window's thread, the round asks the host at once; the thread then runs nothing until the answer waits.
-            release.SetResult();
-            Assert.True(Waiting.Until(() => models.Landing, TimeSpan.FromSeconds(60)), "App's evaluation never came back to land once the round was let go");
-            int ahead = -1;
-            Avalonia.Threading.Dispatcher.UIThread.Post(() => ahead = landed, Avalonia.Threading.DispatcherPriority.Input);
-            Ui.PumpUntil(() => ahead >= 0, "work at input's priority run");
-            Assert.True(ahead == 0, $"Work at input's priority waited behind {ahead} landing of evaluations queued before it, as a key or a click would");
-            Ui.WaitFor(() => landed > 0, "App's evaluation landed once input had gone");
+            string settings = TestFolders.Create("settings-");
+            string order = endsFirst ? "queued before the input" : "queued after the input";
+            MainWindow window = new() { Width = 1200, Height = 800, StateFolder = settings, StartsLanguageServer = false };
+            window.Show();
+            window.KeepLayout();
+            TaskCompletionSource asks = new();
+            TaskCompletionSource ends = new();
+            Task? reached = null;
+            Task? answered = null;
+            window.OpenFolder(Path.Combine(folder, "Shop.slnx"), opened: () =>
+            {
+                reached = window.Session.Models.HoldEvaluation(PathNames.Canonical(Path.Combine(folder, "App", "App.csproj")), asks.Task);
+                answered = window.Session.Models.HoldRoundEnd(ends.Task);
+            });
+            Ui.PumpUntil(() => reached?.IsCompleted == true, "the first round held before it asks the host");
+            Passenger.App.Workspace.ProjectModels models = window.Session.Models;
+            int landed = 0;
+            bool completeBefore = false;
+            void Counted(object? sender, IReadOnlyCollection<string> changed)
+            {
+                landed += changed.Count;
+                completeBefore |= models.IsComplete || models.Idle.IsCompleted;
+            }
+            models.Changed += Counted;
+            try
+            {
+                bool? waits = null;
+                (int Landed, bool Over)? ahead = null;
+                asks.SetResult();
+                // Queued behind the round's asking of the host, this holds the window's thread until the answer waits to land.
+                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                {
+                    waits = Waiting.Until(() => answered!.IsCompleted && models.Landing, TimeSpan.FromSeconds(60));
+                    if (endsFirst)
+                    {
+                        End();
+                    }
+                    Avalonia.Threading.Dispatcher.UIThread.Post(() => ahead = (landed, models.IsComplete || models.Idle.IsCompleted), Avalonia.Threading.DispatcherPriority.Input);
+                    if (!endsFirst)
+                    {
+                        End();
+                    }
+                    if (letGo)
+                    {
+                        window.Perform(AppActions.CloseSolution);
+                    }
+                }, Avalonia.Threading.DispatcherPriority.Background);
+                Ui.PumpUntil(() => waits is not null, "the window's thread held until the host answered");
+                Assert.True(waits, "App's evaluation never came back to land once the round was let go");
+                if (letGo)
+                {
+                    Assert.True(window.Folder is null, $"The solution did not close: {window.Status}");
+                    Ui.Settle();
+                    Assert.True(landed == 0 && models.Evaluations == 0, $"The folder let go, {landed} of its evaluations still landed");
+                }
+                else
+                {
+                    Ui.PumpUntil(() => ahead is not null, "work at input's priority run");
+                    Assert.True(ahead == (0, false), $"With the round's end {order}, work at input's priority waited behind {ahead!.Value.Landed} evaluation(s) queued before it, as a key or a click would, the round {(ahead.Value.Over ? "over" : "under way")}");
+                    Ui.WaitFor(() => landed > 0 && models.Idle.IsCompleted, "App's evaluation landed and the round over once input had gone");
+                    Assert.True(!completeBefore && models.IsComplete, $"With the round's end {order}, the round was said to be over {(completeBefore ? "before its evaluations landed" : "with its projects not complete")}");
+                }
+            }
+            finally
+            {
+                models.Changed -= Counted;
+                asks.TrySetResult();
+                ends.TrySetResult();
+            }
+            window.Close();
+            MainWindow again = Keeping(settings, languageServer: false);
+            Assert.True(again.Session.Models.Evaluations == (letGo ? 1 : 0),
+                $"With the round's end {order}{(letGo ? " and the folder let go before it" : "")}, the folder opened again had {again.Session.Models.Evaluations} project(s) evaluated, where what landed is kept and what was dropped is not");
+            again.Close();
+
+            // From a thread of its own, so that the round's end is queued on the window's thread as this returns.
+            void End()
+            {
+                Task ended = Waiting.Apart(() => ends.SetResult());
+                Assert.True(Waiting.Until(() => ended.IsCompleted, TimeSpan.FromSeconds(60)), "The round's end was never let go");
+            }
         }
-        finally
-        {
-            models.Changed -= Counted;
-            release.TrySetResult();
-        }
-        window.Close();
     }
 
     private void A_project_file_edited_on_disk_shows_what_it_says_now()
@@ -372,20 +430,16 @@ public sealed class ProjectEvaluationTests : IDisposable
     [Fact]
     public async Task A_run_whose_window_closed_as_it_began_leaves_the_project_host_to_the_windows_after_it()
     {
-        HeadlessUnitTestSession session = HeadlessUnitTestSession.GetOrStartForAssembly(typeof(ProjectEvaluationTests).Assembly);
-        // A failure comes back as each window's answer: thrown, it would end this test on the window's thread.
-        Exception? ran = await session.Dispatch(() => InWindow(() =>
+        await OpenWindows.InAppApartAsync(() =>
         {
             MainWindow window = Open();
             // Its plan asks the host for App's folder, whose SDK no window has asked for yet.
             Assert.True(window.Perform(AppActions.RunProgram), "Run did not start");
             // Gone at once, and its loop with it, before the SDK's answer can come.
             window.Close();
-        }, waitForEnds: false), TestContext.Current.CancellationToken);
-        await Task.Yield();
-        Throw(ran);
+        });
         Write("App/App.slnx", "<Solution>\n  <Project Path=\"App.csproj\" />\n</Solution>\n");
-        Exception? opened = await session.Dispatch(() => InWindow(() =>
+        await OpenWindows.InAppApartAsync(() =>
         {
             MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false };
             window.Show();
@@ -393,38 +447,7 @@ public sealed class ProjectEvaluationTests : IDisposable
             Ui.WaitFor(() => window.Session.Workspace?.Projects.FirstOrDefault(p => p.Name == "App")?.Evaluated is not null,
                 "the window opened on App's folder after the run's window closed to show App as MSBuild evaluates it", TimeSpan.FromSeconds(30));
             Assert.Contains("Serilog", Children(window, "Dependencies"));
-        }, waitForEnds: true), TestContext.Current.CancellationToken);
-        await Task.Yield();
-        Throw(opened);
-
-        // As every window test starts and ends (TestsLeaveNothingBehind): a window left open closed, and its end waited out.
-        static Exception? InWindow(Action steps, bool waitForEnds)
-        {
-            BackgroundWork.Forget();
-            OpenWindows.Watch();
-            try
-            {
-                steps();
-                if (waitForEnds)
-                {
-                    OpenWindows.CloseAll();
-                }
-                return null;
-            }
-            catch (Exception failed)
-            {
-                OpenWindows.CloseAll();
-                return failed;
-            }
-        }
-
-        static void Throw(Exception? failed)
-        {
-            if (failed is not null)
-            {
-                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(failed);
-            }
-        }
+        }, waitForEnds: true);
     }
 
     /// <summary>A design-time build is stamped with what it read as it read it (#3184): Directory.Packages.props emptied as
@@ -504,6 +527,7 @@ public sealed class ProjectEvaluationTests : IDisposable
         const int Many = 160;
         Costs few = CostsIn(Solution("few", Few), Few);
         Costs many = CostsIn(Solution("many", Many), Many);
+        TestContext.Current.TestOutputHelper?.WriteLine($"In a solution of {Few} projects: {few}; of {Many}: {many}");
         long each = (many.Landing - few.Landing) / (Many - Few);
         Assert.True(each <= EachOtherProject,
             $"A batch of one project's evaluation landing allocated {many.Landing} bytes on the window's thread in a solution of {Many} projects and {few.Landing} in one of {Few}: "
@@ -533,7 +557,7 @@ public sealed class ProjectEvaluationTests : IDisposable
     /// some 4 KB a project.</summary>
     private const int EachOtherProjectLost = 2048;
 
-    /// <summary>What a solution's window spent as one project's evaluation landed (the least of three rounds), the most restores
+    /// <summary>What a solution's window spent as one project's evaluation landed (the middle of nine rounds), the most restores
     /// Migrations asked of a round, and what an import written that no project reads cost (the least of three).</summary>
     private sealed record Costs(long Landing, int Restores, long ReadAgain, long Lost);
 
@@ -564,7 +588,7 @@ public sealed class ProjectEvaluationTests : IDisposable
         """;
 
     /// <summary>What the window's thread allocates as one project's evaluation lands, once the solution's are all in, in a window
-    /// keeping its state: the least of three rounds, each the project's file written again and its round held until the window
+    /// keeping its state: the middle of nine rounds, each the project's file written again and its round held until the window
     /// has run all else; then as an import no project reads is written, and as the watcher loses changes, the least of three
     /// each, each until the window is quiet. Each measure begins collected, so no collection's end counts in it.</summary>
     private Costs CostsIn(string at, int count)
@@ -573,9 +597,9 @@ public sealed class ProjectEvaluationTests : IDisposable
         Passenger.App.Workspace.ProjectModels models = window.Session.Models;
         Ui.WaitFor(() => models is { IsComplete: true } && models.Evaluations >= count, $"the {count} projects evaluated", TimeSpan.FromMinutes(3));
         string edited = PathNames.Canonical(Path.Combine(at, "P1", "P1.csproj"));
-        long least = long.MaxValue;
+        List<long> landings = [];
         int restores = 0;
-        for (int round = 1; round <= 3; round++)
+        for (int round = 1; round <= 9; round++)
         {
             Ui.Settle();
             int asked = window.Session.EfProjects.RestoresAsked;
@@ -592,13 +616,18 @@ public sealed class ProjectEvaluationTests : IDisposable
             Ui.PumpUntil(() => drained, "the window's work before P1's evaluation run");
             release.SetResult();
             Assert.True(Waiting.Until(() => models.Landing, TimeSpan.FromSeconds(60)), "P1's evaluation never came back to land once let go");
+            long after = 0;
+            Avalonia.Threading.DispatcherFrame landed = new();
+            // Runs once the landing and what it posted have, ending the one frame they ran in: a waiting loop's turns, more on a slow machine, would count.
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                after = GC.GetAllocatedBytesForCurrentThread();
+                landed.Continue = false;
+            }, Avalonia.Threading.DispatcherPriority.Background);
             Collected();
             long before = GC.GetAllocatedBytesForCurrentThread();
-            long after = 0;
-            // Posted below input after the landing, it runs once the landing and what it posted above it have.
-            Avalonia.Threading.Dispatcher.UIThread.Post(() => after = GC.GetAllocatedBytesForCurrentThread(), Avalonia.Threading.DispatcherPriority.Background);
-            Ui.PumpUntil(() => after != 0, "P1's evaluation landed");
-            least = Math.Min(least, after - before);
+            Avalonia.Threading.Dispatcher.UIThread.PushFrame(landed);
+            landings.Add(after - before);
             Ui.Settle();
             restores = Math.Max(restores, window.Session.EfProjects.RestoresAsked - asked);
         }
@@ -627,7 +656,7 @@ public sealed class ProjectEvaluationTests : IDisposable
             lost = Math.Min(lost, GC.GetAllocatedBytesForCurrentThread() - before);
         }
         window.Close();
-        return new Costs(least, restores, readAgain, lost);
+        return new Costs(landings.Order().ElementAt(landings.Count / 2), restores, readAgain, lost);
     }
 
     /// <summary>Everything let go collected, so no collection under way ends inside a measure and counts its unused room.</summary>

@@ -15,13 +15,14 @@ namespace Passenger.Host;
 /// <summary>Design-time builds for Roslyn's server: each project (each target framework of a multi-targeted one) built to
 /// its compiler's command line without compiling, with its documents, additional files, .editorconfig files and outputs,
 /// written as the ProjectFileInfo the server's project loader reads. One session at a time uses MSBuild's nodes
-/// (half the processors), yielding after the projects of the file shown if another request waits.</summary>
+/// (half the processors; none with an old MSBuild, <see cref="Formats"/>), yielding after the projects of the file shown
+/// if another request waits.</summary>
 internal static class DesignTimeBuilds
 {
     /// <summary>The global properties of a design-time build that runs the compiler's task for its command line, alone.</summary>
     private static readonly Dictionary<string, string> Defaults = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["DesignTimeBuild"] = "true",
+        [MSBuildNames.DesignTimeBuild] = "true",
         ["NonExistentFile"] = "__NonExistentSubDir__\\__NonExistentFile__",
         ["BuildProjectReferences"] = "false",
         ["BuildingProject"] = "false",
@@ -34,13 +35,6 @@ internal static class DesignTimeBuilds
         ["ComputeNETCoreBuildOutputFiles"] = "false",
         // Unity.Sdk's IL post-processing (Unity's MSBuild mode) runs after Compile on the assembly no design-time build makes.
         ["SkipILPostProcessing"] = "true",
-    };
-
-    /// <summary>ProjectFileInfo as the server's loader reads it: camelCase, nulls left out.</summary>
-    private static readonly JsonSerializerOptions Written = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
     /// <summary>One build session at a time: MSBuild's build manager is the process's.</summary>
@@ -63,6 +57,11 @@ internal static class DesignTimeBuilds
     private static TaskCompletionSource idle = Completed();
 
     private static volatile NodeReach reach;
+
+    /// <summary>Whether the MSBuild loaded hands its nodes' words and exceptions on, and keeps what it resolved of a project's
+    /// references, through BinaryFormatter, as each before 17 does: the host's runtime has none, so a session with nodes
+    /// ends at the first of them, its builds never answered.</summary>
+    private static bool Formats => !SaidByNewer.Loaded;
 
     /// <summary>Whether MSBuild reaches the nodes it starts here. Once it did not, each session builds in the host's own
     /// process alone, one project at a time, for as long as the host lives.</summary>
@@ -102,12 +101,17 @@ internal static class DesignTimeBuilds
             {
                 global[name] = value;
             }
+            if (Formats)
+            {
+                // Else each project is warned about a file the host can neither read nor write.
+                global["DisableRarCache"] = "true";
+            }
             DiagnosticLogger diagnostics = new();
             using ProjectCollection collection = new(global, loggers: null, ToolsetDefinitionLocations.Default);
             BuildParameters parameters = new(collection)
             {
                 EnableNodeReuse = false,
-                MaxNodeCount = asked.Alone || reach != NodeReach.Reached ? 1 : Math.Max(Environment.ProcessorCount / 2, 1),
+                MaxNodeCount = asked.Alone || Formats || reach != NodeReach.Reached ? 1 : Math.Max(Environment.ProcessorCount / 2, 1),
                 Loggers = [diagnostics],
             };
             EvaluationContext context = EvaluationContext.Create(EvaluationContext.SharingPolicy.Shared);
@@ -170,6 +174,36 @@ internal static class DesignTimeBuilds
 
             Dictionary<string, string> Own(string path) => asked.Each?.ContainsKey(path) == true
                 ? new(HostProperties.Of(global, asked.Each, path), StringComparer.OrdinalIgnoreCase) : global;
+        }
+        finally
+        {
+            Session.Release();
+        }
+    }
+
+    /// <summary>Targets of one project run in a session of their own, in the host's own process alone, once no other session is
+    /// under way: for a question a design-time build's properties would answer wrongly.</summary>
+    public static async Task<(ProjectInstance Built, IReadOnlyList<BuildDiagnostic> Logged, string? Ended)> AskAsync(Project project, string[] targets, CancellationToken cancel)
+    {
+        await Session.WaitAsync(cancel).ConfigureAwait(false);
+        try
+        {
+            DiagnosticLogger diagnostics = new();
+            BuildParameters parameters = new(project.ProjectCollection) { EnableNodeReuse = false, MaxNodeCount = 1, Loggers = [diagnostics] };
+            HashSet<(int Id, long Began)> before = SessionProcesses.Running();
+            using Nodes nodes = new(parameters, cancel);
+            BuildManager.DefaultBuildManager.BeginBuild(parameters);
+            HostLog.Building(diagnostics.Writing);
+            try
+            {
+                using CancellationTokenRegistration stopping = nodes.Stopping.Register(BuildManager.DefaultBuildManager.CancelAllSubmissions);
+                return await SubmitAsync(project, project.CreateProjectInstance(), targets, null, diagnostics, nodes).ConfigureAwait(false);
+            }
+            finally
+            {
+                HostLog.Building(null);
+                End(before, nodes);
+            }
         }
         finally
         {
@@ -371,6 +405,7 @@ internal static class DesignTimeBuilds
             List<Project> each = frameworks.Count == 0 ? [outer] : [.. frameworks.Select(f => Evaluation.Load(path, collection, context, global, f))];
             loaded.AddRange(each.Where(p => p != outer));
             looked.AddRange(Evaluation.ConfigsLookedFor(each));
+            looked.AddRange(Evaluation.PackagesLookedFor(each));
             FileGlobs[] globs = [.. outer.GetAllGlobs().Select(g => new FileGlobs([.. g.IncludeGlobs.Select(Full)], [.. g.Excludes.Select(Full)], [.. g.Removes.Select(Full)]))];
             List<RoslynProjectFileInfo> infos = [];
             List<BuildDiagnostic> said = [];
@@ -386,6 +421,12 @@ internal static class DesignTimeBuilds
             foreach (Project project in each)
             {
                 (ProjectInstance instance, IReadOnlyList<BuildDiagnostic> logged, string? ended) = await BuildAsync(path, project, diagnostics, nodes).ConfigureAwait(false);
+                // Asked of the project: one built on another node comes back with no targets.
+                IReadOnlyList<(string Code, string Page)> standIns = [];
+                if (language == "C#" && project.Targets.ContainsKey(MSBuildNames.DesignTimeMarkupCompilation))
+                {
+                    (logged, standIns) = StandIn(instance, directory, logged, looked);
+                }
                 said.AddRange(logged.Where(d => !said.Contains(d)));
                 // A .resx whose class the build wrote has it written again as it changes.
                 looked.AddRange(StronglyTyped(instance).Select(r => Stamps.File(PathOf(r, directory))));
@@ -393,6 +434,15 @@ internal static class DesignTimeBuilds
                 if (info.CommandLineArgs.Length == 0 && !logged.Any(d => d.Error))
                 {
                     return new BuiltProject(path, RawJson.EmptyArray, [file], $"{Path.GetFileName(path)}{(info.TargetFramework is { } framework ? $" ({framework})" : string.Empty)}: {Unexplained(ended)}");
+                }
+                if (standIns.Count > 0)
+                {
+                    info = info with
+                    {
+                        Documents = [.. info.Documents, .. standIns.Select(s => Document(s.Code, string.Empty, directory))],
+                        CommandLineArgs = [.. info.CommandLineArgs, .. standIns.Select(s => s.Code)],
+                    };
+                    made.AddRange(standIns.Select(s => new EvaluatedItem(MSBuildNames.Compile, s.Code, DependentUpon: Path.GetRelativePath(Path.GetDirectoryName(s.Code)!, s.Page), Made: true)));
                 }
                 infos.Add(info);
                 made.AddRange(Made(project, instance, directory).Where(m => !made.Any(known => PathNames.Same(known.Path, m.Path))));
@@ -405,7 +455,7 @@ internal static class DesignTimeBuilds
             IReadOnlyList<Stamp> heads = [.. Evaluation.IncludedHeads(path, infos.SelectMany(i => i.Documents).Select(d => new EvaluatedItem(MSBuildNames.Compile, d.FilePath)))];
             IReadOnlyList<Stamp> inputs = Evaluation.Inputs(file, loaded, Evaluation.OutsideRoots(outer), [.. restored, .. looked, .. heads]);
             IReadOnlyList<Stamp> walked = Evaluation.Folders(path, folders, infos.SelectMany(i => i.Documents.Concat(i.AdditionalDocuments)).Select(d => d.FilePath));
-            return new BuiltProject(path, new RawJson(JsonSerializer.SerializeToUtf8Bytes(infos, Written)), [.. inputs, .. walked], null, said, made);
+            return new BuiltProject(path, new RawJson(JsonSerializer.SerializeToUtf8Bytes(infos, RoslynProjectInfos.Written)), [.. inputs, .. walked], null, said, made);
         }
         catch (Exception error) when (error is InvalidProjectFileException or IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
         {
@@ -449,6 +499,14 @@ internal static class DesignTimeBuilds
             inMemory = new HostServices();
             inMemory.SetNodeAffinity(string.Empty, NodeAffinity.InProc);
         }
+        return await SubmitAsync(project, instance, targets, inMemory, diagnostics, nodes).ConfigureAwait(false);
+    }
+
+    /// <summary>Targets of a project built in the session under way: the project as they left it, what they logged, and where
+    /// MSBuild ended them.</summary>
+    private static async Task<(ProjectInstance Built, IReadOnlyList<BuildDiagnostic> Logged, string? Ended)> SubmitAsync(Project project, ProjectInstance instance, string[] targets,
+        HostServices? inMemory, DiagnosticLogger diagnostics, Nodes nodes)
+    {
         BuildRequestData request = new(instance, targets, inMemory, BuildRequestDataFlags.ProvideProjectStateAfterBuild);
         TaskCompletionSource<BuildResult> done = new(TaskCreationOptions.RunContinuationsAsynchronously);
         BuildSubmission submission = BuildManager.DefaultBuildManager.PendBuildRequest(request);
@@ -505,6 +563,65 @@ internal static class DesignTimeBuilds
         }
     }
 
+    /// <summary>The folder under the intermediate output that holds the stand-ins for XAML's code.</summary>
+    private const string StandIns = "passenger";
+
+    /// <summary>Gives each page whose code WPF's markup compiler made none of a stand-in (<see cref="MarkupStandIns"/>),
+    /// named with its page to be compiled as that code would be: what the compiler lacked is then the output of a project referenced, built
+    /// later or anew, so those outputs are read again as they change (<paramref name="looked"/>). Its errors are passed on
+    /// but where such an output isn't there yet, which says nothing of the page.</summary>
+    private static (IReadOnlyList<BuildDiagnostic> Logged, IReadOnlyList<(string Code, string Page)> Made) StandIn(ProjectInstance built, string directory,
+        IReadOnlyList<BuildDiagnostic> logged, List<Stamp> looked)
+    {
+        List<(string Code, string Page)> made = [];
+        string intermediate = Path.GetFullPath(BuildReads.Separated(built.GetPropertyValue(MSBuildNames.IntermediateOutputPath)), directory);
+        HashSet<string> code = new(built.GetItems(MSBuildNames.Compile).Select(c => PathOf(c, directory)), PathNames.Comparer);
+        Func<string, string, string?> typeOf = MarkupStandIns.TypesOf([.. built.GetItems("ReferencePath").Select(r => PathOf(r, directory))]);
+        foreach (string type in (string[])[MSBuildNames.ApplicationDefinition, MSBuildNames.Page])
+        {
+            foreach (ProjectItemInstance page in built.GetItems(type))
+            {
+                string full = PathOf(page, directory), place = Path.ChangeExtension(PlaceOf(page, full, directory), ".g.cs");
+                if (code.Contains(Path.Combine(intermediate, place)) || code.Contains(Path.Combine(intermediate, Path.ChangeExtension(place, ".i.cs"))))
+                {
+                    continue;
+                }
+                string standIn = Path.Combine(intermediate, StandIns, place);
+                try
+                {
+                    if (MarkupStandIns.Of(File.ReadAllText(full), Path.GetRelativePath(Path.GetDirectoryName(standIn)!, full), type == MSBuildNames.ApplicationDefinition, typeOf) is not { } written)
+                    {
+                        continue;
+                    }
+                    if (!File.Exists(standIn) || File.ReadAllText(standIn) != written)
+                    {
+                        Directory.CreateDirectory(Path.GetDirectoryName(standIn)!);
+                        // Nobody is told of it before it is written.
+                        using StreamWriter file = new(new FileStream(standIn, FileMode.Create, FileAccess.Write, FileShare.Read));
+                        file.Write(written);
+                    }
+                }
+                catch (Exception unwritten) when (unwritten is IOException or UnauthorizedAccessException)
+                {
+                    continue;
+                }
+                made.Add((standIn, full));
+            }
+        }
+        string[] outputs = made.Count == 0 && !logged.Any(IsMarkups) ? []
+            : [.. built.GetItems("ReferencePath").Where(r => r.GetMetadataValue("ReferenceSourceTarget") == MSBuildNames.ProjectReference).Select(r => PathOf(r, directory))];
+        looked.AddRange(outputs.Select(Stamps.File));
+        return (outputs.All(File.Exists) ? logged : [.. logged.Where(d => !IsMarkups(d))], made);
+
+        static bool IsMarkups(BuildDiagnostic said) => said.Code is { Length: 6 } code && code.StartsWith("MC", StringComparison.Ordinal);
+    }
+
+    /// <summary>Where a page's code goes under the intermediate output, by the page's own path.</summary>
+    private static string PlaceOf(ProjectItemInstance page, string full, string directory) =>
+        page.GetMetadataValue(MSBuildNames.Link) is { Length: > 0 } link ? BuildReads.Separated(link)
+            : PathNames.IsUnder(full, directory) ? Path.GetRelativePath(directory, full)
+            : Path.GetFileName(full);
+
     /// <summary>The file each piece of made code comes from, by the code's path without its extension: a .resx's class, named
     /// as its item names it, else after the resources file MSBuild makes of the .resx; and XAML's code, at its page's place
     /// under the intermediate output (.g, and .g.i at design time).</summary>
@@ -521,10 +638,7 @@ internal static class DesignTimeBuilds
         foreach (ProjectItemInstance page in built.GetItems(MSBuildNames.Page).Concat(built.GetItems(MSBuildNames.ApplicationDefinition)))
         {
             string full = PathOf(page, directory);
-            string place = page.GetMetadataValue(MSBuildNames.Link) is { Length: > 0 } link ? BuildReads.Separated(link)
-                : PathNames.IsUnder(full, directory) ? Path.GetRelativePath(directory, full)
-                : Path.GetFileName(full);
-            string code = Path.Combine(intermediate, Path.ChangeExtension(place, null));
+            string code = Path.Combine(intermediate, Path.ChangeExtension(PlaceOf(page, full, directory), null));
             from.TryAdd(code + ".g", full);
             from.TryAdd(code + ".g.i", full);
         }
@@ -588,7 +702,8 @@ internal static class DesignTimeBuilds
     {
         string? Absolute(string? value) => string.IsNullOrWhiteSpace(value) ? null : Path.GetFullPath(Path.Combine(directory, value));
         string? Property(string name) => instance.GetProperty(name)?.EvaluatedValue is { Length: > 0 } value ? value : null;
-        string[] arguments = [.. instance.GetItems(language == "C#" ? "CscCommandLineArgs" : "VbcCommandLineArgs").Select(i => i.EvaluatedInclude)];
+        string[] arguments = language == "C#" ? [.. instance.GetItems("CscCommandLineArgs").Select(i => i.EvaluatedInclude)]
+            : VisualBasicArguments.AsWritten([.. instance.GetItems("VbcCommandLineArgs").Select(i => i.EvaluatedInclude)]);
         return new RoslynProjectFileInfo
         {
             Language = language,
@@ -627,11 +742,11 @@ internal static class DesignTimeBuilds
 
     /// <summary>A document's place: where it is, where it shows (its Link, else its path in the project, else its name),
     /// and the project's folders it is under.</summary>
-    private static DocumentFileInfo Document(ProjectItemInstance item, string directory)
+    private static DocumentFileInfo Document(ProjectItemInstance item, string directory) => Document(item.EvaluatedInclude, item.GetMetadataValue(MSBuildNames.Link), directory);
+
+    private static DocumentFileInfo Document(string spec, string link, string directory)
     {
-        string spec = item.EvaluatedInclude;
-        string full = PathOf(item, directory);
-        string link = item.GetMetadataValue(MSBuildNames.Link);
+        string full = Path.GetFullPath(Path.Combine(directory, BuildReads.Separated(spec)));
         string logical = link.Length > 0 ? link
             : !Path.IsPathRooted(spec) ? spec
             : PathNames.IsUnder(full, directory) ? PathNames.Below(full, directory).ToString()
@@ -671,6 +786,9 @@ internal static class DesignTimeBuilds
         /// or the compiler's target skipped.</summary>
         private readonly ConcurrentDictionary<int, string> ended = new();
 
+        /// <summary>The kinds of event, each with the exception met reading it, the host's log has named (<see cref="Hear"/>).</summary>
+        private readonly ConcurrentDictionary<(Type Said, Type Met), bool> missed = new();
+
         /// <summary>MSBuild's node in the host's own process, where a task's writes to the console are the host's.</summary>
         private const int OwnNode = 1;
 
@@ -698,71 +816,117 @@ internal static class DesignTimeBuilds
 
         public void Initialize(IEventSource eventSource)
         {
-            eventSource.ErrorRaised += (_, e) => Error(e.BuildEventContext, new Logged(e.Message, e.File, e.LineNumber, e.ColumnNumber, e.ProjectFile, e.Code,
-                e.SenderName == MSBuildNames.ResolvePackageAssets && e.Code?.StartsWith("NU", StringComparison.Ordinal) == true,
-                e.SenderName == MSBuildNames.ResolvePackageAssets && e.Code == PackageGone));
-            eventSource.WarningRaised += (_, e) =>
-                Add(e.BuildEventContext?.SubmissionId, false, new Logged(e.Message, e.File, e.LineNumber, e.ColumnNumber, e.ProjectFile, e.Code));
+            eventSource.ErrorRaised += (_, e) => Hear(e, Raised);
+            eventSource.WarningRaised += (_, e) => Hear(e, Raised);
             eventSource.MessageRaised += (_, e) =>
             {
-                if (e is TargetSkippedEventArgs { SkipReason: TargetSkipReason.PreviouslyBuiltUnsuccessfully, BuildEventContext: { } at, OriginalBuildEventContext: { } original }
-                    && original.SubmissionId != at.SubmissionId)
+                if (e is TargetSkippedEventArgs skipped)
                 {
-                    Took(at.SubmissionId, original);
-                }
-                if (e is TargetSkippedEventArgs { SkipReason: TargetSkipReason.ConditionWasFalse, BuildEventContext: { } skipped, TargetName: MSBuildNames.Compile or MSBuildNames.CoreCompile } skip)
-                {
-                    End(skipped.SubmissionId, $"{skip.TargetName} was skipped, its condition {skip.Condition} being false ({skip.EvaluatedCondition})");
+                    Hear(skipped, Skipped);
                 }
             };
-            eventSource.TargetStarted += (_, e) =>
+            eventSource.TargetStarted += (_, e) => Hear(e, Started);
+            eventSource.TargetFinished += (_, e) => Hear(e, Finished);
+            eventSource.TaskStarted += (_, e) => Hear(e, Started);
+            eventSource.TaskFinished += (_, e) => Hear(e, Finished);
+        }
+
+        /// <summary>Hears one event, whatever comes of it: MSBuild ends the whole session at an exception out of a logger, and
+        /// leaves the builds begun after it waiting for ever. The host's log says the first of each kind.</summary>
+        private void Hear<T>(T said, Action<T> heard) where T : BuildEventArgs
+        {
+            try
             {
-                if (e.BuildEventContext is { } at)
-                {
-                    lock (targets)
-                    {
-                        targets[(at.NodeId, at.ProjectContextId, at.TargetId)] = e.TargetName;
-                    }
-                }
-            };
-            eventSource.TargetFinished += (_, e) =>
+                heard(said);
+            }
+            catch (Exception unheard)
             {
-                if (e.BuildEventContext is { } at)
-                {
-                    lock (targets)
-                    {
-                        targets.Remove((at.NodeId, at.ProjectContextId, at.TargetId));
-                    }
-                }
-            };
-            eventSource.TaskStarted += (_, e) =>
+                Unheard(typeof(T), unheard);
+            }
+        }
+
+        private void Unheard(Type said, Exception met)
+        {
+            if (missed.TryAdd((said, met.GetType()), true))
             {
-                if (e.BuildEventContext is { } at)
-                {
-                    lock (targets)
-                    {
-                        tasks[(at.NodeId, at.ProjectContextId, at.TargetId, at.TaskId)] = (e.TaskFile, e.LineNumber, e.ColumnNumber, at.SubmissionId, ++began);
-                    }
-                }
-            };
-            eventSource.TaskFinished += (_, e) =>
+                HostLog.Write($"Passenger.Host: what MSBuild said of a build ({said.Name}) could not be read, and is left out: {met}");
+            }
+        }
+
+        private void Raised(BuildErrorEventArgs e) => Error(e.BuildEventContext, new Logged(e.Message, e.File, e.LineNumber, e.ColumnNumber, e.ProjectFile, e.Code,
+            e.SenderName == MSBuildNames.ResolvePackageAssets && e.Code?.StartsWith("NU", StringComparison.Ordinal) == true,
+            e.SenderName == MSBuildNames.ResolvePackageAssets && e.Code == PackageGone));
+
+        private void Raised(BuildWarningEventArgs e) =>
+            Add(e.BuildEventContext?.SubmissionId, false, new Logged(e.Message, e.File, e.LineNumber, e.ColumnNumber, e.ProjectFile, e.Code));
+
+        private void Skipped(TargetSkippedEventArgs e)
+        {
+            if (e.BuildEventContext is not { } at)
             {
-                if (e.BuildEventContext is not { } at)
-                {
-                    return;
-                }
-                string? target;
-                (string? File, int Line, int Column, int, long) place;
+                return;
+            }
+            if (SaidByNewer.FailedIn(e) is { } original && original.SubmissionId != at.SubmissionId)
+            {
+                Took(at.SubmissionId, original);
+            }
+            if (e.TargetName is MSBuildNames.Compile or MSBuildNames.CoreCompile && SaidByNewer.FalseCondition(e) is { } condition)
+            {
+                End(at.SubmissionId, $"{e.TargetName} was skipped, its condition {condition.Written} being false ({condition.Evaluated})");
+            }
+        }
+
+        private void Started(TargetStartedEventArgs e)
+        {
+            if (e.BuildEventContext is { } at)
+            {
                 lock (targets)
                 {
-                    tasks.Remove((at.NodeId, at.ProjectContextId, at.TargetId, at.TaskId), out place);
-                    targets.TryGetValue((at.NodeId, at.ProjectContextId, at.TargetId), out target);
+                    targets[(at.NodeId, at.ProjectContextId, at.TargetId)] = e.TargetName;
                 }
-                if (!e.Succeeded)
+            }
+        }
+
+        private void Finished(TargetFinishedEventArgs e)
+        {
+            if (e.BuildEventContext is { } at)
+            {
+                lock (targets)
                 {
-                    End(at.SubmissionId, $"the task {e.TaskName} of the target {target ?? "?"} failed{Where(at.SubmissionId, (place.File, place.Line, place.Column))} without logging an error");
+                    targets.Remove((at.NodeId, at.ProjectContextId, at.TargetId));
                 }
-            };
+            }
+        }
+
+        private void Started(TaskStartedEventArgs e)
+        {
+            if (e.BuildEventContext is { } at)
+            {
+                (int line, int column) = SaidByNewer.PlaceOf(e);
+                lock (targets)
+                {
+                    tasks[(at.NodeId, at.ProjectContextId, at.TargetId, at.TaskId)] = (e.TaskFile, line, column, at.SubmissionId, ++began);
+                }
+            }
+        }
+
+        private void Finished(TaskFinishedEventArgs e)
+        {
+            if (e.BuildEventContext is not { } at)
+            {
+                return;
+            }
+            string? target;
+            (string? File, int Line, int Column, int, long) place;
+            lock (targets)
+            {
+                tasks.Remove((at.NodeId, at.ProjectContextId, at.TargetId, at.TaskId), out place);
+                targets.TryGetValue((at.NodeId, at.ProjectContextId, at.TargetId), out target);
+            }
+            if (!e.Succeeded)
+            {
+                End(at.SubmissionId, $"the task {e.TaskName} of the target {target ?? "?"} failed{Where(at.SubmissionId, (place.File, place.Line, place.Column))} without logging an error");
+            }
         }
 
         /// <summary>The project whose build runs in the host now: the one build of the session, else, as far as the log has
@@ -920,73 +1084,3 @@ internal static class DesignTimeBuilds
         }
     }
 }
-
-// Roslyn's ProjectFileInfo and what it holds (Microsoft.CodeAnalysis.Workspaces.MSBuild's contracts), which the server's
-// loader reads.
-
-internal sealed record RoslynProjectFileInfo
-{
-    public bool IsEmpty { get; init; }
-
-    public required string Language { get; init; }
-
-    public string? FilePath { get; init; }
-
-    public string? OutputFilePath { get; init; }
-
-    public string? OutputRefFilePath { get; init; }
-
-    public string? IntermediateOutputFilePath { get; init; }
-
-    public string? GeneratedFilesOutputDirectory { get; init; }
-
-    public string? DefaultNamespace { get; init; }
-
-    public string? TargetFramework { get; init; }
-
-    public string? TargetFrameworkIdentifier { get; init; }
-
-    public required string[] CommandLineArgs { get; init; }
-
-    public required DocumentFileInfo[] Documents { get; init; }
-
-    public required DocumentFileInfo[] AdditionalDocuments { get; init; }
-
-    public required DocumentFileInfo[] AnalyzerConfigDocuments { get; init; }
-
-    public required ProjectFileReference[] ProjectReferences { get; init; }
-
-    public required string[] ProjectCapabilities { get; init; }
-
-    public required string[] ContentFilePaths { get; init; }
-
-    public string? ProjectAssetsFilePath { get; init; }
-
-    public required PackageReferenceItem[] PackageReferences { get; init; }
-
-    public MetadataReferenceItem[] MetadataReferences { get; init; } = [];
-
-    public int CodePage { get; init; }
-
-    public string? ChecksumAlgorithm { get; init; }
-
-    public string? TargetFrameworkVersion { get; init; }
-
-    public required FileGlobs[] FileGlobs { get; init; }
-
-    /// <summary>The assembly each reference assembly of a project reference stands for, as the build resolved them, which the
-    /// server's loader passes over and Passenger's extension reads to find such a library's sources.</summary>
-    public ReferenceImplementation[] Implementations { get; init; } = [];
-}
-
-internal sealed record ReferenceImplementation(string Reference, string Implementation);
-
-internal sealed record DocumentFileInfo(string FilePath, string LogicalPath, bool IsLinked, bool IsGenerated, string[] Folders);
-
-internal sealed record ProjectFileReference(string Path, string[] Aliases, bool ReferenceOutputAssembly);
-
-internal sealed record PackageReferenceItem(string Name, string VersionRange);
-
-internal sealed record MetadataReferenceItem(string Path, string[] Aliases);
-
-internal sealed record FileGlobs(string[] Includes, string[] Excludes, string[] Removes);

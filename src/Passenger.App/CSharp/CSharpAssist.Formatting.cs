@@ -57,7 +57,7 @@ internal sealed partial class CSharpAssist
 
     /// <summary>The C# file shown where its language server may format it as it is typed; null for any other.</summary>
     private LspDocument? Formatting() =>
-        context.Editors.Active is { IsReadOnly: false } && context.Current is CSharpDocument { Lsp: { IsRazor: false } lsp } ? lsp : null;
+        context.Editors.Active is { IsReadOnly: false } && context.Current is CSharpDocument { Lsp: { IsCSharp: true } lsp } ? lsp : null;
 
     /// <summary>The statement a ';' just typed ends, or the block a '}' closes, formatted as the server lays it out; a doc
     /// comment's '///' written out as the server writes it.</summary>
@@ -88,6 +88,30 @@ internal sealed partial class CSharpAssist
             && context.Editors.Active is { Syntax: { } syntax } shown && closer < shown.Text.Snapshot.Length && shown.Text.Snapshot[closer] == '}')
         {
             IdeErrors.Observe(FormattedAsync(context.Editor, shown, syntax, lsp, "}", closer + 1, left: true));
+        }
+    }
+
+    /// <summary>A pasted block with no indentation of its own (<see cref="CodeEditor.PastedFlat"/>), laid out as the server formats
+    /// its range, joined to the step of Undo that moved it to its level; left at that level where no server formats it.</summary>
+    public void FormatPasted(TextRange range)
+    {
+        if (Formatting() is { FormatsRanges: true } lsp && context.Editors.Active is { } shown)
+        {
+            IdeErrors.Observe(PastedAsync(context.Editor, shown, lsp, range));
+        }
+    }
+
+    private async Task PastedAsync(CodeEditor editor, OpenDocument shown, LspDocument lsp, TextRange range)
+    {
+        using (BackgroundWork.Scope())
+        {
+            TextSnapshot asked = shown.Text.Snapshot;
+            IndentOptions indent = shown.Indentation.Options;
+            IReadOnlyList<LspTextEdit>? answer = await AskedAsync(shown, asked, () => lsp.FormatAsync(range, indent, shown.Conventions));
+            if (answer is { Count: > 0 } && ReferenceEquals(shown.Text.Snapshot, asked))
+            {
+                editor.FormatPasted(asked, WorkspaceEdits.Convert(asked, answer, shown.LineEnding, indent));
+            }
         }
     }
 

@@ -11,10 +11,12 @@ using Avalonia.Media.TextFormatting;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
 using Passenger.App;
+using Passenger.App.CSharp;
 using Passenger.App.DependencyMap;
 using Passenger.App.Editors;
 using Passenger.Roslyn.Extension;
 using Passenger.App.Navigation;
+using Passenger.App.Run;
 using Passenger.App.Settings;
 using Passenger.App.ToolWindows;
 using Passenger.App.Workspace;
@@ -170,9 +172,19 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 A_list_closes_as_Undo_or_Backspace_takes_back_its_word_and_as_the_keys_leave_the_editor(window);
                 ResetWindow(window, defaults);
             });
+            Flow.Step("where a number is wanted and no member of the type's own fits, its own lead the four every object has", () =>
+            {
+                Where_a_number_is_wanted_a_types_own_members_lead_the_four_every_object_has(window);
+                ResetWindow(window, defaults);
+            });
             Flow.Step("a list still asked for is let go by an Escape or the caret moved out of its name", () =>
             {
                 A_list_still_asked_for_is_let_go_by_an_escape_or_the_caret_moved_out_of_its_name(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("a Tab pressed before the list has come writes its first item once it does, and is a tab where the name matches nothing or another key follows, in the order typed", () =>
+            {
+                A_tab_pressed_before_the_list_has_come_waits_for_it_and_keeps_its_place_among_the_keys(window);
                 ResetWindow(window, defaults);
             });
             Flow.Step("a commit character types the chosen item before it, and the item's documentation shows beside the list", () =>
@@ -219,6 +231,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Flow.Step("an item's card taller than the editor beside the list over a tool window settles where it shows most of itself, clear of the line typed and the list, and Escape closes it", () =>
             {
                 An_items_card_taller_than_the_editor_beside_the_list_over_a_tool_window_settles_where_it_shows_most_of_itself_clear_of_the_line_and_list_and_escape_closes_it(window, defaults);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("an item's card stands beside the list where only the parts of its signature stand apart, and elsewhere where it shows most of itself", () =>
+            {
+                An_items_card_stands_beside_the_list_where_only_the_parts_of_its_signature_stand_apart_and_else_where_it_shows_most_of_itself(window, defaults);
                 ResetWindow(window, defaults);
             });
             Flow.Step("a statement's first rows show before the types of namespaces not imported, which join them leaving the choice", () =>
@@ -283,6 +300,16 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 Parameter_info_shows_every_overload_setting_back_those_the_arguments_no_longer_fit(window);
                 ResetWindow(window, defaults);
             });
+            Flow.Step("Go to Declaration on the declaration goes to its usages", () =>
+            {
+                Go_to_declaration_on_the_declaration_goes_to_its_usages(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("parameter info of a call stays away from the statements of a lambda in it", () =>
+            {
+                Parameter_info_of_a_call_stays_away_from_the_statements_of_a_lambda_in_it(window);
+                ResetWindow(window, defaults);
+            });
             Flow.Step("parameter info typed mid-editor stands off the line typed, its parameter strong", () =>
             {
                 Parameter_info_typed_mid_editor_stands_off_the_line_typed_its_parameter_strong(window);
@@ -316,6 +343,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Flow.Step("the peeks show an interface member's implementation, the caret line's problem, an expression's type and the file's folders", () =>
             {
                 The_peeks_show_an_interface_members_implementation_the_caret_lines_problem_an_expressions_type_and_the_files_folders(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("an error names its types without their namespaces in its card and Problems, and whole at the card's link and in a copy", () =>
+            {
+                An_error_names_its_types_without_their_namespaces_in_its_card_and_problems_and_whole_at_the_cards_link_and_in_a_copy(window);
                 ResetWindow(window, defaults);
             });
             Flow.Step("paste from history pastes a line copied before the one the clipboard holds now", () =>
@@ -353,6 +385,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Flow.Step("a file shown before its folder's server has it names the member the caret is in once it does", A_file_shown_before_its_folders_server_has_it_names_the_member_the_caret_is_in_once_it_does);
         Flow.Step("the structure window shows the shown file's outline whenever it is shown, once the server has the file, and follows the editor", The_structure_window_shows_the_shown_files_outline_whenever_it_is_shown_and_once_the_server_has_the_file_and_follows_the_editor);
         Flow.Step("the syntax tree window shows the shown C# file's syntax at the selection, follows its unsaved edits and the file shown, and a row chosen selects its code", The_syntax_tree_window_shows_the_shown_files_syntax_at_the_selection_follows_its_unsaved_edits_and_the_file_shown_and_a_row_chosen_selects_its_code);
+        Flow.Step("Search Everywhere lists the lines of text that hold what was typed after its symbols and files, as Find in Files finds them", Search_everywhere_lists_the_lines_of_text_that_hold_what_was_typed_after_its_symbols_and_files_as_find_in_files_finds_them);
     }
 
     /// <summary>Find Usages groups, previews and keeps each search, lists each place once and gives its results the
@@ -363,13 +396,19 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     public void Usages_and_callers_are_listed_once_each_given_the_keys_and_followed_into_a_file_just_written()
     {
         Flow.Step("Find Usages groups them, previews the chosen one, keeps each search and lists each place once at its line", Find_usages_groups_them_previews_the_chosen_one_keeps_each_search_and_lists_each_place_once_at_its_line);
-        MainWindow window = project.Open("Loop.cs");
+        Flow.Step("usages are of the file asked in though another is shown by the time they come", Usages_are_of_the_file_asked_in_though_another_is_shown_by_the_time_they_come);
+        MainWindow window = project.Open("Loop.cs", seen: true);
         AppSettings defaults = window.Settings;
         try
         {
             Flow.Step("Show Usages lists them in a popup under the caret, goes to the one chosen and hands them to the Find window", () =>
             {
                 Show_usages_lists_them_in_a_popup_under_the_caret_goes_to_the_one_chosen_and_hands_them_to_the_find_window(window, defaults);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("Structure opened by its shortcut the first time takes the arrows once its members come", () =>
+            {
+                Structure_opened_by_its_shortcut_the_first_time_takes_the_arrows_once_its_members_come(window);
                 ResetWindow(window, defaults);
             });
             Flow.Step("Find Usages gives its results the keys, so Down and Enter open the next usage", () =>
@@ -395,6 +434,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Flow.Step("a symbol's usages count alike in its signpost, Show Usages and Highlight Usages in File, through its hierarchy too", () =>
             {
                 A_symbols_usages_count_alike_in_its_signpost_show_usages_and_highlight_usages_in_file_through_its_hierarchy_too(window);
+                What_is_called_from_outside_the_code_never_says_it_has_no_usages(window);
                 ResetWindow(window, defaults);
             });
             Flow.Step("a function's cognitive complexity shows in its signpost in its colour, a press showing what each line adds", () =>
@@ -425,6 +465,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             A_member_a_project_that_failed_to_load_may_use_says_its_usages_are_not_counted_naming_that_project_and_counts_them_once_it_loads);
         Flow.Step("Find Usages and Show Usages of a member a project that failed to load may use say they are without its uses, naming it and why",
             Find_and_show_usages_of_a_member_a_project_that_failed_to_load_may_use_say_they_are_without_its_uses_naming_it_and_why);
+        Flow.Step("Safe Delete of a member a project that failed to load may use asks first, naming it and why, and a rename says whose uses it did not reach",
+            Safe_delete_and_rename_of_a_member_a_project_that_failed_to_load_may_use_say_whose_uses_they_cant_see);
         Flow.Step("the Hierarchy window over a member's callers and an interface's subtypes says what they are without where a project that may add to them failed to load",
             The_hierarchy_window_over_callers_and_subtypes_says_what_they_are_without_where_a_project_that_may_add_to_them_failed_to_load);
         Flow.Step("Go to Implementation of an interface a project that failed to load may implement says in its list and the status bar what it is without",
@@ -626,6 +668,16 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Flow.Step("Fix All in the solution reaching a file not open is undone in every file it changed at once", () =>
             {
                 Fix_all_in_the_solution_reaching_a_file_not_open_is_undone_in_every_file_it_changed_at_once(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("letters typed on the list of fixes narrow it to what holds them, Backspace and Escape taking them back before Escape closes it", () =>
+            {
+                Letters_typed_on_the_list_of_fixes_narrow_it_and_are_taken_back_before_it_closes(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("Implement Interface selects the first body it leaves to write, Undo putting the caret back, each Fix All listed after the fixes", () =>
+            {
+                Implement_interface_selects_the_first_body_it_leaves_to_write_and_undo_puts_the_caret_back(window);
                 ResetWindow(window, defaults);
             });
             Flow.Step("a fix the language server will not make, once chosen, says why in the status bar", () =>
@@ -1070,7 +1122,118 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             () => $"Words.cs and its symbols in Go to Everything: [{string.Join(", ", everything.Rows.Select(r => $"{r.Name} {r.Where}"))}]");
         string[] ranked = [.. everything.Rows.Select(r => r.Name)];
         Assert.True(ranked is ["Word" or "Word()", "Words", "Words.cs", ..], $"Go to Everything ranked [{string.Join(", ", ranked)}], where the method typed whole comes first, then its type and its file by their length");
+        Ui.Settle();
+        double[] starts = [.. everything.GetVisualDescendants().OfType<FoundName>().Where(n => n.IsEffectivelyVisible && n.Text is "Words" or "Words.cs")
+            .Select(n => n.TranslatePoint(default, everything)!.Value.X).Distinct()];
+        Assert.True(starts.Length == 1, $"In Go to Everything a type's name and a file's begin at {string.Join(" and ", starts)}, where the names line up (#3568)");
     }
+
+    /// <summary>Search Everywhere lists, from three columns on (two wide characters), the lines holding what was typed after
+    /// its symbols and files, as Find in Files finds them: a string's and a .resx value's, never a dependency's, a match far
+    /// along its line drawn in its row there and in Find in Files, a file of another's name told apart as its symbols are; the
+    /// heading is passed over by the keys, a line chosen opens with its match selected, and the keymap's Find in Files keys
+    /// carry the query on to Find in Files, which lists the same lines (#3077).</summary>
+    private void Search_everywhere_lists_the_lines_of_text_that_hold_what_was_typed_after_its_symbols_and_files_as_find_in_files_finds_them()
+    {
+        const string said = "Shipping label printed at the depot";
+        foreach (string folder in (string[])[Path.Combine("node_modules", "courier"), "Billing", "Catalog"])
+        {
+            Directory.CreateDirectory(project.PathOf(folder));
+        }
+        project.Write(
+        [
+            ("Shipping.cs", $"static class Shipping\n{{\n    public const string Note = \"{said}\";\n}}\n"),
+            ("Strings.resx", $"<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <data name=\"Printed\" xml:space=\"preserve\">\n    <value>{said}.</value>\n  </data>\n</root>\n"),
+            (Path.Combine("node_modules", "courier", "index.js"), $"module.exports = \"{said}\";\n"),
+            ("Far.cs", $"static class Far\n{{\n    public static readonly string[] Steps = [\"weigh the goods\", \"count the goods\", \"declare what the crate holds\", \"seal the crate\", \"{said}\"];\n}}\n"),
+            (Path.Combine("Billing", "Pricing.cs"), "namespace Billing;\n\npublic static class Pricing\n{\n    // 注文の値段\n}\n"),
+            (Path.Combine("Catalog", "Pricing.cs"), "namespace Catalog;\n\npublic static class Pricing\n{\n}\n"),
+        ]);
+        MainWindow window = project.Open("Program.cs");
+        try
+        {
+            Ui.Run(window, AppActions.GoToEverything);
+            SymbolPopup popup = Assert.IsType<SymbolPopup>(window.Popup);
+            string Listed() => string.Join(", ", popup.Rows.Select(r => $"{r.Kind}:{(r.Kind == SymbolRow.TextKind ? r.Where?.English : r.Name)}"));
+            window.KeyTextInput("la");
+            Ui.Settle();
+            Assert.True(!popup.Rows.Any(r => r.Kind is SymbolRow.TextKind or SymbolRow.GroupKind), $"Two characters typed searched the text: {Listed()}");
+
+            TaskCompletionSource searched = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            Task searching = window.HoldNextEverywhereSearch(searched.Task);
+            window.KeyTextInput("bel printed");
+            Ui.PumpUntil(() => searching.IsCompleted && popup.Rows.Count > 0, "the text's search, held as it begins, said under the Text heading");
+            string? meanwhile = popup.Rows is [{ Kind: SymbolRow.GroupKind } only] ? $"{only.Detail?.English}: {only.Where?.English}" : Listed();
+            searched.SetResult();
+            Assert.True(meanwhile == "Text: Searching…" && popup.Said is null, $"While the text was searched, nothing else found, the popup listed [{meanwhile}] and said '{popup.Said}', where the Text heading says it searches");
+            Ui.WaitFor(() => popup.Rows.Any(r => r.Kind == SymbolRow.TextKind), () => $"the lines holding the label's words: [{Listed()}]");
+            string[] lines = [.. popup.Rows.Where(r => r.Kind == SymbolRow.TextKind).Select(r => r.Where!.English)];
+            Assert.True(lines.Order(StringComparer.Ordinal).SequenceEqual(["Far.cs:3", "Shipping.cs:3", "Strings.resx:4"]),
+                $"The Text group listed [{string.Join(", ", lines)}], where a string's line and a .resx value's are found and a dependency's folder is passed over as Find in Files passes it");
+            Assert.True(DrawnLine(popup, row => row is SymbolRow { Kind: SymbolRow.TextKind } line && line.Path.EndsWith("Far.cs", StringComparison.Ordinal)) is var far && far.Contains("label printed", StringComparison.Ordinal),
+                $"The line holding the label far along it drew '{far}', where its row is cut around the match so it stands in sight");
+            Assert.True(popup.Rows is [{ Kind: SymbolRow.GroupKind }, ..] && popup.Rows[^1] is { Kind: SymbolRow.FindAllKind } carry && carry.Where?.Shown == ActionTips.Keys(AppActions.FindInFiles)?.Shown,
+                $"The lines did not stand under their heading, then a row on to Find in Files naming the keymap's keys for it: [{Listed()}]");
+            Assert.Equal(SymbolRow.TextKind, popup.Selected?.Kind);
+
+            popup.Query = "Shipping";
+            Ui.WaitFor(() => popup.IsSettled && popup.Rows.Any(r => r.Kind == SymbolRow.FileKind) && popup.Rows.Any(r => r.Kind == SymbolRow.TextKind),
+                () => $"Shipping's symbol, its file and its lines: [{Listed()}]");
+            int heading = popup.Rows.ToList().FindIndex(r => r.Kind == SymbolRow.GroupKind);
+            Assert.True(heading > 0 && popup.Rows.Take(heading).All(r => r.Kind is not (SymbolRow.TextKind or SymbolRow.FindAllKind)) && popup.Rows.Take(heading).Any(r => r.Name == "Shipping"),
+                $"The text matched came before the symbols and files ranked, or the type went missing: [{Listed()}]");
+            popup.Selected = popup.Rows[heading - 1];
+            Ui.Press(window, "DOWN");
+            Assert.True(popup.Selected == popup.Rows[heading + 1], $"Down from the last symbol or file chose {popup.Selected?.Kind}, where it passes over the heading to the first line");
+            SearchMatch match = popup.Selected!.Matched!.First;
+            Ui.Press(window, "ENTER");
+            Ui.WaitFor(() => window.EditorArea.Active?.Path == PathNames.Canonical(match.Path), $"{match.Name} opened at its line");
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            string selected = editor.Document.Snapshot.GetText(editor.Selections.Primary.Start, editor.Selections.Primary.Length);
+            Assert.True(selected == "Shipping" && editor.CaretPosition.Line == match.Line,
+                $"The line chosen opened with '{selected}' selected on line {editor.CaretPosition.Line + 1}, where its match is selected on line {match.Line + 1}");
+
+            Ui.Run(window, AppActions.GoToEverything);
+            SymbolPopup again = Assert.IsType<SymbolPopup>(window.Popup);
+            // It opens on the word the line chosen selected, whose lines may land first.
+            again.Query = "label printed";
+            Ui.WaitFor(() => again.Rows.Where(r => r.Kind == SymbolRow.TextKind).ToList() is { Count: > 0 } lines && lines.All(r => r.Matched!.LineText.Contains("label printed", StringComparison.Ordinal)),
+                "the label's lines again");
+            int listed = again.Rows.Count(r => r.Kind == SymbolRow.TextKind);
+            Ui.Press(window, Ui.Shortcut(AppActions.FindInFiles));
+            FindInFilesPopup find = Assert.IsType<FindInFilesPopup>(window.Popup);
+            Ui.WaitFor(() => find.Searching.IsCompleted && find.Lines.Count > 0, () => $"Find in Files' lines; it says '{find.Status}'");
+            Assert.True(find.Text == "label printed" && find.ScopeKind == SearchScopeKind.Solution && find.Lines.Count == listed,
+                $"The keymap's Find in Files keys opened it on '{find.Text}' in {find.ScopeKind} with {find.Lines.Count} lines, where it takes the query over the whole solution and lists the {listed} the Text group did");
+            Ui.Settle();
+            Assert.True(DrawnLine(find, row => row is SearchLine line && line.Path.EndsWith("Far.cs", StringComparison.Ordinal)) is var found && found.Contains("label printed", StringComparison.Ordinal),
+                $"Find in Files drew the line holding the label far along it as '{found}', where its row is cut around the match so it stands in sight");
+            Ui.Press(window, "ESCAPE");
+
+            // A file of another's name is told apart the one way, whether its symbol or its line is listed.
+            Ui.Run(window, AppActions.GoToEverything);
+            SymbolPopup named = Assert.IsType<SymbolPopup>(window.Popup);
+            named.Query = "Pricing";
+            Ui.WaitFor(() => named.IsSettled && named.Rows.Count(r => r.Name == "Pricing") == 2 && named.Rows.Count(r => r.Kind == SymbolRow.TextKind) == 2,
+                () => $"both Pricing types and their lines: [{string.Join(", ", named.Rows.Select(r => $"{r.Kind}:{r.Name} {r.Where?.English}"))}]");
+            // The two types ranked alike go by their places, whichever the server found first.
+            string[] symbols = [.. named.Rows.Where(r => r.Name == "Pricing").Select(r => r.Where!.English)];
+            string[] texts = [.. named.Rows.Where(r => r.Kind == SymbolRow.TextKind).Select(r => r.Where!.English).Order(StringComparer.Ordinal)];
+            Assert.True(symbols.SequenceEqual(["Pricing.cs:3 (Billing)", "Pricing.cs:3 (Catalog)"]) && texts.SequenceEqual(symbols),
+                $"The two Pricing.cs were told apart as [{string.Join(", ", symbols)}] among the symbols and [{string.Join(", ", texts)}] among the lines, where every row naming a line names it alike");
+            named.Query = "注文";
+            Ui.WaitFor(() => named.Rows.Any(r => r.Kind == SymbolRow.TextKind && r.Path.EndsWith("Pricing.cs", StringComparison.Ordinal)),
+                () => $"the line two wide characters find, as three narrow ones do: [{string.Join(", ", named.Rows.Select(r => $"{r.Kind}:{r.Name} {r.Where?.English}"))}]");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>The words a list's row of code draws for the item <paramref name="of"/> takes, as laid out in its room.</summary>
+    private static string DrawnLine(Control list, Func<object?, bool> of) =>
+        Ui.Drawn(list.GetVisualDescendants().OfType<TextBlock>().First(t => t.Classes.Contains(StyleClasses.Code) && t.IsEffectivelyVisible && of(t.DataContext)));
 
     /// <summary>The Syntax Tree window, at the right's top, shows the shown C# file's syntax as parsed: the node, token or
     /// trivia the selection is in is chosen a moment after it moves, the editor keeping the keys; a row clicked, or moved to
@@ -1092,12 +1255,12 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Ui.Settle();
             Passenger.App.Docking.ToolWindow tool = Assert.Single(window.DockHost.Windows, w => w.Title.English == "Syntax Tree");
             Assert.Equal(Passenger.App.Docking.ToolAnchor.RightTop, tool.Anchor);
-            Assert.Single(window.DockHost.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>(), b => Equals(b.Tag, tool.Id));
             CodeEditor editor = window.EditorArea.CodeEditor;
             int start = code.IndexOf(expression, StringComparison.Ordinal);
             editor.Selections = SelectionSet.Single(start + 1);
             Assert.True(window.Perform(AppActions.ShowSyntaxTree));
             Ui.Settle();
+            Assert.Single(window.DockHost.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>(), b => Equals(b.Tag, tool.Id));
             Assert.Equal(Selection.At(start + 1), editor.Selections.Primary);
             TreeList tree = Assert.Single(tool.Content.GetVisualDescendants().OfType<TreeList>());
             PaneSplit panes = Assert.Single(tool.Content.GetVisualDescendants().OfType<PaneSplit>());
@@ -1462,6 +1625,39 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.Equal([folder], window.ShownInFileManager);
     }
 
+    /// <summary>An error over types of two namespaces is read short wherever it is shown, once .NET's own namespaces are known; its
+    /// card's one link writes it as the compiler did, and the mark and Problems keep that for a copy and an agent.</summary>
+    private void An_error_names_its_types_without_their_namespaces_in_its_card_and_problems_and_whole_at_the_cards_link_and_in_a_copy(MainWindow window)
+    {
+        const string Named = "System.Collections.Generic";
+        Open(window, "Gauges.cs");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.Focus();
+        Ui.PlaceAfter(editor, "any.Read();");
+        window.KeyTextInput($" static {Named}.List<int> Wrong() => new {Named}.Dictionary<int, string>();");
+        Ui.WaitFor(() => editor.Markers.Any(m => m.IsShort), () => $"the error of a dictionary returned as a list shown short, among [{string.Join("; ", editor.Markers.Select(m => m.Shown))}]");
+        Marker wrong = editor.Markers.First(m => m.IsShort);
+        Assert.Contains($"{Named}.List<int>", wrong.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(Named, wrong.Shown, StringComparison.Ordinal);
+        Problem listed = window.BottomPanel.Problems.Rows.Select(r => r.Problem).OfType<Problem>().First(p => wrong.Says(p.Message));
+        Assert.DoesNotContain(Named, listed.Shown, StringComparison.Ordinal);
+        Assert.Equal(listed.Message, listed.Copied);
+
+        Assert.Null(window.Actions.Run(AppActions.ErrorDescription)?.Shown);
+        Ui.WaitFor(() => window.Assist.HoverText?.Contains(wrong.Shown, StringComparison.Ordinal) == true,
+            () => $"the error in the Error Description card, which says [{window.Assist.HoverText}] ({window.Status})");
+        Button whole = Assert.Single(window.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible),
+            b => b.Content as string == AssistWords.ShowFullNames.Shown);
+        Ui.Click(whole);
+        Assert.Contains(wrong.Message, window.Assist.HoverText, StringComparison.Ordinal);
+        // Kept though the press left the pointer off it, the card still goes once the pointer came onto it and left.
+        Ui.Hover(window.Assist.HoverCard!);
+        Ui.RawMouseMove(window, new Point(1, 1));
+        Ui.WaitFor(() => window.Assist.HoverText is null, "the card gone once the pointer left it");
+        Ui.Press(window, "ESCAPE");
+        Ui.Press(window, Ui.Command("Z"));
+    }
+
     /// <summary>Two lines copied in turn: Paste from History lists both, newest first, each by its text, and the older chosen
     /// goes above the caret's line as the whole line it was copied as, then stands first in the history.</summary>
     private void Paste_from_history_pastes_a_line_copied_before_the_one_the_clipboard_holds_now(MainWindow window)
@@ -1489,6 +1685,29 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.Equal("    /* Read */ int Read();\n", window.Copied[0].Text);
         Ui.Press(window, Ui.Command("Z"));
         Assert.Equal(before, editor.Document.Snapshot.ToString());
+
+        // #3803: asked for in a field, what is chosen goes there, never into the code; on a list's row, which takes none, it greys.
+        Ui.Press(window, Ui.Shortcut(AppActions.IncrementalSearch));
+        TextBox query = window.EditorArea.FindBar.FindControl<TextBox>("Query")!;
+        Ui.WaitFor(() => query.IsKeyboardFocusWithin, "the find bar's field to have the keys");
+        window.KeyTextInput("a");
+        Ui.Press(window, Ui.Shortcut(AppActions.PasteFromHistory));
+        Ui.Landed(() => window.Popup is Passenger.App.Vcs.ChoicePopup, "Paste from History's list over the find bar");
+        string first = window.Copied[0].Text.Trim();
+        Ui.Press(window, "ENTER");
+        Ui.Settle();
+        Assert.True(editor.Document.Snapshot.ToString() == before, $"Paste from History asked for in the find bar's field wrote the code:\n{editor.Document.Snapshot}");
+        Assert.True(query.Text!.StartsWith('a') && query.Text.Contains(first, StringComparison.Ordinal), $"Paste from History left '{query.Text}' in the field it was asked for in, without '{first}'");
+        Ui.Press(window, "ESCAPE");
+        Ui.ClickRow(window, window.ExplorerView.Tree.Rows[0]);
+        Assert.True(window.Actions.WhyNot(AppActions.PasteFromHistory, window.Actions.Context()) is not null, "Paste from History is offered on a row of the Explorer, where it would write the code");
+        editor.Focus();
+
+        // What a tool window's row copies is in the history too.
+        string row = window.ExplorerView.Selected!.Path!;
+        Ui.Await(ClipboardText.CopyAsync(window.ExplorerView, row), "a row's path copied");
+        Ui.Settle();
+        Assert.True(window.Copied[0].Text == row, $"Copied from a tool window's row, {row} is not in Paste from History, which starts [{window.Copied[0].Text}]");
     }
 
     /// <summary>Copy Reference on Dial's Read puts Dial.Read on the clipboard, as C# names it whole, and on an extension method
@@ -1572,12 +1791,27 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
         // Next and Previous Overload step the chosen one, on the keys the keymap in force gives them there.
         string chosen = Chosen();
+        List<string> order = [.. Overloads().Select(o => o.Code)];
+        int OverloadAt(string code) => order.IndexOf(code) + 1;
         Ui.Press(window, Keys(AppActions.NextOverload));
         Ui.WaitFor(() => Chosen() != chosen, () => $"another overload chosen after Next Overload's keys: {window.Assist.SignatureText}");
         Assert.Contains("Overload ", window.Assist.SignatureText, StringComparison.Ordinal);
         Ui.Press(window, Keys(AppActions.PreviousOverload));
         Ui.WaitFor(() => Chosen() == chosen, () => $"the first overload chosen again after Previous Overload's keys: {window.Assist.SignatureText}");
         Assert.Equal("        _ = new System.ArgumentNullException(label, );", editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line));
+
+        // While the completion list shows, the one chosen stands alone, saying which of them it is (#3563).
+        window.KeyTextInput("l");
+        window.KeyTextInput("a");
+        Ui.WaitFor(() => window.Assist.IsCompletionOpen && Overloads().Count == 1,
+            () => $"one overload beside the completion list, not {string.Join(" | ", Overloads())}");
+        Assert.True(chosen == Overloads()[0].Code && window.Assist.SignatureText?.Contains(Passenger.App.CSharp.AssistWords.OverloadOf(at: OverloadAt(chosen), count: 4).Shown, StringComparison.Ordinal) == true,
+            $"Beside the completion list Parameter Info says {window.Assist.SignatureText}, where {chosen} was chosen");
+        Ui.Press(window, "ESCAPE");
+        Ui.WaitFor(() => Overloads().Count == 4 && Chosen() == chosen, () => $"every overload again once the list closed, not {string.Join(" | ", Overloads())}");
+        Ui.Press(window, "BACK_SPACE");
+        Ui.Press(window, "BACK_SPACE");
+        Ui.Press(window, "ESCAPE");
 
         window.KeyTextInput("new System.Exception()");
         Ui.Run(window, AppActions.ParameterInfo);
@@ -1662,6 +1896,109 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         List<(string Code, bool Fits, string? Strong)> Overloads() =>
             window.Assist.SignatureCard?.GetVisualDescendants().OfType<ColouredCode>()
                 .Select(c => (c.Code, !c.Classes.Contains(StyleClasses.Unfit), c.Marked is { } m ? c.Code.Substring(m.Start, m.Length) : null)).ToList() ?? [];
+    }
+
+    /// <summary>Go to Declaration asked on the declaration itself goes the other way (#3871): straight to the one place that uses
+    /// it, to a list of several, the declaration counted as none, and says so where nothing does; from a use it goes to the
+    /// declaration as ever.</summary>
+    private void Go_to_declaration_on_the_declaration_goes_to_its_usages(MainWindow window)
+    {
+        Open(window, "Kinds.cs");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.Focus();
+        string Line() => editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line).Trim();
+
+        Ui.PlaceAfter(editor, "var cou");
+        Ui.Run(window, AppActions.GoToDeclaration);
+        Ui.WaitFor(() => Line().StartsWith("return Doubled(count", StringComparison.Ordinal), () => $"count's one use, where the caret is on '{Line()}' ({window.Status})");
+        Assert.False(window.Assist.AtLine is UsagesPopup, "A variable used once opened a list of its usages");
+        Ui.Run(window, AppActions.GoToDeclaration);
+        Ui.WaitFor(() => Line().StartsWith("var count", StringComparison.Ordinal), () => $"count's declaration from its use, where the caret is on '{Line()}' ({window.Status})");
+
+        Ui.PlaceAfter(editor, "int first, string lab");
+        Ui.Run(window, AppActions.GoToDeclaration);
+        Ui.WaitFor(() => window.Assist.AtLine is UsagesPopup { Rows.Count: > 1 }, () => $"label's usages listed ({window.Status})");
+        Assert.True(Line().StartsWith("public static int Totalled", StringComparison.Ordinal), $"A parameter used several times moved the caret to '{Line()}'");
+        Ui.Press(window, "ESCAPE");
+
+        Ui.PlaceAfter(editor, "bool includeTheMiddle");
+        Ui.Run(window, AppActions.GoToDeclaration);
+        Ui.WaitFor(() => window.Status == Passenger.App.CSharp.AssistWords.NoUsagesFound.Shown, () => $"the status bar to say that nothing uses the parameter, where it says {window.Status}");
+        Assert.True(window.Assist.AtLine is not UsagesPopup && Line().StartsWith("public static string Described", StringComparison.Ordinal), $"A parameter nothing uses moved the caret to '{Line()}', or opened a list");
+
+        // By the clicks: a class of two parts, whose other part is no use of it, and an override, whose base is none.
+        Open(window, "Wares.cs");
+        editor = window.EditorArea.CodeEditor;
+        void On(string before) => Ui.PlaceAfter(editor, before);
+        Point At(string before) => editor.PointOf(editor.Document.Snapshot.ToString().IndexOf(before, StringComparison.Ordinal) + before.Length);
+        On("class Tin");
+        Ui.Click(editor, At("Price => 1;\n}\n\npartial class Wa"), Ui.Raw(Keystroke.Command));
+        Ui.WaitFor(() => Line().StartsWith("class Tin", StringComparison.Ordinal), () => $"the one use of a class of two parts, where the caret is on '{Line()}' ({window.Status})");
+        On("Price => 1");
+        // The middle click where the keymap in force gives it the action: macOS's default begins a column with it.
+        if (window.Actions.Keymap.ActionFor(MouseShortcut.Parse("button2")) == AppActions.GoToDeclaration)
+        {
+            Ui.MiddleClick(editor, At("public override int Wei"));
+        }
+        else
+        {
+            Ui.Click(editor, At("public override int Wei"), Ui.Raw(Keystroke.Command));
+        }
+        Ui.WaitFor(() => window.Assist.AtLine is UsagesPopup || Line().StartsWith("public static int Of", StringComparison.Ordinal), () => $"the override's one call, where the caret is on '{Line()}' ({window.Status})");
+        Assert.True(window.Assist.AtLine is not UsagesPopup, "An override called once opened a list");
+    }
+
+    /// <summary>Among the statements of a lambda in a call's arguments (a minimal API's endpoint, #3870), the brackets and
+    /// commas typed never bring that call's Parameter Info: a call closed there leaves no card, and a comma in no call shows
+    /// none. The person's own ask shows it there still, and an expression a lambda gives hands the card on as any argument.</summary>
+    private void Parameter_info_of_a_call_stays_away_from_the_statements_of_a_lambda_in_it(MainWindow window)
+    {
+        const string Outer = "Task.Run(";
+        Open(window, "Kinds.cs");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Ui.PlaceAfter(editor, "_ = label;");
+        editor.Focus();
+        Ui.Press(window, "ENTER");
+        window.KeyTextInput("System.Threading.Tasks.Task.Run(() => System.Math.Abs());");
+        Ui.PlaceAfter(editor, "() => System.Math.Abs(");
+        Ui.Run(window, AppActions.ParameterInfo);
+        Ui.WaitFor(() => Shown().Contains(".Abs(", StringComparison.Ordinal), () => $"Math.Abs's overloads in the lambda's expression, not {Shown()}");
+        window.KeyTextInput("1");
+        window.KeyTextInput(")");
+        Ui.WaitFor(() => Shown().Contains(Outer, StringComparison.Ordinal), () => $"Task.Run's overloads again once the call its lambda gives closed, not {Shown()}");
+        Ui.Press(window, "ESCAPE");
+
+        Ui.Press(window, "END");
+        Ui.Press(window, "ENTER");
+        window.KeyTextInput("System.Threading.Tasks.Task.Run(() => { });");
+        Ui.PlaceAfter(editor, "Task.Run(() => {");
+        window.KeyTextInput(" _ = System.Math.Abs(");
+        window.KeyTextInput("1");
+        Ui.WaitFor(() => Shown().Contains(".Abs(", StringComparison.Ordinal), () => $"Math.Abs's overloads inside the lambda, not {Shown()}");
+        window.KeyTextInput(")");
+        Ui.WaitFor(() => window.Assist.SignatureCard is null, () => $"the card gone once the call among the lambda's statements closed, not {Shown()}");
+        window.KeyTextInput(";");
+        window.KeyTextInput(" if ");
+        window.KeyTextInput("(");
+        Ui.Settle();
+        Assert.True(window.Assist.SignatureCard is null, $"The bracket of an if, among the statements of a lambda, shows {Shown()}");
+        window.KeyTextInput("true");
+        window.KeyTextInput(")");
+        window.KeyTextInput(" _ = new { label };");
+        for (int i = 0; i < " };".Length; i++)
+        {
+            Ui.Press(window, "LEFT");
+        }
+        window.KeyTextInput(",");
+        Ui.Settle();
+        Assert.Equal("System.Threading.Tasks.Task.Run(() => { _ = System.Math.Abs(1); if (true) _ = new { label, }; });", editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line).Trim());
+        Assert.True(window.Assist.SignatureCard is null, $"A comma in no call, among the statements of a lambda, shows {Shown()}");
+
+        Ui.Run(window, AppActions.ParameterInfo);
+        Ui.WaitFor(() => Shown().Contains(Outer, StringComparison.Ordinal), () => $"Task.Run's overloads where the person asks for them inside its lambda, not {Shown()}");
+        Ui.Press(window, "ESCAPE");
+
+        string Shown() => window.Assist.SignatureText ?? "no card";
     }
 
     /// <summary>Parameter Info typed mid-editor at a call documented at length stands over or under the line typed, never
@@ -1923,11 +2260,10 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         static Control Head(Border card) => card.GetVisualDescendants().OfType<ColouredCode>().First();
     }
 
-    /// <summary>The code the completion list and its cards show takes the code's size in force as the editor's does, and the
-    /// display scale as the window does (#3317): at 18 and 125%, each row's name stands at the editor's size, whole, its row
-    /// as tall as it takes and taller than a list's least, its detail at the caption's step; the item's card and Parameter
-    /// Info draw their code at it, their words at the caption's step; the list and both cards are scaled as the editor is;
-    /// and at 960 the list's card is never narrowed past where its code reads.</summary>
+    /// <summary>The completion list and its cards show code at the code's size in force and take the display scale, as the
+    /// editor does (#3317): at 18 and 125% each row's name stands whole at the editor's size, its row as tall as it takes,
+    /// its detail at the caption's step; the cards' code at it, their words at the caption's step; at 960 the list's card is
+    /// never narrowed past where its code reads; and a card with the room holds a line of code at twice the size as well.</summary>
     private void The_completion_list_and_its_cards_show_code_at_the_codes_size_their_rows_following_and_take_the_display_scale(MainWindow window, AppSettings defaults)
     {
         window.Width = 1400;
@@ -2009,6 +2345,34 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             ResetWindow(window, defaults);
         }
 
+        // A card with the room holds as much code to a line however large the code is, its words as wide as ever (#4314).
+        window.Width = 1400;
+        window.Height = 880;
+        Open(window, "Captures.cs");
+        try
+        {
+            foreach (double size in new[] { AppSettings.OwnCodeSize, AppSettings.OwnCodeSize * 2 })
+            {
+                window.ApplySettings(window.Settings with { EditorFontSize = size });
+                Ui.Settle();
+                Ui.PlaceAfter(window.EditorArea.CodeEditor, "Counts.Cou");
+                window.EditorArea.CodeEditor.Focus();
+                Ui.Run(window, AppActions.QuickDocumentation);
+                Ui.WaitFor(() => window.Assist.HoverCard is not null, () => $"Counted's card at {size}");
+                Ui.Settle();
+                Border card = window.Assist.HoverCard!;
+                ColouredCode signature = card.GetVisualDescendants().OfType<ColouredCode>().First();
+                Assert.True(signature.Shown == signature.Code && signature.LinesBroken == 0,
+                    $"At {size} the card, {card.Bounds.Width:0.#} wide, breaks a signature it holds on one line at {AppSettings.OwnCodeSize}:\n{signature.Shown}");
+                AssertCodeAtSize(card, $"Quick Documentation at {size}");
+                Ui.Press(window, "ESCAPE");
+            }
+        }
+        finally
+        {
+            ResetWindow(window, defaults);
+        }
+
         void AssertCodeAtSize(Border card, string what)
         {
             ColouredCode[] code = [.. card.GetVisualDescendants().OfType<ColouredCode>().Where(c => c.IsEffectivelyVisible)];
@@ -2020,6 +2384,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             }
             TextBlock[] prose = [.. card.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && t.Classes.Contains(StyleClasses.Caption))];
             Assert.True(prose.All(t => t.FontSize == TypeRamp.Caption), $"{what} has words at [{string.Join(", ", prose.Select(t => t.FontSize))}], not the caption's {TypeRamp.Caption}");
+            Assert.True(prose.All(t => t.Bounds.Width <= PopupFrame.CardWords + 0.5), $"{what} has words {prose.Max(t => t.Bounds.Width):0.#} wide, past the {PopupFrame.CardWords} they read at");
         }
 
         static double Scale(Visual shown) => shown.TransformToVisual(TopLevel.GetTopLevel(shown)!)!.Value.M11;
@@ -2457,6 +2822,30 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         }
     }
 
+    /// <summary>After a value's dot where an int is wanted, a member of its type's own whose type fits comes first, and where
+    /// none fits its own lead all the same: GetHashCode, an int as every object's is, came first and Enter put it in
+    /// (#3557).</summary>
+    private void Where_a_number_is_wanted_a_types_own_members_lead_the_four_every_object_has(MainWindow window)
+    {
+        Open(window, "Loop.cs");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        foreach ((string value, string[] own, string first) in ((string, string[], string)[])[("new Disc()", ["Describe", "Perimeter", "Radius"], "Describe"), ("new Point()", ["X", "Y"], "X")])
+        {
+            Ui.PlaceAfter(editor, "int total = 0;");
+            editor.Focus();
+            Ui.Press(window, "ENTER");
+            window.KeyTextInput($"int many = {value}");
+            Ui.Press(window, "ESCAPE");
+            window.KeyTextInput(".");
+            Ui.WaitFor(() => own.All(window.Assist.CompletionLabels.Contains), () => $"{value}'s members, where the list shows [{string.Join(", ", window.Assist.CompletionLabels)}]");
+            Ui.Settle();
+            string[] members = [.. window.Assist.CompletionLabels.Where(l => own.Contains(l) || l is "Equals" or "GetHashCode" or "GetType" or "ToString")];
+            Assert.True(window.Assist.CompletionLabels[0] == first && members.SequenceEqual([.. own, "Equals", "GetHashCode", "GetType", "ToString"]),
+                $"Where an int is wanted, {value}'s members are listed {string.Join(", ", window.Assist.CompletionLabels.Take(10))}, not its own first and then the four every object has");
+            Ui.Press(window, "ESCAPE");
+        }
+    }
+
     /// <summary>A list the server is still answering is let go by an Escape, and by the caret moved back over the dot that
     /// asked for it: its answer, held until then, opens nothing, where System's members opened after the Escape, or at the
     /// caret before the dot.</summary>
@@ -2487,6 +2876,57 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Assert.False(window.Assist.IsCompletionOpen,
                 $"System's members asked for and let go by {away} opened once their answer came: {string.Join(", ", window.Assist.CompletionLabels.Take(5))}");
             Ui.Press(window, away == "LEFT" ? "DELETE" : "BACK_SPACE");
+        }
+    }
+
+    /// <summary>#3580: Tab after a name whose list is still asked for writes the list's first item once it comes, where it
+    /// put a tab inside the word; it is a tab once the list matches nothing, and at the next key, which goes in after it.</summary>
+    private void A_tab_pressed_before_the_list_has_come_waits_for_it_and_keeps_its_place_among_the_keys(MainWindow window)
+    {
+        Open(window, "Program.cs");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Passenger.Lsp.LanguageServer server = window.CSharpService!.Session!.Server;
+        string method = server.ExtensionProblem is null ? Passenger.Roslyn.Extension.ExtensionMethods.Completion : Passenger.Lsp.LspMethods.Completion;
+        foreach ((string typed, string? next, string written) in ((string, string?, string)[])[("Helpe", null, "Helper;"), ("Qqzz", null, "Qqzz    ;"), ("Helpe", "x", "Helpe    x;")])
+        {
+            Ui.PlaceAfter(editor, "static void Main()\n    {");
+            editor.Focus();
+            Ui.Press(window, "ENTER");
+            window.KeyTextInput(";");
+            Ui.Press(window, "LEFT");
+            TaskCompletionSource answered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            Task held = server.HoldNextAnswer(method, _ => true, answered.Task);
+            try
+            {
+                // Asked for at the first letter, and by none after it.
+                window.KeyTextInput(typed[..1]);
+                Ui.AwaitPumped(held, "the list for the name's first letter, answered and held");
+                foreach (char letter in typed[1..])
+                {
+                    window.KeyTextInput(letter.ToString());
+                }
+                Ui.Press(window, "TAB", settle: false);
+                Assert.True(window.Assist.HoldsTab && Line() == $"{typed};", $"Tab before the list had come left '{Line()}'");
+                if (next is not null)
+                {
+                    window.KeyTextInput(next);
+                    Assert.False(window.Assist.HoldsTab, $"'{next}' typed after a Tab held for the list left it held");
+                }
+            }
+            finally
+            {
+                answered.SetResult();
+            }
+            Ui.Settle();
+            string tabbed = System.Text.RegularExpressions.Regex.Replace(Line(), " +", "    ");
+            Assert.True(tabbed == written, $"{typed}, Tab{(next is null ? string.Empty : $", {next}")} before the list had come wrote '{Line()}', not '{written}'");
+            Ui.Press(window, "ESCAPE");
+        }
+
+        string Line()
+        {
+            LineSpan line = editor.Document.Snapshot.GetLine(editor.CaretPosition.Line);
+            return editor.Document.Snapshot.GetText(line.Start, line.Length).Trim();
         }
     }
 
@@ -2786,6 +3226,42 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.True(looked.Length == 0, $"The language server looked for an assembly Passenger leaves out, so something it does needs it:\n{string.Join('\n', looked)}");
     }
 
+    /// <summary>Find Usages and Show Usages answer of the file they were asked in though the person is in another, shorter one by the time
+    /// the server does: the list goes by the name asked of and keeps that symbol, no popup opens over the other file, and no error
+    /// is met (#3894).</summary>
+    private void Usages_are_of_the_file_asked_in_though_another_is_shown_by_the_time_they_come()
+    {
+        MainWindow window = project.Open("Loop.cs");
+        string asked = window.EditorArea.Active!.Path;
+        string brief = Path.Combine(window.Folder!, "Brief.txt");
+        File.WriteAllText(brief, "b");
+        foreach (string action in (string[])[AppActions.FindUsages, AppActions.ShowUsages])
+        {
+            window.OpenFile(asked);
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "int tot");
+            window.EditorArea.CodeEditor.Focus();
+            TaskCompletionSource answered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            Task held = window.CSharpService!.Session!.Server.HoldNextAnswer(Passenger.Lsp.LspMethods.References, _ => true, answered.Task);
+            try
+            {
+                Assert.Null(window.Actions.Run(action)?.Shown);
+                Ui.AwaitPumped(held, $"{action}'s answer, held");
+                window.OpenFile(brief);
+                Ui.PumpUntil(() => window.EditorArea.Active?.Path == brief, "the other file shown");
+            }
+            finally
+            {
+                answered.SetResult();
+            }
+            Ui.WaitFor(() => window.Find.Shown == App.CSharp.AssistWords.UsagesOf(Words.Verbatim("total")).English, () => $"{action} to list the usages of the name asked of, where the Find window shows {window.Find.Shown}");
+            Ui.Settle();
+            Assert.True(window.Find.Symbol is { Name: "total" } of && of.Path == asked, $"{action}'s list is of {window.Find.Symbol?.Name} in {window.Find.Symbol?.Path}, so Rename from it would rename that");
+            Assert.True(window.Popup is null && window.EditorArea.Active?.Path == brief, $"{action}'s answer opened over the file the person went to");
+        }
+        window.Close();
+        File.Delete(brief);
+    }
+
     /// <summary>Find Usages says so with no search yet and shows nothing else; it groups usages by what they do,
     /// project and file, previews the chosen one beside a divider that drags, keeps each search, a tab in the window's
     /// header, goes to a usage on Enter, lists a usage in a closed UTF-16 file at its line with its code, and lists a
@@ -2799,17 +3275,17 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Avalonia.Controls.Border[] Rules() => [.. find.GetVisualDescendants().OfType<Avalonia.Controls.Border>().Where(b => b.IsEffectivelyVisible && b.BorderThickness.Bottom > 0 && b.TemplatedParent is null)];
         Assert.True(Rules().Length == 0, "The empty Find window shows a row with a rule under it, before any search has a tab there");
         Ui.PlaceAfter(editor, "int tot");
-        Ui.Run(window, AppActions.FindUsages);
+        Ui.FindUsagesAtCaret(window);
         Ui.WaitFor(() => find.Rows.Count > 0, "the usages in the Find window");
         Assert.True(find.Tabs.IsEffectivelyVisible && !find.Tabs.GetVisualAncestors().Contains(find) && Rules().Length == 0,
             "A search's tab stands somewhere other than the Find window's header, or a bar of its own stands over the usages");
         Assert.True(window.DockHost.IsShown(ToolWindowIds.Find));
-        Assert.Equal(["Declaration", "Write access", "Read access"], find.Rows.Where(r => r.Depth == 0).Select(r => r.Label));
+        Assert.Equal(["Write access", "Read access", "Declaration"], find.Rows.Where(r => r.Depth == 0).Select(r => r.Label));
         Assert.All(find.Rows.Where(r => r.Depth == 1), r => Assert.Equal("Sample", r.Label));
         Assert.All(find.Rows.Where(r => r.Depth == 2), r => Assert.Equal("Loop.cs", r.Label));
-        Assert.Equal(["int total = 0;", "total += i * 2;", "return total;"], find.Rows.Where(r => r.Usage is not null).Select(r => r.Label));
+        Assert.Equal(["total += i * 2;", "return total;", "int total = 0;"], find.Rows.Where(r => r.Usage is not null).Select(r => r.Label));
 
-        Assert.Equal("int total = 0;", find.Selected?.Label);
+        Assert.Equal("total += i * 2;", find.Selected?.Label);
         Assert.Contains("for (int i = 0", find.Preview.Document.Snapshot.ToString(), StringComparison.Ordinal);
         TextRange marked = Assert.Single(find.Preview.Highlights);
         Assert.Equal("total", find.Preview.Document.Snapshot.GetText(marked.Start, marked.Length));
@@ -2830,14 +3306,23 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
         window.OpenFile(project.PathOf("Program.cs"));
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "Helper.Twi");
-        Ui.Run(window, AppActions.FindUsages);
+        Ui.FindUsagesAtCaret(window);
         Ui.WaitFor(() => find.Shown == "Usages of Twice", "the second search");
         Assert.Equal(["Usages of total", "Usages of Twice"], find.Searches);
-        Assert.Equal(["Declaration", "Invocation"], find.Rows.Where(r => r.Depth == 0).Select(r => r.Label));
+        Assert.Equal(["Invocation", "Declaration"], find.Rows.Where(r => r.Depth == 0).Select(r => r.Label));
+
+        // Declared by an interface and by what implements it: those stand closed under the uses, the first use chosen (#3588).
+        window.OpenFile(project.PathOf("Gauges.cs"));
+        Ui.PlaceAfter(window.EditorArea.CodeEditor, "int Rea");
+        Ui.FindUsagesAtCaret(window);
+        Ui.WaitFor(() => find.Shown == "Usages of Read", "the usages of an interface's method");
+        FindRow last = find.Rows.Last(r => r.Depth == 0);
+        Assert.True(last is { Label: "Declaration", IsExpanded: false } && last.Children.SelectMany(p => p.Children).Sum(f => f.Children.Count) > 1 && find.Rows[^1] == last && find.Selected?.Usage is { Uses: > 0 },
+            $"Find Usages of IGauge.Read opens on {find.Selected?.Label}: {string.Join("; ", find.Rows.Select(r => $"{new string(' ', r.Depth * 2)}{r.Label} ({r.Detail})"))}");
         find.ShowSearch("Usages of total");
         Assert.Equal(3, find.Rows.Count(r => r.Usage is not null));
 
-        find.Selected = find.Rows.Last(r => r.Usage is not null);
+        find.Selected = find.Rows.Single(r => r.Label == "return total;");
         find.FocusRows();
         Ui.Press(window, "ENTER");
         Assert.Equal("Loop.cs", window.EditorArea.Active?.Name);
@@ -2848,7 +3333,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         window.OpenFile(project.PathOf("Area.cs"));
         Ui.Settle();
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "static int O");
-        Ui.Run(window, AppActions.FindUsages);
+        Ui.FindUsagesAtCaret(window);
         Ui.WaitFor(() => find.Shown == "Usages of Of" && find.Rows.Any(r => r.Usage?.Path == PathNames.Canonical(wide)), "the usage in the UTF-16 file");
         Usage usage = find.Rows.Select(r => r.Usage).OfType<Usage>().Single(u => u.Path == PathNames.Canonical(wide));
         Assert.True((usage.Line, usage.Column, usage.LineText) == (4, 20, "        return Area.Of(2, 2);"),
@@ -2866,7 +3351,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         })
         {
             Ui.PlaceAfter(editor, at);
-            Ui.Run(window, AppActions.FindUsages);
+            Ui.FindUsagesAtCaret(window);
             Ui.WaitFor(() => find.Shown == title, $"the {title}");
             List<FindRow> declared = [.. Visible(find, "Declaration").Where(r => r.Usage is not null)];
             Assert.True(declared.Count == 1 && declared[0].Label == declaration,
@@ -2904,6 +3389,22 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.WaitFor(() => window.Assist.AtLine is UsagesPopup, () => $"Show Usages' popup from IShape's signpost ({window.Status})");
         Assert.True(((UsagesPopup)window.Assist.AtLine!).Rows is [{ Line: 5 }], $"Show Usages from IShape's signpost lists {((UsagesPopup)window.Assist.AtLine!).Rows.Count} places, where its signpost counts Square's 1 use");
         Ui.Press(window, "ESCAPE");
+
+        // A right-click on a word opens the actions about what it says, on its declaration, and the way to the signposts' settings (#3803).
+        Ui.RightClick(editor, editor.RowAbovePoint(2, 0, 1));
+        Assert.Equal(new TextPosition(2, 8), editor.CaretPosition);
+        Ui.Choose(window.OpenContextMenu, ActionTitles.GoToImplementation.Shown);
+        Ui.WaitFor(() => editor.CaretPosition.Line == 7, () => $"Go to Implementation from the menu of Sides' signpost: the caret is on line {editor.CaretPosition.Line + 1}");
+        Ui.RightClick(editor, editor.RowAbovePoint(0, 0, 0));
+        Ui.Choose(window.OpenContextMenu, ActionTitles.FindUsages.Shown);
+        Ui.WaitFor(() => window.Find.Shown == Passenger.App.CSharp.AssistWords.UsagesOf(Words.Verbatim("IShape")).English, () => $"IShape's usages in the Find window from its signpost's menu, which shows '{window.Find.Shown}'");
+        window.DockHost.Hide(ToolWindowIds.Find);
+        Ui.RightClick(editor, editor.RowAbovePoint(0, 0, 0));
+        Ui.Choose(window.OpenContextMenu, Passenger.App.CSharp.AssistWords.SignpostSettings.Shown);
+        SettingsDialog dialog = Assert.Single(window.OwnedWindows.OfType<SettingsDialog>());
+        Assert.Equal(SettingsDialog.AnalysisPage, dialog.Page);
+        dialog.Close();
+        Ui.Settle();
 
         // A use another program writes into a closed file is counted with nothing typed, and so is its going (#3124).
         string pointPath = project.PathOf("Point.cs");
@@ -3024,6 +3525,40 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         }
     }
 
+    /// <summary>A test, its class and what a runner calls there have no row while nothing in the code uses them, never "no
+    /// usages" (#3604), and one once something does; an override of .NET's own says it is called from outside, its tip why;
+    /// and a method nothing calls says "no usages" as ever.</summary>
+    private void What_is_called_from_outside_the_code_never_says_it_has_no_usages(MainWindow window)
+    {
+        Open(window, "Checks.cs");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        string written = editor.Document.Snapshot.ToString();
+        RowAboveWord? Word(string code)
+        {
+            TextSnapshot text = editor.Document.Snapshot;
+            int line = text.GetLineFromOffset(text.ToString().IndexOf(code, StringComparison.Ordinal));
+            return editor.RowsAbove.Where(r => text.GetLineFromOffset(r.Offset) == line).SelectMany(r => r.Words).Cast<RowAboveWord?>().FirstOrDefault();
+        }
+        string none = Passenger.Languages.CSharp.SignpostWords.Usages(0).Shown;
+        Ui.WaitFor(() => Word("public void Helper")?.Text == none, () => $"Helper, which nothing calls, to say '{none}', where it says '{Word("public void Helper")?.Text}'");
+        foreach (string called in new[] { "class Checks", "public Checks()", "[Fact]", "[SetsUp]" })
+        {
+            Assert.True(Word(called) is null, $"{called}, which a test runner calls, says '{Word(called)?.Text}' above it");
+        }
+        RowAboveWord given = Word("public override string ToString").GetValueOrDefault();
+        Words? tip = window.Assist.AboveWords!(given);
+        Assert.True(given.Text == Passenger.Languages.CSharp.SignpostWords.CalledFromOutside.Shown && tip is not null, $"ToString, which .NET calls, says '{given.Text}' above it, its tip '{tip?.Shown}'");
+
+        Typing.Replace(window, "public void Helper() { }", "public void Helper() => new Checks().Adds();");
+        string one = Passenger.Languages.CSharp.SignpostWords.Usages(1).Shown;
+        Ui.WaitFor(() => Word("[Fact]")?.Text == one, () => $"the test, called by Helper now, to say '{one}', where it says '{Word("[Fact]")?.Text}'");
+        for (int undone = 0; undone < 4 && editor.Document.Snapshot.ToString() != written; undone++)
+        {
+            Ui.Run(window, EditorActions.Undo);
+        }
+        Assert.Equal(written, editor.Document.Snapshot.ToString());
+    }
+
     /// <summary>A C# file in no project the language server loaded, which the server holds where Passenger's extension never
     /// answers and sees nothing but the file itself, counts no usages from there (#3375): each signpost says its usages are not
     /// counted, a press saying why, the server refusing once and asked no more as the file is typed in; an agent asking its
@@ -3071,12 +3606,12 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
             Passenger.App.Mcp.PassengerTools agent = new(window);
             ModelContextProtocol.McpException refused = Assert.Throws<ModelContextProtocol.McpException>(() => Ui.Await(
-                agent.Usages(Path.Combine("Loose", "Outside.cs"), 5, 23), "usages' answer on a method of a file in no project"));
+                agent.CodeUsages(Path.Combine("Loose", "Outside.cs"), 5, 23), "usages' answer on a method of a file in no project"));
             Assert.Equal(new Passenger.Lsp.LanguageServerFailed(Passenger.Lsp.LspWords.InNoProject).Message, refused.Message);
             // What the symbol is stands, its documentation id said not to be had and why (#3377).
-            string card = Ui.Await(agent.SymbolInfo(Path.Combine("Loose", "Outside.cs"), 5, 23), "symbol_info's answer on a method of a file in no project");
+            string card = Ui.Await(agent.SymbolInfo(Path.Combine("Loose", "Outside.cs"), 5, 23), "code_symbol's answer on a method of a file in no project");
             Assert.True(card.Contains("Thrice(int value)", StringComparison.Ordinal) && card.Contains(Passenger.Lsp.LspWords.InNoProject.English, StringComparison.Ordinal),
-                $"symbol_info on Thrice in a file in no project answered '{card}', not its card and why its documentation id can't be had");
+                $"code_symbol on Thrice in a file in no project answered '{card}', not its card and why its documentation id can't be had");
 
             // An interface says its implementations are not counted beside its usages, and alone with usages turned off (#3377).
             int shape = Enumerable.Range(0, editor.Document.Snapshot.LineCount).First(line => editor.Document.Snapshot.GetLineText(line).Contains("interface IShape", StringComparison.Ordinal));
@@ -3148,7 +3683,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         string web = Path.Combine(folder, "Web", "Web.csproj");
         TestFolders.Write(folder, Path.Combine("Lib", "Lib.csproj"), TestProjects.Library());
         string service = TestFolders.Write(folder, Path.Combine("Lib", "Service.cs"),
-            "namespace Lib;\n\npublic static class Service\n{\n    public static int Twice(int value) => value * 2;\n\n    public static int Four() => Twice(2);\n}\n");
+            "namespace Lib;\n\npublic static class Service\n{\n    public static int Twice(int value) => value * 2;\n\n    public static int Four() => Twice(2);\n\n    private static int Six() => 6;\n}\n");
         TestFolders.Write(folder, Path.Combine("Lib", "Shapes.cs"), "namespace Lib;\n\npublic interface IShape\n{\n    int Sides { get; }\n}\n\npublic sealed class Square : IShape\n{\n    public int Sides => 4;\n}\n\npublic sealed class Triangle : IShape\n{\n    public int Sides => 3;\n}\n");
         TestFolders.Write(folder, Path.Combine("Web", "Program.cs"), "System.Console.WriteLine(Lib.Service.Twice(3));\n");
         TestFolders.Write(folder, Path.Combine("Web", "Circle.cs"), "sealed class Circle : Lib.IShape\n{\n    public int Sides => 0;\n}\n");
@@ -3173,8 +3708,14 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 () => $"Web's load to fail as Lib loads (C# {window.CSharpService?.State})", TimeSpan.FromMinutes(3));
             string without = Refusals.WithoutUnloaded("Web", window.CSharpService!.FailedLoadOf(web)!.Said).Uncapitalized().Shown;
 
+            // Its one use in Lib is gone to, the status bar saying that Web may have more (#4253).
             Ui.PlaceAfter(editor, "int Twi");
-            Ui.Run(window, AppActions.FindUsages);
+            Ui.Run(window, AppActions.GoToDeclaration);
+            Ui.WaitFor(() => editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line).Contains("Four()", StringComparison.Ordinal), () => $"Go to Declaration on Twice to go to its one use: {window.Status}");
+            Ui.WaitFor(() => window.Status == Refusals.WithoutUnloaded("Web", window.CSharpService!.FailedLoadOf(web)!.Said).Shown, () => $"what the search went without said, where the status bar says '{window.Status}'");
+
+            Ui.PlaceAfter(editor, "int Twi");
+            Ui.FindUsagesAtCaret(window);
             Ui.WaitFor(() => window.Find.Rows.Any(r => r.Usage is not null), () => $"Find Usages of Twice in the Find window ({window.Status})");
             Assert.True(window.Status?.EndsWith(without, StringComparison.Ordinal) == true,
                 $"Find Usages of Twice, which Web may use but did not load, said '{window.Status}', not that it went without Web's uses: '{without}'");
@@ -3186,6 +3727,50 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Assert.True(window.Status?.EndsWith(without, StringComparison.Ordinal) == true,
                 $"Show Usages of Twice, which Web may use but did not load, said '{window.Status}', not that it went without Web's uses: '{without}'");
             Ui.Press(window, "ESCAPE");
+        }
+        finally
+        {
+            window.Close();
+            TestFolders.Delete(folder);
+        }
+    }
+
+    /// <summary>What goes by every use of a member Web may use, which did not load (#4268): Safe Delete of Four, which Lib uses nowhere, asks
+    /// with what its search went without and leaves it, a private member is deleted unasked, and a rename of Four
+    /// says after what it did that it went without Web's uses.</summary>
+    private void Safe_delete_and_rename_of_a_member_a_project_that_failed_to_load_may_use_say_whose_uses_they_cant_see()
+    {
+        (string folder, string web, string service) = UnloadedUser();
+        MainWindow window = Ui.OpenFolder(folder);
+        try
+        {
+            window.OpenFile(service);
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            Ui.WaitFor(() => window.CSharpService is { IsReady: true } csharp && csharp.FailedLoadOf(web) is not null,
+                () => $"Web's load to fail as Lib loads (C# {window.CSharpService?.State})", TimeSpan.FromMinutes(3));
+            Words unseen = Refusals.WithoutUnloaded("Web", window.CSharpService!.FailedLoadOf(web)!.Said);
+            string without = unseen.Uncapitalized().Shown;
+            string Code() => editor.Document.Snapshot.ToString();
+            editor.Focus();
+            Ui.PlaceAfter(editor, "int Fou");
+            Ui.Run(window, AppActions.SafeDelete, settle: false);
+            ConfirmDialog asked = CodeEditsTests.Asked(window);
+            Assert.Contains(asked.GetVisualDescendants().OfType<TextBlock>(), t => t.Text?.Contains(unseen.Shown, StringComparison.Ordinal) == true);
+            Ui.Press(asked, "ESCAPE");
+            Ui.Settle();
+            Assert.Contains("int Four()", Code(), StringComparison.Ordinal);
+
+            Ui.PlaceAfter(editor, "int Si");
+            Ui.Run(window, AppActions.SafeDelete);
+            Ui.WaitFor(() => !Code().Contains("Six", StringComparison.Ordinal), () => $"Six, which no other project can use, deleted at once: {window.Status}");
+
+            Ui.PlaceAfter(editor, "int Fou");
+            Ui.Run(window, AppActions.Rename);
+            Ui.Settle();
+            window.KeyTextInput("Fourth");
+            Ui.Press(window, "ENTER");
+            Ui.WaitFor(() => Code().Contains("int Fourth()", StringComparison.Ordinal) && window.Status?.EndsWith(without, StringComparison.Ordinal) == true,
+                () => $"the rename to say that it went without Web's uses, not '{window.Status}'");
         }
         finally
         {
@@ -3300,6 +3885,14 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Assert.Empty(Increments());
             Assert.Contains(debuggerValue, editor.LineAnnotations);
 
+            // Its menu shows them and hides them as a click does.
+            Ui.RightClick(editor, editor.RowAbovePoint(3, 0, 0));
+            Ui.Choose(window.OpenContextMenu, Passenger.App.CSharp.AssistWords.SignpostShowComplexity.Shown);
+            Assert.Equal([(6, "+6"), (7, "+2")], Increments());
+            Ui.RightClick(editor, editor.RowAbovePoint(3, 0, 0));
+            Ui.Choose(window.OpenContextMenu, Passenger.App.CSharp.AssistWords.SignpostHideComplexity.Shown);
+            Assert.Empty(Increments());
+
             ClickScore(3);
             ClickScore(10);
             Assert.Equal([(12, "+21")], Increments());
@@ -3332,8 +3925,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.WaitFor(() => window.Assist.AtLine is UsagesPopup { Rows.Count: 3 }, () => $"the usages of total in Show Usages' popup ({window.Status})");
         UsagesPopup usages = (UsagesPopup)window.Assist.AtLine!;
         Assert.Equal("Usages of total  2 usages", usages.Title.English);
-        Assert.Equal([(4, "int total = 0;"), (7, "total += i * 2;"), (9, "return total;")], usages.Rows.Select(u => (u.Line, u.LineText.Trim())));
-        Assert.Equal(Languages.CSharp.UsageKind.Declaration, usages.Rows[0].Kind);
+        Assert.Equal([(7, "total += i * 2;"), (9, "return total;"), (4, "int total = 0;")], usages.Rows.Select(u => (u.Line, u.LineText.Trim())));
+        Assert.Equal(Languages.CSharp.UsageKind.Declaration, usages.Rows[^1].Kind);
         Border frame = PopupFrame.FrameOf(usages)!;
         UiRulesTests.HoldsToPopupRules("Show Usages", frame);
         Point top = frame.TranslatePoint(default, window)!.Value;
@@ -3341,7 +3934,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             $"Show Usages' popup opened at {top}, not under the caret at {caret}");
         Assert.False(window.Find.Searches.Contains("Usages of total"), "Show Usages listed the usages in the Find window as well as its popup");
 
-        Ui.Press(window, "DOWN");
         Ui.Press(window, "DOWN");
         Ui.Press(window, "ENTER");
         Assert.True(window.Assist.AtLine is null, "Show Usages' popup stayed open once a usage was chosen");
@@ -3360,7 +3952,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Settle();
         editor = window.EditorArea.CodeEditor;
         string Signpost() => string.Join(" / ", editor.RowsAbove.Where(r => editor.Document.Snapshot.GetLineFromOffset(r.Offset) == 0).SelectMany(r => r.Words).Select(w => w.Text));
-        Ui.WaitFor(() => Signpost() == "3 usages", () => $"Greeter's signpost counting its return type, its local and the new() making it: it says '{Signpost()}'");
+        Ui.WaitFor(() => Signpost() == "3 usages", () => $"Greeter's signpost counting its return type, its local and the new() making it: it says '{Signpost()}'; "
+            + (window.Session.WhyUsesUncounted(project.PathOf("Greeters.cs"))?.English ?? "every project that may use it has loaded by now"));
         Ui.Settle();
         // The view at the file's top stays there as the signpost lands over its first line (#2965).
         Assert.True(editor.ScrollOffset.Y == 0 && editor.RowAbovePoint(0, 0, 0) is not null,
@@ -3375,12 +3968,12 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Run(window, AppActions.ShowUsages);
         Ui.WaitFor(() => window.Assist.AtLine is UsagesPopup, () => $"Show Usages of Greeter ({window.Status})");
         UsagesPopup shown = (UsagesPopup)window.Assist.AtLine!;
-        Assert.True(shown.Title.English == "Usages of Greeter  3 usages" && Marked(shown.Rows).SequenceEqual(["1: Greeter", "7: Greeter", "9: Greeter new"]) && shown.Rows[0].Uses == 0,
+        Assert.True(shown.Title.English == "Usages of Greeter  3 usages" && Marked(shown.Rows).SequenceEqual(["7: Greeter", "9: Greeter new", "1: Greeter"]) && shown.Rows[^1].Uses == 0,
             $"Show Usages of Greeter, whose signpost counts 3 usages, shows '{shown.Title.English}': {string.Join("; ", Marked(shown.Rows))}");
         Ui.Click(shown.FindWindow);
         Ui.WaitFor(() => window.Find.Shown == "Usages of Greeter", "Open in Find Window to list Greeter's usages there");
-        Assert.Equal([("Declaration", "1 declaration"), ("Usage", "3 usages")], window.Find.Rows.Where(r => r.Depth == 0).Select(r => (r.Label, r.Detail)));
-        Assert.Equal(["1: Greeter", "7: Greeter", "9: Greeter new"], Marked(window.Find.Rows.Select(r => r.Usage).OfType<Usage>()));
+        Assert.Equal([("Usage", "3 usages"), ("Declaration", "1 declaration")], window.Find.Rows.Where(r => r.Depth == 0).Select(r => (r.Label, r.Detail)));
+        Assert.Equal(["7: Greeter", "9: Greeter new", "1: Greeter"], Marked(window.Find.Rows.Select(r => r.Usage).OfType<Usage>()));
 
         // In the narrowest window it is held to the editor as every popup at a line is, clear of the right stripe (#3097).
         ResetWindow(window, defaults, MainWindow.SmallestWidth, MainWindow.SmallestHeight);
@@ -3585,6 +4178,23 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Ui.Settle();
             Assert.True(shown.Text.Snapshot.ToString() == Crooked && File.ReadAllText(spaced) == Spaced,
                 $"One Undo of dotnet format's run left Crooked.cs as:\n{shown.Text.Snapshot}\nand Spaced.cs as:\n{File.ReadAllText(spaced)}");
+
+            // A file read in an encoding chosen for it keeps its letters, its breaks made one kind again (#4278).
+            FileEncoding cyrillic = new("windows-1251", 1251);
+            File.WriteAllBytes(crooked, cyrillic.Encoding.GetBytes("class  Имя\n{\n\n}\r\n"));
+            shown.Reload(overUnsaved: true);
+            shown.ReloadIn(cyrillic);
+            window.Assist.DotnetFormat = (_, _, _) =>
+            {
+                File.WriteAllBytes(crooked, cyrillic.Encoding.GetBytes("class Имя\n{\n\n}\r\n"));
+                return Task.FromResult<Words?>(null);
+            };
+            Ui.ChooseFromRowMenu(window, ExplorerRow(window, project.PathOf("Tidy"), Passenger.App.Explorer.NodeKind.Folder), "Code", "Reformat Code");
+            Ui.WaitFor(() => File.ReadAllBytes(crooked).AsSpan().SequenceEqual(cyrillic.Encoding.GetBytes("class Имя\n{\n\n}\n")),
+                () => $"the letters kept in their encoding, not {cyrillic.Encoding.GetString(File.ReadAllBytes(crooked))}");
+            Assert.Equal("class Имя\n{\n\n}\n", shown.Text.Snapshot.ToString());
+            File.WriteAllText(crooked, Crooked);
+            shown.Reload(overUnsaved: true);
         }
         finally
         {
@@ -3609,9 +4219,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     private const string Spaced = "class Spaced\n{\n    public static int Two( )\n    {\n        return   2;\n    }\n}\n";
     private const string SpacedLaid = "class Spaced\n{\n    public static int Two()\n    {\n        return 2;\n    }\n}\n";
 
-    /// <summary>Settings' Reformat on save: the person's first save of a C# file in the folder's repository asks, without
-    /// taking the keys, whether a save tidies C# files, a key the file's .editorconfig sets said as its own, and what is ticked
-    /// is turned on; then File, Save lays the changed file out as Reformat Code does before writing it, and one Undo takes
+    /// <summary>Settings' Reformat on save: the person's first Reformat Code of a C# file in the folder's repository asks
+    /// whether each save does it, a Yes turning on that setting alone; then File, Save lays the changed file out as Reformat Code does before writing it, and one Undo takes
     /// the layout back; a language server that does not answer in time leaves the file saved as typed, saying why; turned
     /// off, the file is saved as typed; and Optimize imports on save removes the unused usings and sorts the rest.</summary>
     private void Reformat_on_save_lays_a_file_out_before_writing_it_as_one_step_of_undo_and_without_the_server_or_turned_off_saves_it_as_typed()
@@ -3623,25 +4232,17 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument tabbed = window.EditorArea.Active!;
         string written = tabbed.Text.Snapshot.ToString();
-        editor.ApplyEdits([new TextEdit(written.Length, 0, "\n")]);
-        Ui.Run(window, AppActions.Save);
-        Ui.WaitFor(() => window.Questions.Showing(Declared.SaveFormatting) is not null, "the question whether a save tidies C# files, at the first save of one");
-        ConfirmDialog asked = window.Questions.Showing(Declared.SaveFormatting)!;
-        Assert.False(asked.IsActive, "The question took the keys from what the person was doing");
-        Assert.DoesNotContain(asked.GetVisualDescendants().OfType<Button>(), b => b.IsDefault);
-        CheckBox[] boxes = [.. asked.GetVisualDescendants().OfType<CheckBox>()];
-        Assert.Equal(["Reformat on save", "Optimize imports on save"], boxes.Select(b => b.Content as string));
-        Assert.True(asked.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Ensure a final line break on save: this file's .editorconfig sets insert_final_newline = true, which every save follows."),
-            "The question did not say the file's .editorconfig decides its final line break");
-        Ui.Click(boxes[1]);
-        Ui.ClickButton(asked, "Turn On");
+        // Its .editorconfig decides only the final line break, so the first Reformat Code asks whether each save does it.
+        editor.ApplyEdits([new TextEdit(written.Length, 0, "\n\n")]);
+        Ui.Run(window, AppActions.Reformat);
+        Ui.WaitFor(() => window.Questions.Showing(Declared.SaveFormatting) is not null, () => $"the question whether a save reformats C# files, after the first Reformat Code of one; the status bar says {window.Status}");
+        Ui.Click(window.Questions.Showing(Declared.SaveFormatting)!.Yes);
         Assert.True(window.Settings is { ReformatOnSave: true, OptimizeImportsOnSave: false, EnsureFinalLineBreak: false },
-            $"Turn On did not turn on what was ticked alone: Reformat on save {window.Settings.ReformatOnSave}, Optimize imports on save {window.Settings.OptimizeImportsOnSave}, a final line break {window.Settings.EnsureFinalLineBreak}");
-        editor.ApplyEdits([new TextEdit(written.Length, 1, string.Empty)]);
+            $"Yes did not turn on Reformat on save alone: {window.Settings.ReformatOnSave}, Optimize imports on save {window.Settings.OptimizeImportsOnSave}, a final line break {window.Settings.EnsureFinalLineBreak}");
+        editor.ApplyEdits([new TextEdit(0, tabbed.Text.Snapshot.Length, written)]);
         Ui.Run(window, AppActions.Save);
         Ui.WaitFor(() => !tabbed.IsModified, "Tabbed.cs saved as it was");
         Assert.True(File.ReadAllText(project.PathOf("Tabs/Tabbed.cs")) == written, $"Tabbed.cs was not saved back as it was:\n{File.ReadAllText(project.PathOf("Tabs/Tabbed.cs"))}");
-        Assert.True(window.Questions.Showing(Declared.SaveFormatting) is null && window.Questions.WasAsked(Declared.SaveFormatting), "The next save in the repository asked again");
 
         window.OpenFile(project.PathOf("Messy.cs"));
         OpenDocument document = window.EditorArea.Active!;
@@ -3698,13 +4299,13 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.PlaceAfter(editor, "\"text\";");
         window.KeyTextInput(" int deep = " + new string('(', 2_000) + "1" + new string(')', 2_000) + ";");
         Ui.WaitFor(() => document.Markers is [{ Kind: MarkerKind.Info }], "the note where the paste goes too deep");
-        Assert.Equal(Languages.CSharp.CSharpParsing.TooDeep, document.Markers[0].Message);
+        Assert.Equal(Passenger.App.CSharp.AssistWords.CSharpTooDeep.English, document.Markers[0].Message);
         Assert.Equal('(', editor.Document.Snapshot[document.Markers[0].Range.Start]);
         Assert.Null(server.For(document)?.Lsp);
 
         Ui.Run(window, EditorActions.Undo);
         Ui.WaitFor(() => server.For(document)?.Lsp is not null && document.Markers.Any(m => m.Kind == MarkerKind.Error), "the file back at the server, its error marked");
-        Assert.DoesNotContain(document.Markers, m => m.Message == Languages.CSharp.CSharpParsing.TooDeep);
+        Assert.DoesNotContain(document.Markers, m => m.Message == Passenger.App.CSharp.AssistWords.CSharpTooDeep.English);
     }
 
     private void Code_typed_below_a_comment_holding_line_breaks_only_roslyn_counts_is_squiggled_coloured_and_reformatted_in_place(MainWindow window)
@@ -3977,6 +4578,15 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Ui.Press(window, "ESCAPE");
         }
 
+        // On a keyword there is nothing to rename: no box opens, and the status bar says why.
+        foreach (string keyword in (string[])["List<int", "var"])
+        {
+            Ui.PlaceAfter(editor, keyword);
+            Ui.Run(window, AppActions.Rename);
+            Assert.True(window.Assist.Renaming is null && window.Status == App.CSharp.AssistWords.CannotBeRenamed.Shown,
+                $"Rename after \"{keyword}\" opened a box on \"{window.Assist.Renaming}\", the status bar saying \"{window.Status}\"");
+        }
+
         string[] fromInitializer = ["pendingOrders", "orders", "pendingOrderArray", "orderArray"];
         // The first question for the names is cancelled, as the server cancels one a change it took in made stale; they still come.
         Task cancelled = window.CSharpService!.Session!.Server.HoldNextAnswer(Passenger.Lsp.LspMethods.DispatchDocumentExtensionMessage, AsksNames,
@@ -4101,9 +4711,21 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         window.KeyTextInput("Value");
         Ui.WaitFor(() => popup.IsSettled && popup.Rows.Any(r => r.Where?.English.StartsWith("Separators.cs", StringComparison.Ordinal) == true), "the closed file's Value");
         Assert.Equal("Separators.cs:4", popup.Rows.First(r => r.Where?.English.StartsWith("Separators.cs", StringComparison.Ordinal) == true).Where?.English);
+        Assert.Null(popup.SaidUnder);
         Ui.Press(window, "ESCAPE");
 
         CodeEditor editor = window.EditorArea.CodeEditor;
+        // An indexer, by this[ as C# writes it (#3802).
+        string unindexed = editor.Document.Snapshot.ToString();
+        editor.ApplyEdits([new TextEdit(unindexed.IndexOf("    public int Value() => 1;", StringComparison.Ordinal), 0, "    public int this[string key] => 1;\n")]);
+        Ui.Settle();
+        Ui.Run(window, AppActions.GoToSymbol);
+        popup = Assert.IsType<SymbolPopup>(window.Popup);
+        window.KeyTextInput("this[");
+        Ui.WaitFor(() => popup.IsSettled && popup.Rows.Any(r => r.Name.StartsWith("this[string", StringComparison.Ordinal)), () => $"FirstSeparated's indexer, where {string.Join(", ", popup.Rows.Select(r => r.Name))} is listed ({popup.Said})");
+        Ui.Press(window, "ESCAPE");
+        Ui.Run(window, EditorActions.Undo);
+        Assert.Equal(unindexed, editor.Document.Snapshot.ToString());
         Ui.PlaceAfter(editor, "=> Separators.Va");
         Ui.Run(window, AppActions.GoToDeclaration);
         Ui.Settle();
@@ -4131,7 +4753,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Passenger.App.Mcp.Place declared = Assert.Single(Await(tools.Definition("Separated.cs", 14, 39), "the declaration an agent asks for"));
         Assert.Equal(("Separators.cs", 4, 23, "public static int Value()"), (declared.Path, declared.Line, declared.Column, declared.Text));
         Assert.Contains("14:38 public int Value() => Separators.Value();",
-            Assert.Single(Await(tools.Usages("Separators.cs", 4, 23), "the usages an agent asks for").Files, f => f.Path == "Separated.cs").Places!);
+            Assert.Single(Assert.IsType<Passenger.App.Mcp.UsagesFound>(Await(tools.CodeUsages("Separators.cs", 4, 23), "the usages an agent asks for")).Files, f => f.Path == "Separated.cs").Places!);
         ModelContextProtocol.Protocol.CallToolResult symbols = Await(tools.FindSymbol("FirstSeparated"), "the symbol an agent looks for");
         Assert.Contains(System.Text.Json.JsonDocument.Parse(((ModelContextProtocol.Protocol.TextContentBlock)symbols.Content[0]).Text).RootElement.EnumerateArray(),
             s => s.GetProperty("line").GetInt32() == 7);
@@ -4235,7 +4857,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Press(window, Ui.Shortcut(AppActions.Back));
         Assert.Equal("Int32.cs", window.EditorArea.Active?.Name);
         Ui.PlaceAfter(editor, "struct In");
-        Ui.Run(window, AppActions.FindUsages);
+        Ui.FindUsagesAtCaret(window);
         string program = PathNames.Canonical(project.PathOf("Program.cs"));
         Ui.WaitFor(() => window.Find.Rows.Any(r => r.Usage?.Path == program),
             () => $"Find Usages of Int32 in its decompiled source to list Program.cs's int, where it lists {string.Join(", ", window.Find.Rows.Select(r => r.Usage?.Path).OfType<string>().Distinct().Select(p => Path.GetFileName(p)))}, saying {window.Status}");
@@ -4584,7 +5206,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.RestOn(editor, key);
         Ui.WaitFor(() => window.Assist.HoverText is not null, "the key's hover card");
         string card = window.Assist.HoverText!;
-        Assert.True(card.Contains(" | var preferences", StringComparison.Ordinal) && card.Contains("Takes true or false", StringComparison.Ordinal)
+        Assert.True(card.Contains(PlacePath.Of("C# Coding Conventions", "var preferences").English, StringComparison.Ordinal) && card.Contains("Takes true or false", StringComparison.Ordinal)
             && card.Contains("Default: ", StringComparison.Ordinal), $"The card on csharp_style_var_elsewhere does not say its feature and group as the window writes a place, its values and default: {card}");
         window.MouseMove(new Point(1, 1), Avalonia.Input.RawInputModifiers.None);
 
@@ -5021,8 +5643,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.PlaceAfter(editor, "class Tur");
         Ui.Settle();
         Assert.True(window.Assist.FixMark is null, $"The bulb stands {window.Assist.FixMark} in plain text");
+        // Nor does what asks the C# server of the caret run there (#3802).
+        Assert.Equal(Refusals.NotCSharp.Shown, window.Actions.WhyNot(AppActions.CallHierarchy, window.Actions.Context())?.Shown);
         Assert.Null(Ui.Await(window.RenameAsync(path, "Turned.cs"), "the rename into C#"));
         Ui.WaitFor(() => window.Assist.FixMark is { Line: 0, Lit: false }, () => $"the bulb at the class's name once the file is C#, the caret never moved, not {window.Assist.FixMark}");
+        Assert.Null(window.Actions.WhyNot(AppActions.CallHierarchy, window.Actions.Context()));
         Ui.PlaceAfter(editor, "StringBui");
         Ui.WaitFor(() => window.Assist.FixMark is { Line: 2, Lit: true }, () => $"the bulb lit at the unresolved type of the file renamed into C#, not {window.Assist.FixMark}");
         Assert.Null(Ui.Await(window.RenameAsync(Path.ChangeExtension(path, ".cs"), "Turned.txt"), "the rename back"));
@@ -5051,7 +5676,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     {
         CodeEditor editor = OpenUnfixed(window);
         Ui.PlaceAfter(editor, "StringBui");
-        Ui.WaitFor(() => window.Assist.FixMark is var (_, _, lit) && lit, "the lit bulb beside the unresolved type, its own question answered");
+        // The bulb lights at the first part of its answer; a press before the last shares that question, and sends none.
+        Ui.WaitFor(() => window.Assist.FixMark is var (_, _, lit) && lit && !window.Assist.IsAskingOffers, "the lit bulb beside the unresolved type, its own question answered whole");
         Passenger.Lsp.LanguageServer server = window.CSharpService!.Session!.Server;
         (int line, int column) = (editor.CaretPosition.Line, editor.CaretPosition.Column);
         bool AtCaret(object asked) => FirstPartAt(asked, line, column);
@@ -5170,7 +5796,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         editor.Focus();
         Ui.WaitFor(() => editor.Markers.Any(m => m.Code == "CS0219"), () => $"the unused variable's warning, not [{string.Join(", ", editor.Markers.Select(m => m.Message))}]");
         Ui.PlaceAfter(editor, "int unu");
-        Ui.WaitFor(() => window.Assist.FixMark is var (_, _, lit) && lit, "the lit bulb beside the unused variable, its own question answered whole");
+        Ui.WaitFor(() => window.Assist.FixMark is var (_, _, lit) && lit && !window.Assist.IsAskingOffers, "the lit bulb beside the unused variable, its own question answered whole");
         Passenger.Lsp.LanguageServer server = window.CSharpService!.Session!.Server;
         TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
         Task held = server.HoldNextAnswer(Passenger.Roslyn.Extension.ExtensionMethods.CodeAction,
@@ -5275,6 +5901,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         File.WriteAllText(kept, System.Text.Json.JsonSerializer.Serialize(new Importables(project, [], [], false, [], [new ImportableNamespace("Kept.Elsewhere", ["Unknown"])])));
         Passenger.Lsp.LanguageServer server = window.CSharpService!.Session!.Server;
         Passenger.App.CSharp.ChoicePopup? popup = null;
+        Passenger.App.Settings.AppSettings lit = window.Settings;
+        // The list would take over a question of the light bulb's still under way, its first part come already, so nothing to hold.
+        window.ApplySettings(lit with { MarkFixes = Passenger.App.Settings.FixesMarked.Never });
         Passenger.Lsp.LspDocument.AsIfUncompiled = true;
         try
         {
@@ -5326,6 +5955,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         finally
         {
             Passenger.Lsp.LspDocument.AsIfUncompiled = false;
+            window.ApplySettings(lit);
             File.Delete(kept);
         }
     }
@@ -5379,6 +6009,73 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.WaitFor(() => editor.Document.Snapshot.ToString().StartsWith("using System.Linq;\nusing Queries;\n", StringComparison.Ordinal),
             () => $"Queries' using to be written under System.Linq's:\n{editor.Document.Snapshot}");
         Ui.WaitFor(() => !Uninferred(), "the call to bind to Queries' FirstOrDefaultAsync once its using is written");
+    }
+
+    private const string ShelfFix = "Implement interface";
+
+    /// <summary>Show Fixes and Refactorings open after the name of an interface a class typed at Program.cs's end has yet to
+    /// implement, once it offers that and its Fix All.</summary>
+    private CodeEditor FixesOfAnUnimplementedInterface(MainWindow window)
+    {
+        Open(window, "Program.cs");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.Selections = SelectionSet.Single(editor.Document.Snapshot.Length);
+        editor.ApplyEdits([new TextEdit(editor.Document.Snapshot.Length, 0, "\ninterface IPricing\n{\n    int Price(int of);\n    string Name { get; }\n}\n\nclass Shelf : IPricing\n{\n}\n")]);
+        Ui.PlaceAfter(editor, "class Shelf : IPricing");
+        Ui.ShowFixes(window);
+        Ui.WaitFor(() => window.Assist.Offered.Contains(ShelfFix) && window.Assist.Offered.Contains($"Fix All: {ShelfFix}"),
+            () => $"the offers to implement IPricing, where it offers {string.Join("; ", window.Assist.Offered)}");
+        Ui.Settle();
+        return editor;
+    }
+
+    /// <summary>#3587: letters typed on the list of fixes leave the rows that hold them, the first chosen; Backspace takes one
+    /// back, Escape all of them, the list still open, and the next Escape closes it; one no row holds leaves none, and typing
+    /// goes on.</summary>
+    private void Letters_typed_on_the_list_of_fixes_narrow_it_and_are_taken_back_before_it_closes(MainWindow window)
+    {
+        CodeEditor editor = FixesOfAnUnimplementedInterface(window);
+        string[] all = [.. window.Assist.Offered];
+        string text = editor.Document.Snapshot.ToString();
+        string[] Holding(string typed) => [.. all.Where(title => title.Contains(typed, StringComparison.OrdinalIgnoreCase))];
+        window.KeyTextInput("expl");
+        Ui.Settle();
+        Assert.True(Holding("expl").Length is > 0 and var few && few < all.Length && window.Assist.Offered.SequenceEqual(Holding("expl")),
+            $"'expl' typed on [{string.Join("; ", all)}] leaves [{string.Join("; ", window.Assist.Offered)}]");
+        // An emoji of four characters, which no row holds and one Backspace takes back.
+        window.KeyTextInput("\U0001F44D\U0001F3FD");
+        Ui.Settle();
+        Assert.Empty(window.Assist.Offered);
+        Ui.Press(window, "BACK_SPACE");
+        Assert.Equal(Holding("expl"), window.Assist.Offered);
+        Ui.Press(window, "ESCAPE");
+        Assert.Equal(all, window.Assist.Offered);
+        Ui.Press(window, "ESCAPE");
+        Assert.True(window.Assist.Offered.Count == 0 && editor.IsFocused && editor.Document.Snapshot.ToString() == text,
+            $"Escape with no letters typed left the list {(window.Assist.Offered.Count == 0 ? "closed" : "open")}, the file:\n{editor.Document.Snapshot}");
+    }
+
+    /// <summary>#3571: once Implement Interface is made the first body it wrote is selected, so what is typed takes the
+    /// throw's place, and Undo puts the caret back after the interface's name; the list's Fix Alls stand after its fixes.</summary>
+    private void Implement_interface_selects_the_first_body_it_leaves_to_write_and_undo_puts_the_caret_back(MainWindow window)
+    {
+        CodeEditor editor = FixesOfAnUnimplementedInterface(window);
+        int caret = editor.Selections.Primary.Caret;
+        string before = editor.Document.Snapshot.ToString();
+        int wide = window.Assist.Offered.ToList().FindIndex(title => title.StartsWith("Fix All", StringComparison.Ordinal));
+        Assert.True(wide > window.Assist.Offered.ToList().FindLastIndex(title => title.StartsWith("Implement", StringComparison.Ordinal)),
+            $"A Fix All stands among the fixes: {string.Join("; ", window.Assist.Offered)}");
+        Choose(window, ShelfFix);
+        Ui.WaitFor(() => editor.Document.Snapshot.ToString().Contains("NotImplementedException", StringComparison.Ordinal), "IPricing to be implemented");
+        Ui.Settle();
+        Selection chosen = editor.Selections.Primary;
+        string written = editor.Document.Snapshot.ToString();
+        string body = editor.Document.Snapshot.GetText(chosen.Start, chosen.Length);
+        Assert.True(body.StartsWith("throw new", StringComparison.Ordinal) && body.TrimEnd(';').EndsWith("NotImplementedException()", StringComparison.Ordinal)
+            && written.IndexOf("throw", StringComparison.Ordinal) == chosen.Start, $"Implement Interface left '{body}' selected in:\n{written}");
+        Ui.Run(window, EditorActions.Undo);
+        Assert.True(editor.Document.Snapshot.ToString() == before && editor.Selections.Primary == Selection.At(caret),
+            $"Undo of Implement Interface left {editor.Selections.Primary}, not the caret at {caret}, in:\n{editor.Document.Snapshot}");
     }
 
     private void A_fix_the_language_server_will_not_make_once_chosen_says_why_in_the_status_bar(MainWindow window)
@@ -5931,6 +6628,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         string code = editor.Document.Snapshot.ToString();
         int After(string text) => code.IndexOf(text, StringComparison.Ordinal) + text.Length;
         Ui.WaitFor(() => editor.InlayHints.Any(h => h.Kind == InlayHintKind.Type), "the type name hints");
+        Assert.DoesNotContain(editor.InlayHints, h => h.Data is Passenger.App.CSharp.CSharpDocument.InterceptedCall);
 
         // None where the code shows the type: new List<int>(), a declared Func, a declared List.
         Assert.Equal(
@@ -6280,7 +6978,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             window.OpenFile(triangle);
             Ui.PlaceAfter(window.EditorArea.CodeEditor, "Triangle Ma");
             int searchesBefore = window.Find.Searches.Count;
-            Ui.Run(window, AppActions.FindUsages);
+            Ui.FindUsagesAtCaret(window);
             Ui.WaitFor(() => window.Find.Searches.Count > searchesBefore && window.Find.Rows.Any(r => r.Usage is not null), "the usages in the Find window");
             string[] usages = [.. window.Find.Rows.Where(r => r.Usage is not null).Select(r => r.Label)];
             Assert.True(usages.Contains("public static Triangle Run() => Triangle.Make();"),
@@ -6304,6 +7002,26 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         }
     }
 
+    /// <summary>Structure opened by its shortcut takes the arrows the first time, its list filled after it had the keys: they
+    /// pass on to the row it chose, and Enter goes where Down went (#3574).</summary>
+    private void Structure_opened_by_its_shortcut_the_first_time_takes_the_arrows_once_its_members_come(MainWindow window)
+    {
+        Open(window, "Shapes.cs");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.Select(new Passenger.Text.TextRange(0, 0));
+        editor.Focus();
+        Assert.False(window.DockHost.IsShown(ToolWindowIds.Structure), "Structure stood open before its shortcut opened it");
+        Ui.Run(window, AppActions.ShowStructure);
+        ListBox list = window.StructureView.GetVisualDescendants().OfType<ListBox>().First();
+        Ui.WaitFor(() => list.ItemCount > 1 && list.IsKeyboardFocusWithin, () => $"Structure's list of {list.ItemCount} members to take the keys, on {window.FocusManager?.GetFocusedElement()?.GetType().Name ?? "nothing"}");
+        int chosen = list.SelectedIndex;
+        Ui.Press(window, "DOWN");
+        Assert.True(list.SelectedIndex == chosen + 1, $"Down in Structure went from row {chosen} to {list.SelectedIndex}");
+        Ui.Press(window, "ENTER");
+        Assert.True(editor.CaretPosition.Line > 0, "Enter on Structure's row went to no member");
+        window.DockHost.Hide(ToolWindowIds.Structure);
+    }
+
     /// <summary>Find Usages' keys put the keys on its results, the first usage chosen, so Down goes on to the next usage
     /// and Enter opens it, where the keys stayed in the editor and Down moved its caret.</summary>
     private void Find_usages_gives_its_results_the_keys_so_Down_and_Enter_open_the_next_usage(MainWindow window)
@@ -6312,7 +7030,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         FindView find = window.Find;
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "int tot");
         int searchesBefore = find.Searches.Count;
-        Ui.Run(window, AppActions.FindUsages);
+        Ui.FindUsagesAtCaret(window);
         Ui.WaitFor(() => find.Searches.Count > searchesBefore && find.Rows.Count(r => r.Usage is not null) == 3, "the usages in the Find window");
         Avalonia.Controls.ListBox list = find.GetVisualDescendants().OfType<Avalonia.Controls.ListBox>().Single();
         Assert.True(window.FocusManager?.GetFocusedElement() is Avalonia.Visual focused && list.IsVisualAncestorOf(focused),
@@ -6330,6 +7048,72 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.True(window.EditorArea.CodeEditor.CaretPosition == new TextPosition(second.Line, second.Column) && window.EditorArea.CodeEditor.IsFocused,
             $"Down and Enter in Find Usages' results left the caret at {window.EditorArea.CodeEditor.CaretPosition}, not at the second usage {second.Line}:{second.Column}");
         Assert.Equal(File.ReadAllText(project.PathOf("Loop.cs")), window.EditorArea.Active!.Text.Snapshot.ToString());
+    }
+
+    /// <summary>With the keys on a usage in the Find window, or a caller in the Hierarchy window, Rename renames the symbol the
+    /// list was asked for, or the caller chosen, the caret in the code standing on another name; the list then goes by the new
+    /// name, its rows of files not open too, and by the old one once that is taken back. A text search's rows name none.</summary>
+    [AvaloniaFact]
+    public void Rename_in_a_list_of_a_symbols_usages_or_callers_renames_the_symbol()
+    {
+        MainWindow window = project.Open("Helper.cs");
+        FindView find = window.Find;
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Ui.PlaceAfter(editor, "static int Tw");
+        Ui.FindUsagesAtCaret(window);
+        Ui.WaitFor(() => find.Shown == Passenger.App.CSharp.AssistWords.UsagesOf("Twice").English && find.IsKeyboardFocusWithin, "Twice's usages, with the keys");
+        Ui.PlaceAfter(editor, "class Hel");
+        Assert.True(find.IsKeyboardFocusWithin, "The caret put elsewhere in the code took the keys from the usages");
+        foreach (string id in (string[])[AppActions.Rename, AppActions.SafeDelete, AppActions.Move, AppActions.ChangeSignature, AppActions.FindUsages])
+        {
+            Assert.True(window.Actions.WhyNot(id, window.Actions.Context()) is null, $"{id} on a usage is greyed: {window.Actions.WhyNot(id, window.Actions.Context())?.English}");
+        }
+        RenameTo("Twice", "Doubled");
+        Assert.Contains("static int Doubled(int value)", window.EditorArea.Active!.Text.Snapshot.ToString(), StringComparison.Ordinal);
+        Ui.WaitFor(() => find.Shown == Passenger.App.CSharp.AssistWords.UsagesOf("Doubled").English && find.Rows.All(r => r.Usage?.LineText.Contains("Twice", StringComparison.Ordinal) != true),
+            () => $"the usages under the new name, where the tab is {find.Shown} over {string.Join(" | ", find.Rows.Select(r => r.Label))}");
+        FindRow use = find.Rows.Single(r => r.Usage is { } usage && usage.Path == PathNames.Canonical(project.PathOf("Program.cs")));
+        Assert.Equal("Doubled", use.Usage!.LineText.Substring(use.Usage.Column, use.Usage.Length));
+
+        // Safe Delete asks of the same symbol from the list as it stands now, and Undo gives the list its old name back.
+        find.FocusRows();
+        Ui.Run(window, AppActions.SafeDelete);
+        Ui.WaitFor(() => window.OwnedWindows.OfType<ConfirmDialog>().Any(), "Safe Delete to list the usages of Doubled");
+        Ui.ClickButton(window.OwnedWindows.OfType<ConfirmDialog>().Single(), "Cancel");
+        CommandHistory.Command renamed = window.EditorArea.Commands.ToUndo(null) ?? throw new Xunit.Sdk.XunitException("The rename left Undo no command");
+        Assert.Null(Ui.Await(window.EditorArea.Commands.PutAsync(renamed, redo: false, put => put()), "the rename taken back").Why?.English);
+        Ui.WaitFor(() => find.Shown == Passenger.App.CSharp.AssistWords.UsagesOf("Twice").English && find.Rows.Any(r => r.Usage?.LineText.Contains("Helper.Twice", StringComparison.Ordinal) == true),
+            () => $"the usages under the old name again, where the tab is {find.Shown}");
+
+        // A caller chosen is renamed itself, the hierarchy standing on it by its new name.
+        editor.Focus();
+        Ui.PlaceAfter(editor, "static int Tw");
+        Assert.Null(Ui.Await(window.ShowCallHierarchyAsync(), "the call hierarchy")?.English);
+        ListBox callers = window.Hierarchy.GetVisualDescendants().OfType<ListBox>().First();
+        callers.SelectedItem = window.Hierarchy.Rows.Single(r => r.Depth == 1);
+        ListKeys.Hold(callers);
+        Assert.Equal("Main", window.Hierarchy.Symbol?.Name);
+        callers.SelectedItem = window.Hierarchy.Rows[0];
+        ListKeys.Hold(callers);
+        RenameTo("Twice", "Doubled");
+        Ui.WaitFor(() => window.Hierarchy.Asked?.Name == "Doubled" && window.Hierarchy.Rows.Count == 2 && window.Hierarchy.Rows[0].Node.Item.Name.Contains("Doubled", StringComparison.Ordinal),
+            () => $"the hierarchy under the new name, where it lists {string.Join(" | ", window.Hierarchy.Rows.Select(r => r.Node.Item.Name))}");
+
+        // A search of text's rows name no symbol.
+        find.ShowMatches(Words.Verbatim("text"), [new Usage(PathNames.Canonical(project.PathOf("Helper.cs")), 0, 0, 6, "static class Helper", Passenger.Languages.CSharp.UsageKind.Other, "Sample")]);
+        window.ShowToolWindow(ToolWindowIds.Find);
+        find.FocusRows();
+        Assert.Equal(Refusals.KeysInWindow(ToolWindowTitles.Find), window.Actions.WhyNot(AppActions.Rename, window.Actions.Context()));
+        window.Close();
+
+        void RenameTo(string name, string to)
+        {
+            Ui.Run(window, AppActions.Rename);
+            Ui.WaitFor(() => window.Assist.Renaming == name, () => $"the rename box on {name}, asked for in its list, where it is on {window.Assist.Renaming} ({window.Status})");
+            window.KeyTextInput(to);
+            Ui.Press(window, "ENTER");
+            Ui.WaitFor(() => window.EditorArea.Active?.Text.Snapshot.ToString().Contains($"static int {to}(", StringComparison.Ordinal) == true, () => $"{name} renamed ({window.Status})");
+        }
     }
 
     private void Call_and_type_hierarchies_show_who_calls_a_method_and_what_derives_from_a_type(MainWindow window)
@@ -6476,8 +7260,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.Equal((false, "The dependency map shows the solution as its code stands"), (heard.Outcome?.Failed, heard.Outcome?.Said.English));
         DependencyMapView map = window.DependencyMapWindow;
         Ui.WaitFor(() => map.Chosen?.Name == "Both(Dial, IGauge)" && !map.IsReading, () => $"the map chosen at Readings.Both, not {map.Chosen?.Name ?? "nothing"} ({map.Said})");
-        Assert.True(window.EditorArea.Active?.Tool?.Window.Id == ToolWindowIds.DependencyMap,
-            $"the map opened among the editors, where {window.EditorArea.Active?.Name} is shown");
+        Assert.True(window.DockHost.IsShown(ToolWindowIds.CodeQuality) && map.IsEffectivelyVisible, "the map is not the tab of Code Quality its action opened");
         Assert.Equal(["Sample project", "  <global namespace> namespace", "    Readings class", "      Both(Dial, IGauge) method"],
             [.. map.Rows.Where(r => r.Node.Name is "Sample" or "<global namespace>" or "Readings" || r.Node.Parent?.Name == "Readings")
                 .Select(r => $"{new string(' ', r.Depth * 2)}{r.Node.Name} {r.Node.Kind}")]);
@@ -6543,7 +7326,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.WaitFor(() => window.EditorArea.Active?.Name == "Gauges.cs" && window.EditorArea.CodeEditor.CaretPosition.Line == 5,
             () => $"Enter on Dial's row going to its declaration, not {window.EditorArea.Active?.Name}:{window.EditorArea.CodeEditor.CaretPosition.Line + 1}");
         window.EditorArea.CodeEditor.GoTo(new TextPosition(0, 0));
-        window.ShowToolWindow(ToolWindowIds.DependencyMap);
+        window.ShowCodeQuality(CodeQualityTab.Map);
         Ui.Settle();
         Ui.DoubleClick(map.Picture, map.Picture.Shown(dial)!.Value.Center);
         Ui.WaitFor(() => window.EditorArea.Active?.Name == "Gauges.cs" && window.EditorArea.CodeEditor.CaretPosition.Line == 5,
@@ -6553,7 +7336,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         (double width, double height) = (window.Width, window.Height);
         window.Width = MainWindow.SmallestWidth;
         window.Height = MainWindow.SmallestHeight;
-        window.ShowToolWindow(ToolWindowIds.DependencyMap);
+        window.ShowCodeQuality(CodeQualityTab.Map);
         Ui.Settle();
         Rect small = map.Picture.Shown(dial)!.Value;
         Assert.True(new Rect(map.Picture.Bounds.Size).Contains(small.Center), $"Dial stands at {small} in the smallest window's map of {map.Picture.Bounds.Size}");
@@ -6568,7 +7351,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         map.Choose(map.Rows.Single(r => r.Node.Name == "Both(Dial, IGauge)").Node, fromPicture: false);
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "any.Read()");
         window.KeyTextInput(" + Area.Of(1, 1)");
-        window.ShowToolWindow(ToolWindowIds.DependencyMap);
+        window.ShowCodeQuality(CodeQualityTab.Map);
         Ui.WaitFor(() => map.EdgeRows.Any(e => e.Words.English == "Uses Area: calls 1"),
             () => $"the map following Both's call of Area.Of, its edges [{string.Join("; ", map.EdgeRows.Select(e => e.Words))}]");
         window.OpenFile(project.PathOf("Gauges.cs"));
@@ -6592,6 +7375,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// moving a place alone; an agent reads it; Rename renames a member at its declaration, its uses and the diagram too.</summary>
     private void A_class_diagram_lists_its_types_members_and_lines_adds_related_types_saves_as_a_cd_and_keeps_a_visual_studio_cd_whole_but_for_a_move_and_renames_a_member_through_rename(MainWindow window)
     {
+        // Among the editors, as a person gives a large drawing the room.
+        window.DockHost.SetMode(window.DockHost[ToolWindowIds.CodeQuality], Passenger.App.Docking.ToolMode.Editor);
         Open(window, "Figures.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         // Disc made to hold Points, which the diagram shows as a collection's line.
@@ -6641,6 +7426,16 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         }
         Ui.Settle();
         Assert.Equal(["Disc -> Figure: inherits", "Corners -> Point: fieldType many"], Lines());
+
+        // In no file yet, it goes by no click that doesn't ask: not its close, the map shown in its place, the folder left or the window closed.
+        foreach ((string leaving, Action leave) in ((string, Action)[])[("Close Diagram", () => window.Actions.Run(AppActions.DiagramClose)),
+            ("Show Dependency Map", () => window.Actions.Run(AppActions.ShowDependencyMap)), ("Close Solution", () => window.CloseSolution()), ("closing the window", window.Close)])
+        {
+            leave();
+            Ui.Press(DialogButtonsTests.Check(Unsaved(leaving)), "ESCAPE");
+            Ui.Settle();
+            Assert.True(window.IsVisible && map.Diagram is { Path: null } && map.Graph.Roots.Count == 3, $"{leaving}, called off, let the new class diagram go");
+        }
 
         // Saved as a .cd in the project's folder, where an agent's tools reach, put away, and opened again as it was.
         string folder = Directory.CreateDirectory(project.PathOf("Diagrams")).FullName;
@@ -6767,7 +7562,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Press(window, "ENTER");
         string renamed = shapesCode.Replace("Sides", "Edges", StringComparison.Ordinal);
         Ui.WaitFor(() => ShapesCode() == renamed, () => $"Shapes.cs with both Sides renamed Edges, not:\n{ShapesCode()}");
-        window.ShowToolWindow(ToolWindowIds.DependencyMap);
+        window.ShowCodeQuality(CodeQualityTab.Map);
         Ui.WaitFor(() => Rows().Count(r => r == "    Edges property · int · public") == 2 && !Rows().Any(r => r.Contains("Sides", StringComparison.Ordinal)) && !map.IsReading,
             () => $"the diagram following the rename, its rows [{string.Join("; ", Rows())}]");
         window.OpenFile(project.PathOf("Shapes.cs"));
@@ -6782,7 +7577,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         {
             window.Confirm = asks;
         }
-        window.ShowToolWindow(ToolWindowIds.DependencyMap);
+        window.ShowCodeQuality(CodeQualityTab.Map);
         Ui.WaitFor(() => Rows().Count(r => r == "    Sides property · int · public") == 2 && !map.IsReading, () => $"the diagram following Undo, its rows [{string.Join("; ", Rows())}]");
         // The row's menu greys a field's refactoring as the keys do, and runs the same Rename, which Escape leaves undone.
         MapRow again = map.Rows.First(r => r.Node.Name == "Sides" && MapDiagram.TypeOf(r.Node).Name == "IShape");
@@ -6803,13 +7598,51 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.WaitFor(() => File.ReadAllText(shapes).Contains("<FileName>Figures.cs</FileName>", StringComparison.Ordinal),
             () => $"Figure added to Shapes.cd naming Figures.cs, not:\n{File.ReadAllText(shapes)}");
 
-        window.Actions.Run(AppActions.DiagramClose);
+        // Its file renamed, the diagram is of it under its new name, and its changes go there; its file gone, it closes (#4289).
+        string renamedTo = Path.Combine(folder, "Forms.cd");
+        Assert.Null(Ui.Await(window.RenameAsync(shapes, "Forms.cd"), "the rename of Shapes.cd"));
+        Assert.True(map.Diagram?.Path is { } named && PathNames.Same(named, renamedTo), $"The diagram shown is of {map.Diagram?.Path} once its file is Forms.cd");
+        string beforeStep = File.ReadAllText(renamedTo);
+        window.ShowCodeQuality(CodeQualityTab.Map);
+        Ui.WaitFor(() => map.Diagram is { Read: true } && !map.IsReading, "Forms.cd's diagram read");
+        Ui.Settle();
+        box = map.Picture.Shown(map.Graph.Roots.Single(r => r.Name == "Square"))!.Value;
+        Ui.Click(map.Picture, new Point(box.X + (box.Width / 2), box.Y + 10));
+        Ui.Press(window, "alt RIGHT");
+        Ui.WaitFor(() => File.ReadAllText(renamedTo) != beforeStep, () => $"a type moved in the renamed diagram to be written: {window.Status}");
+        Assert.False(File.Exists(shapes), "The renamed diagram's change was written under its old name");
+        File.Delete(renamedTo);
+        Ui.WaitFor(() => map.Diagram is null, () => $"the diagram to close with its file: {window.Status}");
+
+        // One made by Show in Class Diagram alone closes unasked; one built on is let go of by Discard.
+        foreach (bool built in (bool[])[false, true])
+        {
+            window.OpenFile(project.PathOf("Figures.cs"));
+            Ui.PlaceAfter(editor, "class Fig");
+            Run(AppActions.ShowInClassDiagram, MapWords.TypeShown(Words.Verbatim("Figure")).English);
+            if (built)
+            {
+                Run(AppActions.DiagramAddDerived, MapWords.TypesAdded(1).English);
+            }
+            window.Actions.Run(AppActions.DiagramClose);
+            if (built)
+            {
+                Ui.ClickButton(Unsaved("Close Diagram"), MapWords.DiscardDiagram.Shown);
+            }
+            Ui.WaitFor(() => map.Diagram is null, "the new class diagram closed");
+        }
         Directory.Delete(folder, recursive: true);
         window.OpenFile(project.PathOf("Figures.cs"));
         int at = editor.Document.Snapshot.ToString().IndexOf(corners, StringComparison.Ordinal);
         editor.Select(new TextRange(at, corners.Length));
         Ui.Press(window, "BACK");
         Ui.Settle();
+
+        ChoiceDialog Unsaved(string leaving)
+        {
+            Ui.WaitFor(() => window.OwnedWindows.OfType<ChoiceDialog>().Any(d => d.IsVisible), () => $"the question of the new class diagram as {leaving} would end it: {window.Status}");
+            return window.OwnedWindows.OfType<ChoiceDialog>().Single(d => d.IsVisible);
+        }
 
         void Run(string action, string told)
         {
@@ -7180,6 +8013,49 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         }
     }
 
+    /// <summary>A card of a long signature beside the completion list (#4314): at Passenger's own size it stands beside it, its
+    /// signature a part a line and none broken; at a size so large that no place holds each part whole, it stands where it
+    /// shows all of itself, its parts broken, rather than over the list, scrolled to a few lines.</summary>
+    private void An_items_card_stands_beside_the_list_where_only_the_parts_of_its_signature_stand_apart_and_else_where_it_shows_most_of_itself(MainWindow window, AppSettings defaults)
+    {
+        foreach (double size in new[] { AppSettings.OwnCodeSize, 30 })
+        {
+            window.Width = 1400;
+            window.Height = 880;
+            Open(window, "Captures.cs");
+            try
+            {
+                window.ApplySettings(window.Settings with { EditorFontSize = size });
+                Ui.Settle();
+                CodeEditor editor = window.EditorArea.CodeEditor;
+                Ui.PlaceAfter(editor, "// Typed here.");
+                editor.ScrollTo(new Vector(0, editor.ScrollOffset.Y + editor.PointOf(editor.Selections.Primary.Caret).Y - (editor.Bounds.Height * 0.75)));
+                editor.Focus();
+                Ui.Press(window, "ENTER");
+                window.KeyTextInput("Captures.");
+                Ui.WaitFor(() => window.Assist.CompletionChosen == "ReadEveryAsync<>" && window.Assist.ItemCard is not null,
+                    () => $"ReadEveryAsync chosen with its card, where the list holds [{string.Join(", ", window.Assist.CompletionLabels.Take(10))}]");
+                Ui.Settle();
+                Border card = window.Assist.ItemCard!;
+                int broken = card.GetVisualDescendants().OfType<ColouredCode>().Where(code => code.IsEffectivelyVisible).Sum(code => code.LinesBroken);
+                (Rect list, Rect at) = window.Assist.ItemCardPlace!.Value;
+                if (size == AppSettings.OwnCodeSize)
+                {
+                    Assert.True(at.X >= list.Right || at.Right <= list.X, $"At {size} the card at {at} stands over or under the list at {list}, over the code, though beside it each part of its signature stands whole");
+                    Assert.True(broken == 0, $"At {size} the card at {at} breaks {broken} parts of its signature");
+                    continue;
+                }
+                Assert.True(broken > 0, $"At {size} the card at {at} holds each part of its signature whole, so nothing here had to give way");
+                double shown = card.GetVisualDescendants().OfType<ScrollViewer>().Where(s => s.Content is StackPanel).Select(s => Math.Min(1, s.Viewport.Height / s.Extent.Height)).FirstOrDefault(1);
+                Assert.True(shown > 0.9, $"At {size} the card at {at} by the list at {list} shows {shown:P0} of itself, where beside the list it would show all but all of it");
+            }
+            finally
+            {
+                ResetWindow(window, defaults);
+            }
+        }
+    }
+
     /// <summary>The sizes a card placed beside the list is laid out at past which it is taken to be placed without end.</summary>
     private const int EndlessSizes = 40;
 
@@ -7267,6 +8143,29 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         {
             Volatile.Write(ref watching, false);
             released.TrySetResult();
+        }
+
+        // Until the person moves, the first row is the one chosen, at the list's top, whatever joins it (#3579).
+        TaskCompletionSource unmoved = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task heldFirst = server.HoldNextAnswer(Passenger.Roslyn.Extension.ExtensionMethods.LaterCompletion, _ => true, unmoved.Task);
+        try
+        {
+            TypedPumped("S");
+            Ui.AwaitPumped(heldFirst, "the types of namespaces not imported, come and held unanswered");
+            IReadOnlyList<string> inScope = window.Assist.CompletionLabels;
+            unmoved.SetResult();
+            Ui.WaitFor(() => window.Assist.CompletionLabels.Any(label => !inScope.Contains(label)), "the types of namespaces not imported joining the list unmoved");
+            IReadOnlyList<string> joined = window.Assist.CompletionLabels;
+            // Those written as typed come first, in scope before the rest.
+            string[] capitals = [.. inScope.TakeWhile(l => l[0] == 'S')];
+            Assert.True(window.Assist.CompletionChosen == joined[0] && joined[0] == inScope[0] && joined.Take(capitals.Length).SequenceEqual(capitals),
+                $"In scope for S were [{string.Join(", ", inScope.Take(6))}], and joined by the rest [{string.Join(", ", joined.Take(6))}] with {window.Assist.CompletionChosen} chosen, not the first with the rest after them");
+            Ui.Press(window, "ESCAPE");
+            Erased(1);
+        }
+        finally
+        {
+            unmoved.TrySetResult();
         }
 
         TaskCompletionSource releasedAgain = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -7460,7 +8359,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         window.DockHost.Hide(ToolWindowIds.Structure);
         window.DockHost.Hide(ToolWindowIds.Problems);
         window.DockHost.Hide(ToolWindowIds.Run);
-        window.DockHost.Hide(ToolWindowIds.DependencyMap);
+        window.DockHost.Hide(ToolWindowIds.CodeQuality);
+        window.DockHost.SetMode(window.DockHost[ToolWindowIds.CodeQuality], Passenger.App.Docking.ToolMode.Docked);
         List<(string Path, string Text)> dirty = [];
         foreach (OpenDocument open in window.EditorArea.Documents.ToList())
         {
@@ -7708,6 +8608,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 + "    public override int Size() => 1;\n}\n\nstatic class Meters\n{\n"
                 + "    static int Sum(IMeter any, Analog analog, Crate crate, Chest chest) => any.Read() + analog.Read() + crate.Size() + chest.Size();\n\n"
                 + "    static Crate Made() => new();\n}\n");
+            File.WriteAllText(PathOf("Checks.cs"), "using System;\n\nclass Checks\n{\n    public Checks() { }\n\n    [Fact]\n    public void Adds() { }\n\n    [SetsUp]\n    public void Ready() { }\n\n"
+                + "    public void Helper() { }\n\n    public override string ToString() => \"checks\";\n}\n\nclass FactAttribute : Attribute { }\n\nclass SetsUpAttribute : Attribute { }\n");
             File.WriteAllText(PathOf("Area.cs"), "static class Area\n{\n    public static int Of(int width, int height) => width * height;\n    public static int Room() => Of(3, 4);\n}\n");
             File.WriteAllText(PathOf("Point.cs"), "class Point\n{\n    public int X { get; }\n    public int Y { get; }\n}\n");
             File.WriteAllText(PathOf("Selected.cs"), SelectedLines);
@@ -7766,6 +8668,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 + "        return total / count;\n    }\n}\n");
             File.WriteAllText(PathOf("Casts.cs"), "static class Casts\n{\n    public static int Three() => (int)3;\n}\n");
             File.WriteAllText(PathOf("Kinds.cs"), KindsCode);
+            File.WriteAllText(PathOf("Wares.cs"), "partial class Ware\n{\n    public int Price => 1;\n}\n\npartial class Ware\n{\n    public virtual int Weight() => Price;\n}\n\n"
+                + "class Tin : Ware\n{\n    public override int Weight() => 2;\n\n    public static int Of(Tin tin) => tin.Weight();\n}\n");
             File.WriteAllText(PathOf("Ragged.cs"), Ragged);
             File.WriteAllText(PathOf("Fits.cs"), FitsCode);
             File.WriteAllText(PathOf("Marks.cs"), "static class Marks\n{\n    public static int Greet()\n    {\n        int नमस्ते = 1;\n        int twice = ;\n        return ;\n    }\n}\n");
@@ -7785,6 +8689,12 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 + "    /// <summary>Keeps its logs under <c>C:\\temp</c>, in C:\\temp\\logs, &quot;never&quot; elsewhere.</summary>\n"
                 + "    public static int Keep() => 1;\n}\n");
             // A global alias the project's other files take, which only the server reads for a method breakpoint.
+            File.WriteAllText(PathOf("Captures.cs"), "using System;\nusing System.Collections.Generic;\nusing System.Threading;\nusing System.Threading.Tasks;\n\n"
+                + "static class Captures\n{\n    /// <summary>Reads every capture whose key is wanted and gives each under its key, in the order the keys were given; a key no capture has is left out.</summary>\n"
+                + "    public static Task<IReadOnlyDictionary<string, TCapture>> ReadEveryAsync<TCapture>(IEnumerable<string> keys, Func<string, bool> wanted, CancellationToken cancel = default) => null!;\n\n"
+                + "    public static void Use()\n    {\n        // Typed here.\n        Counts.Counted();\n    }\n}\n\n"
+                + "static class Counts\n{\n    /// <summary>How often each key was captured since the last time it was asked, those never captured left out, whoever asks and however often.</summary>\n"
+                + "    public static Dictionary<string, int> Counted() => [];\n}\n");
             File.WriteAllText(PathOf("LedgerKeys.cs"), "global using LedgerKey = System.Guid;\n");
             File.WriteAllText(PathOf("Ledger.cs"), "static class Ledger\n{\n    public static int Post(LedgerKey key, int count) => count;\n}\n");
             File.WriteAllText(PathOf("Worker.cs"), """
@@ -8044,7 +8954,7 @@ public sealed class CodeAssistResponsivenessTests
         Ui.WaitFor(() => window.CSharpService is { IsReady: true }, "the language server");
         Ui.Settle();
         FindView find = window.Find;
-        Ui.Run(window, AppActions.FindUsages);
+        Ui.FindUsagesAtCaret(window);
         Ui.PumpUntil(() => find.Shown == "Usages of Twice" && find.Rows.Count(r => r.Usage is not null) == 10_002, "the usages in the Find window", TimeSpan.FromMinutes(2));
 
         window.OpenFile(project.PathOf("Measure.cs"));

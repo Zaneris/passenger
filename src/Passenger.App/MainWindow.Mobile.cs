@@ -61,7 +61,7 @@ public partial class MainWindow
             _ => IdeErrors.Observe(OnceAnsweredAsync(AppActions.InstallWorkloads, NoWorkloadLacking, InstallWorkloadsAsync, Refusals.AgentInstallsMobile)))
         {
             WhyNot = context => AskedByAgent(context) ? Refusals.AgentInstallsMobile : OnceKnown(NoWorkloadLacking),
-            Menus = [new MenuPlace("Tools", 1, 2)],
+            Menus = [new MenuPlace("Tools", 1, 5)],
             Words = ["dotnet workload", "MAUI", "Android", "iOS"],
             Works = AppActions.InstallWorkloads,
         });
@@ -69,7 +69,7 @@ public partial class MainWindow
             _ => IdeErrors.Observe(OnceAnsweredAsync(AppActions.InstallAndroidDependencies, NothingAndroidLacking, InstallAndroidAsync, Refusals.AgentInstallsMobile)))
         {
             WhyNot = context => AskedByAgent(context) ? Refusals.AgentInstallsMobile : Untrusted() ?? OnceKnown(NothingAndroidLacking),
-            Menus = [new MenuPlace("Tools", 1, 3)],
+            Menus = [new MenuPlace("Tools", 1, 6)],
             Words = ["Android SDK", "JDK", "Java", "sdkmanager", MSBuildNames.InstallAndroidDependencies],
             Works = AppActions.InstallAndroidDependencies,
         });
@@ -292,7 +292,7 @@ public partial class MainWindow
             return (false, Refusals.NoMobileEdits);
         }
         begun?.Say(MobileWords.MakingMobileEdits);
-        if ((begun ?? work.Begin(AppActions.MakeMobileEdits, MobileWords.MakingMobileEdits)) is not { } making)
+        if ((begun ?? work.Begin(AppActions.MakeMobileEdits, MobileWords.MakingMobileEdits, stoppable: false)) is not { } making)
         {
             return (false, work.Busy(AppActions.MakeMobileEdits));
         }
@@ -370,15 +370,15 @@ public partial class MainWindow
         {
             return (false, Refusals.NothingTrimmed);
         }
-        begun?.Say(MobileWords.KeepingWhole(model.Name));
-        if ((begun ?? work.Begin(AppActions.KeepAssembliesWhole, MobileWords.KeepingWhole(model.Name))) is not { } keeping)
+        begun?.Say(MobileWords.KeepingWhole(model.Shown));
+        if ((begun ?? work.Begin(AppActions.KeepAssembliesWhole, MobileWords.KeepingWhole(model.Shown), stoppable: false)) is not { } keeping)
         {
             return (false, work.Busy(AppActions.KeepAssembliesWhole));
         }
         using (keeping)
         {
             string? platform = model.TargetFrameworks.Count > 1 ? FrameworkNames.MacCatalyst : null;
-            Words? refused = await ChangeFileAsync(MobileWords.KeepWholeCommand(model.Name), [project], () =>
+            Words? refused = await ChangeFileAsync(MobileWords.KeepWholeCommand(model.Shown), [project], () =>
             {
                 if (FileText.Load(project) is not { } now)
                 {
@@ -386,12 +386,12 @@ public partial class MainWindow
                 }
                 if (MobileHeads.WholeText(now.Text, platform) is not { } whole)
                 {
-                    return MobileWords.SetsLinkItself(model.Name, MSBuildNames.MtouchLink);
+                    return MobileWords.SetsLinkItself(model.Shown, MSBuildNames.MtouchLink);
                 }
                 _ = FileText.SaveOver(project, now, whole);
                 return null;
             });
-            (bool, Words) came = refused is null ? (true, MobileHeads.Whole(model.Name)) : (false, MobileWords.DebugBuildLeft(model.Name, refused));
+            (bool, Words) came = refused is null ? (true, MobileHeads.Whole(model.Shown)) : (false, MobileWords.DebugBuildLeft(model.Shown, refused));
             Told(keeping, came.Item1, came.Item2);
             if (refused is null)
             {
@@ -406,7 +406,7 @@ public partial class MainWindow
 
     /// <summary>Make the Mobile Edits offered on a line of a project or Info.plist that one of its heads' edits changes, and
     /// Keep .NET's Assemblies Whole in Debug on a project's line naming a Mac Catalyst framework whose Debug build trims them,
-    /// where Show Fixes and Refactorings and an agent's code_actions find them.</summary>
+    /// where Show Fixes and Refactorings and an agent's code_fixes find them.</summary>
     private IReadOnlyList<CSharp.EditorFix> MobileFixes(OpenDocument file, int offset)
     {
         // Any other file's text is never copied to find it has none.
@@ -591,8 +591,8 @@ public partial class MainWindow
                 ? AndroidFolders.Jdk(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), version)
                 : null;
             Words ids = Plural.Listed(Words.Names(licences.Select(l => l.Id)));
-            Words text = jdk is null ? MobileWords.AndroidInstallAsked(project.Name, what, PathNames.Shown(sdk, null), ids, licences.Count)
-                : MobileWords.AndroidInstallWithJdkAsked(project.Name, what, PathNames.Shown(sdk, null), PathNames.Shown(jdk, null), ids, licences.Count);
+            Words text = jdk is null ? MobileWords.AndroidInstallAsked(project.Shown, what, PathNames.Shown(sdk, null), ids, licences.Count)
+                : MobileWords.AndroidInstallWithJdkAsked(project.Shown, what, PathNames.Shown(sdk, null), PathNames.Shown(jdk, null), ids, licences.Count);
             installing.Say(MobileWords.AskingToAcceptLicences);
             if (!await AcceptLicencesAsync(MobileWords.AcceptLicencesTitle, text, licences))
             {
@@ -625,7 +625,7 @@ public partial class MainWindow
             installing.Say(MobileWords.LoadingProjectsAgain);
             await LoadAgainAsync();
             Told(installing, !MobileWant.AndroidLacks, MobileWant.AndroidLacks
-                ? MobileWords.AndroidStillNeeds(project.Name)
+                ? MobileWords.AndroidStillNeeds(project.Shown)
                 : MobileWords.AndroidInstalled(what, packages.Count + (want.Java is null ? 0 : 1) + (want.NoAndroidSdk ? 1 : 0)));
         }
     }
@@ -703,7 +703,7 @@ public partial class MainWindow
             TextWrapping = Avalonia.Media.TextWrapping.Wrap,
             Height = 260,
         };
-        return new ConfirmDialog(title, text, MobileWords.AcceptAndInstall, MobileWords.Decline, shown) { Lasting = false, EnterAgrees = false, PersonsAlone = Refusals.AgentInstallsMobile }.ShowDialog<bool>(this);
+        return new ConfirmDialog(title, text, MobileWords.AcceptAndInstall, MobileWords.Decline, shown) { Lasting = false, EnterAgrees = false, PersonsAlone = Refusals.AgentInstallsMobile }.AskAsync(this);
     }
 
     /// <summary>An install's program run, each line it writes <paramref name="heard"/> on the window's thread, ended once

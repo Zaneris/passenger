@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Microsoft.Web.WebView2.Core as an app with a WebView2 has it off Windows (#3593): the same types, over the system's web view, for Microsoft's own control
+       (Microsoft.Web.WebView2.WinForms), which stays as it is and holds this one by its name and public key (PublicSign). What nobody answers is in Face.g.cs, which
+       tools/webview2-face.py writes from the public types of Microsoft's assembly alone; what is answered is written from WebView2's documentation and from what
+       Windows told of each call. The pages themselves come from Passenger.FormsBrowser, by IWebPages. -->
+  <PropertyGroup>
+    <AssemblyName>Microsoft.Web.WebView2.Core</AssemblyName>
+    <RootNamespace>Microsoft.Web.WebView2.Core</RootNamespace>
+    <!-- The oldest .NET whose apps it goes with. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- Past any of Microsoft's, so that an app compiled against a later package takes it too. -->
+    <AssemblyVersion>9999.0.0.0</AssemblyVersion>
+    <FileVersion>9999.0.0.0</FileVersion>
+    <Product>Passenger</Product>
+    <AssemblyTitle>Passenger's Microsoft.Web.WebView2.Core, for macOS and Linux</AssemblyTitle>
+    <SignAssembly>true</SignAssembly>
+    <PublicSign>true</PublicSign>
+    <AssemblyOriginatorKeyFile>public.snk</AssemblyOriginatorKeyFile>
+    <PassengerPlainWords>true</PassengerPlainWords>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Microsoft's control asks for a few of Microsoft's own that aren't public. -->
+    <InternalsVisibleTo Include="Microsoft.Web.WebView2.WinForms" Key="00240000048000009400000006020000002400005253413100040000010001005dba207a79aa19b084a6b574c6f8945bd211921eaefa27a8031dd74b31af8094b3945f00288bc93f0751ecc62d3f5ca42681f09ed4ff1716aefc600bee20b042828dd897db022a07459a20a1042d0fcdd4a19610e838f5cfd992bcad1499861e24a28e5884452ce638803b5fac55a9967d92794723d2f4a0b49cc1148ae03dc7" />
+  </ItemGroup>
+</Project>

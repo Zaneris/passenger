@@ -7,13 +7,16 @@ using Passenger.Text;
 namespace Passenger.Languages;
 
 /// <summary>The colours and folds a language has before any language server answers: C#'s own parse, a TextMate
-/// grammar's for the files beside it, a scan of XML's tags or JSON's brackets, or none.</summary>
+/// grammar's for the files beside it, a language's own reading of each line (Unity's assets), a scan of XML's tags or JSON's
+/// brackets, or none.</summary>
 public static class Highlighters
 {
     /// <param name="options">A C# file's preprocessor symbols (<see cref="CSharpParsing"/>), a Debug build's when not given.</param>
-    public static IHighlighter? For(Language language, TextDocument document, CSharpParseOptions? options = null) =>
+    /// <param name="basic">Whether its code is Visual Basic's where it doesn't say (<see cref="Language.BasicGrammar"/>).</param>
+    public static IHighlighter? For(Language language, TextDocument document, CSharpParseOptions? options = null, bool basic = false) =>
         language.Parsed ? new CSharpHighlighter(document, options)
-        : language.Grammar is { } grammar ? TextMateHighlighter.For(grammar, document, language.LineComment)
+        : language.Colours is { } colours ? colours(document)
+        : (basic ? language.BasicGrammar ?? language.Grammar : language.Grammar) is { } grammar ? TextMateHighlighter.For(grammar, document, language.LineComment)
         : null;
 
     /// <summary>What finds a file's folds: its server's answers where its language folds so, beside its grammar's runs of

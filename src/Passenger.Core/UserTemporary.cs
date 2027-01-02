@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -90,6 +91,21 @@ public static partial class UserTemporary
     /// <summary>The kind of a state's own folder holding each C# language server's own, a process's own each.</summary>
     public const string LanguageServers = "roslyn";
 
+    /// <summary>The kind of a state's own folder holding what a look through a program for native AOT writes, a process's own each.</summary>
+    public const string AotLooks = "aot";
+
+    /// <summary>The kind of a state's own folder holding the commands typed in place in a run configuration, as the files its shell runs, a process's own each.</summary>
+    public const string ShellCommands = "commands";
+
+    /// <summary>The kind of a state's own folder holding the keys that sign a build under way, a process's own each.</summary>
+    public const string SigningKeys = "keys";
+
+    /// <summary>The kind of a state's own folder holding the profile of each browser that draws a page unseen, a process's own each.</summary>
+    public const string PageBrowsers = "pages";
+
+    /// <summary>What an app is built into to see whether it builds for each system (<see cref="OfThisProcess"/>).</summary>
+    public const string Proofs = "proofs";
+
     /// <summary>What begins the kind of a state's own folder holding an installation's dotnet alone, a process's own each.</summary>
     public const string DotnetHosts = "dotnet-";
 
@@ -108,8 +124,8 @@ public static partial class UserTemporary
             : null;
 
     /// <summary>Whether a kind of state's folder holds only what processes made for themselves, each named for its process
-    /// first: the state's own (its sockets, <see cref="SocketFolders"/>), and the language servers', SDK's and dotnet's.</summary>
-    private static bool ByProcess(string kind) => kind.Length == 0 || kind == LanguageServers || kind == SdkTemporary.Kind || kind.StartsWith(DotnetHosts, StringComparison.Ordinal);
+    /// first: the state's own (its sockets, <see cref="SocketFolders"/>), and the language servers', looks for AOT, shell commands', SDK's and dotnet's.</summary>
+    private static bool ByProcess(string kind) => kind.Length == 0 || kind == LanguageServers || kind == AotLooks || kind == ShellCommands || kind == SigningKeys || kind == Proofs || kind == SdkTemporary.Kind || kind.StartsWith(DotnetHosts, StringComparison.Ordinal);
 
     /// <summary>Takes from <paramref name="within"/> what Passengers no longer running left of every state's folders, killed
     /// with their watchdog or as the machine stopped: in each kind made a process's own at a time (<see cref="ByProcess"/>),
@@ -173,7 +189,7 @@ public static partial class UserTemporary
     /// <summary>Removes each file or folder in <paramref name="kept"/> named for a process (its id, then a dash, a dot or
     /// nothing) that is no longer running, nor this one: what a Passenger killed, or one on Windows, left of its own
     /// (<see cref="OfThisProcess"/>, a socket of <see cref="SocketFolders"/>).</summary>
-    internal static void LetGoOfGone(string kept)
+    public static void LetGoOfGone(string kept)
     {
         foreach (string left in Directory.EnumerateFileSystemEntries(kept))
         {
@@ -185,7 +201,7 @@ public static partial class UserTemporary
     }
 
     /// <summary>The process an entry of a state's folder is named for (its id, then a dash, a dot or nothing); null for none.</summary>
-    private static int? OwnerOf(ReadOnlySpan<char> name)
+    internal static int? OwnerOf(ReadOnlySpan<char> name)
     {
         int end = name.IndexOfAny('-', '.');
         return int.TryParse(end < 0 ? name : name[..end], NumberStyles.None, CultureInfo.InvariantCulture, out int owner) ? owner : null;
@@ -213,7 +229,35 @@ public static partial class UserTemporary
     /// that wrote in it with it; one that cannot be removed stays for the watchdog or the next start.</summary>
     public static void LetGo(string own) => Remove(own);
 
+    /// <summary><see cref="LetGo"/> of a folder a program loaded libraries from, which Windows may hold for a while after that
+    /// program's end: tried again each second until <paramref name="limit"/>, then left to the next start.</summary>
+    public static async Task LetGoOfLoadedAsync(string own, TimeSpan limit)
+    {
+        long from = Stopwatch.GetTimestamp();
+        while (WhyKept(own) is { } why)
+        {
+            if (!OperatingSystem.IsWindows() || Stopwatch.GetElapsedTime(from) > limit)
+            {
+                Say(own, why);
+                return;
+            }
+            await Task.Delay(TimeSpan.FromSeconds(1)).ConfigureAwait(false);
+        }
+    }
+
     private static void Remove(string folder)
+    {
+        if (WhyKept(folder) is { } why)
+        {
+            Say(folder, why);
+        }
+    }
+
+    private static void Say(string folder, Exception why) =>
+        PassengerLog.Write($"A temporary folder Passenger no longer needs stays, {folder}: {why.Message}");
+
+    /// <summary>Removes a folder, a file or a link; what the system refused it with, or null once it is gone.</summary>
+    private static Exception? WhyKept(string folder)
     {
         try
         {
@@ -233,8 +277,9 @@ public static partial class UserTemporary
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            PassengerLog.Write($"A temporary folder Passenger no longer needs stays, {folder}: {error.Message}");
+            return error;
         }
+        return null;
     }
 
     /// <summary><paramref name="folder"/> made the user's alone (mode 0700), or an <see cref="IOException"/> saying why not:

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The ways through what Passenger.WindowsForms.Analyzers tells, done in the code: apart from it, as the command-line compiler loads the
+       analyzers and has no editor's library. One code for C# and Visual Basic, through what the compiler makes of both. -->
+  <PropertyGroup>
+    <!-- What an editor loads a fix as, whichever host runs it. -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <!-- The SDK's C#, which netstandard2.0 would otherwise hold at 7.3. -->
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>Passenger.WindowsForms.Fixes</RootNamespace>
+    <PassengerPlainWords>true</PassengerPlainWords>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The compiler of the oldest SDK the package serves, as an analyzer made for a newer one isn't loaded. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.Workspaces.Common" VersionOverride="$(OldestSdkRoslynVersion)" PrivateAssets="all" />
+    <!-- At an MIT release: netstandard2.0's library takes 1.1.0, under Microsoft's .NET Library terms, not an open licence. -->
+    <PackageReference Include="Microsoft.NETCore.Platforms" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

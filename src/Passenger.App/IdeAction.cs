@@ -1,3 +1,6 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Passenger.App.Debugging;
 using Passenger.App.Docking;
 using Passenger.App.Workspace;
@@ -36,6 +39,10 @@ public sealed record IdeAction(string Id, Words Title, Words Group, Action<Actio
     /// menu item shows a check then.</summary>
     public Func<ActionContext, bool>? IsChecked { get; init; }
 
+    /// <summary>The setting it changes (a property's name of <see cref="Settings.AppSettings"/>), where the repository the window's
+    /// folder is in may set it: the action greys while it does, as changing the person's own would do nothing there.</summary>
+    public string? Sets { get; init; }
+
     /// <summary>Whether its keys run it while the terminal has them; every other key there is the shell's.</summary>
     public bool FromTerminal { get; init; }
 
@@ -71,6 +78,9 @@ public sealed record IdeAction(string Id, Words Title, Words Group, Action<Actio
     /// <summary>Its title without the "…" that says it asks more: what titles the popup it opens (Go to Region, VCS Operations).</summary>
     public Words PlainTitle => Title.TrimmedEnd('…');
 }
+
+/// <summary>What one of the window's actions does on a row of a tool window's, and why it can't now; null where it can.</summary>
+public sealed record RowAct(Action Run, Words? WhyNot);
 
 /// <summary>Where an action runs: the tab shown and the file it is, its caret, the expression there, what has the keys (an
 /// editor, a text box, a tool window and the row chosen in it), and the debugger's state. Made as the action is asked
@@ -119,8 +129,39 @@ public sealed class ActionContext(OpenDocument? shown, CodeEditor editor, object
     /// <summary>The tool window with the keys, if one has them.</summary>
     public ToolWindow? ToolWindow => toolWindow;
 
+    /// <summary>Whether what acts on the code at the caret is asked of it here, the one rule for every such action however it is
+    /// asked for: the code's editor has the keys, or nothing in the IDE's own window has. Any other place with them is what the
+    /// person means (a row, a field, a preview, a dialog), so a list or view made later never falls through to the code.</summary>
+    public bool OnCode => focused switch
+    {
+        null => toolWindow is null,
+        CodeEditor keyed => keyed == editor,
+        TopLevel window => HoldsCode(window),
+        _ => false,
+    };
+
+    /// <summary>Whether Undo and Redo reach the edits of the file shown: asked of its code, or in its window outside every tool
+    /// window, as in its preview. In a tool window or a dialog they take the window's commands alone.</summary>
+    public bool StepsFile => OnCode || toolWindow is null && focused is Visual inside && TopLevel.GetTopLevel(inside) is { } window && HoldsCode(window);
+
+    private bool HoldsCode(TopLevel window) => window is MainWindow || window.IsVisualAncestorOf(editor);
+
+    /// <summary>Why what acts on the code at the caret greys here, none being open or the keys elsewhere, naming the tool window
+    /// with them; null where it is asked of the code (<see cref="OnCode"/>).</summary>
+    public Words? WhyNotOnCode => OnCode ? shown is null ? Refusals.NoFile : null : File is null ? Refusals.NoFile : toolWindow is { } window ? Refusals.KeysInWindow(window.Title) : Refusals.KeysNotInCode;
+
     /// <summary>What is chosen in the tool window with the keys (its rows, as that window gives them), or null.</summary>
     public object? Row => toolWindow?.Chosen?.Invoke();
+
+    private readonly IReadOnlyList<string>? files;
+
+    /// <summary>The files the rows with the keys name (<see cref="ListActs.Files"/>), or whose menu this is, which an action on a
+    /// file acts on in place of the file shown: none where a row naming none is chosen; null where no such list has the keys.</summary>
+    public IReadOnlyList<string>? Files
+    {
+        get => files ?? ListKeys.FilesNamed(focused);
+        init => files = value;
+    }
 
     /// <summary>The debugged program's state, or null while nothing is debugged.</summary>
     public DebugState? Debugging => debugging;
@@ -131,6 +172,9 @@ public sealed class ActionContext(OpenDocument? shown, CodeEditor editor, object
     /// <summary>The Explorer's row whose own menu this is, which the Explorer's actions act on in place of the one chosen
     /// there.</summary>
     public Explorer.ExplorerNode? ExplorerRow { get; init; }
+
+    /// <summary>Asked in a file's own menu, whose submenus name what their items leave out (Terminal under Open In).</summary>
+    public bool InFileMenu { get; init; }
 
     /// <summary>The .NET service of a run whose gutter menu this is, which the service actions act on in place of the one
     /// chosen in the Containers or Aspire window.</summary>
@@ -148,21 +192,31 @@ public sealed class ActionContext(OpenDocument? shown, CodeEditor editor, object
     /// keys, and brings no window forward.</summary>
     public bool ByAgent { get; private init; }
 
+    /// <summary>Asked for by its shortcut, not chosen from a menu or a list: a window's, pressed in it, leaves it again
+    /// (<see cref="Docking.ToolWindow.KeysLeave"/>).</summary>
+    public bool ByKeys { get; private init; }
+
     /// <summary>The same place with a tool window's own button asking, which runs its action on that window without taking
     /// the keys.</summary>
-    public ActionContext In(ToolWindow window) => Copy(window, ByAgent);
+    public ActionContext In(ToolWindow window) => Copy(window, ByAgent, ByKeys);
 
     /// <summary>The same place with an agent asking (<see cref="ByAgent"/>).</summary>
-    public ActionContext ForAgent() => Copy(toolWindow, byAgent: true);
+    public ActionContext ForAgent() => Copy(toolWindow, byAgent: true, byKeys: false);
 
-    private ActionContext Copy(ToolWindow? window, bool byAgent) => new(shown, editor, focused, window, debugging)
+    /// <summary>The same place with a shortcut asking (<see cref="ByKeys"/>).</summary>
+    public ActionContext ForKeys() => Copy(toolWindow, ByAgent, byKeys: true);
+
+    private ActionContext Copy(ToolWindow? window, bool byAgent, bool byKeys) => new(shown, editor, focused, window, debugging)
     {
         Tab = Tab,
         ExplorerRow = ExplorerRow,
+        Files = files,
+        InFileMenu = InFileMenu,
         Service = Service,
         Configuration = Configuration,
         Request = Request,
         ByAgent = byAgent,
+        ByKeys = byKeys,
     };
 
     private static string? SymbolAt(CodeEditor editor)

@@ -144,18 +144,17 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         };
         ReusedRows.Use(list, Row);
         list.SelectionChanged += (_, _) => IdeErrors.Observe(ShowCommitAsync());
-        ListKeys.Act(list, new ListActs { Open = () => RequestFileDiff() });
+        ListKeys.Act(list, new ListActs { Open = () => RequestFileDiff(), Copied = row => (row as GraphRow)?.Commit.Hash, CopyTitle = ToolWindowWords.CopyRevisionNumber });
         ListMenus.Attach(list, () => Selected is not { } commit ? [] :
         [
             .. ActionItem?.Invoke(AppActions.GitLogOtherEnd) is { } follow ? new Control[] { follow, new Separator() } : [],
             .. FileChangeOf(commit) is { } change ? new Control[]
             {
-                ListMenus.Open(ActionTitles.ShowDiff, () => DiffRequested?.Invoke(this, (commit, change))),
+                ListMenus.Open(ActionTitles.ShowDiff, () => DiffRequested?.Invoke(this, (commit, change)), action: AppActions.ShowDiff),
                 ListMenus.Item(ToolWindowWords.CompareWithLocal, () => CompareRequested?.Invoke(this, (Scope!.Path, commit, change))),
                 new Separator(),
             } : [],
-            ListMenus.Item(ToolWindowWords.CopyRevisionNumber, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, commit.Hash))),
-            new Separator(),
+            .. Branches?.CheckoutsAt(commit.Hash) ?? [],
             ListMenus.Item(ToolWindowWords.CheckoutRevision, () => CheckoutRequested?.Invoke(this, commit)),
             ListMenus.Item(ActionTitles.NewBranch, () => NewBranchRequested?.Invoke(this, commit)),
             ListMenus.Item(ActionTitles.NewTag, () => NewTagRequested?.Invoke(this, commit)),
@@ -172,6 +171,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         files = new ChangedFileList(() => vcs, change => Selected is not { } commit ? [] :
         [
             ListMenus.Item(ToolWindowWords.CompareWithLocal, () => CompareRequested?.Invoke(this, (change.Path, commit, change)), change.Kind is ChangeKind.Deleted ? Refusals.DeletedByCommit : null),
+            ListMenus.Item(ToolWindowWords.GetFrom(commit.Short), () => GetRequested?.Invoke(this, (commit, change)), change.Kind is ChangeKind.Deleted ? Refusals.DeletedByCommit : null),
         ]);
         files.DiffRequested += (_, change) =>
         {
@@ -316,6 +316,9 @@ public sealed class GitLogView : DockPanel, IOwnKeys
 
     /// <summary>A commit's file to open as it is now.</summary>
     public event EventHandler<string>? OpenRequested;
+
+    /// <summary>A file to take a commit's version of, whole, as a comparison's takes a branch's.</summary>
+    public event EventHandler<(CommitInfo Commit, FileChange File)>? GetRequested;
 
     /// <summary>One of the window's actions asked for by its button.</summary>
     public event EventHandler<string>? ActionRequested;
@@ -478,13 +481,23 @@ public sealed class GitLogView : DockPanel, IOwnKeys
                 branchFilter.Words = null;
             }
         }
-        IReadOnlyList<HistoryCommit> history = repository is null || Scope is null ? [] : await repository.HistoryAsync(Scope);
+        IReadOnlyList<HistoryCommit> history = [];
         string? filterRead = BranchFilter;
-        IReadOnlyList<CommitInfo> commits = repository is null ? []
-            : Scope is not null ? [.. history.Select(h => h.Commit)]
-            : Range is { } range ? await repository.LogAsync(revisions: [$"{range.FromRef}..{range.ToRef}"])
-            : BranchFilter is { } branch ? await repository.LogAsync(most, [branch])
-            : await repository.LogAsync(most);
+        IReadOnlyList<CommitInfo> commits = [];
+        Words? unread = null;
+        try
+        {
+            history = repository is null || Scope is null ? [] : await repository.HistoryAsync(Scope);
+            commits = repository is null ? []
+                : Scope is not null ? [.. history.Select(h => h.Commit)]
+                : Range is { } range ? await repository.LogAsync(revisions: [$"{range.FromRef}..{range.ToRef}"])
+                : BranchFilter is { } branch ? await repository.LogAsync(most, [branch])
+                : await repository.LogAsync(most);
+        }
+        catch (GitUnreadException failed)
+        {
+            unread = ToolWindowWords.GitCouldNotRead(failed.Why);
+        }
         IReadOnlySet<string> headHas = repository is null ? new HashSet<string>(StringComparer.Ordinal) : await repository.OnHeadAsync([.. commits.Select(c => c.Hash)]);
         if (readHeld is { } held)
         {
@@ -504,11 +517,10 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         readFor = filterRead;
         Filter();
         string name = Scope is null ? string.Empty : Path.GetFileName(Path.TrimEndingDirectorySeparator(Scope.Path));
-        placeholder.Say(repository is null ? vcs.NoRepository
-            : Range is { } compared ? ToolWindowWords.ContainsAll(compared.From, compared.To)
+        placeholder.SayNone(Range is { } compared ? ToolWindowWords.ContainsAll(compared.From, compared.To)
             : Scope is null ? ToolWindowWords.NoCommitsYet
             : Scope.IsLines ? ToolWindowWords.NoCommitChangedLines(name)
-            : ToolWindowWords.NoHistoryOf(name));
+            : ToolWindowWords.NoHistoryOf(name), repository is null ? vcs.NoRepository : unread);
         bool creates = repository is null && Scope is null && Range is null && vcs.WhyNotCreate is null;
         placeholder.Offer(creates ? AppActions.CreateRepository : null, ActionTitles.CreateRepository);
         placeholder.IsVisible = rows.Count == 0;
@@ -574,18 +586,16 @@ public sealed class GitLogView : DockPanel, IOwnKeys
     /// <summary>Lists the rows the filter keeps, the chosen commit kept chosen while it is still listed.</summary>
     private void Filter()
     {
-        string text = FilterText.Trim();
+        TypedWords typed = TypedWords.Of(FilterText);
         string? chosen = Selected?.Hash;
         rows = all;
-        if (text.Length > 0)
+        if (!typed.IsEmpty)
         {
             // An arrow on a row can belong to a neighbouring commit the filter hid.
             CommitInfo[] matches = [.. all
                 .Select(row => row.Commit)
-                .Where(commit => commit.Hash.StartsWith(text, StringComparison.OrdinalIgnoreCase)
-                    || commit.Subject.Contains(text, StringComparison.OrdinalIgnoreCase)
-                    || commit.Author.Contains(text, StringComparison.OrdinalIgnoreCase)
-                    || commit.Refs.Any(r => r.Contains(text, StringComparison.OrdinalIgnoreCase)))];
+                .Where(commit => typed.Words.All(word => commit.Hash.StartsWith(word, StringComparison.OrdinalIgnoreCase)
+                    || TypedWords.Holds(commit.Subject, word) || TypedWords.Holds(commit.Author, word) || commit.Refs.Any(r => TypedWords.Holds(r, word))))];
             rows = Layout(matches, onlyListed: true);
         }
         keptLanes = Math.Clamp(rows.Count == 0 ? 1 : rows.Max(r => r.Width), 1, MinimumLanes);
@@ -651,21 +661,35 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         SayWhyNoCommit();
         if (Selected is not { } commit || vcs.Repository is not { } repository)
         {
-            files.Show([]);
+            files.Show([], _ => null);
             ShownWords.Set(details, TextBox.TextProperty, null);
             return;
         }
         // A history's commit lists what it did there, which the history read with it.
-        IReadOnlyList<FileChange> changed = Scope is not null && changes.TryGetValue(commit.Hash, out IReadOnlyList<FileChange>? there)
-            ? there
-            : await repository.CommitFilesAsync(commit);
-        string message = await repository.MessageAsync(commit.Hash);
+        IReadOnlyList<FileChange> changed;
+        string message;
+        try
+        {
+            changed = Scope is not null && changes.TryGetValue(commit.Hash, out IReadOnlyList<FileChange>? there)
+                ? there
+                : await repository.CommitFilesAsync(commit);
+            message = await repository.MessageAsync(commit.Hash);
+        }
+        catch (GitUnreadException unread)
+        {
+            if (reading == showing)
+            {
+                files.Show([], _ => null);
+                ShownWords.Set(details, TextBox.TextProperty, ToolWindowWords.GitCouldNotRead(unread.Why));
+            }
+            return;
+        }
         CommitSignature? signature = (await vcs.Signatures.ReadAsync(repository, [commit.Hash])).GetValueOrDefault(commit.Hash);
         if (reading != showing)
         {
             return;
         }
-        files.Show(changed);
+        files.Show(changed, file => FileVersions.In(commit, file));
         string refs = commit.Refs.Count > 0 ? $"\n{string.Join(", ", Ranked(commit.Refs))}" : string.Empty;
         Words written = Clauses.Below(Words.Verbatim($"{message}\n\n{commit.Hash}{refs}\n{commit.Author} <{commit.Email}>"), Moments.Words(commit.Time, MomentParts.Long));
         ShownWords.Set(details, TextBox.TextProperty, signature is null ? written : Clauses.Below(written, signature.Said));

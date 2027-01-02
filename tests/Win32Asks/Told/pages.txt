@@ -1,0 +1,24 @@
+before it is shown = True True True True False True
+shown with nothing =  => none Uninitialized idle back False forward False
+a text = navigating about:blank frame '' Uninitialized; download; download; title ''; navigated about:blank about:blank Loading; title ''; download; navigated about:blank about:blank Complete; title 'Words'; completed about:blank Complete 'Words' text True => about:blank Complete idle back False forward False
+the text back = String <html><head><title>Words</title></head><body>Hello <b>there</b></body></html>
+another text = navigating about:blank frame '' Loading; download; download; title ''; navigated about:blank about:blank Loading; title ''; download; navigated about:blank about:blank Complete; title ''; completed about:blank Complete '' text True => about:blank Complete idle back False forward False
+the other text back = String just words
+two texts at once = navigating about:blank frame '' Loading; download; download; title ''; navigated about:blank about:blank Loading; title ''; download; navigated about:blank about:blank Complete; title ''; completed about:blank Complete '' text True => about:blank Complete idle back False forward False
+the last back = String <p>second</p>
+no text = navigating about:blank frame '' Loading; download; download; title ''; navigated about:blank about:blank Loading; title ''; download; navigated about:blank about:blank Complete; title ''; completed about:blank Complete '' text False => about:blank Complete idle back False forward False
+nowhere = navigating about:blank frame '' Loading; download; download; title ''; navigated about:blank about:blank Loading; title ''; completed about:blank Complete '' text True => about:blank Complete idle back False forward False
+a file = navigating one.html frame '' Loading; download; download; title 'One'; navigated one.html one.html Loading; title 'One'; completed one.html Complete 'One' text True => one.html Complete idle back False forward False
+a file's text = Boolean True
+a second file = navigating two.html frame '' Loading; download; download; title 'Two'; navigated two.html two.html Loading; title 'Two'; completed two.html Complete 'Two' text True => two.html Complete idle back False forward False
+back = False => two.html Complete idle back False forward False
+forward = False => two.html Complete idle back False forward False
+forward where there is no more = False => two.html Complete idle back False forward False
+again = download; title 'Two' => two.html Complete idle back False forward False
+a place in it = navigating #top frame '' Loading; download; download; back True; title ''; navigated #top #top Loading; title 'Can’t reach this page'; completed #top Complete 'Can’t reach this page' text True; title 'Can’t reach this page' => #top Complete idle back True forward False
+a file there isn't = navigating none.html frame '' Loading; download; download; title ''; navigated none.html none.html Loading; title 'Can’t reach this page'; completed none.html Complete 'Can’t reach this page' text True; title 'Can’t reach this page' => none.html Complete idle back True forward False
+one refused = navigating one.html frame '' Loading => none.html Complete idle back True forward False
+the first file = navigating one.html frame '' Loading; download; download; title 'One'; navigated one.html one.html Loading; title 'One'; completed one.html Complete 'One' text True => one.html Complete idle back True forward False
+navigation turned off =  => one.html Complete idle back True forward False
+the first file again = navigating one.html frame '' Loading; download; download; title 'One'; navigated one.html one.html Loading; title 'One'; completed one.html Complete 'One' text True => one.html Complete idle back True forward False
+the form closed as it completed = navigating about:blank frame '' Loading; download; download; title ''; navigated about:blank about:blank Loading; title ''; download; navigated about:blank about:blank Complete; title ''; completed about:blank Complete '' text True => disposed True True

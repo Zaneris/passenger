@@ -75,7 +75,7 @@ public sealed class DebugAdapter
         LetEventsGo();
         try
         {
-            using CancellationTokenSource limit = new(TimeSpan.FromSeconds(10));
+            using CancellationTokenSource limit = new(TimeSpan.FromSeconds(debugger.Unanswering.IsCompleted ? 0.1 : 10));
             IDisposable? held = null;
             try
             {
@@ -196,6 +196,7 @@ public sealed class DebugAdapter
                 Unhooked = timeline.LeftOut.Unhooked,
                 MostMethods = timeline.LeftOut.MostMethods,
                 Unrecorded = timeline.Unrecorded,
+                TellsLines = timeline.TellsLines,
             };
         });
         // One method's calls, the run counted by stretch, and one column of the calls along it, read under the stop's lock.
@@ -211,8 +212,27 @@ public sealed class DebugAdapter
                     [.. read.Values.Select(v => new DapAheadValue(v.Line, v.Name, v.Value))], read.UnsureFrom)
                 : new AheadResponse([], [], null));
         connection.Handle<MomentArguments, SnapshotEvent>(DapCommands.Moment, async arguments =>
-            await Read(() => debugger.MomentAt(arguments.Index)) is { } moment ? ToProtocol(moment)
+            await Read(() => debugger.MomentAt(arguments.Index, arguments.Line)) is { } moment ? ToProtocol(moment)
                 : throw new DapException(DapCommands.Moment, DebuggerWords.MomentLetGo(arguments.Index.ToString(System.Globalization.CultureInfo.InvariantCulture))));
+        connection.Handle<LinesArguments, LinesResponse>(DapCommands.Lines, async arguments =>
+            await Read(() => debugger.Lines(arguments.Moment)) is { } lines
+                ? new LinesResponse([.. lines.Places.Select(ToProtocol)], [.. lines.Lines.Select(line => line.Place)],
+                    [.. lines.Lines.Select(line => line.Gap).Append(lines.Gap).Index().Where(gap => gap.Item != LineGap.None).Select(gap => new LinesGap(gap.Index, gap.Item switch
+                    {
+                        LineGap.TooOften => DapLineGaps.TooOften,
+                        LineGap.LetGo => DapLineGaps.LetGo,
+                        _ => DapLineGaps.Untold,
+                    }))],
+                    [.. lines.Lines.Index().Where(line => line.Item.Next != int.MaxValue).Select(line => new LineMoment(line.Index, line.Item.Next))])
+                : new LinesResponse([], [], [], []));
+        connection.Handle<BuiltTextsArguments, BuiltTextsResponse>(DapCommands.BuiltTexts, async arguments =>
+            new BuiltTextsResponse([.. (await Read(() => debugger.BuiltTexts(arguments.Paths)))
+                .Select(text => new BuiltText([.. text.Hashes.Select(sum => new DapChecksum(sum.Algorithm, sum.Hash))], text.Embedded))]));
+        connection.Handle<WhenChangedArguments, WhenChangedResponse>(DapCommands.WhenChanged, async arguments =>
+        {
+            ChangeFound found = await Read(() => debugger.WhenChanged(arguments.Expression, arguments.FrameId, arguments.Moment, arguments.MomentFrame, arguments.Line));
+            return new WhenChangedResponse(found.Place is { } place ? ToProtocol(place) : null, found.Said, found.Line);
+        });
         connection.Handle<EvaluateArguments, EvaluateResponse>(DapCommands.Evaluate, async arguments =>
         {
             // A hover, or a value the client shows of itself, is an implicit evaluation.
@@ -231,23 +251,31 @@ public sealed class DebugAdapter
                 Mark = value.Mark,
             };
         });
-        // Set Next Statement: a target per line (or column), in the last stopped thread's method, its id the IL offset goto takes.
+        // Set Next Statement: a target per line (or column), in the thread's method, its id the IL offset goto takes.
         connection.Handle<GotoTargetsArguments, GotoTargetsResponse>(DapCommands.GotoTargets, async arguments =>
         {
-            if (stoppedThread is not int thread || arguments.Source.Path is not { } path)
+            if ((arguments.ThreadId ?? stoppedThread) is not int thread || arguments.Source.Path is not { } path)
             {
                 return new GotoTargetsResponse();
             }
-            (int Line, int Column, int ILOffset)? target = await Read(() => debugger.GotoTarget(thread, path, LineIn(arguments.Line), arguments.Column is int column ? ColumnIn(column) : null));
+            (int Line, int Column, int ILOffset, bool InNewCode)? target = await Read(() => debugger.GotoTarget(thread, path, LineIn(arguments.Line), arguments.Column is int column ? ColumnIn(column) : null));
             return target is { } found
-                ? new GotoTargetsResponse { Targets = [new GotoTarget(found.ILOffset, string.Create(CultureInfo.InvariantCulture, $"Line {found.Line}"), LineOut(found.Line), ColumnOut(found.Column))] }
+                ? new GotoTargetsResponse { Targets = [new GotoTarget(found.InNewCode ? -1 - found.ILOffset : found.ILOffset, string.Create(CultureInfo.InvariantCulture, $"Line {found.Line}"), LineOut(found.Line), ColumnOut(found.Column))] }
                 : new GotoTargetsResponse();
         });
         connection.Handle<GotoArguments, object>(DapCommands.Goto, async arguments =>
         {
             await Locked(() =>
             {
-                debugger.SetNextStatement(arguments.ThreadId, arguments.TargetId);
+                // A place in a method's new code is told from one in the code the thread runs by its sign.
+                if (arguments.TargetId < 0)
+                {
+                    debugger.GoOnInNewCode(arguments.ThreadId, -1 - arguments.TargetId);
+                }
+                else
+                {
+                    debugger.SetNextStatement(arguments.ThreadId, arguments.TargetId);
+                }
                 return 0;
             });
             return new object();
@@ -327,7 +355,7 @@ public sealed class DebugAdapter
         connection.Handle<DisconnectArguments>(DapCommands.Disconnect, arguments =>
         {
             debugger.Ending();
-            return Leave(() => debugger.DisconnectAsync(arguments.TerminateDebuggee ?? false,
+            return LeaveOrGoneAsync(() => debugger.DisconnectAsync(arguments.TerminateDebuggee ?? false,
                 arguments.LetGoWithin is int within and > 0 ? TimeSpan.FromMilliseconds(within) : null));
         }, then: RequestShutdown);
         connection.Handle<TerminateArguments, TerminateResponse>(DapCommands.Terminate, async arguments =>
@@ -400,11 +428,12 @@ public sealed class DebugAdapter
         debugger.OnModuleLoaded += module => connection.SendEvent(DapEvents.Module, new ModuleEvent(EventReasons.New, module));
         debugger.OnModuleChanged += module => connection.SendEvent(DapEvents.Module, new ModuleEvent(EventReasons.Changed, module));
         debugger.OnModuleUnloaded += module => connection.SendEvent(DapEvents.Module, new ModuleEvent(EventReasons.Removed, module));
-        debugger.OnProcessStarted += (processId, name) => connection.SendEvent(DapEvents.Process, new ProcessEvent(name, processId, IsLocalProcess: !Remote, StartMethod: DapCommands.Launch));
-        debugger.OnAttached += processId => connection.SendEvent(DapEvents.Process, new ProcessEvent(string.Create(CultureInfo.InvariantCulture, $"process {processId}"), processId, IsLocalProcess: !Remote, StartMethod: DapCommands.Attach));
+        debugger.OnProcessStarted += (processId, name) => connection.SendEvent(DapEvents.Process, new ProcessEvent(name, processId, IsLocalProcess: !Remote, StartMethod: DapCommands.Launch) { Unrecorded = debugger.RecordsNothing });
+        debugger.OnAttached += processId => connection.SendEvent(DapEvents.Process, new ProcessEvent(string.Create(CultureInfo.InvariantCulture, $"process {processId}"), processId, IsLocalProcess: !Remote, StartMethod: DapCommands.Attach) { Unrecorded = debugger.RecordsNothing });
         debugger.OnOutput += (output, isStdError) => connection.SendEvent(DapEvents.Output, new OutputEvent(output, isStdError ? DapOutputCategories.Stderr : DapOutputCategories.Stdout));
         debugger.OnConsole += message => connection.SendEvent(DapEvents.Output, new OutputEvent(message, DapOutputCategories.Console));
         debugger.OnLogged += (message, breakpoint) => connection.SendEvent(DapEvents.Output, new OutputEvent(message, DapOutputCategories.Console) { LoggedBy = breakpoint });
+        debugger.OnFirstCallFailed += why => connection.SendEvent(DapEvents.FirstCallFailed, new FirstCallFailedEvent(DapMessage.Of(Unprefixed(why))));
         debugger.OnProgramLogged += line => connection.SendEvent(DapEvents.Output, new OutputEvent(line, DapOutputCategories.ProgramLog));
         debugger.SendRunInTerminalRequest += RunInTerminal;
     }
@@ -487,6 +516,7 @@ public sealed class DebugAdapter
                 LaunchRequestConsoleType = console,
                 HotReload = hotReload,
                 Unseen = arguments.Unseen ?? false,
+                HostsNetFramework = arguments.HostsNetFramework ?? false,
             };
             Prepare(arguments);
             await Locked(() => debugger.Launch(launch, arguments.JustMyCode ?? true));
@@ -556,6 +586,8 @@ public sealed class DebugAdapter
     private async Task<SetBreakpointsResponse> SetBreakpoints(SetBreakpointsArguments arguments)
     {
         string path = arguments.Source?.Path ?? throw new DebuggerException(DebuggerWords.NoSourcePath);
+        LibraryFile? library = arguments.Source is { Decompiled: not null } or { Checksums.Count: > 0 }
+            ? new LibraryFile(arguments.Source.Decompiled, arguments.Source.Text, [.. (arguments.Source.Checksums ?? []).Select(sum => (sum.Algorithm, sum.Checksum))]) : null;
         BreakpointRequest[] requests = [.. (arguments.Breakpoints ?? []).Select(b => new BreakpointRequest(
             LineIn(b.Line),
             b.Condition,
@@ -570,7 +602,7 @@ public sealed class DebugAdapter
             b.Snapshot == true,
             b.Captures,
             b.CaptureLimit))];
-        List<BreakpointManager.BreakpointInfo> breakpoints = await Locked(() => debugger.SetBreakpoints(path, requests));
+        List<BreakpointManager.BreakpointInfo> breakpoints = await Locked(() => debugger.SetBreakpoints(path, requests, library));
         return new SetBreakpointsResponse([.. breakpoints.Select(b => ToProtocol(b, isEvent: false))]);
     }
 
@@ -674,13 +706,16 @@ public sealed class DebugAdapter
     /// answers fails the request after <see cref="RunInTerminalLimit"/> rather than holding the engine for good.</summary>
     private async Task<int> RunInTerminal(LaunchInfo launch)
     {
-        string programForTitle = launch.Program is "dotnet" ? launch.Arguments[0] : launch.Program;
+        string programForTitle = launch.StandsInFor ?? (launch.Program is "dotnet" ? launch.Arguments[0] : launch.Program);
         // The program waits at startup for the debugger to attach and let it go, its recorder loaded where it records.
         Dictionary<string, string> env = new(launch.Env);
-        debugger.RecordFromStart(env);
-        foreach ((string name, string value) in HeldStart.Variables(changeable: false))
+        if (launch.StandsInFor is null)
         {
-            env[name] = value;
+            debugger.RecordFromStart(env);
+            foreach ((string name, string value) in HeldStart.Variables(changeable: false))
+            {
+                env[name] = value;
+            }
         }
         RunInTerminalArguments arguments = new(
             launch.LaunchRequestConsoleType switch
@@ -773,6 +808,19 @@ public sealed class DebugAdapter
         }
     }
 
+    /// <summary>A disconnect: as <see cref="Leave"/>, but answered too where the program is gone and the engine still waits on it.</summary>
+    private async Task LeaveOrGoneAsync(Func<Task> work)
+    {
+        Task left = Leave(work);
+        if (await Task.WhenAny(left, debugger.Unanswering) != left)
+        {
+            log?.Invoke("Disconnect: answered while the engine waits on a program that is gone");
+            UnawaitedWork.Dismiss(left);
+            return;
+        }
+        await left;
+    }
+
     private async Task<T> Locked<T>(Func<Task<T>> work)
     {
         using (await debugger.DapRequestAndRuntimeEventLock.LockAsync())
@@ -859,6 +907,7 @@ public sealed class DebugAdapter
         Id = frame.Id,
         Name = frame.Name,
         NameWords = frame.NameWords,
+        ShortName = frame.ShortName,
         Line = LineOut(frame.Line),
         EndLine = frame.EndLine is int endLine ? LineOut(endLine) : null,
         Column = ColumnOut(frame.Column),
@@ -872,6 +921,7 @@ public sealed class DebugAdapter
             Assembly = frame.Library?.Assembly,
             Checksums = frame.Library?.Checksum is { } sum ? [new DapChecksum(sum.Algorithm, sum.Hash)] : null,
         } : null,
+        MethodLines = frame.MethodLines is { } own ? [.. own.Select(lines => new DapLines(LineOut(lines.First), LineOut(lines.Last), lines.Nested ? true : null))] : null,
         PresentationHint = frame.IsOwn ? null : FrameHints.Subtle,
         IsResolved = frame.IsResolved,
         DecompiledSourceInfo = frame.DecompiledSourceInfo is { } decompiled

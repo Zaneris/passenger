@@ -27,9 +27,12 @@ public static class CSharpLiterals
     public static bool Says(string literal, string value) =>
         literal.Length >= 2 && literal[^1] == '"' && literal[0] is '"' or '@' && ValueOffset(literal, literal.Length - 1) == value.Length;
 
-    /// <summary>A value as a plain literal between <paramref name="quote"/>s writes it among its characters: a backslash, the
-    /// quote, a tab, a null and each character that ends a line escaped, any other control character by its code, the rest as
-    /// they are.</summary>
+    /// <summary>Whether a character of a text is one half of a pair without its other, which no file can hold.</summary>
+    public static bool IsHalf(string text, int at) => char.IsSurrogate(text[at])
+        && !(char.IsHighSurrogate(text[at]) ? at + 1 < text.Length && char.IsLowSurrogate(text[at + 1]) : at > 0 && char.IsHighSurrogate(text[at - 1]));
+
+    /// <summary>A value as a plain literal between <paramref name="quote"/>s writes it among its characters: a backslash, the quote, a tab, a null and each character that ends a
+    /// line escaped, any other control character and half of a pair by its code, the rest as they are.</summary>
     public static string Escaped(string value, char quote = '"')
     {
         if (value.AsSpan().IndexOfAny(Escapes) < 0)
@@ -37,8 +40,9 @@ public static class CSharpLiterals
             return value;
         }
         StringBuilder written = new(value.Length + 8);
-        foreach (char c in value)
+        for (int i = 0; i < value.Length; i++)
         {
+            char c = value[i];
             string? escape = c switch
             {
                 '\\' => "\\\\",
@@ -47,7 +51,7 @@ public static class CSharpLiterals
                 '\t' => "\\t",
                 '\0' => "\\0",
                 _ when c == quote => $"\\{quote}",
-                _ when char.IsControl(c) || c is '\u2028' or '\u2029' => $"\\u{(int)c:X4}",
+                _ when char.IsControl(c) || c is '\u2028' or '\u2029' || IsHalf(value, i) => $"\\u{(int)c:X4}",
                 _ => null,
             };
             if (escape is null)
@@ -73,10 +77,10 @@ public static class CSharpLiterals
     public static string Written(string value, string like) =>
         like.StartsWith('@') ? $"@\"{value.Replace("\"", "\"\"", StringComparison.Ordinal)}\"" : Quoted(value);
 
-    /// <summary>The characters a literal may escape: a backslash, either quote, the control characters and those that end
-    /// a line.</summary>
+    /// <summary>The characters a literal may escape: a backslash, either quote, the control characters, those that end a line and halves of pairs.</summary>
     private static readonly SearchValues<char> Escapes = SearchValues.Create(
-        "\\\"'\u2028\u2029" + string.Concat(Enumerable.Range(0, 0xA0).Select(c => (char)c).Where(char.IsControl)));
+        "\\\"'\u2028\u2029" + string.Concat(Enumerable.Range(0, 0xA0).Select(c => (char)c).Where(char.IsControl))
+            + string.Concat(Enumerable.Range('\uD800', '\uE000' - '\uD800').Select(c => (char)c)));
 
     /// <summary>How many characters of a literal an escape takes up, and how many of its value it says.</summary>
     private static (int Written, int Said) Escape(string literal, int at, int last)

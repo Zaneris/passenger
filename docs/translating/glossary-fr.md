@@ -614,3 +614,4 @@ where the word alone could leave it in doubt.
 | display (X's, which a window opens on); desktop session; X forwarding | affichage; session de bureau; transfert X |  | CommandLineWords, NoDisplaySet |
 | class diagram (a .cd file, shown in the Dependency Map) | diagramme de classes |  | MapWords, DiagramHeading |
 | compartment (a type's box's group of fields, properties, methods or events) | compartiment |  | MapWords, KindCompartment |
+| interceptor (C#, the method that runs in place of a call) | intercepteur |  | ActionTitles, GoToInterceptor; Microsoft Learn's French (intercepteurs) |

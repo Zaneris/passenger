@@ -1,5 +1,4 @@
 using System.Globalization;
-using Passenger.Core;
 
 namespace Passenger.App.Database;
 
@@ -30,6 +29,11 @@ public static class ImportTypes
             else
             {
                 number = false;
+            }
+            // A postal code's zeros and a phone number's plus are lost to a number.
+            if (text[0] == '+' || text.TrimStart('-') is ['0', >= '0' and <= '9', ..])
+            {
+                whole = number = false;
             }
             date &= DateOnly.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
             bool dated = text.Length >= 16 && text[4] == '-' && text[7] == '-' && text[10] is ' ' or 'T'
@@ -70,8 +74,16 @@ public static class ImportTypes
     public static bool IsBinary(Type type, string name) => type == typeof(byte[]) || name.Contains("blob", StringComparison.OrdinalIgnoreCase)
         || name.Equals("bytea", StringComparison.OrdinalIgnoreCase) || name.Contains("binary", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>A cell's text as a value of a column's .NET type; false where it is none (<see cref="Kind"/> says what it
-    /// is not).</summary>
+    /// <summary>Whether a word says true or false, as a cell and a file's column take it; null for one that says neither.</summary>
+    public static bool? Truth(string word) => word.ToLowerInvariant() switch
+    {
+        "true" or "t" or "yes" or "y" or "on" or "1" => true,
+        "false" or "f" or "no" or "n" or "off" or "0" => false,
+        _ => null,
+    };
+
+    /// <summary>A cell's text as a value of a column's .NET type; false where it is none, or reads more than one way (<see cref="DatedText"/>), which is
+    /// its database's to read.</summary>
     public static bool TryConvert(string text, Type type, out object value)
     {
         string trimmed = text.Trim();
@@ -80,20 +92,16 @@ public static class ImportTypes
             value = type switch
             {
                 _ when type == typeof(string) => text,
-                _ when type == typeof(bool) => trimmed.ToLowerInvariant() switch
-                {
-                    "true" or "1" or "t" or "yes" => true,
-                    "false" or "0" or "f" or "no" => false,
-                    _ => throw new FormatException(),
-                },
+                _ when type == typeof(bool) => Truth(trimmed) ?? throw new FormatException(),
                 _ when type == typeof(byte[]) => Bytes(trimmed),
-                _ when type == typeof(DateTime) => DateTime.Parse(trimmed, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal),
-                _ when type == typeof(DateTimeOffset) => DateTimeOffset.Parse(trimmed, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal),
-                _ when type == typeof(DateOnly) => DateOnly.Parse(trimmed, CultureInfo.InvariantCulture),
+                // What becomes of an offset where a column holds none is its server's to say, of the text itself.
+                _ when type == typeof(DateTime) => !DatedText.IsOneWay(trimmed) || HasOffset(trimmed) ? throw new FormatException() : DateTime.Parse(trimmed, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal),
+                _ when type == typeof(DateTimeOffset) => !DatedText.IsOneWay(trimmed) ? throw new FormatException() : DateTimeOffset.Parse(trimmed, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal),
+                _ when type == typeof(DateOnly) => !DatedText.IsOneWay(trimmed) ? throw new FormatException() : DateOnly.Parse(trimmed, CultureInfo.InvariantCulture),
                 _ when type == typeof(TimeOnly) => TimeOnly.Parse(trimmed, CultureInfo.InvariantCulture),
-                _ when type == typeof(TimeSpan) => TimeSpan.Parse(trimmed, CultureInfo.InvariantCulture),
+                _ when type == typeof(TimeSpan) => !DatedText.IsClock(trimmed) ? throw new FormatException() : TimeSpan.Parse(trimmed, CultureInfo.InvariantCulture),
                 _ when type == typeof(Guid) => Guid.Parse(trimmed),
-                _ when type == typeof(decimal) => decimal.Parse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture),
+                _ when type == typeof(decimal) => Digits(trimmed) <= MostDigits ? decimal.Parse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture) : throw new OverflowException(),
                 _ when type == typeof(double) => double.Parse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture),
                 _ when type == typeof(float) => float.Parse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture),
                 _ when type.IsPrimitive && type != typeof(char) => Convert.ChangeType(long.Parse(trimmed, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture), type, CultureInfo.InvariantCulture),
@@ -108,22 +116,19 @@ public static class ImportTypes
         }
     }
 
+    /// <summary>Whether a text is a moment written with an offset from UTC other than none.</summary>
+    public static bool HasOffset(string text) =>
+        DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset moment) && moment.Offset != TimeSpan.Zero;
+
+    /// <summary>How many digits a decimal surely holds: of more it drops the last without a word, where a database's may hold them.</summary>
+    private const int MostDigits = 28;
+
+    /// <summary>How many digits a number is written with, its leading zeros and its power of ten apart.</summary>
+    private static int Digits(string number) => number.Split('e', 'E')[0].Where(char.IsAsciiDigit).SkipWhile(digit => digit == '0').Count();
+
     /// <summary>Bytes as a file holds them: 0x and hex, else Base64.</summary>
     public static byte[] Bytes(string text) => text.StartsWith("0x", StringComparison.OrdinalIgnoreCase) || text.StartsWith("\\x", StringComparison.Ordinal)
         ? Convert.FromHexString(text.AsSpan(2)) : Convert.FromBase64String(text);
-
-    /// <summary>What a value of a .NET type is, in words.</summary>
-    public static Words Kind(Type type) => type switch
-    {
-        _ when type == typeof(bool) => DatabaseWords.KindTrueOrFalse,
-        _ when type == typeof(byte[]) => DatabaseWords.KindEncodedBytes,
-        _ when type == typeof(DateTime) || type == typeof(DateTimeOffset) => DatabaseWords.KindDateAndTime,
-        _ when type == typeof(DateOnly) => DatabaseWords.KindDate,
-        _ when type == typeof(TimeOnly) || type == typeof(TimeSpan) => DatabaseWords.KindTime,
-        _ when type == typeof(Guid) => DatabaseWords.KindGuid,
-        _ when type == typeof(decimal) || type == typeof(double) || type == typeof(float) => DatabaseWords.KindNumber,
-        _ => DatabaseWords.KindWholeNumber,
-    };
 
     /// <summary>The table's column each of the file's goes into, by its index among the table's, or null where none takes
     /// it: the one of its name, case aside, else where the file names no columns the one in its place not taken by name.</summary>

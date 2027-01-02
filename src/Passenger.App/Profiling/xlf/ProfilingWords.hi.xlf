@@ -309,6 +309,16 @@
         <target state="translated" state-qualifier="leveraged-mt">स्नैपशॉट हटाएँ</target>
         <note>The menu item that removes a memory snapshot from the Memory tab's list.</note>
       </trans-unit>
+      <trans-unit id="DeleteSnapshots">
+        <source>{count, plural, one {Delete Snapshot} other {Delete # Snapshots}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {स्नैपशॉट हटाएँ} other {# स्नैपशॉट हटाएँ}}</target>
+        <note>The menu item of recordings chosen on the Snapshots page, which moves their files to the Trash.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotNotDeleted">
+        <source>{name} was not deleted: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} हटाया नहीं गया: {why}</target>
+        <note>The status bar after Delete of a recording that could not go to the Trash: its file's name and why.</note>
+      </trans-unit>
       <trans-unit id="FilterTypes">
         <source>Filter types</source>
         <target state="translated" state-qualifier="leveraged-mt">टाइप फ़िल्टर करें</target>
@@ -444,6 +454,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{older} से {newer} तक {new} नए, {dead} ख़त्म और {survived} बचे ऑब्जेक्ट</target>
         <note>Two memory snapshots compared: how many objects are new, dead and survived, from the older snapshot to the newer.</note>
       </trans-unit>
+      <trans-unit id="ComparedByType">
+        <source>Compared by type, from {older} to {newer}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{older} से {newer} तक, प्रकार के अनुसार तुलना</target>
+        <note>Over a comparison of two memory snapshots of a .NET Framework program, before a sentence of why its objects are not compared one by one. {older} and {newer} are snapshots, as "Snapshot #1".</note>
+      </trans-unit>
+      <trans-unit id="MemorySnapshotTip">
+        <source>Writes the program's memory to the disk, as much as it holds, reads it and deletes it. {held, select, moment {The program stands still for a moment.} other {The program stands still until it is written, seconds for a large one.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोग्राम की मेमोरी, जितनी वह रखता है, डिस्क पर लिखता है, पढ़ता है और हटा देता है। {held, select, moment {प्रोग्राम एक पल के लिए रुकता है।} other {लिखे जाने तक प्रोग्राम रुका रहता है, बड़ी मेमोरी के लिए कुछ सेकंड।}}</target>
+        <note>Under the tip of Get Memory Snapshot. held is moment for a program on .NET Framework, of which a copy is written.</note>
+      </trans-unit>
       <trans-unit id="ComparisonInexact">
         <source>{inexact}: some objects may show as dead and new though they survived.</source>
         <target state="translated" state-qualifier="leveraged-mt">{inexact}: कुछ ऑब्जेक्ट ख़त्म और नए दिख सकते हैं, भले ही वे बचे रहे हों।</target>
@@ -478,6 +498,11 @@
         <source>The chosen configuration runs under the profiler; Get Snapshot shows where its time went</source>
         <target state="translated" state-qualifier="leveraged-mt">चुना गया कॉन्फ़िगरेशन प्रोफ़ाइलर के तहत चलता है; स्नैपशॉट लें दिखाता है कि इसका समय कहाँ गया</target>
         <note>The Profiler window before anything is profiled.</note>
+      </trans-unit>
+      <trans-unit id="RecordingHoldsNoMemory">
+        <source>This recording holds no memory snapshot: one is taken while the program runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">इस रिकॉर्डिंग में मेमोरी का कोई स्नैपशॉट नहीं है: वह प्रोग्राम के चलते समय लिया जाता है</target>
+        <note>The Profiler window's Memory page once a run has ended with none taken, above a link to Profile.</note>
       </trans-unit>
       <trans-unit id="ProfileOffer">
         <source>Profile</source>
@@ -555,8 +580,8 @@
         <note>The Profiler window's Snapshots tab with none kept.</note>
       </trans-unit>
       <trans-unit id="SnapshotsKept">
-        <source>{count, plural, one {{count, number} snapshot, the newest first, kept in {folder}. Past {kept, number}, the oldest go.} other {{count, number} snapshots, the newest first, kept in {folder}. Past {kept, number}, the oldest go.}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{count, number} स्नैपशॉट, सबसे नया पहले, {folder} में रखा गया। {kept, number} से ज़्यादा होने पर सबसे पुराने हटते हैं।} other {{count, number} स्नैपशॉट, सबसे नए पहले, {folder} में रखे गए। {kept, number} से ज़्यादा होने पर सबसे पुराने हटते हैं।}}</target>
+        <source>{count, plural, one {{count, number} snapshot, the newest first, kept in {folder}. Past {kept, number}, the oldest go, those you named last.} other {{count, number} snapshots, the newest first, kept in {folder}. Past {kept, number}, the oldest go, those you named last.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{count, number} स्नैपशॉट, सबसे नया पहले, {folder} में रखा गया। {kept, number} से ज़्यादा होने पर सबसे पुराने हटते हैं, आपके नाम दिए हुए सबसे आख़िर में।} other {{count, number} स्नैपशॉट, सबसे नए पहले, {folder} में रखे गए। {kept, number} से ज़्यादा होने पर सबसे पुराने हटते हैं, आपके नाम दिए हुए सबसे आख़िर में।}}</target>
         <note>The Profiler window's Snapshots tab: how many are kept and where.</note>
       </trans-unit>
       <trans-unit id="StartingUnder">
@@ -584,6 +609,171 @@
         <target state="translated" state-qualifier="leveraged-mt">{snapshot}: {duration}, {threads, plural, one {{threads, number} थ्रेड} other {{threads, number} थ्रेड}}, {samples} सैंपल{cut, select, cut {, इसका ट्रेस बीच में कटा} other {}}</target>
         <note>The Profiler window's status over a snapshot of a whole run; {cut} is cut where its trace was cut short.</note>
       </trans-unit>
+      <trans-unit id="LineColumn">
+        <source>Line</source>
+        <target state="translated" state-qualifier="leveraged-mt">लाइन</target>
+        <note>The title of the Hot Spots' column of a line of the person's own code: Program.cs:120.</note>
+      </trans-unit>
+      <trans-unit id="TimeInLineColumn">
+        <source>Time</source>
+        <target state="translated" state-qualifier="leveraged-mt">समय</target>
+        <note>The title of the Hot Spots' column of a line's time, what it called of a library's counted to it; beside Time in all.</note>
+      </trans-unit>
+      <trans-unit id="MyCodeOnly">
+        <source>My Code Only</source>
+        <target state="translated" state-qualifier="leveraged-mt">केवल मेरा कोड</target>
+        <note>The Hot Spots page's check box: lists the lines of the person's own code alone.</note>
+      </trans-unit>
+      <trans-unit id="MyCodeOnlyTip">
+        <source>Lists the lines of your own code, a library's time counted to the line that called it</source>
+        <target state="translated" state-qualifier="leveraged-mt">आपके अपने कोड की लाइनें दिखाता है; लाइब्रेरी का समय उसे कॉल करने वाली लाइन में गिना जाता है</target>
+        <note>The tip of the check box My Code Only.</note>
+      </trans-unit>
+      <trans-unit id="NameColumn">
+        <source>Name</source>
+        <target state="translated" state-qualifier="leveraged-mt">नाम</target>
+        <note>The title of the Snapshots page's column of a recording's name: the person's own, else its program's.</note>
+      </trans-unit>
+      <trans-unit id="LengthColumn">
+        <source>Length</source>
+        <target state="translated" state-qualifier="leveraged-mt">अवधि</target>
+        <note>The title of the Snapshots page's column of how long a recording ran.</note>
+      </trans-unit>
+      <trans-unit id="BuildColumn">
+        <source>Build</source>
+        <target state="translated" state-qualifier="leveraged-mt">बिल्ड</target>
+        <note>The title of the Snapshots page's column of the build configuration a recording's program was built in (Debug).</note>
+      </trans-unit>
+      <trans-unit id="NotOptimized">
+        <source>Not optimized</source>
+        <target state="translated" state-qualifier="leveraged-mt">ऑप्टिमाइज़ नहीं</target>
+        <note>In the Snapshots page's Build column: a program built without the compiler's optimizations in a configuration not known by name.</note>
+      </trans-unit>
+      <trans-unit id="Compare">
+        <source>Compare</source>
+        <target state="translated" state-qualifier="leveraged-mt">तुलना करें</target>
+        <note>The Snapshots page's button and menu item that compares the two recordings chosen.</note>
+      </trans-unit>
+      <trans-unit id="CompareWithKept">
+        <source>Compare With</source>
+        <target state="translated" state-qualifier="leveraged-mt">इससे तुलना करें</target>
+        <note>In a recording's menu on the Snapshots page, a submenu of the other recordings to compare it with.</note>
+      </trans-unit>
+      <trans-unit id="OpenKept">
+        <source>Open</source>
+        <target state="translated" state-qualifier="leveraged-mt">खोलें</target>
+        <note>In a recording's menu on the Snapshots page: shows it.</note>
+      </trans-unit>
+      <trans-unit id="RenameSnapshot">
+        <source>Rename Snapshot</source>
+        <target state="translated" state-qualifier="leveraged-mt">स्नैपशॉट का नाम बदलें</target>
+        <note>The title of the box asking for a recording's new name.</note>
+      </trans-unit>
+      <trans-unit id="PairChosen">
+        <source>Before: {before}. After: {after}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">पहले: {before}. बाद में: {after}.</target>
+        <note>The Snapshots page's line while two recordings are chosen to compare: the earlier and the later, each by its name and when it ran.</note>
+      </trans-unit>
+      <trans-unit id="ComparisonTab">
+        <source>Comparison</source>
+        <target state="translated" state-qualifier="leveraged-mt">तुलना</target>
+        <note>The Profiler window's tab of two recordings compared.</note>
+      </trans-unit>
+      <trans-unit id="BeforeColumn">
+        <source>Before</source>
+        <target state="translated" state-qualifier="leveraged-mt">पहले</target>
+        <note>The title of a comparison's column of the earlier recording's own time or share of a method.</note>
+      </trans-unit>
+      <trans-unit id="AfterColumn">
+        <source>After</source>
+        <target state="translated" state-qualifier="leveraged-mt">बाद में</target>
+        <note>The title of a comparison's column of the later recording's own time or share of a method.</note>
+      </trans-unit>
+      <trans-unit id="ChangeColumn">
+        <source>Change</source>
+        <target state="translated" state-qualifier="leveraged-mt">बदलाव</target>
+        <note>The title of a comparison's column of how much a method's time or share changed.</note>
+      </trans-unit>
+      <trans-unit id="ChangePercentColumn">
+        <source>Change %</source>
+        <target state="translated" state-qualifier="leveraged-mt">बदलाव %</target>
+        <note>The title of a comparison's column of how much a method's time or share changed, in percent of what it was.</note>
+      </trans-unit>
+      <trans-unit id="BeforeInAllColumn">
+        <source>Before, all</source>
+        <target state="translated" state-qualifier="leveraged-mt">पहले, कुल</target>
+        <note>The title of a comparison's column of the earlier recording's time in a method with all it calls.</note>
+      </trans-unit>
+      <trans-unit id="AfterInAllColumn">
+        <source>After, all</source>
+        <target state="translated" state-qualifier="leveraged-mt">बाद में, कुल</target>
+        <note>The title of a comparison's column of the later recording's time in a method with all it calls.</note>
+      </trans-unit>
+      <trans-unit id="MethodNew">
+        <source>new</source>
+        <target state="translated" state-qualifier="leveraged-mt">नया</target>
+        <note>In a comparison's Change % column: the method was in the later recording alone.</note>
+      </trans-unit>
+      <trans-unit id="MethodGone">
+        <source>gone</source>
+        <target state="translated" state-qualifier="leveraged-mt">अब नहीं</target>
+        <note>In a comparison's Change % column: the method was in the earlier recording alone.</note>
+      </trans-unit>
+      <trans-unit id="SharePoints">
+        <source>{points} pts</source>
+        <target state="translated" state-qualifier="leveraged-mt">{points} अंक</target>
+        <note>In a comparison's narrow column: how much a method's share of its recording changed, in percentage points, abbreviated, as from 40% to 35% is 5 pts.</note>
+      </trans-unit>
+      <trans-unit id="RestsOnFew">
+        <source>fewer than {few, number} samples on one side, so its change may be chance</source>
+        <target state="translated" state-qualifier="leveraged-mt">एक तरफ़ {few, number} से कम नमूने हैं, इसलिए इसका बदलाव संयोग हो सकता है</target>
+        <note>Ends the tip of a comparison's row, after the method's name: why its percentage is grey.</note>
+      </trans-unit>
+      <trans-unit id="RunsCompared">
+        <source>Before: {before}, {beforeLength}. After: {after}, {afterLength}.{build, select, apart { They were built differently, which changes the times too.} other {}}{measure, select, part { Not both ran from start to end by themselves, so shares compare them better than times.} other {}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">पहले, {beforeLength}: {before}. बाद में, {afterLength}: {after}.{build, select, apart { इन्हें अलग तरह से बिल्ड किया गया था, जिससे समय भी बदलता है।} other {}}{measure, select, part { दोनों अपने आप शुरू से अंत तक नहीं चले, इसलिए समय की तुलना में हिस्से बेहतर बताते हैं।} other {}}</target>
+        <note>The line over two recordings compared: each by its name and build (Shop (Debug)) and how long it ran, which may end in an abbreviation's dot; {build} is apart where their builds differ, {measure} is part where either was stopped or attached to.</note>
+      </trans-unit>
+      <trans-unit id="RunsComparedNamed">
+        <source>Before: {before}. After: {after}</source>
+        <target state="translated" state-qualifier="leveraged-mt">पहले: {before}. बाद में: {after}</target>
+        <note>What a screen reader calls the table of two recordings compared.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotsCompared">
+        <source>Compared {before} with {after}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{before} की {after} से तुलना की गई</target>
+        <note>The status once two recordings were compared.</note>
+      </trans-unit>
+      <trans-unit id="NotCompared">
+        <source>The snapshots could not be compared: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">स्नैपशॉट की तुलना नहीं हो सकी: {why}</target>
+        <note>The status where a recording to compare could not be read.</note>
+      </trans-unit>
+      <trans-unit id="RunBuiltAs">
+        <source>{program} ({configuration})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{program} ({configuration})</target>
+        <note>A profiled run in the Profiler window's status: the program, then the build configuration it was built in (Shop (Debug)).</note>
+      </trans-unit>
+      <trans-unit id="RunNotOptimized">
+        <source>{program} (not optimized)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{program} (ऑप्टिमाइज़ नहीं)</target>
+        <note>A profiled run in the Profiler window's status, its program built without the compiler's optimizations in a configuration not known by name.</note>
+      </trans-unit>
+      <trans-unit id="ProfileRelease">
+        <source>Profile the Release build</source>
+        <target state="translated" state-qualifier="leveraged-mt">Release बिल्ड प्रोफ़ाइल करें</target>
+        <note>The link beside a recording of a program built as Debug: profiles its Release build instead. Release is the build configuration's name.</note>
+      </trans-unit>
+      <trans-unit id="ProfileReleaseTip">
+        <source>Builds this configuration as Release for this one run, whose times are those the program takes once released</source>
+        <target state="translated" state-qualifier="leveraged-mt">केवल इस एक रन के लिए इस कॉन्फ़िगरेशन को Release के रूप में बिल्ड करता है, जिसके समय वही हैं जो रिलीज़ होने पर प्रोग्राम लेता है</target>
+        <note>The tip of the link Profile the Release build.</note>
+      </trans-unit>
+      <trans-unit id="MeasuresBuild">
+        <source>Measures {configuration}'s {build} build, which runs slower than Release</source>
+        <target state="translated" state-qualifier="leveraged-mt">{configuration} के {build} बिल्ड को मापता है, जो Release से धीमा चलता है</target>
+        <note>A second line of the tip of the toolbar's Profile: the run configuration it profiles, and the build configuration that is built as (Debug), not optimized.</note>
+      </trans-unit>
       <trans-unit id="StretchSummary">
         <source>{snapshot}: {from} to {to} ms of {whole}, {samples} samples</source>
         <target state="translated" state-qualifier="leveraged-mt">{snapshot}: {whole} में से {from} से {to} ms, {samples} सैंपल</target>
@@ -605,9 +795,9 @@
         <note>How many garbage collections were of one generation, in the GC tab's summary.</note>
       </trans-unit>
       <trans-unit id="EventPipeTraces">
-        <source>EventPipe traces</source>
-        <target state="translated" state-qualifier="leveraged-mt">EventPipe ट्रेस</target>
-        <note>The kind of file Open Snapshot's panel offers (.nettrace).</note>
+        <source>Snapshots</source>
+        <target state="translated" state-qualifier="leveraged-mt">स्नैपशॉट</target>
+        <note>The kinds of file Open Snapshot's panel offers (.nettrace, .heldtrace).</note>
       </trans-unit>
       <trans-unit id="TakeIntoOutputAsked">
         <source>{why}. Take it anyway?</source>
@@ -723,11 +913,6 @@
         <source>C# the engine called (sampled)</source>
         <target state="translated" state-qualifier="leveraged-mt">इंजन द्वारा कॉल किया गया C# (सैंपल किया)</target>
         <note>A kind of work in the Godot Frames page's table: the C# methods Godot called, as sampled.</note>
-      </trans-unit>
-      <trans-unit id="ScriptsCallsIntoGodot">
-        <source>Scripts' calls into Godot's API</source>
-        <target state="translated" state-qualifier="leveraged-mt">स्क्रिप्ट की Godot के API में कॉल</target>
-        <note>A kind of work in the Godot Frames page's table: the scripts' calls into the engine.</note>
       </trans-unit>
       <trans-unit id="RenderingOnCpu">
         <source>Rendering (CPU)</source>
@@ -894,11 +1079,6 @@
         <target state="translated" state-qualifier="leveraged-mt">कारण</target>
         <note>The Profiler's GC page: the column of why each garbage collection ran, in the runtime's own words.</note>
       </trans-unit>
-      <trans-unit id="ProgramColumn">
-        <source>Program</source>
-        <target state="translated" state-qualifier="leveraged-mt">प्रोग्राम</target>
-        <note>The Profiler's Snapshots page: the column naming the program each kept snapshot is of.</note>
-      </trans-unit>
       <trans-unit id="AsyncSummary">
         <source>{runs, plural, one {{runs, number} run} other {{runs, number} runs}} of {operations, plural, one {{operations, number} async operation} other {{operations, number} async operations}}, each timed from its first await to its end{unended, plural, =0 {} one {; {unended, number} had not ended when the trace did} other {; {unended, number} had not ended when the trace did}}{lost, plural, =0 {} one {; the runtime dropped {lost, number} event from the trace, so a run or an await may be missing} other {; the runtime dropped {lost, number} events from the trace, so runs or awaits may be missing}}. Choosing one marks its runs on the timeline; opening one shows what it awaited, in turn.</source>
         <target state="translated" state-qualifier="leveraged-mt">{operations, plural, one {{operations, number} एसिंक ऑपरेशन} other {{operations, number} एसिंक ऑपरेशन}} के {runs, plural, one {{runs, number} रन} other {{runs, number} रन}}, हर एक पहले await से अपने अंत तक मापा गया{unended, plural, =0 {} one {; {unended, number} ट्रेस खत्म होने तक खत्म नहीं हुआ था} other {; {unended, number} ट्रेस खत्म होने तक खत्म नहीं हुए थे}}{lost, plural, =0 {} one {; रनटाइम ने ट्रेस से {lost, number} इवेंट छोड़ दिया, इसलिए कोई रन या await छूटा हो सकता है} other {; रनटाइम ने ट्रेस से {lost, number} इवेंट छोड़ दिए, इसलिए कुछ रन या await छूटे हो सकते हैं}}। किसी एक को चुनने पर टाइमलाइन पर उसके रन चिह्नित होते हैं; उसे खोलने पर क्रम से दिखता है कि उसने किसकी प्रतीक्षा की।</target>
@@ -919,6 +1099,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{why, select, off {यह रन शुरू होते समय {setting} बंद था, इसलिए इसके एसिंक ऑपरेशन रिकॉर्ड नहीं हुए} other {कोई एसिंक ऑपरेशन रिकॉर्ड नहीं हुआ: प्रोग्राम ने ऐसे किसी टास्क की प्रतीक्षा नहीं की जो अभी पूरा न हुआ हो, या इसके ट्रेस में कोई टास्क इवेंट नहीं है}}</target>
         <note>The Profiler's Async page where it lists nothing; {why} is off where the run began with the setting Profile async operations off, {setting} that setting's place in Settings: its page, then its label, as Settings names them.</note>
       </trans-unit>
+      <trans-unit id="EventSourcesOff">
+        <source>{what, select, async {No async operations were recorded} other {No Avalonia frames were recorded}}: the program's build turns .NET's event sources off, as PublishAot does.{how, select, attached { Profile starts the program with them on, which attaching to it cannot.} other { EventSourceSupport set to true in its project turns them on.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what, select, async {कोई एसिंक ऑपरेशन रिकॉर्ड नहीं हुआ} other {कोई Avalonia फ़्रेम रिकॉर्ड नहीं हुआ}}: प्रोग्राम का बिल्ड .NET के इवेंट स्रोत बंद करता है, जैसा PublishAot करता है।{how, select, attached { प्रोफ़ाइल करें प्रोग्राम को इन्हें चालू रखकर शुरू करता है, जो अटैच करने से नहीं हो सकता।} other { इसके प्रोजेक्ट में EventSourceSupport को true करने से ये चालू हो जाते हैं।}}</target>
+        <note>The Profiler's Async page (what is async) or its Frames page (other) where it lists nothing, as the program's own build turned off what it would be told by; {how} is attached where the profiler was attached to a program already running, Profile being the command that starts one. PublishAot and EventSourceSupport are project properties.</note>
+      </trans-unit>
       <trans-unit id="AwaitedUnnamedTask">
         <source>A task the runtime names no operation of: I/O's, a lock's, a runtime-async method's</source>
         <target state="translated" state-qualifier="leveraged-mt">ऐसा टास्क जिसके किसी ऑपरेशन का नाम रनटाइम नहीं बताता: I/O का, लॉक का, रनटाइम एसिंक मेथड का</target>
@@ -929,10 +1114,95 @@
         <target state="translated" state-qualifier="leveraged-mt">{operation} (रन छोड़े गए)</target>
         <note>A row of the Profiler's Async page: what an async operation awaited, {operation} an async method as its code names it ("Shop.Orders.GetAsync"), whose runs the read left out where a long recording needed more memory than it had, timed by the awaits alone.</note>
       </trans-unit>
+      <trans-unit id="MarkerColumn">
+        <source>Marker</source>
+        <target state="translated" state-qualifier="leveraged-mt">मार्कर</target>
+        <note>The Unity Frames page's column naming Unity's categories of work, its profiler's markers under each, and the C# sampled. A marker is a named piece of work Unity's own profiler times.</note>
+      </trans-unit>
+      <trans-unit id="RenderingLegend">
+        <source>Rendering</source>
+        <target state="translated" state-qualifier="leveraged-mt">रेंडरिंग</target>
+        <note>The Unity Frames page's legend: the part of a frame's bar spent on rendering.</note>
+      </trans-unit>
+      <trans-unit id="WaitsAndEditorLegend">
+        <source>Waits and the editor</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रतीक्षा और एडिटर</target>
+        <note>The Unity Frames page's legend: the rest of a frame's bar, its waits for the next frame and what the Unity Editor itself took, which the built game has none of.</note>
+      </trans-unit>
+      <trans-unit id="RenderThread">
+        <source>Render thread</source>
+        <target state="translated" state-qualifier="leveraged-mt">रेंडर थ्रेड</target>
+        <note>A row of the Unity Frames page's table: what Unity's render thread did in the frames, its markers under it.</note>
+      </trans-unit>
+      <trans-unit id="JobThreads">
+        <source>Job threads</source>
+        <target state="translated" state-qualifier="leveraged-mt">जॉब थ्रेड</target>
+        <note>A row of the Unity Frames page's table: what the threads running Unity's jobs did in the frames, together, their markers under it.</note>
+      </trans-unit>
+      <trans-unit id="FrameWaits">
+        <source>Waiting</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रतीक्षा</target>
+        <note>A row of the Unity Frames page's table: the main thread's waits, for the next frame's time or for another thread, their markers under it.</note>
+      </trans-unit>
+      <trans-unit id="EditorsOwn">
+        <source>The Unity Editor's own, none of the game's</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity एडिटर का अपना समय, गेम का नहीं</target>
+        <note>A row of the Unity Frames page's table: the time in the frames the Unity Editor took for itself, which the built game does not have.</note>
+      </trans-unit>
+      <trans-unit id="UnityFramesJoining">
+        <source>Unity times each C# method it calls, with all that method calls. The C# rows marked sampled are Passenger's own samples in the same frames: they show what those methods called in turn, but a method that ends quickly is seldom caught, so they add up to less than Unity's times.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity हर उस C# मेथड का समय मापता है जिसे वह कॉल करता है, उस मेथड की सभी कॉल सहित। सैंपल की गई C# पंक्तियाँ उन्हीं फ़्रेम में Passenger के अपने सैंपल हैं: वे दिखाती हैं कि उन मेथड ने आगे क्या कॉल किया, लेकिन जल्दी खत्म होने वाला मेथड शायद ही पकड़ में आता है, इसलिए उनका जोड़ Unity के समय से कम होता है।</target>
+        <note>The Unity Frames page's note under its summary on how Unity's own times and Passenger's samples differ. Said to AI agents too, in English.</note>
+      </trans-unit>
+      <trans-unit id="NoUnityFrames">
+        <source>No Unity frames in this run: Passenger's package in the project has Unity record them while its editor plays, and an editor started with -nographics records none</source>
+        <target state="translated" state-qualifier="leveraged-mt">इस रन में कोई Unity फ़्रेम नहीं: प्रोजेक्ट में मौजूद Passenger का पैकेज एडिटर में गेम चलने के दौरान Unity से उन्हें रिकॉर्ड कराता है, और -nographics के साथ शुरू हुआ एडिटर कोई फ़्रेम रिकॉर्ड नहीं करता</target>
+        <note>The Unity Frames page of a run that recorded no frames. -nographics is a switch of the Unity Editor's command line.</note>
+      </trans-unit>
+      <trans-unit id="UnityFrameSummary">
+        <source>Frame {number} at {at} ms: {duration} ms; physics {physics} ms, C# {scripts} ms, rendering {rendering} ms, the rest of Unity {engine} ms.{timed, select, timed { The GPU took {gpu} ms.} other {}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">फ़्रेम {number}, {at} ms पर: {duration} ms; फ़िज़िक्स {physics} ms, C# {scripts} ms, रेंडरिंग {rendering} ms, बाकी Unity {engine} ms।{timed, select, timed { GPU ने {gpu} ms लिए।} other {}}</target>
+        <note>The Unity Frames page's line over its table for the frame chosen: its times on Unity's main thread in milliseconds, written; {timed} is timed where Unity measured the GPU's time, {gpu}.</note>
+      </trans-unit>
+      <trans-unit id="UnityFramesSummary">
+        <source>{engine}, {frames, plural, one {{frames, number} frame} other {{frames, number} frames}}: {median} ms at the median, {longest} ms at the longest (frame {number}); physics {physics} ms, C# {scripts} ms, rendering {rendering} ms, the rest of Unity {rest} ms in all.{timed, select, timed { The GPU took {gpu} ms.} other {}} Choose a frame for its own.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{engine}, {frames, plural, one {{frames, number} फ़्रेम} other {{frames, number} फ़्रेम}}: माध्यिका {median} ms, सबसे लंबा {longest} ms (फ़्रेम {number}); कुल मिलाकर फ़िज़िक्स {physics} ms, C# {scripts} ms, रेंडरिंग {rendering} ms, बाकी Unity {rest} ms।{timed, select, timed { GPU ने {gpu} ms लिए।} other {}} किसी फ़्रेम का अपना समय देखने के लिए उसे चुनें।</target>
+        <note>The Unity Frames page's line over its table: {engine} names the engine and its version (Unity 7000.0.0b2), then the frames' times on Unity's main thread in milliseconds, written; {timed} is timed where Unity measured the GPU's time, {gpu}.</note>
+      </trans-unit>
+      <trans-unit id="TimelineFrame">
+        <source>Frame {number}, {duration}, at {time}</source>
+        <target state="translated" state-qualifier="leveraged-mt">फ़्रेम {number}, {duration}, {time} पर</target>
+        <note>The Profiler timeline's tip over a game's frame: its number, how long it took (a while, 17 ms) and the moment under the pointer, a while from the run's start (1.2 s).</note>
+      </trans-unit>
       <trans-unit id="AwaitedNoTask">
         <source>No task: a ValueTask's own source (a socket's, a pipe's, a channel's) or another awaitable</source>
         <target state="translated" state-qualifier="leveraged-mt">कोई टास्क नहीं: किसी ValueTask का अपना सोर्स (सॉकेट, पाइप या चैनल का) या कोई अन्य awaitable</target>
         <note>A row of the Profiler's Async page: what an async operation awaited where the runtime told of no task, as a ValueTask a socket gives.</note>
+      </trans-unit>
+      <trans-unit id="HeldToSample">
+        <source>.NET Framework doesn't sample itself, so the program was held {share} of the time to look at its threads: its times are longer by that.{unwalked, plural, =0 {} one { {unwalked, number} stack couldn't be read and is left out.} other { {unwalked, number} stacks couldn't be read and are left out.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET Framework ख़ुद सैंपल नहीं लेता, इसलिए इसके थ्रेड देखने के लिए प्रोग्राम को {share} समय रोका गया: इसके समय उतने ही लंबे हैं।{unwalked, plural, =0 {} one { {unwalked, number} स्टैक पढ़ा नहीं जा सका और छोड़ दिया गया।} other { {unwalked, number} स्टैक पढ़े नहीं जा सके और छोड़ दिए गए।}}</target>
+        <note>Under the Profiler window's status over a snapshot of a program on .NET Framework; {share} is a percentage.</note>
+      </trans-unit>
+      <trans-unit id="FrameworkTellsNone">
+        <source>.NET Framework doesn't tell Passenger of its garbage collections, allocations and async operations</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET Framework Passenger को अपने गार्बेज कलेक्शन, आवंटन और एसिंक ऑपरेशन के बारे में नहीं बताता</target>
+        <note>Why the Profiler window's GC, Allocations and Async tabs are greyed over a snapshot of a program on .NET Framework.</note>
+      </trans-unit>
+      <trans-unit id="TimelineSaidThreads">
+        <source>Timeline of {duration}: {threads, plural, one {{threads, number} thread} other {{threads, number} threads}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{duration} की टाइमलाइन: {threads, plural, one {{threads, number} थ्रेड} other {{threads, number} थ्रेड}}</target>
+        <note>What a screen reader hears the Profiler's timeline called over a program on .NET Framework, which tells of no garbage collections.</note>
+      </trans-unit>
+      <trans-unit id="SelectedServiceGone">
+        <source>The selected Aspire service {service} is no longer available to profile</source>
+        <target state="translated" state-qualifier="leveraged-mt">चुनी गई Aspire सेवा {service} अब प्रोफ़ाइल करने के लिए उपलब्ध नहीं है</target>
+        <note>Why Attach Profiler has nothing to attach to: the service chosen in the Aspire window has ended; {service} is its name.</note>
+      </trans-unit>
+      <trans-unit id="SeveralRun">
+        <source>Several programs run ({names}): show the tab of the one to profile, then attach</source>
+        <target state="translated" state-qualifier="leveraged-mt">कई प्रोग्राम चल रहे हैं ({names}): जिसे प्रोफ़ाइल करना है उसका टैब दिखाएँ, फिर जोड़ें</target>
+        <note>Why Attach Profiler has nothing to attach to: a run configuration runs several projects, each in a tab of the Run window or the terminal, and none of their tabs is shown; {names} lists them.</note>
       </trans-unit>
     </body>
   </file>

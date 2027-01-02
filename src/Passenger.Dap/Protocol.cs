@@ -134,6 +134,10 @@ public sealed record LaunchArguments : SessionArguments
     /// <summary>Passenger's own: no one is to see the program's windows (an agent's Godot game, drawn for its frames, or a
     /// desktop app a Passenger nobody sees runs): on Windows it runs on a desktop of its own, which nobody switches to.</summary>
     public bool? Unseen { get; init; }
+
+    /// <summary>Passenger's own: the program is a native one that loads .NET Framework 4 itself, as its header doesn't say
+    /// (IIS Express): it starts under that runtime's debugger, which has hold of it before its first managed code.</summary>
+    public bool? HostsNetFramework { get; init; }
 }
 
 /// <summary>The attach configuration a .NET adapter takes: a running process, or an app on a device reached through
@@ -205,6 +209,14 @@ public sealed record DapSource
     /// <summary>Passenger's own: the name of the assembly whose code the document is, where the debugger gives its text or
     /// its Source Link.</summary>
     public string? Assembly { get; init; }
+
+    /// <summary>Passenger's own, of a file breakpoints are set in: the document the debugger decompiles of the same type
+    /// (<see cref="DecompiledDocuments"/>), where the file is another program's decompile of it, <see cref="Text"/> its text, by
+    /// which a line of it is found in the debugger's.</summary>
+    public string? Decompiled { get; init; }
+
+    /// <summary>Passenger's own: the file's text, beside <see cref="Decompiled"/>.</summary>
+    public string? Text { get; init; }
 }
 
 /// <summary>A document's hash, by the protocol's name of its algorithm (SHA256, SHA1, MD5) and in hex.</summary>
@@ -418,7 +430,7 @@ public sealed record StackTraceArguments(int ThreadId, int? StartFrame = null, i
 
 public sealed record StackTraceResponse(IReadOnlyList<DapStackFrame> StackFrames, int? TotalFrames = null);
 
-public sealed record DapStackFrame
+public record DapStackFrame
 {
     public int Id { get; init; }
     public string Name { get; init; } = string.Empty;
@@ -427,11 +439,19 @@ public sealed record DapStackFrame
     /// as written (a program's top-level statements), its module left out; <see cref="Name"/> holds their English.</summary>
     public DapMessage? NameWords { get; init; }
 
+    /// <summary>Passenger's own: its method as a list of frames names it, by its type and name, without its namespace or
+    /// parameters ("OrderBook.TotalOn"); null where the debugger gives none.</summary>
+    public DapMessage? ShortName { get; init; }
+
     public DapSource? Source { get; init; }
     public int Line { get; init; }
     public int Column { get; init; }
     public int? EndLine { get; init; }
     public int? EndColumn { get; init; }
+
+    /// <summary>Passenger's own: the stretches of its source's lines its method's code reaches, in order, any other method's
+    /// within them left out; null where the debugger does not say.</summary>
+    public IReadOnlyList<DapLines>? MethodLines { get; init; }
 
     /// <summary><see cref="FrameHints.Subtle"/> for a frame outside the user's code.</summary>
     [IdentifierOf(typeof(FrameHints))]
@@ -547,8 +567,9 @@ public sealed record EvaluateResponse
     public string? Mark { get; init; }
 }
 
-/// <summary>Where a paused thread could go on from in a source at a line (Set Next Statement's question).</summary>
-public sealed record GotoTargetsArguments(DapSource Source, int Line, int? Column = null);
+/// <summary>Where a paused thread could go on from in a source at a line (Set Next Statement's question): Passenger's own
+/// <paramref name="ThreadId"/>, by default the thread stopped last.</summary>
+public sealed record GotoTargetsArguments(DapSource Source, int Line, int? Column = null, int? ThreadId = null);
 
 public sealed record GotoTarget(int Id, string Label, int Line, int? Column = null);
 
@@ -727,6 +748,9 @@ public sealed record ExitedEvent(int ExitCode);
 /// did and no end of the program did it (the runtime's debugging of the program failed).</summary>
 public sealed record TerminatedEvent(bool? Restart = null, DapMessage? Failure = null);
 
+/// <summary>A launch's <see cref="DapFirstCall"/> did not take, for why; the program runs on without it.</summary>
+public sealed record FirstCallFailedEvent(DapMessage Why);
+
 /// <summary>The program went on from a stop that no continue or step of the client's left.</summary>
 public sealed record ContinuedEvent(int ThreadId, bool? AllThreadsContinued = null);
 
@@ -739,6 +763,10 @@ public sealed record OutputEvent(string Output, string? Category = null)
     /// <summary>Passenger's own: the breakpoint whose log message this is (a tracepoint's), by the debugger's id for it;
     /// null for any other output.</summary>
     public int? LoggedBy { get; init; }
+
+    /// <summary>Passenger's own: a page's own failure in the browser, an exception none of its code took or one .NET logs as
+    /// critical, which leaves the page not working; null for any other output.</summary>
+    public bool? Failed { get; init; }
 }
 
 /// <summary>Passenger's own event: a snapshot point's capture, the program's state where one of its threads took the point's
@@ -829,6 +857,9 @@ public sealed record TimelineArguments(int? ThreadId = null, int? Count = null, 
 /// stopped thread stands at (<see cref="DapMoment.Depth"/> of a moment kept there).</summary>
 public sealed record TimelineResponse(bool Recording, IReadOnlyList<DapMoment> Moments, int Dropped, int Recorded, int MostMoments, long MostBytes, int StopDepth = 0)
 {
+    /// <summary>Whether what each method's code reads is recorded too, from which a call's lines are told (<see cref="LinesResponse"/>).</summary>
+    public bool TellsLines { get; init; }
+
     /// <summary>The calls the program left unrecorded past each method's limit of <see cref="CallsASecond"/> a second.</summary>
     public long LeftOut { get; init; }
 
@@ -889,8 +920,44 @@ public sealed record DapMoment(int Index, [property: IdentifierOf(typeof(DapMome
     public TimeSpan Before(double stopped) => TimeSpan.FromMilliseconds(Math.Max(0, stopped - Ran));
 }
 
-/// <summary>Passenger's own request: a recorded moment, by its number, as a past stop.</summary>
-public sealed record MomentArguments(int Index);
+/// <summary>Passenger's own request: a recorded moment, by its number, as a past stop; a call's at one of its lines where
+/// <see cref="Line"/> says which (<see cref="LinesResponse"/>).</summary>
+public sealed record MomentArguments(int Index, int? Line = null);
+
+/// <summary>Passenger's own request: the lines the recorded call of a moment came to.</summary>
+public sealed record LinesArguments(int Moment);
+
+/// <summary>The lines a recorded call came to, in turn, none where the recording can't tell them: the places they stand at, and of each
+/// line which; the lines, by their turn, before which what ran isn't known, one past the last for what followed them; and the
+/// moments recorded in the call, each beside the line it came in, that line's first alone.</summary>
+public sealed record LinesResponse(IReadOnlyList<DapStackFrame> Places, IReadOnlyList<int> At, IReadOnlyList<LinesGap> Gaps, IReadOnlyList<LineMoment> Moments);
+
+/// <summary>Lines of a call's that aren't known, before the one of a turn, and why (<see cref="DapLineGaps"/>).</summary>
+public sealed record LinesGap(int Line, string Why);
+
+/// <summary>The first moment recorded at a line of a call's.</summary>
+public sealed record LineMoment(int Line, int Moment);
+
+/// <summary>Passenger's own request: what the symbols of the modules loaded record of the texts of files, by their paths as breakpoints
+/// are set in them.</summary>
+public sealed record BuiltTextsArguments(IReadOnlyList<string> Paths);
+
+/// <summary>Each file asked after, in turn.</summary>
+public sealed record BuiltTextsResponse(IReadOnlyList<BuiltText> Texts);
+
+/// <summary>The hashes recorded of a file's text, one for each text modules were built from, none where no module knows the file; and
+/// the text, where the symbols carry it.</summary>
+public sealed record BuiltText(IReadOnlyList<DapChecksum> Checksums, string? Text = null);
+
+/// <summary>Passenger's own request: where the value an expression has at a stop last changed, as the recording tells it: in the
+/// live stop's frame <see cref="FrameId"/>, or in frame <see cref="MomentFrame"/> (0 its own) of the recorded
+/// <see cref="Moment"/>. What a step's call, or a recorded return, gave is asked about by its row's name for an expression.</summary>
+/// <param name="Line">Which of the call's lines <see cref="Moment"/> is shown at, null for its start.</param>
+public sealed record WhenChangedArguments(string Expression, int? FrameId = null, int? Moment = null, int MomentFrame = 0, int? Line = null);
+
+/// <summary>Where a value last changed: the moment to go to, none where the recording can't tell, and what is said of it there,
+/// or why it can't; and, for a value a line set, which of the moment's call's lines it is.</summary>
+public sealed record WhenChangedResponse(DapMoment? Moment, DapMessage Said, int? Line = null);
 
 /// <summary>The method whose recorded calls a request asks after: the one recorded first between <see cref="Line"/> and
 /// <see cref="EndLine"/> (from one, the build's) of the file at <see cref="Path"/> outside <see cref="Apart"/>, the member a
@@ -985,6 +1052,10 @@ public sealed record AheadArguments(int FrameId);
 /// longer tell, none where it read on to the method's end. Empty for a frame not read (not the top one, or without symbols).</summary>
 public sealed record AheadResponse(IReadOnlyList<DapSpan> WontRun, IReadOnlyList<DapAheadValue> Values, int? UnsureFrom);
 
+/// <summary>A stretch of a source file's whole lines, by its first and last (from one), and whether it is a lambda's or local
+/// function's written in the method whose lines these are.</summary>
+public sealed record DapLines(int First, int Last, bool? Nested = null);
+
 /// <summary>A stretch of a source file: its first line and column and its last (from one).</summary>
 public sealed record DapSpan(int Line, int Column, int EndLine, int EndColumn)
 {
@@ -1046,7 +1117,12 @@ public static class DapSymbolStatus
     public const string None = "Not loaded";
 }
 
-public sealed record ProcessEvent(string Name, int? SystemProcessId = null, bool? IsLocalProcess = null, string? StartMethod = null);
+public sealed record ProcessEvent(string Name, int? SystemProcessId = null, bool? IsLocalProcess = null, string? StartMethod = null)
+{
+    /// <summary>This debugger's own: why the program just started records none of its calls, where that is known already, as of
+    /// one on .NET Framework; null otherwise.</summary>
+    public DapMessage? Unrecorded { get; init; }
+}
 
 /// <summary>This debugger's own request for what Hot Reload needs of the program: <paramref name="Hold"/> stops a running
 /// program for the update being made, until <see cref="DapCommands.HotReloadRelease"/> lets it go.</summary>

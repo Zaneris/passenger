@@ -113,7 +113,7 @@ public sealed class ReadOnlyFilesTests : IDisposable
         Ui.Settle();
 
         Task<string> replacing = new Passenger.App.Mcp.PassengerTools(window).ReplaceInFiles("class", "klass", scope: "openFiles");
-        string answer = Ui.Await(replacing, "replace_in_files' answer");
+        string answer = Ui.Await(replacing, "code_edit' answer");
         Assert.Equal($"Replaced 1 match in 1 file: Notes.cs; not replaced: {Path.Combine("MetadataAsSource", "A.cs")} (read-only)", answer);
         Assert.Equal("class A\n{\n    // class B\n}\n", File.ReadAllText(decompiled));
         Assert.Equal("class A\n{\n    // class B\n}\n", window.EditorArea.Find(decompiled)!.Text.Snapshot.ToString());
@@ -151,7 +151,7 @@ public sealed class ReadOnlyFilesTests : IDisposable
         window.Close();
     }
 
-    /// <summary>An agent's replace_in_files over the open folder replaces in its own files and names the package's code Shop
+    /// <summary>An agent's code_edit over the open folder replaces in its own files and names the package's code Shop
     /// compiles from the folder's .nuget/packages, which its index leaves out, as not replaced, saying whose it is; over that
     /// directory it replaces nothing, saying so too, and edit refuses a package's file so too, each left as NuGet restored it.</summary>
     private void An_agents_replace_in_files_and_edit_leave_a_package_folder_in_the_open_folder_saying_whose_files_they_are()
@@ -163,10 +163,10 @@ public sealed class ReadOnlyFilesTests : IDisposable
         Passenger.App.Mcp.PassengerTools agent = new(window);
 
         Assert.Equal($"Replaced 1 match in 1 file: {Path.Combine("Shop", "Catalog.cs")}; not replaced: {shown} ({KitsOwn})",
-            Ui.Await(agent.ReplaceInFiles("Count", "Sum", matchCase: true), "replace_in_files' answer over the open folder"));
+            Ui.Await(agent.ReplaceInFiles("Count", "Sum", matchCase: true), "code_edit' answer over the open folder"));
         Assert.Equal(Catalog.Replace("Count", "Sum", StringComparison.Ordinal), File.ReadAllText(catalog));
         ModelContextProtocol.McpException replaced = Assert.Throws<ModelContextProtocol.McpException>(() => Ui.Await(
-            agent.ReplaceInFiles("Count", "Sum", matchCase: true, scope: "directory", directory: Path.Combine(".nuget", "packages")), "replace_in_files' answer over the package folder"));
+            agent.ReplaceInFiles("Count", "Sum", matchCase: true, scope: "directory", directory: Path.Combine(".nuget", "packages")), "code_edit' answer over the package folder"));
         Assert.Equal($"Nothing was replaced; not replaced: {shown} ({KitsOwn})", replaced.Message);
         ModelContextProtocol.McpException edited = Assert.Throws<ModelContextProtocol.McpException>(() => Ui.Await(agent.Edit(shown, "Count", "Sum"), "edit's answer on the package's file"));
         Assert.Equal($"{shown} is {KitsOwn}, so nothing changed", edited.Message);
@@ -295,7 +295,7 @@ public sealed class ReadOnlyFilesTests : IDisposable
         Assert.IsAssignableFrom<TextBox>(context.Focused);
         Assert.True(window.Actions.WhyNot(EditorActions.Paste, context)?.Shown is null && window.Actions.WhyNot(EditorActions.Cut, context)?.Shown is null,
             "Paste or Cut greyed in the find bar's field over a read-only file, which takes them itself");
-        Assert.Equal(ReadOnly, window.Actions.WhyNot(EditorActions.Duplicate, context)?.Shown);
+        Assert.Equal(Refusals.KeysNotInCode.Shown, window.Actions.WhyNot(EditorActions.Duplicate, context)?.Shown);
         window.Close();
     }
 

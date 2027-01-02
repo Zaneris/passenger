@@ -11,4 +11,12 @@
     <PackageReference Include="Porta.Pty" />
     <ProjectReference Include="../Passenger.Editor/Passenger.Editor.csproj" />
   </ItemGroup>
+
+  <!-- Porta.Pty keeps the job its Windows programs run in to itself, which lets go of what one left running (Job). -->
+  <ItemGroup>
+    <Publicize Include="Porta.Pty" IncludeCompilerGeneratedMembers="false" />
+    <PackageReference Include="Krafs.Publicizer" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
+  </ItemGroup>
+
+  <Import Project="../Publicize.targets" />
 </Project>

@@ -35,8 +35,8 @@ public sealed class MapDiagram
         Build();
     }
 
-    /// <summary>Its .cd file; none until it is saved.</summary>
-    public string? Path { get; }
+    /// <summary>Its .cd file, as it is named now; none until it is saved.</summary>
+    public string? Path { get; internal set; }
 
     /// <summary>Its text as read.</summary>
     public ClassDiagramFile File { get; }

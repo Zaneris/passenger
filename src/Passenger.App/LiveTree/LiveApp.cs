@@ -5,9 +5,11 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Runtime.Loader;
 using System.Text.Json;
+using Microsoft.CodeAnalysis.CSharp;
 using Passenger.App.Run;
 using Passenger.App.State;
 using Passenger.Core;
+using Passenger.Dap;
 using Passenger.Inspector;
 
 namespace Passenger.App.LiveTree;
@@ -52,7 +54,7 @@ public enum LiveAppKind
 /// protocol for all: a startup hook and a socket of the launch's own; from before Main it tells of failed bindings, and once the UI is up says hello and answers on
 /// the UI thread (paused under the debugger, once it runs again). One launch's alone, never in the app as built. A UI-thread
 /// object: its events come on the UI thread.</summary>
-public sealed class LiveApp : ILiveTreeSource, IDisposable
+public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
 {
     /// <summary>The sockets this process has made, which number each one's name apart.</summary>
     private static int made;
@@ -69,12 +71,22 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
 
     /// <summary>The designer code's files found of the app's classes, by each class's full name.</summary>
     private readonly Dictionary<string, string> designerFiles = new(StringComparer.Ordinal);
+
+    /// <summary>The connection of the app that said hello, the one asked and listened to from then on.</summary>
     private NetworkStream? stream;
+
+    /// <summary>What the app says first on its socket, which only this launch's own environment holds: whoever connects and
+    /// can't say it is turned away, the place still free for the app.</summary>
+    private readonly string token = LaunchDoor.Token();
+
+    /// <summary>Ended once the app has said hello, or won't: nothing else may connect from then on.</summary>
+    private readonly CancellationTokenSource found;
 
     private LiveApp(Words name, string socket, Socket? listener, LaunchPlan? plan, IReadOnlyList<string> overlays, LiveAppKind kind = LiveAppKind.Avalonia,
         Words? uninspected = null, Run.Devices.DeviceInspector? device = null)
     {
         this.listener = listener;
+        found = CancellationTokenSource.CreateLinkedTokenSource(closing.Token);
         SocketPath = socket;
         Named = name;
         Overlays = overlays;
@@ -87,7 +99,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
         }
         else if (plan is not null)
         {
-            string inspector = kind switch
+            string inspector = plan.OnNetFramework is not null ? FrameworkInspectorPath(kind) : kind switch
             {
                 LiveAppKind.Wpf => WpfInspectorPath,
                 LiveAppKind.WinUI => WinUIInspectorPath(plan.Program) ?? InspectorPath,
@@ -96,18 +108,28 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
             };
             // An Avalonia app nobody is to see may be started by its inspector, after every other hook, in place of its Main.
             bool unseen = plan.Unseen && kind == LiveAppKind.Avalonia;
-            Dictionary<string, string> environment = new(plan.Environment)
+            Dictionary<string, string> environment = new(plan.Environment) { [Wire.SocketVariable] = Wire.Connects(token, socket) };
+            if (plan.OnNetFramework is null)
             {
-                [Wire.SocketVariable] = socket,
-                [RuntimeVariables.StartupHooks] = unseen ? StartupHooks.Last(plan.Environment, inspector) : StartupHooks.First(plan.Environment, inspector),
-            };
-            if (unseen)
+                environment[RuntimeVariables.StartupHooks] = unseen ? StartupHooks.Last(plan.Environment, inspector) : StartupHooks.First(plan.Environment, inspector);
+            }
+            else if (plan.Built is { } built && AssemblyFacts.EntryOf(built) is { } entry)
+            {
+                FirstCall = new DapFirstCall(Path.GetFileNameWithoutExtension(built), entry.Type, entry.Method,
+                    $"System.Reflection.Assembly.LoadFrom({SymbolDisplay.FormatLiteral(inspector, quote: true)}).GetType(\"Passenger.Inspector.NetFramework.Begin\").GetMethod(\"Now\").Invoke(null, null)",
+                    [FrameworkRuntime]);
+            }
+            if (unseen || plan.Unseen && kind == LiveAppKind.WinForms && !OperatingSystem.IsWindows())
             {
                 environment[Wire.UnseenVariable] = plan.OnOwnDesktop ? Wire.UnseenRuns : Wire.UnseenEnds;
             }
             if (kind is LiveAppKind.Wpf or LiveAppKind.WinUI)
             {
                 environment[RuntimeVariables.XamlDiagnosticsSourceInfo] = "1";
+                if (kind == LiveAppKind.Wpf)
+                {
+                    environment[RuntimeVariables.XamlDiagnosticsTreeChanges] = "1";
+                }
                 if (plan.Project is { } project)
                 {
                     environment[Wire.ProjectVariable] = Path.GetDirectoryName(project)!;
@@ -144,8 +166,23 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
     /// <summary>The WPF app's inspector, which only a Windows build carries.</summary>
     public static string WpfInspectorPath => Path.Combine(AppContext.BaseDirectory, "inspector", "wpf", "Passenger.Inspector.Wpf.dll");
 
-    /// <summary>A Windows Forms app's inspector, which only a Windows build carries.</summary>
+    /// <summary>A Windows Forms app's inspector, on every system the one.</summary>
     public static string WinFormsInspectorPath => Path.Combine(AppContext.BaseDirectory, "inspector", "winforms", "Passenger.Inspector.WinForms.dll");
+
+    /// <summary>The inspector of an app of a kind (WPF's or Windows Forms') on .NET Framework, which only a Windows build carries.</summary>
+    public static string FrameworkInspectorPath(LiveAppKind kind) => kind == LiveAppKind.Wpf
+        ? Path.Combine(FrameworkInspectorsIn ?? Path.Combine(AppContext.BaseDirectory, "inspector", "netframework"), "wpf", "Passenger.Inspector.NetFramework.Wpf.dll")
+        : Path.Combine(FrameworkInspectorsIn ?? Path.Combine(AppContext.BaseDirectory, "inspector", "netframework"), "winforms", "Passenger.Inspector.NetFramework.WinForms.dll");
+
+    /// <summary>Where the inspectors for .NET Framework are: beside Passenger while null, else this folder, a test's own.</summary>
+    public static string? FrameworkInspectorsIn { get; set; }
+
+    /// <summary>.NET Framework's runtime by its core library's major version, the same for every 4.x.</summary>
+    private const int FrameworkRuntime = 4;
+
+    /// <summary>What the debugger evaluates as an app on .NET Framework first calls its Main, which loads its inspector where .NET would
+    /// run it as a startup hook; null for every other app.</summary>
+    public DapFirstCall? FirstCall { get; }
 
     /// <summary>A WinUI app's inspector, for the processor the program a start runs runs on (its apphost, or the dotnet that
     /// runs its assembly; inspector/winui/x64/, arm64/, x86/, each with the COM host WinUI's diagnostics load it through), which
@@ -234,7 +271,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
                 agent.GetMethod("Guard", BindingFlags.Public | BindingFlags.Static)!
                     .Invoke(null, [(Func<object, string?>)MainWindow.KeptFromAgents, (Func<Action, string?>)AgentAsks.Input]);
                 agent.GetMethod("Start", BindingFlags.Public | BindingFlags.Static)!
-                    .Invoke(null, [socket, Thread.CurrentThread, typeof(Avalonia.AvaloniaObject).Assembly.GetName().Version!.ToString(), null, false, false]);
+                    .Invoke(null, [Wire.Connects(app.token, socket), Thread.CurrentThread, typeof(Avalonia.AvaloniaObject).Assembly.GetName().Version!.ToString(), null, false, false]);
             }
             catch (Exception error) when (error is IOException or BadImageFormatException or TypeLoadException or MissingMethodException or TargetInvocationException)
             {
@@ -252,7 +289,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
     /// <summary>Its name as words: the run configuration's as written, a XAML file's preview's in each reader's language.</summary>
     public Words Named { get; }
 
-    /// <summary>The socket's file, while it waits for the app.</summary>
+    /// <summary>The socket's file, while it waits for the app; empty for an app its build keeps the inspector out of.</summary>
     public string SocketPath { get; }
 
     public LiveAppState State { get; private set; }
@@ -294,11 +331,29 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
     /// <summary>The app said it could not tell more than it had said (<see cref="Untold"/>).</summary>
     public event EventHandler? UntoldChanged;
 
+    /// <summary>An app no inspector goes into: refused from the start, saying why, its plan as it was.</summary>
+    private LiveApp(LaunchPlan plan, LiveAppKind kind, Words why)
+    {
+        found = CancellationTokenSource.CreateLinkedTokenSource(closing.Token);
+        Named = plan.Name;
+        SocketPath = string.Empty;
+        Overlays = [];
+        Kind = kind;
+        Plan = plan;
+        State = LiveAppState.Refused;
+        Problem = why;
+    }
+
+    /// <summary>Whether it is an Avalonia app that makes no code as it runs, as its build says of one published with AOT: no
+    /// XAML loads in it but what its build compiled.</summary>
+    public bool MakesNoCode { get; private init; }
+
     /// <summary>The live app for a plan whose program on this machine takes an inspector (<see cref="Inspected"/>), or that runs
-    /// an Avalonia or MAUI app on a device (<see cref="OnDevice"/>), showing these renderer debug overlays from its first window; null
-    /// for any other plan. One whose socket could not be made is refused, saying why, its plan carrying the inspector all the
-    /// same, which lets the app run on without it.</summary>
-    public static LiveApp? For(LaunchPlan plan, IReadOnlyList<string>? overlays = null, bool wpf = true)
+    /// an Avalonia or MAUI app on a device (<see cref="OnDevice"/>), showing these renderer debug overlays from its first
+    /// window; null for any other plan. Refused, saying why, where its build calls no startup hook and where it is on .NET
+    /// Framework and not <paramref name="debugged"/>, as the debugger has it load its inspector; refused too where its socket
+    /// could not be made, its plan carrying the inspector all the same, which lets the app run on without it.</summary>
+    public static LiveApp? For(LaunchPlan plan, IReadOnlyList<string>? overlays = null, bool wpf = true, bool debugged = false)
     {
         if (plan.Device is not null)
         {
@@ -308,26 +363,59 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
         {
             return OnMacCatalyst(plan, catalyst, overlays ?? []);
         }
-        if (Inspected(plan, wpf) is not { Kind: var kind })
+        if (plan.OnNetFramework is { } framework)
+        {
+            if (plan.Built is not { } assembly || DesktopKindOf(assembly) is not { } desktop)
+            {
+                return null;
+            }
+            if ((Refusals.NetFrameworkUndebugged(plan.Name, framework) ?? (debugged ? null : Refusals.NetFrameworkInspectedDebugged(name: plan.Name, framework: framework))) is { } refused)
+            {
+                return new LiveApp(plan, desktop, refused);
+            }
+            (string at, Socket? waits, Words? unheard) = Listen(plan.Name);
+            return new LiveApp(plan.Name, at, waits, plan, [], desktop, unheard);
+        }
+        if (Served(plan, wpf) is not { App: var started, Kind: var kind } || started is { PastHooks: not null, BuiltWithout: false })
         {
             return null;
         }
+        if (started.BuiltWithout)
+        {
+            return new LiveApp(plan, kind, LaunchWords.BuiltWithoutHooks(without: "other", program: plan.Name));
+        }
         (string socket, Socket? listener, Words? problem) = Listen(plan.Name);
-        return new LiveApp(plan.Name, socket, listener, plan, overlays ?? [], kind, problem);
+        return new LiveApp(plan.Name, socket, listener, plan, overlays ?? [], kind, problem)
+        {
+            MakesNoCode = kind == LiveAppKind.Avalonia && plan.Configured()?.Switch(RuntimeSwitches.DynamicCode) == false,
+        };
     }
 
     /// <summary>The program a plan's start hands a startup hook to, as it runs (<see cref="LaunchPlan.DesktopApp"/>), where it is
     /// one this build of Passenger carries an inspector for: an Avalonia app (<see cref="DesktopPrograms.AvaloniaAssembly"/>
     /// beside it), or, with <paramref name="wpf"/>, on Windows a WPF app (a WindowsDesktop app's assembly that references
-    /// WPF's), else on Windows a WinUI or Windows Forms app; null for any other program, one taking Avalonia.Base alone too,
-    /// or one its start goes past hooks for.</summary>
+    /// WPF's), else on Windows a WinUI app, or a Windows Forms app; null for any other program, one taking Avalonia.Base alone too,
+    /// one on .NET Framework, or one its start goes past hooks for.</summary>
     public static (string File, LiveAppKind Kind)? Inspected(LaunchPlan plan, bool wpf = true) =>
-        plan.DesktopApp() is not { PastHooks: null, File: var started } ? null
-        : DesktopPrograms.BesideAvalonia(started) && File.Exists(InspectorPath) ? (started, LiveAppKind.Avalonia)
-        : wpf && OperatingSystem.IsWindows() && File.Exists(WpfInspectorPath) && IsWpf(started) ? (started, LiveAppKind.Wpf)
-        : OperatingSystem.IsWindows() && DesktopPrograms.BesideWinUI(started) && WinUIInspectorPath(plan.Program) is { } winui && File.Exists(winui) ? (started, LiveAppKind.WinUI)
-        : OperatingSystem.IsWindows() && File.Exists(WinFormsInspectorPath) && IsWinForms(started) ? (started, LiveAppKind.WinForms)
-        : null;
+        Served(plan, wpf) is { App: { PastHooks: null } app, Kind: var kind } ? (app.File, kind) : null;
+
+    /// <summary>Whether a plan's program is one <see cref="Inspected"/> would find, but that its build calls no startup hook.</summary>
+    public static bool KeptOut(LaunchPlan plan, bool wpf = true) => Served(plan, wpf) is { App.BuiltWithout: true };
+
+    /// <summary>The program <see cref="Inspected"/> finds, whatever its start or its build does with a hook.</summary>
+    private static (DesktopProgram App, LiveAppKind Kind)? Served(LaunchPlan plan, bool wpf)
+    {
+        if (plan.DesktopApp() is not { File: var started } app || plan.OnNetFramework is not null)
+        {
+            return null;
+        }
+        LiveAppKind? kind = DesktopPrograms.BesideAvalonia(started) && File.Exists(InspectorPath) ? LiveAppKind.Avalonia
+            : wpf && OperatingSystem.IsWindows() && File.Exists(WpfInspectorPath) && IsWpf(started) ? LiveAppKind.Wpf
+            : OperatingSystem.IsWindows() && DesktopPrograms.BesideWinUI(started) && WinUIInspectorPath(plan.Program) is { } winui && File.Exists(winui) ? LiveAppKind.WinUI
+            : (DesktopPrograms.BesideFormsLayer(started) || OperatingSystem.IsWindows() && IsWinForms(started)) && File.Exists(WinFormsInspectorPath) ? LiveAppKind.WinForms
+            : null;
+        return kind is { } served ? (app, served) : null;
+    }
 
     /// <summary>The live app for a plan that runs an app on a device whose build deployed Avalonia or .NET MAUI (its controls'
     /// assembly among the assemblies its Debug build deployed, Avalonia's first): the framework's inspector, with the files it
@@ -446,22 +534,34 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
         {
             return null;
         }
+        LiveApp live = new(name, socket, listener, null, []);
         Dictionary<string, string> added = new(StringComparer.Ordinal)
         {
-            [Wire.SocketVariable] = socket,
+            [Wire.SocketVariable] = Wire.Connects(live.token, socket),
             [RuntimeVariables.StartupHooks] = StartupHooks.First(environment, InspectorPath),
             [Wire.PreviewVariable] = file,
         };
-        return (new LiveApp(name, socket, listener, null, []), added);
+        return (live, added);
     }
 
     /// <summary>Whether an assembly is a WPF app's: it runs on the WindowsDesktop framework (its runtimeconfig.json names it)
     /// and references WPF's assemblies, as a Windows Forms app does not.</summary>
-    private static bool IsWpf(string built) => OnWindowsDesktopReferencing(built, "PresentationFramework", "PresentationCore");
+    private static bool IsWpf(string built) => OnWindowsDesktopReferencing(built, WpfAssemblies);
 
     /// <summary>Whether an assembly is a Windows Forms app's: on the WindowsDesktop framework, referencing Windows Forms (an app
     /// of WPF too takes WPF's inspector, asked first).</summary>
-    private static bool IsWinForms(string built) => OnWindowsDesktopReferencing(built, "System.Windows.Forms");
+    private static bool IsWinForms(string built) => OnWindowsDesktopReferencing(built, FormsAssembly);
+
+    /// <summary>What a .NET Framework app draws with, by the assemblies its own references: WPF, asked first, or Windows Forms;
+    /// null for one drawing with neither, or not built.</summary>
+    private static LiveAppKind? DesktopKindOf(string built) => References(built, WpfAssemblies) ? LiveAppKind.Wpf : References(built, FormsAssembly) ? LiveAppKind.WinForms : null;
+
+    private static readonly string[] WpfAssemblies = ["PresentationFramework", "PresentationCore"];
+
+    private const string FormsAssembly = "System.Windows.Forms";
+
+    private static bool References(string built, params string[] names) =>
+        AssemblyFacts.Read(built)?.References.Any(r => names.Contains(r.Name, StringComparer.Ordinal)) == true;
 
     /// <summary>Whether an assembly runs on the WindowsDesktop framework (its runtimeconfig.json names it) and references one of
     /// the assemblies named.</summary>
@@ -469,11 +569,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
     {
         try
         {
-            if (!File.Exists(built) || RuntimeConfig.Read(built)?.OnWindowsDesktop != true)
-            {
-                return false;
-            }
-            return AssemblyFacts.Read(built)?.References.Any(r => names.Contains(r.Name, StringComparer.Ordinal)) == true;
+            return File.Exists(built) && RuntimeConfig.Read(built)?.OnWindowsDesktop == true && References(built, names);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -511,7 +607,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
             // Only a dead Passenger that had this process's number leaves one by this name.
             File.Delete(socket);
             listener.Bind(new UnixDomainSocketEndPoint(socket));
-            listener.Listen(1);
+            listener.Listen(LaunchDoor.Waiting);
         }
         catch (Exception error) when (error is SocketException or IOException or UnauthorizedAccessException or ArgumentException)
         {
@@ -524,6 +620,9 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
 
     /// <summary>The app's windows and their visual trees.</summary>
     public async Task<AppTree> TreeAsync() => (await AskAsync(new Request(0, Wire.Tree))).Tree ?? new AppTree([]);
+
+    public async Task<IReadOnlyDictionary<long, string>> TextsAsync(IReadOnlyList<long> elements) =>
+        (await AskAsync(new Request(0, Wire.Says) { Elements = elements })).Says ?? new Dictionary<long, string>();
 
     /// <summary>An element looked at closely: its properties and their sources, its layout, its styles; a Windows Forms one's
     /// with the file of the designer code that makes it, found under its project's folder.</summary>
@@ -555,9 +654,10 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
     /// <summary>The app's windows and their popups, for an agent.</summary>
     public async Task<IReadOnlyList<AppWindow>> WindowsAsync() => (await AskAsync(new Request(0, Wire.Windows))).Windows ?? [];
 
-    /// <summary>The windows' trees as an agent reads them: each element's place, text and state, and the properties named.</summary>
+    /// <summary>The windows' trees as an agent's tools read them: each element's place, text (whole) and state, and the
+    /// properties named.</summary>
     public async Task<AppTree> AgentTreeAsync(IReadOnlyList<string> properties) =>
-        (await AskAsync(new Request(0, Wire.Tree) { Layout = true, Properties = properties })).Tree ?? new AppTree([]);
+        (await AskAsync(new Request(0, Wire.Tree) { Layout = true, Whole = true, Properties = properties })).Tree ?? new AppTree([]);
 
     /// <summary>A picture the app draws of a window, or of an element's part of it, or of an area of the window.</summary>
     public async Task<Picture> CaptureAsync(long element, double? scale, Box? area) =>
@@ -588,6 +688,22 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
     /// <summary>Where the app shows each element it made from a XAML file of this name, in the newest window showing any.</summary>
     public async Task<IReadOnlyList<PlacedBox>> PlacedAsync(string file) =>
         (await AskAsync(new Request(0, Wire.Placed) { Xaml = new XamlRead(file, [], null) })).Placed ?? [];
+
+    /// <summary>Where that window shows them and how each is drawn, with its picture at so many pixels a unit, places and
+    /// picture of one moment; no picture where it shows none of them.</summary>
+    public async Task<(IReadOnlyList<PlacedBox> Placed, Picture? Drawn)> LooksAsync(string file, double scale)
+    {
+        Reply told = await AskAsync(new Request(0, Wire.Placed) { Xaml = new XamlRead(file, [], null), Looks = true, Scale = scale });
+        return (told.Placed ?? [], told.Picture);
+    }
+
+    /// <summary>The parts of the previewed page chosen, and the one a press on its frame is on, shown from now: what it then shows.</summary>
+    public async Task<PreviewShown> ShowAsync(string file, IReadOnlyList<PreviewChoice> choices, PreviewPoint? pressed) =>
+        (await AskAsync(new Request(0, Wire.Show) { Xaml = new XamlRead(file, [], null), Choices = choices, Pressed = pressed })).Shown ?? new PreviewShown([], []);
+
+    /// <summary>A previewed app drawn dark or light from now, or for null in the theme it asks for itself, the system's
+    /// (<paramref name="systemDark"/>) where it asks for none; and in a language by its culture's name, or null for its own.</summary>
+    public Task DressAsync(bool? dark, bool systemDark, string? language) => AskAsync(new Request(0, Wire.Theme, On: dark) { SystemDark = systemDark, Language = language });
 
     /// <summary>A XAML file's text applied to what the app made from it (XAML Hot Reload), answered with what it came to.</summary>
     public async Task<XamlReloaded> ReloadAsync(XamlChange change) =>
@@ -647,7 +763,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
 
     /// <summary>Input to the app, as a person gives it, answered once it has been handled and laid out.</summary>
     public async Task<InputDone> InputAsync(InputAction input, CancellationToken giveUp = default) =>
-        (await AskAsync(new Request(0, Wire.Input) { Input = input }, giveUp)).Done ?? throw new LiveAppException(LiveTreeWords.SaidNotInput(Name));
+        (await AskAsync(new Request(0, Wire.Input) { Input = input, Whole = true }, giveUp)).Done ?? throw new LiveAppException(LiveTreeWords.SaidNotInput(Name));
 
     /// <summary>A request's answer within <see cref="AnswerLimit"/>, or within <paramref name="running"/> of the time the program
     /// runs (<see cref="Held"/>); <paramref name="giveUp"/> stops the wait for it (the app paused under the debugger before
@@ -746,42 +862,39 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
     /// <summary>What a question the app left unanswered past <see cref="AnswerLimit"/> fails with.</summary>
     public static Words NotAnswered(string app) => LiveTreeWords.NotAnswered(app, Durations.Words(AnswerLimit));
 
-    /// <summary>Takes the app's one connection, then reads what it says until it goes.</summary>
+    /// <summary>How long an app whose connection went before it said hello may take to connect again and say why: its hook
+    /// connects anew to say what failed after its first connection was made.</summary>
+    private static readonly TimeSpan AgainLimit = TimeSpan.FromSeconds(2);
+
+    /// <summary>Takes who connects to the socket until the app has said hello, or reaches the inspector on a device, then
+    /// reads what the app says until it goes.</summary>
     private async Task ServeAsync()
     {
-        Socket client;
         if (Device is { } device)
         {
-            if (await ReachAsync(device, closing.Token) is not { } reached)
+            if (await ReachAsync(device, closing.Token) is { } reached)
             {
-                return;
+                await HearAsync(new NetworkStream(reached, ownsSocket: true));
             }
-            client = reached;
+            return;
         }
-        else
-        {
-            try
-            {
-                client = await listener!.AcceptAsync(closing.Token);
-            }
-            catch (Exception error) when (error is OperationCanceledException or SocketException or ObjectDisposedException)
-            {
-                return;
-            }
-            finally
-            {
-                // The one app it was made for has come (or will not): nothing else may connect.
-                listener!.Dispose();
-                Forget(SocketPath);
-            }
-        }
-        NetworkStream network = new(client, ownsSocket: true);
-        stream = network;
+        await LaunchDoor.OpenAsync(listener!, token, $"{Named.English}'s inspector", client => IdeErrors.Observe(HearAsync(new NetworkStream(client, ownsSocket: true))), found.Token);
+        Forget(SocketPath);
+    }
+
+    /// <summary>Reads what the app says on a connection until it goes, the first to say hello the one the app is asked over.
+    /// One gone before that leaves the place a while for the app to come again.</summary>
+    private async Task HearAsync(NetworkStream network)
+    {
         try
         {
             await foreach (Reply reply in JsonLines.ReadAsync(network, WireJson.Default.Reply,
                 (_, error) => IdeErrors.Write($"The Live Visual Tree could not read what {Name} said: {error.Message}"), closing.Token))
             {
+                if (reply.Event == Wire.Hello && !Takes(network))
+                {
+                    return;
+                }
                 if (reply.Id is int id)
                 {
                     asked.Answer(id, reply);
@@ -805,8 +918,51 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
         finally
         {
             await network.DisposeAsync();
-            FailAll();
-            UiThread.Post(() => Become(LiveAppState.Ended));
+            await GoneAsync(network);
+        }
+    }
+
+    /// <summary>The place taken by a connection that said hello, where none has it yet; whether it has it.</summary>
+    private bool Takes(NetworkStream network)
+    {
+        NetworkStream? has = Interlocked.CompareExchange(ref stream, network, null);
+        found.Cancel();
+        return has is null || has == network;
+    }
+
+    /// <summary>A connection of the app's went: the app has ended where it is the one it was asked over, or where it said no
+    /// hello and none that does comes after it.</summary>
+    private async Task GoneAsync(NetworkStream network)
+    {
+        if (Volatile.Read(ref stream) is null && !closing.IsCancellationRequested)
+        {
+            IdeErrors.Write($"The inspector in {Named.English} connected and went before it said hello, so the app is not inspected unless it connects again");
+            if (Device is null)
+            {
+                try
+                {
+                    await Task.Delay(Waits.Of(AgainLimit), found.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                }
+            }
+        }
+        if (Volatile.Read(ref stream) is { } has && has != network)
+        {
+            return;
+        }
+        found.Cancel();
+        FailAll();
+        UiThread.Post(Went);
+    }
+
+    /// <summary>The app's connection is gone: it has ended, but one refused, which runs on uninspected, for the reason it gave.</summary>
+    private void Went()
+    {
+        if (State != LiveAppState.Refused)
+        {
+            Become(LiveAppState.Ended);
         }
     }
 
@@ -851,7 +1007,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
             {
                 await socket.ConnectAsync(at, stop);
                 await socket.SendAsync(token, SocketFlags.None, stop);
-                if (await SaidBackAsync(socket, token, stop))
+                if (await LaunchDoor.SaidAsync(socket, token, stop))
                 {
                     return socket;
                 }
@@ -876,23 +1032,6 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
             }
         }
         return null;
-    }
-
-    /// <summary>Whether the token came back whole before the connection ended, read to its last byte and no further, so what
-    /// the inspector says next is the stream's.</summary>
-    private static async Task<bool> SaidBackAsync(Socket socket, byte[] token, CancellationToken stop)
-    {
-        byte[] back = new byte[token.Length];
-        for (int read = 0; read < back.Length;)
-        {
-            int more = await socket.ReceiveAsync(back.AsMemory(read), SocketFlags.None, stop);
-            if (more == 0)
-            {
-                return false;
-            }
-            read += more;
-        }
-        return back.AsSpan().SequenceEqual(token);
     }
 
     /// <summary>Everything the app has told unasked since the UI thread last heard it, in the order told.</summary>
@@ -938,6 +1077,10 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
                 {
                     Problem = hello.Problem is { } said ? Words.Verbatim(said) : null;
                 }
+                if (Problem is { } unserved)
+                {
+                    IdeErrors.Write($"{Named.English} runs on without its inspector: {unserved.English}");
+                }
                 Become(Problem is null ? LiveAppState.Connected : LiveAppState.Refused);
                 break;
             case Wire.TreeChanged:
@@ -974,6 +1117,16 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
         }
     }
 
+    /// <summary>The debugger could not have the app load its inspector (<see cref="FirstCall"/>), for why: it runs on without.</summary>
+    public void NotLoaded(Words why)
+    {
+        if (FirstCall is not null && State == LiveAppState.Waiting)
+        {
+            Problem = LiveTreeWords.RunsUninspected(Name, why);
+            Become(LiveAppState.Refused);
+        }
+    }
+
     private void Become(LiveAppState state)
     {
         if (State == state || State == LiveAppState.Ended)
@@ -992,10 +1145,14 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
         {
             return;
         }
+        if (State == LiveAppState.Waiting && listener is not null && Volatile.Read(ref stream) is null)
+        {
+            IdeErrors.Write($"{Named.English} was let go before its inspector said hello");
+        }
         closing.Cancel();
         listener?.Dispose();
         stream?.Dispose();
-        if (Device is null)
+        if (Device is null && SocketPath.Length > 0)
         {
             Forget(SocketPath);
         }

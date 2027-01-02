@@ -12,8 +12,9 @@ namespace Passenger.App.Docking;
 
 /// <summary>A stripe of buttons down one edge: the side's upper and lower windows at its top (a gap between them), the
 /// bottom area's half at its foot. A button shows or hides its window, and drags it elsewhere. Each window keeps its
-/// button from one layout to the next, moved where its window went. A right click lists a place's windows to take off the
-/// stripe or put back.</summary>
+/// button from one layout to the next, moved where its window went. More Tool Windows (⋮) at the left stripe's foot, and at
+/// the right one's while it has no room for its buttons, lists every window to open (<see cref="ToolWindowRows"/>); a right
+/// click lists them to put on the stripe or take off.</summary>
 internal sealed class Stripe : Border
 {
     private readonly DockHost host;
@@ -29,9 +30,6 @@ internal sealed class Stripe : Border
     /// <summary>Whether the stripe stands on the window's left, its buttons' class saying which, by which their tips open
     /// beside it (Shell.axaml).</summary>
     private readonly bool left;
-
-    /// <summary>The buttons the stripe has no room for, hidden behind More.</summary>
-    private readonly List<ToggleButton> cut = [];
 
     /// <summary>The keymap the tips' shortcuts were read from: once the person's shortcuts change, they are read again.</summary>
     private Keymap? tipsFrom;
@@ -52,16 +50,15 @@ internal sealed class Stripe : Border
         // Wide apart and drawn plainly, so the upper and lower windows read as two places, not one list.
         gap = new Rectangle { Height = 1, Width = 22, Margin = new Thickness(0, Gaps.Wide) };
         gap.Bind(Shape.FillProperty, gap.GetResourceObservable(TokenKeys.StripeSeparator));
-        // A window too short for every button puts the last ones behind More.
         PathIcon dots = new();
         dots.Bind(PathIcon.DataProperty, dots.GetResourceObservable(IconKeys.More));
-        more = new ToggleButton { Classes = { StyleClasses.Stripe, left ? StyleClasses.Left : StyleClasses.Right }, Content = dots, IsVisible = false, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, Gaps.Tight, 0, 0) };
+        more = new ToggleButton { Classes = { StyleClasses.Stripe, left ? StyleClasses.Left : StyleClasses.Right }, Content = dots, IsVisible = left, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, Gaps.Tight, 0, 0), [DockPanel.DockProperty] = Dock.Bottom };
         ToolButtons.Tip(more, DockingWords.MoreToolWindows);
-        more.Click += (_, _) => ShowMore();
-        StackPanel sides = new() { [DockPanel.DockProperty] = Dock.Top, Children = { groups[upper], gap, groups[lower], more } };
+        more.Click += (_, _) => ShowMore(byKeys: false);
+        StackPanel sides = new() { [DockPanel.DockProperty] = Dock.Top, Children = { groups[upper], gap, groups[lower] } };
         groups[bottom].VerticalAlignment = VerticalAlignment.Bottom;
         groups[bottom][DockPanel.DockProperty] = Dock.Bottom;
-        Child = new Panel { Children = { new DockPanel { Margin = new Thickness(0, Gaps.Small), Children = { sides, groups[bottom] } }, new ThemeBackdrop(BackgroundPlaces.Frame) } };
+        Child = new Panel { Children = { new DockPanel { Margin = new Thickness(0, Gaps.Small), Children = { more, sides, groups[bottom] } }, new ThemeBackdrop(BackgroundPlaces.Frame) } };
         SizeChanged += (_, _) => FitButtons();
         Classes.Add(StyleClasses.StripeBar);
         AddHandler(ContextRequestedEvent, OnContextRequested);
@@ -163,7 +160,7 @@ internal sealed class Stripe : Border
             shortcuts[window] = window.Action is { } action ? KeyWords.Of(keymap, action) : null;
         }
         button.IsChecked = window.IsShown;
-        ShownWords.Set(button, ToolTip.TipProperty, ActionTips.Named(window.Title, shortcuts[window]));
+        ShownWords.Set(button, ToolTip.TipProperty, SharedWords.Explained(ActionTips.Named(window.Title, shortcuts[window]), window.Purpose));
         return button;
     }
 
@@ -192,10 +189,7 @@ internal sealed class Stripe : Border
 
     private static StackPanel Group() => new() { Spacing = Gaps.Tight, HorizontalAlignment = HorizontalAlignment.Center };
 
-    /// <summary>The windows whose buttons the stripe has no room for, which More lists.</summary>
-    public IReadOnlyList<ToolWindow> Overflowing => [.. cut.Select(button => buttons.First(b => b.Value == button).Key)];
-
-    /// <summary>Hides the last buttons while the stripe is too short for them all, More in their place: worked out from the
+    /// <summary>Hides the last buttons while the stripe is too short for them all, reached through More then: worked out from the
     /// buttons' own sizes (every one a stripe button's), not from a layout, so hiding one never asks for another pass.</summary>
     private void FitButtons()
     {
@@ -213,23 +207,18 @@ internal sealed class Stripe : Border
         int[] shown = [.. lists.Select(l => l.Count)];
         double Height(bool withMore) => shown.Sum(n => n == 0 ? 0 : (n * (button + spacing)) - spacing)
             + (shown[0] > 0 && shown[1] > 0 ? gap.Margin.Top + gap.Height + gap.Margin.Bottom : 0) + (withMore ? more.Margin.Top + button : 0);
-        bool overflowing = Height(false) > room;
+        bool overflowing = Height(left) > room;
         // The bottom group's last buttons go first, then the lower side's, then the upper's, its first always kept.
         while (overflowing && Height(true) > room && (shown[2] > 0 || shown[1] > 0 || shown[0] > 1))
         {
             int from = shown[2] > 0 ? 2 : shown[1] > 0 ? 1 : 0;
             shown[from]--;
         }
-        cut.Clear();
         for (int g = 0; g < lists.Length; g++)
         {
             for (int i = 0; i < lists[g].Count; i++)
             {
                 bool hidden = i >= shown[g];
-                if (hidden)
-                {
-                    cut.Add(lists[g][i]);
-                }
                 if (lists[g][i].IsVisible == hidden)
                 {
                     lists[g][i].IsVisible = !hidden;
@@ -237,91 +226,50 @@ internal sealed class Stripe : Border
             }
         }
         gap.IsVisible = shown[0] > 0 && shown[1] > 0;
-        if (more.IsVisible != overflowing)
+        bool shows = left || overflowing;
+        if (more.IsVisible != shows)
         {
-            more.IsVisible = overflowing;
+            more.IsVisible = shows;
         }
     }
 
-    /// <summary>A right click on a window's button, or the menu key on it, opens its place's checklist; one on the stripe's
-    /// empty space, that of the place whose shown button is nearest the pointer (where none shows, the place a drop there
-    /// would go to).</summary>
+    /// <summary>A right click anywhere on the stripe, or the menu key on a button of it, lists the windows to put on it or take
+    /// off, at the pointer, or beside the stripe for the menu key.</summary>
     private void OnContextRequested(object? sender, ContextRequestedEventArgs e)
     {
         e.Handled = true;
-        bool pointed = e.TryGetPosition(this, out Point at);
-        ToolAnchor anchor = (e.Source as Visual)?.FindAncestorOfType<ToggleButton>(includeSelf: true) is { Tag: string id } ? host[id].Anchor
-            : pointed ? GroupNear(at) : upper;
-        ShowChecklist(anchor, pointed);
+        host.ListWindows(this, e.TryGetPosition(this, out Point _) ? PlacementMode.Pointer : Beside, switches: true);
     }
 
-    /// <summary>The place a point on the stripe's empty space is nearest: that of the shown button whose centre is nearest it
-    /// up or down, so each boundary lies halfway between two places' buttons; with none shown, <see cref="AnchorAt"/>'s.</summary>
-    private ToolAnchor GroupNear(Point at)
+    /// <summary>Where a menu opens beside the stripe, into the window.</summary>
+    private PlacementMode Beside => left ? PlacementMode.RightEdgeAlignedBottom : PlacementMode.LeftEdgeAlignedBottom;
+
+    /// <summary>Opens More's tip saying what is there (<see cref="DockHost.PointOutMore"/>), its own words back in it once it
+    /// closes.</summary>
+    public void PointOutMore(TopLevel top)
     {
-        ToolAnchor? nearest = null;
-        double distance = double.PositiveInfinity;
-        foreach ((ToolAnchor anchor, StackPanel group) in groups)
+        ShownWords.Set(more, ToolTip.TipProperty, DockingWords.MoreAreHere);
+        ToolTip.SetIsOpen(more, true);
+        top.AddHandler(PointerPressedEvent, Close, RoutingStrategies.Tunnel, handledEventsToo: true);
+        top.AddHandler(KeyDownEvent, Close, RoutingStrategies.Tunnel, handledEventsToo: true);
+
+        void Close(object? sender, RoutedEventArgs e)
         {
-            foreach (Control button in group.Children.Where(b => b.IsVisible))
-            {
-                double away = Math.Abs(Placed(button).Center.Y - at.Y);
-                if (away < distance)
-                {
-                    (nearest, distance) = (anchor, away);
-                }
-            }
+            top.RemoveHandler(PointerPressedEvent, Close);
+            top.RemoveHandler(KeyDownEvent, Close);
+            ToolTip.SetIsOpen(more, false);
+            ToolButtons.Tip(more, DockingWords.MoreToolWindows);
         }
-        return nearest ?? AnchorAt(at);
     }
 
-    /// <summary>A place's windows serving the open folder in their order, each checked while it is on the stripe: unchecked,
-    /// it is taken off as a window closed off it is, open or not; checked, it is put back. After them, each other place of
-    /// this stripe whose windows are all off it, so none is out of reach. Opened at the pointer, or beside the stripe for the
-    /// menu key.</summary>
-    private void ShowChecklist(ToolAnchor anchor, bool atPointer)
-    {
-        ContextMenu menu = new() { ItemsSource = Checklist(anchor) };
-        List<ToolAnchor> emptied = [.. groups.Keys.Where(a => a != anchor && host.Served.Any(w => w.Anchor == a) && host.Served.Where(w => w.Anchor == a).All(w => w.IsClosed))];
-        if (emptied.Count > 0)
-        {
-            menu.ItemsSource = (Control[])[.. Checklist(anchor), new Separator(), .. emptied.Select(a => ToolWindows.ListMenus.Sub(ToolWindow.Name(a), Checklist(a)))];
-        }
-        if (!atPointer)
-        {
-            bool left = upper == ToolAnchor.LeftTop;
-            menu.Placement = left ? PlacementMode.RightEdgeAlignedTop : PlacementMode.LeftEdgeAlignedTop;
-        }
-        host.StripeMenu?.Close();
-        host.StripeMenu = menu;
-        menu.Closed += (_, _) => host.StripeMenu = host.StripeMenu == menu ? null : host.StripeMenu;
-        menu.Open(this);
-    }
+    /// <summary>Whether More Tool Windows shows on it.</summary>
+    public bool ShowsMore => IsVisible && more.IsVisible;
 
-    private List<Control> Checklist(ToolAnchor anchor) =>
-        [.. host.Served.Where(w => w.Anchor == anchor).OrderBy(w => w.Order).Select(window =>
-        {
-            string id = window.Id;
-            return (Control)ToolWindows.ListMenus.Toggle(window.Title, !window.IsClosed, on => host.SetOnStripe(id, on), icon: window.Icon);
-        })];
-
-    /// <summary>More's menu: the windows the stripe has no room for, each shown or hidden by a click as its button would.</summary>
-    private void ShowMore()
+    /// <summary>More's menu, every tool window to open, beside the stripe and up from the button; opened from the keys, its first
+    /// row has them.</summary>
+    public void ShowMore(bool byKeys)
     {
         more.IsChecked = false;
-        // Beside the stripe, level with the button, opening into the window.
-        bool left = upper == ToolAnchor.LeftTop;
-        double at = more.TranslatePoint(default, this)?.X ?? 0;
-        ContextMenu menu = new()
-        {
-            Placement = left ? PlacementMode.RightEdgeAlignedTop : PlacementMode.LeftEdgeAlignedTop,
-            PlacementRect = left ? new Rect(0, 0, Bounds.Width - at, more.Bounds.Height) : new Rect(-at, 0, at + more.Bounds.Width, more.Bounds.Height),
-        };
-        foreach (ToolWindow window in Overflowing)
-        {
-            string id = window.Id;
-            menu.Items.Add(ToolWindows.ListMenus.Toggle(window.Title, window.IsShown, _ => host.Toggle(id), icon: window.Icon));
-        }
-        menu.Open(more);
+        host.ListWindows(more, Beside, switches: false, byKeys);
     }
 }

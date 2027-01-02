@@ -17,10 +17,9 @@ public partial class MainWindow
     public ConfirmDialog? ReplaceQuestion { get; private set; }
 
     /// <summary>Asks whether a container run may replace containers of its Compose project Passenger did not make for its
-    /// folder; a start stopped meanwhile closes the question, answered Cancel.</summary>
-    private async Task<bool> AskReplaceAsync(string configuration, string project, IReadOnlyList<string> containers, CancellationToken stop)
+    /// folder (<see cref="ReplaceContainersQuestion"/>); a start stopped meanwhile closes the question, answered Cancel.</summary>
+    private async Task<bool> AskReplaceAsync(ConfirmDialog question, CancellationToken stop)
     {
-        ConfirmDialog question = ReplaceContainersQuestion.Of(configuration, project, containers);
         ReplaceQuestion = question;
         try
         {
@@ -45,7 +44,7 @@ public partial class MainWindow
                 question.Close(false);
             }
         }));
-        return await question.ShowDialog<bool>(this);
+        return question is ConfirmDialog asked ? await asked.AskAsync(this) : await question.ShowDialog<bool>(this);
     }
 
     /// <summary>The Containers or Aspire window, whichever had a row chosen last: the service actions take their service from
@@ -86,6 +85,18 @@ public partial class MainWindow
                 Words = [formerly, title.English.Replace("Service", "Container Service", StringComparison.Ordinal)],
             });
         }
+    }
+
+    /// <summary>The toolbar of a window listing a run's services (Containers, Aspire) greyed as its actions are, each tip saying
+    /// why, again as what they act on changes: a frame after, once however much changed, as an AppHost's resources report
+    /// themselves many times a second.</summary>
+    private void GreyToolbar(ToolWindows.IRunWindow window)
+    {
+        foreach ((Avalonia.Controls.Button button, string action) in window.ToolbarActions)
+        {
+            ActionButtons.Greys(button, action, actions!);
+        }
+        window.ActionsChanged += (_, _) => followCaret?.Ask();
     }
 
     /// <summary>Debug's or Run without Debugger's title on one replica of several the Aspire window chose, saying that what it
@@ -277,14 +288,22 @@ public partial class MainWindow
 
     /// <summary>A Containers window action on a row, through the container run when it is one of its .NET services: its
     /// session (and the profiler's recording) ended before Stop or Remove takes its container, and Restart restarting it as
-    /// the run does, held again and attached to again where it was debugged; and on the run's own project, its Restart, Stop
-    /// and Remove the run's (<see cref="BuildRunController.ProjectActionAsync"/>). Null once done, else why not.</summary>
+    /// the run does, held again and attached to again where it was debugged, as Start of one that would wait at its start does; and
+    /// on the run's own project, its Start, Restart, Stop and Remove the run's (<see cref="BuildRunController.ProjectActionAsync"/>).
+    /// Null once done, else why not.</summary>
     public async Task<Words?> ContainerActAsync(string id, string action, ContainerRow row)
     {
+        ContainerRun? of = buildRun.RunOfProject(row.Project?.Name ?? row.Container?.Project);
+        bool starts = action == "restart" || action == "start" && ContainerCommands.NothingToDo(action, row) is null;
         // The run's own project: its Restart, Stop and Remove are the run's, its sessions ended first.
-        if (row is { Kind: ContainerRowKind.Project, Project: { } project } && buildRun.Containers?.Plan.ProjectName == project.Name && action is "restart" or "stop" or "remove")
+        if (row.Kind == ContainerRowKind.Project && of is not null
+            && (!of.IsLetGo && action is "restart" or "stop" or "remove" || starts && of.Plan.Running.Any(d => of.StartsByRun(d.Service))))
         {
-            return await buildRun.ProjectActionAsync(action);
+            return await buildRun.ProjectActionAsync(of, action, [.. row.Containers.Where(c => !c.IsRunning && !c.IsPaused).Select(c => c.Service).OfType<string>()]);
+        }
+        if (starts && row.Kind != ContainerRowKind.Project && (row.Service ?? row.Container?.Service) is { } held && of?.StartsByRun(held) is true && !of.LeftUnstarted(held))
+        {
+            return await buildRun.StartServiceAsync(of, held, id);
         }
         if (ServiceOfRow(row) is { } service && buildRun.ServiceOfRun(service).Service is not null)
         {

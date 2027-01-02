@@ -131,6 +131,9 @@ public abstract partial class DatabaseEngine
     /// <summary>The words changing data or schema that it reserves, which unquoted name nothing there.</summary>
     public virtual IReadOnlySet<string> ReservedActs => EmptyWords;
 
+    /// <summary>The words that name a table or a column only in its quotes.</summary>
+    public virtual IReadOnlySet<string> Reserves => EmptyWords;
+
     /// <summary>The words of <see cref="ReservedActs"/> that are its functions too, called with a bracket after them.</summary>
     public virtual IReadOnlySet<string> ActsAsFunctions => EmptyWords;
 

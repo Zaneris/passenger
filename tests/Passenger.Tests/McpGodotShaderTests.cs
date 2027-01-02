@@ -7,7 +7,7 @@ using Passenger.Core;
 namespace Passenger.Tests;
 
 /// <summary>An agent's tools on a Godot shader answer as its editor does: diagnostics gives Godot's front end's error at its
-/// line, as the agent's edit left the shader and once it mended it; definition goes to an include's function; symbol_info
+/// line, as the agent's edit left the shader and once it mended it; definition goes to an include's function; code_symbol
 /// says what a built-in is; usages lists a uniform's uses; outline its declarations; a shader read only in part says so. It
 /// needs no Godot; one found is probed for its shading language once. Run in ProcessAlone: that probe starts a Godot of its own.</summary>
 [Collection(ProcessAlone.Name)]
@@ -17,7 +17,7 @@ public sealed class McpGodotShaderTests : McpRig
     /// instance of its own: a shader's tools from Godot's front end and one nested too deep read in part, a GDScript's
     /// warnings named as Godot names them and one nested too deep read in part with its folder's build refused, a script reformatted by Godot's style
     /// guide, a scene's diagnostics answering for an edit, its outline naming an imported model, a node renamed again and
-    /// again and the binary animations a rename leaves, and godot_editor saying the person's editor connects to them.</summary>
+    /// again and the binary animations a rename leaves, and engine_edit saying the person's editor connects to them.</summary>
     [Fact]
     public async Task An_agent_reads_reformats_and_renames_Godots_files_with_no_Godot_started()
     {
@@ -57,25 +57,25 @@ public sealed class McpGodotShaderTests : McpRig
             await using McpClient client = await Start(["--mcp", folder], environment: homes, languageServer: false);
             // The probe of a Godot found, on its first start on a machine, may outlast diagnostics' wait: asked again, as an agent would.
             string first = string.Empty;
-            Assert.True(await Waiting.UntilAsync(async () => !(first = Text(await Call(client, McpTools.Diagnostics, new() { ["path"] = "water.gdshader" })))
+            Assert.True(await Waiting.UntilAsync(async () => !(first = Text(await Call(client, McpTools.CodeProblems, new() { ["path"] = "water.gdshader" })))
                 .Contains("Not yet checked", StringComparison.Ordinal), TimeSpan.FromSeconds(120), TestContext.Current.CancellationToken), $"The shader was never checked: {first}");
             Assert.Equal("[]", first);
 
-            await Call(client, McpTools.Edit, new() { ["path"] = "water.gdshader", ["oldText"] = "TIME * speed", ["newText"] = "TIME * sped" });
-            string marked = Text(await Call(client, McpTools.Diagnostics, new() { ["path"] = "water.gdshader" }));
+            await Call(client, McpTools.CodeEdit, new() { ["path"] = "water.gdshader", ["oldText"] = "TIME * speed", ["newText"] = "TIME * sped" });
+            string marked = Text(await Call(client, McpTools.CodeProblems, new() { ["path"] = "water.gdshader" }));
             Assert.True(marked.Contains("Unknown identifier in expression: 'sped'.", StringComparison.Ordinal) && marked.Contains("\"line\":7", StringComparison.Ordinal),
                 $"The agent was not told Godot's error on line 7 of the shader it had just broken: {marked}");
-            await Call(client, McpTools.Edit, new() { ["path"] = "water.gdshader", ["oldText"] = "TIME * sped", ["newText"] = "TIME * speed" });
-            Assert.Equal("[]", Text(await Call(client, McpTools.Diagnostics, new() { ["path"] = "water.gdshader" })));
+            await Call(client, McpTools.CodeEdit, new() { ["path"] = "water.gdshader", ["oldText"] = "TIME * sped", ["newText"] = "TIME * speed" });
+            Assert.Equal("[]", Text(await Call(client, McpTools.CodeProblems, new() { ["path"] = "water.gdshader" })));
 
-            string declared = Text(await Call(client, McpTools.Definition, new() { ["path"] = "water.gdshader", ["line"] = 7, ["column"] = 15 }));
+            string declared = Text(await Call(client, McpTools.CodeDefinition, new() { ["path"] = "water.gdshader", ["line"] = 7, ["column"] = 15 }));
             Assert.True(declared.Contains("waves.gdshaderinc\"", StringComparison.Ordinal) && declared.Contains("\"line\":1", StringComparison.Ordinal),
                 $"definition of wave was to reach its declaration in the include: {declared}");
-            string time = Text(await Call(client, McpTools.SymbolInfo, new() { ["path"] = "water.gdshader", ["line"] = 7, ["column"] = 30 }));
+            string time = Text(await Call(client, McpTools.CodeSymbol, new() { ["path"] = "water.gdshader", ["line"] = 7, ["column"] = 30 }));
             Assert.Contains("const float TIME", time, StringComparison.Ordinal);
-            string uses = Text(await Call(client, McpTools.Usages, new() { ["path"] = "water.gdshader", ["line"] = 4, ["column"] = 16 }));
+            string uses = Text(await Call(client, McpTools.CodeUsages, new() { ["path"] = "water.gdshader", ["line"] = 4, ["column"] = 16 }));
             Assert.True(uses.Contains("\"count\":2", StringComparison.Ordinal), $"usages of speed were to list its declaration and its use: {uses}");
-            string outline = Text(await Call(client, McpTools.Outline, new() { ["path"] = "water.gdshader" }));
+            string outline = Text(await Call(client, McpTools.CodeOutline, new() { ["path"] = "water.gdshader" }));
             Assert.Contains("uniform float speed : hint_range(0.0, 10.0) = 1.0; (uniform, line 4)", outline, StringComparison.Ordinal);
         }
         finally
@@ -96,7 +96,7 @@ public sealed class McpGodotShaderTests : McpRig
             Dictionary<string, string?> homes = new() { [GodotUserFolders.HomeVariable] = folder + "-home" };
             await using McpClient client = await Start(["--mcp", folder], environment: homes, languageServer: false);
             JsonElement note = default;
-            Assert.True(await Waiting.UntilAsync(async () => (await Call(client, McpTools.Diagnostics, new() { ["path"] = "deep.gdshader" })).EnumerateArray()
+            Assert.True(await Waiting.UntilAsync(async () => (await Call(client, McpTools.CodeProblems, new() { ["path"] = "deep.gdshader" })).EnumerateArray()
                 .FirstOrDefault(f => f.GetProperty("message").GetString()!.StartsWith("Passenger read no deeper", StringComparison.Ordinal))
                 is { ValueKind: JsonValueKind.Object } found
                 && (note = found).ValueKind == JsonValueKind.Object, TimeSpan.FromSeconds(120), TestContext.Current.CancellationToken), "The agent was never told the shader was read only in part");

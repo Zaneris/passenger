@@ -52,6 +52,22 @@
     <value>Live. {notes}</value>
     <comment>A preview while its previewer draws the XAML but for what it notes; {notes} are its notes.</comment>
   </data>
+  <data name="BlankData" xml:space="preserve">
+    <value>Bound texts are blank: {type} can't be made without arguments</value>
+    <comment>A preview that draws a page whose bindings have no data: {type} is the class they read, whose constructor takes arguments.</comment>
+  </data>
+  <data name="AddDataTip" xml:space="preserve">
+    <value>Bound texts are blank: add a {type} for the preview to draw them from</value>
+    <comment>The tip of the preview's Add Design-Time Data: {type} is the class the page's bindings read.</comment>
+  </data>
+  <data name="DataFailed" xml:space="preserve">
+    <value>Drawn without data: making {type} failed: {why}</value>
+    <comment>A preview whose page's design-time data, a {type}, threw as it was made; {why} is the exception's message.</comment>
+  </data>
+  <data name="DataHung" xml:space="preserve">
+    <value>Drawn without data: making {type} took longer than {limit}</value>
+    <comment>A preview whose page's design-time data, a {type}, was not made in time; {limit} is a time ("20 s").</comment>
+  </data>
   <data name="NotLoaded" xml:space="preserve">
     <value>The XAML did not load</value>
     <comment>A preview whose previewer could not load the XAML as it stands.</comment>
@@ -103,6 +119,14 @@
   <data name="BuildForFramework" xml:space="preserve">
     <value>Build {project} to preview its XAML for {framework}: the previewer draws that framework's last build, and it has none</value>
     <comment>A multi-targeted project's preview while the framework chosen has no build.</comment>
+  </data>
+  <data name="PreviewedForAnother" xml:space="preserve">
+    <value>Shows {framework}: .NET Framework ({chosen}) can't be previewed</value>
+    <comment>Over a XAML file's preview while the target framework chosen for its project ({chosen}, as net48) is .NET Framework's: the preview draws the build of another of its targets ({framework}, as net10.0-windows).</comment>
+  </data>
+  <data name="NetFrameworkNotPreviewed" xml:space="preserve">
+    <value>{project} targets only .NET Framework, which can't be previewed. Its XAML can still be read and edited</value>
+    <comment>In a XAML file's preview, where a project has no target but .NET Framework's.</comment>
   </data>
   <data name="BuildToPreview" xml:space="preserve">
     <value>Build {project} to preview its XAML: the previewer draws its last build</value>
@@ -181,8 +205,8 @@
     <comment>The tip of a MAUI preview's platform chooser.</comment>
   </data>
   <data name="ThemeTip" xml:space="preserve">
-    <value>The theme AppThemeBinding reads</value>
-    <comment>The tip of a MAUI preview's theme chooser.</comment>
+    <value>The theme the preview is drawn in</value>
+    <comment>The tip of a XAML preview's theme chooser: the app's own, light or dark.</comment>
   </data>
   <data name="Preview" xml:space="preserve">
     <value>Preview</value>
@@ -190,15 +214,19 @@
   </data>
   <data name="FromElsewhere" xml:space="preserve">
     <value>What a style, theme or template gives it, what it inherits and its defaults show in the Live Visual Tree once its app runs.</value>
-    <comment>Under a XAML element's own values in the Properties window: where the rest of its values show.</comment>
+    <comment>Under a XAML element's properties in the Properties window, where those its XAML does not set show no value: where their values show.</comment>
   </data>
   <data name="MarkupExtension" xml:space="preserve">
     <value>Markup extension</value>
     <comment>In the Properties window, under a XAML element's value: it comes from a markup extension, {…} in its XAML.</comment>
   </data>
-  <data name="PropertyElement" xml:space="preserve">
-    <value>Property element</value>
-    <comment>In the Properties window, under a XAML element's value: it is written as a property element, &lt;Button.Content&gt; in its XAML.</comment>
+  <data name="ElementGone" xml:space="preserve">
+    <value>The element is no longer in the XAML, so nothing was written</value>
+    <comment>In the Properties window, under a value typed for a XAML element that was taken out of its file, or renamed, before the value was written.</comment>
+  </data>
+  <data name="NotWritten" xml:space="preserve">
+    <value>"{text}" was not written: {why}</value>
+    <comment>In the Properties window, under the values of a XAML element: what became of a value typed for a property the element has no more, as its type changed meanwhile. {text} is what was typed; {why} a sentence such as "Cannot resolve property 'Width' on Button".</comment>
   </data>
   <data name="SetsNothing" xml:space="preserve">
     <value>Its XAML sets nothing itself</value>
@@ -220,13 +248,29 @@
     <value>Desktop</value>
     <comment>A MAUI preview's screen: a desktop's.</comment>
   </data>
+  <data name="OwnTheme" xml:space="preserve">
+    <value>App's theme</value>
+    <comment>A XAML preview's theme: the one the previewed app asks for itself, else the system's. In a narrow drop-down, beside Light and Dark: keep it short.</comment>
+  </data>
+  <data name="ThemeUnasked" xml:space="preserve">
+    <value>The app asks for no ThemeMode, so it has only one look</value>
+    <comment>Why a WPF preview's theme can't be chosen, after the chooser's tip and a colon. ThemeMode is WPF's property, never translated.</comment>
+  </data>
+  <data name="ThemeMissing" xml:space="preserve">
+    <value>The app's .NET has no ThemeMode, which WPF has from .NET 9</value>
+    <comment>Why a WPF preview's theme can't be chosen, after the chooser's tip and a colon: the app runs on an older .NET. ThemeMode is WPF's property, never translated.</comment>
+  </data>
+  <data name="ThemeOfPage" xml:space="preserve">
+    <value>This window sets its own ThemeMode, which wins over the app's</value>
+    <comment>Why a WPF preview's theme can't be chosen, after the chooser's tip and a colon. ThemeMode is WPF's property, never translated.</comment>
+  </data>
   <data name="Light" xml:space="preserve">
     <value>Light</value>
-    <comment>A MAUI preview's theme: light.</comment>
+    <comment>A XAML preview's theme: light.</comment>
   </data>
   <data name="Dark" xml:space="preserve">
     <value>Dark</value>
-    <comment>A MAUI preview's theme: dark.</comment>
+    <comment>A XAML preview's theme: dark.</comment>
   </data>
   <data name="Hex" xml:space="preserve">
     <value>Hex</value>
@@ -268,10 +312,6 @@
     <value>Extract XAML Resource</value>
     <comment>The title bar of the dialog that extracts a XAML property's value to a resource.</comment>
   </data>
-  <data name="ExtractResourcePage" xml:space="preserve">
-    <value>Extract resource</value>
-    <comment>The heading over Extract XAML Resource's options.</comment>
-  </data>
   <data name="ExtractResourceAbout" xml:space="preserve">
     <value>Extract the {property} value ''{value}'' to a resource and use it through StaticResource</value>
     <comment>Under Extract XAML Resource's heading: {property} is the property's name (Background), {value} its value as written (Red); StaticResource is XAML's markup extension, kept as written.</comment>
@@ -291,10 +331,6 @@
   <data name="ExtractStyleTitle" xml:space="preserve">
     <value>Extract XAML Style</value>
     <comment>The title bar of the dialog that extracts an element's properties to a style.</comment>
-  </data>
-  <data name="ExtractStylePage" xml:space="preserve">
-    <value>Extract style</value>
-    <comment>The heading over Extract XAML Style's options.</comment>
   </data>
   <data name="ExtractStyleByClassAbout" xml:space="preserve">
     <value>Extract properties of ''{element}'' to a style that selects it by a class it takes</value>

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.Loader;
 using System.Text;
 using Passenger.Core;
 
@@ -17,6 +18,13 @@ public static class RoslynServerFolder
 
     /// <summary>Where the app carries the server.</summary>
     public static string Carried => Path.Combine(AppContext.BaseDirectory, "roslyn");
+
+    /// <summary>Has this process take Roslyn's compiler (Microsoft.CodeAnalysis and those beside it), which the app's own
+    /// reading of C# is compiled against, from the server the app carries (<see cref="Carried"/>), never a copy of its own:
+    /// first in the app's start, before anything names a type of it.</summary>
+    public static void LendCompiler() => AssemblyLoadContext.Default.Resolving += (context, wanted) =>
+        wanted.Name is { } name && name.StartsWith("Microsoft.CodeAnalysis", StringComparison.Ordinal) && string.IsNullOrEmpty(wanted.CultureName)
+            && Path.Combine(Carried, name + ".dll") is var path && File.Exists(path) ? context.LoadFromAssemblyPath(path) : null;
 
     /// <summary>The variable naming, by its full path, a folder to run the server from in place of <see cref="Carried"/>: a
     /// test's stand-in for an app whose server is missing or broken.</summary>

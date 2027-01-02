@@ -66,7 +66,8 @@ public sealed record CentralPackages(string Props, IReadOnlyDictionary<string, s
         string.Equals(project.Property(CarriedProperties.CentralPackageTransitivePinningEnabled), "true", StringComparison.OrdinalIgnoreCase) && PropsOf(project) is not null;
 
     /// <summary>The central versions a project's evaluation gives, by package, whether it references each or not: those every
-    /// framework of it gives alike, as one element gives them; none where central package management is off.</summary>
+    /// framework of it gives alike, as one element gives them, whatever is built (<see cref="CentralScope.Every"/>); none where
+    /// central package management is off.</summary>
     public static IReadOnlyDictionary<string, CentralPlace> PlacesOf(ProjectModel project) => Places.Of(project);
 
     /// <summary><see cref="PlacesOf"/>, read once for each model.</summary>
@@ -85,7 +86,7 @@ public sealed record CentralPackages(string Props, IReadOnlyDictionary<string, s
                 alike.IntersectWith(other.Central);
             }
         }
-        foreach (CentralVersion version in alike)
+        foreach (CentralVersion version in alike.Where(v => v.Scope == CentralScope.Every))
         {
             places[version.Name] = new CentralPlace(version.File is { } file ? PathNames.Canonical(file) : props, project.Path, new InstalledVersion(null, version.Version));
         }

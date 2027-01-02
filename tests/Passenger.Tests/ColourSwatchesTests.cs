@@ -37,6 +37,7 @@ public sealed class ColourSwatchesTests : IDisposable
         Flow.StepApart<ColourSwatchesTests>("a colour chosen after a line was added above its call changes the call and keeps the line", t => t.A_colour_chosen_after_a_line_was_added_above_its_call_changes_the_call_and_keeps_the_line());
         Flow.StepApart<ColourSwatchesTests>("a colour chosen after its call's text was changed writes nothing and says so", t => t.A_colour_chosen_after_its_calls_text_was_changed_writes_nothing_and_says_so());
         Flow.StepApart<ColourSwatchesTests>("a picker closes as an editor window becomes active and the one opened there writes its own colour", t => t.A_picker_closes_as_an_editor_window_becomes_active_and_the_one_opened_there_writes_its_own_colour());
+        Flow.StepApart<ColourSwatchesTests>("a colour chosen keeps to the calls its project's framework has", t => t.A_colour_chosen_keeps_to_the_calls_its_projects_framework_has());
         Flow.StepApart<ColourSwatchesTests>("a shade taken at the square's grey edge keeps the hue the picker had", t => t.A_shade_taken_at_the_squares_grey_edge_keeps_the_hue_the_picker_had());
         Flow.StepApart<ColourSwatchesTests>("each colour of a line has its own swatch before it and each is picked and written alone", t => t.Each_colour_of_a_line_has_its_own_swatch_before_it_and_each_is_picked_and_written_alone());
     }
@@ -81,6 +82,29 @@ public sealed class ColourSwatchesTests : IDisposable
         Ui.Settle();
         Assert.Equal("#DC143C", window.PickingColour);
         Ui.Press(window, "ESCAPE");
+        window.Close();
+    }
+
+    /// <summary>An opaque colour chosen for System.Drawing's FromArgb leaves it FromArgb, and one that lets through chosen for
+    /// a FromRgb of a .NET MAUI project is FromRgba: neither framework has the other call, so the file would stop compiling (#4172).</summary>
+    private void A_colour_chosen_keeps_to_the_calls_its_projects_framework_has()
+    {
+        TestFolders.Write(folder, "Shop.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net11.0</TargetFramework>\n  </PropertyGroup>\n"
+            + "  <ItemGroup>\n    <PackageReference Include=\"Microsoft.Maui.Graphics\" Version=\"10.0.0\" />\n  </ItemGroup>\n</Project>\n");
+        string path = TestFolders.Write(folder, "Shades.cs", "class Shades\n{\n    object a = System.Drawing.Color.FromArgb(128, 0, 0, 0);\n    object b = Microsoft.Maui.Graphics.Color.FromRgb(1, 2, 3);\n}\n");
+        MainWindow window = Ui.OpenFolder(folder, 1200, 800, languageServer: false);
+        window.OpenFile(path);
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.Focus();
+        foreach ((string call, string chosen) in new[] { ("System.Drawing.Color", "#102030"), ("Microsoft.Maui.Graphics.Color", "#80102030") })
+        {
+            Ui.Click(editor, Ui.Swatch(editor, call));
+            window.KeyTextInput(chosen);
+            Ui.Press(window, "ENTER");
+            Ui.Settle();
+        }
+        Assert.Equal("class Shades\n{\n    object a = System.Drawing.Color.FromArgb(255, 16, 32, 48);\n    object b = Microsoft.Maui.Graphics.Color.FromRgba(16, 32, 48, 128);\n}\n",
+            editor.Document.Snapshot.ToString());
         window.Close();
     }
 

@@ -158,8 +158,11 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
         Ui.WaitFor(() => shown.Document.Snapshot.ToString().Contains("export const spaced = sumOf([]);", StringComparison.Ordinal),
             "the statement laid out by TypeScript's formatter");
 
+        // A caret at rest on a name highlights its uses, as in C#: here its declaration and the call written above (#3802).
         Ui.PlaceAfter(shown, "export function sumO");
-        Ui.Run(window, AppActions.FindUsages);
+        Ui.WaitFor(() => shown.UsageHighlights.Count == 2, () => $"sumOf's uses highlighted in items.ts, {shown.UsageHighlights.Count} of its 2");
+        Assert.All(shown.UsageHighlights, use => Assert.False(use.ByText));
+        Ui.FindUsagesAtCaret(window);
         Passenger.App.ToolWindows.FindView find = window.Find;
         Ui.WaitFor(() => find.Rows.Count(r => r.Usage is not null) >= 4, "the function's usages, in both files, in the Find window");
         string[] usages = [.. find.Rows.Where(r => r.Usage is not null).Select(r => r.Label)];
@@ -198,6 +201,11 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
         Ui.Press(window, Ui.Shortcut(AppActions.GoToDeclaration));
         Ui.WaitFor(() => editor.CaretPosition.Line == 1, "the caret at the function's declaration");
         Assert.Equal(new TextPosition(1, "function ".Length), editor.CaretPosition);
+        // Asked on the declaration, the other way (#3871): to the one call.
+        Ui.Press(window, Ui.Shortcut(AppActions.GoToDeclaration));
+        Ui.WaitFor(() => editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line).StartsWith("const message = ", StringComparison.Ordinal), () => $"the function's one call ({window.Status})");
+        Ui.Press(window, Ui.Shortcut(AppActions.GoToDeclaration));
+        Ui.WaitFor(() => editor.CaretPosition.Line == 1, "the caret at the function's declaration again");
 
         Ui.Run(window, AppActions.Rename);
         Ui.WaitFor(() => window.Assist.Renaming == "greet", "the rename box on the function");
@@ -365,6 +373,10 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
         Ui.Press(window, Ui.Shortcut(AppActions.GoToDeclaration));
         Ui.WaitFor(() => editor.CaretPosition.Line == 1, "the caret at the custom property's declaration");
         Assert.Equal(new TextPosition(1, 4), editor.CaretPosition);
+        Ui.Press(window, Ui.Shortcut(AppActions.GoToDeclaration));
+        Ui.WaitFor(() => editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line).Contains("var(--accent)", StringComparison.Ordinal), () => $"the custom property's one use ({window.Status})");
+        Ui.Press(window, Ui.Shortcut(AppActions.GoToDeclaration));
+        Ui.WaitFor(() => editor.CaretPosition.Line == 1, "the caret at the custom property's declaration again");
 
         Ui.Run(window, AppActions.Rename);
         Ui.WaitFor(() => window.Assist.Renaming == "--accent", "the rename box on the whole custom property's name");

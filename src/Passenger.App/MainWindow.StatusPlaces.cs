@@ -21,13 +21,39 @@ public partial class MainWindow
     private void Say(Words said, StatusPlace? more = null) => SayAs(said, more, Urgency.Polite);
 
     /// <summary>Says why something the person asked for was refused, with the way on, heard at once.</summary>
-    private void Refuse(Words why, StatusPlace? more = null) => SayAs(why, more, Urgency.Assertive);
+    private void Refuse(Words why, StatusPlace? more = null)
+    {
+        lastRefusal = (lastRefusal.Count + 1, why, more);
+        SayAs(why, more, Urgency.Assertive);
+    }
+
+    /// <summary>The last refusal said, and how many have been.</summary>
+    private (int Count, Words? Why, StatusPlace? More) lastRefusal;
 
     /// <summary>Refuses as <see cref="Refuse"/> does, handing back why, for what answers with it.</summary>
     private Words Refused(Words why)
     {
         Refuse(why);
         return why;
+    }
+
+    /// <summary>Observes an action that asks git first: what git could not say refuses it, in the status bar.</summary>
+    private void ObserveGit(Task asked)
+    {
+        IdeErrors.Observe(Told());
+
+        async Task Told()
+        {
+            try
+            {
+                await asked;
+            }
+            catch (Passenger.Vcs.GitUnreadException unread)
+            {
+                ActionWork.Tell(false, unread.Why);
+                Refuse(unread.Why);
+            }
+        }
     }
 
     private void SayAs(Words said, StatusPlace? more, Urgency urgency)

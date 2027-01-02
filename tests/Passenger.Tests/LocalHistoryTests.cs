@@ -111,14 +111,18 @@ public sealed class LocalHistoryTests : IDisposable
     [AvaloniaFact]
     public void A_files_versions_are_kept_newest_first_and_any_is_put_back_as_one_undoable_step_in_its_own_bytes()
     {
-        using SharedScope scope = new();
-        scope.Step("three saves and a change made elsewhere are four versions newest first the last named an external change", t => t.Three_saves_and_a_change_made_elsewhere_are_four_versions_newest_first_the_last_named_an_external_change(scope));
-        scope.Step("an old versions diff shows what changed since beside the open file", t => t.An_old_versions_diff_shows_what_changed_since_beside_the_open_file(scope));
-        scope.Step("revert puts a version back as one undoable step and a diffs arrow puts back one change", t => t.Revert_puts_a_version_back_as_one_undoable_step_and_a_diffs_arrow_puts_back_one_change(scope));
-        scope.Step("revert across a conversion brings back the versions text in its own encoding", t => t.Revert_across_a_conversion_brings_back_the_versions_text_in_its_own_encoding(scope));
-        scope.Step("revert of a file open as its bytes to a version from when it was text writes that version", t => t.Revert_of_a_file_open_as_its_bytes_to_a_version_from_when_it_was_text_writes_that_version(scope));
-        scope.Step("put label puts a label among the versions that shows the file as it was then", t => t.Put_label_puts_a_label_among_the_versions_that_shows_the_file_as_it_was_then(scope));
-        scope.Step("a revert of a text makes no row again and one bringing back a file only its own", t => t.A_revert_of_a_text_makes_no_row_again_and_one_bringing_back_a_file_only_its_own(scope));
+        using (SharedScope scope = new())
+        {
+            scope.Step("three saves and a change made elsewhere are four versions newest first the last named an external change", t => t.Three_saves_and_a_change_made_elsewhere_are_four_versions_newest_first_the_last_named_an_external_change(scope));
+            scope.Step("an old versions diff shows what changed since beside the open file", t => t.An_old_versions_diff_shows_what_changed_since_beside_the_open_file(scope));
+            scope.Step("revert puts a version back as one undoable step and a diffs arrow puts back one change", t => t.Revert_puts_a_version_back_as_one_undoable_step_and_a_diffs_arrow_puts_back_one_change(scope));
+            scope.Step("revert across a conversion brings back the versions text in its own encoding", t => t.Revert_across_a_conversion_brings_back_the_versions_text_in_its_own_encoding(scope));
+            scope.Step("a version of a file read in an encoding chosen for it is read in it too", t => t.A_version_of_a_file_read_in_an_encoding_chosen_for_it_is_read_in_it_too(scope));
+            scope.Step("revert of a file open as its bytes to a version from when it was text writes that version", t => t.Revert_of_a_file_open_as_its_bytes_to_a_version_from_when_it_was_text_writes_that_version(scope));
+            scope.Step("put label puts a label among the versions that shows the file as it was then", t => t.Put_label_puts_a_label_among_the_versions_that_shows_the_file_as_it_was_then(scope));
+            scope.Step("a revert of a text makes no row again and one bringing back a file only its own", t => t.A_revert_of_a_text_makes_no_row_again_and_one_bringing_back_a_file_only_its_own(scope));
+        }
+        Flow.StepApart<LocalHistoryTests>("with local history off nothing new is kept and the window and an agent are told while what was kept stays", t => t.With_local_history_off_nothing_new_is_kept_and_the_window_and_an_agent_are_told_while_what_was_kept_stays());
     }
 
     /// <summary>What Local History names each change as one flow, each step one test's check in an instance of its own: a
@@ -153,8 +157,11 @@ public sealed class LocalHistoryTests : IDisposable
             scope.Step("a folders history lists its files versions and brings back a file deleted in the explorer", t => t.A_folders_history_lists_its_files_versions_and_brings_back_a_file_deleted_in_the_explorer(scope));
             scope.Step("a folders revert of two closed files writes neither on the windows thread and one undo takes both back", t => t.A_folders_revert_of_two_closed_files_writes_neither_on_the_windows_thread_and_one_undo_takes_both_back(scope));
             scope.Step("a folders revert to before a file was made moves it to the Trash and one undo brings it back", t => t.A_folders_revert_to_before_a_file_was_made_moves_it_to_the_Trash_and_one_undo_brings_it_back(scope));
+            scope.Step("each change another program makes to a file within moments is in the history as it is shown", t => t.Each_change_another_program_makes_to_a_file_within_moments_is_in_the_history_as_it_is_shown(scope));
             scope.Step("a files history follows it through a rename in the solution view", t => t.A_files_history_follows_it_through_a_rename_in_the_solution_view(scope));
         }
+        Flow.StepApart<LocalHistoryTests>("a file deleted elsewhere and back as it was lists nothing however long it was gone", t => t.A_file_deleted_elsewhere_and_back_as_it_was_lists_nothing_however_long_it_was_gone());
+        Flow.StepApart<LocalHistoryTests>("a build making its ignored files again lists nothing and asks git once for them all while an ignored file the person opened keeps its history", t => t.A_build_making_its_ignored_files_again_lists_nothing_and_asks_git_once_for_them_all_while_an_ignored_file_the_person_opened_keeps_its_history());
         Flow.StepApart<LocalHistoryTests>("what the history writes in a state folder inside the open folder is heard and starts no more writes", t => t.What_the_history_writes_in_a_state_folder_inside_the_open_folder_is_heard_and_starts_no_more_writes());
     }
 
@@ -181,6 +188,7 @@ public sealed class LocalHistoryTests : IDisposable
         Ui.WaitFor(() => Text(window) == elsewhere, "the open file to take the change made elsewhere");
 
         HistoryTab history = ShowFromFileMenu(window, "Show History");
+        Ui.Settle();
         Assert.True(window.DockHost.IsShown(ToolWindowIds.LocalHistory), "Show History left the Local History window hidden");
         Assert.Equal(["Shop.cs"], window.LocalHistoryWindow.Titles);
         Ui.Landed(() => history.Rows.Count == 4, "the four versions: three saves and the change made elsewhere");
@@ -190,6 +198,14 @@ public sealed class LocalHistoryTests : IDisposable
         Assert.Same(history.Rows[0], history.Selected);
         Ui.Landed(() => history.Diff?.Left.Document.Snapshot.ToString() == Saved3, "the file as saved last, before the external change");
         Assert.Equal([new DiffHunk(0, 1, 0, 1)], history.Diff!.Hunks);
+
+        // The window shown by itself, with no history open, shows the folder's latest changes (#3598).
+        window.LocalHistoryWindow.Close(history);
+        window.DockHost.Hide(ToolWindowIds.LocalHistory);
+        Ui.Settle();
+        window.DockHost.Show(ToolWindowIds.LocalHistory);
+        Ui.WaitFor(() => window.LocalHistoryWindow.Shown is { Rows.Count: > 0 }, "the folder's latest changes in Local History shown by itself");
+        Assert.True(PathNames.Same(window.LocalHistoryWindow.Shown!.Path, window.Folder!), $"Local History shown by itself shows {window.LocalHistoryWindow.Shown.Path}");
     }
 
     private void An_old_versions_diff_shows_what_changed_since_beside_the_open_file(SharedScope scope)
@@ -270,6 +286,47 @@ public sealed class LocalHistoryTests : IDisposable
         Assert.Equal("ISO-8859-1", FilePropertiesTests.Shown(window, "EncodingText"));
     }
 
+    /// <summary>A file in Windows-1251, which nothing says, reloaded as such: its history shows only what changed, in its letters,
+    /// finds a word of them, and puts one change back by them; in another encoding chosen with its history open, its versions
+    /// read in that (#4195).</summary>
+    private void A_version_of_a_file_read_in_an_encoding_chosen_for_it_is_read_in_it_too(SharedScope scope)
+    {
+        const string Was = "class Greeting\n{\n    // Привет\n\n    int count;\n}\n";
+        FileEncoding cyrillic = new("windows-1251", 1251);
+        string path = Write("Greeting.cs", string.Empty);
+        File.WriteAllBytes(path, cyrillic.Encoding.GetBytes(Was));
+        MainWindow window = OpenOrSwitch(scope, "Greeting.cs");
+        Passenger.App.Workspace.OpenDocument shown = window.EditorArea.Active!;
+        shown.ReloadIn(cyrillic);
+        Assert.Equal(Was, Text(window));
+        Save(window, 2, 7, "Мир. ");
+        Save(window, 4, 4, "public ");
+
+        HistoryTab history = ShowFromFileMenu(window, "Show History");
+        Ui.Landed(() => history.Rows.Count == 2, "the two saves");
+        history.Select(history.Rows[^1]);
+        Ui.Landed(() => history.Diff?.Left.Document.Snapshot.ToString() == Was, () => $"the version before the first save in its letters, not:\n{history.Diff?.Left.Document.Snapshot}");
+        Assert.Equal([new DiffHunk(2, 1, 2, 1), new DiffHunk(4, 1, 4, 1)], history.Diff!.Hunks);
+
+        history.FilterText = "Мир";
+        Ui.Landed(() => history.Rows.Count == 1, () => $"the one version that holds the word searched for, not {history.Rows.Count}");
+        history.FilterText = string.Empty;
+        Ui.Landed(() => history.Rows.Count == 2, "both rows again");
+        history.Select(history.Rows[^1]);
+        Ui.Landed(() => history.Diff?.Left.Document.Snapshot.ToString() == Was, "the version before the first save again");
+        history.Diff!.Revert(history.Diff.Hunks[0]);
+        Ui.Settle();
+        string back = Was.Replace("    int", "    public int", StringComparison.Ordinal);
+        Assert.Equal(back, Text(window));
+        shown.Save();
+        Assert.Equal(cyrillic.Encoding.GetBytes(back), File.ReadAllBytes(path));
+
+        FileEncoding latin = new("ISO-8859-1", 28591);
+        shown.ReloadIn(latin);
+        string misread = latin.Encoding.GetString(cyrillic.Encoding.GetBytes(Was));
+        Ui.Landed(() => history.Diff?.Left.Document.Snapshot.ToString() == misread, () => $"the version read as the file reads since, not:\n{history.Diff?.Left.Document.Snapshot}");
+    }
+
     /// <summary>A binary file's tab holds its bytes drawn as signs, none of the file's text: a revert to a version from
     /// when the file was text writes that version's bytes, and the tab shows them.</summary>
     private void Revert_of_a_file_open_as_its_bytes_to_a_version_from_when_it_was_text_writes_that_version(SharedScope scope)
@@ -317,6 +374,43 @@ public sealed class LocalHistoryTests : IDisposable
         Assert.True(history.Rows[1].IsLabel, "The label is listed as a change, not a label");
         history.Select(history.Rows[1]);
         Ui.Landed(() => history.Diff?.Left.Document.Snapshot.ToString() == Saved1, "the file as it was when the label was put");
+    }
+
+    /// <summary>With Keep Local History off a save keeps no version and Put Label greys, the Local History window saying so
+    /// over what it kept, which it still lists; an agent's label is refused and its look at the history says why, a revert
+    /// still putting a version back; turned on again, the next save is kept (#3059).</summary>
+    private void With_local_history_off_nothing_new_is_kept_and_the_window_and_an_agent_are_told_while_what_was_kept_stays()
+    {
+        Write("Shop.cs", Original);
+        MainWindow window = Open("Shop.cs");
+        Save(window, 2, 4, "long ");
+        HistoryTab history = ShowFromFileMenu(window, "Show History");
+        Ui.Landed(() => history.Rows.Count == 1, "the first save");
+        window.ApplySettings(window.Settings with { KeepLocalHistory = false });
+        Ui.Settle();
+        Save(window, 6, 8, "count++; ");
+        Ui.Settle();
+        Assert.True(history.Rows.Count == 1, $"With Local History off a save was kept: {string.Join(", ", history.Rows.Select(r => r.Title.English))}");
+        Assert.Equal(MainWindow.LocalHistoryOff.Shown, window.LocalHistoryWindow.Off);
+        Assert.Equal(MainWindow.LocalHistoryOff.Shown, window.Actions.WhyNot(AppActions.PutLabel, window.Actions.Context())?.Shown);
+
+        Passenger.App.Mcp.PassengerTools tools = new(window);
+        Passenger.App.Mcp.LocalHistoryInfo seen = Ui.Await(tools.LocalHistoryOf("Shop.cs"), "an agent's look at the history");
+        Assert.True(seen.Off == MainWindow.LocalHistoryOff.English && seen.Rows.Count == 1, $"An agent's look at the history says off {seen.Off}, with {seen.Rows.Count} change sets");
+        Task<string> label = tools.LocalHistoryLabel("Before cleanup");
+        Ui.WaitFor(() => label.IsCompleted, "an agent's label to be answered");
+        Assert.Contains(MainWindow.LocalHistoryOff.English, label.Exception?.GetBaseException().Message ?? $"the label was put: {label.Status}", StringComparison.Ordinal);
+        string reverted = Ui.Await(tools.LocalHistoryRevert("Shop.cs", seen.Rows[0].Set), "an agent's revert");
+        Assert.True(window.EditorArea.CodeEditor.Document.Snapshot.ToString() == Original && reverted.Contains(MainWindow.LocalHistoryOff.English, StringComparison.Ordinal),
+            $"An agent's revert with Local History off answered \"{reverted}\" and left the file as\n{window.EditorArea.CodeEditor.Document.Snapshot}");
+
+        window.ApplySettings(window.Settings with { KeepLocalHistory = true });
+        Ui.Settle();
+        Assert.Null(window.LocalHistoryWindow.Off);
+        Save(window, 6, 8, "count++; ");
+        // The revert made while off was kept by no one, so it comes as a change made elsewhere before the save.
+        Ui.Landed(() => history.Rows.Count > 1 && history.Rows[0].Title.English == "Change", "the save made with Local History on again");
+        window.Close();
     }
 
     /// <summary>What a stash, an update from the upstream and a checkout write over files, the one open and those never
@@ -409,9 +503,13 @@ public sealed class LocalHistoryTests : IDisposable
         Ui.WaitFor(() => window.Vcs.Conflicts.Count == 3, "the merge's three conflicts");
 
         GitConflict Of(string name) => window.Vcs.Conflicts.Single(c => Path.GetFileName(c.Path) == name);
-        Assert.True(Ui.Await(window.Vcs.AcceptAsync([Of("Yours.txt")], yours: true), "Accept Yours").Succeeded, window.Status);
-        Assert.True(Ui.Await(window.Vcs.AcceptAsync([Of("Theirs.txt")], yours: false), "Accept Theirs").Succeeded, window.Status);
-        Assert.True(Ui.Await(window.Vcs.ResolveAsync(Of("Merged.txt").Path, "main\nside\n"), "the merge window's Apply").Succeeded, window.Status);
+        // The watcher hears of all three once the last is done, as on a loaded Mac: each keeps its own resolution's name.
+        using (window.FolderWatcher!.HoldBack())
+        {
+            Assert.True(Ui.Await(window.Vcs.AcceptAsync([Of("Yours.txt")], yours: true), "Accept Yours").Succeeded, window.Status);
+            Assert.True(Ui.Await(window.Vcs.AcceptAsync([Of("Theirs.txt")], yours: false), "Accept Theirs").Succeeded, window.Status);
+            Assert.True(Ui.Await(window.Vcs.ResolveAsync(Of("Merged.txt").Path, "main\nside\n"), "the merge window's Apply").Succeeded, window.Status);
+        }
         Assert.Equal(("main\n", "side\n", "main\nside\n"),
             (File.ReadAllText(Path.Combine(folder, "Yours.txt")), File.ReadAllText(Path.Combine(folder, "Theirs.txt")), File.ReadAllText(Path.Combine(folder, "Merged.txt"))));
         foreach ((string name, string title) in (ReadOnlySpan<(string, string)>)[("Yours.txt", "Accept Yours"), ("Theirs.txt", "Accept Theirs"), ("Merged.txt", "Resolve Conflict")])
@@ -537,6 +635,150 @@ public sealed class LocalHistoryTests : IDisposable
         Assert.Equal(Saved2, Encoding.UTF8.GetString(history.Content(rows[0].Version!)!));
     }
 
+    /// <summary>A generator's files beside the sources and in obj, all ignored by Git, made by a build, deleted by a clean and
+    /// made again, as they were and then changed: none is listed, git having been asked once for each repository and batch the
+    /// first time and never again, though the history has each as first seen by the folder's watcher, which is nobody's opening
+    /// it. An ignored file the person opened keeps its history, in a later Passenger too, and an ignore file changed is
+    /// followed (#3522).</summary>
+    private void A_build_making_its_ignored_files_again_lists_nothing_and_asks_git_once_for_them_all_while_an_ignored_file_the_person_opened_keeps_its_history()
+    {
+        const int Projects = 40;
+        string state = TestFolders.Create("history-state-");
+        Write(".gitignore", "obj/\n*.feature.cs\nLocal.json\n");
+        Write("Local.json", "{ }\n");
+        Write("Notes.txt", "notes\n");
+        for (int i = 0; i < Projects; i++)
+        {
+            Write($"Shop{i}/Shop.cs", "class Shop { }\n");
+        }
+        TestGit.Init(folder);
+        // As the watcher kept each of them before, all at the same moment.
+        string log = Path.Combine(Passenger.App.State.ProjectState.FolderOf(state, folder), "localHistory", "changes.log");
+        Directory.CreateDirectory(Path.GetDirectoryName(log)!);
+        string seen = LocalHistory.Hash(Encoding.UTF8.GetBytes("class Order { }\n"));
+        long then = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - 60_000;
+        File.WriteAllText(log, string.Concat(Enumerable.Range(0, Projects).Select(i =>
+            $"{{\"s\":{i + 1},\"t\":{then},\"k\":\"seen\",\"p\":\"Shop{i}/Order.feature.cs\",\"a\":\"{seen}\"}}\n")));
+        MainWindow window = Open("Notes.txt", state, new HistoryKeeping());
+        Ui.Await(window.Vcs.Opened, "the repository found");
+        IgnoredFiles ignored = window.Session.Ignored;
+
+        Build("class Order { }\n");
+        int first = ignored.Asked;
+        Assert.Empty(Listed());
+        Assert.InRange(first, 1, 10);
+        Clean();
+        Build("class Order { }\n");
+        Clean();
+        Build("class Order { int count; }\n");
+        Assert.Empty(Listed());
+        Assert.True(ignored.Asked == first, $"Two rebuilds of {Projects} projects asked git {ignored.Asked - first} times more of files it had answered for ({first} the first time)");
+
+        // The person's own local settings, opened here once, though Git ignores them.
+        string local = Path.Combine(folder, "Local.json");
+        window.OpenFile(local);
+        Ui.Settle();
+        window.Close();
+        MainWindow later = window = Open("Notes.txt", state, new HistoryKeeping());
+        Ui.Await(later.Vcs.Opened, "the repository found again");
+        File.WriteAllText(local, "{ \"port\": 1 }\n");
+        Ui.WaitFor(() => Listed().Contains(local), () => $"the change to the ignored file the person opened listed, where [{string.Join(", ", Listed())}] are");
+        Assert.Equal([local], Listed());
+
+        // Ignored no more, a generator's file is a change as any other.
+        Write(".gitignore", "obj/\nLocal.json\n");
+        Ui.WaitFor(() => window.LocalHistory!.Snapshot().Known.ContainsKey(Path.Combine(folder, ".gitignore")), "the ignore file's own change heard");
+        string feature = Path.Combine(folder, "Shop0", "Order.feature.cs");
+        File.WriteAllText(feature, "class Order { long count; }\n");
+        Ui.WaitFor(() => Listed().Contains(feature), "the generated file's change, ignored no more, listed");
+        later.Close();
+
+        string[] Listed() => [.. window.LocalHistory!.Snapshot().Events.Where(e => e.Kind != HistoryKind.Seen).Select(e => e.Path!)];
+
+        void Build(string text)
+        {
+            for (int i = 0; i < Projects; i++)
+            {
+                Write($"Shop{i}/Order.feature.cs", text);
+                Write($"Shop{i}/obj/Order.g.cs", text);
+            }
+            Ui.WaitFor(() => window.FileIndex.Files.Count(f => f.EndsWith("Order.feature.cs", StringComparison.Ordinal)) == Projects, "the generated files heard of");
+            Ui.Settle();
+        }
+
+        void Clean()
+        {
+            for (int i = 0; i < Projects; i++)
+            {
+                File.Delete(Path.Combine(folder, $"Shop{i}", "Order.feature.cs"));
+                Directory.Delete(Path.Combine(folder, $"Shop{i}", "obj"), recursive: true);
+            }
+            Ui.WaitFor(() => !window.FileIndex.Files.Any(f => f.EndsWith("Order.feature.cs", StringComparison.Ordinal)), "the generated files gone");
+            Ui.Settle();
+        }
+    }
+
+    /// <summary>A file another program deletes and puts back with the bytes it had, ten minutes later, is no change: its deletion
+    /// is listed while it is gone and goes from the list as it is back, by what it holds and never by how long it was gone,
+    /// though the window closed in between, the file back before the next opened or after. Back with other bytes, it is one.</summary>
+    private void A_file_deleted_elsewhere_and_back_as_it_was_lists_nothing_however_long_it_was_gone()
+    {
+        string state = TestFolders.Create("history-state-");
+        Set(new DateTimeOffset(2026, 3, 2, 9, 0, 0, TimeSpan.Zero));
+        HistoryKeeping keeping = new() { Clock = Now };
+        Write("Notes.txt", "notes\n");
+        string made = Write("Made.txt", "made\n");
+        MainWindow window = Open("Made.txt", state, keeping);
+        window.EditorArea.CloseAll();
+        Assert.Empty(Listed());
+
+        Gone();
+        Back("made\n");
+        Assert.Empty(Listed());
+
+        Gone();
+        window.Close();
+        Write("Made.txt", "made\n");
+        window = Open("Notes.txt", state, keeping);
+        Ui.WaitFor(() => Listed().Length == 0, () => $"the deletion of the file back while no window was open gone from the list, where [{string.Join(", ", Listed())}] are");
+
+        Gone();
+        window.Close();
+        window = Open("Notes.txt", state, keeping);
+        Assert.Equal([HistoryKind.Deleted], Listed());
+        Back("made\n");
+        Assert.Empty(Listed());
+
+        Gone();
+        Back("made otherwise\n");
+        Assert.Equal([HistoryKind.Deleted, HistoryKind.Created], Listed());
+        window.Close();
+
+        void Gone()
+        {
+            File.Delete(made);
+            Heard(there: false);
+            Assert.Equal([HistoryKind.Deleted], Listed());
+            Set(Now() + TimeSpan.FromMinutes(10));
+        }
+
+        void Back(string text)
+        {
+            Write("Made.txt", text);
+            Heard(there: true);
+        }
+
+        // Heard by the window, then looked for, as a file changed again within moments is read once someone looks.
+        void Heard(bool there)
+        {
+            Ui.WaitFor(() => window.FileIndex.Files.Contains("Made.txt") == there, "the file made or deleted elsewhere heard of");
+            Ui.Await(window.LocalHistory!.LookAgainAsync(), "the history read");
+            Ui.Settle();
+        }
+
+        HistoryKind[] Listed() => [.. window.LocalHistory!.Snapshot().Events.Where(e => e.Kind != HistoryKind.Seen).Select(e => e.Kind)];
+    }
+
     /// <summary>A folder the watcher names though nothing came in it, as Windows names one as a file in it is first read
     /// since it was written (a scanner's read, a build's), brings no change: its files, there as the folder opened and never
     /// looked at or saved here, are not kept as made by another program. A folder that comes is looked in, its file kept.</summary>
@@ -557,6 +799,36 @@ public sealed class LocalHistoryTests : IDisposable
         IReadOnlyList<HistoryRow> rows = HistoryRows.OfFolder(history.Snapshot().Events, folder);
         Assert.True(!rows.Any(r => r.Files.Any(f => PathNames.Within(f, Path.GetDirectoryName(project)!))),
             $"The folder Windows names as a file in it is first read is kept as changed by another program: {string.Join("; ", rows.Select(r => $"{r.Title.English} [{string.Join(", ", r.Files.Select(Path.GetFileName))}]"))}");
+    }
+
+    /// <summary>Another program writes a closed file again and again within moments: the first write, of a file the history had
+    /// not seen, tells it only what the file holds, so the second is kept as it comes, and one put off, since one was just
+    /// kept, is read once someone looks: at the folder's history, and at its recent changes.</summary>
+    private void Each_change_another_program_makes_to_a_file_within_moments_is_in_the_history_as_it_is_shown(SharedScope scope)
+    {
+        string shop = Write("Shop.cs", Original);
+        string notes = Write("Notes.txt", "First\n");
+        MainWindow window = OpenOrSwitch(scope, "Shop.cs");
+        LocalHistory history = window.LocalHistory!;
+        Ui.WrittenElsewhere(window, notes, "Second\n");
+        Assert.True(history.Snapshot().Known.ContainsKey(notes), "The history did not take in the file as another program first wrote it");
+        Ui.WrittenElsewhere(window, notes, "Third\n");
+        Assert.True(HistoryRows.OfFile(history.Snapshot().Events, history.Snapshot().Known, notes).Count == 1,
+            "The first change made elsewhere to a file just seen was put off, so a write after it would lose it");
+        Ui.WrittenElsewhere(window, notes, "Fourth\n");
+        // The newest row is another file's: a tab opens that row's file for its diff, which takes in what it holds.
+        Ui.WrittenElsewhere(window, shop, Saved1);
+        HistoryTab all = window.ShowLocalHistory(folder)!;
+        Ui.Settle();
+        Assert.True(all.Rows.Count == 3 && all.Rows.All(r => r.Title.English == LocalHistory.ExternalChange),
+            $"The folder's history lists {all.Rows.Count} of the three changes made elsewhere since its files were first seen: {string.Join("; ", all.Rows.Select(r => r.Title.English))}");
+
+        Ui.WrittenElsewhere(window, notes, "Fifth\n");
+        Assert.True(window.Perform(AppActions.RecentChanges), $"Recent Changes did not run: {window.Status}");
+        Ui.WaitFor(() => window.Popup is ChoicePopup, "the recent changes");
+        int listed = ((ChoicePopup)window.Popup!).Rows.Count;
+        Assert.True(listed == 4, $"The recent changes list {listed} of the four changes made elsewhere");
+        Ui.Press(window, "ESCAPE");
     }
 
     /// <summary>A tree another program brings into the open folder at once (a library copied in, an SDK unpacked) is a bulk
@@ -694,6 +966,10 @@ public sealed class LocalHistoryTests : IDisposable
         Ui.Landed(() => history.Files.Count == 2, "A.cs and B.cs changed since");
         Assert.Equal([(PathNames.Canonical(a), ChangeKind.Modified), (PathNames.Canonical(b), ChangeKind.Modified)], history.Files.Select(f => (f.Path, f.Kind)));
         Ui.Landed(() => history.Diff?.Right.Document.Snapshot.ToString() == "sealed class A\n{\n}\n", "A.cs's diff");
+        // Its files are the changed files of every list: their paths copied, one opened as it is now, its diff asked for.
+        Ui.ChooseFromMenu(history.FileList!.List, ActionTitles.ShowDiff.Shown);
+        IDiffHost asked = OpenDiffs.Landed(window, "the diff of the folder's file as it was");
+        asked.Close();
         history.SelectFile(history.Files[1]);
         Ui.Landed(() => history.Diff?.Right.Document.Snapshot.ToString() == savedB, "B.cs's diff as it is chosen after A.cs, not A.cs's going taken for B.cs's");
     }
@@ -960,12 +1236,7 @@ public sealed class LocalHistoryTests : IDisposable
         MainWindow window = OpenOrSwitch(scope, "Shop/Order.cs");
         Save(window, 2, 4, "long ");
 
-        Ui.ChooseFromRowMenu(window, Show(window, order), "Rename…");
-        NamePopup popup = Assert.IsType<NamePopup>(window.Popup);
-        popup.Text = string.Empty;
-        window.KeyTextInput("Purchase.cs");
-        Ui.Press(window, "ENTER");
-        Assert.False(window.IsPopupOpen, $"The new name was refused: {popup.Problem}");
+        Rename(window, order, "Purchase.cs");
         string purchase = Path.Combine(folder, "Shop", "Purchase.cs");
         Assert.True(File.Exists(purchase));
         Save(window, 6, 8, "count++; ");
@@ -976,6 +1247,46 @@ public sealed class LocalHistoryTests : IDisposable
         Assert.Equal(["Change", "Rename Order.cs to Purchase.cs", "Change"], history.Rows.Select(r => r.Title.English));
         history.Select(history.Rows[^1]);
         Ui.Landed(() => history.Diff?.Left.Document.Snapshot.ToString() == Original, "the file as it was under its old name");
+
+        // Renamed with its history open, which goes on of it (#4225).
+        string invoice = Path.Combine(folder, "Shop", "Invoice.cs");
+        Rename(window, purchase, "Invoice.cs");
+        Ui.Landed(() => history.Rows.Count == 4, "the second rename in the history open");
+        Assert.Equal((PathNames.Canonical(invoice), "Invoice.cs"), (history.Path, window.LocalHistoryWindow.Titles.Single()));
+        Ui.Landed(() => history.Diff?.Left.Document.Snapshot.ToString() == Original && history.Diff.Right.Document == window.EditorArea.Find(invoice)?.Text, "the row chosen still shown, beside the file under its new name");
+        Ui.Await(history.RevertAsync(), "the revert");
+        Assert.Equal(Original, File.ReadAllText(invoice));
+        Assert.False(File.Exists(purchase), "The revert wrote the file again under the name it had before");
+
+        // So does a folder's, as its files are now.
+        string shop = Path.Combine(folder, "Shop", "Bills"), paid = Path.Combine(folder, "Shop", "Paid"), bill = Write("Shop/Bills/Bill.cs", Original), other = Write("Shop/Bills/Other.cs", Original);
+        window.OpenFile(bill);
+        Save(window, 2, 4, "long ");
+        window.OpenFile(other);
+        Ui.ChooseFromRowMenu(window, Show(window, shop), "Local History", "Show History");
+        HistoryTab bills = window.LocalHistoryWindow.Shown!;
+        Ui.Landed(() => bills.Files.Count == 1, "the folder's changed file");
+        Rename(window, shop, "Paid");
+        Ui.Landed(() => bills.Rows.Count > 1 && bills.Path == PathNames.Canonical(paid), "the folder's rename in its history");
+        Assert.Equal("Paid", window.LocalHistoryWindow.Titles[^1]);
+        bills.Select(bills.Rows[1]);
+        Ui.Landed(() => bills.Files.Count == 1, "the file changed since, and none for its folder's new name");
+        Assert.Equal(PathNames.Canonical(Path.Combine(paid, "Bill.cs")), bills.Files[0].Path);
+        Ui.Await(bills.RevertAsync(), "the folder's revert");
+        Assert.Equal(Original, File.ReadAllText(Path.Combine(paid, "Bill.cs")));
+        Assert.True(File.Exists(Path.Combine(paid, "Other.cs")) && !Directory.Exists(shop), "The revert took the folder's rename for its files' making, or made it again under the name it had");
+    }
+
+    /// <summary>Renames a file or folder from its row's menu.</summary>
+    private static void Rename(MainWindow window, string path, string name)
+    {
+        Ui.ChooseFromRowMenu(window, Show(window, path), "Rename…");
+        NamePopup popup = Assert.IsType<NamePopup>(window.Popup);
+        popup.Text = string.Empty;
+        window.KeyTextInput(name);
+        Ui.Press(window, "ENTER");
+        Assert.False(window.IsPopupOpen, $"The new name was refused: {popup.Problem}");
+        Ui.Settle();
     }
 
     /// <summary>A save made while a replace writes its closed files is the person's own change, never filed under the
@@ -1133,8 +1444,20 @@ public sealed class LocalHistoryTests : IDisposable
         history.Select(history.Rows[^1]);
         string eighth = string.Concat(Enumerable.Range(1, 8).Reverse().Select(n => $"// {n}\n")) + Original;
         Ui.Landed(() => history.Diff?.Left.Document.Snapshot.ToString() == eighth, "the oldest kept version, the file after the eighth save");
-        Assert.Equal(4, File.ReadAllLines(Path.Combine(again.LocalHistory!.Root, "changes.log")).Length);
+        string root = again.LocalHistory!.Root;
+        Assert.Equal(4, File.ReadAllLines(Path.Combine(root, "changes.log")).Length);
         again.Close();
+
+        // The file shown before the store has read its log, held back here as a busy machine is late with it: known by its saves, it is kept as shown no further.
+        LocalHistory late;
+        using (new FileStream(Path.Combine(root, "changes.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
+        {
+            late = LocalHistory.Open(folder, kept, day);
+            late.ShownToPerson(Path.Combine(folder, "Shop.cs"));
+        }
+        Ui.Settle();
+        Assert.Equal(4, File.ReadAllLines(Path.Combine(root, "changes.log")).Length);
+        late.Release();
 
         string small = TestFolders.Create("history-state-");
         HistoryKeeping bytes = new(Days: 5, Bytes: 16_000) { Clock = Now };

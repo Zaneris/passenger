@@ -1,5 +1,7 @@
 using System.Buffers.Binary;
+using System.Diagnostics;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using Passenger.Core;
 using Passenger.Tests.Debugging.Helpers;
 
@@ -10,7 +12,7 @@ namespace Passenger.Tests;
 /// tools/release-common.sh, and there too a command an outside signing service answers, tried again while it fails it,
 /// in outside_service; the .NET every workflow installs in .github/actions/dotnet; each Python script writes its
 /// standard output and error as UTF-8 by the same two lines, and puts a module it loads from its file in sys.modules
-/// first, read from the scripts as written, comments passed over. The tools follow no symbolic link: the repository holds
+/// first, read from the scripts as written, comments passed over. No package is named under a condition. The tools follow no symbolic link: the repository holds
 /// none, as git's index says, and a tool given a folder stops at one in it (tools/unlinked.py), each run as a recipe runs
 /// it. Every pin is one just versions reads, each supported program's version is written in tools/supported-versions.json
 /// alone, and the release's own file is read as tools/release-file.py writes it. Git and the tools run here, so the class runs
@@ -18,6 +20,22 @@ namespace Passenger.Tests;
 [Collection(Beside.Name)]
 public sealed partial class ToolsRulesTests
 {
+    /// <summary>Another project's own tests, fetched and built as they stand, run by a person's hand alone: a workflow or a recipe that ran them would build what somebody else wrote where a
+    /// release is made.</summary>
+    [Fact]
+    public void Windows_Forms_own_tests_are_run_by_hand_alone()
+    {
+        const string Tool = "forms-own-tests";
+        string root = Debuggees.Root;
+        string[] named = [.. Directory.GetFiles(Path.Combine(root, ".github"), "*", SearchOption.AllDirectories).Concat(Directory.GetFiles(Path.Combine(root, "tools"), "*.sh")).Concat(Directory.GetFiles(Path.Combine(root, "tools"), "*.py"))
+            .Where(path => File.ReadAllText(path).Contains(Tool, StringComparison.Ordinal)).Select(path => Path.GetRelativePath(root, path))];
+        Assert.Empty(named);
+        // The recipe's own two lines, and no other recipe's.
+        string[] lines = [.. File.ReadLines(Path.Combine(root, "justfile")).Where(line => !line.StartsWith('#') && line.Contains(Tool, StringComparison.Ordinal))];
+        Assert.Equal(2, lines.Length);
+        Assert.DoesNotContain(Tool, File.ReadAllText(Path.Combine(root, "Passenger.slnx")), StringComparison.Ordinal);
+    }
+
     /// <summary>No Python recipe but fetched.py opens an address or names Godot's commit: one fetching by itself keeps a
     /// file cut short as whole, and one naming the commit again reads its table from another Godot once the port moves.</summary>
     [Fact]
@@ -50,6 +68,23 @@ public sealed partial class ToolsRulesTests
         }
         Assert.True(found.Count == 0, "A release script says a failure, finds the checkout or publishes by its own words, so it fails unlike the rest, "
             + $"or its publish restores unlocked and leaves MSBuild's nodes running: take fail, checkout_root and publish_project from release-common.sh:\n{string.Join('\n', found)}");
+    }
+
+    /// <summary>No project names a package under a condition: a lock file holds one list of them, so one named on some systems alone has a
+    /// restore by it refused on the others (NU1004), as CI and a release restore. What Directory.Build.props gives src alone goes by the
+    /// project's place, the same on each.</summary>
+    [Fact]
+    public void No_package_is_named_under_a_condition_as_a_lock_file_holds_the_same_on_every_system()
+    {
+        string props = Path.Combine(Debuggees.Root, "Directory.Build.props");
+        List<string> found = [];
+        foreach (string file in ((string[])["src", "tests", "tools"]).SelectMany(folder => Directory.EnumerateFiles(Path.Combine(Debuggees.Root, folder), "*.*proj", SearchOption.AllDirectories)).Append(props))
+        {
+            found.AddRange(XDocument.Load(file).Descendants("PackageReference").Where(package => package.AncestorsAndSelf().Any(held => held.Attribute("Condition") is { } condition
+                && !(file == props && condition.Value.Contains("$(MSBuildProjectDirectory", StringComparison.Ordinal)))).Select(package => $"{PathNames.Relative(file, Debuggees.Root)}: {package.Attribute("Include")?.Value}"));
+        }
+        Assert.True(found.Count == 0, "A package is named under a condition, so a clean machine of another system can't restore the solution by its lock files: name it on every system, "
+            + $"and put the condition on what uses it:\n{string.Join('\n', found)}");
     }
 
     /// <summary>Every command an outside signing service answers in the tools and workflows (codesign with --timestamp,
@@ -147,6 +182,20 @@ public sealed partial class ToolsRulesTests
             && dotnetVersion >= 0 && dotnetVersion + 1 < action.Length && action[dotnetVersion + 1].Trim() == "${{ steps.sdk.outputs.version }}",
             ".github/actions/dotnet no longer installs exactly the SDK tools/dotnet-sdk.py reads from global.json, so CI takes whatever newer one "
             + "global.json's roll-forward allows: give its one setup-dotnet dotnet-version: ${{ steps.sdk.outputs.version }} first");
+    }
+
+    /// <summary>Every test a workflow names in a filter is a test, so a step says what it checks and checks it: one renamed, or
+    /// made a step of another's flow, was passed over in silence beside a name that still matched (#4202).</summary>
+    [Fact]
+    public void Every_test_a_workflow_names_is_one()
+    {
+        string[] tests = [.. typeof(ToolsRulesTests).Assembly.GetTypes().SelectMany(type => type.GetMethods()
+            .Where(method => method.GetCustomAttributes(inherit: false).OfType<Xunit.v3.IFactAttribute>().Any()).Select(method => $"{type.FullName}.{method.Name}"))];
+        (string Workflow, string Test)[] named = [.. Directory.EnumerateFiles(Path.Combine(Debuggees.Root, ".github", "workflows"), "*.yml").Order(StringComparer.Ordinal)
+            .SelectMany(file => Regex.Matches(File.ReadAllText(file), @"FullyQualifiedName[~=]([\w.]+)").Select(match => (Path.GetFileName(file), match.Groups[1].Value)))];
+        Assert.True(named.Length >= 4, $"Only {named.Length} tests are named in the workflows' filters: the rule no longer reads them");
+        string[] none = [.. named.Where(each => !tests.Any(test => test.EndsWith($".{each.Test}", StringComparison.Ordinal))).Select(each => $"{each.Workflow}: {each.Test}")];
+        Assert.True(none.Length == 0, $"A workflow names what is no test, so its step passes without it:\n{string.Join('\n', none)}");
     }
 
     /// <summary>Every Python script of the tools that is run by itself or writes sets its standard output and error to
@@ -270,6 +319,35 @@ public sealed partial class ToolsRulesTests
         }, row => row.Holds);
     }
 
+    /// <summary>just comments never passes for what it did not read: a path that isn't there fails, named, as does a list of
+    /// files given as one argument, and its last line says how many files it checked.</summary>
+    [Fact]
+    public async Task Just_comments_fails_naming_a_path_that_is_not_there_and_says_how_many_files_it_checked()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The tools' recipes run python3, which Windows names otherwise");
+        Assert.SkipWhen(Programs.OnPath("python3") is null, "No python3 on the PATH to run the tools");
+        string top = TestFolders.Create("tool-comments-");
+        string one = TestFolders.Write(top, "One.cs", "namespace N;\n\n/// <summary>A type.</summary>\npublic class One;\n");
+        string two = TestFolders.Write(top, "Two.cs", "namespace N;\n\npublic class Two\n{\n    public void Run()\n    {\n        // Two lines,\n        // where a body has one.\n        Go();\n    }\n}\n");
+        string other = TestFolders.Write(top, "Other.cs", "namespace N;\n\npublic class Other;\n");
+        TestFolders.Write(top, "notes.txt", "No comment is read in it.\n");
+        string gone = Path.Combine(top, "Gone.cs");
+        await Cases.EachAsync<(string Holds, string[] Given, bool Passes, string Says)>(
+        [
+            ("a path that isn't there fails, the rest within their limits", [one, gone], false, $"so nothing was checked: '{gone}'"),
+            ("a list of files given as one argument fails", [$"{one}\n{two}"], false, $"so nothing was checked: '{one}\\n{two}'"),
+            ("the files checked are counted", [one, other], true, "0 comments over their limits or doubled in 2 files\n"),
+            ("a folder's are too, but those that hold no code", [top], false, "1 comments over their limits or doubled in 3 files\n"),
+        ], async row =>
+        {
+            ChildResult ran = await ChildProcesses.RunAsync(ChildProcesses.Command("python3", ["-I", "-B", Path.Combine(Debuggees.Root, "tools", "check-comments.py"), .. row.Given], top),
+                limit: TimeSpan.FromMinutes(1).Scaled(), cancel: TestContext.Current.CancellationToken);
+            string said = (ran.Output + ran.Error).ReplaceLineEndings("\n");
+            Assert.True(ran.Succeeded == row.Passes && said.Contains(row.Says, StringComparison.Ordinal),
+                $"just comments ended with exit {ran.ExitCode}, so a gate running it takes files it never read as within their limits:\n{said}");
+        }, row => row.Holds);
+    }
+
     /// <summary>A package is refused where a file it carries for programs of other processors is built for one alone, and
     /// where a folder of them holds none to check (tools/processors.py, run by each package script): the debug adapter
     /// built for x64 runs no 32-bit program's debugger (#3147).</summary>
@@ -280,8 +358,8 @@ public sealed partial class ToolsRulesTests
         Assert.SkipWhen(Programs.OnPath("python3") is null, "No python3 on the PATH to run the tools");
         string app = TestFolders.Create("processors-");
         byte[] any = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "updatehandlers", "Passenger.UpdateHandlers.dll"));
-        foreach (string folder in (string[])["debugger", "debugger/x86", "inspector", "inspector/winui/x64", "inspector/winui/arm64", "inspector/winui/x86", "updatehandlers",
-            "testframes", "testhits", "coverage/collector", "wpfpreview", "winformsdesigner"])
+        foreach (string folder in (string[])["debugger", "debugger/x86", "debugger/x64", "inspector", "inspector/winui/x64", "inspector/winui/arm64", "inspector/winui/x86", "updatehandlers",
+            "testframes", "testhits", "coverage/collector", "netframework", "netframework/x86", "sampler", "wpfpreview", "wpfpreview/netframework", "inspector/netframework", "winformsdesigner"])
         {
             File.WriteAllBytes(Path.Combine(Directory.CreateDirectory(Path.Combine(app, folder)).FullName, "Carried.dll"), any);
         }
@@ -293,7 +371,7 @@ public sealed partial class ToolsRulesTests
         BinaryPrimitives.WriteUInt16LittleEndian(x64.AsSpan(BinaryPrimitives.ReadInt32LittleEndian(any.AsSpan(0x3C)) + 4), 0x8664);
         File.WriteAllBytes(adapter, x64);
         (passed, said) = await Checked();
-        Assert.True(!passed && said.Contains($"{adapter} is built for x64 alone, and the debugger's 32-bit host loads it", StringComparison.Ordinal),
+        Assert.True(!passed && said.Contains($"{adapter} is built for x64 alone, and the debugger's host for another processor loads it", StringComparison.Ordinal),
             $"A package whose debug adapter is built for x64 alone was not refused naming it, so a release could debug no 32-bit program:\n{said}");
 
         File.Delete(adapter);
@@ -383,9 +461,9 @@ public sealed partial class ToolsRulesTests
         Assert.True(ran.Succeeded, $"tools/release-file.py failed with exit {ran.ExitCode}:\n{ran.Output}{ran.Error}");
 
         await using UpdatesTests.StandIn github = new() { Own = new(200, File.ReadAllText(Path.Combine(assets, Passenger.App.Updates.ReleaseFeed.OwnFile))) };
-        Passenger.App.Updates.ReleaseFeed feed = new(github.Listing, Passenger.App.Updates.ReleaseFeed.ShortTimeout.Scaled());
+        Passenger.App.Updates.ReleaseFeed feed = new(github.Listing, Passenger.App.Updates.ReleaseFeed.AnswerLimit.Scaled());
         async Task<Passenger.App.Updates.ReleaseAnswer> Asked(string running) => (await Passenger.App.Updates.Releases.AskAsync(feed, running,
-            Passenger.App.Updates.GitHubListing.None, TimeProvider.System, TestContext.Current.CancellationToken)).Answer;
+            Passenger.App.Updates.PreviewsTaken.None, Passenger.App.Updates.GitHubListing.None, TimeProvider.System, TestContext.Current.CancellationToken)).Answer;
         Passenger.App.Updates.ReleaseAnswer older = await Asked("0.0.9");
         Assert.True(older is Passenger.App.Updates.ReleaseAnswer.Newer { Release: { Version: "0.2.0", Tag: "v0.2.0", Security: "Agents reach only the open folder: a path outside it is refused" } release }
             && release.File(asset) is { Size: 5 } download && download.Url == new Uri(github.Downloads, $"v0.2.0/{asset}") && release.File(ReleaseSums.Name) is not null
@@ -399,10 +477,106 @@ public sealed partial class ToolsRulesTests
         Assert.True(github.Listings == 0, $"With the release's own file read, GitHub's list of releases was asked {github.Listings} times");
     }
 
+    /// <summary>What the release workflow takes for a release's version (tools/release-common.sh), the release's own file and a
+    /// release's notes alike: numbers alone, or a preview's label numbered from 1, whose notes are in English alone and whose
+    /// file names a preview's security release where a stable one's never does; any other label no Passenger would find. A
+    /// release has patches from the earlier ones people update from, none from before the first that takes one (#4345).</summary>
+    [Fact]
+    public async Task A_release_is_a_stable_one_or_a_numbered_preview_and_any_other_label_is_refused()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The tools' recipes run python3, which Windows names otherwise");
+        Assert.SkipWhen(Programs.OnPath("python3") is null, "No python3 on the PATH to run the tools");
+        string top = TestFolders.Create("release-kinds-");
+        string assets = Directory.CreateDirectory(Path.Combine(top, "assets")).FullName;
+        string notes = Path.Combine(top, "notes");
+        string marker = Passenger.App.Updates.ReleaseNotes.SecurityMarker;
+        TestFolders.Write(notes, "0.9.0.md", $"{marker}\n\n## Security\n\n- One.\n");
+        TestFolders.Write(notes, "1.0.0-preview.2.md", $"{marker}\n\n## Security\n\n- Two.\n");
+        string tools = Path.Combine(Debuggees.Root, "tools");
+        List<string> wrong = [];
+        foreach ((string version, string? kind, string? security) in ((string, string?, string?)[])
+            [("1.0.0", "stable", "v0.9.0"), ("1.0.0-preview.1", "preview", "v0.9.0"), ("1.0.0-preview.10", "preview", "v1.0.0-preview.2"),
+                ("1.0.0-preview.0", null, null), ("1.0.0-preview", null, null), ("1.0.0-rc.1", null, null), ("1.0", null, null)])
+        {
+            ChildResult said = await Ran("/bin/sh", ["-c", ". \"$1\"; release_kind \"$2\"", "release", Path.Combine(tools, "release-common.sh"), version]);
+            ChildResult wrote = await Ran("python3", ["-I", "-B", Path.Combine(tools, "release-file.py"), version, assets, notes]);
+            string file = Path.Combine(assets, Passenger.App.Updates.ReleaseFeed.OwnFile);
+            using System.Text.Json.JsonDocument? own = wrote.Succeeded ? System.Text.Json.JsonDocument.Parse(File.ReadAllText(file)) : null;
+            string? marked = own?.RootElement.GetProperty("security").GetProperty("tag").GetString();
+            if ((said.Succeeded ? said.Output.Trim() : null) != kind || wrote.Succeeded != (kind is not null) || marked != security)
+            {
+                wrong.Add($"{version} is {(said.Succeeded ? said.Output.Trim() : "refused")}, its file {(wrote.Succeeded ? $"names {marked}" : "refused")}, not {kind ?? "refused"} naming {security}");
+            }
+        }
+        Assert.True(wrong.Count == 0, string.Join('\n', wrong));
+
+        const string Choice = """
+            import importlib.util, sys
+            spec = importlib.util.spec_from_file_location("release_patches", sys.argv[1])
+            tool = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(tool)
+            print(" ".join(tool.earlier(sys.argv[2], sys.argv[3:])))
+            """;
+        string[] published = ["0.9.0", "1.0.0-preview.3", "1.0.0-preview.4", "1.0.0-preview.10", "1.0.0-preview.9", "1.0.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.5", "1.1.0-preview.1", "0.9.1"];
+        foreach ((string version, string from) in ((string, string)[])
+            [("0.9.2", ""), ("1.0.0-preview.4", ""), ("1.0.0-preview.9", "1.0.0-preview.4"), ("1.0.0", "1.0.0-preview.10 1.0.0-preview.9"), ("1.0.1", "1.0.0"),
+                ("1.0.6", "1.0.5 1.0.4 1.0.3 1.0.2 1.0.1"), ("1.1.0-preview.2", "1.0.5 1.1.0-preview.1"), ("1.1.0", "1.0.5 1.0.4 1.0.3 1.0.2 1.0.1 1.1.0-preview.1")])
+        {
+            ChildResult chose = await Ran("python3", ["-I", "-B", "-c", Choice, Path.Combine(tools, "release-patches.py"), version, .. published]);
+            Assert.True(chose.Succeeded && chose.Output.Trim() == from, $"{version} gets patches from '{chose.Output.Trim()}', not '{from}': {chose.Error}");
+        }
+
+        async Task<ChildResult> Ran(string program, string[] arguments) => await ChildProcesses.RunAsync(ChildProcesses.Command(program, arguments, top),
+            limit: TimeSpan.FromMinutes(1).Scaled(), cancel: TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>A test process that ended with no test begun, as xUnit's adapter couldn't read what the test program said of
+    /// itself (its console runner's waiting line behind it), is started a second time and the run says so; once alone, and
+    /// one that ends with no test run for any other reason, or so again, stays a failure.</summary>
+    [Fact]
+    public async Task A_test_process_xunits_adapter_refused_is_started_once_more_and_no_other()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The tools' recipes run python3, which Windows names otherwise");
+        Assert.SkipWhen(Programs.OnPath("python3") is null, "No python3 on the PATH to run the tools");
+        const string Refused = "Passenger.Tests: Catastrophic failure: System.InvalidOperationException: Test process did not return valid JSON (non-object). Output:\\n{}\\nWaiting 10 seconds for foreground threads to exit...\\n";
+        string top = TestFolders.Create("test-run-");
+        foreach (string tool in (string[])["test-run.py", "test-shards.py", "test-times.py", "unlinked.py"])
+        {
+            File.Copy(Path.Combine(Debuggees.Root, "tools", tool), Path.Combine(Directory.CreateDirectory(Path.Combine(top, "tools")).FullName, tool));
+        }
+        TestFolders.Write(Path.Combine(top, "tests", "Passenger.Tests"), "ATests.cs", "public sealed class ATests\n{\n}\n");
+        string starts = Path.Combine(top, "starts"), bin = Directory.CreateDirectory(Path.Combine(top, "bin")).FullName;
+        foreach ((string first, string later, int started, bool passes) in ((string, string, int, bool)[])
+            [(Refused, string.Empty, 2, true), (Refused, Refused, 2, false), ("The test host crashed\\n", string.Empty, 1, false)])
+        {
+            File.Delete(starts);
+            // Lists the one test; then each start says what it is given to and fails, or passes the test and leaves its results.
+            StandInProgram.Write(Path.Combine(bin, "dotnet"), $$"""
+                #!/bin/sh
+                case " $* " in *" --list-tests "*) printf 'The following Tests are available:\n    Passenger.Tests.ATests.One\n'; exit 0 ;; *" test "*) ;; *) exit 0 ;; esac
+                said='{{later}}'; [ -f '{{starts}}' ] || said='{{first}}'
+                echo started >> '{{starts}}'
+                [ -z "$said" ] || { printf "$said"; exit 1; }
+                while [ "$1" != --results-directory ]; do shift; done
+                cat > "$2/one.trx" <<'TRX'
+                <TestRun xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010"><Times start="2027-01-01T00:00:00Z" finish="2027-01-01T00:00:01Z" /><Results><UnitTestResult testId="1" testName="Passenger.Tests.ATests.One" outcome="Passed" duration="00:00:00.1" /></Results>
+                <TestDefinitions><UnitTest id="1" name="Passenger.Tests.ATests.One"><TestMethod className="Passenger.Tests.ATests" name="One" /></UnitTest></TestDefinitions></TestRun>
+                TRX
+                echo '  Passed Passenger.Tests.ATests.One [1 ms]'
+                """);
+            ProcessStartInfo run = ChildProcesses.Command("python3", ["-I", "-B", Path.Combine(top, "tools", "test-run.py"), "ATests", "2", "--no-build"], top);
+            run.Environment["PATH"] = bin + Path.PathSeparator + run.Environment["PATH"];
+            ChildResult ran = await ChildProcesses.RunAsync(run, limit: TimeSpan.FromMinutes(2).Scaled(), cancel: TestContext.Current.CancellationToken);
+            Assert.True(File.Exists(starts), $"The run started no test process: {ran.Output}{ran.Error}");
+            Assert.Equal((started, passes), (File.ReadAllLines(starts).Length, ran.Succeeded));
+        }
+    }
+
     /// <summary>Every pin is one just versions reads (tools/versions.py --pins, which asks nothing): each package version and
     /// version property of Directory.Packages.props, each action a workflow uses and each dependency of a package.json, so
     /// one added where the tool reads none is never left unchecked (#3002); a test's image is tools/supported-versions.json's,
-    /// which the tool reads whole.</summary>
+    /// which the tool reads whole. A property an item's packages take (@(RoslynVisualBasic)) is read as each of them, never
+    /// the item's text, which no registry knows (#3074), and each hold of tools/versions.json is on a pin it reads.</summary>
     [Fact]
     public async Task Every_pin_is_one_just_versions_reads()
     {
@@ -434,6 +608,13 @@ public sealed partial class ToolsRulesTests
                     .Select(d => $"{manifest}: {d.Name}"));
             }
         }
+        string[] unread = [.. pins.Where(pin => pin[0].Contains("@(", StringComparison.Ordinal) || pin[0].Contains("$(", StringComparison.Ordinal)).Select(pin => $"{pin[^1]}: {pin[0]}")];
+        Assert.True(unread.Length == 0, "just versions asks a registry for an MSBuild item's or property's text as a package, which it never knows, so the "
+            + $"packages it stands for go unchecked: read them in tools/versions.py:\n{string.Join('\n', unread)}");
+        using System.Text.Json.JsonDocument kept = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(Debuggees.Root, "tools", "versions.json")));
+        string[] idle = [.. kept.RootElement.GetProperty("holds").EnumerateArray().Select(hold => hold.GetProperty("pin").GetString()!).Except(pins.Select(pin => pin[0]))];
+        Assert.True(idle.Length == 0, "tools/versions.json holds a pin just versions doesn't read, so its --check, a release's gate, fails: read the pin in tools/versions.py, "
+            + $"or take the hold out where the pin is gone:\n{string.Join('\n', idle)}");
         Assert.True(pins.Length > 200 && manifests.Length >= 4, $"just versions read {pins.Length} pins and the rule {manifests.Length} package.json files: one no longer reads the repository");
         Assert.True(missed.Count == 0, "A version is pinned where just versions reads none, so no newer release of it, nor a vulnerability, is ever said: "
             + $"read it in tools/versions.py:\n{string.Join('\n', missed)}");
@@ -441,7 +622,7 @@ public sealed partial class ToolsRulesTests
 
     /// <summary>Each supported program's version is written once, in tools/supported-versions.json (#3003): no test, workflow,
     /// site source or the README names one in its notation (<see cref="Notations"/>) but where <see cref="WrittenApart"/> says
-    /// why; the README says the Godot lines tested and the least .NET as the file does, test.yml's runs-on names its Xcode, the
+    /// why; the README says the Godot lines tested and the least .NET and .NET Framework as the file does, test.yml's runs-on names its Xcode, the
     /// carried typescript-language-server's engines ask its least Node.js, and Aspire's pins, which just versions reads where
     /// they stand (Directory.Packages.props, New Project's templates), are its tested releases. So a move is the file's alone.</summary>
     [Fact]
@@ -493,6 +674,8 @@ public sealed partial class ToolsRulesTests
         int said = Regex.Count(readme, Regex.Escape(dotnet));
         Assert.True(said > 0 && said == Regex.Count(readme, @"\.NET\s+\d+\s+or\s+later"),
             $"The README says \"{dotnet}\", the least .NET tools/supported-versions.json says a project may target, {said} times, where each least .NET it names is that, on one line");
+        Assert.True(readme.Contains($".NET Framework {SupportedVersions.NetFramework.Least} and later", StringComparison.Ordinal),
+            $"The README no longer says .NET Framework {SupportedVersions.NetFramework.Least} and later, the least tools/supported-versions.json says a project may be built for");
         Assert.True(File.ReadAllText(Path.Combine(root, ".github", "workflows", "test.yml")).Contains(held[1], StringComparison.Ordinal),
             $"test.yml's mobile shards no longer run on {held[1]}, the Xcode tools/supported-versions.json names for CI");
         using System.Text.Json.JsonDocument locked = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "src", "Passenger.Lsp", "WebServers", "package-lock.json")));
@@ -506,8 +689,27 @@ public sealed partial class ToolsRulesTests
             + $"where tools/supported-versions.json says the tests run Aspire {string.Join(" and ", SupportedVersions.Aspire.Tested)}: move them together");
     }
 
-    /// <summary>Linux's install.sh looks for a .NET SDK where Passenger does (Dotnet.LinuxFolders, then the home's
-    /// install script folder), so it never says none is there where Passenger finds one, and names no .NET version of its
+    /// <summary>A release restores the app and all it is built with for one system, from the lock files alone: a project of
+    /// Passenger's whose lock file lacks that system ends it (NU1004), one that runs on Windows alone too.</summary>
+    [Fact]
+    public void Every_project_of_Passengers_is_locked_for_each_system_it_is_published_for()
+    {
+        string root = Debuggees.Root;
+        string systems = System.Xml.Linq.XDocument.Load(Path.Combine(root, "Directory.Build.props")).Descendants("RuntimeIdentifiers").First().Value;
+        List<string> lacking = [];
+        foreach (string file in Directory.EnumerateFiles(Path.Combine(root, "src"), "packages.lock.json", SearchOption.AllDirectories))
+        {
+            using System.Text.Json.JsonDocument locked = System.Text.Json.JsonDocument.Parse(File.ReadAllText(file));
+            string[] targets = [.. JsonMembers.Properties(locked.RootElement, "dependencies").Select(t => t.Name)];
+            lacking.AddRange(targets.Where(t => !t.Contains('/')).SelectMany(t => systems.Split(';').Select(s => $"{t}/{s}")).Except(targets)
+                .Select(t => $"{Path.GetRelativePath(root, file)}: {t}"));
+        }
+        Assert.True(lacking.Count == 0, "A release's publish ends at a lock file that lacks its system: have the project's RuntimeIdentifiers add to "
+            + $"Directory.Build.props' ($(RuntimeIdentifiers);win-x86) and restore it:\n{string.Join('\n', lacking)}");
+    }
+
+    /// <summary>Linux's install.sh looks for a .NET SDK where Passenger does (dotnetup's folder, Dotnet.LinuxFolders,
+    /// then the home's install script folder), so it never says none is there where Passenger finds one, and names no .NET version of its
     /// own: tools/package-linux.sh writes tools/supported-versions.json's least in for it.</summary>
     [Fact]
     public void Linux_install_sh_looks_for_NET_where_Passenger_does_and_names_the_least_the_versions_file_gives()
@@ -515,7 +717,7 @@ public sealed partial class ToolsRulesTests
         string[] script = File.ReadAllLines(Path.Combine(Debuggees.Root, "tools", "linux", "install.sh"));
         string[] looked = script.FirstOrDefault(line => line.StartsWith("dotnet_folders='", StringComparison.Ordinal)) is { } folders
             ? folders["dotnet_folders='".Length..].TrimEnd('\'').Split(' ') : [];
-        string[] passengers = [.. Dotnet.LinuxFolders, $"~/{Dotnet.InstallScriptFolder}"];
+        string[] passengers = [$"~/{XdgFolders.DataUnderHome.Replace('\\', '/')}/{Dotnet.DotnetupBelow.Replace('\\', '/')}", .. Dotnet.LinuxFolders, $"~/{Dotnet.InstallScriptFolder}"];
         Assert.True(looked.SequenceEqual(passengers), $"Linux's install.sh looks for .NET in {string.Join(", ", looked)}, where Passenger looks in "
             + $"{string.Join(", ", passengers)}, so it says no SDK is installed where Passenger finds one, or the other way round");
         Assert.True(script.Contains("dotnet_least=@DOTNET_LEAST@", StringComparer.Ordinal), "Linux's install.sh names a .NET of its own as the least a project may target, "
@@ -558,6 +760,9 @@ public sealed partial class ToolsRulesTests
     private static readonly (string File, string? Line, string Why)[] WrittenApart =
     [
         ("tests/Passenger.UnitTests/Unity/UnityTests.cs", "string[] newest = [", "the order of Unity's versions, whose versions are its subject"),
+        ("tests/Passenger.UnitTests/Unity/UnityTests.cs", "string Gone) unity = (", "the editors of a stand-in machine, whose versions tell them apart"),
+        ("tests/Passenger.Tests/UnityEditorLinkTests.cs", "const string version = ", "a version Unity never made, newer than any installed"),
+        ("tests/Passenger.UnitTests/Unity/UnityTests.cs", "string? Newest)[] offered = [", "editors against the least Unity a package's version asks, whose versions are its subject"),
         ("tests/Passenger.UnitTests/Godot/GodotDocsTests.cs", null, "the page of Godot's documentation for a Godot's version, whose version is its subject"),
         ("tests/Passenger.Tests/GodotProjectPageTests.cs", "config/features=PackedStringArray(", "a project.godot's features name the Godot that made it"),
         ("tests/Passenger.UnitTests/Workspace/GodotProjectTests.cs", "config/features=PackedStringArray(", "a project.godot's features name the Godot that made it"),

@@ -24,6 +24,10 @@
     <value>Calls of {symbol}</value>
     <comment>The Hierarchy window's heading over a symbol's call hierarchy; {symbol} is its name.</comment>
   </data>
+  <data name="OpeningHierarchy" xml:space="preserve">
+    <value>Opening the levels of the hierarchy…</value>
+    <comment>What the status bar says is under way while Expand All opens every row of the Hierarchy window, asking for each level; Stop Background Work ends it.</comment>
+  </data>
   <data name="HierarchyOf" xml:space="preserve">
     <value>Hierarchy of {symbol}</value>
     <comment>The Hierarchy window's heading over a type's hierarchy; {symbol} is the type's name.</comment>
@@ -68,10 +72,6 @@
     <value>{file} has nothing to outline</value>
     <comment>The Structure window's words over a file with no types, members or parts; {file} is its name.</comment>
   </data>
-  <data name="ClearConsole" xml:space="preserve">
-    <value>Clear</value>
-    <comment>The tip of a console's toolbar button that clears what it shows.</comment>
-  </data>
   <data name="GodotErrorsOnly" xml:space="preserve">
     <value>Show only Godot's errors and warnings, each once with how many times it came</value>
     <comment>The tip of a console's toggle, while a Godot game runs, that shows only the game's errors and warnings, each folded once.</comment>
@@ -79,10 +79,6 @@
   <data name="SelectAll" xml:space="preserve">
     <value>Select All</value>
     <comment>A console's menu item selecting all its text.</comment>
-  </data>
-  <data name="ClearAll" xml:space="preserve">
-    <value>Clear All</value>
-    <comment>A console's menu item clearing all it shows, as its toolbar's Clear does.</comment>
   </data>
   <data name="CameAgain" xml:space="preserve">
     <value>×{count, number} · last at {last, time, medium}</value>
@@ -104,13 +100,9 @@
     <value>Could not start {program}: {why}</value>
     <comment>What a Terminal tab says when a run configuration's program could not start in it; {program} is the program's file name, {why} the system's words.</comment>
   </data>
-  <data name="LocalShell" xml:space="preserve">
-    <value>Local</value>
-    <comment>The name of the Terminal window's first shell tab: a shell on this machine.</comment>
-  </data>
-  <data name="LocalShellCounted" xml:space="preserve">
-    <value>Local ({count, number})</value>
-    <comment>The name of the Terminal window's second and later shell tabs: a shell on this machine, numbered as they opened.</comment>
+  <data name="TerminalTabCounted" xml:space="preserve">
+    <value>{name} ({count, number})</value>
+    <comment>A terminal's tab where one before it has the same name: {name} what runs in it or its folder (npm run dev, shop), {count} its number among them, from 2.</comment>
   </data>
   <data name="AgentShell" xml:space="preserve">
     <value>Agent Shell</value>
@@ -121,8 +113,8 @@
     <comment>What a new Terminal tab shows when its shell could not start; {why} is the system's words or Passenger's.</comment>
   </data>
   <data name="ShellPathNamesNone" xml:space="preserve">
-    <value>the Shell path in {place} names no program to start</value>
-    <comment>Why a Terminal tab's shell could not start, a clause: Settings' Shell path is set but empty; {place} is where it is in Settings (Settings | Tools | Terminal).</comment>
+    <value>{place} names no program to start</value>
+    <comment>Why a Terminal tab's shell could not start, a clause: Settings' Shell row is set but names no program; {place} is that row's place in Settings (Settings | Terminal | Shell).</comment>
   </data>
   <data name="NoSyntaxSource" xml:space="preserve">
     <value>Open a C# file to see its syntax tree.</value>
@@ -232,6 +224,10 @@
     <value>Nothing checked this file: its project, {project}, did not load, and {toolset} says why</value>
     <comment>Problems' File tab's words for a C# file whose project's load failed, so the C# language server checked nothing in it; {project} is the project's name, {toolset} the title of Problems' tab listing what its load met.</comment>
   </data>
+  <data name="LookingForProblems" xml:space="preserve">
+    <value>Looking through the solution for problems…</value>
+    <comment>Problems' Solution tab while the analysis is in its first round and has found none yet, in place of NoProblemsInSolution.</comment>
+  </data>
   <data name="NoProblemsInSolution" xml:space="preserve">
     <value>No problems in the solution</value>
     <comment>Problems' words while the solution has no problems.</comment>
@@ -263,6 +259,26 @@
   <data name="BreakpointsBind" xml:space="preserve">
     <value>Every breakpoint binds, or may yet as its code loads</value>
     <comment>Problems' Breakpoints tab's words while no breakpoint fails to bind.</comment>
+  </data>
+  <data name="UpgradeTab" xml:space="preserve">
+    <value>Upgrade</value>
+    <comment>Problems' tab listing what a look at upgrading a solution from .NET Framework left for a person to see to.</comment>
+  </data>
+  <data name="AotTab" xml:space="preserve">
+    <value>Native AOT</value>
+    <comment>A tab of Problems: what won't work in an app once it is published with native AOT, .NET's own name.</comment>
+  </data>
+  <data name="NoAotProblems" xml:space="preserve">
+    <value>The native AOT compiler has no warnings of the apps as last built</value>
+    <comment>The Native AOT tab of Problems with nothing in it.</comment>
+  </data>
+  <data name="UpgradeLeftNothing" xml:space="preserve">
+    <value>Nothing left to see to</value>
+    <comment>Problems' Upgrade tab's words once everything it listed was seen to.</comment>
+  </data>
+  <data name="MarkAsDone" xml:space="preserve">
+    <value>Mark as Done</value>
+    <comment>The item of a row's menu in Problems' Upgrade tab that takes the row off the list.</comment>
   </data>
   <data name="RuleReportsNothing" xml:space="preserve">
     <value>The rule reports no place in the solution</value>
@@ -968,6 +984,10 @@
     <value>ended</value>
     <comment>Beside a part's name on its tab in the Run window: it has ended.</comment>
   </data>
+  <data name="PartNotStarted" xml:space="preserve">
+    <value>not started</value>
+    <comment>Beside a part's name on its tab in the Run window: the run went no further before its turn came, or it could not start.</comment>
+  </data>
   <data name="PartEndedWith" xml:space="preserve">
     <value>ended {code}</value>
     <comment>Beside a part's name on its tab in the Run window: it has ended with the exit code {code}.</comment>
@@ -1088,6 +1108,10 @@
     <value>Drop…</value>
     <comment>The Stashes tab's button deleting the chosen stash; it asks first.</comment>
   </data>
+  <data name="GitCouldNotRead" xml:space="preserve">
+    <value>Git could not read this: {why}</value>
+    <comment>In a Git list's place (the log, a file's history, the stashes, what differs from a branch, a commit's message), where Git could not read what it lists; {why} is git's words, or Passenger's.</comment>
+  </data>
   <data name="NothingStashed" xml:space="preserve">
     <value>Nothing is stashed: changes put away wait here to be popped back later</value>
     <comment>The Stashes tab's words while there is no stash, above a link to Stash Changes.</comment>
@@ -1148,10 +1172,6 @@
     <value>Rollback</value>
     <comment>The tip of the Commit window's button putting the chosen files back as the last commit has them.</comment>
   </data>
-  <data name="RollbackEllipsis" xml:space="preserve">
-    <value>Rollback…</value>
-    <comment>A changed file's menu item in the Commit window: put it back as the last commit has it, once the person agrees.</comment>
-  </data>
   <data name="GroupBy" xml:space="preserve">
     <value>Group By</value>
     <comment>The tip of a tool window's button opening its menu of how its list is grouped (the Commit window's, the Git window's, the Tests window's).</comment>
@@ -1166,7 +1186,7 @@
   </data>
   <data name="Amend" xml:space="preserve">
     <value>Amend</value>
-    <comment>A check box over the commit message: the commit replaces the last one.</comment>
+    <comment>A check box over the commit message: the commit replaces the last one. While it is ticked, the button that makes the commit says it too.</comment>
   </data>
   <data name="SignOff" xml:space="preserve">
     <value>Sign-off</value>
@@ -1203,6 +1223,14 @@
   <data name="CommitMessageName" xml:space="preserve">
     <value>Commit message</value>
     <comment>The accessible name of the Commit window's message box.</comment>
+  </data>
+  <data name="AmendAndPush" xml:space="preserve">
+    <value>Amend and Push…</value>
+    <comment>The Commit window's button beside Amend, in the place of Commit and Push…, while Amend is ticked: the last commit is changed and pushed.</comment>
+  </data>
+  <data name="AmendsPushed" xml:space="preserve">
+    <value>Already on {branch}: changing it means a force push</value>
+    <comment>A warning under the ticked Amend: the last commit, which Amend changes, is on a remote's branch already (origin/main).</comment>
   </data>
   <data name="CommitButton" xml:space="preserve">
     <value>Commit</value>
@@ -1286,7 +1314,7 @@
   </data>
   <data name="HeldBackGroup" xml:space="preserve">
     <value>Held Back</value>
-    <comment>The Commit window's group, at the foot of its list, of the changed files the person unticked, whole or some of their changes: kept out of commits until ticked again.</comment>
+    <comment>The Commit window's group, at the foot of its list, of the changed files the person unticked: kept out of commits until ticked again.</comment>
   </data>
   <data name="HeldBackTip" xml:space="preserve">
     <value>Left out of every commit until ticked again</value>
@@ -1294,7 +1322,7 @@
   </data>
   <data name="ChangesHeldBack" xml:space="preserve">
     <value>{held, number} of {all, plural, one {# change} other {# changes}} held back</value>
-    <comment>The tip of a box in the Commit window's Held Back group showing part ticked: how many of the file's changes are held back out of commits, of how many it has. {held} is at least 1 and fewer than {all}, which is at least 2.</comment>
+    <comment>The tip of a file's box in the Commit window showing part ticked: how many of the file's changes are held back out of commits, of how many it has. {held} is at least 1 and fewer than {all}, which is at least 2.</comment>
   </data>
   <data name="ConflictsGroup" xml:space="preserve">
     <value>Merge Conflicts</value>
@@ -1360,6 +1388,14 @@
   <data name="Checkout" xml:space="preserve">
     <value>Checkout</value>
     <comment>A branch's or tag's menu item: it checked out.</comment>
+  </data>
+  <data name="CheckoutNamed" xml:space="preserve">
+    <value>Checkout ''{branch}''</value>
+    <comment>A commit's menu item in the Git log: the one branch at it checked out.</comment>
+  </data>
+  <data name="CheckoutBranch" xml:space="preserve">
+    <value>Checkout Branch</value>
+    <comment>A commit's submenu in the Git log, over the names of the branches at it, each checked out by its own.</comment>
   </data>
   <data name="NewBranchFrom" xml:space="preserve">
     <value>New Branch from ''{branch}''…</value>
@@ -1505,6 +1541,18 @@
     <value>in worktree {worktree}</value>
     <comment>Muted after a local branch's name, where another working tree has it checked out.</comment>
   </data>
+  <data name="UpstreamGoneTag" xml:space="preserve">
+    <value>gone</value>
+    <comment>The tag of a local branch in the Git log's branches whose upstream the remote no longer has, beside the upstream's name.</comment>
+  </data>
+  <data name="UpstreamGone" xml:space="preserve">
+    <value>{upstream} is gone from the remote, as last fetched</value>
+    <comment>A branch's tip in the Git log's branches where the remote no longer has its upstream, and why Update is greyed there.</comment>
+  </data>
+  <data name="UpstreamGoneBeside" xml:space="preserve">
+    <value>{upstream} (gone)</value>
+    <comment>What a branch tracks, beside its name in the branch menu, where the remote no longer has it.</comment>
+  </data>
   <data name="PassedTests" xml:space="preserve">
     <value>Passed Tests</value>
     <comment>The Tests window's filter of the tests that passed, named in its tip.</comment>
@@ -1629,6 +1677,14 @@ Hold {key} to select multiple filters</value>
   <data name="PackageOutput" xml:space="preserve">
     <value>Package changes' output</value>
     <comment>The accessible name of the NuGet window's box of what a package change printed.</comment>
+  </data>
+  <data name="ShowPackageLog" xml:space="preserve">
+    <value>Show Log</value>
+    <comment>The NuGet window's link showing what NuGet printed as it changed packages; HidePackageLog hides it again.</comment>
+  </data>
+  <data name="HidePackageLog" xml:space="preserve">
+    <value>Hide Log</value>
+    <comment>The NuGet window's link hiding what NuGet printed as it changed packages, which ShowPackageLog showed.</comment>
   </data>
   <data name="PackageWorking" xml:space="preserve">
     <value>Working…</value>
@@ -1758,6 +1814,66 @@ Hold {key} to select multiple filters</value>
     <value>{authors}, {count, number, integer} downloads</value>
     <comment>Under a package's description: its authors and how many times it was downloaded.</comment>
   </data>
+  <data name="LicenseLabel" xml:space="preserve">
+    <value>License:</value>
+    <comment>In a NuGet package's details: before its license as the package states it (an SPDX expression, the file it carries, or its license page).</comment>
+  </data>
+  <data name="LicenseFileIn" xml:space="preserve">
+    <value>the file {file} in the package</value>
+    <comment>In a NuGet package's details, after "License:": the package carries its license as a file; {file} its path in the package.</comment>
+  </data>
+  <data name="ProjectPageLabel" xml:space="preserve">
+    <value>Project page:</value>
+    <comment>In a NuGet package's details: before the address of the project page the package names, a link.</comment>
+  </data>
+  <data name="ReleaseNotesLabel" xml:space="preserve">
+    <value>Release notes:</value>
+    <comment>In a NuGet package's details: before the release notes the package gives, its words or a link to them.</comment>
+  </data>
+  <data name="ShowAllReleaseNotes" xml:space="preserve">
+    <value>Show all release notes</value>
+    <comment>A link under the first lines of a NuGet package version's release notes: shows them whole.</comment>
+  </data>
+  <data name="ShowLessReleaseNotes" xml:space="preserve">
+    <value>Show fewer lines</value>
+    <comment>A link under a NuGet package version's release notes shown whole: folds them to their first lines again.</comment>
+  </data>
+  <data name="StatesNoDetails" xml:space="preserve">
+    <value>This version states no license, project page, release notes or dependencies.</value>
+    <comment>In a NuGet package's details: the version chosen states none of them in its metadata.</comment>
+  </data>
+  <data name="DetailsNotGiven" xml:space="preserve">
+    <value>No feed gave this version's license or dependencies.</value>
+    <comment>In a NuGet package's details: no feed had the metadata of the version chosen.</comment>
+  </data>
+  <data name="DetailsUnreadFrom" xml:space="preserve">
+    <value>Its license and dependencies couldn't be read from {feed}: {problem}</value>
+    <comment>In a NuGet package's details: a feed did not answer for the version chosen; {feed} its name, {problem} why.</comment>
+  </data>
+  <data name="DependenciesTitle" xml:space="preserve">
+    <value>Dependencies</value>
+    <comment>The title over a NuGet package version's dependencies, by target framework.</comment>
+  </data>
+  <data name="AnyFramework" xml:space="preserve">
+    <value>Any framework</value>
+    <comment>In a NuGet package's dependencies: the group of no target framework, which any project takes.</comment>
+  </data>
+  <data name="NoDependencies" xml:space="preserve">
+    <value>No dependencies</value>
+    <comment>In a NuGet package's dependencies: a target framework for which the package depends on nothing.</comment>
+  </data>
+  <data name="ShowOtherFrameworks" xml:space="preserve">
+    <value>{count, plural, one {Show # other framework} other {Show # other frameworks}}</value>
+    <comment>A link under a NuGet package's dependencies for the frameworks the folder's projects take: shows those of the other frameworks, folded.</comment>
+  </data>
+  <data name="ShowFrameworks" xml:space="preserve">
+    <value>{count, plural, one {Show # framework} other {Show # frameworks}}</value>
+    <comment>A link under a NuGet package's Dependencies title where the folder's projects take none of its frameworks: shows them, folded.</comment>
+  </data>
+  <data name="HideOtherFrameworks" xml:space="preserve">
+    <value>Hide other frameworks</value>
+    <comment>A link under a NuGet package's dependencies: folds again the frameworks shown with Show other frameworks.</comment>
+  </data>
   <data name="InFeeds" xml:space="preserve">
     <value>In {feeds}</value>
     <comment>Under a package's description: the feeds it was found in.</comment>
@@ -1886,9 +2002,25 @@ Hold {key} to select multiple filters</value>
     <value>No project references it; its version stands in {file}</value>
     <comment>The tip of the tag after a package whose central version no project references; {file} is the file that gives it (Directory.Packages.props).</comment>
   </data>
+  <data name="VulnerableTag" xml:space="preserve">
+    <value>vulnerable</value>
+    <comment>A tag beside the version chosen of a package in the NuGet window: that version has a known security vulnerability.</comment>
+  </data>
   <data name="DeprecatedTag" xml:space="preserve">
     <value>deprecated</value>
     <comment>A tag after a package or project: a version it has is deprecated.</comment>
+  </data>
+  <data name="AotUnstatedTag" xml:space="preserve">
+    <value>AOT not stated</value>
+    <comment>A tag after a package in the NuGet window, in a project to be published with native AOT: the package doesn't say whether it works so. As short as can be; the tip says the rest.</comment>
+  </data>
+  <data name="AotWarningsTag" xml:space="preserve">
+    <value>{count, plural, one {# AOT warning} other {# AOT warnings}}</value>
+    <comment>A tag after a package in the NuGet window, in a project to be published with native AOT: how many warnings .NET's native AOT compiler has of the package's code that the program uses. As short as can be; the tip says the rest.</comment>
+  </data>
+  <data name="TrimmingUnstatedTag" xml:space="preserve">
+    <value>trimming not stated</value>
+    <comment>As AotUnstatedTag, in a project to be published trimmed, with the code it doesn't use left out.</comment>
   </data>
   <data name="HeldBackTag" xml:space="preserve">
     <value>held back</value>
@@ -2166,6 +2298,26 @@ Hold {key} to select multiple filters</value>
     <value>{version} is outside {ranges}</value>
     <comment>Why a package's newest version is held back: the ranges projects give that keep it out.</comment>
   </data>
+  <data name="LeftAsConditioned" xml:space="preserve">
+    <value>{file} gives it another version under a condition that isn't the framework's, so it is left as it is</value>
+    <comment>Why the Updates tab moves a package's central version nowhere: file is Directory.Packages.props, and the condition a configuration's or another property's.</comment>
+  </data>
+  <data name="UpdatedByFramework" xml:space="preserve">
+    <value>{id} has a version of its own for each framework: update it on the framework's line</value>
+    <comment>Why Update in All Projects can't run on a package whose central version differs by target framework (net10.0, net11.0).</comment>
+  </data>
+  <data name="MovesFramework" xml:space="preserve">
+    <value>Moves {id} to {version} for {frameworks} alone, in {file}</value>
+    <comment>A tip of the Update button on a target framework's line: frameworks is net10.0, or several apart by commas.</comment>
+  </data>
+  <data name="LatestForEach" xml:space="preserve">
+    <value>Latest for each framework</value>
+    <comment>The first choice of a package's version box in the NuGet window, where its versions differ by target framework: until one version is picked, each framework's line updates to its own latest.</comment>
+  </data>
+  <data name="VersionNotFor" xml:space="preserve">
+    <value>{id} {version} is for {supported}, not {framework}</value>
+    <comment>Why a target framework's line has its Update greyed once a version is picked: supported lists the frameworks that version is made for, net11.0.</comment>
+  </data>
   <data name="GivenIn" xml:space="preserve">
     <value>{range} in {project}</value>
     <comment>A range a project gives a package, named in why its newest version is held back.</comment>
@@ -2294,6 +2446,18 @@ Hold {key} to select multiple filters</value>
     <value>Edit</value>
     <comment>The tip of a feed's button changing its name or URL.</comment>
   </data>
+  <data name="EditFeedCommand" xml:space="preserve">
+    <value>Edit Feed {feed}</value>
+    <comment>What Undo and Redo name the change of a feed's name, address or sign-in in the NuGet window's Sources tab.</comment>
+  </data>
+  <data name="EnableFeedCommand" xml:space="preserve">
+    <value>Enable Feed {feed}</value>
+    <comment>What Undo and Redo name a feed enabled in the NuGet window's Sources tab.</comment>
+  </data>
+  <data name="DisableFeedCommand" xml:space="preserve">
+    <value>Disable Feed {feed}</value>
+    <comment>What Undo and Redo name a feed disabled in the NuGet window's Sources tab.</comment>
+  </data>
   <data name="DeleteFeed" xml:space="preserve">
     <value>Delete Feed</value>
     <comment>The tip of a feed's button deleting it, and the question's answer that deletes it.</comment>
@@ -2305,6 +2469,10 @@ Hold {key} to select multiple filters</value>
   <data name="FeedDisabled" xml:space="preserve">
     <value>disabled</value>
     <comment>After a feed in the Sources tab's summary: a restore does not use it.</comment>
+  </data>
+  <data name="FeedWaits" xml:space="preserve">
+    <value>not trusted</value>
+    <comment>After a feed in the Sources tab's summary: only the folder's nuget.config names it, and it is asked nothing until the person trusts the folder. Short, in a narrow column.</comment>
   </data>
   <data name="FeedFrom" xml:space="preserve">
     <value>{enabled, select, true {Enabled} other {Disabled}}, from {from}</value>

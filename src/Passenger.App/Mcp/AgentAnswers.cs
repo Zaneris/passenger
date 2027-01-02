@@ -20,6 +20,13 @@ public static class AgentAnswers
     /// <summary>How many characters of a value a debug answer shows.</summary>
     public const int ValueLength = 4000;
 
+    /// <summary>How many characters of a package's release notes an answer shows.</summary>
+    private const int NotesLength = 1000;
+
+    /// <summary>A package's release notes as an answer shows them: whole when short, else their start, saying how much of them that is.</summary>
+    public static string Notes(string notes) =>
+        notes.Length <= NotesLength ? notes : $"{TextCuts.To(notes, NotesLength)} (cut: the first {Numbers.Said(NotesLength)} of {Numbers.Said(notes.Length)} characters)";
+
     /// <summary>How many entries a list of files or changes holds.</summary>
     public const int MostFiles = 200;
 
@@ -193,6 +200,44 @@ public static class AgentAnswers
     /// <summary>How many of a text's first lines fit within <paramref name="room"/> characters, each with its line break.</summary>
     public static int LinesWithin(IReadOnlyList<string> lines, int room) => Fitting(lines, l => l.Length, room);
 
+    /// <summary>What a program wrote within <paramref name="room"/> characters, each line by its <paramref name="size"/>: its last
+    /// lines, as what it came to is said there, and how many were left out before them; of a last line that alone runs past, its
+    /// end.</summary>
+    public static (string Kept, int Left) LastLines(string written, int room, Func<string, int>? size = null)
+    {
+        Func<string, int> taking = size ?? (static line => line.Length);
+        if (taking(written) <= room)
+        {
+            return (written, 0);
+        }
+        // A line break at the end ends the last line, and begins none.
+        string ending = written.EndsWith('\n') ? "\n" : string.Empty;
+        string[] lines = written[..^ending.Length].Split('\n');
+        int kept = Fitting([.. lines.AsEnumerable().Reverse()], taking, room);
+        if (kept > 0)
+        {
+            return (string.Join('\n', lines[^kept..]) + ending, lines.Length - kept);
+        }
+        string last = lines[^1];
+        int length = Math.Min(room, last.Length);
+        while (length > 1 && taking(last[^length..]) > room)
+        {
+            length /= 2;
+        }
+        int from = last.Length - length;
+        from += from > 0 && from < last.Length && char.IsLowSurrogate(last[from]) ? 1 : 0;
+        return ($"{(from > 0 ? "…" : string.Empty)}{last[from..]}{ending}", lines.Length - 1);
+    }
+
+    /// <summary>How an agent reads the rest of a command's output an answer has the end of alone: some commands mustn't run twice.</summary>
+    public const string RunAgain = "if the command can safely run twice, run it again with its output in a file, or through grep, head or tail";
+
+    /// <summary>How an agent reads what a console held before the end of it an answer has.</summary>
+    public const string ConsoleHolds = "an answer holds no more of a console; a program that writes to a file too is read whole there";
+
+    /// <summary>How an agent reads what a container's log holds before the end of it an answer has.</summary>
+    public const string LogHolds = "the engine's own logs command, run by terminal_run through grep or into a file, gives those before";
+
     /// <summary>A place's line as an answer shows it: trimmed, and where longer than <see cref="LineLength"/> the part around
     /// <paramref name="column"/> (from 1, in the line as given), "…" where it was cut, as a person's list shows it
     /// (<see cref="TextCuts.Around"/>).</summary>
@@ -309,6 +354,6 @@ public static class AgentAnswers
     }
 }
 
-/// <summary>A change as vcs_status lists it: a file's, or a folder's that git shows whole, with how many unversioned files
+/// <summary>A change as git_status lists it: a file's, or a folder's that git shows whole, with how many unversioned files
 /// it holds (null for a file).</summary>
 public sealed record ListedChange(FileChange Change, int? Files);

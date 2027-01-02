@@ -202,7 +202,7 @@
   </data>
   <data name="ListedOnceRun" xml:space="preserve">
     <value>The tests of {names} are listed once they run: their framework finds them by convention, and their code names none</value>
-    <comment>The Unit Tests window over test projects whose framework finds tests by convention (Fixie's), {names} those projects' names joined, and an agent's tests_list then; Run All Tests is offered beside it.</comment>
+    <comment>The Unit Tests window over test projects whose framework finds tests by convention (Fixie's), {names} those projects' names joined, and an agent's test_list then; Run All Tests is offered beside it.</comment>
   </data>
   <data name="NoTestsYet" xml:space="preserve">
     <value>No tests in the test projects yet</value>
@@ -761,5 +761,17 @@
   <data name="UnderOnePercent" xml:space="preserve">
     <value>&lt;{percent}</value>
     <comment>A share of code tests ran that is more than none but less than one percent: {percent} is one percent as the language writes it (1%).</comment>
+  </data>
+  <data name="NoRunnerListed" xml:space="preserve">
+    <value>{project}'s {list} lists {framework} and no package that runs its tests: {adapter} does</value>
+    <comment>Why a project's tests could not be run: {list} is a file's name (packages.config), {framework} a NuGet package and its version (NUnit 2.6.4), {adapter} a NuGet package's name.</comment>
+  </data>
+  <data name="RunnerMissed" xml:space="preserve">
+    <value>{project}'s runner did not find {tests, plural, one {# test} other {# tests}} its code declares</value>
+    <comment>After a run's tally, or after what found no test: tests a project's code declares that its test framework's runner did not find in what was built, for no reason it gave. {project} is a project's name.</comment>
+  </data>
+  <data name="RunnerMissedWhy" xml:space="preserve">
+    <value>{project}'s runner did not find {tests, plural, one {# test} other {# tests}} its code declares: {why}</value>
+    <comment>After a run's tally, or after what found no test: tests a project's code declares that its test framework's runner did not find in what was built, and what the runner said, in its own words ({why}). {project} is a project's name.</comment>
   </data>
 </root>

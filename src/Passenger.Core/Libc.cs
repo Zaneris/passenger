@@ -33,6 +33,27 @@ public static partial class Libc
     [LibraryImport("libc", EntryPoint = "kill", SetLastError = true)]
     public static partial int Signal(int process, int signal);
 
+    /// <summary>signal's SIG_DFL, what a signal does with nothing set for it, and SIG_IGN, a signal passed over.</summary>
+    private const nint Default = 0, Ignored = 1;
+
+    /// <summary>Whether this process passes over <paramref name="signal"/>, as one a shell runs in the background is started
+    /// passing over SIGINT. sigaction, which writes what was set into a structure whose handler comes first and which is at
+    /// most 152 bytes (glibc's).</summary>
+    public static unsafe bool Ignores(int signal)
+    {
+        byte* set = stackalloc byte[256];
+        return Action(signal, null, set) == 0 && *(nint*)set == Ignored;
+    }
+
+    /// <summary>Has this process do again what <paramref name="signal"/> does by default.</summary>
+    public static void HearByDefault(int signal) => _ = Handle(signal, Default);
+
+    [LibraryImport("libc", EntryPoint = "sigaction", SetLastError = true)]
+    private static unsafe partial int Action(int signal, byte* set, byte* was);
+
+    [LibraryImport("libc", EntryPoint = "signal", SetLastError = true)]
+    private static partial nint Handle(int signal, nint handler);
+
     /// <summary>dup: a new descriptor of the same open file, or -1.</summary>
     [LibraryImport("libc", EntryPoint = "dup", SetLastError = true)]
     public static partial int Duplicate(int descriptor);
@@ -45,8 +66,19 @@ public static partial class Libc
     [LibraryImport("libc", EntryPoint = "close", SetLastError = true)]
     public static partial int Close(int descriptor);
 
+    /// <summary>sem_unlink: a named semaphore's name taken away; 0, or -1 where there is none.</summary>
+    [LibraryImport("libc", EntryPoint = "sem_unlink", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    public static partial int UnlinkSemaphore(string name);
+
+    /// <summary>mkfifo: a named pipe made at a path, its rights <paramref name="mode"/>'s; 0, or -1.</summary>
+    [LibraryImport("libc", EntryPoint = "mkfifo", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    public static partial int MakePipe(string path, uint mode);
+
     /// <summary>open's O_RDONLY: the file opened for reading.</summary>
     public const int ReadOnly = 0;
+
+    /// <summary>open's O_WRONLY: the file opened for writing.</summary>
+    public const int WriteOnly = 1;
 
     /// <summary>open's O_NONBLOCK: macOS's 0x4, Linux's 0x800.</summary>
     public static readonly int NonBlocking = OperatingSystem.IsMacOS() ? 0x4 : 0x800;
@@ -57,6 +89,13 @@ public static partial class Libc
     /// <summary>open: a descriptor of the file named by <paramref name="path"/>'s NUL-ended UTF-8 bytes, or -1.</summary>
     [LibraryImport("libc", EntryPoint = "open", SetLastError = true)]
     public static unsafe partial int Open(byte* path, int flags);
+
+    /// <summary>flock's LOCK_UN.</summary>
+    public const int Unlocks = 8;
+
+    /// <summary>flock: a lock of an open file's taken or, by <see cref="Unlocks"/>, let go of; 0, or -1.</summary>
+    [LibraryImport("libc", EntryPoint = "flock", SetLastError = true)]
+    public static partial int Lock(Microsoft.Win32.SafeHandles.SafeFileHandle file, int asks);
 
     /// <summary>read: up to <paramref name="count"/> bytes of a descriptor into <paramref name="buffer"/>; how many, 0 at
     /// its end, or -1.</summary>

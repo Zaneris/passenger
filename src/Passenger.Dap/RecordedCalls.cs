@@ -332,8 +332,8 @@ public sealed class RecordedCalls
     public static Words Said(string name) => name == Lambda ? CompilerNames.InTopLevelStatements(Lambda) : Words.Verbatim(name);
 
     /// <summary>A method's short name, as a frame names it (<c>Shop.Pricing.PriceAsync(Shop.Catalog catalog, …)</c>, a module first);
-    /// a program's top-level statements, named by their class and words after it, its Main; a lambda by the method it is
-    /// written in (<see cref="LambdaOf"/>).</summary>
+    /// a program's top-level statements, named by their class and words after it, its Main; an operator by its sign; a lambda
+    /// by the method it is written in (<see cref="LambdaOf"/>).</summary>
     public static string NameOf(string frame)
     {
         string name = frame[(frame.IndexOf('!', StringComparison.Ordinal) + 1)..];
@@ -363,7 +363,7 @@ public sealed class RecordedCalls
         parts.Add(name[from..]);
         if (parts[^1] != Lambda)
         {
-            return parts[^1];
+            return CSharpOperators.SignIn(parts[^1]) ?? parts[^1];
         }
         if (parts.Count < 2)
         {

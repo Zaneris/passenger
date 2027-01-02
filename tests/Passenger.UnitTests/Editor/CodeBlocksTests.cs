@@ -9,6 +9,76 @@ namespace Passenger.UnitTests.Editor;
 public class CodeBlocksTests
 {
     [Fact]
+    public void Sticky_headers_keep_the_outer_class_past_hundreds_of_methods_and_take_the_closest_levels()
+    {
+        TextSnapshot text = TextSnapshot.From("class C\n{\n" +
+            string.Concat(Enumerable.Repeat("    void M()\n    {\n        Work();\n    }\n", 250)) + "}");
+        List<FoldRegion> folds = [new(text.GetLine(0).End, text.Length, "")];
+        for (int line = 2; line < 1002; line += 4)
+        {
+            folds.Add(new(text.GetLine(line).End, text.GetLine(line + 3).End, ""));
+        }
+        CodeBlocks scopes = new();
+        scopes.Read(text, FoldList.Of(folds), BlockReading.Brackets, 998, 1002, 4);
+        Span<int> headers = stackalloc int[5];
+        Assert.Equal(2, scopes.Headings(text, 1000, 4, headers));
+        Assert.Equal(0, headers[0]);
+        Assert.Equal(998, headers[1]);
+        Assert.Equal(1, scopes.Headings(text, 1000, 4, headers[..1]));
+        Assert.Equal(998, headers[0]);
+        Assert.Equal(1, scopes.Headings(text, 998, 4, headers));
+        Assert.Equal(0, headers[0]);
+        Assert.Equal(0, scopes.Headings(text, 1000, 4, []));
+        // Two blocks opened on one line are one header.
+        folds.Insert(1, new(text.GetLine(0).End, text.GetLine(1001).End, ""));
+        scopes.Read(text, FoldList.Of(folds), BlockReading.Brackets, 998, 1002, 4);
+        Assert.Equal(2, scopes.Headings(text, 1000, 4, headers));
+    }
+
+    [Fact]
+    public void A_brace_on_its_own_pins_the_declaration_and_repeated_lookups_allocate_nothing()
+    {
+        TextSnapshot text = TextSnapshot.From("class C\n{\n    void Work()\n    {\n        Save();\n    }\n}");
+        CodeBlocks scopes = new();
+        scopes.Read(text, [], BlockReading.Brackets, 0, 6, 4);
+        Span<int> headers = stackalloc int[5];
+        Assert.Equal(2, scopes.Headings(text, 4, 4, headers));
+        Assert.Equal(0, headers[0]);
+        Assert.Equal(2, headers[1]);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        int total = 0;
+        for (int i = 0; i < 10000; i++)
+        {
+            total += scopes.Headings(text, 4, 4, headers);
+        }
+        long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.Equal(20000, total);
+        Assert.Equal(0, bytes);
+    }
+
+    /// <summary>What is pinned over a block's code is the line its heading begins on: a signature's first line where it runs
+    /// over several, the declaration over a brace of its own, and nothing for a bare pair of brackets.</summary>
+    [Fact]
+    public void A_blocks_heading_is_the_line_it_begins_on_however_many_it_runs_over() =>
+        Cases.Each(new (string Holds, BlockReading Reading, string Source, int Line, int[] Headings)[]
+        {
+            ("a signature over several lines, the bracket closing it on its own", BlockReading.Brackets, "function shop(\n  a,\n  b\n) {\n  if (a) {\n    sell();\n  }\n}", 5, [0, 4]),
+            ("a signature whose last line closes a bracket within it", BlockReading.Brackets, "function Shop({\n  a,\n  b,\n}: Props) {\n  sell();\n}", 4, [0]),
+            ("an else beside the brace it follows is its own", BlockReading.Brackets, "if (a) {\n  b();\n} else {\n  c();\n}", 3, [2]),
+            ("a brace of its own under a heading over two lines", BlockReading.Brackets, "void M(int a,\n       int b)\n{\n    Sell();\n}", 3, [0]),
+            ("a bare block after a statement has none", BlockReading.Brackets, "void M() {\n    Open();\n    {\n        Sell();\n    }\n}", 3, [0]),
+            ("an object in a list has none of its own", BlockReading.Brackets, "{\n  \"items\": [\n    {\n      \"a\": 1\n    },\n    {\n      \"b\": 2\n    }\n  ]\n}", 6, [1]),
+            ("a def whose arguments run over lines", BlockReading.Colons, "def sell(\n    a,\n):\n    run()", 3, [0]),
+        }, row =>
+        {
+            TextSnapshot text = TextSnapshot.From(row.Source);
+            CodeBlocks read = new();
+            read.Read(text, [], row.Reading, 0, text.LineCount - 1, 4);
+            int[] headings = new int[5];
+            Assert.Equal(row.Headings, headings[..read.Headings(text, row.Line, 4, headings)]);
+        }, row => row.Holds);
+
+    [Fact]
     public void Each_reading_finds_the_blocks_its_languages_write_and_none_where_they_mean_nothing() =>
         Cases.Each(new (string Holds, BlockReading Reading, string Source, Func<TextSnapshot, FoldRegion[]> Folds, int Tab, CodeBlock[] Blocks)[]
         {

@@ -688,7 +688,7 @@ public sealed class InteractiveRebaseDialog : IdeWindow
                 break;
             }
         }
-        return new DropZone(new Rect(0, y - 3, surface.Bounds.Width, 6));
+        return DropZone.Between(new Rect(surface.Bounds.Size), y, down: true);
     }
 
     private void Dropped(RebaseRow row, Point at)

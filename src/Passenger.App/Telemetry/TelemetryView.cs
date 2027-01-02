@@ -4,21 +4,20 @@ using System.Text.Json;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Passenger.App.Aspire;
-using Passenger.App.Containers;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Editor;
 
 namespace Passenger.App.Telemetry;
 
-/// <summary>The two pages of a run's telemetry.</summary>
+/// <summary>The pages of a run's telemetry.</summary>
 public enum TelemetryPage
 {
     Logs,
     Traces,
+    Metrics,
 }
 
 /// <summary>A run's structured logs and traces as its dashboard keeps them (<see cref="TelemetrySource"/>), one view for
@@ -35,6 +34,24 @@ public sealed class TelemetryView : IDisposable
     private readonly TextBlock tracesStatus = Said();
     private readonly Button logTrace;
     private readonly Button spanLogs;
+
+    /// <summary>What a log or span chosen leads to its code by, with the button for it on each page.</summary>
+    private readonly TelemetryNavigation navigation;
+    private readonly Button logSource;
+    private readonly Button spanSource;
+
+    /// <summary>Whether the records are of one program (the Run and Debug windows'), or of a run's many services.</summary>
+    private readonly bool ofOneProgram;
+
+    /// <summary>The filters of the two pages, and every log kept, of which the list shows those that fit.</summary>
+    private readonly TextBox logFilter = SearchBox.Finding(TelemetryWords.FilterLogs);
+    private readonly TextBox traceFilter = SearchBox.Finding(TelemetryWords.FilterTraces);
+    private readonly List<AspireStructuredLog> keptLogs = [];
+    private TelemetrySignal? logSignal;
+    private TelemetrySignal? spanSignal;
+
+    /// <summary>The log, and the span by its id, that the two signals are of.</summary>
+    private (AspireStructuredLog? Log, string? Span) signalled;
     private readonly object gate = new();
     private IReadOnlyList<AspireTrace> traces = [];
 
@@ -53,9 +70,14 @@ public sealed class TelemetryView : IDisposable
 
     /// <summary>The logs stream whose first landing lists its logs anew: a stream read again sends what is kept from the start.</summary>
     private CancellationToken freshLogs;
+
+    /// <summary>The log to choose again as a stream read anew sends it, in whichever of its batches.</summary>
+    private AspireStructuredLog? reselectLog;
     private bool queued;
     private bool disposed;
     private DockPanel? both;
+    private ContentControl? body;
+    private Button? refresh;
     private Action<TelemetryPage>? choose;
 
     /// <summary>A log's trace, or a span's logs, asked for before the other page streamed them: chosen as they come.</summary>
@@ -65,7 +87,13 @@ public sealed class TelemetryView : IDisposable
     /// <summary>The pages, their two buttons (a log's trace, a span's logs) running a host's actions of those ids through
     /// <paramref name="request"/> when it gives them, else this view's own.</summary>
     public TelemetryView(string? showTrace = null, string? showLogs = null, Func<string, bool>? request = null)
+        : this(new TelemetryNavigation(), ofOneProgram: false, showTrace, showLogs, request) { }
+
+    internal TelemetryView(TelemetryNavigation navigation, bool ofOneProgram, string? showTrace = null, string? showLogs = null, Func<string, bool>? request = null)
     {
+        this.navigation = navigation;
+        this.ofOneProgram = ofOneProgram;
+        navigation.View = this;
         StructuredLogs = List(logItems, log => Words.Verbatim(log.ToString()), TelemetryWords.StructuredLogs);
         TraceList = List(traceItems, Said, TelemetryWords.Traces);
         SpanList = List(spanItems, span => Said(span.Span), TelemetryWords.SpanHierarchy, span => span.Depth);
@@ -82,11 +110,37 @@ public sealed class TelemetryView : IDisposable
             ShowLog();
             ShowSpan();
         };
-        LogsPage = WithHeader(PageBar(logsStatus, logTrace), Split(StructuredLogs, logDetails));
+        navigation.Attach(StructuredLogs, row => (row as RunItem<AspireStructuredLog>)?.Data.Message, ToolWindowWords.CopyMessage,
+            () => ListMenus.Item(TelemetryWords.ShowLogTrace, () => Ask(showTrace, ShowSelectedTrace), string.IsNullOrEmpty(SelectedLog?.TraceId) ? TelemetryWords.LogHasNoTrace : null));
+        navigation.Attach(SpanList, row => (row as RunItem<SpanRow>)?.Data.Span.Name, SharedWords.CopyName, () => ListMenus.Item(TelemetryWords.ShowSpanLogs, () => Ask(showLogs, ShowRelatedLogs)));
+        ListKeys.Act(TraceList, new ListActs { Copied = row => (row as RunItem<AspireTrace>)?.Data is { } trace ? TitleOf(trace) : null, CopyTitle = SharedWords.CopyName });
+        logSource = ToolButtons.Of(AppActions.GoToTelemetrySource, IconKeys.CompiledCode, TelemetryWords.GoToSource, _ => navigation.Open());
+        spanSource = ToolButtons.Of(AppActions.GoToTelemetrySource, IconKeys.CompiledCode, TelemetryWords.GoToSource, _ => navigation.Open());
+        ListFilter.Over(logFilter, StructuredLogs);
+        ListFilter.Over(traceFilter, TraceList);
+        TypedText.Hear(logFilter, ListKept);
+        TypedText.Hear(traceFilter, ListTraces);
+        LogsPage = WithHeader(PageBar(logFilter, logsStatus, logTrace, logSource), Split(StructuredLogs, logDetails));
         PaneSplit traceBody = new(new Border { Classes = { StyleClasses.Framed }, Child = TraceList }, Split(SpanList, spanDetails), "*,1,2*");
-        TracesPage = WithHeader(PageBar(tracesStatus, spanLogs), traceBody);
+        TracesPage = WithHeader(PageBar(traceFilter, tracesStatus, spanLogs, spanSource), traceBody);
         Clear();
+
+        // The host's action where it gives one, else the view's own.
+        void Ask(string? action, Action own)
+        {
+            if (action is null || request?.Invoke(action) != true)
+            {
+                own();
+            }
+        }
     }
+
+    /// <summary>What leads from a record chosen to its code (<see cref="TelemetryNavigation"/>).</summary>
+    internal TelemetryNavigation Navigation => navigation;
+
+    /// <summary>The filter over the logs, and the one over the traces.</summary>
+    public TextBox LogFilter => logFilter;
+    public TextBox TraceFilter => traceFilter;
 
     public ListBox StructuredLogs { get; }
     public ListBox TraceList { get; }
@@ -145,7 +199,10 @@ public sealed class TelemetryView : IDisposable
     /// <summary>The page shown in <see cref="Both"/>, which a host with one place for telemetry gives it.</summary>
     public TelemetryPage Shown { get; private set; }
 
-    /// <summary>Both pages in one place, their tabs over them as a tool window's are.</summary>
+    /// <summary>The program's metrics, a page beside the other two in the Run window; null for a view without them.</summary>
+    internal MetricsPane? MetricsPage { get; init; }
+
+    /// <summary>The pages in one place, their tabs over them as a tool window's are.</summary>
     public Control Both
     {
         get
@@ -155,23 +212,50 @@ public sealed class TelemetryView : IDisposable
                 ToolTabs.Strip<TelemetryPage> strip = new() { Margin = new Thickness(Gaps.Normal, 0) };
                 strip.Add(TelemetryPage.Logs, TelemetryWords.StructuredLogs, name: "telemetryLogs");
                 strip.Add(TelemetryPage.Traces, TelemetryWords.Traces, name: "telemetryTraces");
+                if (MetricsPage is not null)
+                {
+                    strip.Add(TelemetryPage.Metrics, TelemetryWords.Metrics, name: "telemetryMetrics");
+                }
                 strip.Choice = Shown;
-                ContentControl page = new() { Content = Shown == TelemetryPage.Logs ? LogsPage : TracesPage };
+                body = new ContentControl { Content = LogsPage };
                 strip.Chosen += (_, chosen) => Choose(chosen);
                 PageWanted += (_, wanted) => Choose(wanted);
-                Border tabBar = ToolBars.Top(strip);
-                both = WithHeader(tabBar, page);
+                Control bar = strip;
+                if (ofOneProgram)
+                {
+                    refresh = PageTool(IconKeys.Rerun, ToolWindowWords.Refresh, null, "telemetryRefresh", Refresh, null);
+                    refresh.IsVisible = false;
+                    bar = ToolBars.Flow(strip, ToolFlow.Spring(), refresh);
+                }
+                Border tabBar = ToolBars.Top(bar);
+                both = WithHeader(tabBar, body);
                 choose = Choose;
 
                 void Choose(TelemetryPage chosen)
                 {
                     Shown = chosen;
+                    SelectSource();
                     strip.Choice = chosen;
-                    page.Content = chosen == TelemetryPage.Logs ? LogsPage : TracesPage;
+                    DisplayPage();
                     ShownChanged?.Invoke(this, chosen);
                 }
             }
             return both;
+        }
+    }
+
+    /// <summary>Puts the page shown in its place, or <paramref name="instead"/>, what a host says of a page with nothing to
+    /// stream.</summary>
+    internal void DisplayPage(Control? instead = null)
+    {
+        if (body is not null)
+        {
+            body.Content = instead ?? Shown switch
+            {
+                TelemetryPage.Traces => TracesPage,
+                TelemetryPage.Metrics => MetricsPage,
+                _ => LogsPage,
+            };
         }
     }
 
@@ -190,7 +274,8 @@ public sealed class TelemetryView : IDisposable
     public void Watch(TelemetrySource? source, TelemetryPage? page, string? resource = null)
     {
         UiThread.Check();
-        (TelemetrySource, TelemetryPage, string?)? next = !disposed && source is not null && page is { } shown ? (source, shown, resource) : null;
+        (TelemetrySource, TelemetryPage, string?)? next = !disposed && source is not null && page is { } shown && shown != TelemetryPage.Metrics
+            ? (source, shown, resource) : null;
         if (reading is not null && watched == next)
         {
             return;
@@ -208,7 +293,20 @@ public sealed class TelemetryView : IDisposable
             return;
         }
         reading = new CancellationTokenSource();
+        if (refresh is not null)
+        {
+            refresh.IsVisible = true;
+        }
         IdeErrors.Observe(WatchAsync(stream.Item1, stream.Item2, stream.Item3, reading.Token));
+    }
+
+    private void Refresh()
+    {
+        if (watched is { } current)
+        {
+            Stop();
+            Watch(current.Source, current.Page, current.Resource);
+        }
     }
 
     /// <summary>Empties both pages and stops streaming.</summary>
@@ -216,8 +314,15 @@ public sealed class TelemetryView : IDisposable
     {
         UiThread.Check();
         Stop();
+        logSignal = null;
+        spanSignal = null;
+        signalled = default;
+        navigation.Select(null);
+        SourceState(logSource, null);
+        SourceState(spanSource, null);
         watched = null;
         shownFor = null;
+        keptLogs.Clear();
         logItems.Clear();
         traces = [];
         traceItems.Clear();
@@ -226,6 +331,9 @@ public sealed class TelemetryView : IDisposable
         spanDetails.Say(null);
         wantedTrace = null;
         wantedLogs = null;
+        reselectLog = null;
+        // Another run's relative paths are of another project.
+        links.Forget();
         ShownWords.Set(logsStatus, TextBlock.TextProperty, TelemetryWords.LogsStreamHere);
         ShownWords.Set(tracesStatus, TextBlock.TextProperty, TelemetryWords.TracesStreamHere);
     }
@@ -243,15 +351,22 @@ public sealed class TelemetryView : IDisposable
         reading?.Cancel();
         reading?.Dispose();
         reading = null;
+        if (refresh is not null)
+        {
+            refresh.IsVisible = false;
+        }
     }
 
     private async Task WatchAsync(TelemetrySource source, TelemetryPage page, string? resource, CancellationToken cancel)
     {
         TextBlock label = page == TelemetryPage.Traces ? tracesStatus : logsStatus;
-        ShownWords.Set(label, TextBlock.TextProperty, TelemetryWords.Connecting);
+        // A dashboard with nothing yet sends nothing, so waiting for the first is what a page says from the start.
+        bool logs = page == TelemetryPage.Logs;
+        ShownWords.Set(label, TextBlock.TextProperty, !ofOneProgram || (logs ? keptLogs.Count : traces.Count) > 0 ? TelemetryWords.Connecting
+            : logs ? TelemetryWords.WaitingForLog : TelemetryWords.WaitingForTrace);
         try
         {
-            if (page == TelemetryPage.Logs)
+            if (logs)
             {
                 freshLogs = cancel;
                 await AspireTelemetry.WatchLogsAsync(source.Endpoint, source.ApiKey, batch => Heard(batch, resource, cancel), cancel).ConfigureAwait(false);
@@ -266,19 +381,8 @@ public sealed class TelemetryView : IDisposable
                     }
                     IReadOnlyList<AspireTrace> found = resource is null ? all : [.. all.Where(trace => trace.Spans.Any(span => TelemetrySource.Of(span.Service, span.Source, resource)))];
                     traces = found;
-                    AspireTrace? chosen = SelectedTrace;
-                    RunRows.Put(traceItems, Keyed(found, trace => trace.TraceId));
-                    // Only a chosen trace a snapshot changed (a late span) is walked again, the span chosen kept.
-                    if (!ReferenceEquals(SelectedTrace, chosen))
-                    {
-                        ShowTrace(again: true);
-                    }
-                    ShownWords.Set(tracesStatus, TextBlock.TextProperty, TelemetryWords.LiveTraces(traces.Count));
-                    if (wantedTrace is { } wanted && traces.FirstOrDefault(trace => trace.TraceId == wanted.TraceId) is { } listed)
-                    {
-                        wantedTrace = null;
-                        Choose(listed, wanted.SpanId);
-                    }
+                    ListTraces();
+                    ChooseWantedTrace();
                 }, cancel), cancel).ConfigureAwait(false);
             }
             UiThread.Post(() =>
@@ -368,6 +472,7 @@ public sealed class TelemetryView : IDisposable
     private void ListLogs(IReadOnlyList<(AspireLogBatch Batch, string? Resource, CancellationToken Stream)> heard)
     {
         bool listed = false;
+        TypedWords words = TypedWords.Of(logFilter.Text);
         foreach ((AspireLogBatch batch, string? resource, CancellationToken stream) in heard)
         {
             if (disposed || stream.IsCancellationRequested)
@@ -375,28 +480,37 @@ public sealed class TelemetryView : IDisposable
                 continue;
             }
             listed = true;
-            AspireStructuredLog? chosen = null;
             if (stream == freshLogs)
             {
                 freshLogs = default;
-                chosen = SelectedLog;
+                reselectLog = wantedLogs is null ? SelectedLog : null;
+                keptLogs.Clear();
                 logItems.Clear();
             }
             foreach (AspireStructuredLog log in batch.Added)
             {
                 if (resource is null || TelemetrySource.Of(log.ServiceName, log.ResourceName, resource))
                 {
-                    RunItem<AspireStructuredLog> item = new(log.Sequence.ToString(System.Globalization.CultureInfo.InvariantCulture), log);
-                    logItems.Add(item);
-                    if (chosen is not null && JsonElement.DeepEquals(log.Data, chosen.Data))
+                    keptLogs.Add(log);
+                    if (!Fits(log, words))
                     {
-                        chosen = null;
+                        continue;
+                    }
+                    RunItem<AspireStructuredLog> item = ItemFor(log);
+                    logItems.Add(item);
+                    if (reselectLog is not null && JsonElement.DeepEquals(log.Data, reselectLog.Data))
+                    {
+                        reselectLog = null;
                         StructuredLogs.SelectedItem = item;
                     }
                 }
             }
             foreach (AspireStructuredLog gone in batch.Evicted)
             {
+                if (keptLogs.Count > 0 && ReferenceEquals(keptLogs[0], gone))
+                {
+                    keptLogs.RemoveAt(0);
+                }
                 if (logItems.Count > 0 && ReferenceEquals(logItems[0].Data, gone))
                 {
                     logItems.RemoveAt(0);
@@ -407,13 +521,63 @@ public sealed class TelemetryView : IDisposable
         {
             return;
         }
-        ShownWords.Set(logsStatus, TextBlock.TextProperty, TelemetryWords.LiveLogs(logItems.Count));
+        SayLogs();
         if (wantedLogs is { } wanted && Correlated(wanted.TraceId, wanted.SpanId) is { } found)
         {
             wantedLogs = null;
             StructuredLogs.SelectedItem = ItemOf(found);
         }
     }
+
+    private static RunItem<AspireStructuredLog> ItemFor(AspireStructuredLog log) => new(log.Sequence.ToString(CultureInfo.InvariantCulture), log);
+
+    /// <summary>Whether a log is one the filter's words find: by its message, its severity, the resource that logged it or its trace.</summary>
+    private static bool Fits(AspireStructuredLog log, TypedWords words) =>
+        words.IsEmpty || words.Fit(log.Message, AspireJson.String(log.Data, "severity"), log.ResourceName, log.TraceId);
+
+    /// <summary>Whether a trace is one the filter's words find: by its title, its id, or a span's name and what sent it.</summary>
+    private static bool Fits(AspireTrace trace, TypedWords words) =>
+        words.IsEmpty || words.Fit([TitleOf(trace), trace.TraceId, .. trace.Spans.SelectMany(span => (string?[])[span.Name, span.Service, span.Source])]);
+
+    /// <summary>Lists the logs kept that fit the filter, the one chosen kept chosen where it does.</summary>
+    private void ListKept()
+    {
+        TypedWords words = TypedWords.Of(logFilter.Text);
+        AspireStructuredLog? chosen = SelectedLog;
+        logItems.Clear();
+        foreach (AspireStructuredLog log in keptLogs.Where(log => Fits(log, words)))
+        {
+            logItems.Add(ItemFor(log));
+        }
+        StructuredLogs.SelectedItem = chosen is null ? null : logItems.FirstOrDefault(item => ReferenceEquals(item.Data, chosen));
+        if (watched is not null || keptLogs.Count > 0)
+        {
+            SayLogs();
+        }
+    }
+
+    private void SayLogs() => ShownWords.Set(logsStatus, TextBlock.TextProperty, keptLogs.Count == 0 && ofOneProgram ? TelemetryWords.WaitingForLog
+        : logItems.Count == 0 && keptLogs.Count > 0 ? SharedWords.NothingMatches : TelemetryWords.LiveLogs(logItems.Count));
+
+    /// <summary>Lists the traces that fit the filter, the one chosen kept chosen where it does.</summary>
+    private void ListTraces()
+    {
+        TypedWords words = TypedWords.Of(traceFilter.Text);
+        AspireTrace? chosen = SelectedTrace;
+        RunRows.Put(traceItems, Keyed(traces.Where(trace => Fits(trace, words)), trace => trace.TraceId));
+        // Only a chosen trace a snapshot changed (a late span) is walked again, the span chosen kept.
+        if (!ReferenceEquals(SelectedTrace, chosen))
+        {
+            ShowTrace(again: true);
+        }
+        if (watched is not null || traces.Count > 0)
+        {
+            ShownWords.Set(tracesStatus, TextBlock.TextProperty, traces.Count == 0 && ofOneProgram ? TelemetryWords.WaitingForTrace
+                : traceItems.Count == 0 && traces.Count > 0 ? SharedWords.NothingMatches : TelemetryWords.LiveTraces(traceItems.Count));
+        }
+    }
+
+    private static string TitleOf(AspireTrace trace) => AspireJson.String(trace.Data, "title") ?? trace.TraceId;
 
     /// <summary>The chosen log's trace, its span chosen, on the traces page.</summary>
     public void ShowSelectedTrace()
@@ -441,14 +605,11 @@ public sealed class TelemetryView : IDisposable
         {
             return;
         }
-        if (traces.FirstOrDefault(item => item.TraceId == traceId) is { } trace)
-        {
-            Choose(trace, spanId);
-        }
-        else
-        {
-            wantedTrace = (traceId, spanId);
-        }
+        wantedTrace = (traceId, spanId);
+        // The trace asked for shows, whatever the filter leaves out.
+        TypedText.Set(traceFilter, string.Empty);
+        ListTraces();
+        ChooseWantedTrace();
         PageWanted?.Invoke(this, TelemetryPage.Traces);
     }
 
@@ -456,13 +617,13 @@ public sealed class TelemetryView : IDisposable
     public void SelectLogs(string traceId, string? spanId = null)
     {
         UiThread.Check();
+        // Wanted though it is listed, as the page's stream begins anew and lists it again.
+        wantedLogs = (traceId, spanId);
+        TypedText.Set(logFilter, string.Empty);
+        ListKept();
         if (Correlated(traceId, spanId) is { } log)
         {
             StructuredLogs.SelectedItem = ItemOf(log);
-        }
-        else
-        {
-            wantedLogs = (traceId, spanId);
         }
         PageWanted?.Invoke(this, TelemetryPage.Logs);
     }
@@ -470,22 +631,46 @@ public sealed class TelemetryView : IDisposable
     private AspireStructuredLog? Correlated(string traceId, string? spanId) => logItems.Select(item => item.Data)
         .FirstOrDefault(item => item.TraceId == traceId && (spanId is null || item.SpanId == spanId));
 
-    private void Choose(AspireTrace trace, string? spanId)
+    /// <summary>Chooses the trace asked for, and its span, once they are listed: a span comes only as it ends, later than its
+    /// logs and its trace's first spans.</summary>
+    private void ChooseWantedTrace()
     {
-        TraceList.SelectedItem = ItemOf(trace);
-        if (spanId is not null && spanItems.FirstOrDefault(item => item.Key == spanId) is { } span)
+        if (wantedTrace is not { } wanted || traces.FirstOrDefault(trace => trace.TraceId == wanted.TraceId) is not { } trace)
         {
+            return;
+        }
+        TraceList.SelectedItem = ItemOf(trace);
+        if (wanted.SpanId is { Length: > 0 } spanId)
+        {
+            if (spanItems.FirstOrDefault(item => item.Key == spanId) is not { } span)
+            {
+                return;
+            }
             SpanList.SelectedItem = span;
         }
+        wantedTrace = null;
     }
 
     private void ShowLog()
     {
+        // Shown again as a link is found, the same log stays the one asked about.
+        if (!ReferenceEquals(SelectedLog, signalled.Log))
+        {
+            signalled.Log = SelectedLog;
+            logSignal = SelectedLog is { } chosen ? TelemetrySignal.Of(chosen) : null;
+        }
+        SourceState(logSource, logSignal);
+        SelectSource();
         ToolButtons.Grey(logTrace, Refusals.NoRowChosen, TelemetryWords.ShowLogTrace);
         if (SelectedLog is not { } log)
         {
             logDetails.Say(null);
             return;
+        }
+        reselectLog = null;
+        if (wantedLogs is { } wanted && (wanted.TraceId != log.TraceId || wanted.SpanId is not null && log.SpanId != wanted.SpanId))
+        {
+            wantedLogs = null;
         }
         Show(logDetails, log.Data, log: true);
         ToolButtons.Grey(logTrace, string.IsNullOrEmpty(log.TraceId) ? TelemetryWords.LogHasNoTrace : null, TelemetryWords.ShowLogTrace);
@@ -503,6 +688,11 @@ public sealed class TelemetryView : IDisposable
         {
             spanItems.Clear();
             return;
+        }
+        if (!again && wantedTrace is { } wanted && wanted.TraceId != trace.TraceId)
+        {
+            // The person chose another trace while the requested span was still in flight.
+            wantedTrace = null;
         }
         List<SpanRow> rows = [];
         HashSet<string> visited = new(StringComparer.Ordinal);
@@ -547,6 +737,14 @@ public sealed class TelemetryView : IDisposable
 
     private void ShowSpan()
     {
+        // A span comes whole as it ends, so its trace's next snapshot has the same one.
+        if (SelectedSpan?.Span.SpanId != signalled.Span)
+        {
+            signalled.Span = SelectedSpan?.Span.SpanId;
+            spanSignal = SelectedSpan is { } chosen ? TelemetrySignal.Of(chosen.Span) : null;
+        }
+        SourceState(spanSource, spanSignal);
+        SelectSource();
         ToolButtons.Grey(spanLogs, Refusals.NoRowChosen, TelemetryWords.ShowSpanLogs);
         if (SelectedSpan is not { } row)
         {
@@ -580,7 +778,7 @@ public sealed class TelemetryView : IDisposable
         }
         if (thrown is not null)
         {
-            details.Block(TelemetryWords.ExceptionTitle, Exception(thrown));
+            details.Block(TelemetryWords.ExceptionTitle, new ThrownView(thrown, links, link => LinkClicked?.Invoke(this, link)));
         }
     });
 
@@ -634,26 +832,59 @@ public sealed class TelemetryView : IDisposable
         }
     }
 
+    /// <summary>What the page shown has chosen is what the actions of its code work on.</summary>
+    internal void SelectSource()
+    {
+        navigation.Select(Shown switch { TelemetryPage.Logs => logSignal, TelemetryPage.Traces => spanSignal, _ => null });
+    }
+
+    private static void SourceState(Button button, TelemetrySignal? signal) =>
+        ToolButtons.Grey(button, signal is null ? Refusals.NoRowChosen : null, TelemetryWords.GoToSource);
+
     /// <summary>Where the program's code wrote the record, as its code attributes say: a link where the console finds the
     /// file, else its place in words.</summary>
     private Control? CodePlace(JsonElement data)
     {
-        JsonProperty[] attributes = [.. AspireJson.Properties(data, "attributes")];
-        string? path = attributes.Where(item => item.Name is "code.file.path" or "code.filepath" && item.Value.ValueKind == JsonValueKind.String)
-            .Select(item => item.Value.GetString()).LastOrDefault();
-        JsonElement line = attributes.LastOrDefault(item => item.Name is "code.line.number" or "code.lineno").Value;
-        if (path is null || !int.TryParse(line.ValueKind is JsonValueKind.String or JsonValueKind.Number ? line.ToString() : null, NumberStyles.Integer, CultureInfo.InvariantCulture, out int number) || number <= 0)
+        if (TelemetrySignal.Place(data) is not { } place)
         {
             return null;
         }
-        string written = string.Create(CultureInfo.InvariantCulture, $"{path}:{number}");
-        // Found as a stack frame's place is, as the exception card finds where a catch stands.
-        if (links.In(string.Create(CultureInfo.InvariantCulture, $"   at Code() in {path}:line {number}")).FirstOrDefault(l => l.Target is FileLink) is not { Target: FileLink file })
+        string written = string.Create(CultureInfo.InvariantCulture, $"{place.Path}:{place.Line}");
+        if (LinkTo(place) is not { } file)
         {
             return DetailsTables.Words(Words.Verbatim(written), code: true);
         }
-        string shown = string.Create(CultureInfo.InvariantCulture, $"{PathNames.Shown(file.Path, links.NamedFrom())}:{number}");
-        return DetailsTables.Link(Words.Verbatim(shown), Words.Verbatim(written), () => LinkClicked?.Invoke(this, file), "telemetryCode");
+        string shown = string.Create(CultureInfo.InvariantCulture, $"{PathNames.Shown(file.Path, links.NamedFrom())}:{place.Line}");
+        return DetailsTables.Link(Words.Verbatim(shown), Words.Verbatim(written), navigation.Open, "telemetryCode");
+    }
+
+    /// <summary>The file a record's code place names, found as a stack frame's is, as the exception card finds where a catch
+    /// stands; null where there is none, or while the disk is asked.</summary>
+    private FileLink? LinkTo((string Path, int Line) place) =>
+        links.In(string.Create(CultureInfo.InvariantCulture, $"   at Code() in {place.Path}:line {place.Line}")).Select(l => l.Target).OfType<FileLink>().FirstOrDefault();
+
+    /// <summary>The file and line a chosen record says it was written at, once the disk has said whether the file is there;
+    /// null where it names none, or none that is.</summary>
+    internal async Task<FileLink?> WrittenAtAsync(TelemetrySignal signal)
+    {
+        UiThread.Check();
+        if (signal.Written is not { } place)
+        {
+            return null;
+        }
+        while (true)
+        {
+            FileLink? file = LinkTo(place);
+            if (file is not null || !links.Looking)
+            {
+                return file;
+            }
+            TaskCompletionSource answered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            void Answered(object? sender, EventArgs e) => answered.TrySetResult();
+            links.Changed += Answered;
+            await answered.Task;
+            links.Changed -= Answered;
+        }
     }
 
     /// <summary>A span's events, each by its name: when it came, then the attributes it was written with, an exception's
@@ -725,23 +956,6 @@ public sealed class TelemetryView : IDisposable
         .Where(pair => pair.ValueKind == JsonValueKind.Object && JsonMembers.Value(pair, "key") is { ValueKind: JsonValueKind.String } named && named.GetString() == key)
         .Select(Held).LastOrDefault();
 
-    /// <summary>An exception's type and message in the error colour, its stack trace under them as every trace is shown.</summary>
-    private Control Exception(string thrown)
-    {
-        string[] lines = thrown.Split('\n');
-        int first = Array.FindIndex(lines, line => ShownStack.IsStackLine(line.TrimEnd('\r')));
-        string head = string.Join('\n', first < 0 ? lines : lines[..first]).TrimEnd();
-        StackPanel shown = new() { Spacing = Gaps.Small, Children = { DetailsTables.Words(Words.Verbatim(head), code: true, brush: TokenKeys.Error) } };
-        if (first >= 0)
-        {
-            StackLines stack = new(links, () => links.NamedFrom());
-            stack.LinkClicked += (_, link) => LinkClicked?.Invoke(this, link);
-            stack.Show(string.Join('\n', lines[first..]));
-            shown.Children.Add(stack);
-        }
-        return shown;
-    }
-
     /// <summary>A value as the program wrote it: a string's words, anything else its JSON in the code's font.</summary>
     private static Control Value(JsonElement value) => value.ValueKind == JsonValueKind.String ? Plain(value.GetString() ?? string.Empty) : Id(value.GetRawText());
 
@@ -785,15 +999,12 @@ public sealed class TelemetryView : IDisposable
         });
     }
 
-    /// <summary>A page's bar: what it says, its buttons at the right.</summary>
-    private static Border PageBar(TextBlock said, params Button[] buttons)
+    /// <summary>A page's bar: its filter, what it says, its buttons at the right.</summary>
+    private static Border PageBar(TextBox filter, TextBlock said, params Button[] buttons)
     {
-        StackPanel right = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Hair, VerticalAlignment = VerticalAlignment.Center, [DockPanel.DockProperty] = Dock.Right };
-        foreach (Button button in buttons)
-        {
-            right.Children.Add(button);
-        }
-        return ToolBars.Top(new DockPanel { Margin = new Thickness(Gaps.Normal, 0), Children = { right, said } });
+        said.Margin = new Thickness(Gaps.Small, 0, 0, 0);
+        ToolFlow.SetFills(said, new ToolLayout.Fills(0, Own: true));
+        return ToolBars.Top(ToolBars.Flow([filter, said, ToolFlow.Spring(), .. buttons]));
     }
 
     private static ListBox List<T>(ObservableCollection<RunItem<T>> items, Func<T, Words> text, Words name, Func<T, int>? depth = null)
@@ -822,9 +1033,12 @@ public sealed class TelemetryView : IDisposable
         });
     }
 
-    /// <summary>A trace's row: its title, how long it took, and whether a span of it failed.</summary>
-    private static Words Said(AspireTrace trace) =>
-        TelemetryWords.TraceRow(Words.Verbatim(AspireJson.String(trace.Data, "title") ?? trace.TraceId), Took(trace.Data), AspireJson.Boolean(trace.Data, "hasError") ? "true" : "false");
+    /// <summary>A trace's row: its title, how long it took, whether a span of it failed, and how many of its spans aren't here.</summary>
+    private static Words Said(AspireTrace trace)
+    {
+        Words row = TelemetryWords.TraceRow(Words.Verbatim(TitleOf(trace)), Took(trace.Data), AspireJson.Boolean(trace.Data, "hasError") ? "true" : "false");
+        return trace.LeftOut == 0 ? row : TelemetryWords.TraceRowCut(trace: row, count: trace.LeftOut);
+    }
 
     /// <summary>A span's row: its service, its name, how long it took and its status as the program sent them.</summary>
     private static Words Said(AspireSpan span) => TelemetryWords.SpanRow(Words.Verbatim(span.Source ?? string.Empty), Words.Verbatim(span.Name ?? string.Empty),

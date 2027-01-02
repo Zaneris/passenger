@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="NotXml" xml:space="preserve">
+    <value>It isn't well-formed XML</value>
+    <comment>Why no code was made of a .settings file (a project's settings); shown as an error at the line it stops at.</comment>
+  </data>
+  <data name="NotSettings" xml:space="preserve">
+    <value>It isn't a settings file: its first element is no SettingsFile</value>
+    <comment>Why no code was made of a .settings file; SettingsFile is the XML element's name, not translated.</comment>
+  </data>
+  <data name="SettingLacks" xml:space="preserve">
+    <value>A setting needs a Name, a Type and a Scope</value>
+    <comment>Why no code was made of a .settings file: a Setting element lacks one of the three attributes, whose names aren't translated.</comment>
+  </data>
+  <data name="NoSettingName" xml:space="preserve">
+    <value>{name} can't be a setting's name in code</value>
+    <comment>Why no code was made of a .settings file: the setting's name ({name}, as written) is no identifier.</comment>
+  </data>
+  <data name="SettingTwice" xml:space="preserve">
+    <value>Two settings are named {name}</value>
+    <comment>Why no code was made of a .settings file: names that differ only in letter case count as one.</comment>
+  </data>
+  <data name="NeitherTrueNorFalse" xml:space="preserve">
+    <value>{attribute} is {value}, which is neither true nor false</value>
+    <comment>Why no code was made of a .settings file: an attribute ({attribute}, as Roaming) holds another value ({value}).</comment>
+  </data>
+  <data name="NotResources" xml:space="preserve">
+    <value>It isn't a .resx file: its first element is no root</value>
+    <comment>Why no code was made of a .resx file; root is the XML element's name, not translated.</comment>
+  </data>
+  <data name="ResourceLacksName" xml:space="preserve">
+    <value>A resource needs a name</value>
+    <comment>Why no code was made of a .resx file: a data element has no name.</comment>
+  </data>
+  <data name="ResourceTwice" xml:space="preserve">
+    <value>Two resources are named {name}</value>
+    <comment>Why no code was made of a .resx file: names that differ only in letter case count as one.</comment>
+  </data>
+  <data name="DataSetOnWindows" xml:space="preserve">
+    <value>.NET Framework makes a typed DataSet's code, on Windows alone</value>
+    <comment>Why no code was made of a typed DataSet (.xsd) on macOS or Linux; its code stays as it was.</comment>
+  </data>
+  <data name="DataSetProvider" xml:space="preserve">
+    <value>.NET Framework doesn't know the data provider {provider}: build the project first, so it is taken from its libraries</value>
+    <comment>Why no code was made of a typed DataSet (.xsd): it reads its data through an ADO.NET provider ({provider}, as MySql.Data.MySqlClient) that comes with a package, which the project's last build has not laid beside its program.</comment>
+  </data>
+  <data name="TemplateTookLong" xml:space="preserve">
+    <value>it ran for {time} and was ended</value>
+    <comment>Why no text was made of a T4 template (.tt), after "The code of Model.tt wasn't made:"; {time} as 5 minutes.</comment>
+  </data>
+  <data name="TemplateHeldMuch" xml:space="preserve">
+    <value>it took {memory} of memory and was ended</value>
+    <comment>Why no text was made of a T4 template (.tt), after "The code of Model.tt wasn't made:"; {memory} as 28 GB.</comment>
+  </data>
+  <data name="TemplateEnded" xml:space="preserve">
+    <value>its run ended with no answer</value>
+    <comment>Why no text was made of a T4 template (.tt), after "The code of Model.tt wasn't made:": the process that ran it ended, as a template that ends its own process has it.</comment>
+  </data>
+  <data name="NoLibrary" xml:space="preserve">
+    <value>the library {library} is neither among those of the project's last build nor .NET's, so build the project first if it is the project's</value>
+    <comment>Why no text was made of a T4 template (.tt), after "The code of Model.tt wasn't made:", and in Problems at the template: {library} is the library's name, as EntityFramework, which the template asks for.</comment>
+  </data>
+  <data name="OlderEntityFramework" xml:space="preserve">
+    <value>it is a template of Entity Framework 4 or 5, which reads its model by a part of .NET Framework that .NET doesn't have; those of Entity Framework 6 run</value>
+    <comment>Why no code was made of a T4 template (.tt), after "The code of Model.tt wasn't made:": it makes the classes of a model of an older Entity Framework.</comment>
+  </data>
+  <data name="NoConfiguration" xml:space="preserve">
+    <value>{project} has no App.config, so {setting} can't be changed there once the program is built</value>
+    <comment>The status bar, once the code of a .settings file was made with a new setting ({setting}) of the application's: such a setting is changed after a build in the program's App.config alone, a file the project hasn't. App.config is the file's name.</comment>
+  </data>
+</root>

@@ -41,6 +41,17 @@ public sealed class RefactoringChecksTests
             Assert.Equal("A parameter's type is nested too deeply to read", WhyNot(Kept(0) with { Type = "List<" + type + ">" }, Kept(1)));
             Assert.NotNull(RefactoringChecks.Declared("", "List<int>", "value", "null"));
         }),
+        ("a parameter written whole where its type goes reads as its modifier, type and name, a type alone or one with a default as none", () => Cases.Each<(string, (string, string, string)?)>(
+        [
+            ("string note", ("", "string", "note")),
+            ("Dictionary<string, int> map", ("", "Dictionary<string, int>", "map")),
+            ("ref int count", ("ref", "int", "count")),
+            ("string", null),
+            ("int count = 1", null),
+            ("int a, int b", null),
+            ("int a) x", null),
+            ("", null),
+        ], row => Assert.Equal(row.Item2, RefactoringChecks.WrittenWhole(row.Item1)))),
         ("every word the extension answers is its key's in the window's resources, which say it as the extension writes it", () =>
         {
             MethodInfo[] members = [.. typeof(Wordings).GetMethods(BindingFlags.Public | BindingFlags.Static)

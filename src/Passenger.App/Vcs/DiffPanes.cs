@@ -11,24 +11,25 @@ namespace Passenger.App.Vcs;
 /// <summary>Every diff and merge a window shows, made one way whoever opens it: each pane coloured by its file's language,
 /// a pane of an open file's own text in that file's colours as they change, and taking the editor's settings as the
 /// window's editors do; a diff's Highlighting Differences as Settings has it, a change to it kept for every diff after;
-/// a diff's and a merge's Soft-Wrap as Settings has it as each is made, its own from then on; and the colours made let go
+/// a diff's and a merge's Soft-Wrap and Show Whitespaces as Settings has them as each is made, its own from then on; and the colours made let go
 /// once the view leaves its window.</summary>
 /// <param name="chosen">Highlighting Differences as Settings has it now.</param>
 /// <param name="keep">Keeps the way a person chose in a diff.</param>
 /// <param name="takeSettings">Has a pane take the editor's settings, as the window's editors take them.</param>
-/// <param name="wraps">Whether a new diff or merge wraps its lines, as Settings has it now.</param>
+/// <param name="look">Whether a new diff or merge wraps its lines and shows whitespace, as Settings has it now.</param>
 /// <param name="sideMenu">Opens a diff's side's menu, at the pointer that asked or from the keys.</param>
-public sealed class DiffPanes(Func<DiffHighlighting> chosen, Action<DiffHighlighting> keep, Action<CodeEditor> takeSettings, Func<bool> wraps,
+public sealed class DiffPanes(Func<DiffHighlighting> chosen, Action<DiffHighlighting> keep, Action<CodeEditor> takeSettings, Func<PaneLook> look,
     Action<CodeEditor, Avalonia.Point?> sideMenu)
 {
     /// <summary>A file's diff: <paramref name="diff"/>'s other text on the left in <paramref name="leftPath"/>'s colours,
     /// <paramref name="mine"/> on the right in <paramref name="rightPath"/>'s, editable while it is <paramref name="open"/>'s
     /// own text; <paramref name="noFile"/> the side whose version has no such file, shown saying so; <paramref name="places"/>
-    /// where each side's lines are (<see cref="DiffView.Places"/>).</summary>
+    /// where each side's lines are (<see cref="DiffView.Places"/>); <paramref name="breaksAlike"/> asks git whether a line's
+    /// separator changing is nothing it keeps.</summary>
     public DiffView ForFile(Words name, FileDiff diff, TextDocument mine, OpenDocument? open, (Words Left, Words Right) titles,
-        string leftPath, string rightPath, (string? Left, string? Right) places, MergeSide? noFile = null)
+        string leftPath, string rightPath, (string? Left, string? Right) places, MergeSide? noFile = null, Func<Task<bool>>? breaksAlike = null)
     {
-        DiffView view = new(name, diff, mine, editable: open is not null, titles, chosen(), noFile) { Source = rightPath, Places = places };
+        DiffView view = new(name, diff, mine, editable: open is not null, titles, chosen(), noFile, breaksAlike) { Source = rightPath, Places = places };
         foreach (CodeEditor side in (CodeEditor[])[view.Left, view.Right])
         {
             side.ContextMenuRequested += (_, at) => sideMenu(side, at);
@@ -37,7 +38,7 @@ public sealed class DiffPanes(Func<DiffHighlighting> chosen, Action<DiffHighligh
         Colour(view, [(view.Left, leftPath, null), (view.Right, rightPath, open)]);
         takeSettings(view.Left);
         takeSettings(view.Right);
-        view.SoftWrap = wraps();
+        view.Looks.Now = look();
         return view;
     }
 
@@ -51,7 +52,7 @@ public sealed class DiffPanes(Func<DiffHighlighting> chosen, Action<DiffHighligh
         {
             takeSettings(pane);
         }
-        view.SoftWrap = wraps();
+        view.Looks.Now = look();
         return view;
     }
 

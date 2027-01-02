@@ -9,7 +9,27 @@ public class SortedTests
     [Fact]
     public void A_search_by_halving_answers_as_a_scan_does() => Cases.All(
         ("Every search finds the first place a scan from the start finds", Every_search_finds_the_first_place_a_scan_from_the_start_finds),
-        ("Nothing to search answers none before and keys of another kind compare as their own", Nothing_to_search_answers_none_before_and_keys_of_another_kind_compare_as_their_own));
+        ("Nothing to search answers none before and keys of another kind compare as their own", Nothing_to_search_answers_none_before_and_keys_of_another_kind_compare_as_their_own),
+        ("The longest rising run is one, as long as the longest a count of every place finds", The_longest_rising_run_is_one_as_long_as_the_longest_a_count_of_every_place_finds));
+
+    private void The_longest_rising_run_is_one_as_long_as_the_longest_a_count_of_every_place_finds()
+    {
+        Random random = new(2823);
+        for (int run = 0; run < 200; run++)
+        {
+            int[] values = [.. Enumerable.Range(0, random.Next(0, 12)).Select(_ => random.Next(0, 8))];
+            // Each place's longest run ending there, counted from every place before it.
+            int[] ending = new int[values.Length];
+            for (int i = 0; i < values.Length; i++)
+            {
+                ending[i] = 1 + Enumerable.Range(0, i).Where(j => values[j] < values[i]).Select(j => ending[j]).DefaultIfEmpty(0).Max();
+            }
+            List<int> kept = [.. Sorted.LongestRising(values).Order()];
+            string said = $"[{string.Join(", ", values)}] kept [{string.Join(", ", kept)}]";
+            Assert.True(kept.Count == ending.DefaultIfEmpty(0).Max(), $"The run is not the longest in {said}, so more fields than needed are declared again");
+            Assert.True(kept.Zip(kept.Skip(1)).All(p => values[p.First] < values[p.Second]), $"The run does not rise in {said}, so fields are left out of order");
+        }
+    }
 
     private void Every_search_finds_the_first_place_a_scan_from_the_start_finds()
     {

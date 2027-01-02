@@ -166,7 +166,7 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
     /// <summary>A file's bytes to read as they come rather than whole, as <see cref="Read"/> gives them.</summary>
     public static Stream OpenRead(string path) => LandingBytes(path) is { } landing
         ? new MemoryStream(landing, writable: false)
-        : new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, bufferSize: 0);
+        : HeldFiles.OpenRead(path);
 
     /// <summary>The bytes the last save of a file still landing lands, or null when none is.</summary>
     private static byte[]? LandingBytes(string path) => LandingOf(path)?.Bytes;
@@ -187,7 +187,8 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
                 return null;
             }
         }
-        string target = Path.GetFullPath(AtomicFile.Target(path));
+        // A share's is kept by its path as written: where a link there leads is its host's to say.
+        string target = Path.GetFullPath(FoundPaths.IsRemote(path) ? path : AtomicFile.Target(path));
         lock (Landing)
         {
             return Landing.TryGetValue(target, out (Task<Exception?> Last, int Count, byte[] Bytes) landing) ? landing : null;
@@ -214,7 +215,7 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
 
     private static byte[] FromDisk(string path)
     {
-        using FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, bufferSize: 0);
+        using Stream stream = HeldFiles.OpenRead(path);
         return ReadRest(stream, []);
     }
 
@@ -294,11 +295,42 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
     public static (FileText Written, Words? Converted) Save(string path, string text, Encoding encoding, bool bom, bool crBreaks = false, bool makeFolder = true,
         bool ownersAlone = false)
     {
+        HoldToShare(path);
         string? unheld = Unheld(encoding, text);
         FileText written = unheld is null ? new FileText(text, encoding, bom, crBreaks) : new FileText(text, new UTF8Encoding(false), false, crBreaks);
         Writing?.Invoke(path);
         Write(path, Encoded(text, written.Encoding, written.HasBom, crBreaks), written.Encoding, makeFolder, ownersAlone);
         return (written, Converted(path, encoding, bom, unheld));
+    }
+
+    /// <summary>Refuses a write on the window's thread to a share that isn't answering, which would keep it waiting.</summary>
+    private static void HoldToShare(string path)
+    {
+        if (!RemoteVolume.Reaches(path))
+        {
+            throw new ShareAwayException(RemoteVolume.Of(path)!.Name);
+        }
+    }
+
+    /// <summary>Writes a file on a share as <see cref="Save"/> does, all of it off the caller's thread: its host, when away,
+    /// keeps who asks waiting for as long as the system tries it. The save lands after the file's last still landing, as any
+    /// (<see cref="Landed(string)"/>), once <paramref name="first"/> has seen the bytes the disk holds, null for none, what it
+    /// throws refusing it.</summary>
+    public static (FileText Written, Words? Converted, Task<Exception?> Landing) SaveOnShare(string path, string text, Encoding encoding, bool bom, bool crBreaks,
+        bool makeFolder, Action<byte[]?> first)
+    {
+        string? unheld = Unheld(encoding, text);
+        FileText written = unheld is null ? new FileText(text, encoding, bom, crBreaks) : new FileText(text, new UTF8Encoding(false), false, crBreaks);
+        byte[] bytes = Encoded(text, written.Encoding, written.HasBom, crBreaks);
+        string key = Path.GetFullPath(path);
+        Task<Exception?> landing;
+        lock (Landing)
+        {
+            (Task<Exception?> Last, int Count, byte[] Bytes)? earlier = Landing.TryGetValue(key, out (Task<Exception?> Last, int Count, byte[] Bytes) under) ? under : null;
+            landing = LandOnShareAsync(path, key, bytes, written.Encoding, makeFolder, first, earlier?.Last);
+            Landing[key] = (landing, (earlier?.Count ?? 0) + 1, bytes);
+        }
+        return (written, Converted(path, encoding, bom, unheld), landing);
     }
 
     /// <summary>What a save says of a text its encoding could not hold, written as UTF-8; null where it held it all.</summary>
@@ -319,6 +351,7 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
     /// file was there.</summary>
     public static (FileText Written, Words? Converted)? SaveNewOnly(string path, string text)
     {
+        HoldToShare(path);
         if (File.Exists(path) || new FileInfo(path).LinkTarget is not null)
         {
             return null;
@@ -354,7 +387,7 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
     /// told the bytes written, runs the put it is given (in a command of Undo), told where the file it replaces went if set
     /// aside first (the Trash): a read-only file refused, its metadata kept, Local History told what it held and holds (<see
     /// cref="KeptLimit"/>). A failure or a stop of the fill's is thrown, the file left as it was, as where the put never runs.</summary>
-    public static Task WriteAsync(string path, Encoding encoding, Func<Stream, Task> fill, Func<long, Action<string?>, Task> placing)
+    public static Task WriteAsync(string path, Encoding? encoding, Func<Stream, Task> fill, Func<long, Action<string?>, Task> placing)
     {
         string target = Path.GetFullPath(AtomicFile.Target(path));
         bool moved = false;
@@ -433,6 +466,7 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
     /// deleted since, a file landed whole, and a copy's bytes made again.</summary>
     public static void Restore(string path, byte[] bytes)
     {
+        HoldToShare(path);
         Writing?.Invoke(path);
         Write(path, bytes, null, makeFolder: true, ownersAlone: false);
     }
@@ -499,8 +533,9 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
         }
     }
 
-    /// <param name="encoding">What the text was written in; null for bytes put back as a file had them.</param>
-    private static void Write(string path, byte[] bytes, Encoding? encoding, bool makeFolder, bool ownersAlone)
+    /// <summary>What a write of a file goes by: whether it is there, where its link leads and the mode it takes, its folder made
+    /// where it may be; a read-only file, or a folder gone that may not be, refused.</summary>
+    private static (bool There, string Target, UnixFileMode? Mode) Ready(string path, bool makeFolder, bool ownersAlone)
     {
         bool there = File.Exists(path) || new FileInfo(path).LinkTarget is not null;
         string target = AtomicFile.Target(path);
@@ -519,7 +554,104 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
             throw new ReadOnlyFileException(path);
         }
         target = Path.GetFullPath(target);
-        UnixFileMode? mode = ModeOf(target, ownersAlone);
+        return (there, target, ModeOf(target, ownersAlone));
+    }
+
+    /// <summary>Whether a share's file is there, as its host says: one that is not reached throws, where <see cref="File.Exists"/>
+    /// answers for it as for a file gone.</summary>
+    private static bool IsThere(string path)
+    {
+        try
+        {
+            File.GetAttributes(path);
+            return true;
+        }
+        catch (Exception missing) when (missing is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return false;
+        }
+    }
+
+    private static async Task<Exception?> LandOnShareAsync(string path, string key, byte[] bytes, Encoding encoding, bool makeFolder, Action<byte[]?> first,
+        Task<Exception?>? earlier)
+    {
+        // Its end takes it out of those landing, where its caller has yet to put it.
+        await Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
+        try
+        {
+            if (earlier is not null)
+            {
+                await earlier.ConfigureAwait(false);
+            }
+            (string target, byte[]? before, string? held) = await WhileAwayAsync(path, () =>
+            {
+                first(IsThere(path) ? FromDisk(path) : null);
+                Writing?.Invoke(path);
+                (bool there, string at, UnixFileMode? mode) = Ready(path, makeFolder, ownersAlone: false);
+                byte[]? old = Wrote is not null && there ? Before(at) : null;
+                return (at, old, Put(at, bytes, mode, encoding));
+            }).ConfigureAwait(false);
+            if (held is not null)
+            {
+                await PlaceHeldAsync(held, target, bytes).ConfigureAwait(false);
+            }
+            Wrote?.Invoke(path, before, bytes);
+            return null;
+        }
+        catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
+        {
+            PassengerLog.Write($"A save of {path} did not land: {refused.Message}");
+            return refused;
+        }
+        finally
+        {
+            LetGoOfLanding(key);
+        }
+    }
+
+    /// <summary>Does a save's work on a share off the caller's thread. While the share a folder is open from is away the save waits,
+    /// and one the share went under is tried again: each lands by itself once it is back, and fails where the folder is closed first.</summary>
+    private static async Task<T> WhileAwayAsync<T>(string path, Func<T> put)
+    {
+        RemoteVolume? volume = RemoteVolume.Of(path);
+        bool triedThere = false;
+        while (true)
+        {
+            if (volume is { IsAway: true, IsWorkedOn: true })
+            {
+                await volume.WaitBackAsync().ConfigureAwait(false);
+                if (volume.IsAway)
+                {
+                    throw new ShareAwayException(volume.Name);
+                }
+            }
+            try
+            {
+                return await BackgroundWork.UnheldThread(put).ConfigureAwait(false);
+            }
+            catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
+            {
+                if (volume is null || !volume.IsWorkedOn)
+                {
+                    throw;
+                }
+                if (await volume.AnswersAsync().ConfigureAwait(false))
+                {
+                    if (triedThere)
+                    {
+                        throw;
+                    }
+                    // It may have been said as the share was away, and heard only now that it is back: asked again of one that answers.
+                    triedThere = true;
+                }
+            }
+        }
+    }
+
+    /// <param name="encoding">What the text was written in; null for bytes put back as a file had them.</param>
+    private static void Write(string path, byte[] bytes, Encoding? encoding, bool makeFolder, bool ownersAlone)
+    {
+        (bool there, string target, UnixFileMode? mode) = Ready(path, makeFolder, ownersAlone);
         lock (Landing)
         {
             if (Landing.TryGetValue(target, out (Task<Exception?> Last, int Count, byte[] Bytes) earlier))
@@ -586,22 +718,10 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
                 before = Wrote is not null && File.Exists(target) ? Before(target) : null;
                 temporary = Put(target, bytes, mode, encoding);
             }
-            for (int attempt = 2; temporary is not null && attempt <= 3; attempt++)
+            if (temporary is { } waiting)
             {
-                await Task.Delay(HeldPause);
-                temporary = Placed(temporary, target) ? null : temporary;
-            }
-            if (temporary is not null)
-            {
-                await WhileHeldAsync(() =>
-                {
-                    using FileStream stream = new(target, FileMode.Open, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
-                    stream.Write(bytes);
-                    stream.SetLength(stream.Position);
-                    stream.Flush(flushToDisk: true);
-                });
-                File.Delete(temporary);
                 temporary = null;
+                await PlaceHeldAsync(waiting, target, bytes);
             }
             Wrote?.Invoke(path, before, bytes);
             return null;
@@ -617,18 +737,52 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
         }
         finally
         {
-            lock (Landing)
+            LetGoOfLanding(target);
+        }
+    }
+
+    /// <summary>Puts a save's written file in the place Windows refused it at first: the move tried again for a moment, then the
+    /// target written in place, one sharing no writes waited out. The written file goes however it ends.</summary>
+    private static async Task PlaceHeldAsync(string temporary, string target, byte[] bytes)
+    {
+        try
+        {
+            for (int attempt = 2; attempt <= 3; attempt++)
             {
-                if (Landing.TryGetValue(target, out (Task<Exception?> Last, int Count, byte[] Bytes) left))
+                await Task.Delay(HeldPause).ConfigureAwait(false);
+                if (Placed(temporary, target))
                 {
-                    if (left.Count == 1)
-                    {
-                        Landing.Remove(target);
-                    }
-                    else
-                    {
-                        Landing[target] = left with { Count = left.Count - 1 };
-                    }
+                    return;
+                }
+            }
+            await WhileHeldAsync(() =>
+            {
+                using FileStream stream = new(target, FileMode.Open, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
+                stream.Write(bytes);
+                stream.SetLength(stream.Position);
+                stream.Flush(flushToDisk: true);
+            }).ConfigureAwait(false);
+        }
+        finally
+        {
+            Forget(temporary);
+        }
+    }
+
+    /// <summary>A save no longer landing, whichever way it ended; those of its file after it are.</summary>
+    private static void LetGoOfLanding(string key)
+    {
+        lock (Landing)
+        {
+            if (Landing.TryGetValue(key, out (Task<Exception?> Last, int Count, byte[] Bytes) left))
+            {
+                if (left.Count == 1)
+                {
+                    Landing.Remove(key);
+                }
+                else
+                {
+                    Landing[key] = left with { Count = left.Count - 1 };
                 }
             }
         }

@@ -97,7 +97,7 @@ public sealed class QuerySqlTests : McpRig, IClassFixture<QuerySqlTests.Shop>, I
     public async Task An_agents_debug_state_reads_a_querys_SQL_as_it_opens_its_row()
     {
         await using McpClient client = await Start(["--mcp", shop.Folder], languageServer: false);
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = Shop.Stop + 1 });
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = Shop.Stop + 1 });
         JsonElement stop = await Call(client, McpTools.DebugStart);
         Assert.Equal("paused", stop.GetProperty("state").GetString());
         int query = stop.GetProperty("locals").EnumerateArray().Single(l => l.GetProperty("name").GetString() == "stocked").GetProperty("reference").GetInt32();
@@ -109,7 +109,7 @@ public sealed class QuerySqlTests : McpRig, IClassFixture<QuerySqlTests.Shop>, I
         Assert.True(read.GetProperty("name").GetString() == DapRows.QuerySql && sql.Contains("FROM \"Products\" AS \"p\"", StringComparison.Ordinal),
             $"The agent read the query's SQL row as: {read}");
         Assert.Equal(0, read.GetProperty("reference").GetInt32());
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
     }
 
     /// <summary>A query's row opened, its SQL row first among its members, unread.</summary>

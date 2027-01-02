@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Reads .NET Framework's types against modern .NET's for tools/framework-types.py, which gives it the packages of both:
+       which are gone, and which package brings the rest. A tool run by hand, never part of the app. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Passenger.FrameworkTypes</RootNamespace>
+  </PropertyGroup>
+</Project>

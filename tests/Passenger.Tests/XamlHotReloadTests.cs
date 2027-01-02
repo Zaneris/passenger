@@ -153,13 +153,31 @@ public sealed class XamlHotReloadTests : IClassFixture<XamlHotReloadTests.LiveTr
             Ui.WaitFor(() => window.LiveTree.Rows.Any(r => r.Element is { Type: "Button", Name: "Added" }), "the Live Visual Tree to show the button added");
             Shows(app, shell);
 
+            // Lines typed above a control and not applied, then applied: choosing it goes to where it is now, both times.
+            window.ApplySettings(window.Settings with { XamlWorkspace = true });
+            Ui.Settle();
+            int button = DeleteLine(window);
+            window.EditorArea.CodeEditor.GoTo(new TextPosition(button - 1, window.EditorArea.CodeEditor.Document.Snapshot.GetLine(button - 1).Length));
+            Ui.Press(window, "Enter");
+            Ui.Press(window, "Enter");
+            Assert.Equal(button + 2, DeleteLine(window));
+            ChosenGoesToItsXaml(window, "typed above it and not applied");
+            before = window.Debugger.LastApplied;
+            Ui.Run(window, AppActions.SaveAll);
+            HotReloadOutcome moved = Said(window, before);
+            Assert.True(moved.Result == HotReloadResult.Applied, $"The lines added above Delete did not apply: {moved.Said}");
+            ChosenGoesToItsXaml(window, "added above it and applied");
+            window.ApplySettings(window.Settings with { XamlWorkspace = false });
+            Ui.Settle();
+
             Typing.Replace(window, Pin, $"<TextBlok Text=\"typo\" />\n{Pin}");
             before = window.Debugger.LastApplied;
             Ui.Run(window, AppActions.SaveAll);
             HotReloadOutcome refused = Said(window, before);
             Refused(window, refused, window.BottomPanel.Problems.HotReloadProblems);
             Shows(app, shell);
-            Assert.Contains("TextBlok", window.Status ?? string.Empty, StringComparison.Ordinal);
+            Assert.True(window.HotReloadWaits?.English.Contains("TextBlok", StringComparison.Ordinal) == true && window.Status?.Contains("TextBlok", StringComparison.Ordinal) != true,
+                $"What a save could not bring in waits, the flame saying why, where it says {window.HotReloadWaits} and the status bar {window.Status}");
 
             // A refused edit in a control's own tag shows among that control's failures in the Live Visual Tree.
             Typing.Replace(window, "<Button x:Name=\"Delete\"", "<Button x:Name=\"Delete\" Fooo=\"1\"");
@@ -180,8 +198,35 @@ public sealed class XamlHotReloadTests : IClassFixture<XamlHotReloadTests.LiveTr
         }
     }
 
+    /// <summary>The line of the window's Delete button in the editor's text, from zero.</summary>
+    private static int DeleteLine(MainWindow window)
+    {
+        TextSnapshot text = window.EditorArea.CodeEditor.Document.Snapshot;
+        return text.GetPosition(text.ToString().IndexOf("<Button x:Name=\"Delete\"", StringComparison.Ordinal)).Line;
+    }
+
+    /// <summary>Delete chosen in the Live Visual Tree puts the caret on its element, and its source link goes there, with lines
+    /// <paramref name="added"/> (#4277).</summary>
+    private static void ChosenGoesToItsXaml(MainWindow window, string added)
+    {
+        LiveTreeView tree = window.LiveTree;
+        foreach (string name in (string[])["Greeting", "Delete"])
+        {
+            // The caret's own element, chosen once it has rested, comes before the person's choice.
+            Ui.Settle();
+            tree.Tree.SelectedItem = tree.Rows.First(r => r.Element.Name == name);
+            Ui.WaitFor(() => window.LiveDetails.Details?.Name == name, () => $"{name}'s details, lines {added} (shown: {window.LiveDetails.Details?.Name}; chosen: {(tree.Tree.SelectedItem as LiveTreeRow)?.Element.Name})");
+        }
+        Ui.Settle();
+        int line = DeleteLine(window);
+        Assert.True(window.EditorArea.CodeEditor.CaretPosition.Line == line, $"With lines {added}, Delete chosen put the caret on line {window.EditorArea.CodeEditor.CaretPosition.Line + 1}, not {line + 1}");
+        window.EditorArea.CodeEditor.GoTo(new TextPosition(0, 0));
+        Ui.Click(window.LiveDetails.GoToSource!);
+        Assert.True(window.EditorArea.CodeEditor.CaretPosition.Line == line, $"With lines {added}, Delete's source link went to line {window.EditorArea.CodeEditor.CaretPosition.Line + 1}, not {line + 1}");
+    }
+
     /// <summary>Under Run, with no debugger, a save of the window's XAML puts the edits into the running window, said in the
-    /// Run window; an edit the app's compiler refuses is said in the status bar with its line, and listed there in Problems.</summary>
+    /// Run window; an edit the app's compiler refuses waits, the flame saying why and Problems listing it at its line.</summary>
     private void A_running_apps_saved_xaml_shows_in_its_window_and_an_edit_its_compiler_refuses_is_said_at_its_line()
     {
         MainWindow window = project.Open(null, width: 1400, height: 900, languageServer: false);
@@ -193,13 +238,18 @@ public sealed class XamlHotReloadTests : IClassFixture<XamlHotReloadTests.LiveTr
             long shell = Ui.Await(app.TreeAsync(), "the app's tree").Roots.Single(r => r.Type == "MainWindow").Id;
 
             Edit(window);
-            Ui.Run(window, AppActions.SaveAll);
+            // An autosave leaves it waiting; Save, with the file saved already, brings it in.
+            Assert.True(window.EditorArea.SaveAll(), "The edited file was not saved");
+            Ui.Settle();
+            Assert.True(app.Xaml!.Changed && window.HotReloadWaits is not null, $"An autosave brought XAML into the app, or its flame says nothing waits ({window.HotReloadWaits})");
+            Ui.Run(window, AppActions.Save);
             Ui.WaitFor(() => RunSays(window, "Hot Reload: XAML changes applied: MainWindow.axaml (MainWindow)"), () => $"the Run window to say the XAML applied ({window.Status})");
             Shows(app, shell);
 
             Typing.Replace(window, Pin, $"<TextBlok Text=\"typo\" />\n{Pin}");
             Ui.Run(window, AppActions.SaveAll);
-            Ui.WaitFor(() => window.Status?.Contains("TextBlok", StringComparison.Ordinal) == true, () => $"the status bar to say why the edit did not apply ({window.Status})");
+            Ui.WaitFor(() => window.HotReloadWaits?.English.Contains("TextBlok", StringComparison.Ordinal) == true, () => $"the flame to say why the edit waits ({window.HotReloadWaits})");
+            Assert.DoesNotContain("TextBlok", window.Status ?? string.Empty, StringComparison.Ordinal);
             Refused(window, null, window.BottomPanel.Problems.HotReloadProblems);
             Shows(app, shell);
         }
@@ -384,7 +434,7 @@ public sealed class XamlHotReloadTests : IClassFixture<XamlHotReloadTests.LiveTr
             Typing.Replace(window, "    <Window.Styles>", "    <Window.Resources>\n        <SolidColorBrush x:Key=\"Twice\" Color=\"Red\" />\n"
                 + "        <SolidColorBrush x:Key=\"Twice\" Color=\"Blue\" />\n    </Window.Resources>\n    <Window.Styles>");
             Ui.Run(window, AppActions.SaveAll);
-            Ui.WaitFor(() => window.Status?.Contains("same key", StringComparison.Ordinal) == true, () => $"the status bar to say the resources' key is written twice ({window.Status})");
+            Ui.WaitFor(() => window.HotReloadWaits?.English.Contains("same key", StringComparison.Ordinal) == true, () => $"the flame to say the resources' key is written twice ({window.HotReloadWaits})");
             HoldsWhatItAdded(app);
         }
         finally

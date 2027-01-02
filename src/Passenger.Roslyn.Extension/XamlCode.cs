@@ -57,13 +57,15 @@ public sealed class XamlCodeSymbol : IExtensionWorkspaceMessageHandler<XamlCodeA
             return new SymbolsFound([], 0);
         }
         SyntaxTree tree = (await made.Document.GetSyntaxTreeAsync(cancellationToken).ConfigureAwait(false))!;
-        NamedSymbol named = SymbolNames.Named(made.Document.Project.Solution, symbol);
-        // Declared in the x:Code itself: at its place in the XAML.
-        if (symbol.Locations.FirstOrDefault(l => l.SourceTree == tree) is { } declared && made.WrittenAt(declared.SourceSpan.Start) is int written)
+        return new SymbolsFound([Placed(symbol) with { TypeNamed = SymbolNames.TypeNamed(symbol) is { } type ? Placed(type) : null }], 0);
+
+        // One declared in the x:Code itself is at its place in the XAML.
+        NamedSymbol Placed(ISymbol placed)
         {
-            named = named with { Path = message.Path, At = SyntaxReads.PlaceOf(SourceText.From(message.Text).Lines.GetLinePosition(written)), Generated = null };
+            NamedSymbol named = SymbolNames.Named(made.Document.Project.Solution, placed);
+            return placed.Locations.FirstOrDefault(l => l.SourceTree == tree) is { } declared && made.WrittenAt(declared.SourceSpan.Start) is int written
+                ? named with { Path = message.Path, At = SyntaxReads.PlaceOf(SourceText.From(message.Text).Lines.GetLinePosition(written)), Generated = null } : named;
         }
-        return new SymbolsFound([named], 0);
     }
 }
 
@@ -93,7 +95,7 @@ public sealed class XamlCodeSignatures : IExtensionWorkspaceMessageHandler<XamlC
             return new XamlCodeSignaturesFound(null);
         }
         SourceText text = await made.Document.GetTextAsync(cancellationToken).ConfigureAwait(false);
-        LspSignatureHelp? help = await CodedSignatureHelpHandler.SignaturesAsync(signatures, made.Document, text.Lines.GetLinePosition(position), markdown: true, cancellationToken).ConfigureAwait(false);
+        LspSignatureHelp? help = await CodedSignatureHelpHandler.SignaturesAsync(signatures, made.Document, text.Lines.GetLinePosition(position), message.Asked, markdown: true, cancellationToken).ConfigureAwait(false);
         return new XamlCodeSignaturesFound(help is null ? null : JsonSerializer.SerializeToElement(help, Written));
     }
 
@@ -115,7 +117,12 @@ public sealed class XamlCodeUses : IExtensionWorkspaceMessageHandler<XamlCodeUse
         {
             return new XamlCodeUsesFound([]);
         }
-        IReadOnlyList<XamlCodeEdit> uses = await made.NamingAsync(message.Id, cancellationToken).ConfigureAwait(false);
+        if (message.At is { } at)
+        {
+            return new XamlCodeUsesFound(made.DocumentAt(at) is int position && await SymbolNames.AtOrBeforeAsync(made.Document, position, cancellationToken).ConfigureAwait(false) is { } own
+                ? await made.NamingAsync(s => SymbolEqualityComparer.Default.Equals(SymbolNames.TypeNamed(s) ?? s, SymbolNames.TypeNamed(own) ?? own), cancellationToken).ConfigureAwait(false) : []);
+        }
+        IReadOnlyList<XamlCodeEdit> uses = await made.NamingAsync(s => MauiExpressionUses.Named(s, message.Id), cancellationToken).ConfigureAwait(false);
         if (!message.Elsewhere || await made.Document.Project.GetCompilationAsync(cancellationToken).ConfigureAwait(false) is not { } compilation
             || DocumentationCommentId.GetFirstSymbolForDeclarationId(message.Id, compilation) is not { } symbol)
         {
@@ -154,7 +161,7 @@ public sealed class XamlCodeRename : IExtensionWorkspaceMessageHandler<XamlCodeR
             return new XamlCodeRenamed([], []);
         }
         Solution before = made.Document.Project.Solution;
-        Solution after = await Renamer.RenameSymbolAsync(before, symbol, new SymbolRenameOptions(), message.Name, cancellationToken).ConfigureAwait(false);
+        Solution after = await Renamer.RenameSymbolAsync(before, SymbolNames.TypeNamed(symbol) ?? symbol, new SymbolRenameOptions(), message.Name, cancellationToken).ConfigureAwait(false);
         List<XamlCodeEdit> written = [];
         foreach (TextChange change in await after.GetDocument(made.Document.Id)!.GetTextChangesAsync(made.Document, cancellationToken).ConfigureAwait(false))
         {
@@ -288,9 +295,8 @@ internal sealed class XamlCodeDocument
     /// <summary>Where the blocks' code is in the document: each block's, and each block's usings at the file's top.</summary>
     public IEnumerable<TextSpan> Spans => [.. placed.Select(p => new TextSpan(p.Start, p.Block.Code.Length)), .. hoisted.Select(h => new TextSpan(h.Start, h.Length))];
 
-    /// <summary>Where the blocks name a symbol, by its documentation id (<see cref="MauiExpressionUses.Named"/>), as offsets of
-    /// the XAML: each name bound to it and each declaring it, in order.</summary>
-    public async Task<IReadOnlyList<XamlCodeEdit>> NamingAsync(string id, CancellationToken cancel)
+    /// <summary>Where the blocks name a symbol, as offsets of the XAML: each name bound to it and each declaring it, in order.</summary>
+    public async Task<IReadOnlyList<XamlCodeEdit>> NamingAsync(Func<ISymbol, bool> isIt, CancellationToken cancel)
     {
         SyntaxNode root = (await Document.GetSyntaxRootAsync(cancel).ConfigureAwait(false))!;
         List<XamlCodeEdit> found = [];
@@ -299,7 +305,7 @@ internal sealed class XamlCodeDocument
             foreach (SyntaxToken token in root.DescendantTokens(span).Where(t => t.IsKind(SyntaxKind.IdentifierToken) && span.Contains(t.Span)))
             {
                 if (await SymbolFinder.FindSymbolAtPositionAsync(Document, token.SpanStart, cancel).ConfigureAwait(false) is { } symbol
-                    && MauiExpressionUses.Named(symbol, id) && WrittenAt(token.SpanStart) is int start && WrittenAt(token.Span.End) is int end)
+                    && isIt(symbol) && WrittenAt(token.SpanStart) is int start && WrittenAt(token.Span.End) is int end)
                 {
                     found.Add(new XamlCodeEdit(start, end, string.Empty));
                 }
@@ -359,6 +365,10 @@ internal sealed class XamlCodeDocument
         {
             return null;
         }
+        if (code.IsWhole || code.DerivesWith is not null)
+        {
+            return Apart(project, page, code);
+        }
         Solution given = solution;
         solution = await WithoutCopiesAsync(project, path, cancel).ConfigureAwait(false);
         project = solution.GetProject(project.Id)!;
@@ -395,10 +405,41 @@ internal sealed class XamlCodeDocument
         return new XamlCodeDocument(document, [.. blocks.Select(b => (b.Item1 + head.Length, b.Item2))], [.. hoisted], copied);
     }
 
+    /// <summary>Code in a file of its own: a Web Forms page's in a class deriving from the page's, as ASP.NET compiles it, or a view's, whose
+    /// blocks are the whole file.</summary>
+    private static XamlCodeDocument Apart(Project project, INamedTypeSymbol page, XamlCode code)
+    {
+        StringBuilder text = new();
+        if (!code.IsWhole)
+        {
+            foreach (string space in code.DerivesWith!)
+            {
+                text.Append("using ").Append(space).Append(";\n");
+            }
+            text.Append("internal abstract class __PassengerPage : ").Append(page.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)).Append("\n{\n");
+        }
+        List<(int, XamlCodeBlock)> blocks = [];
+        foreach (XamlCodeBlock block in code.Blocks)
+        {
+            text.Append(block.Before);
+            blocks.Add((text.Length, block));
+            text.Append(block.Code).Append(block.After);
+        }
+        text.Append(code.IsWhole ? string.Empty : "}\n");
+        Document document = project.AddDocument("__PassengerPageCode.cs", SourceText.From(text.ToString(), Encoding.UTF8));
+        return new XamlCodeDocument(document, [.. blocks], [], new HashSet<string>());
+    }
+
     /// <summary>The projects holding a XAML file: the one it is an additional file of (MAUI's), else each C# project whose
-    /// folder it is under.</summary>
+    /// folder it is under, the nearest first, and of one folder's the one its code-behind is in: a web site's parts lie in one another, and
+    /// each may have a class of the same name.</summary>
     public static IEnumerable<Project> Holding(Solution solution, string path) => MauiExpressionDocument.ProjectOf(solution, path) is { } held ? [held]
-        : solution.Projects.Where(p => p.FilePath is { } file && PathNames.IsUnder(path, Path.GetDirectoryName(file)!) && p.Language == LanguageNames.CSharp);
+        : solution.Projects.Where(p => FolderOf(p) is { } folder && PathNames.IsUnder(path, folder) && p.Language == LanguageNames.CSharp)
+            .OrderByDescending(p => FolderOf(p)!.Length).ThenByDescending(p => p.Documents.Any(d => d.FilePath is { } code && PathNames.Same(code, path + ".cs")));
+
+    /// <summary>A project's folder: its file's, or, for a part of a web site, which has no file and so none in Roslyn, that of the assembly it
+    /// would be.</summary>
+    private static string? FolderOf(Project project) => Path.GetDirectoryName(project.FilePath ?? project.OutputFilePath);
 
     /// <summary>The project whose compilation has the page's class, of those holding the XAML file (<see cref="Holding"/>).</summary>
     private static async Task<(Project, INamedTypeSymbol)?> ProjectAsync(Solution solution, string path, string page, CancellationToken cancel)

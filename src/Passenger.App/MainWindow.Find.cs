@@ -45,12 +45,16 @@ public partial class MainWindow
             return find;
         }, Docking.ToolAnchor.BottomLeft)
         {
+            Purpose = ToolWindowPurposes.Find,
             Serves = ToolWindowServes.EveryFolder,
+            Comes = Docking.ToolWindowComes.WhenShown,
+            Leaves = Docking.ToolWindowLeaves.Emptied(() => find?.LetGo()),
             Action = AppActions.ShowFind,
             ActionTitle = ActionTitles.ShowFind,
             Tools = () => find?.Tabs,
             ExpandAll = () => Find.ExpandAll(),
             CollapseAll = () => Find.CollapseAll(),
+            Symbol = () => find?.Symbol,
         });
         // What the searches kept found in a file follows it while it is open; an unbuilt window has kept none.
         Editors.Opened += (_, document) =>
@@ -69,6 +73,7 @@ public partial class MainWindow
         // A file moved, here or with a folder another program moved, is where its usages are from then on.
         Editors.Moved += (_, move) => find?.Move(move.From, move.To);
         Editors.Followed += (_, move) => find?.Move(move.From, move.To);
+        assist.ReformattedWhole += (_, document) => AskReformatOnSave(document);
         assist.UsagesFound += (_, found) => IdeErrors.Observe(ShowUsagesAsync(found));
         actions!.Running += (_, running) =>
         {
@@ -150,10 +155,17 @@ public partial class MainWindow
     {
         (Words title, IReadOnlyList<LspLocation> locations, Words? note) = (found.Title, found.Usages, found.Note);
         int search = ++usageSearches;
+        ProjectSession searched = session;
         IReadOnlySet<string> generated = new HashSet<string>();
         if (session.CSharp is { } csharp)
         {
             (locations, generated) = await csharp.Generated.SetApartAsync(locations);
+        }
+        LspLocation[] parts = [.. (found.From?.Places ?? []).Where(place => GeneratedCode.IsCopy(DocumentUris.ToPath(place.Uri)))];
+        if (parts.Length > 0)
+        {
+            locations = [.. locations, .. parts.Where(part => !locations.Any(l => DocumentUris.Same(l.Uri, part.Uri) && l.Range.Start == part.Range.Start))];
+            generated = new HashSet<string>([.. generated, .. parts.Select(part => part.Uri)], StringComparer.Ordinal);
         }
         // Each file's path made canonical once, not once a usage: that asks the disk.
         Dictionary<string, string> paths = locations.Select(l => l.Uri).Distinct(StringComparer.Ordinal).ToDictionary(u => u, DocumentUris.ToPath, StringComparer.Ordinal);
@@ -163,7 +175,8 @@ public partial class MainWindow
                 OpenDocument? open = Editors.Find(file.Key);
                 return (file.Key, open?.Text.Snapshot, open?.Syntax?.Current, Editors.ParseOptions(file.Key), ProjectNameOf(file.Key), file.ToList());
             })];
-        List<Usage> usages = await BackgroundWork.Run(() =>
+        HashSet<(string, LspPosition)> declared = [.. (found.From?.Places ?? []).Select(place => (DocumentUris.ToPath(place.Uri), place.Range.Start))];
+        (List<Usage> usages, List<Usage> uses) = await BackgroundWork.Run(() =>
         {
             List<Usage> found = [];
             foreach ((string path, TextSnapshot? open, ParsedText? syntax, CSharpParseOptions parse, string project, List<LspLocation> here) in files)
@@ -188,36 +201,58 @@ public partial class MainWindow
                     LspRange range = here[i].Range;
                     TextPosition start = snapshot.GetPosition(offsets[i]);
                     int length = range.End.Line == range.Start.Line ? range.End.Character - range.Start.Character : 0;
-                    found.Add(new Usage(path, start.Line, start.Column, Math.Max(0, length), snapshot.GetLineText(start.Line), kinds[i], project)
+                    found.Add(new Usage(path, start.Line, start.Column, Math.Max(0, length), snapshot.GetLineText(start.Line), declared.Contains((path, range.Start)) ? UsageKind.Declaration : kinds[i], project)
                     {
                         Generated = generated.Contains(here[i].Uri),
                     });
                 }
             }
-            return Usage.ByLine(found);
+            return (Usage.ByLine(found), found.FindAll(usage => usage.Kind != UsageKind.Declaration));
         });
-        if (search != usageSearches)
+        if (search != usageSearches || session != searched)
         {
+            return;
+        }
+        // Go to Declaration on the declaration itself: to its one usage, or saying there is none, where no generator's part is to be offered.
+        if (found.From is { } from && uses.Count == 0 && parts.Length > 0)
+        {
+            from.Offer();
+            return;
+        }
+        if (found.From is not null && parts.Length == 0 && uses.Count < 2)
+        {
+            if (uses is [{ } only] && usagesAsked?.Stands(popups) != false)
+            {
+                NavigateTo(only.Path, new TextPosition(only.Line, only.Column));
+                if (note is not null)
+                {
+                    Say(note);
+                }
+            }
+            else if (uses.Count == 0)
+            {
+                Say(note is null ? AssistWords.NoUsagesFound : Clauses.Then(AssistWords.NoUsagesFound, note.Uncapitalized()));
+            }
             return;
         }
         if (found.PopupAt is { } at && usagesAsked is { Focused: CodeEditor editor } asked && editor == Editors.CodeEditor && asked.Stands(popups))
         {
-            ShowUsagesPopup(at, title, usages, note);
+            ShowUsagesPopup(at, title, usages, note, found);
             return;
         }
-        ShowInFind(title, usages, note);
+        ShowInFind(title, usages, note, found);
     }
 
     /// <summary>Show Usages' popup under the line of the offset it was asked at, placed as every popup at a line is: a usage
     /// chosen is gone to, and Open in Find Window lists them there, the keys back in the editor.</summary>
-    private void ShowUsagesPopup(int at, Words title, IReadOnlyList<Usage> usages, Words? note)
+    private void ShowUsagesPopup(int at, Words title, IReadOnlyList<Usage> usages, Words? note, UsagesFound found)
     {
         Navigation.UsagesPopup popup = new(title, usages, note?.Shown);
         popup.FindWindowRequested += (_, _) =>
         {
             assist.Close(popup);
             usagesAsked = null;
-            ShowInFind(title, usages, note);
+            ShowInFind(title, usages, note, found);
         };
         assist.ShowAtLine(popup, at, title, usage =>
         {
@@ -230,9 +265,9 @@ public partial class MainWindow
     }
 
     /// <summary>Usages in a tab of the Find window, which takes the keys where the person still waits for them.</summary>
-    private void ShowInFind(Words title, IReadOnlyList<Usage> usages, Words? note)
+    private void ShowInFind(Words title, IReadOnlyList<Usage> usages, Words? note, UsagesFound found)
     {
-        Find.Show(title, usages, note);
+        Find.Show(title, usages, note, found.Of, found.Declares);
         ShowToolWindow(ToolWindowIds.Find);
         // The usages take the keys where the person still waits for them, once a window just shown has laid out rows to take them.
         if (usagesAsked?.Stands(popups) == true)
@@ -243,12 +278,11 @@ public partial class MainWindow
         status.Text = Found(title, usages, note);
     }
 
-    /// <summary>What the status bar says of a search: how many usages it found (<see cref="Usage.Uses"/>), how many of them
-    /// are in generated code, and what it went without.</summary>
+    /// <summary>What the status bar says of a search: how many usages it found in the person's own code, how many more in
+    /// generated code (<see cref="Usage.Counted"/>), and what it went without.</summary>
     private static Words Found(Words title, IReadOnlyList<Usage> usages, Words? note)
     {
-        int generated = usages.Where(u => u.Generated).Sum(u => u.Uses);
-        int uses = usages.Sum(u => u.Uses);
+        (int uses, int generated) = Usage.Counted(usages);
         Words found = generated > 0 ? WindowWords.UsagesFoundGenerated(title, uses, generated) : WindowWords.UsagesFound(title, uses);
         return note is null ? found : Clauses.Then(found, note.Uncapitalized());
     }

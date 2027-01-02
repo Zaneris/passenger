@@ -7,9 +7,9 @@ using Passenger.Editor;
 
 namespace Passenger.App.CSharp;
 
-/// <summary>The frame of the refactoring dialogs: the refactoring's name in the title bar, the page's title and what to
-/// do above its options, and Cancel and Next below, with why the options will not do beside them. Next makes the
-/// refactoring with the options as they stand and closes the dialog with true once it is made; refused, the dialog
+/// <summary>The frame of the refactoring dialogs: the refactoring's name in the title bar and over what it does, its
+/// options, and Cancel and a button of that same name below, with why the options will not do beside them. The button makes
+/// the refactoring with the options as they stand and closes the dialog with true once it is made; refused, the dialog
 /// stays open saying why. Escape cancels.</summary>
 public abstract class RefactoringDialog : IdeWindow
 {
@@ -17,21 +17,21 @@ public abstract class RefactoringDialog : IdeWindow
     private readonly Decorator body = new();
     private bool running;
 
-    protected RefactoringDialog(Words title, Words page, Words description, double width = DialogWidths.Form)
+    protected RefactoringDialog(Words title, Words description, double width = DialogWidths.Form)
     {
         FormRows.Scope(this);
         this[ShownWords.TitleProperty] = title;
         DialogWidths.Fix(this, width);
 
-        NextButton = DialogFooter.Default(AssistWords.Next);
-        NextButton.Click += (_, _) => IdeErrors.Observe(Next());
+        MakeButton = DialogFooter.Default(title);
+        MakeButton.Click += (_, _) => IdeErrors.Observe(MakeNow());
         problem.Classes.Add(StyleClasses.Error);
         TextBlock about = new WrappingWords { [ShownWords.TextProperty] = description, Classes = { StyleClasses.Muted } };
-        Content = DialogFooter.Headed(page, about, body, DialogFooter.OkCancel(NextButton, () => Close(false), problem));
+        Content = DialogFooter.Headed(title, about, body, DialogFooter.OkCancel(MakeButton, () => Close(false), problem));
     }
 
     /// <summary>Makes the refactoring with the options as they stand.</summary>
-    public Button NextButton { get; }
+    public Button MakeButton { get; }
 
     /// <summary>Why the options will not do, or why the refactoring was refused, in the person's language; empty when neither.</summary>
     public string Problem => problem.Text ?? string.Empty;
@@ -46,29 +46,33 @@ public abstract class RefactoringDialog : IdeWindow
     /// <summary>Why the options as they stand will not do, checked as they change; null when they will.</summary>
     protected abstract Words? Check();
 
+    /// <summary>What <see cref="Check"/> has to say of what the person has finished writing: a part still being written is
+    /// refused by the button alone until it is left.</summary>
+    protected virtual Words? CheckWritten() => Check();
+
     /// <summary>The refactoring made with the options as they stand: null once it is, else why not.</summary>
     protected abstract Task<Words?> MakeAsync();
 
-    /// <summary>Checks the options again, for a dialog whose options just changed: Next refuses them while they will not do,
+    /// <summary>Checks the options again, for a dialog whose options just changed: the button refuses them while they will not do,
     /// saying why once the person has had a hand in them (the options it opens with say nothing yet).</summary>
     protected void Changed()
     {
         Words? why = Check();
-        Refuse(IsVisible ? why : null);
-        GreyNext(why);
+        Refuse(IsVisible && why is not null ? CheckWritten() : null);
+        GreyMake(why);
     }
 
     private void Refuse(Words? why)
     {
         ShownWords.Set(problem, TextBlock.TextProperty, why);
-        GreyNext(why);
+        GreyMake(why);
     }
 
-    /// <summary>Next greyed, saying why, while the options will not do or what it makes is under way.</summary>
-    private void GreyNext(Words? why) => ToolButtons.Grey(NextButton, why ?? (running ? Refusals.UnderWay : null));
+    /// <summary>The button greyed, saying why, while the options will not do or what it makes is under way.</summary>
+    private void GreyMake(Words? why) => ToolButtons.Grey(MakeButton, why ?? (running ? Refusals.UnderWay : null));
 
 
-    private async Task Next()
+    private async Task MakeNow()
     {
         if (running)
         {
@@ -80,7 +84,7 @@ public abstract class RefactoringDialog : IdeWindow
             return;
         }
         running = true;
-        GreyNext(null);
+        GreyMake(null);
         BackgroundWork.Begin();
         Words? refused;
         try
@@ -105,7 +109,7 @@ public abstract class RefactoringDialog : IdeWindow
     /// choice changes, the list framed and scrolling past <paramref name="highest"/>, under its column's title where given.</summary>
     protected ListBox CheckList(IReadOnlyList<CheckChoice> choices, out Control framed, Words? title = null, double highest = 240)
     {
-        ListBox list = CheckRows.List(choices, () => IdeErrors.Observe(Next()));
+        ListBox list = CheckRows.List(choices, () => IdeErrors.Observe(MakeNow()));
         list.SelectedIndex = choices.Count > 0 ? 0 : -1;
         foreach (CheckChoice choice in choices)
         {

@@ -17,7 +17,7 @@ namespace Passenger.App;
 /// double click the one clicked; a screen reader hears the picture by the node chosen; each edge runs the one way
 /// <see cref="GraphEdges.WayOf"/> lays, and the whole copies as Mermaid's text (<see cref="Mermaid"/>). UiRulesTests fails
 /// a graph drawn apart from it.</summary>
-public abstract class GraphPicture<TNode> : Control, IZoomed, IOwnKeys
+public abstract class GraphPicture<TNode> : Control, IZoomed, IOwnKeys, ITellsNodes
     where TNode : notnull
 {
     private Point? pressed;
@@ -56,6 +56,9 @@ public abstract class GraphPicture<TNode> : Control, IZoomed, IOwnKeys
 
     /// <summary>What it shows, in the graph's own units, which Fit shows whole.</summary>
     protected abstract Rect Drawn { get; }
+
+    /// <summary>The room in which Fit shows the whole graph as large as it is.</summary>
+    internal Size Whole => new(Drawn.Width + (2 * Gaps.Wide), Drawn.Height + (2 * Gaps.Wide));
 
     /// <summary>A node's name, as a screen reader hears the picture while it is chosen.</summary>
     protected abstract Words NameOf(TNode node);
@@ -156,7 +159,7 @@ public abstract class GraphPicture<TNode> : Control, IZoomed, IOwnKeys
 
     /// <summary>Fits the graph as it is next arranged, laid out anew: in view whole however large it came out, but no
     /// smaller than <see cref="FitsNoSmallerThan"/>.</summary>
-    protected void FitWhenArranged()
+    public void FitWhenArranged()
     {
         fitting = true;
         InvalidateArrange();
@@ -189,6 +192,9 @@ public abstract class GraphPicture<TNode> : Control, IZoomed, IOwnKeys
     public Rect? Shown(TNode node) => BoxOf(node) is { } box
         ? new Rect((box.X * View.Zoom) + View.Offset.X, (box.Y * View.Zoom) + View.Offset.Y, box.Width * View.Zoom, box.Height * View.Zoom)
         : null;
+
+    /// <summary>The nodes as the picture shows them now, each by its name and where it stands in the control.</summary>
+    IEnumerable<(Words Name, Rect Box)> ITellsNodes.Told => [.. Placed.Select(placed => (NameOf(placed.Node), Shown(placed.Node) ?? default))];
 
     /// <summary>Pans the least that shows the whole of a node, or its top left where it is larger than the view.</summary>
     public void Reveal(TNode node)
@@ -332,7 +338,12 @@ public abstract class GraphPicture<TNode> : Control, IZoomed, IOwnKeys
         if (pressed is { } from)
         {
             Vector moved = at - from;
-            dragged |= Docking.DragGesture.Drags(moved);
+            if (!dragged && Docking.DragGesture.Drags(moved))
+            {
+                dragged = true;
+                bool whole = fitted;
+                HeldDrag.Begin(this, () => Abandon(whole));
+            }
             if (dragged && (pressedNode is null || !Dragged(pressedNode, moved)))
             {
                 // Taken from a node's own part that took the press, so its click does not follow the drag.
@@ -349,6 +360,25 @@ public abstract class GraphPicture<TNode> : Control, IZoomed, IOwnKeys
             tipped = over;
             ShownWords.Set(this, ToolTip.TipProperty, over is null ? null : TipOf(over));
         }
+    }
+
+    /// <summary>A drag Escape ended: the node carried is back where it stood, or the picture where it was panned from.</summary>
+    private void Abandon(bool whole)
+    {
+        pressed = null;
+        if (pressedNode is { } node)
+        {
+            Abandoned(node);
+        }
+        pressedNode = default;
+        fitted = whole;
+        View.Offset = pressedOffset;
+        View.Place();
+    }
+
+    /// <summary>A node picked up is put back where it stood, its drag ended by Escape.</summary>
+    protected virtual void Abandoned(TNode node)
+    {
     }
 
     /// <summary>The press let go, wherever its release was taken.</summary>
@@ -455,4 +485,10 @@ public abstract class GraphPicture<TNode> : Control, IZoomed, IOwnKeys
 
         protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Group;
     }
+}
+
+/// <summary>A graph's picture, whatever its nodes are, told by them.</summary>
+public interface ITellsNodes
+{
+    IEnumerable<(Words Name, Rect Box)> Told { get; }
 }

@@ -12,10 +12,10 @@ using Passenger.Text;
 
 namespace Passenger.App.Web;
 
-/// <summary>One open JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile or YAML file's share of its language server:
-/// kept in step, marked with the diagnostics the server pulls or pushes (moved with the text between them), folded where
-/// the server finds its folds (HTML's), and, where the server finds colours (CSS's), a swatch in the gutter beside each
-/// line that writes one. Of one server only: a server started again gives the file a new one, so what asks the server
+/// <summary>One open JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile, YAML, GDScript or F# file's share of its language
+/// server: kept in step, marked with the diagnostics the server pulls or pushes (moved with the text between them), folded
+/// where the server finds its folds (HTML's), and, where the server finds colours (CSS's), a swatch in the gutter beside
+/// each line that writes one. Of one server only: a server started again gives the file a new one, so what asks the server
 /// asks <see cref="WebLanguages.For"/> each time.</summary>
 public sealed class WebDocument : IServerDocument, IDisposable
 {
@@ -29,8 +29,8 @@ public sealed class WebDocument : IServerDocument, IDisposable
     /// <summary>The file's checks held while its server starts: until it is connected, or cannot start.</summary>
     private OpenDocument.CheckHold? waiting;
 
-    /// <summary>The file's checks held, for the Dockerfile, YAML, TypeScript and GDScript servers, which push a file's diagnostics
-    /// after each change of it, from the change until a push answering it lands or TypeScript finds the text clean
+    /// <summary>The file's checks held, for the Dockerfile, YAML, TypeScript, GDScript and F# servers, which push a file's
+    /// diagnostics after each change of it, from the change until a push answering it lands or TypeScript finds the text clean
     /// (<see cref="QuietAsync"/>): what an agent's diagnostics and a screenshot wait for. Given up once its limit passes
     /// (<see cref="PushLimit"/>), the file is said to lack the server's answer until one lands.</summary>
     private OpenDocument.CheckHold? awaitingPush;
@@ -71,6 +71,7 @@ public sealed class WebDocument : IServerDocument, IDisposable
         this.document = document;
         Kind = kind;
         LanguageId = languageId;
+        CompiledByProjects = kind == WebServerKind.FSharp && Path.GetExtension(document.Path).ToUpperInvariant() is ".FS" or ".FSI";
         diagnostics = new ServerDiagnostics(document, Checker);
         // What a server before this one marked moves with the text until this one says otherwise.
         diagnostics.Adopt(before.Beside.Count + before.Passengers.Count == 0 ? document.Markers
@@ -255,22 +256,53 @@ public sealed class WebDocument : IServerDocument, IDisposable
         session = started;
         Tsserver = tsserver;
         this.native = native;
-        Lsp = started.Open(document.Path, document.Text, LanguageId);
+        Lsp = started.Open(document.Path, document.Text, LanguageId, document.Language.Told);
         Lsp.DiagnosticsPushed += OnPushed;
+        Lsp.Analyzed += OnAnalyzed;
         if (native is not null)
         {
             Lsp.Laying = cancel => Volatile.Read(ref laid) is { } layout ? native.TellAsync(started.Server, layout, cancel) : Task.CompletedTask;
         }
         TellIndentation();
+        Uncompiled = IsUncompiled() == true;
         AwaitPush();
         Refresh();
         Unreached();
     }
 
+    /// <summary>Whether the file is one its server checks only as a project's: F#'s source and signature files, never a script.</summary>
+    public bool CompiledByProjects { get; }
+
+    /// <summary>Whether no project compiles the file, so its server checks nothing in it and says nothing of it: it is waited
+    /// for no more, until one does (<see cref="ProjectsLoaded"/>).</summary>
+    public bool Uncompiled { get; private set; }
+
+    private bool? IsUncompiled() => CompiledByProjects && session?.Server.Compiles(document.Path) is { } compiles ? !compiles : null;
+
+    /// <summary>The server's projects moved on: a file none compiles is let go of, what was found in it before gone, and one
+    /// that a project compiles from now on told to the server again, which checks it only then. Whether that changed.</summary>
+    internal bool ProjectsLoaded()
+    {
+        if (IsUncompiled() is not { } uncompiled || uncompiled == Uncompiled)
+        {
+            return false;
+        }
+        Uncompiled = uncompiled;
+        if (uncompiled)
+        {
+            PushLanded();
+            Show([]);
+            return true;
+        }
+        AwaitPush();
+        Lsp?.TellAgain();
+        return true;
+    }
+
     /// <summary>Holds the file's checks until its server's push for the text as it stands (<see cref="awaitingPush"/>).</summary>
     private void AwaitPush()
     {
-        if (Lsp is null || !WebServers.Of(Kind).AwaitsPush || Kind == WebServerKind.TypeScript && !Tsserver)
+        if (Lsp is null || Uncompiled || !WebServers.Of(Kind).AwaitsPush || Kind == WebServerKind.TypeScript && !Tsserver)
         {
             return;
         }
@@ -340,6 +372,7 @@ public sealed class WebDocument : IServerDocument, IDisposable
         if (Lsp is { } lsp)
         {
             lsp.DiagnosticsPushed -= OnPushed;
+            lsp.Analyzed -= OnAnalyzed;
             lsp.Dispose();
         }
         Lsp = null;
@@ -404,8 +437,8 @@ public sealed class WebDocument : IServerDocument, IDisposable
 
     /// <summary>A push from the server, on its thread: taken on the window's, if it answers the text as it stands (the
     /// version it answers told as it arrived, <see cref="LspDocument.Pushed"/>), which lets the file's checks go unless it
-    /// came sooner after the text than its server answers one (a clean push is shown for any text); one for a text typed
-    /// over leaves them held for the next.</summary>
+    /// came sooner after the text than its server answers one (a clean push is shown for any text) or its server says when it
+    /// is done with one (<see cref="OnAnalyzed"/>); one for a text typed over leaves them held for the next.</summary>
     private void OnPushed(object? sender, EventArgs e)
     {
         if (sender is LspDocument lsp)
@@ -419,7 +452,7 @@ public sealed class WebDocument : IServerDocument, IDisposable
                     if (version == document.Text.Version)
                     {
                         Show(pushed);
-                        if (Stopwatch.GetElapsedTime(sentAt, arrived) >= (session?.Pushes.Rest ?? TimeSpan.Zero))
+                        if (session?.Pushes.SaysWhenDone != true && Stopwatch.GetElapsedTime(sentAt, arrived) >= (session?.Pushes.Rest ?? TimeSpan.Zero))
                         {
                             PushLanded();
                         }
@@ -428,6 +461,16 @@ public sealed class WebDocument : IServerDocument, IDisposable
             });
         }
     }
+
+    /// <summary>The server is done with a version, on its thread: the file's checks are let go where it is the text's as it
+    /// stands, after the pushes before it are shown.</summary>
+    private void OnAnalyzed(object? sender, int version) => UiThread.Post(() =>
+    {
+        if (sender == Lsp && version == document.Text.Version)
+        {
+            PushLanded();
+        }
+    });
 
     private void Pull(TimeSpan delay)
     {
@@ -491,13 +534,18 @@ public sealed class WebDocument : IServerDocument, IDisposable
         }
     }
 
-    /// <summary>The file's folds where its server answers them (<see cref="ServerFolds"/>), its diagnostics where its server
-    /// is asked for them (the rest push theirs), then its colours where it finds them, each for the text as it stands.</summary>
+    /// <summary>The file's folds where its server answers them (<see cref="ServerFolds"/>), an F# file's inlay hints, its
+    /// diagnostics where its server is asked for them (the rest push theirs), then its colours where it finds them, each for
+    /// the text as it stands.</summary>
     private async Task PullAsync(LspDocument lsp, CancellationToken cancel)
     {
         if (Folds is { } folds)
         {
             await folds.AskAsync(lsp, document.Text, cancel);
+        }
+        if (WebServers.Of(Kind).ShowsHints && session?.Server.Provides("inlayHintProvider") == true)
+        {
+            await ShowHintsAsync(lsp, cancel);
         }
         if (session?.Server.Provides("diagnosticProvider") == true && await diagnostics.PulledAsync(lsp, cancel) is { } pulled)
         {
@@ -516,6 +564,38 @@ public sealed class WebDocument : IServerDocument, IDisposable
             {
                 document.Swatches = Editors.ColourSwatches.Of(lsp, colours);
             }
+        }
+    }
+
+    /// <summary>Which kinds of inlay hint the editors show, as Settings has them: parameters' names, inferred types.</summary>
+    public Func<(bool Parameters, bool Types)> HintsShown { get; init; } = () => (true, true);
+
+    /// <summary>The file's inlay hints of the kinds the editors show, for the text as it stands, placed off the window's
+    /// thread; none asked for while they show neither.</summary>
+    private async Task ShowHintsAsync(LspDocument lsp, CancellationToken cancel)
+    {
+        (bool parameters, bool types) = HintsShown();
+        if (!parameters && !types)
+        {
+            document.InlayHints = [];
+            return;
+        }
+        (IReadOnlyList<LspInlayHint> hints, int hinted) = await lsp.InlayHintsAsync(cancel);
+        if (cancel.IsCancellationRequested || hinted != document.Text.Version)
+        {
+            return;
+        }
+        TextSnapshot text = document.Text.Snapshot;
+        HintList shown = await BackgroundWork.Run(() =>
+        {
+            ServerLines lines = ServerLines.Of(text);
+            return HintList.Of([.. hints.Where(hint => hint.Kind == Passenger.Lsp.InlayHintKind.Type ? types : parameters)
+                .Select(hint => new InlayHint(lines.OffsetOf(hint.Position), hint.Label.Trim(), hint.PaddingLeft, hint.PaddingRight,
+                    hint.Kind == Passenger.Lsp.InlayHintKind.Type ? Passenger.Editor.InlayHintKind.Type : Passenger.Editor.InlayHintKind.Parameter, hint))]);
+        }, cancel);
+        if (!cancel.IsCancellationRequested && hinted == document.Text.Version)
+        {
+            document.InlayHints = shown;
         }
     }
 

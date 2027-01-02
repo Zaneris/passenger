@@ -115,14 +115,18 @@ public sealed class DependencyMapTests
         static string Short(string id) => id[(id.LastIndexOf('.') + 1)..];
     }
 
-    private static ProjectId Add(AdhocWorkspace workspace, string name, string path, IReadOnlyList<ProjectReference> references, (string Name, string Text) file)
+    /// <summary>A project of files given by their names and texts, added to a workspace that is in memory alone.</summary>
+    internal static ProjectId Add(AdhocWorkspace workspace, string name, string path, IReadOnlyList<ProjectReference> references, params (string Name, string Text)[] files)
     {
         ProjectId id = ProjectId.CreateNewId();
         workspace.AddProject(ProjectInfo.Create(id, VersionStamp.Create(), name, name, LanguageNames.CSharp, filePath: path,
             compilationOptions: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary), parseOptions: new CSharpParseOptions(LanguageVersion.Latest),
             projectReferences: references, metadataReferences: [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)]));
-        workspace.AddDocument(DocumentInfo.Create(DocumentId.CreateNewId(id), file.Name, filePath: Path.Combine(Path.GetDirectoryName(path)!, file.Name),
-            loader: TextLoader.From(TextAndVersion.Create(SourceText.From(file.Text), VersionStamp.Create()))));
+        foreach ((string Name, string Text) file in files)
+        {
+            workspace.AddDocument(DocumentInfo.Create(DocumentId.CreateNewId(id), file.Name, filePath: Path.Combine(Path.GetDirectoryName(path)!, file.Name),
+                loader: TextLoader.From(TextAndVersion.Create(SourceText.From(file.Text), VersionStamp.Create()))));
+        }
         return id;
     }
 

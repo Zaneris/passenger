@@ -89,7 +89,7 @@ internal sealed partial class CodeActions
                 await Carry(document, offered[0], primary.Caret, name, id, asked, done, refactoring.Keep);
                 return;
             }
-            popups.ShowModal(new ChoicePopup(name, [.. offered.Select(a => new Choice(Words.Verbatim(a.Title), string.Empty, a))]), primary.Caret, name,
+            popups.ShowModal(new ChoicePopup(name, [.. offered.Select(a => new Choice(ServerTitles.Shown(a.Title), string.Empty, a))]), primary.Caret, name,
                 choice => choice?.Value is CodeAction chosen ? Carry(document, chosen, primary.Caret, name, id, null, done, refactoring.Keep) : Task.CompletedTask);
         }
         catch (LanguageServerFailed failed)
@@ -198,8 +198,8 @@ internal sealed partial class CodeActions
 
     /// <summary>Safe Delete of the symbol at the caret (its declaration or a use of it): the server's definition says
     /// where it is declared, the file's syntax what deleting it takes out, and the server's usages with the XAML that names
-    /// it what would break. With no usage outside the declaration it is deleted at once; with some, they are listed first
-    /// and it is deleted only if the person says Delete Anyway.</summary>
+    /// it what would break. With no usage outside the declaration it is deleted at once; with some, or where a project that may
+    /// hold some did not load, they are listed first and it is deleted only if the person says Delete Anyway.</summary>
     public async Task SafeDelete()
     {
         if (context.Ask(SafeDeleting) is null || context.Editors.Active is not { } document)
@@ -230,7 +230,7 @@ internal sealed partial class CodeActions
         }
         try
         {
-            if (doomed.Uses.Count > 0 && !await DeleteAnyway(doomed))
+            if ((doomed.Uses.Count > 0 || doomed.Without is not null) && !await DeleteAnyway(doomed))
             {
                 context.Say(AssistWords.SafeDeleteLeft(Declared(doomed.Removal)));
                 return;
@@ -258,27 +258,24 @@ internal sealed partial class CodeActions
             caret = waited.MapOffset(caret);
         }
         LspDocument lsp = context.Now(document);
-        (Declaration? found, Words? whyNot) = await DeclaredAsync(lsp, caret);
-        if (found is null)
+        (Declaration? declared, Words? whyNot) = await DeclaredAsync(lsp, caret);
+        if (declared is null)
         {
             return (null, whyNot);
         }
-        (string path, OpenDocument? open, ParsedText syntax, ServerLines lines, int at, Removal removal) = found;
+        (string path, OpenDocument? open, ParsedText syntax, ServerLines lines, int at, Removal removal) = declared;
         // The open file followed from the text read, so what is typed while the usages come is carried.
         ChangeTracker? tracker = open is null ? null : new ChangeTracker(open.Text);
         try
         {
+            using AskedPlace asked = context.Asked(document, caret);
+            IReadOnlyList<LspLocation> found = await context.Languages.UsesAsync(lsp, asked);
+            Dictionary<string, string> paths = DocumentUris.ToPaths(found.Select(r => r.Uri));
             // What uses it from inside what goes with it (a recursive call, a constructor of a type) goes too.
-            IReadOnlyList<LspLocation> referenced = await lsp.ReferencesAsync(caret);
-            IReadOnlyList<LspLocation> inXaml = await context.Languages.Xaml.CodeUsesAsync(document, lsp, caret);
-            IReadOnlyList<LspLocation> inScenes = await context.Languages.CSharp.GodotUsesAsync(document, lsp, caret);
-            Dictionary<string, string> paths = DocumentUris.ToPaths([.. referenced.Select(r => r.Uri), .. inXaml.Select(r => r.Uri), .. inScenes.Select(r => r.Uri)]);
-            List<LspLocation> uses = [.. referenced
-                .Concat(inScenes)
+            List<LspLocation> uses = [.. found
                 .Where(r => paths[r.Uri] != path || !removal.Range.Contains(lines.OffsetOf(r.Range.Start)))
-                .Concat(inXaml)
                 .OrderBy(r => paths[r.Uri], StringComparer.Ordinal).ThenBy(r => r.Range.Start.Line).ThenBy(r => r.Range.Start.Character)];
-            return (new Doomed(path, open, tracker, syntax.Text, at, removal, uses), null);
+            return (new Doomed(path, open, tracker, syntax.Text, at, removal, uses, context.UsesWithout(path, DeclarationReach.Of(syntax, at))), null);
         }
         catch
         {
@@ -321,7 +318,8 @@ internal sealed partial class CodeActions
     /// <summary>A declaration Safe Delete would take out, as <see cref="DeclaredAsync"/> found it.</summary>
     private sealed record Declaration(string Path, OpenDocument? Open, ParsedText Syntax, ServerLines Lines, int At, Removal Removal);
 
-    /// <summary>Asks whether to delete what is still used, listing each usage that would break by its file, line and code.</summary>
+    /// <summary>Asks whether to delete what is still used, listing each usage that would break by its file, line and code, or may be,
+    /// saying what the list went without.</summary>
     private async Task<bool> DeleteAnyway(Doomed doomed)
     {
         if (TopLevel.GetTopLevel(Editor) is not Window owner)
@@ -353,8 +351,9 @@ internal sealed partial class CodeActions
             rows.Children.Add(code);
         }
         int count = doomed.Uses.Count;
-        Words text = AssistWords.UsagesWouldBreak(Declared(doomed.Removal).Capitalized(), count);
-        ScrollViewer list = new() { MaxHeight = 220, Content = rows, Margin = new Thickness(0, 0, 0, Gaps.Tight) };
+        Words text = count > 0 ? AssistWords.UsagesWouldBreak(Declared(doomed.Removal).Capitalized(), count) : AssistWords.NoUsageFoundOf(Declared(doomed.Removal));
+        text = doomed.Without is { } without ? Words.Joined("\n\n", count > 0 ? [without, text] : [text, without]) : text;
+        ScrollViewer? list = count == 0 ? null : new() { MaxHeight = 220, Content = rows, Margin = new Thickness(0, 0, 0, Gaps.Tight) };
         return await new ConfirmDialog(SafeDeleting, text, AssistWords.DeleteAnyway, detail: list) { Lasting = false }.ShowDialog<bool>(owner);
     }
 
@@ -412,10 +411,13 @@ internal sealed partial class CodeActions
         {
             return RefactorOutcome.Refused(SharedWords.Failed(SafeDeleting, RefusedException.Of(error)));
         }
-        Words deleted = doomed.Uses.Count == 0 ? AssistWords.Deleted(Declared(removal)) : AssistWords.DeletedLeaving(Declared(removal), doomed.Uses.Count);
+        Words deleted = With(doomed.Uses.Count == 0 ? AssistWords.Deleted(Declared(removal)) : AssistWords.DeletedLeaving(Declared(removal), doomed.Uses.Count), doomed.Without);
         return new RefactorOutcome(deleted, null,
             [new RefactoredFile(doomed.Path, RefactoredChange.Changed, [.. Enumerable.Range(first + 1, last - first + 1)])], []);
     }
+
+    /// <summary>What a refactoring came to, then what of the uses it went by it was <paramref name="without"/>.</summary>
+    private static Words With(Words said, Words? without) => without is null ? said : Clauses.Then(said, without.Uncapitalized());
 
     private static Words SafeDeleting => ActionTitles.SafeDelete.TrimmedEnd('…');
 
@@ -423,8 +425,9 @@ internal sealed partial class CodeActions
     public static Words Declared(Removal removal) => AssistWords.TheDeclared(removal.Kind.Replace(' ', '_'), Words.Verbatim(removal.Name));
 
     /// <summary>What Safe Delete takes out: the declaring file (its document when open, followed from when its usages were
-    /// asked for), its text then, where the name is in it, what goes, and the usages that would break.</summary>
-    public sealed record Doomed(string Path, OpenDocument? Open, ChangeTracker? Tracker, TextSnapshot Text, int Offset, Removal Removal, IReadOnlyList<LspLocation> Uses) : IDisposable
+    /// asked for), its text then, where the name is in it, what goes, the usages that would break, and what they were found without, where
+    /// a project that may use it did not load.</summary>
+    public sealed record Doomed(string Path, OpenDocument? Open, ChangeTracker? Tracker, TextSnapshot Text, int Offset, Removal Removal, IReadOnlyList<LspLocation> Uses, Words? Without) : IDisposable
     {
         public void Dispose() => Tracker?.Dispose();
     }

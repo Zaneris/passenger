@@ -83,7 +83,7 @@ public sealed class McpBlazorTests : McpRig, IAsyncLifetime
     {
         await using McpClient client = await Start(["--mcp", app], languageServer: false);
         int line = Array.FindIndex(Counter.Split('\n'), l => l.Contains("currentCount = 41;", StringComparison.Ordinal)) + 1;
-        JsonElement set = Assert.Single((await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Pages/Counter.razor", ["line"] = line })).EnumerateArray());
+        JsonElement set = Assert.Single((await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Pages/Counter.razor", ["line"] = line })).EnumerateArray());
         Assert.Equal("set", set.GetProperty("status").GetString());
         port.LetGo();
         await Call(client, McpTools.DebugStart, new() { ["configuration"] = "Wasm: http", ["waitSeconds"] = 180 });
@@ -94,7 +94,7 @@ public sealed class McpBlazorTests : McpRig, IAsyncLifetime
         Assert.Contains(state.GetProperty("locals").EnumerateArray(), l => l.GetProperty("name").GetString() == "this");
         await Call(client, McpTools.DebugStep, new() { ["kind"] = "over" });
         Assert.Equal("41", (await Call(client, McpTools.DebugEvaluate, new() { ["expression"] = "currentCount" })).GetProperty("value").GetString());
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
     }
 
     /// <summary>A component whose loop adds each turn's number, the thirteenth pausing at a line of its own, and a name it shows.</summary>
@@ -138,34 +138,34 @@ public sealed class McpBlazorTests : McpRig, IAsyncLifetime
         int done = Array.FindIndex(lines, l => l.Contains("currentCount++;", StringComparison.Ordinal)) + 1;
         string counter = Path.Combine("Pages", "Counter.razor");
         Dictionary<string, object?> counting = new() { ["path"] = "Pages/Counter.razor", ["line"] = counted, ["condition"] = "i > 10", ["hitCondition"] = "==4", ["logMessage"] = "first {i}" };
-        await Call(client, McpTools.BreakpointSet, counting);
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Pages/Counter.razor", ["line"] = paused });
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Pages/Counter.razor", ["line"] = done, ["suspend"] = false });
+        await Call(client, McpTools.DebugBreakpoint, counting);
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Pages/Counter.razor", ["line"] = paused });
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Pages/Counter.razor", ["line"] = done, ["suspend"] = false });
         port.LetGo();
         await Call(client, McpTools.DebugStart, new() { ["configuration"] = "Wasm: http", ["waitSeconds"] = 180 });
         JsonElement state = default;
         await Until(async () => (state = await Call(client, McpTools.DebugState)).GetProperty("state").GetString() == "paused", "the page's component to stop at its loop's pause");
         Assert.StartsWith($"{counter}:{paused}:", state.GetProperty("location").GetString(), StringComparison.Ordinal);
 
-        await Call(client, McpTools.BreakpointSet, new(counting) { ["logMessage"] = "second \\{{i}\\} {name} {name,nq} {i,h}" });
-        JsonElement doubled = (await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Pages/Counter.razor", ["line"] = paused, ["logMessage"] = "{{i}}" }))
+        await Call(client, McpTools.DebugBreakpoint, new(counting) { ["logMessage"] = "second \\{{i}\\} {name} {name,nq} {i,h}" });
+        JsonElement doubled = (await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Pages/Counter.razor", ["line"] = paused, ["logMessage"] = "{{i}}" }))
             .EnumerateArray().Single(b => b.GetProperty("line").GetInt32() == paused);
         string? refused = doubled.TryGetProperty("message", out JsonElement message) ? message.GetString() : null;
         Assert.True(refused == DisplayFormat.Misread("{{i}}")?.English, $"The tracepoint writing a brace as {{{{ was taken, to log what it was not meant to, or refused saying something else: {doubled}");
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Pages/Counter.razor", ["line"] = paused, ["remove"] = true });
-        await Call(client, McpTools.DebugContinue, new() { ["waitSeconds"] = 60 });
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Pages/Counter.razor", ["line"] = paused, ["remove"] = true });
+        await Call(client, McpTools.DebugStep, new() { ["kind"] = "continue", ["waitSeconds"] = 60 });
         string location = (await Call(client, McpTools.DebugState)).GetProperty("location").GetString()!;
         string i = (await Call(client, McpTools.DebugEvaluate, new() { ["expression"] = "i" })).GetProperty("value").GetString()!;
         Assert.True(location.StartsWith($"{counter}:{counted}:", StringComparison.Ordinal) && i == "14",
             $"The breakpoint counting where i > 10 stopped at {location} with i {i}, not on its fourth such hit at line {counted} with i 14");
-        await Call(client, McpTools.DebugContinue, new() { ["waitSeconds"] = 5 });
+        await Call(client, McpTools.DebugStep, new() { ["kind"] = "continue", ["waitSeconds"] = 5 });
         string said = string.Empty;
-        await Until(async () => (said = Text(await Call(client, McpTools.Output, new() { ["of"] = "debug" }))).Contains("Breakpoint reached", StringComparison.Ordinal),
+        await Until(async () => (said = Text(await Call(client, McpTools.RunOutput, new() { ["of"] = "debug" }))).Contains("Breakpoint reached", StringComparison.Ordinal),
             "the breakpoint that neither stops nor logs to be reached");
         // The logged line is said with its tracepoint's place after it, as every debugger's is.
         Assert.True(said.Contains("second {14} \"Ada\" Ada 0x0000000e" + Passenger.App.ToolWindows.ConsoleSink.PlaceApart + $"Counter.razor:{counted}\n", StringComparison.Ordinal) && !said.Contains("first 1", StringComparison.Ordinal)
             && said.Contains($"Breakpoint reached at Counter.razor:{done}", StringComparison.Ordinal),
             $"The page's console did not say the edited message at the stop, then where the breakpoint that neither stops nor logs was reached: {said}");
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
     }
 }

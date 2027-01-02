@@ -53,6 +53,10 @@ public abstract class Table
     /// <summary>What a cell shows of a change not yet written: written over, in a row added or in one deleted.</summary>
     public virtual CellMark MarkOf(int row, int column) => CellMark.None;
 
+    /// <summary>Why a cell's value doesn't fit its column, which marks it as an error is marked and is its tip; null where it
+    /// fits, or where the table doesn't tell.</summary>
+    public virtual Words? WhyUnfit(int row, int column) => null;
+
     /// <summary>What a row's number shows of the changes not yet written in it.</summary>
     public virtual CellMark RowMark(int row) => CellMark.None;
 
@@ -73,8 +77,17 @@ public abstract class Table
     /// <summary>The table as its file has it, whatever order it is shown in.</summary>
     public virtual Table Unsorted => this;
 
+    /// <summary>The table a filter narrowed its rows from, of the same columns, which a grid leaves as wide: itself where none did.</summary>
+    public virtual Table NarrowedFrom => this;
+
     /// <summary>Whether a cell stands for a field its row lacks (a document's), drawn muted apart from any value, null too.</summary>
     public virtual bool IsAbsent(int row, int column) => false;
+
+    /// <summary>Whether a cell holds no value at all, whose NULL is drawn muted and in italics, apart from a text of those letters.</summary>
+    public virtual bool IsNull(int row, int column) => false;
+
+    /// <summary>What its rows' order with no sort is called, as the cells' menu offers it.</summary>
+    public virtual Words UnsortedTitle => TableWords.FileOrder;
 
     /// <summary>The column its rows are sorted by and which way; null in the file's own order.</summary>
     public virtual (int Column, bool Descending)? Sort => null;

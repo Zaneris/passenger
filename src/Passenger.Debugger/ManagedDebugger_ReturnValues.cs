@@ -50,6 +50,7 @@ public partial class ManagedDebugger
     private void WatchReturns(ICorDebugThread thread, ICorDebugILFrame frame, int start, int end)
     {
         EndReturnWatch();
+        _readWatch = null;
         if (RangeOf(frame) is not { } range || frame is not ICorDebugNativeFrame native || FindModule(frame.Function.Module) is not { } module
             || native.TryGetCode(out ICorDebugCode? code) is not Cor.S_OK || code is not ICorDebugCode3 returns)
         {
@@ -60,6 +61,9 @@ public partial class ManagedDebugger
         // An awaited call's value is what its await gives, read where the await gives it, after any wait.
         List<ModuleMetadataReader.AwaitedCall> awaits = [.. module.MetadataReader.AwaitedCalls(frame.Function.Token, start, end, version)];
         List<WatchedCall> calls = [];
+        // The runtime looks for a call in the IL it has, which the recorder moved: there what was recorded of each says its value.
+        bool moved = Moved(module, frame.Function.Token);
+        List<(int Offset, int Token, string Method)> read = [];
         foreach (ModuleMetadataReader.CallSite call in module.MetadataReader.CallSites(frame.Function.Token, start, end, version))
         {
             // A call before the stop has run already: the one the stop is right after (a step out's) included.
@@ -70,6 +74,11 @@ public partial class ManagedDebugger
                 || module.MetadataReader.DescribeCall(call.Token) is not { ReturnType: not "void" }
                 || given < 0 && (IsCompilersOwn(called) || IsCompilersAccessor(module, called, call.Token)))
             {
+                continue;
+            }
+            if (moved)
+            {
+                read.Add((call.Offset, call.Token, MethodLabel(called)));
                 continue;
             }
             uint[] offsets = new uint[4];
@@ -87,6 +96,7 @@ public partial class ManagedDebugger
                 calls.Add(new WatchedCall(breakpoint, call.Offset, MethodLabel(called)));
             }
         }
+        WatchReads(thread, frame, module, version, read);
         _returnWatch = calls.Count == 0 ? null : new ReturnWatch(thread.Id, range, calls);
     }
 
@@ -98,6 +108,7 @@ public partial class ManagedDebugger
         {
             _returnWatch = watch with { ThreadId = thread.Id, Frame = range };
         }
+        FollowReads(thread);
         if (_returnedThread is not null)
         {
             _returnedThread = thread.Id;
@@ -149,6 +160,10 @@ public partial class ManagedDebugger
             return;
         }
         int token = frame.Function.Token;
+        if (Moved(module, token) && await TakeRecordedReturn(thread))
+        {
+            return;
+        }
         (int ip, CorDebugMappingResult mapping) = frame.IP;
         int? version = module.MetadataReader.VersionOf(frame);
         if (module.MetadataReader.GetStartAndEndSequencePointIlOffsetsForIlOffset(token, ip, version) is not var (start, end))
@@ -288,10 +303,22 @@ public partial class ManagedDebugger
         return true;
     }
 
-    /// <summary>What the call at an IL offset of a frame returned, read from the registers; null when the frame is not
-    /// right after that call.</summary>
-    private static ICorDebugValue? Read(ICorDebugILFrame frame, int callOffset) =>
-        frame is ICorDebugILFrame3 returns && returns.TryGetReturnValueForILOffset(checked((uint)callOffset), out ICorDebugValue? value) is Cor.S_OK ? value : null;
+    /// <summary>What the call at an IL offset of a frame returned, read from the registers, one returned by reference as what
+    /// it refers to, so a struct is known for one before code is run to box it (#3817); null when the frame is not right after
+    /// that call.</summary>
+    private static ICorDebugValue? Read(ICorDebugILFrame frame, int callOffset)
+    {
+        if (frame is not ICorDebugILFrame3 returns || returns.TryGetReturnValueForILOffset(checked((uint)callOffset), out ICorDebugValue? value) is not Cor.S_OK)
+        {
+            return null;
+        }
+        return Referred(value);
+    }
+
+    /// <summary>What a reference to a variable refers to; the value itself for any other, or for one that refers to nothing.</summary>
+    private static ICorDebugValue Referred(ICorDebugValue value) =>
+        value is ICorDebugReferenceValue { Type: CorElementType.BYREF, IsNull: false } byReference && byReference.TryDereference(out ICorDebugValue? referred) is Cor.S_OK
+            ? referred : value;
 
     private async Task Take(ICorDebugThread thread, ICorDebugValue value, string method)
     {
@@ -323,14 +350,9 @@ public partial class ManagedDebugger
     private sealed record Unboxed(string Method, ICorDebugType Type, byte[] Bytes, string TypeName, string AliasType);
 
     /// <summary>A value read without running the program: a reference kept by a strong handle, a primitive kept as its bytes,
-    /// a struct as its bytes for <see cref="Box"/>, one returned by reference as what it refers to; a value that cannot be
-    /// read, kept as lost, saying why.</summary>
+    /// a struct as its bytes for <see cref="Box"/>; a value that cannot be read, kept as lost, saying why.</summary>
     private (ReturnedValue? Kept, Unboxed? Unboxed) Taken(ICorDebugValue value, string method)
     {
-        if (value is ICorDebugReferenceValue { Type: CorElementType.BYREF, IsNull: false } byReference)
-        {
-            value = byReference.Dereference();
-        }
         ICorDebugType type = value.ExactType;
         string typeName = GetCorDebugTypeFriendlyName(type);
         string aliasType = AliasTypeName(type);
@@ -391,10 +413,10 @@ public partial class ManagedDebugger
     }
 
     /// <summary>A test's hold's wait (<see cref="HoldsBoxes"/>, <see cref="HoldsAsyncSteps"/>), before <paramref name="what"/>
-    /// runs code in the program: System.Console's Read run on the thread, which returns only once the program is given input.</summary>
+    /// runs code in the program: Console's Read run on the thread, which returns only once the program is given input.</summary>
     internal async Task HoldForInput(ICorDebugThread thread, Words what)
     {
-        ModuleInfo console = _modules.Values.FirstOrDefault(module => module.ModuleName == "System.Console.dll")
+        ModuleInfo console = _modules.Values.FirstOrDefault(module => module.ModuleName == Runtime.ConsoleLibrary)
             ?? throw new DebuggerException(DebuggerWords.ConsoleNotLoaded(what));
         IMetaDataImport metadata = console.Module.GetMetaDataInterface<IMetaDataImport>();
         mdTypeDef type = metadata.FindTypeDefByNameOrNull("System.Console", mdToken.Nil) ?? throw new DebuggerException(DebuggerWords.ConsoleTypeMissing);
@@ -409,11 +431,12 @@ public partial class ManagedDebugger
 
     /// <summary>A call the compiler wrote rather than the user: an await's (GetAwaiter, IsCompleted, GetResult, or a
     /// runtime-async method's AsyncHelpers.Await), an interpolated string's or one of its own helpers' (an inline array's
-    /// element, which a params span's arguments are written to), whose values no one asked for.</summary>
+    /// element, which a params span's arguments are written to), or a conversion the code doesn't write, whose values no one
+    /// asked for.</summary>
     private static bool IsCompilersOwn(ModuleMetadataReader.CalledMethod called)
     {
         string type = CSharpTypeNames.WithoutTypeArguments(called.DeclaringType) ?? "";
-        return called.Name == "GetAwaiter" || type.EndsWith("Awaiter", StringComparison.Ordinal) || type.EndsWith("Awaitable", StringComparison.Ordinal)
+        return called.Name is "GetAwaiter" or "op_Implicit" || type.EndsWith("Awaiter", StringComparison.Ordinal) || type.EndsWith("Awaitable", StringComparison.Ordinal)
             || type.EndsWith("MethodBuilder", StringComparison.Ordinal) || type is "DefaultInterpolatedStringHandler" or "AsyncHelpers" or "<PrivateImplementationDetails>";
     }
 
@@ -422,8 +445,8 @@ public partial class ManagedDebugger
     private bool IsCompilersAccessor(ModuleInfo module, ModuleMetadataReader.CalledMethod called, int token) =>
         called.Name.StartsWith("get_", StringComparison.Ordinal) && ResolveCalledMethod(module, token) is var (owner, method) && owner.MetadataReader.IsCompilerGenerated(method);
 
-    /// <summary>The method a call names as its row names it: a property's accessor by the property, a local function by its
-    /// own name, anything else by its name and "()".</summary>
+    /// <summary>The method a call names as its row names it: a property's accessor by the property, an operator by its sign, a
+    /// local function by its own name, anything else by its name and "()".</summary>
     private static string MethodLabel(ModuleMetadataReader.CalledMethod called)
     {
         string name = called.Name;
@@ -431,7 +454,7 @@ public partial class ManagedDebugger
         {
             return name[4..];
         }
-        return $"{FrameNames.WrittenName(name, called.WrittenIn)}()";
+        return CSharpOperators.SignOf(name, called.ReturnType) ?? $"{FrameNames.WrittenName(name, called.WrittenIn)}()";
     }
 
     /// <summary>The return values' rows, at the top of the frame a step stopped in.</summary>
@@ -479,8 +502,18 @@ public partial class ManagedDebugger
             result.Add(new VariableInfo { Name = name, EvaluateName = evaluateName, Value = "null", Type = returned.TypeName, VariablesReference = 0 });
             return;
         }
-        // Opening to the object itself, not the handle, which is the step's to let go, not the stop's.
-        await WithFailureHandling(result, name, async () => result.Add(await ValueRow(name, evaluateName, handle, threadId, stackDepth, opens: handle.Dereference)));
+        // Opens by a handle of its own, which goes with the stop's rows: the object read without one is void once another row runs code.
+        await WithFailureHandling(result, name, async () =>
+        {
+            ICorDebugHandleValue? opened = null;
+            VariableInfo row = await ValueRow(name, evaluateName, handle, threadId, stackDepth,
+                opens: () => opened = ((ICorDebugHeapValue2)handle.Dereference()).CreateHandle(CorDebugHandleType.HANDLE_STRONG));
+            if (opened is not null && !ReferenceEquals(_variableManager.GetReference(row.VariablesReference)?.ObjectValue, opened))
+            {
+                opened.TryDispose();
+            }
+            result.Add(row);
+        });
     }
 
     /// <summary>The name of the row of what a call returned, by its method's label (<see cref="MethodLabel"/>), in words.</summary>
@@ -550,6 +583,7 @@ public partial class ManagedDebugger
 
     private void EndReturnWatch()
     {
+        _recorder?.Write64(RecorderLayout.Header.Stepped, 0);
         if (_returnWatch is not { } watch)
         {
             return;

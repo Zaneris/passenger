@@ -7,6 +7,11 @@
         <target state="translated" state-qualifier="leveraged-mt">läuft als 32-Bit-Programm (x86)</target>
         <note>How a 32-bit program runs on 64-bit Windows, as what Passenger cannot do with one says it, after "it" or the program's name.</note>
       </trans-unit>
+      <trans-unit id="RunsAsX64">
+        <source>runs as an x64 program</source>
+        <target state="translated" state-qualifier="leveraged-mt">läuft als x64-Programm</target>
+        <note>How an x64 program runs on Arm64 Windows or Apple silicon, by emulation, as what Passenger cannot do with one says it, after "it" or the program's name.</note>
+      </trans-unit>
       <trans-unit id="Unreadable32Bit">
         <source>process {id} runs as a 32-bit (x86) program, whose runtime's reader of its memory this 64-bit Passenger cannot load</source>
         <target state="translated" state-qualifier="leveraged-mt">Prozess {id} läuft als 32-Bit-Programm (x86), dessen Runtime-Speicherleser dieser 64-Bit-Passenger nicht laden kann</target>
@@ -21,6 +26,11 @@
         <source>process {id}</source>
         <target state="translated" state-qualifier="leveraged-mt">Prozess {id}</target>
         <note>A process named by its number alone, where its program could not be read.</note>
+      </trans-unit>
+      <trans-unit id="NeedsAdministrator">
+        <source>it runs as another account or with an administrator's rights, so Passenger attaches to it only when started as an administrator</source>
+        <target state="translated" state-qualifier="leveraged-mt">es läuft unter einem anderen Konto oder mit Administratorrechten, daher kann sich Passenger nur anfügen, wenn es als Administrator gestartet wurde</target>
+        <note>Why the debugger can't attach to a program Windows keeps from Passenger (a site in IIS), said after "Cannot attach to w3wp:" and in the tip of its row in Attach to Process.</note>
       </trans-unit>
     </body>
   </file>

@@ -1,0 +1,142 @@
+{
+  "name": "Web Forms in Visual Basic",
+  "scopeName": "text.html.webforms.vb",
+  "injections": {
+    "L:meta.page.cs.webforms - (meta.embedded.webforms, comment.block.webforms, meta.directive.rest.webforms)": {
+      "patterns": [
+        {
+          "include": "text.html.webforms#comment"
+        },
+        {
+          "include": "text.html.webforms#directive-rest"
+        },
+        {
+          "include": "text.html.webforms#builder"
+        },
+        {
+          "include": "text.html.webforms#code-cs"
+        }
+      ]
+    },
+    "L:text.html.webforms.vb - (meta.page.cs.webforms, meta.embedded.webforms, comment.block.webforms, meta.directive.webforms)": {
+      "patterns": [
+        {
+          "include": "text.html.webforms#comment"
+        },
+        {
+          "include": "#directive"
+        },
+        {
+          "include": "text.html.webforms#builder"
+        },
+        {
+          "include": "text.html.webforms#code-vb"
+        }
+      ]
+    }
+  },
+  "patterns": [
+    {
+      "include": "text.html.webforms#script-said-cs"
+    },
+    {
+      "include": "text.html.webforms#script-vb"
+    },
+    {
+      "include": "text.html.webforms#control"
+    },
+    {
+      "include": "text.html.basic"
+    }
+  ],
+  "repository": {
+    "directive": {
+      "comment": "The page's own, which may say its language.",
+      "name": "meta.directive.webforms",
+      "begin": "(<%)\\s*(@)\\s*([A-Za-z]+(?!\\s*=))?",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.other.delimiter.webforms"
+        },
+        "2": {
+          "name": "keyword.other.delimiter.webforms"
+        },
+        "3": {
+          "name": "keyword.other.directive.webforms"
+        }
+      },
+      "end": "%>",
+      "endCaptures": {
+        "0": {
+          "name": "keyword.other.delimiter.webforms"
+        }
+      },
+      "patterns": [
+        {
+          "comment": "The language the directive says, to the page's end.",
+          "name": "meta.page.cs.webforms",
+          "begin": "(?i)\\b(language)\\s*=\\s*([\"']?(?:c#|cs|csharp)(?![\\w#])[\"']?)",
+          "beginCaptures": {
+            "1": {
+              "name": "entity.other.attribute-name.html"
+            },
+            "2": {
+              "name": "string.quoted.double.html"
+            }
+          },
+          "end": "(?!)",
+          "patterns": [
+            {
+              "name": "meta.directive.rest.webforms",
+              "begin": "\\G",
+              "end": "%>",
+              "endCaptures": {
+                "0": {
+                  "name": "keyword.other.delimiter.webforms"
+                }
+              },
+              "patterns": [
+                {
+                  "match": "\"[^\"]*\"",
+                  "name": "string.quoted.double.html"
+                },
+                {
+                  "match": "'[^']*'",
+                  "name": "string.quoted.single.html"
+                },
+                {
+                  "match": "[A-Za-z_][\\w:.-]*",
+                  "name": "entity.other.attribute-name.html"
+                }
+              ]
+            },
+            {
+              "include": "text.html.webforms#script-said-vb"
+            },
+            {
+              "include": "text.html.webforms#script-cs"
+            },
+            {
+              "include": "text.html.webforms#control"
+            },
+            {
+              "include": "text.html.basic"
+            }
+          ]
+        },
+        {
+          "match": "\"[^\"]*\"",
+          "name": "string.quoted.double.html"
+        },
+        {
+          "match": "'[^']*'",
+          "name": "string.quoted.single.html"
+        },
+        {
+          "match": "[A-Za-z_][\\w:.-]*",
+          "name": "entity.other.attribute-name.html"
+        }
+      ]
+    }
+  }
+}

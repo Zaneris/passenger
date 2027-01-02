@@ -1,5 +1,7 @@
+using Passenger.Core;
 using Passenger.Xaml;
 using Passenger.Xaml.Dialects;
+using Passenger.Xaml.Features;
 using Passenger.Xaml.Projects;
 
 namespace Passenger.UnitTests.Xaml;
@@ -18,7 +20,8 @@ public class XamlUrisTests
         ("a maui file has no uri its build names it by", A_maui_file_has_no_uri_its_build_names_it_by),
         ("an include in a library's XAML names the file in the project its library was built from, however written", An_include_in_a_librarys_xaml_names_the_file_in_the_project_its_library_was_built_from_however_written),
         ("an include of an assembly the project references names that library's file, and one of its own or a referenced project's none", An_include_of_an_assembly_the_project_references_names_that_librarys_file_and_one_of_its_own_or_a_referenced_projects_none),
-        ("an include reaching a share's, a device's or an automounted path names no file, however it is written", An_include_reaching_a_shares_a_devices_or_an_automounted_path_names_no_file_however_it_is_written));
+        ("an include reaching a share's, a device's or an automounted path names no file, however it is written", An_include_reaching_a_shares_a_devices_or_an_automounted_path_names_no_file_however_it_is_written),
+        ("a path names its file where that moved, written as it was, and one to another project is told", A_path_names_its_file_where_that_moved_written_as_it_was_and_one_to_another_project_is_told));
 
     private void A_wpf_page_in_a_folder_named_c_sharp_is_named_by_a_pack_uri_whose_folder_is_no_fragment()
     {
@@ -89,6 +92,35 @@ public class XamlUrisTests
                 $"The include {source} names {project.ResolveSource(source, page)}, which reading the XAML would ask the disk of, reaching the share's host or the device");
         }
         Assert.Equal(XamlFiles.PathOf(Path.Combine("Styles", "Theme.axaml")), project.ResolveSource("/Styles/Theme.axaml", page));
+    }
+
+    /// <summary>Each path as it is written, and as it is once Styles was renamed Look, Main.xaml moved into Views, C#.xaml to a name with
+    /// a hash of its own, and Gone.xaml to the library's folder (#4288).</summary>
+    private void A_path_names_its_file_where_that_moved_written_as_it_was_and_one_to_another_project_is_told()
+    {
+        string lib = Path.GetFullPath(Path.Combine(XamlFiles.Folder, "..", "Shared"));
+        string At(string path) => XamlFiles.PathOf(path.Replace('/', Path.DirectorySeparatorChar));
+        (string, string)[] moves = [(At("Styles"), At("Look")), (At("Main.xaml"), At("Views/Main.xaml")), (At("A&B.xaml"), At("Look/F#.xaml")), (At("Gone.xaml"), Path.Combine(lib, "Gone.xaml"))];
+        SourceProject[] projects = [new(XamlFiles.Folder, XamlFiles.Folder, "App"), new(lib, lib, "Shared")];
+        HashSet<string> there = new(PathNames.Comparer) { At("Look/Colors.xaml"), At("Views/Main.xaml"), At("Look/F#.xaml"), At("Kept.xaml"), Path.Combine(lib, "Gone.xaml"), Path.Combine(lib, "Base.xaml") };
+
+        foreach ((string file, string attribute, string written, string? now) in ((string, string, string, string?)[])[
+            ("App.xaml", "Source", "Styles/Colors.xaml", "Look/Colors.xaml"), ("App.xaml", "Source", "/Styles/Colors.xaml", "/Look/Colors.xaml"),
+            ("App.xaml", "Source", "avares://App/Styles/Colors.xaml", "avares://App/Look/Colors.xaml"), ("App.xaml", "Source", "ms-appx:///Styles/Colors.xaml", "ms-appx:///Look/Colors.xaml"),
+            ("App.xaml", "Source", "pack://application:,,,/App;component/Styles/Colors.xaml", "pack://application:,,,/App;component/Look/Colors.xaml"),
+            ("App.xaml", "Source", "pack://application:,,,/Styles/Colors.xaml", "pack://application:,,,/Look/Colors.xaml"), ("App.xaml", "StartupUri", "Main.xaml", "Views/Main.xaml"),
+            ("App.xaml", "Source", "/App;component/A&amp;B.xaml", "/App;component/Look/F%23.xaml"), ("Views/Main.xaml", "Source", "Styles/Colors.xaml", "../Look/Colors.xaml"),
+            ("Views/Main.xaml", "Source", "Kept.xaml", "../Kept.xaml"), ("Views/Main.xaml", "Source", "/Kept.xaml", null), ("App.xaml", "Text", "Main.xaml", null), ("App.xaml", "Source", "Styles/None.xaml", null),
+            ("App.xaml", "Source", "/Shared;component/Base.xaml", null), ("App.xaml", "Source", "{StaticResource Styles/Colors.xaml}", null)])
+        {
+            string text = $"<Page {attribute}=\"{written}\" />";
+            (IReadOnlyList<Passenger.Text.TextEdit> edits, IReadOnlyList<string> left) = XamlSources.Followed(text, At(file), moves, projects, there.Contains);
+            string followed = edits.Aggregate(text, (at, edit) => at.Remove(edit.Start, edit.Length).Insert(edit.Start, edit.Text));
+            Assert.True(followed == $"<Page {attribute}=\"{now ?? written}\" />" && left.Count == 0, $"{file}'s {attribute} {written} became {followed}, left [{string.Join(", ", left)}]");
+        }
+        (IReadOnlyList<Passenger.Text.TextEdit> none, IReadOnlyList<string> told) = XamlSources.Followed("<Page Source=\"/Gone.xaml\" />", At("App.xaml"), moves, projects, there.Contains);
+        Assert.Empty(none);
+        Assert.Equal(["/Gone.xaml"], told);
     }
 
     private static readonly string Fluent = Path.Combine(XamlFiles.Folder, "..", "packages", "Avalonia.Themes.Fluent.dll");

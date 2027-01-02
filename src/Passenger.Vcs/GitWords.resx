@@ -14,19 +14,19 @@
   </resheader>
   <data name="BinarySame" xml:space="preserve">
     <value>{name} is binary, and as the last commit has it</value>
-    <comment>A binary file's change, as the status bar says it of the file shown; {name} the file's name; it is as the last commit has it.</comment>
+    <comment>A binary file's change, said in its diff's place; {name} the file's name; it is as the last commit has it.</comment>
   </data>
   <data name="BinaryNew" xml:space="preserve">
     <value>{name} is a new binary file of {bytes, plural, one {# byte} other {# bytes}}</value>
-    <comment>A binary file's change, as the status bar says it of the file shown; {name} the file's name, {bytes} its size; the last commit has none.</comment>
+    <comment>A binary file's change, said in its diff's place; {name} the file's name, {bytes} its size; the last commit has none.</comment>
   </data>
   <data name="BinaryDeleted" xml:space="preserve">
     <value>{name}, a binary file of {bytes, plural, one {# byte} other {# bytes}} in the last commit, is deleted</value>
-    <comment>A binary file's change, as the status bar says it of the file shown; {name} the file's name, {bytes} its size in the last commit.</comment>
+    <comment>A binary file's change, said in its diff's place; {name} the file's name, {bytes} its size in the last commit.</comment>
   </data>
   <data name="BinaryDiffers" xml:space="preserve">
     <value>Binary files differ: {name} is {now, plural, one {# byte} other {# bytes}} now and {before, plural, one {# byte} other {# bytes}} in the last commit</value>
-    <comment>A binary file's change, as the status bar says it of the file shown; {name} the file's name, {now} and {before} its sizes.</comment>
+    <comment>A binary file's change, said in its diff's place; {name} the file's name, {now} and {before} its sizes.</comment>
   </data>
   <data name="NotCommittedYet" xml:space="preserve">
     <value>Not committed yet</value>
@@ -116,6 +116,14 @@
     <value>The stash "{stash}" is no longer in the list: it was popped or dropped since the list was read</value>
     <comment>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {stash} the stash's message.</comment>
   </data>
+  <data name="BranchMoved" xml:space="preserve">
+    <value>{branch} names another commit than when the branches were read, so it was not deleted</value>
+    <comment>Why a branch was not deleted, as a sentence the status bar shows: another program committed on it since.</comment>
+  </data>
+  <data name="BranchThereAgain" xml:space="preserve">
+    <value>a branch {branch} is there again</value>
+    <comment>Why an Undo could not bring a deleted branch back: one of its name was made since. After a colon.</comment>
+  </data>
   <data name="SubmoduleLeft" xml:space="preserve">
     <value>{name} was left as it is: a submodule's own changes are rolled back in it</value>
     <comment>What Rollback left, as the status bar says it; {name} the submodule's name.</comment>
@@ -147,6 +155,22 @@
   <data name="NotInstalled" xml:space="preserve">
     <value>git is not installed</value>
     <comment>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; no git found.</comment>
+  </data>
+  <data name="NothingNewClosing" xml:space="preserve">
+    <value>Passenger is closing, so Git starts nothing new</value>
+    <comment>Why a git was not started: the window that is Passenger's last has closed, and what Git was doing in the repository is being ended.</comment>
+  </data>
+  <data name="NotFetched" xml:space="preserve">
+    <value>The file's text is not on this computer yet, and the repository it is fetched from could not be reached</value>
+    <comment>Why Git could not read a file: the repository was cloned without its files (git clone --filter), each fetched as it is first needed, and it could not be. Shown after what was refused for it, or alone.</comment>
+  </data>
+  <data name="NotFetchedUntrusted" xml:space="preserve">
+    <value>The file's text is not on this computer yet, and Git reaches no remote in a folder you have not trusted</value>
+    <comment>Why Git could not read a file in a folder not trusted: the repository was cloned without its files (git clone --filter), each fetched as it is first needed, which Passenger lets Git do only once the folder is trusted.</comment>
+  </data>
+  <data name="UnreadUnsaid" xml:space="preserve">
+    <value>Git could not read it, and did not say why</value>
+    <comment>Why Git could not say what a commit, a branch or its index holds, where Git gave no words of its own; shown after what was refused for it, or alone.</comment>
   </data>
   <data name="FilterUnsaid" xml:space="preserve">
     <value>The folder is not trusted, and git could not say which of the files it stores through a filter, which runs only once the folder is trusted</value>
@@ -479,6 +503,18 @@
   <data name="SideFromStash" xml:space="preserve">
     <value>Changes from stash</value>
     <comment>A conflict's side as the Conflicts dialog and the merge window name it; the stash's.</comment>
+  </data>
+  <data name="SidesPutBack" xml:space="preserve">
+    <value>Your uncommitted changes, set aside and put back, conflict with {branch}. Git keeps them in {stash} too.</value>
+    <comment>What the conflicts are of, over the Conflicts dialog's list of files: a merge, rebase or update set the person's uncommitted changes aside, finished, and putting them back conflicted. {branch} is the branch checked out, {stash} git's name of the stash (stash@{0}).</comment>
+  </data>
+  <data name="SideUncommitted" xml:space="preserve">
+    <value>Your uncommitted changes</value>
+    <comment>A conflict's side as the merge window names it: the person's own changes, which a merge, rebase or update had set aside.</comment>
+  </data>
+  <data name="SideBranchNow" xml:space="preserve">
+    <value>Branch {branch} as it is now</value>
+    <comment>A conflict's side as the merge window names it: the branch checked out, with what the merge, rebase or update brought in. {branch} is its name.</comment>
   </data>
   <data name="SidesConflicts" xml:space="preserve">
     <value>The following files have conflicts:</value>

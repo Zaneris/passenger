@@ -17,11 +17,11 @@ public sealed partial class PassengerTools
     /// <summary>The most rows a query answers.</summary>
     private const int MostRows = 1000;
 
-    [McpServerTool(Name = McpTools.Database, Title = "DB Deck's databases", ReadOnly = true), Description(
+    [McpServerTool(Name = McpTools.DatabaseRead, Title = "DB Deck's databases", ReadOnly = true), Description(
         "DB Deck's connections, read-only. Alone: each connection with its kind, database and where it was found. " +
         "With connection (its name): its databases and each schema's tables, views and routines, and the folder's files DuckDB reads by the paths a query names; with table too ([schema.]name, a routine's or a file's), " +
         "its columns, keys, indexes and triggers, and a view's, routine's or trigger's definition; with sql, a query's rows (at most rows; MongoDB's in its shell's words, db.orders.find({…})), " +
-        "any statement but a read refused. database reads another database of the connection's server.")]
+        "any statement but a read refused. database_read reads another database of the connection's server.")]
     public Task<object> Database(string? connection = null, string? database = null, string? table = null, string? sql = null, int rows = 100,
         CancellationToken cancel = default) => OnUi<object>(cancel, async () =>
     {
@@ -30,18 +30,37 @@ public sealed partial class PassengerTools
         // Looked at every 50 ms: the folder's database files are those its walk lists.
         await Until(() => !Session.Index.IsWalking, IndexLimit, cancel);
         await window.DatabasesFoundAsync().WaitAsync(cancel);
-        // Connections of one name are each listed, and found, by a name told apart from the others'.
         IReadOnlyList<DatabaseSource> sources = controller.Sources;
-        string[] names = [.. DatabaseController.NamesApart(sources).Select(n => n.English)];
         if (connection is null)
         {
-            return new DatabaseConnections([.. sources.Select((s, at) => new DatabaseConnectionInfo(Masked(names[at]), s.Engine.Title.English, Masked(s.Database),
+            TellMarksGone(controller, sources);
+            return new DatabaseConnections([.. sources.Select(s => new DatabaseConnectionInfo(Masked(s.Named.English), s.Engine.Title.English, Masked(s.Database),
                 s.Found ?? "made by hand", s.Mark == DatabaseMark.None ? null : s.Mark.ToString()))]);
         }
-        int chosen = Array.IndexOf(names, connection) is >= 0 and int exact ? exact : Array.FindIndex(names, n => n.Equals(connection, StringComparison.OrdinalIgnoreCase));
-        DatabaseSource named = chosen >= 0 ? sources[chosen]
-            : sources.Where(s => s.Name == connection).ToArray() is [var only] ? only
-            : throw new InvalidOperationException($"No connection {connection} in DB Deck: {McpTools.Database} with no connection lists them, each by a name of its own");
+        DatabaseSource named = Readable(controller, sources, connection);
+        // Read-only on the database's side too: DuckDB's in its read-only transaction, the person's console writing on beside it.
+        DatabaseSource reading = (database is { Length: > 0 } other ? named.In(other) : named) with { Mark = DatabaseMark.ReadOnly };
+        string? folder = Session.Folder;
+        Func<string, string> mask = said => ContainerSecrets.InSaid(said, folder);
+        AgentCall.Say($"Reading {named.Named.English}");
+        controller.Hold(named);
+        // Not held: the agent's answer, which its call waits for; nothing drawn changes.
+        return sql is not null ? await BackgroundWork.Unheld(() => QueryAsync(reading, sql, Math.Clamp(rows, 1, MostRows), mask, folder, cancel), cancel)
+            : table is not null ? await BackgroundWork.Unheld(() => DescribeAsync(reading, table, mask, cancel), cancel)
+            : HeldHolds(await BackgroundWork.Unheld(() => HoldsAsync(reading, cancel), cancel));
+    });
+
+    /// <summary>The connection of a name as an agent may read it: refused where none or several have the name, where it waits
+    /// for the folder's trust or for the person, and where it is a file the agent doesn't reach.</summary>
+    private DatabaseSource Readable(DatabaseController controller, IReadOnlyList<DatabaseSource> sources, string connection)
+    {
+        DatabaseSource named = ConnectionNames.By(sources, connection) switch
+        {
+            [var only] => only,
+            [] => throw new InvalidOperationException($"No connection {connection} in DB Deck: {McpTools.DatabaseRead} with no connection lists them, each by a name of its own"),
+            var several => throw new InvalidOperationException($"Several connections of DB Deck are named {connection}: {string.Join("; ", several.Select(s => Masked(s.Named.English)))}. Give one of these names whole"),
+        };
+        TellMarksGone(controller, [named]);
         if (window.WhyNotOpened(named) is { } why)
         {
             throw new InvalidOperationException(why.English);
@@ -56,17 +75,19 @@ public sealed partial class PassengerTools
         {
             throw new RefusedException(Refusals.OutOfReach(full, Session.Folder, changes: false));
         }
-        // Read-only on the database's side too: DuckDB's in its read-only transaction, the person's console writing on beside it.
-        DatabaseSource reading = (database is { Length: > 0 } other ? named.In(other) : named) with { Mark = DatabaseMark.ReadOnly };
-        string? folder = Session.Folder;
-        Func<string, string> mask = said => ContainerSecrets.InSaid(said, folder);
-        AgentCall.Say($"Reading {named.Name}");
-        controller.Hold(named);
-        // Not held: the agent's answer, which its call waits for; nothing drawn changes.
-        return sql is not null ? await BackgroundWork.Unheld(() => QueryAsync(reading, sql, Math.Clamp(rows, 1, MostRows), mask, folder, cancel), cancel)
-            : table is not null ? await BackgroundWork.Unheld(() => DescribeAsync(reading, table, mask, cancel), cancel)
-            : HeldHolds(await BackgroundWork.Unheld(() => HoldsAsync(reading, cancel), cancel));
-    });
+        return named;
+    }
+
+    /// <summary>Has the answer say which of these connections the folder's shared file no longer marks as the person last saw
+    /// them, until they close the notice of it.</summary>
+    private void TellMarksGone(DatabaseController controller, IEnumerable<DatabaseSource> sources)
+    {
+        string[] gone = [.. sources.Where(s => controller.MarkGone(s) != DatabaseMark.None).Select(s => $"{Masked(s.Named.English)} was marked {controller.MarkGone(s)}")];
+        if (gone.Length > 0 && AgentCall.Current is { } told)
+        {
+            told.TellToo($"{string.Join("; ", gone)} until the folder's shared connections took it off: ask the person before anything is written there.");
+        }
+    }
 
     /// <summary>A connection's databases, and each schema of the one it opens with its tables (which of them are partitioned,
     /// a partition standing under its table as DB Deck's tree has it), views and routines, and the folder's files DuckDB

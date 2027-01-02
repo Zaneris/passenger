@@ -63,6 +63,10 @@ public sealed record VimResult(bool Taken, SelectionSet? Selections = null, IRea
     /// step of undo, the session's a step after them.</summary>
     public bool ResumesInsert { get; init; }
 
+    /// <summary>Whether the caret is to be brought into sight anew where it stands, as many rows and columns round it as the
+    /// options now keep.</summary>
+    public bool Reveals { get; init; }
+
     /// <summary>The last of <see cref="Edits"/>, or null with none.</summary>
     public EditPlan? Edit => Edits is { Count: > 0 } edits ? edits[^1] : null;
 
@@ -2280,13 +2284,14 @@ public sealed partial class Vim(VimRegisters registers)
             }
             else if (change.Visual is { } extent)
             {
-                // A visual change takes as much again from each caret, its count its own.
-                times = extent.Mode == VimMode.VisualBlock || keys.Contains(">") || keys.Contains("<") ? change.Count : 0;
+                // A visual change takes as much again from each caret, its count its own, which a block's, a shift and CTRL-A or CTRL-X go on by.
+                times = extent.Mode == VimMode.VisualBlock || keys.Contains(">") || keys.Contains("<") || keys.Contains(VimKeys.CtrlA) || keys.Contains(VimKeys.CtrlX) ? change.Count : 0;
                 Mode = extent.Mode;
                 IReadOnlyList<Selection> from = extent.Mode == VimMode.VisualBlock ? [carets.Primary] : carets.Items;
                 regions = [.. from.Select(c => FromExtent(text, c.Caret, extent, view))];
                 visualPrimary = extent.Mode == VimMode.VisualBlock ? 0 : carets.PrimaryIndex;
                 visualAims = [.. regions.Select(_ => -1)];
+                againAtEnd = extent.ToEnd;
                 againAims = [.. from.Select(c => AimOf(text, c.Caret, view.Indent.TabWidth))];
                 carets = ShowVisual(text, view).Selections!;
             }

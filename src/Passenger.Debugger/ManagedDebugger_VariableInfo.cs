@@ -19,11 +19,48 @@ namespace Passenger.Debugger;
 
 public partial class ManagedDebugger
 {
-    /// <summary>A frame's rows: its arguments, then its locals, those its state machine or closure hoists among them.</summary>
+    /// <summary>A frame's rows: its arguments, then its locals, those its state machine or closure hoists among them, without
+    /// what Razor made for a component's markup (<see cref="RazorNames"/>).</summary>
     private async Task AddFrameVariables(ModuleInfo module, ICorDebugFunction function, List<VariableInfo> result, ThreadId threadId, FrameStackDepth stackDepth)
     {
-        ICorDebugValue? hoisted = await AddArguments(module, function, result, threadId, stackDepth);
-        await AddLocalVariables(module, function, result, threadId, stackDepth, hoisted);
+        List<VariableInfo> named = [];
+        ICorDebugValue? hoisted = await AddArguments(module, function, named, threadId, stackDepth);
+        await AddLocalVariables(module, function, named, threadId, stackDepth, hoisted);
+        if (named.Exists(static v => v.Name.StartsWith("__", StringComparison.Ordinal)))
+        {
+            string method = module.Module.GetMetaDataInterface<IMetaDataImport>().GetMethodProps(function.Token).szMethod;
+            string? file = module.MetadataReader.VisibleSequencePoints(function.Token) is [var first, ..] ? first.Document : null;
+            named.RemoveAll(v => RazorNames.IsMade(v.Name, v.Type, method, file));
+        }
+        result.AddRange(named);
+        await AddStaticLocals(module, function, result, threadId, stackDepth);
+    }
+
+    /// <summary>The Static locals of a Visual Basic method, which its compiler keeps as fields of the method's type.</summary>
+    private async Task AddStaticLocals(ModuleInfo module, ICorDebugFunction function, List<VariableInfo> result, ThreadId threadId, FrameStackDepth stackDepth)
+    {
+        foreach ((mdFieldDef field, string name, bool shared) in module.MetadataReader.StaticLocalsOf(function.Token))
+        {
+            await WithFailureHandling(result, name, async () =>
+            {
+                ICorDebugILFrame frame = GetIlFrameForThreadIdAndStackDepth(threadId, stackDepth);
+                ICorDebugValue? value;
+                if (shared)
+                {
+                    int arity = module.MetadataReader.TypeArityOf(function.Token);
+                    ICorDebugType type = ((ICorDebugClass2)function.Class).GetParameterizedType(CorElementType.CLASS, arity, [.. frame.TypeParameters.Take(arity)]);
+                    value = await GetStaticFieldValueAsync(type, field, threadId, stackDepth);
+                }
+                else
+                {
+                    value = frame.Arguments[0].UnwrapDebugValueToObjectOrNull()?.GetFieldValue(function.Class, field);
+                }
+                if (value is not null)
+                {
+                    await AddValueRow(result, name, CSharpNames.Written(name), value, threadId, stackDepth);
+                }
+            });
+        }
     }
 
     private async Task AddLocalVariables(ModuleInfo module, ICorDebugFunction corDebugFunction, List<VariableInfo> result, ThreadId threadId, FrameStackDepth stackDepth, ICorDebugValue? classContainingHoistedLocalsValue)
@@ -44,7 +81,7 @@ public partial class ManagedDebugger
             // Each local the frame's code has in scope, named, saying why its value is not read.
             result.AddRange(Enumerable.Range(0, LocalCountOf(corDebugIlFrame))
                 .Select(index => module.MetadataReader.GetLocalVariableName(corDebugFunction.Token, index, currentIlOffset, version))
-                .OfType<string>().Select(name => FailedRow(name, unread!)));
+                .OfType<string>().Where(name => MadeName.Of(name).Kind is MadeKind.None).Select(name => FailedRow(name, unread!)));
             return;
         }
         if (locals.Length is 0)
@@ -61,14 +98,22 @@ public partial class ManagedDebugger
                 continue; // Compiler generated locals will not be found. E.g. DefaultInterpolatedStringHandler
             }
 
+            bool made = MadeName.Of(localVariableName).Kind is not MadeKind.None;
             if (localVariableCorDebugValue is null)
             {
-                result.Add(FailedRow(localVariableName, unread!));
+                if (!made)
+                {
+                    result.Add(FailedRow(localVariableName, unread!));
+                }
                 continue;
             }
             if (IsLambdaDisplayClass(localVariableCorDebugValue))
             {
                 await AddClosureChainMembers(localVariableCorDebugValue, threadId, stackDepth, result);
+                continue;
+            }
+            if (made)
+            {
                 continue;
             }
             await AddValueRow(result, localVariableName, CSharpNames.Written(localVariableName), localVariableCorDebugValue, threadId, stackDepth,
@@ -92,13 +137,12 @@ public partial class ManagedDebugger
 
         IMetaDataImport metadataImport = type.Class.Module.GetMetaDataInterface<IMetaDataImport>();
         string typeName = metadataImport.GetTypeDefProps(type.Class.Token).szTypeDef;
-        return GeneratedNameParser.GetKind(typeName) is GeneratedNameKind.LambdaDisplayClass;
+        return MadeName.Of(typeName).Kind is MadeKind.Closure;
     }
 
     /// Walks the compiler-generated closure chain from <paramref name="closureValue"/> (a closure or a state machine), listing
     /// the variables each holds, none of its properties. Parent closures are linked by a field of kind <see
-    /// cref="GeneratedNameKind.DisplayClassLocalOrField"/> ("&lt;&gt;8__1"), a closure's one parent, or a state machine's closure
-    /// of each scope with captures; an async lambda's state machine's 'this' is its lambda's closure. A state machine's hoisted
+    /// cref="MadeKind.Link"/> ("&lt;&gt;8__1"), a closure's parents, or a state machine's closure of each scope with captures; an async lambda's state machine's 'this' is its lambda's closure. A state machine's hoisted
     /// locals and closures are taken only where <paramref name="inScope"/>, when given, holds their slots.
     private async Task AddClosureChainMembers(ICorDebugValue closureValue, ThreadId threadId, FrameStackDepth stackDepth, List<VariableInfo> result,
         IReadOnlySet<int>? inScope = null)
@@ -129,11 +173,9 @@ public partial class ManagedDebugger
             return;
         }
         IMetaDataImport metadataImport = closure.Class.Module.GetMetaDataInterface<IMetaDataImport>();
-        mdFieldDef[] links = [.. metadataImport.EnumFields(closure.Class.Token).Where(field => metadataImport.GetFieldProps(field).szField is var name
-            && GeneratedNameParser.GetKind(name) is GeneratedNameKind.DisplayClassLocalOrField
-            && (inScope is null || !GeneratedNameParser.TryParseSlotIndex(name, out int slot) || inScope.Contains(slot)))];
-        // A closure has one parent link; a state machine a closure for each scope with captures.
-        foreach (mdFieldDef field in inScope is null ? links.Take(1) : links)
+        mdFieldDef[] links = [.. metadataImport.EnumFields(closure.Class.Token).Where(field => MadeName.Of(metadataImport.GetFieldProps(field).szField) is { Kind: MadeKind.Link } link
+            && (inScope is null || link.Slot is not { } slot || inScope.Contains(slot)))];
+        foreach (mdFieldDef field in links)
         {
             // Read again for each: what the one before showed may have evaluated in the program.
             if (closureValue.UnwrapDebugValueToObjectOrNull() is not { } holder)
@@ -154,7 +196,7 @@ public partial class ManagedDebugger
     {
         foreach (mdFieldDef field in metadataImport.EnumFields(holder.Class.Token))
         {
-            if (GeneratedNameParser.GetKind(metadataImport.GetFieldProps(field).szField) is GeneratedNameKind.ThisProxyField)
+            if (MadeName.Of(metadataImport.GetFieldProps(field).szField).Kind is MadeKind.This)
             {
                 return holder.GetFieldValue(holder.Class, field);
             }
@@ -178,8 +220,7 @@ public partial class ManagedDebugger
 
     /// <summary>Whether a field of a state machine is a variable in scope: any but a hoisted local, which is where its slot is.</summary>
     private static bool InScope(string? field, IReadOnlySet<int> slots) =>
-        field is null || GeneratedNameParser.GetKind(field) is not GeneratedNameKind.HoistedLocalField
-        || !GeneratedNameParser.TryParseSlotIndex(field, out int slot) || slots.Contains(slot);
+        MadeName.Of(field) is not { Kind: MadeKind.Variable, Slot: { } slot } || slots.Contains(slot);
 
     /// Returns classContainingHoistedLocalsValue if applicable
     private async Task<ICorDebugValue?> AddArguments(ModuleInfo module, ICorDebugFunction corDebugFunction, List<VariableInfo> result, ThreadId threadId, FrameStackDepth stackDepth)
@@ -201,11 +242,10 @@ public partial class ManagedDebugger
         {
             string methodName = methodProps.szMethod;
             ICorDebugValue? implicitThisValue = arguments[0];
-            if (methodName is "MoveNext" || GeneratedNameParser.GetKind(methodName) is GeneratedNameKind.LambdaMethod or GeneratedNameKind.LocalFunction)
+            if (methodName is "MoveNext" || MadeName.Of(methodName).Kind is MadeKind.Lambda or MadeKind.LocalFunction)
             {
                 string containingClassName = metadataImport.GetTypeDefProps(corDebugFunction.Class.Token).szTypeDef;
-                GeneratedNameKind classGeneratedNameKind = GeneratedNameParser.GetKind(containingClassName);
-                if (classGeneratedNameKind is GeneratedNameKind.StateMachineType or GeneratedNameKind.LambdaDisplayClass)
+                if (MadeName.Of(containingClassName).Kind is MadeKind.StateMachine or MadeKind.Closure)
                 {
                     // 'this' is a generated class holding the user's 'this' and the hoisted locals, so it is returned.
                     classContainingHoistedLocalsValue = implicitThisValue;
@@ -234,7 +274,7 @@ public partial class ManagedDebugger
             string? parameterName = metadataImport!.TryGetParamForMethodIndex(corDebugFunction.Token, checked((uint)(index + 1)), out mdParamDef paramDef) is Cor.S_OK
                 ? metadataImport.GetParamProps(paramDef).szName
                 : null;
-            if (parameterName is not null && GeneratedNameParser.GetKind(parameterName) is GeneratedNameKind.TransparentIdentifier)
+            if (MadeName.Of(parameterName).Kind is MadeKind.RangeVariables)
             {
                 // A query clause's range variables after a let or a second from, in the object the compiler carries them in.
                 await AddRangeVariables(argumentCorDebugValue, threadId, stackDepth, result);
@@ -282,7 +322,7 @@ public partial class ManagedDebugger
             }
             string name = declared[(open + 1)..close];
             ICorDebugValue value = anonymous.GetFieldValue(anonymous.Class, field);
-            if (GeneratedNameParser.GetKind(name) is not GeneratedNameKind.TransparentIdentifier)
+            if (MadeName.Of(name).Kind is not MadeKind.RangeVariables)
             {
                 members.Add((name, value));
             }
@@ -463,7 +503,7 @@ public partial class ManagedDebugger
 
     private async Task AddEnumerableResults(VariablesReference variablesReference, List<VariableInfo> result)
     {
-        ModuleInfo? linqModule = _modules.Values.FirstOrDefault(module => module.ModuleName is "System.Linq.dll");
+        ModuleInfo? linqModule = _modules.Values.FirstOrDefault(module => module.ModuleName == $"{Runtime.LinqAssembly}.dll");
         if (linqModule is null)
         {
             throw new DebuggerException(DebuggerWords.LinqNotLoaded);
@@ -683,21 +723,19 @@ public partial class ManagedDebugger
         {
             (string szField, mdTypeDef pClass, CorFieldAttr pdwAttr, nint ppvSigBlob, int pcbSigBlob, CorElementType pdwCPlusTypeFlag, nint ppValue, int pcchValue) fieldProps = metadataImport.GetFieldProps(mdFieldDef);
             string? fieldName = fieldProps.szField;
-            if (fieldName is null)
+            if (fieldName is null || fieldName.StartsWith("__", StringComparison.Ordinal) && RazorNames.IsMadeMember(fieldName, DeclaredField(corDebugClass, mdFieldDef)?.Name))
             {
                 continue;
             }
 
             await WithFailureHandling(result, fieldName, async () =>
             {
-                GeneratedNameParser.TryParseGeneratedName(fieldName, out GeneratedNameKind generatedNameKind, out int openBracketOffset, out int closeBracketOffset);
-                if (generatedNameKind is GeneratedNameKind.HoistedLocalField)
+                MadeName made = MadeName.Of(fieldName);
+                if (made.Kind is MadeKind.Variable)
                 {
-                    // A hoisted local's field is named "<intVar>5__1": the user's name is between the brackets.
-                    ReadOnlySpan<char> originalLocalVariableName = fieldName.AsSpan()[(openBracketOffset + 1)..closeBracketOffset];
-                    fieldName = originalLocalVariableName.ToString();
+                    fieldName = made.Variable!;
                 }
-                else if (generatedNameKind is not GeneratedNameKind.None)
+                else if (made.Kind is not MadeKind.None)
                 {
                     return;
                 }
@@ -794,6 +832,11 @@ public partial class ManagedDebugger
     /// the runtime's optimized or native code): nothing ran. Its HResult is the runtime's.</summary>
     internal sealed class EvalRefusedException : EvalException
     {
+        /// <summary>One the debugger never asked of the runtime, which would not have refused it.</summary>
+        public EvalRefusedException(Words why) : base(why)
+        {
+        }
+
         public EvalRefusedException(System.Runtime.InteropServices.COMException refused) : base(Said(refused)) => HResult = refused.HResult;
 
         private static Words Said(System.Runtime.InteropServices.COMException refused) => refused.HResult switch
@@ -819,7 +862,8 @@ public partial class ManagedDebugger
         {
             (string szProperty, mdTypeDef pClass, CorPropertyAttr pdwPropFlags, nint ppvSig, int pbSig, CorElementType pdwCPlusTypeFlag, nint ppDefaultValue, int pcchDefaultValue, mdMethodDef pmdSetter, mdMethodDef pmdGetter, mdMethodDef rmdOtherMethod, int pcOtherMethod) propertyProps = metadataImport.GetPropertyProps(mdProperty);
             string? propertyName = propertyProps.szProperty;
-            if (propertyName is null || TakesParameters(propertyProps.ppvSig, propertyProps.pbSig) || IsEqualityContract(metadataImport, propertyName, propertyProps.pmdGetter))
+            if (propertyName is null || TakesParameters(propertyProps.ppvSig, propertyProps.pbSig) || IsEqualityContract(metadataImport, propertyName, propertyProps.pmdGetter)
+                || propertyName.StartsWith("__", StringComparison.Ordinal) && RazorNames.IsMadeMember(propertyName, DeclaredProperty(corDebugClass, mdProperty)?.Name))
             {
                 continue;
             }

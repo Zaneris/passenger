@@ -10,7 +10,9 @@ using Avalonia.Platform.Storage;
 using Avalonia.Styling;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
+using Passenger.App.AtSpi;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App;
 
@@ -43,6 +45,7 @@ public partial class App : Application
         Passenger.Editor.CodeFonts.Use(this, Passenger.Editor.CodeEditor.CodeFont);
         WindowFonts.Use(this, WindowFonts.Carried);
         InterfaceScale.Use(this, 1);
+        BlurredPopups.Follow(this, Environment.GetEnvironmentVariable(BlurredPopups.HyprlandVariable));
         Passenger.Editor.Carets.UseBlink(this, CaretBlink.Default);
         Passenger.Editor.Carets.UseWidth(this, Passenger.Editor.Carets.DefaultWidth);
         if (classHandlersAdded)
@@ -53,10 +56,15 @@ public partial class App : Application
         InterfaceScale.Install();
         MenuShadow.Install();
         MenuKeys.Install();
+        ListKeys.Install();
+        InputContexts.Install();
+        HalfWords.Follow();
         AgentAsks.Install();
+        PressedKeys.Install();
         DropDownSearch.Install();
         DropDown.Install();
         ChosenInSight.Install();
+        PeerPlaces.Install();
         // The dispatcher keeps its thread's culture from one operation to the next, and an async method's change of it ends with the method.
         UiLanguage.Changed += (_, _) => UiThread.Post(() => System.Globalization.CultureInfo.CurrentUICulture = UiLanguage.InForce.Letters);
         TrimmedTip.Install();
@@ -77,6 +85,7 @@ public partial class App : Application
         MenuKeys.TakeFrom(this);
         // Whichever dispatcher is the UI thread's when a tracked task ends: a headless session can bring its own.
         BackgroundWork.Install(work => Dispatcher.UIThread.Post(work));
+        RemoteVolume.OnWindow = () => Dispatcher.UIThread.CheckAccess();
         IdeErrors.Install();
         SystemMotion.LookAgain();
         SystemWheel.LookAgain();
@@ -89,6 +98,12 @@ public partial class App : Application
         {
             IdeErrors.Write($"VoiceOver reads the editor and the terminal by their caret's line alone: {unread}");
         }
+        MacParts.Follow();
+        AccessibilityBus.TextOf = BusTexts.Of;
+        if (OperatingSystem.IsLinux() && AccessibilityBus.Install() is { } theirs)
+        {
+            IdeErrors.Write($"Orca is told nothing of the caret in the editor, the terminal and text fields: {theirs}");
+        }
         // The screenshot mode has no lifetime and makes its own window.
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime refused && Program.Refused(Program.Options))
         {
@@ -97,6 +112,7 @@ public partial class App : Application
         }
         else if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            Program.LetCommandGo();
             SystemEnd.TakeForWindows();
             // Only the person's window updates Passenger, and only a copy its installer or disk image put in place.
             Updates.Updater? updater = Updates.Updater.OfThisCopy(State.StateStore.DefaultRoot, out string notUpdating, out Updates.UpdatedElsewhere? elsewhere);
@@ -119,6 +135,8 @@ public partial class App : Application
                 IdeErrors.Observe(Program.EndUnlessStartedAsync(window, desktop.Shutdown));
                 // The process asks for the latest release once, in this window, which hands the watch on as it closes.
                 IdeErrors.Observe(SayUpdatesAsync(updater, notUpdating));
+                // Not held: memory an earlier Passenger's recorder left, which nothing drawn waits for.
+                IdeErrors.Observe(BackgroundWork.Unheld(RecorderRegion.LetGoOfLeft));
                 window.WatchForUpdates();
                 // The notes of a version updated to, once; one an agent started to work in leaves them to the person's next start.
                 if (Mcp.McpProxy.StartedForAgent)

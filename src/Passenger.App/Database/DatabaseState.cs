@@ -12,12 +12,37 @@ namespace Passenger.App.Database;
 /// <see cref="DatabaseSecrets"/>), and the connection each console runs against.</summary>
 public sealed record DatabaseState : IStateDocument<DatabaseState>
 {
+    /// <summary>The folder a folder's consoles are kept in, beside its connections.</summary>
+    public const string ConsolesFolder = "consoles";
+
+    /// <summary>Whether a file is a console of an open folder's, wherever its consoles are kept: in what the state folder keeps
+    /// of it (<paramref name="kept"/>), or in the .passenger of the folder or of one above it. Read off the path alone.</summary>
+    public static bool IsConsole(string path, string folder, string kept)
+    {
+        if (Path.GetDirectoryName(path) is not { } consoles || Path.GetFileName(consoles) != ConsolesFolder || Path.GetDirectoryName(consoles) is not { } place)
+        {
+            return false;
+        }
+        string? at = place;
+        while (at is not null && Path.GetFileName(at) != PassengerFolder.Name)
+        {
+            at = Path.GetDirectoryName(at);
+        }
+        return PathNames.Same(place, kept) || Path.GetDirectoryName(at) is { } top && PathNames.Within(folder, top);
+    }
+
     public List<KeptConnection> Connections { get; init; } = [];
+
+    /// <summary>The host keys the person trusted for each tunnel, by its connection's id or a found connection's key after
+    /// "found:", where the connections are kept in the folder's .passenger and these in the state folder (<see cref="Split"/>);
+    /// none where each tunnel keeps its own.</summary>
+    public Dictionary<string, List<TrustedHostKey>> HostKeys { get; init; } = [];
 
     /// <summary>The most consoles kept for a folder.</summary>
     public const int MostConsoles = 500;
 
     /// <summary>Each console's file and the id of the connection it runs against.</summary>
+    [KeptPath]
     public Dictionary<string, Guid> Consoles { get; init; } = [];
 
     /// <summary>Consoles in this folder's state, most recently used first. A connection found in the folder gets a new id
@@ -25,21 +50,29 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
     public List<ConsoleUse> RecentConsoles { get; init; } = [];
 
     /// <summary>The consoles that run in manual commit, by their files.</summary>
+    [KeptPath]
     public List<string> ManualCommit { get; init; } = [];
 
-    /// <summary>The marks of connections the folder's files name, by <see cref="DatabaseSource.FoundKey"/>.</summary>
+    /// <summary>The database each console that chose one runs in, by its file.</summary>
+    [KeptPath]
+    public Dictionary<string, string> ConsoleDatabases { get; init; } = [];
+
+    /// <summary>The marks of connections the folder's files name, by <see cref="DatabaseSource.FoundKey"/>: none kept too, where
+    /// another kept by the same name has one (<see cref="MarkOf"/>).</summary>
     public Dictionary<string, DatabaseMark> FoundMarks { get; init; } = [];
 
-    /// <summary>The SSL and tunnels given connections the folder's files name, by <see cref="DatabaseSource.FoundKey"/>.</summary>
+    /// <summary>The SSL, tunnels and names given connections the folder's files name, by <see cref="DatabaseSource.FoundKey"/>.</summary>
     public Dictionary<string, FoundSetting> FoundSettings { get; init; } = [];
 
-    /// <summary>The server each connection's cloud sign-in belongs to, by <see cref="DatabaseSource.SettingsAccount"/>.</summary>
-    public Dictionary<string, SignInServer> SignInServers { get; init; } = [];
+    /// <summary>The server each connection's cloud sign-in belongs to as an earlier Passenger kept it, by
+    /// <see cref="DatabaseSource.SettingsAccount"/>: read until where its login belongs is kept (<see cref="LoginServersState"/>).</summary>
+    public Dictionary<string, LoginServer> SignInServers { get; init; } = [];
 
     /// <summary>Where the person left a diagram's boxes, by its connection, database and schema (<see cref="DatabaseController.DiagramKey"/>) and table.</summary>
     public Dictionary<string, Dictionary<string, DiagramSpot>> Diagrams { get; init; } = [];
 
     /// <summary>The values each console's parameters were last given, by its file and the parameter's name.</summary>
+    [KeptPath]
     public Dictionary<string, Dictionary<string, string>> Parameters { get; init; } = [];
 
     /// <summary>What ran on each connection, newest first, by <see cref="DatabaseSource.HistoryKey"/>.</summary>
@@ -52,11 +85,114 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
 
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned];
 
-    /// <summary>Whether a kept tunnel names a host, a port in range (0 for ssh's configuration's) and its keys.</summary>
-    private static bool Usable(SshTunnel? tunnel) => tunnel is { Host.Length: > 0, Port: >= 0 and < 65536, User: not null, HostKeys: not null };
+    /// <summary>Whether a kept tunnel is whole; one whose host, port or user can be none is kept, and refused as it opens, never
+    /// left out for its connection to go without.</summary>
+    private static bool Usable(SshTunnel? tunnel) => tunnel is { Host: not null, User: not null, HostKeys: not null };
+
+    /// <summary>The state in two, where the folder keeps its connections in its .passenger: those, its consoles, marks and
+    /// diagrams for there, each tunnel's trusted host keys taken out; and for the state folder the person's trust and what
+    /// ran: the host keys, the servers their cloud sign-ins belong to, what ran on each connection, the values given its
+    /// consoles' parameters, the consoles last used, those in manual commit and the database each runs in, which nobody else's
+    /// change may move.</summary>
+    public (DatabaseState Shared, DatabaseState Apart) Split() => (this with
+    {
+        Connections = [.. Connections.Select(c => c.Tunnel is { } tunnel ? c with { Tunnel = tunnel with { HostKeys = [] } } : c)],
+        FoundSettings = FoundSettings.ToDictionary(f => f.Key, f => f.Value.Tunnel is { } tunnel ? f.Value with { Tunnel = tunnel with { HostKeys = [] } } : f.Value),
+        History = [],
+        Parameters = [],
+        HostKeys = [],
+        SignInServers = [],
+        RecentConsoles = [],
+        ManualCommit = [],
+        ConsoleDatabases = [],
+    }, new DatabaseState
+    {
+        History = History, Parameters = Parameters, HostKeys = Trusted(this), SignInServers = SignInServers, RecentConsoles = RecentConsoles, ManualCommit = ManualCommit,
+        ConsoleDatabases = ConsoleDatabases,
+    });
+
+    /// <summary>Whether any connection is marked, made by hand or found, listed yet or not.</summary>
+    public bool Marks => Connections.Any(c => c.Mark != DatabaseMark.None) || FoundMarks.Values.Any(m => m != DatabaseMark.None);
+
+    /// <summary>The mark kept for a kind's connections found where <paramref name="found"/> says (<see cref="DatabaseSource.FoundKey"/>),
+    /// whatever their names: none where they have none.</summary>
+    public DatabaseMark MarkOfFound(DatabaseKind kind, string found) =>
+        FoundMarks.Where(m => m.Value != DatabaseMark.None && m.Key.StartsWith($"{kind}|{found}", StringComparison.Ordinal)).Select(m => m.Value).FirstOrDefault();
+
+    /// <summary>The mark kept for a found connection: its own, else the strictest kept for one found by the same name in a project
+    /// of the same name, as one an earlier Passenger kept or whose project moved, so none goes unsaid.</summary>
+    public DatabaseMark MarkOf(DatabaseSource source) => FoundMarks.TryGetValue(source.FoundKey, out DatabaseMark own) ? own
+        : FoundMarks.Where(m => Shares(m.Key, source)).Select(m => m.Value).DefaultIfEmpty(DatabaseMark.None).Max();
+
+    /// <summary>Whether something is kept by a key another connection of <paramref name="source"/>'s name may have.</summary>
+    public static bool Shares(string key, DatabaseSource source) => key == source.SharedKey || key.StartsWith(source.SharedKey + "|", StringComparison.Ordinal);
+
+    /// <summary>The connections, consoles, marks and diagrams joined: a connection both changed is the person's, the folder's
+    /// put beside it as one of its own.</summary>
+    public static DatabaseState Joined(DatabaseState own, DatabaseState shared, DatabaseState last, Joining joining)
+    {
+        HashSet<string> taken = new(own.Connections.Concat(shared.Connections).Select(c => c.Name), StringComparer.OrdinalIgnoreCase);
+        Dictionary<Guid, KeptConnection> beside = [];
+        List<KeptConnection> connections = Joining.Entries(own.Connections, shared.Connections, last.Connections, c => c.Id,
+            both: (_, theirs) => beside[theirs.Id] = theirs with { Id = Guid.NewGuid(), Name = joining.PutBeside(theirs.Name, taken) });
+        return Joining.Whole(own, shared, last) with
+        {
+            Connections = [.. connections, .. beside.Values],
+            Consoles = Joining.Entries(own.Consoles, shared.Consoles.ToDictionary(c => c.Key, c => beside.TryGetValue(c.Value, out KeptConnection? put) ? put.Id : c.Value), last.Consoles),
+        };
+    }
+
+    /// <summary>What is kept of a connection by its key, else what an earlier Passenger kept of it; null for nothing.</summary>
+    public static T? KeptOf<T>(Dictionary<string, T> kept, DatabaseSource source, string after = "")
+        where T : class => kept.GetValueOrDefault(source.HistoryKey + after) ?? (source.Found is null ? null : kept.GetValueOrDefault(source.SharedKey + after));
+
+    /// <summary>What the folder's .passenger and the state folder keep, whole again: each tunnel given the host keys trusted
+    /// for it and no other the .passenger holds, those an earlier Passenger kept inside the state folder's own tunnels among them.</summary>
+    public static DatabaseState Joined(DatabaseState shared, DatabaseState apart)
+    {
+        Dictionary<string, List<TrustedHostKey>> keys = Trusted(apart);
+        return shared with
+        {
+            Connections = [.. shared.Connections.Select(c => c.Tunnel is { } tunnel ? c with { Tunnel = tunnel with { HostKeys = keys.GetValueOrDefault(c.Id.ToString()) ?? [] } } : c)],
+            FoundSettings = shared.FoundSettings.ToDictionary(f => f.Key, f => f.Value.Tunnel is { } tunnel
+                ? f.Value with { Tunnel = tunnel with { HostKeys = keys.GetValueOrDefault(FoundHostKeys + f.Key) ?? [] } } : f.Value),
+            History = apart.History,
+            Parameters = apart.Parameters,
+            HostKeys = [],
+            SignInServers = apart.SignInServers,
+            RecentConsoles = apart.RecentConsoles,
+            // A .passenger written before these were the person's may name some still, until it is written again.
+            ManualCommit = [.. apart.ManualCommit.Union(shared.ManualCommit)],
+            ConsoleDatabases = apart.ConsoleDatabases,
+        };
+    }
+
+    /// <summary>What a found connection's host keys are kept under in <see cref="HostKeys"/>, before its key.</summary>
+    private const string FoundHostKeys = "found:";
+
+    /// <summary>The host keys a state trusts, by connection: those inside its tunnels, then those it keeps apart over them.</summary>
+    private static Dictionary<string, List<TrustedHostKey>> Trusted(DatabaseState state)
+    {
+        Dictionary<string, List<TrustedHostKey>> keys = new(StringComparer.Ordinal);
+        foreach (KeptConnection connection in state.Connections.Where(c => c.Tunnel is { HostKeys.Count: > 0 }))
+        {
+            keys[connection.Id.ToString()] = [.. connection.Tunnel!.HostKeys];
+        }
+        foreach ((string key, FoundSetting setting) in state.FoundSettings.Where(f => f.Value.Tunnel is { HostKeys.Count: > 0 }))
+        {
+            keys[FoundHostKeys + key] = [.. setting.Tunnel!.HostKeys];
+        }
+        foreach ((string key, List<TrustedHostKey> held) in state.HostKeys)
+        {
+            keys[key] = held;
+        }
+        return keys;
+    }
 
     public DatabaseState Clamped() => this with
     {
+        HostKeys = (HostKeys ?? []).Where(k => k.Key.Length > 0 && k.Value is not null).Take(500)
+            .ToDictionary(k => k.Key, k => k.Value.Where(h => h is { Host.Length: > 0, Fingerprint.Length: > 0 }).ToList(), StringComparer.Ordinal),
         Connections = [.. (Connections ?? []).Where(c => c is { Name.Length: > 0 } && Enum.IsDefined(c.Kind))
             .Select(c => Enum.IsDefined(c.Mark) ? c : c with { Mark = DatabaseMark.None })
             .Select(c => Usable(c.Tunnel) ? c : c with { Tunnel = null })
@@ -65,15 +201,17 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
         RecentConsoles = [.. (RecentConsoles ?? []).Where(c => c is { File.Length: > 0, Connection.Length: > 0 } && FileNames.Safe(c.File) == c.File)
             .DistinctBy(c => c.File, PathNames.Comparer).Take(MostConsoles)],
         ManualCommit = [.. (ManualCommit ?? []).Where(p => p is { Length: > 0 }).Distinct().Take(MostConsoles)],
-        FoundMarks = (FoundMarks ?? []).Where(m => m.Key.Length > 0 && m.Value != DatabaseMark.None && Enum.IsDefined(m.Value)).Take(500).ToDictionary(),
+        ConsoleDatabases = (ConsoleDatabases ?? []).Where(c => c.Key.Length > 0 && c.Value is { Length: > 0 }).Take(MostConsoles).ToDictionary(),
+        FoundMarks = (FoundMarks ?? []).Where(m => m.Key.Length > 0 && Enum.IsDefined(m.Value)).Take(500).ToDictionary(),
         FoundSettings = (FoundSettings ?? []).Where(f => f.Key.Length > 0 && f.Value is not null)
             .Select(f => KeyValuePair.Create(f.Key, f.Value with
             {
                 Over = f.Value.Over ?? string.Empty,
                 Tunnel = Usable(f.Value.Tunnel) ? f.Value.Tunnel : null,
                 SignIn = CloudSignIns.Usable(f.Value.SignIn) ? f.Value.SignIn : null,
+                Name = string.IsNullOrWhiteSpace(f.Value.Name) ? null : f.Value.Name,
             }))
-            .Where(f => f.Value.Over.Length > 0 || f.Value.Tunnel is not null || f.Value.SignIn is not null).Take(500).ToDictionary(),
+            .Where(f => f.Value.Over.Length > 0 || f.Value.Tunnel is not null || f.Value.SignIn is not null || f.Value.Name is not null).Take(500).ToDictionary(),
         SignInServers = (SignInServers ?? []).Where(s => s.Key.Length > 0 && s.Value is { Server: not null, Through: not null }).Take(500).ToDictionary(),
         Diagrams = (Diagrams ?? []).Where(d => d.Key.Length > 0 && d.Value is not null).Take(200)
             .ToDictionary(d => d.Key, d => d.Value.Where(s => s.Key.Length > 0 && s.Value is { X: var x, Y: var y } && double.IsFinite(x) && double.IsFinite(y)).Take(1000).ToDictionary()),
@@ -84,11 +222,33 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
     };
 }
 
-public sealed record ConsoleUse(string File, string Connection);
+/// <summary>Where each connection's login belongs (<see cref="LoginServers"/>), and how the person last saw it marked, by <see cref="DatabaseSource.SettingsAccount"/>:
+/// the person's alone, kept once for every folder in the state folder, as the system's store keeps their secrets.</summary>
+public sealed record LoginServersState : IStateDocument<LoginServersState>
+{
+    /// <summary>The most connections kept, the oldest let go first.</summary>
+    private const int Most = 5000;
+
+    public Dictionary<string, LoginServer> Servers { get; init; } = [];
+
+    /// <summary>The mark the person last saw on each connection, none where they took it off or were told that it went.</summary>
+    public Dictionary<string, DatabaseMark> Marks { get; init; } = [];
+
+    public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned];
+
+    public LoginServersState Clamped() => this with
+    {
+        Servers = (Servers ?? []).Where(s => s.Key.Length > 0 && s.Value is { Server: not null, Through: not null, User: not null, Authority: not null, TunnelUser: not null, TunnelKey: not null, Options: not null })
+            .TakeLast(Most).ToDictionary(StringComparer.Ordinal),
+        Marks = (Marks ?? []).Where(m => m.Key.Length > 0 && Enum.IsDefined(m.Value)).TakeLast(Most).ToDictionary(StringComparer.Ordinal),
+    };
+}
+
+public sealed record ConsoleUse([property: KeptPath] string File, string Connection);
 
 /// <summary>A connection the folder's files name given SSL settings of its own (connection string keys laid over its own,
-/// without their secrets), a tunnel and a cloud sign-in.</summary>
-public sealed record FoundSetting(string Over, SshTunnel? Tunnel, CloudSignIn? SignIn = null);
+/// without their secrets), a tunnel, a cloud sign-in and a name in Passenger, null for the files' own.</summary>
+public sealed record FoundSetting(string Over, SshTunnel? Tunnel, CloudSignIn? SignIn = null, string? Name = null);
 
 /// <summary>Where the person left a table's box in a diagram, in the diagram's units.</summary>
 public sealed record DiagramSpot(double X, double Y);
@@ -154,7 +314,8 @@ public sealed record KeptConnection(Guid Id, string Name, DatabaseKind Kind, str
     }
 
     /// <summary>The password a part's value holds inside it, and the value without it: a URL's user's (mongodb://app:pw@host,
-    /// as written there), or StackExchange.Redis's configuration's password= part; null where it holds none.</summary>
+    /// as written there), a Redis URL's user alone too, which is its password (redis://pw@host), so one left without its
+    /// password keeps its colon; or StackExchange.Redis's configuration's password= part; null where it holds none.</summary>
     private static (string Without, string Password)? PasswordIn(string key, string value)
     {
         if (key.Equals("Configuration", StringComparison.OrdinalIgnoreCase) && !value.Contains("://", StringComparison.Ordinal))
@@ -169,7 +330,11 @@ public sealed record KeptConnection(Guid Id, string Name, DatabaseKind Kind, str
             return null;
         }
         int colon = value.IndexOf(':', user.Start, user.End - user.Start);
-        return colon < 0 || colon + 1 == user.End ? null : (value[..colon] + value[user.End..], value[(colon + 1)..user.End]);
+        if (colon < 0)
+        {
+            return IsRedis(value) && user.End > user.Start ? (value[..user.Start] + value[user.End..], value[user.Start..user.End]) : null;
+        }
+        return colon + 1 == user.End ? null : (value[..(IsRedis(value) ? colon + 1 : colon)] + value[user.End..], value[(colon + 1)..user.End]);
     }
 
     /// <summary>A part's value with a kept password put back inside it, where it has a user and no password of its own.</summary>
@@ -179,9 +344,17 @@ public sealed record KeptConnection(Guid Id, string Name, DatabaseKind Kind, str
         {
             return value.Split(',').Any(o => o.Trim().StartsWith("password=", StringComparison.OrdinalIgnoreCase)) ? value : $"{value},password={password}";
         }
-        return UserInfo(value) is { } user && value.IndexOf(':', user.Start, user.End - user.Start) < 0
-            ? value[..user.End] + ":" + password + value[user.End..] : value;
+        if (UserInfo(value) is not { } user)
+        {
+            return value;
+        }
+        int colon = value.IndexOf(':', user.Start, user.End - user.Start);
+        bool alone = IsRedis(value) && (user.End == user.Start || colon + 1 == user.End);
+        return alone || colon < 0 ? value[..user.End] + (alone ? string.Empty : ":") + password + value[user.End..] : value;
     }
+
+    private static bool IsRedis(string value) =>
+        value.StartsWith("redis://", StringComparison.OrdinalIgnoreCase) || value.StartsWith("rediss://", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Where a URL's user (and its password) stand, from after its scheme's // to its @; null where it names none.</summary>
     private static (int Start, int End)? UserInfo(string value)
@@ -194,7 +367,7 @@ public sealed record KeptConnection(Guid Id, string Name, DatabaseKind Kind, str
         int from = scheme + 3;
         int end = value.IndexOfAny(['/', '?', '#'], from) is var stop and >= 0 ? stop : value.Length;
         int at = end > from ? value.LastIndexOf('@', end - 1, end - from) : -1;
-        return at > from ? (from, at) : null;
+        return at >= from ? (from, at) : null;
     }
 
     /// <summary>Whether a part's value is one a password is kept from inside of: StackExchange.Redis's configuration, a URL

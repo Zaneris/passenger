@@ -167,14 +167,14 @@
         <target state="translated" state-qualifier="leveraged-mt">下载</target>
         <note>index: a 11 (and 10 more pages)</note>
       </trans-unit>
-      <trans-unit id="a26684e95f66">
-        <source>New in 0.5.14</source>
-        <target state="translated" state-qualifier="leveraged-mt">0.5.14 新功能</target>
+      <trans-unit id="d74730ec5b7b">
+        <source>New in 0.5.10</source>
+        <target state="translated" state-qualifier="leveraged-mt">0.5.10 新功能</target>
         <note>index: span 1</note>
       </trans-unit>
-      <trans-unit id="8fd2909dc903">
-        <source>A security release: update if you open folders or clone repositories that other people made, on Windows above all</source>
-        <target state="translated" state-qualifier="leveraged-mt">安全版本：如果会打开他人创建的文件夹或克隆他人的存储库，请更新，在 Windows 上尤其如此</target>
+      <trans-unit id="778817e77157">
+        <source>Wide database results no longer freeze the window, and your code stays put after Go to Declaration</source>
+        <target state="translated" state-qualifier="leveraged-mt">列很多的数据库结果不再让窗口卡死，“转到声明”之后代码也会留在原处</target>
         <note>index: span 2</note>
       </trans-unit>
       <trans-unit id="135e912e8905">
@@ -1592,9 +1592,9 @@
         <target state="translated" state-qualifier="leveraged-mt">它能胜任日常工作吗？</target>
         <note>index: summary 2</note>
       </trans-unit>
-      <trans-unit id="2da6ac1253a3">
-        <source>Passenger is young (0.5.14), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger 还很年轻（0.5.14），但它自己的开发每天都在它上面进行：编写其大部分代码的编码智能体正是通过它的 MCP 服务器工作。它的测试驱动整个 IDE，用真实的按键和点击操作窗口，覆盖 macOS、Windows 和 Linux；只有核心测试在三个系统上都通过，版本才会发布。每个版本的说明都会写明它能做什么、有哪些已知限制，方便你为自己的项目做判断。</target>
+      <trans-unit id="69366b2432a8">
+        <source>Passenger is young (0.5.10), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 还很年轻（0.5.10），但它自己的开发每天都在它上面进行：编写其大部分代码的编码智能体正是通过它的 MCP 服务器工作。它的测试驱动整个 IDE，用真实的按键和点击操作窗口，覆盖 macOS、Windows 和 Linux；只有核心测试在三个系统上都通过，版本才会发布。每个版本的说明都会写明它能做什么、有哪些已知限制，方便你为自己的项目做判断。</target>
         <note>index: p 121</note>
       </trans-unit>
       <trans-unit id="6707ed22cdf8">
@@ -1642,9 +1642,9 @@
         <target state="translated" state-qualifier="leveraged-mt">能配合屏幕阅读器使用吗？</target>
         <note>index: summary 7</note>
       </trans-unit>
-      <trans-unit id="e22431bbcd6a">
-        <source>Yes, on Windows and macOS: Narrator, NVDA, JAWS and VoiceOver read the code editor and the terminal by character, word and line, and hear completion, status messages and the trees. On Linux, Orca reads little of Passenger so far. &lt;a href="/accessibility"&gt;What each system gets&lt;/a&gt;, and what isn't there yet.</source>
-        <target state="translated" state-qualifier="leveraged-mt">可以，在 Windows 和 macOS 上：讲述人、NVDA、JAWS 和 VoiceOver 会按字符、单词和行朗读代码编辑器和终端，并播报补全、状态消息和各种树。在 Linux 上，Orca 目前只能朗读 Passenger 的少量内容。&lt;a href="/accessibility"&gt;各系统支持情况&lt;/a&gt;，以及尚未支持的内容。</target>
+      <trans-unit id="5de67c944aec">
+        <source>Yes, on Windows and macOS: Narrator, NVDA, JAWS and VoiceOver read the code editor and the terminal by character, word and line, and hear completion, status messages and the trees. On Linux, Orca reads the code editor, the terminal and dialogs, not menus and completion yet. &lt;a href="/accessibility"&gt;What each system gets&lt;/a&gt;, and what isn't there yet.</source>
+        <target state="translated" state-qualifier="leveraged-mt">可以，在 Windows 和 macOS 上：讲述人、NVDA、JAWS 和 VoiceOver 会按字符、单词和行朗读代码编辑器和终端，并播报补全、状态消息和各种树。在 Linux 上，Orca 会朗读代码编辑器、终端和对话框，但尚不能朗读菜单和补全。&lt;a href="/accessibility"&gt;各系统支持情况&lt;/a&gt;，以及尚未支持的内容。</target>
         <note>index: p 126</note>
       </trans-unit>
       <trans-unit id="fbd45fb333a7">
@@ -1822,9 +1822,9 @@
         <target state="translated" state-qualifier="leveraged-mt">配合屏幕阅读器使用 Passenger：免费 C# IDE 中的辅助功能</target>
         <note>accessibility: title 1</note>
       </trans-unit>
-      <trans-unit id="b766ec5147fe">
-        <source>What Passenger, a free C# and .NET IDE, gives you with VoiceOver, Narrator, NVDA or JAWS, from the keyboard, and at readable contrast: system by system.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger 这款免费的 C# 与 .NET IDE 能配合 VoiceOver、讲述人、NVDA 或 JAWS 提供什么，键盘操作如何，对比度是否清晰：逐个系统说明。</target>
+      <trans-unit id="61e35245e1b6">
+        <source>What Passenger, a free C# and .NET IDE, gives you with VoiceOver, Narrator, NVDA, JAWS or Orca, from the keyboard, and at readable contrast: system by system.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 这款免费的 C# 与 .NET IDE 能配合 VoiceOver、讲述人、NVDA、JAWS 或 Orca 提供什么，键盘操作如何，对比度是否清晰：逐个系统说明。</target>
         <note>accessibility: meta description 1</note>
       </trans-unit>
       <trans-unit id="9046da16aea9">
@@ -1857,9 +1857,9 @@
         <target state="translated" state-qualifier="leveraged-mt">一款屏幕阅读器能读的 C# IDE</target>
         <note>accessibility: h1 1</note>
       </trans-unit>
-      <trans-unit id="44cb40a0a414">
-        <source>On Windows and macOS, a screen reader reads Passenger's code editor and terminal as it reads a text field, hears what Passenger tells you, and finds its way round the window from the keyboard. This page says what each system gets today, and what isn't there yet.</source>
-        <target state="translated" state-qualifier="leveraged-mt">在 Windows 和 macOS 上，屏幕阅读器可以像读取文本框一样读取 Passenger 的代码编辑器和终端，播报 Passenger 告诉你的内容，并能用键盘在窗口中四处移动。本页说明各系统目前的支持情况，以及尚未支持的内容。</target>
+      <trans-unit id="af8061b1c4ce">
+        <source>A screen reader reads Passenger's code editor and terminal as it reads a text field, hears what Passenger tells you, and finds its way round the window from the keyboard. This page says what each system gets today, and what isn't there yet.</source>
+        <target state="translated" state-qualifier="leveraged-mt">屏幕阅读器可以像读取文本框一样读取 Passenger 的代码编辑器和终端，播报 Passenger 告诉你的内容，并能用键盘在窗口中四处移动。本页说明各系统目前的支持情况，以及尚未支持的内容。</target>
         <note>accessibility: p 2</note>
       </trans-unit>
       <trans-unit id="6a4b5ee11d67">
@@ -1877,9 +1877,9 @@
         <target state="translated" state-qualifier="leveraged-mt">你的屏幕阅读器，逐个系统说明</target>
         <note>accessibility: h2 1</note>
       </trans-unit>
-      <trans-unit id="ac1b0078f754">
-        <source>Passenger draws its own editor and terminal, so on Windows and macOS it gives the screen reader their text itself, through the system's own accessibility interfaces.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger 自行绘制编辑器和终端，因此在 Windows 和 macOS 上，它通过系统自身的辅助功能接口，亲自把这些文本交给屏幕阅读器。</target>
+      <trans-unit id="c3d5d39f5214">
+        <source>Passenger draws its own editor and terminal, so it gives each system's screen reader their text itself, through the system's own accessibility interfaces.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 自行绘制编辑器和终端，因此它通过系统自身的辅助功能接口，亲自把这些文本交给各系统的屏幕阅读器。</target>
         <note>accessibility: p 3</note>
       </trans-unit>
       <trans-unit id="ef1c2e430e26">
@@ -1907,19 +1907,19 @@
         <target state="translated" state-qualifier="leveraged-mt">代码编辑器和终端像系统文本区域一样被读取：可按字符、单词和行读取，跟随并播报选择，浏览任意一行，还能听到每个按键输入或删除了什么、光标移到了哪里。</target>
         <note>accessibility: p 6</note>
       </trans-unit>
-      <trans-unit id="4ce6e420c624">
-        <source>Linux: Orca, very little so far</source>
-        <target state="translated" state-qualifier="leveraged-mt">Linux：Orca，目前支持很少</target>
+      <trans-unit id="543a6fa81bc1">
+        <source>Linux: Orca, all but menus and completion</source>
+        <target state="translated" state-qualifier="leveraged-mt">Linux：Orca，除菜单和补全外均支持</target>
         <note>accessibility: h3 3</note>
       </trans-unit>
-      <trans-unit id="03d4a0b7780e">
-        <source>Tried with Orca 50.2 on Ubuntu 26.04, Orca reads the Explorer's tree, each row with its level and whether it is open, and in the code editor the line the caret is on as you come to it and as you type.</source>
-        <target state="translated" state-qualifier="leveraged-mt">我们在 Ubuntu 26.04 上用 Orca 50.2 试过：Orca 会朗读资源管理器的树，包括每一行的层级以及是否展开；在代码编辑器中，当你来到某一行以及输入时，会朗读光标所在的行。</target>
+      <trans-unit id="8a3e478618ad">
+        <source>Heard with Orca 50.2 on Ubuntu 26.04: the code editor by character, word and line, with what you select, type and delete; the terminal, what you type and what comes out; the Explorer's tree; and a dialog's fields and buttons as you go through them with Tab.</source>
+        <target state="translated" state-qualifier="leveraged-mt">我们在 Ubuntu 26.04 上用 Orca 50.2 听到：代码编辑器按字符、单词和行朗读，包括你选择、输入和删除的内容；终端中你输入的内容和输出的内容；资源管理器的树；以及用 Tab 逐个浏览时对话框中的字段和按钮。</target>
         <note>accessibility: p 8</note>
       </trans-unit>
-      <trans-unit id="8861027e27bd">
-        <source>Moving the caret is silent, and so are menus, the completion list, the controls of a dialog and what the terminal prints. With a screen reader on Linux, Passenger can't really be used yet. We are &lt;a href="https://github.com/Zaneris/passenger/issues/3764"&gt;working on it&lt;/a&gt;.</source>
-        <target state="translated" state-qualifier="leveraged-mt">移动光标时没有声音，菜单、补全列表、对话框中的控件以及终端输出的内容也都没有声音。在 Linux 上使用屏幕阅读器时，Passenger 目前还无法真正使用。我们&lt;a href="https://github.com/Zaneris/passenger/issues/3764"&gt;正在改进&lt;/a&gt;。</target>
+      <trans-unit id="8056cf369dbf">
+        <source>Menus and the completion list are silent still.</source>
+        <target state="translated" state-qualifier="leveraged-mt">菜单和补全列表目前仍没有声音。</target>
         <note>accessibility: p 9</note>
       </trans-unit>
       <trans-unit id="d66999e5d92b">
@@ -2157,14 +2157,14 @@
         <target state="translated" state-qualifier="leveraged-mt">尚未支持</target>
         <note>accessibility: h2 5</note>
       </trans-unit>
-      <trans-unit id="6576a06b59de">
-        <source>What a screen reader user still meets in 0.5.14. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
-        <target state="translated" state-qualifier="leveraged-mt">屏幕阅读器用户在 0.5.14 中仍会遇到的问题。如果还有其他困扰，请&lt;a href="https://github.com/Zaneris/passenger/issues"&gt;提交 issue&lt;/a&gt;，并注明你的系统和屏幕阅读器。</target>
+      <trans-unit id="1588bdb977ce">
+        <source>What a screen reader user still meets in 0.5.10. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
+        <target state="translated" state-qualifier="leveraged-mt">屏幕阅读器用户在 0.5.10 中仍会遇到的问题。如果还有其他困扰，请&lt;a href="https://github.com/Zaneris/passenger/issues"&gt;提交 issue&lt;/a&gt;，并注明你的系统和屏幕阅读器。</target>
         <note>accessibility: p 13</note>
       </trans-unit>
-      <trans-unit id="2ab6db00b57e">
-        <source>&lt;strong&gt;On Linux&lt;/strong&gt;, nearly all of what is heard on Windows and macOS: the moving caret, menus, completion, dialogs and the terminal are silent.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;在 Linux 上&lt;/strong&gt;，在 Windows 和 macOS 上能听到的内容几乎都还没有：移动光标、菜单、补全、对话框和终端都没有声音。</target>
+      <trans-unit id="3dfdb58a799d">
+        <source>&lt;strong&gt;On Linux&lt;/strong&gt;, menus and the completion list, and hearing what Passenger tells you for certain.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;在 Linux 上&lt;/strong&gt;，菜单和补全列表，以及可靠地听到 Passenger 告诉你的内容。</target>
         <note>accessibility: li 1</note>
       </trans-unit>
       <trans-unit id="03966e94f03d">
@@ -2987,9 +2987,9 @@
         <target state="translated" state-qualifier="leveraged-mt">数据库工作台是 Passenger 的数据库工具：连接你使用的数据库（云端的也可以），浏览其架构，借助来自实时数据库的补全编写 SQL，读取和编辑其数据，无需第二个工具，也无需第二份许可证。它还能找到你的应用已在使用的连接。免费开源，支持 Windows、macOS 和 Linux。</target>
         <note>databases: p 2</note>
       </trans-unit>
-      <trans-unit id="46df59ddddf3">
-        <source>What's new in 0.5.14</source>
-        <target state="translated" state-qualifier="leveraged-mt">0.5.14 新功能</target>
+      <trans-unit id="2d2948321d75">
+        <source>What's new in 0.5.13</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">0.5.10 新功能</target>
         <note>databases: a 9</note>
       </trans-unit>
       <trans-unit id="1d2353ad4e50">
@@ -4352,9 +4352,9 @@
         <target state="translated" state-qualifier="leveraged-mt">工具栏就是窗口的标题栏，与 Windows 和 macOS 上一样，窗口按钮位于右侧。若想改用窗口管理器自己的标题栏，请关闭“设置” | “外观” | “布局” | “将主菜单与窗口标题合并”。在 WSL 和平铺式窗口管理器下，会保留窗口管理器的标题栏。</target>
         <note>linux: p 8</note>
       </trans-unit>
-      <trans-unit id="66120aa7f3c8">
-        <source>With a screen reader, Passenger can't really be used on Linux yet: Orca reads little of it so far. &lt;a href="/accessibility"&gt;Accessibility&lt;/a&gt; says what each system's screen reader gets.</source>
-        <target state="translated" state-qualifier="leveraged-mt">在 Linux 上使用屏幕阅读器时，Passenger 目前还无法真正使用：Orca 只能朗读其中的少量内容。&lt;a href="/accessibility"&gt;辅助功能&lt;/a&gt;页面介绍了各系统屏幕阅读器的支持情况。</target>
+      <trans-unit id="198f1070134b">
+        <source>With Orca, Passenger reads the code editor, the terminal and dialogs; menus and the completion list are silent still. &lt;a href="/accessibility"&gt;Accessibility&lt;/a&gt; says what each system's screen reader gets.</source>
+        <target state="translated" state-qualifier="leveraged-mt">配合 Orca 使用时，Passenger 会朗读代码编辑器、终端和对话框；菜单和补全列表目前仍没有声音。&lt;a href="/accessibility"&gt;辅助功能&lt;/a&gt;页面介绍了各系统屏幕阅读器的支持情况。</target>
         <note>linux: p 9</note>
       </trans-unit>
       <trans-unit id="0b5260e1b405">

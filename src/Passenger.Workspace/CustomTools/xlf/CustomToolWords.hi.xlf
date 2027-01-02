@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="hi" original="../CustomToolWords.resx">
+    <body>
+      <trans-unit id="NotXml">
+        <source>It isn't well-formed XML</source>
+        <target state="translated" state-qualifier="leveraged-mt">यह सुगठित XML नहीं है</target>
+        <note>Why no code was made of a .settings file (a project's settings); shown as an error at the line it stops at.</note>
+      </trans-unit>
+      <trans-unit id="NotSettings">
+        <source>It isn't a settings file: its first element is no SettingsFile</source>
+        <target state="translated" state-qualifier="leveraged-mt">यह सेटिंग्स फ़ाइल नहीं है: इसका पहला एलिमेंट SettingsFile नहीं है</target>
+        <note>Why no code was made of a .settings file; SettingsFile is the XML element's name, not translated.</note>
+      </trans-unit>
+      <trans-unit id="SettingLacks">
+        <source>A setting needs a Name, a Type and a Scope</source>
+        <target state="translated" state-qualifier="leveraged-mt">सेटिंग को Name, Type और Scope चाहिए</target>
+        <note>Why no code was made of a .settings file: a Setting element lacks one of the three attributes, whose names aren't translated.</note>
+      </trans-unit>
+      <trans-unit id="NoSettingName">
+        <source>{name} can't be a setting's name in code</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} कोड में किसी सेटिंग का नाम नहीं हो सकता</target>
+        <note>Why no code was made of a .settings file: the setting's name ({name}, as written) is no identifier.</note>
+      </trans-unit>
+      <trans-unit id="SettingTwice">
+        <source>Two settings are named {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">दो सेटिंग्स का नाम {name} है</target>
+        <note>Why no code was made of a .settings file: names that differ only in letter case count as one.</note>
+      </trans-unit>
+      <trans-unit id="NeitherTrueNorFalse">
+        <source>{attribute} is {value}, which is neither true nor false</source>
+        <target state="translated" state-qualifier="leveraged-mt">{attribute} का मान {value} है, जो न true है न false</target>
+        <note>Why no code was made of a .settings file: an attribute ({attribute}, as Roaming) holds another value ({value}).</note>
+      </trans-unit>
+      <trans-unit id="NotResources">
+        <source>It isn't a .resx file: its first element is no root</source>
+        <target state="translated" state-qualifier="leveraged-mt">यह .resx फ़ाइल नहीं है: इसका पहला एलिमेंट root नहीं है</target>
+        <note>Why no code was made of a .resx file; root is the XML element's name, not translated.</note>
+      </trans-unit>
+      <trans-unit id="ResourceLacksName">
+        <source>A resource needs a name</source>
+        <target state="translated" state-qualifier="leveraged-mt">रिसोर्स को नाम चाहिए</target>
+        <note>Why no code was made of a .resx file: a data element has no name.</note>
+      </trans-unit>
+      <trans-unit id="ResourceTwice">
+        <source>Two resources are named {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">दो रिसोर्स का नाम {name} है</target>
+        <note>Why no code was made of a .resx file: names that differ only in letter case count as one.</note>
+      </trans-unit>
+      <trans-unit id="DataSetOnWindows">
+        <source>.NET Framework makes a typed DataSet's code, on Windows alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">टाइप किए गए DataSet का कोड .NET Framework बनाता है, केवल Windows पर</target>
+        <note>Why no code was made of a typed DataSet (.xsd) on macOS or Linux; its code stays as it was.</note>
+      </trans-unit>
+      <trans-unit id="DataSetProvider">
+        <source>.NET Framework doesn't know the data provider {provider}: build the project first, so it is taken from its libraries</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET Framework डेटा प्रोवाइडर {provider} को नहीं जानता: पहले प्रोजेक्ट बिल्ड करें, ताकि उसे प्रोजेक्ट की लाइब्रेरी से लिया जा सके</target>
+        <note>Why no code was made of a typed DataSet (.xsd): it reads its data through an ADO.NET provider ({provider}, as MySql.Data.MySqlClient) that comes with a package, which the project's last build has not laid beside its program.</note>
+      </trans-unit>
+      <trans-unit id="TemplateTookLong">
+        <source>it ran for {time} and was ended</source>
+        <target state="translated" state-qualifier="leveraged-mt">यह {time} तक चला और इसे समाप्त कर दिया गया</target>
+        <note>Why no text was made of a T4 template (.tt), after "The code of Model.tt wasn't made:"; {time} as 5 minutes.</note>
+      </trans-unit>
+      <trans-unit id="TemplateHeldMuch">
+        <source>it took {memory} of memory and was ended</source>
+        <target state="translated" state-qualifier="leveraged-mt">इसने {memory} मेमोरी ली और इसे समाप्त कर दिया गया</target>
+        <note>Why no text was made of a T4 template (.tt), after "The code of Model.tt wasn't made:"; {memory} as 28 GB.</note>
+      </trans-unit>
+      <trans-unit id="TemplateEnded">
+        <source>its run ended with no answer</source>
+        <target state="translated" state-qualifier="leveraged-mt">इसका रन बिना जवाब के समाप्त हो गया</target>
+        <note>Why no text was made of a T4 template (.tt), after "The code of Model.tt wasn't made:": the process that ran it ended, as a template that ends its own process has it.</note>
+      </trans-unit>
+      <trans-unit id="NoLibrary">
+        <source>the library {library} is neither among those of the project's last build nor .NET's, so build the project first if it is the project's</source>
+        <target state="translated" state-qualifier="leveraged-mt">लाइब्रेरी {library} न तो प्रोजेक्ट के पिछले बिल्ड की लाइब्रेरियों में है, न .NET की; अगर यह प्रोजेक्ट की है, तो पहले प्रोजेक्ट को बिल्ड करें</target>
+        <note>Why no text was made of a T4 template (.tt), after "The code of Model.tt wasn't made:", and in Problems at the template: {library} is the library's name, as EntityFramework, which the template asks for.</note>
+      </trans-unit>
+      <trans-unit id="OlderEntityFramework">
+        <source>it is a template of Entity Framework 4 or 5, which reads its model by a part of .NET Framework that .NET doesn't have; those of Entity Framework 6 run</source>
+        <target state="translated" state-qualifier="leveraged-mt">यह Entity Framework 4 या 5 का टेम्पलेट है, जो अपना मॉडल .NET Framework के ऐसे हिस्से से पढ़ता है जो .NET में नहीं है; Entity Framework 6 के टेम्पलेट चलते हैं</target>
+        <note>Why no code was made of a T4 template (.tt), after "The code of Model.tt wasn't made:": it makes the classes of a model of an older Entity Framework.</note>
+      </trans-unit>
+      <trans-unit id="NoConfiguration">
+        <source>{project} has no App.config, so {setting} can't be changed there once the program is built</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} में App.config नहीं है, इसलिए प्रोग्राम बिल्ड होने के बाद {setting} को वहाँ नहीं बदला जा सकता</target>
+        <note>The status bar, once the code of a .settings file was made with a new setting ({setting}) of the application's: such a setting is changed after a build in the program's App.config alone, a file the project hasn't. App.config is the file's name.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

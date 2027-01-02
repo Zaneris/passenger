@@ -17,6 +17,26 @@
         <target state="translated" state-qualifier="leveraged-mt">इसके एसिंक ऑपरेशन रिकॉर्ड करना</target>
         <note>What the profiler's session is for, said inside what its start waits for: a program's async operations recorded for the Performance Profiler's Async page ("Waiting for Api to finish starting: recording its async operations as it starts…").</note>
       </trans-unit>
+      <trans-unit id="MeasuredGDScript">
+        <source>GDScript, as Godot's profiler measured it</source>
+        <target state="translated" state-qualifier="leveraged-mt">GDScript, जैसा Godot के प्रोफ़ाइलर ने मापा</target>
+        <note>A top row of the profiler's call tree for a Godot game: its GDScript functions under it.</note>
+      </trans-unit>
+      <trans-unit id="ScriptsCallsIntoGodot">
+        <source>Scripts' calls into Godot's API</source>
+        <target state="translated" state-qualifier="leveraged-mt">स्क्रिप्ट की Godot के API में कॉल</target>
+        <note>A row of the profiler for a Godot game: the engine's functions its scripts called, under it.</note>
+      </trans-unit>
+      <trans-unit id="GodotsOwnWork">
+        <source>Godot's own work in its frames</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot का अपने फ़्रेम में अपना काम</target>
+        <note>A top row of the profiler's call tree for a Godot game: the frames' time in neither its GDScript nor its C#.</note>
+      </trans-unit>
+      <trans-unit id="UnknownType">
+        <source>(unknown type)</source>
+        <target state="translated" state-qualifier="leveraged-mt">(अज्ञात टाइप)</target>
+        <note>What stands for a type on the profiler's Allocations page where the runtime named none.</note>
+      </trans-unit>
       <trans-unit id="TaskOf">
         <source>Task: {method}</source>
         <target state="translated" state-qualifier="leveraged-mt">Task: {method}</target>
@@ -601,6 +621,56 @@
         <source>: {name}</source>
         <target state="translated" state-qualifier="leveraged-mt">: {name}</target>
         <note>A GC root's name on the Memory page's Paths to Roots, after its kind in bold (Static reference): a colon, then what names it.</note>
+      </trans-unit>
+      <trans-unit id="SamplerNotStarted">
+        <source>{name} can't be profiled: the sampler for .NET Framework did not start: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} को प्रोफ़ाइल नहीं किया जा सकता: .NET Framework का सैंपलर शुरू नहीं हुआ: {why}</target>
+        <note>Why profiling a program on .NET Framework failed: Passenger's own sampler, a program of its own, did not start.</note>
+      </trans-unit>
+      <trans-unit id="SamplerNotReady">
+        <source>{name} can't be profiled: the sampler for .NET Framework was not ready in time</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} को प्रोफ़ाइल नहीं किया जा सकता: .NET Framework का सैंपलर समय पर तैयार नहीं हुआ</target>
+        <note>Why profiling a program on .NET Framework failed.</note>
+      </trans-unit>
+      <trans-unit id="SamplerEnded">
+        <source>{name} can't be profiled: the sampler for .NET Framework ended as it started: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} को प्रोफ़ाइल नहीं किया जा सकता: .NET Framework का सैंपलर शुरू होते ही बंद हो गया: {why}</target>
+        <note>Why profiling a program on .NET Framework failed: what the sampler said, as written, or its exit code.</note>
+      </trans-unit>
+      <trans-unit id="SamplerFailed">
+        <source>The sampler for .NET Framework ended before the recording did: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">रिकॉर्डिंग पूरी होने से पहले .NET Framework का सैंपलर बंद हो गया: {why}</target>
+        <note>Why a run's snapshot could not be read: what the sampler said, as written, or its exit code.</note>
+      </trans-unit>
+      <trans-unit id="NoRecording">
+        <source>{file} is no recording this Passenger reads</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ऐसी रिकॉर्डिंग नहीं है जिसे यह Passenger पढ़ता है</target>
+        <note>Why a snapshot file (.heldtrace) could not be opened.</note>
+      </trans-unit>
+      <trans-unit id="HeldCutShort">
+        <source>the recording was not finished</source>
+        <target state="translated" state-qualifier="leveraged-mt">रिकॉर्डिंग पूरी नहीं हुई</target>
+        <note>Why the snapshot of a program on .NET Framework stops short, after a sentence that says it does.</note>
+      </trans-unit>
+      <trans-unit id="SamplerGone">
+        <source>The sampler for .NET Framework, which takes it, has ended</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET Framework का सैंपलर, जो इसे लेता है, समाप्त हो चुका है</target>
+        <note>Why there is no memory snapshot, after "No memory snapshot:": it is the snapshot, taken by the program that also samples the profiled one.</note>
+      </trans-unit>
+      <trans-unit id="HeapReaderGone">
+        <source>What reads the program's memory ended: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोग्राम की मेमोरी पढ़ने वाला समाप्त हो गया: {why}</target>
+        <note>Why there is no memory snapshot, after "No memory snapshot:": what Passenger's reader of it said as it ended, as written, or its exit code.</note>
+      </trans-unit>
+      <trans-unit id="MovesUntold">
+        <source>.NET Framework tells only a trace with an administrator's rights which objects its garbage collector moved, so new, dead and survived objects can't be told apart</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET Framework केवल एडमिनिस्ट्रेटर अधिकार वाले ट्रेस को बताता है कि उसके गार्बेज कलेक्टर ने कौन-से ऑब्जेक्ट खिसकाए, इसलिए नए, ख़त्म और बचे ऑब्जेक्ट अलग नहीं किए जा सकते</target>
+        <note>Why two memory snapshots of a .NET Framework program are compared by their types alone: over the comparison, and in the tips of its greyed buttons for new, dead and survived objects.</note>
+      </trans-unit>
+      <trans-unit id="HeldTooLong">
+        <source>a look at the program's threads held it for more than 5 s, so the program was let go and not looked at again</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोग्राम के थ्रेड देखने में वह 5 सेकंड से ज़्यादा रुका रहा, इसलिए उसे छोड़ दिया गया और फिर नहीं देखा गया</target>
+        <note>Why the snapshot of a program on .NET Framework stops short, after a sentence that says it does.</note>
       </trans-unit>
     </body>
   </file>

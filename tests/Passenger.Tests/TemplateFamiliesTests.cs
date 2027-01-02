@@ -81,9 +81,22 @@ public sealed class TemplateFamiliesTests : IDisposable
         Assert.Contains("Blazor Web App", Family(dialog, "Web").Types.Select(t => t.TypeName));
         Assert.Equal(["Class Library", "Blazor Web Worker"], Family(dialog, "Class Library").Types.Take(2).Select(t => t.TypeName));
         Assert.Equal(["Worker Service"], Family(dialog, "Services").Types.Select(t => t.Name));
-        // Desktop's WPF and Windows Forms apps are listed everywhere, marked off Windows, where they build but do not run.
+        // Desktop's apps are listed everywhere, unmarked, as Windows Forms' run on each system.
         string[] desktopMarks = [.. dialog.FamilyRow("Desktop")!.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsVisible).Select(t => t.Text ?? string.Empty)];
-        Assert.True(desktopMarks.Contains("Windows only") != OperatingSystem.IsWindows(), $"Desktop's row reads [{string.Join(", ", desktopMarks)}] here");
+        Assert.True(!desktopMarks.Contains(TemplateWords.WindowsOnly.Shown), $"Desktop's row reads [{string.Join(", ", desktopMarks)}] here");
+        // A Windows Forms app is for every system unless it is for a .NET its package has none of (#3536).
+        NewServiceSetupTests.Choose(dialog, "winforms");
+        CheckBox elsewhere = Assert.IsType<CheckBox>(dialog.OptionEditor(FormsTemplates.Elsewhere));
+        Assert.Equal((true, true), (elsewhere.IsChecked, elsewhere.IsEnabled));
+        string own = dialog.Framework!;
+        dialog.Framework = $"net{Passenger.Workspace.WinForms.FormsPackage.Dotnets[0]}";
+        Ui.Settle();
+        Assert.True(Assert.IsType<CheckBox>(dialog.OptionEditor(FormsTemplates.Elsewhere)).IsEnabled, "An app of the oldest .NET the package serves is not offered for every system");
+        dialog.Framework = dialog.Chosen!.Frameworks("C#").First(f => !Passenger.Workspace.WinForms.FormsPackage.Serves(f));
+        Ui.Settle();
+        elsewhere = Assert.IsType<CheckBox>(dialog.OptionEditor(FormsTemplates.Elsewhere));
+        Assert.Equal((false, false), (elsewhere.IsChecked, elsewhere.IsEnabled));
+        dialog.Framework = own;
         // Not installed unless dotnet new has Aspire's own templates, whatever another workload's it has tagged Aspire.
         bool aspire = Lists(["aspire-apphost"]);
         Assert.True(Family(dialog, "Aspire").NotInstalled != aspire, aspire
@@ -109,6 +122,14 @@ public sealed class TemplateFamiliesTests : IDisposable
         Assert.True(dialog.Family?.Name == "Web" && dialog.Chosen?.ShortName == "webapp", $"The search for razor pages opened {dialog.Family?.Name} on {dialog.Chosen?.Name}");
         Search(dialog, "mvvm");
         Assert.True(dialog.Family?.Name == "Avalonia" && dialog.Chosen?.ShortName == "avalonia.mvvm", $"The search for mvvm opened {dialog.Family?.Name} on {dialog.Chosen?.Name}");
+        // The one whose own short name is typed, before those that only hold the word; what its choice comes to is said under it.
+        Search(dialog, "blazor");
+        Assert.True(dialog.Chosen?.ShortName == "blazor", $"The search for blazor opened {dialog.Family?.Name} on {dialog.Chosen?.Name}");
+        dialog.ProjectName = "Orchard";
+        TemplateOption mode = dialog.Chosen!.Variant("C#", null).Options.Single(o => o.Name == "InteractivityPlatform");
+        ((ComboBox)dialog.Options.Editor(mode.Label)!).SelectedIndex = mode.Choices.ToList().FindIndex(c => c.Value == "Auto");
+        Ui.Settle();
+        Assert.Equal(TemplateWords.RenderModeAuto("Orchard.Client").Shown, dialog.Options.Said(mode.Label));
         Search(dialog, "test");
         Assert.Equal(["Unit Test", "Aspire"], dialog.Listed.Select(f => f.Name));
         Assert.True(dialog.Family?.Name == "Unit Test" && dialog.Chosen?.ShortName == "nunit", $"Unit Test, found by its name, did not open on the Type chosen in it last: {dialog.Chosen?.Name}");
@@ -541,13 +562,13 @@ public sealed class TemplateFamiliesTests : IDisposable
     private static void Pick(NewProjectDialog dialog, string option, string choice)
     {
         ComboBox editor = dialog.OptionEditor(option) as ComboBox ?? throw new InvalidOperationException($"{dialog.Chosen?.Name} shows no list for {option}: [{string.Join(", ", dialog.OptionLabels)}]");
-        editor.SelectedItem = choice;
+        Ui.Choose(editor, choice);
         Ui.Settle();
         Assert.Equal(choice, Value(dialog, option));
     }
 
     private static string? Value(NewProjectDialog dialog, string option) =>
-        dialog.OptionEditor(option) is ComboBox { SelectedItem: string chosen } ? chosen
+        dialog.OptionEditor(option) is ComboBox { SelectedItem: ComboBoxItem chosen } ? Ui.WordsOf(chosen)
         : throw new InvalidOperationException($"{dialog.Chosen?.Name} shows no list for {option}: [{string.Join(", ", dialog.OptionLabels)}]");
 
     /// <summary>Create, as its button does, failing with why when it made nothing.</summary>

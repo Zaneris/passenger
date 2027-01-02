@@ -5,9 +5,12 @@ namespace Passenger.App.History;
 
 /// <summary>A row of a Local History: a change set that touched what the history is of (a file or a folder), titled by
 /// its name or by what it did, the newest first. A file's row carries what the file held before the set, which its diff
-/// shows and Revert puts back.</summary>
+/// shows and Revert puts back; the row of a text typed and not saved carries that text.</summary>
 public sealed record HistoryRow(long Set, DateTimeOffset Time, Words Title, string? Name, bool IsLabel, bool System)
 {
+    /// <summary>Whether its version is a text typed and not saved, rather than the file before a change.</summary>
+    public bool IsUnsaved { get; init; }
+
     /// <summary>A file's content before the set, by hash: null when the file did not exist then.</summary>
     public string? Version { get; init; }
 
@@ -46,6 +49,19 @@ public static class HistoryRows
         {
             HistoryEvent kept = events[i];
             string then = name;
+            if (kept.Kind == HistoryKind.Unsaved && PathNames.Same(kept.Path!, name))
+            {
+                // Beside the file's versions, which stay as they are.
+                rows.Add(new HistoryRow(kept.Set, kept.Time, HistoryWords.Unsaved, null, IsLabel: false, System: false)
+                {
+                    IsUnsaved = true,
+                    Version = kept.After,
+                    PathThen = then,
+                    Files = [kept.Path!],
+                });
+                knownThen.Add(true);
+                continue;
+            }
             switch (kept.Kind)
             {
                 case HistoryKind.Label:
@@ -89,15 +105,18 @@ public static class HistoryRows
         return [.. rows.Where((_, i) => knownThen[i])];
     }
 
-    /// <summary>A folder's rows: the sets that touched a file in it, and every label.</summary>
+    /// <summary>A folder's rows: the sets that touched a file in it, under each name it had, or moved it, and every label.</summary>
     public static IReadOnlyList<HistoryRow> OfFolder(IReadOnlyList<HistoryEvent> events, string folder)
     {
         List<(long Set, List<HistoryEvent> Events)> sets = [];
+        string name = folder;
         for (int i = events.Count - 1; i >= 0; i--)
         {
             HistoryEvent kept = events[i];
-            bool touches = kept.Kind == HistoryKind.Label
-                || kept.Kind != HistoryKind.Seen && (PathNames.Within(kept.Path!, folder) || kept.To is { } to && PathNames.Within(to, folder));
+            bool carried = kept.Kind == HistoryKind.Moved && PathNames.Within(name, kept.To!);
+            bool touches = carried || kept.Kind == HistoryKind.Label
+                || kept.Kind != HistoryKind.Seen && (PathNames.Within(kept.Path!, name) || kept.To is { } to && PathNames.Within(to, name));
+            name = carried ? PathNames.Moved(name, kept.To!, kept.Path!) : name;
             if (!touches)
             {
                 continue;
@@ -116,12 +135,14 @@ public static class HistoryRows
             HistoryEvent first = s.Events[^1];
             return new HistoryRow(s.Set, first.Time, Title(first, s.Events, single: false), first.Name, first.Kind == HistoryKind.Label, first.System)
             {
+                IsUnsaved = first.Kind == HistoryKind.Unsaved,
                 Files = [.. s.Events.Select(e => e.To ?? e.Path).OfType<string>().Distinct(PathNames.Comparer)],
             };
         })];
     }
 
-    /// <summary>The files of a folder that are not now what they were before a set: each with its content then and now.</summary>
+    /// <summary>The files of a folder that are not now what they were before a set: each with its content then and now, at its
+    /// place in the folder as the folder is named now.</summary>
     public static IReadOnlyList<HistoryDifference> Since(IReadOnlyList<HistoryEvent> events, IReadOnlyDictionary<string, string?> known, long set, string folder)
     {
         int first = -1;
@@ -133,8 +154,15 @@ public static class HistoryRows
         {
             return [];
         }
+        if (events[first] is { Kind: HistoryKind.Unsaved } typed)
+        {
+            // A text not saved is its file's alone, whatever happened to the others since.
+            string file = MovedSince(events, first, typed.Path!);
+            return known.GetValueOrDefault(file) == typed.After ? [] : [new HistoryDifference(file, typed.After, known.GetValueOrDefault(file))];
+        }
         StringComparer comparer = PathNames.Comparer;
         Dictionary<string, string?> then = new(known, comparer);
+        string name = folder;
         for (int i = events.Count - 1; i >= first; i--)
         {
             HistoryEvent kept = events[i];
@@ -148,14 +176,37 @@ public static class HistoryRows
                     break;
                 case HistoryKind.Moved:
                     PathNames.MoveKeys(then, kept.To!, kept.Path!);
+                    name = PathNames.Moved(name, kept.To!, kept.Path!);
                     break;
             }
         }
-        return [.. then.Keys.Union(known.Keys, comparer)
-            .Where(p => PathNames.IsUnder(p, folder))
+        then = then.Where(t => PathNames.IsUnder(t.Key, name)).ToDictionary(t => PathNames.Moved(t.Key, name, folder), t => t.Value, comparer);
+        return [.. then.Keys.Union(known.Keys.Where(p => PathNames.IsUnder(p, folder)), comparer)
             .Select(p => new HistoryDifference(p, then.GetValueOrDefault(p), known.GetValueOrDefault(p)))
             .Where(d => d.Then != d.Now)
             .OrderBy(d => d.Path, comparer)];
+    }
+
+    /// <summary>Where a file or folder is now, after each move since an event, the last one read; as it is with none read, or that one
+    /// let go of.</summary>
+    public static string MovedSince(IReadOnlyList<HistoryEvent> events, HistoryEvent? last, string path)
+    {
+        int at = events.Count - 1;
+        while (at >= 0 && events[at] != last)
+        {
+            at--;
+        }
+        return at < 0 ? path : MovedSince(events, at, path);
+    }
+
+    /// <summary>Where a file an event names is now, after each move since.</summary>
+    private static string MovedSince(IReadOnlyList<HistoryEvent> events, int at, string path)
+    {
+        foreach (HistoryEvent moved in events.Skip(at + 1).Where(e => e.Kind == HistoryKind.Moved && PathNames.Within(path, e.Path!)))
+        {
+            path = PathNames.Moved(path, moved.Path!, moved.To!);
+        }
+        return path;
     }
 
     /// <summary>A set's title: its own name (a label, External change, a revert, a Git checkout), else what it did, in a
@@ -174,6 +225,7 @@ public static class HistoryRows
         return first.Kind switch
         {
             HistoryKind.Created => HistoryWords.Created(FileName(first)),
+            HistoryKind.Unsaved => HistoryWords.UnsavedIn(FileName(first)),
             HistoryKind.Deleted => HistoryWords.Deleted(FileName(first)),
             HistoryKind.Moved when Path.GetDirectoryName(first.Path) == Path.GetDirectoryName(first.To) => HistoryWords.Renamed(FileName(first), Words.Verbatim(Path.GetFileName(first.To ?? string.Empty))),
             HistoryKind.Moved => HistoryWords.Moved(FileName(first), Words.Verbatim(Path.GetFileName(Path.GetDirectoryName(first.To)) ?? string.Empty)),

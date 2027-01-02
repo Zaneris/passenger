@@ -282,7 +282,8 @@ public partial class MainWindow
 
     private void ShowRunMarks(OpenDocument document)
     {
-        RunMark[] marks = [.. RunTargets(document).Select(t => t.Line).Distinct().Select(l => new RunMark(l))];
+        // A line greys, as Run does, where nothing it runs can launch here.
+        RunMark[] marks = [.. RunTargets(document).GroupBy(t => t.Line).Select(g => new RunMark(g.Key, g.All(t => WhyNotHere(t.Configuration) is not null)))];
         if (!marks.SequenceEqual(document.RunMarks))
         {
             document.RunMarks = marks;
@@ -548,10 +549,10 @@ public partial class MainWindow
                 continue;
             }
             string? from = here.Length > 1 && target.Service is not null ? target.Configuration.Name : null;
-            Words? untrusted = Untrusted();
+            Words? untrusted = buildRun.Untrusted();
             menu.Items.Add(ToolWindows.ListMenus.Item(RunMarkItem("run", what, from), () => IdeErrors.Observe(RunTarget(target)), untrusted));
-            menu.Items.Add(ToolWindows.ListMenus.Item(RunMarkItem("debug", what, from), () => IdeErrors.Observe(RunTarget(target, RunStart.Debug)), untrusted));
-            menu.Items.Add(ToolWindows.ListMenus.Item(RunMarkItem("profile", what, from), () => IdeErrors.Observe(RunTarget(target, RunStart.Profile)), untrusted));
+            menu.Items.Add(ToolWindows.ListMenus.Item(RunMarkItem("debug", what, from), () => IdeErrors.Observe(RunTarget(target, RunStart.Debug)), untrusted ?? session.ComposeDotnet.WhyNothing(target.Configuration, "debug", target.Service)));
+            menu.Items.Add(ToolWindows.ListMenus.Item(RunMarkItem("profile", what, from), () => IdeErrors.Observe(RunTarget(target, RunStart.Profile)), untrusted ?? session.ComposeDotnet.WhyNothing(target.Configuration, "profile", target.Service)));
         }
         RunMarkMenu = menu;
         menu.Placement = PlacementMode.Pointer;

@@ -33,6 +33,60 @@ public sealed class ProcessRunsTests
         Flow.StepApart<ProcessRunsTests>("a process ended and waiting for its parent to take its exit does not run", t => t.A_process_ended_and_waiting_for_its_parent_to_take_its_exit_does_not_run());
     }
 
+    /// <summary>A program asked to end hears it alone: not one beside it, nor one started right after it was asked, nor any at all of what
+    /// is asked once it has gone. So with each way of asking: a child's own process group, and one of two programs in the group of what
+    /// started them, as a debugged program lies in its adapter's (#3834). Windows asks by console process groups.</summary>
+    [Fact]
+    public void Asking_one_program_to_end_reaches_no_other_nor_one_started_right_after()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows asks a program by its windows or its console process group");
+        string folder = TestFolders.Create("asked-");
+        // Each says that it is up, and that it was asked, whatever its parent has the signal ignored for.
+        const string Listens = "$SIG{INT} = sub { open(my $f, '>', \"$ARGV[0].asked\"); close($f); exit 0 }; open(my $u, '>', \"$ARGV[0].up\"); print $u $$; close($u); sleep 1 while 1;";
+        ProcessStartInfo Listening(string name) => ChildProcesses.TakesAsking(ChildProcesses.Command("/usr/bin/perl", ["-e", Listens, Path.Combine(folder, name)]));
+        bool Has(string name, string what) => File.Exists(Path.Combine(folder, $"{name}.{what}"));
+        int Up(string name)
+        {
+            int id = 0;
+            Assert.True(Waiting.Until(() => Has(name, "up") && int.TryParse(File.ReadAllText(Path.Combine(folder, $"{name}.up")), out id), TimeSpan.FromSeconds(30)), $"{name} never came up");
+            return id;
+        }
+
+        ProcessStartInfo first = Listening("first");
+        List<Process> started = [];
+        try
+        {
+            Process asked = ChildProcesses.Start(first);
+            started.Add(asked);
+            started.Add(ChildProcesses.Start(Listening("beside")));
+            Up("first");
+            Up("beside");
+            Assert.True(ChildProcesses.AskToEnd(asked, first), "A program that runs could not be asked to end");
+            started.Add(ChildProcesses.Start(Listening("after")));
+            Up("after");
+            Assert.True(Waiting.Until(() => Has("first", "asked") && !DotnetProcesses.Runs(asked), TimeSpan.FromSeconds(30)), "The program asked to end never heard it");
+            Assert.False(ChildProcesses.AskToEnd(asked, first), "A program that has ended was asked again");
+
+            // Two in one group, which their starter leads.
+            const string Two = "for my $n ('one', 'two') { if (!fork) { exec('/usr/bin/perl', '-e', $ARGV[0], \"$ARGV[1]/$n\"); } } wait; if (!fork) { exec('/usr/bin/perl', '-e', $ARGV[0], \"$ARGV[1]/three\"); } wait; wait;";
+            started.Add(ChildProcesses.Start(ChildProcesses.Command("/usr/bin/perl", ["-e", Two, Listens, folder])));
+            int one = Up("one"), two = Up("two");
+            Assert.True(ChildProcesses.AskStarted(one), "A program that another process started could not be asked to end");
+            int three = Up("three");
+            Assert.True(Has("one", "asked") && Waiting.Until(() => !DotnetProcesses.Runs(one), TimeSpan.FromSeconds(30)), "The program asked to end never heard it");
+            Assert.False(ChildProcesses.AskStarted(one), "A program that has ended was asked again");
+
+            foreach ((string name, int id) in new[] { ("beside", started[1].Id), ("after", started[2].Id), ("two", two), ("three", three) })
+            {
+                Assert.True(DotnetProcesses.Runs(id) && !Has(name, "asked"), $"Asking another program to end ended the one named {name}");
+            }
+        }
+        finally
+        {
+            started.ForEach(each => ChildProcesses.Kill(each));
+        }
+    }
+
     /// <summary>A child has ended to the system a moment before .NET's signal thread takes its exit, a moment a loop asking
     /// with nothing between its questions is sure to meet.</summary>
     private void A_process_passenger_started_runs_until_its_exit_code_can_be_read()

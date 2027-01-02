@@ -1,14 +1,19 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.VisualTree;
 using Passenger.App.Editors;
 using Passenger.App;
 using Passenger.App.Debugging;
+using Passenger.App.Run;
 using Passenger.App.Settings;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
@@ -50,10 +55,16 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
             Flow.Step("two programs debugged at once each stop in the file they share and step stop and stop all act on the tab chosen",
                 () => Two_programs_debugged_at_once_each_stop_in_the_file_they_share_and_step_stop_and_stop_all_act_on_the_tab_chosen(window));
             ResetWindow(window);
+            Flow.Step("the toolbar shows what a press comes to before a program is debugged while it is and once it has ended",
+                () => The_toolbar_shows_what_a_press_comes_to_before_a_program_is_debugged_while_it_is_and_once_it_has_ended(window));
+            ResetWindow(window);
             window.OpenFile(Counter);
             Ui.Settle();
             Flow.Step("a stop the person set going brings the window forward and an agent's never does",
                 () => A_stop_the_person_set_going_brings_the_window_forward_and_an_agents_never_does(window));
+            ResetWindow(window);
+            Flow.Step("the person's Continue gives the front back to the window a stop took it from, and nothing else does",
+                () => The_persons_continue_gives_the_front_back_to_the_window_a_stop_took_it_from_and_nothing_else_does(window));
         }
         finally
         {
@@ -75,6 +86,9 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
             ResetWindow(looping);
             Flow.Step("a failed start ends the output it followed and a place that stopped is said as the program's end",
                 () => A_failed_start_ends_the_output_it_followed_and_a_place_that_stopped_is_said_as_the_programs_end(looping));
+            ResetWindow(looping);
+            Flow.Step("two processes of one program attached to are debugged side by side their tabs told apart",
+                () => Two_processes_of_one_program_attached_to_are_debugged_side_by_side_their_tabs_told_apart(looping));
         }
         finally
         {
@@ -98,6 +112,9 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
             ResetWindow(window);
             Flow.Step("a program resumed with an edit takes it and goes on while another program's stop takes the window",
                 () => A_program_resumed_with_an_edit_takes_it_and_goes_on_while_another_programs_stop_takes_the_window(window));
+            ResetWindow(window);
+            Flow.Step("no button on the toolbar stands elsewhere from before a program is debugged until it has ended",
+                () => No_button_on_the_toolbar_stands_elsewhere_from_before_a_program_is_debugged_until_it_has_ended(window));
         }
         finally
         {
@@ -109,6 +126,8 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
             t.Leaving_a_program_Hot_Reload_changed_asks_first_and_stops_it_rather_than_leave_it_frozen();
             OpenWindows.CloseAll();
         });
+        Flow.StepApart<DebugSessionsTests>("a window a failed test left asking about such a program is closed after it, the program and its debugger ended", () => new DebugSessionsTests(pair),
+            t => t.A_window_a_failed_test_left_asking_about_such_a_program_is_closed_after_it_the_program_and_its_debugger_ended());
         Flow.StepApart<DebugSessionsTests>("a rude edit restarts its own program though another program's stop takes the window as it is applied", () => new DebugSessionsTests(pair), t =>
         {
             t.A_rude_edit_restarts_its_own_program_though_another_programs_stop_takes_the_window_as_it_is_applied();
@@ -245,6 +264,101 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
         {
             window.ApplySettings(before);
         }
+    }
+
+    /// <summary>A program with a window of its own, in front as it stops: a step and an agent's resume leave the front where
+    /// it is, the person's resume gives it back to that window once the program has run a moment; a stop that came over a
+    /// window of another program, and one after which the person went to another program, give nothing back, also where the
+    /// system kept Passenger behind at the stop.</summary>
+    private static void The_persons_continue_gives_the_front_back_to_the_window_a_stop_took_it_from_and_nothing_else_does(MainWindow window)
+    {
+        string source = PathNames.Canonical(Debugging.Helpers.Debuggees.Source("LoopingConsoleApp", "Program.cs"));
+        int turning = Debugging.Helpers.Debuggees.Line("LoopingConsoleApp", "turns++;") - 1;
+        FrontWindow? inFront = null;
+        window.InFront = _ => inFront;
+        try
+        {
+            DebugLaunch started = Ui.Await(window.Debugger.StartAdditionalAsync(LoopingPlan("Front")), "a program with a window of its own");
+            DebugSession session = started.Tab.Session!;
+            Others first = new(started.ProcessId);
+            inFront = first;
+            int stops = 0;
+            Stop("its first stop");
+            // Passenger is in front from here on, as the system says.
+            inFront = null;
+            Ui.Run(window, AppActions.StepOver);
+            Ui.WaitFor(() => session is { State: DebugState.Paused } && session.Stops == stops + 1, "the step to stop");
+            stops++;
+            RunsOn(byAgent: true);
+            Assert.True(first.Given == 0, "A step or an agent's resume gave the front away, which is the person's alone to give");
+
+            Stop("the stop after the agent's resume");
+            RunsOn(byAgent: false);
+            Assert.True(first.Given == 1, $"The person's resume gave the front back {first.Given} times to the window the first stop took it from");
+
+            // Another program's, the test's own here: the person read their mail as the stop came.
+            Others mail = new(Environment.ProcessId);
+            inFront = mail;
+            Stop("the stop with a program in front that is none of the run's");
+            RunsOn(byAgent: false);
+            Assert.True((first.Given, mail.Given) == (1, 0), "The person's resume threw a window that is none of the program's in front of the code");
+
+            Others second = new(started.ProcessId);
+            inFront = second;
+            Stop("the stop with another window in front");
+            Ui.Leave(window);
+            window.Activate();
+            RunsOn(byAgent: false);
+            Assert.True((first.Given, second.Given) == (1, 0), "Once the person had been in another program, their resume moved a window in front of Passenger");
+
+            // A system that keeps Passenger behind at a stop: the person reads their mail, then comes to the code by themselves.
+            Others behind = new(started.ProcessId);
+            inFront = behind;
+            Stop("the stop at which Passenger stays behind");
+            inFront = mail;
+            Ui.Hold(TimeSpan.FromSeconds(2), "the person's time in their mail");
+            inFront = null;
+            RunsOn(byAgent: false);
+            Assert.True((behind.Given, mail.Given) == (0, 0), "Once the person had been in another program while Passenger stayed behind, their resume moved a window in front of it");
+
+            Others last = new(started.ProcessId);
+            inFront = behind;
+            Stop("the stop at which Passenger stays behind and the person goes to the program's other window");
+            inFront = last;
+            Ui.Hold(TimeSpan.FromSeconds(2), "the person's time in the program's other window");
+            inFront = null;
+            RunsOn(byAgent: false);
+            Assert.True((behind.Given, last.Given) == (0, 1), $"The front went back {behind.Given} times to the window the stop found and {last.Given} times to the one the person was in last");
+
+            void Stop(string which)
+            {
+                window.Debugger.Breakpoints.Toggle(source, turning);
+                Ui.WaitFor(() => session.State == DebugState.Paused && session.Stops > stops, which);
+                stops = session.Stops;
+            }
+
+            void RunsOn(bool byAgent)
+            {
+                window.Debugger.Breakpoints.RemoveAllInCode();
+                Assert.True(byAgent ? window.Actions.RunForAgent(AppActions.Resume) is null : window.Perform(AppActions.Resume), $"Resume could not run: {Ui.Said(window)}");
+                Ui.WaitFor(() => session.State == DebugState.Running, "the program to run on");
+                Ui.Hold(TimeSpan.FromSeconds(1), "the moment a program runs on before the front is given back, in which it may not be");
+            }
+        }
+        finally
+        {
+            window.InFront = FrontWindow.Theirs;
+        }
+    }
+
+    /// <summary>Another program's window, counting how often it was given the front.</summary>
+    private sealed class Others(int process) : FrontWindow
+    {
+        public override int Process => process;
+
+        public int Given { get; private set; }
+
+        public override void GiveBack() => Given++;
     }
 
     private static void Additional_launches_with_the_same_name_keep_separate_native_tabs_and_capture_output_from_the_start(MainWindow window)
@@ -453,30 +567,15 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
     /// <summary>A program attached to whose code Hot Reload changed, which its runtime then lets no debugger go of: Close
     /// Solution and the window's close each ask first, saying leaving would stop it rather than leave it frozen, Cancel
     /// keeping it debugged and the folder open, and an agent's Close Solution is refused, the person's alone; the window's close asks
-    /// that alone though Confirm before closing says Every window, the question confirming the close already; then Stop and
-    /// Close ends the program and closes the solution, where the debugger let it go before, held by the runtime for good.</summary>
+    /// that alone though Confirm before closing says Every window, the question confirming the close already, and its answer
+    /// is that of a quit which came meanwhile; then Stop and Close ends the program and closes the solution.</summary>
     private void Leaving_a_program_Hot_Reload_changed_asks_first_and_stops_it_rather_than_leave_it_frozen()
     {
         MainWindow window = pair.Open(Counter, seen: true);
         Process? program = null;
         try
         {
-            string built = EnsureFirstBuilt(window);
-            window.Debugger.Breakpoints.Toggle(Counter, Pair.Next);
-            ProcessStartInfo start = ChildProcesses.Command(built, []);
-            start.Environment[RuntimeVariables.DefaultDiagnosticPortSuspend] = "1";
-            start.Environment[RuntimeVariables.ModifiableAssemblies] = RuntimeVariables.ModifiableAssembliesDebug;
-            start.RedirectStandardOutput = true;
-            program = ChildProcesses.Start(start);
-            Assert.Null(Ui.Await(window.Debugger.AttachAsync(program.Id, "First", hotReload: true), "the debugger to attach"));
-            Ui.WaitFor(() => window.Debugger.Session is { State: DebugState.Paused } && window.Debugger.Stop is not null, "First to stop in Counter.Next");
-            DebugSession first = window.Debugger.Session!;
-            window.OpenFile(Counter);
-            HotReloadOutcome? before = window.Debugger.LastApplied;
-            Typing.Replace(window, "value + 1", "value + 2");
-            Ui.Run(window, AppActions.ApplyHotReloadChanges);
-            Assert.True(window.Debugger.LastApplied != before && window.Debugger.LastApplied?.Result == HotReloadResult.Applied, $"The edit was not applied: {window.Debugger.LastApplied?.Said}");
-            Assert.True(window.Debugger.HotReloadChanged(first), "The debugger did not take First for a program Hot Reload changed");
+            DebugSession first = AttachedAndChanged(window, ref program);
 
             CloseSolution(window);
             ChoiceDialog asked = AskedToStop(window);
@@ -495,8 +594,13 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
             asked = AskedToStop(window);
             Assert.Contains("closing the window would stop it rather than leave it frozen", Said(asked), StringComparison.Ordinal);
             Assert.Empty(window.OwnedWindows.OfType<ConfirmDialog>());
+            // A quit meanwhile (Exit or Restart to Update in another window) waits for the same answer (#4242).
+            bool givenUp = false;
+            Assert.False(PassengerApp.Quit(() => givenUp = true), "Passenger quit past the window that asks whether to stop First");
+            Assert.True(!givenUp && window.OwnedWindows.OfType<ChoiceDialog>().Single() == asked, "The quit was given up before the question open was answered, or asked another");
             Ui.ClickButton(asked, "Cancel");
             Ui.Settle();
+            Assert.True(givenUp, "Cancel kept the window open, and the quit that waited for it was never given up");
             Assert.True(window.IsVisible && !window.OwnedWindows.OfType<ConfirmDialog>().Any(), "Cancel closed the window, letting First go, or Confirm before closing asked after it");
             Assert.Equal(DebugState.Paused, first.State);
             window.ApplySettings(window.Settings with { ConfirmBeforeClosing = ConfirmClosing.Never });
@@ -517,6 +621,61 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
                 program.Dispose();
             }
         }
+    }
+
+    /// <summary>What a test that fails leaves when it is thrown out of a debug session: the window it closes on its way out
+    /// asks about the program Hot Reload changed instead of closing. After it the window is closed all the same, the
+    /// question with it, and the program and its debugger have ended, so nothing of it goes on in the next test's app.</summary>
+    private void A_window_a_failed_test_left_asking_about_such_a_program_is_closed_after_it_the_program_and_its_debugger_ended()
+    {
+        MainWindow window = pair.Open(Counter, seen: true);
+        Process? program = null;
+        try
+        {
+            DebugSession first = AttachedAndChanged(window, ref program);
+            int adapter = first.AdapterProcessId;
+            window.Close();
+            AskedToStop(window);
+
+            Assert.True(OpenWindows.CloseAll(), "The work of the window left had not all landed once it was closed");
+            Assert.True(OpenWindows.Unclosed() is null && !window.IsVisible && !PassengerApp.Windows.Contains(window),
+                "The window a failed test left asking whether to stop its program stayed open, so it would go on in the next test's app");
+            Assert.True(window.Ended is { IsCompletedSuccessfully: true }, "What the window started was not waited out");
+            Assert.False(DotnetProcesses.Runs(program), "The program the window debugged ran on after it");
+            Assert.False(Processes.IsRunning(adapter), "The window's debugger ran on after it");
+        }
+        finally
+        {
+            window.Close();
+            if (program is not null)
+            {
+                ChildProcesses.Kill(program);
+                program.Dispose();
+            }
+        }
+    }
+
+    /// <summary>First started held, there in <paramref name="program"/> at once for the test to end, attached to, stopped in Counter.Next, and its
+    /// code changed there by Hot Reload: its session.</summary>
+    private DebugSession AttachedAndChanged(MainWindow window, [NotNull] ref Process? program)
+    {
+        string built = EnsureFirstBuilt(window);
+        window.Debugger.Breakpoints.Toggle(Counter, Pair.Next);
+        ProcessStartInfo start = ChildProcesses.Command(built, []);
+        start.Environment[RuntimeVariables.DefaultDiagnosticPortSuspend] = "1";
+        start.Environment[RuntimeVariables.ModifiableAssemblies] = RuntimeVariables.ModifiableAssembliesDebug;
+        start.RedirectStandardOutput = true;
+        program = ChildProcesses.Start(start);
+        Assert.Null(Ui.Await(window.Debugger.AttachAsync(program.Id, "First", hotReload: true), "the debugger to attach"));
+        Ui.WaitFor(() => window.Debugger.Session is { State: DebugState.Paused } && window.Debugger.Stop is not null, "First to stop in Counter.Next");
+        DebugSession first = window.Debugger.Session!;
+        window.OpenFile(Counter);
+        HotReloadOutcome? before = window.Debugger.LastApplied;
+        Typing.Replace(window, "value + 1", "value + 2");
+        Ui.Run(window, AppActions.ApplyHotReloadChanges);
+        Assert.True(window.Debugger.LastApplied != before && window.Debugger.LastApplied?.Result == HotReloadResult.Applied, $"The edit was not applied: {window.Debugger.LastApplied?.Said}");
+        Assert.True(window.Debugger.HotReloadChanged(first), "The debugger did not take First for a program Hot Reload changed");
+        return first;
     }
 
     /// <summary>File, Close Solution, as a person chooses it.</summary>
@@ -574,6 +733,88 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
         Assert.True(written.Contains("Hot Reload:", StringComparison.Ordinal) && written.Contains("first 6", StringComparison.Ordinal),
             $"The first program's console does not say the apply and its edited total: {written}");
         Assert.Equal(DebugState.Paused, second.State);
+    }
+
+    /// <summary>A program debugged from Debug on the toolbar and stopped from there, in Passenger's own theme and each it
+    /// carries (Cubicle's toolbar in a row), in the narrowest window as in a wide one: every button there before stands where
+    /// it stood while the program is built, starts, is paused and has ended, so a second press on Debug never meets Profile
+    /// (#3584). What comes with the run has a place kept for it, and everything with such a place comes in this one.</summary>
+    private static void No_button_on_the_toolbar_stands_elsewhere_from_before_a_program_is_debugged_until_it_has_ended(MainWindow window)
+    {
+        (AppSettings settings, double width) = (window.Settings, window.Width);
+        window.Debugger.Breakpoints.Toggle(Path.Combine(window.Folder!, "First", "Program.cs"), 3);
+        Assert.True(window.SelectConfiguration("First"), "No run configuration First");
+        (string? Theme, double Width)[] drawn = [.. ThemeSource.Carried.Prepend(null).SelectMany(t => (double[])[MainWindow.SmallestWidth, 1400], (t, w) => (t, w))];
+        HashSet<string> wrong = [];
+        HashSet<Button> came = [];
+        try
+        {
+            Dictionary<string, Rect>[] before = [.. drawn.Select(Drawn)];
+            Assert.All(before, b => Assert.True(b.ContainsKey("RunButton") && b.ContainsKey("DebugButton") && b.ContainsKey("StopButton"), $"The toolbar shows only {string.Join(", ", b.Keys)}"));
+
+            Ui.Click(Named("DebugButton"));
+            Ui.WaitFor(() =>
+            {
+                Hold("as it is built and starts", drawn.Length - 1);
+                return window.Debugger.Session is { State: DebugState.Paused } && window.Debugger.Stop is not null && window.Debugger.HotReload is not null;
+            }, () => $"First to stop at its breakpoint with Hot Reload: {Ui.Said(window)}", TimeSpan.FromMinutes(2));
+            EachDrawn("while it is paused");
+            Button[] passing = [.. window.GetVisualDescendants().OfType<PassingTool>().SelectMany(p => p.Buttons)];
+            Assert.True(passing.Length == 2 && passing.All(came.Contains), $"Of the {passing.Length} that come with a run, {string.Join(", ", passing.Where(p => !came.Contains(p)).Select(p => p.Name))} came with none");
+
+            Ui.Click(Named("StopButton"));
+            Ui.WaitFor(() =>
+            {
+                Hold("as it ends", drawn.Length - 1);
+                return !window.Debugger.IsDebugging;
+            }, "First to end");
+            EachDrawn("once it has ended");
+            Assert.True(wrong.Count == 0, $"With a program debugged from the toolbar: {string.Join("; ", wrong)}");
+
+            void EachDrawn(string when)
+            {
+                for (int i = 0; i < drawn.Length; i++)
+                {
+                    Drawn(drawn[i]);
+                    Hold(when, i);
+                }
+            }
+
+            void Hold(string when, int at)
+            {
+                Dictionary<string, Rect> now = Places();
+                wrong.UnionWith(before[at].Where(b => !now.TryGetValue(b.Key, out Rect stands) || stands != b.Value)
+                    .Select(b => $"{b.Key} left {b.Value} for {(now.TryGetValue(b.Key, out Rect stands) ? stands.ToString() : "nowhere")} {when} in {drawn[at].Theme ?? ThemeSource.Own} at {drawn[at].Width} wide"));
+                foreach (Button more in now.Keys.Except(before[at].Keys).Select(Named))
+                {
+                    came.Add(more);
+                    if (more.FindAncestorOfType<PassingTool>() is null)
+                    {
+                        wrong.Add($"{more.Name} came {when} with no place kept for it in {drawn[at].Theme ?? ThemeSource.Own}");
+                    }
+                }
+            }
+        }
+        finally
+        {
+            window.ApplySettings(settings);
+            window.Width = width;
+            Ui.Settle();
+        }
+
+        Dictionary<string, Rect> Drawn((string? Theme, double Width) how)
+        {
+            window.ApplySettings(window.Settings with { Look = how.Theme is { } theme ? SourcedTheme.BuiltIn(theme) : null });
+            window.Width = how.Width;
+            Ui.Settle();
+            return Places();
+        }
+
+        Dictionary<string, Rect> Places() => window.GetVisualDescendants().OfType<Button>()
+            .Where(b => b is { IsEffectivelyVisible: true, Name.Length: > 0, Opacity: > 0 } && b.GetVisualAncestors().Any(a => a.Name is "ToolbarStart" or "ToolbarEnd" or "ToolbarTools"))
+            .ToDictionary(b => b.Name!, b => new Rect(b.TranslatePoint(default, window)!.Value, b.Bounds.Size));
+
+        Button Named(string name) => window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == name);
     }
 
     /// <summary>An edit Hot Reload cannot apply restarts its own program, as Settings' always restart says, though another
@@ -673,6 +914,161 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
         }
     }
 
+    /// <summary>Two processes of one program attached to, one after the other: each keeps its session and a tab of its own,
+    /// told apart by its process id; one attached to again keeps its one tab, the other's left as it is.</summary>
+    private static void Two_processes_of_one_program_attached_to_are_debugged_side_by_side_their_tabs_told_apart(MainWindow window)
+    {
+        List<Process> programs = [];
+        try
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                ProcessStartInfo start = ChildProcesses.DotnetCommand([Debugging.Helpers.Debuggees.Program("LoopingConsoleApp"), "sleep"]);
+                start.RedirectStandardOutput = true;
+                programs.Add(ChildProcesses.Start(start));
+            }
+            foreach (Process program in (Process[])[.. programs, programs[0]])
+            {
+                DotnetProcess? listed = null;
+                Ui.WaitFor(() => (listed = Ui.Await(window.AttachableAsync(inContainers: false), "the programs to attach to").FirstOrDefault(p => p.Id == program.Id)) is not null,
+                    $"process {program.Id} to be listed for Attach to Process");
+                Assert.Null(Ui.Await(window.AttachAsync(listed!), "the debugger to attach"));
+            }
+            DebugSession?[] sessions = [.. programs.Select(p => window.Debugger.SessionOfProcess(p.Id))];
+            Assert.True(sessions.All(s => s is { State: DebugState.Running }) && sessions[0] != sessions[1],
+                $"Of two processes of one program attached to, the debugger holds {string.Join(" and ", sessions.Select(s => s?.State.ToString() ?? "none"))}, where it holds both");
+            List<string> names = [.. Tabs(window).Select(t => t.Name)];
+            Assert.True(names.Count == 2 && programs.All(p => names.Count(n => n.Contains(p.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal)) == 1),
+                $"The tabs of processes {programs[0].Id} and {programs[1].Id} are named {string.Join(" and ", names)}, where each names its own process");
+            // Rerun attaches again to the one attached to last, the first; the other Passenger neither started nor can start.
+            foreach (Process program in programs)
+            {
+                (string name, _, _, _, ToggleButton tab, _) = Tabs(window).Single(t => t.Name.Contains(program.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal));
+                Ui.Click(tab);
+                Button rerun = window.DebugWindow.GetVisualDescendants().OfType<Button>().Single(b => b.Name == AppActions.DebugWindowRerun);
+                Words? why = program == programs[0] ? null : Refusals.NothingToRerun(name);
+                Assert.True(Equals(ToolButtons.WhyGreyed(rerun), why) && Equals(window.Actions.WhyNot(AppActions.DebugWindowRerun, window.Actions.Context()), why),
+                    $"With {name} shown, attached to {(why is null ? "last" : "before another")}, Rerun is {(rerun.IsEnabled ? "offered" : $"greyed saying \"{ToolButtons.WhyGreyed(rerun)}\"")}");
+            }
+            Ui.Click(Tabs(window)[0].Button);
+            A_press_on_Pause_or_Resume_that_lands_once_the_button_shows_the_other_does_nothing(window);
+        }
+        finally
+        {
+            foreach (Process program in programs)
+            {
+                ChildProcesses.Kill(program);
+                program.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The program that button is for, running and shown in the Debug window: a press does what the button showed as
+    /// it began, or nothing where it shows another thing by the time it lands (#3792), by the pointer or by a key held.</summary>
+    private static void A_press_on_Pause_or_Resume_that_lands_once_the_button_shows_the_other_does_nothing(MainWindow window)
+    {
+        Button button = window.FindControl<Button>("PauseButton")!;
+        Words program = Words.Verbatim(window.Debugger.Chosen!.Name);
+        foreach ((DebugState before, DebugState after, string meanwhile) in (ReadOnlySpan<(DebugState, DebugState, string)>)
+            [(DebugState.Running, DebugState.Paused, AppActions.Pause), (DebugState.Paused, DebugState.Running, AppActions.Resume)])
+        {
+            Comes(before);
+            Point at = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window)!.Value;
+            Ui.DragHeld(window, at, at + new Point(1, 0), held: () =>
+            {
+                Assert.True(window.Perform(meanwhile), $"{meanwhile} did not run: {window.Status}");
+                Comes(after);
+            });
+            Assert.True(window.Debugger.Session!.State == after, $"A press begun on {(before == DebugState.Running ? "Pause" : "Resume")} and let go of once the program was {after} left it {window.Debugger.Session.State}");
+        }
+        Ui.Click(button);
+        Comes(DebugState.Paused);
+        // Resume alone by the keys, as a stop gives them to the code.
+        button.Focus(NavigationMethod.Tab);
+        window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        Comes(DebugState.Running);
+        Assert.True(button.IsFocused, $"Resume gave the keys to {window.FocusManager?.GetFocusedElement()} as it became Pause");
+        window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        Ui.Settle();
+        Assert.True(window.Debugger.Session!.State == DebugState.Running, "Enter held on Resume let the program go on and paused it again");
+        window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        Ui.Settle();
+
+        void Comes(DebugState state)
+        {
+            Ui.WaitFor(() => window.Debugger.Session?.State == state, () => $"the program to be {state}: {window.Debugger.Session?.State}, {Ui.Said(window)}");
+            Shows(window, "PauseButton", state == DebugState.Paused ? LaunchWords.ResumeNamed(program) : LaunchWords.PauseNamed(program), state == DebugState.Paused ? IconKeys.Resume : IconKeys.Pause);
+        }
+    }
+
+    /// <summary>Debug, while the program it started is debugged, shows and says that it starts it again, and does; Run and
+    /// Profile stay as they were, as all three do with another configuration chosen; Resume, or Pause, is there meanwhile, as
+    /// in the Debug window, and nothing pressed at its place starts a program once that has ended (#3792).</summary>
+    private static void The_toolbar_shows_what_a_press_comes_to_before_a_program_is_debugged_while_it_is_and_once_it_has_ended(MainWindow window)
+    {
+        window.Debugger.Breakpoints.Toggle(Path.Combine(window.Folder!, "First", "Program.cs"), 3);
+        Assert.True(window.SelectConfiguration("First"), "No run configuration First");
+        Button debug = window.FindControl<Button>("DebugButton")!;
+        List<object?> heard = [];
+        ControlAutomationPeer.CreatePeerForElement(debug).PropertyChanged += (_, e) =>
+        {
+            if (e.Property == AutomationElementIdentifiers.NameProperty)
+            {
+                heard.Add(e.NewValue);
+            }
+        };
+        Starts(debugged: null);
+        DebugSession first = Debug(window, "First");
+        Starts("First");
+        Assert.Equal([LaunchWords.RerunInDebugger("First").Shown], heard);
+        Shows(window, "PauseButton", LaunchWords.ResumeNamed("First"), IconKeys.Resume);
+        Button resume = window.DebugWindow.GetVisualDescendants().OfType<Button>().Single(b => b.Name == AppActions.Resume);
+        Assert.Equal(LaunchWords.ResumeNamed("First").Shown, AutomationProperties.GetName(resume));
+
+        Assert.True(window.SelectConfiguration("Second"), "No run configuration Second");
+        Ui.Settle();
+        Starts(debugged: null);
+        Shows(window, "PauseButton", LaunchWords.ResumeNamed("First"), IconKeys.Resume);
+        Assert.True(window.SelectConfiguration("First"), "No run configuration First");
+        Ui.Settle();
+        Starts("First");
+
+        // Again, never shown as a first start between.
+        heard.Clear();
+        Ui.Click(debug, settle: false);
+        Ui.PumpUntil(() => window.RunAgainQuestion is not null, "Debug to ask about the program debugged");
+        Ui.ClickButton(window.RunAgainQuestion!, WindowWords.StopAndRerunAnswer.Shown);
+        Ui.WaitFor(() => window.Debugger.Session is { State: DebugState.Paused } again && again != first && window.Debugger.Stop is not null, () => $"First to be debugged again: {Ui.Said(window)}", TimeSpan.FromMinutes(2));
+        Assert.True(first.State == DebugState.Ended && heard.Count == 0, $"Debug pressed again left the first {first.State} and was heard meanwhile as {string.Join(", ", heard)}");
+
+        window.Debugger.Breakpoints.RemoveAllInCode();
+        Shows(window, "PauseButton", LaunchWords.ResumeNamed("First"), IconKeys.Resume);
+        Ui.Click(window.FindControl<Button>("PauseButton")!);
+        Ui.WaitFor(() => !window.Debugger.IsDebugging, () => $"First to go on to its end: {Ui.Said(window)}");
+        Ui.Settle();
+        Starts(debugged: null);
+        Assert.False(window.FindControl<Button>("PauseButton")!.IsVisible, "Pause is on the toolbar with nothing debugged");
+
+        void Starts(string? debugged)
+        {
+            Shows(window, "RunButton", ActionTitles.RunProgram, IconKeys.Run);
+            Shows(window, "DebugButton", debugged is null ? ActionTitles.Debug : LaunchWords.RerunInDebugger(debugged), debugged is null ? IconKeys.Debug : IconKeys.Rerun);
+            Shows(window, "ProfileButton", ActionTitles.Profile, IconKeys.Profile);
+        }
+    }
+
+    /// <summary>Waits for a button of the toolbar to be there drawing an icon, a screen reader's name and its tip's first words
+    /// both <paramref name="says"/>: what a program comes to shows a moment after it does.</summary>
+    internal static void Shows(MainWindow window, string name, Words says, string icon)
+    {
+        Button button = window.FindControl<Button>(name)!;
+        Ui.WaitFor(() => button.IsVisible && Drawn() && AutomationProperties.GetName(button) == says.Shown && ActionTips.Of(button)?.StartsWith(Tip(), StringComparison.Ordinal) == true,
+            () => $"{name} to say \"{Tip()}\" with {icon}: it is {(button.IsVisible ? "there" : "not there")}, heard as \"{AutomationProperties.GetName(button)}\", its tip \"{ActionTips.Of(button)}\", {(Drawn() ? "with" : "without")} the icon");
+
+        bool Drawn() => button.GetVisualDescendants().OfType<PathIcon>().FirstOrDefault()?.Data is { } drawn && Equals(drawn, window.FindResource(icon));
+        string Tip() => ActionTips.Named(says, ActionTips.Keys(ActionButtons.GetAction(button)!)).Shown;
+    }
+
     /// <summary>Stops live debug sessions, closes all Debug tabs, removes breakpoints and reloads open editors from disk.</summary>
     private static void ResetWindow(MainWindow window)
     {
@@ -711,7 +1107,7 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
     /// for good), and whether the place still runs as given.</summary>
     private static AdapterPlace Here(bool follow, Func<Task<bool>>? running = null)
     {
-        return new AdapterPlace(arguments => ChildProcesses.DotnetCommand([DebugSession.AdapterPath, .. arguments]), TestFolders.Create("place-symbols-"),
+        return new AdapterPlace(arguments => ChildProcesses.HelperCommand(DebugSession.AdapterPath, arguments), TestFolders.Create("place-symbols-"),
             Passenger.App.Containers.ContainerPaths.None, "here")
         {
             Output = follow ? () => ChildProcesses.DotnetCommand([Debugging.Helpers.Debuggees.Program("DebuggableConsoleApp")]) : null,
@@ -727,7 +1123,7 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
         Ui.Run(window, AppActions.Debug);
         DebugSession session = window.Debugger.SessionNamed(configuration) ?? throw new InvalidOperationException($"Debug did not start {configuration}: {Ui.Said(window)}");
         Ui.WaitFor(() => session.State == DebugState.Paused && window.Debugger.Session == session && window.Debugger.Stop is not null,
-            $"{configuration} to stop at the breakpoint (it is {session.State}, the status bar says \"{window.Status}\")");
+            () => $"{configuration} to stop at the breakpoint (it is {session.State}, the status bar says \"{window.Status}\")");
         return session;
     }
 

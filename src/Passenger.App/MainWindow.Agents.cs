@@ -216,18 +216,62 @@ public partial class MainWindow
     }
 
     /// <summary>Asks the person whether an agent may open another folder or solution in the window, replacing the one
-    /// open: no answer within <see cref="AgentAnswerLimit"/>, or the agent giving up on the call, takes the question away.</summary>
-    internal async Task<Admission> AllowAgentOpenAsync(Words agent, string opening, string replacing, CancellationToken cancel)
+    /// open: refused where they don't allow it (<see cref="AnswersOpeningAsync"/>).</summary>
+    internal async Task AllowAgentOpenAsync(Mcp.AgentOpening opener, string replacing)
     {
-        UiThread.Check();
-        string name = Path.GetFileName(opening.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-        ConfirmDialog dialog = new(McpWords.OpenHere(Words.Verbatim(name)), McpWords.WantsToOpen(agent, Words.Verbatim(opening), Words.Verbatim(replacing)),
+        ConfirmDialog dialog = new(McpWords.OpenHere(NameOf(opener)), McpWords.WantsToOpen(opener.Connection.Agent, Words.Verbatim(opener.Path), Words.Verbatim(replacing)),
             McpWords.Allow, McpWords.DontAllow)
         {
             Lasting = false,
             EnterAgrees = false,
         };
-        return await AskForAgentAsync(dialog, () => Answered(dialog.Answered), McpWords.WaitsToOpen(agent, Words.Verbatim(name)), cancel);
+        await AnswersOpeningAsync(dialog, () => dialog.Answered == true, opener, replacing);
+    }
+
+    private static Words NameOf(Mcp.AgentOpening opener) =>
+        Words.Verbatim(Path.GetFileName(opener.Path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)));
+
+    /// <summary>Puts a question of an agent's open to the person as an agent's questions are (<see cref="AskForAgentAsync"/>), and
+    /// goes on where they agreed: a no, no answer within <see cref="AgentAnswerLimit"/> or a folder opened meanwhile refuses the
+    /// open, as does the agent giving up on its call, which takes the question away.</summary>
+    private async Task AnswersOpeningAsync(Window dialog, Func<bool> agreed, Mcp.AgentOpening opener, string replacing)
+    {
+        UiThread.Check();
+        Words agent = opener.Connection.Agent;
+        AgentCall? call = AgentCall.Current;
+        call?.Waits($"Waiting for the person at {AgentConnection.Where(this).English} to let {agent.English} open {opener.Path} (at most {AgentConnection.Limit(this)})");
+        Admission said = await AskForAgentAsync(dialog, () => agreed() ? Admission.Allowed : Admission.NotAllowed, McpWords.WaitsToOpen(agent, NameOf(opener)), opener.Cancel);
+        call?.Waited(said.ToString());
+        opener.Cancel.ThrowIfCancellationRequested();
+        if (said != Admission.Allowed)
+        {
+            throw opener.Refused(this, said, replacing);
+        }
+    }
+
+    /// <summary>A question leaving the folder asks, of several ways to go on: over the window for the person's own leaving, and put to
+    /// them as an agent's questions are for an agent's open (<paramref name="opener"/>), a Cancel of theirs refusing it.</summary>
+    private async Task<Words?> AskLeavingAsync(Words title, Words text, IReadOnlyList<Words> choices, Words? chosen, Mcp.AgentOpening? opener)
+    {
+        if (opener is null)
+        {
+            return await AskAsync(title, text, choices, chosen);
+        }
+        ChoiceDialog dialog = new(title, text, choices, chosen) { EnterAnswers = false };
+        await AnswersOpeningAsync(dialog, () => dialog.Answered is not null, opener, session.Folder ?? string.Empty);
+        return dialog.Answered;
+    }
+
+    /// <summary>As <see cref="AskLeavingAsync"/>, a question whether to go on though what it says is lost.</summary>
+    private async Task<bool> ConfirmLeavingAsync(Words title, Words text, Words yes, Mcp.AgentOpening? opener)
+    {
+        if (opener is null)
+        {
+            return await ConfirmAsync(title, text, yes, null, lasting: true);
+        }
+        ConfirmDialog dialog = new(title, text, yes) { Lasting = true, EnterAgrees = false };
+        await AnswersOpeningAsync(dialog, () => dialog.Answered == true, opener, session.Folder ?? string.Empty);
+        return true;
     }
 
     /// <summary>Asks the person whether an agent's call of a tool that changes something may go on, showing what it would do
@@ -235,21 +279,16 @@ public partial class MainWindow
     /// Once, Allow until Close, Allow Always (never for input to Passenger's own windows) or Deny, the window keeping an
     /// allowance beyond the call under <paramref name="key"/>; no answer within <see cref="AgentAnswerLimit"/>, or
     /// <paramref name="cancel"/>, takes the question away.</summary>
-    internal Task<Admission> AllowAgentAsync(Words agent, string key, string tool, bool ownWindows, IReadOnlyList<(string Name, string Value)> arguments,
+    internal Task<Admission> AllowAgentAsync(Words agent, string key, string tool, bool ownWindows, IReadOnlyList<(string Name, System.Text.Json.JsonElement Value)> arguments,
         CancellationToken cancel)
     {
         UiThread.Check();
-        Words does = Mcp.ToolsInWords.Does(tool) ?? Words.Verbatim(tool);
-        IReadOnlyList<AskedRow> asked = [.. arguments.Select(a => new AskedRow(Mcp.ToolsInWords.Argument(tool, a.Name) ?? Words.Verbatim(a.Name), ArgumentShown(a.Value)))];
+        Words does = Mcp.ToolsInWords.Does(Mcp.ToolsInWords.Work(tool, arguments)) ?? Words.Verbatim(tool);
+        string? said = Mcp.ToolsInWords.KindOf(tool, arguments)?.Name;
+        IReadOnlyList<AskedRow> asked = [.. arguments.Where(a => a.Name != said).Select(a => AskedRow.Of(Mcp.ToolsInWords.Argument(tool, a.Name) ?? Words.Verbatim(a.Name), Mcp.ArgumentsInWords.Lines(tool, a.Name, a.Value)))];
         return AllowAgentAsync(agent, key, ownWindows ? $"{tool} in Passenger's windows" : tool, McpWords.WaitsToAllow(agent, does),
             new AgentToolDialog(agent, does, ownWindows, asked, !ownWindows && KeepsAllowedTools), cancel);
     }
-
-    /// <summary>An argument's value as an agent's question shows it (<see cref="Mcp.AskedArguments"/>), saying where it was
-    /// cut and how long it is.</summary>
-    private static Words ArgumentShown(string value) => Mcp.AskedArguments.Cut(value) is int cut && cut < value.Length
-        ? McpWords.ValueCut(Words.Verbatim(Mcp.AskedArguments.Shown(value)), cut, value.Length)
-        : Words.Verbatim(Mcp.AskedArguments.Shown(value));
 
     /// <summary>Asks the person whether an agent may use every tool that changes something, <paramref name="tools"/>, without
     /// a question at each call (<see cref="AgentToolDialog"/>), naming what each does: Allow Once for the agent's connection,
@@ -258,7 +297,7 @@ public partial class MainWindow
     internal Task<Admission> AllowAgentEveryToolAsync(Words agent, string key, IEnumerable<string> tools, CancellationToken cancel)
     {
         UiThread.Check();
-        Words listed = Plural.Listed([.. tools.Select(t => Mcp.ToolsInWords.Does(t) ?? Words.Verbatim(t)).OrderBy(t => t.Shown, Collation.Shown)]).Capitalized();
+        Words listed = Plural.Listed([.. tools.SelectMany(t => Mcp.ToolsInWords.AllOf(t)).OrderBy(t => t.Shown, Collation.Shown)]).Capitalized();
         return AllowAgentAsync(agent, key, "every tool", McpWords.WaitsToAllowEveryTool(agent), new AgentToolDialog(agent, listed, KeepsAllowedTools), cancel);
     }
 
@@ -397,7 +436,7 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Why an agent's input through the inspector (app_click, app_key, app_type and app_scroll on app ide) may not
+    /// <summary>Why an agent's input through the inspector (ui_use on app ide) may not
     /// reach one of Passenger's own top levels, else null: a question Passenger asks the person on an agent's behalf, the
     /// question whether to trust a folder, one whose answer only the person gives (<see cref="ConfirmDialog.PersonsAlone"/>),
     /// or Settings, where the person alone says what agents may do; a popup or dialog of any is it. The process's, as the
@@ -409,7 +448,7 @@ public partial class MainWindow
         {
             if (at is Settings.SettingsDialog)
             {
-                return "Settings is the person's alone: no agent's input reaches it (settings_set changes what an agent may)";
+                return "Settings is the person's alone: no agent's input reaches it (ide_set changes what an agent may)";
             }
             if (at is WorkspaceTrustDialog)
             {
@@ -444,16 +483,17 @@ public partial class MainWindow
         return true;
     }
 
-    /// <summary>An agent's call of <paramref name="tool"/>, which changes something, began: the status bar says what it does.</summary>
-    internal void AgentWorkStarted(string tool)
+    /// <summary>An agent's call, which changes something, began its <paramref name="work"/> (<see cref="Mcp.ToolsInWords.Work"/>): the
+    /// status bar says what it does.</summary>
+    internal void AgentWorkStarted(string work)
     {
-        agentWork.Add(tool);
+        agentWork.Add(work);
         ShowAgents();
     }
 
-    internal void AgentWorkEnded(string tool)
+    internal void AgentWorkEnded(string work)
     {
-        agentWork.Remove(tool);
+        agentWork.Remove(work);
         ShowAgents();
     }
 

@@ -18,14 +18,36 @@ internal sealed class Grammar
     /// <summary>The theme every registry shares: each rule's foreground is the kind it colours, as #0000NN.</summary>
     private static readonly string Theme = ThemeText();
 
+    /// <summary>What the kinds of Mermaid diagram the carried grammar has no rules for share: the kind's word, a title, a
+    /// section, strings, lines and numbers.</summary>
+    private const string OtherMermaidDiagrams = """
+        {
+          "begin": "^\\s*((?:agentflow|cynefin|ishikawa|railroad(?:-(?:abnf|ebnf|peg))?|swimlane|treeView|usecase|venn|wardley)-beta|(?:block|packet|radar|sankey|treemap)(?:-beta)?|eventmodeling|info|kanban|timeline|zenuml)\\b",
+          "beginCaptures": { "1": { "name": "keyword.control.mermaid" } },
+          "end": "(^|\\G)(?=\\s*[:`~]{3,}\\s*$)",
+          "patterns": [
+            { "match": "%%.*", "name": "comment" },
+            {
+              "match": "^\\s*(title|accTitle|accDescr|section)\\b\\s*(:)?\\s*(.*)",
+              "captures": { "1": { "name": "keyword.control.mermaid" }, "2": { "name": "keyword.control.mermaid" }, "3": { "name": "string" } }
+            },
+            { "match": "^\\s*(?:axis|classDef|class|columns|curve|end|set|style|union)\\b", "name": "keyword.control.mermaid" },
+            { "match": "\"(?:\\\\.|[^\"\\\\])*\"", "name": "string.quoted.double.mermaid" },
+            { "match": "<?(?:-{2,}|={2,}|-\\.{1,3}-)>?", "name": "keyword.control.mermaid" },
+            { "match": "\\b\\d+(?:\\.\\d+)?\\b", "name": "constant.numeric.mermaid" }
+          ]
+        }
+        """;
+
     private readonly Lazy<(GrammarRegistry Registry, Tint.Theme Theme)> compiled;
     private readonly Lazy<(Tokenizer Rules, StateStack FirstLineEnd)> rules;
     private readonly Lazy<Tokenizer> longRules;
     private TokenKind[] kinds = [];
 
-    private Grammar(string scope, Tags tags)
+    private Grammar(string scope, Tags tags, Members members)
     {
         Tags = tags;
+        Members = members;
         compiled = new(() => Load(scope), LazyThreadSafetyMode.ExecutionAndPublication);
         rules = new(() =>
         {
@@ -43,7 +65,7 @@ internal sealed class Grammar
         {
             if (!Loaded.TryGetValue(file.Scope, out Lazy<Grammar>? grammar))
             {
-                Loaded[file.Scope] = grammar = new Lazy<Grammar>(() => new Grammar(file.Scope, file.Tags));
+                Loaded[file.Scope] = grammar = new Lazy<Grammar>(() => new Grammar(file.Scope, file.Tags, file.Members));
             }
             return grammar.Value;
         }
@@ -53,6 +75,8 @@ internal sealed class Grammar
     public object Gate { get; } = new();
 
     public Tags Tags { get; }
+
+    public Members Members { get; }
 
     /// <summary>The compiled rules, loaded on first use (off the UI thread: a grammar is read and its includes with it).</summary>
     public Tokenizer Rules => rules.Value.Rules;
@@ -118,6 +142,14 @@ internal sealed class Grammar
             else if (name == "source.python")
             {
                 StringsEndAsPythonEndsThem(node);
+            }
+            else if (name == "text.html.markdown")
+            {
+                EmbedMermaidInMarkdown(node);
+            }
+            else if (name == "source.mermaid")
+            {
+                MermaidDirectivesAndComments(node);
             }
             LoadedGrammar grammar = GrammarLoader.Load(Encoding.UTF8.GetBytes(node.ToJsonString()).AsSpan());
             registry.Add(grammar);
@@ -242,6 +274,72 @@ internal sealed class Grammar
         }
     }
 
+    /// <summary>Markdown's fenced <c>mermaid</c> and <c>mmd</c> blocks embed <c>source.mermaid</c> alongside its other
+    /// embedded blocks.</summary>
+    private static void EmbedMermaidInMarkdown(JsonNode grammar)
+    {
+        if (grammar["repository"] is not JsonObject repository
+            || repository["fenced_code_block_yaml"]?.DeepClone() is not JsonObject rule
+            || rule["begin"]?.GetValue<string>() is not { } begin
+            || rule["patterns"]?[0] is not JsonObject body
+            || repository["fenced_code_block"]?["patterns"] is not JsonArray blocks)
+        {
+            return;
+        }
+        rule["begin"] = begin.Replace("yaml|yml", "mermaid|mmd", StringComparison.Ordinal);
+        body["contentName"] = "meta.embedded.block.mermaid";
+        body["patterns"] = new JsonArray(new JsonObject { ["include"] = "source.mermaid" });
+        repository["fenced_code_block_mermaid"] = rule;
+        blocks.Insert(0, new JsonObject { ["include"] = "#fenced_code_block_mermaid" });
+    }
+
+    /// <summary>Mermaid starts directly in its diagram rules: <c>%%{...}%%</c> directives and <c>%%</c> comments before and
+    /// inside every diagram, front matter before one read as YAML, and the kinds of diagram the grammar has no rules for
+    /// read by the nearest it has (<c>C4Context</c>) or by what all share (<see cref="OtherMermaidDiagrams"/>).</summary>
+    private static void MermaidDirectivesAndComments(JsonNode grammar)
+    {
+        grammar["patterns"] = new JsonArray(new JsonObject { ["include"] = "#mermaid" });
+        if (grammar["repository"] is not JsonObject repository
+            || repository["mermaid"]?["patterns"] is not JsonArray diagrams)
+        {
+            return;
+        }
+        repository["directive"] = JsonNode.Parse("""
+        {
+          "begin": "%%\\{",
+          "end": "\\}%%",
+          "name": "meta.preprocessor.mermaid",
+          "patterns": [
+            { "match": "\\b(init|wrap)\\b(?=\\s*:)", "name": "keyword.control.directive.mermaid" },
+            { "match": "\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'", "name": "string.quoted.mermaid" },
+            { "match": "\\b(?:true|false|null)\\b", "name": "constant.language.mermaid" },
+            { "match": "-?\\b\\d+(?:\\.\\d+)?\\b", "name": "constant.numeric.mermaid" }
+          ]
+        }
+        """);
+        foreach (JsonObject diagram in diagrams.OfType<JsonObject>())
+        {
+            if (diagram["begin"]?.GetValue<string>() is { } begin)
+            {
+                diagram["begin"] = begin.Replace("(C4Container)", "(C4Container|C4Context)", StringComparison.Ordinal);
+            }
+        }
+        diagrams.Add(JsonNode.Parse(OtherMermaidDiagrams));
+        foreach (JsonArray rules in diagrams.OfType<JsonObject>().Select(d => d["patterns"]).OfType<JsonArray>())
+        {
+            rules.Insert(0, new JsonObject { ["include"] = "#directive" });
+        }
+        diagrams.Insert(0, new JsonObject { ["match"] = "%%.*", ["name"] = "comment.line.percentage.mermaid" });
+        diagrams.Insert(0, new JsonObject { ["include"] = "#directive" });
+        diagrams.Insert(0, JsonNode.Parse("""
+        {
+          "begin": "^\\s*---\\s*$",
+          "end": "^\\s*---\\s*$",
+          "patterns": [{ "begin": "^(?!\\s*---\\s*$)", "while": "^(?!\\s*---\\s*$)", "patterns": [{ "include": "source.yaml" }] }]
+        }
+        """));
+    }
+
     /// <summary>Preserves Passenger's handling of malformed captures and open-ended begins. The source assets stay unchanged.</summary>
     private static void Tidy(JsonNode? node)
     {
@@ -273,8 +371,9 @@ internal sealed class Grammar
     }
 }
 
-/// <summary>A grammar carried here: the scope it names, its file under <c>TextMate/Grammars</c>, and how its tags pair.</summary>
-internal sealed record GrammarFile(string Scope, string File, Tags Tags = Tags.None);
+/// <summary>A grammar carried here: the scope it names, its file under <c>TextMate/Grammars</c>, how its tags pair and what
+/// tells its members.</summary>
+internal sealed record GrammarFile(string Scope, string File, Tags Tags = Tags.None, Members Members = Members.Untold);
 
 /// <summary>Whether a language's tags pair, and how: HTML's void elements (<c>br</c>, <c>img</c>) never close.</summary>
 internal enum Tags
@@ -282,4 +381,22 @@ internal enum Tags
     None,
     Xml,
     Html,
+}
+
+/// <summary>What of a grammar's reading tells that a member's declaration begins on a line (<see cref="IMemberTeller"/>).</summary>
+internal enum Members
+{
+    /// <summary>Nothing: the language's folds do, where they know.</summary>
+    Untold,
+
+    /// <summary>The scopes the line opens: a function's, a method's, a variable's or field's arrow function's (JavaScript's
+    /// and TypeScript's).</summary>
+    Scopes,
+
+    /// <summary>The words it begins with: <c>def</c>, <c>async def</c>.</summary>
+    Python,
+
+    /// <summary>The words it begins with, after its annotations: <c>func</c>, <c>static func</c>, <c>var</c> (a property's
+    /// with its accessors under it).</summary>
+    GDScript,
 }

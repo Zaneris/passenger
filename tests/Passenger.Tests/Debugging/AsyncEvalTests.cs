@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Passenger.Dap;
 using Passenger.Tests.Debugging.Helpers;
 
@@ -11,22 +10,26 @@ public class AsyncEvalTests(ITestOutputHelper testOutputHelper)
     private static readonly int AfterSuspension = Debuggees.Line("DebuggableConsoleApp", "AsyncMethodEvalClass.cs", "// bp after suspension");
 
     [Fact]
-    public async Task An_evaluation_in_an_async_method_reads_what_the_method_sees()
-    {
-        bool startSuspended = true;
+    public Task An_evaluation_in_an_async_method_reads_what_the_method_sees() => An_evaluation_reads_what_the_method_sees(DebuggeeBuild.Dotnet);
 
-        await using DebugSession debugProtocolHost = DebugSession.ForAttach(testOutputHelper, startSuspended, out Process p2);
+    /// <summary>The same in the program built for .NET Framework.</summary>
+    [Fact]
+    public Task An_evaluation_in_a_NET_Framework_programs_async_method_reads_what_the_method_sees() => Flow.ApartAllAsync(2, () => new AsyncEvalTests(testOutputHelper), Debuggees.OnNetFramework<AsyncEvalTests>(
+        ("an evaluation in an async method reads what the method sees", (t, build) => t.An_evaluation_reads_what_the_method_sees(build))));
+
+    private async Task An_evaluation_reads_what_the_method_sees(DebuggeeBuild build)
+    {
+        await using DebugSession debugProtocolHost = DebugSession.ForHeld(testOutputHelper, build);
 
         await debugProtocolHost
             .InitializeAsync()
-            .AttachAsync(p2.Id)
+            .HeldAsync()
             .WaitForInitializedEvent();
 
         string breakpointFilePath = Debuggees.Source("DebuggableConsoleApp", "AsyncMethodEvalClass.cs");
         await debugProtocolHost
             .BreakpointsAsync([BeforeSuspension, AfterSuspension], breakpointFilePath)
-            .ConfigurationDoneAsync()
-            .ResumeRuntimeAsync(p2.Id, startSuspended);
+            .ConfigurationDoneAsync();
 
         StoppedEvent stoppedEvent = await debugProtocolHost.WaitForStoppedEvent();
         Assert.Equal((breakpointFilePath, BeforeSuspension, 3), stoppedEvent.ReadStopInfo());

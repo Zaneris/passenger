@@ -34,6 +34,17 @@ public partial class ModuleMetadataReader : IDisposable
     /// <summary>The file its symbols were read from, or that they are embedded in the assembly; null with none.</summary>
     public string? SymbolsFrom { get; private set; }
 
+    /// <summary>Why the PDB beside the assembly gave it no symbols (its bytes, or another build's), of the module by the name
+    /// given; null where one was read, or none was there.</summary>
+    internal Func<string, Core.Words>? SymbolsUnread { get; private set; }
+
+    /// <summary>What a PDB's failure to read is said as, of a module's name.</summary>
+    private static Func<string, Core.Words> Unread(string? path, Exception error)
+    {
+        string file = Path.GetFileName(path ?? string.Empty);
+        return module => error is BadImageFormatException ? DebuggerWords.SymbolsDamaged(module: module, file: file) : DebuggerWords.SymbolsUnread(module: module, file: file, why: DebuggerException.Of(error));
+    }
+
     /// <summary>What <see cref="SymbolsFrom"/> says of symbols embedded in the assembly.</summary>
     public const string Embedded = "embedded in the assembly";
 
@@ -95,10 +106,10 @@ public partial class ModuleMetadataReader : IDisposable
     private bool WrittenByUser(MethodDefinition definition)
     {
         string name = _peMetadataReader.GetString(definition.Name);
-        return Microsoft.CodeAnalysis.CSharp.Symbols.GeneratedNameParser.GetKind(name)
-                is Microsoft.CodeAnalysis.CSharp.Symbols.GeneratedNameKind.LocalFunction or Microsoft.CodeAnalysis.CSharp.Symbols.GeneratedNameKind.LambdaMethod
+        string type = _peMetadataReader.GetString(_peMetadataReader.GetTypeDefinition(definition.GetDeclaringType()).Name);
+        return MadeName.Of(name).Kind is MadeKind.LocalFunction or MadeKind.Lambda
             || name == "<Main>$"
-            || (!name.Contains('<', StringComparison.Ordinal) && !_peMetadataReader.GetString(_peMetadataReader.GetTypeDefinition(definition.GetDeclaringType()).Name).Contains('<', StringComparison.Ordinal)
+            || (!name.Contains('<', StringComparison.Ordinal) && !type.Contains('<', StringComparison.Ordinal) && MadeName.Of(type).Kind is MadeKind.None
                 && !HasAttribute(_peMetadataReader, definition.GetCustomAttributes(), CompilerGenerated));
     }
 
@@ -120,14 +131,14 @@ public partial class ModuleMetadataReader : IDisposable
     /// <summary>The state an async method's or an async iterator's state machine is left in once its code has run to its end.</summary>
     internal const int AsyncDone = -2;
 
-    /// <summary>The field an iterator's state machine holds the item it yields in.</summary>
-    internal const string YieldedField = "<>2__current";
+    /// <summary>The field an iterator's state machine holds the item it yields in, by C#'s compiler and by Visual Basic's.</summary>
+    internal static readonly string[] YieldedFields = ["<>2__current", "$Current"];
 
-    /// <summary>The field a state machine holds its state in.</summary>
-    internal const string StateField = "<>1__state";
+    /// <summary>The field a state machine holds its state in, by each compiler.</summary>
+    internal static readonly string[] StateFields = ["<>1__state", "$State"];
 
-    /// <summary>The field an async method's state machine holds its builder in.</summary>
-    internal const string BuilderField = "<>t__builder";
+    /// <summary>The field an async method's state machine holds its builder in, by each compiler.</summary>
+    internal static readonly string[] BuilderFields = ["<>t__builder", "$Builder"];
 
     /// <summary>The field the compiler keeps an auto-property's value in.</summary>
     internal static string BackingField(string property) => $"<{property}>k__BackingField";
@@ -174,7 +185,7 @@ public partial class ModuleMetadataReader : IDisposable
             for (int i = 0; (yields is not null || plain) && i < instructions.Count; i++)
             {
                 // A yield sets the current item, then the state the state machine goes on from.
-                if (instructions[i].Code is ILOpCode.Stfld && FieldName(instructions[i].Token) == YieldedField && YieldState(instructions, i) is int state)
+                if (instructions[i].Code is ILOpCode.Stfld && YieldedFields.Contains(FieldName(instructions[i].Token)) && YieldState(instructions, i) is int state)
                 {
                     yieldedAt[state] = instructions[i].Offset;
                 }
@@ -217,7 +228,7 @@ public partial class ModuleMetadataReader : IDisposable
         {
             if (instructions[i].Code is ILOpCode.Stfld)
             {
-                return FieldName(instructions[i].Token) == StateField ? pushed : null;
+                return StateFields.Contains(FieldName(instructions[i].Token)) ? pushed : null;
             }
             pushed = instructions[i].Int32Constant ?? pushed;
         }
@@ -233,7 +244,8 @@ public partial class ModuleMetadataReader : IDisposable
 
     /// <summary>Whether a method's code hides it from debuggers and stack traces alike, [DebuggerHidden] with
     /// [StackTraceHidden] on it or its type, so no frame of it is shown, as its exception's stack trace shows none: the
-    /// runtime's helpers that compiled code calls, its exception dispatch, and a program's own method marked so.</summary>
+    /// runtime's helpers that compiled code calls, its exception dispatch, and a program's own method marked so. The
+    /// dispatch's walk of the stack is one too on .NET 9 and 10, which left it unmarked.</summary>
     internal bool IsHiddenFrame(int methodToken)
     {
         if (!_hiddenFrames.TryGetValue(methodToken, out bool hidden))
@@ -245,14 +257,22 @@ public partial class ModuleMetadataReader : IDisposable
         return hidden;
 
         bool Hides(MethodDefinition method) =>
-            HasAttribute(_peMetadataReader, method.GetCustomAttributes(), DebuggerHidden)
+            IsExceptionWalk(method.GetDeclaringType()) || HasAttribute(_peMetadataReader, method.GetCustomAttributes(), DebuggerHidden)
             && (HasAttribute(_peMetadataReader, method.GetCustomAttributes(), StackTraceHidden)
                 || HasAttribute(_peMetadataReader, _peMetadataReader.GetTypeDefinition(method.GetDeclaringType()).GetCustomAttributes(), StackTraceHidden));
     }
 
+    /// <summary>Whether a type is the CoreLib's walk of the stack for an exception being dispatched.</summary>
+    private bool IsExceptionWalk(TypeDefinitionHandle handle)
+    {
+        TypeDefinition type = _peMetadataReader.GetTypeDefinition(handle);
+        return _peMetadataReader.StringComparer.Equals(type.Name, "StackFrameIterator") && _peMetadataReader.StringComparer.Equals(type.Namespace, "System.Runtime")
+            && _peMetadataReader.StringComparer.Equals(_peMetadataReader.GetAssemblyDefinition().Name, "System.Private.CoreLib");
+    }
+
     private static readonly string[] DebuggerHidden = ["System.Diagnostics.DebuggerHiddenAttribute"];
     private static readonly string[] StackTraceHidden = ["System.Diagnostics.StackTraceHiddenAttribute"];
-    private static readonly string[] CompilerGenerated = ["System.Runtime.CompilerServices.CompilerGeneratedAttribute"];
+    internal static readonly string[] CompilerGenerated = ["System.Runtime.CompilerServices.CompilerGeneratedAttribute"];
 
     private HashSet<int>? _nonUserCode;
     private HashSet<int>? _hidden;
@@ -361,6 +381,11 @@ public partial class ModuleMetadataReader : IDisposable
         if (entryPointToken == 0)
         {
             return null;
+        }
+        // A program a tool has start at a method of its own is entered, to its author, at the Main its symbols name.
+        if (_pdbMetadataReader?.DebugMetadataHeader is { EntryPoint: { IsNil: false } main } && !Points(entryPointToken).Any(point => !point.IsHidden))
+        {
+            entryPointToken = MetadataTokens.GetToken(main);
         }
 
         Handle entryPointHandle = MetadataTokens.Handle(entryPointToken);
@@ -524,6 +549,7 @@ public partial class ModuleMetadataReader : IDisposable
 
             DebugDirectoryEntry codeViewEntry = default;
             DebugDirectoryEntry embeddedPdbEntry = default;
+            DebugDirectoryEntry windowsPdbEntry = default;
 
             foreach (DebugDirectoryEntry entry in peReader.ReadDebugDirectory())
             {
@@ -533,6 +559,10 @@ public partial class ModuleMetadataReader : IDisposable
                     if (entry.MinorVersion == PortableCodeViewVersionMagic)
                     {
                         codeViewEntry = entry;
+                    }
+                    else
+                    {
+                        windowsPdbEntry = entry;
                     }
                 }
                 else if (entry.Type == DebugDirectoryEntryType.EmbeddedPortablePdb)
@@ -551,6 +581,11 @@ public partial class ModuleMetadataReader : IDisposable
                 result.TryLoadEmbeddedPdb(embeddedPdbEntry);
             }
 
+            if (!result.HasSymbols && windowsPdbEntry.DataSize != 0 && OperatingSystem.IsWindows())
+            {
+                result.TryLoadWindowsPdb(windowsPdbEntry, assemblyPath, pathsFrom);
+            }
+
             return result;
         }
         catch (Exception error) when (Failures.OfReading(error))
@@ -563,12 +598,11 @@ public partial class ModuleMetadataReader : IDisposable
     private bool TryLoadFromCodeView(DebugDirectoryEntry codeViewEntry, string? assemblyPath, string? pathsFrom)
     {
         MetadataReaderProvider? provider = null;
+        string? pdbPath = null;
         try
         {
             CodeViewDebugDirectoryData codeViewData = _peReader!.ReadCodeViewDebugDirectoryData(codeViewEntry);
-            string? pdbPath = Path.GetDirectoryName(assemblyPath) is { } assemblyDir
-                ? Path.Combine(assemblyDir, Path.GetFileName(codeViewData.Path))
-                : NamedSymbols(codeViewData.Path, pathsFrom);
+            pdbPath = SymbolsBeside(codeViewData.Path, assemblyPath, pathsFrom);
 
             if (pdbPath is null || !File.Exists(pdbPath))
             {
@@ -582,6 +616,7 @@ public partial class ModuleMetadataReader : IDisposable
             if (provider.GetMetadataReader().DebugMetadataHeader is not { } header)
             {
                 provider.Dispose();
+                SymbolsUnread = Unread(pdbPath, new BadImageFormatException());
                 return false;
             }
             BlobContentId pdbId = new BlobContentId(header.Id);
@@ -595,11 +630,13 @@ public partial class ModuleMetadataReader : IDisposable
             }
 
             provider.Dispose();
+            SymbolsUnread = module => DebuggerWords.SymbolsOfAnotherBuild(module: module, file: Path.GetFileName(pdbPath));
             return false;
         }
         catch (Exception error) when (Failures.OfReading(error))
         {
             provider?.Dispose();
+            SymbolsUnread = Unread(pdbPath, error);
             return false;
         }
     }
@@ -612,6 +649,40 @@ public partial class ModuleMetadataReader : IDisposable
         : MappedSources.NamedWhole(named) ? (FoundPaths.Askable(named) ? named : null)
         : pathsFrom is null ? null
         : FoldersUp.Found(pathsFrom, named.Replace('\\', '/'));
+
+    /// <summary>Where the PDB an image names is looked for: beside the module's file, else as <see cref="NamedSymbols"/> says.</summary>
+    private static string? SymbolsBeside(string named, string? assemblyPath, string? pathsFrom) => Path.GetDirectoryName(assemblyPath) is { } folder
+        ? Path.Combine(folder, PortablePdbs.FileNamed(named))
+        : NamedSymbols(named, pathsFrom);
+
+    /// <summary>Takes the symbols of a Windows PDB the image names, its own by its id, as a portable one made of them
+    /// (<see cref="WindowsPdbs"/>).</summary>
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private void TryLoadWindowsPdb(DebugDirectoryEntry entry, string? assemblyPath, string? pathsFrom)
+    {
+        string? path = null;
+        try
+        {
+            CodeViewDebugDirectoryData named = _peReader!.ReadCodeViewDebugDirectoryData(entry);
+            path = SymbolsBeside(named.Path, assemblyPath, pathsFrom);
+            if (path is null || !File.Exists(path))
+            {
+                return;
+            }
+            if (WindowsPdbs.Portable(File.ReadAllBytes(path), _peReader, named.Guid) is not { } made)
+            {
+                SymbolsUnread = module => DebuggerWords.SymbolsOfAnotherBuild(module: module, file: Path.GetFileName(path));
+                return;
+            }
+            SetPdbProvider(MetadataReaderProvider.FromPortablePdbImage(made));
+            SymbolsFrom = path;
+        }
+        catch (Exception error)
+        {
+            // Whatever a PDB of any compiler's holds that the conversion did not expect: said, never the module's load.
+            SymbolsUnread = Unread(path, error);
+        }
+    }
 
     private bool TryLoadEmbeddedPdb(DebugDirectoryEntry embeddedPdbEntry)
     {

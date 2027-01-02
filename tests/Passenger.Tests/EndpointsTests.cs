@@ -10,11 +10,12 @@ using Passenger.App;
 using Passenger.App.Editors;
 using Passenger.App.Endpoints;
 using Passenger.App.State;
+using Passenger.App.ToolWindows;
 
 namespace Passenger.Tests;
 
 /// <summary>The Endpoints window, an HTTP client: the requests of a folder's .http files listed with their methods,
-/// Test sending one as written and holding its answer to the file's criteria, Interactive Test sending it as changed in
+/// Test sending one as written and holding its answer to the file's criteria, Edit and Send sending it as changed in
 /// its dialog, what reads the person's environment or a file outside the folder asking first and a redirect taking
 /// nothing to another host or port.</summary>
 public sealed class EndpointsTests : IDisposable
@@ -32,8 +33,16 @@ public sealed class EndpointsTests : IDisposable
         Flow.StepApart<EndpointsTests>(nameof(The_window_lists_each_request_of_the_folders_http_files_with_its_method_and_name),
             test => test.The_window_lists_each_request_of_the_folders_http_files_with_its_method_and_name());
         OpenWindows.CloseAll();
+        Flow.StepApart<EndpointsTests>(nameof(Filtering_requests_and_opening_a_match_sends_nothing),
+            test => test.Filtering_requests_and_opening_a_match_sends_nothing());
+        Flow.StepApart<EndpointsTests>(nameof(A_files_requests_close_and_open_under_it_and_stay_closed),
+            test => test.A_files_requests_close_and_open_under_it_and_stay_closed());
+        OpenWindows.CloseAll();
         Flow.StepApart<EndpointsTests>(nameof(Test_sends_the_request_as_written_and_holds_its_answer_to_the_files_criteria),
             test => test.Test_sends_the_request_as_written_and_holds_its_answer_to_the_files_criteria());
+        OpenWindows.CloseAll();
+        Flow.StepApart<EndpointsTests>(nameof(The_environment_chosen_stays_through_a_reread_a_half_written_env_file_and_the_next_opening),
+            test => test.The_environment_chosen_stays_through_a_reread_a_half_written_env_file_and_the_next_opening());
         OpenWindows.CloseAll();
         Flow.StepApart<EndpointsTests>(nameof(The_icon_on_an_http_files_request_line_sends_that_request),
             test => test.The_icon_on_an_http_files_request_line_sends_that_request());
@@ -43,9 +52,12 @@ public sealed class EndpointsTests : IDisposable
         OpenWindows.CloseAll();
         Flow.StepApart<EndpointsTests>(nameof(Send_on_a_route_of_an_app_not_running_offers_to_run_it_and_sends_once_it_answers),
             test => test.Send_on_a_route_of_an_app_not_running_offers_to_run_it_and_sends_once_it_answers());
+        OpenWindows.CloseAll();
+        Flow.StepApart<EndpointsTests>(nameof(Save_body_writes_a_binary_answers_bytes_as_they_came_under_the_name_its_server_gives),
+            test => test.Save_body_writes_a_binary_answers_bytes_as_they_came_under_the_name_its_server_gives());
     }
 
-    /// <summary>Interactive Test sends a request as changed, what reads the person's environment or a file outside the
+    /// <summary>Edit and Send sends a request as changed, what reads the person's environment or a file outside the
     /// folder asks first, variables naming each other send nothing, a long answer is cut, and a redirect takes nothing
     /// to another host or port.</summary>
     [AvaloniaFact]
@@ -89,11 +101,109 @@ public sealed class EndpointsTests : IDisposable
         Ui.WaitFor(() => window.Endpoints.Requests.Count == 3, "the .http file's three requests");
         Assert.Equal(["GET", "POST", "GET"], window.Endpoints.Requests.Select(r => r.Method));
         Assert.Equal(["All items", "Add an item", "{{base}}/missing"], window.Endpoints.Requests.Select(r => r.Title));
-        // Requests to one host read apart: an unnamed one's row leads with its path, its host muted after it.
+        // Requests to one host read apart: an unnamed one's row leads with its path, and names no address its file doesn't say.
         DockPanel missing = RowButton(window, window.Endpoints.Requests[2], "endpointTest").GetVisualAncestors().OfType<DockPanel>().First();
-        Assert.Equal(["GET", "/missing", "{{base}}"], missing.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && t.Text is { Length: > 0 }).Select(t => t.Text));
+        Assert.Equal(["GET", "/missing"], missing.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && t.Text is { Length: > 0 }).Select(t => t.Text));
         Assert.Equal("dev", window.Endpoints.Environment);
         window.Close();
+    }
+
+    private void Filtering_requests_and_opening_a_match_sends_nothing()
+    {
+        string folder = Folder();
+        File.AppendAllText(Path.Combine(folder, "api.http"), "\n\n### Token\nPOST {{base}}/connect/token\n");
+        MainWindow window = Open(folder);
+        window.ShowToolWindow(ToolWindowIds.Endpoints);
+        Ui.WaitFor(() => window.Endpoints.Requests.Count == 4, "the .http file's four requests");
+
+        TextBox search = Assert.IsType<TextBox>(SearchBox.FindingIn(window.Endpoints));
+        ToolDropDown environment = window.Endpoints.GetVisualDescendants()
+            .OfType<ToolDropDown>()
+            .First();
+        foreach (int width in new[] { 300, 440 })
+        {
+            window.DockHost.Apply(window.DockHost.Capture() with { RightWidth = width, Wide = null });
+            Ui.Settle();
+            Assert.True(Ui.Centre(search, window).Y > Ui.Centre(environment, window).Y);
+            Assert.Equal(window.Endpoints.Bounds.Width - ToolBars.Inset.Left - ToolBars.Inset.Right, search.Bounds.Width, precision: 1);
+        }
+
+        ListBox list = window.Endpoints.GetVisualDescendants()
+            .OfType<ListBox>()
+            .Single(l => l.Items.OfType<EndpointRequest>().Any());
+        Ui.Click(list.ContainerFromItem(window.Endpoints.Requests[0])!);
+        Ui.Run(window, AppActions.Find);
+        window.KeyTextInput("connect");
+        Ui.Settle();
+        Assert.Equal("Token", Assert.Single(list.Items.OfType<EndpointRequest>()).Name);
+        window.KeyTextInput(" token");
+        Ui.Settle();
+        Assert.Equal("Token", Assert.Single(list.Items.OfType<EndpointRequest>()).Name);
+        search.Text = "post  API.http /items add";
+        Ui.Settle();
+        Assert.Equal(2, list.ItemCount);
+        Assert.IsType<EndpointsView.FileRow>(list.Items[0]);
+        Assert.Equal("Add an item", Assert.IsType<EndpointRequest>(list.Items[1]).Name);
+        Assert.Null(window.Endpoints.Chosen);
+        Assert.Equal(4, window.Endpoints.Requests.Count);
+
+        Ui.Press(window, "ENTER");
+        Assert.Equal(window.Endpoints.Requests[1].File, window.EditorArea.Active?.Path);
+        Assert.Empty(api.Received);
+        window.Close();
+    }
+
+    /// <summary>A file's requests close and open under it as a tree's rows do (#3859): by its chevron, by the keys and by Expand
+    /// All and Collapse All, the file chosen where the row chosen went with them; closed they stay as the files are read
+    /// again, a filter opens them for what it finds and leaves them closed after, and a request sent is shown again.</summary>
+    private void A_files_requests_close_and_open_under_it_and_stay_closed()
+    {
+        string folder = Folder();
+        File.WriteAllText(Path.Combine(folder, "other.http"), "### Other\nGET http://127.0.0.1/other\n");
+        MainWindow window = Open(folder);
+        window.ShowToolWindow(ToolWindowIds.Endpoints);
+        Ui.WaitFor(() => window.Endpoints.Requests.Count == 4, "both files' requests");
+        TreeList list = window.Endpoints.GetVisualDescendants().OfType<TreeList>().Single(l => l.Items.OfType<EndpointRequest>().Any());
+        EndpointsView.FileRow file = list.Items.OfType<EndpointsView.FileRow>().Single(f => f.Name == "api.http");
+        int Under() => list.Items.OfType<EndpointRequest>().Count(r => r.File == file.Path);
+        Assert.Equal(3, Under());
+
+        Ui.Click(Chevron());
+        Assert.True(Under() == 0 && list.Items.OfType<EndpointRequest>().Count() == 1, $"A press on api.http's chevron leaves {Under()} of its requests, and {list.Items.OfType<EndpointRequest>().Count()} in all");
+        Assert.False(Chevron().IsOpen, "api.http's chevron is still turned down with its requests closed");
+        Ui.Click(Chevron());
+        Assert.Equal(3, Under());
+
+        Ui.Click(list.ContainerFromItem(window.Endpoints.Requests.First(r => r.File == file.Path))!);
+        Ui.Press(window, "LEFT");
+        Assert.Equal(file, list.SelectedItem);
+        Ui.Press(window, "LEFT");
+        Assert.Equal(0, Under());
+        window.Perform(AppActions.EndpointsRefresh);
+        Ui.Settle();
+        Assert.True(Under() == 0, "The files read again open what the person closed");
+        Assert.True(Equals(list.SelectedItem, file), "The files read again take the choice off the closed file");
+
+        TextBox search = Assert.IsType<TextBox>(SearchBox.FindingIn(window.Endpoints));
+        search.Text = "missing";
+        Ui.Settle();
+        Assert.True(Under() == 1, $"The filter shows {Under()} of the closed file's requests, not the one it finds");
+        search.Text = string.Empty;
+        Ui.Settle();
+        Assert.True(Under() == 0, "The filter gone, the file it opened stays open");
+
+        Ui.Await(window.Endpoints.TestAsync(window.Endpoints.Requests.First(r => r.File == file.Path)), "a request of the closed file sent");
+        Assert.True(Under() == 3 && window.Endpoints.Chosen?.File == file.Path, "A request sent from its file isn't shown where the list had its file closed");
+
+        window.Endpoints.CollapseAll();
+        Ui.Settle();
+        Assert.True(list.Items.All(row => row is EndpointsView.HeadingRow) && Equals(list.SelectedItem, file), "Collapse All leaves more than the files, or not the chosen request's file chosen");
+        window.Endpoints.ExpandAll();
+        Ui.Settle();
+        Assert.Equal(4, list.Items.OfType<EndpointRequest>().Count());
+        window.Close();
+
+        RowExpander Chevron() => list.ContainerFromItem(file)!.GetVisualDescendants().OfType<RowExpander>().Single();
     }
 
     private void Test_sends_the_request_as_written_and_holds_its_answer_to_the_files_criteria()
@@ -116,6 +226,7 @@ public sealed class EndpointsTests : IDisposable
         Assert.Equal(3, window.Endpoints.Response.Results.Count);
         Assert.Contains("\"name\": \"Ada\"", window.Endpoints.Response.Shown);
         Assert.True(window.Endpoints.Outcome(all));
+        Assert.Equal(IconKeys.TestPassed, ResultIcon(all));
         StandInApi.Request received = Assert.Single(api.Received);
         Assert.Equal("GET /items", received.Line);
         Assert.Equal("application/json", received.Header("Accept"));
@@ -124,9 +235,104 @@ public sealed class EndpointsTests : IDisposable
         Ui.WaitFor(() => window.Endpoints.Response.Response is not null, "the second answer");
         Assert.False(window.Endpoints.Response.Passed, "A 404 passed a test that expects an answer below 400");
         Assert.False(window.Endpoints.Outcome(window.Endpoints.Requests[2]));
+        Assert.Equal(IconKeys.TestFailed, ResultIcon(window.Endpoints.Requests[2]));
+        Assert.Equal(IconKeys.TestPassed, ResultIcon(all));
         Assert.Null(window.OpenFile(Path.Combine(folder, "http-client.env.json.user")));
         Assert.True(window.EditorArea.Active!.Language == Passenger.Languages.Language.Json,
             $"Visual Studio's private environments of an .http file opened as {window.EditorArea.Active.Language.Name}, not as JSON");
+        window.Close();
+
+        string? ResultIcon(EndpointRequest request) => RowButton(window, request, "endpointTest")
+            .GetVisualAncestors()
+            .OfType<DockPanel>()
+            .First()
+            .Children
+            .OfType<RowIcon>()
+            .Single()
+            .DataKey;
+    }
+
+    private void The_environment_chosen_stays_through_a_reread_a_half_written_env_file_and_the_next_opening()
+    {
+        string folder = Folder();
+        string env = Path.Combine(folder, "http-client.env.json");
+        string whole = $$"""{ "prod": { "base": "http://prod.invalid" }, "dev": { "base": "{{api.Root}}" } }""";
+        File.WriteAllText(env, whole);
+        string settings = TestFolders.Create("endpoints-environment-");
+        MainWindow window = Shown();
+        Assert.Equal("prod", window.Endpoints.Environment);
+        window.Endpoints.ChooseEnvironment("dev");
+        Written(whole[..^20]);
+        Assert.True(window.Endpoints.Environment is null, $"{window.Endpoints.Environment} was chosen while the file naming dev was half written");
+        Written(whole);
+        Assert.Equal("dev", window.Endpoints.Environment);
+
+        // One of the private files half written: what the public one gives in its place is another's.
+        string own = Path.Combine(folder, "http-client.env.json.user");
+        File.WriteAllText(own, """{ "dev": { "base": """);
+        Ui.Click(RowButton(window, window.Endpoints.Requests[0], "endpointTest"));
+        Ui.WaitFor(() => window.Endpoints.Outcome(window.Endpoints.Requests[0]) is not null, "the request refused");
+        Assert.Empty(api.Received);
+        File.Delete(own);
+        window.Close();
+        Ui.Settle();
+
+        window = Shown();
+        Assert.Equal("dev", window.Endpoints.Environment);
+        ToolDropDown environments = window.Endpoints.GetVisualDescendants().OfType<ToolDropDown>().First();
+        environments.SelectedIndex = 0;
+        Written(whole + "\n");
+        Assert.Equal((null, 0), (window.Endpoints.Environment, environments.SelectedIndex));
+        window.Close();
+
+        MainWindow Shown()
+        {
+            MainWindow opened = Open(folder, settings);
+            opened.ShowToolWindow(ToolWindowIds.Endpoints);
+            Ui.WaitFor(() => opened.Endpoints.Requests.Count == 3, "the requests");
+            return opened;
+        }
+
+        void Written(string text)
+        {
+            File.WriteAllText(env, text);
+            Assert.True(window.Perform(AppActions.EndpointsRefresh), "Refresh did not run");
+            Ui.Settle();
+        }
+    }
+
+    /// <summary>A PDF's answer shows as its type and size, and Save Body, greyed until an answer comes, offers the name its
+    /// Content-Disposition gives and writes its bytes as they came, never the text they would read as.</summary>
+    private void Save_body_writes_a_binary_answers_bytes_as_they_came_under_the_name_its_server_gives()
+    {
+        string folder = Folder();
+        File.WriteAllText(Path.Combine(folder, "invoice.http"), "GET {{base}}/invoice\n");
+        string saved = Path.Combine(TestFolders.Create("endpoints-saved"), "kept.pdf");
+        MainWindow window = Open(folder);
+        string? offered = null;
+        window.PickResponseBodySave = (response, _) =>
+        {
+            offered = response.FileName;
+            return Task.FromResult<string?>(saved);
+        };
+        window.ShowToolWindow(ToolWindowIds.Endpoints);
+        Ui.WaitFor(() => window.Endpoints.Requests.Count == 4, "the requests");
+        Button save = window.Endpoints.Response.Save;
+        Assert.False(save.IsEnabled, "Save Body could be pressed before any answer came");
+
+        Ui.Click(RowButton(window, window.Endpoints.Requests.Single(r => r.Url.EndsWith("/invoice", StringComparison.Ordinal)), "endpointTest"));
+        Ui.WaitFor(() => window.Endpoints.Response.Response is not null, "the PDF's answer");
+        Assert.Equal(EndpointWords.BinaryBody("application/pdf", Passenger.Core.Sizes.Words(StandInApi.Invoice.Length)).Shown, window.Endpoints.Response.Shown);
+        Ui.Settle();
+        ScrollViewer said = window.Endpoints.Response.GetVisualDescendants().OfType<TextBox>().Single(t => t.Text == window.Endpoints.Response.Shown).GetVisualDescendants().OfType<ScrollViewer>().First();
+        Assert.True(said.Extent.Width <= said.Viewport.Width, $"What is said of a binary body runs {said.Extent.Width - said.Viewport.Width} past the pane's edge");
+        Assert.True(save.IsEnabled, $"Save Body was greyed over a whole answer: {ToolButtons.WhyGreyed(save)?.English}");
+
+        Ui.Click(save);
+        Ui.WaitFor(() => File.Exists(saved), "the body saved");
+        Assert.Equal("invoice-42.pdf", offered);
+        Assert.Equal(StandInApi.Invoice, File.ReadAllBytes(saved));
+        Assert.Equal(EndpointWords.BodySaved(Passenger.Core.PathNames.Shown(saved, window.Folder)).Shown, window.Status);
         window.Close();
     }
 
@@ -229,9 +435,9 @@ public sealed class EndpointsTests : IDisposable
         string folder = TestFolders.Create("endpoints-run");
         TestFolders.Write(folder, "Shop.Api/Shop.Api.csproj",
             $"<Project Sdk=\"Microsoft.NET.Sdk.Web\"><PropertyGroup><TargetFramework>{TestProjects.Framework}</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup></Project>");
-        TestFolders.Write(folder, "Shop.Api/Program.cs", "WebApplication app = WebApplication.Create(args);\napp.MapGet(\"/products\", () => \"tea\");\napp.Run();\n");
+        TestFolders.Write(folder, "Shop.Api/Program.cs", "WebApplication app = WebApplication.Create(args);\napp.MapGet(\"/products\", () => \"tea\");\napp.MapGet(\"/broken\", string () => throw new InvalidOperationException(\"no tea\"));\napp.Run();\n");
         TestFolders.Write(folder, "Shop.Api/Properties/launchSettings.json",
-            $$"""{ "profiles": { "http": { "commandName": "Project", "launchBrowser": false, "applicationUrl": "http://localhost:{{port}}" } } }""");
+            $$"""{ "profiles": { "http": { "commandName": "Project", "launchBrowser": false, "applicationUrl": "http://localhost:{{port}}", "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" } } } }""");
         TestFolders.Write(folder, "Shop.Api/Shop.Api.http", $"@Shop.Api_HostAddress = http://localhost:{port}\n\nGET {{{{Shop.Api_HostAddress}}}}/products\n");
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         try
@@ -251,6 +457,18 @@ public sealed class EndpointsTests : IDisposable
             Ui.WaitFor(() => window.Endpoints.Response.Response is { Status: 200 }, () => $"Shop.Api run and the request sent once it answered: {window.Status}", TimeSpan.FromMinutes(3));
             Assert.Equal("tea", window.Endpoints.Response.Shown);
             Assert.Null(window.Endpoints.Response.Offered);
+
+            // One that fails is answered with its exception as every one is shown, the place that threw a link to it.
+            sent = window.SendRouteAsync(route with { Template = "/broken", At = new(3, 0), End = new(3, 40) });
+            Ui.WaitFor(() => window.Endpoints.Response.Thrown?.Trace?.FrameLinks.Count > 0, () => $"the exception /broken answered with, its place a link: {window.Endpoints.Response.Summary}", TimeSpan.FromMinutes(1));
+            // Its type breaks at its parts, never inside a name, and is whole beside its Copy in the window's own width.
+            TextBlock type = window.Endpoints.Response.Thrown!.Lead!;
+            string said = type.Text!;
+            Assert.False(TrimmedTip.IsCutShort(type), $"{said} is cut short");
+            Assert.All(type.TextLayout.TextLines.Skip(1), line => Assert.True(said[line.FirstTextSourceIndex - 1] is TrimmedTip.PartBreak or ' ', $"{said} is broken inside a name, before \"{said[line.FirstTextSourceIndex..]}\""));
+            Ui.Click(window.Endpoints.Response.Thrown!.Trace!.FrameLinks[0]);
+            Ui.WaitFor(() => window.EditorArea.Active?.Path.EndsWith("Program.cs", StringComparison.Ordinal) == true && window.EditorArea.CodeEditor.CaretPosition.Line == 2,
+                "the line that threw, opened from the answer");
         }
         finally
         {
@@ -273,7 +491,7 @@ public sealed class EndpointsTests : IDisposable
         written.Close();
         Ui.Settle();
         Ui.Click(RowButton(window, add, "endpointInteractive"));
-        InteractiveTestDialog dialog = DialogButtonsTests.Check(window.InteractiveTest ?? throw new Xunit.Sdk.XunitException("Interactive Test opened no dialog"));
+        InteractiveTestDialog dialog = DialogButtonsTests.Check(window.InteractiveTest ?? throw new Xunit.Sdk.XunitException("Edit and Send opened no dialog"));
         Ui.Settle();
         Assert.Equal("POST", dialog.Method.SelectedItem);
         Assert.Equal("status 201", dialog.Criteria.Text);
@@ -312,7 +530,61 @@ public sealed class EndpointsTests : IDisposable
         Ui.Click(dialog.Send);
         Assert.Contains("no criterion", dialog.Problem);
         Assert.Equal(sent, api.Received.Count);
+        dialog.Criteria.Text = "status 201";
+        string before = File.ReadAllText(add.File);
+
+        // A body its file would read as another request keeps the window open once, saying why, so nothing typed is lost.
+        string body = dialog.Body.Text!;
+        dialog.Body.Text = "one\n### two";
         dialog.Close();
+        Ui.Settle();
+        Passenger.Core.Words title = Passenger.Core.Words.Code(add.Title);
+        Passenger.Core.Words file = Passenger.Core.Words.Verbatim(Path.GetFileName(add.File));
+        Assert.True(dialog.IsVisible && dialog.Problem == EndpointWords.CloseAgainToLeave(EndpointWords.RequestUnwritable(title, file)).Shown, $"With a body its file can't hold the window {(dialog.IsVisible ? "stayed" : "closed")}, saying \"{dialog.Problem}\"");
+        dialog.Body.Text = body;
+
+        // A token pasted for one try is a secret, which the file never gets.
+        KeyValueGrid.Row token = dialog.Headers.Rows[^1];
+        token.Key.Text = "Authorization";
+        Ui.Settle();
+        token.Value.Text = "Bearer pasted-once";
+        Ui.Settle();
+        dialog.Close();
+
+        // What was changed is in the file, in one step of Undo, and the last answer in the Endpoints window (#3621).
+        Ui.WaitFor(() => window.Endpoints.Requests.FirstOrDefault(r => r.Name == add.Name)?.Method == "PUT", () => $"the request as its dialog left it, in its file and the list ({window.Status}):\n{File.ReadAllText(add.File)}");
+        string kept = before.Replace("POST {{base}}/items HTTP/1.1", "PUT {{base}}/items HTTP/1.1", StringComparison.Ordinal)
+            .Replace("Content-Type: application/json\n\n", "Content-Type: application/json\nX-Trace: {{trace}}\n\n", StringComparison.Ordinal).Replace("\"Ada\" }\n\n>", "\"Grace\" }\n\n>", StringComparison.Ordinal);
+        Assert.Equal(kept, File.ReadAllText(add.File));
+        Ui.Settle();
+        Assert.Equal(EndpointWords.KeptButSecrets(EndpointWords.RequestKept(title, file), Passenger.Core.Words.Verbatim("Authorization"), 1).Shown, window.Status);
+        Cases.Each<(string Name, string Value, bool Secret)>(
+        [
+            ("Authorization", "Bearer abc", true), ("Proxy-Authorization", "Basic YTpi", true), ("Cookie", "session=abc", true), ("X-Api-Key", "abc", true), ("X-Sent", "Bearer abc", true),
+            ("Authorization", "Bearer {{token}}", false), ("Accept", "application/json", false), ("Authorization", string.Empty, false),
+        ], row => Assert.True(RequestSecrets.WrittenOut(row.Name, row.Value) == row.Secret, $"{row.Name}: {row.Value} is {(row.Secret ? "no" : "a")} secret to a request's window"));
+        Assert.True(window.Endpoints.Response.Response is { Status: 201 } && window.Endpoints.Chosen?.Name == add.Name, "The answer got in the dialog does not show in the Endpoints window, or its request is not chosen there");
+        Assert.True(window.Endpoints.Outcome(add) is false, "The request's row does not say what its last send came to");
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        Ui.Press(window, Ui.Shortcut(Passenger.Editor.EditorActions.Undo));
+        Ui.WaitFor(() => File.ReadAllText(add.File) == before, () => $"Undo to take the request's changes back whole:\n{File.ReadAllText(add.File)}");
+
+        // Sent from its window while the filter hides its row, its answer shows here, the filter stays, and the row says it once shown again.
+        EndpointRequest hidden = window.Endpoints.Requests.First(r => r.Name == add.Name);
+        TextBox filter = window.Endpoints.GetVisualDescendants().OfType<TextBox>().First(t => Avalonia.Automation.AutomationProperties.GetName(t) == EndpointWords.FilterEndpoints.Shown);
+        filter.Text = "nothing like it";
+        Ui.Settle();
+        InteractiveTestDialog again = window.OpenInteractiveTest(hidden);
+        Ui.Settle();
+        Ui.Click(again.Send);
+        Ui.WaitFor(() => again.Response.Response is not null, "the answer to the request hidden by the filter");
+        again.Close();
+        Ui.Settle();
+        Assert.True(ReferenceEquals(window.Endpoints.Response.Response, again.Response.Response) && window.Endpoints.Chosen is null && filter.Text == "nothing like it",
+            $"With its row hidden the request's answer {(window.Endpoints.Response.Response is null ? "does not show" : "shows")} in Endpoints, the filter reading \"{filter.Text}\"");
+        filter.Text = string.Empty;
+        Ui.Settle();
+        Assert.Equal(IconKeys.TestPassed, RowButton(window, hidden, "endpointTest").GetVisualAncestors().OfType<DockPanel>().First().GetVisualDescendants().OfType<RowIcon>().First(i => i.DataKey is IconKeys.TestPassed or IconKeys.TestFailed).DataKey);
         window.Close();
     }
 
@@ -434,7 +706,8 @@ public sealed class EndpointsTests : IDisposable
         string folder = Folder();
         string outside = Path.Combine(TestFolders.Create("endpoints-outside-"), "secret.json");
         File.WriteAllText(outside, """{ "secret": true }""");
-        File.WriteAllText(Path.Combine(folder, "body.json"), """{ "name": "Inside" }""");
+        byte[] inside = [0xFF, 0xFE, .. Enumerable.Range(0, 256).Select(value => (byte)value)];
+        File.WriteAllBytes(Path.Combine(folder, "body.bin"), inside);
         bool links = !OperatingSystem.IsWindows();
         if (links)
         {
@@ -443,9 +716,9 @@ public sealed class EndpointsTests : IDisposable
         File.WriteAllText(Path.Combine(folder, "bodies.http"), $"""
             ### Inside
             POST {"{{base}}"}/items
-            Content-Type: application/json
+            Content-Type: application/octet-stream
 
-            < ./body.json
+            < ./body.bin
 
             ### Outside
             POST {"{{base}}"}/items
@@ -465,7 +738,7 @@ public sealed class EndpointsTests : IDisposable
 
         Ui.Click(RowButton(window, window.Endpoints.Requests.Single(r => r.Name == "Inside"), "endpointTest"));
         Assert.Null(window.Endpoints.Question);
-        Assert.Equal("""{ "name": "Inside" }""", Assert.Single(api.Received).Body);
+        Assert.Equal(inside, Assert.Single(api.Received).Bytes);
 
         Ui.Click(RowButton(window, window.Endpoints.Requests.Single(r => r.Name == "Outside"), "endpointTest"));
         EndpointQuestionDialog question = window.Endpoints.Question ?? throw new Xunit.Sdk.XunitException("A body from outside the folder was sent unasked");
@@ -503,7 +776,7 @@ public sealed class EndpointsTests : IDisposable
         // Sending is said as the request sets out: stopped before it reaches the server, it would never arrive.
         Ui.PumpUntil(() => api.Received.Any(r => r.Line == "GET /slow"), "the slow request to reach the server");
 
-        Ui.Run(window, AppActions.Stop);
+        Assert.True(window.Perform(AppActions.StopWork), $"Stop Background Work did not run: {window.Status}");
         Ui.WaitFor(() => window.Endpoints.Busy is null, "Stop to end the test");
         Assert.Equal("Stopped before an answer came", window.Endpoints.Response.Summary);
         Assert.False(ring.IsVisible, "The status bar's ring should stop once the test is stopped");
@@ -653,11 +926,11 @@ public sealed class EndpointsTests : IDisposable
         return window;
     }
 
-    internal static Button RowButton(MainWindow window, EndpointRequest request, string name)
+    internal static Button RowButton(MainWindow window, object request, string name)
     {
         Button? found = null;
         Ui.WaitFor(() => (found = window.Endpoints.GetVisualDescendants().OfType<Button>()
-            .FirstOrDefault(b => b.Name == name && Ancestors(b).Any(a => ReferenceEquals(a.DataContext, request)))) is not null, $"{request.Title}'s {name} button");
+            .FirstOrDefault(b => b.Name == name && Ancestors(b).Any(a => ReferenceEquals(a.DataContext, request)))) is not null, $"the {name} button of {request}");
         return found!;
 
         static IEnumerable<Visual> Ancestors(Visual visual) => visual.GetVisualAncestors();
@@ -665,19 +938,25 @@ public sealed class EndpointsTests : IDisposable
 
     /// <summary>A small JSON API on a loopback port: GET /items lists one item, POST and PUT /items answer 201 with the
     /// body sent, QUERY /items 200 with it, GET /moved redirects to /items and GET /elsewhere to it under the name localhost, GET and POST
-    /// /other-port to <see cref="RedirectRoot"/>'s /items (a 302 and a 307), GET /slow answers only as the test ends,
+    /// /other-port to <see cref="RedirectRoot"/>'s /items (a 302 and a 307), GET /slow answers only as the test ends, GET /invoice a PDF,
     /// POST /oauth/token an access token, GET /SomeEndpoint with any query 200, anything else 404. It keeps every request with the connection it came on, and counts connections made and still
     /// open, so a test sees whether a client was kept.</summary>
     private sealed class StandInApi : IDisposable
     {
         public sealed record Request(int Connection, string Line, IReadOnlyDictionary<string, string> Headers, string Body)
         {
+            /// <summary>The body as it came.</summary>
+            public byte[] Bytes { get; init; } = [];
+
             public string? Header(string name) => Headers.TryGetValue(name, out string? value) ? value : null;
         }
 
         private readonly StandInHttp http;
         private readonly List<Request> received = [];
         private readonly TaskCompletionSource held = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <summary>The PDF GET /invoice answers, as an attachment named invoice-42.pdf: bytes no text decoding keeps.</summary>
+        public static readonly byte[] Invoice = [.. "%PDF-1.7\n%"u8, 0xE2, 0xE3, 0xCF, 0xD3, 0x0A, 0x00, 0xFF, 0xFE, 0x80, 0x0D, 0x0A, .. "%%EOF\n"u8];
 
         /// <summary>The access token POST /oauth/token answers.</summary>
         public const string Token = "passenger-request-variable-token";
@@ -715,7 +994,7 @@ public sealed class EndpointsTests : IDisposable
 
         private async Task AnswerAsync(StandInHttp.Exchange exchange)
         {
-            Request request = new(exchange.Connection, exchange.Line, exchange.Headers, Encoding.UTF8.GetString(exchange.Body));
+            Request request = new(exchange.Connection, exchange.Line, exchange.Headers, Encoding.UTF8.GetString(exchange.Body)) { Bytes = exchange.Body };
             lock (received)
             {
                 received.Add(request);
@@ -724,6 +1003,11 @@ public sealed class EndpointsTests : IDisposable
             {
                 // Held until the test is done with it, as a server that never answers.
                 await held.Task.WaitAsync(exchange.Ending);
+            }
+            if (request.Line == "GET /invoice")
+            {
+                await exchange.ReplyAsync(200, "application/pdf", Invoice, "Content-Disposition: attachment; filename=\"invoice-42.pdf\"\r\n");
+                return;
             }
             string? location = request.Line switch
             {

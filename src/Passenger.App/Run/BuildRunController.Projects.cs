@@ -52,12 +52,13 @@ public sealed partial class BuildRunController
         using (cancellation.Register(work.Cancel))
         using (BackgroundWork.Scope())
         {
-            Words? refused = await StartProjectsAsync(chosen, debug, hotReload ?? parts.Settings().HotReload, work);
+            Words? refused = await WithStepsAsync(chosen, work, doing, () => StartProjectsAsync(chosen, debug, hotReload ?? parts.Settings().HotReload, work), () => EndLastStartAsync(chosen, debug, work));
             return refused is null ? null : Said(refused);
         }
     }
 
-    private async Task<Words?> StartProjectsAsync(RunConfiguration chosen, bool debug, bool hotReload, Working work)
+    /// <summary>Ends what the last start of a run of several parts runs; null once it has ended, else why another cannot start.</summary>
+    private async Task<Words?> EndLastStartAsync(RunConfiguration chosen, bool debug, Working work)
     {
         if (session.Configurations.WhyNotHere(chosen) is { } why)
         {
@@ -81,6 +82,11 @@ public sealed partial class BuildRunController
                 return Refusals.SolutionClosed;
             }
         }
+        return null;
+    }
+
+    private async Task<Words?> StartProjectsAsync(RunConfiguration chosen, bool debug, bool hotReload, Working work)
+    {
         List<PartStart> starts = [];
         HashSet<string> named = new(StringComparer.Ordinal);
         foreach (RunPart part in chosen.Starts.Where(s => s.Action != ProjectLaunchAction.None))
@@ -114,7 +120,7 @@ public sealed partial class BuildRunController
             {
                 return LaunchWords.CannotStartPart(chosen.Name, Path.GetFileNameWithoutExtension(part.Project), unmade!);
             }
-            (LaunchPlan? plan, Words? unplanned) = await ResolvePlanAsync(configuration, null, work.Stopping);
+            (LaunchPlan? plan, Words? unplanned) = await ResolvePlanAsync(configuration, null, work.Stopping, starts: true);
             if (Checkpoint(work, chosen.Name) is { } stopped)
             {
                 return stopped;
@@ -127,6 +133,10 @@ public sealed partial class BuildRunController
             {
                 return LaunchWords.CannotStartPart(chosen.Name, configuration.Name, LaunchWords.GameStartsApart);
             }
+            if (debug && part.Action == ProjectLaunchAction.Start && NotDebugged(plan, configuration.Name) is { } notDebugged)
+            {
+                return LaunchWords.CannotStartPart(chosen.Name, configuration.Name, notDebugged);
+            }
             // What a start does before such a program runs is its own configuration's, never a part's plain start.
             if ((plan.Device is not null ? LaunchWords.DeviceAppStartsApart
                 : plan.MacCatalyst is not null ? LaunchWords.CatalystAppStartsApart
@@ -137,18 +147,7 @@ public sealed partial class BuildRunController
             // Its program goes by its own configuration's name (or the part's own), set apart where the run starts that one twice.
             string name = RunConfiguration.UniqueName(part.Name.Length > 0 ? part.Name : configuration.Name, named);
             named.Add(name);
-            Dictionary<string, string> environment = new(plan.Environment);
-            foreach ((string variable, string value) in part.Environment)
-            {
-                environment[variable] = value;
-            }
-            LaunchPlan placed = plan with
-            {
-                Name = name,
-                Copy = new GameCopy(chosen.Name, starts.Count + 1),
-                Environment = environment,
-                BrowserUrl = part.Browser.Length > 0 ? part.Browser : plan.BrowserUrl,
-            };
+            LaunchPlan placed = Placed(plan, part, name, chosen.Name, starts.Count + 1);
             starts.Add(new PartStart(part, name, configuration, placed, null, debug && part.Action == ProjectLaunchAction.Start, []));
         }
         // One build of every project, as each alone would build, the dashboards of those that collect coming up meanwhile.
@@ -214,21 +213,29 @@ public sealed partial class BuildRunController
             }
             if (tabs.Any(t => t is not null))
             {
-                parts.Views.RunWindow.ShowParts(partRuns);
-                parts.Dock.Show(ToolWindowIds.Run);
+                // Those run after it stand after its own.
+                PartRun[] after = [.. (StartingOf(chosen.Name)?.Tabs ?? []).Where(t => t.State == PartState.Waiting)];
+                parts.Views.RunWindow.ShowParts([.. partRuns.Except(after), .. after]);
+                parts.Dock.Come(ToolWindowIds.Run);
             }
             List<string> inTabs = [];
             List<INamedRun> ran = [];
             profileStarts[chosen.Name] = (inTabs, ran, []);
             for (int i = 0; i < starts.Count; i++)
             {
+                // Stopped as the one before it started, whatever that came to: nothing more of the run starts.
+                if (Checkpoint(work, chosen.Name) is { } stopped)
+                {
+                    LeaveOut(i);
+                    return stopped;
+                }
                 PartStart start = starts[i];
                 PartRun? tab = tabs[i];
                 // Each program follows its own copy of the edits since the build: the last takes the first's.
                 BuiltEdits? its = edits is null || start.Plan is null ? null : i == LastPlanned(starts) ? Take(ref edits) : session.Debug.Copied(edits);
                 work.Say(LaunchWords.StartingCopy(start.Name, i + 1, starts.Count));
                 // What the parts after it wait for, heard from its first line.
-                using PartReadiness readiness = new(start.Part, start.Name, start.Configuration is not null);
+                using PartReadiness readiness = new(start.Part, start.Name, start.Configuration is not null, start.Plan?.Served?.Address);
                 if (tab is not null)
                 {
                     readiness.Hear(tab.Console);
@@ -317,14 +324,20 @@ public sealed partial class BuildRunController
                 ran.Count > 0 && inTabs.Count == 0 ? StatusPlace.Window(parts.Dock, ran.All(r => r is TerminalRun) ? ToolWindowIds.Terminal : ToolWindowIds.Run) : null);
             return null;
 
-            // Why the run stopped short at a part, those before it running on.
-            Words Unstarted(int at, Words why)
+            // The tabs from a part on, which start no more.
+            void LeaveOut(int at)
             {
-                List<string> started = [.. starts.Take(at).Select(s => s.Name)];
                 foreach (PartRun waiting in tabs.Skip(at).OfType<PartRun>())
                 {
                     waiting.Set(PartState.Ended);
                 }
+            }
+
+            // Why the run stopped short at a part, those before it running on.
+            Words Unstarted(int at, Words why)
+            {
+                List<string> started = [.. starts.Take(at).Select(s => s.Name)];
+                LeaveOut(at);
                 return started.Count == 0 || at >= starts.Count ? why : LaunchWords.PartDidNotStart(part: starts[at].Name, why: why, started: Plural.Listed(Words.Names(started)), count: started.Count);
             }
         }
@@ -346,7 +359,8 @@ public sealed partial class BuildRunController
             }
         }
 
-        bool Reloaded(PartStart start, bool on) => on && start.Configuration!.NamesNoOtherProgram(session.Projects) && start.Plan is { Functions: false };
+        bool Reloaded(PartStart start, bool on) => on && start.Configuration!.NamesNoOtherProgram(session.Projects) && start.Plan is { Functions: false } plan
+            && plan.OnNetFramework is null;
     }
 
     /// <summary>The place of the last part a build's edits follow, a .NET project's, which takes the edits themselves.</summary>
@@ -380,9 +394,9 @@ public sealed partial class BuildRunController
             string? program = named.IndexOfAny(['/', '\\']) >= 0 ? Path.GetFullPath(named, folder) : Programs.Command(named);
             if (program is null || !FileLinks.LeadsToFile(program))
             {
-                return (null, [], named.IndexOfAny(['/', '\\']) >= 0 ? LaunchWords.ProgramNotFound(named) : LaunchWords.ProgramNotOnPath(named));
+                return (null, [], named.IndexOfAny(['/', '\\']) >= 0 ? LaunchWords.ProgramNotFound(named) : Refusals.OrInShell(LaunchWords.ProgramNotOnPath(named)));
             }
-            return (ChildProcesses.TakesAsking(ChildProcesses.Command(program, words.Skip(1), folder)), [], null);
+            return (ChildProcesses.ThePersons(ChildProcesses.TakesAsking(ChildProcesses.Command(program, words.Skip(1), folder)), parts.Unseen), [], null);
         }
         work.Say(LaunchWords.ReadingPackage(session.Configurations.NameOf(part)));
         (NodePackage? package, NodeRuntime node, IReadOnlyList<Words> needs) = await PackageReadAsync(top, part.Project);
@@ -399,7 +413,7 @@ public sealed partial class BuildRunController
             : ScriptRuns.Start(package, part.Script, CommandLine.Split(part.Arguments), node);
         if (start is not null && part.Kind == RunPartKind.Script)
         {
-            ChildProcesses.TakesAsking(start);
+            ChildProcesses.ThePersons(ChildProcesses.TakesAsking(start), parts.Unseen);
         }
         return (start, needs, problem);
     }
@@ -435,7 +449,7 @@ public sealed partial class BuildRunController
             return;
         }
         string? folder = tab.Project?.Project is { Length: > 0 } project ? Path.GetDirectoryName(project) : null;
-        tab.Console.Links.Follow(() => session, () => folder);
+        tab.Console.Links.Follow(() => session, () => tab.WorksIn ?? folder);
         tab.Console.RerunRefused = Untrusted();
         tab.Runner.Exited += (_, _) => RunningChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -464,6 +478,7 @@ public sealed partial class BuildRunController
         if (ShownOwnPart() is { } part)
         {
             GiveUp(a => a.Name == part.Run);
+            SayStopped(part.Run);
             part.Stop();
             SayStopping(part);
             return;
@@ -483,13 +498,32 @@ public sealed partial class BuildRunController
             await RerunPartAsync(part);
             return;
         }
-        await RerunAsync();
+        await (InConsoleShown is { } shown ? RerunAsync(shown) : RerunAsync());
     }
+
+    /// <summary>The configuration whose program the Run window's own console shows, running or ended; null where it shows none
+    /// yet, or what no configuration started.</summary>
+    private RunConfiguration? InConsoleShown => parts.Views.Run.Program is { } name ? Ran(name) : null;
+
+    /// <summary>The configuration of a name as it stands now, or as Run ran it last where none listed has it; null for none.</summary>
+    private RunConfiguration? Ran(string name) => session.Configurations.All.FirstOrDefault(c => c.Name == name) ?? (ranAs?.Name == name ? ranAs : null);
+
+    /// <summary>Why what the Run window's own console shows can't be started again: no configuration started it (an export).</summary>
+    private Words? WhyNotRerunConsole => parts.Views.Run.Program is { } name && InConsoleShown is null ? Refusals.NothingToRerun(name) : null;
+
+    /// <summary>Why the Run window's Rerun can't start the program it shows again; a part's tab always can be.</summary>
+    public Words? WhyNotRerunShown() => ShowsPart || ShownOverConsole() is not null ? null : WhyNotRerunConsole;
 
     /// <summary>Rerun of a part whose tab is shown, the others running on; asked for again while it shuts down to start again,
     /// it is ended at once.</summary>
     private async Task RerunPartAsync(PartRun part)
     {
+        if (part.IsMain)
+        {
+            // Its own program's, whichever configuration is chosen since.
+            await (Ran(part.Run) is { } its ? RerunAsync(its) : RerunAsync());
+            return;
+        }
         if (awaited.FirstOrDefault(a => a.Part == part && GoesOn(a)) is { } shutting)
         {
             shutting.EndNow();
@@ -499,12 +533,19 @@ public sealed partial class BuildRunController
     }
 
     /// <summary>The Run console's own Stop: the part the Run window shows over the console ended alone (a Compose part's
-    /// containers taken down), else what the console runs.</summary>
+    /// containers taken down), else what the console runs, Profile's program too.</summary>
     public void StopConsole()
     {
         PartRun? part = ShownOverConsole();
+        if (part is null && !RunsInConsole && ProfiledInConsole is { } profiled)
+        {
+            SayStopped(profiled.Name);
+            profiled.Kill();
+            return;
+        }
         string stopped = part?.Run ?? ran;
         GiveUp(a => a.Name == stopped || part is null && a.Start == AppActions.RunProgram && a.Name == session.Configurations.Chosen?.Name);
+        SayStopped(stopped);
         IRunningProgram stopping = part is not null ? part : session.Runner;
         stopping.Stop();
         SayStopping(stopping);
@@ -526,7 +567,7 @@ public sealed partial class BuildRunController
     /// running one stopped first; those of one run (or a game's copies) where <paramref name="run"/> names it.</summary>
     private void EndPartRuns(bool ended, string? run = null)
     {
-        foreach (PartRun part in partRuns.Where(p => (!ended || !p.IsRunning) && (run is null || p.Run == run)).ToList())
+        foreach (PartRun part in partRuns.Where(p => (!ended || !p.IsRunning && !KeptForSteps(p)) && (run is null || p.Run == run)).ToList())
         {
             // One over the Run window's console that ended may be another program's now, which is not its to stop.
             if (part.IsRunning)
@@ -539,10 +580,11 @@ public sealed partial class BuildRunController
         parts.Views.RunWindow.ShowParts(partRuns);
     }
 
-    /// <summary>Ends the parts a run of several parts runs in tabs of the Run window, done once each has ended.</summary>
-    private Task EndPartRunsAsync(string? run = null, Func<Words>? says = null)
+    /// <summary>Ends the parts a run of several parts runs in tabs of the Run window, and what runs <paramref name="beside"/>
+    /// others there unless it says not, done once each has ended.</summary>
+    private Task EndPartRunsAsync(string? run = null, Func<Words>? says = null, bool beside = true)
     {
-        List<PartRun> ending = [.. partRuns.Where(p => (run is null || p.Run == run) && p.IsRunning)];
+        List<PartRun> ending = [.. partRuns.Where(p => (run is null || p.Run == run) && (beside || p.Beside is null) && p is { IsRunning: true, IsMain: false })];
         foreach (PartRun part in ending)
         {
             part.Stop(says);
@@ -560,6 +602,10 @@ public sealed partial class BuildRunController
         {
             part.Console.Say(untrusted, error: true);
             return false;
+        }
+        if (part.Beside is { } alone)
+        {
+            return await RerunBesideAsync(session.Configurations.All.FirstOrDefault(c => c.Name == part.Run) ?? alone) is null;
         }
         if (parts.Work.Begin(AppActions.RunProgram, LaunchWords.Restarting(part.Name)) is not { } work)
         {
@@ -588,7 +634,11 @@ public sealed partial class BuildRunController
             }
             part.Console.Clear();
             Words? refused;
-            if (part.IsContainers)
+            if (part.Step is { } step)
+            {
+                (_, refused, _) = await StartAloneAsync(step.Configuration, part, part.Run, work);
+            }
+            else if (part.IsContainers)
             {
                 refused = await StartContainersPartAsync(part, work, how);
             }
@@ -598,16 +648,35 @@ public sealed partial class BuildRunController
             }
             else if (part.Project is { } configuration)
             {
+                part.Telemetry?.Dashboard?.Dispose();
+                part.Telemetry = null;
+                parts.Views.RunWindow.Follow();
+                // What it collects may have been changed since, as its Telemetry page offers, while the other parts run on.
+                if (session.Configurations.ProjectOf(part.Part).Configuration is { } current && current.Name == configuration.Name)
+                {
+                    configuration = configuration with { Telemetry = current.Telemetry, Environment = current.Environment };
+                }
                 BuiltEdits? edits = null;
-                bool hotReload = parts.Settings().HotReload && configuration.NamesNoOtherProgram(session.Projects);
+                bool hotReload = parts.Settings().HotReload && configuration.NamesNoOtherProgram(session.Projects) && !configuration.OnNetFramework(session.Projects);
                 (LaunchPlan? plan, Words? problem, _) = await PrepareAsync(configuration, null, work, reading: hotReload ? () =>
                 {
                     edits?.Dispose();
                     edits = session.Debug.Building(hotReload: true);
-                } : null);
-                refused = plan is null ? problem : await RunProjectInTabAsync(part, plan with { Name = part.Name, Copy = new GameCopy(part.Run, part.Place) },
-                    hotReload && plan is { Functions: false }, work, Take(ref edits));
-                edits?.Dispose();
+                } : null, collects: true, restarting: part);
+                RunDashboard? dashboard = plan?.Dashboard;
+                try
+                {
+                    refused = plan is null ? problem : await RunProjectInTabAsync(part, plan, hotReload && !plan.Functions, work, Take(ref edits));
+                    if (refused is null)
+                    {
+                        Keep(Take(ref dashboard), part.Ended, () => part.WasStopped, said => parts.Say(said));
+                    }
+                }
+                finally
+                {
+                    dashboard?.Dispose();
+                    edits?.Dispose();
+                }
             }
             else
             {
@@ -655,6 +724,24 @@ public sealed partial class BuildRunController
         return refused;
     }
 
+    /// <summary>A project's plan as a part of a run starts it, again too: under the part's own name, its environment over the
+    /// project's before anything reads where its telemetry goes.</summary>
+    private static LaunchPlan Placed(LaunchPlan plan, RunPart part, string name, string run, int place)
+    {
+        Dictionary<string, string> environment = new(plan.Environment);
+        foreach ((string variable, string value) in part.Environment)
+        {
+            environment[variable] = value;
+        }
+        return plan with
+        {
+            Name = name,
+            Copy = new GameCopy(run, place),
+            Environment = environment,
+            BrowserUrl = part.Browser.Length > 0 ? part.Browser : plan.BrowserUrl,
+        };
+    }
+
     /// <summary>Runs a .NET project of a run of several parts in its tab of the Run window, the browser opened where its
     /// configuration says once it listens; with <paramref name="reloaded"/>, held at its runtime's start and attached to quietly
     /// for Hot Reload with <paramref name="edits"/>, which it takes. Null once it runs, else why not.</summary>
@@ -691,9 +778,12 @@ public sealed partial class BuildRunController
             edits?.Dispose();
             return failed.Why;
         }
+        run.Plan = plan;
         run.StartedBy = Mcp.AgentCall.Current?.Connection;
         copyRuns.Add((profile.Name, place, run));
         profileRuns[run] = (profile, configuration, place);
+        ProjectSession its = session;
+        its.PartsInTerminal.Add(run);
         started.Add(run);
         IdeErrors.Observe(ProjectEnded());
         RunningChanged?.Invoke(this, EventArgs.Empty);
@@ -712,6 +802,7 @@ public sealed partial class BuildRunController
             await run.Ended;
             copyRuns.RemoveAll(c => c.Run == run);
             profileRuns.Remove(run);
+            its.PartsInTerminal.Remove(run);
             RunningChanged?.Invoke(this, EventArgs.Empty);
         }
     }

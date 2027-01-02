@@ -124,9 +124,9 @@ public class RunTalliesTests
         ("an agent's filter names a test, which then runs though explicit, only where it reaches the test's own name past its class's", () =>
         {
             const string Full = "Sums.Tests.SumTests.Only_when_asked";
-            string[] naming = [.. new[] { "Only_when", "SumTests.Only", Full, "s.Only_when_asked", "Sums", "SumTests", "Tests.SumTests.", "" }
+            string[] naming = [.. new[] { "Only_when", "sumtests.only", "SumTests.Only", Full, "s.Only_when_asked", "Sums", "SumTests", "Tests.SumTests.", "" }
                 .Where(filter => TestItem.FilterNames(filter, Full))];
-            Assert.True(naming is ["Only_when", "SumTests.Only", Full, "s.Only_when_asked"], $"These filters named {Full}: {string.Join(", ", naming)}");
+            Assert.True(naming is ["Only_when", "sumtests.only", "SumTests.Only", Full, "s.Only_when_asked"], $"These filters named {Full}: {string.Join(", ", naming)}");
         }),
         ("a test the code marks explicit is read so, by xUnit's argument and NUnit's attribute on it or its class", () =>
         {

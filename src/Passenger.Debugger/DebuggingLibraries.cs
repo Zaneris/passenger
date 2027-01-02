@@ -7,16 +7,13 @@ namespace Passenger.Debugger;
 
 /// <summary>The runtime's own debugging libraries beside its CoreCLR, the DBI dbgshim loads and the DAC the DBI loads, and
 /// why the system's loader refuses one: a .NET packaged with one that cannot load (linked against symbols it lacks, cut
-/// short) debugs nothing, which dbgshim says only as a debug component missing.</summary>
+/// short) debugs nothing, which dbgshim says only by an error's number.</summary>
 public static class DebuggingLibraries
 {
     /// <summary>The DBI's and the DAC's file names on this system, in the order they load.</summary>
     public static IReadOnlyList<string> Names { get; } = OperatingSystem.IsWindows() ? ["mscordbi.dll", "mscordaccore.dll"]
         : OperatingSystem.IsMacOS() ? ["libmscordbi.dylib", "libmscordaccore.dylib"]
         : ["libmscordbi.so", "libmscordaccore.so"];
-
-    /// <summary>dbgshim's CORDBG_E_DEBUG_COMPONENT_MISSING: the runtime's debugging library did not load.</summary>
-    public const int ComponentMissing = unchecked((int)0x80131C3C);
 
     private const int LoadNow = 2;
 

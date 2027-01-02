@@ -30,7 +30,7 @@ public sealed record AspireRow(AspireResource Resource, int Depth, bool Expands,
 /// merged (<see cref="MergedLog"/>), the dashboard's structured logs and traces (<see cref="TelemetryView"/>'s pages), and the
 /// AppHost's own console, on the frame of a run's windows (<see cref="RunWindowFrame"/>). A view of the session's
 /// <see cref="AspireModel"/>, built as the window is first shown.</summary>
-public sealed class AspireView : DockPanel, IDisposable
+public sealed class AspireView : DockPanel, IDisposable, IRunWindow
 {
     private const string LogTab = AspireModel.LogTab;
     private const string TelemetryTab = AspireModel.TelemetryTab;
@@ -50,8 +50,8 @@ public sealed class AspireView : DockPanel, IDisposable
     private bool updating;
     private bool disposed;
 
-    /// <summary>Each shown resource's console stream, by its name: the generation it reads and what ends it.</summary>
-    private readonly Dictionary<string, (string Generation, CancellationTokenSource Cancel)> consoleStreams = new(StringComparer.Ordinal);
+    /// <summary>Each shown resource's console stream, by its name: the generation it reads, what ends it and, once it is over, how it ended.</summary>
+    private readonly Dictionary<string, (string Generation, CancellationTokenSource Cancel, Words? Ended)> consoleStreams = new(StringComparer.Ordinal);
     private (string Name, string Words)[] offeredConsoles = [];
 
     /// <summary>Whether the console shows its streams' lines from their start, so a stream that comes or restarts adds its
@@ -111,9 +111,10 @@ public sealed class AspireView : DockPanel, IDisposable
             {
                 this.model.Choose(ResourceList.SelectedItem as RunItem<AspireRow>);
                 RowChosen?.Invoke(this, EventArgs.Empty);
+                ActionsChanged?.Invoke(this, EventArgs.Empty);
             }
         };
-        RunRows.Toggles<AspireRow>(ResourceList, row => this.model.Toggle(row));
+        RunRows.Toggles<AspireRow>(ResourceList, row => this.model.Toggle(row), new ListActs { Source = () => Request(AppActions.AspireSource) });
         ListMenus.Attach(ResourceList, RowMenu);
         AppSelector.SelectionChanged += (_, _) =>
         {
@@ -188,6 +189,12 @@ public sealed class AspireView : DockPanel, IDisposable
 
     /// <summary>The window's toolbar buttons, by the actions they run.</summary>
     public IReadOnlyDictionary<string, Button> Tools => tools.ToDictionary(t => t.Action, t => t.Button);
+
+    /// <inheritdoc/>
+    public IReadOnlyList<(Button Button, string Action)> ToolbarActions => tools;
+
+    /// <inheritdoc/>
+    public event EventHandler? ActionsChanged;
 
     /// <summary>Opens an address in the browser (the window's one way to it).</summary>
     public Action<Uri>? Browse { get; set; }
@@ -298,6 +305,7 @@ public sealed class AspireView : DockPanel, IDisposable
             updating = false;
         }
         ShownWords.Set(AppSelector, ToolTip.TipProperty, model.SelectedApp?.Said ?? AspireWords.ChooseAppHost);
+        ActionsChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void ShowRows(bool reveal)
@@ -319,6 +327,7 @@ public sealed class AspireView : DockPanel, IDisposable
         Details.Show(model.SelectedResource, model.Chosen?.LeftUnstarted == true, model.ResourceSnapshots);
         Graph.Show(model.ResourceSnapshots);
         UpdateMetrics();
+        ActionsChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>What the window says of its AppHost and resources: beside the toolbar, and in the list's place while it is empty.</summary>
@@ -361,6 +370,9 @@ public sealed class AspireView : DockPanel, IDisposable
 
     private void AppHostAsked(object? sender, string action) => Request(action);
 
+
+    /// <summary>The project of the AppHost whose resources are shown; null with none.</summary>
+    public string? ShownAppHost => model.SelectedApp?.AppHostPath;
 
     private string? AppHostFolder() => model.SelectedApp is { } app ? Path.GetDirectoryName(app.AppHostPath) : null;
 
@@ -463,7 +475,7 @@ public sealed class AspireView : DockPanel, IDisposable
     {
         consoleGeneration++;
         consoleLive = false;
-        foreach ((string _, CancellationTokenSource cancel) in consoleStreams.Values)
+        foreach ((_, CancellationTokenSource cancel, _) in consoleStreams.Values)
         {
             cancel.Cancel();
             cancel.Dispose();
@@ -500,10 +512,9 @@ public sealed class AspireView : DockPanel, IDisposable
             StopConsole();
             consoleLive = true;
             Console.Clear();
-            ShownWords.Set(consoleStatus, TextBlock.TextProperty, AspireWords.LiveBounded);
         }
         HashSet<string> named = shown.Select(resource => resource.Name).ToHashSet(StringComparer.Ordinal);
-        foreach ((string name, (string generation, CancellationTokenSource cancel)) in consoleStreams.ToArray())
+        foreach ((string name, (string generation, CancellationTokenSource cancel, _)) in consoleStreams.ToArray())
         {
             if (!named.Contains(name) || shown.First(resource => resource.Name == name).Generation != generation)
             {
@@ -515,7 +526,7 @@ public sealed class AspireView : DockPanel, IDisposable
         foreach (AspireResource resource in shown.Where(resource => !consoleStreams.ContainsKey(resource.Name)))
         {
             CancellationTokenSource reading = new();
-            consoleStreams.Add(resource.Name, (resource.Generation, reading));
+            consoleStreams.Add(resource.Name, (resource.Generation, reading, null));
             AspireSelection selected = new(app.AppHostPath, resource);
             IAsyncEnumerable<IReadOnlyList<AspireConsoleLog>>? stream = provider(selected, reading.Token);
             if (stream is not null)
@@ -523,6 +534,14 @@ public sealed class AspireView : DockPanel, IDisposable
                 IdeErrors.Observe(ReadConsoleAsync(stream, consoleGeneration, selected, reading.Token));
             }
         }
+        SayConsole();
+    }
+
+    /// <summary>What the console does, beside Find: live while any of its streams is, else how the last of them ended.</summary>
+    private void SayConsole(Words? last = null)
+    {
+        bool over = consoleStreams.Count > 0 && consoleStreams.Values.All(stream => stream.Ended is not null);
+        ShownWords.Set(consoleStatus, TextBlock.TextProperty, over ? last ?? consoleStreams.Values.Last().Ended! : AspireWords.LiveBounded);
     }
 
     /// <summary>Whether a stream still stands for its resource's console: the console not read again since it began and its
@@ -530,7 +549,7 @@ public sealed class AspireView : DockPanel, IDisposable
     private bool Streams(int version, AspireSelection selected, CancellationToken cancel) =>
         !disposed && model.IsDisplayed && !cancel.IsCancellationRequested && version == consoleGeneration && model.ShownPage == LogTab
         && model.SelectedApp?.AppHostPath == selected.AppHostPath
-        && consoleStreams.TryGetValue(selected.Resource.Name, out (string Generation, CancellationTokenSource Cancel) stream)
+        && consoleStreams.TryGetValue(selected.Resource.Name, out (string Generation, CancellationTokenSource Cancel, Words? Ended) stream)
         && stream.Generation == selected.Resource.Generation;
 
     private async Task ReadConsoleAsync(IAsyncEnumerable<IReadOnlyList<AspireConsoleLog>> stream, int version,
@@ -575,9 +594,10 @@ public sealed class AspireView : DockPanel, IDisposable
         {
             UiThread.Post(() =>
             {
-                if (!disposed && !cancel.IsCancellationRequested && version == consoleGeneration)
+                if (Streams(version, selected, cancel))
                 {
-                    ShownWords.Set(consoleStatus, TextBlock.TextProperty, ended);
+                    consoleStreams[selected.Resource.Name] = consoleStreams[selected.Resource.Name] with { Ended = ended };
+                    SayConsole(ended);
                 }
             });
         }
@@ -654,7 +674,7 @@ public sealed class AspireView : DockPanel, IDisposable
             .. advertised.Count > 0 ? (Control[])[new Separator(), .. advertised] : [],
             new Separator(),
             Item(AppActions.AspireOpenLink),
-            Item(AppActions.AspireSource),
+            ListMenus.OnKey(made(AppActions.AspireSource), ListKeys.SourceKey),
             Item(AppActions.AspireContainer),
         ];
     }

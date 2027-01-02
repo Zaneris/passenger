@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 using Passenger.Text;
@@ -70,6 +71,95 @@ public static class MethodBounds
         }
         return null;
     }
+
+    /// <summary>Every name the member a line (from zero, the editor's) stands in declares for its code alone: its parameters and
+    /// locals, those of its lambdas, local functions and queries, and its class's primary constructor's parameters. A bare name
+    /// among them may not be the type's member of that name. Null where the line stands in no member's code.</summary>
+    public static IReadOnlySet<string>? NamesIn(ParsedText parsed, int line)
+    {
+        if (line < 0 || line >= parsed.Text.LineCount)
+        {
+            return null;
+        }
+        LineSpan held = parsed.Text.GetLine(line);
+        SyntaxNode root = parsed.Root;
+        SyntaxNode? node = root.FindToken(Math.Min(TextNavigation.IndentEnd(parsed.Text, held), Math.Max(0, root.FullSpan.End - 1))).Parent;
+        while (node is not (null or MemberDeclarationSyntax))
+        {
+            node = node.Parent;
+        }
+        if (node is null or BaseTypeDeclarationSyntax or BaseNamespaceDeclarationSyntax)
+        {
+            return null;
+        }
+        // A setter's own.
+        HashSet<string> names = new(StringComparer.Ordinal) { "value" };
+        IEnumerable<SyntaxNode> code = node is GlobalStatementSyntax ? node.Parent!.ChildNodes().OfType<GlobalStatementSyntax>() : [node];
+        foreach (SyntaxNode within in code)
+        {
+            foreach (SyntaxNode declares in within.DescendantNodes())
+            {
+                if (Declared(declares) is { } name)
+                {
+                    names.Add(name.ValueText);
+                }
+            }
+        }
+        foreach (ParameterSyntax parameter in node.Ancestors().OfType<TypeDeclarationSyntax>().Where(t => t is not RecordDeclarationSyntax).SelectMany(t => t.ParameterList?.Parameters ?? []))
+        {
+            names.Add(parameter.Identifier.ValueText);
+        }
+        return names;
+    }
+
+    /// <summary>Whether what an expression written on a line (from zero, the editor's) names there is what a frame stopped at
+    /// <paramref name="stop"/> reads by it: written in the frame's own method, or in a lambda or local function of it that declares
+    /// none of its names, or in no method (a field's line) of a type the frame's member is in and declares none of them. False
+    /// in any other method, whose own of that name is another.</summary>
+    public static bool Reads(ParsedText parsed, TextPosition stop, int line, string expression)
+    {
+        if (line < 0 || line >= parsed.Text.LineCount || At(parsed, stop.Line, stop.Column) is not { } method)
+        {
+            return false;
+        }
+        LineSpan held = parsed.Text.GetLine(line);
+        int written = parsed.Text.GetText(held.Start, held.Length).IndexOf(expression, StringComparison.Ordinal);
+        int at = written >= 0 ? held.Start + written : TextNavigation.IndentEnd(parsed.Text, held);
+        SyntaxNode root = parsed.Root;
+        int last = Math.Max(0, root.FullSpan.End - 1);
+        HashSet<string> names = [.. SyntaxFactory.ParseExpression(expression).DescendantNodesAndSelf().OfType<IdentifierNameSyntax>()
+            .Where(n => n.Parent is not MemberAccessExpressionSyntax member || member.Expression == n).Select(n => n.Identifier.ValueText)];
+        if (method.Start <= at && at <= method.End)
+        {
+            for (SyntaxNode? node = root.FindToken(Math.Min(at, last)).Parent; node is not null && (node.SpanStart > method.Start || node.Span.End < method.End); node = node.Parent)
+            {
+                if (node is AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax && node.DescendantNodes().Any(d => Declared(d) is { } own && names.Contains(own.ValueText)))
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+        MemberDeclarationSyntax? around = root.FindToken(Math.Min(at, last)).Parent?.FirstAncestorOrSelf<MemberDeclarationSyntax>();
+        return around is BaseFieldDeclarationSyntax or BaseTypeDeclarationSyntax && (around as BaseTypeDeclarationSyntax ?? around.Parent) is { } type
+            && type.Span.Contains(method.Start) && NamesIn(parsed, stop.Line) is { } declared && !names.Overlaps(declared);
+    }
+
+    /// <summary>The name a node declares for the code round it; null for one that declares none.</summary>
+    private static SyntaxToken? Declared(SyntaxNode node) => node switch
+    {
+        VariableDeclaratorSyntax variable => variable.Identifier,
+        ParameterSyntax parameter => parameter.Identifier,
+        SingleVariableDesignationSyntax designation => designation.Identifier,
+        ForEachStatementSyntax loop => loop.Identifier,
+        CatchDeclarationSyntax caught => caught.Identifier,
+        FromClauseSyntax from => from.Identifier,
+        LetClauseSyntax let => let.Identifier,
+        JoinClauseSyntax join => join.Identifier,
+        JoinIntoClauseSyntax into => into.Identifier,
+        QueryContinuationSyntax continuation => continuation.Identifier,
+        _ => null,
+    };
 
     /// <summary>Where the expression begins that the query clause a line (from zero) begins with gives the compiler as a
     /// lambda's body, on that line: a breakpoint on the line stops there each time the clause runs, as one inside a lambda

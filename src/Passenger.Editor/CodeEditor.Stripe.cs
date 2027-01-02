@@ -590,7 +590,7 @@ public sealed partial class CodeEditor
 
         /// <summary>A change's strip in its shape as the gutter draws it: dashes from its top, or two rails; how many
         /// rectangles that took.</summary>
-        private static int DrawBroken(DrawingContext context, IBrush brush, ChangeShape shape, Rect strip)
+        public static int DrawBroken(DrawingContext context, IBrush brush, ChangeShape shape, Rect strip)
         {
             if (shape == ChangeShape.Rails)
             {
@@ -629,7 +629,7 @@ public sealed partial class CodeEditor
             return (built, track, scale);
         }
 
-        private static IBrush BrushOf(Palette palette, StripeMark mark) =>
+        public static IBrush BrushOf(Palette palette, StripeMark mark) =>
             mark.Kind switch
             {
                 StripeMarkKind.Error => palette.Error,
@@ -726,7 +726,9 @@ public sealed partial class CodeEditor
 
         private void GoTo(StripeMark mark)
         {
+            int from = editor.selections.Primary.Caret;
             editor.GoTo(editor.document.Snapshot.GetPosition(editor.OffsetOf(mark)));
+            editor.TellLeft(from);
             editor.Focus();
         }
 

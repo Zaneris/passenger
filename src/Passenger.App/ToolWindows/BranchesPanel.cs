@@ -87,6 +87,8 @@ public sealed record GitBranchesState : IStateDocument<GitBranchesState>
 
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned];
 
+    public static IReadOnlyList<string> Sets { get; } = [nameof(Favorites), nameof(NotFavorites)];
+
     public GitBranchesState Clamped() => this with
     {
         Favorites = [.. (Favorites ?? []).Where(f => f is not null).Distinct()],
@@ -138,7 +140,7 @@ public sealed class BranchesPanel : DockPanel
             }
             Activate(node);
             return true;
-        }, new ListActs { Keys = Take, Remove = () => Request(DeleteRequested, WhyNotDelete) });
+        }, new ListActs { Copied = row => (row as BranchNode)?.Branch?.Name, CopyTitle = SharedWords.CopyName, Keys = Take, Remove = RemoveChosen });
         // A listing again passes through no choice, which would grey every button for that moment and let go of one pressed.
         list.SelectionChanged += (_, _) =>
         {
@@ -152,6 +154,7 @@ public sealed class BranchesPanel : DockPanel
             { Branch: { } branch } => Menu(branch),
             { Worktree: { } worktree } => WorktreeMenu(worktree),
             { Kind: BranchNodeKind.Remote } remote => RemoteMenu(remote.Title),
+            { Kind: BranchNodeKind.Group, Key: "local" } => [ListMenus.Item(ActionTitles.DeleteGoneBranches, () => DeleteGoneRequested?.Invoke(this, EventArgs.Empty))],
             { Kind: BranchNodeKind.Group, Key: "remote" } =>
             [
                 ListMenus.Item(ToolWindowWords.AddRemote, () => AddRemoteRequested?.Invoke(this, EventArgs.Empty)),
@@ -169,7 +172,7 @@ public sealed class BranchesPanel : DockPanel
                 IdeErrors.Observe(vcs.UpdateBranchAsync(branch));
             }
         });
-        delete = ToolButtons.Of(IconKeys.Clear, ToolWindowWords.DeleteBranch, () => Request(DeleteRequested, WhyNotDelete));
+        delete = ToolButtons.Of(IconKeys.Clear, ToolWindowWords.DeleteBranch, RemoveChosen);
         favorite = ToolButtons.Of(IconKeys.Star, ToolWindowWords.ToggleFavorite, () =>
         {
             if (Selected?.Branch is { } branch && WhyNotFavorite(branch) is null)
@@ -183,7 +186,7 @@ public sealed class BranchesPanel : DockPanel
         ListFilter.Over(search, list);
         Children.Add(strip);
         Children.Add(top);
-        Children.Add(list);
+        Children.Add(new Panel { Children = { list, unread } });
         UpdateTools();
     }
 
@@ -229,12 +232,22 @@ public sealed class BranchesPanel : DockPanel
     /// its way.</summary>
     public event EventHandler<BranchInfo>? MergeRequested;
 
+    public event EventHandler<BranchInfo>? RebaseRequested;
+
+    public event EventHandler<BranchInfo>? CheckoutAndRebaseRequested;
+
+    /// <summary>Update of the branch checked out, which is Update Project.</summary>
+    public event EventHandler? UpdateRequested;
+
     public event EventHandler<BranchInfo>? RenameRequested;
 
     /// <summary>Push… of a local branch, which the window asks of in its Push dialog.</summary>
     public event EventHandler<BranchInfo>? PushRequested;
 
     public event EventHandler<BranchInfo>? DeleteRequested;
+
+    /// <summary>The local branches whose upstream is gone from its remote, to list and delete.</summary>
+    public event EventHandler? DeleteGoneRequested;
 
     public event EventHandler<BranchInfo>? CompareRequested;
 
@@ -294,8 +307,7 @@ public sealed class BranchesPanel : DockPanel
         }
         if (!isCurrent)
         {
-            Add(ToolWindowWords.Checkout, () => CheckoutRequested?.Invoke(this, (branch, among)));
-            IdeErrors.Observe(GreyWhenRefusedAsync((MenuItem)items[^1], vcs.WhyNotCheckoutRefAsync(branch, among)));
+            items.Add(CheckoutItem(ToolWindowWords.Checkout, branch, among));
         }
         Add(ToolWindowWords.NewBranchFrom(it), () => NewBranchRequested?.Invoke(this, branch));
         if (branch.Kind != RefKind.Tag)
@@ -305,7 +317,7 @@ public sealed class BranchesPanel : DockPanel
         Add(ToolWindowWords.NewWorktreeFrom(it), () => NewWorktreeRequested?.Invoke(this, branch), vcs.WhyNotNewWorktree);
         if (branch.Kind == RefKind.Local && !isCurrent)
         {
-            Add(current is null ? ToolWindowWords.CheckoutAndRebaseOntoCurrent : ToolWindowWords.CheckoutAndRebaseOnto(current), () => IdeErrors.Observe(vcs.CheckoutAndRebaseAsync(branch)), detached ?? vcs.WhyNotUntrusted);
+            Add(current is null ? ToolWindowWords.CheckoutAndRebaseOntoCurrent : ToolWindowWords.CheckoutAndRebaseOnto(current), () => CheckoutAndRebaseRequested?.Invoke(this, branch), detached ?? vcs.WhyNotUntrusted);
         }
         Separate();
         if (!isCurrent)
@@ -316,7 +328,7 @@ public sealed class BranchesPanel : DockPanel
         Separate();
         if (!isCurrent && branch.Kind != RefKind.Tag)
         {
-            Add(current is null ? ToolWindowWords.RebaseCurrentOntoSelected : ToolWindowWords.RebaseOnto(current: current, branch: it), () => IdeErrors.Observe(vcs.RebaseOntoAsync(branch)), detached ?? vcs.WhyNotUntrusted);
+            Add(current is null ? ToolWindowWords.RebaseCurrentOntoSelected : ToolWindowWords.RebaseOnto(current: current, branch: it), () => RebaseRequested?.Invoke(this, branch), detached ?? vcs.WhyNotUntrusted);
         }
         if (!isCurrent)
         {
@@ -326,11 +338,23 @@ public sealed class BranchesPanel : DockPanel
         if (branch.Kind == RefKind.Local)
         {
             Words? notUpdated = WhyNotUpdate(branch);
-            Add(ToolWindowWords.UpdateBranch, () => IdeErrors.Observe(vcs.UpdateBranchAsync(branch)), notUpdated);
+            Add(ToolWindowWords.UpdateBranch, () =>
+            {
+                if (isCurrent)
+                {
+                    UpdateRequested?.Invoke(this, EventArgs.Empty);
+                    return;
+                }
+                IdeErrors.Observe(vcs.UpdateBranchAsync(branch));
+            }, notUpdated);
             Add(ActionTitles.Push, () => PushRequested?.Invoke(this, branch), vcs.WhyNotRemote);
             Add(ActionTitles.PushTo, () => PushToRequested?.Invoke(this, branch), vcs.WhyNotRemote);
             Separate();
             Add(ToolWindowWords.RenameBranch, () => RenameRequested?.Invoke(this, branch));
+        }
+        if (WhyNotFavorite(branch) is null)
+        {
+            Add(ToolWindowWords.ToggleFavorite, () => ToggleFavorite(branch));
         }
         if (branch.Kind == RefKind.Tag)
         {
@@ -338,9 +362,9 @@ public sealed class BranchesPanel : DockPanel
             Add(ActionTitles.Push, () => PushTagRequested?.Invoke(this, branch), vcs.WhyNotRemote);
             Separate();
         }
-        if (WhyNotDelete(branch) is null)
+        if (WhyNotDelete(branch) is var kept && (kept is null || branch.Kind == RefKind.Remote))
         {
-            Add(ToolWindowWords.DeleteBranch, () => DeleteRequested?.Invoke(this, branch));
+            Add(ToolWindowWords.DeleteBranch, () => DeleteRequested?.Invoke(this, branch), kept);
         }
         if (branch.Kind == RefKind.Tag)
         {
@@ -351,6 +375,30 @@ public sealed class BranchesPanel : DockPanel
             items.RemoveAt(items.Count - 1);
         }
         return items;
+    }
+
+    /// <summary>The Checkout of a branch or tag, greyed once git is known to refuse it.</summary>
+    private MenuItem CheckoutItem(Words header, BranchInfo branch, IReadOnlyList<BranchInfo> among)
+    {
+        MenuItem item = ListMenus.Item(header, () => CheckoutRequested?.Invoke(this, (branch, among)));
+        IdeErrors.Observe(GreyWhenRefusedAsync(item, vcs.WhyNotCheckoutRefAsync(branch, among)));
+        return item;
+    }
+
+    /// <summary>What a commit's menu checks out by name: each branch at it, local or a remote's, an item where there is one, else a
+    /// submenu of them; none for the branch checked out, nor for a remote's whose Checkout is that one's or another's listed.</summary>
+    public IReadOnlyList<Control> CheckoutsAt(string commit)
+    {
+        IReadOnlyList<BranchInfo> all = Branches;
+        List<BranchInfo> at = [.. all.Where(b => b.Kind == RefKind.Local && b.Hash == commit && !b.IsCurrent)];
+        at.AddRange(all.Where(b => b.Kind == RefKind.Remote && b.Hash == commit
+            && !(VcsController.LocalOf(b, all) is { } local && (local == vcs.Branch || at.Any(l => l.Kind == RefKind.Local && l.Name == local)))).ToList());
+        return at switch
+        {
+            [] => [],
+            [{ } only] => [CheckoutItem(ToolWindowWords.CheckoutNamed(Words.Verbatim(only.Name)), only, all)],
+            _ => [ListMenus.Sub(ToolWindowWords.CheckoutBranch, () => [.. at.Select(b => CheckoutItem(Words.Verbatim(b.Name), b, all))])],
+        };
     }
 
     /// <summary>The menu of a working tree here: open it where Open project in says or in a window of its own, or remove it,
@@ -419,12 +467,16 @@ public sealed class BranchesPanel : DockPanel
             Worktrees = [.. Worktrees.Except(gone)];
             Show();
         }
+        else
+        {
+            UpdateTools();
+        }
     }
 
     /// <summary>A working tree's folder as its row here and Open Worktree… name it: its name, told apart from another of the
-    /// repository's working trees whose folder has its name by the end of its path, "shop (orders)" (<see cref="Workspace.NamesApart"/>).</summary>
+    /// repository's working trees whose folder has its name by the end of its path, "shop (orders)" (<see cref="NamesApart"/>).</summary>
     public static Words Named(WorktreeInfo worktree, IEnumerable<WorktreeInfo> all) =>
-        Workspace.NamesApart.Of(System.IO.Path.TrimEndingDirectorySeparator(worktree.Folder), all.Select(w => System.IO.Path.TrimEndingDirectorySeparator(w.Folder)), projectOf: null) is { } apart
+        NamesApart.Of(System.IO.Path.TrimEndingDirectorySeparator(worktree.Folder), all.Select(w => System.IO.Path.TrimEndingDirectorySeparator(w.Folder)), projectOf: null) is { } apart
             ? Editors.EditorWords.FileToldApart(Words.Verbatim(worktree.Name), Words.Verbatim(apart))
             : Words.Verbatim(worktree.Name);
 
@@ -449,11 +501,43 @@ public sealed class BranchesPanel : DockPanel
     /// <summary>Lists another folder's branches from now on, its session's working tree in place of the last's.</summary>
     public void Bind(VcsController next) => vcs = next;
 
-    /// <summary>Reads the branches again and shows them, the choice and what is open kept.</summary>
+    /// <summary>Why the branches could not be read, in their place while it has none read before to show.</summary>
+    private readonly EmptyState unread = new() { IsVisible = false };
+
+    /// <summary>The working tree whose branches it shows.</summary>
+    private string? shownOf;
+
+    /// <summary>What it says in the branches' place where Git could not read them; null while it shows them.</summary>
+    public string? Unread => unread.IsVisible ? unread.Text : null;
+
+    /// <summary>Reads the branches again and shows them, the choice and what is open kept. Where Git could not read them, those
+    /// of this working tree read before stay, why said in the status bar; with none, the panel says it in their place.</summary>
     public async Task LoadAsync()
     {
         int load = ++loads;
-        (IReadOnlyList<BranchInfo> branches, IReadOnlyList<string> remotes) = await vcs.BranchTreeAsync();
+        (IReadOnlyList<BranchInfo> Branches, IReadOnlyList<string> Remotes) read;
+        try
+        {
+            read = await vcs.BranchTreeAsync();
+        }
+        catch (GitUnreadException failed)
+        {
+            if (load != loads)
+            {
+                return;
+            }
+            if (shownOf is not null && shownOf == vcs.Repository?.Root)
+            {
+                vcs.Refuse(failed.Why);
+                return;
+            }
+            (Branches, Remotes, Worktrees, shownOf) = ([], [], [], null);
+            Show();
+            unread.Say(ToolWindowWords.GitCouldNotRead(failed.Why));
+            unread.IsVisible = true;
+            return;
+        }
+        (IReadOnlyList<BranchInfo> branches, IReadOnlyList<string> remotes) = read;
         IReadOnlyList<WorktreeInfo> worktrees = await vcs.WorktreesAsync();
         if (load != loads)
         {
@@ -463,6 +547,8 @@ public sealed class BranchesPanel : DockPanel
         Remotes = remotes;
         // A bare repository's own folder has no checkout to list.
         Worktrees = [.. worktrees.Where(w => !w.Bare)];
+        shownOf = vcs.Repository?.Root;
+        unread.IsVisible = false;
         Show();
     }
 
@@ -558,8 +644,8 @@ public sealed class BranchesPanel : DockPanel
     private void Show()
     {
         string? chosen = Selected?.Key;
-        string text = SearchText.Trim();
-        bool Keep(BranchInfo b) => text.Length == 0 || b.Name.Contains(text, StringComparison.OrdinalIgnoreCase);
+        TypedWords text = TypedWords.Of(SearchText);
+        bool Keep(BranchInfo b) => BranchLists.Finds(SearchText, b.Name);
         if (vcs.Repository is null)
         {
             roots = [];
@@ -574,12 +660,18 @@ public sealed class BranchesPanel : DockPanel
         List<BranchInfo> remoteBranches = [.. Branches.Where(b => b.Kind == RefKind.Remote && Keep(b))];
         foreach (IGrouping<string, BranchInfo> byRemote in remoteBranches.GroupBy(RemoteOf).OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase))
         {
+            if (byRemote.Key.Length == 0)
+            {
+                // Of no remote, as git svn names one with no prefix: by its whole name.
+                Fill(remote, [.. byRemote.Select(b => (b, b.Name))], 1);
+                continue;
+            }
             BranchNode node = Group(BranchNodeKind.Remote, byRemote.Key, $"remote/{byRemote.Key}", 1, true);
             Fill(node, [.. byRemote.Select(b => (b, b.Name[(byRemote.Key.Length + 1)..]))], 2);
             remote.Children.Add(node);
         }
         // A remote not fetched yet, or with no branches, is listed too, so its menu is there to fetch or change it.
-        foreach (string bare in Remotes.Where(r => text.Length == 0 && remote.Children.All(c => c.Title != r)))
+        foreach (string bare in Remotes.Where(r => text.IsEmpty && remote.Children.All(c => c.Title != r)))
         {
             remote.Children.Add(Group(BranchNodeKind.Remote, bare, $"remote/{bare}", 1, true));
         }
@@ -588,11 +680,11 @@ public sealed class BranchesPanel : DockPanel
         Fill(tags, [.. Branches.Where(b => b.Kind == RefKind.Tag && Keep(b)).Select(b => (b, b.Name))], 1);
         BranchNode worktrees = Group(BranchNodeKind.Group, "Worktrees", "worktrees", 0, Worktrees.Count > 1, ToolWindowWords.WorktreesGroup);
         worktrees.Children.AddRange(Worktrees
-            .Where(w => text.Length == 0 || w.Name.Contains(text, StringComparison.OrdinalIgnoreCase) || w.BranchName?.Contains(text, StringComparison.OrdinalIgnoreCase) == true)
+            .Where(w => text.Fit(w.Name, w.BranchName) || BranchLists.Finds(SearchText, w.Name) || (w.BranchName is { } checkedOut && BranchLists.Finds(SearchText, checkedOut)))
             .Select(w => new BranchNode(BranchNodeKind.Worktree, w.Name, $"worktree/{w.Folder}", 1, worktree: w, said: Named(w, Worktrees)) { Removal = vcs.RemovalOf(w) }));
         foreach (BranchNode group in (BranchNode[])[local, remote, tags, worktrees])
         {
-            if (group.Children.Count > 0 || (text.Length == 0 && (group == local || group == remote || group == worktrees)))
+            if (group.Children.Count > 0 || (text.IsEmpty && (group == local || group == remote || group == worktrees)))
             {
                 made.Add(group);
             }
@@ -601,7 +693,7 @@ public sealed class BranchesPanel : DockPanel
         List<BranchNode> shown = [];
         foreach (BranchNode root in roots)
         {
-            Flatten(root, shown, text.Length > 0);
+            Flatten(root, shown, !text.IsEmpty);
         }
         listing = true;
         try
@@ -708,13 +800,43 @@ public sealed class BranchesPanel : DockPanel
         }
     }
 
+    /// <summary>Delete, by its button and its keys, of whatever row is chosen: what the row's own menu calls Delete of a branch or
+    /// tag, Remove… of a worktree or a remote, each with its question; said where it can't be.</summary>
+    private void RemoveChosen()
+    {
+        if (WhyNotRemoveChosen() is { } refused)
+        {
+            vcs.Refuse(refused);
+        }
+        else if (Selected is { Worktree: { } worktree })
+        {
+            RemoveWorktreeRequested?.Invoke(this, worktree);
+        }
+        else if (Selected is { Kind: BranchNodeKind.Remote } remote)
+        {
+            RemoveRemoteRequested?.Invoke(this, remote.Title);
+        }
+        else
+        {
+            Request(DeleteRequested, WhyNotDelete);
+        }
+    }
+
+    /// <summary>Why Delete can't act on the row chosen; null where it does.</summary>
+    private Words? WhyNotRemoveChosen() => Selected switch
+    {
+        { Worktree: { } worktree } => WhyNotRemove(worktree),
+        { Kind: BranchNodeKind.Remote } => null,
+        var other => WhyNotDelete(other?.Branch),
+    };
+
     /// <summary>Each button greyed where the row chosen gives it nothing to act on, saying why; its menu and keys agree.</summary>
     private void UpdateTools()
     {
         BranchInfo? chosen = Selected?.Branch;
         ToolButtons.Grey(newBranch, WhyNotFrom(chosen));
         ToolButtons.Grey(update, WhyNotUpdate(chosen));
-        ToolButtons.Grey(delete, WhyNotDelete(chosen));
+        ToolButtons.Grey(delete, WhyNotRemoveChosen());
         ToolButtons.Grey(favorite, WhyNotFavorite(chosen));
         ToolButtons.Grey(navigate, WhyNotFrom(chosen));
     }
@@ -727,19 +849,20 @@ public sealed class BranchesPanel : DockPanel
     private Words? WhyNotUpdate(BranchInfo? branch) => branch switch
     {
         { Kind: RefKind.Local, Upstream: null } => Refusals.Untracked(branch.Name),
+        { Kind: RefKind.Local, UpstreamGone: true, Upstream: { } gone } => ToolWindowWords.UpstreamGone(gone),
         { Kind: RefKind.Local } => vcs.WhyNotRemote,
         { Kind: RefKind.Remote } => Refusals.FetchedNotUpdated(branch.Name),
         _ => Refusals.NoLocalBranchChosen,
     };
 
-    /// <summary>Why Delete can't act: git deletes no branch while it is checked out, and a remote's only where the remote
-    /// can be reached.</summary>
+    /// <summary>Why Delete can't act: git deletes no branch while it is checked out, and a remote's only where it has a remote
+    /// and that can be reached.</summary>
     private Words? WhyNotDelete(BranchInfo? branch) => branch switch
     {
         null => Refusals.NoRefChosen,
         { IsCurrent: true } => Refusals.CheckedOut(branch.Name),
         { CheckedOutElsewhere: { } worktree } => Refusals.InWorktree(branch.Name, worktree),
-        { Kind: RefKind.Remote } => vcs.WhyNotRemote,
+        { Kind: RefKind.Remote } => VcsController.IsOfNoRemote(branch) ? Refusals.DeletedNowhere(branch.Name) : vcs.WhyNotRemote,
         _ => null,
     };
 
@@ -769,21 +892,12 @@ public sealed class BranchesPanel : DockPanel
             return ((Words?[])[CheckedOut(worktree), vcs.Shows(worktree) ? ToolWindowWords.ThisWindow : null, worktree.Locked is not null ? ToolWindowWords.Locked : null,
                 worktree.Gone is not null ? ToolWindowWords.FolderGone : null, WorktreesPopup.Removing(node.Removal)]).OfType<Words>().Aggregate(Clauses.Beside);
         }
-        if (node.Branch is { Kind: RefKind.Local } branch)
-        {
-            Words? elsewhere = branch.CheckedOutElsewhere is { } at
-                ? ToolWindowWords.InWorktree(Worktrees.FirstOrDefault(w => PathNames.Same(w.Folder, at)) is { } its ? Named(its, Worktrees)
-                    : Words.Verbatim(System.IO.Path.GetFileName(System.IO.Path.TrimEndingDirectorySeparator(at))))
-                : null;
-            Words[] said = [.. ((Words?[])[branch.Upstream is { } upstream ? Words.Verbatim(upstream) : null, elsewhere]).OfType<Words>()];
-            return said.Length > 0 ? said.Aggregate(Clauses.Beside) : null;
-        }
-        return null;
+        return node.Branch is { } branch ? BranchLists.Beside(branch, Worktrees) : null;
     }
 
     /// <summary>A row for whichever group, branch or tag the list hands its container: a group's chevron, a branch's or
     /// tag's mark (a favourite's star; the current branch's in the chosen mark's colour, which reads on every ground a row
-    /// stands on, the chosen row's too), its name, and where a local branch pushes.</summary>
+    /// stands on, the chosen row's too), its name, where a local branch pushes, and a tag where that is gone.</summary>
     private Control Row()
     {
         RowExpander chevron = RowExpander.Of<BranchNode>(Toggle);
@@ -792,7 +906,11 @@ public sealed class BranchesPanel : DockPanel
         // Where it pushes and pulls, muted after its name.
         TextBlock tracked = new() { Classes = { StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, 0, 0) };
         tracked.Classes.Add(StyleClasses.Muted);
-        ShrinkingRow row = new() { Height = ListRow.Height, Children = { chevron, mark, name, tracked } };
+        // Before what it tracks, which gives way to it.
+        Border gone = Tags.Said(ToolWindowWords.UpstreamGoneTag, TokenKeys.Vcs_RefText, TokenKeys.Vcs_Ref);
+        gone.Margin = new Thickness(Gaps.Normal, 0, 0, 0);
+        ShrinkingRow.SetKeepsWidth(gone, true);
+        ShrinkingRow row = new() { Height = ListRow.Height, Children = { chevron, mark, name, gone, tracked } };
         return row.Showing<BranchNode>(node =>
         {
             row.Margin = ListRow.Indent(node.Depth);
@@ -808,7 +926,8 @@ public sealed class BranchesPanel : DockPanel
             Words? detail = Detail(node);
             ShownWords.Set(tracked, TextBlock.TextProperty, detail);
             tracked.IsVisible = detail is not null;
-            ShownWords.Set(row, ToolTip.TipProperty, node.Removal?.Stayed);
+            gone.IsVisible = node.Branch?.UpstreamGone == true;
+            ShownWords.Set(row, ToolTip.TipProperty, node.Branch is { UpstreamGone: true, Upstream: { } was } ? ToolWindowWords.UpstreamGone(was) : node.Removal?.Stayed);
         });
     }
 }

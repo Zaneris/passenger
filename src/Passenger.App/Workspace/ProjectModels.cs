@@ -64,6 +64,9 @@ public sealed class ProjectModels
     /// <summary>A project whose next evaluation waits for a task, as a slow MSBuild keeps it (<see cref="HoldEvaluation"/>).</summary>
     private (string Project, Task Until, TaskCompletionSource Reached)? held;
 
+    /// <summary>What the next round's end waits for once the host has answered it (<see cref="HoldRoundEnd"/>).</summary>
+    private (Task Until, TaskCompletionSource Answered)? heldEnd;
+
     /// <summary>Projects evaluated (or evaluated again) landed, by path; raised on the UI thread, a batch at a time.</summary>
     public event EventHandler<IReadOnlyCollection<string>>? Changed;
 
@@ -151,6 +154,16 @@ public sealed class ProjectModels
         return reached.Task;
     }
 
+    /// <summary>The next round asked of the host ends only once <paramref name="until"/> has, its evaluations waiting to land
+    /// meanwhile: done once the host has answered. As <paramref name="until"/> is completed off the window's thread the end is
+    /// queued on it, for a test of what goes before it.</summary>
+    public Task HoldRoundEnd(Task until)
+    {
+        TaskCompletionSource answered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        heldEnd = (until, answered);
+        return answered.Task;
+    }
+
     private static TaskCompletionSource Done()
     {
         TaskCompletionSource done = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -189,6 +202,7 @@ public sealed class ProjectModels
         }
         // Evaluations given otherwise than the first round gives their projects are shown until it evaluates them again.
         sdk = value.Sdk;
+        weighed = null;
         foreach ((string path, EvaluatedProject project) in value.Projects)
         {
             known[path] = Sharing(project);
@@ -213,6 +227,18 @@ public sealed class ProjectModels
         sdk = null;
     }
 
+    /// <summary>Has these projects evaluated again at the next round, however what they read stands: what they look for came
+    /// where no project's files are (a packages folder's). What is shown of each stands until then.</summary>
+    public void EvaluateAgain(IEnumerable<string> projects)
+    {
+        UiThread.Check();
+        weighed = null;
+        foreach (string path in projects)
+        {
+            under.Remove(path);
+        }
+    }
+
     /// <summary>Lets the folder go: what is still being evaluated for it is dropped as it lands.</summary>
     public void Close()
     {
@@ -232,6 +258,7 @@ public sealed class ProjectModels
         asked = new(StringComparer.Ordinal);
         known.Clear();
         under.Clear();
+        weighed = null;
         unkeptSince.Clear();
         lastKept = null;
         made.Clear();
@@ -250,7 +277,11 @@ public sealed class ProjectModels
     /// evaluation names (<see cref="ProjectModel.Made"/>): the same list while it stands.</summary>
     public Func<string, IReadOnlyList<EvaluatedItem>> MadeBy { get; set; } = _ => [];
 
-    /// <summary>A project as last evaluated, with the code its builds made, or as given while it never has been.</summary>
+    /// <summary>The target framework chosen for a project, by its path (<see cref="ProjectModel.ChosenFramework"/>).</summary>
+    public Func<string, string?> ChosenFrameworkOf { get; set; } = _ => null;
+
+    /// <summary>A project as last evaluated, with the code its builds made and the framework chosen for it, or as given while
+    /// it never has been.</summary>
     public ProjectModel Apply(ProjectModel project)
     {
         if (!known.TryGetValue(project.Path, out EvaluatedProject? evaluated))
@@ -258,15 +289,21 @@ public sealed class ProjectModels
             return project;
         }
         IReadOnlyList<EvaluatedItem> built = MadeBy(project.Path);
-        if (!made.TryGetValue(project.Path, out ProjectModel? model) || !ReferenceEquals(model.Evaluated, evaluated)
+        string? framework = ChosenFrameworkOf(project.Path);
+        if (!made.TryGetValue(project.Path, out ProjectModel? model) || !ReferenceEquals(model.Evaluated, evaluated) || model.ChosenFramework != framework
             || (!ReferenceEquals(model.Made, built) && !model.Made.SequenceEqual(built)))
         {
-            made[project.Path] = model = ProjectModel.From(project.Path, evaluated, project.FeatureFiles) with { Made = built };
+            made[project.Path] = model = ProjectModel.From(project.Path, evaluated, project.FeatureFiles) with { Made = built, ChosenFramework = framework, Apart = project.Apart };
+        }
+        else if (model.Apart != project.Apart)
+        {
+            made[project.Path] = model = model with { Apart = project.Apart };
         }
         return model;
     }
 
-    public WorkspaceModel Apply(WorkspaceModel workspace) => workspace.WithProjects(Apply);
+    /// <summary>A workspace as just read, its projects of one name told apart, each as last evaluated.</summary>
+    public WorkspaceModel Apply(WorkspaceModel workspace) => workspace.ToldApart().WithProjects(Apply);
 
     /// <summary>The workspace with a batch of evaluations taken in: the projects it <paramref name="changed"/> as
     /// <see cref="Apply(ProjectModel)"/> makes them, the rest as they stand, so a landing reads its own projects alone.</summary>
@@ -286,6 +323,7 @@ public sealed class ProjectModels
         {
             known.Remove(path);
             under.Remove(path);
+            weighed = null;
             unkeptSince.Add(path);
             made.Remove(path);
         }
@@ -416,21 +454,40 @@ public sealed class ProjectModels
         }
         running = generation;
         Rounds++;
-        List<string> projects = Ordered(next.Workspace, next.Active);
-        Dictionary<string, string> properties = Properties(next.Workspace);
-        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? each = Each(next.Workspace);
-        asked = GivenOfEach(projects, properties, each);
+        if (weighed is not { } round || !ReferenceEquals(round.Workspace, next.Workspace) || round.Active != next.Active)
+        {
+            weighed = round = Weigh(next.Workspace, next.Active);
+        }
+        asked = round.Given;
+        BackgroundWork.Begin();
+        IdeErrors.Observe(RoundAsync(generation, asked, folder, round.Projects, round.Before, round.Properties, round.Each, ending.Token));
+    }
+
+    /// <summary>What a round goes by: a workspace's projects in its order (<see cref="Ordered"/>), what each is given, and what is
+    /// known of each given so.</summary>
+    private sealed record Weighed(WorkspaceModel Workspace, string? Active, List<string> Projects, Dictionary<string, string> Properties,
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? Each, Dictionary<string, string> Given, Dictionary<string, EvaluatedProject> Before);
+
+    /// <summary>The last round's, which the next goes by too while neither the workspace nor an evaluation known has changed, as at
+    /// an import written that no project reads; null once one has.</summary>
+    private Weighed? weighed;
+
+    private Weighed Weigh(WorkspaceModel workspace, string? active)
+    {
+        List<string> projects = Ordered(workspace, active);
+        Dictionary<string, string> properties = Properties(workspace);
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? each = Each(workspace);
+        Dictionary<string, string> given = GivenOfEach(projects, properties, each);
         Dictionary<string, EvaluatedProject> before = new(projects.Count, StringComparer.Ordinal);
         foreach (string path in projects)
         {
             // One given otherwise (another configuration, or the solution mapping it to another) is evaluated again, however its inputs stand.
-            if (known.TryGetValue(path, out EvaluatedProject? evaluated) && under.GetValueOrDefault(path) == asked[path])
+            if (known.TryGetValue(path, out EvaluatedProject? evaluated) && under.GetValueOrDefault(path) == given[path])
             {
                 before[path] = evaluated;
             }
         }
-        BackgroundWork.Begin();
-        IdeErrors.Observe(RoundAsync(generation, asked, folder, projects, before, properties, each, ending.Token));
+        return new Weighed(workspace, active, projects, properties, each, given, before);
     }
 
     /// <summary>The workspace's projects, the active file's first and then those it references as last evaluated, through
@@ -502,19 +559,7 @@ public sealed class ProjectModels
         FileNames.Hash(string.Join('\n', given.OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase).Select(p => $"{p.Key}={p.Value}")), 16);
 
     /// <summary>The global properties a build of the solution gives its projects, which a Directory.Build.props may read.</summary>
-    public static Dictionary<string, string> Properties(WorkspaceModel workspace)
-    {
-        Dictionary<string, string> properties = new(StringComparer.OrdinalIgnoreCase);
-        if (workspace.Solution is { } solution)
-        {
-            properties[MSBuildNames.SolutionDir] = Path.GetDirectoryName(solution.Path)! + Path.DirectorySeparatorChar;
-            properties[MSBuildNames.SolutionPath] = solution.Path;
-            properties[MSBuildNames.SolutionName] = solution.Name;
-            properties[MSBuildNames.SolutionFileName] = Path.GetFileName(solution.Path);
-            properties[MSBuildNames.SolutionExt] = Path.GetExtension(solution.Path);
-        }
-        return properties;
-    }
+    public static Dictionary<string, string> Properties(WorkspaceModel workspace) => new(workspace.SolutionProperties, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The global properties one project is evaluated with for what a build of it makes (a launch's program, a test
     /// run's assemblies, a publish): the solution's, the configuration and platform chosen for it
@@ -542,13 +587,14 @@ public sealed class ProjectModels
     /// <summary>The global properties each project's design-time build takes beyond the solution's: those a build of the
     /// workspace's projects together gives each (<see cref="WorkspaceModel.BuiltTogetherWith"/>), its own for the choice and
     /// what the solution maps the projects it references to, so a reference reads the outputs its project is loaded with;
-    /// null for the configuration MSBuild takes.</summary>
+    /// and what one is run here with (<see cref="WorkspaceModel.RunsHere"/>); null for the configuration MSBuild takes.</summary>
     public static IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? Built(WorkspaceModel? workspace)
     {
-        if (workspace?.Build is null)
+        if (workspace is null || workspace.Build is null && workspace.Projects.All(p => p.BuiltToRunHere().Count == 0))
         {
             return null;
         }
+        workspace = workspace with { RunsHere = _ => true };
         List<string> projects = [.. workspace.Projects.Select(p => p.Path).Distinct(StringComparer.Ordinal)];
         Func<string, IReadOnlyDictionary<string, string>> built = workspace.BuiltTogetherWith(projects);
         return projects.ToDictionary(p => p, built, StringComparer.Ordinal);
@@ -618,10 +664,13 @@ public sealed class ProjectModels
                 host = await BackgroundWork.Run(() => ProjectHosts.ForAsync(following));
                 done = await EvaluateAsync(host, left);
             }
+            if (mine == generation && Landing)
+            {
+                // This continuation can come before the last landing posted, which still gives way to input.
+                await UiThread.InvokeAsync(Land, Avalonia.Threading.DispatcherPriority.Background);
+            }
             if (mine == generation)
             {
-                // What the round evaluated may still wait in a posted landing, which this continuation can come before.
-                Land();
                 Keep(projects);
                 IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"Project host (process {host.ProcessId}) evaluated {Numbers.Said(stale.Count)} of the {Numbers.Said(projects.Count)} projects of {following} in {Durations.Said(TimeSpan.FromSeconds(done.Seconds))}, {Durations.Said(Stopwatch.GetElapsedTime(began))} after they were checked"));
             }
@@ -656,7 +705,17 @@ public sealed class ProjectModels
             BackgroundWork.End();
         }
 
-        Task<EvaluateDone> EvaluateAsync(ProjectHost asked, List<string> projects) => asked.EvaluateAsync(projects, properties, project =>
+        Task<EvaluateDone> EvaluateAsync(ProjectHost asked, List<string> projects)
+        {
+            if (heldEnd is not { } end)
+            {
+                return AskAsync(asked, projects);
+            }
+            heldEnd = null;
+            return EndingAsync(() => AskAsync(asked, projects), end.Until, end.Answered);
+        }
+
+        Task<EvaluateDone> AskAsync(ProjectHost asked, List<string> projects) => asked.EvaluateAsync(projects, properties, project =>
         {
             if (project.Complete)
             {
@@ -672,6 +731,15 @@ public sealed class ProjectModels
                 UiThread.Post(Land, Avalonia.Threading.DispatcherPriority.Background);
             }
         }, cancel, each);
+
+        // Asked off the window's thread, which the test holding the end may keep busy until the host has answered.
+        static async Task<EvaluateDone> EndingAsync(Func<Task<EvaluateDone>> ask, Task until, TaskCompletionSource answered)
+        {
+            EvaluateDone done = await BackgroundWork.Unheld(ask).ConfigureAwait(false);
+            answered.TrySetResult();
+            await until.ConfigureAwait(false);
+            return done;
+        }
     }
 
     private void SdkIs(MissingSdk? missing)
@@ -705,6 +773,7 @@ public sealed class ProjectModels
             {
                 continue;
             }
+            weighed = null;
             known[one.Project.Path] = Sharing(one.Project);
             under[one.Project.Path] = one.Given;
             unkeptSince.Add(one.Project.Path);

@@ -157,12 +157,19 @@ public sealed class SourceTypes
                         break;
                     case DelegateDeclarationSyntax @delegate:
                         string delegateName = Arity(@delegate.Identifier.ValueText, @delegate.TypeParameterList?.Parameters.Count ?? 0);
-                        Types.Add(new ClrType(@namespace ?? string.Empty, delegateName, ClrTypeKind.Delegate, Origin(@delegate.Identifier), _ => ClrTypeDetails.None,
+                        Types.Add(new ClrType(@namespace ?? string.Empty, delegateName, ClrTypeKind.Delegate, Origin(@delegate.Identifier), t => Called(t, @delegate, new SourceScope(@namespace, usings, aliases, enclosing)),
                             enclosing.Count > 0 ? enclosing[^1] : null));
                         break;
                 }
             }
         }
+
+        /// <summary>A delegate by its Invoke, as metadata has it: what a method given to an event of it takes.</summary>
+        private static ClrTypeDetails Called(ClrType type, DelegateDeclarationSyntax declaration, SourceScope scope) => ClrTypeDetails.None with
+        {
+            Members = [new ClrMember(type, "Invoke", MemberKind.Method, Reference(declaration.ReturnType, scope), false, true, false,
+                [.. declaration.ParameterList.Parameters.Select(p => p.Type is { } t ? Reference(t, scope) : TypeRef.Named("System.Object"))], [.. declaration.ParameterList.Parameters.Select(p => p.Identifier.ValueText)])],
+        };
 
         private void Type(BaseTypeDeclarationSyntax declaration, string @namespace, SourceScope scope, List<string> enclosing)
         {
@@ -212,10 +219,15 @@ public sealed class SourceTypes
                 return new ClrTypeDetails(TypeRef.Named("System.Enum"), [], attributes, members, false, false, IsVisible(declaration.Modifiers, type.IsNested), false, []);
             }
             TypeDeclarationSyntax typed = (TypeDeclarationSyntax)declaration;
+            // A primary constructor stands in the default one's place.
+            if (typed.ParameterList is { } primary)
+            {
+                anyConstructor = true;
+                defaultConstructor = primary.Parameters.Count == 0;
+            }
             // A record's positional parameters are its properties.
             if (typed is RecordDeclarationSyntax { ParameterList: { } positional })
             {
-                anyConstructor = true;
                 foreach (ParameterSyntax parameter in positional.Parameters)
                 {
                     if (parameter.Type is { } parameterType)

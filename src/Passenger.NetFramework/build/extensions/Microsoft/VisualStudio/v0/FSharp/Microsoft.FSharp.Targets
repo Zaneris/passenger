@@ -1,0 +1,3 @@
+<Project>
+  <Import Project="$(MSBuildToolsPath)\FSharp\Microsoft.FSharp.Targets" />
+</Project>

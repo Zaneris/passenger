@@ -17,9 +17,10 @@ public partial class MainWindow
 {
     private void AddHistoryActions()
     {
-        Add(AppActions.CompareWithRevision, ActionTitles.CompareWithRevision, context => IdeErrors.Observe(ShowCompareWithRevisionAsync(Target(context, fileOnly: true)!)), 5, fileOnly: true);
-        Add(AppActions.CompareWithBranch, ActionTitles.CompareWithBranch, context => IdeErrors.Observe(ShowCompareWithBranchAsync(Target(context, fileOnly: true)!)), 6, fileOnly: true);
-        Add(AppActions.GetFromBranch, ActionTitles.GetFromBranch, context => IdeErrors.Observe(ShowGetFromBranchAsync(Target(context, fileOnly: true)!)), 7, fileOnly: true);
+        Add(AppActions.ShowDiff, ActionTitles.ShowDiff, context => ObserveGit(ShowDiffAsync(Target(context, fileOnly: true)!)), 0, fileOnly: true, anywhere: true);
+        Add(AppActions.CompareWithRevision, ActionTitles.CompareWithRevision, context => ObserveGit(ShowCompareWithRevisionAsync(Target(context, fileOnly: true)!)), 5, fileOnly: true);
+        Add(AppActions.CompareWithBranch, ActionTitles.CompareWithBranch, context => ObserveGit(ShowCompareWithBranchAsync(Target(context, fileOnly: true)!)), 6, fileOnly: true);
+        Add(AppActions.GetFromBranch, ActionTitles.GetFromBranch, context => ObserveGit(ShowGetFromBranchAsync(Target(context, fileOnly: true)!)), 7, fileOnly: true);
         Add(AppActions.ShowHistory, ActionTitles.ShowHistory, context => IdeErrors.Observe(ShowHistoryAsync(Target(context, fileOnly: false)!)), 8, fileOnly: false);
         AddGitIgnoreActions();
         actions!.Add(new IdeAction(AppActions.ShowHistoryForSelection, ActionTitles.ShowHistoryForSelection, ActionGroups.Git, context =>
@@ -32,16 +33,18 @@ public partial class MainWindow
             Menus = [new MenuPlace("Git", 2, 9)],
         });
 
-        void Add(string id, Words title, Action<ActionContext> run, int order, bool fileOnly) =>
+        void Add(string id, Words title, Action<ActionContext> run, int order, bool fileOnly, bool anywhere = false) =>
             actions!.Add(new IdeAction(id, title, ActionGroups.Git, run)
             {
-                WhyNot = context => NeedsFolder(context) ?? (session.Vcs.Repository is null ? session.Vcs.NoRepository : WhyNoTarget(context, fileOnly)),
+                // What reads a history, a revision or a branch knows the folder's own repository alone.
+                WhyNot = context => (anywhere ? WhyNoRepository(context, Target(context, fileOnly)) : NeedsFolder(context) ?? (session.Vcs.Repository is null ? session.Vcs.NoRepository : null))
+                    ?? WhyNoTarget(context, fileOnly),
                 Menus = [new MenuPlace("Git", 2, order)],
             });
     }
 
     /// <summary>What a file action runs on: the Explorer's row its menu opened on, or its one chosen row while the Explorer
-    /// has the keys (a project's or the solution's folder for theirs), else the file shown.</summary>
+    /// has the keys (a project's or the solution's folder for theirs), the one file the rows of another list with them name, else the file shown.</summary>
     private static string? Target(ActionContext context, bool fileOnly)
     {
         if (context.ExplorerRow is { } row)
@@ -50,7 +53,7 @@ public partial class MainWindow
         }
         if (context.ToolWindow?.Id != ToolWindowIds.Explorer)
         {
-            return context.File?.Path;
+            return context.Files is { } named ? named.Count == 1 ? named[0] : null : context.File?.Path;
         }
         return context.Row is IReadOnlyList<ExplorerNode> { Count: 1 } chosen ? Target(chosen[0], fileOnly) : null;
     }
@@ -63,9 +66,13 @@ public partial class MainWindow
         _ => null,
     };
 
+    /// <summary>Why an action on one file has none of those its list's rows name: no row naming one is chosen, or several are;
+    /// null where no such list has the keys.</summary>
+    private static Words? NoneNamed(ActionContext context) => context.Files is not { } named ? null : named.Count > 1 ? Refusals.OneRowAlone : Refusals.NoRowChosen;
+
     private static Words? WhyNoTarget(ActionContext context, bool fileOnly) =>
         Target(context, fileOnly) is not null ? null
-        : context.ToolWindow?.Id != ToolWindowIds.Explorer ? Refusals.NoFile
+        : context.ToolWindow?.Id != ToolWindowIds.Explorer ? NoneNamed(context) ?? Refusals.NoFile
         : fileOnly ? VcsWords.ChooseFileInExplorer : VcsWords.ChooseFileOrFolderInExplorer;
 
     /// <summary>The lines a selection covers (the caret's alone with none), less the line it ends at the start of.</summary>
@@ -110,7 +117,8 @@ public partial class MainWindow
     {
         try
         {
-            return await HistoryScopeAsync(path, lines);
+            await RefuseElsewhereAsync(path);
+            return await HistoryScopeAsync(session.Vcs, path, lines);
         }
         catch (InvalidOperationException none)
         {
@@ -119,14 +127,30 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>Refuses, with a <see cref="RefusedException"/> saying so, a path that lies in another repository than the
+    /// folder's own, or in none: the Git window's history and the branches and revisions a file is compared with are the
+    /// folder's repository's, which has nothing of it.</summary>
+    private async Task RefuseElsewhereAsync(string path)
+    {
+        if (session.Vcs.Repository is null)
+        {
+            throw new RefusedException(session.Vcs.NoRepository);
+        }
+        path = PathNames.Canonical(path);
+        if (!await session.InOwnRepositoryAsync(path))
+        {
+            throw new RefusedException(VcsWords.NotInRepository(Path.GetFileName(path)));
+        }
+    }
+
     /// <summary>What Show History reads for a path, the window's and an agent's alike: a file or a folder, or a file's
     /// lines (from 0, in its text as the editor has it, unsaved changes and all) as the last commit numbers them. Where
     /// Git has no history to show, an <see cref="InvalidOperationException"/> says why.</summary>
-    public async Task<HistoryScope> HistoryScopeAsync(string path, (int First, int Last)? lines = null)
+    public async Task<HistoryScope> HistoryScopeAsync(VcsController vcs, string path, (int First, int Last)? lines = null)
     {
-        if (session.Vcs.Repository is not { } repository)
+        if (vcs.Repository is not { } repository)
         {
-            throw new RefusedException(session.Vcs.NoRepository);
+            throw new RefusedException(vcs.NoRepository);
         }
         path = PathNames.Canonical(path);
         if (!repository.IsInside(path))
@@ -135,7 +159,7 @@ public partial class MainWindow
         }
         bool folder = Directory.Exists(path);
         // A file renamed or moved since the last commit has its history where that commit has it.
-        string? from = !folder && session.Vcs.Origin(path) is { } origin && !PathNames.Same(origin, path) ? origin : null;
+        string? from = !folder && vcs.Origin(path) is { } origin && !PathNames.Same(origin, path) ? origin : null;
         if (lines is not { } chosen)
         {
             return new HistoryScope(path, IsFolder: folder, From: from);
@@ -146,8 +170,8 @@ public partial class MainWindow
         }
         // The editor's lines are the last commit's once the changes above them are taken back.
         OpenDocument? open = Editors.Find(path) is { HoldsText: true } held ? held : null;
-        FileDiff? diff = open is not null ? await session.Vcs.DiffAsync(open) : null;
-        if (diff is null && open is null && await session.Vcs.HeadTextAsync(path) is { } head && EditorArea.ReadText(path) is { } saved)
+        FileDiff? diff = open is not null ? await vcs.DiffAsync(open) : null;
+        if (diff is null && open is null && await vcs.HeadTextAsync(path) is { } head && EditorArea.ReadText(path) is { } saved)
         {
             TextSnapshot text = new TextDocument(saved).Snapshot;
             diff = await BackgroundWork.Run(() => FileDiff.Compare(head, text));
@@ -160,22 +184,22 @@ public partial class MainWindow
         return new HistoryScope(path, FirstLine: range.First, LastLine: range.Last, From: from);
     }
 
-    /// <summary>Compare with Branch or Tag: the branches and tags to choose from, the current branch first; the one chosen
+    /// <summary>Compare with Branch or Tag: the branches and tags to choose from, in every list's order (<see cref="BranchLists"/>); the one chosen
     /// opens its text of the file beside the file's.</summary>
     public Task<ChoicePopup?> ShowCompareWithBranchAsync(string path) =>
-        ShowBranchesAndTagsAsync(AppActions.CompareWithBranch, VcsWords.CompareWithBranchTitle(Path.GetFileName(path)), current: true,
-            named => IdeErrors.Observe(CompareWithAsync(path, named.FullName, named.Name, path, session.Vcs.Origin(PathNames.Canonical(path)))));
+        ShowBranchesAndTagsAsync(path, AppActions.CompareWithBranch, VcsWords.CompareWithBranchTitle(Path.GetFileName(path)), current: true,
+            named => ObserveGit(CompareWithAsync(path, named.FullName, named.Name, path, session.Vcs.Origin(PathNames.Canonical(path)))));
 
     /// <summary>Get from Branch or Tag: the branches and tags to choose from, as Compare with Branch or Tag lists them; the
     /// file takes the one chosen's version (<see cref="GetFromAsync"/>).</summary>
     public Task<ChoicePopup?> ShowGetFromBranchAsync(string path) =>
-        ShowBranchesAndTagsAsync(AppActions.GetFromBranch, VcsWords.GetFromBranchTitle(Path.GetFileName(path)), current: false,
-            named => IdeErrors.Observe(GetFromAsync(named.FullName, named.Name, [(path, path, session.Vcs.Origin(PathNames.Canonical(path)))])));
+        ShowBranchesAndTagsAsync(path, AppActions.GetFromBranch, VcsWords.GetFromBranchTitle(Path.GetFileName(path)), current: false,
+            named => ObserveGit(GetFromAsync(named.FullName, named.Name, [(path, path, session.Vcs.Origin(PathNames.Canonical(path)))])));
 
     /// <summary>The repository's branches and tags to choose from in a popup titled <paramref name="title"/>, each by its kind,
     /// the current branch named so, or left out without <paramref name="current"/>; the one chosen given to
-    /// <paramref name="take"/>. Null, said, with no repository or the action under way.</summary>
-    private async Task<ChoicePopup?> ShowBranchesAndTagsAsync(string action, Words title, bool current, Action<GitRef> take)
+    /// <paramref name="take"/>. Null, said, where the file is not in the repository or with the action under way.</summary>
+    private async Task<ChoicePopup?> ShowBranchesAndTagsAsync(string path, string action, Words title, bool current, Action<GitRef> take)
     {
         if (session.Vcs.Repository is not { } repository)
         {
@@ -187,17 +211,23 @@ public partial class MainWindow
         {
             return null;
         }
-        IReadOnlyList<GitRef> refs = await repository.RefNamesAsync();
-        string? branch = session.Vcs.Branch;
+        if (!await session.InOwnRepositoryAsync(PathNames.Canonical(path)))
+        {
+            Words elsewhere = VcsWords.NotInRepository(Path.GetFileName(path));
+            status.Text = elsewhere;
+            reading.Tell(false, elsewhere);
+            return null;
+        }
+        IReadOnlyList<BranchInfo> branches = BranchLists.Ordered((await repository.RecentBranchesAsync()).Branches, BranchFavorites);
         ChoicePopup popup = new(title, VcsWords.SearchBranchesAndTags,
-            [.. refs.Where(r => current || r.Name != branch).Select(r => new Choice(r.Name, r.Kind switch
+            [.. branches.Where(b => current || !b.IsCurrent).Select(b => new Choice(b.Name, b.Kind switch
             {
-                RefKind.Local when r.Name == branch => VcsWords.CurrentBranch,
+                RefKind.Local when b.IsCurrent => VcsWords.CurrentBranch,
                 RefKind.Local => VcsWords.LocalBranch,
                 RefKind.Remote => VcsWords.RemoteBranch,
                 _ => VcsWords.TagKind,
-            }, r))],
-            VcsWords.NoBranchOrTagMatches);
+            }, b.Ref))],
+            VcsWords.NoBranchOrTagMatches, (choices, typed) => BranchLists.Found(choices, typed, c => c.Label.Shown));
         popups.Show(popup, chosen =>
         {
             if (chosen?.Value is GitRef named)
@@ -225,7 +255,7 @@ public partial class MainWindow
         {
             if (chosen?.Value is HistoryCommit revision)
             {
-                IdeErrors.Observe(CompareWithAsync(path, revision.Commit.Hash, revision.Commit.Short, revision.Changes.FirstOrDefault()?.Path ?? path));
+                ObserveGit(CompareWithAsync(path, revision.Commit.Hash, revision.Commit.Short, revision.Changes.FirstOrDefault()?.Path ?? path));
             }
         });
         return popup;
@@ -242,25 +272,30 @@ public partial class MainWindow
             status.Text = session.Vcs.NoRepository;
             return null;
         }
-        FileVersion? was = await session.Vcs.VersionAsync(revision, then, path);
-        if (was is null && origin is not null && !PathNames.Same(origin, then))
+        VcsController vcs = session.Vcs;
+        Func<Task<IDiffHost?>> again = () => CompareWithAsync(path, revision, version, then, origin, added);
+        DiffContent waiting = DiffContent.Waiting(VcsWords.VersionAndYours(Path.GetFileName(path), version), DiffKey(version, path, path), path, again);
+        return await ReadDiffAsync(waiting, follows: false, async show =>
         {
-            was = await session.Vcs.VersionAsync(revision, origin, path);
-            then = origin;
-        }
-        if ((was is null && added ? string.Empty : was?.Text) is not { } theirs)
-        {
-            status.Text = (was is null ? VcsWords.NotInVersion(Path.GetFileName(then), version) : VcsWords.BinaryInVersion(Path.GetFileName(then), version));
-            return null;
-        }
-        (OpenDocument? open, IDisposable? lent) = WorkingFile(path);
-        using IDisposable? lending = lent;
-        TextDocument mine = open?.Text ?? new TextDocument(EditorArea.ReadText(path) ?? string.Empty);
-        TextSnapshot text = mine.Snapshot;
-        Task<bool> breaksAlike = was is null ? Task.FromResult(false) : session.Vcs.BreaksStoredAlikeAsync(revision, then, was, path);
-        FileDiff diff = (await ComparedAsync(theirs, text)).StoringBreaksAlike(await breaksAlike);
-        MergeSide? noFile = was is null ? MergeSide.Left : open is null && !File.Exists(path) ? MergeSide.Right : null;
-        return OpenLocalDiff(path, open, mine, diff, version, again: () => CompareWithAsync(path, revision, version, then, origin, added), noFile: noFile,
-            leftPlace: was is null ? null : VersionPlace(version, then));
+            string at = then;
+            FileVersion? was = await vcs.VersionAsync(revision, at, path);
+            if (was is null && origin is not null && !PathNames.Same(origin, at))
+            {
+                at = origin;
+                was = await vcs.VersionAsync(revision, at, path);
+            }
+            if ((was is null && added ? string.Empty : was?.Text) is not { } theirs)
+            {
+                show(waiting.Saying(was is null ? VcsWords.NotInVersion(Path.GetFileName(at), version) : VcsWords.BinaryInVersion(Path.GetFileName(at), version)));
+                return;
+            }
+            (OpenDocument? open, IDisposable? lent) = WorkingFile(path);
+            using IDisposable? lending = lent;
+            TextDocument mine = open?.Text ?? new TextDocument(EditorArea.ReadText(path) ?? string.Empty);
+            FileDiff diff = await ComparedAsync(theirs, mine.Snapshot);
+            MergeSide? noFile = was is null ? MergeSide.Left : open is null && !File.Exists(path) ? MergeSide.Right : null;
+            show(LocalDiff(path, open, mine, diff, version, again: again, noFile: noFile, leftPlace: was is null ? null : VersionPlace(version, at),
+                breaksAlike: was is null ? null : () => vcs.BreaksStoredAlikeAsync(revision, at, was, path)));
+        });
     }
 }

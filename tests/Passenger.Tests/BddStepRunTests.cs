@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Editors;
 using Passenger.App.Testing;
@@ -105,11 +106,18 @@ public sealed class BddStepRunTests : IDisposable
                 () => $"the failing scenario chosen in the Unit Tests window: {string.Join(", ", window.BottomPanel.Tests.Selected.Select(n => n.Name))}");
             Ui.WaitFor(() => window.BottomPanel.Tests.Details.Document.Snapshot.ToString().Contains("ThenTheResultShouldBe", StringComparison.Ordinal),
                 () => $"the failure's stack in the details: {window.BottomPanel.Tests.Details.Document.Snapshot}");
+            // Find with the keys in a test's output looks through it, never the tests' filter.
+            window.BottomPanel.Tests.Details.Focus();
+            Ui.Press(window, Ui.Shortcut(AppActions.Find));
+            Passenger.App.Editors.FindBar find = Assert.Single(window.BottomPanel.Tests.GetVisualDescendants().OfType<Passenger.App.Editors.FindBar>());
+            Assert.True(find.IsEffectivelyVisible && find.IsKeyboardFocusWithin, "Find in a test's output opened elsewhere");
+            Ui.Press(window, "ESCAPE");
 
             // An example row runs alone from its mark.
             MenuItem[] items = MarkMenu(window, feature, 22);
-            Assert.Contains("Debug 'Sums [1 | 2 | 3]'", items.Select(i => i.Header as string));
-            Ui.Choose(window.TestMarkMenu, "Run 'Sums [1 | 2 | 3]'");
+            const string Row = "Sums [1 | 2 | 3]";
+            Assert.Equal([TestingWords.RunNamed(Row).Shown, TestingWords.DebugNamed(Row).Shown, TestingWords.RunNamedUntilFailure(Row).Shown, TestingWords.RunNamedWithCoverage(Row).Shown], items.Select(i => i.Header as string));
+            Ui.Choose(window.TestMarkMenu, TestingWords.RunNamed(Row).Shown);
             Ui.WaitFor(() => !window.Tests.IsBusy && window.Tests.RunOutcomes.Count > 0, () => $"the row's run to end ({window.Status})", TimeSpan.FromMinutes(4));
             Assert.True(window.Tests.RunOutcomes is [{ State: TestState.Passed } only] && (only.DisplayName ?? only.Test.DisplayName).Contains("a: \"1\"", StringComparison.Ordinal),
                 $"The row's run is to run that row alone: {string.Join("; ", window.Tests.RunOutcomes.Select(o => $"{o.DisplayName ?? o.Test.DisplayName} {o.State}"))}");

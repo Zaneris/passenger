@@ -183,7 +183,7 @@ public static class XamlNavigation
         {
             return new XamlSymbol(whole, set.Name, [MemberTarget(set)]);
         }
-        if (IsNameReference(attribute) && file.ElementNamed(element, value) is { } target && XamlFile.NameAttribute(target) is { } targetName)
+        if (IsNameReference(file, attribute) && file.ElementNamed(element, value) is { } target && XamlFile.NameAttribute(target) is { } targetName)
         {
             return new XamlSymbol(whole, value, [new XamlTarget(XamlTargetKind.Element, value) { Path = file.Path, Range = targetName.ValueRange }]) { Named = targetName };
         }
@@ -442,6 +442,26 @@ public static class XamlNavigation
         return [.. uses.Values];
     }
 
+    /// <summary>Those of a type's uses in a file (<see cref="Uses"/>) that make one by its constructor without parameters: an
+    /// element's name, but a root's whose <c>x:Class</c> derives from it and one given <c>x:Arguments</c> or a factory method,
+    /// and a markup extension's given no positional argument. A type named in a value alone makes nothing.</summary>
+    public static IReadOnlyList<TextRange> Creations(XamlFile file, IReadOnlyList<TextRange> uses) => [.. uses.Where(use =>
+    {
+        if (file.Tree.ElementAt(use.Start) is not { } element)
+        {
+            return false;
+        }
+        if (use.Start >= element.NameStart && use.End <= element.NameEnd)
+        {
+            return !element.IsPropertyElement && !(element.Parent is null && file.ClassName is not null)
+                && XamlFile.Directive(element, "Arguments") is null && XamlFile.Directive(element, "FactoryMethod") is null
+                && !element.Children.Any(c => c.LocalName == "Arguments" && c.Prefix.Length > 0 && XamlDialect.IsLanguageUri(file.UriOf(c, c.Prefix)));
+        }
+        return element.Attributes.FirstOrDefault(a => a.HasValue && a.ValueStart <= use.Start && use.End <= a.ValueEnd) is { } attribute
+            && MarkupExtension.Parse(file.Text, attribute.ValueStart, attribute.ValueEnd)?.InnermostAt(use.Start) is { } extension
+            && use.Start >= extension.NameStart && use.End <= extension.NameEnd && extension.Argument(null) is null;
+    })];
+
     private static bool IsWordPart(string text, int at) => at >= 0 && at < text.Length && Microsoft.CodeAnalysis.CSharp.SyntaxFacts.IsIdentifierPartCharacter(text[at]);
 
     /// <summary>Where a file names an element: its <c>x:Name</c> (or <c>Name</c>) value, a binding's
@@ -458,7 +478,7 @@ public static class XamlNavigation
                 {
                     continue;
                 }
-                if (attribute == XamlFile.NameAttribute(element) || IsNameReference(attribute))
+                if (attribute == XamlFile.NameAttribute(element) || IsNameReference(file, attribute))
                 {
                     if (attribute.Value == name)
                     {
@@ -470,6 +490,10 @@ public static class XamlNavigation
                 {
                     Uses(extension, name, uses);
                     BindUses(file, element, extension, name, uses);
+                }
+                else if (attribute.Name == "Path" && attribute.Value == attribute.RawValue && IsBinding(file, element))
+                {
+                    PathUse(attribute.Value, attribute.ValueStart, name, uses);
                 }
                 else if (element.LocalName == "Style" && attribute.Name == "Selector" && attribute.Value == attribute.RawValue)
                 {
@@ -525,14 +549,19 @@ public static class XamlNavigation
             }
             else if (argument.Key is null or "Path" && extension.LocalName is "Binding" or "CompiledBinding" or "ReflectionBinding")
             {
-                string path = argument.Value.TrimStart('!');
-                int at = argument.ValueStart + (argument.Value.Length - path.Length);
-                if (path.Length > name.Length && path[0] == '#' && path.AsSpan(1).StartsWith(name, StringComparison.Ordinal)
-                    && (path.Length == name.Length + 1 || path[name.Length + 1] == '.'))
-                {
-                    uses.Add(new TextRange(at + 1, name.Length));
-                }
+                PathUse(argument.Value, argument.ValueStart, name, uses);
             }
+        }
+    }
+
+    /// <summary>The element a binding's path begins at, where it is the one named: <c>#name.Value</c>.</summary>
+    private static void PathUse(string written, int start, string name, List<TextRange> uses)
+    {
+        string path = written.TrimStart('!');
+        if (path.Length > name.Length && path[0] == '#' && path.AsSpan(1).StartsWith(name, StringComparison.Ordinal)
+            && (path.Length == name.Length + 1 || path[name.Length + 1] == '.'))
+        {
+            uses.Add(new TextRange(start + (written.Length - path.Length) + 1, name.Length));
         }
     }
 
@@ -541,9 +570,9 @@ public static class XamlNavigation
         element.Ancestors().FirstOrDefault(a => !a.IsPropertyElement && a.LocalName.EndsWith("Template", StringComparison.Ordinal));
 
     /// <summary>Whether an attribute's value is an element's name: WPF's setter <c>TargetName</c>, a trigger's
-    /// <c>SourceName</c>, an animation's <c>Storyboard.TargetName</c>.</summary>
-    private static bool IsNameReference(XmlAttribute attribute) =>
-        attribute.Name is "Storyboard.TargetName" || (attribute.Name is "TargetName" or "SourceName" && XamlCompletion.IsSetterOrTrigger(attribute.Owner));
+    /// <c>SourceName</c>, an animation's <c>Storyboard.TargetName</c>, a binding element's <c>ElementName</c>.</summary>
+    private static bool IsNameReference(XamlFile file, XmlAttribute attribute) =>
+        attribute.Name is "Storyboard.TargetName" || (attribute.Name == "ElementName" && IsBinding(file, attribute.Owner)) || (attribute.Name is "TargetName" or "SourceName" && XamlCompletion.IsSetterOrTrigger(attribute.Owner));
 
     /// <summary>Where a XAML text uses a resource key, in a <c>StaticResource</c> or <c>DynamicResource</c>.</summary>
     public static IReadOnlyList<TextRange> ResourceUses(XmlTree tree, string key)
@@ -644,11 +673,11 @@ public static class XamlNavigation
         return target.Name;
     }
 
-    private static XamlTarget TypeTarget(ClrType type) => new(XamlTargetKind.Type, type.FullName) { Type = type, Place = type.Origin.Place };
+    internal static XamlTarget TypeTarget(ClrType type) => new(XamlTargetKind.Type, type.FullName) { Type = type, Place = type.Origin.Place };
 
     private static XamlTarget MemberTarget(XamlProperty property) =>
         property.Declaration is { } member ? MemberTarget(member) : new XamlTarget(XamlTargetKind.Type, property.Owner.FullName) { Type = property.Owner, Place = property.Owner.Origin.Place };
 
-    private static XamlTarget MemberTarget(ClrMember member) =>
+    internal static XamlTarget MemberTarget(ClrMember member) =>
         new(XamlTargetKind.Member, $"{member.DeclaringType.Name}.{member.Name}") { Type = member.DeclaringType, Member = member, Place = member.Place };
 }

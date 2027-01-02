@@ -115,7 +115,7 @@ public sealed class GodotScriptCallsTests : IClassFixture<GodotScriptCallsTests.
             Ui.WaitFor(() => window.Session.Web?.For(script)?.Lsp is not null && window.Session.Web.StateOf(script) is null,
                 () => $"Godot's server for enemy.gd: {window.Session.Web?.StateOf(script)} {script.Notice}", TimeSpan.FromSeconds(90));
             Ui.PlaceAfter(editor, "func take_dam");
-            Ui.Run(window, AppActions.FindUsages);
+            Ui.FindUsagesAtCaret(window);
             int called = Script.Split('\n').ToList().FindIndex(l => l.Contains("enemy.Call(\"take_damage\"", StringComparison.Ordinal));
             Ui.WaitFor(() => window.Find.Rows.Any(r => r.Usage is { } u && u.Path.EndsWith("Main.cs", StringComparison.Ordinal) && u.Line == called),
                 () => $"Find Usages of take_damage to list the C# call ({window.Status}): {string.Join("; ", window.Find.Rows.Select(r => r.Usage).OfType<Usage>().Select(u => $"{u.Path}:{u.Line + 1}"))}",

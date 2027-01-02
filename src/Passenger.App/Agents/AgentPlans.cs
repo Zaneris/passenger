@@ -49,6 +49,9 @@ public sealed record AgentPlan(AgentSurface Surface, AgentScope Scope)
     /// <summary>Whether it takes Passenger out of the agent's settings rather than putting it in.</summary>
     public bool Leaves { get; init; }
 
+    /// <summary>What an undo of a project's file changed so is named by; null for its connecting's.</summary>
+    public Words? Title { get; init; }
+
     /// <summary>Whether the file is one of the open project's, written as the window writes its files.</summary>
     public bool InProject => Scope == AgentScope.Project && File is not null;
 }
@@ -95,6 +98,19 @@ public static class AgentPlans
         Written[] files = [.. surface.Everywhere.Where(f => f.Entry is not null).Select(f => new Written(f.Shape, f.Path(machine), f.Entry!, f.Later))];
         return files.Length == 0 && surface.Command is { } command ? (null, AgentWords.AgentNeedsCommand(surface.Name, command)) : InPlace(state, machine, scope, files, setup, null, told);
     }
+
+    /// <summary>The plans that write an agent's rules by names of before anew, a file each, its rules shown as the lines of a change.</summary>
+    public static IReadOnlyList<AgentPlan> Rules(AgentState state, AgentMachine machine, AgentRenames renames, string? folder) => [.. state.Rules.Select(found =>
+        new AgentPlan(state.Surface, found.InProject ? AgentScope.Project : AgentScope.Everywhere)
+        {
+            File = found.Path, FileShown = machine.Shown(found.Path, folder), Title = AgentWords.RulesAnewAsked(state.Surface.Name),
+            Shown = string.Join('\n', found.Rules.GroupBy(rule => rule.List).SelectMany(list => (string[])[$"{list.Key}:", .. list.SelectMany(Lines).Distinct(StringComparer.Ordinal)])),
+            Change = now => now is null ? (null, null) : AgentRules.Anew(now, found.File.Shape, renames) is var anew ? (anew.Text, anew.Problem) : default,
+        })];
+
+    /// <summary>A rule's lines of the change that writes it anew: itself taken out, unless it stays, and those in its place.</summary>
+    private static IEnumerable<string> Lines(AgentRule rule) => [.. rule.Anew.Contains(rule.Written) ? [] : (string[])[$"- {rule.Written}"],
+        .. rule.Anew.Where(anew => anew != rule.Written).Select(anew => $"+ {anew}")];
 
     /// <summary>The major version a command's answer names, the first number in it with a part after a dot ("1.4.2",
     /// "opencode v2.0.1"); null where it names none.</summary>

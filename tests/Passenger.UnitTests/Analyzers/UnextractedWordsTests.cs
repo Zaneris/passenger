@@ -10,14 +10,14 @@ using Analyzers::Passenger.Analyzers;
 namespace Passenger.UnitTests.Analyzers;
 
 /// <summary>The words rules over code compiled in memory, turned on as .editorconfig turns them on. PSG0012 (<see cref="UnextractedWords"/>):
-/// words written in the code, English for agents and logs ([EnglishOnly]) or an enum's name made Words, a control's words or a
+/// words written in the code, a constant's too, English for agents and logs ([EnglishOnly]) or an enum's name made Words, a control's words or a
 /// listed item, Words made a string or said in one language and made Words again, are flagged; a name, words with no letter,
 /// Words given whole and code marked [VerbatimWords] pass, but where a sweep asks (an exception's message, given to
 /// Words.Verbatim too). PSG0014 (<see cref="AgentsWords"/>), where agents read: Words made a string, given as an object or read as Shown. PSG0013 (<see cref="WordsComparisons"/>): Words
 /// compared with a string. PSG0015 (<see cref="WordsGivenAsObjects"/>): Words given to a control as an object. PSG0016
 /// (<see cref="UnwordedFailures"/>): a failure made from a message written in the code; an argument's exception, one only a
 /// bug reaches and one made where [VerbatimWords] marks an agent's words pass. PSG0017 (<see cref="WordsThroughStrings"/>): such words kept first in a string, a list or what a delegate
-/// or a type's ToString returns, made Words or a control's words further on, flagged where written; a name and words kept
+/// or a type's ToString returns, made Words or a control's words further on, a title among them, flagged where written; a name and words kept
 /// where [VerbatimWords] marks another program's own pass.</summary>
 public class UnextractedWordsTests
 {
@@ -36,6 +36,11 @@ public class UnextractedWordsTests
         ("Words w = name.Length > 0 ? name : \"Unnamed\";", "\"Unnamed\" is made Words", null),
         ("Words w = name;", null, null),
         ("Words w = \"…\";", null, null),
+        ("Words w = Titles.Set;", "\"Set Data Breakpoint\" is made Words", null),
+        ("const string save = \"Save\"; Button b = new() { Content = save };", "\"Save\" is a control's Content", null),
+        ("Words w = \"Save \" + \"every file\";", "\"Save every file\" is made Words", null),
+        ("ListBox l = new() { ItemsSource = new[] { Titles.Set, Titles.Theme } };", "\"Set Data Breakpoint\" is an item a control lists", null),
+        ("Words w = Titles.Theme; Words v = Titles.Settings; Words u = Words.Verbatim(Titles.Theme);", null, null),
         ("TextBlock t = new() { Text = name };", null, null),
         ("ShownWords.Set(new TextBlock(), Words.Verbatim(name));", null, null),
         ("Assert.Equal(name, Words.Verbatim(name));", "Equal compares Words with a string", null),
@@ -79,6 +84,9 @@ public class UnextractedWordsTests
         ("string said = \"Saved every file\"; Words w = said;", "\"Saved every file\" reaches words a person reads by way of said", null),
         ("(int, string) Read() => (1, \"the file is gone\"); (int n, string why) = Read(); Words w = why;",
             "\"the file is gone\" reaches words a person reads by way of Shows.Read's element 2 → why", null),
+        ("Words w = new Row(name, Titles.Remove).Place!;", "\"Remove Data Breakpoint\" reaches words a person reads by way of Titles.Remove → Place → Row.Place", null),
+        ("string title = \"Trusted Folders\"; Words w = title;", "\"Trusted Folders\" reaches words a person reads by way of title", null),
+        ("string named = \"UTF-8 BOM\"; Words w = named;", null, null),
         ("Words w = new Row(name, \"from the file\").Place!;", "\"from the file\" reaches words a person reads by way of Place → Row.Place", null),
         ("string? said = name.Length > 0 ? \"Saved every file\" : null; if (said is { } shown) { TextBlock t = new() { Text = shown }; }",
             "\"Saved every file\" reaches words a person reads by way of said → shown", null),
@@ -166,6 +174,13 @@ public class UnextractedWordsTests
         namespace Area
         {
             public sealed record Row(string Name, string? Place);
+            public static class Titles
+            {
+                public const string Set = "Set Data Breakpoint";
+                public const string Remove = "Remove Data Breakpoint";
+                public const string Settings = "settings.json";
+                [Passenger.VerbatimWords("a theme's name")] public const string Theme = "High Contrast";
+            }
             public sealed class Timed { public override string ToString() => "no time was measured"; }
             [Passenger.VerbatimWords("an agent's answer, English in every language")]
             public static class ForAgents

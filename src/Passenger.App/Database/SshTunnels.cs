@@ -15,6 +15,7 @@ public sealed record TrustedHostKey(string Host, int Port, string Fingerprint);
 /// keys the person trusted for it and the hosts it jumps through.</summary>
 public sealed record SshTunnel(string Host, int Port, string User)
 {
+    [KeptPath]
     public string? KeyFile { get; init; }
     public IReadOnlyList<TrustedHostKey> HostKeys { get; init; } = [];
 
@@ -327,6 +328,7 @@ public static class SshTunnels
                 Open.Remove(key);
             }
             kept?.Close();
+            LoginServers.Check(source);
             string? secret = source.TunnelSecret ?? SystemCredentials.Read(DatabaseController.CredentialService, source.TunnelAccount);
             Forward route = await RouteAsync(tunnel, secret, (host, port), cancel);
             lock (Open)
@@ -369,6 +371,13 @@ public static class SshTunnels
     /// <summary>The hosts a tunnel goes through, each as ssh's configuration names it: ProxyJump's in order, then its own.</summary>
     internal static IReadOnlyList<SshHost> Hops(SshTunnel tunnel)
     {
+        // Before ssh's configuration is read, which may run a command given the host.
+        if ((!SshNames.IsHost(tunnel.Host) ? Refusals.NotSshHost(tunnel.Host)
+            : tunnel.Port != 0 && !SshNames.IsPort(tunnel.Port) ? Refusals.NotSshPort(tunnel.Port.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            : tunnel.User.Length > 0 && !SshNames.IsUser(tunnel.User) ? Refusals.NotSshUser(tunnel.User) : null) is { } refused)
+        {
+            throw new DatabaseClientException(refused);
+        }
         SshHost last = SshFiles.Resolve(tunnel.Host);
         last = last with { Port = tunnel.Port > 0 ? tunnel.Port : last.Port, User = tunnel.User is { Length: > 0 } named ? named : last.User };
         List<SshHost> hops = [];

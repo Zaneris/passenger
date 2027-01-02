@@ -1,0 +1,163 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The package Passenger.WindowsForms (#3537): what a Windows Forms app that references it is built, run and published with off Windows. It holds no code of its
+       own: `dotnet pack` gathers what the projects of the layer make, Microsoft's Windows Forms as passenger-forms has them, and the systems' own libraries.
+       A pack on one system has the entries of those it can build (EntriesFor); the workflow gives it the others' in EntriesFolder. -->
+  <Import Project="../Passenger.FormsPack.props" />
+
+  <PropertyGroup>
+    <PackageId>Passenger.WindowsForms</PackageId>
+    <Version>$(FormsPackageVersion)</Version>
+    <TargetFramework>net10.0</TargetFramework>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <IsPackable>true</IsPackable>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <Authors>Zaneris</Authors>
+    <Description>Runs a Windows Forms app on macOS and Linux: reference it in the app's own project, set EnableWindowsTargeting there, and dotnet build, run and publish make an app for each system. A build for Windows stays as it is. For apps of .NET 10 and .NET 11.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://passenger-ide.net</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Zaneris/passenger</RepositoryUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageTags>winforms windows-forms macos linux passenger</PackageTags>
+    <EntriesFor Condition="'$(EntriesFor)' == '' And $([MSBuild]::IsOSPlatform('OSX'))">osx-arm64;osx-x64</EntriesFor>
+    <EntriesFor Condition="'$(EntriesFor)' == '' And !$([MSBuild]::IsOSPlatform('Windows'))">$(NETCoreSdkPortableRuntimeIdentifier)</EntriesFor>
+    <Made>$(ArtifactsPath)/bin/</Made>
+    <!-- Where what is made for it alone is gathered; one of its own for each of several packs at once (the tests'). -->
+    <GatheredIn Condition="'$(GatheredIn)' == ''">$([System.IO.Path]::GetFullPath('$(ArtifactsPath)/obj/Passenger.FormsPackage/gathered/'))</GatheredIn>
+    <As>$(Configuration.ToLowerInvariant())</As>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);GatherPackage</TargetsForTfmSpecificContentInPackage>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Passenger.FormsHost/Passenger.FormsHost.csproj;../Passenger.FormsWindows/Passenger.FormsWindows.csproj;../Passenger.WindowsForms.SqlServer/Passenger.WindowsForms.SqlServer.csproj;../Passenger.WindowsForms.Analyzers/Passenger.WindowsForms.Analyzers.csproj;../Passenger.WindowsForms.Fixes/Passenger.WindowsForms.Fixes.csproj;../../tools/Passenger.WindowsForms.Build/Passenger.WindowsForms.Build.csproj;../../tools/Passenger.Notices/Passenger.Notices.csproj"
+                      ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="../Passenger.FormsBrowser/Passenger.FormsBrowser.csproj" ReferenceOutputAssembly="false" Private="false" OutputItemType="Forms10Browser" SkipGetTargetFrameworkProperties="true" SetTargetFramework="TargetFramework=net10.0" />
+  </ItemGroup>
+
+  <!-- .NET 10's Windows Forms, beside the SDK's own that passenger-forms has. -->
+  <ItemGroup Condition="!$([MSBuild]::IsOSPlatform('Windows'))">
+    <Forms10Pack Include="Microsoft.WindowsDesktop.App.Runtime.win-arm64" Version="[$(WindowsForms10Version)]" ContentHash="$(Forms10PackHash)" />
+    <Forms10Pack Include="Microsoft.NETCore.App.Runtime.win-arm64" Version="[$(WindowsForms10Version)]" ContentHash="$(Forms10RuntimePackHash)" />
+    <PackageDownload Include="@(Forms10Pack)" />
+  </ItemGroup>
+
+  <!-- What the parts are compiled with has their paths begin at the repository, and not where it lies on the machine that packs: a package is for everybody to look into. -->
+  <Target Name="HoldPathsBack">
+    <Error Condition="'$(ContinuousIntegrationBuild)' != 'true'" Text="The package would carry this machine's paths: pack it by `just pack-forms`, which gives -p:ContinuousIntegrationBuild=true" />
+  </Target>
+
+  <!-- Written as the host's are, over the same answers: what they call is held to those, and to the list of what nobody answers, as one library of entries serves every release. -->
+  <Target Name="WriteForms10" DependsOnTargets="ResolveProjectReferences" Condition="!$([MSBuild]::IsOSPlatform('Windows'))">
+    <ItemGroup>
+      <Forms10PackHeld Include="@(Forms10Pack)">
+        <Folder>$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))$([System.String]::Copy('%(Forms10Pack.Identity)').ToLowerInvariant())/$(WindowsForms10Version)/</Folder>
+      </Forms10PackHeld>
+    </ItemGroup>
+    <Error Condition="!$([System.IO.File]::ReadAllText('%(Forms10PackHeld.Folder).nupkg.metadata').Contains('&quot;%(Forms10PackHeld.ContentHash)&quot;'))"
+           Text="%(Forms10PackHeld.Identity) $(WindowsForms10Version) is not the package its hash names: the contentHash in %(Forms10PackHeld.Folder).nupkg.metadata is another. Where WindowsForms10Version moved, check the package's signature (dotnet nuget verify) and write its hash in Passenger.FormsPack.props" />
+    <PropertyGroup>
+      <Forms10Library>runtimes/win-arm64/lib/net10.0/</Forms10Library>
+      <Forms10Package>$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))$(FormsPackageId.ToLowerInvariant())/$(WindowsForms10Version)/$(Forms10Library)</Forms10Package>
+      <Forms10RuntimePackage>$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))$(FormsRuntimePackageId.ToLowerInvariant())/$(WindowsForms10Version)/$(Forms10Library)</Forms10RuntimePackage>
+      <Forms10Folder>$(GatheredIn)net10.0/winforms/</Forms10Folder>
+      <FormsPatch>&quot;$(DOTNET_HOST_PATH)&quot; &quot;$(Made)Passenger.WinFormsPatch/$(As)/Passenger.WinFormsPatch.dll&quot;</FormsPatch>
+    </PropertyGroup>
+    <ItemGroup>
+      <Forms10Source Include="@(FormsAssembly->'$(Forms10Package)%(Identity).dll');@(FormsRuntimeAssembly->'$(Forms10RuntimePackage)%(Identity).dll')" />
+      <Forms10Written Include="@(Forms10Source->'$(Forms10Folder)%(Filename).dll')" />
+    </ItemGroup>
+    <Exec Command="$(FormsPatch) assemblies &quot;$(Forms10Folder)&quot; &quot;$(Made)Passenger.WindowsForms/$(As)/Passenger.WindowsForms.dll&quot; @(Forms10Source->'&quot;%(Identity)&quot;', ' ')" />
+    <Exec Command="$(FormsPatch) calls &quot;$(Made)Passenger.Win32/$(As)/Passenger.Win32.dll&quot; @(Forms10Written->'&quot;%(Identity)&quot;', ' ')" />
+    <WriteLinesToFile File="$(GatheredIn)net10.0/forms.txt" Lines="$(FormsPackageId)/$(WindowsForms10Version)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+
+  <Target Name="GatherPackage" DependsOnTargets="HoldPathsBack;GatherEntries;WriteForms10;WritePackageNotices">
+    <PropertyGroup>
+      <Layer>$(Made)Passenger.FormsWindows/$(As)/</Layer>
+      <Host>$(Made)Passenger.FormsHost/$(As)/</Host>
+      <Server>$(Made)Passenger.WindowsForms.SqlServer/$(As)/</Server>
+      <Finds>$(Made)Passenger.WindowsForms.Analyzers/$(As)/</Finds>
+      <Fixes>$(Made)Passenger.WindowsForms.Fixes/$(As)/</Fixes>
+      <Step>$(Made)Passenger.WindowsForms.Build/$(As)/Passenger.WindowsForms.Build</Step>
+      <Release>net$(BundledNETCoreAppTargetFrameworkVersion)</Release>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(GatheredIn)forms.txt" Lines="$(FormsPackageId)/$(BundledNETCoreAppPackageVersion)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Part Include="../Passenger.WindowsForms/build/Passenger.WindowsForms.targets" To="build/" />
+      <Part Include="../Passenger.WindowsForms/buildTransitive/Passenger.WindowsForms.targets" To="buildTransitive/" />
+      <!-- What an app calls that only Windows does, said as it is written and built, in the person's language, and the changes an editor offers there. -->
+      <Part Include="../Passenger.WindowsForms/build/Passenger.WindowsForms.globalconfig" To="build/" />
+      <Part Include="$(Finds)Passenger.WindowsForms.Analyzers.dll;$(Finds)*/Passenger.WindowsForms.Analyzers.resources.dll" To="analyzers/dotnet/" />
+      <Part Include="$(Fixes)Passenger.WindowsForms.Fixes.dll;$(Fixes)*/Passenger.WindowsForms.Fixes.resources.dll" To="analyzers/dotnet/" />
+      <Part Include="$(Step).dll;$(Step).runtimeconfig.json;$(Step).deps.json;$(Made)Passenger.WindowsForms.Build/$(As)/*/Passenger.WindowsForms.Build.resources.dll" To="tools/" />
+      <Part Include="$(Made)Passenger.WindowsForms/$(As)/Passenger.WindowsForms.dll;$(Made)Passenger.WindowsForms/$(As)/Passenger.WindowsForms.pdb;$(Made)Passenger.Management/$(As)/System.Management.dll;$(Made)Passenger.WebView2/$(As)/Microsoft.Web.WebView2.Core.dll" To="tools/" />
+      <!-- What shows the windows, but for what is Windows' alone; the app has the helpers beside it. -->
+      <LayerPart Include="$(Layer)*.dll;$(Layer)Passenger.*.pdb;$(Layer)*/*.resources.dll;$(Host)Passenger.FormsLayer.dll;$(Host)Passenger.FormsLayer.pdb" />
+      <LayerPart Remove="$(Layer)Passenger.WindowsForms.dll;$(Layer)Passenger.WindowsForms.pdb;$(Layer)Avalonia.Win32.dll;$(Layer)Avalonia.Win32.Automation.dll" />
+      <!-- Pack itself adds the folder that a wildcard stood for, a language's here. -->
+      <Part Include="@(LayerPart)" To="tools/layer/" />
+      <Part Include="$(Host)Passenger.FormsBrowser.dll;$(GatheredIn)forms.txt" To="tools/$(Release)/" />
+      <FormsPart Include="$(Host)winforms/*.dll" Exclude="$(Host)winforms/System.Management.dll" />
+      <Part Include="@(FormsPart)" To="tools/$(Release)/winforms/" />
+      <Part Include="@(Forms10Browser);$(GatheredIn)net10.0/forms.txt" To="tools/net10.0/" />
+      <Part Include="@(Forms10Written);$(Host)winforms/$(FormsIdentityFile)" To="tools/net10.0/winforms/" />
+      <!-- The Mac's are of both processors in one file each. -->
+      <Part Include="$(Layer)runtimes/osx/native/*.dylib" To="tools/runtimes/osx/native/" />
+      <Part Include="$(Layer)runtimes/linux-x64/native/*.so" To="tools/runtimes/linux-x64/native/" Condition="Exists('$(EntriesGathered)linux-x64')" />
+      <Part Include="$(Layer)runtimes/linux-arm64/native/*.so" To="tools/runtimes/linux-arm64/native/" Condition="Exists('$(EntriesGathered)linux-arm64')" />
+      <Part Include="$(EntriesGathered)**/*" To="tools/runtimes/" />
+      <Part Include="$(Server)Passenger.WindowsForms.SqlServer.dll;$(Server)Passenger.WindowsForms.SqlServer.pdb;$(Server)Microsoft.SqlServer.TransactSql.ScriptDom.dll" To="tools/sql/" />
+      <Part Include="$(Server)*/Passenger.WindowsForms.SqlServer.resources.dll" To="tools/sql/" />
+      <SqliteFor Include="osx-arm64;osx-x64;linux-x64;linux-arm64" />
+      <SqlitePart Include="$(Server)runtimes/%(SqliteFor.Identity)/native/*" System="%(SqliteFor.Identity)" />
+      <Part Include="@(SqlitePart)" To="tools/sqlite/%(SqlitePart.System)/native/" />
+      <Part Include="../../nuget/Passenger.WindowsForms/README.md;$(NoticesFile)" To="" />
+      <Part Include="../../site/apple-touch-icon.png" As="icon.png" To="" />
+      <!-- Russian and Ukrainian go out together. -->
+      <Part Remove="$(Finds)ru/*;$(Fixes)ru/*;$(Layer)ru/*;$(Server)ru/*;$(Made)Passenger.WindowsForms.Build/$(As)/ru/*" Condition="!Exists('$(Finds)uk')" />
+      <!-- Windows builds nothing of the layer: a pack there is for the tests of what a build for Windows has of it, and check-package.py refuses it. -->
+      <Part Remove="@(Part)" Condition="$([MSBuild]::IsOSPlatform('Windows')) And !Exists('%(FullPath)')" />
+      <TfmSpecificPackageFile Include="@(Part)" PackagePath="%(Part.To)%(Part.As)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- What its parts carry of others, as their .deps.json files name it. -->
+  <Target Name="WritePackageNotices">
+    <MSBuild Projects="../../tools/Passenger.Notices/Passenger.Notices.csproj" Targets="GetTargetPath">
+      <Output TaskParameter="TargetOutputs" ItemName="NoticesTool" />
+    </MSBuild>
+    <PropertyGroup>
+      <NoticesFile>$(GatheredIn)THIRD-PARTY-NOTICES.txt</NoticesFile>
+      <NoticesRepository>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '..', '..'))</NoticesRepository>
+    </PropertyGroup>
+    <ItemGroup>
+      <NoticeLine Include="for=package;out=$(NoticesFile);license=$(NoticesRepository)LICENSE;notices=$(NoticesRepository)THIRD_PARTY_NOTICES.md;licenses=$(NoticesRepository)tools/Passenger.Notices/Licenses;packages=$(NuGetPackageRoot)" />
+      <NoticeLine Include="tools=$(Made)Passenger.FormsWindows/$(As)/Passenger.FormsWindows.deps.json;forms=$(Made)Passenger.FormsHost/$(As)/passenger-forms.deps.json;tools=$(Made)Passenger.WindowsForms.SqlServer/$(As)/Passenger.WindowsForms.SqlServer.deps.json" />
+      <NoticeLine Include="leftOut=Avalonia.Win32;leftOut=Avalonia.Angle.Windows.Natives;leftOut=SkiaSharp.NativeAssets.Win32;leftOut=HarfBuzzSharp.NativeAssets.Win32;leftOut=Microsoft.Data.SqlClient;leftOut=Microsoft.Data.SqlClient.SNI.runtime" />
+      <NoticeLine Include="section=Selawik" />
+      <NoticeLine Include="text=Selawik is under the SIL Open Font License 1.1, as Selawik gives it|$(NoticesRepository)src/Passenger.Win32/Text/OFL.txt" />
+      <NoticeLine Include="section=Noto Emoji and Noto Sans Symbols 2" />
+      <NoticeLine Include="text=Noto Emoji and Noto Sans Symbols 2 are under the SIL Open Font License 1.1, as their makers give it|$(NoticesRepository)src/Passenger.Win32/Text/OFL-Noto.txt" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(GatheredIn)notices.txt" Lines="@(NoticeLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <Exec Command="&quot;$(DOTNET_HOST_PATH)&quot; &quot;@(NoticesTool)&quot; &quot;$(GatheredIn)notices.txt&quot;" />
+  </Target>
+
+  <!-- Each system's entries of Windows' functions: those this machine builds, and those another has. -->
+  <Target Name="GatherEntries">
+    <PropertyGroup>
+      <EntriesGathered>$(GatheredIn)entries/</EntriesGathered>
+    </PropertyGroup>
+    <RemoveDir Directories="$(EntriesGathered)" />
+    <ItemGroup>
+      <EntriesOf Include="$(EntriesFor)" />
+      <EntriesGiven Include="$(EntriesFolder)/*/*" Condition="'$(EntriesFolder)' != ''" />
+    </ItemGroup>
+    <MSBuild Projects="../Passenger.FormsHost/Passenger.FormsHost.csproj" Targets="GetFormsEntries" Properties="FormsRuntime=%(EntriesOf.Identity)">
+      <Output TaskParameter="TargetOutputs" ItemName="EntriesBuilt" />
+    </MSBuild>
+    <Copy SourceFiles="@(EntriesBuilt)" DestinationFolder="$(EntriesGathered)%(EntriesBuilt.System)/native" />
+    <Copy SourceFiles="@(EntriesGiven)" DestinationFolder="$(EntriesGathered)$([System.IO.Path]::GetFileName($([System.IO.Path]::GetDirectoryName('%(EntriesGiven.FullPath)'))))/native" />
+  </Target>
+</Project>

@@ -13,7 +13,7 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="Then" xml:space="preserve">
-    <value>{place} | {step}</value>
-    <comment>A place a person goes to, as every message names one (a menu item, a page of Settings, a tab of a tool window, another program's menu): {place} its steps so far (File, Settings | Editor), {step} the next (Save, Saving). Keep ' | ' as it stands, as the window shows it in every language.</comment>
+    <value>{place} | {step}</value>
+    <comment>A place a person goes to, as every message names one (a menu item, a page of Settings, a tab of a tool window, another program's menu): {place} its steps so far (File, Settings | Editor), {step} the next (Save, Saving). Keep the separator as it stands in every language: a no-break space, then '|' and a space, so a place wrapped over lines never breaks before its '|'.</comment>
   </data>
 </root>

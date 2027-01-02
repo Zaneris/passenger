@@ -4,6 +4,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Passenger.App.CSharp;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
@@ -15,8 +16,10 @@ namespace Passenger.App.ToolWindows;
 
 /// <summary>One usage as the Find window lists it: where it is (lines and columns from 0), its line's text, what it
 /// does there, and the project it is in; or every usage of its line (<see cref="ByLine"/>).</summary>
-public sealed record Usage(string Path, int Line, int Column, int Length, string LineText, UsageKind Kind, string Project)
+public sealed record Usage(string Path, int Line, int Column, int Length, string LineText, UsageKind Kind, string Project) : INamesFile
 {
+    public string? NamedFile => Path;
+
     private readonly int? declarations;
 
     /// <summary>Whether it is in generated code: a source generator's, or a file Roslyn takes for one a tool wrote.</summary>
@@ -41,6 +44,11 @@ public sealed record Usage(string Path, int Line, int Column, int Length, string
 
     /// <summary>How many usages it stands for, a declaration being none: what every count of a symbol's usages counts.</summary>
     public int Uses => Count - Declarations;
+
+    /// <summary>How many usages some are, as every count of a symbol's says them: those in the person's own code, and those in
+    /// generated code apart.</summary>
+    public static (int Yours, int Generated) Counted(IReadOnlyList<Usage> usages) =>
+        (usages.Where(u => !u.Generated).Sum(u => u.Uses), usages.Where(u => u.Generated).Sum(u => u.Uses));
 
     /// <summary>A symbol's usages a line at a time, as a search of text lists its matches: a line's in one, its own place its
     /// first in the line's order, every place marked, what it does the first of what they do in the order the Find window
@@ -81,6 +89,9 @@ public sealed class FindRow(Words said, Words? detail, int depth, Usage? usage, 
     private Words? detail = detail;
     private Usage? usage = usage;
 
+    /// <summary>The usage as its line last read with every place found on it, which a rename of the symbol is read from.</summary>
+    private Usage? found = usage;
+
     /// <summary>What the row says: a group's name, a usage's code.</summary>
     public Words Said
     {
@@ -96,6 +107,9 @@ public sealed class FindRow(Words said, Words? detail, int depth, Usage? usage, 
 
     /// <summary>What the row says in the language in force.</summary>
     public string Label => said.Shown;
+
+    /// <summary>The file a usage is in, or the one whose usages the row holds; null for a group of several.</summary>
+    public string? File => usage?.Path ?? (Children is [{ usage: { } first }, ..] ? first.Path : null);
 
     /// <summary>What it says after: a group's count, a usage's line number.</summary>
     public Words? DetailSaid
@@ -145,17 +159,64 @@ public sealed class FindRow(Words said, Words? detail, int depth, Usage? usage, 
         DetailSaid = Words.Verbatim((line + 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
-    /// <summary>Its file moved: a usage's row is in the file where it went, and a file's row takes its usages' file's
-    /// name.</summary>
+    /// <summary>Its symbol was renamed, or that taken back: where its line reads as it was found with each of the symbol's names
+    /// there now the one it goes by, the row stands on those again.</summary>
+    internal void Named(ListedSymbol of, TextSnapshot text)
+    {
+        if (usage is null || found is null || usage.Line >= text.LineCount)
+        {
+            return;
+        }
+        System.Text.StringBuilder line = new();
+        List<TextRange> places = [];
+        int from = 0;
+        foreach (TextRange place in found.Marked)
+        {
+            if (place.Start < from || place.End > found.LineText.Length)
+            {
+                return;
+            }
+            string was = found.LineText[place.Start..place.End];
+            string name = of.Had(was) ? of.Name : was;
+            line.Append(found.LineText, from, place.Start - from);
+            places.Add(new TextRange(line.Length, name.Length));
+            line.Append(name);
+            from = place.End;
+        }
+        line.Append(found.LineText, from, found.LineText.Length - from);
+        string now = line.ToString();
+        if (now == usage.LineText && usage.Marked.SequenceEqual(places) || text.GetLineText(usage.Line) != now)
+        {
+            return;
+        }
+        usage = found = found with
+        {
+            Path = usage.Path, Line = usage.Line, LineText = now, Column = places[0].Start, Length = places[0].Length, Places = found.Places is null ? null : places,
+        };
+        Said = Words.Verbatim(now.Trim());
+    }
+
+    /// <summary>Its file moved: a usage's row is in the file where it went, and a project's row names its files as they are then.</summary>
     internal void Moved(string from, string to)
     {
         if (usage is not null)
         {
             usage = usage with { Path = PathNames.Moved(usage.Path, from, to) };
         }
-        else if (Children is [{ Usage: { } first }, ..] && Words.Verbatim(Path.GetFileName(first.Path)) is var name && name != said)
+        else if (Children is [{ Usage: null }, ..])
         {
-            Said = name;
+            NameFiles();
+        }
+    }
+
+    /// <summary>Names each file's row under a project's by where its usages are now, apart from another of its name there.</summary>
+    private void NameFiles()
+    {
+        List<(FindRow Row, string Path)> files = [.. Children.SelectMany(c => c.Children is [{ Usage: { } first }, ..] ? new[] { (c, first.Path) } : [])];
+        IReadOnlyDictionary<string, string> apart = NamesApart.OfEach(files.Select(f => f.Path), null);
+        foreach ((FindRow row, string path) in files)
+        {
+            row.Said = Navigation.FilePlace.Name(path, apart);
         }
     }
 
@@ -168,8 +229,8 @@ public sealed class FindRow(Words said, Words? detail, int depth, Usage? usage, 
     }
 }
 
-/// <summary>The Find window: a search's usages grouped by what they do (declaration, write, read, invocation,
-/// import), then project, then file, those in generated code grouped so under a group of their own after them, with the
+/// <summary>The Find window: a search's usages grouped by what they do (write, read, invocation, import, the declaration
+/// last), then project, then file, those in generated code grouped so under a group of their own after them, with the
 /// chosen usage's code beside the tree. Each search is a tab to come back to, in the window's header (<see cref="Tabs"/>);
 /// where it has usages in generated code, a filter for each side with its count shows one side alone. Enter, F4, a
 /// double-click or a usage's menu goes to a usage; Right and Left open and close a group. What a search found in a file
@@ -187,12 +248,12 @@ public sealed class FindView : DockPanel
 
     private static readonly (UsageKind Kind, Words Name)[] Groups =
     [
-        (UsageKind.Declaration, ToolWindowWords.DeclarationGroup),
         (UsageKind.Write, ToolWindowWords.WriteGroup),
         (UsageKind.Read, ToolWindowWords.ReadGroup),
         (UsageKind.Invocation, ToolWindowWords.InvocationGroup),
         (UsageKind.Import, ToolWindowWords.ImportGroup),
         (UsageKind.Other, ToolWindowWords.UsageGroup),
+        (UsageKind.Declaration, ToolWindowWords.DeclarationGroup),
     ];
 
     private readonly List<Search> searches = [];
@@ -268,12 +329,10 @@ public sealed class FindView : DockPanel
             }
             GoToRequested?.Invoke(this, usage);
             return true;
-        });
+        }, new ListActs { Files = row => (row as FindRow)?.File, Copied = row => (row as FindRow)?.Usage?.LineText.Trim(), CopyTitle = ToolWindowWords.CopyLine });
         ListMenus.Attach(list, () => Selected is not { Usage: { } chosen } ? [] :
         [
             ListMenus.Source(() => GoToRequested?.Invoke(this, chosen)),
-            ListMenus.Item(ToolWindowWords.CopyLine, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.LineText.Trim()))),
-            ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Path))),
         ]);
         preview = new CodeEditor { FontSize = TypeRamp.Code, IsReadOnly = true, ReadOnlyWhy = Refusals.PreviewReadOnly, ShowErrorStripe = false, LineCommentPrefix = null, Document = new TextDocument() };
         noneShown = new EmptyState(ToolWindowWords.NoUsagesInYourCode) { IsVisible = false };
@@ -299,6 +358,10 @@ public sealed class FindView : DockPanel
     /// <summary>A file opened in the editor: the usages kept in it follow its text from now on, read as it is now.</summary>
     public void Attach(string path, TextDocument text)
     {
+        foreach (ListedSymbol of in OfIn(path))
+        {
+            of.Attach(text);
+        }
         if (placed.TryGetValue(path, out List<FindRow>? rows))
         {
             foreach (FindRow row in rows)
@@ -312,6 +375,10 @@ public sealed class FindView : DockPanel
     /// <summary>A file closed: its usages stay where they were last read.</summary>
     public void Detach(string path)
     {
+        foreach (ListedSymbol of in OfIn(path))
+        {
+            of.Detach();
+        }
         if (placed.TryGetValue(path, out List<FindRow>? rows))
         {
             foreach (FindRow row in rows)
@@ -331,6 +398,11 @@ public sealed class FindView : DockPanel
             {
                 row.Follow(text);
             }
+        }
+        // A rename taken back by the file's own undo, which no command tells of.
+        if (searches.Any(s => s.Of is { WasRenamed: true } of && PathNames.Same(of.Path, path) && !of.Stands(text)))
+        {
+            UiThread.Post(() => IdeErrors.Observe(ReadNamesAsync()));
         }
         if (attached && preview.Tag is string previewed && PathNames.Same(previewed, path))
         {
@@ -359,11 +431,70 @@ public sealed class FindView : DockPanel
                 placed[now] = rows;
             }
         }
+        foreach (Search search in searches)
+        {
+            search.Of?.Move(from, to);
+        }
         foreach (FindRow file in searches.SelectMany(s => Every(s.Roots)).Where(r => r.Usage is null))
         {
             file.Moved(from, to);
         }
         if (attached && preview.Tag is string previewed && PathNames.Within(previewed, from))
+        {
+            ShowPreview();
+        }
+    }
+
+    private IEnumerable<ListedSymbol> OfIn(string path) => searches.Select(s => s.Of).OfType<ListedSymbol>().Where(of => PathNames.Same(of.Path, path));
+
+    /// <summary>The symbol the list shown was asked for, or the one its chosen row declares where each does; null for a search of
+    /// text's, or with no search shown.</summary>
+    public ListedSymbol? Symbol => current?.Of is not { } of ? null
+        : current.Declares && Selected?.Usage is { } usage && AssistContext.NameAt(new TextDocument(usage.LineText).Snapshot, usage.Column) is { Length: > 0 } name
+            ? new ListedSymbol(name, usage.Path, new TextPosition(usage.Line, usage.Column)) : of;
+
+    /// <summary>A symbol was renamed, its files written: the searches asked for it go by its new name, and their rows stand on
+    /// it.</summary>
+    public Task RenamedAsync(string old, string now)
+    {
+        bool any = false;
+        foreach (Search search in searches)
+        {
+            any |= search.Of?.Renamed(old, now) == true;
+        }
+        return any ? ReadNamesAsync() : Task.CompletedTask;
+    }
+
+    /// <summary>Reads what the symbols renamed go by at their places now, after a rename or its undo: their tabs are titled by
+    /// it and their rows stand on it, the files not open read off the window's thread.</summary>
+    public async Task ReadNamesAsync()
+    {
+        foreach (Search search in searches.Where(s => s.Of is { WasRenamed: true }).ToList())
+        {
+            ListedSymbol of = search.Of!;
+            FindRow[] listed = [.. Every(search.Roots).Where(r => r.Usage is not null)];
+            string[] closed = [.. listed.Select(r => r.Usage!.Path).Append(of.Path).Distinct(PathNames.Comparer).Where(p => openText(p) is null)];
+            Dictionary<string, TextSnapshot?> texts = closed.Length == 0 ? [] : await BackgroundWork.Run(() => closed.ToDictionary(p => p, ServerPlaces.Read, PathNames.Comparer));
+            if (!searches.Contains(search))
+            {
+                continue;
+            }
+            if (Now(of.Path) is { } there && of.Take(there) && of.Titled is { } titled)
+            {
+                search.Title = titled(of.Name);
+                DrawTabs();
+            }
+            foreach (FindRow row in listed)
+            {
+                if (Now(row.Usage!.Path) is { } text)
+                {
+                    row.Named(of, text);
+                }
+            }
+
+            TextSnapshot? Now(string path) => openText(path)?.Snapshot ?? texts.GetValueOrDefault(path);
+        }
+        if (attached)
         {
             ShowPreview();
         }
@@ -387,6 +518,10 @@ public sealed class FindView : DockPanel
     /// <summary>A search's usages' rows kept by their file, those of a file open following its text from now on.</summary>
     private void Place(Search search)
     {
+        if (search.Of is { } of && openText(of.Path) is { } asked)
+        {
+            of.Attach(asked);
+        }
         foreach (FindRow row in Every(search.Roots).Where(r => r.Place is not null))
         {
             string path = row.Usage!.Path;
@@ -406,6 +541,7 @@ public sealed class FindView : DockPanel
     /// <summary>A search's usages let go of as it goes, each file's taken out of its list at once.</summary>
     private void Unplace(Search search)
     {
+        search.Of?.Detach();
         HashSet<FindRow> going = [];
         foreach (FindRow row in Every(search.Roots).Where(r => r.Place is not null))
         {
@@ -521,15 +657,17 @@ public sealed class FindView : DockPanel
     /// <summary>Gives the tree the keys, as a click on a row does: the chosen row's, the first chosen where none is.</summary>
     public void FocusRows() => ListKeys.Hold(list, chooseFirst: true);
 
-    /// <summary>A new search's usages in a tab of their own, every group open and the first usage chosen, with what the
+    /// <summary>A new search's usages in a tab of their own, its groups open but several declarations, and the first usage chosen, with what the
     /// search went without above them (<paramref name="without"/>), when it went without anything. Those in generated
     /// code are grouped alike under <see cref="GeneratedGroup"/>, after the rest.</summary>
-    public void Show(Words title, IReadOnlyList<Usage> usages, Words? without = null)
+    /// <param name="of">The symbol they were asked for, where one was (<see cref="Symbol"/>).</param>
+    /// <param name="declares">Whether each declares a symbol of its own.</param>
+    public void Show(Words title, IReadOnlyList<Usage> usages, Words? without = null, ListedSymbol? of = null, bool declares = false)
     {
         List<Usage> yours = [.. usages.Where(u => !u.Generated)];
         List<Usage> generated = [.. usages.Where(u => u.Generated)];
         FindRow? made = generated.Count == 0 ? null : new FindRow(ToolWindowWords.GeneratedCodeGroup, Counted(generated), 0, null, Kinds(generated, 1));
-        Keep(new Search(title, Kinds(yours, 0), yours.Sum(u => u.Uses), made, generated.Sum(u => u.Uses), without));
+        Keep(new Search(title, Kinds(yours, 0), yours.Sum(u => u.Uses), made, generated.Sum(u => u.Uses), without) { Of = of, Declares = declares });
     }
 
     /// <summary>What a group of a symbol's usages counts: its uses, else, holding only declarations, those.</summary>
@@ -562,7 +700,8 @@ public sealed class FindView : DockPanel
         ShowSearch(search);
     }
 
-    /// <summary>Usages grouped by what they do, then project, then file, the groups of what they do at a depth.</summary>
+    /// <summary>Usages grouped by what they do, then project, then file, the groups of what they do at a depth; several
+    /// declarations after what uses them stand closed.</summary>
     private static List<FindRow> Kinds(IReadOnlyList<Usage> usages, int depth)
     {
         List<FindRow> roots = [];
@@ -573,7 +712,7 @@ public sealed class FindView : DockPanel
             {
                 continue;
             }
-            roots.Add(new FindRow(name, Counted(ofKind), depth, null, Projects(ofKind, depth + 1, Counted)));
+            roots.Add(new FindRow(name, Counted(ofKind), depth, null, Projects(ofKind, depth + 1, Counted)) { IsExpanded = kind != UsageKind.Declaration || ofKind.Count == 1 || roots.Count == 0 });
         }
         return roots;
     }
@@ -582,9 +721,17 @@ public sealed class FindView : DockPanel
     /// <paramref name="counted"/> says of its rows.</summary>
     private static List<FindRow> Projects(IReadOnlyList<Usage> usages, int depth, Func<IReadOnlyCollection<Usage>, Words> counted) =>
         [.. usages.GroupBy(u => u.Project).OrderBy(g => g.Key, StringComparer.Ordinal).Select(project =>
-            new FindRow(Words.Verbatim(project.Key), counted([.. project]), depth, null, [.. project.GroupBy(u => u.Path).OrderBy(g => g.Key, StringComparer.Ordinal).Select(file =>
-                new FindRow(Words.Verbatim(Path.GetFileName(file.Key)), counted([.. file]), depth + 1, null, [.. file.OrderBy(u => u.Line).ThenBy(u => u.Column).Select(u =>
+            new FindRow(ProjectSession.ProjectGroup(project.Key), counted([.. project]), depth, null, [.. Files(project).Select(file =>
+                new FindRow(file.Name, counted([.. file.Usages]), depth + 1, null, [.. file.Usages.OrderBy(u => u.Line).ThenBy(u => u.Column).Select(u =>
                     new FindRow(Words.Verbatim(u.LineText.Trim()), Words.Verbatim((u.Line + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)), depth + 2, u, []))]))]))];
+
+    /// <summary>A project's usages by file, each named apart from another of its name there.</summary>
+    private static IEnumerable<(Words Name, IGrouping<string, Usage> Usages)> Files(IEnumerable<Usage> usages)
+    {
+        List<IGrouping<string, Usage>> files = [.. usages.GroupBy(u => u.Path).OrderBy(g => g.Key, StringComparer.Ordinal)];
+        IReadOnlyDictionary<string, string> apart = NamesApart.OfEach(files.Select(f => f.Key), null);
+        return files.Select(f => (Navigation.FilePlace.Name(f.Key, apart), f));
+    }
 
     /// <summary>Shows a kept search again, as a click on its tab does, by its title in English.</summary>
     public void ShowSearch(string title)
@@ -730,6 +877,28 @@ public sealed class FindView : DockPanel
             ShowSearch(searches[Math.Min(at, searches.Count - 1)]);
             return;
         }
+        ShowNone();
+    }
+
+    /// <summary>Lets go of every search kept, and of the file shown beside: the folder they were made in is left.</summary>
+    public void LetGo()
+    {
+        foreach (Search search in searches)
+        {
+            Unplace(search);
+        }
+        searches.Clear();
+        ShowNone();
+        previewFollows.Stop();
+        (preview.Highlighter as IDisposable)?.Dispose();
+        preview.Highlighter = null;
+        preview.Document = new TextDocument();
+        preview.Tag = null;
+    }
+
+    /// <summary>The empty window's words, no search kept.</summary>
+    private void ShowNone()
+    {
         current = null;
         rows.Clear();
         DrawSides();
@@ -813,6 +982,14 @@ public sealed class FindView : DockPanel
     /// own where it has any, with how many each side has.</summary>
     private sealed record Search(Words Title, IReadOnlyList<FindRow> Yours, int YoursCount, FindRow? Generated, int GeneratedCount, Words? Without)
     {
+        public Words Title { get; set; } = Title;
+
+        /// <summary>The symbol it was asked for; null for a search of text.</summary>
+        public ListedSymbol? Of { get; init; }
+
+        /// <summary>Whether each of its rows declares a symbol of its own.</summary>
+        public bool Declares { get; init; }
+
         /// <summary>Every group at the top, whether shown or not.</summary>
         public IReadOnlyList<FindRow> Roots => Generated is { } made ? [.. Yours, made] : Yours;
     }

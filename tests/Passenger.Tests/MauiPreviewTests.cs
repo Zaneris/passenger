@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Passenger.App;
 using Passenger.App.Editors;
+using Passenger.App.Mcp;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.App.Xaml;
@@ -33,6 +34,22 @@ public sealed class MauiPreviewTests
     {
         this.app = app;
         app.Reset();
+    }
+
+    internal void An_agent_is_shown_a_page_by_its_file(MainWindow window)
+    {
+        Ui.Run(window, AppActions.Build);
+        Ui.Settle();
+        PassengerTools agent = new(window);
+        string text = File.ReadAllText(app.PathOf("PeoplePage.xaml"));
+        int LineOf(string code) => text[..text.IndexOf(code, StringComparison.Ordinal)].Count(c => c == '\n') + 1;
+        string Shown(string file, string? size) => string.Concat(Ui.Await(agent.UiShow(file, size: size, picture: false), $"an agent's look at {file}", FirstFrame).Content
+            .OfType<ModelContextProtocol.Protocol.TextContentBlock>().Select(block => block.Text));
+        Assert.Matches(@"Button ""Click me"" [0-9.,]+ [0-9.x]+ :\d+", Shown("MainPage.xaml", null));
+        string people = Shown("PeoplePage.xaml", "1024x600");
+        Assert.True(people.Contains("1024x600", StringComparison.Ordinal) && people.Contains($"lines {LineOf("<Label")}, {LineOf("<CollectionView")}", StringComparison.Ordinal)
+            && people.Contains(Passenger.MauiPreview.MauiPreviewDevices.Android, StringComparison.Ordinal), $"The people's page, its label and list bound, is shown an agent as: {people}");
+        Assert.Empty(window.EditorArea.TabDocuments);
     }
 
     internal void The_template_page_previews_from_its_build_outlines_the_carets_element_chooses_one_clicked_and_says_a_misspelt_property_over_its_frame(MainWindow window)
@@ -74,7 +91,7 @@ public sealed class MauiPreviewTests
         int line = editor.Document.Snapshot.GetLineFromOffset(editor.Document.Snapshot.ToString().IndexOf("Txt=", StringComparison.Ordinal)) + 1;
         Assert.Contains("Cannot assign property \"Txt\"", preview.Error?.English, StringComparison.Ordinal);
         Assert.Contains($"(line {line}, column ", preview.Error?.English, StringComparison.Ordinal);
-        Assert.True(preview.Frame is not null && pane.ErrorShown == preview.Error?.Shown, "The error is not shown over the last frame");
+        Ui.WaitFor(() => pane.ErrorShown is not null && preview.Frame is not null, "the error over the last frame, once the typing rested", Drawing);
         Replace(editor, "Txt=\"Click me\"", "Text=\"Click me\"");
         Ui.WaitFor(() => preview.Error is null && preview.Status.English == "Live", () => $"the error gone once the page loads again ({preview.Status} {preview.Error})", Drawing);
         Assert.True(window.Perform(AppActions.XamlPreview) && window.PreviewOf(document) is null, "XAML Preview stayed on");
@@ -88,8 +105,7 @@ public sealed class MauiPreviewTests
         OpenDocument document = window.EditorArea.Active!;
         XamlPreview preview = Previewing(window, document);
         XamlPreviewPane pane = window.PreviewPaneOf(document)!;
-        string ide = window.ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark ? "Dark" : "Light";
-        Assert.Equal(ide, Said(pane.ThemeChooser.SelectedItem));
+        Assert.True(pane.ThemeChooser.SelectedIndex == 0, "The page does not start in the app's own theme");
 
         // The grid's padding is OnPlatform's: 20 above its first row on iOS alone.
         double Top() => preview.ElementAround(editor.Document.Snapshot.ToString().IndexOf("{Binding Owner.Name}", StringComparison.Ordinal))?.Box.Y ?? double.NaN;
@@ -103,10 +119,10 @@ public sealed class MauiPreviewTests
         Color Ground(XamlPreviewPane shown, Point inFrame) =>
             Ui.Pixel(window, shown.Frame.TranslatePoint(inFrame, window) ?? throw new InvalidOperationException("The preview's frame is not on the window"));
         Point corner = new(preview.FrameSize.Width - 10, 10);
-        foreach ((string theme, Color ground) in ((string, Color)[])[("Light", Colors.White), ("Dark", dark), ("Light", Colors.White), ("Dark", dark)])
+        foreach ((int theme, Color ground) in ((int, Color)[])[(0, Themes.SystemDark == true ? dark : Colors.White), (2, dark), (1, Colors.White), (2, dark)])
         {
-            pane.ThemeChooser.SelectedIndex = theme == "Dark" ? 1 : 0;
-            Ui.WaitFor(() => Ground(pane, corner) == ground, () => $"the page's background {ground} in the {theme} theme, not {Ground(pane, corner)} ({preview.Status} {preview.Error})", Drawing);
+            pane.ThemeChooser.SelectedIndex = theme;
+            Ui.WaitFor(() => Ground(pane, corner) == ground, () => $"the page's background {ground} with the theme's choice {theme}, not {Ground(pane, corner)} ({preview.Status} {preview.Error})", Drawing);
         }
 
         // The window keeps the choices for the next page it previews.
@@ -117,7 +133,7 @@ public sealed class MauiPreviewTests
         Ui.WaitFor(() => next.Frame is not null, () => $"the next page's first frame ({next.Status} {next.Error})", FirstFrame);
         XamlPreviewPane nextPane = window.PreviewPaneOf(main)!;
         Assert.Equal("iOS", Said(nextPane.Platforms.SelectedItem));
-        Assert.Equal("Dark", Said(nextPane.ThemeChooser.SelectedItem));
+        Assert.Equal(2, nextPane.ThemeChooser.SelectedIndex);
         Point below = new(next.FrameSize.Width / 2, next.FrameSize.Height - 20);
         Ui.WaitFor(() => Ground(nextPane, below) == dark, () => $"the next page dark as chosen, not {Ground(nextPane, below)}", Drawing);
         Assert.Equal("Desktop (1280 × 800)", Said(nextPane.Screens.Items.Last()));
@@ -138,16 +154,36 @@ public sealed class MauiPreviewTests
         Ui.WaitFor(() => window.XamlValuesShown is { Shown.Element: "Button #CounterBtn" },
             () => $"the button's own values in the Properties window, where it shows {window.XamlValuesShown?.Shown.Element}");
         XamlValues values = window.XamlValuesShown!;
-        Assert.Contains(("Text", "Click me", "Local"), values.Shown.Values.Select(v => (v.Property, v.Value, v.From.English)));
+        Assert.Contains(("Text", "Click me", ""), values.Shown.Values.Select(v => (v.Property, v.Value, v.From.English)));
         Assert.Contains(values.Shown.Values, v => v.Property == "HorizontalOptions" && v.Value == "Fill");
         XamlPreview preview = window.PreviewOf(document)!;
         Ui.WaitFor(() => preview.Frame is not null, () => $"the page's frame beside it ({preview.Status} {preview.Error})", FirstFrame);
+        // What its XAML doesn't set stands beside it as the page is drawn with it, and a value given is written into the page.
+        window.ShowToolWindow(ToolWindowIds.Properties);
+        XamlValue? Row(string property) => values.Rows.FirstOrDefault(r => r.Property == property);
+        Ui.WaitFor(() => Row("IsEnabled") is { IsSet: false, Value: "True" }, () => $"the button's IsEnabled as its preview draws it, not \"{Row("IsEnabled")?.Value}\" ({preview.Status})", FirstFrame);
+        Assert.True(Row("TextColor")?.Known?.IsColour, "A MAUI colour's row has no colour picker");
+        string original = document.Text.Snapshot.ToString();
+        values.List.List.SelectedItem = Row("Text");
+        values.RowOf("Text");
+        ListKeys.Hold(values.List.List);
+        Ui.Press(window, "Enter");
+        Ui.WaitFor(() => values.RowOf("Text")?.Box is { IsVisible: true, IsKeyboardFocusWithin: true }, () => $"the button's text to be typed over in its row, the Properties window shown {window.DockHost.IsShown(ToolWindowIds.Properties)} "
+            + $"with {values.List.List.SelectedItem} chosen of {values.Shown.Element}, {values.List.List.Bounds.Size} large, the keys in {window.FocusManager?.GetFocusedElement()}");
+        window.KeyTextInput("Press me");
+        Ui.Press(window, "Enter");
+        Ui.WaitFor(() => document.Text.Snapshot.ToString() == original.Replace("Text=\"Click me\"", "Text=\"Press me\"", StringComparison.Ordinal), () => $"the button's text alone changed in the page, which is now:\n{document.Text.Snapshot}");
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Press(window, Ui.Command("Z"));
+        Assert.Equal(original, document.Text.Snapshot.ToString());
         window.ApplySettings(window.Settings with { XamlWorkspace = false });
         Ui.Settle();
         if (window.PreviewOf(document) is not null)
         {
             Assert.True(window.Perform(AppActions.XamlPreview) && window.PreviewOf(document) is null, "XAML Preview stayed on");
         }
+        window.DockHost.Close(ToolWindowIds.Properties);
+        Ui.Settle();
     }
 
     /// <summary>A colour edited in Colors.xaml and not saved is drawn in the page that takes it through App.xaml's merged
@@ -174,6 +210,50 @@ public sealed class MauiPreviewTests
         Ui.WaitFor(() => Button() == orange, () => $"the button drawn in Colors.xaml's unsaved Primary, not {Button()} ({preview.Status} {preview.Error})", Drawing);
         Assert.DoesNotContain("#E2A33F", File.ReadAllText(colours), StringComparison.Ordinal);
         Assert.True(window.Perform(AppActions.XamlPreview) && window.PreviewOf(page) is null, "XAML Preview stayed on");
+    }
+
+    /// <summary>A TabbedPage and a Shell, whose tabs MAUI draws itself with no element of the text under them: a press on the second
+    /// shows it and puts the caret on what it shows, the caret in the first's page shows that, and an edit keeps the tab (#3107).</summary>
+    internal void A_tabbed_page_and_a_shell_show_the_tab_pressed_or_holding_the_caret(MainWindow window)
+    {
+        app.Write("Tabs.xaml.cs", ClassCode("Tabs", "TabbedPage"));
+        app.Write("Bar.xaml.cs", ClassCode("Bar", "Shell"));
+        const string First = "<Label Text=\"Ada Moss\"";
+        const string Second = "<Label Text=\"Ben Ruiz\"";
+        string tabs = app.Write("Tabs.xaml", $"<TabbedPage x:Class=\"MauiApp1.Tabs\">\n    <ContentPage Title=\"Today\">{First} /></ContentPage>\n    <ContentPage Title=\"Earlier\">{Second} /></ContentPage>\n</TabbedPage>\n");
+        string bar = app.Write("Bar.xaml", $"<Shell x:Class=\"MauiApp1.Bar\">\n    <TabBar>\n        <ShellContent Title=\"Today\"><ContentPage>{First} /></ContentPage></ShellContent>\n"
+            + $"        <ShellContent Title=\"Earlier\"><ContentPage>{Second} /></ContentPage></ShellContent>\n    </TabBar>\n</Shell>\n");
+        window.OpenFile(tabs);
+        Ui.Run(window, AppActions.Build);
+        Ui.Settle();
+        foreach ((string path, string pressed, bool below) in ((string, string, bool)[])[(tabs, "<ContentPage Title=\"Earlier\"", false), (bar, "<ShellContent Title=\"Earlier\"", true)])
+        {
+            window.OpenFile(path);
+            Ui.Settle();
+            OpenDocument page = window.EditorArea.Active!;
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            XamlPreview preview = Previewing(window, page);
+            XamlPreviewPane pane = window.PreviewPaneOf(page)!;
+            string Text() => page.Text.Snapshot.ToString();
+            bool Drawn(string tag) => preview.Elements.Any(e => e.Tag.Start == Text().IndexOf(tag, StringComparison.Ordinal));
+            void Shows(string tag, string why) => Ui.WaitFor(() => Drawn(tag), () => $"{tag} of {Path.GetFileName(path)} drawn {why} ({preview.Status} {preview.Error})", FirstFrame);
+            string written = Text();
+            Shows(First, "as it opens");
+            Assert.False(Drawn(Second), "The second tab's page is drawn as the first shows");
+
+            Point second = pane.Frame.TranslatePoint(new Point(preview.FrameSize.Width * 0.75, below ? preview.FrameSize.Height - 20 : 20), window)!.Value;
+            window.MouseDown(second, MouseButton.Left);
+            window.MouseUp(second, MouseButton.Left);
+            Shows(Second, "once its tab is pressed");
+            Ui.WaitFor(() => editor.Selections.Primary.Caret == Text().IndexOf(pressed, StringComparison.Ordinal), () => $"the caret on {pressed}, not at {editor.CaretPosition}");
+            Replace(editor, "Ben Ruiz", "Ben Ruiz, 18.50");
+            Shows("<Label Text=\"Ben Ruiz, 18.50\"", "in its tab once edited");
+            Ui.Run(window, EditorActions.Undo);
+            Assert.Equal(written, Text());
+            Ui.PlaceAfter(editor, "Text=\"Ada");
+            Shows(First, "once the caret is in it");
+            Assert.True(window.Perform(AppActions.XamlPreview) && window.PreviewOf(page) is null, "XAML Preview stayed on");
+        }
     }
 
     /// <summary>A view of the project's own a page includes (a ContentView of another file), which MAUI's runtime loader

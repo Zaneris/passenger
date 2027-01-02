@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Text.Json;
 using ModelContextProtocol.Server;
+using Passenger.App.Conversion;
 using Passenger.App.CSharp;
 using Passenger.App.Workspace;
 using Passenger.Core;
@@ -22,27 +23,31 @@ public sealed partial class PassengerTools
     private static readonly JsonSerializerOptions DialogJson = new(JsonSerializerDefaults.Web);
 
     private const string RefactorKinds = "change_signature, safe_delete, move, extract_interface, pull_members_up, push_members_down, introduce_field, "
-        + "introduce_parameter, encapsulate_field, optimize_imports, code_cleanup";
+        + "introduce_parameter, encapsulate_field, optimize_imports, code_cleanup, upgrade_dotnet, forms_anywhere";
 
-    [McpServerTool(Name = McpTools.Refactor, Title = "Refactor across the solution", Destructive = true), Description(
-        "Runs one of the IDE's C# refactorings (kind) at path, line, column (a selection to endLine:endColumn), as its command " +
-        "and dialog do, saving every file it touches. " +
+    /// <summary>The refactoring that lays a file out (Reformat Code).</summary>
+    private const string Reformat = "reformat";
+
+    [McpServerTool(Name = McpTools.CodeRefactor, Title = "Refactor across the solution", Destructive = true), Description(
+        "Runs one of the IDE's C# refactorings (kind) at path, line, column (a selection to endLine:endColumn). " +
         "options is one JSON object, by kind:\nchange_signature (a method or constructor): {name, returnType, parameters: " +
-        "[{from: \"oldName\", name?, type?, modifier?, defaultValue?} for each kept, in the new order; {type, name, callValue " +
+        "[{from: its old name, name?, type?, modifier?, defaultValue?} for each kept, in the new order; {type, name, callValue " +
         "(what every call passes), modifier?, defaultValue?} for a new one]}; a parameter left out is removed.\nmove (a type): " +
-        "{file: \"Circle.cs\"}, a new file beside its own, or {namespace: \"Shop.Sales\"}.\nextract_interface (a class, struct " +
-        "or record): {name, file, members: [...]}, all public members by default.\npull_members_up: {target: a base type, " +
+        "{file: Circle.cs}, a new file beside its own, or {namespace: Shop.Sales}.\nextract_interface: " +
+        "{name, file, members: [...]}, all public members by default.\npull_members_up: {target: a base type, " +
         "members: [...], abstract: [...]}; push_members_down: {targets: [derived classes], members, abstract}; a member by its " +
-        "text as described (\"Add(int): void\"), its name when that is one member, or its id.\nsafe_delete (a declaration or " +
-        "use): refused, listing the usages that would break, unless {deleteAnyway: true}.\nintroduce_field, " +
+        "name, or where several share it as describe tells it.\nsafe_delete: refused, " +
+        "listing the usages that would break, unless {deleteAnyway: true}.\nintroduce_field, " +
         "introduce_parameter (an expression selected), encapsulate_field (a field): the language server's, {action, choice} " +
         "naming one where it offers several.\noptimize_imports, code_cleanup: {scope: file, project or solution}, by default " +
-        "path's file, a .csproj path's project, or with no path the solution; code_cleanup reformats XAML too.\nWithout " +
-        "options, a kind with a dialog (change_signature, move, extract_interface, pull_members_up, push_members_down) " +
-        "answers as describe true does for any. Applied, it answers each file created, changed, moved or deleted, the lines its edits start on, and what it " +
-        "left alone.\nIn a GDScript: extract_variable, extract_function, introduce_parameter ({name}, over a selection), inline, " +
-        "safe_delete, change_signature of a function or signal ({name, parameters: [{from, name?, type?, defaultValue?} | " +
-        "{name, type?, defaultValue?, callValue}]}) and move ({script}), scenes' connections and C# followed, refused naming any " +
+        "path's file, a .csproj path's project, or with no path the solution; code_cleanup reformats any file.\nreformat lays path's file out alone and " +
+        "saves it: C#, XAML and XML (project files, NuGet.config, .resx) by its .editorconfig, GDScript by Godot's style guide, a .feature file by its " +
+        "gherkin_* keys, a web language by the formatter its folder names (Oxfmt, Biome) or its Prettier, else the language server.\n" +
+        "upgrade_dotnet (.NET Framework too; {release: 10}), forms_anywhere (Windows Forms on macOS and Linux too): path's project, or all; {leaveOut: [project or project:change], take}.\nOne that needs " +
+        "options and has none answers as describe true does. Applied, it answers each file changed and what it left alone.\nIn a GDScript: " +
+        "extract_variable, extract_function, introduce_parameter ({name}, over a selection), inline, " +
+        "safe_delete, change_signature of a function or signal (options as in C#, without returnType) " +
+        "and move ({script}), scenes' connections and C# followed, refused naming any " +
         "use it can't see.")]
     public Task<RefactorAnswer> Refactor(
         string kind,
@@ -57,6 +62,13 @@ public sealed partial class PassengerTools
     {
         string named = kind.Trim().ToLowerInvariant().Replace(' ', '_').Replace('-', '_');
         JsonElement? given = Options(options);
+        if (named == Reformat)
+        {
+            string laidOut = Needed(path, McpTools.CodeRefactor, Reformat, nameof(path));
+            string said = given is null && line is null && column is null && !describe ? await Format(laidOut, cancel)
+                : throw new ArgumentException($"{McpTools.CodeRefactor} {Reformat} lays a whole file out: it takes path alone");
+            return new RefactorAnswer(Reformat, said, [], []);
+        }
         using AgentsChange naming = window.NameAgentsChange(Refactoring(named, null));
         if (path is not null && Godot.GodotScriptTypes.IsScript(Resolve(path)))
         {
@@ -74,6 +86,10 @@ public sealed partial class PassengerTools
         }
         switch (named)
         {
+            case UpgradeProjects:
+                return await UpgradeFrameworkAsync(path, given, describe, cancel);
+            case RunFormsAnywhere:
+                return await FormsAnywhereAsync(path, given, describe, cancel);
             case "optimize_imports" or "code_cleanup":
                 return await TidyAsync(named, path, given, describe, cancel);
             case "change_signature" or "safe_delete" or "move" or "extract_interface" or "pull_members_up" or "push_members_down"
@@ -84,7 +100,8 @@ public sealed partial class PassengerTools
         }
         if (path is null || line is null || column is null)
         {
-            throw new ArgumentException($"{named} needs the place it works on: path, line and column", nameof(path));
+            throw new ArgumentException($"{named} needs the place it works on: path, line and column"
+                + (named == "safe_delete" ? $"; a whole file is deleted on disk, and {McpTools.HistoryRevert} takes back one that was added" : string.Empty), nameof(path));
         }
         (OpenDocument document, LspDocument lsp) = await CSharpOnly(path, named, cancel);
         if (document.ReadOnlyWhy is { } readOnly)
@@ -131,6 +148,8 @@ public sealed partial class PassengerTools
             "extract_function" or "extract_method" => ("Extract Function", null),
             "optimize_imports" => ("Optimize Imports", null),
             "code_cleanup" => ("Code Cleanup", null),
+            UpgradeProjects => (StepWords.UpgradeCommand.English, null),
+            RunFormsAnywhere => (StepWords.FormsCommand.English, null),
             _ => (kind, null),
         };
         return on is not null && subject is not null ? title + on + subject : title;
@@ -249,11 +268,12 @@ public sealed partial class PassengerTools
         {
             ServerServed { Web: null } csharp when csharp.Document.Language == Languages.Language.CSharp => (csharp.Document, csharp.Lsp),
             XamlServed => throw Lacks(served, Titled(kind),
-                "rename renames an element's name, code_actions and apply_code_action extract a resource or a style, and code_cleanup reformats it"),
+                "rename renames an element's name, code_fixes and code_apply_fix extract a resource or a style, and code_cleanup reformats it"),
             MSBuildServed => throw Lacks(served, Titled(kind), MSBuildHas),
             ShaderServed => throw Lacks(served, Titled(kind), ShaderHas),
+            ShaderLabServed => throw Lacks(served, Titled(kind), ShaderLabHas),
             ConfigServed => throw Lacks(served, Titled(kind), ConfigHas),
-            _ => throw Lacks(served, Titled(kind), "rename, code_actions and apply_code_action are its language server's refactorings"),
+            _ => throw Lacks(served, Titled(kind), "rename, code_fixes and code_apply_fix are its language server's refactorings"),
         };
     }
 
@@ -441,13 +461,20 @@ public sealed partial class PassengerTools
             if (describing)
             {
                 return new RefactorAnswer("safe_delete", $"Safe Delete would take {what} out of {Relative(doomed.Path)}, "
-                    + (uses.Count == 0 ? "used nowhere else" : $"leaving {Plural.Of(uses.Count, "usage")} that would no longer compile"), [], [], Usages: uses);
+                    + (uses.Count > 0 ? $"leaving {Plural.Of(uses.Count, "usage")} that would no longer compile" : doomed.Without is null ? "used nowhere else" : "no usage of it found")
+                    + (doomed.Without is { } unseen ? $", {unseen.Uncapitalized().English}" : string.Empty), [], [], Usages: uses);
             }
             bool anyway = JsonMembers.Bool(options, "deleteAnyway") is true;
             if (uses.Count > 0 && !anyway)
             {
                 throw new InvalidOperationException($"Safe Delete left {what} where it is: it has {Plural.Of(uses.Count, "usage")} that would no longer compile "
-                    + $"once it is deleted:{AgentAnswers.PlacesLines(uses.Select(u => (u.Path, u.Line, u.Text)))}\nFix them first, or give options {{\"deleteAnyway\": true}}");
+                    + $"once it is deleted:{AgentAnswers.PlacesLines(uses.Select(u => (u.Path, u.Line, u.Text)))}\nFix them first, or give options {{\"deleteAnyway\": true}}"
+                    + (doomed.Without is { } more ? $". {more.English}" : string.Empty));
+            }
+            if (doomed.Without is { } without && !anyway)
+            {
+                throw new InvalidOperationException($"Safe Delete left {what} where it is: no usage of it was found, {without.Uncapitalized().English}. "
+                    + "Have that project load first, or give options {\"deleteAnyway\": true}");
             }
             return Applied("safe_delete", await window.Assist.Actions.DeleteAsync(doomed)) with { Usages = uses.Count > 0 ? uses : null };
         }
@@ -504,7 +531,7 @@ public sealed partial class PassengerTools
         return Applied(kind, !made.Said.IsEmpty || made.Problem is not null ? made : made with { Said = AssistWords.Done(refactoring.Name) });
     }
 
-    /// <summary>Optimize Imports or Code Cleanup, as the window's command makes it, on a file or on each C# file of a
+    /// <summary>Optimize Imports or Code Cleanup, as the window's command makes it, on a file or on each file it takes of a
     /// project or of the solution, as the window's run over the Explorer's choice makes it (<see cref="CodeActions.TidyFilesAsync"/>):
     /// one command that Undo takes back whole, one the language server holds in no project yet left as it is, saying why,
     /// as a file's alone is refused.</summary>
@@ -520,18 +547,7 @@ public sealed partial class PassengerTools
             {
                 throw new ArgumentException($"{kind} on a file needs its path; give scope project or solution for more");
             }
-            if (cleanup && Passenger.App.Xaml.XamlService.IsXaml(Resolve(path)))
-            {
-                // XAML's Code Cleanup is its reformatting, by the window's XAML code style.
-                OpenDocument markup = await DocumentAsync(path, cancel);
-                if (describe)
-                {
-                    return new RefactorAnswer(kind, $"Code Cleanup would reformat {Relative(markup.Path)}", [], []);
-                }
-                CSharp.CodeActions.Reformatted formatted = await FormatXamlAsync(markup, name);
-                return new RefactorAnswer(kind, formatted.Said.English, formatted.Changed ? [new RefactorFile(Relative(markup.Path), Words(RefactoredChange.Changed), [], formatted.Said.English)] : [], []);
-            }
-            (OpenDocument document, LspDocument lsp) = await CSharpOnly(path, kind, cancel);
+            (OpenDocument document, LspDocument? lsp) = cleanup ? await ToLayOutAsync(path, ActionTitles.CodeCleanup, cancel) : await CSharpOnly(path, kind, cancel);
             if (document.ReadOnlyWhy is { } readOnly)
             {
                 throw new InvalidOperationException($"{name} was not applied: {readOnly.English}");
@@ -541,9 +557,18 @@ public sealed partial class PassengerTools
                 return new RefactorAnswer(kind, $"{name} would tidy {Relative(document.Path)}", [], []);
             }
             int before = document.Text.Version;
-            string done = await TidyOne(lsp, document, cleanup);
-            document.Save();
-            await LandedAsync(cancel);
+            string done;
+            if (cleanup)
+            {
+                done = await SavedAsync(await window.Assist.Actions.CleanUpAsync(document, () => Task.FromResult(lsp), cancel: cancel)
+                    ?? throw new InvalidOperationException($"{name} was not applied: {Relative(document.Path)} was closed as it was cleaned up"), document, cancel);
+            }
+            else
+            {
+                (bool removed, bool sorted) = await window.Assist.Actions.TidyUsings(lsp!, document);
+                done = CSharp.CodeActions.Optimized(removed, sorted).English;
+                await SaveLandedAsync(document, cancel);
+            }
             return new RefactorAnswer(kind, $"{Relative(document.Path)}: {done}",
                 document.Text.Version == before ? [] : [new RefactorFile(Relative(document.Path), Words(RefactoredChange.Changed), [], done)], []);
         }
@@ -551,17 +576,19 @@ public sealed partial class PassengerTools
         {
             throw new ArgumentException($"No scope '{scope}'; there are file, project and solution");
         }
-        IReadOnlyList<string> files = await CodeFilesAsync(scope, path, cancel);
+        Tidying tidying = cleanup ? Tidying.Cleanup : Tidying.OptimizeImports;
+        IReadOnlyList<string> files = await CodeFilesAsync(scope, path, tidying, cancel);
+        string each = cleanup ? "file" : "C# file";
         if (describe)
         {
-            return new RefactorAnswer(kind, $"{name} would tidy {Plural.Of(files.Count, "C# file")} of the {scope}",
+            return new RefactorAnswer(kind, $"{name} would tidy {Plural.Of(files.Count, each)} of the {scope}",
                 [.. files.Select(f => new RefactorFile(Relative(f), "unchanged", []))], []);
         }
-        FilesTidied tidied = await window.Assist.Actions.TidyFilesAsync(cleanup ? Tidying.Cleanup : Tidying.OptimizeImports, files, WholeCodeAsync, Relative,
+        FilesTidied tidied = await window.Assist.Actions.TidyFilesAsync(tidying, files, WholeCodeAsync, Relative,
             Session.LocalHistory, null, cancel);
         cancel.ThrowIfCancellationRequested();
         await LandedAsync(cancel);
-        return new RefactorAnswer(kind, $"{name} changed {Numbers.Said(tidied.Changed.Count)} of the {Plural.Of(files.Count, "C# file")} of the {scope}",
+        return new RefactorAnswer(kind, $"{name} changed {Numbers.Said(tidied.Changed.Count)} of the {Plural.Of(files.Count, each)} of the {scope}",
             [.. tidied.Changed.Select(c => new RefactorFile(Relative(c.Path), Words(RefactoredChange.Changed), [], c.Done.English))], [.. tidied.Left.Select(l => l.Said.English)]);
     }
 
@@ -578,20 +605,10 @@ public sealed partial class PassengerTools
             ? NotTakenIn([waited]) : null;
     }
 
-    /// <summary>One file's Optimize Imports or Code Cleanup, in the status bar's words.</summary>
-    private async Task<string> TidyOne(LspDocument lsp, OpenDocument document, bool cleanup)
-    {
-        if (cleanup)
-        {
-            return CSharp.CodeActions.CleanedUp(await window.Assist.Actions.CleanUpAsync(lsp, document)).English;
-        }
-        (bool removed, bool sorted) = await window.Assist.Actions.TidyUsings(lsp, document);
-        return CSharp.CodeActions.Optimized(removed, sorted).English;
-    }
-
-    /// <summary>The C# files of a project (the one a path names or holds) or of the solution, as Find in Files' scopes
-    /// have them: each project's own (<see cref="FolderWalk.ProjectFiles"/>), walked off the UI thread.</summary>
-    private async Task<IReadOnlyList<string>> CodeFilesAsync(string scope, string? path, CancellationToken cancel)
+    /// <summary>The files a run takes (<see cref="CSharp.CodeActions.Takes"/>) of a project (the one a path names or holds) or of
+    /// the solution, as Find in Files' scopes have them: each project's own (<see cref="FolderWalk.ProjectFiles"/>), walked off
+    /// the UI thread.</summary>
+    private async Task<IReadOnlyList<string>> CodeFilesAsync(string scope, string? path, Tidying kind, CancellationToken cancel)
     {
         IReadOnlyList<ProjectModel> projects = Session.Projects;
         if (projects.Count == 0)
@@ -612,7 +629,7 @@ public sealed partial class PassengerTools
             foreach (ProjectModel project in wanted)
             {
                 cancel.ThrowIfCancellationRequested();
-                files.UnionWith(FolderWalk.ProjectFiles(project, ".cs"));
+                files.UnionWith(FolderWalk.ProjectFiles(project).Where(file => CSharp.CodeActions.Takes(kind, file)));
             }
             return (IReadOnlyList<string>)[.. files];
         }, cancel);

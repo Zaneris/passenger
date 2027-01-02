@@ -7,6 +7,7 @@ using System.Reflection.Metadata.Ecma335;
 using System.Reflection.PortableExecutable;
 using System.Security.Cryptography;
 using Passenger.Core;
+using Passenger.Debugger.ExpressionEvaluator.Compiler;
 using Passenger.Debugger.Interop;
 using System.Diagnostics;
 using Passenger.Dap;
@@ -156,7 +157,7 @@ internal sealed class EvaluationMetadataResolver(ManagedDebugger debugger, Metad
         foreach (FieldDefinitionHandle fieldHandle in type.GetFields())
         {
             FieldDefinition field = reader.GetFieldDefinition(fieldHandle);
-            if (reader.GetString(field.Name) == name)
+            if (SpelledNames.Of(reader.GetString(field.Name)) == name)
             {
                 ResolvedRuntimeField result = new ResolvedRuntimeField(declaringType, fieldHandle, (field.Attributes & FieldAttributes.Static) != 0);
                 _fieldCache[token] = result;
@@ -449,7 +450,7 @@ internal sealed class EvaluationMetadataResolver(ManagedDebugger debugger, Metad
         {
             return underlying;
         }
-        if (type is not { RuntimeType: { } runtimeType, ElementType: null } || !ManagedDebugger.IsCoreLib(runtimeType.Module))
+        if (type is not { RuntimeType: { } runtimeType, ElementType: null } || !debugger.IsCoreLib(runtimeType.Module))
         {
             return null;
         }
@@ -858,7 +859,8 @@ internal sealed class EvaluationMetadataResolver(ManagedDebugger debugger, Metad
         {
             Name = reader.GetString(definition.Name),
             Version = definition.Version,
-            CultureName = definition.Culture.IsNil ? null : reader.GetString(definition.Culture)
+            // Said where it is neutral too: .NET Framework looks for no assembly in its global cache by a name leaving it out.
+            CultureName = definition.Culture.IsNil ? string.Empty : reader.GetString(definition.Culture)
         };
         if (!definition.PublicKey.IsNil)
         {

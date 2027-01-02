@@ -4,6 +4,7 @@ using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Host;
 using Passenger.Workspace;
+using Passenger.Workspace.WinForms;
 
 namespace Passenger.App.Run;
 
@@ -52,16 +53,33 @@ public sealed partial record LaunchPlan
     /// (<see cref="AppHosts"/>).</summary>
     public bool ByAppHost { get; init; }
 
-    /// <summary>The x86 .NET installation its program runs on, where it runs as a 32-bit x86 process (<see cref="X86Programs"/>);
-    /// null for any other.</summary>
-    public string? X86Dotnet { get; init; }
+    /// <summary>The .NET installation of another processor its program runs on by emulation, where it runs as a 32-bit x86
+    /// process (<see cref="X86Programs"/>) or as an x64 one on Arm64 (<see cref="X64Programs"/>); null for any other.</summary>
+    public EmulatedDotnet? Emulated { get; init; }
 
-    /// <summary>Whether its program is known to run on Windows as a 32-bit x86 process, by its build
-    /// (<see cref="X86Dotnet"/>) or by its own native header (a test host's apphost a runner names), never a .NET
-    /// assembly's, whose machine is not its processor: the debugger follows it from its 32-bit host
-    /// (<see cref="Debugging.X86DebuggerSource"/>).</summary>
-    public bool RunsAsX86 => OperatingSystem.IsWindows() && (X86Dotnet is not null
-        || (System.IO.Path.IsPathRooted(Program) && ProgramProcessors.Of(Program) is [System.Runtime.InteropServices.Architecture.X86]));
+    /// <summary>Whether its project is published with AOT or trimmed, for which .NET's SDK builds it to call no startup hook
+    /// where the project does not say (<see cref="MSBuildNames.StartupHookSupport"/>), and dotnet watch applies nothing to it.</summary>
+    public bool LimitsHooks { get; init; }
+
+    /// <summary>The .NET installation its apphost takes its runtime from (<see cref="ByAppHost"/>); null for any other program.</summary>
+    public string? AppHostRoot { get; init; }
+
+    /// <summary>The variable that names <see cref="AppHostRoot"/> to its apphost where Passenger chose it; null where the
+    /// configuration names a .NET itself, which stands.</summary>
+    public string? RootVariable { get; init; }
+
+    /// <summary>What its build's runtime configuration is to name, by its project's target, while none is built.</summary>
+    public RuntimeConfig? Expected { get; init; }
+
+    /// <summary>Why its program finds no runtime to start on (<see cref="OnItsRuntime"/>); null while one was found.</summary>
+    public Words? WithoutRuntime { get; init; }
+
+    /// <summary>The processor its program is known to run as, by its build (<see cref="Emulated"/>) or, on Windows, by its own
+    /// header (<see cref="ProgramProcessors.RunsAs(string, System.Runtime.InteropServices.Architecture)"/>): where it is not
+    /// Passenger's, the debugger follows it from its host for that one (<see cref="Debugging.DebuggerHosts"/>). Null where it is
+    /// not known, or off Windows the machine's own.</summary>
+    public System.Runtime.InteropServices.Architecture? RunsAs => Emulated is { } emulated ? emulated.Processor
+        : OperatingSystem.IsWindows() && System.IO.Path.IsPathRooted(Program) ? ProgramProcessors.RunsAs(Program, System.Runtime.InteropServices.RuntimeInformation.OSArchitecture) : null;
 
     /// <summary>The program's arguments, the assembly first when it runs under <c>dotnet</c>.</summary>
     [VerbatimWords("a command line, as the program takes it")]
@@ -94,6 +112,9 @@ public sealed partial record LaunchPlan
 
     /// <summary>The framework the program runs on ("net10.0"): the one chosen, else the project's own; null where unknown.</summary>
     public string? RunsOn { get; init; }
+
+    /// <summary>The .NET Framework its program runs on; null for one on .NET.</summary>
+    public string? OnNetFramework => RunsOn is { } framework && Core.FrameworkNames.IsNetFramework(framework) ? framework : null;
 
     /// <summary>The build before launch, or null when the configuration launches what was built last.</summary>
     public BuildStep? Build { get; init; }
@@ -144,6 +165,10 @@ public sealed partial record LaunchPlan
     /// <summary>The dashboard its program's logs and traces go to (its configuration's Collect logs and traces), which its
     /// start ends with the program; null where none was brought up.</summary>
     public Telemetry.RunDashboard? Dashboard { get; init; }
+
+    /// <summary>Why its logs and traces, which its configuration asks for, are not collected; null where they are, or none
+    /// asked.</summary>
+    public Words? TelemetryProblem { get; init; }
 
     /// <summary>The projects of what it launches whose code runs in the browser (<see cref="ProjectModel.RunsInBrowser"/>), by
     /// their project files: its own project first when it does, then those it references.</summary>
@@ -200,6 +225,10 @@ public sealed partial record LaunchPlan
     /// <summary>The Unity player the plan's start built, once built: its program, and the backend it runs on.</summary>
     public UnityPlayerBuilt? UnityBuilt { get; init; }
 
+    /// <summary>The ASP.NET app on .NET Framework the plan has IIS Express serve (<see cref="IisExpress"/>), whose configuration
+    /// its start writes; null for any other plan.</summary>
+    public ServedApp? Served { get; init; }
+
     /// <summary>The user's code in the program where the folder's own is not it (a Unity player's: its project's scripts
     /// alone), or null.</summary>
     public Debugging.OwnCode? Own { get; init; }
@@ -232,6 +261,16 @@ public sealed partial record LaunchPlan
     /// (<see cref="OnOwnDesktop"/>), which Stop asks to end where it takes that (<see cref="TakesAsking"/>).</summary>
     public System.Diagnostics.ProcessStartInfo Start() => Asked(Placed(Passenger.Core.ChildProcesses.Command(Program, Arguments, WorkingDirectory)));
 
+    /// <summary>Whether its program is one of the person's that this machine runs as a child, and so leaves what it started
+    /// running as it ends by itself (<see cref="Passenger.Core.ChildProcesses.ThePersons"/>): none that tests run in, a device
+    /// runs or the system starts for Passenger.</summary>
+    public bool LeavesItsOwn => !Tests && Device is null && MacCatalyst is null && Package is null;
+
+    /// <summary>A start of the plan's program, or of what runs it, made one that leaves what the program started
+    /// (<see cref="LeavesItsOwn"/>), but for what the builds of one that <paramref name="builds"/> it leave.</summary>
+    public System.Diagnostics.ProcessStartInfo Leaving(System.Diagnostics.ProcessStartInfo start, bool builds = false) =>
+        LeavesItsOwn ? Passenger.Core.ChildProcesses.ThePersons(start, Unseen, builds) : start;
+
     /// <summary>Whether it runs tests, whose run's own Stop ends their program.</summary>
     public bool Tests { get; init; }
 
@@ -239,9 +278,10 @@ public sealed partial record LaunchPlan
     /// machine but a game engine's, which has a way out of its own, an app the system starts for Passenger, and tests'.</summary>
     public bool TakesAsking => !Tests && Godot is null && Unity is null && Device is null && MacCatalyst is null && Package is null;
 
-    /// <summary>A start of the plan's program made one Stop asks to end, where it takes that (<see cref="TakesAsking"/>).</summary>
+    /// <summary>A start of the plan's program made one Stop asks to end, where it takes that (<see cref="TakesAsking"/>), and
+    /// one that leaves what it started (<see cref="Leaving"/>).</summary>
     public System.Diagnostics.ProcessStartInfo Asked(System.Diagnostics.ProcessStartInfo start) =>
-        TakesAsking ? Passenger.Core.ChildProcesses.TakesAsking(start) : start;
+        Leaving(TakesAsking ? Passenger.Core.ChildProcesses.TakesAsking(start) : start);
 
     /// <summary>A start of the plan's program (its own, or what runs it, as dotnet watch) on a desktop of its own where the
     /// plan says so (<see cref="OnOwnDesktop"/>), else as it was.</summary>
@@ -276,8 +316,8 @@ public sealed partial record LaunchPlan
     public string ProgramName => GameName ?? System.IO.Path.GetFileNameWithoutExtension(Built ?? Program);
 
     /// <summary>Null when the plan can launch now, its build done: else that the build made no program or apphost (unless
-    /// what starts it builds it), that the x86 .NET a 32-bit program runs on lacks its frameworks (<see cref="X86Programs.Lacking(string,string,IReadOnlyDictionary{string,string})"/>),
-    /// that the working folder is gone ("Could not run Hello: its working folder ... does not exist"), unless what starts it
+    /// what starts it builds it), that the x86 or x64 .NET an emulated program runs on lacks its frameworks (<see cref="X86Programs.Lacking(string,string,IReadOnlyDictionary{string,string})"/>),
+    /// that no .NET found has its runtime (<see cref="WithoutRuntime"/>), that the working folder is gone ("Could not run Hello: its working folder ... does not exist"), unless what starts it
     /// builds it there (<see cref="WorksWhereBuilt"/>), or that its windows would reach the person's screen from a Passenger
     /// nobody sees (<see cref="UnseenApps.WhyNot"/>).</summary>
     public Words? WhyNot(string verb, bool built = true)
@@ -286,9 +326,14 @@ public sealed partial record LaunchPlan
         {
             return LaunchWords.NotBuilt(verb, ProgramName, System.IO.Path.GetFileName(missing));
         }
-        if (X86Dotnet is { } x86 && Built is { } assembly && X86Programs.Lacking(x86, assembly, Environment) is { Count: > 0 } lacking)
+        if (Emulated is { } emulated && Built is { } assembly && X86Programs.Lacking(emulated.Root, assembly, Environment) is { Count: > 0 } lacking)
         {
-            return LaunchWords.CouldNot(verb, ProgramName, Refusals.X86RuntimeMissing(x86, lacking));
+            return LaunchWords.CouldNot(verb, ProgramName, emulated.Processor is System.Runtime.InteropServices.Architecture.X86
+                ? Refusals.X86RuntimeMissing(emulated.Root, lacking) : Refusals.X64RuntimeMissing(emulated.Root, lacking));
+        }
+        if (built && WithoutRuntime is { } unfound)
+        {
+            return LaunchWords.CouldNot(verb, ProgramName, unfound);
         }
         return !Directory.Exists(WorkingDirectory) && (built || !WorksWhereBuilt)
             ? LaunchWords.NoWorkingFolder(verb, ProgramName, WorkingDirectory)
@@ -303,6 +348,60 @@ public sealed partial record LaunchPlan
     /// it runs; null for a program of no UI framework known.</summary>
     public DesktopProgram? DesktopApp() =>
         DesktopPrograms.Started(ByAppHost && Built is { } assembly ? assembly : Program, Arguments, WorkingDirectory, Built, Target, DesktopProject, NamedProject);
+
+    /// <summary>The runtime configuration its program starts on, read from its build as it stands; null for a program of an
+    /// engine or a device, which this machine's .NET host does not start, or one with none.</summary>
+    public RuntimeConfig? Configured() => Device is not null || MacCatalyst is not null || Godot is not null || Unity is not null || Served is not null ? null
+        : DesktopPrograms.Configured(ByAppHost && Built is { } assembly ? assembly : Program, Arguments, WorkingDirectory);
+
+    /// <summary>Whether its program calls the startup hooks its environment names: not where its build turned them off
+    /// (<see cref="RuntimeSwitches.StartupHooks"/>), when they would only reach the .NET programs it starts in turn.</summary>
+    public bool TakesHooks() => Configured()?.Switch(RuntimeSwitches.StartupHooks) != false;
+
+    /// <summary>Whether the <c>dotnet</c> it starts runs its build's assembly, as one with no apphost starts.</summary>
+    private bool UnderDotnet => DesktopPrograms.IsDotnet(Program) && Built is not null && Leading == 1 && Arguments is [var run, ..] && PathNames.Same(run, Built);
+
+    /// <summary>The plan with its program started on the .NET installation that has the runtime its build names, by its
+    /// configuration as it stands (<see cref="ProgramRuntimes"/>), or saying that none has (<see cref="WithoutRuntime"/>). As it is
+    /// for a program that takes none of an installation found: one that carries its runtime, a 32-bit one, an engine's or a
+    /// device's. Off the window's thread.</summary>
+    public LaunchPlan OnItsRuntime()
+    {
+        if (Project is null || Emulated is not null || !(ByAppHost || UnderDotnet) || (Configured() ?? Expected) is not { SelfContained: false } runs)
+        {
+            return this;
+        }
+        if (ByAppHost && RootVariable is null)
+        {
+            return this with { WithoutRuntime = AppHostRoot is { } own ? ProgramRuntimes.Without(own, runs, Environment) : null };
+        }
+        (DotnetFound? found, Words? without) = ProgramRuntimes.Of(System.IO.Path.GetDirectoryName(Project)!, runs, Environment);
+        if (found is null)
+        {
+            return this with { WithoutRuntime = without };
+        }
+        return ByAppHost ? this with { AppHostRoot = found.Root, Environment = new Dictionary<string, string>(Environment) { [RootVariable!] = found.Root } }
+            : this with { Program = found.Host };
+    }
+
+    /// <summary>The plan with its program started on <paramref name="configuration"/> in place of its build's own, by the
+    /// <c>dotnet</c> its apphost would take its runtime from; null where no <c>dotnet</c> starts it as its own start does: a
+    /// program that carries its runtime, a 32-bit one, one its project's RunCommand names, or a .NET with no dotnet in it.</summary>
+    public LaunchPlan? StartedOn(ConfigurationCopy configuration)
+    {
+        if (Built is not { } assembly || !(ByAppHost || UnderDotnet) || Emulated is not null || Configured() is not { SelfContained: false })
+        {
+            return null;
+        }
+        string host = ByAppHost ? System.IO.Path.Combine(AppHostRoot ?? string.Empty, Dotnet.HostName) : Program;
+        if (ByAppHost && !Programs.Runs(host))
+        {
+            return null;
+        }
+        string dependencies = System.IO.Path.ChangeExtension(assembly, ".deps.json");
+        string[] starts = ["exec", "--runtimeconfig", configuration.Path, .. File.Exists(dependencies) ? ["--depsfile", dependencies] : (string[])[], assembly];
+        return this with { Program = host, ByAppHost = false, Arguments = [.. starts, .. OwnArguments], Leading = starts.Length };
+    }
 
     /// <summary>Works out what a configuration launches among the open folder's projects (of <paramref name="workspace"/>,
     /// whose solution's properties MSBuild is given), asking MSBuild, with no build, where the project builds, where and how
@@ -337,16 +436,28 @@ public sealed partial record LaunchPlan
             // Run and Debug start each of its projects as its own configuration does (BuildRunController.Projects.cs).
             throw new LaunchException(SeveralProjects(configuration.Name));
         }
-        if (configuration.IsScript)
+        if (configuration.OnlyRuns is { } runAlone)
         {
-            // Run starts it with its package manager (BuildRunController.Scripts.cs): no .NET program to plan.
-            throw new LaunchException(Refusals.ScriptOnlyRuns(configuration.Name));
+            // Run starts it with its package manager or its shell (BuildRunController.Scripts.cs): no .NET program to plan.
+            throw new LaunchException(runAlone);
         }
         if (configuration.UnityPlayer)
         {
             // Unity's editor builds the player before each start (BuildRunController.UnityPlayerAsync): no MSBuild to ask.
             return UnityLaunch.Plan(configuration, Unnamed(configuration.Environment.ToDictionary(v => v.Key, v => System.Environment.ExpandEnvironmentVariables(v.Value)), headless),
                 headless);
+        }
+        if (configuration.WebSite && configuration.Program.Length == 0)
+        {
+            // ASP.NET compiles a site's pages as they are asked for: no MSBuild to ask, nothing to build.
+            string framework4 = WebSite.FrameworkIn(configuration.Project) ?? throw new LaunchException(LaunchWords.CannotRun(configuration.Name, LaunchWords.NoWebConfig(configuration.Project)));
+            if (configuration.WhyNotHere(projects) is { } elsewhere)
+            {
+                throw new LaunchException(LaunchWords.CannotRunHere(configuration.Name, elsewhere));
+            }
+            WebServing serving = workspace?.WebSites.FirstOrDefault(s => PathNames.Same(s.Folder, configuration.Project))?.Serving ?? new WebServing();
+            return IisExpress.Plan(configuration, ServedApp.Of(configuration.Name, configuration.Project, serving), stateFolder, System.Environment.ExpandEnvironmentVariables,
+                Unnamed(configuration.Environment.ToDictionary(v => v.Key, v => System.Environment.ExpandEnvironmentVariables(v.Value)), headless), headless) with { RunsOn = framework4 };
         }
         if (configuration.RunsScriptGame)
         {
@@ -383,10 +494,10 @@ public sealed partial record LaunchPlan
         string? framework = device is not null && Devices.DeviceTargets.PlatformOf(configuration.Framework) != device.Platform && project.TargetFrameworks.Count > 1
             ? Devices.DeviceTargets.FrameworkFor(project, device.Platform)
             : FrameworkOf(configuration.Framework, project);
-        Devices.TargetPlatform? platform = device?.Platform ?? Devices.DeviceTargets.PlatformOf(framework ?? project.TargetFrameworks.FirstOrDefault() ?? string.Empty);
+        Devices.TargetPlatform? platform = device?.Platform ?? Devices.DeviceTargets.PlatformOf(framework ?? project.RunFramework ?? string.Empty);
         if (device is null && configuration.Program.Length == 0 && platform is { } needing && Devices.DevicePlatforms.Of(needing).NeedsTarget)
         {
-            throw new LaunchException(Refusals.NoRunTarget(project.Name));
+            throw new LaunchException(Refusals.NoRunTarget(project.Shown));
         }
         if (configuration.Program.Length == 0 && platform == Devices.TargetPlatform.MacCatalyst && !OperatingSystem.IsMacOS())
         {
@@ -402,8 +513,13 @@ public sealed partial record LaunchPlan
         {
             throw new LaunchException(LaunchWords.CannotRunHere(configuration.Name, windows));
         }
+        if (configuration.Program.Length == 0 && project.IsRunnable && project.LacksFormsPackage(framework))
+        {
+            throw new LaunchException(LaunchWords.CannotRunHere(configuration.Name, ProjectWords.FormsLacksPackage(FormsPackage.Id)));
+        }
         HashSet<string> names = new([CarriedProperties.TargetPath, MSBuildNames.ProjectDir, MSBuildNames.RunWorkingDirectory, MSBuildNames.RunArguments, .. AppHosts.Properties],
             StringComparer.OrdinalIgnoreCase);
+        names.UnionWith([MSBuildNames.PublishAot, MSBuildNames.PublishTrimmed]);
         if (project.GodotFolder is not null)
         {
             names.UnionWith([MSBuildNames.GodotSdkVersion, MSBuildNames.Configuration, MSBuildNames.TargetFramework]);
@@ -441,16 +557,29 @@ public sealed partial record LaunchPlan
 
         string target = PathNames.Canonical(properties.GetValueOrDefault(CarriedProperties.TargetPath) is { Length: > 0 } path
             ? path
-            : throw new LaunchException(LaunchWords.BuildsUnknown(project.Name)));
+            : throw new LaunchException(LaunchWords.BuildsUnknown(project.Shown)));
         if ((configuration.Program.Length == 0 || configuration.NamesGodot) && project.GodotFolder is { } game)
         {
             if (properties.GetValueOrDefault(MSBuildNames.Configuration) is { Length: > 0 } builtAs && !builtAs.Equals(GodotLaunch.RunsConfiguration, StringComparison.OrdinalIgnoreCase))
             {
-                throw new LaunchException(LaunchWords.GodotRunsOnly(configuration.Name, GodotLaunch.RunsConfiguration, project.Name, builtAs));
+                throw new LaunchException(LaunchWords.GodotRunsOnly(configuration.Name, GodotLaunch.RunsConfiguration, project.Shown, builtAs));
             }
             return await GodotLaunch.PlanAsync(configuration, project, game, target, framework, Expand, Passenger.App.Godot.GodotUserFolders.Into(Variables(), godotFolders), godot,
                 properties.GetValueOrDefault(MSBuildNames.GodotSdkVersion), headless, cancel, atHand,
                 properties.GetValueOrDefault(MSBuildNames.TargetFramework) is { Length: > 0 } evaluated ? evaluated : null);
+        }
+        if (configuration.Program.Length == 0 && project.IsWebApplication)
+        {
+            WebServing serving = WebServing.OfProject(project);
+            return IisExpress.Plan(configuration, ServedApp.Of(project.Name, project.Folder, serving), stateFolder, Expand, Variables(), headless) with
+            {
+                Project = project.Path,
+                Framework = framework,
+                RunsOn = framework ?? project.RunFramework,
+                Build = configuration.BuildBeforeLaunch ? new BuildStep(project.Path, framework) : null,
+                Built = target,
+                Target = target,
+            };
         }
         List<string> arguments = [.. CommandLine.Split(Expand(configuration.Arguments))];
         IReadOnlyList<string> ofProject = [];
@@ -459,7 +588,7 @@ public sealed partial record LaunchPlan
         int leading = 0;
         AppHost? host = null;
         string? underDotnet = null;
-        string? x86 = null;
+        EmulatedDotnet? emulated = null;
         if (configuration.Program is { Length: > 0 } named)
         {
             program = Executable(Expand(named), project.Folder);
@@ -477,10 +606,18 @@ public sealed partial record LaunchPlan
             arguments.AddRange(ofProject);
             bool assembly = target.EndsWith(".dll", StringComparison.OrdinalIgnoreCase);
             (host, underDotnet) = assembly ? AppHosts.Of(properties, target) : (null, null);
-            if (assembly && (host is { X86: true } || X86Programs.Builds(properties)))
+            if (assembly && (host is { Emulated: System.Runtime.InteropServices.Architecture.X86 } || X86Programs.Builds(properties)))
             {
                 // A 64-bit .NET loads no x86 assembly: Windows runs it on its x86 .NET, as its apphost or the x86 dotnet finds it.
-                x86 = OperatingSystem.IsWindows() ? X86Programs.Root(Variables()) : throw new LaunchException(LaunchWords.CannotRunHere(configuration.Name, Refusals.X86OnWindowsAlone));
+                emulated = OperatingSystem.IsWindows() ? new EmulatedDotnet(X86Programs.Root(Variables()), System.Runtime.InteropServices.Architecture.X86) : throw new LaunchException(LaunchWords.CannotRunHere(configuration.Name, Refusals.X86OnWindowsAlone));
+            }
+            else if (assembly && AppHosts.NotHere(properties) is { } another)
+            {
+                throw new LaunchException(LaunchWords.CannotRunHere(configuration.Name, Refusals.BuiltForAnother(another.Built, another.Machine)));
+            }
+            else if (assembly && (host is { Emulated: System.Runtime.InteropServices.Architecture.X64 } || X64Programs.Builds(properties)))
+            {
+                emulated = new EmulatedDotnet(X64Programs.Root(Variables()), System.Runtime.InteropServices.Architecture.X64);
             }
             if (host is not null)
             {
@@ -489,7 +626,7 @@ public sealed partial record LaunchPlan
             }
             else if (assembly)
             {
-                program = x86 is null ? Dotnet.Host(project.Folder) : System.IO.Path.Combine(x86, Dotnet.HostName);
+                program = emulated is null ? Dotnet.Host(project.Folder) : System.IO.Path.Combine(emulated.Root, Dotnet.HostName);
                 arguments.Insert(0, target);
                 built = target;
                 leading = 1;
@@ -504,11 +641,13 @@ public sealed partial record LaunchPlan
             ? System.IO.Path.TrimEndingDirectorySeparator(PathNames.Canonical(System.IO.Path.Combine(project.Folder, folder)))
             : System.IO.Path.GetDirectoryName(target)!;
         Dictionary<string, string> environment = Variables();
-        // The apphost takes its runtime from the .NET that builds it (an x86 one's from the x86 .NET), or the one the configuration names, over any the IDE inherited.
+        // The apphost takes its runtime from the .NET that builds it (an emulated one's from its processor's .NET) until its build says which it needs (OnItsRuntime), or the one the configuration names, over any the IDE inherited.
+        string? rootVariable = null;
         if (host is not null && !environment.Keys.Any(k => k.Equals(host.RootVariable, StringComparison.OrdinalIgnoreCase)))
         {
-            environment[host.RootVariable] = host.X86 && x86 is not null ? x86
-                : environment.Where(v => v.Key.Equals(RuntimeVariables.Root, StringComparison.OrdinalIgnoreCase)).Select(v => v.Value).FirstOrDefault() ?? Dotnet.Root(project.Folder);
+            string? theirs = environment.Where(v => v.Key.Equals(RuntimeVariables.Root, StringComparison.OrdinalIgnoreCase)).Select(v => v.Value).FirstOrDefault();
+            rootVariable = theirs is null ? host.RootVariable : null;
+            environment[host.RootVariable] = emulated?.Root ?? theirs ?? Dotnet.Root(project.Folder);
         }
         string? other = DesktopPrograms.NamedProject(program, arguments, working) is { } runs && !PathNames.Same(runs, project.Path) && !PathNames.Same(runs, project.Folder) ? runs : null;
         if (SandboxedState(built ?? program, environment, stateFolder) is { } sandbox)
@@ -520,7 +659,11 @@ public sealed partial record LaunchPlan
             Name = configuration.Name,
             Program = program,
             ByAppHost = host is not null,
-            X86Dotnet = x86,
+            LimitsHooks = Array.Exists([MSBuildNames.PublishAot, MSBuildNames.PublishTrimmed], name => "true".Equals(properties.GetValueOrDefault(name), StringComparison.OrdinalIgnoreCase)),
+            AppHostRoot = host is null ? null : environment.First(v => v.Key.Equals(host.RootVariable, StringComparison.OrdinalIgnoreCase)).Value,
+            RootVariable = rootVariable,
+            Expected = ProgramRuntimes.Expected(properties.GetValueOrDefault(MSBuildNames.TargetFrameworkVersion), project.IsWeb),
+            Emulated = emulated,
             Arguments = arguments,
             Leading = leading,
             ArgumentsOfProject = ofProject.Count > 0,
@@ -529,7 +672,7 @@ public sealed partial record LaunchPlan
             Project = project.Path,
             InBrowser = [.. project.WithReferenced(projects).Where(p => p.RunsInBrowser).Select(p => p.Path)],
             Framework = framework,
-            RunsOn = framework ?? project.TargetFrameworks.FirstOrDefault(),
+            RunsOn = framework ?? project.RunFramework,
             Build = configuration.BuildBeforeLaunch ? new BuildStep(project.Path, framework) : null,
             Built = built,
             Target = target,
@@ -541,10 +684,10 @@ public sealed partial record LaunchPlan
             Web = WebOf(project, framework, properties, workspace, projects),
             Unseen = headless,
             Notes = underDotnet is null ? ProfilesPassedOver(configuration, project, environment)
-                : [LaunchWords.RunsUnderDotnet(configuration.Name, System.IO.Path.GetFileName(target), underDotnet), .. ProfilesPassedOver(configuration, project, environment)],
-            Device = device is { Kind: not Devices.TargetKind.ThisMachine } && configuration.Program.Length == 0 ? new Devices.DeviceLaunch(device, framework ?? project.TargetFrameworks[0]) : null,
+                : [.. ProfilesPassedOver(configuration, project, environment), LaunchWords.RunsUnderDotnet(configuration.Name, System.IO.Path.GetFileName(target), underDotnet)],
+            Device = device is { Kind: not Devices.TargetKind.ThisMachine } && configuration.Program.Length == 0 ? new Devices.DeviceLaunch(device, framework ?? project.RunFramework!) : null,
             MacCatalyst = platform == Devices.TargetPlatform.MacCatalyst && configuration.Program.Length == 0
-                ? new Devices.MacCatalystLaunch(framework ?? project.TargetFrameworks[0]) : null,
+                ? new Devices.MacCatalystLaunch(framework ?? project.RunFramework!) : null,
             Package = configuration.RunsPackage(projects)
                 ? new WindowsPackageLaunch(WindowsPackageLayouts.RecipeOf(System.IO.Path.GetDirectoryName(target)!, System.IO.Path.GetFileNameWithoutExtension(target))) : null,
         };
@@ -553,15 +696,20 @@ public sealed partial record LaunchPlan
             return plan;
         }
         // A Functions app runs as dotnet run runs it, by func, whose SDK names it only in a target no evaluation runs.
-        string func = await BackgroundWork.Run(Aspire.FunctionsHost.Func, cancel) ?? throw new LaunchException(Refusals.NoFunc(project.Name));
+        string func = await BackgroundWork.Run(Aspire.FunctionsHost.Func, cancel) ?? throw new LaunchException(Refusals.NoFunc(project.Shown));
         return Aspire.FunctionsHost.Plan(plan, func, [.. plan.OwnArguments]);
     }
 
     /// <summary>What a run of a project's own program with no launch profile says where the project's profiles are all of
     /// kinds that don't run here (an IIS Express profile alone), as dotnet run warns it applies none: each profile passed
-    /// over and why, and for a web app the environment it runs in, which such a profile would have named.</summary>
+    /// over and why, and for a web app the environment it runs in, which such a profile would have named. One of the person's own
+    /// naming such a profile, whose variables it holds, says that it runs without it.</summary>
     private static List<Words> ProfilesPassedOver(RunConfiguration configuration, ProjectModel project, IReadOnlyDictionary<string, string> environment)
     {
+        if (configuration.WithoutProfile is { } without)
+        {
+            return [LaunchWords.NamedRunsWithoutProfile(Words.Verbatim(configuration.Name), without)];
+        }
         if (configuration.LaunchProfile.Length > 0 || configuration.Program.Length > 0)
         {
             return [];
@@ -616,7 +764,7 @@ public sealed partial record LaunchPlan
         string folder = System.IO.Path.DirectorySeparatorChar == '\\' ? intermediate : intermediate.Replace('\\', System.IO.Path.DirectorySeparatorChar);
         return new WebBuild(System.IO.Path.TrimEndingDirectorySeparator(sdk), PathNames.Canonical(System.IO.Path.Combine(project.Folder, folder)), globals)
         {
-            Referenced = LaunchedFrameworks.Referenced(project, framework ?? project.TargetFrameworks.FirstOrDefault(), projects),
+            Referenced = LaunchedFrameworks.Referenced(project, framework ?? project.RunFramework, projects),
         };
     }
 
@@ -682,10 +830,10 @@ public sealed partial record LaunchPlan
         return Programs.Command(named) ?? named;
     }
 
-    /// <summary>The framework a project runs for: the one <paramref name="chosen"/> names, else the first of its several;
-    /// null for a project of one.</summary>
+    /// <summary>The framework a project runs for: the one <paramref name="chosen"/> names, else the one it runs of its
+    /// several (<see cref="ProjectModel.RunFramework"/>); null for a project of one.</summary>
     internal static string? FrameworkOf(string chosen, ProjectModel project) =>
-        chosen.Length > 0 ? chosen : project.TargetFrameworks.Count > 1 ? project.TargetFrameworks[0] : null;
+        chosen.Length > 0 ? chosen : project.TargetFrameworks.Count > 1 ? project.RunFramework : null;
 
     /// <summary>The properties MSBuild evaluates for the project (with its framework when it has several), with the global
     /// properties a build of it is given (<see cref="ProjectModels.Properties(WorkspaceModel, ProjectModel)"/>), asked of
@@ -713,10 +861,10 @@ public sealed partial record LaunchPlan
         }
         catch (ProjectHostFailed failed)
         {
-            throw new LaunchException(LaunchWords.BuildsUnknownBecause(project.Name, failed.Why));
+            throw new LaunchException(LaunchWords.BuildsUnknownBecause(project.Shown, failed.Why));
         }
         return answer.Problem is { } problem
-            ? throw new LaunchException(LaunchWords.BuildsUnknownBecause(project.Name, problem))
+            ? throw new LaunchException(LaunchWords.BuildsUnknownBecause(project.Shown, problem))
             : new Dictionary<string, string>(answer.Values, StringComparer.OrdinalIgnoreCase);
     }
 

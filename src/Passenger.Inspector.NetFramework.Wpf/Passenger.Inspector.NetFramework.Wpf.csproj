@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The WPF inspector (src/Passenger.Inspector.Wpf) for an app on .NET Framework, from the same sources: what .NET has and .NET
+       Framework lacks stands in src/Passenger.Inspector.NetFramework, the wire's JSON among it, as an app may carry a
+       System.Text.Json of its own that another would meet. .NET Framework runs no startup hook: the debugger has the app load it
+       as its Main is first called. Carried under inspector/netframework/wpf/ by Passenger's Windows builds. -->
+  <PropertyGroup>
+    <!-- The oldest .NET Framework Passenger takes an app on. -->
+    <TargetFramework>net47</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>Passenger.Inspector.Wpf</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <!-- Never optimized, as the other: the debugger reads a binding error's argument where the app stops. -->
+    <Optimize>false</Optimize>
+  </PropertyGroup>
+
+  <Import Project="../Passenger.Inspector.NetFramework/Wpf.props" />
+</Project>

@@ -1,15 +1,18 @@
 using System.Text.Json.Nodes;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Passenger.App;
+using Passenger.App.Debugging;
 using Passenger.App.Explorer;
 using Passenger.App.Run;
 using Passenger.App.State;
 using Passenger.App.Workspace;
 using Passenger.Core;
+using Passenger.Workspace;
 
 namespace Passenger.Tests;
 
@@ -117,6 +120,7 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
         StepApart("a generated configurations arguments changed in place are run kept with the folder and stay over its launch profile as it changes", t => t.A_generated_configurations_arguments_changed_in_place_are_run_kept_with_the_folder_and_stay_over_its_launch_profile_as_it_changes());
         StepApart("write to launch profile puts the changes into launchSettings json the rest as it was and Undo takes it back", t => t.Write_to_launch_profile_puts_the_changes_into_launchSettings_json_the_rest_as_it_was_and_Undo_takes_it_back());
         StepApart("save as launch profile adds a configuration made here to launchSettings json which dotnet run runs and Undo takes it back", t => t.Save_as_launch_profile_adds_a_configuration_made_here_to_launchSettings_json_which_dotnet_run_runs_and_Undo_takes_it_back());
+        StepApart("a run of several parts of the persons own is listed once after another is saved as a launch profile", t => t.A_run_of_several_parts_is_listed_once_after_another_is_saved_as_a_launch_profile());
         StepApart("save as launch profile in a project with no launchSettings json makes it as dotnet new does and Undo takes it away", t => t.Save_as_launch_profile_in_a_project_with_no_launchSettings_json_makes_it_as_dotnet_new_does_and_Undo_takes_it_away());
     }
 
@@ -146,6 +150,13 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
         Flow.StepApart("the configurations are listed by their projects names each projects together in its own order and the first program the solution lists is chosen", () => new RunConfigurationsTests(folders, built), t => t.The_configurations_are_listed_by_their_projects_names_each_projects_together_in_its_own_order_and_the_first_program_the_solution_lists_is_chosen());
         Flow.StepApart("a launch profile runs in the projects RunWorkingDirectory else its output folder told its name and given RunArguments when it names none", () => new RunConfigurationsTests(folders, built), t => t.A_launch_profile_runs_in_the_projects_RunWorkingDirectory_else_its_output_folder_told_its_name_and_given_RunArguments_when_it_names_none());
         Flow.StepApart("a generated configurations logs and traces turned on for an agent are kept with the folder", () => new RunConfigurationsTests(folders, built), t => t.A_generated_configurations_logs_and_traces_turned_on_for_an_agent_are_kept_with_the_folder());
+        Flow.StepApart("every list of configurations stands in one order and says of each what the others say", () => new RunConfigurationsTests(folders, built), t => t.Every_list_of_configurations_stands_in_one_order_and_says_of_each_what_the_others_say());
+        Flow.StepApart("a copy of a profile that cannot run kept by an earlier Passenger still runs and says it runs without it", () => new RunConfigurationsTests(folders, built), t => t.A_copy_of_a_profile_that_cannot_run_kept_by_an_earlier_Passenger_still_runs_and_says_it_runs_without_it());
+        Flow.StepApart("a debugged program and a script have what they name run before and after them a project among it", () => new RunConfigurationsTests(folders, built), t => t.A_debugged_program_and_a_script_have_what_they_name_run_before_and_after_them_a_project_among_it());
+        Flow.StepApart("one started while another waits for what runs before it leaves each its steps after", () => new RunConfigurationsTests(folders, built), t => t.One_started_while_another_waits_for_what_runs_before_it_leaves_each_its_steps_after());
+        Flow.StepApart("rerun and stop in a window act on the program it shows", () => new RunConfigurationsTests(folders, built), t => t.Rerun_and_Stop_in_a_window_act_on_the_program_it_shows());
+        Flow.StepApart("a program starts while a shell command runs which goes on in its tab", () => new RunConfigurationsTests(folders, built), t => t.A_program_starts_while_a_shell_command_runs_which_goes_on_in_its_tab());
+        Flow.StepApart("the persons own follow the files and folders moved and renamed and Undo takes them back", () => new RunConfigurationsTests(folders, built), t => t.The_persons_own_follow_the_files_and_folders_moved_and_renamed_and_Undo_takes_them_back());
         Flow.StepApart("save as launch profile making launchSettings json follows it without the folders watcher", () => new RunConfigurationsTests(folders, built), t => t.Save_as_launch_profile_making_launchSettings_json_follows_it_without_the_folders_watcher());
         Flow.StepApart("a compose file and a launch profile that come while the solutions projects stay as they were reach the configurations", () => new RunConfigurationsTests(folders, built), t => t.A_compose_file_and_a_launch_profile_that_come_while_the_solutions_projects_stay_as_they_were_reach_the_configurations());
         Flow.StepApart("a program drawing with a terminal package is generated running in the terminal and the person may turn it off", () => new RunConfigurationsTests(folders, built), t => t.A_program_drawing_with_a_terminal_package_is_generated_running_in_the_terminal_and_the_person_may_turn_it_off());
@@ -282,8 +293,378 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
         }
     }
 
-    /// <summary>While a run of a configuration is up, the toolbar, its chooser and Edit Configurations' row say "(running)"
-    /// after its name, and stop saying it once the run has ended.</summary>
+    /// <summary>The toolbar's chooser, Choose and Run, Run Anything, Edit Configurations and an agent's list have the same
+    /// configurations in the same order, a package's scripts last, each saying beside its name why it cannot run here;
+    /// Choose and Run opens on the one chosen. A launch profile that cannot run is greyed with why in Edit Configurations'
+    /// list of them; one of the person's own given it is never greyed, and says everywhere that it runs without it and why,
+    /// as the folder opens again too, until it is given another (#3787).</summary>
+    private void Every_list_of_configurations_stands_in_one_order_and_says_of_each_what_the_others_say()
+    {
+        Write("Hello/Properties/launchSettings.json", """
+            { "profiles": {
+                "Bare": { "commandName": "Project" },
+                "Served": { "commandName": "IISExpress" }
+            } }
+            """);
+        Write("package.json", """{ "name": "site", "scripts": { "dev": "node index.js" } }""");
+        MainWindow window = Keeping();
+        try
+        {
+            Ui.WaitFor(() => Names(window).SequenceEqual(["Hello: Bare", "Hello: Served", "site: dev"]), () => $"the profiles and the script: {string.Join(", ", Names(window))}");
+            Assert.True(window.Perform(AppActions.EditConfigurations));
+            RunConfigurationsDialog dialog = Assert.IsType<RunConfigurationsDialog>(window.RunConfigurationsDialog);
+            Add(dialog);
+            Type(dialog.NameBox, "Mine");
+            int served = dialog.ProfileBox.Items.IndexOf("Served");
+            dialog.ProfileBox.IsDropDownOpen = true;
+            Ui.Settle();
+            ShrinkingRow profile = (dialog.ProfileBox.ContainerFromIndex(served) ?? throw new Xunit.Sdk.XunitException("Served is no row of the launch profiles"))
+                .GetVisualDescendants().OfType<ShrinkingRow>().First();
+            Assert.True(profile.Children.OfType<TextBlock>().Any(t => t.IsVisible && t.Text == LaunchWords.IisExpressProfile.Shown)
+                && ToolTip.GetTip(profile) is string, "A launch profile that cannot run here is listed in Edit Configurations as if it could");
+            dialog.ProfileBox.IsDropDownOpen = false;
+            dialog.ProfileBox.SelectedIndex = served;
+            Ui.Settle();
+            Assert.Contains(LaunchWords.RunsWithoutProfileSentence(LaunchWords.IisExpressProfile).Shown, dialog.Note, StringComparison.Ordinal);
+            string[] edited = [.. dialog.Rows.Select(r => r.Name)];
+            Ui.Click(dialog.OkButton);
+            Ui.Settle();
+            Same(window, edited);
+            window.Close();
+
+            window = Keeping();
+            Ui.WaitFor(() => Names(window).Length == edited.Length, () => $"the configurations again: {string.Join(", ", Names(window))}");
+            Same(window, edited);
+            Assert.True(window.Perform(AppActions.EditConfigurations));
+            dialog = Assert.IsType<RunConfigurationsDialog>(window.RunConfigurationsDialog);
+            Assert.Equal("Mine", dialog.Chosen?.Name);
+            dialog.ProfileBox.SelectedIndex = 0;
+            Ui.Click(dialog.OkButton);
+            Ui.Settle();
+            Assert.True(window.Listed(window.Configuration!).Beside is null, "A configuration given no launch profile still says that it runs without the one before");
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        static void Same(MainWindow window, string[] edited)
+        {
+            string[] names = ["Hello: Bare", "Hello: Served", "Mine", "site: dev"];
+            string?[] beside = [null, LaunchWords.IisExpressProfile.Shown, LaunchWords.RunsWithoutProfile(LaunchWords.IisExpressProfile).Shown, null];
+            Assert.Equal(names, edited);
+            Assert.Equal(names, Names(window));
+            Assert.Equal(beside, window.Configurations.Select(c => window.Listed(c).Beside?.Shown));
+            Assert.True(window.Configuration?.Name == "Mine" && window.WhyNotHere(window.Configuration) is null, "One of the person's own given a launch profile that cannot run here is greyed, so it no longer runs as it did");
+            Ui.Click(window.FindControl<Button>("RunConfigButton")!);
+            ContextMenu chooser = Assert.IsType<ContextMenu>(window.OpenContextMenu);
+            MenuItem[] items = [.. chooser.Items.OfType<MenuItem>().SkipLast(1)];
+            TextBlock[][] shown = [.. items.Select(i => i.Header is ShrinkingRow row ? row.Children.OfType<TextBlock>().ToArray() : [])];
+            Assert.Equal(names, items.Select((i, at) => i.Header as string ?? shown[at][0].Text));
+            Assert.Equal(beside, shown.Select(row => row.Length > 1 ? row[1].Text : null));
+            Assert.Equal([false, true, false, false], shown.Select(row => row.Length > 0 && row[0].Classes.Contains(StyleClasses.Muted)));
+            Assert.Equal([false, false, true, false], items.Select(i => i.IsChecked));
+            string?[] tips = [.. items.Select(i => ToolTip.GetTip(i) as string)];
+            chooser.Close();
+            foreach (string action in (string[])[AppActions.ChooseRunConfiguration, AppActions.RunAnything])
+            {
+                Ui.Run(window, action);
+                RunOffersPopup popup = Assert.IsType<RunOffersPopup>(window.Popup);
+                RunOffer[] offers = [.. popup.Rows.Where(r => r.Configuration is not null)];
+                Assert.Equal(names, offers.Select(r => r.Label.English));
+                Assert.Equal(tips, offers.Select(r => r.Tip?.Shown));
+                Assert.True(offers.Zip(beside).All(o => o.Second is null || o.First.Detail.Shown.Contains(o.Second, StringComparison.Ordinal)), $"{action} says nothing beside a configuration of what the toolbar's list says there");
+                Assert.Equal([false, true, false, false], offers.Select(r => r.IsRefused));
+                Assert.True(popup.Selected?.Configuration?.Name == "Mine", $"{action} opened on {popup.Selected?.Label}, not the configuration chosen, so Enter runs another");
+                if (action == AppActions.ChooseRunConfiguration)
+                {
+                    // Nothing is found to take, so the popup stays as it was and the next Enter is a plain one (#3953).
+                    window.KeyTextInput("no such name");
+                    Ui.WaitFor(() => popup.Rows.Count == 0, "nothing to be found by it");
+                    Ui.Press(window, "shift ENTER");
+                    Assert.Same(popup, window.Popup);
+                    Assert.False(popup.Otherwise, "the next Enter debugs what it should run");
+                }
+                Ui.Press(window, "ESCAPE");
+            }
+        }
+    }
+
+    /// <summary>Debug runs what a program names before it starts and after its session has ended, in the Run window's tabs, a
+    /// generated configuration's as any's, kept as its change; and a .NET project is itself run before another, built first,
+    /// its output in its tab (#3776).</summary>
+    private void A_debugged_program_and_a_script_have_what_they_name_run_before_and_after_them_a_project_among_it()
+    {
+        SharedHello();
+        StepRecord record = new(Path.Combine(settings, "ran.txt"));
+        RunConfiguration Marks(string name) => new() { Name = name, Kind = RunKind.Shell, TypedInPlace = true, Commands = record.Writes(name) };
+        string[] Ran() => record.Lines();
+        MainWindow window = Keeping();
+        try
+        {
+            RunConfiguration hello = window.Configurations.Single(c => c.Name == "Hello");
+            window.Session.Configurations.Set([Marks("Before"), Marks("After"), Marks("Report") with { Before = ["Hello"] }],
+                [hello with { Before = ["Before"], After = ["After"], Source = hello }], "Hello", window.Session.Projects);
+            Assert.True(Ui.Await(window.DebugAsync(), "Hello's session to open", TimeSpan.FromMinutes(2)) is null, $"Hello was not debugged: {window.Status}");
+            Ui.WaitFor(() => Ran().Length == 2, () => $"what runs after Hello's session: {string.Join(", ", Ran())}", TimeSpan.FromMinutes(1));
+            Assert.Equal(["Before", "After"], Ran());
+            Ui.WaitFor(() => !window.IsRunning, "After to end");
+
+            Assert.True(window.SelectConfiguration("Report"));
+            Assert.True(Ui.Await(window.RunAsync(), "Report to start", TimeSpan.FromMinutes(2)) is null, $"Report did not start: {window.Status}");
+            Ui.WaitFor(() => Ran() is [.., "Report"], "Report to run");
+            // Hello as a step has its own run around it.
+            Assert.Equal(["Before", "After", "Before", "After", "Report"], Ran());
+            PartRun step = window.RunParts.Single(p => p.Name == "Hello");
+            Assert.True(step.ExitCode == 0 && step.Console.Document.Snapshot.ToString().Contains("[] in ", StringComparison.Ordinal), $"Hello did not run before Report:\n{step.Console.Document.Snapshot}");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>While Debug of one configuration waits for a step before it, Run starts another, with steps and then without:
+    /// each comes to its own steps after (#3776).</summary>
+    private void One_started_while_another_waits_for_what_runs_before_it_leaves_each_its_steps_after()
+    {
+        SharedHello();
+        StepRecord record = new(Path.Combine(settings, "ran.txt"));
+        string go = Path.Combine(settings, "go");
+        RunConfiguration Marks(string name, string then = "") => new() { Name = name, Kind = RunKind.Shell, TypedInPlace = true, Commands = $"{record.Writes(name)}\n{then}" };
+        MainWindow window = Keeping();
+        try
+        {
+            RunConfiguration hello = window.Configurations.Single(c => c.Name == "Hello");
+            window.Session.Configurations.Set(
+                [
+                    Marks("Waits", OperatingSystem.IsWindows() ? $"while (-not (Test-Path '{go}')) {{ Start-Sleep -Milliseconds 100 }}" : $"while [ ! -f '{go}' ]; do sleep 0.1; done"),
+                    Marks("After Hello"), Marks("After Other"), Marks("Other") with { After = ["After Other"] }, Marks("Plain"),
+                ],
+                [hello with { Before = ["Waits"], After = ["After Hello"], Source = hello }], "Hello", window.Session.Projects);
+            Task<Words?> debugging = window.DebugAsync();
+            Ui.PumpUntil(() => record.Lines() is ["Waits"], "what runs before Hello to run");
+            Assert.True(window.SelectConfiguration("Other"));
+            Assert.True(Ui.Await(window.RunAsync(), "Other to start") is null, $"Other did not start: {window.Status}");
+            Ui.PumpUntil(() => record.Lines().Length == 3 && window.RunParts.Single(p => p.Name == "After Other").State == PartState.Ended, "what runs after Other to run and end");
+            Assert.Equal(["Waits", "Other", "After Other"], record.Lines());
+            Assert.True(window.SelectConfiguration("Plain"));
+            Assert.True(Ui.Await(window.RunAsync(), "Plain to start") is null, $"Plain did not start: {window.Status}");
+            Ui.PumpUntil(() => record.Lines().Length == 4 && !window.Runner.IsRunning, "Plain to run");
+            File.WriteAllText(go, string.Empty);
+            Assert.True(Ui.Await(debugging, "Hello's session to open", TimeSpan.FromMinutes(2)) is null, $"Hello was not debugged: {window.Status}");
+            Ui.WaitFor(() => record.Lines().Length == 5, () => $"what runs after Hello's session: {string.Join(", ", record.Lines())}", TimeSpan.FromMinutes(1));
+            Assert.Equal("After Hello", record.Lines()[^1]);
+            Ui.WaitFor(() => !window.IsRunning, "After Hello to end");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>Rerun's and Stop's keys in the Run and the Debug window act on the program the window shows (#3809), whichever
+    /// configuration is chosen since and whatever else runs, which goes on.</summary>
+    private void Rerun_and_Stop_in_a_window_act_on_the_program_it_shows()
+    {
+        SharedHello();
+        StepRecord record = new(Path.Combine(settings, "ran.txt"));
+        MainWindow window = Keeping();
+        try
+        {
+            window.Session.Configurations.Set(
+                [
+                    new() { Name = "Other", Kind = RunKind.Shell, TypedInPlace = true, Commands = record.Writes("Other") },
+                    new() { Name = "Waits", Kind = RunKind.Shell, TypedInPlace = true, Commands = OperatingSystem.IsWindows() ? "Start-Sleep 600" : "sleep 600" },
+                ], "Hello", window.Session.Projects);
+            Assert.True(Ui.Await(window.RunAsync(), "Hello to start", TimeSpan.FromMinutes(2)) is null, $"Hello did not start: {window.Status}");
+            Ui.WaitFor(() => window.Runner.Ended.IsCompleted, "Hello to end");
+            int? hello = window.Runner.ProcessId;
+            Assert.True(window.SelectConfiguration("Other"));
+            Keys(ToolWindowIds.Run, AppActions.Rerun);
+            Ui.WaitFor(() => window.Runner.ProcessId != hello && window.Runner.Ended.IsCompleted, () => $"Rerun in the Run window to run Hello, which it shows, again: {window.Status}", TimeSpan.FromMinutes(1));
+            Assert.Empty(record.Lines());
+
+            Assert.True(window.SelectConfiguration("Waits"));
+            Assert.True(Ui.Await(window.RunAsync(), "Waits to start") is null, $"Waits did not start: {window.Status}");
+            PartRun waits = window.RunParts.Single(p => p.Name == "Waits");
+            window.Debugger.Breakpoints.Toggle(PathNames.Canonical(Path.Combine(folder, "Hello/Program.cs")), 0);
+            Assert.True(window.SelectConfiguration("Hello"));
+            Assert.True(Ui.Await(window.DebugAsync(), "Hello's session to open", TimeSpan.FromMinutes(2)) is null, $"Hello was not debugged: {window.Status}");
+            DebugSession session = Stopped(null);
+            Assert.True(window.SelectConfiguration("Other"));
+            Keys(ToolWindowIds.Debug, AppActions.Rerun);
+            session = Stopped(session);
+            Keys(ToolWindowIds.Debug, AppActions.Stop);
+            Ui.WaitFor(() => session.State == DebugState.Ended && !window.Debugger.IsDebugging, "Stop in the Debug window to end Hello");
+            Ui.Settle();
+            Assert.True(waits.IsRunning, "Stop in the Debug window ended what the Run window shows too");
+            Assert.Empty(record.Lines());
+            window.Perform(AppActions.Stop);
+            Ui.WaitFor(() => !window.IsRunning, "the toolbar's Stop to end what runs");
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        void Keys(string tool, string action)
+        {
+            window.EditorArea.CodeEditor.Focus();
+            Ui.Run(window, tool == ToolWindowIds.Run ? AppActions.ShowRun : AppActions.ShowDebug);
+            Assert.Equal(tool, window.Actions.Context().ToolWindow?.Id);
+            Ui.Press(window, Ui.Shortcut(action), settle: false);
+        }
+
+        DebugSession Stopped(DebugSession? before)
+        {
+            Ui.WaitFor(() => window.Debugger.Session is { State: DebugState.Paused } now && now != before, () => $"Hello to stop at its breakpoint{(before is null ? string.Empty : " again")}: {window.Status}", TimeSpan.FromMinutes(2));
+            return window.Debugger.Session!;
+        }
+    }
+
+    /// <summary>Run of a project while a shell command runs starts it in the Run window's console, the command going on in a tab
+    /// beside it, its process the same, and Stop ends both (#3809).</summary>
+    private void A_program_starts_while_a_shell_command_runs_which_goes_on_in_its_tab()
+    {
+        SharedHello();
+        MainWindow window = Keeping();
+        try
+        {
+            window.Session.Configurations.Set([new() { Name = "Waits", Kind = RunKind.Shell, TypedInPlace = true, Commands = OperatingSystem.IsWindows() ? "'waiting'; Start-Sleep 600" : "echo waiting; sleep 600" }],
+                "Waits", window.Session.Projects);
+            Assert.True(Ui.Await(window.RunAsync(), "Waits to start") is null, $"Waits did not start: {window.Status}");
+            int? waits = window.RunParts.SingleOrDefault(p => p.Name == "Waits")?.ProcessId;
+            Assert.True(window.SelectConfiguration("Hello"));
+            Assert.True(Ui.Await(window.RunAsync(), "Hello to start", TimeSpan.FromMinutes(2)) is null, $"Hello did not start while a shell command ran: {window.Status}");
+            Ui.WaitFor(() => window.Runner.Ended.IsCompleted && window.BottomPanel.Run.Document.Snapshot.ToString().Contains("[] in ", StringComparison.Ordinal),
+                () => $"Hello to run in the Run window's console: {window.BottomPanel.Run.Document.Snapshot}");
+            Assert.Equal(["Hello", "Waits"], window.BottomPanel.RunWindow.Parts.Select(p => p.Name));
+            Assert.True(window.BottomPanel.RunWindow.ShownPart?.Name == "Hello", "The Run window does not show what was just started");
+            Assert.True(window.RunParts.Single(p => p.Name == "Waits") is { IsRunning: true } still && still.ProcessId == waits, "The shell command did not go on as the program started");
+            window.Perform(AppActions.Stop);
+            Ui.WaitFor(() => !window.IsRunning, "Stop to end the shell command too");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>A script, a Compose file, an env file, a folder a program works in and a project moved or renamed in the
+    /// Explorer are named where they are now by the person's own configurations and their changes to a generated one, which
+    /// one Undo each takes back with the move, and what the folder keeps is as the window has it (#3776).</summary>
+    private void The_persons_own_follow_the_files_and_folders_moved_and_renamed_and_Undo_takes_them_back()
+    {
+        Write("seed.sh", "echo seeded\n");
+        Write("data/rows.csv", "1\n");
+        Write("deploy/compose.yaml", "services: {}\n");
+        Write("deploy/shop.env", "A=1\n");
+        Write("kept/here.txt", "\n");
+        string At(string path) => PathNames.Canonical(Path.Combine(folder, path));
+        MainWindow window = Keeping();
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        try
+        {
+            RunConfiguration hello = window.Configurations.Single(c => c.Name == "Hello");
+            window.Session.Configurations.Set(
+                [
+                    new() { Name = "Seeds", Kind = RunKind.Shell, ScriptFile = At("seed.sh"), WorkingDirectory = "data" },
+                    new() { Name = "Stack", Kind = RunKind.Compose, ComposeFiles = [At("deploy/compose.yaml")], EnvFiles = [At("deploy/shop.env")] },
+                    new() { Name = "Mine", Project = At("Hello/Hello.csproj"), WorkingDirectory = "../data" },
+                ],
+                [hello with { WorkingDirectory = "../data", Source = hello }], "Mine", window.Session.Projects);
+
+            Put("seed.sh");
+            Assert.Equal((At("kept/seed.sh"), "data"), Script());
+            Put("data");
+            Assert.Equal((At("kept/seed.sh"), "kept/data"), Script());
+            Assert.Equal(["../kept/data", "../kept/data"], [Named("Mine").WorkingDirectory, Named("Hello").WorkingDirectory]);
+            Assert.True(Ui.Await(window.RenameAsync(At("deploy"), "stack"), "the folder's rename") is null, window.Status);
+            Assert.Equal([At("stack/compose.yaml"), At("stack/shop.env")], [.. Named("Stack").ComposeFiles, .. Named("Stack").EnvFiles]);
+            Assert.True(Ui.Await(window.RenameProjectAsync(At("Hello/Hello.csproj"), "World"), "the project's rename") is null, window.Status);
+            Ui.WaitFor(() => window.Listed(Named("Mine")).WhyNot is null, () => $"Mine to run the project by its new name: {window.Listed(Named("Mine")).WhyNot}");
+            Assert.Equal((At("Hello/World.csproj"), "../kept/data", "Mine"), (Named("Mine").Project, Named("Mine").WorkingDirectory, window.Configuration?.Name));
+
+            Undone("Hello/Hello.csproj");
+            Assert.Equal(At("Hello/Hello.csproj"), Named("Mine").Project);
+            Undone("deploy/compose.yaml");
+            Assert.Equal([At("deploy/compose.yaml"), At("deploy/shop.env")], [.. Named("Stack").ComposeFiles, .. Named("Stack").EnvFiles]);
+            Undone("data/rows.csv");
+            Assert.Equal((At("kept/seed.sh"), "data"), Script());
+            Assert.Equal(["../data", "../data"], [Named("Mine").WorkingDirectory, Named("Hello").WorkingDirectory]);
+            window.Close();
+
+            window = Keeping();
+            Assert.Equal((At("kept/seed.sh"), "data"), Script());
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        RunConfiguration Named(string name) => window.Configurations.Single(c => c.Name == name);
+
+        (string, string) Script() => (Named("Seeds").ScriptFile, Named("Seeds").WorkingDirectory);
+
+        void Put(string path) => Assert.True(Ui.Await(window.PutAsync([At(path)], At("kept"), copy: false), $"{path}'s move").Count == 1, window.Status);
+
+        void Undone(string back)
+        {
+            window.ExplorerView.Reveal(At("Hello/Program.cs"));
+            Ui.Settle();
+            Ui.ClickRow(window, window.ExplorerView.Tree.Rows.First(r => r.Path == At("Hello/Program.cs")));
+            Ui.Run(window, Passenger.Editor.EditorActions.Undo);
+            Ui.WaitFor(() => File.Exists(At(back)), () => $"Undo to put {back} back ({window.Status})");
+            Ui.Settle();
+        }
+    }
+
+    /// <summary>A person's copy of a launch profile that cannot run here, as Passenger 0.5.10 kept it, runs its project as it
+    /// did there: it is chosen and not greyed, and its run says first, as its row and an agent's do, that it runs without
+    /// the profile and why.</summary>
+    private void A_copy_of_a_profile_that_cannot_run_kept_by_an_earlier_Passenger_still_runs_and_says_it_runs_without_it()
+    {
+        SharedHello();
+        Write("Hello/Properties/launchSettings.json", """{ "profiles": { "IIS Express": { "commandName": "IISExpress", "environmentVariables": { "GREETING": "Hi" } } } }""");
+        const string Name = "Hello: IIS Express (1)";
+        TestFolders.Write(ProjectState.FolderOf(settings, PathNames.Canonical(folder)), ProjectState.RunConfigurationsFile, $$"""
+            {
+              "version": 3,
+              "configurations": [
+                {
+                  "name": "{{Name}}", "kind": "Project", "project": "Hello/Hello.csproj", "script": "", "aspire": false, "linkedAppHosts": [], "packaged": false,
+                  "framework": "", "launchProfile": "IIS Express", "program": "", "arguments": "again", "environment": { "GREETING": "Hi" }, "workingDirectory": "",
+                  "buildBeforeLaunch": true, "buildConfiguration": "", "console": "Internal", "launchBrowser": false, "browserUrl": "", "browser": "",
+                  "mode": "Fast", "telemetry": false, "starts": [], "shared": true
+                }
+              ],
+              "edits": {},
+              "selected": "{{Name}}",
+              "recentCommands": []
+            }
+            """);
+        MainWindow window = Keeping();
+        try
+        {
+            Assert.Equal(Name, window.Configuration?.Name);
+            ListedConfiguration listed = window.Listed(window.Configuration!);
+            Assert.True(listed.WhyNot is null && listed.State == LaunchWords.RunsWithoutProfile(LaunchWords.IisExpressProfile).English, $"The copy reads '{listed.State}'");
+            Ui.Launched(window, window.RunAsync(), "the copy to start", TimeSpan.FromMinutes(2));
+            Ui.WaitFor(() => window.Runner.Ended.IsCompleted, "the copy to end");
+            string[] lines = [.. window.BottomPanel.Run.Document.Snapshot.ToString().Split('\n').Select(l => l.TrimEnd('\r')).Where(l => l.Length > 0)];
+            Assert.Equal(LaunchWords.NamedRunsWithoutProfile(Passenger.Core.Words.Verbatim(Name), LaunchWords.IisExpressProfile).Shown, lines[0]);
+            Assert.True(lines.Any(l => l.StartsWith("Hi [again] in ", StringComparison.Ordinal)), $"The copy did not run its project as it did:\n{string.Join('\n', lines)}");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>While a run of a configuration is up, the toolbar's tip, its chooser, Choose and Run and Edit Configurations' row
+    /// say "(running)" after its name, as an agent is told it, and stop saying it once the run has ended; the toolbar keeps the name alone, and no button on it stands
+    /// elsewhere than before the run, during it or after (#3632).</summary>
     private void A_configuration_says_it_is_running_in_the_toolbar_its_chooser_and_Edit_Configurations_while_a_run_of_it_is_up()
     {
         // Hello made a program that runs until stopped, which it never is otherwise.
@@ -292,15 +673,24 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
         MainWindow window = Keeping();
         TextBlock shown = window.FindControl<TextBlock>("RunConfigName")!;
         Ui.WaitFor(() => shown.Text == "Hello", $"the project's configuration to be chosen: {shown.Text}");
+        Button chosen = window.FindControl<Button>("RunConfigButton")!;
+        string running = LaunchWords.RunningRow(Passenger.Core.Words.Verbatim("Hello")).Shown;
+        Ui.Settle();
+        Dictionary<string, Rect> before = Stands();
         try
         {
             Ui.Launched(window, window.RunAsync(), "Hello to start", TimeSpan.FromMinutes(2));
-            Ui.WaitFor(() => shown.Text == "Hello (running)", $"the toolbar to say Hello runs: {shown.Text}");
-            Ui.Click(window.FindControl<Button>("RunConfigButton")!);
+            Ui.WaitFor(() => Ui.WordsOf(chosen, ToolTip.TipProperty) == running, () => $"the toolbar's tip to say Hello runs: {Ui.WordsOf(chosen, ToolTip.TipProperty)}");
+            Moved("as a program starts");
+            Ui.Click(chosen);
             ContextMenu chooser = Assert.IsType<ContextMenu>(window.OpenContextMenu);
             Assert.Equal(["Hello (running)", "Edit Configurations…"], chooser.Items.OfType<MenuItem>().Select(i => i.Header as string));
-            Ui.Click(chooser.Items.OfType<MenuItem>().Last());
             chooser.Close();
+            Assert.Equal("running", window.Listed(window.Configuration!).State);
+            Ui.Run(window, AppActions.ChooseRunConfiguration);
+            Assert.Equal("Hello (running)", Assert.IsType<RunOffersPopup>(window.Popup).Selected?.Label.English);
+            Ui.Press(window, "ESCAPE");
+            Assert.True(window.Perform(AppActions.EditConfigurations));
             RunConfigurationsDialog dialog = Assert.IsType<RunConfigurationsDialog>(window.RunConfigurationsDialog);
             Ui.Settle();
             string[] texts = [.. dialog.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text ?? string.Empty)];
@@ -315,8 +705,21 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
             window.Perform(AppActions.Stop);
             Ui.WaitFor(() => !window.IsRunning, "Hello to stop");
         }
-        Ui.WaitFor(() => shown.Text == "Hello", $"the toolbar to stop saying Hello runs: {shown.Text}");
+        Ui.WaitFor(() => Ui.WordsOf(chosen, ToolTip.TipProperty) != running, "the toolbar's tip to stop saying Hello runs");
+        Moved("as a program ends");
         window.Close();
+
+        Dictionary<string, Rect> Stands() => window.GetVisualDescendants().OfType<Button>()
+            .Where(b => b.IsEffectivelyVisible && b.Name is { Length: > 0 } && b.GetVisualAncestors().Any(a => a.Name is "ToolbarStart" or "ToolbarEnd"))
+            .ToDictionary(b => b.Name!, b => new Rect(b.TranslatePoint(default, window)!.Value, b.Bounds.Size));
+
+        void Moved(string when)
+        {
+            Ui.Settle();
+            Dictionary<string, Rect> now = Stands();
+            string[] moved = [.. before.Where(b => !now.TryGetValue(b.Key, out Rect at) || at != b.Value).Select(b => b.Key)];
+            Assert.True(before.Count > 5 && moved.Length == 0, $"The toolbar's {string.Join(", ", moved)} stand elsewhere {when}, of {before.Count} buttons");
+        }
     }
 
     private void A_configuration_added_in_the_dialog_runs_with_what_was_typed_and_is_there_when_the_folder_opens_again()
@@ -745,6 +1148,36 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
             greet = window.Configurations.Single(c => c.Name == "Hello: Greet");
             Assert.True((greet.Arguments, greet.Environment.GetValueOrDefault("NEW"), greet.Console) == ("--name \"Grace Hopper\"", "1", ConsoleKind.Terminal),
                 $"Undo did not put the configuration's changes back over its launch profile: {greet.Arguments}, NEW={greet.Environment.GetValueOrDefault("NEW")}, {greet.Console}");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>A person's own run of several parts is among the solution's in the dialog, and stays there alone once another configuration was saved as a launch profile
+    /// from it: the dialog closes, which refuses two of one name (#3952).</summary>
+    private void A_run_of_several_parts_is_listed_once_after_another_is_saved_as_a_launch_profile()
+    {
+        SharedHello();
+        Write("Hello/Properties/launchSettings.json", Profiles);
+        MainWindow window = Keeping();
+        try
+        {
+            // A command is what a solution's own file can't hold, so the run is kept with the person's.
+            RunPart part = new(string.Empty, ProjectLaunchAction.Start, string.Empty) { Kind = RunPartKind.Command, Command = "echo one", Name = "One" };
+            window.Session.Configurations.SetOwnRuns([new RunConfiguration { Name = "Both", Kind = RunKind.Projects, Starts = [part] }]);
+            RunConfigurationsDialog dialog = window.ShowRunConfigurations();
+            string[] listed = [.. dialog.Rows.Select(r => r.Name)];
+            Assert.Single(listed, "Both");
+            Add(dialog);
+            Type(dialog.NameBox, "Hello: Staging");
+            Ui.Click(dialog.SaveAsProfileButton);
+            Assert.True(dialog.Problem.Length == 0, $"Save as Launch Profile was refused: {dialog.Problem}");
+            Assert.Equal(listed.Append("Hello: Staging").Order(StringComparer.Ordinal), dialog.Rows.Select(r => r.Name).Order(StringComparer.Ordinal));
+            Ui.Click(dialog.OkButton);
+            Assert.True(window.RunConfigurationsDialog is null, $"OK left the dialog open: {dialog.Problem}");
+            Assert.Single(Names(window), "Both");
         }
         finally
         {
@@ -1484,7 +1917,7 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
             Assert.Equal("Game.2dog", dialog.Chosen?.Name);
             Assert.True(dialog.KindText.Text == ".NET Project", $"The host's configuration shows as a {dialog.KindText.Text}, so its fields are Godot's");
             Add(dialog);
-            dialog.ProjectBox.SelectedItem = dialog.ProjectBox.Items.OfType<Passenger.Workspace.ProjectModel>().Single(p => p.Name == "Game.2dog");
+            dialog.ProjectBox.SelectedItem = dialog.ProjectBox.Items.OfType<ListedProject>().Single(p => p.Project.Name == "Game.2dog");
             Ui.Settle();
             Assert.True(dialog.KindText.Text == ".NET Project", $"A .NET Project added for the host shows as a {dialog.KindText.Text}, so it would run Godot");
             Type(dialog.NameBox, "Host");
@@ -1711,7 +2144,7 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
     {
         Ui.Click(dialog.AddButton);
         ContextMenu kinds = Assert.IsType<ContextMenu>(dialog.AddMenu);
-        Assert.Equal([".NET Project", RunConfigurationsDialog.SeveralParts.English, "Docker Compose", "Dockerfile", "SDK Container"], kinds.Items.OfType<MenuItem>().Select(i => (string?)i.Header));
+        Assert.Equal([".NET Project", LaunchWords.ShellKind.English, RunConfigurationsDialog.SeveralParts.English, "Docker Compose", "Dockerfile", "SDK Container"], kinds.Items.OfType<MenuItem>().Select(i => (string?)i.Header));
         Ui.Click(kinds.Items.OfType<MenuItem>().First());
     }
 

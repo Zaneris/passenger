@@ -73,7 +73,7 @@ public sealed class DataBreakpointTests : IClassFixture<RestoredFolders>, IDispo
         + "\n"
         + "sealed class Counter\n"
         + "{\n"
-        + "    private int count;\n"
+        + "    private int count, first, second, third, fourth;\n"
         + "\n"
         + "    public int Count => count;\n"
         + "\n"
@@ -120,6 +120,11 @@ public sealed class DataBreakpointTests : IClassFixture<RestoredFolders>, IDispo
             t.The_breakpoints_window_lists_a_data_breakpoint_and_removing_it_there_lets_the_program_run_past_the_writes();
             OpenWindows.CloseAll();
         });
+        Flow.StepApart<DataBreakpointTests>("a fifth data breakpoint turned on again is refused alone and the four watched stay so", () => new DataBreakpointTests(folders), t =>
+        {
+            t.A_fifth_data_breakpoint_turned_on_again_is_refused_alone_and_the_four_watched_stay_so();
+            OpenWindows.CloseAll();
+        });
         Flow.StepApart<DataBreakpointTests>("a condition typed for a data breakpoint in the Breakpoints window decides which write stops", () => new DataBreakpointTests(folders), t =>
         {
             t.A_condition_typed_for_a_data_breakpoint_in_the_breakpoints_window_decides_which_write_stops();
@@ -139,12 +144,12 @@ public sealed class DataBreakpointTests : IClassFixture<RestoredFolders>, IDispo
         CodeEditor editor = window.EditorArea.CodeEditor;
         Passenger.App.ToolWindows.DebugModel view = PausedAtReady(window);
         VariableNode count = Member(view, "counter", "count");
-        Assert.Equal(DataWatchOffer.Set, Offered(window, view, count).Item.Header as string);
-        Ui.ChooseFromMenu(window.DebugWindow.VariablesList, DataWatchOffer.Set);
+        Assert.Equal(DebuggingWords.SetDataBreakpoint.Shown, Offered(window, view, count).Item.Header as string);
+        Ui.ChooseFromMenu(window.DebugWindow.VariablesList, DebuggingWords.SetDataBreakpoint.Shown);
         DataBreakpoint watched = Assert.Single(window.Debugger.Breakpoints.Data);
         Assert.StartsWith("count on counter", watched.Location, StringComparison.Ordinal);
         Ui.WaitFor(() => watched.Status == BreakpointStatus.Bound, $"the debugger to take the data breakpoint, not to say {watched.Message}");
-        Assert.Equal(DataWatchOffer.Remove, Offered(window, view, Member(view, "counter", "count")).Item.Header as string);
+        Assert.Equal(DebuggingWords.RemoveDataBreakpoint.Shown, Offered(window, view, Member(view, "counter", "count")).Item.Header as string);
 
         // Set(0) writes the value the field has, which does not stop it; Set(2) changes it, after the collection.
         Ui.Run(window, AppActions.Resume);
@@ -155,15 +160,15 @@ public sealed class DataBreakpointTests : IClassFixture<RestoredFolders>, IDispo
             $"The collection before the write moved nothing, so it did not test that the watch holds through one: {console}");
         Ui.WaitFor(() => editor.LineMarks.Contains(new LineMark(Writes, LineMarkKind.ExecutionPoint)), "the execution point at the line that wrote the field");
         Ui.WaitFor(() => Value(window, "value") == "2", "the stop at Set(2), past Set(0)'s write of the same value");
-        Assert.Contains("Data Breakpoint Hit: count on counter", window.Status, StringComparison.Ordinal);
-        Assert.Contains("Previous Value: 0, New Value: 2", window.Status, StringComparison.Ordinal);
+        Says(window, "Data Breakpoint Hit: count on counter");
+        Says(window, "Previous Value: 0, New Value: 2");
 
         Ui.Run(window, AppActions.StepOver);
         Ui.WaitFor(() => editor.LineMarks.Contains(new LineMark(Writes + 1, LineMarkKind.ExecutionPoint)), "the step to the line after the write");
 
         Ui.Run(window, AppActions.Resume);
         Ui.WaitFor(() => Value(window, "value") == "3", "the stop at the next write that changes count");
-        Assert.Contains("Previous Value: 2, New Value: 3", window.Status, StringComparison.Ordinal);
+        Says(window, "Previous Value: 2, New Value: 3");
         Ui.Run(window, AppActions.Stop);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
         // The object was that session's: the breakpoint goes with it.
@@ -180,7 +185,7 @@ public sealed class DataBreakpointTests : IClassFixture<RestoredFolders>, IDispo
         CodeEditor editor = window.EditorArea.CodeEditor;
         Passenger.App.ToolWindows.DebugModel view = PausedAtReady(window);
         window.DebugWindow.VariablesList.SelectedItem = Member(view, "counter", "count");
-        Ui.ChooseFromMenu(window.DebugWindow.VariablesList, DataWatchOffer.Set);
+        Ui.ChooseFromMenu(window.DebugWindow.VariablesList, DebuggingWords.SetDataBreakpoint.Shown);
         DataBreakpoint watched = Assert.Single(window.Debugger.Breakpoints.Data);
         Ui.WaitFor(() => watched.Status == BreakpointStatus.Bound, $"the debugger to take the data breakpoint, not to say {watched.Message}");
         Ui.Run(window, AppActions.Resume);
@@ -206,7 +211,7 @@ public sealed class DataBreakpointTests : IClassFixture<RestoredFolders>, IDispo
         MainWindow window = Open();
         Passenger.App.ToolWindows.DebugModel view = PausedAtReady(window);
         window.DebugWindow.VariablesList.SelectedItem = Member(view, "counter", "count");
-        Ui.ChooseFromMenu(window.DebugWindow.VariablesList, DataWatchOffer.Set);
+        Ui.ChooseFromMenu(window.DebugWindow.VariablesList, DebuggingWords.SetDataBreakpoint.Shown);
         DataBreakpoint watched = Assert.Single(window.Debugger.Breakpoints.Data);
 
         Ui.Run(window, AppActions.ViewBreakpoints);
@@ -231,13 +236,48 @@ public sealed class DataBreakpointTests : IClassFixture<RestoredFolders>, IDispo
         window.Close();
     }
 
+    /// <summary>Four data breakpoints watched, the first turned off, a fifth set in its place and the first turned on again (#4183): that one
+    /// is refused, though it is the first of the list, and the other four stay watched.</summary>
+    private void A_fifth_data_breakpoint_turned_on_again_is_refused_alone_and_the_four_watched_stay_so()
+    {
+        Assert.SkipUnless(Watches, OnlyOnWindowsX64);
+        MainWindow window = Open();
+        Passenger.App.ToolWindows.DebugModel view = PausedAtReady(window);
+        BreakpointStore breakpoints = window.Debugger.Breakpoints;
+        foreach (string field in (string[])["count", "first", "second", "third"])
+        {
+            Watch(field);
+        }
+        DataBreakpoint off = breakpoints.Data[0];
+        breakpoints.ToggleEnabled(off);
+        Ui.Settle();
+        Watch("fourth");
+        breakpoints.ToggleEnabled(off);
+        Ui.WaitFor(() => off.Status == BreakpointStatus.Invalid, () => $"the fifth to be refused (they are {Watched()})");
+        Ui.Settle();
+        Assert.True(breakpoints.Data.Skip(1).All(d => d.Status == BreakpointStatus.Bound), $"The four watched didn't stay so as a fifth was turned on: {Watched()}");
+        Ui.Run(window, AppActions.Stop);
+        Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
+        window.Close();
+
+        void Watch(string field)
+        {
+            window.DebugWindow.VariablesList.SelectedItem = Member(view, "counter", field);
+            Ui.ChooseFromMenu(window.DebugWindow.VariablesList, DebuggingWords.SetDataBreakpoint.Shown);
+            DataBreakpoint set = breakpoints.Data[^1];
+            Ui.WaitFor(() => set.Status == BreakpointStatus.Bound, () => $"{field} to be watched (they are {Watched()})");
+        }
+
+        string Watched() => string.Join("; ", breakpoints.Data.Select(d => $"{d.Location}: {d.Status} {d.Message}"));
+    }
+
     private void A_condition_typed_for_a_data_breakpoint_in_the_breakpoints_window_decides_which_write_stops()
     {
         Assert.SkipUnless(Watches, OnlyOnWindowsX64);
         MainWindow window = Open();
         Passenger.App.ToolWindows.DebugModel view = PausedAtReady(window);
         window.DebugWindow.VariablesList.SelectedItem = Member(view, "counter", "count");
-        Ui.ChooseFromMenu(window.DebugWindow.VariablesList, DataWatchOffer.Set);
+        Ui.ChooseFromMenu(window.DebugWindow.VariablesList, DebuggingWords.SetDataBreakpoint.Shown);
         DataBreakpoint watched = Assert.Single(window.Debugger.Breakpoints.Data);
 
         Ui.Run(window, AppActions.ViewBreakpoints);
@@ -251,7 +291,7 @@ public sealed class DataBreakpointTests : IClassFixture<RestoredFolders>, IDispo
         Ui.Run(window, AppActions.Resume);
         Ui.WaitFor(() => window.Debugger.Session?.StopReason == "data breakpoint" || window.Debugger.Session?.State == DebugState.Ended, "the stop the condition allows");
         Ui.WaitFor(() => Value(window, "value") == "3", "the stop at Set(3), the write of 2 passed by the condition");
-        Assert.Contains("Previous Value: 2, New Value: 3", window.Status, StringComparison.Ordinal);
+        Says(window, "Previous Value: 2, New Value: 3");
         Ui.Run(window, AppActions.Stop);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
         window.Close();
@@ -265,7 +305,7 @@ public sealed class DataBreakpointTests : IClassFixture<RestoredFolders>, IDispo
         MainWindow window = Open();
         Passenger.App.ToolWindows.DebugModel view = PausedAtReady(window);
         window.DebugWindow.VariablesList.SelectedItem = Member(view, "counter", "count");
-        Ui.ChooseFromMenu(window.DebugWindow.VariablesList, DataWatchOffer.Set);
+        Ui.ChooseFromMenu(window.DebugWindow.VariablesList, DebuggingWords.SetDataBreakpoint.Shown);
         DataBreakpoint watched = Assert.Single(window.Debugger.Breakpoints.Data);
 
         Ui.Run(window, AppActions.ViewBreakpoints);
@@ -316,11 +356,15 @@ public sealed class DataBreakpointTests : IClassFixture<RestoredFolders>, IDispo
         ContextMenu menu = window.DebugWindow.VariablesList.ContextMenu ?? throw new InvalidOperationException("The row has no menu");
         window.DebugWindow.VariablesList.RaiseEvent(new ContextRequestedEventArgs());
         Ui.Settle();
-        MenuItem item = menu.Items.OfType<MenuItem>().Last();
+        MenuItem item = menu.Items.OfType<MenuItem>().Single(i => i.Header as string == DebuggingWords.SetDataBreakpoint.Shown || i.Header as string == DebuggingWords.RemoveDataBreakpoint.Shown);
         menu.Close();
         Ui.Settle();
         return (item, ToolTip.GetTip(item) as string);
     }
+
+    /// <summary>The status bar comes to say a stop, told once it is read whole: its values show before that.</summary>
+    private static void Says(MainWindow window, string stop) =>
+        Ui.WaitFor(() => window.Status?.Contains(stop, StringComparison.Ordinal) == true, () => $"the status bar to say \"{stop}\", which says: {window.Status}");
 
     private static string? Value(MainWindow window, string name) =>
         window.BottomPanel.Debug.Tree.Rows.FirstOrDefault(r => r.Depth == 0 && r.Name == name)?.Value;

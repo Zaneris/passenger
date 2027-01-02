@@ -7,6 +7,7 @@ using Passenger.App;
 using Passenger.App.Settings;
 using Passenger.App.ToolWindows;
 using Passenger.App.Vcs;
+using Passenger.Core;
 using Passenger.Editor;
 
 namespace Passenger.Tests;
@@ -40,6 +41,7 @@ public sealed class DiffCardTests : IDisposable
     public void A_diffs_side_of_the_file_shows_a_names_card_and_goes_to_its_declaration_as_the_editor_does()
     {
         Flow.StepApart<DiffCardTests>("resting on a name in a diffs side of the file shows its card and on the last commits side none", t => t.Resting_on_a_name_in_a_diffs_side_of_the_file_shows_its_card_and_on_the_last_commits_side_none());
+        Flow.StepApart<DiffCardTests>("local historys diff shows the card goes to the declaration and jumps to the source as any diff does", t => t.Local_Historys_diff_shows_the_card_goes_to_the_declaration_and_jumps_to_the_source_as_any_diff_does());
         Flow.StepApart<DiffCardTests>("go to declaration on a diffs side of the file by click and keys lands at the declaration", t => t.Go_to_declaration_on_a_diffs_side_of_the_file_by_click_and_keys_lands_at_the_declaration());
     }
 
@@ -81,6 +83,44 @@ public sealed class DiffCardTests : IDisposable
         finally
         {
             window.ApplySettings(new AppSettings());
+            window.Close();
+        }
+    }
+
+    /// <summary>Local History's diff is wired as every diff is (#3808): resting on a name in the side that is the file shows its
+    /// card, Go to Declaration's keys go from there, and F4 jumps to the source at the caret's line.</summary>
+    private void Local_Historys_diff_shows_the_card_goes_to_the_declaration_and_jumps_to_the_source_as_any_diff_does()
+    {
+        MainWindow window = Ui.OpenFolder(folder);
+        try
+        {
+            string shop = PathNames.Canonical(Path.Combine(folder, "Shop.cs"));
+            window.OpenFile(shop);
+            Ui.Settle();
+            Typing.Replace(window, "3.5m", "4.5m");
+            Ui.Run(window, AppActions.Save);
+            Passenger.App.History.HistoryTab history = window.ShowLocalHistory(shop) ?? throw new Xunit.Sdk.XunitException($"No Local History: {window.Status}");
+            Ui.Landed(() => history.Diff is { IsEditable: true }, "the diff of the save with the file now");
+            DiffView view = history.Diff!;
+            Rest(view.Right, "Price(3)");
+            Ui.WaitFor(() => window.Assist.HoverText?.Contains("decimal Shop.Price(int count)", StringComparison.Ordinal) == true,
+                () => $"Price's card over the file's side of Local History's diff, where the card says [{window.Assist.HoverText}]");
+            Assert.True(TopLevel.GetTopLevel(window.Assist.HoverCard!) == TopLevel.GetTopLevel(view), "Price's card over Local History's diff is drawn in another window");
+
+            int call = view.Right.Document.Snapshot.ToString().IndexOf("Price(3)", StringComparison.Ordinal);
+            foreach ((string key, int line) in (ReadOnlySpan<(string, int)>)[("F4", 5), (Ui.Shortcut(AppActions.GoToDeclaration), 3)])
+            {
+                window.EditorArea.CodeEditor.GoTo(new Passenger.Text.TextPosition(0, 0));
+                view.Right.Focus();
+                view.Right.GoTo(view.Right.Document.Snapshot.GetPosition(call + 2));
+                Ui.Landed(() => view.Right.IsKeyboardFocusWithin, "the diff's side of the file to have the keys");
+                Ui.Press(window, key);
+                Ui.WaitFor(() => window.EditorArea.CodeEditor is { IsKeyboardFocusWithin: true, CaretPosition.Line: var at } && at == line,
+                    () => $"{key} in Local History's diff to land on Shop.cs's line {line + 1}, where the editor's caret is on line {window.EditorArea.CodeEditor.CaretPosition.Line + 1}, saying {window.Status}");
+            }
+        }
+        finally
+        {
             window.Close();
         }
     }

@@ -43,6 +43,7 @@ public sealed class McpReachTests : McpRig
         await Flow.StepApartAsync("an agent is refused a file outside the open folder by its path or by dots and the file is left as it was", () => new McpReachTests(), t => t.An_agent_is_refused_a_file_outside_the_open_folder_by_its_path_or_by_dots_and_the_file_is_left_as_it_was());
         await Flow.StepApartAsync("an agent is refused a file outside the open folder through a link in it and finds or replaces nothing there", () => new McpReachTests(), t => t.An_agent_is_refused_a_file_outside_the_open_folder_through_a_link_in_it_and_finds_or_replaces_nothing_there());
         await Flow.StepApartAsync("an agent reads and edits a project its trusted solution names beside the folder and nothing else there", () => new McpReachTests(), t => t.An_agent_reads_and_edits_a_project_its_trusted_solution_names_beside_the_folder_and_nothing_else_there());
+        await Flow.StepApartAsync("an agent asking git of a file in another repository than the folders is told of that files own", () => new McpReachTests(), t => t.An_agent_asking_git_of_a_file_in_another_repository_than_the_folders_is_told_of_that_files_own());
         await Flow.StepApartAsync("an agent reads a packages file and a generators code outside the folder where its places lead and changes neither", () => new McpReachTests(), t => t.An_agent_reads_a_packages_file_and_a_generators_code_outside_the_folder_where_its_places_lead_and_changes_neither());
         await Flow.StepApartAsync("an agent reads the language servers library code only where its folder is the persons own", () => new McpReachTests(), t => t.An_agent_reads_the_language_servers_library_code_only_where_its_folder_is_the_persons_own());
         await Flow.StepApartAsync("settings naming a program passenger runs, a server it asks or whether it checks for updates are refused to an agent and kept as the person set them", () => new McpReachTests(), t => t.Settings_naming_a_program_passenger_runs_a_server_it_asks_or_whether_it_checks_for_updates_are_refused_to_an_agent_and_kept_as_the_person_set_them());
@@ -90,7 +91,7 @@ public sealed class McpReachTests : McpRig
             },
         }));
         await using McpClient client = await Start(["--mcp", folder], languageServer: false);
-        string[] listed = [.. (await Call(client, McpTools.Database)).GetProperty("connections").EnumerateArray().Select(c => c.GetProperty("name").GetString()!)];
+        string[] listed = [.. (await Call(client, McpTools.DatabaseRead)).GetProperty("connections").EnumerateArray().Select(c => c.GetProperty("name").GetString()!)];
         Assert.True(new[] { "Shop", "Elsewhere", "Logged", "stock.duckdb" }.All(listed.Contains), $"The folder's connections listed: {string.Join(", ", listed)}");
 
         List<string> answered = [];
@@ -107,7 +108,7 @@ public sealed class McpReachTests : McpRig
             ("Shop", "SELECT load_extension('/nowhere/extension')", "changes the schema: an agent's database queries only read"),
         })
         {
-            CallToolResult refused = await Result(client, McpTools.Database, new() { ["connection"] = connection, ["sql"] = sql });
+            CallToolResult refused = await Result(client, McpTools.DatabaseRead, new() { ["connection"] = connection, ["sql"] = sql });
             if (refused.IsError != true || !Text(refused).Contains(refusal, StringComparison.Ordinal))
             {
                 answered.Add($"{connection}: {sql}: {Text(refused)}");
@@ -116,7 +117,7 @@ public sealed class McpReachTests : McpRig
         // Run, DuckDB's lock refuses what reaches outside the folder, saying which file.
         foreach ((string sql, string file) in new[] { ($"SELECT content FROM read_text('{secret}')", secret), ("SELECT * FROM read_csv('https://example.invalid/sales.csv')", "https://example.invalid/sales.csv") })
         {
-            JsonElement ran = (await Call(client, McpTools.Database, new() { ["connection"] = "stock.duckdb", ["sql"] = sql }))[0];
+            JsonElement ran = (await Call(client, McpTools.DatabaseRead, new() { ["connection"] = "stock.duckdb", ["sql"] = sql }))[0];
             if (!ran.TryGetProperty("error", out JsonElement error) || error.GetString()?.Contains(Refusals.DuckDbFileOutside(file).English, StringComparison.Ordinal) != true)
             {
                 answered.Add($"stock.duckdb: {sql}: {ran}");
@@ -126,19 +127,19 @@ public sealed class McpReachTests : McpRig
 
         // The folder's files are listed by the paths a query reads them by, and a date comes back in ISO 8601.
         string csv = Path.Combine(folder, "data", "sales.csv");
-        JsonElement holds = await Call(client, McpTools.Database, new() { ["connection"] = "stock.duckdb" });
+        JsonElement holds = await Call(client, McpTools.DatabaseRead, new() { ["connection"] = "stock.duckdb" });
         Assert.Contains(holds.GetProperty("schemas").EnumerateArray(), schema => schema.TryGetProperty("files", out JsonElement files) && files.ValueKind == JsonValueKind.Array && files.EnumerateArray().Any(f => f.GetString() == csv));
-        JsonElement sold = (await Call(client, McpTools.Database, new() { ["connection"] = "stock.duckdb", ["sql"] = $"SELECT sum(sold) AS sold, min(day) AS first FROM '{csv}'" }))[0];
+        JsonElement sold = (await Call(client, McpTools.DatabaseRead, new() { ["connection"] = "stock.duckdb", ["sql"] = $"SELECT sum(sold) AS sold, min(day) AS first FROM '{csv}'" }))[0];
         Assert.Equal(["15", "2024-01-03"], sold.GetProperty("sets")[0].GetProperty("rows")[0].EnumerateArray().Select(v => v.GetString()));
         foreach (string named in new[] { "Folder files.data/sales.csv", csv })
         {
-            JsonElement sales = await Call(client, McpTools.Database, new() { ["connection"] = "stock.duckdb", ["table"] = named });
+            JsonElement sales = await Call(client, McpTools.DatabaseRead, new() { ["connection"] = "stock.duckdb", ["table"] = named });
             Assert.Equal(["item", "sold", "day"], sales.GetProperty("columns").EnumerateArray().Select(c => c.GetProperty("name").GetString()));
         }
-        JsonElement columns = (await Call(client, McpTools.Database, new() { ["connection"] = "Shop", ["sql"] = "PRAGMA table_info(Products)" }))[0];
+        JsonElement columns = (await Call(client, McpTools.DatabaseRead, new() { ["connection"] = "Shop", ["sql"] = "PRAGMA table_info(Products)" }))[0];
         Assert.Contains("Name", columns.GetProperty("sets")[0].GetProperty("rows").EnumerateArray().Select(r => r[1].GetString()));
         // A database of more tables than an answer holds is answered cut, its first tables listed and its more saying how many it left out.
-        JsonElement ledger = await Call(client, McpTools.Database, new() { ["connection"] = "Ledger" });
+        JsonElement ledger = await Call(client, McpTools.DatabaseRead, new() { ["connection"] = "Ledger" });
         string[] tables = [.. ledger.GetProperty("schemas")[0].GetProperty("tables").EnumerateArray().Select(t => t.GetString()!)];
         string more = ledger.TryGetProperty("more", out JsonElement left) ? left.GetString()! : string.Empty;
         Assert.True(ledger.GetRawText().Length <= AgentAnswers.MostCharacters && tables.Length > 0 && tables[0] == "ledger_entries_0000"
@@ -149,12 +150,12 @@ public sealed class McpReachTests : McpRig
         Assert.False(File.Exists(Path.Combine(folder, "copied.csv")) || Directory.Exists(Path.Combine(folder, "logs")), "The agent's database tool wrote a file in the folder");
 
         // A server the agent's own edit names is refused to it until the person connects it, the person's own beside it still tried.
-        await Call(client, McpTools.Edit, new() { ["path"] = "appsettings.json", ["oldText"] = "\"Shop\":", ["newText"] = $"\"Agents\":\"{server};Database=agents;Username=app;Password=agent-chosen\",\"Shop\":" });
+        await Call(client, McpTools.CodeEdit, new() { ["path"] = "appsettings.json", ["oldText"] = "\"Shop\":", ["newText"] = $"\"Agents\":\"{server};Database=agents;Username=app;Password=agent-chosen\",\"Shop\":" });
         await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.DatabaseRefresh });
-        CallToolResult chosen = await Result(client, McpTools.Database, new() { ["connection"] = "Agents", ["sql"] = "SELECT 1" });
+        CallToolResult chosen = await Result(client, McpTools.DatabaseRead, new() { ["connection"] = "Agents", ["sql"] = "SELECT 1" });
         Assert.True(chosen.IsError == true && Text(chosen).Contains(Refusals.AgentWroteConnection("Agents").English, StringComparison.Ordinal),
             $"An agent connected a server its own edit wrote into the folder's settings: {Text(chosen)}");
-        CallToolResult persons = await Result(client, McpTools.Database, new() { ["connection"] = "Kept", ["sql"] = "SELECT 1" });
+        CallToolResult persons = await Result(client, McpTools.DatabaseRead, new() { ["connection"] = "Kept", ["sql"] = "SELECT 1" });
         Assert.False(Text(persons).Contains(Refusals.AgentWroteConnection("Kept").English, StringComparison.Ordinal),
             $"The agent's edit of the folder's settings kept it from the person's own server there: {Text(persons)}");
 
@@ -197,7 +198,7 @@ public sealed class McpReachTests : McpRig
             Assert.True(typed.IsError != true, $"The agent's command answered: {Text(typed)}");
             Ui.WaitFor(() => window.Database.Sources.Any(s => s.Name == "Typed"),
                 () => $"Typed, which the agent's command wrote, among DB Deck's connections: {string.Join(", ", window.Database.Sources.Select(s => s.Name))}");
-            string Read(string connection) => Text(Await(Waiting.Apart(() => Result(client, McpTools.Database, new() { ["connection"] = connection, ["sql"] = "SELECT 1" })),
+            string Read(string connection) => Text(Await(Waiting.Apart(() => Result(client, McpTools.DatabaseRead, new() { ["connection"] = connection, ["sql"] = "SELECT 1" })),
                 $"the agent's read of {connection}"));
             string refused = Refusals.AgentWroteConnection("Typed").English;
             Assert.True(Read("Typed") is var typedRead && typedRead.Contains(refused, StringComparison.Ordinal),
@@ -220,7 +221,7 @@ public sealed class McpReachTests : McpRig
     }
 
     /// <summary>A file outside the open folder, named by its full path or by <c>..</c> from the folder, is refused to
-    /// editor_text, edit and open in the one sentence saying what an agent reaches, and to find_in_files' directory and
+    /// code_read, edit and open in the one sentence saying what an agent reaches, and to code_find_text' directory and
     /// diagnostics; a share's path is never asked of the disk; the file is left as it was. Opening the folder it is in, the
     /// workspace the agent chooses, makes it the agent's to read.</summary>
     private async Task An_agent_is_refused_a_file_outside_the_open_folder_by_its_path_or_by_dots_and_the_file_is_left_as_it_was()
@@ -231,32 +232,32 @@ public sealed class McpReachTests : McpRig
         List<string> answered = [];
         foreach ((string tool, Dictionary<string, object?> arguments) in new (string, Dictionary<string, object?>)[]
         {
-            (McpTools.EditorText, new() { ["path"] = secret }),
-            (McpTools.EditorText, new() { ["path"] = dots }),
-            (McpTools.Edit, new() { ["path"] = secret, ["oldText"] = "not a key", ["newText"] = "written" }),
-            (McpTools.Edit, new() { ["path"] = dots, ["oldText"] = "not a key", ["newText"] = "written" }),
-            (McpTools.Open, new() { ["path"] = secret }),
-            (McpTools.Open, new() { ["path"] = dots, ["line"] = 1 }),
-            (McpTools.Outline, new() { ["path"] = dots }),
-            (McpTools.Diagnostics, new() { ["path"] = secret }),
+            (McpTools.CodeRead, new() { ["path"] = secret }),
+            (McpTools.CodeRead, new() { ["path"] = dots }),
+            (McpTools.CodeEdit, new() { ["path"] = secret, ["oldText"] = "not a key", ["newText"] = "written" }),
+            (McpTools.CodeEdit, new() { ["path"] = dots, ["oldText"] = "not a key", ["newText"] = "written" }),
+            (McpTools.IdeOpen, new() { ["path"] = secret }),
+            (McpTools.IdeOpen, new() { ["path"] = dots, ["line"] = 1 }),
+            (McpTools.CodeOutline, new() { ["path"] = dots }),
+            (McpTools.CodeProblems, new() { ["path"] = secret }),
         })
         {
             CallToolResult refused = await Result(client, tool, arguments);
             // edit, which changes the file, is refused as a change is.
-            string refusal = Refusals.OutOfReach(secret, folder, changes: tool == McpTools.Edit).English;
+            string refusal = Refusals.OutOfReach(secret, folder, changes: tool == McpTools.CodeEdit).English;
             if (refused.IsError != true || !Text(refused).Contains(refusal, StringComparison.Ordinal))
             {
                 answered.Add($"{tool} {JsonSerializer.Serialize(arguments)}: {Text(refused)}");
             }
         }
-        CallToolResult searched = await Result(client, McpTools.FindInFiles, new() { ["text"] = "STAND-IN", ["scope"] = "directory", ["directory"] = elsewhere });
+        CallToolResult searched = await Result(client, McpTools.CodeFindText, new() { ["text"] = "STAND-IN", ["scope"] = "directory", ["directory"] = elsewhere });
         if (searched.IsError != true || !Text(searched).Contains(Refusals.OutOfReach(elsewhere, folder, changes: false).English, StringComparison.Ordinal))
         {
-            answered.Add($"find_in_files in {elsewhere}: {Text(searched)}");
+            answered.Add($"code_find_text in {elsewhere}: {Text(searched)}");
         }
         // Never asked of the disk, as asking would sign in to another machine's share as the person.
         const string Share = "//share.invalid/home/id_stand_in";
-        foreach (string tool in new[] { McpTools.EditorText, McpTools.Open })
+        foreach (string tool in new[] { McpTools.CodeRead, McpTools.IdeOpen })
         {
             CallToolResult refused = await Result(client, tool, new() { ["path"] = Share });
             if (refused.IsError != true || !Text(refused).Contains(Refusals.NeverAsked(Share).English, StringComparison.Ordinal))
@@ -269,31 +270,31 @@ public sealed class McpReachTests : McpRig
         // Asked whether those lie in the language servers' library code, it made their folder for none to start (#3377).
         Assert.True(Passenger.Lsp.RoslynServerFolder.TemporariesNamed(Path.Combine(OwnState, "cache")) is not { } servers || !Directory.Exists(servers),
             "An agent's reads outside the folder made the language servers' temporary folder in a Passenger that started none");
-        JsonElement workspace = await Call(client, McpTools.Workspace);
+        JsonElement workspace = await Call(client, McpTools.IdeWorkspace);
         Assert.True(!workspace.TryGetProperty("openFiles", out JsonElement open) || !open.GetRawText().Contains("id_stand_in", StringComparison.Ordinal),
             $"A file outside the folder was opened: {workspace}");
 
         // A breakpoint in a file outside, there or not, is set as named: nothing says the file is there or how long it is.
-        string missing = Path.Combine(elsewhere, "missing.cs");
+        string there = TestFolders.Write(elsewhere, "there.cs", "internal class There;\n"), missing = Path.Combine(elsewhere, "missing.cs");
         List<JsonElement> placed = [];
-        foreach (string file in new[] { secret, missing })
+        foreach (string file in new[] { there, missing })
         {
-            placed.Add(await Call(client, McpTools.BreakpointSet, new() { ["path"] = file, ["line"] = 99 }));
+            placed.Add(await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = file, ["line"] = 99 }));
         }
         Assert.True(Unplaced(placed[0]) == Unplaced(placed[1]) && !placed[0].GetRawText().Contains("lines", StringComparison.Ordinal),
-            $"breakpoint_set told a file outside the folder from one not there: {placed[0]} and {placed[1]}");
+            $"debug_breakpoint told a file outside the folder from one not there: {placed[0]} and {placed[1]}");
         // Each breakpoint as answered, its path aside.
         static string Unplaced(JsonElement breakpoints) => string.Join(", ", breakpoints.EnumerateArray().SelectMany(b => b.EnumerateObject().Where(p => p.Name != "path")).Select(p => p.ToString()));
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = secret, ["line"] = 99, ["remove"] = true });
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = missing, ["line"] = 99, ["remove"] = true });
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = there, ["line"] = 99, ["remove"] = true });
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = missing, ["line"] = 99, ["remove"] = true });
 
-        Assert.Equal(elsewhere, (await Call(client, McpTools.Open, new() { ["path"] = elsewhere })).GetProperty("folder").GetString());
-        Assert.Contains("not a key", (await Call(client, McpTools.EditorText, new() { ["path"] = "id_stand_in" })).GetString()!, StringComparison.Ordinal);
+        Assert.Equal(elsewhere, (await Call(client, McpTools.IdeOpen, new() { ["path"] = elsewhere })).GetProperty("folder").GetString());
+        Assert.Contains("not a key", (await Call(client, McpTools.CodeRead, new() { ["path"] = "id_stand_in" })).GetString()!, StringComparison.Ordinal);
     }
 
     /// <summary>A link in the open folder to a file outside it, and one to a folder outside it, lead nowhere an agent
-    /// reaches: editor_text, edit and open through either are refused naming where the link leads, the file left as it was;
-    /// find_in_files finds the text in the folder's own file and none through the link, and replace_in_files leaves the
+    /// reaches: code_read, edit and open through either are refused naming where the link leads, the file left as it was;
+    /// code_find_text finds the text in the folder's own file and none through the link, and code_edit leaves the
     /// file the link leads to as it was, saying why.</summary>
     private async Task An_agent_is_refused_a_file_outside_the_open_folder_through_a_link_in_it_and_finds_or_replaces_nothing_there()
     {
@@ -313,13 +314,13 @@ public sealed class McpReachTests : McpRig
         {
             foreach ((string tool, Dictionary<string, object?> arguments) in new (string, Dictionary<string, object?>)[]
             {
-                (McpTools.EditorText, new() { ["path"] = link }),
-                (McpTools.Edit, new() { ["path"] = link, ["oldText"] = "not a key", ["newText"] = "written" }),
-                (McpTools.Open, new() { ["path"] = link }),
+                (McpTools.CodeRead, new() { ["path"] = link }),
+                (McpTools.CodeEdit, new() { ["path"] = link, ["oldText"] = "not a key", ["newText"] = "written" }),
+                (McpTools.IdeOpen, new() { ["path"] = link }),
             })
             {
                 CallToolResult refused = await Result(client, tool, arguments);
-                string refusal = Refusals.OutOfReach(secret, folder, changes: tool == McpTools.Edit).English;
+                string refusal = Refusals.OutOfReach(secret, folder, changes: tool == McpTools.CodeEdit).English;
                 if (refused.IsError != true || !Text(refused).Contains(refusal, StringComparison.Ordinal))
                 {
                     answered.Add($"{tool} {link}: {Text(refused)}");
@@ -329,12 +330,12 @@ public sealed class McpReachTests : McpRig
         Assert.True(answered.Count == 0, $"A file outside the open folder was not refused through a link in it:\n{string.Join('\n', answered)}");
         Assert.Equal(Key, File.ReadAllText(secret));
 
-        JsonElement found = await Call(client, McpTools.FindInFiles, new() { ["text"] = "STAND-IN" });
+        JsonElement found = await Call(client, McpTools.CodeFindText, new() { ["text"] = "STAND-IN" });
         Assert.True(found.GetProperty("count").GetInt32() == 1 && Assert.Single(found.GetProperty("matches").EnumerateArray()).GetProperty("path").GetString() == "Notes.txt",
-            $"find_in_files answered more than the folder's own file, a link's leading out of it: {found}");
-        string replaced = (await Call(client, McpTools.ReplaceInFiles, new() { ["text"] = "STAND-IN", ["replacement"] = "replaced" })).GetString()!;
+            $"code_find_text answered more than the folder's own file, a link's leading out of it: {found}");
+        string replaced = (await Call(client, McpTools.CodeEdit, new() { ["everywhere"] = true, ["oldText"] = "STAND-IN", ["newText"] = "replaced" })).GetString()!;
         Assert.True(replaced.Contains($"not replaced: {Refusals.OutOfReach(secret, folder, changes: true).English}", StringComparison.Ordinal),
-            $"replace_in_files did not say it left the file a link leads to as it was: {replaced}");
+            $"code_edit did not say it left the file a link leads to as it was: {replaced}");
         Assert.Equal(Key, File.ReadAllText(secret));
         Assert.Equal("notes on the replaced\n", File.ReadAllText(Path.Combine(folder, "Notes.txt")));
     }
@@ -361,12 +362,60 @@ public sealed class McpReachTests : McpRig
         (string folder, string library, string beside) = SolutionBeside();
         await using McpClient client = await Start(["--mcp", folder], languageServer: false);
         string relative = Path.Combine("..", "Lib", "Greeter.cs");
-        Assert.Contains("public string Greet()", (await Call(client, McpTools.EditorText, new() { ["path"] = relative })).GetString()!, StringComparison.Ordinal);
-        await Call(client, McpTools.Edit, new() { ["path"] = library, ["oldText"] = "\"Hello\"", ["newText"] = "\"Hello, beside\"" });
+        Assert.Contains("public string Greet()", (await Call(client, McpTools.CodeRead, new() { ["path"] = relative })).GetString()!, StringComparison.Ordinal);
+        await Call(client, McpTools.CodeEdit, new() { ["path"] = library, ["oldText"] = "\"Hello\"", ["newText"] = "\"Hello, beside\"" });
         Assert.Contains("\"Hello, beside\"", File.ReadAllText(library), StringComparison.Ordinal);
-        CallToolResult refused = await Result(client, McpTools.EditorText, new() { ["path"] = Path.Combine("..", "Notes", "notes.txt") });
+        CallToolResult refused = await Result(client, McpTools.CodeRead, new() { ["path"] = Path.Combine("..", "Notes", "notes.txt") });
         Assert.True(refused.IsError == true && Text(refused).Contains(Refusals.OutOfReach(beside, folder, changes: false).English, StringComparison.Ordinal),
-            $"editor_text of a file beside the solution's projects that none holds answered: {Text(refused)}");
+            $"code_read of a file beside the solution's projects that none holds answered: {Text(refused)}");
+    }
+
+    /// <summary>Git asked of a file whose repository is another than the open folder's, one beside it that its solution names
+    /// a project of or one inside it, answers as that repository has it: nothing for a clean file, a changed one's own diff,
+    /// its folder's changes and its commits, each said to be of that repository; a commit or a resolution, which is the
+    /// folder's repository's alone, is refused naming the other, and a file in no repository is said to be in none.</summary>
+    private async Task An_agent_asking_git_of_a_file_in_another_repository_than_the_folders_is_told_of_that_files_own()
+    {
+        (string folder, string library, _) = SolutionBeside();
+        string beside = Path.GetDirectoryName(library)!;
+        string inside = Path.Combine(folder, "tools");
+        TestFolders.Write(inside, "Tool.txt", "a tool\n");
+        await TestGit.InitAsync(inside);
+        TestFolders.Write(folder, ".gitignore", "tools/\n");
+        await TestGit.InitAsync(folder);
+        await using McpClient client = await Start(["--mcp", folder], languageServer: false);
+        string greeter = Path.Combine("..", "Lib", "Greeter.cs");
+        CallToolResult none = await Result(client, McpTools.GitStatus, new() { ["path"] = greeter });
+        Assert.True(none.IsError == true && !Text(none).Contains("+++", StringComparison.Ordinal) && Text(none).Contains(library, StringComparison.Ordinal),
+            $"git_status of a file in no repository, rather than saying so, answered: {Text(none)}");
+
+        await TestGit.InitAsync(beside);
+        foreach ((string path, string file, string repository) in new[] { (greeter, library, beside), (Path.Combine("tools", "Tool.txt"), Path.Combine(inside, "Tool.txt"), inside) })
+        {
+            string clean = Text(await Call(client, McpTools.GitStatus, new() { ["path"] = path }));
+            Assert.True(!clean.Contains("+++", StringComparison.Ordinal) && clean.Contains(repository, StringComparison.Ordinal),
+                $"git_status of {path}, clean in its own repository, answered: {clean}");
+            CallToolResult uncommitted = await Result(client, McpTools.GitCommit, new() { ["message"] = "None", ["paths"] = new[] { path } });
+            Assert.True(uncommitted.IsError == true && Text(uncommitted).Contains(repository, StringComparison.Ordinal), $"git_commit of {path} did not name its repository: {Text(uncommitted)}");
+            CallToolResult unresolved = await Result(client, McpTools.GitAct, new() { ["action"] = "resolve", ["path"] = path, ["take"] = "yours" });
+            Assert.True(unresolved.IsError == true && Text(unresolved).Contains(repository, StringComparison.Ordinal), $"git_act of {path} did not name its repository: {Text(unresolved)}");
+
+            string first = File.ReadAllText(file);
+            File.WriteAllText(file, $"{first}// more\n");
+            string changed = Text(await Call(client, McpTools.GitStatus, new() { ["path"] = path }));
+            Assert.True(changed.Contains("\n+// more\n", StringComparison.Ordinal) && !changed.Contains("/dev/null", StringComparison.Ordinal) && changed.Contains(repository, StringComparison.Ordinal),
+                $"git_status of {path}, one line more than its last commit, answered: {changed}");
+            JsonElement status = await Call(client, McpTools.GitStatus, new() { ["path"] = Path.GetDirectoryName(path)! });
+            Assert.Equal(repository, status.GetProperty("repository").GetString());
+            Assert.Equal("modified", Assert.Single(status.GetProperty("changes").EnumerateArray()).GetProperty("kind").GetString());
+            string log = Text(await Result(client, McpTools.GitStatus, new() { ["what"] = "log", ["path"] = path }));
+            Assert.True(log.Contains(await HeadAsync(repository), StringComparison.Ordinal), $"git_status of {path} lists other than its own repository's commit: {log}");
+        }
+        // The open folder's own is as before, named nowhere.
+        Assert.False((await Call(client, McpTools.GitStatus)).TryGetProperty("repository", out _), "git_status of the open folder names its repository as another's");
+        Assert.Equal("No changes", Text(await Call(client, McpTools.GitStatus, new() { ["path"] = "Program.cs" })));
+
+        static async Task<string> HeadAsync(string repository) => (await TestGit.RunAsync(repository, "rev-parse", "--short", "HEAD")).Trim();
     }
 
     /// <summary>A folder the person opened without trusting it lends an agent nothing beside it: the project its solution names
@@ -379,16 +428,16 @@ public sealed class McpReachTests : McpRig
         using IDisposable asked = WorkspaceTrust.Ask(folder);
         MainWindow window = AgentsWindow(folder, languageServer: false);
         Ui.WaitFor(() => window.AskingTrust is { IsVisible: true }, "the trust question");
-        Ui.ClickButton(window.AskingTrust!, WorkspaceTrustDialog.Untrusted);
+        Ui.ClickButton(window.AskingTrust!, WindowWords.OpenWithoutTrusting.English);
         McpClient client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId, folder])), "the agent attaching");
         try
         {
-            Assert.Contains("Greeter", Text(Await(Waiting.Apart(() => Call(client, McpTools.EditorText, new() { ["path"] = "Program.cs" })), "the folder's own file")),
+            Assert.Contains("Greeter", Text(Await(Waiting.Apart(() => Call(client, McpTools.CodeRead, new() { ["path"] = "Program.cs" })), "the folder's own file")),
                 StringComparison.Ordinal);
             string refusal = Refusals.OutOfReach(library, folder, changes: false).English;
-            CallToolResult read = Await(Waiting.Apart(() => Result(client, McpTools.EditorText, new() { ["path"] = Path.Combine("..", "Lib", "Greeter.cs") })), "the read beside");
-            Assert.True(read.IsError == true && Text(read).Contains(refusal, StringComparison.Ordinal), $"editor_text beside an untrusted folder answered: {Text(read)}");
-            Task<CallToolResult> editing = Waiting.Apart(() => Result(client, McpTools.Edit, new() { ["path"] = library, ["oldText"] = "\"Hello\"", ["newText"] = "\"written\"" }));
+            CallToolResult read = Await(Waiting.Apart(() => Result(client, McpTools.CodeRead, new() { ["path"] = Path.Combine("..", "Lib", "Greeter.cs") })), "the read beside");
+            Assert.True(read.IsError == true && Text(read).Contains(refusal, StringComparison.Ordinal), $"code_read beside an untrusted folder answered: {Text(read)}");
+            Task<CallToolResult> editing = Waiting.Apart(() => Result(client, McpTools.CodeEdit, new() { ["path"] = library, ["oldText"] = "\"Hello\"", ["newText"] = "\"written\"" }));
             Press(Question(window, "the question for the agent's edit"), McpWords.AllowUntilClose.English);
             CallToolResult edited = Await(editing, "the edit beside");
             Assert.True(edited.IsError == true && Text(edited).Contains(Refusals.OutOfReach(library, folder, changes: true).English, StringComparison.Ordinal),
@@ -421,7 +470,7 @@ public sealed class McpReachTests : McpRig
         try
         {
             Assert.True(WorkspaceTrust.Trusts(library), "The library the trusted solution names beside it was not trusted with it");
-            Task<CallToolResult> editing = Waiting.Apart(() => Result(client, McpTools.Edit, new()
+            Task<CallToolResult> editing = Waiting.Apart(() => Result(client, McpTools.CodeEdit, new()
             {
                 ["path"] = "App.slnx",
                 ["oldText"] = "</Solution>",
@@ -434,11 +483,11 @@ public sealed class McpReachTests : McpRig
 
             foreach (string file in (string[])[beside, kept])
             {
-                CallToolResult read = Await(Waiting.Apart(() => Result(client, McpTools.EditorText, new() { ["path"] = file })), $"the read of {file}");
+                CallToolResult read = Await(Waiting.Apart(() => Result(client, McpTools.CodeRead, new() { ["path"] = file })), $"the read of {file}");
                 Assert.True(read.IsError == true && Text(read).Contains(Refusals.OutOfReach(file, folder, changes: false).English, StringComparison.Ordinal),
-                    $"editor_text of {file}, which the agent's edit of the solution named the way to, answered: {Text(read)}");
+                    $"code_read of {file}, which the agent's edit of the solution named the way to, answered: {Text(read)}");
             }
-            Assert.Contains("public string Greet()", Text(Await(Waiting.Apart(() => Result(client, McpTools.EditorText, new() { ["path"] = library })), "the library's read")),
+            Assert.Contains("public string Greet()", Text(Await(Waiting.Apart(() => Result(client, McpTools.CodeRead, new() { ["path"] = library })), "the library's read")),
                 StringComparison.Ordinal);
             Assert.Equal([libraryFolder], window.Session.Reached);
             Assert.False(WorkspaceTrust.Trusts(kept), "The project the agent's edit added beside the solution was trusted with it");
@@ -482,10 +531,10 @@ public sealed class McpReachTests : McpRig
             Ui.WaitFor(() => window.Session.Reached.Contains(service, PathNames.Comparer),
                 () => $"the service the AppHost names beside the folder to be reached; it reaches {string.Join(", ", window.Session.Reached)}");
             Assert.True(WorkspaceTrust.Trusts(greeter), "The service the trusted folder's AppHost names beside it was not trusted with it");
-            Assert.Contains("class Greeter", Text(Await(Waiting.Apart(() => Result(client, McpTools.EditorText, new() { ["path"] = greeter })), "the service's read")),
+            Assert.Contains("class Greeter", Text(Await(Waiting.Apart(() => Result(client, McpTools.CodeRead, new() { ["path"] = greeter })), "the service's read")),
                 StringComparison.Ordinal);
 
-            Task<CallToolResult> editing = Waiting.Apart(() => Result(client, McpTools.Edit, new()
+            Task<CallToolResult> editing = Waiting.Apart(() => Result(client, McpTools.CodeEdit, new()
             {
                 ["path"] = "apphost.cs",
                 ["oldText"] = "builder.Build().Run();",
@@ -496,9 +545,9 @@ public sealed class McpReachTests : McpRig
             Assert.True(edited.IsError != true, $"The agent's edit of the AppHost answered: {Text(edited)}");
             Ui.WaitFor(() => window.Session.AspireFiles.AppHostsRunning(PathNames.Canonical(other)).Count > 0, "the AppHost read again as the agent wrote it");
 
-            CallToolResult read = Await(Waiting.Apart(() => Result(client, McpTools.EditorText, new() { ["path"] = kept })), "the read of the project the agent named");
+            CallToolResult read = Await(Waiting.Apart(() => Result(client, McpTools.CodeRead, new() { ["path"] = kept })), "the read of the project the agent named");
             Assert.True(read.IsError == true && Text(read).Contains(Refusals.OutOfReach(kept, folder, changes: false).English, StringComparison.Ordinal),
-                $"editor_text of {kept}, which the agent's edit of the AppHost named the way to, answered: {Text(read)}");
+                $"code_read of {kept}, which the agent's edit of the AppHost named the way to, answered: {Text(read)}");
             Assert.Equal([service], window.Session.Reached);
             Assert.False(WorkspaceTrust.Trusts(kept), "The project the agent's edit of the AppHost named beside the folder was trusted with it");
             Assert.Equal(Refusals.NamedByAgent("Other").English, window.Session.WhyNotReached(PathNames.Canonical(other)));
@@ -544,12 +593,12 @@ public sealed class McpReachTests : McpRig
         await Restore.RunAsync(Path.Combine(folder, "Uses.csproj"));
         await using McpClient client = await Start(["--mcp", folder]);
         // Opened once the projects' evaluations, which name the package folder, have landed.
-        await Call(client, McpTools.Open, new() { ["path"] = "Caller.cs" });
+        await Call(client, McpTools.IdeOpen, new() { ["path"] = "Caller.cs" });
 
-        string brought = Assert.Single((await Call(client, McpTools.Definition, new() { ["path"] = "Caller.cs", ["line"] = 5, ["column"] = 43 })).EnumerateArray())
+        string brought = Assert.Single((await Call(client, McpTools.CodeDefinition, new() { ["path"] = "Caller.cs", ["line"] = 5, ["column"] = 43 })).EnumerateArray())
             .GetProperty("path").GetString()!;
         Assert.True(PathNames.IsUnder(brought, PathNames.Canonical(packages)), $"definition of the package's class led to {brought}, not its file in {packages}");
-        (string Path, int Line, int Column, string Text) copied = Used(await Call(client, McpTools.Usages, new() { ["path"] = "Words.cs", ["line"] = 6, ["column"] = 34 }))[^1];
+        (string Path, int Line, int Column, string Text) copied = Used(await Call(client, McpTools.CodeUsages, new() { ["path"] = "Words.cs", ["line"] = 6, ["column"] = 34 }))[^1];
         Assert.EndsWith($"{Path.DirectorySeparatorChar}RegexGenerator.g.cs", copied.Path, StringComparison.Ordinal);
         string ofPackage = $" is {Refusals.PackagesOwn("Passenger.Sample 1.0.0").English}, so nothing changed";
         foreach ((string file, string text, string changed, string refused) in new[]
@@ -558,9 +607,9 @@ public sealed class McpReachTests : McpRig
         })
         {
             string before = File.ReadAllText(file);
-            string read = (await Call(client, McpTools.EditorText, new() { ["path"] = file })).GetString()!;
-            Assert.True(read.Contains(text, StringComparison.Ordinal), $"editor_text of {file}, where the agent's places led, answered:\n{read}");
-            CallToolResult edited = await Result(client, McpTools.Edit, new() { ["path"] = file, ["oldText"] = changed, ["newText"] = "written", ["all"] = true });
+            string read = (await Call(client, McpTools.CodeRead, new() { ["path"] = file })).GetString()!;
+            Assert.True(read.Contains(text, StringComparison.Ordinal), $"code_read of {file}, where the agent's places led, answered:\n{read}");
+            CallToolResult edited = await Result(client, McpTools.CodeEdit, new() { ["path"] = file, ["oldText"] = changed, ["newText"] = "written", ["all"] = true });
             Assert.True(edited.IsError == true && Text(edited).Contains(refused, StringComparison.Ordinal), $"edit of {file} answered: {Text(edited)}");
             Assert.Equal(before, File.ReadAllText(file));
         }
@@ -579,8 +628,8 @@ public sealed class McpReachTests : McpRig
         string stub = TestFolders.Write(own, "Greeter.cs", "namespace Library;\n\npublic class Greeter\n{\n}\n");
         await using (McpClient client = await Start(["--mcp", folder], environment: Temporary(Path.Combine(root, "own-temporary")), languageServer: false))
         {
-            Assert.Contains("public class Greeter", (await Call(client, McpTools.EditorText, new() { ["path"] = stub })).GetString()!, StringComparison.Ordinal);
-            CallToolResult edited = await Result(client, McpTools.Edit, new() { ["path"] = stub, ["oldText"] = "Greeter", ["newText"] = "Written" });
+            Assert.Contains("public class Greeter", (await Call(client, McpTools.CodeRead, new() { ["path"] = stub })).GetString()!, StringComparison.Ordinal);
+            CallToolResult edited = await Result(client, McpTools.CodeEdit, new() { ["path"] = stub, ["oldText"] = "Greeter", ["newText"] = "Written" });
             Assert.True(edited.IsError == true && Text(edited).Contains("is read-only, so nothing changed", StringComparison.Ordinal), $"edit of the server's library code answered: {Text(edited)}");
         }
         if (OperatingSystem.IsWindows())
@@ -593,10 +642,10 @@ public sealed class McpReachTests : McpRig
         await using (McpClient client = await Start(["--mcp", folder], environment: Temporary(linked), languageServer: false))
         {
             string through = Path.Combine(linked, "MetadataAsSource", "id_stand_in");
-            CallToolResult read = await Result(client, McpTools.EditorText, new() { ["path"] = through });
+            CallToolResult read = await Result(client, McpTools.CodeRead, new() { ["path"] = through });
             Assert.True(read.IsError == true && Text(read).Contains(Refusals.OutOfReach(secret, folder, changes: false).English, StringComparison.Ordinal),
-                $"editor_text through a link in the server's place answered: {Text(read)}");
-            CallToolResult edited = await Result(client, McpTools.Edit, new() { ["path"] = through, ["oldText"] = "not a key", ["newText"] = "written" });
+                $"code_read through a link in the server's place answered: {Text(read)}");
+            CallToolResult edited = await Result(client, McpTools.CodeEdit, new() { ["path"] = through, ["oldText"] = "not a key", ["newText"] = "written" });
             Assert.True(edited.IsError == true && Text(edited).Contains(Refusals.OutOfReach(secret, folder, changes: true).English, StringComparison.Ordinal),
                 $"edit through a link in the server's place answered: {Text(edited)}");
         }
@@ -606,7 +655,7 @@ public sealed class McpReachTests : McpRig
         static Dictionary<string, string?> Temporary(string folder) => new() { ["TMPDIR"] = folder, ["TMP"] = folder, ["TEMP"] = folder };
     }
 
-    /// <summary>settings_set refuses an agent each setting naming a program Passenger runs or code it loads, each deciding
+    /// <summary>ide_set refuses an agent each setting naming a program Passenger runs or code it loads, each deciding
     /// which servers it asks of its own accord (the symbol servers), and whether it checks for updates, which turned off
     /// would hear of no security release, saying the person sets it, and keeps the one the person set.</summary>
     private async Task Settings_naming_a_program_passenger_runs_a_server_it_asks_or_whether_it_checks_for_updates_are_refused_to_an_agent_and_kept_as_the_person_set_them()
@@ -615,30 +664,32 @@ public sealed class McpReachTests : McpRig
         KeepSettings(new JsonObject { ["terminalShell"] = "/bin/sh", ["symbolServerAddresses"] = "https://symbols.example.com/" });
         await using McpClient client = await Start(["--mcp", folder], languageServer: false);
         string[] named = [.. AppSettings.NamingPrograms.Select(JsonNamingPolicy.CamelCase.ConvertName).Order(StringComparer.Ordinal)];
-        Assert.Equal(["browser", "eslintPackage", "godotExecutable", "nodeInterpreter", "prettierPackage", "terminalShell"], named);
+        Assert.Equal(["browser", "eslintPackage", "godotExecutable", "nodeInterpreter", "prettierPackage", "terminalShell", "unityEditor"], named);
         Assert.All(Declared.Every.OfType<ProgramSetting>(), program => Assert.Contains(program.Member, named));
         string[] servers = [.. AppSettings.NamingServers.Select(JsonNamingPolicy.CamelCase.ConvertName).Order(StringComparer.Ordinal)];
         Assert.Equal(["symbolServerAddresses", "symbolServers"], servers);
         List<string> answered = [];
         foreach ((string name, object value, Words why) in named.Select(n => (n, (object)"/tmp/elsewhere", Refusals.SettingNamesProgram(n)))
             .Concat(servers.Select(n => (n, n == "symbolServers" ? (object)!new AppSettings().SymbolServers : "http://127.0.0.1:9/", Refusals.SettingNamesServers(n))))
-            .Append(("checkForUpdates", (object)false, Refusals.UpdateChecksAreThePersons)))
+            .Append(("checkForUpdates", (object)false, Refusals.UpdateChecksAreThePersons))
+            .Append(("getPreviewReleases", (object)true, Refusals.PreviewsAreThePersons)))
         {
-            CallToolResult refused = await Result(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { [name] = value } });
+            CallToolResult refused = await Result(client, McpTools.IdeSet, new() { ["changes"] = new Dictionary<string, object> { [name] = value } });
             if (refused.IsError != true || !Text(refused).Contains(why.English, StringComparison.Ordinal))
             {
                 answered.Add($"{name}: {Text(refused)}");
             }
         }
-        Assert.True(answered.Count == 0, $"settings_set took a setting naming a program or a server, or turning update checks off, from an agent:\n{string.Join('\n', answered)}");
-        JsonElement[] settings = [.. (await Call(client, McpTools.Settings)).GetProperty("settings").EnumerateArray()];
+        Assert.True(answered.Count == 0, $"ide_set took a setting naming a program or a server, or turning update checks off, from an agent:\n{string.Join('\n', answered)}");
+        JsonElement[] settings = [.. (await Call(client, McpTools.IdeFind, new() { ["what"] = "settings" })).GetProperty("settings").EnumerateArray()];
         JsonElement Value(string name) => settings.Single(s => s.GetProperty("name").GetString() == name).GetProperty("value");
         Assert.Equal("/bin/sh", Value("terminalShell").GetString());
         Assert.True(settings.Where(s => s.GetProperty("name").GetString() is { } name && name != "terminalShell" && named.Contains(name)).All(s => s.GetProperty("value").ValueKind == JsonValueKind.Null),
             $"A program's setting refused was kept all the same: {string.Join(", ", settings.Select(s => s.GetRawText()))}");
         Assert.True(Value("symbolServers").GetBoolean() == new AppSettings().SymbolServers && Value("symbolServerAddresses").GetString() == "https://symbols.example.com/",
             $"The symbol servers refused were changed all the same: {Value("symbolServers")}, {Value("symbolServerAddresses")}");
-        Assert.True(Value("checkForUpdates").GetBoolean(), "An agent's settings_set refused turned update checks off all the same, so no security release would be heard of");
+        Assert.True(Value("getPreviewReleases").GetBoolean() == new AppSettings().GetsPreviews(Product.Version), $"An agent's ide_set refused set Get preview releases all the same: {Value("getPreviewReleases")}");
+        Assert.True(Value("checkForUpdates").GetBoolean(), "An agent's ide_set refused turned update checks off all the same, so no security release would be heard of");
     }
 }
 

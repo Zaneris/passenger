@@ -16,6 +16,10 @@
     <value>runs as a 32-bit (x86) program</value>
     <comment>How a 32-bit program runs on 64-bit Windows, as what Passenger cannot do with one says it, after "it" or the program's name.</comment>
   </data>
+  <data name="RunsAsX64" xml:space="preserve">
+    <value>runs as an x64 program</value>
+    <comment>How an x64 program runs on Arm64 Windows or Apple silicon, by emulation, as what Passenger cannot do with one says it, after "it" or the program's name.</comment>
+  </data>
   <data name="Unreadable32Bit" xml:space="preserve">
     <value>process {id} runs as a 32-bit (x86) program, whose runtime's reader of its memory this 64-bit Passenger cannot load</value>
     <comment>Why a program's memory (a dump, a heap's snapshot) is read only through its own runtime on Windows; {id} the process's number.</comment>
@@ -27,5 +31,9 @@
   <data name="ProcessNumbered" xml:space="preserve">
     <value>process {id}</value>
     <comment>A process named by its number alone, where its program could not be read.</comment>
+  </data>
+  <data name="NeedsAdministrator" xml:space="preserve">
+    <value>it runs as another account or with an administrator's rights, so Passenger attaches to it only when started as an administrator</value>
+    <comment>Why the debugger can't attach to a program Windows keeps from Passenger (a site in IIS), said after "Cannot attach to w3wp:" and in the tip of its row in Attach to Process.</comment>
   </data>
 </root>

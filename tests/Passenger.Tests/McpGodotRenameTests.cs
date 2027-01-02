@@ -22,13 +22,13 @@ public sealed class McpGodotRenameTests : McpRig
         await using McpClient client = await Start(["--mcp", folder], languageServer: false);
         Dictionary<string, object?> At(string name) => new() { ["path"] = "player.tscn", ["line"] = 5, ["column"] = 14, ["newName"] = name };
 
-        await Call(client, McpTools.Rename, At("Body"));
+        await Call(client, McpTools.CodeRename, At("Body"));
         Assert.True(File.ReadAllText(level).Contains("NodePath(\"Player/Body\")", StringComparison.Ordinal), $"The first rename left the scene over it behind: {File.ReadAllText(level)}");
-        await Call(client, McpTools.Rename, At("Frame"));
+        await Call(client, McpTools.CodeRename, At("Frame"));
         Assert.True(File.ReadAllText(level).Contains("NodePath(\"Player/Frame\")", StringComparison.Ordinal), $"A rename right after the first was to find what it wrote: {File.ReadAllText(level)}");
 
         File.WriteAllText(level, "; Written by another program.\n" + File.ReadAllText(level));
-        await Call(client, McpTools.Rename, At("Skin"));
+        await Call(client, McpTools.CodeRename, At("Skin"));
         Assert.Equal("; Written by another program.\n" + Level.Replace("Player/Sprite", "Player/Skin", StringComparison.Ordinal), File.ReadAllText(level));
     }
 
@@ -42,7 +42,7 @@ public sealed class McpGodotRenameTests : McpRig
             + "libraries = {\n&\"\": ExtResource(\"1_moves\")\n}\n");
         await using McpClient client = await Start(["--mcp", folder], languageServer: false);
 
-        string said = (await Call(client, McpTools.Rename, new() { ["path"] = "player.tscn", ["line"] = 7, ["column"] = 14, ["newName"] = "Body" })).GetString()!;
+        string said = (await Call(client, McpTools.CodeRename, new() { ["path"] = "player.tscn", ["line"] = 7, ["column"] = 14, ["newName"] = "Body" })).GetString()!;
 
         Assert.True(said.Contains("moves.res", StringComparison.Ordinal) && said.Contains("binary", StringComparison.Ordinal),
             $"The rename left an animation it can't write reaching a node no longer there, and said only: {said}");

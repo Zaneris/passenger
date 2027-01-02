@@ -22,15 +22,46 @@ public enum HotReloadResult
     Failed,
 }
 
+/// <summary>What asked for an apply: a save says little and takes nothing from the person.</summary>
+public enum HotReloadAsk
+{
+    /// <summary>Apply Hot Reload Changes, an agent's too, or a program set going again.</summary>
+    Pressed,
+
+    /// <summary>A save of the person's: code that doesn't compile yet waits unsaid, and nothing opens or restarts.</summary>
+    Saved,
+
+    /// <summary>XAML an agent or another program wrote: said as an apply is, with nothing opened.</summary>
+    Written,
+}
+
 /// <summary>What an Apply Changes came to, in words for the status bar and the Debug console, with the edits that could not
 /// be applied (each at its line, as Problems' Hot Reload tab lists them), the files and modules the update changed, and
 /// how long it took.</summary>
 public sealed record HotReloadOutcome(HotReloadResult Result, Words Said)
 {
+    public HotReloadAsk Asked { get; init; }
+
+    /// <summary>Whether it is said: not of a save's code that doesn't compile yet, whose edits wait, Problems listing why.</summary>
+    public bool IsSaid => Asked != HotReloadAsk.Saved || Result != HotReloadResult.Errors;
+
     public IReadOnlyList<Problem> Problems { get; init; } = [];
 
     /// <summary>The files whose edits the program now runs (or, with nothing to apply, whose edits needed nothing).</summary>
     public IReadOnlyList<string> Files { get; init; } = [];
+
+    /// <summary>The files whose old code a web app's pages go on running in the browser, whatever its server took, until the
+    /// program restarts (<see cref="HotReload.KeptInBrowser"/>).</summary>
+    public IReadOnlyList<string> KeptInBrowser { get; init; } = [];
+
+    /// <summary>The files whose edits a web app's pages run now in the browser too.</summary>
+    public IReadOnlyList<string> RunInBrowser { get; init; } = [];
+
+    /// <summary>How many of <see cref="Methods"/> are of the modules the pages run in the browser too.</summary>
+    internal int BrowserMethods { get; init; }
+
+    /// <summary>Whether a module of the update was not loaded yet, which takes it as it loads: the program runs none of it now.</summary>
+    public bool AsItLoads { get; init; }
 
     /// <summary>The modules updated, by name.</summary>
     public IReadOnlyList<string> Modules { get; init; } = [];
@@ -79,6 +110,7 @@ public sealed record HotReloadOutcome(HotReloadResult Result, Words Said)
         {
             Problems = [.. code.Problems, .. xaml.Problems],
             Files = [.. code.Files, .. xaml.Files],
+            KeptInBrowser = code.KeptInBrowser,
             Modules = code.Modules,
             UpdatedTypes = code.UpdatedTypes,
             Methods = code.Methods,

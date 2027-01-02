@@ -21,12 +21,8 @@ namespace Passenger.Tests;
 /// disabled where it cannot run; an item chosen runs its action, an editing one where the focus is. The toolbar's menus,
 /// opened by a click, take the keys. A submenu opens beside its item, never over it.</summary>
 [AboutMacOS]
-public sealed class MenuTests : IDisposable
+public sealed class MenuTests : MenuRig
 {
-    private readonly string folder = TestFolders.Create("menu-");
-
-    public void Dispose() => TestFolders.Delete(folder);
-
     /// <summary>Every menu shows its actions' keys, greys what cannot run and runs what is chosen, a toolbar menu and
     /// the main menu bar take the keys and give them back, and macOS's application menu holds its items, as one flow,
     /// each step the check one test made in an instance of its own.</summary>
@@ -36,26 +32,23 @@ public sealed class MenuTests : IDisposable
         Flow.StepApart<MenuTests>("the menus show each actions shortcut disable what cannot run and run what is chosen", t => t.The_menus_show_each_actions_shortcut_disable_what_cannot_run_and_run_what_is_chosen());
         Flow.StepApart<MenuTests>("the editors menu shows a chord for an action whose keys are all chords", t => t.The_editors_menu_shows_a_chord_for_an_action_whose_keys_are_all_chords());
         Flow.StepApart<MenuTests>("an editor tabs menu copies its files path and opens it in the file manager or a terminal", t => t.An_editor_tabs_menu_copies_its_files_path_and_opens_it_in_the_file_manager_or_a_terminal());
+        Flow.StepApart<MenuTests>("no command stands twice in a files menu wherever the file is listed", t => t.No_command_stands_twice_in_a_files_menu_wherever_the_file_is_listed());
         Flow.StepApart<MenuTests>("a toolbar menu opened by a click takes the keys so escape closes it and the arrows and enter choose", t => t.A_toolbar_menu_opened_by_a_click_takes_the_keys_so_escape_closes_it_and_the_arrows_and_enter_choose());
         Flow.StepApart<MenuTests>("the main menu bar takes the keys as a menu bar does and gives them back to the editor", t => t.The_main_menu_bar_takes_the_keys_as_a_menu_bar_does_and_gives_them_back_to_the_editor());
         Flow.StepApart<MenuTests>("the main menu as a bar shows the menus the toolbar has room for and the rest behind its button", t => t.The_main_menu_as_a_bar_shows_the_menus_the_toolbar_has_room_for_and_the_rest_behind_its_button());
         Flow.StepApart<MenuTests>("Settings applied again keep the menu bar macOS was given with each menu once", t => t.Settings_applied_again_keep_the_menu_bar_macOS_was_given_with_each_menu_once());
     }
 
-    /// <summary>Every kind of menu is as wide as its own words and keys need, a name in it giving way, a submenu opens beside its item, and the pointer
-    /// crossing to it or resting in its shadow keeps it open, as one flow, each step in an instance of its
-    /// own.</summary>
+    /// <summary>A submenu opens beside its item, and the pointer crossing to it or resting in its shadow keeps it open, as one
+    /// flow, each step in an instance of its own.</summary>
     [AvaloniaFact]
-    public void Menus_and_submenus_open_within_their_width_and_stay_open_under_the_pointer()
+    public void Submenus_open_beside_their_items_and_stay_open_under_the_pointer()
     {
-        Flow.StepApart<MenuTests>("every kind of menu stops at one width for a name its words giving way inside it and stands wider for the menus own words", t => t.Every_kind_of_menu_stops_at_one_width_for_a_name_its_words_giving_way_inside_it_and_stands_wider_for_the_menus_own_words());
-        Flow.StepApart<MenuTests>("items naming one long test keep their own words in every language and none is cut beside room", t => t.Items_naming_one_long_test_keep_their_own_words_in_every_language_and_none_is_cut_beside_room());
-        Flow.StepApart<MenuTests>("no menu of the main menu cuts a title or its keys in any language in the smallest window", t => t.No_menu_of_the_main_menu_cuts_a_title_or_its_keys_in_any_language_in_the_smallest_window());
-        Flow.StepApart<MenuTests>("a menu in less room than its words and keys need ends its keys before a title", t => t.A_menu_in_less_room_than_its_words_and_keys_need_ends_its_keys_before_a_title());
         Flow.StepApart<MenuTests>("a submenu opens beside its item its shadow over none of it whichever side it opens", t => t.A_submenu_opens_beside_its_item_its_shadow_over_none_of_it_whichever_side_it_opens());
         Flow.StepApart<MenuTests>("a pointer in a submenus shadow along its edge keeps it open with no close and open again", t => t.A_pointer_in_a_submenus_shadow_along_its_edge_keeps_it_open_with_no_close_and_open_again());
         Flow.StepApart<MenuTests>("a pointer carried from an item across the gap into its submenu keeps it open and reaches its items", t => t.A_pointer_carried_from_an_item_across_the_gap_into_its_submenu_keeps_it_open_and_reaches_its_items());
         Flow.StepApart<MenuTests>("a menus room and shadow stand only in a window the desktop draws see through", t => t.A_menus_room_and_shadow_stand_only_in_a_window_the_desktop_draws_see_through());
+        Flow.StepApart<MenuTests>("under Hyprland every popup is its frame alone with nothing see through round it", t => t.Under_Hyprland_every_popup_is_its_frame_alone_with_nothing_see_through_round_it());
         Flow.StepApart<MenuTests>("the pointer over a menu a submenu or a flyout is the arrow whatever it was opened over", t => t.The_pointer_over_a_menu_a_submenu_or_a_flyout_is_the_arrow_whatever_it_was_opened_over());
     }
 
@@ -120,6 +113,110 @@ public sealed class MenuTests : IDisposable
         window.Close();
     }
 
+    /// <summary>A file's menu holds each action once, its submenus counted, in every place a file is listed: what a list has of its own
+    /// (the Commit window's Show Diff, Rollback and Add to .gitignore) is left out of the part every file's menu shares.</summary>
+    private void No_command_stands_twice_in_a_files_menu_wherever_the_file_is_listed()
+    {
+        string shop = Path.Combine(PathNames.Canonical(folder), "Shop.cs");
+        File.WriteAllText(shop, "class Shop { }\n");
+        File.WriteAllText(Path.Combine(folder, "Other.cs"), "class Other { }\n");
+        TestGit.Init(folder);
+        File.AppendAllText(shop, "// changed\n");
+        List<string> faults = [];
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            window.OpenFile("Other.cs");
+            window.OpenFile(shop);
+            Ui.Settle();
+            Once("a tab", TabOf(window, "Shop.cs"), () => TabOf(window, "Shop.cs").ContextMenu);
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            Ui.RightClick(editor, new Point(200, editor.LineHeight / 2));
+            Once("the code", null, () => window.OpenContextMenu);
+            Once("the Explorer", Ui.Row(window.ExplorerView, window.ExplorerView.Tree.Rows.First(r => r.Name == "Shop.cs")), () => window.ExplorerView.OpenMenu);
+
+            window.Perform(AppActions.ShowCommit);
+            Ui.Landed(() => window.CommitView.Rows.OfType<Passenger.App.ToolWindows.CommitRow>().Any(), "the changed file");
+            IReadOnlyList<string> commit = OfList("the Commit window", window.CommitView, window.CommitView.Rows.OfType<Passenger.App.ToolWindows.CommitRow>().First());
+            Assert.All((string[])[AppActions.ShowDiff, AppActions.Rollback, AppActions.AddToGitIgnore, AppActions.ShowHistory, AppActions.ShowLocalHistory, AppActions.CopyPath],
+                action => Assert.Contains(action, commit));
+
+            window.BottomPanel.Problems.ShowInspection(Words.Verbatim("read"), [new Problem(ProblemSeverity.Warning, "made up", "XX1", shop, new Passenger.Text.TextPosition(0, 0), null)]);
+            window.BottomPanel.Problems.Shown = Passenger.App.ToolWindows.ProblemsTab.Inspection;
+            window.ShowToolWindow(ToolWindowIds.Problems);
+            Ui.Settle();
+            OfList("Problems", window.ProblemsWindow, null);
+
+            Ui.Press(window, Ui.Shortcut(AppActions.FindInFiles));
+            Passenger.App.Navigation.FindInFilesPopup popup = Assert.IsType<Passenger.App.Navigation.FindInFilesPopup>(window.Popup);
+            Ui.Search(popup, "Shop");
+            Ui.Press(window, Ui.Command("ENTER"));
+            Ui.Landed(() => window.Find.Rows.Any(r => r.Usage is not null), "the results in the Find window");
+            OfList("Find's results", window.Find, window.Find.Rows.First(r => r.Usage is not null));
+
+            window.OpenFile(shop);
+            Ui.Run(window, AppActions.ToggleBookmark);
+            Ui.Run(window, AppActions.ShowBookmarks);
+            OfList("Bookmarks", window, Assert.Single(window.Bookmarks.All));
+
+            Passenger.App.Navigation.SymbolPopup recent = window.ShowRecentFiles();
+            Ui.WaitFor(() => recent.IsSettled && recent.Rows.Count > 0, "the recent files");
+            OfList("Recent Files", recent, null);
+            Assert.True(faults.Count == 0, $"The menu of a file reads otherwise in one place than in another:\n{string.Join("\n", faults)}");
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        IReadOnlyList<string> OfList(string place, Visual within, object? row)
+        {
+            ListBox list = within.GetVisualDescendants().OfType<ListBox>().First(l => l.IsEffectivelyVisible && (row is null ? l.ItemCount > 0 : l.Items.Contains(row)));
+            object shown = row ?? list.Items.First(i => i is not Passenger.App.ToolWindows.ProblemRow { Problem: null })!;
+            return Once(place, Ui.Row(list, shown), () => list.ContextMenu);
+        }
+
+        IReadOnlyList<string> Once(string place, Control? row, Func<ContextMenu?> opened)
+        {
+            if (row is not null)
+            {
+                Ui.RightClick(row);
+            }
+            ContextMenu menu = opened() is { IsOpen: true } open ? open : throw new Xunit.Sdk.XunitException($"A right click in {place} opened no menu");
+            // A submenu's items are made as it opens.
+            foreach (MenuItem sub in menu.Items.OfType<MenuItem>().Where(i => i.ItemCount > 0))
+            {
+                sub.IsSubMenuOpen = true;
+                Ui.Settle();
+            }
+            IReadOnlyList<string> actions = Passenger.App.ToolWindows.ListMenus.ActionsOf(menu.Items);
+            // In two submenus the same words are told apart by the submenus' names (Local History's Show History and Git's).
+            string[] top = Named(menu.Items);
+            string[][] under = [.. menu.Items.OfType<MenuItem>().Where(i => i.ItemCount > 0).Select(i => Named(i.Items))];
+            menu.Close();
+            Ui.Settle();
+            string[] twice = [.. Twice(actions), .. Twice(top), .. under.SelectMany(Twice), .. under.SelectMany(u => u).Intersect(top)];
+            if (twice.Length > 0)
+            {
+                faults.Add($"in {place} [{string.Join(", ", twice.Distinct())}] stand twice");
+            }
+            string[] lacking = [.. ((string[])[AppActions.ShowLocalHistory, AppActions.ShowHistory]).Except(actions)];
+            if (lacking.Length > 0)
+            {
+                faults.Add($"in {place} [{string.Join(", ", lacking)}] are not there, but [{string.Join(", ", top)}]");
+            }
+            return actions;
+        }
+
+        static string[] Named(IEnumerable<object?> items) => [.. items.OfType<MenuItem>().Where(i => i.ItemCount == 0).Select(i => Ui.WordsOf(i))];
+
+        static IEnumerable<string> Twice(IEnumerable<string> named) => named.GroupBy(n => n).Where(n => n.Count() > 1).Select(n => n.Key);
+    }
+
+    /// <summary>A tab of the editors shown, by its file's name.</summary>
+    private static Control TabOf(MainWindow window, string name) => window.EditorArea.ActiveGroup.GetVisualDescendants().OfType<TextBlock>()
+        .First(t => t.Text == name && t.Classes.Contains(StyleClasses.TabName)).FindAncestorOfType<Border>()!;
+
     /// <summary>An editor tab's menu offers what the Explorer's row offers for its file: Copy Path, and Open In's file
     /// manager and terminal, an HTML page's browser too.</summary>
     private void An_editor_tabs_menu_copies_its_files_path_and_opens_it_in_the_file_manager_or_a_terminal()
@@ -137,7 +234,7 @@ public sealed class MenuTests : IDisposable
         Ui.Settle();
         MenuItem openIn = tab.ContextMenu!.Items.OfType<MenuItem>().FirstOrDefault(i => (string?)i.Header == "Open In")
             ?? throw new Xunit.Sdk.XunitException("The tab's menu has no Open In");
-        Assert.Equal([window.Actions[AppActions.RevealInFileManager]!.Title.English, "Open in Terminal"], openIn.Items.OfType<MenuItem>().Select(i => i.Header as string));
+        Assert.Equal([FileManager.Name.English, ActionTitles.OpenInTerminalInMenu.English], openIn.Items.OfType<MenuItem>().Select(i => i.Header as string));
         Assert.True(openIn.Items.OfType<MenuItem>().All(i => i.IsEnabled), "Open In's items are greyed on a file shown in a tab");
         tab.ContextMenu.Close();
 
@@ -147,7 +244,7 @@ public sealed class MenuTests : IDisposable
         Ui.Settle();
         Control pageTab = window.EditorArea.ActiveGroup.GetVisualDescendants().OfType<TextBlock>()
             .First(t => t.Text == "page.html" && t.Classes.Contains(StyleClasses.TabName)).FindAncestorOfType<Border>()!;
-        Ui.ChooseFromMenu(pageTab, "Open In", "Open in Browser");
+        Ui.ChooseFromMenu(pageTab, "Open In", ActionTitles.OpenInBrowserInMenu.English);
         Assert.Contains(window.Browsed, uri => uri.IsFile && uri.LocalPath.EndsWith("page.html", StringComparison.Ordinal));
         window.Close();
     }
@@ -233,7 +330,7 @@ public sealed class MenuTests : IDisposable
 
             // A dialog over the window (an agent's question) answered gives the window back the focus it had before the menu.
             ClickOpen(window, widget);
-            ConfirmDialog question = new("Allow app_key?", "An agent wants to press keys in Passenger.", "Allow", "Deny") { Lasting = false };
+            ConfirmDialog question = new("Allow ui_use?", "An agent wants to press keys in Passenger.", "Allow", "Deny") { Lasting = false };
             _ = question.ShowDialog<bool>(window);
             Ui.Settle();
             question.Close(true);
@@ -451,218 +548,6 @@ public sealed class MenuTests : IDisposable
         }
     }
 
-    /// <summary>Every kind of menu, a context menu (the editor's, a list's), a menu flyout (a widget's, a run icon's, the
-    /// main menu's) and a submenu of each, stops at the one width for an item holding a name (Shell.axaml's
-    /// Passenger.MenuWidth), the name giving way inside its frame (MenuTrimming) with nothing cut at its edge, and stands
-    /// wider where an item's own words and keys need it, both whole.</summary>
-    private void Every_kind_of_menu_stops_at_one_width_for_a_name_its_words_giving_way_inside_it_and_stands_wider_for_the_menus_own_words()
-    {
-        MainWindow window = OpenOne();
-        try
-        {
-            double named = (double)window.FindResource(TokenKeys.MenuWidth)!;
-            string name = string.Concat(Enumerable.Repeat("A_long_name_", 12));
-            Words words = TestingWords.RunNamedUntilFailure(name);
-            CodeEditor editor = window.EditorArea.CodeEditor;
-            List<string> wrong = [];
-            foreach (bool wide in (bool[])[false, true])
-            {
-                ContextMenu context = new() { ItemsSource = Items(wide).Append(Holding(wide)).ToArray() };
-                context.Open(editor);
-                Ui.Settle();
-                Holds("A context menu", context, wide);
-                Holds("A context menu's submenu", Submenu(context.Items.OfType<MenuItem>().Last()), wide);
-                context.Close();
-                Ui.Settle();
-                MenuFlyout flyout = new() { ItemsSource = Items(wide).Append(Holding(wide)).ToArray() };
-                flyout.ShowAt(editor);
-                Ui.Settle();
-                Holds("A menu flyout", window.GetVisualDescendants().OfType<MenuFlyoutPresenter>().First(p => p.IsEffectivelyVisible), wide);
-                Holds("A menu flyout's submenu", Submenu(flyout.ItemsSource!.OfType<MenuItem>().Last()), wide);
-                flyout.Hide();
-                Ui.Settle();
-            }
-            Assert.True(wrong.Count == 0, string.Join("\n", wrong));
-
-            // An item of a long name, and with it, wide, one of the menu's own words with the longest keys a keymap gives.
-            MenuItem[] Items(bool wide) => wide ? [Naming(words), OwnItem()] : [Naming(words)];
-
-            MenuItem Holding(bool wide) => new() { Header = "More", ItemsSource = Items(wide) };
-
-            void Holds(string what, Control menu, bool wide)
-            {
-                MenuRows rows = menu.GetVisualDescendants().OfType<MenuRows>().First();
-                MenuItem[] items = [.. rows.Children.OfType<MenuItem>()];
-                string shown = Shown(Title(items[0]));
-                if (wide ? rows.Bounds.Width <= named : Math.Abs(rows.Bounds.Width - named) > 1)
-                {
-                    wrong.Add($"{what} {(wide ? "with an item of its own words and long keys" : "of a long name")} stands {rows.Bounds.Width:0.#} wide, where a name alone takes {named:0.#}");
-                }
-                if (!GivesWayInItsName(shown, words, name))
-                {
-                    wrong.Add($"{what} shows its long item as '{shown}', where its name gives way inside the menu's width and the words after it stand whole");
-                }
-                wrong.AddRange(items.Skip(1).SelectMany(item => new[] { Title(item), Keys(item) }).Where(Cut).Select(text => $"{what} ends its own words '{text!.Text}' as '{Shown(text)}' with the window {window.Width} wide"));
-                wrong.AddRange(LayoutFaults.Of(window, menu, what));
-            }
-        }
-        finally
-        {
-            window.Close();
-        }
-
-        static Control Submenu(MenuItem item)
-        {
-            item.Open();
-            Ui.Settle();
-            return item.GetVisualDescendants().OfType<Popup>().Single().Child!;
-        }
-    }
-
-    /// <summary>The editor's three items for the test at its caret, Run, Debug and Run Until Failure, in every carried language,
-    /// whichever quotes it writes round a name and whichever side of it its words stand: a name longer than the menu gives way
-    /// inside itself alone, so the three stay told apart, and one that fits in the menu, wide for another item's keys, stands
-    /// whole over the room those keys have beside other items (#3458).</summary>
-    private void Items_naming_one_long_test_keep_their_own_words_in_every_language_and_none_is_cut_beside_room()
-    {
-        Border asked = new() { Background = Brushes.Transparent };
-        Window window = new() { Width = 1000, Height = 300, Content = asked };
-        window.Show();
-        List<string> wrong = [];
-        try
-        {
-            foreach (UiLanguage language in (UiLanguage[])[UiLanguage.English, .. LanguageSetting.Carried.Select(c => UiLanguage.Of(c.Name, LanguageSetting.Carried)!)])
-            {
-                UiLanguage.Put(language);
-                foreach (bool beside in (bool[])[false, true])
-                {
-                    string name = beside ? "A_bigger_tank_lasts_longer" : string.Concat(Enumerable.Repeat("A_long_name_", 12));
-                    Words[] words = [TestingWords.RunNamed(name), TestingWords.DebugNamed(name), TestingWords.RunNamedUntilFailure(name)];
-                    MenuItem[] naming = [.. words.Select(Naming)];
-                    ContextMenu menu = new() { ItemsSource = beside ? [.. naming, OwnItem(ActionTitles.CodeCleanup)] : naming };
-                    menu.Open(asked);
-                    Ui.Settle();
-                    wrong.AddRange(naming.Zip(words).Where(item => beside ? Cut(Title(item.First)) : !GivesWayInItsName(Shown(Title(item.First)), item.Second, name))
-                        .Select(item => $"{language.Tag} shows '{item.Second.Shown}' as '{Shown(Title(item.First))}' in a menu {menu.GetVisualDescendants().OfType<MenuRows>().First().Bounds.Width:0} wide"));
-                    menu.Close();
-                    Ui.Settle();
-                }
-            }
-        }
-        finally
-        {
-            UiLanguage.Put(LanguageSetting.InForce(null));
-            window.Close();
-        }
-        Assert.True(wrong.Count == 0, $"A test's items lose the words that tell them apart, or are cut beside room to spare: {string.Join("; ", wrong)}");
-    }
-
-    private static MenuItem Naming(Words words) => new() { [ShownWords.HeaderProperty] = words };
-
-    /// <summary>Whether words shown cut keep all that stands before and after the name they hold, the name alone giving way.</summary>
-    private static bool GivesWayInItsName(string shown, Words words, string name)
-    {
-        string whole = words.Shown;
-        int at = whole.IndexOf(name, StringComparison.Ordinal);
-        return shown.Length < whole.Length && shown.Contains('…', StringComparison.Ordinal)
-            && shown.StartsWith(whole[..at], StringComparison.Ordinal) && shown.EndsWith(whole[(at + name.Length)..], StringComparison.Ordinal);
-    }
-
-    /// <summary>The menus of the main menu, opened from its button in each carried language and in the pseudo-locale, whose
-    /// words are 40% longer: every title and every shortcut stands whole in the smallest window (#3458).</summary>
-    private void No_menu_of_the_main_menu_cuts_a_title_or_its_keys_in_any_language_in_the_smallest_window()
-    {
-        MainWindow.SystemMenuBar = false;
-        MainWindow window = OpenOne();
-        List<string> wrong = [];
-        int widest = 0;
-        try
-        {
-            window.Width = MainWindow.SmallestWidth;
-            foreach (string tag in LanguageSetting.Carried.Select(c => c.Name).Append(UiLanguage.PseudoTag))
-            {
-                UiLanguage.Put(UiLanguage.Of(tag, LanguageSetting.Carried)!);
-                Ui.Settle();
-                ClickOpen(window, "MenuButton");
-                foreach (MenuItem menu in window.GetVisualDescendants().OfType<MenuFlyoutPresenter>().First(p => p.IsEffectivelyVisible).Items.OfType<MenuItem>().ToList())
-                {
-                    menu.Open();
-                    Ui.Settle();
-                    MenuRows rows = menu.GetVisualDescendants().OfType<Popup>().Single().Child!.GetVisualDescendants().OfType<MenuRows>().First();
-                    widest = Math.Max(widest, (int)rows.Bounds.Width);
-                    wrong.AddRange(rows.Children.OfType<MenuItem>().Where(item => !MenuRows.HoldsName(item) && (Cut(Title(item)) || Cut(Keys(item))))
-                        .Select(item => $"{tag} {menu.Header}, {rows.Bounds.Width:0} wide, shows '{Shown(Title(item))}' with '{(Keys(item) is { } keys ? Shown(keys) : "no keys")}'"));
-                    menu.Close();
-                }
-                CloseMainMenu(window);
-            }
-            double named = (double)window.FindResource(TokenKeys.MenuWidth)!;
-            Assert.True(widest > named, $"The widest menu stands {widest} wide in every language, within what a name alone takes ({named:0}), so none was seen to grow for its own words");
-            Assert.True(wrong.Count == 0, $"{wrong.Count} menu items are cut short with the window {window.Width} wide: {string.Join("; ", wrong.Take(20))}");
-        }
-        finally
-        {
-            UiLanguage.Put(LanguageSetting.InForce(null));
-            Ui.Settle();
-            MainWindow.SystemMenuBar = OperatingSystem.IsMacOS();
-            window.Close();
-        }
-    }
-
-    /// <summary>A menu in a window narrower than its words and keys: the keys end in an ellipsis with every title whole, and
-    /// a title only once the keys have no room left; as the window widens both stand whole again.</summary>
-    private void A_menu_in_less_room_than_its_words_and_keys_need_ends_its_keys_before_a_title()
-    {
-        Border asked = new() { Background = Brushes.Transparent };
-        Window window = new() { Width = 900, Height = 300, Content = asked };
-        window.Show();
-        try
-        {
-            List<string> wrong = [];
-            double whole = 0;
-            foreach ((double less, bool keysCut, bool titleCut) in ((double, bool, bool)[])[(0, false, false), (30, true, false), (400, true, true), (0, false, false)])
-            {
-                window.Width = less == 0 ? 900 : whole - less;
-                Ui.Settle();
-                ContextMenu menu = new() { ItemsSource = new[] { OwnItem(), new MenuItem { Header = "One.cs" } } };
-                menu.Open(asked);
-                Ui.Settle();
-                MenuItem item = menu.Items.OfType<MenuItem>().First();
-                Rect frame = Placed(window, menu.GetVisualDescendants().OfType<Border>().First(b => b.BoxShadow.Count > 0));
-                whole = less == 0 ? frame.Width + menu.Margin.Left + menu.Margin.Right : whole;
-                if (Cut(Keys(item)) != keysCut || Cut(Title(item)) != titleCut || frame.Left < -0.5 || frame.Right > window.Width + 0.5)
-                {
-                    wrong.Add($"in a window {window.Width:0} wide the menu, at {frame}, shows '{Shown(Title(item))}' with '{Shown(Keys(item)!)}'");
-                }
-                menu.Close();
-                Ui.Settle();
-            }
-            Assert.True(wrong.Count == 0, $"Of an item's keys and its title, the keys give way first and only for want of room: {string.Join("; ", wrong)}");
-        }
-        finally
-        {
-            window.Close();
-        }
-    }
-
-    /// <summary>An item of the IDE's own words, a sentence of them unless given, with the longest keys a keymap gives.</summary>
-    private static MenuItem OwnItem(Words? words = null) => new()
-    {
-        [ShownWords.HeaderProperty] = words ?? Refusals.SolutionAnalysisOff,
-        InputGesture = new KeyGesture(Key.F11, KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Shift | KeyModifiers.Meta),
-    };
-
-    /// <summary>An item's title, and its keys, as its template draws them.</summary>
-    private static TextBlock Title(MenuItem item) => item.GetVisualDescendants().OfType<Avalonia.Controls.Presenters.ContentPresenter>().First(p => p.Name == "PART_HeaderPresenter")
-        .GetVisualDescendants().OfType<TextBlock>().First();
-
-    private static TextBlock? Keys(MenuItem item) => item.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(t => t.Name == "PART_InputGestureText" && t.IsEffectivelyVisible);
-
-    /// <summary>Whether words end in an ellipsis, or have no room even for that.</summary>
-    private static bool Cut(TextBlock? words) => words is { Text.Length: > 0 } && (words.TextLayout.TextLines.Any(line => line.HasCollapsed) || string.IsNullOrWhiteSpace(Shown(words)));
-
-    private static string Shown(TextBlock words) => string.Concat(words.TextLayout.TextLines.SelectMany(l => l.TextRuns).Select(r => r.Text.ToString()));
-
     /// <summary>A submenu opens beside its item, never over it, on whichever side it has room, in the editor's menu and the
     /// main menu alike: its frame starts past the item's chevron (or ends before the item, opened to the left), its first
     /// item in line with the item, and its popup, the room its shadow is drawn in too, lies over none of the item, since a
@@ -717,6 +602,7 @@ public sealed class MenuTests : IDisposable
             foreach (bool seeThrough in (bool[])[true, false])
             {
                 Control menu = frame();
+                (menu.HorizontalAlignment, menu.VerticalAlignment) = (Avalonia.Layout.HorizontalAlignment.Left, Avalonia.Layout.VerticalAlignment.Top);
                 Window window = new() { Width = 300, Height = 200, Content = menu, TransparencyLevelHint = [seeThrough ? WindowTransparencyLevel.Transparent : WindowTransparencyLevel.None] };
                 window.Show();
                 Ui.Settle();
@@ -724,6 +610,14 @@ public sealed class MenuTests : IDisposable
                 {
                     Border drawn = menu.GetVisualDescendants().OfType<Border>().First();
                     bool shadowed = Enumerable.Range(0, drawn.BoxShadow.Count).Any(i => drawn.BoxShadow[i].Color.A > 0);
+                    if (seeThrough)
+                    {
+                        // Drawn, not cut off at the menu's bounds, as a control that clips would.
+                        Rect at = Placed(window, drawn);
+                        Color under = Ui.Pixel(window, new Point(at.Center.X, at.Bottom + 4));
+                        Color far = Ui.Pixel(window, new Point(at.Center.X, at.Bottom + 60));
+                        Assert.True(under != far, $"A {menu.GetType().Name}'s shadow is not drawn under its frame at {at}: {under} there, {far} far from it");
+                    }
                     Assert.True(window.ActualTransparencyLevel == (seeThrough ? WindowTransparencyLevel.Transparent : WindowTransparencyLevel.None), $"The window drew {window.ActualTransparencyLevel}");
                     Assert.True(seeThrough ? menu.Margin == room && shadowed : menu.Margin == default && !shadowed,
                         $"A {menu.GetType().Name} in a window {(seeThrough ? "drawn see-through" : "drawn on no see-through ground")} has room {menu.Margin} round its frame and {(shadowed ? "a" : "no")} shadow, "
@@ -734,6 +628,75 @@ public sealed class MenuTests : IDisposable
                     window.Close();
                 }
             }
+        }
+    }
+
+    /// <summary>Hyprland blurs what is behind a window wherever it is see-through (#3818): with its variable set, a menu, a
+    /// submenu, a menu button's list, a tip, a drop-down's list and a popup over the window each fill their popup with a
+    /// square frame and cast no shadow; without it, the theme's room and shadow are back.</summary>
+    private void Under_Hyprland_every_popup_is_its_frame_alone_with_nothing_see_through_round_it()
+    {
+        Application app = Application.Current!;
+        object? room = app.FindResource(TokenKeys.MenuShadowRoom);
+        MainWindow window = OpenOne();
+        Window apart = new() { Width = 400, Height = 300 };
+        try
+        {
+            BlurredPopups.Follow(app, "v0.57.2_1766900000");
+            Ui.Settle();
+            MenuItem item = EditorMenuItem(window, left: false);
+            Fills("the editor's menu", window.OpenContextMenu!);
+            Fills("its submenu", OpenSubmenu(item).Child!);
+            window.OpenContextMenu!.Close();
+            Ui.Settle();
+
+            Assert.True(window.Perform(AppActions.GoToFile));
+            Ui.Settle();
+            Border frame = PopupFrame.FrameOf(window.Popup!)!;
+            Alone("Go to File", frame);
+            Assert.True(frame.Bounds.Size == window.Popup!.Bounds.Size, $"Go to File takes {window.Popup.Bounds.Size} for a frame of {frame.Bounds.Size}");
+            Ui.Press(window, "ESCAPE");
+
+            ComboBox choices = new() { ItemsSource = (string[])["Debug", "Release"] };
+            Button button = new() { Content = "More", Flyout = new MenuFlyout { Items = { new MenuItem { Header = "Rename" } } } };
+            ToolTip.SetTip(button, "Says more");
+            apart.Content = new StackPanel { Children = { choices, button } };
+            apart.Show();
+            Ui.Settle();
+            choices.IsDropDownOpen = true;
+            Ui.Settle();
+            Fills("a drop-down's list", choices.ContainerFromIndex(0)!);
+            choices.IsDropDownOpen = false;
+            button.Flyout.ShowAt(button);
+            Ui.Settle();
+            Fills("a menu button's list", (Visual)((MenuFlyout)button.Flyout).Items.OfType<MenuItem>().Single());
+            button.Flyout.Hide();
+            ToolTip.SetIsOpen(button, true);
+            Ui.Settle();
+            Fills("a tip", apart.GetVisualDescendants().OfType<ToolTip>().Single());
+        }
+        finally
+        {
+            BlurredPopups.Follow(app, null);
+            apart.Close();
+            window.Close();
+        }
+        Assert.Equal(room, app.FindResource(TokenKeys.MenuShadowRoom));
+
+        void Fills(string what, Visual shown)
+        {
+            OverlayPopupHost host = shown.GetSelfAndVisualAncestors().OfType<OverlayPopupHost>().First();
+            Border frame = host.GetVisualDescendants().OfType<Border>().First(b => b.Background is ISolidColorBrush { Color.A: 255 });
+            Alone(what, frame);
+            Rect drawn = Placed(host, frame);
+            Assert.True(Math.Abs(drawn.X) + Math.Abs(drawn.Y) + Math.Abs(drawn.Width - host.Bounds.Width) + Math.Abs(drawn.Height - host.Bounds.Height) < 1,
+                $"{what}'s frame is drawn at {drawn} in a popup of {host.Bounds.Size}, so Hyprland blurs what is left round it");
+        }
+
+        static void Alone(string what, Border frame)
+        {
+            bool shadowed = Enumerable.Range(0, frame.BoxShadow.Count).Any(i => frame.BoxShadow[i].Color.A > 0);
+            Assert.True(!shadowed && frame.CornerRadius == default, $"{what} has {(shadowed ? "a" : "no")} shadow and corners of {frame.CornerRadius}, which Hyprland blurs");
         }
     }
 
@@ -915,14 +878,57 @@ public sealed class MenuTests : IDisposable
         }
     }
 
-    /// <summary>A window on a C# file, with no language server: a menu's place is the window's.</summary>
-    private MainWindow OpenOne()
+    /// <summary>A list's menu is made as it opens, for what is so then and however long the choice has stood, and holds nothing once
+    /// it closed, so a file closed since is let go of (#4266); moving through the list makes none. With nothing to offer it
+    /// opens none, by a click or the menu key, which what the list stands in may then answer.</summary>
+    [AvaloniaFact]
+    public void A_lists_menu_is_made_as_it_opens_holds_nothing_once_closed_and_gives_way_with_nothing_to_offer()
     {
-        File.WriteAllText(Path.Combine(folder, "One.cs"), "class One { }\n");
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
-        window.OpenFile("One.cs");
-        Ui.Settle();
-        return window;
+        int made = 0;
+        string shown = "first";
+        ListBox list = new() { ItemsSource = Enumerable.Range(0, 200).ToArray(), SelectedIndex = 0, Focusable = true };
+        Passenger.App.ToolWindows.ListMenus.Attach(list, () =>
+        {
+            made++;
+            return [new MenuItem { Header = shown }];
+        });
+        ContextMenu around = new() { ItemsSource = new[] { new MenuItem { Header = "around" } } };
+        Window window = new() { Width = 400, Height = 300, Content = new Border { ContextMenu = around, Child = list } };
+        window.Show();
+        try
+        {
+            Ui.Click(Ui.Row(list, 0));
+            for (int row = 0; row < 50; row++)
+            {
+                Ui.Press(window, "DOWN");
+            }
+            Assert.True(list.SelectedIndex == 50 && made == 0, $"Moving to row {list.SelectedIndex} made {made} menus nobody opened");
+            shown = "second";
+            Ui.RightClick(Ui.Row(list, 50));
+            MenuItem[] offered = [.. list.ContextMenu!.Items.OfType<MenuItem>()];
+            Assert.True(list.ContextMenu.IsOpen && made == 1 && offered is [{ Header: "second" }, _], $"The menu, made {made} times, offers [{string.Join(", ", offered.Select(item => Ui.WordsOf(item)))}]");
+            list.ContextMenu.Close();
+            Ui.Settle();
+            Assert.Empty(list.ContextMenu.Items);
+
+            // No row chosen leaves it nothing, its Copy neither.
+            list.ItemsSource = Array.Empty<int>();
+            Passenger.App.ToolWindows.ListMenus.Attach(list, () => []);
+            list.Focus();
+            Ui.Settle();
+            Ui.RightClick(list);
+            Assert.True(!list.ContextMenu.IsOpen && around.IsOpen, "A right-click on a list with nothing to offer opened its menu, or kept the one around it from opening");
+            around.Close();
+            Ui.Settle();
+            list.Focus();
+            Ui.Press(window, "shift F10");
+            Assert.True(!list.ContextMenu.IsOpen && around.IsOpen, "The menu key in a list with nothing to offer opened its menu, or kept the one around it from opening");
+            around.Close();
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>The editor's menu opened, from the keys at the caret, or by a right click by the window's right edge, where
@@ -952,17 +958,6 @@ public sealed class MenuTests : IDisposable
             .SelectMany(p => p.Items.OfType<MenuItem>()).First(i => i.Header as string == title);
     }
 
-    /// <summary>The main menu closed by Escape, its open submenu by the first press.</summary>
-    private static void CloseMainMenu(MainWindow window)
-    {
-        Ui.Press(window, "ESCAPE");
-        if (MenuOpen(window))
-        {
-            Ui.Press(window, "ESCAPE");
-        }
-        Assert.False(MenuOpen(window), "Escape left the main menu open");
-    }
-
     /// <summary>An item's submenu opened by the pointer resting on the item; its popup.</summary>
     private static Popup OpenSubmenu(MenuItem item)
     {
@@ -971,8 +966,6 @@ public sealed class MenuTests : IDisposable
         Ui.Settle();
         return item.GetVisualDescendants().OfType<Popup>().Single();
     }
-
-    private static Rect Placed(Visual window, Visual control) => new(control.TranslatePoint(default, window)!.Value, control.Bounds.Size);
 
     private static void TapAlt(MainWindow window)
     {
@@ -994,19 +987,6 @@ public sealed class MenuTests : IDisposable
     /// <summary>The items of the menu open over the window, by their titles.</summary>
     private static string[] OpenMenuTitles(MainWindow window) =>
         [.. window.GetVisualDescendants().OfType<MenuFlyoutPresenter>().Where(p => p.IsEffectivelyVisible).SelectMany(p => p.Items.OfType<MenuItem>()).Select(i => i.Header as string ?? "")];
-
-    /// <summary>A toolbar widget clicked, as a person's pointer clicks it, and its menu waited for.</summary>
-    private static void ClickOpen(MainWindow window, string widget)
-    {
-        Ui.Click(window.FindControl<Button>(widget)!, settle: false);
-        Ui.WaitFor(() => MenuOpen(window), $"the menu of the toolbar's {widget}");
-    }
-
-    /// <summary>Whether a menu is open over the window: a widget's, or the main menu's.</summary>
-    private static bool MenuOpen(MainWindow window) =>
-        window.OpenContextMenu is { IsOpen: true } || window.GetVisualDescendants().OfType<MenuFlyoutPresenter>().Any(p => p.IsEffectivelyVisible);
-
-    private static NativeMenu Open(NativeMenu parent, string title) => Ui.Submenu(parent, title);
 
     private static NativeMenuItem Item(NativeMenu menu, string title) =>
         menu.Items.OfType<NativeMenuItem>().First(i => i.Header == title);

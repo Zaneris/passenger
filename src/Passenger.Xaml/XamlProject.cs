@@ -211,6 +211,26 @@ public sealed class XamlProject
     /// <summary>Every XAML file of the project, by its full path.</summary>
     public IReadOnlyDictionary<string, XamlFileSummary> Files { get; }
 
+    /// <summary>The XAML files of the projects it references that its own include, and those they include in turn, by their
+    /// full paths: where a theme's library keeps the resources an app merges in.</summary>
+    public IReadOnlyDictionary<string, XamlFileSummary> Merged { get; init; } = new Dictionary<string, XamlFileSummary>();
+
+    /// <summary>The assemblies whose types are known as of a build alone, their projects being of another language than C#, by name,
+    /// with when each was built.</summary>
+    public IReadOnlyDictionary<string, DateTime> LastBuilds { get; init; } = new Dictionary<string, DateTime>();
+
+    /// <summary>The names of the assemblies of its own and of the projects it references whose code isn't read: those of
+    /// <see cref="LastBuilds"/>, and those not built.</summary>
+    public IReadOnlySet<string> Unread { get; init; } = new HashSet<string>();
+
+    /// <summary>What a XAML file says, one of the project's own or merged from a project it references; null for any other.</summary>
+    public XamlFileSummary? FileAt(string path) => Files.GetValueOrDefault(path) ?? Merged.GetValueOrDefault(path);
+
+    /// <summary>Whether a file merges in what is not read here, which may define any key: a library's own dictionary, or a
+    /// file of a project referenced that isn't read (included as it is typed, or linked from another place).</summary>
+    public bool MergesUnread(XamlFileSummary file) =>
+        file.ForeignIncludes || file.Includes.Any(i => FileAt(i) is null && !IsOwn(i));
+
     /// <summary>The project's embedded assets, as paths from its folder with forward slashes.</summary>
     public IReadOnlyList<string> Assets { get; }
 
@@ -245,7 +265,7 @@ public sealed class XamlProject
     public XamlProject With(XamlFileSummary summary)
     {
         Dictionary<string, XamlFileSummary> files = new(Files, StringComparer.Ordinal) { [summary.Path] = summary };
-        return new XamlProject(Inputs, Types, Dialect, files, Assets, ThemeKeys, Referenced);
+        return new XamlProject(Inputs, Types, Dialect, files, Assets, ThemeKeys, Referenced) { Merged = Merged };
     }
 
     /// <summary>The URI the project's build names one of its files by (avares:// for Avalonia's, a pack URI for WPF's), what
@@ -263,20 +283,29 @@ public sealed class XamlProject
 
     /// <summary>The file an include's or asset's <c>Source</c> names from a file: <c>avares://Assembly/path</c> of this
     /// project or one it references, WPF's <c>pack://application:,,,/</c> and <c>/Assembly;component/path</c> likewise,
-    /// WinUI's <c>ms-appx:///path</c> of the app's package, a path from the project's folder (<c>/Theme/Tokens.axaml</c>),
+    /// WinUI's <c>ms-appx:///path</c> of the app's package, a path from the folder of the file's project (<c>/Theme/Tokens.axaml</c>),
     /// or one from the file's own folder. Null for one in no project here, an assembly's own resource, or a path the disk is
     /// never asked of however the value reaches it (a share's, a device's, one under an automount root: <see cref="FoundPaths"/>).</summary>
     public string? ResolveSource(string source, string fromFile)
     {
-        if (SourceNamed(source) is not { } named)
+        if (SourceName.Of(source) is not { } named)
         {
             return null;
         }
         string? folder = named.FromFile ? Path.GetDirectoryName(fromFile)!
-            : named.Assembly is not { } assembly || string.Equals(assembly, AssemblyName, named.Compared) ? Folder
+            : named.Assembly is not { } assembly ? FolderOf(fromFile)
+            : string.Equals(assembly, AssemblyName, named.Compared) ? Folder
             : Referenced.FirstOrDefault(r => string.Equals(r.AssemblyName, assembly, named.Compared)).Folder;
         return folder is not null && Path.GetFullPath(Path.Combine(folder, named.Inside)) is var path && FoundPaths.Askable(path) ? path : null;
     }
+
+    /// <summary>Whether a file lies in this project's folder, rather than in that of one it references.</summary>
+    public bool IsOwn(string file) => PathNames.Same(FolderOf(file), Folder);
+
+    /// <summary>The folder of the project a file is of, the nearest above it of this one's and those it references; this one's
+    /// for a file of none.</summary>
+    private string FolderOf(string file) =>
+        Referenced.Select(r => r.Folder).Append(Folder).Where(f => PathNames.IsUnder(file, f)).MaxBy(f => f.Length) ?? Folder;
 
     /// <summary>The library's file an include's or asset's <c>Source</c> names from a file, which no project here builds and
     /// the library's Source Link gives (<see cref="LibraryFile"/>): in a library's own XAML (<see cref="ProjectInputs.ReadFor"/>)
@@ -285,7 +314,7 @@ public sealed class XamlProject
     /// Null for any other.</summary>
     public LibraryFile? LibraryFileOf(string source, string fromFile)
     {
-        if (SourceNamed(source) is not { } named)
+        if (SourceName.Of(source) is not { } named)
         {
             return null;
         }
@@ -310,40 +339,6 @@ public sealed class XamlProject
             : null;
     }
 
-    /// <summary>What an include's or asset's <c>Source</c> names, as written: a file of an assembly by its name (compared as
-    /// its kind of URI compares it) and its path there, the project's own where it names none, or a path from the file's own
-    /// folder; null for a URI of another scheme, or nothing.</summary>
-    private static (string? Assembly, StringComparison Compared, string Inside, bool FromFile)? SourceNamed(string source)
-    {
-        string value = source.Trim();
-        const string Pack = "pack://application:,,,";
-        if (value.StartsWith(Pack, StringComparison.OrdinalIgnoreCase))
-        {
-            value = "/" + value[Pack.Length..].TrimStart('/');
-        }
-        else if (value.StartsWith(WinUIDialect.AppScheme, StringComparison.OrdinalIgnoreCase))
-        {
-            value = "/" + Uri.UnescapeDataString(value[WinUIDialect.AppScheme.Length..].TrimStart('/'));
-        }
-        int component = value.StartsWith('/') ? value.IndexOf(";component/", StringComparison.OrdinalIgnoreCase) : -1;
-        if (component > 0)
-        {
-            // /Assembly[;Version][;Key];component/path
-            return (value[1..component].Split(';')[0], StringComparison.OrdinalIgnoreCase, Uri.UnescapeDataString(value[(component + ";component/".Length)..]), false);
-        }
-        if (value.StartsWith("avares://", StringComparison.Ordinal))
-        {
-            string rest = value["avares://".Length..];
-            int slash = rest.IndexOf('/');
-            return slash < 0 ? null : (rest[..slash], StringComparison.Ordinal, Uri.UnescapeDataString(rest[(slash + 1)..]), false);
-        }
-        if (value.Contains("://", StringComparison.Ordinal) || value.Length == 0)
-        {
-            return null;
-        }
-        return value.StartsWith('/') ? (null, StringComparison.Ordinal, value.TrimStart('/'), false) : (null, StringComparison.Ordinal, value, true);
-    }
-
     /// <summary>The summaries a file's resources come from: itself, what it merges in (and they in turn), and the
     /// application's with what it merges in, nearest first, each once.</summary>
     public IReadOnlyList<XamlFileSummary> ResourceScopes(XamlFileSummary file)
@@ -366,7 +361,7 @@ public sealed class XamlProject
             scopes.Add(summary);
             foreach (string included in summary.Includes)
             {
-                if (Files.TryGetValue(included, out XamlFileSummary? next))
+                if (FileAt(included) is { } next)
                 {
                     Walk(next);
                 }

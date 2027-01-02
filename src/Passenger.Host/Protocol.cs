@@ -68,6 +68,18 @@ public static class HostMethods
     /// <summary><see cref="SolutionParams"/> to <see cref="SolutionBuild"/>: the configuration and platform a build of a
     /// solution gives each project it builds, as MSBuild reads the solution.</summary>
     public const string Solution = "solution";
+
+    /// <summary><see cref="MakesParams"/> to <see cref="MakesAnswer"/>: what builds of one project in each of its
+    /// configurations would work from, its text on disk or one given in its place.</summary>
+    public const string Makes = "makes";
+
+    /// <summary><see cref="AotArgumentsParams"/> to <see cref="AotArgumentsAnswer"/>: what the native AOT compiler would be given
+    /// for a project as it was last built, as a publish of it writes it, with nothing compiled, published or restored.</summary>
+    public const string AotArguments = "aotArguments";
+
+    /// <summary><see cref="AotToolsParams"/> to <see cref="AotToolsAnswer"/>: what the SDK needs of the system to publish a project
+    /// with native AOT and doesn't find, as its own target looks for it.</summary>
+    public const string AotTools = "aotTools";
 }
 
 public static class HostJson
@@ -79,11 +91,18 @@ public static class HostJson
 /// <summary>The SDK the host loaded: its folder (MSBuild's) and version.</summary>
 public sealed record HostReady(string Sdk, string Version);
 
-/// <summary>What the host's first line says, past the SDK's version, when the SDK a folder picks is newer than the runtime
-/// the host runs on, whose MSBuild only a host on a runtime as new loads.</summary>
+/// <summary>What the host's first line says, past the SDK's version, when it loads no MSBuild of the SDK a folder picks.</summary>
 public static class HostWords
 {
+    /// <summary>The SDK is newer than the runtime the host runs on: only a host on a runtime as new loads its MSBuild.</summary>
     public const string NewerSdk = "is newer than the runtime the project host runs on";
+
+    /// <summary>The SDK's MSBuild lacks what the host reads projects by: no host reads them with it.</summary>
+    public const string OlderSdk = "is older than any the project host reads projects with";
+
+    /// <summary>The first SDK whose MSBuild (15.7) has what the host reads projects by, its shared evaluations and the
+    /// options a project is loaded with.</summary>
+    public const string LeastSdk = "2.1.300";
 }
 
 /// <summary>Projects to evaluate, with the global properties they are evaluated with (the solution's).</summary>
@@ -152,6 +171,13 @@ public sealed record EvaluatedProject
     /// static web assets are the files of the wwwroot at its top.</summary>
     public bool IsWeb { get; init; }
 
+    /// <summary>Whether it is a .NET Framework project, or a database project, of the format from before the SDK, whose build
+    /// is Visual Studio's.</summary>
+    public bool IsClassic { get; init; }
+
+    /// <summary>The packages its packages.config lists, for one of the format from before the SDK (<see cref="IsClassic"/>).</summary>
+    public IReadOnlyList<ClassicPackage> Listed { get; init; } = [];
+
     /// <summary>Its packages and project references, a target framework each, or one with none for a project with one.</summary>
     public IReadOnlyList<FrameworkDependencies> Dependencies { get; init; } = [];
 
@@ -162,9 +188,16 @@ public sealed record EvaluatedProject
     /// <summary>The files the project holds, every framework's, each once.</summary>
     public IReadOnlyList<EvaluatedItem> Items { get; init; } = [];
 
+    /// <summary>The options the project gives its runtime (its RuntimeHostConfigurationOption items), each value by its name,
+    /// the last given winning, as its runtimeconfig.json carries them.</summary>
+    public IReadOnlyDictionary<string, string> HostOptions { get; init; } = new Dictionary<string, string>();
+
     /// <summary>Its project capabilities (its ProjectCapability items: CSharp, Avalonia), every framework's, each once, which a
     /// template's project-capability constraint asks of it.</summary>
     public IReadOnlyList<string> Capabilities { get; init; } = [];
+
+    /// <summary>The namespaces a Visual Basic project's files are all read in (its Import items); none for any other project.</summary>
+    public IReadOnlyList<string> Imports { get; init; } = [];
 
     /// <summary>The feature generators' inputs by canonical path, including items hidden from the Solution view.</summary>
     public IReadOnlyList<string> FeatureFiles { get; init; } = [];
@@ -308,18 +341,36 @@ public static class CarriedProperties
     /// <summary><see cref="EnableDefaultItems"/> for the code it compiles alone.</summary>
     public const string EnableDefaultCompileItems = "EnableDefaultCompileItems";
 
+    /// <summary><see cref="EnableDefaultItems"/> for the SQL a database project is built from, which alone turns its SDK's
+    /// wildcard for it off.</summary>
+    public const string EnableDefaultSqlItems = "EnableDefaultSqlItems";
+
     /// <summary>"True" once the project's restore succeeded, as the props it writes say: dotnet new makes a template that
     /// asks for project capabilities only in a project restored.</summary>
     public const string RestoreSuccess = "RestoreSuccess";
 
+    /// <summary>"true" for a Windows Forms app that is its own program off Windows, as the Passenger.WindowsForms package says of one that has it, by a library it references too.</summary>
+    public const string PassengerFormsOwnProgram = "PassengerFormsOwnProgram";
+
+    /// <summary>"true" for a database project of the format from before the SDK that Passenger's own files build
+    /// (src/Passenger.NetFramework), as they say once the project reads them.</summary>
+    public const string PassengerDatabase = "PassengerDatabase";
+
+    /// <summary>Where a .NET Framework project's build off Windows leaves the assembly it can't finish there, beside its libraries, as
+    /// Passenger's own files say: what the form designer draws the project's own controls from.</summary>
+    public const string PassengerDrawnFrom = "PassengerDrawnFrom";
+
     public static readonly IReadOnlyList<string> Names =
     [
-        EnableDefaultItems, EnableDefaultCompileItems, EnableSdkContainerSupport, ContainerRepository, ContainerImageName, ContainerBaseImage, DockerfileFile, DockerfileContext,
+        EnableDefaultItems, EnableDefaultCompileItems, EnableDefaultSqlItems, EnableSdkContainerSupport, ContainerRepository, ContainerImageName, ContainerBaseImage, DockerfileFile, DockerfileContext,
+        MSBuildNames.PublishAot, MSBuildNames.JsonReflection, MSBuildNames.PublishTrimmed, MSBuildNames.IsAotCompatible, MSBuildNames.SuppressTrimAnalysisWarnings,
         DockerfileFastModeStage, ContainerDevelopmentMode, DockerDefaultTargetOS, UserSecretsId, IsPublishable, ProjectAssetsFile,
         NuGetPackageRoot, NuGetPackageFolders, TargetPath, NuGetLockFilePath, RootNamespace, PublishProfileRootFolder, ManagePackageVersionsCentrally,
         DirectoryPackagesPropsPath, CentralPackageTransitivePinningEnabled, RestoreLockedMode, GodotProjectDir, GodotProjectDirBase64, UsingGodotNETSdk, StaticWebAssetBasePath, PackageId, AspireHostingSDKVersion,
         AndroidApplication, Configurations, Platforms, AzureFunctionsVersion, EnableAvaloniaXamlCompilation, MSBuildNames.UseMaui,
-        MSBuildNames.EnableMsixTooling, MSBuildNames.WindowsPackageType, Nullable, MSBuildNames.ImplicitUsings, XamlDebuggingInformation, UnityPlatformInclude, RestoreSuccess,
+        MSBuildNames.EnableMsixTooling, MSBuildNames.WindowsPackageType, Nullable, MSBuildNames.ImplicitUsings, XamlDebuggingInformation, UnityPlatformInclude, RestoreSuccess, PassengerFormsOwnProgram, PassengerDatabase,
+        MSBuildNames.RuntimeIdentifier, MSBuildNames.PlatformTarget, MSBuildNames.NETCoreSdkRuntimeIdentifier,
+        MSBuildNames.ProjectTypeGuids, PassengerDrawnFrom, MSBuildNames.SignAssembly, MSBuildNames.AssemblyOriginatorKeyFile,
     ];
 }
 
@@ -350,6 +401,10 @@ public sealed record FrameworkDependencies(string? Framework, IReadOnlyList<Pack
     /// <summary>The assemblies it references by themselves (its own Reference items, none the SDK, a package or a
     /// workload adds), each once.</summary>
     public IReadOnlyList<AssemblyDependency> Assemblies { get; init; } = [];
+
+    /// <summary>The Windows desktop frameworks a .NET Framework one draws with, by .NET's names for them (<see cref="FrameworkNames.Wpf"/>,
+    /// <see cref="FrameworkNames.WindowsForms"/>), as it references their assemblies, no shared framework; none for .NET's own.</summary>
+    public IReadOnlyList<string> NetFrameworkDesktop { get; init; } = [];
 }
 
 /// <summary>An assembly a project references by itself: its name as the Reference names it (a strong name's version and
@@ -371,8 +426,28 @@ public sealed record FrameworkSymbols(string Framework, IReadOnlyList<string> Sy
 public sealed record PackageDependency(string Name, string? Version, bool Implicit);
 
 /// <summary>A central version (a PackageVersion item): the package, its version as given, and the file that gives it, null
-/// for the project's Directory.Packages.props (<see cref="CarriedProperties.DirectoryPackagesPropsPath"/>).</summary>
-public sealed record CentralVersion(string Name, string Version, string? File = null);
+/// for the project's Directory.Packages.props (<see cref="CarriedProperties.DirectoryPackagesPropsPath"/>), at the line of
+/// the element that gives the version, from 1.</summary>
+public sealed record CentralVersion(string Name, string Version, string? File = null, int Line = 0)
+{
+    /// <summary>What decides that it is this one and no other.</summary>
+    public CentralScope Scope { get; init; }
+}
+
+/// <summary>What decides which of a package's central versions is in force, as evaluations of the project tell: never read
+/// out of a condition's text.</summary>
+public enum CentralScope
+{
+    /// <summary>Nothing: it is the only one its file gives.</summary>
+    Every,
+
+    /// <summary>The framework: it stands otherwise, or not at all, for another framework of the project or for none.</summary>
+    Framework,
+
+    /// <summary>Something else (a configuration, a property of the person's): its file gives another that is in force for no
+    /// framework of the project.</summary>
+    Apart,
+}
 
 /// <summary>A file of the project: its item type, full path, its Link (where it shows when it lives elsewhere), the file
 /// it depends on, relative to its own folder, as MSBuild's DependentUpon is, the shared project's items file
@@ -380,13 +455,18 @@ public sealed record CentralVersion(string Name, string Version, string? File = 
 /// package's own build file names it from a package folder (AndroidX's ProGuard rules, a source package's code): every
 /// project's copy of the package, its Link only one the package wrote, never the one the SDK gives any file from
 /// elsewhere by its name; and whether a build's targets made it (<see cref="BuiltProject.Made"/>), no item of the
-/// evaluation's, its DependentUpon then the file of the project's it is made from.</summary>
+/// evaluation's, its DependentUpon then the file of the project's it is made from; and the custom tool that makes code of
+/// it.</summary>
 public sealed record EvaluatedItem([IdentifierOf(typeof(MSBuildNames))] [property: IdentifierOf(typeof(MSBuildNames))] string Type, string Path, string? Link = null, string? DependentUpon = null, string? Shared = null, bool Packaged = false,
-    bool Made = false)
+    bool Made = false, ItemTool? Tool = null)
 {
     /// <summary>A shared project's items file (.projitems), which each project sharing its files imports.</summary>
     public const string SharedItemsExtension = ".projitems";
 }
+
+/// <summary>The custom tool an item names (its Generator, SettingsSingleFileGenerator), the file it last wrote, relative to the
+/// item's own folder (LastGenOutput), and the namespace asked of it (CustomToolNamespace).</summary>
+public sealed record ItemTool(string Name, string? Output = null, string? Namespace = null);
 
 /// <summary>The request to end, by its id.</summary>
 public sealed record CancelParams(int Request);
@@ -575,6 +655,55 @@ public sealed record PropertiesParams(string Project, IReadOnlyDictionary<string
 
 /// <summary>Each property asked for that has a value, as evaluated, or why the project did not evaluate.</summary>
 public sealed record PropertiesAnswer(IReadOnlyDictionary<string, string> Values, string? Problem);
+
+/// <summary>A project to evaluate once for each of these sets of global properties, its text (<see cref="Text"/>) read in
+/// place of the disk's where given: the properties and the item types wanted of it.</summary>
+public sealed record MakesParams(string Project, string? Text, IReadOnlyList<IReadOnlyDictionary<string, string>> Each, IReadOnlyList<string> Names, IReadOnlyList<string> Types);
+
+/// <summary>A project built with these global properties, the framework of one with several, and the folder what is written
+/// for the compiler goes to, so nothing of the project's own output is touched.</summary>
+public sealed record AotArgumentsParams(string Project, IReadOnlyDictionary<string, string> Properties, string? Framework, string Folder);
+
+/// <summary>The compiler and the file of its arguments, whose paths are the project's folder's; or why there is none, a package
+/// the project's restore didn't bring among the reasons, as MSBuild words it.</summary>
+public sealed record AotArgumentsAnswer(string? Compiler, string? Arguments, string? Problem);
+
+/// <summary>A project as <see cref="AotArgumentsParams"/> names one, and a folder of ours for what the SDK's target keeps.</summary>
+public sealed record AotToolsParams(string Project, IReadOnlyDictionary<string, string> Properties, string? Framework, string Folder);
+
+/// <summary>What of the system's a publish with native AOT lacks.</summary>
+public enum AotTool
+{
+    /// <summary>The program that links: any of those named.</summary>
+    Linker,
+
+    /// <summary>The program that takes the symbols out: any of those named.</summary>
+    SymbolStripper,
+
+    /// <summary>Apple's developer tools.</summary>
+    XcodeTools,
+
+    /// <summary>Visual Studio's C++ tools for the processor named.</summary>
+    VisualStudioTools,
+}
+
+/// <summary>What is missing and the names that go with it; or <see cref="Problem"/>, why that can't be told; neither where all is here.</summary>
+public sealed record AotToolsAnswer(AotTool? Missing, IReadOnlyList<string> Names, string? Problem);
+
+/// <summary>An item of a project's evaluation: its include as evaluated, the file it names, its metadata and whether the
+/// project's own file wrote it rather than an import.</summary>
+public sealed record MadeItem(string Type, string Include, string Path, IReadOnlyDictionary<string, string> Metadata, bool Own)
+{
+    /// <summary>A metadata's value, empty where the item has none.</summary>
+    public string this[string name] => Metadata.GetValueOrDefault(name, string.Empty);
+}
+
+/// <summary>What one evaluation of a project makes: the properties asked for (empty where unset), the items, and the names of
+/// the targets its imports define.</summary>
+public sealed record ProjectMakes(IReadOnlyDictionary<string, string> Properties, IReadOnlyList<MadeItem> Items, IReadOnlyList<string> Targets);
+
+/// <summary>An evaluation for each set of properties asked, in their order, or why the project did not evaluate.</summary>
+public sealed record MakesAnswer(IReadOnlyList<ProjectMakes> Each, string? Problem);
 
 /// <summary>A solution (.sln, .slnx) whose build is asked about, under the solution configuration and platform named, or
 /// what MSBuild takes given none.</summary>

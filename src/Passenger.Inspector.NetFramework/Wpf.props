@@ -1,0 +1,35 @@
+<Project>
+  <!-- The WPF inspector's sources as .NET Framework compiles them: alone, and inside the previewer. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" PrivateAssets="all" />
+    <Using Remove="System.Net.Http" />
+    <Using Include="System.IO" />
+    <Using Include="System.Windows.DependencyObject" Alias="InspectedObject" />
+    <Using Include="System.Windows.DependencyProperty" Alias="InspectedProperty" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)../Passenger.Inspector.Wpf/*.cs" Exclude="$(MSBuildThisFileDirectory)../Passenger.Inspector.Wpf/StartupHook.cs" LinkBase="Wpf" />
+    <Compile Include="$(MSBuildThisFileDirectory)*.cs" LinkBase="NetFramework" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Passenger.Inspector/FrameworkTypes.cs" Link="FrameworkTypes.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Passenger.Inspector/Protocol.cs" Link="Protocol.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Passenger.Core/PreviewSwitches.cs" Link="PreviewSwitches.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Passenger.Core/ElementLook.cs" Link="ElementLook.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Passenger.Inspector/InspectorSays.cs" Link="InspectorSays.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Passenger.Inspector/Connection.cs" Link="Connection.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Passenger.Core/ApartThreads.cs" Link="ApartThreads.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Passenger.Inspector/Serving.cs" Link="Serving.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Passenger.Inspector/ElementTrees.cs" Link="ElementTrees.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Passenger.Inspector/XamlRoot.cs" Link="XamlRoot.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Passenger.Inspector/XamlReloading.cs" Link="XamlReloading.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Passenger.Core/CSharpNames.cs" Link="CSharpNames.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Passenger.Inspector/XamlPlaces.cs" Link="XamlPlaces.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Passenger.Inspector/Breaks.cs" Link="Breaks.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Passenger.Inspector/BindingFailures.cs" Link="BindingFailures.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Passenger.Core/Spelling.cs" Link="Spelling.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Passenger.Core/SocketFolders.Limit.cs" Link="SocketFolders.Limit.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Passenger.Core/Deadline.cs" Link="Deadline.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Passenger.Inspector/Looking.cs" Link="Looking.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Passenger.Dap/HitCondition.cs" Link="HitCondition.cs" />
+  </ItemGroup>
+</Project>

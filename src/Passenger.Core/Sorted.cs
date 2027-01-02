@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 namespace Passenger.Core;
 
 /// <summary>Places in what rises by a key, found by halving: the first item whose key is at or after a value, or after it,
@@ -48,6 +50,36 @@ public static class Sorted
     /// one and for none after it.</summary>
     public static int FirstNotBefore<TState>(int count, TState state, Func<TState, int, bool> before)
         where TState : allows ref struct => Halve(new Tested<TState>(count, state, before));
+
+    /// <summary>The places on the longest run whose values rise, which the fewest moves of the rest put in order: each length's
+    /// smallest last value kept by patience, found by halving.</summary>
+    public static HashSet<int> LongestRising(ReadOnlySpan<int> values)
+    {
+        List<int> tops = [];
+        List<int> onTop = [];
+        int[] before = new int[values.Length];
+        for (int i = 0; i < values.Length; i++)
+        {
+            int pile = FirstAtOrAfter<int>(CollectionsMarshal.AsSpan(tops), values[i]);
+            before[i] = pile > 0 ? onTop[pile - 1] : -1;
+            if (pile == tops.Count)
+            {
+                tops.Add(values[i]);
+                onTop.Add(i);
+            }
+            else
+            {
+                tops[pile] = values[i];
+                onTop[pile] = i;
+            }
+        }
+        HashSet<int> rising = [];
+        for (int i = onTop.Count > 0 ? onTop[^1] : -1; i >= 0; i = before[i])
+        {
+            rising.Add(i);
+        }
+        return rising;
+    }
 
     private static int Halve<TProbe>(scoped in TProbe probe)
         where TProbe : IProbe, allows ref struct

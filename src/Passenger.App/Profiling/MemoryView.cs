@@ -462,15 +462,18 @@ public sealed class MemoryView : DockPanel
             case ComparisonPage { Comparison: var comparison }:
                 Words compared = ProfilingWords.ComparisonSummary(Core.Numbers.Words(comparison.NewObjects), Core.Numbers.Words(comparison.DeadObjects),
                     Core.Numbers.Words(comparison.SurvivedObjects), comparison.Older.NameWords, comparison.Newer.NameWords);
-                ShownWords.Set(summary, TextBlock.TextProperty, comparison.Inexact is { } inexact ? SharedWords.Sentences(compared, ProfilingWords.ComparisonInexact(inexact)) : compared);
+                ShownWords.Set(summary, TextBlock.TextProperty, comparison.Unfollowed is { } unfollowed
+                    ? SharedWords.Sentences(ProfilingWords.ComparedByType(older: comparison.Older.NameWords, newer: comparison.Newer.NameWords), unfollowed)
+                    : comparison.Inexact is { } inexact ? SharedWords.Sentences(compared, ProfilingWords.ComparisonInexact(inexact)) : compared);
                 ShownWords.Set(deltas, AutomationProperties.NameProperty, comparison.TitleWords);
                 // A comparison lists its types by how many more objects each has, the most first.
                 deltaSort = 0;
                 SortDeltas(1);
                 ChooseFirst(deltas);
-                Action(ProfilingWords.OpenNewObjects, () => OpenDelta(Kind.New));
-                Action(ProfilingWords.OpenDeadObjects, () => OpenDelta(Kind.Dead));
-                Action(ProfilingWords.OpenSurvivedObjects, () => OpenDelta(Kind.Survived));
+                foreach ((Words title, Kind kind) in ((Words, Kind)[])[(ProfilingWords.OpenNewObjects, Kind.New), (ProfilingWords.OpenDeadObjects, Kind.Dead), (ProfilingWords.OpenSurvivedObjects, Kind.Survived)])
+                {
+                    ToolButtons.Grey(Action(title, () => OpenDelta(kind)), comparison.Unfollowed, null);
+                }
                 break;
             case SetPage set:
                 ShownWords.Set(summary, TextBlock.TextProperty, ProfilingWords.SetSummary(set.Set.Count, Sizes.Words(set.Set.Bytes), Sizes.Words(set.Set.RetainedBytes), set.Set.Snapshot.NameWords));
@@ -497,11 +500,11 @@ public sealed class MemoryView : DockPanel
         {
             case SnapshotPage:
                 typesFilter = Filter;
-                Narrow(types, typeOrder, TypeFits, typesFilter);
+                Narrow(types, typeOrder, type => type.Name, typesFilter);
                 break;
             case ComparisonPage:
                 typesFilter = Filter;
-                Narrow(deltas, deltaOrder, DeltaFits, typesFilter);
+                Narrow(deltas, deltaOrder, type => type.Name, typesFilter);
                 break;
             case SetPage { Tab: 0 } set:
                 trail[^1] = set with { ObjectsFilter = Filter };
@@ -514,13 +517,11 @@ public sealed class MemoryView : DockPanel
         }
     }
 
-    private static string[] Split(string typed) => typed.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-
     /// <summary>A table given the rows of <paramref name="order"/> that hold every word of <paramref name="typed"/>.</summary>
-    private void Narrow<T>(CellGrid grid, IReadOnlyList<T> order, Func<T, string, bool> fits, string typed)
+    private void Narrow<T>(CellGrid grid, IReadOnlyList<T> order, Func<T, string> named, string typed)
     {
-        string[] words = Split(typed);
-        Narrowed(grid, order.Count, words.Length == 0 ? order : [.. order.Where(row => words.All(word => fits(row, word)))]);
+        TypedWords words = TypedWords.Of(typed);
+        Narrowed(grid, order.Count, words.IsEmpty ? order : [.. order.Where(row => words.Fit(named(row)))]);
     }
 
     /// <summary>The object set's objects holding every word typed, made as the list asks for them, as the set's own are:
@@ -533,7 +534,7 @@ public sealed class MemoryView : DockPanel
         {
             return;
         }
-        string[] words = Split(typed);
+        string[] words = [.. TypedWords.Of(typed).Words];
         if (words.Length == 0)
         {
             objectsLanded = null;
@@ -617,10 +618,7 @@ public sealed class MemoryView : DockPanel
     /// <summary>The key retention paths whose words, as the list shows them in the person's language, hold every word typed.</summary>
     private void NarrowKeyPaths(string typed)
     {
-        string[] words = [.. Split(typed).Select(WordsMatch.Folded)];
-        Narrowed(keyPaths, keyPathOrder.Count, words.Length == 0 ? keyPathOrder : [.. keyPathOrder.Where(path => Holds(WordsMatch.Folded(path.TextWords.Shown)))]);
-
-        bool Holds(string shown) => words.All(word => WordsMatch.Holds(shown, word));
+        Narrow(keyPaths, keyPathOrder, path => path.TextWords.Shown, typed);
     }
 
     /// <summary>A table given the rows the filter leaves of <paramref name="all"/>, in its columns, the row chosen kept chosen
@@ -658,12 +656,15 @@ public sealed class MemoryView : DockPanel
         new(ProfilingWords.TypeColumn, type => type.Name),
         new(ProfilingWords.ObjectsDeltaColumn, type => Signed(type.ObjectsDelta, Core.Numbers.Words).Shown, Number: true, Muted: type => type.ObjectsDelta == 0),
         new(ProfilingWords.BytesDeltaColumn, type => Signed(type.BytesDelta, Sizes.Words).Shown, Number: true, Muted: type => type.BytesDelta == 0),
-        Counted<TypeDelta>(ProfilingWords.NewObjectsColumn, type => type.NewObjects),
-        Sized<TypeDelta>(ProfilingWords.NewBytesColumn, type => type.NewBytes),
-        Counted<TypeDelta>(ProfilingWords.DeadObjectsColumn, type => type.DeadObjects),
-        Sized<TypeDelta>(ProfilingWords.DeadBytesColumn, type => type.DeadBytes),
-        Counted<TypeDelta>(ProfilingWords.SurvivedObjectsColumn, type => type.SurvivedObjects),
+        Followed(Counted<TypeDelta>(ProfilingWords.NewObjectsColumn, type => type.NewObjects)),
+        Followed(Sized<TypeDelta>(ProfilingWords.NewBytesColumn, type => type.NewBytes)),
+        Followed(Counted<TypeDelta>(ProfilingWords.DeadObjectsColumn, type => type.DeadObjects)),
+        Followed(Sized<TypeDelta>(ProfilingWords.DeadBytesColumn, type => type.DeadBytes)),
+        Followed(Counted<TypeDelta>(ProfilingWords.SurvivedObjectsColumn, type => type.SurvivedObjects)),
     ];
+
+    /// <summary>A column of what is known only where the run's objects are followed: a dash where they are not, never a 0.</summary>
+    private static TableColumn<TypeDelta> Followed(TableColumn<TypeDelta> column) => column with { Text = type => type.Followed ? column.Text(type) : ComparisonView.Absent };
 
     /// <summary>An object set's objects: each one's type, its address in the code's face, muted, its own bytes and what it
     /// keeps alive.</summary>
@@ -690,10 +691,6 @@ public sealed class MemoryView : DockPanel
     /// <summary>A column of sizes in the person's words, each muted where it is nothing.</summary>
     private static TableColumn<T> Sized<T>(Words title, Func<T, long> bytes) =>
         new(title, row => Sizes.Words(bytes(row)).Shown, Number: true, Muted: row => bytes(row) == 0);
-
-    private static bool TypeFits(HeapType type, string word) => type.Name.Contains(word, StringComparison.OrdinalIgnoreCase);
-
-    private static bool DeltaFits(TypeDelta type, string word) => type.Name.Contains(word, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The filter shown over a list it narrows, named for that list's rows and holding what was typed over it; none
     /// over the paths' steps, a tree whose steps only mean something under those before them, nor where no page is.</summary>
@@ -741,7 +738,8 @@ public sealed class MemoryView : DockPanel
 
     private void OpenDelta(Kind kind)
     {
-        if (Current is ComparisonPage { Comparison: var comparison } && ChosenIn<TypeDelta>(deltas) is { } type)
+        // Of types alone there are no objects to open, as its buttons and the line over it say.
+        if (Current is ComparisonPage { Comparison: { Unfollowed: null } comparison } && ChosenIn<TypeDelta>(deltas) is { } type)
         {
             IdeErrors.Observe(OpenSetAsync(kind switch
             {
@@ -766,7 +764,7 @@ public sealed class MemoryView : DockPanel
     {
         List<Page> from = [.. trail];
         int load = Begin(ProfilingWords.BuildingPathsToRoots);
-        (SetPage? page, string? gone) = await BackgroundWork.Run(() =>
+        (SetPage? page, Words? gone) = await BackgroundWork.Run(() =>
         {
             ObjectSet set;
             try
@@ -775,9 +773,9 @@ public sealed class MemoryView : DockPanel
             }
             catch (InvalidOperationException letGo)
             {
-                return (null, letGo.Message);
+                return (null, RefusedException.Of(letGo));
             }
-            return ((SetPage?)new SetPage(set, set.ShortestPathsToRoots(), set.KeyRetentionPaths(), tab), (string?)null);
+            return ((SetPage?)new SetPage(set, set.ShortestPathsToRoots(), set.KeyRetentionPaths(), tab), (Words?)null);
         });
         if (load != loading)
         {
@@ -786,7 +784,7 @@ public sealed class MemoryView : DockPanel
         Go(page is null ? from : [.. from, page]);
         if (gone is not null)
         {
-            ShownWords.Set(summary, TextBlock.TextProperty, Words.Verbatim(gone));
+            ShownWords.Set(summary, TextBlock.TextProperty, gone);
         }
     }
 
@@ -836,7 +834,7 @@ public sealed class MemoryView : DockPanel
         };
         typeOrder = typeSort < 0 ? [.. sorted.Reverse()] : sorted.ToList();
         typeTitles.SortedBy(column, column == 0 ? typeSort < 0 : typeSort > 0);
-        Narrow(types, typeOrder, TypeFits, typesFilter);
+        Narrow(types, typeOrder, type => type.Name, typesFilter);
     }
 
     private void SortDeltas(int column)
@@ -859,7 +857,7 @@ public sealed class MemoryView : DockPanel
         IEnumerable<TypeDelta> sorted = column == 0 ? comparison.Types.OrderBy(t => t.Name, StringComparer.Ordinal) : comparison.Types.OrderByDescending(key);
         deltaOrder = deltaSort < 0 ? [.. sorted.Reverse()] : sorted.ToList();
         deltaTitles.SortedBy(column, column == 0 ? deltaSort < 0 : deltaSort > 0);
-        Narrow(deltas, deltaOrder, DeltaFits, typesFilter);
+        Narrow(deltas, deltaOrder, type => type.Name, typesFilter);
     }
 
     private Button Action(Words label, Action run)

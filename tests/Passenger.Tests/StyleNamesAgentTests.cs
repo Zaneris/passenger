@@ -109,7 +109,7 @@ public sealed class StyleNamesAgentTests : McpRig
             Assert.True(here.SequenceEqual(first), $"From {path}, after '{after}', the class is used at:\n{string.Join("\n", here)}\nand from its first rule at:\n{string.Join("\n", first)}");
         }
 
-        string renamed = (await Call(client, McpTools.Rename, new(At(Sheet, Slashed("css/site.css"), "600px) {\n  .fo")) { ["newName"] = ".zed" })).GetString()!;
+        string renamed = (await Call(client, McpTools.CodeRename, new(At(Sheet, Slashed("css/site.css"), "600px) {\n  .fo")) { ["newName"] = ".zed" })).GetString()!;
         Assert.StartsWith("Renamed in 5 files: ", renamed, StringComparison.Ordinal);
         foreach ((string path, string text) in Site)
         {
@@ -117,7 +117,7 @@ public sealed class StyleNamesAgentTests : McpRig
             Assert.Equal(expected, File.ReadAllText(Path.Combine(site, path)));
         }
 
-        Assert.StartsWith("Renamed in 3 files: ", (await Call(client, McpTools.Rename, new(At(Index, "index.html", "href=\"#to")) { ["newName"] = "start" })).GetString(), StringComparison.Ordinal);
+        Assert.StartsWith("Renamed in 3 files: ", (await Call(client, McpTools.CodeRename, new(At(Index, "index.html", "href=\"#to")) { ["newName"] = "start" })).GetString(), StringComparison.Ordinal);
         Assert.Contains("id=\"start\"", File.ReadAllText(Path.Combine(site, "index.html")), StringComparison.Ordinal);
         Assert.Contains("<a href=\"#start\">", File.ReadAllText(Path.Combine(site, "index.html")), StringComparison.Ordinal);
         Assert.Contains("\n#start { gap: 8px; }", File.ReadAllText(Path.Combine(site, "css/site.css")), StringComparison.Ordinal);
@@ -125,45 +125,45 @@ public sealed class StyleNamesAgentTests : McpRig
 
         string before = File.ReadAllText(Path.Combine(site, "index.html"));
         Dictionary<string, object?> title = new(At(before, "index.html", "card card-ti")) { ["newName"] = "card-head" };
-        JsonElement uses = await Call(client, McpTools.Usages, new(title.Where(a => a.Key != "newName")));
+        JsonElement uses = await Call(client, McpTools.CodeUsages, new(title.Where(a => a.Key != "newName")));
         Assert.Equal("2 places may use it too: theme.scss:4 &-title; site.js:2 card-", uses.GetProperty("note").GetString());
-        CallToolResult held = await Result(client, McpTools.Rename, title);
+        CallToolResult held = await Result(client, McpTools.CodeRename, title);
         Assert.True(held.IsError == true && Text(held) == "Rename was not applied: 2 places may use it too: theme.scss:4 &-title; site.js:2 card-; force: true renames it anyway",
             $"Renaming a class SCSS and a script put together answered: {Text(held)}");
         Assert.Equal(before, File.ReadAllText(Path.Combine(site, "index.html")));
-        string forced = (await Call(client, McpTools.Rename, new(title) { ["force"] = true })).GetString()!;
+        string forced = (await Call(client, McpTools.CodeRename, new(title) { ["force"] = true })).GetString()!;
         Assert.StartsWith("Renamed in 2 files, leaving theme.scss:4 &-title; site.js:2 card-: ", forced, StringComparison.Ordinal);
         Assert.Contains("class=\"card card-head wide\"", File.ReadAllText(Path.Combine(site, "index.html")), StringComparison.Ordinal);
 
-        held = await Result(client, McpTools.Rename, new(At(File.ReadAllText(Path.Combine(site, "index.html")), "index.html", "card-head wi")) { ["newName"] = "broad" });
+        held = await Result(client, McpTools.CodeRename, new(At(File.ReadAllText(Path.Combine(site, "index.html")), "index.html", "card-head wi")) { ["newName"] = "broad" });
         Assert.True(held.IsError == true && Text(held).Contains("1 place may use it too: kit.css:1 wide", StringComparison.Ordinal), $"Renaming a class a library's stylesheet names answered: {Text(held)}");
-        Assert.StartsWith("Renamed in 2 files: ", (await Call(client, McpTools.Rename, new(At(File.ReadAllText(Path.Combine(site, "index.html")), "index.html", "\"20-o")) { ["newName"] = "30:off" })).GetString(), StringComparison.Ordinal);
+        Assert.StartsWith("Renamed in 2 files: ", (await Call(client, McpTools.CodeRename, new(At(File.ReadAllText(Path.Combine(site, "index.html")), "index.html", "\"20-o")) { ["newName"] = "30:off" })).GetString(), StringComparison.Ordinal);
         Assert.Contains("\n.\\33 0\\:off { gap: 10px; }", File.ReadAllText(Path.Combine(site, "css/site.css")), StringComparison.Ordinal);
 
         // An app with no page: what its scripts import is theirs, while a module's name and a sheet nothing imports are told.
         string script = Slashed("app/src/App.jsx");
-        Assert.StartsWith("Renamed in 2 files: ", (await Call(client, McpTools.Rename, new(At(".hero { color: red; }\n", Slashed("app/src/App.css"), ".he")) { ["newName"] = "lead" })).GetString(), StringComparison.Ordinal);
+        Assert.StartsWith("Renamed in 2 files: ", (await Call(client, McpTools.CodeRename, new(At(".hero { color: red; }\n", Slashed("app/src/App.css"), ".he")) { ["newName"] = "lead" })).GetString(), StringComparison.Ordinal);
         Assert.Equal(App.Replace("'hero'", "'lead'", StringComparison.Ordinal).Replace("\"hero lone", "\"lead lone", StringComparison.Ordinal), File.ReadAllText(Path.Combine(site, script)));
         foreach ((string sheet, string text, string named, string told) in ((string, string, string, string)[])
             [("app/src/tile.module.css", ".hero-tile { color: red; }\n", ".hero-t", "App.jsx:2 tiles.heroTile"), ("app/src/apart.css", ".lone { color: red; }\n", ".lo", "App.jsx:2 lone")])
         {
-            held = await Result(client, McpTools.Rename, new(At(text, Slashed(sheet), named)) { ["newName"] = "other" });
+            held = await Result(client, McpTools.CodeRename, new(At(text, Slashed(sheet), named)) { ["newName"] = "other" });
             Assert.True(held.IsError == true && Text(held).Contains($"1 place may use it too: {told};", StringComparison.Ordinal), $"Renaming {named}… from {sheet} answered: {Text(held)}");
         }
 
         // A name the same pages use already would make the two one: refused, naming where it stands, until forced.
         string merging = File.ReadAllText(Path.Combine(site, "index.html"));
-        held = await Result(client, McpTools.Rename, new(At(merging, "index.html", "class=\"ze")) { ["newName"] = "bar" });
+        held = await Result(client, McpTools.CodeRename, new(At(merging, "index.html", "class=\"ze")) { ["newName"] = "bar" });
         Assert.True(held.IsError == true && Text(held).StartsWith("Rename was not applied: .bar is used already: index.html:11 bar; ", StringComparison.Ordinal)
             && Text(held).EndsWith("; force: true renames it anyway", StringComparison.Ordinal), $"Renaming a class to one its pages use answered: {Text(held)}");
         Assert.Equal(merging, File.ReadAllText(Path.Combine(site, "index.html")));
 
-        held = await Result(client, McpTools.Rename, new(At(File.ReadAllText(Path.Combine(site, "index.html")), "index.html", "card-head wi")) { ["newName"] = "too wide" });
+        held = await Result(client, McpTools.CodeRename, new(At(File.ReadAllText(Path.Combine(site, "index.html")), "index.html", "card-head wi")) { ["newName"] = "too wide" });
         Assert.True(held.IsError == true && Text(held) == "'too wide' can't name a class or an id, so .wide keeps its name", $"Renaming a class to two words answered: {Text(held)}");
     }
 
     private async Task<string[]> UsesAsync(McpClient client, string path, string text, string after) =>
-        [.. Used(await Call(client, McpTools.Usages, At(text, Slashed(path), after))).Select(u => $"{u.Path}:{u.Line}:{u.Column}").Order(StringComparer.Ordinal)];
+        [.. Used(await Call(client, McpTools.CodeUsages, At(text, Slashed(path), after))).Select(u => $"{u.Path}:{u.Line}:{u.Column}").Order(StringComparer.Ordinal)];
 
     private static string Slashed(string path) => path.Replace('/', Path.DirectorySeparatorChar);
 }

@@ -8,8 +8,8 @@ using Passenger.Editor;
 
 namespace Passenger.Tests;
 
-/// <summary>An agent's code_actions in a GDScript lists the fixes Show Fixes and Refactorings offers there, in its order and words,
-/// and apply_code_action makes one as the window does, saved, the person's one Undo taking it back. Godot's server for the
+/// <summary>An agent's code_fixes in a GDScript lists the fixes Show Fixes and Refactorings offers there, in its order and words,
+/// and code_apply_fix makes one as the window does, saved, the person's one Undo taking it back. Godot's server for the
 /// script starts where a Godot is found (its user folders the test's), so run in ProcessAlone; the fixes need none.</summary>
 [Collection(ProcessAlone.Name)]
 public sealed class McpGDScriptFixTests : McpRig
@@ -37,14 +37,14 @@ public sealed class McpGDScriptFixTests : McpRig
         try
         {
             Dictionary<string, object?> place = new() { ["path"] = "main.gd", ["line"] = 5, ["column"] = 7 };
-            string[] listed = [.. Await(Waiting.Apart(() => Call(client, McpTools.CodeActions, place)), "the agent's code_actions").EnumerateArray().Select(a => a.GetString()!)];
+            string[] listed = [.. Await(Waiting.Apart(() => Call(client, McpTools.CodeFixes, place)), "the agent's code_fixes").EnumerateArray().Select(a => a.GetString()!)];
             OpenDocument document = Assert.Single(window.EditorArea.Documents, d => d.Name == "main.gd");
             string[] offered = [.. Ui.Await(window.Assist.OwnFixTitlesAsync(document, Script.IndexOf("unused", StringComparison.Ordinal)), "Show Fixes and Refactorings' fixes there")
                 .Select(f => $"{f} [quickfix]")];
             Assert.Equal(["Add type annotation ': int' [quickfix]", "Prefix 'unused' with an underscore [quickfix]"], listed);
             Assert.Equal(offered, listed);
 
-            Task<JsonElement> prefixing = Waiting.Apart(() => Call(client, McpTools.ApplyCodeAction, new(place) { ["title"] = "Prefix 'unused' with an underscore" }));
+            Task<JsonElement> prefixing = Waiting.Apart(() => Call(client, McpTools.CodeApplyFix, new(place) { ["title"] = "Prefix 'unused' with an underscore" }));
             Press(Question(window, "the question for the agent's first fix"), McpWords.AllowUntilClose.English);
             Assert.Equal("Applied 'Prefix 'unused' with an underscore' to main.gd", Await(prefixing, "the underscore's fix").GetString());
             Assert.Equal(Script.Replace("var unused", "var _unused", StringComparison.Ordinal), File.ReadAllText(script));
@@ -54,7 +54,7 @@ public sealed class McpGDScriptFixTests : McpRig
             Ui.Settle();
 
             Assert.Equal("Applied 'Add type annotation ': int'' to main.gd",
-                Await(Waiting.Apart(() => Call(client, McpTools.ApplyCodeAction, new(place) { ["title"] = "Add type annotation ': int'" })), "the type's fix").GetString());
+                Await(Waiting.Apart(() => Call(client, McpTools.CodeApplyFix, new(place) { ["title"] = "Add type annotation ': int'" })), "the type's fix").GetString());
             Assert.Equal(Script.Replace("var unused := 1", "var unused: int = 1", StringComparison.Ordinal), File.ReadAllText(script));
             Undo(window, document);
             Assert.Equal(Script, document.Text.Snapshot.ToString());

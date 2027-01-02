@@ -12,25 +12,25 @@ using Passenger.Vcs;
 
 namespace Passenger.App.ToolWindows;
 
-/// <summary>A row of the Commit window's Stashes: a stash, which opens to the files it holds, or one of those files.</summary>
-public sealed class StashNode(StashInfo stash, FileChange? file = null) : Observable, ITreeRow
+/// <summary>A stash's row in the Commit window's Stashes, which opens to the files it holds.</summary>
+public sealed class StashNode(StashInfo stash) : Observable, ITreeRow
 {
     private bool isExpanded;
 
     public StashInfo Stash { get; } = stash;
 
-    /// <summary>The file it is, or null for the stash itself.</summary>
-    public FileChange? File { get; } = file;
-
     /// <summary>What the stash's subject says: its message and the branch it was made on.</summary>
-    public StashSaid Said { get; } = StashSaid.Of(stash.Message);
+    public StashSaid Said { get; } = stash.Said;
 
-    /// <summary>The files a stash holds, once read; null until then.</summary>
-    public IReadOnlyList<StashNode>? Files { get; set; }
+    /// <summary>The files the stash holds, once read; null until then.</summary>
+    public IReadOnlyList<FileChange>? Files { get; set; }
 
-    public int Depth => File is null ? 0 : 1;
+    /// <summary>Its files' rows as last listed (<see cref="ChangedFileTree.Rows"/>).</summary>
+    internal IReadOnlyList<ITreeRow> Below { get; set; } = [];
 
-    public bool Expands => File is null;
+    public int Depth => 0;
+
+    public bool Expands => true;
 
     public bool IsExpanded
     {
@@ -40,14 +40,21 @@ public sealed class StashNode(StashInfo stash, FileChange? file = null) : Observ
 }
 
 /// <summary>The Commit window's Stashes: every stash, the newest first, by its message, the branch it was made on and when,
-/// each opening to the files it holds (its new files among them), a file's diff opened by a double click or Enter; and for
+/// each opening to the files it holds (its new files among them), listed and acted on as every changed file is
+/// (<see cref="ChangedFileTree"/>), a file's diff opened by a double click or Enter; and for
 /// the stash chosen, what Pop, Apply and Drop do, in words and in git's, with their buttons. Stash Changes… puts the changes
 /// away; the list follows the repository as it changes while shown.</summary>
 public sealed class StashesView : DockPanel
 {
     private VcsController vcs;
     private readonly TreeList list;
-    private readonly TreeRows<StashNode> rows = [];
+    private readonly TreeRows<ITreeRow> rows = [];
+
+    /// <summary>The folders closed under the stashes, each stash's by its commit.</summary>
+    private readonly HashSet<string> closed = new(StringComparer.Ordinal);
+
+    /// <summary>Whether the files were last listed under their folders.</summary>
+    private bool grouped;
     private readonly EmptyState empty = new();
     private readonly GitPreview whatItDoes = new();
     private readonly Button pop;
@@ -67,15 +74,17 @@ public sealed class StashesView : DockPanel
         KeyboardNavigation.SetIsTabStop(this, false);
         list = new TreeList { Classes = { StyleClasses.Tree }, ItemsSource = rows };
         ReusedRows.Use(list, Row);
-        TreeKeys.Attach<StashNode>(list, Toggle, node =>
+        TreeKeys.Attach<ITreeRow>(list, Toggle, row =>
         {
-            if (node.File is not { } file)
-            {
-                return false;
-            }
-            DiffRequested?.Invoke(this, (node.Stash, file));
-            return true;
-        }, new ListActs { Remove = () => Act(DropChosen) });
+            Diff(row);
+            return row is ChangedFile;
+        }, new ListActs
+        {
+            Remove = () => Act(DropChosen),
+            Files = row => (row as ChangedFile)?.Change.Path,
+            Copied = row => row is ChangedFile file ? file.Change.Path : (row as StashNode)?.Said.Message,
+            Source = () => Open(list.SelectedItem as ChangedFile),
+        });
         list.SelectionChanged += (_, _) => Lay();
         ListMenus.Attach(list, Menu);
         pop = new Button { [ShownWords.ContentProperty] = ToolWindowWords.PopStash, Classes = { StyleClasses.Primary } };
@@ -109,19 +118,15 @@ public sealed class StashesView : DockPanel
             {
                 ToolButtons.Of(AppActions.Stash, IconKeys.Add, ActionTitles.Stash, action => ActionRequested?.Invoke(this, action)),
                 ToolButtons.Of(AppActions.StashesRefresh, IconKeys.Rerun, ToolWindowWords.Refresh, action => ActionRequested?.Invoke(this, action)),
-                ToolButtons.Of(AppActions.ShowDiff, IconKeys.Diff, ActionTitles.ShowDiff, _ =>
-                {
-                    if (list.SelectedItem is StashNode { File: { } file } node)
-                    {
-                        DiffRequested?.Invoke(this, (node.Stash, file));
-                    }
-                }),
+                ToolButtons.Of(AppActions.ShowDiff, IconKeys.Diff, ActionTitles.ShowDiff, _ => Diff(list.SelectedItem)),
+                new GroupByButton(() => vcs.GroupsByDirectory, action => ActionRequested?.Invoke(this, action)).Button,
             },
         };
         Children.Add(actions);
         Children.Add(new Panel { Children = { list, empty } });
         empty.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
         vcs.Changed += OnChanged;
+        vcs.KeptChanged += OnKept;
         AttachedToVisualTree += (_, _) =>
         {
             if (stale)
@@ -130,19 +135,29 @@ public sealed class StashesView : DockPanel
             }
         };
         Lay();
+        LinesText.Follow(this, WantLines);
     }
 
-    /// <summary>The buttons the Commit window's toolbar shows while the stashes are: Stash Changes…, Refresh, Show Diff.</summary>
+    /// <summary>The buttons the Commit window's toolbar shows while the stashes are: Stash Changes…, Refresh, Show Diff, Group By.</summary>
     public StackPanel Tools { get; }
 
     /// <summary>The rows shown, top to bottom.</summary>
-    public IReadOnlyList<StashNode> Rows => rows;
+    public IReadOnlyList<ITreeRow> Rows => rows;
 
     /// <summary>The stashes as last read, the newest first.</summary>
     public IReadOnlyList<StashInfo> Stashes => [.. roots.Select(r => r.Stash)];
 
     /// <summary>The stash chosen, or the one whose file is chosen.</summary>
-    public StashInfo? Chosen => (list.SelectedItem as StashNode)?.Stash;
+    public StashInfo? Chosen => HolderOf(list.SelectedItem)?.Stash;
+
+    /// <summary>The stash a row is of: its own, or the one its file or folder stands under.</summary>
+    private static StashNode? HolderOf(object? row) => row switch
+    {
+        StashNode stash => stash,
+        ChangedFile file => file.Of as StashNode,
+        ChangedFolder folder => folder.Of as StashNode,
+        _ => null,
+    };
 
     public Button PopButton => pop;
 
@@ -162,13 +177,16 @@ public sealed class StashesView : DockPanel
     /// <summary>A file of a stash to show beside what it was before the stash.</summary>
     public event EventHandler<(StashInfo Stash, FileChange File)>? DiffRequested;
 
+    /// <summary>A file asked for as it is now, by its path.</summary>
+    public event EventHandler<string>? OpenRequested;
+
     /// <summary>Drops a stash once the person agrees, done when it is dropped or kept; the window's.</summary>
     public Func<StashInfo, Task>? Drop { get; set; }
 
     /// <summary>One of the window's actions asked for by its button (Stash Changes…).</summary>
     public event EventHandler<string>? ActionRequested;
 
-    /// <summary>The menu of the row chosen: Pop, Apply and Drop… of its stash, and a file's Show Diff.</summary>
+    /// <summary>The menu of the row chosen: Pop, Apply and Drop… of its stash, and what every changed file's offers.</summary>
     private IReadOnlyList<Control> Menu()
     {
         if (Chosen is not { } stash)
@@ -181,20 +199,39 @@ public sealed class StashesView : DockPanel
             ListMenus.Item(ToolWindowWords.ApplyStash, () => Act(() => UnstashAsync(stash, pop: false)), WhyNotUnstash),
             ListMenus.Item(ToolWindowWords.DropStash, () => Act(DropChosen), WhyNotUnstash),
         ];
-        if (list.SelectedItem is StashNode { File: { } file })
+        if (list.SelectedItem is ChangedFile file)
         {
             items.Add(new Separator());
-            items.Add(ListMenus.Open(ActionTitles.ShowDiff, () => DiffRequested?.Invoke(this, (stash, file))));
+            items.AddRange(ChangedFileTree.Menu(file.Change, () => Diff(file), () => Open(file)));
         }
         return items;
+    }
+
+    /// <summary>Asks for a file's diff, where the row is one.</summary>
+    private void Diff(object? row)
+    {
+        if (row is ChangedFile { Of: StashNode of } file)
+        {
+            DiffRequested?.Invoke(this, (of.Stash, file.Change));
+        }
+    }
+
+    private void Open(ChangedFile? file)
+    {
+        if (file is { Change: { Kind: not ChangeKind.Deleted } change })
+        {
+            OpenRequested?.Invoke(this, change.Path);
+        }
     }
 
     /// <summary>Lists another folder's stashes from now on.</summary>
     public void Bind(VcsController next)
     {
         vcs.Changed -= OnChanged;
+        vcs.KeptChanged -= OnKept;
         vcs = next;
         vcs.Changed += OnChanged;
+        vcs.KeptChanged += OnKept;
         roots = [];
         rows.Show([]);
         OnChanged(this, EventArgs.Empty);
@@ -218,9 +255,9 @@ public sealed class StashesView : DockPanel
         }
         if (!stash.IsExpanded)
         {
-            await OpenAsync(stash);
+            await OpenAsync(stash, chooses: true);
         }
-        list.SelectedItem = stash.Files?.FirstOrDefault(f => f.File!.Name == file);
+        list.SelectedItem = rows.FirstOrDefault(r => r is ChangedFile named && named.Of == stash && named.Change.Name == file);
     }
 
     /// <summary>Reads the stashes again, the one chosen and those open kept by their commits, an open one's files read again.</summary>
@@ -228,32 +265,78 @@ public sealed class StashesView : DockPanel
     {
         int load = ++loads;
         stale = false;
-        IReadOnlyList<StashInfo> stashes = await vcs.StashesAsync();
-        HashSet<string> open = [.. roots.Where(r => r.IsExpanded).Select(r => r.Stash.Commit)];
-        List<StashNode> made = [.. stashes.Select(s => new StashNode(s) { IsExpanded = open.Contains(s.Commit) })];
-        foreach (StashNode stash in made.Where(s => s.IsExpanded))
+        List<StashNode> made = [];
+        Words? unread = null;
+        try
         {
-            stash.Files = [.. (await vcs.StashFilesAsync(stash.Stash)).Select(f => new StashNode(stash.Stash, f))];
+            IReadOnlyList<StashInfo> stashes = await vcs.StashesAsync();
+            HashSet<string> open = [.. roots.Where(r => r.IsExpanded).Select(r => r.Stash.Commit)];
+            made = [.. stashes.Select(s => new StashNode(s))];
+            foreach (StashNode stash in made.Where(s => open.Contains(s.Stash.Commit)))
+            {
+                stash.Files = await vcs.StashFilesAsync(stash.Stash);
+                stash.IsExpanded = true;
+            }
+        }
+        catch (GitUnreadException failed)
+        {
+            unread = ToolWindowWords.GitCouldNotRead(failed.Why);
         }
         if (load != loads)
         {
             return;
         }
-        (string? Commit, string? File) chosen = list.SelectedItem is StashNode node ? (node.Stash.Commit, node.File?.Path) : (null, null);
         roots = made;
-        rows.Show([.. TreeRows<StashNode>.Shown(roots, r => r.IsExpanded ? r.Files : null)]);
-        list.SelectedItem = rows.FirstOrDefault(r => r.Stash.Commit == chosen.Commit && r.File?.Path == chosen.File)
-            ?? rows.FirstOrDefault(r => r.Stash.Commit == chosen.Commit) ?? rows.FirstOrDefault();
-        empty.Say(vcs.Repository is null ? vcs.NoRepository : ToolWindowWords.NothingStashed);
-        empty.Offer(vcs.Repository is null ? null : AppActions.Stash, ActionTitles.Stash);
+        ListRows();
+        empty.SayNone(ToolWindowWords.NothingStashed, vcs.Repository is null ? vcs.NoRepository : unread);
+        empty.Offer(vcs.Repository is null || unread is not null ? null : AppActions.Stash, ActionTitles.Stash);
         empty.IsVisible = roots.Count == 0;
         Lay();
+        WantLines();
     }
 
-    /// <summary>Opens or closes a stash, its files read as it first opens.</summary>
-    public void Toggle(StashNode node)
+    /// <summary>Lists the stashes and what is open under them as the folder groups its changed files, the row chosen kept.</summary>
+    private void ListRows()
     {
-        if (node.File is not null)
+        object? was = list.SelectedItem;
+        (string? commit, string? file) = (HolderOf(was)?.Stash.Commit, (was as ChangedFile)?.Change.Path);
+        grouped = vcs.GroupsByDirectory;
+        foreach (StashNode stash in roots)
+        {
+            stash.Below = stash.Files is null ? [] : FilesOf(stash);
+        }
+        rows.Show([.. TreeRows<ITreeRow>.Shown(roots, Under)]);
+        list.SelectedItem = rows.FirstOrDefault(r => file is not null && r is ChangedFile at && at.Change.Path == file && HolderOf(at)?.Stash.Commit == commit)
+            ?? rows.FirstOrDefault(r => r is StashNode stash && stash.Stash.Commit == commit) ?? rows.FirstOrDefault();
+    }
+
+    private IReadOnlyList<ITreeRow> FilesOf(StashNode stash) =>
+        ChangedFileTree.Rows(stash.Files!, grouped, RelativeOf, closed, change => LinesOf(stash, change), depth: 1, key: stash.Stash.Commit, of: stash);
+
+    private static IReadOnlyList<ITreeRow>? Under(ITreeRow row) => row is StashNode stash ? stash.Below : ChangedFileTree.ChildrenOf(row);
+
+    private string RelativeOf(string path) => vcs.Repository?.Relative(path) ?? path;
+
+    /// <summary>The files listed again as Group by Directory turns.</summary>
+    private void OnKept(object? sender, EventArgs e)
+    {
+        if (grouped != vcs.GroupsByDirectory)
+        {
+            ListRows();
+        }
+    }
+
+    /// <summary>Opens or closes a stash, its files read as it first opens, or a folder of one.</summary>
+    private void Toggle(ITreeRow row)
+    {
+        if (row is ChangedFolder folder)
+        {
+            ChangedFileTree.Turn(folder, closed);
+            rows.Follow(folder, () => TreeRows<ITreeRow>.Shown(folder.Children, Under));
+            ReusedRows.ShowAgain(list);
+            return;
+        }
+        if (row is not StashNode node)
         {
             return;
         }
@@ -264,21 +347,55 @@ public sealed class StashesView : DockPanel
             list.SelectedItem = node;
             return;
         }
-        IdeErrors.Observe(OpenAsync(node));
+        IdeErrors.Observe(OpenAsync(node, chooses: !list.IsOpeningAll));
     }
 
-    private async Task OpenAsync(StashNode node)
+    private async Task OpenAsync(StashNode node, bool chooses)
     {
-        node.Files ??= [.. (await vcs.StashFilesAsync(node.Stash)).Select(f => new StashNode(node.Stash, f))];
+        try
+        {
+            node.Files ??= await vcs.StashFilesAsync(node.Stash);
+        }
+        catch (GitUnreadException unread)
+        {
+            vcs.Refuse(unread.Why);
+            return;
+        }
         if (node.IsExpanded || !rows.Contains(node))
         {
             return;
         }
         node.IsExpanded = true;
-        rows.Open(node, node.Files);
-        list.SelectedItem = node;
+        node.Below = FilesOf(node);
+        rows.Open(node, TreeRows<ITreeRow>.Shown(node.Below, Under));
+        if (chooses)
+        {
+            list.SelectedItem = node;
+        }
         Lay();
+        WantLines();
     }
+
+    /// <summary>Has the lines of the open stashes' files counted, the names standing without them until they are.</summary>
+    private void WantLines()
+    {
+        if (LinesText.AreShown(this))
+        {
+            vcs.Lines.Want(this, [.. roots.Where(r => r is { IsExpanded: true, Files: not null }).SelectMany(r => r.Files!.Select(f => FileVersions.In(r.Stash, f))).OfType<FileVersions>()], () =>
+            {
+                foreach (ChangedFolder folder in rows.OfType<ChangedFolder>())
+                {
+                    folder.Total(change => LinesOf((StashNode)folder.Of!, change));
+                }
+                ReusedRows.ShowAgain(list);
+            });
+        }
+    }
+
+    /// <summary>The lines a stash changed in a file, and whether they are known.</summary>
+    private (bool Known, LinesChanged? Lines) LinesOf(StashNode stash, FileChange change) =>
+        !LinesText.AreShown(this) ? (false, null) : FileVersions.In(stash.Stash, change) is not { } versions ? (true, null)
+            : vcs.Lines.Of(versions) is { } counted ? (true, counted.Lines) : (false, null);
 
     private void OnChanged(object? sender, EventArgs e)
     {
@@ -330,7 +447,7 @@ public sealed class StashesView : DockPanel
     /// <summary>What the chosen stash's buttons do, said again, the buttons greyed with why where none is chosen or Git is busy.</summary>
     private void Lay()
     {
-        StashNode? stash = (list.SelectedItem as StashNode) is { } node ? roots.FirstOrDefault(r => r.Stash.Commit == node.Stash.Commit) : null;
+        StashNode? stash = HolderOf(list.SelectedItem) is { } node ? roots.FirstOrDefault(r => r.Stash.Commit == node.Stash.Commit) : null;
         Words? why = stash is null ? ToolWindowWords.ChooseStashFirst : WhyNotUnstash;
         foreach (Button button in (Button[])[pop, apply, drop])
         {
@@ -356,39 +473,42 @@ public sealed class StashesView : DockPanel
     }
 
     /// <summary>A stash's files as Pop names them: the changes to some, the new files apart.</summary>
-    private static Words Held(IReadOnlyList<StashNode> files)
+    private static Words Held(IReadOnlyList<FileChange> files)
     {
-        string[] changed = [.. files.Where(f => f.File!.Kind is not ChangeKind.Unversioned).Select(f => f.File!.Name)];
-        string[] added = [.. files.Where(f => f.File!.Kind is ChangeKind.Unversioned).Select(f => f.File!.Name)];
+        string[] changed = [.. files.Where(f => f.Kind is not ChangeKind.Unversioned).Select(f => f.Name)];
+        string[] added = [.. files.Where(f => f.Kind is ChangeKind.Unversioned).Select(f => f.Name)];
         Words? changes = changed.Length == 0 ? null : ToolWindowWords.ChangesTo(FewNames.Of(changed));
         Words? news = added.Length == 0 ? null : ToolWindowWords.NewFiles(added.Length, FewNames.Of(added));
         return changes is not null && news is not null ? ToolWindowWords.ChangesAndNew(changes, news) : changes ?? news ?? ToolWindowWords.NothingHeld;
     }
 
-    /// <summary>A row for whichever stash or file the list hands its container: a stash's chevron, its message, and the
-    /// branch it was made on and when, muted; a file's line as every list of changed files shows one.</summary>
+    /// <summary>A row for whichever the list hands its container: a stash's chevron, its message, and the branch it was made on and
+    /// when, muted; or a file's or folder's as every tree of changed files shows it.</summary>
     private Control Row()
     {
         RowExpander chevron = RowExpander.Of<StashNode>(Toggle);
         TextBlock message = new() { VerticalAlignment = VerticalAlignment.Center };
         TextBlock detail = ListRow.BesideText();
         ShrinkingRow stashLine = new() { Height = ListRow.Height, Children = { chevron, message, detail } };
-        ChangedFileRow file = new();
-        Panel row = new() { Children = { stashLine, file.Line } };
-        return row.Showing<StashNode>(node =>
+        ChangedFileTreeRow changed = new(Toggle);
+        Panel row = new() { Children = { stashLine, changed.Row } };
+        return row.Showing<ITreeRow>(item =>
         {
-            row.Margin = ListRow.Indent(node.Depth);
-            stashLine.IsVisible = node.File is null;
-            file.Line.IsVisible = node.File is not null;
-            if (node.File is { } changed)
+            stashLine.IsVisible = item is StashNode;
+            changed.Row.IsVisible = item is not StashNode;
+            if (item is not StashNode node)
             {
-                file.Show(changed, vcs.Repository);
+                StashNode of = HolderOf(item)!;
+                changed.Show(item, opens: true, grouped, f => ChangedFileRow.Folder(RelativeOf(f.Path)), vcs.Repository, f => LinesOf(of, f).Lines);
                 return;
             }
             chevron.Expands = true;
             chevron.IsOpen = node.IsExpanded;
             message.Text = node.Said.Message;
-            ShownWords.Set(detail, TextBlock.TextProperty, node.Said.Branch is { } branch ? ToolWindowWords.StashedOn(branch, Moments.Words(node.Stash.Time, MomentParts.Recent)) : Moments.Words(node.Stash.Time, MomentParts.Recent));
+            ShownWords.Set(detail, TextBlock.TextProperty, Made(node.Stash));
         });
     }
+
+    /// <summary>What a stash's row says after its message: the branch it was made on, where it was on one, and when.</summary>
+    internal static Words Made(StashInfo stash) => Moments.Words(stash.Time, MomentParts.Recent) is var when && stash.Said.Branch is { } branch ? ToolWindowWords.StashedOn(branch, when) : when;
 }

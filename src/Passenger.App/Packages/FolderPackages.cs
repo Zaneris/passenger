@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Passenger.App.Editors;
 using Passenger.App.History;
@@ -9,6 +10,7 @@ using Passenger.Host;
 using Passenger.Packages;
 using Passenger.Text;
 using Passenger.Workspace;
+using Passenger.Workspace.WinForms;
 
 namespace Passenger.App.Packages;
 
@@ -24,7 +26,7 @@ public sealed partial class FolderPackages
 
     private readonly Func<IReadOnlyList<ProjectModel>> projects;
     private readonly Func<string?> root;
-    private readonly PackageManager manager = new();
+    private readonly PackageManager manager;
     private Dictionary<string, IPackageFeed> feeds = new(StringComparer.OrdinalIgnoreCase);
     private Task? reading;
 
@@ -45,11 +47,21 @@ public sealed partial class FolderPackages
 
     /// <param name="projects">The folder's projects, whose packages are listed and changed.</param>
     /// <param name="root">The folder NuGet's configuration is read from: the solution's, else the one open.</param>
-    public FolderPackages(Func<IReadOnlyList<ProjectModel>> projects, Func<string?> root)
+    /// <param name="restores">Whose turn it is to restore the folder's projects.</param>
+    public FolderPackages(Func<IReadOnlyList<ProjectModel>> projects, Func<string?> root, RestoreTurns restores)
     {
         this.projects = projects;
         this.root = root;
+        manager = new PackageManager(restores);
         manager.Line += (_, line) => Line?.Invoke(this, line);
+    }
+
+    /// <summary>Gives the commands that change packages the open solution's properties, as its projects are read with them
+    /// (<see cref="EvaluationProperties"/>).</summary>
+    public Action<ProcessStartInfo>? GiveSolution
+    {
+        get => manager.GiveSolution;
+        set => manager.GiveSolution = value;
     }
 
     /// <summary>A line a package change's command printed, for the NuGet window's log.</summary>
@@ -88,6 +100,9 @@ public sealed partial class FolderPackages
     /// trusted; null while they are.</summary>
     public Func<Words?> Unread { get; init; } = () => null;
 
+    /// <summary>The folder's projects whose packages are not among those listed, and why (<see cref="ProjectSession.LeftOut"/>).</summary>
+    public Func<IReadOnlyList<ProjectLeftOut>> LeftOut { get; init; } = () => [];
+
     /// <summary>A feed searched in place of the folder's (a test's).</summary>
     public IPackageFeed? Given { get; set; }
 
@@ -99,6 +114,9 @@ public sealed partial class FolderPackages
 
     /// <summary>The folder's projects, whose packages are listed and changed.</summary>
     public IReadOnlyList<ProjectModel> Projects => projects();
+
+    /// <summary>The folder NuGet's configuration is read from. The projects restore into its package cache. Null when no folder is open.</summary>
+    public string? Root => root();
 
     /// <summary>Whether a package change is under way.</summary>
     public bool IsBusy { get; private set; }
@@ -126,6 +144,8 @@ public sealed partial class FolderPackages
         feeds = made;
         audit = null;
         deprecations = new(StringComparer.OrdinalIgnoreCase);
+        details = new(StringComparer.OrdinalIgnoreCase);
+        nativeVersions = new();
         SourcesChanged?.Invoke(this, EventArgs.Empty);
         return true;
     }
@@ -318,9 +338,11 @@ public sealed partial class FolderPackages
         }
     }
 
-    /// <summary>A project's package references, each framework's as evaluated (but those the SDK adds of itself).</summary>
+    /// <summary>A project's package references, each framework's as evaluated (but those the SDK adds of itself), or the packages
+    /// its packages.config lists.</summary>
     internal static IEnumerable<(string Id, InstalledVersion Version)> References(ProjectModel project) =>
-        project.Evaluated is { Dependencies.Count: > 0 } evaluated
+        project.Listed.Count > 0 ? project.Listed.Select(p => (p.Id, new InstalledVersion(null, p.Version)))
+            : project.Evaluated is { Dependencies.Count: > 0 } evaluated
             ? evaluated.Dependencies.SelectMany(d => d.Packages.Where(p => !p.Implicit).Select(p => (p.Name, new InstalledVersion(d.Framework, p.Version))))
             : project.Packages.Select(p => (p.Name, new InstalledVersion(null, p.Version)));
 
@@ -330,10 +352,15 @@ public sealed partial class FolderPackages
 
     /// <summary>Adds a package to a project at a version, or moves it to that version, a pin kept a pin: the one way a
     /// package goes in (<see cref="ChangeAsync"/>). One the project is pinned to moves by its central version alone, no
-    /// reference made (<see cref="MoveCentralAsync"/>); any other goes in as a reference (<see cref="ReferenceAsync"/>).</summary>
+    /// reference made (<see cref="MoveCentralAsync"/>), one with a version of its own in the <paramref name="frameworks"/> named
+    /// in those (<see cref="MoveInFrameworksAsync"/>), one of a packages.config into its list (<see cref="ListAsync"/>); any
+    /// other goes in as a reference (<see cref="ReferenceAsync"/>).</summary>
     public Task<PackageOutcome> InstallAsync(ProjectModel project, string id, string version, CommandHistory.Recording? within = null,
         IReadOnlyList<string>? frameworks = null) =>
-        MayPin(project, id) ? PinnedOrReferencedAsync(project, id, version, within, frameworks) : ReferenceAsync(project, id, version, within, frameworks);
+        TakesList(project) ? ListAsync(PackagesWords.Installing(Words.Verbatim(id), Words.Verbatim(version), Words.Verbatim(project.Shown)),
+            PackagesWords.Install(Words.Verbatim(id), Words.Verbatim(version), Words.Verbatim(project.Shown)), project, within, [(id, version)])
+        : frameworks is { Count: > 0 } && OwnIn(project, id, frameworks) is not null ? MoveInFrameworksAsync(project, [(id, version, frameworks)], within)
+        : MayPin(project, id) ? PinnedOrReferencedAsync(project, id, version, within, frameworks) : ReferenceAsync(project, id, version, within, frameworks);
 
     private async Task<PackageOutcome> PinnedOrReferencedAsync(ProjectModel project, string id, string version, CommandHistory.Recording? within, IReadOnlyList<string>? frameworks) =>
         await IsPinnedAsync(project, id) ? await MoveCentralAsync(project, [(id, version)], within) : await ReferenceAsync(project, id, version, within, frameworks);
@@ -347,13 +374,40 @@ public sealed partial class FolderPackages
         {
             return InFrameworksAsync(project, id, version, frameworks, within);
         }
-        Words stage = PackagesWords.Installing(Words.Verbatim(id), Words.Verbatim(version), Words.Verbatim(project.Name));
-        Words name = PackagesWords.Install(Words.Verbatim(id), Words.Verbatim(version), Words.Verbatim(project.Name));
+        Words stage = PackagesWords.Installing(Words.Verbatim(id), Words.Verbatim(version), Words.Verbatim(project.Shown));
+        Words name = PackagesWords.Install(Words.Verbatim(id), Words.Verbatim(version), Words.Verbatim(project.Shown));
         return Kept(project, [id]) is { } kept
             ? WrittenChangeAsync(stage, name, project, within, () => [(id, Written(project, id, version))], kept, [],
                 writes => writes.Left is [(string leftId, string leftVersion)] && !Unchanged(project, leftId, leftVersion) ? manager.InstallAsync(project.Path, leftId, leftVersion, LockOf(project))
                     : manager.RestoreAsync(project.Path, VersionRange.Parse(Written(project, id, version)) is { Floating: true }, LockOf(project)), [])
-            : ChangeAsync(stage, name, project, within, _ => manager.InstallAsync(project.Path, id, Written(project, id, version), LockOf(project)));
+            : ChangeAsync(stage, name, project, within, _ => manager.InstallAsync(project.Path, id, Written(project, id, version), LockOf(project)),
+                own: () => Task.FromResult(BuiltAnywhere(project, [id], CentralWrites.None)));
+    }
+
+    /// <summary>What a change writes, with the project, and each it references, said to build on any system where the change gives it
+    /// what runs its Windows Forms on macOS and Linux and nothing says so yet: dotnet asks that of each before it reads a package there.</summary>
+    private CentralWrites BuiltAnywhere(ProjectModel project, IEnumerable<string> ids, CentralWrites writes)
+    {
+        if (!ids.Any(FormsPackage.Is) || writes.Refused is not null)
+        {
+            return writes;
+        }
+        Dictionary<string, (FileText Had, string Text)> texts = new(writes.Texts);
+        foreach (ProjectModel each in project.WithReferenced(Projects))
+        {
+            string path = PathNames.Canonical(each.Path);
+            string written = texts.Keys.FirstOrDefault(key => PathNames.Same(key, path)) ?? path;
+            (FileText Had, string Text)? now = texts.TryGetValue(written, out (FileText Had, string Text) moved) ? moved : FileText.Load(path) is { Text: { } read } file ? (file, read) : null;
+            if (now is var (had, text) && Lacks(each, text) && ProjectEdits.WithProperty(text, path, MSBuildNames.EnableWindowsTargeting, "true") is { Text: { } saying })
+            {
+                texts[written] = (had, saying);
+            }
+        }
+        return writes with { Texts = texts };
+
+        // Off Windows its evaluation tells, wherever it is said; on Windows nothing is given, so its own file does.
+        bool Lacks(ProjectModel one, string text) => !OperatingSystem.IsWindows() ? one.WindowsTargeting
+            : ProjectEdits.PropertyIn(text, MSBuildNames.EnableWindowsTargeting) is null && (PathNames.Same(one.Path, project.Path) || one.TargetFrameworks.Any(f => f.Contains("-windows", StringComparison.OrdinalIgnoreCase)));
     }
 
     /// <summary>Moves several packages of a project to their versions together, as one change (<see cref="ChangeAsync"/>):
@@ -368,8 +422,12 @@ public sealed partial class FolderPackages
         {
             return MoveCentralAsync(project, packages, within, alongside);
         }
-        Words stage = PackagesWords.Moving(Moves(packages), Words.Verbatim(project.Name));
-        Words name = PackagesWords.Move(Moves(packages), Words.Verbatim(project.Name));
+        Words stage = PackagesWords.Moving(Moves(packages), Words.Verbatim(project.Shown));
+        Words name = PackagesWords.Move(Moves(packages), Words.Verbatim(project.Shown));
+        if (TakesList(project))
+        {
+            return ListAsync(stage, name, project, within, packages);
+        }
         Func<IReadOnlyList<(string Id, string Version)>> written = () => [.. packages.Select(p => (p.Id, Written(project, p.Id, p.Version)))];
         Func<IReadOnlyList<(string Id, string Version)>, bool, Task<bool>> dotnet = (left, floating) =>
         {
@@ -406,8 +464,12 @@ public sealed partial class FolderPackages
     {
         CentralWrites writes = CentralWrites.None;
         PackageOutcome outcome = await ChangeAsync(stage, name, project, within, dotnet, () => manager.RestoreAsync(project.Path),
-            async () => writes = await WritesAsync(project, packages(), centrally, kept, alongside), reached);
-        return kept.Length > 0 ? outcome with { Moved = writes.Moved } : outcome;
+            async () => writes = BuiltAnywhere(project, packages().Select(p => p.Id), await WritesAsync(project, packages(), centrally, kept, alongside)), reached);
+        (string Id, string? Given)[] added = kept.Length == 0 ? [] : [.. packages().Where(p => !References(project).Any(r => r.Id.Equals(p.Id, StringComparison.OrdinalIgnoreCase)))
+            .Select(p => (p.Id, FrameworkVersions.Given(project, p.Id)))];
+        Words? stays = added.FirstOrDefault(p => p.Given is not null) is not { Given: { } given } own ? null
+            : PackagesWords.FrameworksKeep(Words.Verbatim(own.Id), Words.Verbatim(Path.GetFileName(kept)), Words.Verbatim(given));
+        return kept.Length > 0 ? outcome with { Moved = writes.Moved, Kept = stays } : outcome;
     }
 
     /// <summary>Where a project's evaluation keeps each version a change moves, read once the open files are saved, and the
@@ -416,6 +478,10 @@ public sealed partial class FolderPackages
     private async Task<CentralWrites> WritesAsync(ProjectModel project, IReadOnlyList<(string Id, string Version)> packages,
         IReadOnlyList<(string Id, string Version)> centrally, string kept, IReadOnlyList<(string Id, string Version)> alongside)
     {
+        if (kept.Length > 0 && AsksFramework(project, packages.Concat(centrally).Select(p => p.Id)) is { } asks)
+        {
+            return CentralWrites.Refusing(asks);
+        }
         (MSBuildInsight? insight, Words? unread) = await InsightAsync(project);
         if (unread is not null || insight is null)
         {
@@ -430,23 +496,29 @@ public sealed partial class FolderPackages
             HashSet<string> pinned = new(centrally.Select(c => c.Id).Concat(packages.Select(p => p.Id).Where(id => MayPin(project, id) && RestoredSince(project).Holds(id))),
                 StringComparer.OrdinalIgnoreCase);
             return CentralWrites.Of(insight, project.Path, kept, [.. packages.Where(p => !pinned.Contains(p.Id))],
-                [.. centrally.Concat(packages.Where(p => pinned.Contains(p.Id))).DistinctBy(c => c.Id, StringComparer.OrdinalIgnoreCase)], alongside);
+                [.. centrally.Concat(packages.Where(p => pinned.Contains(p.Id))).DistinctBy(c => c.Id, StringComparer.OrdinalIgnoreCase)],
+                [.. alongside.Where(p => FrameworkVersions.Given(project, p.Id) is null)], [.. packages.Select(p => p.Id).Where(id => FrameworkVersions.Given(project, id) is not null)]);
         });
     }
 
-    /// <summary>A project's evaluation as the session evaluates it, read once the open files are saved, or why it could not be.</summary>
-    private async Task<(MSBuildInsight? Insight, Words? Unread)> InsightAsync(ProjectModel project)
+    /// <summary>A project's evaluation as the session evaluates it, for one framework where given, read once the open files are
+    /// saved, or why it could not be.</summary>
+    private async Task<(MSBuildInsight? Insight, Words? Unread)> InsightAsync(ProjectModel project, string? framework = null)
     {
         IReadOnlyDictionary<string, string> properties = EvaluationProperties?.Invoke(project) ?? ProjectModels.Properties(null, project);
+        if (framework is not null)
+        {
+            properties = new Dictionary<string, string>(properties, StringComparer.OrdinalIgnoreCase) { [MSBuildNames.TargetFramework] = framework };
+        }
         try
         {
             ProjectHost host = await ProjectHosts.ForAsync(project.Folder, CancellationToken.None);
             MSBuildInsight insight = await BackgroundWork.Run(async () => new MSBuildInsight(await host.InspectAsync(project.Path, properties, new Dictionary<string, string>())));
-            return (insight, insight.Evaluated ? null : PackagesWords.DoesNotEvaluate(Words.Verbatim(project.Name)));
+            return (insight, insight.Evaluated ? null : PackagesWords.DoesNotEvaluate(Words.Verbatim(project.Shown)));
         }
         catch (ProjectHostFailed failed)
         {
-            return (null, PackagesWords.VersionsUnread(Words.Verbatim(project.Name), failed.Why));
+            return (null, PackagesWords.VersionsUnread(Words.Verbatim(project.Shown), failed.Why));
         }
     }
 
@@ -457,7 +529,7 @@ public sealed partial class FolderPackages
     /// references as they were.</summary>
     private async Task<PackageOutcome> InFrameworksAsync(ProjectModel project, string id, string version, IReadOnlyList<string> frameworks, CommandHistory.Recording? within)
     {
-        Words named = Words.Verbatim(project.Name);
+        Words named = Words.Verbatim(project.Shown);
         Words package = Words.Verbatim(id);
         Words at = Words.Verbatim(version);
         Words? where = frameworks.Count == 0 ? null : Words.Names(frameworks).Aggregate(Clauses.Beside);
@@ -476,14 +548,14 @@ public sealed partial class FolderPackages
             {
                 (MSBuildInsight? insight, Words? unread) = props is null ? (null, null) : await InsightAsync(project);
                 return writes = unread is not null ? CentralWrites.Refusing(unread)
-                    : await BackgroundWork.Run(() => CentralWrites.InFrameworks(insight, project.Path, props, id, version, frameworks));
+                    : await BackgroundWork.Run(() => CentralWrites.InFrameworks(insight, project.Path, props, id, version, frameworks, FrameworkVersions.OldestIn(project, id, frameworks)));
             });
         return props is not null ? outcome with { Moved = writes.Moved } : outcome;
     }
 
     /// <summary>A change's own texts written (<see cref="CentralWrites"/>), off the window's thread, their saves waited for:
-    /// null once written, else why not. The log says what Passenger wrote.</summary>
-    private async Task<Words?> WrittenAsync(ProjectModel project, CentralWrites writes)
+    /// null once written, else why not. The log says what Passenger wrote for a project.</summary>
+    private async Task<Words?> WrittenAsync(ProjectModel? project, CentralWrites writes)
     {
         if (writes.Refused is { } refused)
         {
@@ -493,36 +565,40 @@ public sealed partial class FolderPackages
         {
             return null;
         }
-        Line?.Invoke(this, PackagesWords.PassengerWrites(PackageOutcome.Named([.. writes.Texts.Keys]), Words.Verbatim(project.Name)));
-        string? failed = await BackgroundWork.Run(() =>
+        if (project is not null)
+        {
+            Line?.Invoke(this, PackagesWords.PassengerWrites(PackageOutcome.Named([.. writes.Texts.Keys]), Words.Verbatim(project.Shown)));
+        }
+        Words? failed = await BackgroundWork.Run(() =>
         {
             try
             {
                 foreach ((string path, (FileText had, string text)) in writes.Texts)
                 {
-                    FileText.SaveOver(path, had, text);
+                    if (File.Exists(path))
+                    {
+                        FileText.SaveOver(path, had, text);
+                    }
+                    else
+                    {
+                        FileText.SaveNew(path, text);
+                    }
                 }
                 return null;
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                return error.Message;
+                return SystemFailures.Of(error);
             }
         });
         if (failed is not null)
         {
-            return Words.Verbatim(failed);
+            return failed;
         }
         return await EditorArea.LandedAsync(writes.Texts.Keys, null) is [(string path, Exception unlanded), ..]
             ? PackagesWords.CouldNotWrite(Words.Verbatim(Path.GetFileName(path)), RefusedException.Of(unlanded))
             : null;
     }
-
-    /// <summary>Takes a package out of a project; dotnet remove package restores nothing, so where the project has a lock file
-    /// it is restored with those the change reaches.</summary>
-    public Task<PackageOutcome> RemoveAsync(ProjectModel project, string id, CommandHistory.Recording? within = null) =>
-        ChangeAsync(PackagesWords.Removing(Words.Verbatim(id), Words.Verbatim(project.Name)), PackagesWords.Remove(Words.Verbatim(id), Words.Verbatim(project.Name)), project, within,
-            _ => manager.RemoveAsync(project.Path, id), reached: writes => ReachedAsync(project, writes, itself: true));
 
     /// <summary>Packages moved together, each with the version it moves to.</summary>
     private static Words Moves(IReadOnlyList<(string Id, string Version)> packages) =>
@@ -553,12 +629,18 @@ public sealed partial class FolderPackages
     /// files of those <paramref name="reached"/>) recorded <paramref name="within"/> the caller's command, else as its own
     /// named <paramref name="name"/>. One that fails puts back what it wrote but a file saved meanwhile, then runs
     /// <paramref name="again"/>; one done restores what it reached, a run at its end (<see cref="bulkStale"/>).</summary>
-    private async Task<PackageOutcome> ChangeAsync(Words stage, Words name, ProjectModel project, CommandHistory.Recording? within, Func<CentralWrites, Task<bool>> change,
-        Func<Task<bool>>? again = null, Func<Task<CentralWrites>>? own = null, Func<CentralWrites, Task<IReadOnlyList<ProjectModel>>>? reached = null, bool last = false)
+    private Task<PackageOutcome> ChangeAsync(Words stage, Words name, ProjectModel project, CommandHistory.Recording? within, Func<CentralWrites, Task<bool>> change,
+        Func<Task<bool>>? again = null, Func<Task<CentralWrites>>? own = null, Func<CentralWrites, Task<IReadOnlyList<ProjectModel>>>? reached = null, bool last = false) =>
+        ChangeAsync(stage, name, project, PackageFiles(project), within, change, again, own, reached, last);
+
+    /// <summary>A package change of <paramref name="changes"/>, a project's, or a Unity project's <paramref name="manifest"/>
+    /// of no project, which reaches none and which its outcome names.</summary>
+    private async Task<PackageOutcome> ChangeAsync(Words stage, Words name, ProjectModel? project, IReadOnlyList<string> changes, CommandHistory.Recording? within, Func<CentralWrites, Task<bool>> change,
+        Func<Task<bool>>? again = null, Func<Task<CentralWrites>>? own = null, Func<CentralWrites, Task<IReadOnlyList<ProjectModel>>>? reached = null, bool last = false, string? manifest = null)
     {
         if (IsBusy && (within is null || !ReferenceEquals(within, bulkRecording)))
         {
-            return new PackageOutcome(false, [], []) { Name = name, Refused = Work?.Of(Changing) is { } under ? ActionWork.Busy(under) : PackagesWords.AlreadyUnderWay(changing ?? Words.Verbatim(string.Empty)) };
+            return new PackageOutcome(false, [], []) { Name = name, Manifest = manifest, Refused = Work?.Of(Changing) is { } under ? ActionWork.Busy(under) : PackagesWords.AlreadyUnderWay(changing ?? Words.Verbatim(string.Empty)) };
         }
         IsBusy = true;
         changing = stage;
@@ -568,7 +650,7 @@ public sealed partial class FolderPackages
         List<Words> said = [];
         EventHandler<Words> heard = (_, line) => said.Add(line);
         manager.Line += heard;
-        IReadOnlyList<string> files = PackageFiles(project);
+        IReadOnlyList<string> files = changes;
         CommandHistory.Recording? recorded = null;
         try
         {
@@ -594,7 +676,7 @@ public sealed partial class FolderPackages
                 else
                 {
                     CentralWrites writes = own is null ? CentralWrites.None : await own();
-                    IReadOnlyList<ProjectModel> stale = writes.Refused is not null ? [] : await (reached?.Invoke(writes) ?? ReachedAsync(project, writes));
+                    IReadOnlyList<ProjectModel> stale = writes.Refused is not null || project is null ? [] : await (reached?.Invoke(writes) ?? ReachedAsync(project, writes));
                     bool restores = bulkRecording is null || last;
                     files = [.. files.Concat(writes.Texts.Keys).Concat(restores ? stale.Select(p => PathNames.Canonical(p.LockFile)) : []).Distinct(PathNames.Comparer)];
                     // Read once the open files are saved: what the save wrote is not the change's.
@@ -659,8 +741,8 @@ public sealed partial class FolderPackages
                     {
                         Line?.Invoke(this, PackagesWords.SavedMeanwhile(PackageOutcome.Named(meanwhile)));
                     }
-                    outcome = new(done, done ? written : [.. Unlike(files, before).Select(i => files[i])], said) { Name = name, Written = written, Meanwhile = meanwhile, Unrestored = unrestored };
-                    if (bulkRecording is not null && done)
+                    outcome = new(done, done ? written : [.. Unlike(files, before).Select(i => files[i])], said) { Name = name, Written = written, Meanwhile = meanwhile, Unrestored = unrestored, Along = done ? writes.Along : null };
+                    if (bulkRecording is not null && done && project is not null)
                     {
                         bulkStale.Remove(project.Path);
                         if (!restores)
@@ -701,6 +783,7 @@ public sealed partial class FolderPackages
             {
                 bulkLastChange = outcome;
             }
+            outcome = outcome with { Manifest = manifest };
             Changed?.Invoke(this, outcome);
             if (within is not null && ReferenceEquals(within, bulkRecording))
             {

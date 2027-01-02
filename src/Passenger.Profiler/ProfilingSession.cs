@@ -18,11 +18,17 @@ public sealed record ProfileTarget(string Program, IReadOnlyList<string> Argumen
     /// null where it starts on the person's.</summary>
     public string? OwnDesktop { get; init; }
 
-    /// <summary>The program's start through ChildProcesses, on a desktop of its own where <see cref="OwnDesktop"/> says so.</summary>
+    /// <summary>What makes the program's start one that leaves what it started running (<see cref="ChildProcesses.ThePersons"/>);
+    /// null for a program that leaves nothing.</summary>
+    public Func<ProcessStartInfo, ProcessStartInfo>? Leaving { get; init; }
+
+    /// <summary>The program's start through ChildProcesses, on a desktop of its own where <see cref="OwnDesktop"/> says so,
+    /// leaving what it started where <see cref="Leaving"/> does.</summary>
     internal ProcessStartInfo Start()
     {
         ProcessStartInfo start = ChildProcesses.Command(Program, Arguments, WorkingDirectory);
-        return OwnDesktop is { } why ? ChildProcesses.OnDesktopOfItsOwn(start, why) : start;
+        start = OwnDesktop is { } why ? ChildProcesses.OnDesktopOfItsOwn(start, why) : start;
+        return Leaving?.Invoke(start) ?? start;
     }
 
     /// <summary>What the snapshot is named for: <see cref="Called"/>, else the program, or the assembly the dotnet host runs.</summary>
@@ -43,7 +49,7 @@ public delegate Task ProgramPump(TextReader reader, bool error, Action<string>? 
 /// container's, <see cref="Place"/>) is recorded there by Passenger's tools, the same session streamed out over their
 /// standard output into the same file, and its memory snapshots are taken there too
 /// (<see cref="ContainerHeap"/>).</summary>
-public sealed class ProfilingSession : IAsyncDisposable
+public sealed partial class ProfilingSession : IAsyncDisposable
 {
     /// <summary>The runtime's events dotnet-trace's cpu-sampling profile asks for: what names the frames (loader, JIT,
     /// rundown) and the GC.</summary>
@@ -64,6 +70,12 @@ public sealed class ProfilingSession : IAsyncDisposable
     private readonly string? port;
     private readonly Stopwatch clock = Stopwatch.StartNew();
     private int stopped;
+
+    /// <summary>Whether the program had ended as the run was stopped.</summary>
+    private bool endedItself;
+
+    /// <summary>Whether the run is recorded from the program's first instruction.</summary>
+    private readonly bool fromStart;
     private int letGo;
     private int disposed;
     private HeapHistory? heapHistory;
@@ -74,8 +86,11 @@ public sealed class ProfilingSession : IAsyncDisposable
     private readonly bool? attached;
 
     private ProfilingSession(Process process, DiagnosticsClientConnector? connector, EventPipeSession? session, Task copying, Task reading, string trace, string? port,
-        int? processId = null, ProfilePlace? place = null, bool samples = true, bool? attached = null, bool tasks = false)
+        int? processId = null, ProfilePlace? place = null, bool samples = true, bool? attached = null, bool tasks = false,
+        ((string Program, RuntimeConfig On)? Configured, ProfiledBuild? Build) own = default, bool fromStart = false)
     {
+        this.own = own;
+        this.fromStart = fromStart;
         RecordsAsync = tasks && samples;
         Samples = samples;
         this.attached = attached;
@@ -122,6 +137,19 @@ public sealed class ProfilingSession : IAsyncDisposable
 
     /// <summary>Whether the run records the runtime's task events, which the Async page reads: as asked at its start.</summary>
     public bool RecordsAsync { get; }
+
+    /// <summary>The program and the runtime configuration it was started on (<see cref="Snapshot.Configured"/>); null for a
+    /// program elsewhere, or one of no .NET code.</summary>
+    private (string Program, RuntimeConfig On)? Configured => own.Configured;
+
+    /// <summary>What is known of the program by its own files: <see cref="Configured"/>, and what it was built as
+    /// (<see cref="Snapshot.BuiltAs"/>).</summary>
+    private readonly ((string Program, RuntimeConfig On)? Configured, ProfiledBuild? Build) own;
+
+    /// <summary><see cref="own"/> of a process of this machine, read while it runs and before a build writes over its files.</summary>
+    private static Task<((string, RuntimeConfig)? Configured, ProfiledBuild? Build)> OwnAsync(int processId) => BackgroundWork.Run<((string, RuntimeConfig)?, ProfiledBuild?)>(() =>
+        DotnetProcesses.Describe(processId) is { Assembly: { } own } described
+            ? (described.Configured() is { } on ? (Path.GetFileNameWithoutExtension(own), on) : null, ProfiledBuild.Of(own)) : (null, null));
 
     /// <summary>What a run asks EventPipe for, here and in a container alike (<see cref="InContainer.TraceAsync"/>): the
     /// sampler, the runtime's events (verbose for the GC's allocation ticks, a type and a stack every 100 KB or so
@@ -213,7 +241,7 @@ public sealed class ProfilingSession : IAsyncDisposable
             session = await client.StartEventPipeSessionAsync(Providers(tasks), requestRundown: true, circularBufferMB: 512, cancellation);
             Task copying = Copy(session, trace);
             client.ResumeRuntime();
-            return new ProfilingSession(process, connector, session, copying, reading, trace, port, tasks: tasks);
+            return new ProfilingSession(process, connector, session, copying, reading, trace, port, tasks: tasks, own: await OwnAsync(process.Id), fromStart: true);
         }
         catch (Exception error) when (DiagnosticsFailures.Of(error))
         {
@@ -345,7 +373,7 @@ public sealed class ProfilingSession : IAsyncDisposable
                 // Recorded either way: a runtime not held at its start may refuse what it never waits for, and runs.
                 _ = await HeldStart.LetGoAsync(processId);
             }
-            return new ProfilingSession(process, null, session, Copy(session, trace), Task.CompletedTask, trace, null, tasks: tasks);
+            return new ProfilingSession(process, null, session, Copy(session, trace), Task.CompletedTask, trace, null, tasks: tasks, own: await OwnAsync(processId), fromStart: resume);
         }
         catch (Exception error) when (DiagnosticsFailures.Of(error))
         {
@@ -491,18 +519,18 @@ public sealed class ProfilingSession : IAsyncDisposable
     }
 
     /// <summary>What <paramref name="make"/> makes of a new trace in <paramref name="folder"/>, named for the run's
-    /// <paramref name="name"/> and when it began, never one written before; a folder that takes none is a
+    /// <paramref name="name"/> and when it began, with the <paramref name="ending"/> of its kind, never one written before; a folder that takes none is a
     /// <see cref="ProfilingException"/> saying so.</summary>
-    private static T TraceIn<T>(string folder, string name, Func<string, T> make)
+    private static T TraceIn<T>(string folder, string name, Func<string, T> make, string ending = Snapshots.TraceExtension)
     {
         try
         {
             Directory.CreateDirectory(folder);
             string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture);
-            string trace = Path.Combine(folder, $"{name}-{stamp}.nettrace");
+            string trace = Path.Combine(folder, $"{name}-{stamp}{ending}");
             for (int again = 2; File.Exists(trace); again++)
             {
-                trace = Path.Combine(folder, string.Create(CultureInfo.InvariantCulture, $"{name}-{stamp}-{again}.nettrace"));
+                trace = Path.Combine(folder, string.Create(CultureInfo.InvariantCulture, $"{name}-{stamp}-{again}{ending}"));
             }
             return make(trace);
         }
@@ -565,9 +593,14 @@ public sealed class ProfilingSession : IAsyncDisposable
     /// nothing of the profiler's left listening for it.</summary>
     public async Task<Snapshot> StopAsync()
     {
-        if (Interlocked.Exchange(ref stopped, 1) == 0 && DotnetProcesses.Runs(process) && Samples)
+        endedItself = !DotnetProcesses.Runs(process);
+        if (Interlocked.Exchange(ref stopped, 1) == 0 && !endedItself && Samples)
         {
-            if (session is null)
+            if (sampler is not null)
+            {
+                sampler.Stop();
+            }
+            else if (session is null)
             {
                 // The tools there stop their session as their input ends, its rundown flushed, and end.
                 ChildProcesses.CloseInput(process);
@@ -603,7 +636,11 @@ public sealed class ProfilingSession : IAsyncDisposable
         Snapshot snapshot = Snapshot.Read(TracePath);
         snapshot.Place = Place;
         // A run of no .NET code (a game of GDScript alone) records no task events whatever Settings says.
-        snapshot.AsyncRecorded = Samples ? RecordsAsync : null;
+        snapshot.AsyncRecorded = Samples && sampler is null ? RecordsAsync : null;
+        snapshot.Configured = Configured;
+        snapshot.BuiltAs = own.Build;
+        snapshot.Attached = Attached;
+        snapshot.RanWhole = fromStart && Place is null && endedItself && !Killed && snapshot.CutShort is null;
         return snapshot;
     }
 
@@ -611,6 +648,7 @@ public sealed class ProfilingSession : IAsyncDisposable
     public async Task<Snapshot> WaitForExitAsync(CancellationToken cancellation = default)
     {
         await process.WaitForExitAsync(cancellation);
+        endedItself = true;
         Interlocked.Exchange(ref stopped, 1);
         await copying.WaitAsync(TimeSpan.FromSeconds(30), cancellation);
         return await BackgroundWork.Run(Read, cancellation);
@@ -636,6 +674,10 @@ public sealed class ProfilingSession : IAsyncDisposable
         {
             throw new InvalidOperationException(NoHeapOfScripts);
         }
+        if (sampler is not null)
+        {
+            return (heldHeap ??= new HeldHeap(sampler, ProcessId)).TakeAsync(cancellation);
+        }
         if (Place is { } place)
         {
             containerHeap ??= new ContainerHeap(place, ProcessId);
@@ -653,11 +695,26 @@ public sealed class ProfilingSession : IAsyncDisposable
         await Task.WhenAny(reading, Task.Delay(TimeSpan.FromSeconds(2)));
     }
 
+    /// <summary>What the program that has ended left running, let go of (<see cref="ChildProcesses.Leave"/>): none where it was
+    /// attached to, or <see cref="Killed"/>.</summary>
+    public Task<IReadOnlyList<LeftProgram>> LeaveStartedAsync()
+    {
+        int id = ProcessId;
+        return Attached || Killed ? Task.FromResult<IReadOnlyList<LeftProgram>>([]) : BackgroundWork.Run(() => ChildProcesses.Leave(id));
+    }
+
+    /// <summary>Its program's output and errors, read to their end, as what it left running may hold them past its own.</summary>
+    public Task Reading => reading;
+
+    /// <summary>Whether <see cref="Kill"/> ended the program, with all it started.</summary>
+    public bool Killed { get; private set; }
+
     /// <summary>Ends the program, unless it was attached to: that one is another's to end.</summary>
     public void Kill()
     {
         if (!Attached && Volatile.Read(ref disposed) == 0)
         {
+            Killed = true;
             ChildProcesses.Kill(process);
         }
     }
@@ -680,7 +737,11 @@ public sealed class ProfilingSession : IAsyncDisposable
             await containerHeap.DisposeAsync();
         }
         session?.Dispose();
-        if (session is null && Samples && DotnetProcesses.Runs(process))
+        if (sampler is not null)
+        {
+            await sampler.DisposeAsync();
+        }
+        else if (session is null && Samples && DotnetProcesses.Runs(process))
         {
             // The tools elsewhere stop as their input ends; a CLI that does not go is ended, which closes it there too.
             await ChildProcesses.EndThroughInputAsync(process, TimeSpan.FromSeconds(10));

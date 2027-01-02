@@ -8,7 +8,7 @@ using Passenger.Core;
 namespace Passenger.App.Updates;
 
 /// <summary>A file of this Passenger's own release that it downloads the first time it needs it rather than carries (the
-/// container tools, the debugger's 32-bit host), or an archive it carries to unpack the first time it needs what it holds
+/// container tools, the debugger's hosts for other processors), or an archive it carries to unpack the first time it needs what it holds
 /// (the web language servers, <see cref="CarriedAsync"/>): its version's release file checked against that release's
 /// SHA256SUMS, or the archive against the SHA-256 its build wrote beside it, unpacked (a .zip, else a .tar.gz) into a
 /// folder of a cache of the state's, one a version (<see cref="FolderOf"/>), through a temporary folder renamed into place,
@@ -22,6 +22,9 @@ public static class ReleaseAssets
 
     /// <summary>Whether words a download said are its progress (a percentage) rather than a stage of its own.</summary>
     public static bool IsProgress(Words said) => said.Key == nameof(UpdatesWords.DownloadingPercent);
+
+    /// <summary>Whether words a download said are what comes and how large it is, said once as it begins to come.</summary>
+    public static bool IsSized(Words said) => said.Key == nameof(UpdatesWords.DownloadingSized);
 
     /// <summary>The folder of a cache's holding a release file of this version: <paramref name="name"/> in its version's.</summary>
     public static string FolderOf(string cache, string name) => Path.Combine(cache, Product.Version, name);
@@ -135,8 +138,10 @@ public static class ReleaseAssets
             {
                 throw new ReleaseAssetException(UpdatesWords.AssetNotListed(what, Words.Verbatim(tag), Words.Verbatim(asset)));
             }
+            Words? size = null;
             string got = await Releases.DownloadAsync(new ReleaseFile(asset, new Uri(release, asset), 0), archive,
-                percent => say?.Invoke(UpdatesWords.DownloadingPercent(what, percent)), cancel).ConfigureAwait(false);
+                percent => say?.Invoke(size is null ? UpdatesWords.Downloading(what) : UpdatesWords.DownloadingPercent(what: what, size: size, percent: percent)), cancel,
+                sized: bytes => say?.Invoke(UpdatesWords.DownloadingSized(what: what, size: size = Sizes.Words(bytes)))).ConfigureAwait(false);
             if (got != expected)
             {
                 IdeLog.Write(IdeLog.Debugger, $"{asset} of {tag} has SHA-256 {got}, where {ReleaseSums.Name} says {expected}: refused");
@@ -203,17 +208,29 @@ public static class ReleaseAssets
     /// tried again for a while.</summary>
     private static async Task RenameAsync(string unpacking, string folder, string marker, CancellationToken cancel)
     {
+        await WaitingAsync(() =>
+        {
+            try
+            {
+                Directory.Move(unpacking, folder);
+            }
+            catch (IOException) when (File.Exists(Path.Combine(folder, marker)))
+            {
+                // Another Passenger's landed while this one unpacked: theirs stays, and this one goes.
+            }
+        }, cancel).ConfigureAwait(false);
+    }
+
+    /// <summary>A rename of something just written, tried again for a while on Windows, where a virus scanner holds each file just
+    /// written a moment.</summary>
+    internal static async Task WaitingAsync(Action rename, CancellationToken cancel)
+    {
         Deadline until = Deadline.In(RenameTried);
         while (true)
         {
             try
             {
-                Directory.Move(unpacking, folder);
-                return;
-            }
-            catch (IOException) when (File.Exists(Path.Combine(folder, marker)))
-            {
-                // Another Passenger's landed while this one unpacked: theirs stays, and this one goes.
+                rename();
                 return;
             }
             catch (Exception refused) when (refused is IOException or UnauthorizedAccessException && OperatingSystem.IsWindows() && !until.Passed)

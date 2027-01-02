@@ -1,4 +1,7 @@
 using Passenger.App.Run;
+using Passenger.Core;
+using Passenger.Host;
+using Passenger.Workspace;
 
 namespace Passenger.UnitTests.Run;
 
@@ -9,6 +12,26 @@ public class PublishOptionsTests
     private static readonly PublishOptions Project = new("Release", null, null, false, false, false, false, null);
 
     private static string? WhyNotPlatform(string runtimes, string? registry) => new ContainerImage("web", "latest", registry, runtimes).WhyNotPlatform()?.English;
+
+    /// <summary>A system offered is one the app then runs on: Windows' desktop is Windows' alone, but for a Windows Forms app with the package that has it run elsewhere.</summary>
+    [Fact]
+    public void A_project_is_offered_the_systems_its_app_runs_on()
+    {
+        const string Package = "Passenger.WindowsForms", Core = "Microsoft.NETCore.App";
+        string[] windows = ["win-x64", "win-arm64"], served = [.. windows, "osx-arm64", "osx-x64", "linux-x64", "linux-arm64"], all = [.. served, "linux-musl-x64", "linux-musl-arm64"];
+        Assert.Equivalent(all, Offered("net11.0", [Core]), strict: true);
+        Assert.Equivalent(windows, Offered("net11.0-windows", [Core, FrameworkNames.WindowsForms]), strict: true);
+        Assert.Equivalent(windows, Offered("net11.0-windows", [Core, FrameworkNames.Wpf]), strict: true);
+        Assert.Equivalent(served, Offered("net11.0-windows", [Core, FrameworkNames.WindowsForms], Package), strict: true);
+
+        // This machine's own comes first wherever the app runs on it, and is among the others too.
+        static IEnumerable<string> Offered(string framework, string[] references, params string[] packages) => PublishProfiles.RuntimesOf(ProjectModel.From("/shop/Till.csproj", new EvaluatedProject
+        {
+            Path = "/shop/Till.csproj",
+            TargetFrameworks = [framework],
+            Dependencies = [new FrameworkDependencies(null, [.. packages.Select(package => new PackageDependency(package, "1.0.0", false))], []) { FrameworkReferences = references }],
+        })).Distinct();
+    }
 
     [Fact]
     public void A_container_publish_goes_only_where_its_platform_can_run() => Cases.All(
@@ -41,6 +64,50 @@ public class PublishOptionsTests
     private void A_name_that_is_no_containers_platform_is_refused_wherever_it_goes(string runtime, string? registry)
     {
         Assert.Equal($"{runtime} is no platform of a container (linux-x64, linux-arm64, win-x64…)", WhyNotPlatform(runtime, registry));
+    }
+
+    /// <summary>An older project's new profile is one Visual Studio reads and publishes by, and one there keeps the property it
+    /// names its folder by.</summary>
+    [Fact]
+    public void An_older_projects_profile_is_written_as_visual_studio_writes_it()
+    {
+        PublishOptions chosen = new("Release", null, null, false, false, false, false, "../out/");
+        Assert.Equal([("LastUsedBuildConfiguration", "Release"), ("PublishUrl", "../out/"), ("WebPublishMethod", "FileSystem")],
+            PublishProfiles.Properties(chosen, null, new Dictionary<string, string>(), multiTargeted: false, fresh: true, older: true));
+        Dictionary<string, string> raw = new(StringComparer.OrdinalIgnoreCase) { ["PublishDir"] = "there/" };
+        Assert.Equal([("LastUsedBuildConfiguration", "Release"), ("PublishDir", "../out/")], PublishProfiles.Properties(chosen, null, raw, multiTargeted: false, fresh: false, older: true));
+        Assert.Equal("there/", PublishProfiles.Options(raw, raw, null, older: true).Folder);
+    }
+
+    /// <summary>An older project's ClickOnce profile names its method, and of its version and certificate what differs from the
+    /// project's; read back it is what was chosen, its folder by PublishDir, whose PublishUrl is where it is installed from.</summary>
+    [Fact]
+    public void An_older_projects_ClickOnce_profile_says_its_version_and_what_signs_it()
+    {
+        Dictionary<string, string> none = [];
+        PublishOptions project = PublishProfiles.Options(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["ApplicationVersion"] = "1.2.0.*", ["ApplicationRevision"] = "7", ["ManifestKeyFile"] = "old.pfx" }, none, null, older: true);
+        Assert.Equal(new ClickOnceApp("1.2.0.7", null) { Counts = true }, project.ClickOnce);
+        PublishOptions chosen = new("Release", null, null, false, false, false, false, "../out/", ClickOnce: new ClickOnceApp("1.2.0.7", null));
+        Assert.Equal([("LastUsedBuildConfiguration", "Release"), ("PublishDir", "../out/"), ("PublishProtocol", "ClickOnce")],
+            PublishProfiles.Properties(chosen, project, none, multiTargeted: false, fresh: true, older: true));
+        // One that counts stays written so, its number apart, whatever of it was typed.
+        foreach ((string typed, (string, string?)[] says) in ((string, (string, string?)[])[])[("1.2.0.7", []), ("1.2.0.9", [("ApplicationRevision", "9")]), ("1.3.0.0", [("ApplicationVersion", "1.3.0.%2a"), ("ApplicationRevision", "0")])])
+        {
+            PublishOptions counting = chosen with { ClickOnce = new ClickOnceApp(typed, null) { Counts = true } };
+            Assert.Equal(says, PublishProfiles.Properties(counting, project, none, multiTargeted: false, fresh: true, older: true).Where(p => p.Name.StartsWith("Application", StringComparison.Ordinal)));
+        }
+        Assert.Equal([("ApplicationVersion", "1.2.0.%2a"), ("ApplicationRevision", "7")], PublishProfiles.Properties(chosen with { ClickOnce = project.ClickOnce }, project,
+            new Dictionary<string, string> { ["ApplicationVersion"] = "1.2.0.*", ["ApplicationRevision"] = "7" }, multiTargeted: false, fresh: false, older: true).Where(p => p.Name.StartsWith("Application", StringComparison.Ordinal)));
+        PublishOptions signed = chosen with { ClickOnce = new ClickOnceApp("1.2.1.0", "keys/own.pfx") };
+        Dictionary<string, string> written = new(StringComparer.OrdinalIgnoreCase) { ["PublishUrl"] = "http://example.com/app/" };
+        foreach ((string name, string? value) in PublishProfiles.Properties(signed, project, none, multiTargeted: false, fresh: true, older: true))
+        {
+            written[name] = value!;
+        }
+        Assert.Equal(signed, PublishProfiles.Options(written, written, null, older: true));
+        Assert.Null(PublishProfiles.Options(written, written, null).ClickOnce);
+        Assert.All((string[])["1.0.0", "1.0.0.65536", "1.0.0.a", "1.0.0.-1", "1.0.0.*", ""], version => Assert.False(ClickOnceApp.Takes(version), $"{version} was taken as ClickOnce's version"));
+        Assert.True(ClickOnceApp.Takes("1.0.0.65535"));
     }
 
     [Fact]

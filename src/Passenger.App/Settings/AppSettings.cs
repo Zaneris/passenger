@@ -54,6 +54,7 @@ public sealed record AppSettings : IStateDocument<AppSettings>
 
     /// <summary>The theme sources the person added, each as <see cref="ThemeSource"/> keeps it, beside Passenger's themes
     /// repository, which every Passenger lists.</summary>
+    [KeepsOrSends]
     public IReadOnlyList<string> ThemeSources { get; init; } = [];
 
     /// <summary>"Merge main menu with window title", which Linux alone offers: the toolbar is the window's title bar
@@ -137,6 +138,10 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// stands right before it, rather than indenting; on until turned off.</summary>
     public bool TabStepsOverClosers { get; init; } = true;
 
+    /// <summary>A pasted block's lines move together to the level of the line it is pasted at, as a step of Undo after the paste's;
+    /// off, or by Paste as Plain Text, they stand as they came.</summary>
+    public bool IndentPasted { get; init; } = true;
+
     /// <summary>In C#, a method chosen from the completion list by Enter, Tab or a click is written called, its parentheses
     /// after it and the caret between them where it takes arguments; off, its name alone.</summary>
     public bool CompletionParentheses { get; init; } = true;
@@ -165,6 +170,10 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// <summary>Type name hints: the type of a <c>var</c>, a lambda's parameter or a target-typed <c>new</c> shown
     /// after it where the code does not say it.</summary>
     public bool TypeHints { get; init; } = true;
+
+    /// <summary>Interceptor hints: a mark after the name of each C# call a source generator's interceptor takes the place
+    /// of, whose card names the interceptor and whose Go to Declaration gesture goes there.</summary>
+    public bool InterceptorHints { get; init; } = true;
 
     /// <summary>The light bulb in the gutter beside the caret's line where Show Fixes and Refactorings lists something: wherever
     /// it does, at first; only where it lists a fix; or never.</summary>
@@ -208,6 +217,13 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// it on and off for one file).</summary>
     public bool ShowWhitespaces { get; init; }
 
+    /// <summary>"Show sticky lines": the headings of the blocks the first line in sight is inside stay at the editor's top as
+    /// it scrolls, on at first.</summary>
+    public bool StickyLines { get; init; } = true;
+
+    /// <summary>"Maximum sticky lines": the member's, then the innermost of them, never more than a third of the view.</summary>
+    public int StickyLineCount { get; init; } = 3;
+
     /// <summary>"Indentation guides": a line down each block, the caret's stronger, coloured by level at first, each in its
     /// brackets' colour as rainbow braces are.</summary>
     public Editor.GuideStyle IndentGuides { get; init; } = Editor.GuideStyle.Levels;
@@ -218,6 +234,13 @@ public sealed record AppSettings : IStateDocument<AppSettings>
 
     /// <summary>"Line length": the column the line length guide stands at where a file names none, 0 for none.</summary>
     public int RulerColumn { get; init; }
+
+    /// <summary>Show code map: the rows drawn as coloured blocks in a wider scroll bar beside the error stripe, off at
+    /// first.</summary>
+    public bool ShowCodeMap { get; init; }
+
+    /// <summary>The code map's width, in pixels, which a drag of its left edge sets too.</summary>
+    public double CodeMapWidth { get; init; } = Passenger.Editor.CodeEditor.DefaultCodeMapWidth;
 
     /// <summary>"Change font size with Ctrl+Mouse Wheel" (Command on macOS): off at first, so the wheel only
     /// scrolls.</summary>
@@ -285,12 +308,9 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// on.</summary>
     public bool HotReloadWhileDebugging { get; init; } = true;
 
-    /// <summary>Hot Reload on file save: a C# file saved while the program is debugged applies its edits.</summary>
-    public bool HotReloadOnSave { get; init; }
-
-    /// <summary>XAML Hot Reload on file save: a XAML file saved applies the XAML edits to the Avalonia or WPF app run or
-    /// debugged, which takes them through Passenger's inspector.</summary>
-    public bool XamlHotReloadOnSave { get; init; } = true;
+    /// <summary>"Apply changes to the running program when you save": a save of the person's, never an autosave, applies the
+    /// edits that wait, C#, Razor, XAML and form designs alike, to what is run and debugged.</summary>
+    public bool HotReloadOnSave { get; init; } = true;
 
     /// <summary>An edit Hot Reload cannot apply (a rude edit) restarts the debugged program, built again with the same
     /// configuration and breakpoints, without asking; off, the restart is asked first.</summary>
@@ -327,10 +347,12 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// <summary>Whether a library with no symbols of its own has its PDB fetched from <see cref="SymbolServerAddresses"/>,
     /// its Source Link then giving its own source: a debugged library's before it is decompiled, a theme's for its XAML. On
     /// at first; each debugging session starts with it.</summary>
+    [KeepsOrSends]
     public bool SymbolServers { get; init; } = true;
 
     /// <summary>The symbol servers asked in turn while <see cref="SymbolServers"/> is on, by their addresses, apart by ';':
     /// Microsoft's, for .NET's own, and NuGet.org's at first.</summary>
+    [KeepsOrSends]
     public string SymbolServerAddresses { get; init; } = "https://msdl.microsoft.com/download/symbols; https://symbols.nuget.org/download/symbols";
 
     /// <summary>The symbol servers every request for a library's symbols asks, in turn: none while the person has them off,
@@ -362,6 +384,10 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// whatever started them.</summary>
     public BuildResultsMode ShowBuildResults { get; init; } = BuildResultsMode.ForErrors;
 
+    /// <summary>A program to be published with native AOT is looked through by the AOT compiler after each build that succeeds
+    /// (<see cref="Workspace.AotReadiness"/>), in the background; off, it is not, for a machine short of memory.</summary>
+    public bool AnalyzeForAot { get; init; } = true;
+
     /// <summary>Solution-wide analysis: every file's errors in Problems as code changes, without a build. On at first
     /// (<see cref="CSharp.CSharpService.SolutionWideByDefault"/>); Settings and the status bar turn it off and on.</summary>
     public bool SolutionWideAnalysis { get; init; } = CSharp.CSharpService.SolutionWideByDefault;
@@ -383,6 +409,15 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// opened last, rather than the Welcome screen.</summary>
     public bool ReopenProjectsOnStartup { get; init; } = true;
 
+    /// <summary>Whether Passenger keeps the folders, solutions and projects opened lately, which the Welcome screen, File,
+    /// Recent Solutions and the system's own lists show and a start reopens; off, the list is cleared and nothing new is kept.</summary>
+    [KeepsOrSends]
+    public bool KeepRecentSolutions { get; init; } = true;
+
+    /// <summary>"Show README when opening a folder": a folder or solution opened with no kept tabs opens its top
+    /// README in the Markdown preview until closed.</summary>
+    public bool ShowReadmeOnOpen { get; init; } = true;
+
     /// <summary>"Open project in": where a solution or folder opened from a window that has one goes, a window of its
     /// own, that window's place, or asked each time (Open Solution's This Window and New Window).</summary>
     public OpenProjectIn OpenProjectIn { get; init; } = OpenProjectIn.Ask;
@@ -394,7 +429,25 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// <summary>Check IDE updates: the person's window asks GitHub for Passenger's latest release as it starts and once
     /// a day, and an installed Passenger downloads a newer one to install as it restarts. Off, nothing is asked unless
     /// Help, Check for Updates is chosen, and nothing is downloaded at all.</summary>
+    [KeepsOrSends]
     public bool CheckForUpdates { get; init; } = true;
+
+    /// <summary>Get preview releases as the person set it, or null where they set none, which follows the copy: on in a
+    /// preview, off in a stable release (<see cref="GetsPreviews"/>).</summary>
+    [KeepsOrSends]
+    public bool? GetPreviewReleases { get; init; }
+
+    /// <summary>Whether a copy of the version <paramref name="running"/> is offered previews.</summary>
+    public bool GetsPreviews(string running) => PreviewsFor(running) != Updates.PreviewsTaken.None;
+
+    /// <summary>Which previews a copy of the version <paramref name="running"/> is offered: a preview's copy whose person set
+    /// nothing gets them until a stable release is newer, and is on stable releases from there on.</summary>
+    public Updates.PreviewsTaken PreviewsFor(string running) => GetPreviewReleases switch
+    {
+        true => Updates.PreviewsTaken.Every,
+        false => Updates.PreviewsTaken.None,
+        null => Passenger.Core.VersionOrder.IsPrerelease(running) ? Updates.PreviewsTaken.UntilStable : Updates.PreviewsTaken.None,
+    };
 
     /// <summary>How much of a Run, Build or Debug console's text is kept, in KB, the oldest lines dropped past
     /// it.</summary>
@@ -486,6 +539,10 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// <summary>Whether a node selected in Godot's editor shows here: its scene at the node, its script at its class.</summary>
     public bool GodotSelectionFollows { get; init; } = true;
 
+    /// <summary>The Unity editor New Project makes a Unity project with, its executable with arguments given every start of it,
+    /// as one command line; null for the newest Unity 7 installed where Unity Hub installs editors (<see cref="Passenger.Workspace.UnityNewProjects"/>).</summary>
+    public string? UnityEditor { get; init; }
+
     /// <summary>ESLint's "Run for files" at first.</summary>
     public const string DefaultEslintFiles = "**/*.{js,ts,jsx,tsx,cjs,cts,mjs,mts,html,vue}";
 
@@ -526,11 +583,13 @@ public sealed record AppSettings : IStateDocument<AppSettings>
 
     /// <summary>Remote JSON Schemas, "Allow downloading JSON Schemas from remote sources": a JSON file's own
     /// <c>$schema</c> on the web is downloaded to check and complete it. Those Passenger carries never are.</summary>
+    [KeepsOrSends]
     public bool DownloadJsonSchemas { get; init; } = true;
 
     /// <summary>Remote Stylesheets, "Allow downloading the stylesheets a page links from the web": a stylesheet a page links
     /// by its address on the web (a CDN's) is downloaded to complete, describe and check its classes. Off until the person
     /// allows it, so a page's links are never fetched unasked.</summary>
+    [KeepsOrSends]
     public bool DownloadStylesheets { get; init; }
 
     /// <summary>"Container engine": the CLI the Containers window, container runs and checks reach the engine through
@@ -539,12 +598,14 @@ public sealed record AppSettings : IStateDocument<AppSettings>
 
     /// <summary>"Complete image tags from Docker Hub": the Dockerfile server asks Docker Hub for an image's tags, naming the
     /// image, as <c>FROM image:</c> is completed. Off, it asks Docker Hub nothing and offers no tags.</summary>
+    [KeepsOrSends]
     public bool DockerHubTags { get; init; } = true;
 
     /// <summary>"Check Dockerfiles with BuildKit": as a Dockerfile opens and is saved, the engine's BuildKit runs its
     /// build checks on it with its own Dockerfile frontend (never a <c># syntax=</c> line's), reading each base image's
     /// metadata from its registry. Off, none runs (a compose file's hints and errors stay). On unless
     /// <c>PASSENGER_BUILDKIT_CHECKS</c> is off (<see cref="Containers.BuildKitChecks"/>).</summary>
+    [KeepsOrSends]
     public bool BuildKitChecks { get; init; } = Containers.BuildKitChecks.ByDefault;
 
     /// <summary>Enable MCP Server: agents reaching the window through its socket (<c>passenger --mcp-attach</c>) are
@@ -554,28 +615,33 @@ public sealed record AppSettings : IStateDocument<AppSettings>
 
     /// <summary>The folders whose window lets agents in without asking (the question's Always for this folder), whatever
     /// <see cref="McpServer"/> says; Settings' Agents page lists them, each taken back by Remove. The person's alone:
-    /// settings_set refuses it, as it refuses <see cref="McpServer"/>.</summary>
+    /// ide_set refuses it, as it refuses <see cref="McpServer"/>.</summary>
     public IReadOnlyList<string> AgentFolders { get; init; } = [];
 
     /// <summary>Offer to connect installed agents: Passenger looks for the agents installed on this computer, by their
     /// commands and their own settings files alone, and offers once to connect those that are not (<see
     /// cref="Agents.AgentConnector"/>). Off, it reads none of them, and Settings' Agents page lists none.</summary>
+    [KeepsOrSends]
     public bool OfferAgents { get; init; } = true;
 
     /// <summary>Show activity in Discord: the Discord app on this computer shows "Playing Passenger" with Passenger's
     /// icon and what <see cref="DiscordShows"/> names to whoever can see the person's activity. On at first, naming
     /// nothing of the work; off, Discord is told nothing at all.</summary>
+    [KeepsOrSends]
     public bool ShowInDiscord { get; init; } = true;
 
     /// <summary>What the activity names beyond Passenger: nothing at first (Passenger's own words and how long the solution
     /// has been open); the solution, or the solution and the file, only as the person chooses.</summary>
+    [KeepsOrSends]
     public DiscordShown DiscordShows { get; init; } = DiscordShown.PassengerOnly;
 
     /// <summary>Whether the activity names only Passenger once no key, click or scroll has come for <see
     /// cref="DiscordIdleMinutes"/>.</summary>
+    [KeepsOrSends]
     public bool DiscordIdle { get; init; } = true;
 
     /// <summary>How long without a key, click or scroll counts as idle: 5 minutes at first, up to a day.</summary>
+    [KeepsOrSends]
     public int DiscordIdleMinutes { get; init; } = 5;
 
     /// <summary>A client's verbose protocol trace: every message to and from the C# language servers, the debugger and
@@ -594,6 +660,10 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// own Settings and Soft-Wrap's keys turning it for that view alone.</summary>
     public bool DiffSoftWrap { get; init; }
 
+    /// <summary>Whether the lists of changed files and the diffs say how many lines each change adds and removes ("+12 −3"),
+    /// on at first; off, none are counted for a list.</summary>
+    public bool ShowChangedLines { get; init; } = true;
+
     /// <summary>Where a diff opens (Show Diff, Compare With, a commit's file in the log, Compare Files): a tab of the
     /// editors at first, or a window of its own over the IDE's.</summary>
     public DiffPlace OpenDiffsIn { get; init; } = DiffPlace.Tab;
@@ -602,6 +672,11 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// carries them, or stashed (unstashed again on returning, or left in the stash list); asked wherever git cannot bring
     /// them. The question's Don't ask again sets it to the way chosen.</summary>
     public CheckoutChanges ChangesAtCheckout { get; init; } = CheckoutChanges.Ask;
+
+    /// <summary>Whether Local History keeps each version of the open folder's files saved, changed elsewhere, deleted or
+    /// moved; off, it keeps nothing new, and what it kept stays to read and put back.</summary>
+    [KeepsOrSends]
+    public bool KeepLocalHistory { get; init; } = true;
 
     /// <summary>Highlight Words in a change bar's popup: the words that changed marked in what the lines were and in
     /// the file while the popup is open; the popup's toggle changes it.</summary>
@@ -680,15 +755,16 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     public static IReadOnlyList<string> Sets { get; } = [nameof(AgentFolders), nameof(ThemeSources)];
 
     /// <summary>The settings naming a program Passenger runs, or a package of code it loads (the terminal's shell, the Node.js
-    /// the web servers run on, the browser pages open and are debugged in, the Godot games run on, ESLint's and Prettier's
-    /// packages): the person's alone to change, which settings_set refuses an agent.</summary>
+    /// the web servers run on, the browser pages open and are debugged in, the Godot games run on, the Unity editor New Project
+    /// makes a Unity project with, ESLint's and Prettier's packages): the person's alone to change, which ide_set refuses
+    /// an agent.</summary>
     public static IReadOnlySet<string> NamingPrograms { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
-        nameof(TerminalShell), nameof(NodeInterpreter), nameof(Browser), nameof(GodotExecutable), nameof(EslintPackage), nameof(PrettierPackage),
+        nameof(TerminalShell), nameof(NodeInterpreter), nameof(Browser), nameof(GodotExecutable), nameof(UnityEditor), nameof(EslintPackage), nameof(PrettierPackage),
     };
 
     /// <summary>The settings deciding which servers this machine sends requests to of its own accord (the symbol servers a
-    /// library's symbols are downloaded from, and whether they are asked): the person's alone to change, which settings_set
+    /// library's symbols are downloaded from, and whether they are asked): the person's alone to change, which ide_set
     /// refuses an agent.</summary>
     public static IReadOnlySet<string> NamingServers { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
@@ -696,29 +772,127 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     };
 
     /// <summary>Why a setting (a property's name) is the person's alone to change, in Refusals' words naming it as
-    /// settings.json does (<paramref name="name"/>), which settings_set refuses an agent: whether agents are let in and
-    /// where, whether Passenger hears of its own releases (security releases among them), a program Passenger runs
+    /// settings.json does (<paramref name="name"/>), which ide_set refuses an agent: whether agents are let in and
+    /// where, whether Passenger hears of its own releases (security releases among them) and of previews, whether Local History keeps
+    /// what an agent's changes write over, whether the solutions opened are kept, a program Passenger runs
     /// (<see cref="NamingPrograms"/>), a server it asks (<see cref="NamingServers"/>); null for one an agent may change.</summary>
     public static Passenger.Core.Words? PersonsAlone(string property, string name) =>
         property == nameof(McpServer) ? Refusals.McpServerIsThePersons
         : property == nameof(AgentFolders) ? Refusals.AgentFoldersAreThePersons
         : property == nameof(CheckForUpdates) ? Refusals.UpdateChecksAreThePersons
+        : property == nameof(GetPreviewReleases) ? Refusals.PreviewsAreThePersons
+        : property == nameof(KeepLocalHistory) ? Refusals.LocalHistoryIsThePersons
+        : property == nameof(KeepRecentSolutions) ? Refusals.RecentSolutionsAreThePersons
         : NamingPrograms.Contains(property) ? Refusals.SettingNamesProgram(name)
         : NamingServers.Contains(property) ? Refusals.SettingNamesServers(name)
         : null;
 
-    /// <summary>The settings of a Passenger nobody sees that answers an agent beside a person: the defaults, but reaching the
-    /// network only where <paramref name="persons"/> let theirs.</summary>
-    public static AppSettings Reaching(AppSettings persons) => new()
+    /// <summary>The settings a repository may set for its folders in its .passenger's settings.json, over the person's own
+    /// (<see cref="RepositorySettingsState"/>): what a save or Reformat does to its files, how its code is checked, how the
+    /// person's own Run, Debug and Profile run its programs, and its live templates, entry by entry. None starts, connects,
+    /// sends or downloads anything by itself.</summary>
+    public static IReadOnlySet<string> ByRepository { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
-        SymbolServers = persons.SymbolServers,
-        SymbolServerAddresses = persons.SymbolServerAddresses,
-        DownloadJsonSchemas = persons.DownloadJsonSchemas,
-        DownloadStylesheets = persons.DownloadStylesheets,
-        DockerHubTags = persons.DockerHubTags,
-        BuildKitChecks = persons.BuildKitChecks,
-        CheckForUpdates = persons.CheckForUpdates,
+        nameof(ReformatOnSave), nameof(OptimizeImportsOnSave), nameof(EnsureFinalLineBreak), nameof(CSharpFormatter), nameof(XamlFormat), nameof(GDScriptFormat),
+        nameof(GDScriptFormatOnSave), nameof(SqlKeywords), nameof(EslintFiles), nameof(EslintFixOnSave), nameof(PrettierFiles), nameof(PrettierOnReformat),
+        nameof(PrettierOnSave), nameof(SolutionWideAnalysis), nameof(SignpostComplexityMinimum), nameof(SignpostComplexityYellowFrom), nameof(SignpostComplexityRedFrom),
+        nameof(HotReload), nameof(HotReloadWhileDebugging), nameof(HotReloadOnSave), nameof(JustMyCode), nameof(RecordCalls),
+        nameof(RecordedCallsASecond), nameof(ProfileAsyncOperations), nameof(LiveTemplates),
     };
+
+    /// <summary>Why every other setting is the person's alone, never a repository's, by its property (<see cref="PersonsOwn"/>).</summary>
+    public static IReadOnlyDictionary<string, PersonsOwn> NotByRepository { get; } = new Dictionary<string, PersonsOwn>(StringComparer.Ordinal)
+    {
+        [nameof(Theme)] = PersonsOwn.Everywhere, [nameof(Look)] = PersonsOwn.Everywhere, [nameof(ColourScheme)] = PersonsOwn.Everywhere,
+        [nameof(KeepLocalHistory)] = PersonsOwn.Everywhere, [nameof(KeepRecentSolutions)] = PersonsOwn.Everywhere,
+        [nameof(DisplayLanguage)] = PersonsOwn.Everywhere, [nameof(FollowSystemContrast)] = PersonsOwn.Everywhere, [nameof(StatePalette)] = PersonsOwn.Everywhere,
+        [nameof(DisplayScale)] = PersonsOwn.Everywhere, [nameof(WindowFontFamily)] = PersonsOwn.Everywhere, [nameof(EditorFontFamily)] = PersonsOwn.Everywhere,
+        [nameof(ConsoleFontSize)] = PersonsOwn.Everywhere, [nameof(CaretWidth)] = PersonsOwn.Everywhere, [nameof(PlainFolderIcons)] = PersonsOwn.Everywhere,
+        [nameof(FilledFolderIcons)] = PersonsOwn.Everywhere, [nameof(Keymap)] = PersonsOwn.Everywhere, [nameof(Shortcuts)] = PersonsOwn.Everywhere,
+        [nameof(VSCodeShortcuts)] = PersonsOwn.Everywhere, [nameof(IntelliJShortcuts)] = PersonsOwn.Everywhere, [nameof(EmacsShortcuts)] = PersonsOwn.Everywhere,
+        [nameof(TraceProtocols)] = PersonsOwn.Everywhere, [nameof(LogEveryProgram)] = PersonsOwn.Everywhere, [nameof(ContainerEngine)] = PersonsOwn.Everywhere,
+        [nameof(MergeMainMenuWithWindowTitle)] = PersonsOwn.Layout, [nameof(MainMenuLook)] = PersonsOwn.Layout, [nameof(Toolbar)] = PersonsOwn.Layout, [nameof(EditorTabs)] = PersonsOwn.Layout,
+        [nameof(ToolWindowLook)] = PersonsOwn.Layout, [nameof(ClosedToolWindows)] = PersonsOwn.Layout, [nameof(FindResults)] = PersonsOwn.Layout,
+        [nameof(WideLayout)] = PersonsOwn.Layout, [nameof(XamlWorkspace)] = PersonsOwn.Layout, [nameof(OpenDiffsIn)] = PersonsOwn.Layout,
+        [nameof(OpenBuildWindowOnBuild)] = PersonsOwn.Layout, [nameof(OpenBuildWindowOnImplicitBuild)] = PersonsOwn.Layout, [nameof(ShowBuildResults)] = PersonsOwn.Layout,
+        [nameof(EditorFontSize)] = PersonsOwn.Sight, [nameof(EditorLineSpacing)] = PersonsOwn.Sight, [nameof(Ligatures)] = PersonsOwn.Sight,
+        [nameof(LineNumbers)] = PersonsOwn.Sight, [nameof(ShowNavigationBar)] = PersonsOwn.Sight, [nameof(RainbowBraces)] = PersonsOwn.Sight,
+        [nameof(IndentGuides)] = PersonsOwn.Sight, [nameof(ShowRuler)] = PersonsOwn.Sight, [nameof(RulerColumn)] = PersonsOwn.Sight, [nameof(MarkdownFontSize)] = PersonsOwn.Sight,
+        [nameof(ShowWhitespaces)] = PersonsOwn.Sight, [nameof(ShowCodeMap)] = PersonsOwn.Sight, [nameof(CodeMapWidth)] = PersonsOwn.Sight,
+        [nameof(StickyLines)] = PersonsOwn.Sight, [nameof(StickyLineCount)] = PersonsOwn.Sight,
+        [nameof(SoftWrap)] = PersonsOwn.Sight, [nameof(SoftWrapFiles)] = PersonsOwn.Sight,
+        [nameof(SoftWrapIndent)] = PersonsOwn.Sight, [nameof(FoldFileHeader)] = PersonsOwn.Sight, [nameof(FoldImports)] = PersonsOwn.Sight,
+        [nameof(FoldDocComments)] = PersonsOwn.Sight, [nameof(FoldMethodBodies)] = PersonsOwn.Sight, [nameof(FoldPreprocessorRegions)] = PersonsOwn.Sight,
+        [nameof(FoldComments)] = PersonsOwn.Sight, [nameof(FoldXmlTags)] = PersonsOwn.Sight, [nameof(FullDocumentationOnHover)] = PersonsOwn.Sight,
+        [nameof(ParameterHints)] = PersonsOwn.Sight, [nameof(TypeHints)] = PersonsOwn.Sight, [nameof(InterceptorHints)] = PersonsOwn.Sight, [nameof(MarkFixes)] = PersonsOwn.Sight, [nameof(Signposts)] = PersonsOwn.Sight,
+        [nameof(SignpostUsages)] = PersonsOwn.Sight, [nameof(SignpostInheriting)] = PersonsOwn.Sight, [nameof(SignpostAuthors)] = PersonsOwn.Sight,
+        [nameof(SignpostComplexity)] = PersonsOwn.Sight, [nameof(ShowElapsedAtStops)] = PersonsOwn.Sight, [nameof(GreyCodeAhead)] = PersonsOwn.Sight,
+        [nameof(DiffHighlighting)] = PersonsOwn.Sight, [nameof(DiffSoftWrap)] = PersonsOwn.Sight, [nameof(ShowChangedLines)] = PersonsOwn.Sight, [nameof(ChangePopupWords)] = PersonsOwn.Sight, [nameof(GodotLiveValues)] = PersonsOwn.Sight,
+        [nameof(NestFiles)] = PersonsOwn.Sight, [nameof(AlwaysSelectOpenedFile)] = PersonsOwn.Sight, [nameof(TerminalFontSize)] = PersonsOwn.Sight,
+        [nameof(TerminalFontFamily)] = PersonsOwn.Sight, [nameof(TerminalCursorStyle)] = PersonsOwn.Sight, [nameof(TerminalCursorBlinking)] = PersonsOwn.Sight,
+        [nameof(VimMode)] = PersonsOwn.Hands, [nameof(VimKeysToKeymap)] = PersonsOwn.Hands, [nameof(ChordWaitSeconds)] = PersonsOwn.Hands,
+        [nameof(CloseTags)] = PersonsOwn.Hands, [nameof(TabStepsOverClosers)] = PersonsOwn.Hands, [nameof(IndentPasted)] = PersonsOwn.Hands, [nameof(CompletionParentheses)] = PersonsOwn.Hands,
+        [nameof(FormatOnType)] = PersonsOwn.Hands, [nameof(PostfixTemplates)] = PersonsOwn.Hands, [nameof(PostfixCompletion)] = PersonsOwn.Hands,
+        [nameof(PostfixInCompletion)] = PersonsOwn.Hands, [nameof(WheelZoom)] = PersonsOwn.Hands, [nameof(WheelLines)] = PersonsOwn.Hands, [nameof(MiddleClick)] = PersonsOwn.Hands,
+        [nameof(OpenFormsInDesigner)] = PersonsOwn.Hands, [nameof(OpenFilesWithSingleClick)] = PersonsOwn.Hands, [nameof(OpenProjectFileOnDoubleClick)] = PersonsOwn.Hands,
+        [nameof(TerminalCopyOnSelection)] = PersonsOwn.Hands, [nameof(SaveOnDeactivation)] = PersonsOwn.Hands, [nameof(SaveWhenIdle)] = PersonsOwn.Hands,
+        [nameof(IdleSeconds)] = PersonsOwn.Hands, [nameof(ReopenProjectsOnStartup)] = PersonsOwn.Hands, [nameof(ShowReadmeOnOpen)] = PersonsOwn.Hands, [nameof(OpenProjectIn)] = PersonsOwn.Hands,
+        [nameof(GodotTestsWindowed)] = PersonsOwn.Hands, [nameof(GodotDebugPlays)] = PersonsOwn.Hands, [nameof(GodotSelectionFollows)] = PersonsOwn.Hands,
+        [nameof(ConsoleBufferKb)] = PersonsOwn.Hands, [nameof(AnalyzeForAot)] = PersonsOwn.Hands,
+        [nameof(ConfirmBeforeClosing)] = PersonsOwn.Attention, [nameof(AskBeforeRerun)] = PersonsOwn.Attention, [nameof(RestartOnRudeEdit)] = PersonsOwn.Attention,
+        [nameof(ChangesAtCheckout)] = PersonsOwn.Attention, [nameof(WhenDebuggerStops)] = PersonsOwn.Attention, [nameof(SoundCues)] = PersonsOwn.Attention,
+        [nameof(SoundOnErrorLine)] = PersonsOwn.Attention, [nameof(SoundOnWarningLine)] = PersonsOwn.Attention, [nameof(SoundOnBreakpointLine)] = PersonsOwn.Attention,
+        [nameof(SoundOnFoldedLine)] = PersonsOwn.Attention, [nameof(SoundOnChangedLine)] = PersonsOwn.Attention, [nameof(SoundOnBuildEnd)] = PersonsOwn.Attention,
+        [nameof(SoundOnTestsEnd)] = PersonsOwn.Attention, [nameof(SoundOnDebuggerStop)] = PersonsOwn.Attention, [nameof(SoundOnTerminalFailure)] = PersonsOwn.Attention,
+        [nameof(SoundOnSaveRefused)] = PersonsOwn.Attention,
+        [nameof(TerminalShell)] = PersonsOwn.Reach, [nameof(NodeInterpreter)] = PersonsOwn.Reach, [nameof(Browser)] = PersonsOwn.Reach,
+        [nameof(GodotExecutable)] = PersonsOwn.Reach, [nameof(UnityEditor)] = PersonsOwn.Reach, [nameof(EslintPackage)] = PersonsOwn.Reach,
+        [nameof(PrettierPackage)] = PersonsOwn.Reach,
+        [nameof(SymbolServers)] = PersonsOwn.Reach, [nameof(SymbolServerAddresses)] = PersonsOwn.Reach, [nameof(CheckForUpdates)] = PersonsOwn.Reach,
+        [nameof(GetPreviewReleases)] = PersonsOwn.Reach,
+        [nameof(WebRuntime)] = PersonsOwn.Reach, [nameof(Eslint)] = PersonsOwn.Reach, [nameof(Prettier)] = PersonsOwn.Reach,
+        [nameof(DownloadJsonSchemas)] = PersonsOwn.Reach, [nameof(DownloadStylesheets)] = PersonsOwn.Reach, [nameof(DockerHubTags)] = PersonsOwn.Reach,
+        [nameof(BuildKitChecks)] = PersonsOwn.Reach, [nameof(ThemeSources)] = PersonsOwn.Reach, [nameof(ShowInDiscord)] = PersonsOwn.Reach,
+        [nameof(DiscordShows)] = PersonsOwn.Reach, [nameof(DiscordIdle)] = PersonsOwn.Reach, [nameof(DiscordIdleMinutes)] = PersonsOwn.Reach,
+        [nameof(McpServer)] = PersonsOwn.Agents, [nameof(AgentFolders)] = PersonsOwn.Agents, [nameof(OfferAgents)] = PersonsOwn.Agents,
+    };
+
+    /// <summary>A settings.json member's property; null for one these settings have not (a later build's).</summary>
+    public static string? PropertyNamed(string member) => Members.GetValueOrDefault(member);
+
+    private static readonly Dictionary<string, string> Members = typeof(AppSettings).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)
+        .Where(p => p.CanRead && p.GetIndexParameters().Length == 0)
+        .ToDictionary(p => StateFile.Options.PropertyNamingPolicy!.ConvertName(p.Name), p => p.Name, StringComparer.Ordinal);
+
+    /// <summary>Why a repository may not set a setting (a property's name), in Refusals' words naming it as settings.json does
+    /// (<paramref name="name"/>); null for one it may.</summary>
+    public static Passenger.Core.Words? NotTheRepositorys(string property, string name) =>
+        ByRepository.Contains(property) ? null : Refusals.NotTheRepositorys(name, NotByRepository.GetValueOrDefault(property) switch
+        {
+            PersonsOwn.Layout => Refusals.PersonsLayout,
+            PersonsOwn.Sight => Refusals.PersonsSight,
+            PersonsOwn.Hands => Refusals.PersonsHands,
+            PersonsOwn.Attention => Refusals.PersonsAttention,
+            PersonsOwn.Reach => Refusals.PersonsReach,
+            PersonsOwn.Agents => Refusals.PersonsAgents,
+            _ => Refusals.PersonsEverywhere,
+        });
+
+    /// <summary>The settings declared as saying what Passenger keeps or sends (<see cref="KeepsOrSendsAttribute"/>).</summary>
+    public static IReadOnlyList<System.Reflection.PropertyInfo> KeepingOrSending { get; } =
+        [.. typeof(AppSettings).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance).Where(p => p.IsDefined(typeof(KeepsOrSendsAttribute), inherit: false))];
+
+    /// <summary>The settings of a Passenger nobody sees that answers an agent beside a person: the defaults, but keeping and
+    /// sending only what <paramref name="persons"/> let theirs (<see cref="KeepingOrSending"/>).</summary>
+    public static AppSettings Reaching(AppSettings persons)
+    {
+        AppSettings reaching = new();
+        foreach (System.Reflection.PropertyInfo setting in KeepingOrSending)
+        {
+            setting.SetValue(reaching, setting.GetValue(persons));
+        }
+        return reaching;
+    }
 
     /// <summary>The name <see cref="Browser"/> was kept under while it named the browser of debugging alone.</summary>
     private const string FormerBrowser = "debugBrowser";
@@ -729,12 +903,25 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// <summary>The name <see cref="MainMenuLook"/> was kept under while no theme gave it, written off where nobody set it.</summary>
     private const string FormerMainMenuBar = "mainMenuBar";
 
+    /// <summary>The name XAML's own choice was kept under while <see cref="HotReloadOnSave"/> was C#'s alone, which a file of the
+    /// person's says off for whoever never set it.</summary>
+    internal const string FormerXamlOnSave = "xamlHotReloadOnSave";
+
     /// <summary>A shortcut kept under an action's former id is kept under its id now, unless one is there already, as
     /// <see cref="Clamped"/> reads them: written so, the former id leaves the file, and an action's shortcuts reset stay so.
     /// The browser debugging named is the browser, line numbers kept shown or not are the numbering On or Off, and a main menu
-    /// kept as a menu bar is one still, unless one is kept there already.</summary>
+    /// kept as a menu bar is one still, unless one is kept there already. XAML's choice of applying a save is both's: off, it is off for C# too.</summary>
     public static void Renamed(JsonObject settings)
     {
+        if (settings.ContainsKey(FormerXamlOnSave))
+        {
+            JsonNode? xaml = settings[FormerXamlOnSave];
+            settings.Remove(FormerXamlOnSave);
+            if (xaml is JsonValue kept && kept.TryGetValue(out bool applies))
+            {
+                settings[StateFile.Options.PropertyNamingPolicy!.ConvertName(nameof(HotReloadOnSave))] = applies;
+            }
+        }
         if (settings.ContainsKey(FormerMainMenuBar))
         {
             JsonNode? shown = settings[FormerMainMenuBar];
@@ -978,6 +1165,37 @@ public sealed record AppSettings : IStateDocument<AppSettings>
         }
         return name.Length == 0;
     }
+}
+
+/// <summary>Declares that a setting says whether, or what, Passenger keeps of the person's work, sends, fetches or reads of
+/// other programs: a Passenger nobody sees that answers beside a person takes theirs, never its default
+/// (<see cref="AppSettings.Reaching"/>).</summary>
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class KeepsOrSendsAttribute : Attribute;
+
+/// <summary>Why a setting is the person's alone, never a repository's (<see cref="AppSettings.NotByRepository"/>).</summary>
+public enum PersonsOwn
+{
+    /// <summary>In force in every window at once: the look, the language, the keys, the logs.</summary>
+    Everywhere,
+
+    /// <summary>How the person's windows are laid out.</summary>
+    Layout,
+
+    /// <summary>How the person sees the code.</summary>
+    Sight,
+
+    /// <summary>How the person types and works.</summary>
+    Hands,
+
+    /// <summary>What Passenger asks the person, or calls on their attention for.</summary>
+    Attention,
+
+    /// <summary>A program, server or host it names, or what it reaches on the network.</summary>
+    Reach,
+
+    /// <summary>What agents are let do.</summary>
+    Agents,
 }
 
 /// <summary>The choices for "Bring the Build window forward as a build ends", in the order Settings lists them.</summary>

@@ -21,8 +21,10 @@ public sealed class ReferenceChoice : Observable, ICheckChoice
         Project = project;
         Path = project.Path;
         Name = project.Name;
-        Detail = circular ? ExplorerWords.ReferencesThis(Words.Verbatim(where)) : Words.Verbatim(where);
-        CanChoose = !circular;
+        // One whose file is gone is only taken out, never put in: a reference to it would lead nowhere.
+        bool gone = !project.Exists;
+        Detail = circular ? ExplorerWords.ReferencesThis(Words.Verbatim(where)) : gone ? ExplorerWords.FileGone(Words.Verbatim(where)) : Words.Verbatim(where);
+        CanChoose = !circular && (!gone || chosen);
         isChosen = chosen;
     }
 

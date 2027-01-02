@@ -80,6 +80,10 @@
     <value>No Aspire resource is selected</value>
     <comment>An Aspire resource's action refused: none is chosen.</comment>
   </data>
+  <data name="NoAddress" xml:space="preserve">
+    <value>{resource} has no address to open</value>
+    <comment>Why Open Link is greyed for an Aspire resource that gives no web address; {resource} is its name.</comment>
+  </data>
   <data name="NoResourceChosen" xml:space="preserve">
     <value>No resource is chosen in the Aspire window</value>
     <comment>A service action refused: no Aspire resource is chosen.</comment>

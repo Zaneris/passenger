@@ -40,6 +40,9 @@ public sealed partial class SuspendedLaunch : IDisposable
     /// any who held one before it was reaped (<c>PIDFD_INFO_EXIT</c>); -1 where there is none.</summary>
     private int exitHandle = -1;
 
+    /// <summary>On macOS and Linux, the ends of the program's output and errors read here; none on Windows.</summary>
+    private int[] read = [];
+
     private SuspendedLaunch(int processId, nint resumeHandle, Process? process, Stream input, Stream output, Stream error)
     {
         ProcessId = processId;
@@ -157,6 +160,7 @@ public sealed partial class SuspendedLaunch : IDisposable
                 // Watched while it is held before its first instruction, so its exit cannot come first.
                 exitQueue = OperatingSystem.IsMacOS() ? WatchExit(processId) : -1,
                 exitHandle = OperatingSystem.IsLinux() ? OpenProcess(processId) : -1,
+                read = [parentOut, parentErr],
             };
         }
         catch
@@ -175,11 +179,68 @@ public sealed partial class SuspendedLaunch : IDisposable
         }
     }
 
+    [SupportedOSPlatform("windows")]
+    private static SuspendedLaunch StartOnWindows(string program, IReadOnlyList<string> arguments, string? folder, IReadOnlyDictionary<string, string> variables, bool unseen)
+    {
+        ProcessStartInfo start = StartInfoOnWindows(program, arguments, folder, variables);
+        start.StartSuspended = true;
+        if (unseen)
+        {
+            return Piped(OwnDesktop.Start(start, suspended: true));
+        }
+        Process held = Process.Start(start) ?? throw new DebuggerException(DebuggerWords.DidNotStart(program));
+        return new SuspendedLaunch(held.Id, 0, held, held.StandardInput.BaseStream, ChildProcesses.OutputStream(held), ChildProcesses.ErrorStream(held))
+        {
+            InitialThreadId = OnlyThread(held),
+        };
+    }
+
+    /// <summary>A program its runtime's debugging interface starts itself by <paramref name="create"/>, which holds it:
+    /// started as <see cref="Start"/> starts one, with nothing left to resume.</summary>
+    [SupportedOSPlatform("windows")]
+    internal static SuspendedLaunch StartBy(PipedStart.Create create, string program, IReadOnlyList<string> arguments, string? folder, IReadOnlyDictionary<string, string> variables, bool unseen)
+    {
+        ProcessStartInfo start = StartInfoOnWindows(program, arguments, folder, variables);
+        return Piped(unseen ? OwnDesktop.Start(start, 0, create, LeftToItsDebugger) : PipedStart.Start(start, null, 0, create, LeftToItsDebugger));
+
+        static Action LeftToItsDebugger(NativeProcess started)
+        {
+            Kernel32.CloseHandle(started.Thread);
+            Kernel32.CloseHandle(started.Process);
+            return () => { };
+        }
+    }
+
+    /// <summary>The same on the console of <paramref name="terminal"/>, which has what is typed for it and what it writes.</summary>
+    [SupportedOSPlatform("windows")]
+    internal static SuspendedLaunch StartIn(TerminalStandIn terminal, PipedStart.Create create, string program, IReadOnlyList<string> arguments, string? folder, IReadOnlyDictionary<string, string> variables)
+    {
+        ProcessStartInfo start = StartInfoOnWindows(program, arguments, folder, variables);
+        start.CreateNoWindow = false;
+        // A group of its own hears no Ctrl+C, which the terminal's keys send it.
+        start.CreateNewProcessGroup = false;
+        NativeProcess started = SharedConsole.On(terminal.ProcessId, streams => PipedStart.On(start, null, 0, create, streams));
+        Process process = Process.GetProcessById(started.ProcessId);
+        _ = process.SafeHandle;
+        Kernel32.CloseHandle(started.Thread);
+        Kernel32.CloseHandle(started.Process);
+        return new SuspendedLaunch(started.ProcessId, 0, process, System.IO.Stream.Null, System.IO.Stream.Null, System.IO.Stream.Null) { InitialThreadId = started.ThreadId };
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static SuspendedLaunch Piped(PipedProcess started) =>
+        new(started.Process.Id, 0, started.Process, started.Input.BaseStream, started.Output!.BaseStream, started.Error!.BaseStream)
+        {
+            InitialThreadId = started.ThreadId,
+            resumeOwn = started.Resume,
+            desktop = started.Desktop,
+        };
+
     /// <summary>On Windows the program shares the adapter's own console where it has one, set first to read and write UTF-8
     /// as the adapter does: a .NET program reads its redirected input and writes its output in its console's code page,
     /// which a console made for it alone takes from the system (437 in English).</summary>
     [SupportedOSPlatform("windows")]
-    private static SuspendedLaunch StartOnWindows(string program, IReadOnlyList<string> arguments, string? folder, IReadOnlyDictionary<string, string> variables, bool unseen)
+    private static ProcessStartInfo StartInfoOnWindows(string program, IReadOnlyList<string> arguments, string? folder, IReadOnlyDictionary<string, string> variables)
     {
         bool shared = SharedConsole.InUtf8();
         ProcessStartInfo start = new(program, arguments)
@@ -190,7 +251,6 @@ public sealed partial class SuspendedLaunch : IDisposable
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
-            StartSuspended = true,
             // So a Ctrl+Break asking it to end reaches it and what it starts alone (AskToEnd).
             CreateNewProcessGroup = true,
         };
@@ -198,21 +258,7 @@ public sealed partial class SuspendedLaunch : IDisposable
         {
             start.Environment[key] = value;
         }
-        if (unseen)
-        {
-            OwnDesktopStart own = OwnDesktop.Start(start, suspended: true);
-            return new SuspendedLaunch(own.Process.Id, 0, own.Process, own.Input.BaseStream, own.Output!.BaseStream, own.Error!.BaseStream)
-            {
-                InitialThreadId = OnlyThread(own.Process),
-                resumeOwn = own.Resume,
-                desktop = own.Desktop,
-            };
-        }
-        Process held = Process.Start(start) ?? throw new DebuggerException(DebuggerWords.DidNotStart(program));
-        return new SuspendedLaunch(held.Id, 0, held, held.StandardInput.BaseStream, ChildProcesses.OutputStream(held), ChildProcesses.ErrorStream(held))
-        {
-            InitialThreadId = OnlyThread(held),
-        };
+        return start;
     }
 
     /// <summary>The one thread a process started suspended has, which its Main will run on; null when the system will not
@@ -402,6 +448,17 @@ public sealed partial class SuspendedLaunch : IDisposable
         {
             Libc.Close(exitHandle);
             exitHandle = -1;
+        }
+    }
+
+    /// <summary>Has the output of a program that has ended read on, into nothing, once this process has gone, as what the
+    /// program left running may write to it still: a pipe no one reads would end that with its next write. Nothing on
+    /// Windows, where such a write only fails.</summary>
+    public void LeaveOutput()
+    {
+        foreach (int each in read)
+        {
+            ChildProcesses.ReadByCat(each);
         }
     }
 

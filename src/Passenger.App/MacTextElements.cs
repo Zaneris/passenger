@@ -878,6 +878,11 @@ public static unsafe partial class MacTextElements
                 return;
             }
             Change how = said.Count > 0 ? Change.Edit : now.Chosen.Length > 0 || was.Chosen.Length > 0 ? Change.SelectionExtend : Change.SelectionMove;
+            if (how == Change.SelectionMove && text.IsByPieces)
+            {
+                // Told of any move, VoiceOver reads by letters or lines.
+                return;
+            }
             Direction way = now.Caret > was.Caret ? Direction.Next : now.Caret < was.Caret ? Direction.Previous : Direction.Discontiguous;
             Post(new Told(self, "AXSelectedTextChanged", how, [], way, how == Change.Edit ? Granularity.Unknown : HowFar(text, was.Caret, now.Caret)));
         }

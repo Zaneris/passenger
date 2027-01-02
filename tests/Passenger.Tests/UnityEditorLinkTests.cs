@@ -99,10 +99,15 @@ public sealed class UnityEditorLinkTests
                 $"The Unity project offers [{string.Join(", ", window.Session.BuildChoices.Offered.Select(o => o.Key))}] to build as, where Unity compiles its code");
             Assert.Equal(Refusals.UnityCompiles.Shown, window.Actions.WhyNot(AppActions.ChooseBuildConfiguration, window.Actions.Context())?.Shown);
             Assert.Null(Ui.Await(new App.Mcp.PassengerTools(window).GetWorkspace(), "the agent's workspace").BuildConfiguration);
+            // Settings' Unity page offers the install as the action's link while the project lacks the package.
+            Assert.True(UnityPackageRow(window, row => row.Editor.IsVisible), "Settings' Unity page offered no link to install Passenger's package the project lacks");
             Assert.Null(window.Actions.Run(AppActions.UnityPackage)?.Shown);
             string package = UnityPackage.FolderIn(project);
             Ui.WaitFor(() => UnityPackageFiles.Carried.All(f => File.Exists(Path.Combine(package, f.Name))),
                 () => $"Install Passenger's Unity Package to write every file it carries into {package}: {Ui.Said(window)}");
+            // With the package in, no link: the row's note stands at its label's line, as a row's first line does.
+            Assert.True(UnityPackageRow(window, row => !row.Editor.IsVisible && row.Note is { } note && Math.Abs(note.Bounds.Top - row.Label.Bounds.Top) < 1),
+                "Settings' Unity page, the package in, kept its link or stood its note below its label's line");
             Assert.Contains("PassengerCodeEditor", File.ReadAllText(Path.Combine(package, "Editor", "PassengerCodeEditor.cs")), StringComparison.Ordinal);
 
             Ui.WaitFor(() => UnityEditorStandIn.ListingOf(project) is not null, () => $"the window to list itself for the Unity project's editors: {Ui.Said(window)}");
@@ -296,6 +301,31 @@ public sealed class UnityEditorLinkTests
 
     private static string Output(MainWindow window) => window.BottomPanel.Run.Document.Snapshot.ToString();
 
+    /// <summary>Whether Settings' Unity page, opened on the window, comes to show Passenger's package row as <paramref name="holds"/>
+    /// says once the row has read the project; the dialog closed again.</summary>
+    private static bool UnityPackageRow(MainWindow window, Func<App.Settings.OptionRow, bool> holds)
+    {
+        App.Settings.SettingsDialog settings = window.ShowSettings();
+        settings.Page = App.Settings.SettingsDialog.UnityPage;
+        Ui.Settle();
+        bool Holds() => Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(settings).OfType<App.Settings.OptionRow>()
+            .FirstOrDefault(r => r.Label.Text == App.Settings.SettingsWords.UnityPackageLabel.Shown) is { } row && holds(row);
+        try
+        {
+            Ui.WaitFor(Holds, "Settings' Unity page to read the project's package");
+            return true;
+        }
+        catch (TimeoutException)
+        {
+            return false;
+        }
+        finally
+        {
+            settings.Close();
+            Ui.Settle();
+        }
+    }
+
     /// <summary>The controls of a kind the Live Visual Tree's properties show now.</summary>
     private static List<T> Shown<T>(MainWindow window) where T : Avalonia.Controls.Control =>
         [.. Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(window.LiveDetails.PropertyList).OfType<T>().Where(c => c.IsEffectivelyVisible)];
@@ -320,6 +350,55 @@ public sealed class UnityEditorLinkTests
             new JsonObject { ["id"] = "4242", ["name"] = "Mover", ["type"] = "Mover", ["components"] = new JsonArray("Transform", "Mover"), ["active"] = true, ["children"] = 0 },
             new JsonObject { ["id"] = "4243", ["name"] = other, ["type"] = "GameObject", ["components"] = new JsonArray("Transform"), ["active"] = true, ["children"] = 0 }),
     };
+
+    /// <summary>An editor installed away from Unity Hub's own folders and added to the Hub's list: Settings' Unity page says it
+    /// is the one New Project uses, where it says nothing of it while the list lacks it. Its version is one Unity never
+    /// made, newer than any of this machine's.</summary>
+    [AvaloniaFact]
+    public void An_editor_added_to_Unity_Hub_from_elsewhere_is_the_one_Settings_says_New_Project_uses()
+    {
+        const string version = "7000.99.0f1";
+        string installed = PathNames.Canonical(TestFolders.Create("unity-elsewhere-"));
+        string editor = TestFolders.StandIn(installed, UnityPrograms.EditorExecutable, "exit /b 0", "exit 0");
+        string used = App.Settings.SettingsWords.UnityEditorChosen(version, editor).Shown;
+        string list = Path.Combine(Directory.CreateDirectory(UnityUserFolders.Hub[0]).FullName, UnityHub.ListFile);
+        MainWindow window = new() { Width = 1200, Height = 800, StateFolder = TestFolders.Create("unity-elsewhere-state-"), Autosaves = false, StartsLanguageServer = false };
+        try
+        {
+            window.Show();
+            Assert.DoesNotContain(used, EditorNote(window, _ => true), StringComparison.Ordinal);
+            File.WriteAllText(list, JsonSerializer.Serialize(new { schema_version = "v2", data = new[] { new { version, location = new[] { editor }, manual = true } } }));
+            string said = EditorNote(window, note => note.Contains(used, StringComparison.Ordinal));
+            Assert.Contains(used, said, StringComparison.Ordinal);
+        }
+        finally
+        {
+            File.Delete(list);
+            window.Close();
+        }
+    }
+
+    /// <summary>What the Unity editor's row of Settings' Unity page, opened on the window, says under it once it has looked for
+    /// the editors and holds; the dialog closed again.</summary>
+    private static string EditorNote(MainWindow window, Func<string, bool> holds)
+    {
+        App.Settings.SettingsDialog settings = window.ShowSettings();
+        try
+        {
+            settings.Page = App.Settings.SettingsDialog.UnityPage;
+            Ui.Settle();
+            string Said() => string.Join('\n', Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(settings).OfType<App.Settings.OptionRow>()
+                .Where(r => r.Label.Text == App.Settings.SettingsWords.UnityEditorLabel.Shown)
+                .SelectMany(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants).OfType<Avalonia.Controls.TextBlock>().Select(t => t.Text));
+            Ui.WaitFor(() => holds(Said()), () => $"Settings' Unity page to say the editor it found: {Said()}");
+            return Said();
+        }
+        finally
+        {
+            settings.Close();
+            Ui.Settle();
+        }
+    }
 
     /// <summary>A stand-in for the project's player, which says the arguments it was run with.</summary>
     private static string Player(string project)

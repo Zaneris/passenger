@@ -5,6 +5,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <!-- What it writes reads alike whatever the machine's language: a fraction among it, which the tests hold it to. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
 	<NoWarn>$(NoWarn);CS0168;CS0219;CS0414</NoWarn> <!-- Disable unused variable warnings -->
   </PropertyGroup>
 

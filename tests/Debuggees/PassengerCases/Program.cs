@@ -16,6 +16,26 @@ if (args is ["appcontext"])
 	}
 	return;
 }
+if (args is ["throws"])
+{
+	Throws.Run();
+	return;
+}
+if (args is ["changes"])
+{
+	Changes.Run();
+	return;
+}
+if (args is ["changes", string seed])
+{
+	Changes.Random(int.Parse(seed));
+	return;
+}
+if (args is ["refreturns"])
+{
+	RefReturns.Run();
+	return;
+}
 if (args is ["flood"])
 {
 	// 64 KB on standard output, more than a pipe holds unread, then an exit code of its own.
@@ -96,6 +116,16 @@ if (args is ["corelib"])
 if (args is ["turns"])
 {
 	Turns.Run();
+	return;
+}
+if (args is ["leaving"] or ["leaving", "waits"])
+{
+	Leaving.Run(waits: args.Length > 1);
+	return;
+}
+if (args is ["stays"])
+{
+	Leaving.Stay();
 	return;
 }
 if (args is ["dispatches"])
@@ -202,6 +232,14 @@ if (args is ["wrapped"])
 if (args is ["unread", var how])
 {
 	Unread.Run(how);
+	return;
+}
+if (args is ["hidden frames", "crash"])
+{
+	// On a thread of its own: under an async Main the compiler's catch would take it.
+	Thread crashing = new(() => HiddenFrames.Crash(3));
+	crashing.Start();
+	crashing.Join();
 	return;
 }
 if (args is ["hidden frames"])
@@ -1259,7 +1297,7 @@ internal static class Typed<T>
 	{
 		List<T> list = [t];
 		V? maybe = v;
-		return $"{list.Count} {list[0]} {maybe}";
+		return FormattableString.Invariant($"{list.Count} {list[0]} {maybe}");
 	}
 }
 

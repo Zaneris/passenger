@@ -96,6 +96,22 @@
     <value>{id}'s version in {file} could not be read</value>
     <comment>Why Passenger did not move a package's central version: the file's text does not say it.</comment>
   </data>
+  <data name="NamesFrameworks" xml:space="preserve">
+    <value>{id} has a version of its own for each framework in {file} ({versions}): name the framework to move</value>
+    <comment>Why a package change is refused: versions lists each framework with its version, net10.0 10.0.4, net11.0 11.0.0.</comment>
+  </data>
+  <data name="PropertyOfOthers" xml:space="preserve">
+    <value>{id}'s version is $({property}), which other frameworks take too</value>
+    <comment>Why one target framework's version was not moved alone: it is written as an MSBuild property the others share.</comment>
+  </data>
+  <data name="FileFor" xml:space="preserve">
+    <value>{file} for {frameworks}</value>
+    <comment>Where a package's version moves: Directory.Packages.props for net10.0.</comment>
+  </data>
+  <data name="FrameworksKeep" xml:space="preserve">
+    <value>{id} is at the version {file} gives each framework ({versions})</value>
+    <comment>Said after a package was added to a project whose central versions differ by framework: versions lists each framework with its version, net10.0 10.0.4, net11.0 11.0.0.</comment>
+  </data>
   <data name="VersionWrittenAs" xml:space="preserve">
     <value>{id}'s version in {file} is written as {written}, which Passenger moves only where it is a version or one property alone</value>
     <comment>Why Passenger did not move a package's central version: it is written as more than a version or one property.</comment>
@@ -182,7 +198,7 @@
   </data>
   <data name="Remove" xml:space="preserve">
     <value>Remove {id} from {project}</value>
-    <comment>A package change as Undo names it: a package taken out of a project.</comment>
+    <comment>A package change as Undo names it: a package taken out of a project, or packages nothing references out of Directory.Packages.props ({project} is then that file).</comment>
   </data>
   <data name="AlreadyUnderWay" xml:space="preserve">
     <value>Already under way: {change}</value>
@@ -231,6 +247,18 @@
   <data name="ProjectGone" xml:space="preserve">
     <value>{file}: project no longer exists</value>
     <comment>A package update's project passed over: it is gone.</comment>
+  </data>
+  <data name="FindingUpdate" xml:space="preserve">
+    <value>Looking for a newer version of {package}…</value>
+    <comment>What Update Package in the Explorer is doing before it changes anything.</comment>
+  </data>
+  <data name="NoNewerOffered" xml:space="preserve">
+    <value>{project} is offered no newer version of {package}</value>
+    <comment>What Update Package in the Explorer came to where the project has the newest version its feeds offer it.</comment>
+  </data>
+  <data name="UpdateNotFound" xml:space="preserve">
+    <value>{package} was not updated: {why}</value>
+    <comment>Update Package in the Explorer where the package's versions could not be read: {why} is the feed's own reason.</comment>
   </data>
   <data name="UpdatingIn" xml:space="preserve">
     <value>Updating NuGet packages in {project}…</value>
@@ -367,5 +395,125 @@
   <data name="BroughtInVulnerable" xml:space="preserve">
     <value>{versions} brought in by {packages} has a known vulnerability</value>
     <comment>What a fix on a project file's mark of a vulnerable package says: the package's versions the project gets, and the packages that bring them in.</comment>
+  </data>
+  <data name="NoNativeLibrary" xml:space="preserve">
+    <value>{package} {version} has no native library for {system}, so a program stops when it needs that library{known, select, has {; {newer} has one} newest {; the newest version is {newer}} other {}}</value>
+    <comment>A warning in Problems, on a project file's package, in Publish and at a program's start: {package} and {version} are the NuGet package's, {system} a system with its runtime identifier (macOS (osx-arm64)), {newer} the first version that has the library, or the newest version where it isn't known whether it has.</comment>
+  </data>
+  <data name="NoNativeLibraryBroughtIn" xml:space="preserve">
+    <value>{package} {version}, which {by} brings in, has no native library for {system}, so a program stops when it needs that library{known, select, has {; {newer} has one} newest {; the newest version is {newer}} other {}}</value>
+    <comment>As NoNativeLibrary, of a package the project gets only through others: {by} names the packages or projects that bring it in.</comment>
+  </data>
+  <data name="AotUnstated" xml:space="preserve">
+    <value>{package} doesn''t say whether it works {way, select, aot {with native AOT} other {trimmed}}, which isn''t to say it doesn''t</value>
+    <comment>A quiet mark at a package's reference in a project file, and on it in the NuGet window, in a project to be published with native AOT or trimmed: its author has declared nothing, so it may work or not. {package} the package's id; {way} aot for native AOT, trimmed otherwise.</comment>
+  </data>
+  <data name="AotUnstatedBroughtIn" xml:space="preserve">
+    <value>{by} brings in {packages}, which {count, plural, one {doesn''t say whether it works} other {don''t say whether they work}} {way, select, aot {with native AOT} other {trimmed}}</value>
+    <comment>As AotUnstated, at the reference that brings the packages in: {by} that package or project, {packages} one or more packages' ids listed, {count} how many; {way} aot for native AOT, trimmed otherwise.</comment>
+  </data>
+  <data name="AotBrought" xml:space="preserve">
+    <value>{call} brings in code of {package} that may fail once published with native AOT: the compiler has {count, plural, one {a warning} other {# warnings}} there, such as in {member}</value>
+    <comment>A warning at a call in C# code, in a project to be published with native AOT, by what .NET's native AOT compiler found in the program as last built: the call has code of a package in the program that the compiler warns of. {call} the name of the method or type called, as code writes it; {package} the package's id; {count} how many warnings; {member} the full name of the first member warned of, as code writes it.</comment>
+  </data>
+  <data name="AotBeforeEdit" xml:space="preserve">
+    <value>{said} (as last built, before this was edited)</value>
+    <comment>A finding of .NET's native AOT compiler at a line of code that was changed since the build it was found in, so it may no longer be so until the next build: {said} what was said there before.</comment>
+  </data>
+  <data name="AotFound" xml:space="preserve">
+    <value>The native AOT compiler has {count, plural, one {a warning} other {# warnings}} of what this program uses of {package}</value>
+    <comment>At a package's reference in a project file, and on it in the NuGet window, in a project to be published with native AOT, by what .NET's native AOT compiler found in the program as last built: {package} the package's id, {count} how many warnings it has of the package's code.</comment>
+  </data>
+  <data name="AotFoundUnplaced" xml:space="preserve">
+    <value>{count, plural, one {# of them is at no line of your code, as no one call of yours brings it in} other {# of them are at no line of your code, as no one call of yours brings them in}}</value>
+    <comment>Below AotFound, of those of the warnings that can't be shown at a line of the person's code, as it takes several calls together to have them in the program: {count} how many of them.</comment>
+  </data>
+  <data name="AotFoundNotLedBack" xml:space="preserve">
+    <value>Telling which of your calls bring {count, plural, one {it} other {them}} in takes more than the {size} of memory this check may use</value>
+    <comment>Below AotFound, in place of AotFoundUnplaced, in an app too large for the machine's memory: the warnings are known, but not the lines of code that lead to them. {count} how many warnings; {size} an amount of memory (2 GB).</comment>
+  </data>
+  <data name="AotCutShort" xml:space="preserve">
+    <value>{project} may have more native AOT warnings than the {count, plural, one {# found} other {# found}}, as checking all of it takes more than the {size} of memory this check may use</value>
+    <comment>A message in Problems, of an app to be published with native AOT whose check in the background was cut short: {project} the project's name, {size} an amount of memory (2 GB), {count} how many warnings the compiler had said by then.</comment>
+  </data>
+  <data name="AotEndpointUntold" xml:space="preserve">
+    <value>This endpoint answers with an error once published with native AOT, as the app''s JSON options don''t know {types}</value>
+    <comment>A warning at a web app's endpoint in C# code (app.MapGet), in a project to be published with native AOT, where JSON can only be read and written for types told of beforehand: {types} the types it reads or answers with, listed as code writes them.</comment>
+  </data>
+  <data name="AotLinkerMissing" xml:space="preserve">
+    <value>This app can''t be published with native AOT here: the .NET SDK links it with {programs}, which this machine doesn''t have</value>
+    <comment>Of an app to be published with native AOT, in Problems' Native AOT tab, in the Publish dialog and in the Build window as a publish begins, on Linux: {programs} the program needed, or any of several (clang or gcc).</comment>
+  </data>
+  <data name="AotStripperMissing" xml:space="preserve">
+    <value>This app can''t be published with native AOT here: the .NET SDK takes the symbols out of it with {programs}, which this machine doesn''t have</value>
+    <comment>As AotLinkerMissing, of the program that takes a finished program's debug symbols out into a file of their own: {programs} its name, or any of several (llvm-objcopy or objcopy).</comment>
+  </data>
+  <data name="AotXcodeToolsMissing" xml:space="preserve">
+    <value>This app can''t be published with native AOT here: the .NET SDK links it with Xcode''s command line tools, which this machine doesn''t have</value>
+    <comment>As AotLinkerMissing, on macOS. Xcode is Apple's program.</comment>
+  </data>
+  <data name="AotVisualStudioToolsMissing" xml:space="preserve">
+    <value>This app needs the package {package} to be published with native AOT here, as Publish offers: by itself the .NET SDK links it with Visual Studio''s C++ tools for {processor}, which this machine doesn''t have</value>
+    <comment>As AotLinkerMissing, on Windows: {package} is Passenger.AotLinker, {processor} the processor the app is for (x64, arm64). Visual Studio is Microsoft's program, Publish Passenger's dialog.</comment>
+  </data>
+  <data name="AotBeforePublish" xml:space="preserve">
+    <value>The native AOT compiler has {count, plural, one {# warning} other {# warnings}} of this app as last built, which Problems lists under Native AOT</value>
+    <comment>In the Publish dialog, and in the Build window as a publish begins, of an app to be published with native AOT; nothing is stopped by it. {count} how many warnings. Problems is Passenger's window, Native AOT its tab.</comment>
+  </data>
+  <data name="AotEndpointsBeforePublish" xml:space="preserve">
+    <value>{count, plural, one {# endpoint answers} other {# endpoints answer}} with an error once published with native AOT, as Problems lists under Native AOT</value>
+    <comment>As AotBeforePublish, of a web app's endpoints whose JSON types the app doesn't know: {count} how many.</comment>
+  </data>
+  <data name="MoveToNative" xml:space="preserve">
+    <value>Move {package} to {version}</value>
+    <comment>A fix on a package that has no native library for a system, and Publish's button beside that warning: the version of the package to move the project to.</comment>
+  </data>
+  <data name="VersionWent" xml:space="preserve">
+    <value>its version was removed from {file} too, as nothing else references it</value>
+    <comment>After a package was removed from the last project referencing it: {file} is Directory.Packages.props.</comment>
+  </data>
+  <data name="VersionStays" xml:space="preserve">
+    <value>{package} stays in {file}: {why}</value>
+    <comment>Why a package's version was not taken out of Directory.Packages.props ({file}): {why} is a clause, as "Tools/Tools.csproj names it" or "Directory.Packages.props is read-only".</comment>
+  </data>
+  <data name="NamesPackage" xml:space="preserve">
+    <value>{file} names it</value>
+    <comment>Why a package's version stays in Directory.Packages.props, as a clause: a file below, of a project the solution may leave out, references the package.</comment>
+  </data>
+  <data name="CannotTell" xml:space="preserve">
+    <value>{file} can't be read, so it may use it</value>
+    <comment>Why a package's version stays in Directory.Packages.props, as a clause: a project file below can't be read, or imports what can't be found, so whether it references the package isn't known.</comment>
+  </data>
+  <data name="RemoveUnreferencedAsked" xml:space="preserve">
+    <value>{count, plural, one {Remove # package that nothing references from {file}?} other {Remove # packages that nothing references from {file}?}}</value>
+    <comment>A question over a list of the packages, each with its version: {file} is Directory.Packages.props, or several such files.</comment>
+  </data>
+  <data name="UnreferencedStay" xml:space="preserve">
+    <value>{count, plural, one {# more stays, as a file names it:} other {# more stay, as a file names each:}}</value>
+    <comment>In the question that removes the packages nothing references, over the list of those that stay, each with the file that names it.</comment>
+  </data>
+  <data name="NotRestored" xml:space="preserve">
+    <value>{project} isn't restored, so what it gets through other packages isn't known</value>
+    <comment>Why packages nothing seems to reference are not taken out of Directory.Packages.props: a project that pins what its packages bring in to the versions there has no restore to say what that is.</comment>
+  </data>
+  <data name="LookingForUses" xml:space="preserve">
+    <value>Looking for what still uses the packages…</value>
+    <comment>The status bar as the folder's project files are read, before the packages nothing references are removed from Directory.Packages.props.</comment>
+  </data>
+  <data name="RemoveUnreferencedTitle" xml:space="preserve">
+    <value>Remove Unreferenced Packages</value>
+    <comment>The title of the question that removes the packages nothing references from Directory.Packages.props.</comment>
+  </data>
+  <data name="RestoringPackagesConfig" xml:space="preserve">
+    <value>Restoring the packages in packages.config…</value>
+    <comment>What the status bar says while a build waits for the packages an older .NET Framework project lists.</comment>
+  </data>
+  <data name="NeededBy" xml:space="preserve">
+    <value>{packages} needs {id}</value>
+    <comment>Why a package can't be taken out of a project with a packages.config, a clause: {packages} names the package or packages in the list that need it, {id} the package.</comment>
+  </data>
+  <data name="LeftOutOfProject" xml:space="preserve">
+    <value>{packages} would also add files to the project or run a script in Visual Studio, which Passenger leaves out</value>
+    <comment>Said after a package went into a project with a packages.config, a clause: {packages} names the package or packages.</comment>
   </data>
 </root>

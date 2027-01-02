@@ -34,7 +34,7 @@ public sealed class EditorConfigFolderTests : IDisposable
                 "./scripts/.editorconfig sets gdscript_trailing_comma = false for {player,enemy}.gd",
                 "../.editorconfig sets max_line_length = 120 # wide for *.gd",
             ],
-            read.Keys.Select(k => k.Said(folder)));
+            read.Keys.Select(k => k.Said(folder).English));
         Assert.Equal([2, 5, 2, 4], read.Keys.Select(k => k.Line));
     }
 
@@ -46,8 +46,8 @@ public sealed class EditorConfigFolderTests : IDisposable
         string app = Folder("top/repo/app");
         string lib = Folder("top/repo/lib");
 
-        Assert.Equal(["./.editorconfig sets indent_size = 2 for *"], EditorConfigFolder.Read(app, [Path.Join(app, ".editorconfig")]).Keys.Select(k => k.Said(app)));
-        Assert.Equal(["../.editorconfig sets indent_size = 4 for *"], EditorConfigFolder.Read(lib, []).Keys.Select(k => k.Said(lib)));
+        Assert.Equal(["./.editorconfig sets indent_size = 2 for *"], EditorConfigFolder.Read(app, [Path.Join(app, ".editorconfig")]).Keys.Select(k => k.Said(app).English));
+        Assert.Equal(["../.editorconfig sets indent_size = 4 for *"], EditorConfigFolder.Read(lib, []).Keys.Select(k => k.Said(lib).English));
     }
 
     private void A_section_concerns_a_rows_files_where_its_glob_matches_one_of_them_or_their_name_beside_it() => Cases.Each<(string glob, bool concerns)>(

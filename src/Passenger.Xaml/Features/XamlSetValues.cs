@@ -1,4 +1,5 @@
 using Passenger.Core;
+using Passenger.Text;
 using Passenger.Xaml.Dialects;
 using Passenger.Xaml.Syntax;
 
@@ -54,18 +55,33 @@ public static class XamlSetValues
             };
             set.Add(new XamlSetValue(attribute.Name, attribute.Value, kind, source));
         }
-        string owner = element.LocalName + ".";
         foreach (XmlElement held in element.Children.Where(c => c.IsPropertyElement))
         {
-            string property = held.LocalName.StartsWith(owner, StringComparison.Ordinal) ? held.LocalName[owner.Length..] : held.LocalName;
-            string value = held.Children switch
-            {
-                [] => "(empty)",
-                [XmlElement only] => $"<{only.Name}>",
-                [XmlElement first, ..] => $"<{first.Name}> and {Numbers.Said(held.Children.Count - 1)} more",
-            };
-            set.Add(new XamlSetValue(property, value, XamlValueKind.Element, null));
+            set.Add(new XamlSetValue(NameOf(element, held), Described(held.Children), XamlValueKind.Element, null));
         }
         return set;
     }
+
+    /// <summary>The name of the property a property element sets on the element holding it: an attached one's as Owner.Name.</summary>
+    internal static string NameOf(XmlElement element, XmlElement held) =>
+        held.LocalName.StartsWith(element.LocalName + ".", StringComparison.Ordinal) ? held.LocalName[(element.LocalName.Length + 1)..] : held.LocalName;
+
+    /// <summary>What an element holds as its content, its property elements left out: its elements, else its text; null for none.</summary>
+    internal static string? ContentOf(XmlTree tree, XmlElement element)
+    {
+        XmlElement[] held = [.. element.Children.Where(c => !c.IsPropertyElement)];
+        if (held.Length > 0)
+        {
+            return Described(held);
+        }
+        string text = string.Concat(element.Texts.Select(t => XmlEntities.DecodeText(tree.Text[t.Start..t.End]))).Trim();
+        return text.Length > 0 ? text : null;
+    }
+
+    private static string Described(IReadOnlyList<XmlElement> held) => held switch
+    {
+        [] => "(empty)",
+        [XmlElement only] => $"<{only.Name}>",
+        [XmlElement first, ..] => $"<{first.Name}> and {Numbers.Said(held.Count - 1)} more",
+    };
 }

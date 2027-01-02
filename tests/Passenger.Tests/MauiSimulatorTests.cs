@@ -99,8 +99,8 @@ public sealed class MauiSimulatorTests(MadeApps apps) : IClassFixture<MadeApps>
 
     /// <summary>Debugged from its start, it stops at a breakpoint in its page's constructor, then at its XAML's as the page is
     /// made, steps out of InitializeComponent and evaluates; it takes a C# edit, its handler called where it stopped running
-    /// the edit, and its update handler is called once it goes on. A simulator shut down boots while the build runs: a first
-    /// start stopped then leaves it shut down, and the next installs the app once both are done.</summary>
+    /// the edit, and its update handler is called once it goes on. A simulator shut down boots while the build runs, and the app
+    /// is installed once both are done.</summary>
     [AvaloniaFact]
     public void A_maui_apps_ios_head_debugged_on_a_simulator_stops_in_its_page_and_its_xaml_steps_evaluates_and_takes_a_hot_reload_edit_its_update_handler_called()
     {
@@ -115,7 +115,6 @@ public sealed class MauiSimulatorTests(MadeApps apps) : IClassFixture<MadeApps>
             Ui.Run(window, AppActions.ToggleBreakpoint);
             if (!target.Running)
             {
-                StoppedWhileBooting(window, project, target, tools);
                 Task<Words?> debugging = window.DebugAsync();
                 BootsBesideTheBuild(window, debugging, target, tools);
                 Ui.Launched(window, debugging, "the build, the install and the debugged start on the simulator", Slow);
@@ -138,7 +137,7 @@ public sealed class MauiSimulatorTests(MadeApps apps) : IClassFixture<MadeApps>
             Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused && Shown(window, "this") is { } shown && shown.Contains("ScrollView", StringComparison.Ordinal),
                 () => $"the step out of InitializeComponent, the page's content shown made; this is {Shown(window, "this") ?? "not shown"} at {MauiApp.Top(window)}: {Ui.Said(window)}", Slow);
             window.OpenFile(page);
-            Dap.EvaluateResponse count = Ui.Await(window.Debugger.Session!.EvaluateAsync("count + 41", window.BottomPanel.Debug.Frames[0].Id, Dap.EvaluateContexts.Watch),
+            Dap.EvaluateResponse count = Ui.Await(window.Debugger.Session!.EvaluateAsync("count + 41", (LiveFrame)window.BottomPanel.Debug.Frames[0], Dap.EvaluateContexts.Watch),
                 "the page's count, evaluated where the app stopped", Slow);
             Assert.Equal("41", count.Result);
 
@@ -147,9 +146,9 @@ public sealed class MauiSimulatorTests(MadeApps apps) : IClassFixture<MadeApps>
             Ui.WaitFor(() => window.Debugger.LastApplied is not null, () => $"Hot Reload to say what it applied: {Ui.Said(window)}", Slow);
             Assert.True(window.Debugger.LastApplied!.Result == HotReloadResult.Applied,
                 $"The app on the simulator did not take the edit: {window.Debugger.LastApplied.Said}\n{Console(window)}");
-            Ui.Await(window.Debugger.Session!.EvaluateAsync("OnCounterClicked(null, EventArgs.Empty)", window.BottomPanel.Debug.Frames[0].Id, Dap.EvaluateContexts.Watch),
+            Ui.Await(window.Debugger.Session!.EvaluateAsync("OnCounterClicked(null, EventArgs.Empty)", (LiveFrame)window.BottomPanel.Debug.Frames[0], Dap.EvaluateContexts.Watch),
                 "the click handler the edit changed, called where the app stopped", Slow);
-            Dap.EvaluateResponse text = Ui.Await(window.Debugger.Session!.EvaluateAsync("CounterBtn.Text", window.BottomPanel.Debug.Frames[0].Id, Dap.EvaluateContexts.Watch),
+            Dap.EvaluateResponse text = Ui.Await(window.Debugger.Session!.EvaluateAsync("CounterBtn.Text", (LiveFrame)window.BottomPanel.Debug.Frames[0], Dap.EvaluateContexts.Watch),
                 "the button's text after the edited handler ran", Slow);
             Assert.True(text.Result == "\"Pressed 1 time\"", $"The click handler ran as built, not as edited: the button says {text.Result}");
 
@@ -157,6 +156,20 @@ public sealed class MauiSimulatorTests(MadeApps apps) : IClassFixture<MadeApps>
             Ui.WaitFor(() => Console(window).Contains(Handled, StringComparison.Ordinal),
                 () => $"the app's update handler to be called once the app went on: {Ui.Said(window)}\n{Console(window)}", TimeSpan.FromMinutes(1));
             Stopped(window, started, carried);
+        });
+    }
+
+    /// <summary>A start stopped while its simulator boots beside its build leaves the simulator shut down
+    /// (<see cref="StoppedWhileBooting"/>): apart from the start that debugs, as each boots the simulator anew, and one half
+    /// booted takes minutes to shut down on a slow Mac.</summary>
+    [AvaloniaFact]
+    public void A_start_stopped_while_its_simulator_boots_beside_its_build_leaves_it_shut_down()
+    {
+        using IDisposable hang = Limits.BeginHang();
+        Debugged((window, project, target, tools) =>
+        {
+            Assert.SkipWhen(target.Running, $"{target.Name} runs already, so no start boots it");
+            StoppedWhileBooting(window, project, target, tools);
         });
     }
 

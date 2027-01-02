@@ -1,0 +1,1119 @@
+SELECT CAST('2024-13-01' AS date)
+  ? date
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT CAST('2024-02-30' AS datetime)
+  ? datetime
+  error 242, 16: The conversion of a varchar data type to a datetime data type resulted in an out-of-range value.
+SELECT CAST('2024-02-30' AS datetime2)
+  ? datetime2(7)
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT CAST('nonsense' AS datetime)
+  ? datetime
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT CAST('01/02/2024' AS date), CAST('1/2/24' AS date), CAST('2024/01/02' AS date), CAST('20240102' AS date), CAST('2024-01-02' AS date), CAST('02-01-2024' AS date), CAST('01.02.2024' AS date)
+  ? date, ? date, ? date, ? date, ? date, ? date, ? date
+  | 2024-01-02 00:00:00.0000000 | 2024-01-02 00:00:00.0000000 | 2024-01-02 00:00:00.0000000 | 2024-01-02 00:00:00.0000000 | 2024-01-02 00:00:00.0000000 | 2024-02-01 00:00:00.0000000 | 2024-01-02 00:00:00.0000000
+  count 1
+SELECT CAST('Jan 2 2024' AS date), CAST('January 2, 2024' AS date), CAST('2 January 2024' AS date), CAST('2 Jan 2024' AS date), CAST('2024 Jan 2' AS date), CAST('Jan 2024' AS date)
+  ? date, ? date, ? date, ? date, ? date, ? date
+  | 2024-01-02 00:00:00.0000000 | 2024-01-02 00:00:00.0000000 | 2024-01-02 00:00:00.0000000 | 2024-01-02 00:00:00.0000000 | 2024-01-02 00:00:00.0000000 | 2024-01-01 00:00:00.0000000
+  count 1
+SELECT CAST('13/02/2024' AS date)
+  ? date
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT CAST('13/02/2024' AS datetime)
+  ? datetime
+  error 242, 16: The conversion of a varchar data type to a datetime data type resulted in an out-of-range value.
+SELECT CAST('2024-01-02 03:04:05' AS datetime), CAST('2024-01-02T03:04:05' AS datetime), CAST('2024-01-02 03:04:05.997' AS datetime), CAST('2024-01-02 03:04' AS datetime), CAST('20240102 03:04' AS datetime), CAST('2024-01-02 3:04 PM' AS datetime), CAST('2024-01-02 3PM' AS datetime), CAST('2024-01-02 12:30 AM' AS datetime)
+  ? datetime, ? datetime, ? datetime, ? datetime, ? datetime, ? datetime, ? datetime, ? datetime
+  | 2024-01-02 03:04:05.000 | 2024-01-02 03:04:05.000 | 2024-01-02 03:04:05.997 | 2024-01-02 03:04:00.000 | 2024-01-02 03:04:00.000 | 2024-01-02 15:04:00.000 | 2024-01-02 15:00:00.000 | 2024-01-02 00:30:00.000
+  count 1
+SELECT CAST('2024-01-02 03:04:05.1234567' AS datetime2), CAST('2024-01-02T03:04:05.1234567' AS datetime2(3)), CAST('2024-01-02' AS datetime2(0)), CAST('2024-01-02 03:04:05.5' AS datetime2(0)), CAST('12:34' AS datetime2(0))
+  ? datetime2(7), ? datetime2(3), ? datetime2(0), ? datetime2(0), ? datetime2(0)
+  | 2024-01-02 03:04:05.1234567 | 2024-01-02 03:04:05.1230000 | 2024-01-02 00:00:00.0000000 | 2024-01-02 03:04:06.0000000 | 1900-01-01 12:34:00.0000000
+  count 1
+SELECT CAST('2024-01-02 03:04:05.1234567' AS datetime)
+  ? datetime
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT CAST('2024-01-01T00:00:00.999' AS datetime), CAST('2024-01-01T00:00:00.994' AS datetime), CAST('2024-01-01T00:00:00.995' AS datetime), CAST('2024-01-01T00:00:00.998' AS datetime), CAST('2024-01-01T00:00:00.001' AS datetime), CAST('2024-01-01T00:00:00.002' AS datetime)
+  ? datetime, ? datetime, ? datetime, ? datetime, ? datetime, ? datetime
+  | 2024-01-01 00:00:01.000 | 2024-01-01 00:00:00.993 | 2024-01-01 00:00:00.997 | 2024-01-01 00:00:00.997 | 2024-01-01 00:00:00.000 | 2024-01-01 00:00:00.003
+  count 1
+SELECT CAST('' AS date), CAST('' AS datetime), CAST('12:34' AS datetime), CAST('12:34:56' AS time), CAST('3 PM' AS time(0)), CAST('2024-01-02 03:04:05' AS time(3)), CAST('' AS time)
+  ? date, ? datetime, ? datetime, ? time(7), ? time(0), ? time(3), ? time(7)
+  | 1900-01-01 00:00:00.0000000 | 1900-01-01 00:00:00.000 | 1900-01-01 12:34:00.000 | 12:34:56 | 15:00:00 | 03:04:05 | 00:00:00
+  count 1
+SELECT CAST('1752-12-31' AS datetime)
+  ? datetime
+  error 242, 16: The conversion of a varchar data type to a datetime data type resulted in an out-of-range value.
+SELECT CAST('1752-12-31' AS date), CAST('0001-01-01' AS date), CAST('9999-12-31' AS date), CAST('1753-01-01' AS datetime), CAST('9999-12-31 23:59:59.997' AS datetime)
+  ? date, ? date, ? date, ? datetime, ? datetime
+  | 1752-12-31 00:00:00.0000000 | 0001-01-01 00:00:00.0000000 | 9999-12-31 00:00:00.0000000 | 1753-01-01 00:00:00.000 | 9999-12-31 23:59:59.997
+  count 1
+SELECT CAST(0 AS datetime), CAST(45000 AS datetime), CAST(45000.5 AS datetime), CAST(-1 AS datetime), CAST(1.25e0 AS datetime)
+  ? datetime, ? datetime, ? datetime, ? datetime, ? datetime
+  | 1900-01-01 00:00:00.000 | 2023-03-17 00:00:00.000 | 2023-03-17 12:00:00.000 | 1899-12-31 00:00:00.000 | 1900-01-02 06:00:00.000
+  count 1
+SELECT CAST(45000 AS date)
+  error 529, 16: Explicit conversion from data type int to date is not allowed.
+SELECT CAST(CAST('2024-05-06T07:08:09' AS datetime) AS int), CAST(CAST('2024-05-06T18:08:09' AS datetime) AS int), CAST(CAST('2024-05-06T07:08:09' AS datetime) AS float), CAST(CAST('2024-05-06T12:00:00' AS datetime) AS decimal(10,2))
+  ? int, ? int, ? float, ? decimal(10,2)
+  | 45416 | 45417 | 45416.297326388885 | 45416.50
+  count 1
+SELECT CAST(CAST('2024-05-06T07:08:09.997' AS datetime) AS date), CAST(CAST('2024-05-06T07:08:09.997' AS datetime) AS time), CAST(CAST('2024-05-06T07:08:09.997' AS datetime) AS time(0)), CAST(CAST('2024-05-06T07:08:09.997' AS datetime) AS datetime2), CAST(CAST('2024-05-06' AS date) AS datetime), CAST(CAST('07:08' AS time) AS datetime), CAST(CAST('2024-05-06T07:08:29.998' AS datetime) AS smalldatetime), CAST(CAST('2024-05-06T07:08:30' AS datetime) AS smalldatetime)
+  ? date, ? time(7), ? time(0), ? datetime2(7), ? datetime, ? datetime, ? smalldatetime, ? smalldatetime
+  | 2024-05-06 00:00:00.0000000 | 07:08:09.9966667 | 07:08:10 | 2024-05-06 07:08:09.9966667 | 2024-05-06 00:00:00.000 | 1900-01-01 07:08:00.000 | 2024-05-06 07:08:00.000 | 2024-05-06 07:09:00.000
+  count 1
+SELECT CAST(CAST('2024-05-06T07:08:09.1234567' AS datetime2) AS datetime), CAST(CAST('2024-05-06T07:08:09.1234567' AS datetime2) AS datetime2(3)), CAST(CAST('2024-05-06T23:59:59.9999999' AS datetime2) AS datetime2(0)), CAST(CAST('2024-05-06T23:59:59.9999999' AS datetime2) AS date), CAST(CAST('23:59:59.9999999' AS time) AS time(0))
+  ? datetime, ? datetime2(3), ? datetime2(0), ? date, ? time(0)
+  | 2024-05-06 07:08:09.123 | 2024-05-06 07:08:09.1230000 | 2024-05-07 00:00:00.0000000 | 2024-05-06 00:00:00.0000000 | 23:59:59
+  count 1
+SELECT CAST(CAST('0001-01-01' AS date) AS datetime)
+  ? datetime
+  error 242, 16: The conversion of a date data type to a datetime data type resulted in an out-of-range value.
+SELECT CONVERT(varchar,CAST('2024-05-06T07:08:09.123' AS datetime)), CONVERT(varchar,CAST('2024-05-16T17:08:09' AS datetime)), CONVERT(varchar,CAST('2024-05-06' AS date)), CONVERT(varchar,CAST('07:08:09.12' AS time(3))), CONVERT(varchar,CAST('2024-05-06T07:08:09.123' AS datetime2)), CONVERT(varchar,CAST('2024-05-06T07:08:09' AS smalldatetime)), CONVERT(varchar,CAST('2024-05-06T00:08:09' AS datetime))
+  ? varchar(30), ? varchar(30), ? varchar(30), ? varchar(30), ? varchar(30), ? varchar(30), ? varchar(30)
+  | 'May  6 2024  7:08AM' | 'May 16 2024  5:08PM' | '2024-05-06' | '07:08:09.120' | '2024-05-06 07:08:09.1230000' | 'May  6 2024  7:08AM' | 'May  6 2024 12:08AM'
+  count 1
+SELECT CONVERT(varchar,CAST('2024-05-06T17:08:09.123' AS datetime),1), CONVERT(varchar,CAST('2024-05-06T17:08:09.123' AS datetime),3), CONVERT(varchar,CAST('2024-05-06T17:08:09.123' AS datetime),101), CONVERT(varchar,CAST('2024-05-06T17:08:09.123' AS datetime),102), CONVERT(varchar,CAST('2024-05-06T17:08:09.123' AS datetime),103), CONVERT(varchar,CAST('2024-05-06T17:08:09.123' AS datetime),104), CONVERT(varchar,CAST('2024-05-06T17:08:09.123' AS datetime),105), CONVERT(varchar,CAST('2024-05-06T17:08:09.123' AS datetime),106)
+  ? varchar(30), ? varchar(30), ? varchar(30), ? varchar(30), ? varchar(30), ? varchar(30), ? varchar(30), ? varchar(30)
+  | '05/06/24' | '06/05/24' | '05/06/2024' | '2024.05.06' | '06/05/2024' | '06.05.2024' | '06-05-2024' | '06 May 2024'
+  count 1
+SELECT CONVERT(varchar,CAST('2024-05-06T17:08:09.123' AS datetime),107), CONVERT(varchar,CAST('2024-05-06T17:08:09.123' AS datetime),108), CONVERT(varchar,CAST('2024-05-06T17:08:09.123' AS datetime),109), CONVERT(varchar,CAST('2024-05-06T17:08:09.123' AS datetime),110), CONVERT(varchar,CAST('2024-05-06T17:08:09.123' AS datetime),111), CONVERT(varchar,CAST('2024-05-06T17:08:09.123' AS datetime),112), CONVERT(varchar,CAST('2024-05-06T17:08:09.123' AS datetime),113), CONVERT(varchar,CAST('2024-05-06T17:08:09.123' AS datetime),114)
+  ? varchar(30), ? varchar(30), ? varchar(30), ? varchar(30), ? varchar(30), ? varchar(30), ? varchar(30), ? varchar(30)
+  | 'May 06, 2024' | '17:08:09' | 'May  6 2024  5:08:09:123PM' | '05-06-2024' | '2024/05/06' | '20240506' | '06 May 2024 17:08:09:123' | '17:08:09:123'
+  count 1
+SELECT CONVERT(varchar,CAST('2024-05-06T17:08:09.123' AS datetime),120), CONVERT(varchar,CAST('2024-05-06T17:08:09.123' AS datetime),121), CONVERT(varchar,CAST('2024-05-06T17:08:09.123' AS datetime),126), CONVERT(varchar(10),CAST('2024-05-06T17:08:09.123' AS datetime),120), CONVERT(varchar(5),CAST('2024-05-06T17:08:09.123' AS datetime),108), CONVERT(varchar,CAST('2024-05-06' AS date),103), CONVERT(varchar,CAST('2024-05-06T17:08:09.1234567' AS datetime2),121), CONVERT(varchar,CAST('2024-05-06T17:08:09.1234567' AS datetime2),120)
+  ? varchar(30), ? varchar(30), ? varchar(30), ? varchar(10), ? varchar(5), ? varchar(30), ? varchar(30), ? varchar(30)
+  | '2024-05-06 17:08:09' | '2024-05-06 17:08:09.123' | '2024-05-06T17:08:09.123' | '2024-05-06' | '17:08' | '06/05/2024' | '2024-05-06 17:08:09.1234567' | '2024-05-06 17:08:09'
+  count 1
+SELECT CONVERT(datetime,'06/05/2024',103), CONVERT(date,'06.05.2024',104), CONVERT(date,'05/06/2024',101), CONVERT(date,'20240506',112), CONVERT(datetime,'2024-05-06 17:08:09',120), CONVERT(date,'2024-05-06T00:00:00',126)
+  ? datetime, ? date, ? date, ? date, ? datetime, ? date
+  | 2024-05-06 00:00:00.000 | 2024-05-06 00:00:00.0000000 | 2024-05-06 00:00:00.0000000 | 2024-05-06 00:00:00.0000000 | 2024-05-06 17:08:09.000 | 2024-05-06 00:00:00.0000000
+  count 1
+SELECT CONVERT(date,'25/12/2024',101)
+  ? date
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT DATEDIFF(year,'2023-12-31','2024-01-01'), DATEDIFF(month,'2024-01-31','2024-02-01'), DATEDIFF(day,'2024-01-01T23:59','2024-01-02T00:01'), DATEDIFF(hour,'2024-01-01T01:59','2024-01-01T02:01'), DATEDIFF(minute,'2024-01-01T00:00:59','2024-01-01T00:01:00'), DATEDIFF(second,'2024-01-01','2024-01-02'), DATEDIFF(week,'2024-01-06','2024-01-07'), DATEDIFF(quarter,'2024-03-31','2024-04-01'), DATEDIFF(millisecond,'2024-01-01T00:00:00','2024-01-01T00:00:01.123')
+  ? int, ? int, ? int, ? int, ? int, ? int, ? int, ? int, ? int
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT DATEDIFF(day,'2024-01-02','2024-01-01'), DATEDIFF(day,0,'2024-01-01'), DATEDIFF(yy,'2020-01-01','2024-01-01'), DATEDIFF(dd,'2020-01-01','2024-01-01'), DATEDIFF(day,NULL,'2024-01-01'), DATEDIFF(day,CAST('2024-01-01' AS date),CAST('2024-03-01' AS date))
+  ? int, ? int, ? int, ? int, ? int, ? int
+  | -1 | 45290 | 4 | 1461 | NULL | 60
+  count 1
+SELECT DATEDIFF(second,'1900-01-01','2024-01-01')
+  ? int
+  error 535, 16: The datediff function resulted in an overflow. The number of dateparts separating two date/time instances is too large. Try to use datediff with a less precise datepart.
+SELECT DATEADD(month,1,'2024-01-31'), DATEADD(month,-1,'2024-03-31'), DATEADD(year,1,'2024-02-29'), DATEADD(day,1,CAST('2024-02-28' AS date)), DATEADD(hour,25,CAST('2024-02-28' AS datetime2(0))), DATEADD(day,-1,0), DATEADD(week,1,CAST('2024-01-01' AS datetime)), DATEADD(quarter,1,CAST('2024-11-30' AS date)), DATEADD(day,1.9,CAST('2024-01-01' AS date))
+  ? datetime, ? datetime, ? datetime, ? date, ? datetime2(0), ? datetime, ? datetime, ? date, ? date
+  | 2024-02-29 00:00:00.000 | 2024-02-29 00:00:00.000 | 2025-02-28 00:00:00.000 | 2024-02-29 00:00:00.0000000 | 2024-02-29 01:00:00.0000000 | 1899-12-31 00:00:00.000 | 2024-01-08 00:00:00.000 | 2025-02-28 00:00:00.0000000 | 2024-01-02 00:00:00.0000000
+  count 1
+SELECT DATEADD(day,DATEDIFF(day,0,CAST('2024-05-06T07:08:09' AS datetime)),0), DATEADD(day,DATEDIFF(day,0,CAST('2024-05-06T07:08:09' AS datetime)),-1), DATEADD(month,DATEDIFF(month,0,CAST('2024-05-06' AS datetime)),0)
+  ? datetime, ? datetime, ? datetime
+  | 2024-05-06 00:00:00.000 | 2024-05-05 00:00:00.000 | 2024-05-01 00:00:00.000
+  count 1
+SELECT DATEADD(hour,1,CAST('2024-01-01' AS date))
+  ? date
+  error 9810, 16: The datepart hour is not supported by date function dateadd for data type date.
+SELECT DATEADD(millisecond,2,CAST('2024-01-01' AS datetime)), DATEADD(second,30,CAST('07:08' AS time(0))), DATEADD(minute,1,CAST('2024-01-01T00:00:30' AS smalldatetime))
+  ? datetime, ? time(0), ? smalldatetime
+  | 2024-01-01 00:00:00.003 | 07:08:30 | 2024-01-01 00:02:00.000
+  count 1
+SELECT DATEADD(year,9000,CAST('2024-01-01' AS datetime))
+  ? datetime
+  error 517, 16: Adding a value to a 'datetime' column caused an overflow.
+SELECT YEAR('2024-05-06'), MONTH('2024-05-06'), DAY('2024-05-06'), YEAR(0), DATEPART(year,CAST('2024-05-06T17:08:09.123' AS datetime)), DATEPART(month,'2024-05-06'), DATEPART(day,'2024-05-06'), DATEPART(hour,'2024-05-06T17:08'), DATEPART(minute,'2024-05-06T17:08'), DATEPART(second,'2024-05-06T17:08:09'), DATEPART(millisecond,CAST('2024-05-06T17:08:09.123' AS datetime))
+  ? int, ? int, ? int, ? int, ? int, ? int, ? int, ? int, ? int, ? int, ? int
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT DATEPART(weekday,'2024-05-06'), DATEPART(weekday,'2024-05-05'), DATEPART(dayofyear,'2024-12-31'), DATEPART(week,'2024-01-07'), DATEPART(week,'2024-12-31'), DATEPART(iso_week,'2024-12-31'), DATEPART(iso_week,'2021-01-01'), DATEPART(quarter,'2024-05-06')
+  ? int, ? int, ? int, ? int, ? int, ? int, ? int, ? int
+  | 2 | 1 | 366 | 2 | 53 | 1 | 53 | 2
+  count 1
+SELECT DATENAME(month,'2024-05-06'), DATENAME(weekday,'2024-05-06'), DATENAME(year,'2024-05-06'), DATENAME(day,'2024-05-06'), EOMONTH('2024-02-10'), EOMONTH('2024-01-31',1), DATEFROMPARTS(2024,2,29)
+  ? nvarchar(30), ? nvarchar(30), ? nvarchar(30), ? nvarchar(30), ? date, ? date, ? date not null
+  | 'May' | 'Monday' | '2024' | '6' | 2024-02-29 00:00:00.0000000 | 2024-02-29 00:00:00.0000000 | 2024-02-29 00:00:00.0000000
+  count 1
+SELECT CAST('2024-05-06' AS datetime)+1, CAST('2024-05-06' AS datetime)-1.5, CAST('2024-05-06' AS datetime)-CAST('2024-05-01' AS datetime)
+  ? datetime, ? datetime, ? datetime
+  | 2024-05-07 00:00:00.000 | 2024-05-04 12:00:00.000 | 1900-01-06 00:00:00.000
+  count 1
+SELECT CAST('2024-05-06' AS date)+1
+  error 206, 16: Operand type clash: date is incompatible with int
+SELECT CASE WHEN CAST('2024-05-06' AS date)='2024-05-06' THEN 1 ELSE 0 END, CASE WHEN CAST('2024-05-06T00:00:01' AS datetime)>CAST('2024-05-06' AS date) THEN 1 ELSE 0 END, CASE WHEN CAST('2024-05-06T00:00:00.123' AS datetime)=CAST('2024-05-06T00:00:00.123' AS datetime2) THEN 1 ELSE 0 END, CASE WHEN CAST('2024-05-06' AS datetime)='05/06/2024' THEN 1 ELSE 0 END, CASE WHEN '2024-05-06'<CAST('2024-05-07' AS date) THEN 1 ELSE 0 END
+  ? int not null, ? int not null, ? int not null, ? int not null, ? int not null
+  | 1 | 1 | 0 | 1 | 1
+  count 1
+SELECT MAX(x), MIN(x) FROM (VALUES (CAST('2024-01-01' AS date)),('2023-01-01')) v(x)
+  ? date, ? date
+  | 2024-01-01 00:00:00.0000000 | 2023-01-01 00:00:00.0000000
+  count 1
+SELECT ISDATE('2024-05-06'), ISDATE('2024-13-06'), ISDATE('x')
+  ? int, ? int, ? int
+  | 1 | 0 | 0
+  count 1
+SELECT 'on '+CAST('2024-05-06' AS datetime)
+  ? datetime
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT 'on '+CONVERT(varchar(10),CAST('2024-05-06' AS datetime),103)
+  ? varchar(13)
+  | 'on 06/05/2024'
+  count 1
+SELECT CASE WHEN ABS(DATEDIFF(second,GETDATE(),SYSDATETIME()))<2 THEN 1 ELSE 0 END, CASE WHEN CURRENT_TIMESTAMP>'2020-01-01' THEN 1 ELSE 0 END, CASE WHEN CAST(GETDATE() AS date)>'2020-01-01' THEN 1 ELSE 0 END
+  ? int not null, ? int not null, ? int not null
+  | 1 | 1 | 1
+  count 1
+SELECT CONVERT(varchar,CAST(1.0 AS float)), CONVERT(varchar,CAST(1234567.891 AS float)), CONVERT(varchar,CAST(0.1 AS float)), CONVERT(varchar,CAST(1e100 AS float)), CONVERT(varchar,CAST(1234.5 AS money)), CONVERT(varchar,CAST(1234567.8912 AS money)), CONVERT(varchar,CAST(1234567.8912 AS money),1), CONVERT(varchar,CAST(1234567.8912 AS money),2), CONVERT(varchar,CAST(0.1 AS real)), CONVERT(varchar,CAST(123456 AS float)), CONVERT(varchar,CAST(0.000012 AS float)), CONVERT(varchar,CAST(-0.5 AS float))
+  ? varchar(30), ? varchar(30), ? varchar(30), ? varchar(30), ? varchar(30), ? varchar(30), ? varchar(30), ? varchar(30), ? varchar(30), ? varchar(30), ? varchar(30), ? varchar(30)
+  | '1' | '1.23457e+006' | '0.1' | '1e+100' | '1234.50' | '1234567.89' | '1,234,567.89' | '1234567.8912' | '0.1' | '123456' | '1.2e-005' | '-0.5'
+  count 1
+SELECT CONVERT(varchar,1.50), CONVERT(varchar,CAST(1.5 AS decimal(9,4))), CONVERT(varchar,0.5), CONVERT(varchar,-0.5), CONVERT(varchar,CAST(1 AS bit)), CONVERT(varchar(20),0x4142), CONVERT(varchar(20),0x4142,1), CONVERT(varchar(20),0x4142,2)
+  ? varchar(30), ? varchar(30), ? varchar(30), ? varchar(30), ? varchar(30), ? varchar(20), ? varchar(20), ? varchar(20)
+  | '1.50' | '1.5000' | '0.5' | '-0.5' | '1' | 'AB' | '0x4142' | '4142'
+  count 1
+SELECT CAST(CAST('2025-01-31 23:59:59.9999999' AS datetime2) AS datetime) a, CAST(CAST('2025-01-31 23:59:59.9983' AS datetime2) AS datetime) b, CAST(CAST('2025-01-31 23:59:59.99833' AS datetime2) AS datetime) c, CAST(CAST('1899-12-31 23:59:59.9999999' AS datetime2) AS datetime) d, CAST(CAST('1753-01-01 23:59:59.9999999' AS datetime2) AS datetime) e, CAST(CAST('1899-12-31 23:59:59.99' AS datetime2) AS datetime) f
+  a datetime, b datetime, c datetime, d datetime, e datetime, f datetime
+  | 2025-02-01 00:00:00.000 | 2025-01-31 23:59:59.997 | 2025-01-31 23:59:59.997 | 1900-01-01 00:00:00.000 | 1753-01-02 00:00:00.000 | 1899-12-31 23:59:59.990
+  count 1
+SELECT CAST(CAST('9999-12-31 23:59:59.9999999' AS datetime2) AS datetime)
+  ? datetime
+  | 9999-12-31 23:59:59.997
+  count 1
+SELECT CAST(CAST('9999-12-31 23:59:59.997' AS datetime2) AS datetime) a, CAST(CAST('9999-12-31 23:59:59.998' AS datetime2) AS datetime) b
+  a datetime, b datetime
+  | 9999-12-31 23:59:59.997 | 9999-12-31 23:59:59.997
+  count 1
+CREATE TABLE lasts (d datetime, s smalldatetime, x date); INSERT INTO lasts SELECT CAST('2025-02-28 23:59:59.9999999' AS datetime2), CAST('2025-02-28 23:59:59.9999999' AS datetime2), CAST('2025-02-28 23:59:59.9999999' AS datetime2); SELECT * FROM lasts
+  count 1
+  d datetime, s smalldatetime, x date
+  | 2025-03-01 00:00:00.000 | 2025-03-01 00:00:00.000 | 2025-02-28 00:00:00.0000000
+  count 1
+SELECT CAST(CAST('2025-01-31 23:59:59.9999999' AS datetime2) AS datetime2(3)) a, CAST(CAST('2025-01-31 23:59:59.9999999' AS datetime2) AS datetime2(0)) b, CAST(CAST('2025-01-31 23:59:59.9999999' AS datetime2) AS time(3)) c, CAST(CAST('23:59:59.9999999' AS time) AS datetime) d, CAST(CAST('23:59:59.9999999' AS time) AS smalldatetime) e, CAST(CAST('2025-01-31 23:59:59.997' AS datetime) AS smalldatetime) f, CAST(CAST('2025-01-31 23:59:29.998' AS datetime2) AS smalldatetime) g, CAST(CAST('2025-01-31 23:59:29.9999999' AS datetime2) AS smalldatetime) h
+  a datetime2(3), b datetime2(0), c time(3), d datetime, e smalldatetime, f smalldatetime, g smalldatetime, h smalldatetime
+  | 2025-02-01 00:00:00.0000000 | 2025-02-01 00:00:00.0000000 | 23:59:59.9990000 | 1900-01-02 00:00:00.000 | 1900-01-02 00:00:00.000 | 2025-02-01 00:00:00.000 | 2025-01-31 23:59:00.000 | 2025-01-31 23:59:00.000
+  count 1
+SELECT ISDATE('5551234567') a, ISDATE('20240131120000') b, ISDATE('99999999999999999999') c, ISDATE('12345678') d, ISDATE('1/99999999999/2020') e, ISDATE('20240131') f, ISDATE('2024') g, ISDATE('202401') h, ISDATE('20241') i, ISDATE('Jan 99999999999 2020') j
+  a int, b int, c int, d int, e int, f int, g int, h int, i int, j int
+  | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 0
+  count 1
+SELECT TRY_CAST('20240131120000' AS datetime) a, TRY_CAST('5551234567' AS date) b, TRY_CAST('5551234567' AS datetime2) c, TRY_CONVERT(datetime, '5551234567', 103) d, TRY_CAST('5551234567' AS smalldatetime) e, TRY_CAST('5551234567' AS time) f
+  a datetime, b date, c datetime2(7), d datetime, e smalldatetime, f time(7)
+  | NULL | NULL | NULL | NULL | NULL | NULL
+  count 1
+SELECT CAST('20240131120000' AS datetime)
+  ? datetime
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT CAST('5551234567' AS date)
+  ? date
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT CAST('5551234567' AS smalldatetime)
+  ? smalldatetime
+  error 295, 16: Conversion failed when converting character string to smalldatetime data type.
+SELECT CAST(CAST('2025-01-31 23:59:29.998' AS datetime2) AS smalldatetime) a, CAST(CAST('2025-01-31 23:59:29.9983333' AS datetime2) AS smalldatetime) b, CAST(CAST('2025-01-31 23:59:29.999' AS datetime2) AS smalldatetime) c, CAST(CAST('2025-01-31 23:59:30' AS datetime2) AS smalldatetime) d, CAST(CAST('23:59:29.9999999' AS time) AS smalldatetime) e, CAST(CAST('2025-01-31 23:59:29.997' AS datetime) AS smalldatetime) f, CAST(CAST('2025-01-31 23:59:29.999' AS datetime) AS smalldatetime) g, CAST('2025-01-31 23:59:29.998' AS smalldatetime) h, CAST('2025-01-31 23:59:29.999' AS smalldatetime) i
+  a smalldatetime, b smalldatetime, c smalldatetime, d smalldatetime, e smalldatetime, f smalldatetime, g smalldatetime, h smalldatetime, i smalldatetime
+  | 2025-01-31 23:59:00.000 | 2025-01-31 23:59:00.000 | 2025-01-31 23:59:00.000 | 2025-02-01 00:00:00.000 | 1900-01-01 23:59:00.000 | 2025-01-31 23:59:00.000 | 2025-02-01 00:00:00.000 | 2025-01-31 23:59:00.000 | 2025-02-01 00:00:00.000
+  count 1
+SELECT CAST('9999-12-31 23:59:59.999' AS datetime)
+  ? datetime
+  error 242, 16: The conversion of a varchar data type to a datetime data type resulted in an out-of-range value.
+SELECT CAST('9999-12-31 23:59:59.998' AS datetime)
+  ? datetime
+  | 9999-12-31 23:59:59.997
+  count 1
+SELECT CAST('2025-12-31 23:59:59.999' AS datetime) a, CAST('2025-12-31 23:59:59.998' AS datetime) b, CAST('2024-02-28 23:59:59.999' AS datetime) c
+  a datetime, b datetime, c datetime
+  | 2026-01-01 00:00:00.000 | 2025-12-31 23:59:59.997 | 2024-02-29 00:00:00.000
+  count 1
+SELECT CAST('2025-12-31 23:59:59.9999999' AS datetime)
+  ? datetime
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT DATEADD(ms, 2, CAST('9999-12-31 23:59:59.997' AS datetime))
+  ? datetime
+  error 517, 16: Adding a value to a 'datetime' column caused an overflow.
+SELECT DATEADD(ms, 1, CAST('2025-12-31 23:59:59.997' AS datetime)) a, DATEADD(ms, 2, CAST('2025-12-31 23:59:59.997' AS datetime)) b, DATEADD(ms, 3, CAST('2025-12-31 23:59:59.997' AS datetime)) c, DATEADD(ms, -1, CAST('2025-12-31' AS datetime)) d, DATEADD(ms, -2, CAST('2025-12-31' AS datetime)) e, DATEADD(ms, -3, CAST('2025-12-31' AS datetime)) f
+  a datetime, b datetime, c datetime, d datetime, e datetime, f datetime
+  | 2025-12-31 23:59:59.997 | 2026-01-01 00:00:00.000 | 2026-01-01 00:00:00.000 | 2025-12-31 00:00:00.000 | 2025-12-30 23:59:59.997 | 2025-12-30 23:59:59.997
+  count 1
+SELECT CAST(CAST('9999-12-31 23:59:59.9999999' AS datetime2) AS datetime2(3))
+  ? datetime2(3)
+  | 9999-12-31 23:59:59.9990000
+  count 1
+SELECT CAST(CAST('9999-12-31 23:59:59.9999999' AS datetime2) AS datetime2(0))
+  ? datetime2(0)
+  | 9999-12-31 23:59:59.0000000
+  count 1
+SELECT CAST(CAST('2079-06-06 23:59:30' AS datetime2) AS smalldatetime)
+  ? smalldatetime
+  error 242, 16: The conversion of a datetime2 data type to a smalldatetime data type resulted in an out-of-range value.
+CREATE TABLE moments (id int, d datetime, d2 datetime2(3), d7 datetime2, d0 datetime2(0), s smalldatetime, da date, t0 time(0), t7 time); INSERT INTO moments VALUES (1, '2024-02-29 23:59:59.997', '2024-02-29 23:59:59.997', '2024-02-29 23:59:59.997', '2024-02-29 23:59:59', '2024-02-29 23:59', '2024-02-29', '23:59:59', '23:59:59.997')
+  count 1
+SELECT CASE WHEN d = d2 THEN 1 ELSE 0 END a, CASE WHEN d = d7 THEN 1 ELSE 0 END b, CASE WHEN d2 = d7 THEN 1 ELSE 0 END c, CASE WHEN d0 < d2 THEN 1 ELSE 0 END e, CASE WHEN d2 > d THEN 1 ELSE 0 END f, CASE WHEN d0 = s THEN 1 ELSE 0 END g, CASE WHEN t0 < t7 THEN 1 ELSE 0 END h, CASE WHEN da < d THEN 1 ELSE 0 END i FROM moments
+  a int not null, b int not null, c int not null, e int not null, f int not null, g int not null, h int not null, i int not null
+  | 0 | 0 | 1 | 1 | 1 | 0 | 1 | 1
+  count 1
+SELECT CASE WHEN d2 = '2024-02-29 23:59:59.9970001' THEN 1 ELSE 0 END a, CASE WHEN d0 = '2024-02-29 23:59:59.4' THEN 1 ELSE 0 END b, CASE WHEN t0 = '23:59:59.4' THEN 1 ELSE 0 END c, CASE WHEN d = '2024-02-29 23:59:59.998' THEN 1 ELSE 0 END e, CASE WHEN s = '2024-02-29 23:59:10' THEN 1 ELSE 0 END f, CASE WHEN da = '2024-02-29 10:00' THEN 1 ELSE 0 END g FROM moments
+  a int not null, b int not null, c int not null, e int not null, f int not null, g int not null
+  | 0 | 0 | 0 | 1 | 1 | 1
+  count 1
+SELECT CASE WHEN 1 = 1 THEN d ELSE d2 END a, COALESCE(d0, d7) b, COALESCE(d0, d) c, COALESCE(s, d) e, COALESCE(da, d) f, COALESCE(da, s) g, COALESCE(da, d0) h, COALESCE(t0, t7) i, ISNULL(d0, d7) j FROM moments
+  a datetime2(3), b datetime2(7), c datetime2(3), e datetime, f datetime, g smalldatetime, h datetime2(0), i time(7), j datetime2(0)
+  | 2024-02-29 23:59:59.9970000 | 2024-02-29 23:59:59.0000000 | 2024-02-29 23:59:59.0000000 | 2024-02-29 23:59:00.000 | 2024-02-29 00:00:00.000 | 2024-02-29 00:00:00.000 | 2024-02-29 00:00:00.0000000 | 23:59:59 | 2024-02-29 23:59:59.0000000
+  count 1
+SELECT d a FROM moments UNION ALL SELECT d2 FROM moments
+  a datetime2(3)
+  | 2024-02-29 23:59:59.9970000
+  | 2024-02-29 23:59:59.9970000
+  count 2
+SELECT d0 a FROM moments UNION ALL SELECT d FROM moments
+  a datetime2(3)
+  | 2024-02-29 23:59:59.0000000
+  | 2024-02-29 23:59:59.9970000
+  count 2
+SELECT da a FROM moments UNION ALL SELECT d FROM moments
+  a datetime
+  | 2024-02-29 00:00:00.000
+  | 2024-02-29 23:59:59.997
+  count 2
+SELECT COALESCE(da, t0) a FROM moments
+  error 206, 16: Operand type clash: time is incompatible with date
+SELECT CASE WHEN t0 = d THEN 1 ELSE 0 END FROM moments
+  error 402, 16: The data types time and datetime are incompatible in the equal to operator.
+SELECT CASE WHEN d = 45350 THEN 1 ELSE 0 END FROM moments
+  ? int not null
+  | 0
+  count 1
+SELECT COALESCE(d0, '2024-01-01 10:00:00.6') a, CASE WHEN 1 = 0 THEN d0 ELSE '2024-01-01 10:00:00.6' END b, CASE WHEN 1 = 0 THEN da ELSE '2024-01-01 10:00:00.6' END c, CASE WHEN 1 = 0 THEN d ELSE '2024-01-01' END e FROM moments
+  a datetime2(0), b datetime2(0), c date, e datetime
+  | 2024-02-29 23:59:59.0000000 | 2024-01-01 10:00:01.0000000 | 2024-01-01 00:00:00.0000000 | 2024-01-01 00:00:00.000
+  count 1
+SELECT CAST(d AS datetime2) a, CAST(d AS datetime2(3)) b, CAST(d AS time) c, CAST(d AS time(0)) e, CAST(d7 AS time(0)) f, CAST(d AS varchar(40)) g, CAST(d7 AS varchar(40)) h, CAST(t7 AS varchar(40)) i, CAST(s AS varchar(40)) j, CAST(da AS varchar(40)) k, CAST(d0 AS nvarchar(40)) l FROM moments
+  a datetime2(7), b datetime2(3), c time(7), e time(0), f time(0), g varchar(40), h varchar(40), i varchar(40), j varchar(40), k varchar(40), l nvarchar(40)
+  | 2024-02-29 23:59:59.9966667 | 2024-02-29 23:59:59.9970000 | 23:59:59.9966667 | 23:59:59 | 23:59:59 | 'Feb 29 2024 11:59PM' | '2024-02-29 23:59:59.9970000' | '23:59:59.9970000' | 'Feb 29 2024 11:59PM' | '2024-02-29' | '2024-02-29 23:59:59'
+  count 1
+SELECT MAX(d2) a, MIN(d0) b, COUNT(DISTINCT d) c FROM moments
+  a datetime2(3), b datetime2(0), c int
+  | 2024-02-29 23:59:59.9970000 | 2024-02-29 23:59:59.0000000 | 1
+  count 1
+SELECT CAST('yes' AS bit)
+  ? bit
+  error 245, 16: Conversion failed when converting the varchar value 'yes' to data type bit.
+SELECT CASE WHEN CAST(1 AS bit) = 'true' THEN 1 ELSE 0 END a, CASE WHEN CAST(1 AS bit) = 1 THEN 1 ELSE 0 END b, CASE WHEN CAST(1 AS bit) = 2 THEN 1 ELSE 0 END c
+  a int not null, b int not null, c int not null
+  | 1 | 1 | 0
+  count 1
+SELECT CASE WHEN 1.10 = '1.1' THEN 1 ELSE 0 END a, CASE WHEN 1.1e0 = '1.10' THEN 1 ELSE 0 END b, CASE WHEN 10 = '10 ' THEN 1 ELSE 0 END c, CASE WHEN 0.1e0 + 0.2e0 = 0.3e0 THEN 1 ELSE 0 END e, CASE WHEN CAST(0.1 AS real) = 0.1 THEN 1 ELSE 0 END f, CASE WHEN CAST(0.1 AS real) = CAST(0.1 AS float) THEN 1 ELSE 0 END g, CASE WHEN CAST(1.23 AS money) = 1.23 THEN 1 ELSE 0 END h, CASE WHEN CAST(1.23 AS money) = 1.23e0 THEN 1 ELSE 0 END i
+  a int not null, b int not null, c int not null, e int not null, f int not null, g int not null, h int not null, i int not null
+  | 1 | 1 | 1 | 0 | 1 | 0 | 1 | 1
+  count 1
+SELECT CASE WHEN t0 = s THEN 1 ELSE 0 END FROM moments
+  error 402, 16: The data types time and smalldatetime are incompatible in the equal to operator.
+SELECT CASE WHEN t0 < d7 THEN 1 ELSE 0 END FROM moments
+  error 402, 16: The data types time and datetime2 are incompatible in the less than operator.
+SELECT CASE WHEN t0 = da THEN 1 ELSE 0 END FROM moments
+  error 402, 16: The data types time and date are incompatible in the equal to operator.
+SELECT 1 FROM moments WHERE t0 IN (d)
+  error 402, 16: The data types time and datetime are incompatible in the equal to operator.
+SELECT 1 FROM moments WHERE d0 IN ('2024-02-29 23:59:59.4', '2024-02-29 23:59:58.6')
+  ? int not null
+  count 0
+SELECT 1 FROM moments WHERE d0 IN ('2024-02-29 23:59:59.0', '2024-02-29 23:59:58.6')
+  ? int not null
+  | 1
+  count 1
+SELECT 1 FROM moments WHERE d0 BETWEEN '2024-02-29 23:59:59.1' AND '2024-02-29 23:59:59.9'
+  ? int not null
+  count 0
+SELECT 1 FROM moments WHERE d2 IN (SELECT d FROM moments)
+  ? int not null
+  count 0
+SELECT 1 FROM moments WHERE d0 IN (SELECT CAST(d AS smalldatetime) FROM moments)
+  ? int not null
+  count 0
+SELECT 1 FROM moments a JOIN moments b ON a.d2 = b.d
+  ? int not null
+  count 0
+SELECT CASE d2 WHEN d THEN 1 ELSE 0 END, NULLIF(d2, d) n FROM moments
+  ? int not null, n datetime2(3)
+  | 0 | 2024-02-29 23:59:59.9970000
+  count 1
+SELECT COALESCE(d0, s) a, COALESCE(d2, s) b, COALESCE(d0, t7) c, COALESCE(s, t7) e, COALESCE(d, t7) f FROM moments
+  a datetime2(0), b datetime2(3), c datetime2(7), e smalldatetime, f datetime
+  | 2024-02-29 23:59:59.0000000 | 2024-02-29 23:59:59.9970000 | 2024-02-29 23:59:59.0000000 | 2024-02-29 23:59:00.000 | 2024-02-29 23:59:59.997
+  count 1
+SELECT COALESCE(d, '2024-01-01 10:00:00.1234567') FROM moments
+  ? datetime
+  | 2024-02-29 23:59:59.997
+  count 1
+SELECT CASE WHEN 1 = 0 THEN d2 ELSE '2024-01-01 10:00:00.1236' END a, CASE WHEN 1 = 0 THEN t0 ELSE '10:00:00.6' END b FROM moments
+  a datetime2(3), b time(0)
+  | 2024-01-01 10:00:00.1240000 | 10:00:01
+  count 1
+SELECT t0 a FROM moments UNION SELECT d FROM moments
+  a datetime
+  | 1900-01-01 23:59:59.000
+  | 2024-02-29 23:59:59.997
+  count 2
+SELECT d a FROM moments UNION SELECT s FROM moments
+  a datetime
+  | 2024-02-29 23:59:00.000
+  | 2024-02-29 23:59:59.997
+  count 2
+SELECT CASE WHEN GETDATE() > t0 THEN 1 ELSE 0 END FROM moments
+  error 402, 16: The data types datetime and time are incompatible in the greater than operator.
+SELECT LTRIM(CAST('2024-01-01' AS date)) a, LTRIM(CAST('2024-01-01' AS datetime)) b, LTRIM(CAST('2024-01-01' AS smalldatetime)) c, LTRIM(CAST('2024-01-01' AS datetime2)) d, LTRIM(CAST('2024-01-01' AS datetime2(0))) e, LTRIM(CAST('10:00' AS time)) f, LTRIM(CAST('10:00' AS time(0))) g, LTRIM(CAST('00000000-0000-0000-0000-000000000001' AS uniqueidentifier)) h
+  a varchar(40), b varchar(40), c varchar(40), d varchar(40), e varchar(40), f varchar(40), g varchar(40), h varchar(40)
+  | '2024-01-01' | 'Jan  1 2024 12:00AM' | 'Jan  1 2024 12:00AM' | '2024-01-01 00:00:00.0000000' | '2024-01-01 00:00:00' | '10:00:00.0000000' | '10:00:00' | '00000000-0000-0000-0000-000000000001'
+  count 1
+SELECT LEN(0x4100) a, LEN(CAST('2024-01-01' AS datetime)) b, LEN(1.50) c, LEN(CAST(1.5 AS money)) d, UPPER(CAST('2024-01-01' AS datetime)) e, REVERSE(123) f, LEN(1e0/3) g
+  a int, b int, c int, d int, e varchar(40), f varchar(12), g int
+  | 2 | 19 | 4 | 4 | 'JAN  1 2024 12:00AM' | '321' | 8
+  count 1
+SELECT CONVERT(varchar(30), CAST('10:11:12.5' AS time(1)), 0) a, CONVERT(varchar(30), CAST('10:11:12.5' AS time(1)), 8) b, CONVERT(varchar(30), CAST('10:11:12.5' AS time(1)), 100) c, CONVERT(varchar(30), CAST('10:11:12.5' AS time(1)), 109) d, CONVERT(varchar(30), CAST('10:11:12.5' AS time(1)), 114) e, CONVERT(varchar(30), CAST('10:11:12.5' AS time(1)), 120) f, CONVERT(varchar(30), CAST('10:11:12.5' AS time(1)), 121) g, CONVERT(varchar(30), CAST('10:11:12.5' AS time(1)), 126) h, CONVERT(varchar(30), CAST('10:11:12.5' AS time(1)), 113) i, CONVERT(varchar(30), CAST('10:11:12.5' AS time(1)), 127) j
+  a varchar(30), b varchar(30), c varchar(30), d varchar(30), e varchar(30), f varchar(30), g varchar(30), h varchar(30), i varchar(30), j varchar(30)
+  | '10:11AM' | '10:11:12' | '10:11AM' | '10:11:12.5AM' | '10:11:12.5' | '10:11:12' | '10:11:12.5' | '10:11:12.5' | '10:11:12.5' | '10:11:12.5'
+  count 1
+SELECT CONVERT(varchar(30), CAST('2024-02-29' AS date), 0) a, CONVERT(varchar(30), CAST('2024-02-29' AS date), 100) b, CONVERT(varchar(30), CAST('2024-02-29' AS date), 109) c, CONVERT(varchar(30), CAST('2024-02-29' AS date), 113) d, CONVERT(varchar(30), CAST('2024-02-29' AS date), 120) e, CONVERT(varchar(30), CAST('2024-02-29' AS date), 121) f, CONVERT(varchar(30), CAST('2024-02-29' AS date), 126) g, CONVERT(varchar(30), CAST('2024-02-29' AS date), 23) h, CONVERT(varchar(30), CAST('2024-02-29' AS date), 107) i
+  a varchar(30), b varchar(30), c varchar(30), d varchar(30), e varchar(30), f varchar(30), g varchar(30), h varchar(30), i varchar(30)
+  | 'Feb 29 2024' | 'Feb 29 2024' | 'Feb 29 2024' | '29 Feb 2024' | '2024-02-29' | '2024-02-29' | '2024-02-29' | '2024-02-29' | 'Feb 29, 2024'
+  count 1
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 1)
+  ? varchar(30)
+  error 8114, 16: Error converting data type time to varchar.
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 2)
+  ? varchar(30)
+  error 8114, 16: Error converting data type time to varchar.
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 3)
+  ? varchar(30)
+  error 8114, 16: Error converting data type time to varchar.
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 4)
+  ? varchar(30)
+  error 8114, 16: Error converting data type time to varchar.
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 5)
+  ? varchar(30)
+  error 8114, 16: Error converting data type time to varchar.
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 6)
+  ? varchar(30)
+  error 8114, 16: Error converting data type time to varchar.
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 7)
+  ? varchar(30)
+  error 8114, 16: Error converting data type time to varchar.
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 10)
+  ? varchar(30)
+  error 8114, 16: Error converting data type time to varchar.
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 11)
+  ? varchar(30)
+  error 8114, 16: Error converting data type time to varchar.
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 12)
+  ? varchar(30)
+  error 8114, 16: Error converting data type time to varchar.
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 101)
+  ? varchar(30)
+  error 8114, 16: Error converting data type time to varchar.
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 102)
+  ? varchar(30)
+  error 8114, 16: Error converting data type time to varchar.
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 103)
+  ? varchar(30)
+  error 8114, 16: Error converting data type time to varchar.
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 104)
+  ? varchar(30)
+  error 8114, 16: Error converting data type time to varchar.
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 105)
+  ? varchar(30)
+  error 8114, 16: Error converting data type time to varchar.
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 106)
+  ? varchar(30)
+  error 8114, 16: Error converting data type time to varchar.
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 107)
+  ? varchar(30)
+  error 8114, 16: Error converting data type time to varchar.
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 110)
+  ? varchar(30)
+  error 8114, 16: Error converting data type time to varchar.
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 111)
+  ? varchar(30)
+  error 8114, 16: Error converting data type time to varchar.
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 112)
+  ? varchar(30)
+  error 8114, 16: Error converting data type time to varchar.
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 23)
+  ? varchar(30)
+  error 8114, 16: Error converting data type time to varchar.
+SELECT CONVERT(varchar(30), CAST('2024-02-29' AS date), 8)
+  ? varchar(30)
+  error 8114, 16: Error converting data type date to varchar.
+SELECT CONVERT(varchar(30), CAST('2024-02-29' AS date), 24)
+  ? varchar(30)
+  error 8114, 16: Error converting data type date to varchar.
+SELECT CONVERT(varchar(30), CAST('2024-02-29' AS date), 108)
+  ? varchar(30)
+  error 8114, 16: Error converting data type date to varchar.
+SELECT CONVERT(varchar(30), CAST('2024-02-29' AS date), 14)
+  ? varchar(30)
+  error 281, 16: 14 is not a valid style number when converting from date to a character string.
+SELECT CONVERT(varchar(30), CAST('2024-02-29' AS date), 114)
+  ? varchar(30)
+  error 281, 16: 114 is not a valid style number when converting from date to a character string.
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 9) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 9) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 9) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 9) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 9) e
+  a varchar(40), b varchar(40), c varchar(40), d varchar(40), e varchar(40)
+  | 'Feb  9 2024  8:07:06:007AM' | 'Feb  9 2024  8:07:06.0050000PM' | 'Feb  9 2024 12:07:06AM' | 'Feb  9 2024 12:07:00:000PM' | 'Feb  9 2024  8:07:06:000PM'
+  count 1
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 13) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 13) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 13) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 13) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 13) e
+  a varchar(40), b varchar(40), c varchar(40), d varchar(40), e varchar(40)
+  | '09 Feb 2024 08:07:06:007' | '09 Feb 2024 20:07:06.0050000' | '09 Feb 2024 00:07:06' | '09 Feb 2024 12:07:00:000' | '09 Feb 2024 20:07:06:000'
+  count 1
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 20) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 20) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 20) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 20) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 20) e
+  a varchar(40), b varchar(40), c varchar(40), d varchar(40), e varchar(40)
+  | '2024-02-09 08:07:06' | '2024-02-09 20:07:06' | '2024-02-09 00:07:06' | '2024-02-09 12:07:00' | '2024-02-09 20:07:06'
+  count 1
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 21) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 21) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 21) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 21) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 21) e
+  a varchar(40), b varchar(40), c varchar(40), d varchar(40), e varchar(40)
+  | '2024-02-09 08:07:06.007' | '2024-02-09 20:07:06.0050000' | '2024-02-09 00:07:06' | '2024-02-09 12:07:00.000' | '2024-02-09 20:07:06.000'
+  count 1
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 22) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 22) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 22) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 22) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 22) e
+  a varchar(40), b varchar(40), c varchar(40), d varchar(40), e varchar(40)
+  | '02/09/24  8:07:06 AM' | '02/09/24  8:07:06 PM' | '02/09/24 12:07:06 AM' | '02/09/24 12:07:00 PM' | '02/09/24  8:07:06 PM'
+  count 1
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 24) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 24) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 24) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 24) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 24) e
+  a varchar(40), b varchar(40), c varchar(40), d varchar(40), e varchar(40)
+  | '08:07:06' | '20:07:06' | '00:07:06' | '12:07:00' | '20:07:06'
+  count 1
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 25) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 25) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 25) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 25) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 25) e
+  a varchar(40), b varchar(40), c varchar(40), d varchar(40), e varchar(40)
+  | '2024-02-09 08:07:06.007' | '2024-02-09 20:07:06.0050000' | '2024-02-09 00:07:06' | '2024-02-09 12:07:00.000' | '2024-02-09 20:07:06.000'
+  count 1
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 126) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 126) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 126) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 126) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 126) e
+  a varchar(40), b varchar(40), c varchar(40), d varchar(40), e varchar(40)
+  | '2024-02-09T08:07:06.007' | '2024-02-09T20:07:06.0050000' | '2024-02-09T00:07:06' | '2024-02-09T12:07:00' | '2024-02-09T20:07:06'
+  count 1
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 127) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 127) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 127) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 127) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 127) e
+  a varchar(40), b varchar(40), c varchar(40), d varchar(40), e varchar(40)
+  | '2024-02-09T08:07:06.007' | '2024-02-09T20:07:06.0050000' | '2024-02-09T00:07:06' | '2024-02-09T12:07:00' | '2024-02-09T20:07:06'
+  count 1
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 2) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 2) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 2) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 2) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 2) e
+  a varchar(40), b varchar(40), c varchar(40), d varchar(40), e varchar(40)
+  | '24.02.09' | '24.02.09' | '24.02.09' | '24.02.09' | '24.02.09'
+  count 1
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 3) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 3) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 3) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 3) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 3) e
+  a varchar(40), b varchar(40), c varchar(40), d varchar(40), e varchar(40)
+  | '09/02/24' | '09/02/24' | '09/02/24' | '09/02/24' | '09/02/24'
+  count 1
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 6) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 6) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 6) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 6) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 6) e
+  a varchar(40), b varchar(40), c varchar(40), d varchar(40), e varchar(40)
+  | '09 Feb 24' | '09 Feb 24' | '09 Feb 24' | '09 Feb 24' | '09 Feb 24'
+  count 1
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 7) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 7) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 7) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 7) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 7) e
+  a varchar(40), b varchar(40), c varchar(40), d varchar(40), e varchar(40)
+  | 'Feb 09, 24' | 'Feb 09, 24' | 'Feb 09, 24' | 'Feb 09, 24' | 'Feb 09, 24'
+  count 1
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 10) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 10) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 10) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 10) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 10) e
+  a varchar(40), b varchar(40), c varchar(40), d varchar(40), e varchar(40)
+  | '02-09-24' | '02-09-24' | '02-09-24' | '02-09-24' | '02-09-24'
+  count 1
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 11) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 11) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 11) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 11) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 11) e
+  a varchar(40), b varchar(40), c varchar(40), d varchar(40), e varchar(40)
+  | '24/02/09' | '24/02/09' | '24/02/09' | '24/02/09' | '24/02/09'
+  count 1
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 12) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 12) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 12) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 12) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 12) e
+  a varchar(40), b varchar(40), c varchar(40), d varchar(40), e varchar(40)
+  | '240209' | '240209' | '240209' | '240209' | '240209'
+  count 1
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 14) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 14) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 14) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 14) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 14) e
+  a varchar(40), b varchar(40), c varchar(40), d varchar(40), e varchar(40)
+  | '08:07:06:007' | '20:07:06.0050000' | '00:07:06' | '12:07:00:000' | '20:07:06:000'
+  count 1
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 23) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 23) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 23) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 23) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 23) e
+  a varchar(40), b varchar(40), c varchar(40), d varchar(40), e varchar(40)
+  | '2024-02-09' | '2024-02-09' | '2024-02-09' | '2024-02-09' | '2024-02-09'
+  count 1
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 105) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 105) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 105) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 105) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 105) e
+  a varchar(40), b varchar(40), c varchar(40), d varchar(40), e varchar(40)
+  | '09-02-2024' | '09-02-2024' | '09-02-2024' | '09-02-2024' | '09-02-2024'
+  count 1
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 106) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 106) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 106) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 106) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 106) e
+  a varchar(40), b varchar(40), c varchar(40), d varchar(40), e varchar(40)
+  | '09 Feb 2024' | '09 Feb 2024' | '09 Feb 2024' | '09 Feb 2024' | '09 Feb 2024'
+  count 1
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 107) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 107) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 107) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 107) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 107) e
+  a varchar(40), b varchar(40), c varchar(40), d varchar(40), e varchar(40)
+  | 'Feb 09, 2024' | 'Feb 09, 2024' | 'Feb 09, 2024' | 'Feb 09, 2024' | 'Feb 09, 2024'
+  count 1
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 110) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 110) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 110) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 110) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 110) e
+  a varchar(40), b varchar(40), c varchar(40), d varchar(40), e varchar(40)
+  | '02-09-2024' | '02-09-2024' | '02-09-2024' | '02-09-2024' | '02-09-2024'
+  count 1
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 111) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 111) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 111) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 111) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 111) e
+  a varchar(40), b varchar(40), c varchar(40), d varchar(40), e varchar(40)
+  | '2024/02/09' | '2024/02/09' | '2024/02/09' | '2024/02/09' | '2024/02/09'
+  count 1
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 113) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 113) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 113) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 113) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 113) e
+  a varchar(40), b varchar(40), c varchar(40), d varchar(40), e varchar(40)
+  | '09 Feb 2024 08:07:06:007' | '09 Feb 2024 20:07:06.0050000' | '09 Feb 2024 00:07:06' | '09 Feb 2024 12:07:00:000' | '09 Feb 2024 20:07:06:000'
+  count 1
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 114) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 114) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 114) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 114) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 114) e
+  a varchar(40), b varchar(40), c varchar(40), d varchar(40), e varchar(40)
+  | '08:07:06:007' | '20:07:06.0050000' | '00:07:06' | '12:07:00:000' | '20:07:06:000'
+  count 1
+SELECT CONVERT(varchar(40), CAST('2024-02-09 20:07:06.005' AS datetime2)) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.005' AS datetime2), 0) b, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.005' AS datetime2), 100) c, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.005' AS datetime), 0) d, CONVERT(varchar(40), CAST('2024-02-09' AS date)) e, CONVERT(varchar(40), CAST('20:07:06.005' AS time)) f, CONVERT(varchar(40), CAST('20:07:06.005' AS time), 0) g, TRY_CONVERT(varchar(40), CAST('20:07:06.005' AS time), 101) h
+  a varchar(40), b varchar(40), c varchar(40), d varchar(40), e varchar(40), f varchar(40), g varchar(40), h varchar(40)
+  | '2024-02-09 20:07:06.0050000' | 'Feb  9 2024  8:07PM' | 'Feb  9 2024  8:07PM' | 'Feb  9 2024  8:07PM' | '2024-02-09' | '20:07:06.0050000' | '8:07PM' | NULL
+  count 1
+SELECT CONVERT(varchar(40), CAST('00:07:06' AS time(0)), 0) a, CONVERT(varchar(40), CAST('12:07:06.123' AS time(3)), 9) b, CONVERT(varchar(40), CAST('01:07:06.123' AS time(3)), 14) c, CONVERT(varchar(40), CAST('01:07:06.100' AS time(3)), 126) d, CONVERT(varchar(40), CAST('01:07:06' AS time(0)), 109) e, CONVERT(varchar(40), CAST('01:07:06' AS time(3)), 126) f, CONVERT(varchar(40), CAST('01:07:06.1' AS time(3)), 13) g
+  a varchar(40), b varchar(40), c varchar(40), d varchar(40), e varchar(40), f varchar(40), g varchar(40)
+  | '12:07AM' | '12:07:06.123PM' | '01:07:06.123' | '01:07:06.100' | '1:07:06AM' | '01:07:06' | '01:07:06.100'
+  count 1
+SELECT CONVERT(varchar(40), CAST('01:07:06.1' AS time(3)), 9)
+  ? varchar(40)
+  | '1:07:06.100AM'
+  count 1
+SELECT CONVERT(varchar(40), CAST('01:07:06.1' AS time(3)), 13)
+  ? varchar(40)
+  | '01:07:06.100'
+  count 1
+SELECT CONVERT(varchar(40), CAST('01:07:06.1' AS time(3)), 20)
+  ? varchar(40)
+  | '01:07:06'
+  count 1
+SELECT CONVERT(varchar(40), CAST('01:07:06.1' AS time(3)), 21)
+  ? varchar(40)
+  | '01:07:06.100'
+  count 1
+SELECT CONVERT(varchar(40), CAST('01:07:06.1' AS time(3)), 22)
+  ? varchar(40)
+  | ' 1:07:06 AM'
+  count 1
+SELECT CONVERT(varchar(40), CAST('01:07:06.1' AS time(3)), 24)
+  ? varchar(40)
+  | '01:07:06'
+  count 1
+SELECT CONVERT(varchar(40), CAST('01:07:06.1' AS time(3)), 25)
+  ? varchar(40)
+  | '01:07:06.100'
+  count 1
+SELECT CONVERT(varchar(40), CAST('01:07:06.1' AS time(3)), 126)
+  ? varchar(40)
+  | '01:07:06.100'
+  count 1
+SELECT CONVERT(varchar(40), CAST('01:07:06.1' AS time(3)), 127)
+  ? varchar(40)
+  | '01:07:06.100'
+  count 1
+SELECT CONVERT(varchar(40), CAST('01:07:06.1' AS time(3)), 113)
+  ? varchar(40)
+  | '01:07:06.100'
+  count 1
+SELECT CONVERT(varchar(40), CAST('01:07:06.1' AS time(3)), 99)
+  ? varchar(40)
+  error 281, 16: 99 is not a valid style number when converting from time to a character string.
+SELECT CONVERT(varchar(40), CAST('01:07:06.1' AS time(3)), 200)
+  ? varchar(40)
+  error 281, 16: 200 is not a valid style number when converting from time to a character string.
+SELECT CONVERT(varchar(40), CAST('2024-02-09' AS date), 9)
+  ? varchar(40)
+  | 'Feb  9 2024'
+  count 1
+SELECT CONVERT(varchar(40), CAST('2024-02-09' AS date), 13)
+  ? varchar(40)
+  | '09 Feb 2024'
+  count 1
+SELECT CONVERT(varchar(40), CAST('2024-02-09' AS date), 20)
+  ? varchar(40)
+  | '2024-02-09'
+  count 1
+SELECT CONVERT(varchar(40), CAST('2024-02-09' AS date), 21)
+  ? varchar(40)
+  | '2024-02-09'
+  count 1
+SELECT CONVERT(varchar(40), CAST('2024-02-09' AS date), 22)
+  ? varchar(40)
+  | '02/09/24'
+  count 1
+SELECT CONVERT(varchar(40), CAST('2024-02-09' AS date), 24)
+  ? varchar(40)
+  error 8114, 16: Error converting data type date to varchar.
+SELECT CONVERT(varchar(40), CAST('2024-02-09' AS date), 25)
+  ? varchar(40)
+  | '2024-02-09'
+  count 1
+SELECT CONVERT(varchar(40), CAST('2024-02-09' AS date), 126)
+  ? varchar(40)
+  | '2024-02-09'
+  count 1
+SELECT CONVERT(varchar(40), CAST('2024-02-09' AS date), 127)
+  ? varchar(40)
+  | '2024-02-09'
+  count 1
+SELECT CONVERT(varchar(40), CAST('2024-02-09' AS date), 113)
+  ? varchar(40)
+  | '09 Feb 2024'
+  count 1
+SELECT CONVERT(varchar(40), CAST('2024-02-09' AS date), 99)
+  ? varchar(40)
+  error 281, 16: 99 is not a valid style number when converting from date to a character string.
+SELECT CONVERT(varchar(40), CAST('2024-02-09' AS date), 200)
+  ? varchar(40)
+  error 281, 16: 200 is not a valid style number when converting from date to a character string.
+SELECT CONVERT(varchar(40), CAST('2024-02-09' AS datetime), 99)
+  ? varchar(40)
+  error 281, 16: 99 is not a valid style number when converting from datetime to a character string.
+SELECT CONVERT(varchar(40), CAST('2024-02-09' AS datetime), 126); SELECT 1
+  ? varchar(40)
+  | '2024-02-09T00:00:00'
+  count 1
+  ? int not null
+  | 1
+  count 1
+SELECT CONVERT(varchar(40), CAST('10:00' AS time), 101); SELECT 1
+  ? varchar(40)
+  error 8114, 16: Error converting data type time to varchar.
+SELECT CONVERT(nvarchar(40), CAST('10:00' AS time(0)), 101)
+  ? nvarchar(40)
+  error 8114, 16: Error converting data type time to nvarchar.
+SELECT CONVERT(char(40), CAST('2024-02-09' AS date), 8)
+  ? char(40)
+  error 8114, 16: Error converting data type date to varchar.
+CREATE TABLE clocks (t time(3), d date, dt datetime, c char(4), n nchar(4), v varchar(6), w nvarchar(6)); INSERT INTO clocks VALUES ('10:11:12.5', '2024-02-29', '2024-02-29 10:11:12', 'ab', N'cd', 'ef', N'gh')
+  count 1
+SELECT c a FROM clocks UNION ALL SELECT n FROM clocks
+  a nchar(4)
+  | 'ab  '
+  | 'cd  '
+  count 2
+SELECT v a FROM clocks UNION ALL SELECT n FROM clocks
+  a nvarchar(6)
+  | 'ef'
+  | 'cd  '
+  count 2
+SELECT c a FROM clocks UNION ALL SELECT v FROM clocks
+  a varchar(6)
+  | 'ab  '
+  | 'ef'
+  count 2
+SELECT c + n a, c + v b, n + v e, c + c f, v + c g FROM clocks
+  a nchar(8), b varchar(10), e nvarchar(10), f char(8), g varchar(10)
+  | 'ab  cd  ' | 'ab  ef' | 'cd  ef' | 'ab  ab  ' | 'efab  '
+  count 1
+SELECT DATEPART(year, t) x FROM clocks
+  x int
+  error 9810, 16: The datepart year is not supported by date function datepart for data type time.
+SELECT DATEPART(year, d) x FROM clocks
+  x int
+  | 2024
+  count 1
+SELECT DATENAME(year, t) x FROM clocks
+  x nvarchar(30)
+  error 9810, 16: The datepart year is not supported by date function datename for data type time.
+SELECT DATEADD(year, 1, t) x FROM clocks
+  x time(3)
+  error 9810, 16: The datepart year is not supported by date function dateadd for data type time.
+SELECT DATEADD(year, 1, d) x FROM clocks
+  x date
+  | 2025-02-28 00:00:00.0000000
+  count 1
+SELECT DATEDIFF(year, t, t) x FROM clocks
+  x int
+  | 0
+  count 1
+SELECT DATEDIFF(year, d, d) x FROM clocks
+  x int
+  | 0
+  count 1
+SELECT DATEDIFF(year, d, dt) x FROM clocks
+  x int
+  | 0
+  count 1
+SELECT DATEPART(quarter, t) x FROM clocks
+  x int
+  error 9810, 16: The datepart quarter is not supported by date function datepart for data type time.
+SELECT DATEPART(quarter, d) x FROM clocks
+  x int
+  | 1
+  count 1
+SELECT DATENAME(quarter, t) x FROM clocks
+  x nvarchar(30)
+  error 9810, 16: The datepart quarter is not supported by date function datename for data type time.
+SELECT DATEADD(quarter, 1, t) x FROM clocks
+  x time(3)
+  error 9810, 16: The datepart quarter is not supported by date function dateadd for data type time.
+SELECT DATEADD(quarter, 1, d) x FROM clocks
+  x date
+  | 2024-05-29 00:00:00.0000000
+  count 1
+SELECT DATEDIFF(quarter, t, t) x FROM clocks
+  x int
+  | 0
+  count 1
+SELECT DATEDIFF(quarter, d, d) x FROM clocks
+  x int
+  | 0
+  count 1
+SELECT DATEDIFF(quarter, d, dt) x FROM clocks
+  x int
+  | 0
+  count 1
+SELECT DATEPART(month, t) x FROM clocks
+  x int
+  error 9810, 16: The datepart month is not supported by date function datepart for data type time.
+SELECT DATEPART(month, d) x FROM clocks
+  x int
+  | 2
+  count 1
+SELECT DATENAME(month, t) x FROM clocks
+  x nvarchar(30)
+  error 9810, 16: The datepart month is not supported by date function datename for data type time.
+SELECT DATEADD(month, 1, t) x FROM clocks
+  x time(3)
+  error 9810, 16: The datepart month is not supported by date function dateadd for data type time.
+SELECT DATEADD(month, 1, d) x FROM clocks
+  x date
+  | 2024-03-29 00:00:00.0000000
+  count 1
+SELECT DATEDIFF(month, t, t) x FROM clocks
+  x int
+  | 0
+  count 1
+SELECT DATEDIFF(month, d, d) x FROM clocks
+  x int
+  | 0
+  count 1
+SELECT DATEDIFF(month, d, dt) x FROM clocks
+  x int
+  | 0
+  count 1
+SELECT DATEPART(dayofyear, t) x FROM clocks
+  x int
+  error 9810, 16: The datepart dayofyear is not supported by date function datepart for data type time.
+SELECT DATEPART(dayofyear, d) x FROM clocks
+  x int
+  | 60
+  count 1
+SELECT DATENAME(dayofyear, t) x FROM clocks
+  x nvarchar(30)
+  error 9810, 16: The datepart dayofyear is not supported by date function datename for data type time.
+SELECT DATEADD(dayofyear, 1, t) x FROM clocks
+  x time(3)
+  error 9810, 16: The datepart dayofyear is not supported by date function dateadd for data type time.
+SELECT DATEADD(dayofyear, 1, d) x FROM clocks
+  x date
+  | 2024-03-01 00:00:00.0000000
+  count 1
+SELECT DATEDIFF(dayofyear, t, t) x FROM clocks
+  x int
+  | 0
+  count 1
+SELECT DATEDIFF(dayofyear, d, d) x FROM clocks
+  x int
+  | 0
+  count 1
+SELECT DATEDIFF(dayofyear, d, dt) x FROM clocks
+  x int
+  | 0
+  count 1
+SELECT DATEPART(day, t) x FROM clocks
+  x int
+  error 9810, 16: The datepart day is not supported by date function datepart for data type time.
+SELECT DATEPART(day, d) x FROM clocks
+  x int
+  | 29
+  count 1
+SELECT DATENAME(day, t) x FROM clocks
+  x nvarchar(30)
+  error 9810, 16: The datepart day is not supported by date function datename for data type time.
+SELECT DATEADD(day, 1, t) x FROM clocks
+  x time(3)
+  error 9810, 16: The datepart day is not supported by date function dateadd for data type time.
+SELECT DATEADD(day, 1, d) x FROM clocks
+  x date
+  | 2024-03-01 00:00:00.0000000
+  count 1
+SELECT DATEDIFF(day, t, t) x FROM clocks
+  x int
+  | 0
+  count 1
+SELECT DATEDIFF(day, d, d) x FROM clocks
+  x int
+  | 0
+  count 1
+SELECT DATEDIFF(day, d, dt) x FROM clocks
+  x int
+  | 0
+  count 1
+SELECT DATEPART(week, t) x FROM clocks
+  x int
+  error 9810, 16: The datepart week is not supported by date function datepart for data type time.
+SELECT DATEPART(week, d) x FROM clocks
+  x int
+  | 9
+  count 1
+SELECT DATENAME(week, t) x FROM clocks
+  x nvarchar(30)
+  error 9810, 16: The datepart week is not supported by date function datename for data type time.
+SELECT DATEADD(week, 1, t) x FROM clocks
+  x time(3)
+  error 9810, 16: The datepart week is not supported by date function dateadd for data type time.
+SELECT DATEADD(week, 1, d) x FROM clocks
+  x date
+  | 2024-03-07 00:00:00.0000000
+  count 1
+SELECT DATEDIFF(week, t, t) x FROM clocks
+  x int
+  | 0
+  count 1
+SELECT DATEDIFF(week, d, d) x FROM clocks
+  x int
+  | 0
+  count 1
+SELECT DATEDIFF(week, d, dt) x FROM clocks
+  x int
+  | 0
+  count 1
+SELECT DATEPART(iso_week, t) x FROM clocks
+  x int
+  error 9810, 16: The datepart iso_week is not supported by date function datepart for data type time.
+SELECT DATEPART(iso_week, d) x FROM clocks
+  x int
+  | 9
+  count 1
+SELECT DATENAME(iso_week, t) x FROM clocks
+  x nvarchar(30)
+  error 9810, 16: The datepart iso_week is not supported by date function datename for data type time.
+SELECT DATEADD(iso_week, 1, t) x FROM clocks
+  x time(3)
+  error 9810, 16: The datepart iso_week is not supported by date function dateadd for data type time.
+SELECT DATEADD(iso_week, 1, d) x FROM clocks
+  x date
+  error 9810, 16: The datepart iso_week is not supported by date function dateadd for data type date.
+SELECT DATEDIFF(iso_week, t, t) x FROM clocks
+  x int
+  error 9806, 16: The datepart iso_week is not supported by date function datediff.
+SELECT DATEDIFF(iso_week, d, d) x FROM clocks
+  x int
+  error 9806, 16: The datepart iso_week is not supported by date function datediff.
+SELECT DATEDIFF(iso_week, d, dt) x FROM clocks
+  x int
+  error 9806, 16: The datepart iso_week is not supported by date function datediff.
+SELECT DATEPART(weekday, t) x FROM clocks
+  x int
+  error 9810, 16: The datepart weekday is not supported by date function datepart for data type time.
+SELECT DATEPART(weekday, d) x FROM clocks
+  x int
+  | 5
+  count 1
+SELECT DATENAME(weekday, t) x FROM clocks
+  x nvarchar(30)
+  error 9810, 16: The datepart weekday is not supported by date function datename for data type time.
+SELECT DATEADD(weekday, 1, t) x FROM clocks
+  x time(3)
+  error 9810, 16: The datepart weekday is not supported by date function dateadd for data type time.
+SELECT DATEADD(weekday, 1, d) x FROM clocks
+  x date
+  | 2024-03-01 00:00:00.0000000
+  count 1
+SELECT DATEDIFF(weekday, t, t) x FROM clocks
+  x int
+  | 0
+  count 1
+SELECT DATEDIFF(weekday, d, d) x FROM clocks
+  x int
+  | 0
+  count 1
+SELECT DATEDIFF(weekday, d, dt) x FROM clocks
+  x int
+  | 0
+  count 1
+SELECT DATEPART(hour, t) x FROM clocks
+  x int
+  | 10
+  count 1
+SELECT DATEPART(hour, d) x FROM clocks
+  x int
+  error 9810, 16: The datepart hour is not supported by date function datepart for data type date.
+SELECT DATENAME(hour, t) x FROM clocks
+  x nvarchar(30)
+  | '10'
+  count 1
+SELECT DATEADD(hour, 1, t) x FROM clocks
+  x time(3)
+  | 11:11:12.5000000
+  count 1
+SELECT DATEADD(hour, 1, d) x FROM clocks
+  x date
+  error 9810, 16: The datepart hour is not supported by date function dateadd for data type date.
+SELECT DATEDIFF(hour, t, t) x FROM clocks
+  x int
+  | 0
+  count 1
+SELECT DATEDIFF(hour, d, d) x FROM clocks
+  x int
+  | 0
+  count 1
+SELECT DATEDIFF(hour, d, dt) x FROM clocks
+  x int
+  | 10
+  count 1
+SELECT DATEPART(minute, t) x FROM clocks
+  x int
+  | 11
+  count 1
+SELECT DATEPART(minute, d) x FROM clocks
+  x int
+  error 9810, 16: The datepart minute is not supported by date function datepart for data type date.
+SELECT DATENAME(minute, t) x FROM clocks
+  x nvarchar(30)
+  | '11'
+  count 1
+SELECT DATEADD(minute, 1, t) x FROM clocks
+  x time(3)
+  | 10:12:12.5000000
+  count 1
+SELECT DATEADD(minute, 1, d) x FROM clocks
+  x date
+  error 9810, 16: The datepart minute is not supported by date function dateadd for data type date.
+SELECT DATEDIFF(minute, t, t) x FROM clocks
+  x int
+  | 0
+  count 1
+SELECT DATEDIFF(minute, d, d) x FROM clocks
+  x int
+  | 0
+  count 1
+SELECT DATEDIFF(minute, d, dt) x FROM clocks
+  x int
+  | 611
+  count 1
+SELECT DATEPART(second, t) x FROM clocks
+  x int
+  | 12
+  count 1
+SELECT DATEPART(second, d) x FROM clocks
+  x int
+  error 9810, 16: The datepart second is not supported by date function datepart for data type date.
+SELECT DATENAME(second, t) x FROM clocks
+  x nvarchar(30)
+  | '12'
+  count 1
+SELECT DATEADD(second, 1, t) x FROM clocks
+  x time(3)
+  | 10:11:13.5000000
+  count 1
+SELECT DATEADD(second, 1, d) x FROM clocks
+  x date
+  error 9810, 16: The datepart second is not supported by date function dateadd for data type date.
+SELECT DATEDIFF(second, t, t) x FROM clocks
+  x int
+  | 0
+  count 1
+SELECT DATEDIFF(second, d, d) x FROM clocks
+  x int
+  | 0
+  count 1
+SELECT DATEDIFF(second, d, dt) x FROM clocks
+  x int
+  | 36672
+  count 1
+SELECT DATEPART(millisecond, t) x FROM clocks
+  x int
+  | 500
+  count 1
+SELECT DATEPART(millisecond, d) x FROM clocks
+  x int
+  error 9810, 16: The datepart millisecond is not supported by date function datepart for data type date.
+SELECT DATENAME(millisecond, t) x FROM clocks
+  x nvarchar(30)
+  | '500'
+  count 1
+SELECT DATEADD(millisecond, 1, t) x FROM clocks
+  x time(3)
+  | 10:11:12.5010000
+  count 1
+SELECT DATEADD(millisecond, 1, d) x FROM clocks
+  x date
+  error 9810, 16: The datepart millisecond is not supported by date function dateadd for data type date.
+SELECT DATEDIFF(millisecond, t, t) x FROM clocks
+  x int
+  | 0
+  count 1
+SELECT DATEDIFF(millisecond, d, d) x FROM clocks
+  x int
+  | 0
+  count 1
+SELECT DATEDIFF(millisecond, d, dt) x FROM clocks
+  x int
+  | 36672000
+  count 1
+SELECT DATEPART(microsecond, t) x FROM clocks
+  x int
+  | 500000
+  count 1
+SELECT DATEPART(microsecond, d) x FROM clocks
+  x int
+  error 9810, 16: The datepart microsecond is not supported by date function datepart for data type date.
+SELECT DATENAME(microsecond, t) x FROM clocks
+  x nvarchar(30)
+  | '500000'
+  count 1
+SELECT DATEADD(microsecond, 1, t) x FROM clocks
+  x time(3)
+  | 10:11:12.5000000
+  count 1
+SELECT DATEADD(microsecond, 1, d) x FROM clocks
+  x date
+  error 9810, 16: The datepart microsecond is not supported by date function dateadd for data type date.
+SELECT DATEDIFF(microsecond, t, t) x FROM clocks
+  x int
+  | 0
+  count 1
+SELECT DATEDIFF(microsecond, d, d) x FROM clocks
+  x int
+  | 0
+  count 1
+SELECT DATEDIFF(microsecond, d, dt) x FROM clocks
+  x int
+  error 535, 16: The datediff function resulted in an overflow. The number of dateparts separating two date/time instances is too large. Try to use datediff with a less precise datepart.
+SELECT DATEPART(nanosecond, t) x FROM clocks
+  x int
+  | 500000000
+  count 1
+SELECT DATEPART(nanosecond, d) x FROM clocks
+  x int
+  error 9810, 16: The datepart nanosecond is not supported by date function datepart for data type date.
+SELECT DATENAME(nanosecond, t) x FROM clocks
+  x nvarchar(30)
+  | '500000000'
+  count 1
+SELECT DATEADD(nanosecond, 1, t) x FROM clocks
+  x time(3)
+  | 10:11:12.5000000
+  count 1
+SELECT DATEADD(nanosecond, 1, d) x FROM clocks
+  x date
+  error 9810, 16: The datepart nanosecond is not supported by date function dateadd for data type date.
+SELECT DATEDIFF(nanosecond, t, t) x FROM clocks
+  x int
+  | 0
+  count 1
+SELECT DATEDIFF(nanosecond, d, d) x FROM clocks
+  x int
+  | 0
+  count 1
+SELECT DATEDIFF(nanosecond, d, dt) x FROM clocks
+  x int
+  error 535, 16: The datediff function resulted in an overflow. The number of dateparts separating two date/time instances is too large. Try to use datediff with a less precise datepart.
+SELECT YEAR(t) FROM clocks
+  ? int
+  error 9810, 16: The datepart year is not supported by date function datepart for data type time.
+SELECT MONTH(d), DAY(dt) FROM clocks
+  ? int, ? int
+  | 2 | 29
+  count 1
+SELECT DATEDIFF(day, t, d) FROM clocks
+  ? int
+  | 45349
+  count 1
+SELECT DATEDIFF(hour, t, dt) FROM clocks
+  ? int
+  | 1088376
+  count 1
+SELECT CAST('May 5 2024 5 PM' AS datetime) a, CAST('5 May 2024 5 PM' AS datetime) b, CAST('2-Jan-2024 2 PM' AS datetime) c, CAST('May 5 2024 5 PM' AS datetime2(0)) d, ISDATE('May 5 2024 5 PM') e, CAST('12 December 2012 12 AM' AS datetime) f, TRY_CAST('5 5 PM' AS datetime) g, TRY_CAST('May 5 5 PM' AS datetime) h, CAST('5 PM May 5 2024' AS datetime) i, CAST('05 May 2024 5 PM' AS datetime) j
+  a datetime, b datetime, c datetime, d datetime2(0), e int, f datetime, g datetime, h datetime, i datetime, j datetime
+  | 2024-05-05 17:00:00.000 | 2024-05-05 17:00:00.000 | 2024-01-02 14:00:00.000 | 2024-05-05 17:00:00.0000000 | 1 | 2012-12-12 00:00:00.000 | NULL | NULL | 2024-05-05 17:00:00.000 | 2024-05-05 17:00:00.000
+  count 1

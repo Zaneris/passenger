@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
+using Passenger.App.Packages;
 using Passenger.App.Unity;
 using Passenger.Core;
 using Passenger.Host;
@@ -23,6 +24,7 @@ public sealed class UnityTests : IDisposable
     public Task Unity_is_read_from_its_files_alone() => Cases.AllApartAsync<UnityTests>(
         ("A program is told as Unitys editor on its project or a player by its executables layout", test => test.A_program_is_told_as_Unitys_editor_on_its_project_or_a_player_by_its_executables_layout()),
         ("A project is found by its version file from any folder in it and its editor version read", test => test.A_project_is_found_by_its_version_file_from_any_folder_in_it_and_its_editor_version_read()),
+        ("An editor is found wherever Unity Hub says one is and once however many ways lead to it", test => test.An_editor_is_found_wherever_Unity_Hub_says_one_is_and_once_however_many_ways_lead_to_it()),
         ("Unitys versions are ordered as Unity releases them", test => test.Unitys_versions_are_ordered_as_Unity_releases_them()),
         ("The configuration Unity last compiled the editors code in is read from its compilation data with every read of its folder",
             test => test.The_configuration_Unity_last_compiled_the_editors_code_in_is_read_from_its_compilation_data_with_every_read_of_its_folder()),
@@ -41,7 +43,351 @@ public sealed class UnityTests : IDisposable
         ("A GameObjects property takes the typed editor its kind does and what it gives is set as the package sets it",
             test => test.A_GameObjects_property_takes_the_typed_editor_its_kind_does_and_what_it_gives_is_set_as_the_package_sets_it()),
         ("An assets main object or a prefabs root takes its files name written as Unity writes it",
-            test => test.An_assets_main_object_or_a_prefabs_root_takes_its_files_name_written_as_Unity_writes_it()));
+            test => test.An_assets_main_object_or_a_prefabs_root_takes_its_files_name_written_as_Unity_writes_it()),
+        ("A new script is written as Unitys template writes it in its root namespace with a meta of an id of its own",
+            test => test.A_new_script_is_written_as_Unitys_template_writes_it_in_its_root_namespace_with_a_meta_of_an_id_of_its_own()),
+        ("A platforms player is exported only where the editors build support builds it on CoreCLR and asked of the package as the export reads it",
+            test => test.A_platforms_player_is_exported_only_where_the_editors_build_support_builds_it_on_CoreCLR_and_asked_of_the_package_as_the_export_reads_it()),
+        ("A projects packages are listed from its manifest and lock file and a change writes its line alone",
+            test => test.A_projects_packages_are_listed_from_its_manifest_and_lock_file_and_a_change_writes_its_line_alone()),
+        ("A registry a pin and a tested package are written into the manifest where they stand", test => test.A_registry_a_pin_and_a_tested_package_are_written_into_the_manifest_where_they_stand()),
+        ("A login of Unitys goes only to the registry at the address it is kept for", test => test.A_login_of_Unitys_goes_only_to_the_registry_at_the_address_it_is_kept_for()),
+        ("A Git packages newer versions are its repositorys tags written as its own", test => test.A_Git_packages_newer_versions_are_its_repositorys_tags_written_as_its_own()),
+        ("A registrys answers are read as the npm protocol gives them and a version is offered only to an editor it takes",
+            test => test.A_registrys_answers_are_read_as_the_npm_protocol_gives_them_and_a_version_is_offered_only_to_an_editor_it_takes()));
+
+    /// <summary>A Unity 7 project's manifest as a person writes one (a registry's version, a folder, a tarball, a Git
+    /// repository, a module, two scoped registries, a comment), and its lock file as Unity wrote one: each package with its
+    /// version and where it comes from, those only others bring in with what brings them, the embedded one the project's own
+    /// whatever the manifest names; each package's registry its closest scope's, else Unity's; and a change of a line
+    /// written where it stands, one added after the last and one taken out with its line, every other character kept.</summary>
+    private Task A_projects_packages_are_listed_from_its_manifest_and_lock_file_and_a_change_writes_its_line_alone()
+    {
+        const string Manifest = """
+            {
+              // Kept as written.
+              "dependencies": {
+                "com.example.kit": "1.2.0",
+                "com.example.tools.physics": "file:../Physics",
+                "com.example.art": "file:../art-1.0.0.tgz",
+                "com.example.net": "https://git.example.com/net.git?path=/Package#v2.0.0",
+                "com.unity.modules.ui": "1.0.0",
+                "net.passenger-ide.unity": "1.0.0"
+              },
+              "scopedRegistries": [
+                { "name": "General", "url": "https://example.com/registry", "scopes": [ "com.example" ] },
+                { "name": "Physics", "url": "https://physics.example.com", "scopes": [ "com.example.tools.physics", "com.example.tools.phys" ] }
+              ]
+            }
+            """;
+        const string Lock = """
+            {
+              "dependencies": {
+                "com.example.kit": { "version": "1.2.3", "depth": 0, "source": "registry", "dependencies": { "com.example.core": "1.0.0" }, "url": "https://example.com/registry" },
+                "com.example.core": { "version": "1.0.4", "depth": 1, "source": "registry", "dependencies": {}, "url": "https://example.com/registry" },
+                "com.example.net": { "version": "https://git.example.com/net.git?path=/Package#v2.0.0", "depth": 0, "source": "git", "dependencies": {}, "hash": "1a2b3c" },
+                "com.unity.modules.ui": { "version": "1.0.0", "depth": 0, "source": "builtin", "dependencies": {} }
+              }
+            }
+            """;
+        (UnityManifest manifest, Words? problem) = UnityManifest.Read(Manifest);
+        Assert.Null(problem);
+        IReadOnlyList<UnityPackageEntry> listed = UnityPackageEntry.Of(manifest, UnityPackagesLock.Read(Lock), [("net.passenger-ide.unity", "1.0.0")]);
+        Assert.Equal<(string, string, UnityPackageSource, bool, string)>(
+        [
+            ("com.example.art", "file:../art-1.0.0.tgz", UnityPackageSource.LocalTarball, true, ""),
+            ("com.example.core", "1.0.4", UnityPackageSource.Registry, false, "com.example.kit"),
+            ("com.example.kit", "1.2.0", UnityPackageSource.Registry, true, ""),
+            ("com.example.net", "https://git.example.com/net.git?path=/Package#v2.0.0", UnityPackageSource.Git, true, ""),
+            ("com.example.tools.physics", "file:../Physics", UnityPackageSource.Local, true, ""),
+            ("com.unity.modules.ui", "1.0.0", UnityPackageSource.Builtin, true, ""),
+            ("net.passenger-ide.unity", "1.0.0", UnityPackageSource.Embedded, false, ""),
+        ], listed.Select(p => (p.Name, p.Version, p.Source, p.Direct, string.Join(",", p.BroughtBy))));
+        Assert.True(listed.Single(p => p.Name == "net.passenger-ide.unity") is { Transitive: false } && listed.Single(p => p.Name == "com.example.core").Transitive,
+            "An embedded package was read as one others bring in, or one others bring in as the project's own");
+        Assert.True(listed.Single(p => p.Name == "com.example.kit") is { Resolved: "1.2.3", Unresolved: false }
+            && listed.Where(p => p.Unresolved).Select(p => p.Name).SequenceEqual(["com.example.art", "com.example.tools.physics"]),
+            $"What Unity resolved above what the manifest asks for was read as unresolved, or what it has yet to resolve as resolved: {string.Join(", ", listed.Where(p => p.Unresolved).Select(p => p.Name))}");
+        // A package the manifest names no more: Unity has yet to take it and what only it brought out, which is listed no more.
+        (UnityManifest dropped, _) = UnityManifest.Read(UnityManifest.With(Manifest, "com.example.kit", null).Text!);
+        IReadOnlyList<UnityPackageEntry> after = UnityPackageEntry.Of(dropped, UnityPackagesLock.Read(Lock), [("net.passenger-ide.unity", "1.0.0")]);
+        Assert.True(!after.Any(p => p.Name is "com.example.kit" or "com.example.core") && UnityPackageEntry.Dropped(dropped, UnityPackagesLock.Read(Lock), []) == 1,
+            $"A package taken out of the manifest, or what only it brought in, is still listed: {string.Join(", ", after.Select(p => p.Name))}");
+        // One moved in the manifest is listed at what it asks for, unresolved until the lock file holds it so.
+        (UnityManifest moved, _) = UnityManifest.Read(UnityManifest.With(Manifest, "com.example.kit", "2.0.0").Text!);
+        Assert.True(UnityPackageEntry.Of(moved, UnityPackagesLock.Read(Lock), []).Single(p => p.Name == "com.example.kit") is { Version: "2.0.0", Resolved: "1.2.3", Unresolved: true },
+            "A package moved in the manifest is not listed at what it now asks for, unresolved");
+        Cases.Each<(string Name, string Registry)>(
+        [
+            ("com.example.kit", "https://example.com/registry"),
+            ("com.example.tools.physics", "https://physics.example.com"),
+            ("com.example.tools.physics.joints", "https://physics.example.com"),
+            ("com.example.tools.physicsx", "https://example.com/registry"),
+            ("com.examples", UnityManifest.UnityRegistry),
+            ("com.unity.timeline", UnityManifest.UnityRegistry),
+        ], row => Assert.True(manifest.RegistryOf(row.Name) == row.Registry, $"{row.Name} was taken from {manifest.RegistryOf(row.Name)}, not its closest scope's {row.Registry}"));
+        Assert.Equal("https://own.example.com", UnityManifest.Read("""{ "registry": "https://own.example.com", "dependencies": {} }""").Manifest.RegistryOf("com.unity.timeline"));
+        Assert.NotNull(UnityManifest.Read("[]").Problem);
+        Assert.NotNull(UnityManifest.Read("{ \"dependencies\": ").Problem);
+
+        Cases.Each<(string Name, string? Given, string Line, bool Kept)>(
+        [
+            ("com.example.kit", "1.3.0", "\"com.example.kit\": \"1.3.0\",", true),
+            ("com.unity.timeline", "1.8.13", "\"com.unity.timeline\": \"1.8.13\"", true),
+            ("com.example.art", null, "com.example.art", false),
+        ], row =>
+        {
+            (string? text, Words? unwritten) = UnityManifest.With(Manifest, row.Name, row.Given);
+            Assert.True(text is not null && unwritten is null, $"{row.Name} could not be set: {unwritten?.English}");
+            Assert.True(text.Contains(row.Line, StringComparison.Ordinal) == row.Kept && text.Contains("// Kept as written.", StringComparison.Ordinal)
+                && text.Split('\n').Length == Manifest.Split('\n').Length + (row.Given is null ? -1 : 0) + (manifest.Dependencies.Any(d => d.Name == row.Name) ? 0 : 1)
+                && UnityManifest.Read(text).Manifest.Dependencies.FirstOrDefault(d => d.Name == row.Name)?.Given == row.Given,
+                $"Setting {row.Name} to {row.Given ?? "nothing"} wrote:\n{text}");
+        });
+        return Task.CompletedTask;
+    }
+
+    /// <summary>A manifest's scoped registries changed one at a time, what a registry holds that Passenger doesn't know, a
+    /// comment and every other registry kept; and a package pinned and its tests loaded, both gone with the package, as Unity
+    /// resolves nothing of a manifest that pins a package it lacks.</summary>
+    private Task A_registry_a_pin_and_a_tested_package_are_written_into_the_manifest_where_they_stand()
+    {
+        const string Manifest = """
+            {
+              "dependencies": {
+                "com.example.kit": "1.2.0",
+                "com.example.art": "1.0.0"
+              },
+              "scopedRegistries": [
+                // The company's.
+                { "name": "General", "url": "https://example.com/registry", "scopes": [ "com.example" ], "overrideBuiltIns": true },
+                { "name": "Physics", "url": "https://physics.example.com", "scopes": [ "com.physics" ] }
+              ]
+            }
+            """;
+        IReadOnlyList<UnityScopedRegistry> had = UnityManifest.Read(Manifest).Manifest.Scoped;
+        string Named(string? text) => string.Join("; ", UnityManifest.Read(text ?? "[]").Manifest.Scoped.Select(r => $"{r.Name} {r.Url} {string.Join(",", r.Scopes)}"));
+        string changed = UnityManifest.WithRegistry(Manifest, had[0].At, had[0] with { Name = "Company", Scopes = ["com.example", "com.company"] }).Text!;
+        Assert.True(Named(changed) == "Company https://example.com/registry com.example,com.company; Physics https://physics.example.com com.physics"
+            && changed.Contains("overrideBuiltIns", StringComparison.Ordinal) && changed.Contains("// The company's.", StringComparison.Ordinal)
+            && changed.Contains("""{ "name": "Physics", "url": "https://physics.example.com", "scopes": [ "com.physics" ] }""", StringComparison.Ordinal),
+            $"A registry changed lost what the manifest held beside it:\n{changed}");
+        string added = UnityManifest.WithRegistry(Manifest, null, new UnityScopedRegistry("Tools", "https://tools.example.com", ["com.tools"])).Text!;
+        Assert.True(Named(added).EndsWith("; Tools https://tools.example.com com.tools", StringComparison.Ordinal) && added.StartsWith(Manifest[..Manifest.IndexOf("com.physics", StringComparison.Ordinal)], StringComparison.Ordinal),
+            $"A registry added changed those before it:\n{added}");
+        string gone = UnityManifest.WithRegistry(Manifest, had[1].At, null).Text!;
+        Assert.True(Named(gone) == "General https://example.com/registry com.example" && gone.Contains("overrideBuiltIns", StringComparison.Ordinal), $"A registry taken out took more with it:\n{gone}");
+        Assert.True(Named(UnityManifest.WithRegistry("{ }", null, had[0]).Text) == "General https://example.com/registry com.example", "A manifest naming no registry took none");
+        Assert.True(UnityManifest.WithRegistry("""{ "scopedRegistries": {} }""", null, had[0]) is { Text: null, Problem: not null }, "Registries that are no list were written over");
+
+        string pinned = UnityManifest.WithListed(Manifest, UnityManifest.PinnedMember, "com.example.kit", true).Text!;
+        pinned = UnityManifest.WithListed(pinned, UnityManifest.TestablesMember, "com.example.kit", true).Text!;
+        pinned = UnityManifest.WithListed(pinned, UnityManifest.TestablesMember, "com.example.art", true).Text!;
+        Assert.True(UnityManifest.WithListed(pinned, UnityManifest.PinnedMember, "com.example.kit", true).Text == pinned, "A package pinned already was pinned again");
+        UnityManifest read = UnityManifest.Read(pinned).Manifest;
+        Assert.True(read.Pinned.SequenceEqual(["com.example.kit"]) && read.Testables.SequenceEqual(["com.example.kit", "com.example.art"]), $"What was pinned and tested reads otherwise:\n{pinned}");
+        read = UnityManifest.Read(UnityManifest.With(pinned, "com.example.kit", null).Text!).Manifest;
+        Assert.True(read.Pinned.Count == 0 && read.Testables.SequenceEqual(["com.example.art"]), "A package taken out is still pinned, which Unity refuses the whole manifest for");
+        Assert.True(UnityManifest.Read(UnityManifest.With(pinned, "com.example.kit", "2.0.0").Text!).Manifest.Pinned.Count == 1, "A pinned package moved to another version is pinned no more");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The logins of an .upmconfig.toml as Unity documents one: each given as its kind says to requests of the registry
+    /// at its very address, and to no other host, port, scheme or registry of the host, nor to another server the registry
+    /// sends a request to.</summary>
+    private Task A_login_of_Unitys_goes_only_to_the_registry_at_the_address_it_is_kept_for()
+    {
+        UnityLogins logins = UnityLogins.Of("/home/person/.upmconfig.toml", """
+            [npmAuth."https://registry.example.com/company/"]
+            token = "a-token"
+            email = "person@example.com"
+            alwaysAuth = true
+
+            [npmAuth."http://localhost:4873"]
+            _auth = "cGVyc29uOnBhc3M="
+
+            [npmAuth."https://broken.example.com"]
+            token = "two words"
+
+            [other]
+            token = "no-login"
+            """);
+        Cases.Each<(string Registry, string? Asked, string? Given)>(
+        [
+            ("https://registry.example.com/company/", null, "Bearer a-token"),
+            ("https://REGISTRY.example.com/company/", null, "Bearer a-token"),
+            ("http://localhost:4873/", null, "Basic cGVyc29uOnBhc3M="),
+            ("https://registry.example.com/another/", null, null),
+            ("https://registry.example.com/companyx/", null, null),
+            ("https://registry.example.com/", null, null),
+            ("https://registry.example.com:8443/company/", null, null),
+            ("http://registry.example.com/company/", null, null),
+            ("https://registry.example.com.evil.example/company/", null, null),
+            ("https://registry.example.com@evil.example/company/", null, null),
+            ("https://registry.example.com/company/", "https://evil.example/company/kit", null),
+            ("https://broken.example.com/", null, null),
+        ], row =>
+        {
+            Uri registry = new(row.Registry);
+            using HttpRequestMessage request = new(HttpMethod.Get, row.Asked is { } asked ? new Uri(asked) : new Uri(registry, "com.example.kit"));
+            bool given = logins.Give(request, registry);
+            Assert.True(request.Headers.Authorization?.ToString() == row.Given && given == row.Given is not null,
+                $"A request of {request.RequestUri} for the registry {row.Registry} was given {(request.Headers.Authorization is null ? "no login" : "a login")}");
+        }, row => $"{row.Registry} {row.Asked}");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>A Git package's address apart (its repository, the folder in it kept, its revision), and what its repository's
+    /// tags offer it: those written as the tag it asks for, newest first, a prerelease only where asked; nothing newer for a
+    /// branch, a commit or a tag its maker moves.</summary>
+    private Task A_Git_packages_newer_versions_are_its_repositorys_tags_written_as_its_own()
+    {
+        string[] tags = ["v1.9.0", "v1.10.0", "v2.0.0-rc.1", "1.99.0", "kit/3.0.0", "nightly", "v1"];
+        Cases.Each<(string Given, bool Prerelease, string Repository, string Offered, string? Newer)>(
+        [
+            ("https://example.com/net.git?path=/Package#v1.9.0", false, "https://example.com/net.git", "v1.10.0 v1.9.0", "https://example.com/net.git?path=/Package#v1.10.0"),
+            ("https://example.com/net.git#v1.9.0", true, "https://example.com/net.git", "v2.0.0-rc.1 v1.10.0 v1.9.0", "https://example.com/net.git#v2.0.0-rc.1"),
+            ("git+ssh://git@example.com/net.git#kit/2.0.0", false, "ssh://git@example.com/net.git", "kit/3.0.0", "git+ssh://git@example.com/net.git#kit/3.0.0"),
+            ("git@example.com:net.git#v1.10.0", false, "git@example.com:net.git", "v1.10.0 v1.9.0", null),
+            ("https://example.com/net.git", false, "https://example.com/net.git", "1.99.0 v1.10.0 v1.9.0", null),
+            ("https://example.com/net.git#main", false, "https://example.com/net.git", "1.99.0 v1.10.0 v1.9.0", null),
+            ("https://example.com/net.git#v1", false, "https://example.com/net.git", "1.99.0 v1.10.0 v1.9.0", null),
+            ("https://example.com/net.git#0123456789abcdef0123456789abcdef01234567", false, "https://example.com/net.git", "1.99.0 v1.10.0 v1.9.0", null),
+        ], row =>
+        {
+            UnityGitAddress address = UnityGitAddress.Of(row.Given);
+            string? newer = address.Newer(tags, row.Prerelease) is { } tag ? address.At(tag) : null;
+            Assert.True(address.Repository == row.Repository && string.Join(' ', address.Offered(tags, row.Prerelease)) == row.Offered && newer == row.Newer,
+                $"{row.Given} asks {address.Repository}, is offered {string.Join(' ', address.Offered(tags, row.Prerelease))} and moved to {newer ?? "nothing"}");
+        }, row => $"{row.Given} {row.Prerelease}");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>A registry's answers as npm's protocol gives them (a package's document, a search, a listing of every
+    /// package), its versions newest first, and the newest version offered only to an editor its least version takes.</summary>
+    private Task A_registrys_answers_are_read_as_the_npm_protocol_gives_them_and_a_version_is_offered_only_to_an_editor_it_takes()
+    {
+        byte[] document = System.Text.Encoding.UTF8.GetBytes("""
+            {
+              "name": "com.example.kit", "dist-tags": { "latest": "1.10.0" },
+              "versions": {
+                "1.2.0": { "name": "com.example.kit", "version": "1.2.0", "unity": "2022.3", "description": "Old" },
+                "1.10.0": { "name": "com.example.kit", "version": "1.10.0", "unity": "7000.0", "displayName": "Kit", "description": "Tools for kits" },
+                "2.0.0-pre.1": { "name": "com.example.kit", "version": "2.0.0-pre.1", "unity": "7000.0" },
+                "1.11.0": { "name": "com.example.kit", "version": "1.11.0", "unity": "7000.1" }
+              }
+            }
+            """);
+        UnityPackageDocument? read = UnityRegistryAnswers.Document(document);
+        Assert.True(read is { Name: "com.example.kit", DisplayName: "Kit", Description: "Tools for kits", Latest: "1.10.0" }, $"The document read as {read}");
+        Assert.Equal(["1.11.0", "1.10.0", "1.2.0"], read.Offered(prerelease: false));
+        Assert.Equal(["2.0.0-pre.1", "1.11.0", "1.10.0", "1.2.0"], read.Offered(prerelease: true));
+        // Editors against the least Unity each version asks: an alpha of the line it names, a later line, an earlier one, one before all, none.
+        (string? Editor, bool Prerelease, string? Newest)[] offered = [("7000.0.0a9", false, "1.10.0"), ("7000.0.0a9", true, "2.0.0-pre.1"), ("7000.1.2f1", false, "1.11.0"), ("6000.3.1f1", false, "1.2.0"), ("2021.3.0f1", false, null), (null, false, "1.11.0")];
+        Cases.Each(offered, row => Assert.True(read.NewestFor(row.Editor, row.Prerelease) == row.Newest,
+            $"An editor of {row.Editor ?? "no known version"} was offered {read.NewestFor(row.Editor, row.Prerelease)}, not {row.Newest}"));
+        Assert.Null(UnityRegistryAnswers.Document("[]"u8.ToArray()));
+        IReadOnlyList<UnityRegistryPackage> found = UnityRegistryAnswers.Search("""
+            { "objects": [ { "package": { "name": "com.example.kit", "version": "1.10.0", "displayName": "Kit", "description": "Tools" } }, { "package": { "version": "1" } } ], "total": 2 }
+            """u8.ToArray());
+        Assert.Equal([new UnityRegistryPackage("com.example.kit", "1.10.0", "Kit", "Tools")], found);
+        IReadOnlyList<UnityRegistryPackage> all = UnityRegistryAnswers.All("""
+            { "_updated": 99, "com.example.kit": { "name": "com.example.kit", "description": "Tools for kits", "dist-tags": { "latest": "1.10.0" } },
+              "com.example.art": { "name": "com.example.art", "description": "Pictures" } }
+            """u8.ToArray(), "kit tools");
+        Assert.Equal([new UnityRegistryPackage("com.example.kit", "1.10.0", "com.example.kit", "Tools for kits")], all);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Unity 7's own files as they lie on a Mac with its Mac support alone (the variations it carries, the
+    /// modules Unity Hub lists beside it): its Mac player CoreCLR's, a module bringing a CoreCLR player named where it is not
+    /// installed, a platform whose modules name no CoreCLR refused, an installed one carrying IL2CPP alone refused naming it,
+    /// and an editor with no Hub list beside it naming no module; and the batch export's arguments as the package reads them.</summary>
+    private Task A_platforms_player_is_exported_only_where_the_editors_build_support_builds_it_on_CoreCLR_and_asked_of_the_package_as_the_export_reads_it()
+    {
+        IReadOnlyList<UnityModule> modules = UnityPlatforms.ReadModules("""
+            [{"id":"android","name":"Android Build Support","parent":""},{"id":"android-sdk-ndk-tools","name":"Android SDK & NDK Tools","parent":"android"},
+             {"id":"ios","name":"iOS Build Support","parent":""},{"id":"linux-il2cpp","name":"Linux Build Support (IL2CPP)","parent":""},
+             {"id":"linux-server","name":"Linux Dedicated Server Build Support","parent":""},{"id":"windows-coreclr","name":"Windows Build Support (CoreCLR)","parent":""},
+             {"id":"linux-coreclr","name":"Linux Build Support (CoreCLR)","parent":""},{"id":"mac-server-coreclr","name":"Mac Dedicated Server Build Support (CoreCLR)","parent":""},
+             {"id":"mac-il2cpp","name":"Mac Build Support (IL2CPP)","parent":""},{"id":"mac-server","name":"Mac Dedicated Server Build Support","parent":""},
+             {"id":"webgl","name":"Web Build Support","parent":""}]
+            """)!;
+        string[] mac = ["coreclr", "CoreCLRShared", "macos_arm64_player_development_coreclr", "macos_arm64_player_nondevelopment_coreclr"];
+        Cases.Each<(string Platform, string[]? Variations, IReadOnlyList<UnityModule>? Modules, UnityPlayerSupport Support, string? Named)>(
+        [
+            ("macOS", mac, modules, UnityPlayerSupport.Builds, null),
+            ("macOS Server", mac, modules, UnityPlayerSupport.NotInstalled, "Mac Dedicated Server Build Support (CoreCLR)"),
+            ("Windows", null, modules, UnityPlayerSupport.NotInstalled, "Windows Build Support (CoreCLR)"),
+            ("Linux", null, modules, UnityPlayerSupport.NotInstalled, "Linux Build Support (CoreCLR)"),
+            ("Linux Server", null, modules, UnityPlayerSupport.NoCoreClr, null),
+            ("Android", null, modules, UnityPlayerSupport.NoCoreClr, null),
+            ("Android", ["il2cpp"], modules, UnityPlayerSupport.OtherBackend, "IL2CPP"),
+            ("Linux", ["linux64_player_development_il2cpp"], modules, UnityPlayerSupport.OtherBackend, "IL2CPP"),
+            ("Windows Server", ["win64_server_development_coreclr"], modules, UnityPlayerSupport.Builds, null),
+            ("tvOS", null, modules, UnityPlayerSupport.NoCoreClr, null),
+            ("Windows", null, null, UnityPlayerSupport.Unlisted, null),
+        ], row =>
+        {
+            UnityPlatformSupport judged = UnityPlatforms.Judge(UnityPlatforms.Named(row.Platform)!, row.Variations, row.Modules);
+            string? named = judged.Module ?? (judged.Support == UnityPlayerSupport.OtherBackend ? string.Join(", ", judged.Backends) : null);
+            Assert.True(judged.Support == row.Support && named == row.Named, $"{row.Platform}'s player was judged {judged.Support} ({named}), where its editor's files say {row.Support} ({row.Named})");
+        }, row => $"{row.Platform} {string.Join(' ', row.Variations ?? [])}");
+        string project = Path.Combine(root, "Probe");
+        UnityPlatform server = UnityPlatforms.Named("macOS Server")!;
+        IReadOnlyList<string> export = UnityPlayers.ExportArguments(project, new UnityPlayerAsk(Path.Combine(project, "Out", "Probe.app"), server, ["Assets/B.unity", "Assets/A.unity"], Development: false));
+        Assert.True(export.SkipWhile(w => w != "-executeMethod").Skip(1).FirstOrDefault() == UnityPlayers.ExportMethod
+            && export.SkipWhile(w => w != "-passengerTarget").Skip(1).FirstOrDefault() == "StandaloneOSX" && export.Contains("-passengerServer") && export.Contains("-passengerRelease")
+            && export.Where((w, i) => i > 0 && export[i - 1] == "-passengerScene").SequenceEqual(["Assets/B.unity", "Assets/A.unity"]) && export.Contains("-nographics"),
+            $"A batch export, which opens no window, is asked as {string.Join(' ', export)}");
+        Assert.True(UnityPlayers.ExportArguments(project, new UnityPlayerAsk("/p/Probe.app")).SequenceEqual(UnityPlayers.BatchArguments(project, "/p/Probe.app")),
+            "A start's player of this machine is no longer built as its configuration builds it");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>A script New Item makes in a Unity project, as Unity 7's Create menu was seen to write one: its markers filled,
+    /// a line of white space marked to stay kept, the root namespace (an assembly definition's, else the project's Editor
+    /// settings') wrapping it with each line but the blank ones indented, the project's own template over Passenger's, in
+    /// "\n" lines with no mark before them; one for the editor alone in an Editor folder; its .meta two lines of an id of its
+    /// own; and the editor's arguments that make a project, cloned from a template, with nothing shown.</summary>
+    private Task A_new_script_is_written_as_Unitys_template_writes_it_in_its_root_namespace_with_a_meta_of_an_id_of_its_own()
+    {
+        string project = Path.Combine(root, "Orbit");
+        Directory.CreateDirectory(Path.Combine(project, "ProjectSettings"));
+        File.WriteAllText(Path.Combine(project, "ProjectSettings", "EditorSettings.asset"), "EditorSettings:\n  m_ProjectGenerationRootNamespace: Game\n");
+        string enemies = Directory.CreateDirectory(Path.Combine(project, "Assets", "Gameplay", "Enemies")).FullName;
+        File.WriteAllText(Path.Combine(project, "Assets", "Gameplay", "Gameplay.asmdef"), """{ "name": "Gameplay", "rootNamespace": "Orbit.Gameplay" }""");
+        Cases.Each<(string Folder, string Space)>([(Path.Combine(project, "Assets"), "Game"), (enemies, "Orbit.Gameplay")], row =>
+            Assert.True(UnityScripts.RootNamespace(project, row.Folder) == row.Space,
+                $"A script in {row.Folder} takes the root namespace '{UnityScripts.RootNamespace(project, row.Folder)}', not '{row.Space}', so Unity's own would differ"));
+        string template = UnityScripts.Own(UnityScriptKind.ScriptableObject);
+        Assert.Equal("using UnityEngine;\n\n[CreateAssetMenu(fileName = \"Stats\", menuName = \"Scriptable Objects/Stats\")]\npublic class Stats : ScriptableObject\n{\n    \n}\n",
+            UnityScripts.Text(template, "Stats", string.Empty));
+        Assert.Equal("using UnityEngine;\n\nnamespace Game\n{\n    [CreateAssetMenu(fileName = \"Stats\", menuName = \"Scriptable Objects/Stats\")]\n    public class Stats : ScriptableObject\n    {\n    \n    }\n}\n",
+            UnityScripts.Text(template, "Stats", "Game"));
+        Assert.Contains("[CustomEditor(typeof(Ship))]\npublic class ShipEditor : Editor", UnityScripts.Text(UnityScripts.Own(UnityScriptKind.Editor), "ShipEditor", string.Empty), StringComparison.Ordinal);
+        Directory.CreateDirectory(Path.Combine(project, "Assets", UnityScripts.TemplatesFolder));
+        File.WriteAllText(Path.Combine(project, "Assets", UnityScripts.TemplatesFolder, "81-C# Script-NewMonoBehaviourScript.cs.txt"), "// #SCRIPTNAME#, the team's own\r\n");
+        Assert.Equal("// Ship, the team's own\n", UnityScripts.Text(UnityScripts.TemplateOf(UnityScriptKind.MonoBehaviour, project, null), "Ship", "Game"));
+        string assets = Path.Combine(project, "Assets");
+        Cases.Each<(string Folder, string To)>(
+        [
+            (Path.Combine(assets, "Scripts"), Path.Combine(assets, "Scripts", "Editor")),
+            (Path.Combine(assets, "Editor"), Path.Combine(assets, "Editor")),
+            (Path.Combine(assets, "Editor", "Tools"), Path.Combine(assets, "Editor", "Tools")),
+            (Path.Combine(assets, "LevelEditor"), Path.Combine(assets, "LevelEditor", "Editor")),
+            (assets, Path.Combine(assets, "Editor")),
+        ], row => Assert.True(UnityScripts.EditorFolderIn(project, row.Folder) == row.To,
+            $"An editor script made in {row.Folder} goes in {UnityScripts.EditorFolderIn(project, row.Folder)}, not {row.To}, so a player build takes in code of the editor's"));
+        Assert.True(UnityScripts.ForEditorAlone(UnityScriptKind.Editor) && UnityScripts.ForEditorAlone(UnityScriptKind.EditorWindow)
+            && !UnityScripts.ForEditorAlone(UnityScriptKind.MonoBehaviour) && !UnityScripts.ForEditorAlone(UnityScriptKind.ScriptableObject),
+            "Only the custom Editor and EditorWindow are scripts for the editor alone");
+        Assert.Matches("^fileFormatVersion: 2\\nguid: [0-9a-f]{32}$", CompanionFiles.UnityMade(new Random(7)));
+        Assert.NotEqual(CompanionFiles.UnityMade(new Random(7)), CompanionFiles.UnityMade(new Random(8)));
+        Assert.Equal(["-createProject", project, "-cloneFromTemplate", "urp.tgz", "-batchmode", "-nographics", "-quit", "-logFile", "made.log"],
+            UnityNewProjects.Arguments(project, "urp.tgz", "made.log"));
+        return Task.CompletedTask;
+    }
 
     /// <summary>The object a Unity asset's file names takes the file's name as Unity 7's rename gives it, its m_Name written as
     /// Unity wrote each of these: a native asset's main object (its .meta's mainObjectFileID), a prefab's root GameObject (its
@@ -182,6 +528,8 @@ public sealed class UnityTests : IDisposable
             ("""Passenger's player: {"program":""", null),
         ], row => Assert.True(UnityPlayers.ReadLine(row.Line) == row.Read, $"'{row.Line}' was read as {UnityPlayers.ReadLine(row.Line)?.ToString() ?? "no player"}"),
             row => row.Line);
+        Assert.True(UnityPlayers.RefusalIn("UnityEngine.Debug:LogError - Passenger's player was not built: Scenes are missing")?.English == "Scenes are missing"
+            && UnityPlayers.RefusalIn("""Passenger's player: {"program":"/p/Probe.exe","backend":"CoreCLR"}""") is null, "The package's refusal of a batch build was misread");
         Assert.True(new UnityPlayerBuilt("p", "CoreCLR").Debuggable && !new UnityPlayerBuilt("p", "IL2CPP").Debuggable, "A player's backend is misjudged for the debugger");
         string log = Path.Combine(root, "editor.log");
         Assert.True(UnityEditors.LogOf(["Unity", "-projectPath", project, "-logFile", log]) == log, "An editor's -logFile is not the log followed");
@@ -244,6 +592,62 @@ public sealed class UnityTests : IDisposable
             Assert.True(told == row.Told, $"{row.Path} {string.Join(' ', row.Words)} was told as {told?.ToString() ?? "no Unity program"}, not "
                 + $"{row.Told?.ToString() ?? "none"}, so Attach to Process names it wrongly and its user code is misjudged");
         }, row => $"{PathNames.Relative(root, row.Path)} {string.Join(' ', row.Words)}");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The editors of a machine whose person had Unity Hub install them in a folder of their own and added others from
+    /// elsewhere (by its executable, its folder and, on macOS, its app; in the list an earlier Hub kept too), one of them
+    /// both ways: each found once by the version Unity Hub gives it, the one gone from the disk, the one named by no whole
+    /// path and an item that is no editor passed over. A Hub whose files don't read, or that never wrote any, leaves the
+    /// editors in the usual folder.</summary>
+    private Task An_editor_is_found_wherever_Unity_Hub_says_one_is_and_once_however_many_ways_lead_to_it()
+    {
+        string usual = Path.Combine(root, "Usual"), chosen = Path.Combine(root, "Chosen"), hub = Path.Combine(root, "UnityHub");
+        (string Chosen, string Usual, string Added, string Earlier, string Older, string Gone) unity = ("7000.0.0b2", "7000.0.0b1", "7000.0.0a23", "6000.3.1f1", "6000.0.9f1", "7000.1.0a1");
+        string Installed(string folder)
+        {
+            string editor = Executable(UnityEditors.ExecutableIn(folder));
+            if (!OperatingSystem.IsWindows())
+            {
+                File.SetUnixFileMode(editor, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            }
+            return editor;
+        }
+        Installed($"Usual/{unity.Usual}");
+        string both = Installed($"Chosen/{unity.Chosen}");
+        string byExecutable = Installed("Elsewhere/Unity 7");
+        Installed("Elsewhere/Older");
+        string app = OperatingSystem.IsMacOS() ? Path.Combine(root, "Elsewhere", "Older", "Unity.app") : Path.Combine(root, "Elsewhere", "Older");
+        Installed($"Elsewhere/{unity.Earlier}");
+        Directory.CreateDirectory(hub);
+        File.WriteAllText(Path.Combine(hub, UnityHub.InstallFolderFile), System.Text.Json.JsonSerializer.Serialize(chosen));
+        File.WriteAllText(Path.Combine(hub, UnityHub.ListFile), System.Text.Json.JsonSerializer.Serialize(new
+        {
+            schema_version = "v2",
+            data = new object[]
+            {
+                new { version = unity.Chosen, location = new[] { both }, manual = false },
+                new { version = unity.Added, location = new[] { Path.Combine(root, "Gone", "Unity"), byExecutable }, manual = true },
+                new { version = unity.Older, location = new[] { app }, manual = true },
+                new { version = unity.Gone, location = new[] { Path.Combine(root, "Gone", "Unity") }, manual = true },
+                new { version = unity.Gone, location = new[] { "Elsewhere/Older" }, manual = true },
+                unity.Gone,
+            },
+        }));
+        File.WriteAllText(Path.Combine(hub, UnityHub.EarlierListFile), System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object>
+        {
+            [unity.Earlier] = new { version = unity.Earlier, location = new[] { Path.Combine(root, "Elsewhere", unity.Earlier) }, manual = true },
+        }));
+        string Found(params string[] hubs) => string.Join(", ", UnityEditors.Installed([usual], hubs).Select(e => e.Version));
+        string found = Found(hub, Path.Combine(root, "NoHub"));
+        Assert.True(found == $"{unity.Chosen}, {unity.Usual}, {unity.Added}, {unity.Earlier}, {unity.Older}",
+            $"The editors Unity Hub installed and was given were read as {found}, so a project opened with one of the others is told its Unity is missing");
+        Assert.True(UnityEditors.Installed([usual], [hub]).First(e => e.Version == unity.Added).Executable == byExecutable,
+            "An editor added to Unity Hub is started by another program than the one the Hub names");
+        File.WriteAllText(Path.Combine(hub, UnityHub.InstallFolderFile), "\"\"");
+        File.WriteAllText(Path.Combine(hub, UnityHub.ListFile), "{ \"data\": [");
+        File.WriteAllText(Path.Combine(hub, UnityHub.EarlierListFile), "[]");
+        Assert.True(Found(hub) == unity.Usual, $"With a list of Unity Hub's that doesn't read, the editors were read as {Found(hub)}, not the one in its usual folder");
         return Task.CompletedTask;
     }
 
@@ -538,7 +942,7 @@ public sealed class UnityTests : IDisposable
         """;
 
     /// <summary>The stand-in, compiled against the Roslyn this run loads and loaded once.</summary>
-    private static readonly Lazy<DiagnosticAnalyzer> Unused = new(() =>
+    internal static readonly Lazy<DiagnosticAnalyzer> Unused = new(() =>
     {
         ImmutableArray<MetadataReference> references = PlatformReferences.System
             .Add(PlatformReferences.FromAssembly(typeof(DiagnosticAnalyzer).Assembly))

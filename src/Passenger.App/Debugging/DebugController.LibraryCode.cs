@@ -67,7 +67,7 @@ public sealed partial class DebugController
     /// <summary>A frame as it can be shown: one in a library's document on no disk read here downloaded through its Source
     /// Link, one the debugger gave no source given its assembly's decompiled one where <paramref name="resolve"/> (a frame
     /// the person chose), said while each lasts and why where it could not be; else as it is.</summary>
-    private async Task<DapStackFrame> LibraryFrameAsync(DebugSession session, DapStackFrame chosen, bool resolve)
+    private async Task<LiveFrame> LibraryFrameAsync(DebugSession session, LiveFrame chosen, bool resolve)
     {
         if (chosen.Source is { SourceLink: not null, Path: { } document } source && await FoundPaths.FileAsync(document) is null)
         {
@@ -87,7 +87,7 @@ public sealed partial class DebugController
         {
             try
             {
-                return await session.ResolveStackFrameAsync(chosen.Id);
+                return await session.ResolveStackFrameAsync(chosen);
             }
             catch (DapException error)
             {

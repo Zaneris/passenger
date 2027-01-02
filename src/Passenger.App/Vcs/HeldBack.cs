@@ -31,10 +31,11 @@ public sealed class HeldBack
     /// <summary>The repositories whose holds changed while holds are made together, each written once they are.</summary>
     private HashSet<string>? unwritten;
 
-    /// <summary>For a window keeping none of the folder's state, the file its state keeps the holds in, and that file's stamp
-    /// as last taken (<see cref="ReadAgainAsync"/>).</summary>
-    private string? keptElsewhere;
-    private (FileStamp? Stamp, bool Taken) takenElsewhere;
+    /// <summary>For a window keeping none of the folder's state, the store and the folder whose holds it reads
+    /// (<see cref="ProjectState.CommitOf"/>), and the file they were last taken from with its stamp then
+    /// (<see cref="ReadAgainAsync"/>); null for none taken yet.</summary>
+    private (string Root, string Folder)? keptElsewhere;
+    private (string File, FileStamp? Stamp)? takenElsewhere;
 
     /// <summary>The folder's documents from now on: what they kept taken first.</summary>
     public void Keep(StateDocument<CommitState> state)
@@ -44,13 +45,13 @@ public sealed class HeldBack
         Take(state.Value);
     }
 
-    /// <summary>For a window keeping none of the folder's state (an agent's own Passenger): the holds its state keeps in
-    /// <paramref name="file"/>, read now and again by <see cref="ReadAgainAsync"/>, nothing written there.</summary>
-    public void ReadFrom(string file)
+    /// <summary>For a window keeping none of the folder's state (an agent's own Passenger): the holds the store at
+    /// <paramref name="root"/> keeps for the folder, read now and again by <see cref="ReadAgainAsync"/>, nothing written there.</summary>
+    public void ReadFrom(string root, string folder)
     {
         UiThread.Check();
-        keptElsewhere = file;
-        takenElsewhere = default;
+        keptElsewhere = (root, folder);
+        takenElsewhere = null;
         IdeErrors.Observe(ReadAgainAsync());
     }
 
@@ -59,16 +60,20 @@ public sealed class HeldBack
     public async Task ReadAgainAsync()
     {
         UiThread.Check();
-        if (kept is not null || keptElsewhere is not { } file)
+        if (kept is not null || keptElsewhere is not { } elsewhere)
         {
             return;
         }
-        (FileStamp? stamp, CommitState? state) = await BackgroundWork.Run(() => (FileStamp.Of(file), StateDocument<CommitState>.KeptUnwritten(file)));
-        if (kept is not null || !ReferenceEquals(keptElsewhere, file) || takenElsewhere.Taken && takenElsewhere.Stamp == stamp)
+        ((string File, FileStamp? Stamp) read, CommitState? state) = await BackgroundWork.Run(() =>
+        {
+            (string file, KeptPaths? paths) = ProjectState.CommitOf(elsewhere.Root, elsewhere.Folder);
+            return ((file, FileStamp.Of(file)), StateDocument<CommitState>.KeptUnwritten(file, paths));
+        });
+        if (kept is not null || keptElsewhere != elsewhere || takenElsewhere == read)
         {
             return;
         }
-        takenElsewhere = (stamp, true);
+        takenElsewhere = read;
         held.Clear();
         Take(state ?? new CommitState());
     }
@@ -235,7 +240,16 @@ public sealed class HeldBack
             {
                 continue;
             }
-            FileDiff diff = await vcs.WorkingDiffAsync(path);
+            FileDiff diff;
+            try
+            {
+                diff = await vcs.WorkingDiffAsync(path);
+            }
+            catch (GitUnreadException)
+            {
+                // What it makes is not known: it keeps what it made as last read.
+                continue;
+            }
             IReadOnlyList<string> made = await BackgroundWork.Run(() => ChangesOf(diff, diff.Hunks));
             if (made.Count > 0 && Of(repository.Root, relative) is { Changes: null } still)
             {
@@ -245,10 +259,10 @@ public sealed class HeldBack
     }
 
     /// <summary>What is held back of a changed file as it stands, null where nothing is: the file whole (in a merge's commit,
-    /// which takes or leaves files whole, one held in part too), or the changes of it still held. A hold whose file changed
-    /// again after its change went holds only where that change came back, some of it, or for a file held whole one of the
-    /// changes it made (none read: by its path alone), else it ends; and changes held that the file no longer makes, the
-    /// same lines replaced by the same lines, are held no more.</summary>
+    /// one held in part too), or the changes of it still held. A hold whose file changed again after its change went holds
+    /// only where that change came back, some of it, or for a file held whole one it made (none read: by its path alone); a
+    /// change held that the file no longer makes, the same lines replaced by the same lines, is held no more. A
+    /// <see cref="GitUnreadException"/>, every hold kept, where git could not say what the last commit has of it.</summary>
     public async Task<HeldNow?> NowAsync(VcsController vcs, FileChange change, bool whole)
     {
         UiThread.Check();

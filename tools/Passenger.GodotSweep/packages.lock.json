@@ -10,13 +10,13 @@
       "passenger.core": {
         "type": "Project",
         "dependencies": {
-          "Microsoft.Diagnostics.NETCore.Client": "[0.2.750501, )"
+          "Microsoft.Diagnostics.NETCore.Client": "[0.2.756701, )"
         }
       },
       "passenger.text": {
         "type": "Project",
         "dependencies": {
-          "Passenger.Core": "[0.5.9, )"
+          "Passenger.Core": "[0.5.10, )"
         }
       },
       "passenger.workspace": {
@@ -24,8 +24,9 @@
         "dependencies": {
           "Cucumber.CucumberExpressions": "[17.1.0, )",
           "Gherkin": "[35.0.0, )",
-          "Passenger.Core": "[0.5.9, )",
-          "Passenger.Text": "[0.5.9, )"
+          "Passenger.Core": "[0.5.10, )",
+          "Passenger.Text": "[0.5.10, )",
+          "System.CodeDom": "[11.0.1, )"
         }
       },
       "Cucumber.CucumberExpressions": {
@@ -45,9 +46,15 @@
       },
       "Microsoft.Diagnostics.NETCore.Client": {
         "type": "CentralTransitive",
-        "requested": "[0.2.750501, )",
-        "resolved": "0.2.750501",
-        "contentHash": "XVOWyjoikpjTecPv8fYWspgNGhXtOeMX3K3wq9kXftU9U04V6IwCY4NQuVrY/BIBwmui6lF8z7pNP64cwFvUNQ=="
+        "requested": "[0.2.756701, )",
+        "resolved": "0.2.756701",
+        "contentHash": "CqdB8UBdwu/asClMCDGLlyGYV6oDF364tcbjFhYPTm9JObzInkWg+0JpOGxMwXxdbpWgQXWMLbmJWcM1lXX7yQ=="
+      },
+      "System.CodeDom": {
+        "type": "CentralTransitive",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "HmNWjxIvpzEZk4vURHjoR2bEEGRrwBuHxAvFpvIqM/2piBGAXa09667DVyMEAFwQ5iq7C5U995VvD1VG0W0ApQ=="
       }
     },
     "net11.0/linux-arm64": {},

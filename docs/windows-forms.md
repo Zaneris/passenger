@@ -12,9 +12,14 @@ its forms, its code and its Windows build stay as they are. The .NET SDK builds,
 </ItemGroup>
 ```
 
-It is for apps of .NET 10 and .NET 11. One for .NET 9 or older moves to .NET 10 first (`TargetFramework`); until then it builds for Windows as before.
+It is for apps of .NET 10 and .NET 11. One for .NET 9 or older moves to .NET 10 first (`TargetFramework`); until then it builds for Windows as before. Passenger's
+command below moves it, with its tests and with what Windows Forms has asked of a control's properties since .NET 9.
 
 Both go in the app's own project; its libraries need only `EnableWindowsTargeting`, which a `Directory.Build.props` can say for all.
+
+In Passenger, **Tools › Run Windows Forms Apps on macOS and Linux…** does it for a whole solution. It looks first and writes nothing: each project shows what would
+change in it, with its diff, and each place in the code that works only on Windows is listed with its line. What you agree to is one step, which one Undo takes back; the
+places stay in Problems until you have seen to them.
 
 ## What a publish makes
 
@@ -54,7 +59,7 @@ version put in the old one's place has all that the person entered:
 - What the app changed stays as it is, and what it left alone is the new version's. Where both have changed a file, the app's stays, and its log says where the new one lies.
 - What the app made stays, and what it deleted stays deleted.
 - A second copy of the app beside the first, such as your own publish beside the installed one, has a folder of its own: `Beside the app 2`. One that was moved keeps its
-  folder. Two different apps are told apart by `ApplicationId`, or else by their company and assembly name, so give an app one of the two.
+  folder. Two different apps are told apart by `ApplicationId`, or else by their company and assembly name, in whatever script, so give an app one of the two.
 
 What the app says of this, its folder among it, is in the terminal it is started from; started otherwise, it is in `passenger-forms.log` in the same folder of the person's.
 
@@ -73,12 +78,13 @@ An `.mdf` file SQL Server made is only read: put it in the project with *Copy to
 ## What works only on Windows
 
 Code that only Windows can run stays in the app and works there as before. A build for macOS or Linux names each such place with its line (warnings PWF1001 to PWF1401), and
-an editor offers a change for most: run it on Windows only, with another way elsewhere, or turn its button off there. Code already guarded by `OperatingSystem.IsWindows()`, or
-marked `[SupportedOSPlatform("windows")]`, isn't named. A call that is made all the same fails with an exception that says which it was, and the app goes on.
+an editor offers a change for most: run it on Windows only, with another way elsewhere, or turn its button off there. A timer turned off that
+way still runs once the app starts it later. Code already guarded by `OperatingSystem.IsWindows()`, or marked `[SupportedOSPlatform("windows")]`, isn't named. A call that is made all the same fails with an exception that says which it was, and the app goes on.
 
 | What an app uses | On macOS and Linux |
 | --- | --- |
-| Office, or another program through COM; ActiveX controls | isn't there. A project that references one by `COMReference` is built by Visual Studio alone, on Windows too, until it references the `Interop` assembly instead (PWF1004) |
+| Office, or another program through COM | isn't there. A project that references one by `COMReference` is built on Windows, by Passenger or Visual Studio; with `dotnet build` alone, and on macOS and Linux, once it references the `Interop` assembly instead (PWF1004) |
+| an ActiveX control on a form (a class derived from `AxHost`, as `aximp` and the designer write them) | isn't there, and its place on the form says which one is missing. The form opens, and the rest of it works. What the app calls of the control throws `AxHost.InvalidActiveXStateException`, and its events never come. A method of yours that catches the `COMException` as the control is made gets it, as on Windows, and shows what it likes instead. To ask beforehand: `Type.GetTypeFromProgID("WMPlayer.OCX") is null`, or `!OperatingSystem.IsWindows()` |
 | a DLL its vendor made for Windows | isn't loaded: bring the vendor's build for macOS and Linux with the app, where there is one. The functions of Windows' own that apps call by hand are mostly answered, and the build names those that aren't |
 | WPF beside Windows Forms (`UseWPF`, `ElementHost`) | the app is built for Windows alone (PWF0006) |
 | an Access or an Excel file through OLE DB | isn't opened. SQL Server LocalDB and other databases work |
@@ -93,6 +99,14 @@ marked `[SupportedOSPlatform("windows")]`, isn't named. A call that is made all 
 An app built for x86 alone (`PlatformTarget`) needs no change, unless it is so for a DLL of its vendor's. On Linux, both web controls need WebKitGTK 4.1 on the person's machine
 (`libwebkit2gtk-4.1-0` on Ubuntu and Debian); where it is missing, the control says so in its place.
 
+## Shortcuts
+
+On a Mac, a Ctrl shortcut of the app's is pressed with Command, and its menus show it so: `Ctrl+Shift+S` stands there as ⇧⌘S. Ctrl+Tab and Ctrl+F6 stay with Control. Text
+you give yourself (`ShortcutKeyDisplayString`) stands as you wrote it, and `KeysConverter` answers your code as on Windows. On Linux nothing changes.
+
+macOS keeps some keys for itself, ⇧⌘3 for one, so a Ctrl+Shift+3 never reaches the app there. An Alt shortcut goes by Option, but where a person writes in a text box, Option
+with a letter types a sign, as in every Mac app.
+
 ## Quitting
 
 On a Mac, Quit in the app's menu or the Dock, and Command with Q, ask the app's windows to close one after another, as their own close buttons do
@@ -100,7 +114,8 @@ On a Mac, Quit in the app's menu or the Dock, and Command with Q, ask the app's 
 app is told to end by `SIGTERM`, on macOS and Linux, all its windows are asked as at the end of a Windows session (`CloseReason.WindowsShutDown`), and one that refuses
 keeps the app. What your `Main` does after `Application.Run`, as saving settings, is done in each case: it has 30 seconds, after which the app is ended.
 
-An app started by `dotnet` stands in a Mac's Dock as "dotnet"; a published one is an app of its own.
+An app started by `dotnet` stands in a Mac's Dock as "dotnet"; a published one is an app of its own. Its picture there is your project's `ApplicationIcon` either way, or
+macOS' picture for any app where the project names none.
 
 ## Tests
 
@@ -177,6 +192,8 @@ xcrun stapler staple App.app
 ## Keys for the whole desktop
 
 `RegisterHotKey` works as on Windows on a Mac and in an X11 session: your app hears of the key whichever program is in front.
+On a Mac it is the key that the keyboard layout in use as your app asks has the letter or the digit on; one the person changes to later isn't followed until the app asks again.
+In an X11 session a key that locks (Caps Lock, Num Lock), and one that the keyboard doesn't have, reaches it only while one of its windows is in front.
 
 A Wayland desktop, as Ubuntu's is, gives such keys only once the person agrees. It asks them in a dialog of its own, once for all the keys your app has asked for as it
 starts, and they may choose others there; `WM_HOTKEY` still comes with your own id and key. Until they agree, and after a no, the keys reach your app while one of its
@@ -198,9 +215,22 @@ web views let no app answer for https itself, though, so there such a page has t
 - On Linux, a link pressed inside a frame opens in the whole page and not in the frame, where it leads to an address your app answers for.
 - What a page from the web itself asks for isn't told to your app: only the pages it answers for are, and what they ask for.
 
+Where a page is (`Source`, and that of a message) your app is told by the system's web view and never by the page, as on Windows. On Linux the web view doesn't say
+which frame opens a dialog: while the page has a frame of another site, `ScriptDialogOpening` gives an empty `Uri`.
+
 Cookies and `localStorage` work, and are still there when the app next starts: your app has the cookies in `Cookie` with each request, and sets them with `Set-Cookie`.
 It counts as a secure page on both systems, so `crypto.subtle` is there. The build says where your code shows such a page (`PWF1102`); once you have seen to it, a
 `NoWarn` for that id ends it.
 
 Texts, numbers, lists and objects that `ExecuteScriptAsync` gives your app of any page come as on Windows. One with a function in it doesn't on macOS: a list comes back as
 `{}`, and before macOS 27 an object does too. Have the script give `JSON.stringify(…)` of it, and the other values come.
+
+## A project that names a build for Windows
+
+A project that names a system of Windows' itself (`RuntimeIdentifier` win-x64) keeps it. Passenger runs such an app built for the system it is on; with the SDK alone,
+name yours: `dotnet run -r osx-arm64`, and `dotnet publish -r` as for any app. One for a processor alone (`PlatformTarget` x86) needs nothing.
+
+## Edits while it runs
+
+Passenger's Hot Reload applies an edit to the running app, and what the edited code calls goes to the package as it does in a build. `dotnet watch` applies its edits
+past the package: an edited method calls Windows itself until the next build, which Ctrl+R there makes, and the app says so as it starts.

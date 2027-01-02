@@ -400,7 +400,7 @@ public sealed class EngineChecksTests
         }
     }
 
-    /// <summary>An agent's code_actions on Compose's marker list Passenger's own fixes first, and apply_code_action makes one
+    /// <summary>An agent's code_fixes on Compose's marker list Passenger's own fixes first, and code_apply_fix makes one
     /// on the text as it stands, the file saved. Skipped without a Node.js too, since the agents' code tools serve a compose
     /// file through its YAML server.</summary>
     private void An_agent_lists_a_compose_files_own_fixes_first_and_applies_one_saved()
@@ -496,9 +496,9 @@ public sealed class EngineChecksTests
         Assert.Equal(asked.Text.LastIndexOf('"'), asked.Caret);
     }
 
-    /// <summary>An agent's code_actions on a service's name list the fixes of the connection strings its environment does
+    /// <summary>An agent's code_fixes on a service's name list the fixes of the connection strings its environment does
     /// not set first: the one its settings give at localhost, the ones never given (in Production, which the service sets,
-    /// appsettings.Development.json is not read), not the one its env_file sets; apply_code_action makes one on the text as
+    /// appsettings.Development.json is not read), not the one its env_file sets; code_apply_fix makes one on the text as
     /// it stands, the file saved, after the entry the file has. Skipped without a Node.js too, since the agents' code tools
     /// serve a compose file through its YAML server.</summary>
     private void An_agent_sets_a_connection_string_a_services_environment_never_sets_through_its_fix()
@@ -536,7 +536,7 @@ public sealed class EngineChecksTests
     /// in its own code too, where it reads each (GetConnectionString's name, a ConnectionStrings: key), the one its
     /// settings give at localhost more softly. Show Fixes and Refactorings on a read offers the compose file's fix first, one
     /// undo step there, the code left as it was, and the read's mark goes with the compose file's. An agent's
-    /// code_actions on a read lists the same fix first, and apply_code_action makes it, saved.</summary>
+    /// code_fixes on a read lists the same fix first, and code_apply_fix makes it, saved.</summary>
     private void A_services_reads_of_connection_strings_its_compose_environment_never_sets_are_marked_in_its_code_and_set_from_there()
     {
         Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
@@ -691,7 +691,7 @@ public sealed class EngineChecksTests
             IReadOnlyList<Passenger.App.Mcp.Finding> found = (IReadOnlyList<Passenger.App.Mcp.Finding>)Ui.Await(new Passenger.App.Mcp.PassengerTools(window).Diagnostics("other/compose.yaml"), "the diagnostics an agent asks for");
             Assert.Contains(found, f => f.Severity == "error" && f.Message == Said);
             Passenger.App.Mcp.Finding note = Assert.Single(found, f => f.Severity == "info");
-            Assert.Equal($"Checking it beyond the container engine needs the YAML language server: there is no Node.js at {missing}, which Settings | Languages and Frameworks | Web names",
+            Assert.Equal($"Checking it beyond the container engine needs the YAML language server: there is no Node.js at {missing}, which {PlacePath.Of("Settings", "Languages and Frameworks", "Web").English} names",
                 note.Message);
         }
         finally

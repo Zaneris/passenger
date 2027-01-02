@@ -148,7 +148,7 @@ internal sealed partial class CodeActions
     /// call changed, as one command.</summary>
     public Task<RefactorOutcome> ChangeSignatureAsync(OpenDocument document, int offset, Signature signature, string method, string returnType, IReadOnlyList<ParameterChange> parameters,
         Patience? patience = null) =>
-        MakeAsync(ActionTitles.ChangeSignature.TrimmedEnd('…'), document, offset,
+        MakeForUsesAsync(ActionTitles.ChangeSignature.TrimmedEnd('…'), document, offset,
             lsp => lsp.ExtensionAsync<Refactored>(Handlers.ChangeSignature, new SignatureChange(lsp.PlaceOf(offset), method, returnType, parameters)),
             files => AssistWords.SignatureChanged(Words.Verbatim(signature.Kind == "method" ? $"{signature.Container}.{method}" : signature.Container), files), patience);
 
@@ -168,7 +168,7 @@ internal sealed partial class CodeActions
 
     /// <summary>Move to Namespace: the type at an offset into this namespace, the files that use it following.</summary>
     public Task<RefactorOutcome> MoveTypeToNamespaceAsync(OpenDocument document, int offset, TypeSource type, string space, Patience? patience = null) =>
-        MakeAsync(AssistWords.MoveToNamespace, document, offset,
+        MakeForUsesAsync(AssistWords.MoveToNamespace, document, offset,
             lsp => lsp.ExtensionAsync<Refactored>(Handlers.MoveTypeToNamespace, new TypeToNamespace(lsp.PlaceOf(offset), space)),
             files => AssistWords.MovedToNamespace(Words.Verbatim(type.Kind), Words.Verbatim(type.Name), Words.Verbatim(space), files), patience);
 
@@ -182,6 +182,18 @@ internal sealed partial class CodeActions
             files => up
                 ? AssistWords.MembersPulledUp(members.Count, Words.Verbatim(hierarchy.Type), Words.Verbatim(hierarchy.Bases.FirstOrDefault(b => b.Id == target)?.Text ?? target))
                 : AssistWords.MembersPushedDown(members.Count, Words.Verbatim(hierarchy.Type), target.Split('\n').Length), patience);
+
+    /// <summary>As <see cref="MakeAsync(Words, OpenDocument, int, Func{LspDocument, Task{Refactored}}, Func{int, Words}, Patience?)"/>, a
+    /// refactoring that changes every use of the symbol at the offset, which says whose uses it did not reach.</summary>
+    private Task<RefactorOutcome> MakeForUsesAsync(Words name, OpenDocument document, int offset, Func<LspDocument, Task<Refactored>> ask, Func<int, Words> done, Patience? patience)
+    {
+        Words? without = null;
+        return MakeAsync(name, document, offset, async lsp =>
+        {
+            without = await lsp.DefinitionAsync(offset) is [{ } declared, ..] ? context.ChangedWithout(declared) : null;
+            return await ask(lsp);
+        }, files => With(done(files), without), patience);
+    }
 
     /// <summary>What Passenger's extension says is at the caret for a refactoring, with the file and the caret followed from
     /// now; null, said in the status bar, when the server cannot be asked.</summary>
@@ -307,6 +319,12 @@ internal sealed partial class CodeActions
         if (made.Problem is { } problem)
         {
             return RefactorOutcome.Refused(problem.Said);
+        }
+        made = await context.Languages.Pages.WithPagesAsync(made, asked);
+        if (context.CSharp?.Session?.Server.Feed is { } feed)
+        {
+            // What a web site's pages are written as is written anew of them.
+            made = made with { Changes = [.. made.Changes.Where(c => !feed.IsWritten(c.Path))] };
         }
         if (made.Changes.Count == 0)
         {

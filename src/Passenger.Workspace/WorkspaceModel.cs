@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using Passenger.Core;
 using Passenger.Host;
 
@@ -18,7 +20,7 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     /// <summary>The most folders searched for them, so a folder that is really a disk is not walked for minutes.</summary>
     private const int FolderLimit = 5_000;
 
-    /// <summary>The C# project the workspace was opened as: its one project, with no solution, whatever else its folder
+    /// <summary>The project the workspace was opened as: its one project, with no solution, whatever else its folder
     /// holds; named, or the folder's alone (<see cref="LoneProject"/>). Null for a folder or a solution.</summary>
     public string? ProjectFile { get; init; }
 
@@ -42,10 +44,64 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     /// when given none, which nothing is given for, where it maps each project as a build of it given nothing builds it.</summary>
     public BuildChoice? Build { get; init; }
 
+    /// <summary>The projects built to run on this system, by path, whatever build for Windows they name (<see cref="ProjectModel.BuiltToRunHere"/>):
+    /// the one a run starts, and as their code is read every one, so the code read is the program's; none for any other build.</summary>
+    public Func<string, bool>? RunsHere { get; init; }
+
+    /// <summary>What a project is given to run here over what it names itself; none for one built as it says.</summary>
+    private IReadOnlyDictionary<string, string> HereOf(string project) =>
+        RunsHere?.Invoke(project) == true && ForHere.GetValue(Projects, Unlike).TryGetValue(project, out IReadOnlyDictionary<string, string>? given) ? given : new Dictionary<string, string>();
+
+    /// <summary>What each project built otherwise to run here is given, kept with the projects it was read of, as each of many is asked in turn.</summary>
+    private static readonly ConditionalWeakTable<IReadOnlyList<ProjectModel>, Dictionary<string, IReadOnlyDictionary<string, string>>> ForHere = [];
+
+    private static Dictionary<string, IReadOnlyDictionary<string, string>> Unlike(IReadOnlyList<ProjectModel> projects) =>
+        projects.DistinctBy(p => p.Path, PathNames.Comparer).Select(p => (p.Path, Given: p.BuiltToRunHere())).Where(p => p.Given.Count > 0).ToDictionary(p => p.Path, p => p.Given, PathNames.Comparer);
+
     /// <summary>The global properties a project takes for <see cref="Build"/>, none for the configuration MSBuild takes.</summary>
-    public IReadOnlyDictionary<string, string> BuildPropertiesOf(string project) =>
-        Build is { } chosen ? chosen.PropertiesOf(project, PlatformsOf(project))
-            : new Dictionary<string, string>();
+    public IReadOnlyDictionary<string, string> BuildPropertiesOf(string project)
+    {
+        IReadOnlyDictionary<string, string> chosen = Build is { } build ? build.PropertiesOf(project, PlatformsOf(project)) : new Dictionary<string, string>();
+        return HereOf(project) is { Count: > 0 } here ? new Dictionary<string, string>(chosen.Concat(here), StringComparer.OrdinalIgnoreCase) : chosen;
+    }
+
+    /// <summary>The global properties MSBuild's own build of the solution gives each of its projects beside its configuration, which a
+    /// project's post-build steps and imports name files by; a filter's are its solution's. None with no solution, where many a
+    /// project asks whether they are empty and sets its own.</summary>
+    public IReadOnlyDictionary<string, string> SolutionProperties => Solution is not { } solution ? new Dictionary<string, string>() : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        [MSBuildNames.SolutionDir] = Path.GetDirectoryName(solution.Path)!.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar,
+        [MSBuildNames.SolutionPath] = solution.Path,
+        [MSBuildNames.SolutionName] = solution.Name,
+        [MSBuildNames.SolutionFileName] = Path.GetFileName(solution.Path),
+        [MSBuildNames.SolutionExt] = Path.GetExtension(solution.Path),
+    };
+
+    /// <summary>The properties a restore of a project, or of the solution, takes, for one given them by its environment: the build
+    /// configuration's (<see cref="BuildChoice.Restored"/>) and the solution's (<see cref="SolutionProperties"/>).</summary>
+    public IReadOnlyDictionary<string, string> RestoredWith => new Dictionary<string, string>(BuildChoice.Restored(Build).Concat(SolutionProperties), StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>A dotnet command that takes no property of its own (add package, ef), or restores what another names, given the
+    /// solution's by its environment, which MSBuild reads as properties.</summary>
+    public void GiveSolution(ProcessStartInfo start)
+    {
+        foreach ((string name, string value) in SolutionProperties)
+        {
+            start.Environment[name] = value;
+        }
+    }
+
+    /// <summary>Every global property a build of a project alone is given, as <see cref="BuildArgumentsFor"/> gives them, for what asks
+    /// what such a build reads: the solution's (<see cref="SolutionProperties"/>), then its own.</summary>
+    public IReadOnlyDictionary<string, string> GivenAlone(string project)
+    {
+        Dictionary<string, string> given = new(SolutionProperties, StringComparer.OrdinalIgnoreCase);
+        foreach ((string name, string value) in BuiltWith(project))
+        {
+            given[name] = value;
+        }
+        return given;
+    }
 
     /// <summary>The global properties a build of a project alone is given for <see cref="Build"/>, as <see cref="BuildArgumentsFor"/>
     /// gives them: its own (<see cref="BuildPropertiesOf"/>), and what the solution maps those it references to where the
@@ -59,7 +115,7 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     {
         if (Build is not { } chosen)
         {
-            return _ => new Dictionary<string, string>();
+            return HereOf;
         }
         List<SolutionBuilt> told = [.. projects.SelectMany(project => chosen.ToldOf(project, PlatformsOf(project), ReferencesOf)).Distinct()];
         return project =>
@@ -106,12 +162,22 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     }
 
     /// <summary>What a dotnet build of a target (the solution, a project, a program) is given for <see cref="Build"/>, a
-    /// project's with what the solution maps those it references to, as its projects reference each other; none for the
-    /// configuration MSBuild takes, or the folder itself. dotnet watch's (<paramref name="watched"/>) in its own words.</summary>
-    public IReadOnlyList<string> BuildArgumentsFor(string target, bool watched = false) =>
-        Build is not { } chosen || PathNames.Same(target, Folder) ? []
-        : chosen.ArgumentsFor(target, Solution is { } solution && PathNames.Same(solution.Path, target),
-            PlatformsOf(target), watched, ReferencesOf);
+    /// project's with what the solution maps those it references to, as its projects reference each other, and with the
+    /// solution's properties; none for the folder itself. dotnet watch's (<paramref name="watched"/>) in its own words.</summary>
+    public IReadOnlyList<string> BuildArgumentsFor(string target, bool watched = false) => [.. ConfigurationArgumentsFor(target, watched), .. OfSolutionFor(target, watched)];
+
+    /// <summary>What <see cref="Build"/> alone gives a target's build, none for the configuration MSBuild takes, or the folder itself:
+    /// for a command a person reads, which has the solution's properties by its environment.</summary>
+    public IReadOnlyList<string> ConfigurationArgumentsFor(string target, bool watched = false) =>
+        [
+            .. Build is not { } chosen || PathNames.Same(target, Folder) ? []
+                : chosen.ArgumentsFor(target, Solution is { } solution && PathNames.Same(solution.Path, target), PlatformsOf(target), watched, ReferencesOf),
+            .. HereOf(target).Select(p => PropertySwitch.Of(p.Key, p.Value, watched)),
+        ];
+
+    /// <summary>The solution's properties for a project's build; none for the solution's or the folder's own, which MSBuild gives them to.</summary>
+    private IEnumerable<string> OfSolutionFor(string target, bool watched = false) =>
+        IsSolution(target) || PathNames.Same(target, Folder) ? [] : SolutionProperties.Select(p => PropertySwitch.Of(p.Key, p.Value, watched));
 
     /// <summary>The projects a project references, as last evaluated; none for one not among <see cref="Projects"/>.</summary>
     public IReadOnlyList<string> ReferencesOf(string project) => Projects.FirstOrDefault(p => PathNames.Same(p.Path, project))?.ProjectReferences ?? [];
@@ -120,7 +186,7 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     /// else the configuration its build takes given none (<paramref name="builtAs"/>, as its evaluation says), which a
     /// publish given none would take Release in place of.</summary>
     public IReadOnlyList<string> PublishArgumentsFor(string project, string? builtAs) =>
-        BuildArgumentsFor(project) is { Count: > 0 } chosen ? chosen : builtAs is { Length: > 0 } ? ["-c", builtAs] : [];
+        [.. ConfigurationArgumentsFor(project) is { Count: > 0 } chosen ? chosen : builtAs is { Length: > 0 } ? ["-c", builtAs] : [], .. OfSolutionFor(project)];
 
     /// <summary>What it was opened as, which Recent Solutions keeps and reopens: the solution filter, the solution, the
     /// project, else the folder.</summary>
@@ -134,25 +200,32 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     /// <summary>A solution's extensions, and a solution filter's.</summary>
     private static readonly string[] SolutionExtensions = [".sln", ".slnx", SolutionFilter.Extension];
 
-    /// <summary>The extensions of a project file MSBuild evaluates as itself: a C#, F# or Visual Basic project's, and one of
-    /// MSBuild's alone (.proj).</summary>
-    private static readonly string[] ProjectExtensions = [".csproj", ".fsproj", ".vbproj", ".proj"];
+    /// <summary>The extensions of a project file MSBuild evaluates as itself: a C#, F# or Visual Basic project's, a database
+    /// project's, and one of MSBuild's alone (.proj).</summary>
+    private static readonly string[] ProjectExtensions = [".csproj", ".fsproj", ".vbproj", DatabaseProjects.Extension, ".proj"];
 
     /// <summary>The extensions of a file that opens as the workspace (<see cref="Opens"/>): a solution's, a solution
-    /// filter's and a C# project's.</summary>
+    /// filter's and a project's (<see cref="IsProject"/>).</summary>
     public static IReadOnlyList<string> OpenedExtensions => Opened;
 
-    private static readonly string[] Opened = [.. SolutionExtensions, CSharpProject];
+    /// <summary>The extensions of a project that opens as the workspace: one of .NET's languages, or a database's.</summary>
+    private static readonly string[] OpenedProjects = [CSharpProject, ".vbproj", ".fsproj", DatabaseProjects.Extension];
+
+    private static readonly string[] Opened = [.. SolutionExtensions, .. OpenedProjects];
 
     /// <summary>Whether a file opens as the workspace rather than in an editor: a solution (.sln, .slnx), a solution
-    /// filter (.slnf) or a C# project (.csproj).</summary>
+    /// filter (.slnf) or a project (<see cref="IsProject"/>).</summary>
     public static bool Opens(string path) => PathNames.HasExtension(path, Opened);
 
     /// <summary>Whether a file is a solution or a solution filter, either of which opens a solution.</summary>
     public static bool IsSolution(string path) => PathNames.HasExtension(path, SolutionExtensions);
 
-    /// <summary>Whether a file is a C# project, the one kind of project that opens as the workspace.</summary>
-    public static bool IsProject(string path) => Path.GetExtension(path).Equals(CSharpProject, StringComparison.OrdinalIgnoreCase);
+    /// <summary>Whether a file is a project that opens as the workspace, by itself or by its folder: one of .NET's
+    /// languages, C#, Visual Basic or F#, or a database project.</summary>
+    public static bool IsProject(string path) => PathNames.HasExtension(path, OpenedProjects);
+
+    /// <summary>Whether a file is a C# project, for what reads C# alone.</summary>
+    public static bool IsCSharpProject(string path) => PathNames.HasExtension(path, [CSharpProject]);
 
     private const string CSharpProject = ".csproj";
 
@@ -179,12 +252,15 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
         games.Clear();
         return (read is not null
             ? read.WithPrograms(Walk(folder, [.. read.Projects.Where(p => !p.IsProgram).Select(p => p.Folder)], games)) with { GodotGames = games }
-            : new WorkspaceModel(folder, null, [.. Walk(folder, null, games).Select(p => ProjectModel.Unevaluated(p, folder))]) { Unread = unread, NoSolution = none, GodotGames = games })
+            : new WorkspaceModel(folder, null, [.. Walk(folder, null, games).Select(p => ProjectModel.Unevaluated(p, folder))]) { Unread = unread, NoSolution = none, GodotGames = games }.AsSite(folder))
             .InUnity(folder);
     }
 
-    /// <summary>The C# project a folder opened with no solution or project named is opened as, as a person opening a project's
-    /// folder means: the one .csproj its top lists, where it lists no other; null for none or several. A project under it
+    /// <summary>The read with the web site the folder is, where it holds no project; it reads the disk.</summary>
+    private WorkspaceModel AsSite(string folder) => Projects.Count == 0 && WebSite.In(folder) is { } site ? this with { OwnSite = [site] } : this;
+
+    /// <summary>The project a folder opened with no solution or project named is opened as, as a person opening a project's
+    /// folder means: the one project (<see cref="IsProject"/>) its top lists, where it lists no other; null for none or several. A project under it
     /// makes it a folder again once its walk finds one (<see cref="Read"/>).</summary>
     public static string? LoneProject(IEnumerable<string> top) => top.Where(IsProject).Take(2).ToList() is [{ } alone] ? alone : null;
 
@@ -314,13 +390,14 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
                 stamped.Add(Stamps.File(path));
             }
         }
-        // A Docker Compose project is read as XML for its run configurations, a shared project for its files: neither loads.
+        // A Docker Compose project is read as XML for its run configurations, a shared project for its files: neither loads, nor does a setup project.
         if (path is not null && SolutionModel.Load(path, out unread) is { } solution)
         {
-            return new WorkspaceModel(folder, solution, [.. solution.Projects.Where(p => !IsComposeProject(p.Path) && !Workspace.SharedProjects.Is(p.Path))])
+            return new WorkspaceModel(folder, solution, [.. solution.Projects.Where(p => !IsComposeProject(p.Path) && !Workspace.SharedProjects.Is(p.Path) && !VisualStudioProjects.IsSetup(p.Path))])
             {
                 Filter = filter,
                 ReadFrom = stamped,
+                SetupProjects = [.. solution.Projects.Where(p => p.Exists && VisualStudioProjects.IsSetup(p.Path))],
             };
         }
         if (unread is not null)
@@ -329,6 +406,10 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
         }
         return null;
     }
+
+    /// <summary>The solution's setup projects (.vdproj), which nothing evaluates: found as it is read, as they are asked for at each
+    /// evaluation that lands and a walk of the solution costs every project of it.</summary>
+    public IReadOnlyList<ProjectModel> SetupProjects { get; init; } = [];
 
     /// <summary>The solution's shared projects (.shproj), each the home of the files its items file brings into the projects
     /// importing it (<see cref="Workspace.SharedProjects"/>).</summary>
@@ -339,10 +420,34 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     public IReadOnlyList<string> ComposeProjects => Solution is null ? []
         : [.. Solution.Projects.Where(p => p.Exists && IsComposeProject(p.Path)).Select(p => p.Path)];
 
+    /// <summary>The web sites of no project file: those the solution lists, or the folder itself where it holds no project and
+    /// is one (<see cref="WebSite.In"/>), as the read found it.</summary>
+    public IReadOnlyList<WebSite> WebSites => Solution is null ? OwnSite : [.. Solution.WebSites];
+
+    /// <summary>The web site the folder itself is; none where a solution or a project is there.</summary>
+    private IReadOnlyList<WebSite> OwnSite { get; init; } = [];
+
     /// <summary>The same workspace with each project as <paramref name="map"/> gives it: MSBuild's evaluation of it, in
     /// the solution's folders and in <see cref="Projects"/> alike.</summary>
     public WorkspaceModel WithProjects(Func<ProjectModel, ProjectModel> map) =>
         this with { Solution = Solution?.WithProjects(map), Projects = Projects.Select(map).ToArray() };
+
+    /// <summary>The same workspace, each project whose file's name another's has told apart from it (<see cref="ProjectModel.Apart"/>),
+    /// and no other.</summary>
+    public WorkspaceModel ToldApart()
+    {
+        Dictionary<string, string> apart = [];
+        foreach (IGrouping<string, string> named in Projects.Select(p => p.Path).GroupBy(p => Path.GetFileNameWithoutExtension(p), StringComparer.OrdinalIgnoreCase).Where(g => g.Skip(1).Any()))
+        {
+            foreach (string path in named)
+            {
+                // Two in one folder differ by their files' names.
+                apart[path] = NamesApart.Of(path, named, null, p => Path.GetFileNameWithoutExtension(p)) ?? Path.GetFileName(path);
+            }
+        }
+        return Projects.All(p => p.Apart == apart.GetValueOrDefault(p.Path)) ? this
+            : WithProjects(p => apart.GetValueOrDefault(p.Path) is var told && told == p.Apart ? p : p with { Apart = told });
+    }
 
     /// <summary>A folder without a solution read again through the projects found before: those still there, as quick as
     /// a solution's read. Only the walk finds those added since.</summary>
@@ -375,13 +480,14 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     /// <summary>The solution building the whole builds (<see cref="BuildTargets"/>), which gives each project the
     /// configuration and platform it maps it to; null where the whole is built project by project.</summary>
     public string? BuiltSolution(IReadOnlyList<ProjectModel> loaded) =>
-        Solution is not null && loaded.Count == Projects.Count && ComposeProjects.Count == 0 ? Solution.Path : null;
+        Solution is not null && loaded.Count == Projects.Count && ComposeProjects.Count == 0 && WebSites.Count == 0 ? Solution.Path : null;
 
     /// <summary>Whether a language server loaded from one has the other's projects: the same solution listing the same
-    /// projects, through the same filter of them if any, or the same projects without one. A server is told its solution
+    /// projects and web sites, through the same filter of them if any, or the same without one. A server is told its solution
     /// or projects once, when it starts, so other projects need a new server.</summary>
     public bool LoadsAs(WorkspaceModel other) =>
         Solution?.Path == other.Solution?.Path && Projects.Select(p => p.Path).SequenceEqual(other.Projects.Select(p => p.Path))
+        && WebSites.Select(s => s.Folder).SequenceEqual(other.WebSites.Select(s => s.Folder), PathNames.Comparer)
         && (Filter is null ? other.Filter is null : Filter.Keeps(other.Filter));
 
     /// <summary>The programs a read of the same folder has beyond this one's, when nothing else differs: the same solution
@@ -394,6 +500,10 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
             && read.Projects.Count == Projects.Count + added.Count;
         return kept && added.Count > 0 ? added : null;
     }
+
+    /// <summary>Every project file under a folder by its canonical path, whether or not a solution there holds it, those nearer the top first; a walk of the folder, so
+    /// off the window's thread.</summary>
+    public static IReadOnlyList<string> ProjectsUnder(string folder) => [.. Walk(folder, null, []).Where(IsProject).Select(PathNames.Canonical)];
 
     /// <summary>The project files and programs under a folder, those nearer the top first, as a walk for what projects build
     /// finds them (<see cref="FolderWalk"/>): hidden folders are version control's, IDEs' and tools' own (a worktree's copy
@@ -519,7 +629,7 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     /// cref="IsProgramFile"/>) or one a program references (<c>#:ref</c>). Its head is read, so more than a few are a worker's.</summary>
     public bool IsProgramNow(string path, IReadOnlyList<ProjectModel> projects) =>
         FolderWalk.Enters(Folder, PathNames.Below(Path.GetDirectoryName(path)!, Folder), built: true)
-        && File.Exists(path)
+        && RemoteVolume.FileThere(path)
         && !projects.Any(p => p.IsProgram ? !PathNames.Same(p.Path, path) && p.Holds(path) : PathNames.Within(path, p.Folder))
         && (IsProgramFile(path) || projects.Any(p => p.IsProgram && p.ProjectReferences.Contains(path, PathNames.Comparer)));
 

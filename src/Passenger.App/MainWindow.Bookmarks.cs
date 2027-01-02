@@ -21,13 +21,16 @@ public partial class MainWindow
         {
             bookmarksView = new(session.Bookmarks, (path, line) =>
                 Editors.Find(path) is { HoldsText: true } open && line < open.Text.Snapshot.LineCount ? open.Text.Snapshot.GetLineText(line) : string.Empty,
-                path => session.ProjectNameOf(path));
+                path => session.ProjectNameOf(path) is var project && project != ProjectSession.OfNoProject ? project : null, (path, line) => LinePlaces.WithLine(LinePlaces.OfFile(path, Folder), line));
             bookmarksView.GoToRequested += (_, bookmark) => NavigateTo(bookmark.Path, new TextPosition(bookmark.Line, 0));
             bookmarksView.ActionRequested += (_, action) => Request(action);
             return bookmarksView;
         }, Docking.ToolAnchor.LeftBottom)
         {
+            Purpose = ToolWindowPurposes.Bookmarks,
             Serves = ToolWindowServes.EveryFolder,
+            Comes = Docking.ToolWindowComes.WithBookmarks,
+            Leaves = Docking.ToolWindowLeaves.WithSession,
             Action = AppActions.ShowBookmarks,
             Menus = [new MenuPlace("Navigate/Bookmarks", 0, 3)],
         });

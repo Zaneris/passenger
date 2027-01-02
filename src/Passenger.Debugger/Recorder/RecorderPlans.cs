@@ -50,6 +50,7 @@ internal static class RecorderPlans
             region.Write8(blob + RecorderLayout.Plan.Count, (byte)shaped.Values.Length);
             region.Write8(blob + RecorderLayout.Plan.Return, (byte)shaped.Returned.Kind);
             region.Write8(blob + RecorderLayout.Plan.ReturnSize, shaped.Returned.Size);
+            region.Write8(blob + RecorderLayout.Plan.Wanted, (byte)module.Told(token));
             for (int i = 0; i < shaped.Values.Length; i++)
             {
                 region.Write8(blob + RecorderLayout.Plan.Values + 2 * i, (byte)shaped.Values[i].Kind);
@@ -92,6 +93,17 @@ internal static class RecorderPlans
         // Counted last, so the recorder finds a module only whole.
         region.Write32(RecorderLayout.Header.ModulesUsed, used + 1);
         return used;
+    }
+
+    /// <summary>Where the plan of the method of token <paramref name="token"/> of a planned module lies; null for a method not
+    /// recorded.</summary>
+    public static long? PlanOf(RecorderRegion region, uint module, int token)
+    {
+        long entry = (long)region.Read64(RecorderLayout.Header.ModulesOffset) + module * (long)RecorderLayout.Module.Size;
+        long plans = (long)region.Read64(RecorderLayout.Header.PlansOffset);
+        int row = token & 0x00FF_FFFF;
+        return row >= 1 && row <= region.Read32(entry + RecorderLayout.Module.Methods)
+            && region.Read32(plans + region.Read32(entry + RecorderLayout.Module.Index) + (row - 1) * 4L) is not 0 and uint plan ? plans + plan : null;
     }
 
     /// <summary>A planned module unloaded: its entry let go, so a module loaded where its image lay never takes its plan.</summary>
@@ -139,13 +151,10 @@ internal static class RecorderPlans
         {
             return 0;
         }
-        return reader.GetTypeDefinition(machine).GetFields().FirstOrDefault(field => reader.GetString(reader.GetFieldDefinition(field).Name) == BuilderField) is { IsNil: false } builder
+        return reader.GetTypeDefinition(machine).GetFields().FirstOrDefault(field => ModuleMetadataReader.BuilderFields.Contains(reader.GetString(reader.GetFieldDefinition(field).Name))) is { IsNil: false } builder
             ? MetadataTokens.GetToken(builder)
             : 0;
     }
-
-    /// <summary>The field the compiler keeps an async method's builder in.</summary>
-    private const string BuilderField = "<>t__builder";
 
     /// <summary>Whether a type is a struct or an enum: one deriving from System.ValueType or System.Enum.</summary>
     private static bool IsValueType(MetadataReader reader, TypeDefinitionHandle type)

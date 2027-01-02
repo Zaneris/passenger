@@ -23,9 +23,9 @@
         <note>Settings | General | Language: the choice that follows the system, naming the language it comes to in that language's own name.</note>
       </trans-unit>
       <trans-unit id="LanguageName">
-        <source>{language, select, en {English} de {German} es {Spanish} fr {French} hi {Hindi} it {Italian} ja {Japanese} pa {Punjabi} pt {Brazilian Portuguese} tr {Turkish} zh_Hans {Simplified Chinese} other {}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{language, select, en {Anglais} de {Allemand} es {Espagnol} fr {Français} hi {Hindi} it {Italien} ja {Japonais} pa {Pendjabi} pt {Portugais brésilien} tr {Turc} zh_Hans {Chinois simplifié} other {}}</target>
-        <note>Settings | General | Language: a language Passenger can be read in, named as the Unicode CLDR names it in a list of languages, by its tag: en English, de German, es Spanish, fr French, hi Hindi, it Italian, ja Japanese, pa Punjabi, pt Brazilian Portuguese, tr Turkish, zh_Hans Simplified Chinese. The translation into a language names that language as it names itself (in German: de {Deutsch}), and every other as it names them.</note>
+        <source>{language, select, en {English} de {German} es {Spanish} fr {French} hi {Hindi} it {Italian} ja {Japanese} pa {Punjabi} pt {Brazilian Portuguese} ru {Russian} tr {Turkish} zh_Hans {Simplified Chinese} other {}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{language, select, en {Anglais} de {Allemand} es {Espagnol} fr {Français} hi {Hindi} it {Italien} ja {Japonais} pa {Pendjabi} pt {Portugais brésilien} ru {Russe} tr {Turc} zh_Hans {Chinois simplifié} other {}}</target>
+        <note>Settings | General | Language: a language Passenger can be read in, named as the Unicode CLDR names it in a list of languages, by its tag: en English, de German, es Spanish, fr French, hi Hindi, it Italian, ja Japanese, pa Punjabi, pt Brazilian Portuguese, ru Russian, tr Turkish, zh_Hans Simplified Chinese. The translation into a language names that language as it names itself (in German: de {Deutsch}), and every other as it names them.</note>
       </trans-unit>
       <trans-unit id="LanguageNamedInBoth">
         <source>{own} — {yours}</source>
@@ -217,10 +217,35 @@
         <target state="translated" state-qualifier="leveraged-mt">De courts sons pour ce que rencontre le curseur et pour ce qui se termine, chacun activé ci-dessous. Tant qu’un lecteur d’écran s’exécute, ils ne sont émis que pendant que le système l’indique (VoiceOver, Narrateur, NVDA, JAWS ou Orca), si bien qu’une personne qui voit l’écran n’en entend aucun.</target>
         <note>Settings row note: SoundCues.</note>
       </trans-unit>
+      <trans-unit id="KeepRecentSolutionsLabel">
+        <source>Keep recent solutions</source>
+        <target state="translated" state-qualifier="leveraged-mt">Conserver les solutions récentes</target>
+        <note>Settings row label: KeepRecentSolutions, whether Passenger keeps the folders, solutions and projects opened lately.</note>
+      </trans-unit>
+      <trans-unit id="KeepRecentSolutionsNote">
+        <source>The solutions, projects and folders you open, listed on the Welcome screen, in {menu} and {os, select, windows {in the taskbar's jump list} mac {in the Dock's menu} other {in the desktop's recently used files}}. Off, Passenger clears the list once you apply it, keeps nothing new, and reopens nothing as it starts.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Les solutions, projets et dossiers que vous ouvrez, listés sur l’écran d’accueil, dans {menu} et {os, select, windows {dans la liste de raccourcis de la barre des tâches} mac {dans le menu du Dock} other {dans les fichiers récents du bureau}}. Désactivé, Passenger vide la liste dès que vous l’appliquez, ne conserve rien de nouveau et ne rouvre rien au démarrage.</target>
+        <note>Settings row note: KeepRecentSolutions. {menu} is the File menu's Recent Solutions submenu, as the menu names it; {os} says this system's own list of recent files (windows, mac, or other for Linux's desktops), the others left unsaid.</note>
+      </trans-unit>
+      <trans-unit id="RecentSolutionsUnkept">
+        <source>Recent solutions aren't kept, so none are reopened</source>
+        <target state="translated" state-qualifier="leveraged-mt">Les solutions récentes ne sont pas conservées, aucune n’est donc rouverte</target>
+        <note>Why Reopen projects on startup is greyed: Keep recent solutions is off, so Passenger knows nothing to reopen.</note>
+      </trans-unit>
       <trans-unit id="ReopenProjectsOnStartupLabel">
         <source>Reopen projects on startup</source>
         <target state="translated" state-qualifier="leveraged-mt">Rouvrir les projets au démarrage</target>
         <note>Settings row label: ReopenProjectsOnStartup.</note>
+      </trans-unit>
+      <trans-unit id="ShowReadmeOnOpenLabel">
+        <source>Show README when opening a folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">Afficher le README à l’ouverture d’un dossier</target>
+        <note>Settings row label: ShowReadmeOnOpen.</note>
+      </trans-unit>
+      <trans-unit id="ShowReadmeOnOpenNote">
+        <source>When a folder or solution opens with no kept tabs, show its top README in the preview until you close it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Lorsqu’un dossier ou une solution s’ouvre sans onglet conservé, affiche son README racine dans l’aperçu jusqu’à sa fermeture.</target>
+        <note>Settings row note: ShowReadmeOnOpen.</note>
       </trans-unit>
       <trans-unit id="ConfirmBeforeClosingLabel">
         <source>Confirm before closing</source>
@@ -251,6 +276,16 @@
         <source>Passenger asks GitHub for its latest release when it starts and once a day. When a newer one is out, an installed Passenger downloads it, checks it against the SHA-256 the release gives, and installs it when it restarts; a copy built from source says in the status bar that it is out. Nothing is sent but the requests, which name Passenger and its version.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger demande à GitHub sa dernière version au démarrage et une fois par jour. Lorsqu’une version plus récente est sortie, un Passenger installé la télécharge, la vérifie avec le SHA-256 qu’indique la version et l’installe au redémarrage ; une copie générée à partir des sources signale dans la barre d’état qu’elle est sortie. Rien n’est envoyé à part les requêtes, qui nomment Passenger et sa version.</target>
         <note>Settings row note: CheckForUpdates.</note>
+      </trans-unit>
+      <trans-unit id="GetPreviewReleasesLabel">
+        <source>Get preview releases</source>
+        <target state="translated" state-qualifier="leveraged-mt">Recevoir les préversions</target>
+        <note>Settings row label: GetPreviewReleases. A preview release is a version of Passenger published before it is finished (1.0.0-preview.1).</note>
+      </trans-unit>
+      <trans-unit id="GetPreviewReleasesNote">
+        <source>A preview is a version of Passenger published before it is finished, for people who want to try what comes next. On, Passenger offers the newest preview or release, whichever is newer; off, releases alone. Until you set it, it is on in a preview and off in a release, so a preview is updated to the next ones and then to the finished release.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Une préversion est une version de Passenger publiée avant d’être terminée, pour les personnes qui veulent essayer ce qui arrive. Activé, Passenger propose la préversion ou la version stable la plus récente, selon laquelle est la plus nouvelle ; désactivé, les versions stables seules. Tant que vous n’y touchez pas, ce réglage est activé dans une préversion et désactivé dans une version stable : une préversion est ainsi mise à jour vers les suivantes, puis vers la version terminée.</target>
+        <note>Settings row note: GetPreviewReleases.</note>
       </trans-unit>
       <trans-unit id="AlwaysSelectOpenedFileLabel">
         <source>Always select opened file</source>
@@ -432,6 +467,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Saisir un crochet ou un guillemet ouvrant écrit son caractère fermant après le curseur ; tant que le curseur se trouve juste devant, Tab le saute. Devant un caractère fermant que vous avez saisi vous-même, ou une fois que le curseur a quitté la paire, Tab met en retrait comme d’habitude.</target>
         <note>Settings row note: TabStepsOverClosers.</note>
       </trans-unit>
+      <trans-unit id="IndentPastedLabel">
+        <source>Indent pasted code to where it lands</source>
+        <target state="translated" state-qualifier="leveraged-mt">Indenter le code collé là où il arrive</target>
+        <note>Settings row label: IndentPasted.</note>
+      </trans-unit>
+      <trans-unit id="IndentPastedNote">
+        <source>The lines of a pasted block move together to the level of the line it is pasted at. One Undo takes that back, a second the paste. {action} never moves them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Les lignes d’un bloc collé se déplacent ensemble au niveau de la ligne où il est collé. Une première annulation revient sur ce déplacement, une seconde sur le collage. {action} ne les déplace jamais.</target>
+        <note>Settings row note: IndentPasted. {action} is the title of the action that pastes text as it is on the clipboard, Paste as Plain Text.</note>
+      </trans-unit>
       <trans-unit id="CompletionParenthesesLabel">
         <source>Add parentheses to a method chosen from completion</source>
         <target state="translated" state-qualifier="leveraged-mt">Ajouter les parenthèses aux méthodes de la complétion</target>
@@ -461,6 +506,21 @@
         <source>A Windows Forms form or user control opened from the {explorer}, {goToFile} or the system shows its design and the {toolbox}, its code a key away ({viewCode}). Opened at a place in its code (a declaration, a search result, a breakpoint), it shows its code. Off, a form opens as its code.</source>
         <target state="translated" state-qualifier="leveraged-mt">Un formulaire ou un contrôle utilisateur Windows Forms ouvert depuis l’{explorer}, avec {goToFile} ou depuis le système affiche sa conception et la {toolbox}, son code à une touche ({viewCode}). Ouvert à un endroit de son code (une déclaration, un résultat de recherche, un point d’arrêt), il affiche son code. Désactivé, un formulaire s’ouvre sur son code.</target>
         <note>Settings row note: OpenFormsInDesigner; {explorer} and {toolbox} are the tool windows' titles (Explorer, Toolbox), {goToFile} and {viewCode} the actions' (Go to File, View Code).</note>
+      </trans-unit>
+      <trans-unit id="AnalyzeForAotLabel">
+        <source>Check native AOT apps after each build</source>
+        <target state="translated" state-qualifier="leveraged-mt">Vérifier les applications AOT natif après chaque build</target>
+        <note>Settings row label: AnalyzeForAot, on the Build page. Native AOT is .NET's own name.</note>
+      </trans-unit>
+      <trans-unit id="AnalyzeForAotNote">
+        <source>After a build, an app to be published with native AOT is looked through in the background, its packages too, for what won''t work once published. Nothing is published. It takes at most a quarter of this machine''s memory, or 2 GB where that is more, and tells less of an app that needs more than that. It stops as soon as you build, run, test or debug.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Après un build, une application destinée à être publiée en AOT natif est examinée en arrière-plan, paquets compris, à la recherche de ce qui ne fonctionnera pas une fois publiée. Rien n’est publié. Cela prend au plus un quart de la mémoire de cette machine, ou 2 Go si c’est davantage, et en dit moins d’une application qui en demande plus. Cela s’arrête dès que vous lancez un build, une exécution, des tests ou un débogage.</target>
+        <note>Settings row note: AnalyzeForAot.</note>
+      </trans-unit>
+      <trans-unit id="AnalyzeForAotWords">
+        <source>native aot ahead of time publish trimming ilc compiler analysis background memory slow packages ready</source>
+        <target state="translated" state-qualifier="leveraged-mt">aot natif compilation anticipée publier découpage ilc compilateur analyse arrière-plan mémoire lent paquets prêt</target>
+        <note>Settings' search: the words that find the row “Check native AOT apps after each build”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SolutionWideAnalysisLabel">
         <source>Solution-wide analysis</source>
@@ -496,6 +556,11 @@
         <source>Show type name hints</source>
         <target state="translated" state-qualifier="leveraged-mt">Afficher les indicateurs de nom de type</target>
         <note>Settings row label: TypeHints.</note>
+      </trans-unit>
+      <trans-unit id="InterceptorHintsLabel">
+        <source>Show interceptor hints</source>
+        <target state="translated" state-qualifier="leveraged-mt">Afficher les indicateurs d’intercepteur</target>
+        <note>Settings row label: InterceptorHints, a mark after each C# call a source generator's interceptor method runs in place of.</note>
       </trans-unit>
       <trans-unit id="SignpostsLabel">
         <source>Show signposts above types and members</source>
@@ -566,6 +631,56 @@
         <source>Use the original line's indent for wrapped fragments</source>
         <target state="translated" state-qualifier="leveraged-mt">Garder le retrait de la ligne d’origine pour les fragments renvoyés</target>
         <note>Settings row label: SoftWrapIndent.</note>
+      </trans-unit>
+      <trans-unit id="ShowCodeMapLabel">
+        <source>Show code map</source>
+        <target state="translated" state-qualifier="leveraged-mt">Afficher la carte du code</target>
+        <note>Settings row label: ShowCodeMap, the wider scroll bar drawing the file's lines as coloured blocks.</note>
+      </trans-unit>
+      <trans-unit id="ShowCodeMapNote">
+        <source>The file's lines drawn as colored blocks beside the scroll bar: a click takes the editor there.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Les lignes du fichier dessinées en blocs colorés à côté de la barre de défilement : un clic y amène l’éditeur.</target>
+        <note>Settings: the note under Show code map.</note>
+      </trans-unit>
+      <trans-unit id="CodeMapWidthLabel">
+        <source>Code map width</source>
+        <target state="translated" state-qualifier="leveraged-mt">Largeur de la carte du code</target>
+        <note>Settings row label: CodeMapWidth.</note>
+      </trans-unit>
+      <trans-unit id="CodeMapOff">
+        <source>The code map is off</source>
+        <target state="translated" state-qualifier="leveraged-mt">La carte du code est désactivée</target>
+        <note>Why a code map row is greyed.</note>
+      </trans-unit>
+      <trans-unit id="LittleWords">
+        <source>turn switch on off make set enable disable to the a an my i how do for of in with or and is it</source>
+        <target state="translated" state-qualifier="leveraged-mt">activer désactiver allumer éteindre mettre rendre faire à le la les l un une mon ma mes je comment pour de du des en dans avec ou et est</target>
+        <note>Settings' search: little words a person types that say nothing of which setting they mean, passed over, apart by spaces; give your language's own (its articles, prepositions, “turn off”, “make”), none that names a setting.</note>
+      </trans-unit>
+      <trans-unit id="Closest">
+        <source>Nothing matches every word. The closest:</source>
+        <target state="translated" state-qualifier="leveraged-mt">Rien ne correspond à tous les mots. Le plus proche :</target>
+        <note>Over the settings a search shows where none holds every word typed, but some come near to it.</note>
+      </trans-unit>
+      <trans-unit id="IndentationLabel">
+        <source>Indentation and trailing spaces</source>
+        <target state="translated" state-qualifier="leveraged-mt">Indentation et espaces en fin de ligne</target>
+        <note>Settings row label: where indentation and the spaces at the ends of lines are decided, which no setting does.</note>
+      </trans-unit>
+      <trans-unit id="IndentationWords">
+        <source>indent indentation indenting size width tabs or spaces tab trailing spaces whitespace end of line strip trim remove editorconfig</source>
+        <target state="translated" state-qualifier="leveraged-mt">indentation indenter retrait taille largeur tabulations ou espaces tabulation espaces en fin de ligne superflus supprimer retirer editorconfig</target>
+        <note>Settings' search: the words that find the row “Indentation and trailing spaces”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="IndentationNote">
+        <source>An .editorconfig decides these for the files under it: indent_style, indent_size, tab_width and trim_trailing_whitespace. Without one, a file goes on as it is indented already, and spaces at the ends of its lines stay.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Un .editorconfig en décide pour les fichiers placés sous lui : indent_style, indent_size, tab_width et trim_trailing_whitespace. Sans lui, un fichier garde l’indentation qu’il a déjà et les espaces en fin de ligne restent.</target>
+        <note>Settings row note: Indentation and trailing spaces. The names with underscores are keys of an .editorconfig, never translated.</note>
+      </trans-unit>
+      <trans-unit id="MakeFile">
+        <source>Make {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Créer {file}</target>
+        <note>A button that makes a file the folder does not have yet; {file} is its name (.editorconfig).</note>
       </trans-unit>
       <trans-unit id="ShowWhitespacesLabel">
         <source>Show whitespaces</source>
@@ -838,14 +953,14 @@
         <note>Settings row label: HotReload.</note>
       </trans-unit>
       <trans-unit id="HotReloadOnSaveLabel">
-        <source>Apply changes when a file is saved</source>
-        <target state="translated" state-qualifier="leveraged-mt">Appliquer les modifications à l’enregistrement d’un fichier</target>
+        <source>Apply changes to the running program when you save</source>
+        <target state="translated" state-qualifier="leveraged-mt">Appliquer les modifications au programme en cours à l'enregistrement</target>
         <note>Settings row label: HotReloadOnSave.</note>
       </trans-unit>
-      <trans-unit id="XamlHotReloadOnSaveLabel">
-        <source>Apply XAML and form design changes to the running app when their file is saved</source>
-        <target state="translated" state-qualifier="leveraged-mt">Appliquer les modifications XAML et de conception à l’application en cours à l’enregistrement de leur fichier</target>
-        <note>Settings row label: XamlHotReloadOnSave.</note>
+      <trans-unit id="HotReloadOnSaveNote">
+        <source>C#, Razor, XAML and form designs alike. A save you make yourself, never an autosave, and one that restarts nothing. A program run under dotnet watch takes every save, an autosave too.</source>
+        <target state="translated" state-qualifier="leveraged-mt">C#, Razor, XAML et conceptions de formulaires de la même façon. Uniquement quand vous enregistrez vous-même, jamais lors d'un enregistrement automatique, et sans rien redémarrer. Un programme exécuté sous dotnet watch prend chaque enregistrement, même automatique.</target>
+        <note>Settings row note: HotReloadOnSave. "dotnet watch" is a command and stays as written.</note>
       </trans-unit>
       <trans-unit id="RestartOnRudeEditLabel">
         <source>Always restart for a change it cannot apply</source>
@@ -1063,9 +1178,19 @@
         <note>Settings row label: TerminalFontFamily.</note>
       </trans-unit>
       <trans-unit id="TerminalShellLabel">
-        <source>Shell path</source>
-        <target state="translated" state-qualifier="leveraged-mt">Chemin du shell</target>
-        <note>Settings row label: TerminalShell.</note>
+        <source>Shell</source>
+        <target state="translated" state-qualifier="leveraged-mt">Shell</target>
+        <note>Settings row label: TerminalShell, the program the terminal starts (its path or name, and its arguments), named for the program as Godot executable and Unity Editor are.</note>
+      </trans-unit>
+      <trans-unit id="TerminalShellNote">
+        <source>The shells this computer has are listed to choose from; any program and its arguments can be typed instead. Empty, the terminal starts the one Passenger finds.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Les shells de cet ordinateur sont proposés au choix ; vous pouvez aussi saisir n’importe quel programme et ses arguments. Vide, le terminal démarre celui que Passenger trouve.</target>
+        <note>Settings row note: TerminalShell, an editable drop-down of the installed shells (/etc/shells on macOS and Linux; PowerShell, cmd and WSL's distributions on Windows).</note>
+      </trans-unit>
+      <trans-unit id="ShellNotThere">
+        <source>There is no {program} on this computer, so the terminal can't start it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Il n’y a aucun {program} sur cet ordinateur : le terminal ne peut donc pas le démarrer</target>
+        <note>Settings | Terminal, under the Shell row: the program its line names is neither at that path nor on the PATH. {program} is the program as written, kept in every language.</note>
       </trans-unit>
       <trans-unit id="BrowserNote">
         <source>The browser a web app's page opens in once it listens, as its launch profile's launchBrowser asks: a program (on macOS an app bundle too) with any arguments to give it before the page's address; a run configuration may name its own. Debug drives it, on a profile of Passenger's own, to debug a Blazor app's WebAssembly components, which takes a Chromium browser. Empty, pages open in the system's default browser, and Debug drives the first of Chrome, Edge, Chromium and Brave found where they install, else on the PATH.</source>
@@ -1202,6 +1327,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Si un nouveau diff ou une nouvelle fusion renvoie à la ligne les lignes plus larges que ses volets. Les Paramètres d’un diff ou d’une fusion ne le modifient que pour cette vue.</target>
         <note>Settings row note: DiffSoftWrap.</note>
       </trans-unit>
+      <trans-unit id="ShowChangedLinesLabel">
+        <source>Show how many lines each change adds and removes</source>
+        <target state="translated" state-qualifier="leveraged-mt">Afficher le nombre de lignes ajoutées et supprimées par chaque modification</target>
+        <note>Settings row label: ShowChangedLines.</note>
+      </trans-unit>
+      <trans-unit id="ShowChangedLinesNote">
+        <source>As “+12 −3” beside each file in the Commit window, in a commit's and a stash's files, and in a diff's bar. A file that isn't text says none.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sous la forme « +12 −3 », à côté de chaque fichier dans la fenêtre Commit, dans les fichiers d’un commit et d’une remise, et dans la barre d’un diff. Rien pour un fichier qui n’est pas du texte.</target>
+        <note>Settings row note: ShowChangedLines.</note>
+      </trans-unit>
       <trans-unit id="ChangesAtCheckoutLabel">
         <source>Uncommitted changes at a checkout</source>
         <target state="translated" state-qualifier="leveraged-mt">Modifications non commitées lors d’une extraction</target>
@@ -1211,6 +1346,16 @@
         <source>What checking out a branch or a commit does with changes not yet committed: you are asked, or they are brought along, or stashed, then unstashed as the branch they were left on is checked out again, or left in the stash list. Where the branch checked out changes a file they change too, git cannot bring them, and you are asked. The question's Don't ask again sets this. An agent's checkout brings them unless it asks for a stash.</source>
         <target state="translated" state-qualifier="leveraged-mt">Ce que fait l’extraction d’une branche ou d’un commit avec les modifications pas encore commitées : on vous le demande, ou elles sont emportées, ou remisées, puis réappliquées quand la branche sur laquelle elles ont été laissées est de nouveau extraite, ou laissées dans la liste des remises. Si la branche extraite modifie un fichier qu’elles modifient aussi, git ne peut pas les emporter, et on vous le demande. Ne plus demander dans la question définit ce paramètre. L’extraction par un agent les emporte, sauf s’il demande une remise.</target>
         <note>Settings row note: ChangesAtCheckout.</note>
+      </trans-unit>
+      <trans-unit id="KeepLocalHistoryLabel">
+        <source>Keep Local History</source>
+        <target state="translated" state-qualifier="leveraged-mt">Conserver l’historique local</target>
+        <note>Settings row label: KeepLocalHistory, whether Local History keeps each version of the open folder's files.</note>
+      </trans-unit>
+      <trans-unit id="KeepLocalHistoryNote">
+        <source>Each version of the open folder's files as it is saved, changed by another program, deleted or moved, with labels, for 5 days of activity, shown in {menu}. Text not saved yet is kept too, in case Passenger or the system ends first. Off, Local History keeps nothing new, and what it kept is still there to read and put back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Chaque version des fichiers du dossier ouvert lorsqu’elle est enregistrée, modifiée par un autre programme, supprimée ou déplacée, avec les étiquettes, pendant 5 jours d’activité, affichée dans {menu}. Le texte pas encore enregistré est conservé aussi, au cas où Passenger ou le système s’arrêterait avant. Désactivé, l’historique local ne conserve rien de nouveau, et ce qu’il a conservé reste là pour être lu et restauré.</target>
+        <note>Settings row note: KeepLocalHistory. {menu} is the File menu's Local History submenu, as the menu names it.</note>
       </trans-unit>
       <trans-unit id="SoundCuesNever">
         <source>Play sound cues is Never</source>
@@ -1270,7 +1415,7 @@
       <trans-unit id="NothingToRestore">
         <source>Only a built-in template you changed goes back to how Passenger carries it</source>
         <target state="translated" state-qualifier="leveraged-mt">Seul un modèle intégré que vous avez modifié revient tel que Passenger le fournit</target>
-        <note>Why Live Templates' Restore Default is greyed: the template chosen is your own, or a built-in one as it came.</note>
+        <note>Settings | Live Templates: why the icon button Restore This Template is greyed: the template chosen is the person's own, which has no carried form to go back to, or one of Passenger's own templates as Passenger carries it.</note>
       </trans-unit>
       <trans-unit id="NoShortcutGiven">
         <source>Press the shortcut first</source>
@@ -1637,10 +1782,20 @@
         <target state="translated" state-qualifier="leveraged-mt">enregistrer enregistrement refusé lecture seule verrouillé écriture échouée échec</target>
         <note>Settings' search: the words that find the sound cue row “A save refused”, after the words that find every sound cue's row, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
+      <trans-unit id="KeepRecentSolutionsWords">
+        <source>recent solutions projects folders list welcome screen jump list dock recently used history privacy remember forget clear</source>
+        <target state="translated" state-qualifier="leveraged-mt">solutions récentes projets dossiers liste écran accueil liste de raccourcis dock historique confidentialité retenir oublier vider</target>
+        <note>Settings' search: the words that find the row “Keep recent solutions”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
       <trans-unit id="ReopenProjectsOnStartupWords">
         <source>reopen last solution project folder startup start launch welcome screen recent</source>
         <target state="translated" state-qualifier="leveraged-mt">rouvrir dernière solution projet dossier démarrage lancement bienvenue écran récents</target>
         <note>Settings' search: the words that find the row “Reopen projects on startup”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="ShowReadmeOnOpenWords">
+        <source>readme markdown preview open folder solution startup empty</source>
+        <target state="translated" state-qualifier="leveraged-mt">readme markdown aperçu ouvrir dossier solution démarrage vide</target>
+        <note>Settings' search: the words that find the row “Show README when opening a folder”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ConfirmBeforeClosingWords">
         <source>confirm ask prompt question before closing close quit exit window are you sure accidental</source>
@@ -1648,8 +1803,8 @@
         <note>Settings' search: the words that find the row “Confirm before closing”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SaveOnDeactivationWords">
-        <source>autosave files switching to a different application or the built-in terminal focus frame deactivation</source>
-        <target state="translated" state-qualifier="leveraged-mt">enregistrement automatique fichiers changer autre application terminal intégré focus quitter désactivation</target>
+        <source>autosave save automatically files switching to a different application or the built-in terminal focus frame deactivation</source>
+        <target state="translated" state-qualifier="leveraged-mt">enregistrement automatique fichiers changer autre application terminal intégré focus quitter désactivation enregistrer automatiquement sauvegarde</target>
         <note>Settings' search: the words that find the row “Save when leaving the IDE”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ChordWaitSecondsWords">
@@ -1661,6 +1816,11 @@
         <source>updates check new version release newer download github automatic install restart</source>
         <target state="translated" state-qualifier="leveraged-mt">mises à jour mise à jour vérifier nouvelle version publication plus récente télécharger automatique installer redémarrer</target>
         <note>Settings' search: the words that find the row “Check for updates”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="GetPreviewReleasesWords">
+        <source>preview previews prerelease pre-release beta early updates new version release newer</source>
+        <target state="translated" state-qualifier="leveraged-mt">préversion préversions bêta anticipée mises à jour nouvelle version plus récente</target>
+        <note>Settings' search: the words that find the row “Get preview releases”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="AlwaysSelectOpenedFileWords">
         <source>explorer solution view tree follow track sync locate active file tab autoscroll from source</source>
@@ -1688,8 +1848,8 @@
         <note>Settings' search: the words that find the row “Font family”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="EditorFontSizeWords">
-        <source>font size text</source>
-        <target state="translated" state-qualifier="leveraged-mt">taille police texte</target>
+        <source>font size text bigger larger smaller increase decrease</source>
+        <target state="translated" state-qualifier="leveraged-mt">taille police texte plus grand petit agrandir augmenter réduire</target>
         <note>Settings' search: the words that find the row “Font size”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="MarkdownFontSizeWords">
@@ -1742,6 +1902,11 @@
         <target state="translated" state-qualifier="leveraged-mt">fermeture automatique fermer balises fermantes balise fin balisage éléments</target>
         <note>Settings' search: the words that find the row “Close tags on '&gt;' and '&lt;/'”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
+      <trans-unit id="IndentPastedWords">
+        <source>paste reindent indentation level block format on paste clipboard</source>
+        <target state="translated" state-qualifier="leveraged-mt">coller collage indenter indentation retrait niveau bloc mise en forme presse-papiers paste</target>
+        <note>Settings' search: the words that find the row “Indent pasted code to where it lands”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
       <trans-unit id="TabStepsOverClosersWords">
         <source>tab out jump outside closing bracket parenthesis brace quote typing smart keys</source>
         <target state="translated" state-qualifier="leveraged-mt">tabulation sauter sortir fermante parenthèse accolade crochet guillemet saisie touches intelligentes</target>
@@ -1792,6 +1957,11 @@
         <target state="translated" state-qualifier="leveraged-mt">indicateurs inline indications noms types lambda paramètres inférés déduits</target>
         <note>Settings' search: the words that find the row “Show type name hints”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
+      <trans-unit id="InterceptorHintsWords">
+        <source>inlay hints interceptors intercepted calls source generators generated</source>
+        <target state="translated" state-qualifier="leveraged-mt">indicateurs inline intercepteurs intercepté appels générateurs de source généré</target>
+        <note>Settings' search: the words that find the row “Show interceptor hints”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
       <trans-unit id="SignpostsWords">
         <source>signposts code vision lens usages references implementations overrides inheritors authors git blame hints above declarations</source>
         <target state="translated" state-qualifier="leveraged-mt">repères codelens utilisations références implémentations substitutions héritiers dérivés auteurs indications au-dessus déclarations</target>
@@ -1833,9 +2003,19 @@
         <note>Settings' search: the words that find the row “Cognitive complexity: red from”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SoftWrapIndentWords">
-        <source>soft wrap wrapped indent indentation fragments</source>
-        <target state="translated" state-qualifier="leveraged-mt">retour automatique ligne renvoi retrait indentation fragments</target>
+        <source>soft wrap word wrap wrapped indent indentation fragments</source>
+        <target state="translated" state-qualifier="leveraged-mt">retour automatique ligne renvoi retrait indentation fragments retour à la ligne renvoyer les lignes</target>
         <note>Settings' search: the words that find the row “Use the original line's indent for wrapped fragments”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="ShowCodeMapWords">
+        <source>code map minimap overview scroll bar scrollbar blocks</source>
+        <target state="translated" state-qualifier="leveraged-mt">carte code minimap aperçu barre défilement blocs</target>
+        <note>Settings' search: the words that find the row “Show code map”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="CodeMapWidthWords">
+        <source>code map minimap width size pixels</source>
+        <target state="translated" state-qualifier="leveraged-mt">carte code minimap largeur taille pixels</target>
+        <note>Settings' search: the words that find the row “Code map width”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ShowWhitespacesWords">
         <source>whitespace spaces tabs dots arrows invisible characters appearance</source>
@@ -1903,14 +2083,9 @@
         <note>Settings' search: the words that find the row “Hot Reload when running (dotnet watch)”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="HotReloadOnSaveWords">
-        <source>hot reload save apply changes debug edit and continue</source>
-        <target state="translated" state-qualifier="leveraged-mt">rechargement à chaud enregistrer appliquer modifications déboguer modifier et continuer</target>
-        <note>Settings' search: the words that find the row “Apply changes when a file is saved”, apart by spaces; add your language's own words for it.</note>
-      </trans-unit>
-      <trans-unit id="XamlHotReloadOnSaveWords">
-        <source>hot reload xaml axaml save apply changes running app avalonia wpf windows forms winforms designer design run debug</source>
-        <target state="translated" state-qualifier="leveraged-mt">rechargement à chaud enregistrer appliquer modifications application en cours formulaire concepteur conception exécuter déboguer</target>
-        <note>Settings' search: the words that find the row “Apply XAML and form design changes to the running app when their file is saved”, apart by spaces; add your language's own words for it.</note>
+        <source>hot reload save apply changes running program debug run edit and continue c# razor blazor xaml axaml avalonia wpf windows forms winforms designer design</source>
+        <target state="translated" state-qualifier="leveraged-mt">hot reload rechargement à chaud enregistrer appliquer modifications programme en cours déboguer exécuter modifier et continuer c# razor blazor xaml axaml avalonia wpf windows forms winforms concepteur conception</target>
+        <note>Settings' search: the words that find the row “Apply changes to the running program when you save”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="RestartOnRudeEditWords">
         <source>hot reload rude edit restart ask always never dotnet watch</source>
@@ -2018,9 +2193,9 @@
         <note>Settings' search: the words that find the row “Font family”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="TerminalShellWords">
-        <source>shell zsh bash powershell program</source>
-        <target state="translated" state-qualifier="leveraged-mt">chemin du shell chemin shell programme</target>
-        <note>Settings' search: the words that find the row “Shell path”, apart by spaces; add your language's own words for it.</note>
+        <source>shell zsh bash powershell program path</source>
+        <target state="translated" state-qualifier="leveraged-mt">chemin du shell chemin shell programme zsh bash powershell</target>
+        <note>Settings' search: the words that find the row “Shell”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="GodotExecutableWords">
         <source>godot godot4 engine game editor executable path program dotnet mono csharp c# scene environment variable</source>
@@ -2083,14 +2258,24 @@
         <note>Settings' search: the words that find the row “Highlighting differences”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="DiffSoftWrapWords">
-        <source>diff merge soft wrap wrapping wrapped long lines conflicts git vcs</source>
-        <target state="translated" state-qualifier="leveraged-mt">diff fusion fusionner retour automatique ligne renvoi renvoyé longues lignes conflits contrôle de version</target>
+        <source>diff merge soft wrap word wrap wrapping wrapped long lines conflicts git vcs</source>
+        <target state="translated" state-qualifier="leveraged-mt">diff fusion fusionner retour automatique ligne renvoi renvoyé longues lignes conflits contrôle de version retour à la ligne renvoyer les lignes</target>
         <note>Settings' search: the words that find the row “Soft-wrap diffs and merges”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="ShowChangedLinesWords">
+        <source>lines added removed changed count number size diff stat numstat commit files git vcs plus minus</source>
+        <target state="translated" state-qualifier="leveraged-mt">lignes ajoutées supprimées modifiées nombre taille ampleur diff stat numstat commit fichiers git contrôle de version plus moins</target>
+        <note>Settings' search: the words that find the row “Show how many lines each change adds and removes”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ChangesAtCheckoutWords">
         <source>checkout check out switch branch revision uncommitted changes local modifications stash shelve discard bring carry keep smart git vcs</source>
         <target state="translated" state-qualifier="leveraged-mt">extraire extraction changer basculer branche révision modifications non commitées locales remiser remise abandonner emporter conserver contrôle de version</target>
         <note>Settings' search: the words that find the row “Uncommitted changes at a checkout”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="KeepLocalHistoryWords">
+        <source>local history versions revisions saves changes revert label backup undo files privacy disk</source>
+        <target state="translated" state-qualifier="leveraged-mt">historique local versions révisions enregistrements modifications rétablir étiquette sauvegarde annuler fichiers confidentialité disque</target>
+        <note>Settings' search: the words that find the row “Keep Local History”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="FoldFileHeaderWords">
         <source>{pageWords} comments licence license copyright top</source>
@@ -2617,70 +2802,30 @@
         <target state="translated" state-qualifier="leveraged-mt">navigateur navigateurs ouvrir page adresse lancer web application déboguer débogueur</target>
         <note>Settings' search: the words that find the row “Browser”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
-      <trans-unit id="TurnOn">
-        <source>Turn On</source>
-        <target state="translated" state-qualifier="leveraged-mt">Activer</target>
-        <note>A first-time question's answer that turns what it asks about on (Test Continuously?, Tidy C# Files as You Save?).</note>
-      </trans-unit>
       <trans-unit id="NotNow">
         <source>Not Now</source>
         <target state="translated" state-qualifier="leveraged-mt">Pas maintenant</target>
         <note>A first-time question's answer that leaves what it asks about off for now.</note>
       </trans-unit>
-      <trans-unit id="ContinuousTestingTitle">
-        <source>Test Continuously?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Tester en continu ?</target>
-        <note>The first-time question asked as tests first run in a repository: its title.</note>
-      </trans-unit>
       <trans-unit id="ContinuousTestingAsked">
-        <source>Passenger can build this repository's tests in a folder of its own as you save, and run again only the tests that run what changed, each line showing whether its tests pass. It takes a little more memory than the tests take, and tests that write to a database, files or containers do so at each save. {place} changes it later.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger peut générer les tests de ce dépôt dans un dossier à part à chaque enregistrement, puis réexécuter uniquement les tests qui exécutent ce qui a changé, chaque ligne indiquant si ses tests réussissent. Cela demande un peu plus de mémoire que les tests eux-mêmes, et les tests qui écrivent dans une base de données, des fichiers ou des conteneurs le font à chaque enregistrement. Vous pourrez le modifier plus tard dans {place}.</target>
-        <note>The first-time question Test Continuously?: its words, {place} the Settings page that changes it (Settings | Build, Run and Debug | Unit Tests).</note>
-      </trans-unit>
-      <trans-unit id="SaveFormattingTitle">
-        <source>Tidy C# Files as You Save?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nettoyer les fichiers C# en enregistrant ?</target>
-        <note>The first-time question asked at the first save of a C# file in a repository: its title.</note>
+        <source>Run the tests a change affects each time you save? Tests that write to a database, files or containers will do so at each save.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Exécuter les tests concernés par une modification à chaque enregistrement ? Les tests qui écrivent dans une base de données, des fichiers ou des conteneurs le feront à chaque enregistrement.</target>
+        <note>A question Passenger asks once in a repository, in a banner over the results of the first tests run there; answered by Test Continuously or Not Now.</note>
       </trans-unit>
       <trans-unit id="SaveFormattingAsked">
-        <source>Passenger can tidy each C# file as you save it, before writing it, each change one step of Undo; autosave never does. What you choose applies in every folder, and {place} changes it later.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger peut nettoyer chaque fichier C# lorsque vous l’enregistrez, avant de l’écrire, chaque modification formant une étape annulable ; l’enregistrement automatique ne le fait jamais. Votre choix s’applique dans tous les dossiers, et vous pourrez le modifier plus tard dans {place}.</target>
-        <note>The first-time question Tidy C# Files as You Save?: its words, {place} the Settings page that changes it (Settings | Editor | Saving).</note>
-      </trans-unit>
-      <trans-unit id="RunWithHotReloadTitle">
-        <source>Run with Hot Reload?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Exécuter avec le rechargement à chaud ?</target>
-        <note>The first-time question asked at the first Run or Debug in a repository of a program Hot Reload reaches: its title.</note>
+        <source>Reformat each C# file as you save it, in every folder?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Reformater chaque fichier C# à l’enregistrement, dans tous les dossiers ?</target>
+        <note>A question Passenger asks once in a repository, in a banner over the editors, after a whole C# file was reformatted by hand; answered by Reformat on Save or Not Now.</note>
       </trans-unit>
       <trans-unit id="RunWithHotReloadAsked">
-        <source>Passenger can run your programs with Hot Reload: a save applies your changes to the program as it runs, without starting it again, and a change it cannot apply starts it again. Debugging applies them as it always does. It applies to Run in every folder, and {place} changes it later.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger peut exécuter vos programmes avec le rechargement à chaud : un enregistrement applique vos modifications au programme pendant qu’il s’exécute, sans le redémarrer, et une modification qu’il ne peut pas appliquer le redémarre. Le débogage les applique comme toujours. Cela s’applique à Exécuter dans tous les dossiers, et vous pourrez le modifier plus tard dans {place}.</target>
-        <note>The first-time question Run with Hot Reload?: its words, {place} the Settings page that changes it (Settings | Build, Run and Debug | Hot Reload).</note>
+        <source>This program runs without Hot Reload, so what you saved is not in it yet. Run with Hot Reload from now on, in every folder?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ce programme s’exécute sans rechargement à chaud : ce que vous avez enregistré n’y est pas encore. Exécuter désormais avec le rechargement à chaud, dans tous les dossiers ?</target>
+        <note>A question Passenger asks once in a repository, in a banner over a running program's console, as C# it runs is first saved; answered by Run Again with Hot Reload or Not Now.</note>
       </trans-unit>
       <trans-unit id="RunWithHotReloadYes">
-        <source>Run with Hot Reload</source>
-        <target state="translated" state-qualifier="leveraged-mt">Exécuter avec le rechargement à chaud</target>
-        <note>The first-time question Run with Hot Reload?: its answer that turns it on and runs.</note>
-      </trans-unit>
-      <trans-unit id="CommitSigningTitle">
-        <source>Sign Your Commits?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Signer vos commits ?</target>
-        <note>The first-time question asked at the first commit git's configuration signs nothing of: its title.</note>
-      </trans-unit>
-      <trans-unit id="CommitSigningAsked">
-        <source>Git signs none of your commits, and a signature shows a commit is yours.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Git ne signe aucun de vos commits, et une signature montre qu’un commit est bien le vôtre.</target>
-        <note>The first-time question Sign Your Commits?: its words where no key was found.</note>
-      </trans-unit>
-      <trans-unit id="CommitSigningYes">
-        <source>Set Up…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Configurer…</target>
-        <note>The first-time question Sign Your Commits?: its answer that opens Commit Signing…</note>
-      </trans-unit>
-      <trans-unit id="GodotScriptEditorTitle">
-        <source>Make Passenger Godot's Script Editor?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Faire de Passenger l’éditeur de scripts de Godot ?</target>
-        <note>The first-time question asked as the first Godot project opens: its title.</note>
+        <source>Run Again with Hot Reload</source>
+        <target state="translated" state-qualifier="leveraged-mt">Réexécuter avec le rechargement à chaud</target>
+        <note>The Yes of the question whether programs run with Hot Reload: a link in its banner, which turns it on and starts the program again.</note>
       </trans-unit>
       <trans-unit id="GodotScriptEditorAsked">
         <source>Godot's editor can open its C# scripts and its other scripts in Passenger, at their line, in the window on their project.</source>
@@ -2692,30 +2837,10 @@
         <target state="translated" state-qualifier="leveraged-mt">Écrire les paramètres</target>
         <note>The first-time question Make Passenger Godot's Script Editor?: its answer that writes Godot's editor settings.</note>
       </trans-unit>
-      <trans-unit id="DecidedByEditorConfig">
-        <source>{label}: this file's .editorconfig sets {set}, which every save follows.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{label} : le .editorconfig de ce fichier définit {set}, que respecte chaque enregistrement.</target>
-        <note>A first-time question (Tidy C# Files as You Save?): under it, in place of a setting's box, why the setting is not its to choose; {label} the setting's row, {set} the .editorconfig line as key = value.</note>
-      </trans-unit>
       <trans-unit id="OpenFolderToChoose">
         <source>Open a folder to choose this for its repository</source>
         <target state="translated" state-qualifier="leveraged-mt">Ouvrez un dossier afin de choisir ceci pour son dépôt</target>
         <note>Settings: why a first-time question's row (Test continuously) is greyed while the window has no folder open.</note>
-      </trans-unit>
-      <trans-unit id="CommitSigningWhere">
-        <source>your global git config ({file}) or this repository's own (.git/config)</source>
-        <target state="translated" state-qualifier="leveraged-mt">votre configuration git globale ({file}) ou celle de ce dépôt (.git/config)</target>
-        <note>The first-time question Sign Your Commits?: where Set Up… may set signing, {file} the global git config's path.</note>
-      </trans-unit>
-      <trans-unit id="CommitSigningNoKey">
-        <source>Git signs none of your commits, and a signature shows a commit is yours. Passenger found no SSH or GPG key of yours: make one with ssh-keygen -t ed25519, then Set Up… signs your commits with it, set in {where}, as you choose there.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Git ne signe aucun de vos commits, et une signature montre qu’un commit est bien le vôtre. Passenger n’a trouvé aucune clé SSH ou GPG vous appartenant : créez-en une avec ssh-keygen -t ed25519, puis Configurer… signera vos commits avec elle, en l’écrivant dans {where}, selon ce que vous y choisirez.</target>
-        <note>The first-time question Sign Your Commits?: its words where no key of the person's was found; {where} is CommitSigningWhere.</note>
-      </trans-unit>
-      <trans-unit id="CommitSigningKey">
-        <source>Git signs none of your commits, and a signature shows a commit is yours. Passenger found your {kind, select, ssh {SSH} other {GPG}} key {key}: Set Up… signs your commits with it, set in {where}, as you choose there.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Git ne signe aucun de vos commits, et une signature montre qu’un commit est bien le vôtre. Passenger a trouvé votre clé {kind, select, ssh {SSH} other {GPG}} {key} : Configurer… signera vos commits avec elle, en l’écrivant dans {where}, selon ce que vous y choisirez.</target>
-        <note>The first-time question Sign Your Commits?: its words naming the key found, {kind} ssh or gpg, {key} the key as shown; {where} is CommitSigningWhere.</note>
       </trans-unit>
       <trans-unit id="SettingsTitle">
         <source>Settings</source>
@@ -2863,8 +2988,8 @@
         <note>Settings row label: Soft-wrap these files (Editor).</note>
       </trans-unit>
       <trans-unit id="SoftWrapFilesWords">
-        <source>soft wrap wrapping long lines width markdown text files masks</source>
-        <target state="translated" state-qualifier="leveraged-mt">retour automatique ligne renvoi longues lignes largeur texte fichiers masques modèles</target>
+        <source>soft wrap word wrap wrapping long lines width markdown text files masks</source>
+        <target state="translated" state-qualifier="leveraged-mt">retour automatique ligne renvoi longues lignes largeur texte fichiers masques modèles retour à la ligne renvoyer les lignes</target>
         <note>Settings' search: the words that find the row “Soft-wrap these files”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="NoFiles">
@@ -2883,8 +3008,8 @@
         <note>Settings row label: Save when idle for, a number of seconds after it (Editor | Saving).</note>
       </trans-unit>
       <trans-unit id="SaveWhenIdleWords">
-        <source>autosave files idle inactive seconds</source>
-        <target state="translated" state-qualifier="leveraged-mt">enregistrement automatique fichiers inactif inactivité secondes</target>
+        <source>autosave save automatically files idle inactive seconds</source>
+        <target state="translated" state-qualifier="leveraged-mt">enregistrement automatique fichiers inactif inactivité secondes enregistrer automatiquement sauvegarde</target>
         <note>Settings' search: the words that find the row “Save when idle for”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="PostfixWords">
@@ -2893,8 +3018,8 @@
         <note>Settings' search: the words that find the page Postfix Completion beside its templates' names and descriptions, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="LiveTemplatesWords">
-        <source>live templates c# shortcut abbreviation snippet expand tab surround with generation availability mnemonic variables macros</source>
-        <target state="translated" state-qualifier="leveraged-mt">modèles dynamiques modèles extrait de code extrait abréviation raccourci développer tabulation entourer avec génération disponibilité variables macros</target>
+        <source>live templates c# xaml shortcut abbreviation snippet expand tab surround with generation availability mnemonic variables macros</source>
+        <target state="translated" state-qualifier="leveraged-mt">modèles dynamiques modèles extrait de code extrait abréviation raccourci développer tabulation entourer avec génération disponibilité variables macros xaml</target>
         <note>Settings' search: the words that find the page Live Templates beside its templates' abbreviations and descriptions, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="OpenBuildWindowOnBuildLabel">
@@ -3727,15 +3852,20 @@
         <target state="translated" state-qualifier="leveraged-mt">{group} {shortcuts} configuration du clavier raccourci touches</target>
         <note>Settings' search: the words that find an action's row on the Keymap page beside its title: its group ({group}) and its shortcuts ({shortcuts}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
-      <trans-unit id="Warning">
-        <source>Warning</source>
-        <target state="translated" state-qualifier="leveraged-mt">Avertissement</target>
-        <note>Settings | Keymap: the title of the question asked where a shortcut given is already another action's.</note>
+      <trans-unit id="TakeItFrom">
+        <source>Take It from {action}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Le retirer à {action}</target>
+        <note>The Keyboard and Mouse Shortcut dialogs' button in OK's place where the shortcut pressed already runs another action: it gives the shortcut to the action the dialog is for, taking it from {action}, an action's name (Save).</note>
       </trans-unit>
-      <trans-unit id="ShortcutConflict">
-        <source>This shortcut is already assigned to other actions. Do you want to remove the other assignments?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ce raccourci est déjà attribué à d’autres actions. Voulez-vous retirer les autres attributions ?</target>
-        <note>Settings | Keymap: the question asked where a shortcut given is already another action's; Remove takes it from them.</note>
+      <trans-unit id="TakeItFromActions">
+        <source>{count, plural, one {Take It from # Action} other {Take It from # Actions}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Le retirer à # action} many {Le retirer à # actions} other {Le retirer à # actions}}</target>
+        <note>As TakeItFrom, where several actions have the shortcut, listed over the button.</note>
+      </trans-unit>
+      <trans-unit id="PressTheKeys">
+        <source>Press the keys</source>
+        <target state="translated" state-qualifier="leveraged-mt">Appuyez sur les touches</target>
+        <note>A keyboard shortcut's field while it is empty: the keys pressed in it are the shortcut.</note>
       </trans-unit>
       <trans-unit id="EditShortcuts">
         <source>Edit Shortcuts</source>
@@ -4067,7 +4197,7 @@
       <trans-unit id="Downloads">
         <source>{count} downloads</source>
         <target state="translated" state-qualifier="leveraged-mt">{count} téléchargements</target>
-        <note>Settings | VS Code themes: a theme's row, how many times its extension was downloaded, written short (12K, 1.2M).</note>
+        <note>Settings | VS Code themes: a theme's row, how many times its extension was downloaded (12,345).</note>
       </trans-unit>
       <trans-unit id="Rated">
         <source>rated {rating}</source>
@@ -4108,6 +4238,11 @@
         <source>Passenger and VS Code themes</source>
         <target state="translated" state-qualifier="leveraged-mt">Thèmes Passenger et VS Code</target>
         <note>Settings | Appearance | Add from File…: the file picker's kind of file (*.json, *.vsix).</note>
+      </trans-unit>
+      <trans-unit id="OlderCopyInUse">
+        <source>{name}'s newest copy needs a newer Passenger, so its copy of {date} is in use</source>
+        <target state="translated" state-qualifier="leveraged-mt">La copie la plus récente de {name} nécessite un Passenger plus récent : sa copie du {date} est utilisée</target>
+        <note>Settings | Appearance: under the theme or code colour scheme chosen whose source's main branch holds it in a form this Passenger does not read; {date} is the day of the earlier copy from the source's history in its place.</note>
       </trans-unit>
       <trans-unit id="NotKeptYet">
         <source>{source}, not kept yet</source>
@@ -4164,6 +4299,36 @@
         <target state="translated" state-qualifier="leveraged-mt">Partout</target>
         <note>Settings | Live Templates: a place a template is offered, everywhere.</note>
       </trans-unit>
+      <trans-unit id="PlaceXamlElements">
+        <source>XAML elements</source>
+        <target state="translated" state-qualifier="leveraged-mt">Éléments XAML</target>
+        <note>Settings | Live Templates: a place a template is offered, short, as its Availability says it.</note>
+      </trans-unit>
+      <trans-unit id="PlaceXamlElementsLong">
+        <source>In XAML around any elements</source>
+        <target state="translated" state-qualifier="leveraged-mt">En XAML, autour de n’importe quels éléments</target>
+        <note>Settings | Live Templates | Availability configuration: a place a template is offered.</note>
+      </trans-unit>
+      <trans-unit id="PlaceXamlOneElement">
+        <source>one XAML element</source>
+        <target state="translated" state-qualifier="leveraged-mt">un élément XAML</target>
+        <note>Settings | Live Templates: a place a template is offered, short, as its Availability says it.</note>
+      </trans-unit>
+      <trans-unit id="PlaceXamlOneElementLong">
+        <source>In XAML around one element, for what holds one child only</source>
+        <target state="translated" state-qualifier="leveraged-mt">En XAML, autour d’un seul élément, pour ce qui ne contient qu’un enfant</target>
+        <note>Settings | Live Templates | Availability configuration: a place a template is offered.</note>
+      </trans-unit>
+      <trans-unit id="PlaceAvaloniaElements">
+        <source>Avalonia XAML elements</source>
+        <target state="translated" state-qualifier="leveraged-mt">Éléments XAML d’Avalonia</target>
+        <note>Settings | Live Templates: a place a template is offered, short, as its Availability says it.</note>
+      </trans-unit>
+      <trans-unit id="PlaceAvaloniaElementsLong">
+        <source>In Avalonia's XAML around any elements</source>
+        <target state="translated" state-qualifier="leveraged-mt">Dans le XAML d’Avalonia, autour de n’importe quels éléments</target>
+        <note>Settings | Live Templates | Availability configuration: a place a template is offered.</note>
+      </trans-unit>
       <trans-unit id="Nowhere">
         <source>nowhere</source>
         <target state="translated" state-qualifier="leveraged-mt">nulle part</target>
@@ -4194,10 +4359,65 @@
         <target state="translated" state-qualifier="leveraged-mt">Supprimer le modèle</target>
         <note>Settings | Live Templates: the − button's tip.</note>
       </trans-unit>
-      <trans-unit id="RestoreDefault">
-        <source>Restore Default</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rétablir l’original</target>
-        <note>Settings | Live Templates: the button giving a built-in template its shipped form back.</note>
+      <trans-unit id="RestoreTemplate">
+        <source>Restore This Template</source>
+        <target state="translated" state-qualifier="leveraged-mt">Rétablir ce modèle</target>
+        <note>Settings | Live Templates: the icon button giving the chosen built-in template its shipped form back.</note>
+      </trans-unit>
+      <trans-unit id="RepositorySetsNoneHere">
+        <source>This repository sets none of this page's settings</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ce dépôt ne définit aucun des paramètres de cette page</target>
+        <note>Settings, under This repository: why a page's Restore Defaults is greyed: the repository's .passenger/settings.json sets none of the settings its rows show, so there is nothing to take out of it.</note>
+      </trans-unit>
+      <trans-unit id="NothingToApply">
+        <source>Nothing has changed since Settings opened or was last applied</source>
+        <target state="translated" state-qualifier="leveraged-mt">Rien n’a changé depuis l’ouverture des Paramètres ou leur dernière application</target>
+        <note>Settings: why Apply is greyed: no setting differs from those put in force when the dialog opened or Apply was last chosen.</note>
+      </trans-unit>
+      <trans-unit id="ValueRefusedIn">
+        <source>{place} holds a value Settings refuses; its row says why</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} contient une valeur que les Paramètres refusent ; sa ligne dit pourquoi</target>
+        <note>Settings: why OK and Apply are greyed: a row holds a value that can't be put in force. {place} is that row's place in Settings, as Settings | Editor | Font family.</note>
+      </trans-unit>
+      <trans-unit id="RestoreDefaults">
+        <source>Restore Defaults</source>
+        <target state="translated" state-qualifier="leveraged-mt">Rétablir les valeurs par défaut</target>
+        <note>Settings: the button at a page's heading putting back every setting of the page (whatever a search shows) as a fresh Passenger has them, until Apply or OK; under This repository it takes them out of the repository's .passenger/settings.json instead. On a narrow page it stands as its icon alone, these words then in its tip.</note>
+      </trans-unit>
+      <trans-unit id="RestoreDefaultsTakesOut">
+        <source>Restore Defaults takes this page's settings out of {file}, so your own are in force here again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Rétablir les valeurs par défaut retire les paramètres de cette page de {file}, pour que les vôtres s’appliquent de nouveau ici</target>
+        <note>Settings, under This repository: the tip of a page's Restore Defaults while it can act: it removes the page's settings from the repository's settings file. {file} is that file by its way from the open folder (./.passenger/settings.json), kept as written in every language.</note>
+      </trans-unit>
+      <trans-unit id="TemplatesAsCarried">
+        <source>Passenger's own templates are as it carries them</source>
+        <target state="translated" state-qualifier="leveraged-mt">Les modèles propres à Passenger sont tels qu’il les fournit</target>
+        <note>Settings | Live Templates: why the page's Restore Defaults is greyed: it brings back only Passenger's own templates, and none of them is changed; the person's own templates stay through it.</note>
+      </trans-unit>
+      <trans-unit id="RepositoryTemplatesAsCarried">
+        <source>Only Passenger's own templates come back, and this repository changes none of them</source>
+        <target state="translated" state-qualifier="leveraged-mt">Seuls les modèles propres à Passenger sont rétablis, et ce dépôt n’en modifie aucun</target>
+        <note>Settings | Live Templates, under This repository: why the page's Restore Defaults is greyed: the repository's .passenger/settings.json changes none of Passenger's own templates; templates the repository adds of its own stay through a restore.</note>
+      </trans-unit>
+      <trans-unit id="ComplexityYellowAboveRed">
+        <source>Yellow begins at {yellow, number}, above where red begins at {red, number}, so no score would be yellow</source>
+        <target state="translated" state-qualifier="leveraged-mt">Le jaune commence à {yellow, number}, au-dessus du seuil du rouge ({red, number}) : aucun score ne serait jaune</target>
+        <note>Settings | Editor | Analysis and Hints, under the Cognitive complexity rows: why Settings refuses their values: the score from which a function's complexity shows yellow is above the one from which it shows red.</note>
+      </trans-unit>
+      <trans-unit id="SymbolServerNotHttps">
+        <source>{address} is no HTTPS address: symbols are downloaded only over HTTPS, or over http from this computer</source>
+        <target state="translated" state-qualifier="leveraged-mt">{address} n’est pas une adresse HTTPS : les symboles ne sont téléchargés qu’en HTTPS, ou en http depuis cet ordinateur</target>
+        <note>Settings | Build, Run and Debug | Debugger, under Symbol servers: why Settings refuses the list: an address in it is neither HTTPS nor on this computer. {address} is the address as written, kept in every language.</note>
+      </trans-unit>
+      <trans-unit id="VimKeyUnknown">
+        <source>There is no key {key} here: the keys are {keys}, a space between each</source>
+        <target state="translated" state-qualifier="leveraged-mt">Il n’y a pas de touche {key} ici : les touches sont {keys}, séparées par une espace</target>
+        <note>Settings | Editor | Typing, under Vim mode's Ctrl keys: why Settings refuses the value kept in settings.json: it names a key that is none of those listed. {key} and {keys} are Vim's names of keys (&lt;C-r&gt;), kept as written in every language.</note>
+      </trans-unit>
+      <trans-unit id="NothingToRestoreHere">
+        <source>Every setting on this page is at its default</source>
+        <target state="translated" state-qualifier="leveraged-mt">Chaque paramètre de cette page a sa valeur par défaut</target>
+        <note>Settings: why a page's Restore Defaults is greyed: none of the settings its rows show differs from a fresh Passenger's.</note>
       </trans-unit>
       <trans-unit id="Reformat">
         <source>Reformat</source>
@@ -4394,6 +4614,96 @@
         <target state="translated" state-qualifier="leveraged-mt">À l’ouverture d’un dossier approuvé contenant des projets .NET, Passenger recherche les agents IA installés sur cet ordinateur, par leurs commandes et leurs propres fichiers de paramètres, et propose une fois de connecter ceux qui ne le sont pas. Il ne lit que ces fichiers et n’envoie rien nulle part. Désactivé, Passenger ne cherche pas, et cette page ne liste aucun agent.</target>
         <note>Settings row note: OfferAgents.</note>
       </trans-unit>
+      <trans-unit id="ScopeYou">
+        <source>You</source>
+        <target state="translated" state-qualifier="leveraged-mt">Vous</target>
+        <note>Settings' choice of whose settings its pages show and change: the person's own, in force in every folder where the repository sets none.</note>
+      </trans-unit>
+      <trans-unit id="ScopeRepository">
+        <source>This repository</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ce dépôt</target>
+        <note>Settings' choice of whose settings its pages show and change: those of the repository the window's folder is in, kept in its .passenger/settings.json over the person's own.</note>
+      </trans-unit>
+      <trans-unit id="UnityPage">
+        <source>Unity</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity</target>
+        <note>A Settings page's name, Unity's own.</note>
+      </trans-unit>
+      <trans-unit id="UnityPageAbout">
+        <source>The Unity editor New Project makes Unity projects with, and Passenger's package for the editor in the open project</source>
+        <target state="translated" state-qualifier="leveraged-mt">L’éditeur Unity avec lequel Nouveau projet crée les projets Unity, et le package de Passenger pour l’éditeur dans le projet ouvert</target>
+        <note>What the Unity page is for, said first on it.</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorLabel">
+        <source>Unity editor</source>
+        <target state="translated" state-qualifier="leveraged-mt">Éditeur Unity</target>
+        <note>A Settings row's label: the Unity editor's executable.</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorWords">
+        <source>Unity editor executable path Hub version New Project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity éditeur exécutable chemin Hub version Nouveau projet executable path New Project</target>
+        <note>Words a search of Settings finds the Unity editor's row by.</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorNote">
+        <source>Empty for the newest Unity {version} or later that Unity Hub knows of, wherever it is installed. A project you open runs on the editor of the version it was last opened with.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Vide pour le Unity {version} ou ultérieur le plus récent que connaît Unity Hub, où qu’il soit installé. Un projet que vous ouvrez s’exécute dans l’éditeur de la version avec laquelle il a été ouvert la dernière fois.</target>
+        <note>Under the Unity editor's row; {version} the least Unity version.</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorChosen">
+        <source>Unity {version}, at {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {version}, dans {path}</target>
+        <note>Under the Unity editor's row: the editor New Project uses.</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorsInstalled">
+        <source>installed: {editors}</source>
+        <target state="translated" state-qualifier="leveraged-mt">installés : {editors}</target>
+        <note>Under the Unity editor's row, after the editor used: every editor Unity Hub installed or was given, each version with its folder.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageLabel">
+        <source>Passenger's package</source>
+        <target state="translated" state-qualifier="leveraged-mt">Package de Passenger</target>
+        <note>A Settings row's label: Passenger's package for the Unity editor.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageWords">
+        <source>Unity package Passenger External Script Editor installed version</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity package Passenger External Script Editor installé version installed</target>
+        <note>Words a search of Settings finds the Unity package's row by.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageNoProject">
+        <source>Passenger carries its package {version}, which it installs in a Unity project open in its window</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger fournit son package {version}, qu’il installe dans un projet Unity ouvert dans sa fenêtre</target>
+        <note>The Unity package's row's note where the window has no Unity project open.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageInstalled">
+        <source>{project} has Passenger's package {version}, as Passenger carries it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} a le package {version} de Passenger, tel que Passenger le fournit</target>
+        <note>The Unity package's row's note where the open project has the package Passenger carries.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageOlder">
+        <source>{project} has an earlier Passenger's package, which installing brings to {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} a un package antérieur de Passenger, que l’installation met à jour en {version}</target>
+        <note>The Unity package's row's note where the open project has an earlier package, under the action's link that installs it.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageMissing">
+        <source>{project} has no Passenger's package; installing it brings {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} n’a pas le package de Passenger ; l’installer apporte {version}</target>
+        <note>The Unity package's row's note where the open project has none, under the action's link that installs it.</note>
+      </trans-unit>
+      <trans-unit id="RepositorySets">
+        <source>{file} sets {setting} = {value}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} définit {setting} = {value}</target>
+        <note>Under a Settings row, what the repository's own settings set over the setting: {file} its settings file by its way from the open folder (./.passenger/settings.json), {setting} the setting's name in that file, {value} its value as JSON writes it; each kept as written in every language.</note>
+      </trans-unit>
+      <trans-unit id="AndMoreSet">
+        <source>{count, plural, one {and # more} other {and # more}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {et # de plus} many {et # de plus} other {et # de plus}}</target>
+        <note>Under a Settings row, after the first lines saying what .editorconfig files set over the setting: how many more lines there are.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageNewer">
+        <source>{project} has Passenger's package {newer}, later than the {version} this Passenger carries, which leaves it as it is</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} a le package {newer} de Passenger, postérieur au {version} que fournit ce Passenger, qui le laisse tel quel</target>
+        <note>The Unity package's row's note where the open project has a later package than Passenger carries.</note>
+      </trans-unit>
       <trans-unit id="GuidesOff">
         <source>Off</source>
         <target state="translated" state-qualifier="leveraged-mt">Désactivés</target>
@@ -4453,6 +4763,61 @@
         <source>columns</source>
         <target state="translated" state-qualifier="leveraged-mt">colonnes</target>
         <note>Settings: the unit after the default line length's number box, a count of columns, as “Line length (columns)” counts them.</note>
+      </trans-unit>
+      <trans-unit id="ContinuousTestingYes">
+        <source>Test Continuously</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tester en continu</target>
+        <note>The Yes of the question whether to run the tests a change affects at each save: a link in its banner.</note>
+      </trans-unit>
+      <trans-unit id="SaveFormattingYes">
+        <source>Reformat on Save</source>
+        <target state="translated" state-qualifier="leveraged-mt">Reformater à l’enregistrement</target>
+        <note>The Yes of the question whether each save reformats C# files: a link in its banner.</note>
+      </trans-unit>
+      <trans-unit id="QuestionLeft">
+        <source>Nothing was changed; it stays in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Rien n’a été modifié ; cela reste dans {place}</target>
+        <note>The status bar, after Not Now to a question Passenger asked by itself, or its closing: {place} is where it can be turned on whenever wanted (Settings | Editor | Saving, or an action in the menus). The question is not asked again.</note>
+      </trans-unit>
+      <trans-unit id="OpenPage">
+        <source>open {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ouvrir {place}</target>
+        <note>What a click on the status bar's words does, worded after "Click to": opens the page of Settings {place} names.</note>
+      </trans-unit>
+      <trans-unit id="StickyLinesLabel">
+        <source>Show sticky lines</source>
+        <target state="translated" state-qualifier="leveraged-mt">Afficher les lignes épinglées</target>
+        <note>Settings row label: StickyLines, the first lines of the blocks the code in sight is inside (its class, method, if), which stay at the editor's top as it scrolls.</note>
+      </trans-unit>
+      <trans-unit id="StickyLinesNote">
+        <source>The type, member and blocks you are inside stay at the editor's top as you scroll. Click one to go to it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Le type, le membre et les blocs où vous êtes restent en haut de l’éditeur pendant le défilement. Cliquez sur l’un d’eux pour y aller.</target>
+        <note>Settings: the note under Show sticky lines.</note>
+      </trans-unit>
+      <trans-unit id="StickyLinesWords">
+        <source>sticky lines scroll pinned headers scope enclosing blocks class method top</source>
+        <target state="translated" state-qualifier="leveraged-mt">lignes épinglées collantes défilement en-têtes portée blocs classe méthode haut sticky</target>
+        <note>Settings' search: the words that find the row “Show sticky lines”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="StickyLineCountLabel">
+        <source>Maximum sticky lines</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nombre maximal de lignes épinglées</target>
+        <note>Settings row label: StickyLineCount, the most lines that stay at the editor's top.</note>
+      </trans-unit>
+      <trans-unit id="StickyLineCountNote">
+        <source>The member you are in always shows, then the innermost blocks. They never take more than a third of the editor.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Le membre où vous êtes s’affiche toujours, puis les blocs les plus intérieurs. Elles n’occupent jamais plus d’un tiers de l’éditeur.</target>
+        <note>Settings: the note under Maximum sticky lines; where there are more than that, the member (a method, a property) keeps its place and the outermost of the rest are left out.</note>
+      </trans-unit>
+      <trans-unit id="StickyLineCountWords">
+        <source>sticky lines scroll limit number pinned headers</source>
+        <target state="translated" state-qualifier="leveraged-mt">lignes épinglées défilement limite nombre en-têtes sticky</target>
+        <note>Settings' search: the words that find the row “Maximum sticky lines”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="StickyLinesOff">
+        <source>Sticky lines are off</source>
+        <target state="translated" state-qualifier="leveraged-mt">Les lignes épinglées sont désactivées</target>
+        <note>Why the row Maximum sticky lines is greyed.</note>
       </trans-unit>
     </body>
   </file>

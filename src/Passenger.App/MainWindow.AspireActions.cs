@@ -117,7 +117,8 @@ public partial class MainWindow
             {
                 ShownAspire().ShowEndpointChoices();
             }
-        }, NeedsAspire);
+        }, c => NeedsAspire(c) ?? (Aspire.HasPendingLink ? null : Aspire.SelectedResource is not { } resource ? AspireWords.NoResourceSelected
+            : AspireModel.Links(resource).Count == 0 ? AspireWords.NoAddress(resource.DisplayName) : null));
         Add(A.AspireDashboard, ActionTitles.AspireDashboard, ActionGroups.Aspire, _ =>
         {
             if (ChosenDashboard() is { } app)

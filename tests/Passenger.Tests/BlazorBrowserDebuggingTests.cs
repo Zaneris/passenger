@@ -47,6 +47,45 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost, BlazorBr
         OpenWindows.CloseAll();
         Flow.StepApart(nameof(A_page_whose_browsers_network_service_ends_as_it_fetches_its_dotnet_code_is_loaded_again_and_its_component_stops), () => new BlazorBrowserDebuggingTests(appHost, apps),
             test => test.A_page_whose_browsers_network_service_ends_as_it_fetches_its_dotnet_code_is_loaded_again_and_its_component_stops());
+        OpenWindows.CloseAll();
+        Flow.StepApart(nameof(A_page_that_fails_in_the_browser_marks_its_tab_until_its_console_is_seen_and_says_so_with_the_way_there), () => new BlazorBrowserDebuggingTests(appHost, apps),
+            test => test.A_page_that_fails_in_the_browser_marks_its_tab_until_its_console_is_seen_and_says_so_with_the_way_there());
+    }
+
+    /// <summary>A component that throws as the page runs it: the page's tab, behind the server's, is marked, the status bar says
+    /// it, and a click there shows the error in that tab's console, the mark gone. Its browser closed, the server ends too.</summary>
+    private void A_page_that_fails_in_the_browser_marks_its_tab_until_its_console_is_seen_and_says_so_with_the_way_there()
+    {
+        SkipWithoutBrowser();
+        using HeldPort port = new();
+        string gate = HeldPort.GateIn(folder);
+        apps.ProfileBwa(port.Port, gate: gate, launchUrl: "counter?fails");
+        MainWindow window = Ui.OpenFolder(apps.BwaFolder, languageServer: false);
+        try
+        {
+            Ui.WaitFor(() => window.Configurations.Any(c => c.Name == "Bwa: http"), "Bwa's http configuration", TimeSpan.FromMinutes(2));
+            Assert.True(window.SelectConfiguration("Bwa: http"));
+            Ui.Launched(window, window.DebugAsync(), "Bwa to build and start under the debugger", TimeSpan.FromMinutes(3));
+            port.LetGo(gate);
+            DebugTab? Page() => window.Debugger.Tabs.FirstOrDefault(t => t.Name == DebugController.BrowserTab("Bwa: http"));
+            Ui.WaitFor(() => Page() is { HasUnseenFailure: true } || BrowserRefused(window), () => $"the page's failure to mark its tab ({Sessions(window)}; {Consoles(window)})", TimeSpan.FromMinutes(3));
+            Assert.False(BrowserRefused(window), $"No browser asks for the page, as none started: {Ui.Said(window)}");
+            Assert.True(window.StatusPlace?.Name == DebuggingWords.ShowPageError && !Page()!.IsChosen, $"The status bar says {window.Status} as the page failed behind the server's tab, with {(window.StatusPlace is null ? "no way" : "another way")} to its error");
+            window.StatusPlace!.Go();
+            Ui.WaitFor(() => Page() is { IsChosen: true, HasUnseenFailure: false } && window.BottomPanel.Debug.IsConsoleShown, "the status bar's click to show the page's console, its tab's mark gone");
+            Assert.Contains("no count today", Page()!.Console.Document.Snapshot.ToString(), StringComparison.Ordinal);
+
+            // The browser closed behind the server's tab ends the app whole: its server is asked to end, and the window hears it.
+            Ui.Await(window.Debugger.ChooseAsync(window.Debugger.Tabs.First(t => t.Name == "Bwa: http")), "choosing the server's tab");
+            int browser = DebuggingBrowser();
+            Assert.True(browser > 0, "The page's browser runs while the page is debugged");
+            OwnProcess.Of(browser).Kill(waited: true);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, () => $"the browser's end to end the server too ({Sessions(window)}; {Ui.Shared(IdeLog.PathOf(IdeLog.Debugger))})", TimeSpan.FromMinutes(1));
+        }
+        finally
+        {
+            End(window);
+        }
     }
 
     /// <summary>A standalone WebAssembly app steps, inspects fields and folds library frames, and an AppHost-started
@@ -59,6 +98,21 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost, BlazorBr
         OpenWindows.CloseAll();
         Flow.StepApart(nameof(A_Blazor_Web_App_an_AppHost_starts_debugged_has_its_WebAssembly_component_stop_in_the_browser), () => new BlazorBrowserDebuggingTests(appHost, apps),
             test => test.A_Blazor_Web_App_an_AppHost_starts_debugged_has_its_WebAssembly_component_stop_in_the_browser());
+    }
+
+    /// <summary>A Blazor Web App's component edited under debug runs its new code in the browser too.</summary>
+    [AvaloniaFact]
+    public void An_edit_of_a_component_reaches_the_page_that_runs_it_in_the_browser()
+    {
+        Flow.StepApart(nameof(An_edit_applied_at_a_stop_in_the_browser_runs_there_once_the_page_goes_on_and_in_a_page_loaded_after), () => new BlazorBrowserDebuggingTests(appHost, apps),
+            test => test.An_edit_applied_at_a_stop_in_the_browser_runs_there_once_the_page_goes_on_and_in_a_page_loaded_after(null));
+        if (apps.Net10Sdk is { } sdk)
+        {
+            // The .NET 10 SDK's pages connect by another script, and are given the updates before them by the app.
+            OpenWindows.CloseAll();
+            Flow.StepApart($"{nameof(An_edit_applied_at_a_stop_in_the_browser_runs_there_once_the_page_goes_on_and_in_a_page_loaded_after)} on .NET 10's SDK",
+                () => new BlazorBrowserDebuggingTests(appHost, apps), test => test.An_edit_applied_at_a_stop_in_the_browser_runs_there_once_the_page_goes_on_and_in_a_page_loaded_after(sdk));
+        }
     }
 
     /// <summary>The browser a Blazor WebAssembly page is debugged in starts no updater while running.</summary>
@@ -97,6 +151,7 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost, BlazorBr
             Ui.WaitFor(() => window.Debugger.Session is { Engine: DebugEngine.Managed, State: DebugState.Paused } && Stopped(window, layout) == served || BrowserRefused(window),
                 () => $"the server to stop in its layout as the browser asks for the page ({Sessions(window)}; {Ui.Said(window)}; {Consoles(window)})", TimeSpan.FromMinutes(3));
             Assert.False(BrowserRefused(window), $"No browser asks for the page, as none started: {Ui.Said(window)}");
+            InPass(window, DebuggingWords.PassDrawingPage);
             // The layout renders again for each page the browser asks for (its icon's not-found page too), which would hold the page's own files.
             window.Debugger.Breakpoints.Remove(onServer);
             Ui.Run(window, AppActions.Resume);
@@ -105,7 +160,90 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost, BlazorBr
             Ui.WaitFor(() => window.Debugger.Session is { Engine: DebugEngine.WebAssembly, State: DebugState.Paused } && Stopped(window, counter) == set,
                 () => $"the page's component to stop in the browser ({Sessions(window)}; {Ui.Said(window)}; {Consoles(window)})", TimeSpan.FromMinutes(3));
             Assert.Contains(window.Debugger.Tabs, t => t.Name == tab && t.Companion?.Name == "Bwa: http");
+            InPass(window, DebuggingWords.PassInBrowser);
             SteppedWithItsField(window, counter, set);
+
+            // Stop in the page's tab ends the app whole: its server, the browser and the proxy.
+            int[] programs = [.. DotnetProcesses.StartedBy(Environment.ProcessId).Where(id => DotnetProcesses.Describe(id)?.CommandLine is { } line
+                && (line.Contains("--remote-debugging-port=", StringComparison.Ordinal) || line.Contains(BrowserProxy.FileName, StringComparison.Ordinal)))];
+            Assert.True(programs.Length == 2, $"The page is debugged by a browser and a proxy, where these are its programs: {string.Join(", ", programs.Select(id => DotnetProcesses.Describe(id)?.CommandLine))}");
+            Ui.Run(window, AppActions.Stop);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, () => $"Stop in the page's tab to end the server too ({Sessions(window)}; {Ui.Shared(IdeLog.PathOf(IdeLog.Debugger))})", TimeSpan.FromMinutes(1));
+            Ui.WaitFor(() => !programs.Any(DotnetProcesses.Runs), "the browser and the proxy to end with the app", TimeSpan.FromSeconds(30));
+        }
+        finally
+        {
+            End(window);
+        }
+    }
+
+    /// <summary>The stop's frame says which run of its component it is in, as the status bar does.</summary>
+    private static void InPass(MainWindow window, Words pass) =>
+        Ui.WaitFor(() => window.BottomPanel.Debug.FrameRows.FirstOrDefault()?.Pass == pass && window.Debugger.Summary?.English.Contains(pass.English, StringComparison.Ordinal) == true,
+            () => $"the stop to say it is {pass.English}, where its frame says {window.BottomPanel.Debug.FrameRows.FirstOrDefault()?.Pass?.English ?? "nothing"} and the status bar {window.Debugger.Summary?.English}");
+
+    /// <summary>A Blazor Web App's component stopped in the browser and edited there, a line added over the one stopped at: Apply says the
+    /// browser takes it as the page goes on, and the page then does, named as run in it and never as old; the page loaded
+    /// again, which is served the code as built, runs the edit too, its breakpoint stopping at the line's new place with
+    /// the edit's value.</summary>
+    private void An_edit_applied_at_a_stop_in_the_browser_runs_there_once_the_page_goes_on_and_in_a_page_loaded_after(string? sdk)
+    {
+        SkipWithoutBrowser();
+        using HeldPort port = new();
+        string gate = HeldPort.GateIn(folder);
+        apps.ProfileBwa(port.Port, gate: gate);
+        // A copy of its own, built by the SDK it names from nothing: another's build would leave the page that SDK's agent.
+        string app = Path.Combine(folder, "app");
+        WebLanguagesTests.CopyFolder(apps.BwaFolder, app);
+        foreach (string project in (string[])["Bwa", "Bwa.Client"])
+        {
+            Directory.Delete(Path.Combine(app, project, "bin"), recursive: true);
+            Directory.Delete(Path.Combine(app, project, "obj"), recursive: true);
+        }
+        if (sdk is not null)
+        {
+            File.WriteAllText(Path.Combine(app, "global.json"), $"{{ \"sdk\": {{ \"version\": \"{sdk}\", \"rollForward\": \"disable\" }} }}\n");
+        }
+        Restore.Run(Path.Combine(app, "Bwa", "Bwa.csproj"));
+        string counter = Path.Combine(app, "Bwa.Client", "Pages", "Counter.razor");
+        MainWindow window = Ui.OpenFolder(app);
+        try
+        {
+            Ui.WaitFor(() => window.Projects.Count == 2 && window.Projects.All(p => p.IsEvaluated) && window.Configurations.Any(c => c.Name == "Bwa: http"),
+                "Bwa and Bwa.Client evaluated with Bwa's http configuration", TimeSpan.FromMinutes(2));
+            Assert.True(window.SelectConfiguration("Bwa: http"));
+            int greets = LineOf(counter, "greeting = greeting + \" world\";");
+            window.Debugger.Breakpoints.Set(counter, greets, null);
+            Ui.Launched(window, window.DebugAsync(), "Bwa to build and start under the debugger", TimeSpan.FromMinutes(3));
+            port.LetGo(gate);
+            Ui.WaitFor(() => window.Debugger.Session is { Engine: DebugEngine.WebAssembly, State: DebugState.Paused } && Stopped(window, counter) == greets || BrowserRefused(window),
+                () => $"the page's component to stop in the browser ({Sessions(window)}; {Ui.Said(window)}; {Consoles(window)}; the browser said: {BrowserSaid()})", TimeSpan.FromMinutes(3));
+            Assert.False(BrowserRefused(window), $"No browser asks for the page, as none started: {Ui.Said(window)}");
+
+            Typing.Replace(window, "currentCount++;", "currentCount++;\n            currentCount += 5;");
+            Assert.True(window.Perform(AppActions.ApplyHotReloadChanges), $"Apply Hot Reload Changes could not run: {window.Status}");
+            Ui.WaitFor(() => window.Actions.Work.Of(AppActions.ApplyHotReloadChanges) is null && window.Debugger.LastApplied is not null, () => $"the apply to end ({window.Status})", TimeSpan.FromMinutes(1));
+            Assert.True(window.Debugger.LastApplied is { Result: HotReloadResult.Applied, KeptInBrowser.Count: 0, RunInBrowser.Count: 0 } && window.Debugger.FilesWaiting == 1,
+                $"The page is stopped and cannot have taken the edit yet: {window.Debugger.LastApplied!.Said} ({window.Debugger.FilesWaiting} files wait)");
+
+            Ui.Run(window, AppActions.Resume);
+            Ui.WaitFor(() => window.Debugger.KeptInBrowser.Count > 0 || Consoles(window).Contains(DebuggingWords.BrowserTook("Counter.razor", 1).Shown, StringComparison.Ordinal),
+                () => $"the open page to say it runs the edit as it goes on ({Sessions(window)}; {Consoles(window)}; the browser said: {BrowserSaid()})", TimeSpan.FromMinutes(1));
+            Assert.True(window.Debugger is { KeptInBrowser.Count: 0, FilesWaiting: 0 }, $"The page kept the old code: {Consoles(window)}\n{Ui.Shared(IdeLog.PathOf(IdeLog.Debugger))}");
+
+            // A static file changed has the page load again, from the server, whose copy of the browser's code is as built.
+            string icon = Path.Combine(app, "Bwa", "wwwroot", "favicon.png");
+            File.WriteAllBytes(icon, [.. File.ReadAllBytes(icon), 0]);
+            Ui.WaitFor(() => window.Debugger.Session is { Engine: DebugEngine.WebAssembly, State: DebugState.Paused } && Stopped(window, counter) == greets + 1,
+                () => $"the component of the page loaded again to stop where its line is now ({Sessions(window)}, the editor at {Stopped(window, counter) + 1}; {Consoles(window)}; the browser said: {BrowserSaid()})",
+                TimeSpan.FromMinutes(3));
+            DebugModel view = window.BottomPanel.Debug;
+            Ui.WaitFor(() => view.Tree.Rows.Any(r => r.Depth == 0 && r.Name == "this"), () => $"the component as this in Variables ({Rows(view)})");
+            VariableNode self = view.Tree.Rows.First(r => r.Depth == 0 && r.Name == "this");
+            Task opened = view.Tree.Expand(self);
+            Ui.WaitFor(() => opened.IsCompleted, "this's rows");
+            Assert.True((self.Children ?? []).Any(c => c.Name == "currentCount" && c.Value == "47"),
+                $"The page loaded again runs the code as built: {string.Join("; ", (self.Children ?? []).Select(c => $"{c.Name} = {c.Value}"))}");
         }
         finally
         {
@@ -275,6 +413,7 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost, BlazorBr
             Assert.Equal(["Wasm: http"], window.Debugger.Tabs.Select(t => t.Name));
             Assert.Equal("bound", BreakpointStates.StateOf(breakpoint, window.Debugger.IsDebugging, muted: false));
             SteppedWithItsField(window, counter, set);
+            BreakpointsThatDontStopArePassed(window, counter);
 
             int calledBack = LineOf(counter, "greeting = greeting + \"!\";");
             window.Debugger.Breakpoints.Set(counter, calledBack, null);
@@ -452,6 +591,36 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost, BlazorBr
             $"An agent's answer lists the frames as\n{string.Join('\n', answer.Frames)}\nwhere the Debug window folds them as {Rows()}");
     }
 
+    /// <summary>A tracepoint naming what isn't there, and a breakpoint whose condition is false, in a loop the page runs: the tracepoint's line says
+    /// at each turn that it can't be read, and the page runs on to the next breakpoint; then Step Over goes over a call of it to the
+    /// next line, the tracepoint logging and neither stopping (#4262).</summary>
+    private static void BreakpointsThatDontStopArePassed(MainWindow window, string counter)
+    {
+        BreakpointStore breakpoints = window.Debugger.Breakpoints;
+        LineBreakpoint traced = breakpoints.Set(counter, LineOf(counter, "int before = currentCount;"), null);
+        breakpoints.Update(traced, enabled: true, suspend: false, condition: null, hitCondition: null, logMessage: "turn {turn} of {missing}.");
+        LineBreakpoint never = breakpoints.Set(counter, LineOf(counter, "currentCount = before + turn;"), null);
+        breakpoints.SetCondition(never, "turn == 99", null);
+        int call = LineOf(counter, "Tally(3);");
+        LineBreakpoint before = breakpoints.Set(counter, call, null);
+        Ui.Run(window, AppActions.Resume);
+        Ui.WaitFor(() => window.Debugger.Session is { State: DebugState.Paused } && Stopped(window, counter) == call,
+            () => $"the page to run past a tracepoint it can't read to the next breakpoint ({Sessions(window)}, the editor at {Stopped(window, counter) + 1}; {Consoles(window)})", TimeSpan.FromMinutes(1));
+        Assert.Equal(1, Logged("turn 1 of <"));
+        Ui.Run(window, AppActions.StepOver);
+        Ui.WaitFor(() => window.Debugger.Session is { State: DebugState.Paused } && Stopped(window, counter) != call,
+            () => $"the step over the call to end ({Sessions(window)}; {Consoles(window)})", TimeSpan.FromMinutes(1));
+        Assert.True(Stopped(window, counter) == call + 1, $"Step Over ended at line {Stopped(window, counter) + 1}, not at {call + 2}, past the call it was asked to go over ({Consoles(window)})");
+        Ui.WaitFor(() => Logged("turn 3 of <") == 1, () => $"the tracepoint's lines of the call stepped over ({Consoles(window)})");
+        Assert.Equal((2, 1), (Logged("turn 1 of <"), Logged("turn 2 of <")));
+        foreach (LineBreakpoint gone in (LineBreakpoint[])[traced, never, before])
+        {
+            breakpoints.Remove(gone);
+        }
+
+        int Logged(string line) => window.Debugger.Output(window.Debugger.Session).ToString().Split(line).Length - 1;
+    }
+
     /// <summary>Step Over from the component's first line goes to the next, and Variables shows the field it set under this,
     /// and a property read by its getter as its row is opened.</summary>
     private static void SteppedWithItsField(MainWindow window, string counter, int set)
@@ -547,6 +716,7 @@ public sealed class BlazorBrowserApps : IAsyncLifetime
     private const string Counter = """
         @page "/counter"
         @rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+        @inject NavigationManager Navigation
 
         <p role="status">Current count: @currentCount</p>
 
@@ -557,6 +727,7 @@ public sealed class BlazorBrowserApps : IAsyncLifetime
 
             protected override void OnInitialized()
             {
+                if (Navigation.Uri.EndsWith("?fails", StringComparison.Ordinal)) throw new InvalidOperationException("no count today");
                 currentCount = 41;
                 currentCount++;
                 greeting = greeting + " world";
@@ -566,6 +737,9 @@ public sealed class BlazorBrowserApps : IAsyncLifetime
         """;
 
     private const string Initialized = "        greeting = greeting + \" world\";\n";
+    private const string Tallying = "        Tally(1);\n        Tally(3);\n        greeting = greeting + \".\";\n";
+    private const string Tally = "    private void Tally(int most)\n    {\n        for (int turn = 1; turn <= most; turn++)\n        {\n            int before = currentCount;\n"
+        + "            currentCount = before + turn;\n        }\n    }\n";
     private const string CallingBack = "        Library.Twice.Call(() =>\n        {\n            greeting = greeting + \"!\";\n        });\n";
 
     private string wasmLaunchSettings = string.Empty;
@@ -574,6 +748,9 @@ public sealed class BlazorBrowserApps : IAsyncLifetime
     private string? libraryFolder;
 
     public string WasmFolder { get; private set; } = string.Empty;
+
+    /// <summary>The newest .NET 10 SDK installed (a release); null where there is none.</summary>
+    public string? Net10Sdk { get; private set; }
 
     public string WasmCounter => Path.Combine(WasmFolder, "Pages", "Counter.razor");
 
@@ -589,6 +766,7 @@ public sealed class BlazorBrowserApps : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
+        Net10Sdk = await BrowserRefreshApps.Net10SdkAsync();
         List<Task> tasks = [PrepareWasmAsync()];
         if (ChromiumBrowsers.Find(null) is not null)
         {
@@ -630,7 +808,8 @@ public sealed class BlazorBrowserApps : IAsyncLifetime
             await MakeAsync(folder, "blazorwasm", "Wasm");
             string counter = Path.Combine(folder, "Pages", "Counter.razor");
             File.WriteAllText(counter, Counter.Replace("@rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))\n", string.Empty, StringComparison.Ordinal)
-                .Replace(Initialized, Initialized + CallingBack, StringComparison.Ordinal));
+                .Replace(Initialized, Initialized + Tallying + CallingBack, StringComparison.Ordinal)
+                .Replace("    protected override void OnInitialized()", Tally + "\n    protected override void OnInitialized()", StringComparison.Ordinal));
             WriteLibrary(library, Path.Combine(folder, "Wasm.csproj"));
             wasmLaunchSettings = File.ReadAllText(Path.Combine(folder, "Properties", "launchSettings.json"));
             string project = Path.Combine(folder, "Wasm.csproj");

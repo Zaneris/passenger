@@ -7,4 +7,5 @@ public static class LanguageIds
 {
     public const string CSharp = "csharp";
     public const string Razor = "aspnetcorerazor";
+    public const string VisualBasic = "vb";
 }

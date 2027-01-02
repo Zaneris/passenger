@@ -1,5 +1,8 @@
 using System.Buffers.Binary;
 using System.Runtime.InteropServices;
+using System.Text;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Passenger.Core;
 
 namespace Passenger.UnitTests.Core;
@@ -62,6 +65,7 @@ public class ProgramProcessorsTests
         ("a linux programs processor is its elf machine in the byte order its header names", A_linux_programs_processor_is_its_elf_machine_in_the_byte_order_its_header_names),
         ("a windows programs processor is its machine", A_windows_programs_processor_is_its_machine),
         ("a dotnet assembly is built for no processor its machine names and a native x86 program for x86", A_dotnet_assembly_is_built_for_no_processor_its_machine_names_and_a_native_x86_program_for_x86),
+        ("a windows program runs as its machine and a .NET Framework one as its header and manifest ask", A_windows_program_runs_as_its_machine_and_a_dotnet_framework_one_as_its_header_and_manifest_ask),
         ("a file that is no program or is cut short has none", A_file_that_is_no_program_or_is_cut_short_has_none));
 
     private void A_thin_mac_programs_processor_is_its_cpu_type()
@@ -134,8 +138,52 @@ public class ProgramProcessorsTests
         Assert.True(built.Count == 0, $"This AnyCPU test assembly read as built for [{string.Join(", ", built)}]");
     }
 
+    /// <summary>A program compiled for a platform, with a manifest of its own where given.</summary>
+    private static byte[] Compiled(Platform platform, string? manifest = null)
+    {
+        CSharpCompilation program = CSharpCompilation.Create("Program", [SyntaxFactory.ParseSyntaxTree("internal static class Program { private static void Main() { } }")],
+            [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)], new CSharpCompilationOptions(OutputKind.ConsoleApplication, platform: platform));
+        using MemoryStream emitted = new();
+        using MemoryStream? named = manifest is null ? null : new MemoryStream(Encoding.UTF8.GetBytes(manifest));
+        using Stream resources = program.CreateDefaultWin32Resources(versionResource: true, noManifest: named is null, manifestContents: named, iconInIcoFormat: null);
+        Microsoft.CodeAnalysis.Emit.EmitResult result = program.Emit(emitted, win32Resources: resources);
+        Assert.True(result.Success, string.Join("\n", result.Diagnostics));
+        return emitted.ToArray();
+    }
+
+    /// <summary>The debugger's host is chosen by this before the program starts, so one read wrongly is refused by the runtime's
+    /// debugging library: AnyCPU runs as x64 on Arm64 unless its manifest takes arm64, and one preferring 32 bits as x86.</summary>
+    private void A_windows_program_runs_as_its_machine_and_a_dotnet_framework_one_as_its_header_and_manifest_ask()
+    {
+        const string Supports = """
+            <assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1"><application xmlns="urn:schemas-microsoft-com:asm.v3"><windowsSettings>
+            <supportedArchitectures xmlns="http://schemas.microsoft.com/SMI/2024/WindowsSettings">amd64 arm64</supportedArchitectures></windowsSettings></application></assembly>
+            """;
+        foreach ((string what, byte[] program, Architecture onX64, Architecture onArm64) in ((string, byte[], Architecture, Architecture)[])
+        [
+            ("a native x64 program", WindowsWithOptionalHeader(0x8664, managed: false), Architecture.X64, Architecture.X64),
+            ("a native x86 program", WindowsWithOptionalHeader(0x014C, managed: false), Architecture.X86, Architecture.X86),
+            ("an AnyCPU assembly", Compiled(Platform.AnyCpu), Architecture.X64, Architecture.X64),
+            ("an AnyCPU assembly whose manifest names no processor", Compiled(Platform.AnyCpu, Supports.Replace("arm64", "", StringComparison.Ordinal)), Architecture.X64, Architecture.X64),
+            ("an AnyCPU assembly whose manifest supports arm64", Compiled(Platform.AnyCpu, Supports), Architecture.X64, Architecture.Arm64),
+            ("an AnyCPU assembly preferring 32 bits", Compiled(Platform.AnyCpu32BitPreferred), Architecture.X86, Architecture.X86),
+            ("an x86 assembly", Compiled(Platform.X86), Architecture.X86, Architecture.X86),
+            ("an x64 assembly", Compiled(Platform.X64), Architecture.X64, Architecture.X64),
+        ])
+        {
+            foreach ((Architecture system, Architecture expected) in ((Architecture, Architecture)[])[(Architecture.X64, onX64), (Architecture.Arm64, onArm64)])
+            {
+                using MemoryStream stream = new(program);
+                Architecture? read = ProgramProcessors.RunsAs(stream, system);
+                Assert.True(read == expected, $"{what} on {system} Windows read as running as {read?.ToString() ?? "nothing known"}, where it runs as {expected}: its debugger's host would be the wrong one");
+            }
+        }
+    }
+
     private void A_file_that_is_no_program_or_is_cut_short_has_none()
     {
+        using MemoryStream script = new("#!/bin/sh\nexec dotnet \"$@\"\n"u8.ToArray());
+        Assert.Null(ProgramProcessors.RunsAs(script, Architecture.X64));
         Assert.Empty(Of("#!/bin/sh\nexec dotnet \"$@\"\n"u8.ToArray()));
         Assert.Empty(Of(Thin(0x01000007)[..6]));
         Assert.Empty(Of(Windows(0x8664)[..0x82]));

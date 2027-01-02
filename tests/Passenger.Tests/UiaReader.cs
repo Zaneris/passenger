@@ -15,6 +15,8 @@ internal sealed partial class UiaReader
     private const int HasKeys = 30008;
     private const int ClassName = 30012;
     private const int Value = 30045;
+    private const int LiveRegionChanged = 20024;
+    private const int Subtree = 7;
 
     private static readonly Guid Client = new("ff48dba4-60ef-4201-aa87-54103eef594e");
 
@@ -90,6 +92,60 @@ internal sealed partial class UiaReader
             }
         }
         return false;
+    }
+
+    /// <summary>Whether a reader that asked nothing of a window but to be told what it says is told the words <paramref
+    /// name="wanted"/> tells, once <paramref name="act"/> has them said: the way up to the words, unmet until then, is all it
+    /// needs of the window's tree. What it was told instead, else null.</summary>
+    public static async Task<string?> HearAsync(Process program, nint window, Func<Task> act, Predicate<string> wanted, TimeSpan limit)
+    {
+        TaskCompletionSource listening = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        using ManualResetEvent heard = new(false);
+        using ManualResetEvent acted = new(false);
+        List<string> told = [];
+        Task<bool> asked = AskAsync(program, reader =>
+        {
+            Listener listener = new(words =>
+            {
+                lock (told)
+                {
+                    told.Add(words);
+                }
+                if (wanted(words))
+                {
+                    heard.Set();
+                }
+            });
+            IUIAutomationElement top = reader.automation.ElementFromHandle(window);
+            reader.automation.AddAutomationEventHandler(LiveRegionChanged, top, Subtree, 0, listener);
+            listening.SetResult();
+            acted.WaitOne(limit);
+            bool came = heard.WaitOne(limit);
+            reader.automation.RemoveAutomationEventHandler(LiveRegionChanged, top, listener);
+            return came;
+        });
+        // A reader that failed before it listened says why.
+        if (await Task.WhenAny(listening.Task, asked) == asked)
+        {
+            await asked;
+        }
+        await act();
+        acted.Set();
+        if (await asked)
+        {
+            return null;
+        }
+        lock (told)
+        {
+            return told.Count == 0 ? "nothing" : string.Join(", ", told.Select(words => $"\"{words}\""));
+        }
+    }
+
+    /// <summary>What a reader is told of a live region changed: its words now.</summary>
+    [GeneratedComClass]
+    private sealed partial class Listener(Action<string> told) : IUIAutomationEventHandler
+    {
+        public void HandleAutomationEvent(IUIAutomationElement sender, int id) => told(Said(sender, Name));
     }
 
     /// <summary>A property of an element as words, empty where it has none.</summary>
@@ -223,6 +279,51 @@ internal partial interface IUIAutomation
     void CreateTreeWalker();
 
     IUIAutomationTreeWalker GetControlViewWalker();
+
+    void GetContentViewWalker();
+
+    void GetRawViewWalker();
+
+    void GetRawViewCondition();
+
+    void GetControlViewCondition();
+
+    void GetContentViewCondition();
+
+    void CreateCacheRequest();
+
+    void CreateTrueCondition();
+
+    void CreateFalseCondition();
+
+    void CreatePropertyCondition();
+
+    void CreatePropertyConditionEx();
+
+    void CreateAndCondition();
+
+    void CreateAndConditionFromArray();
+
+    void CreateAndConditionFromNativeArray();
+
+    void CreateOrCondition();
+
+    void CreateOrConditionFromArray();
+
+    void CreateOrConditionFromNativeArray();
+
+    void CreateNotCondition();
+
+    void AddAutomationEventHandler(int id, IUIAutomationElement of, int scope, nint cached, IUIAutomationEventHandler handler);
+
+    void RemoveAutomationEventHandler(int id, IUIAutomationElement of, IUIAutomationEventHandler handler);
+}
+
+[GeneratedComInterface]
+[Guid("146c3c17-f12e-4e22-8c27-f894b9b79c69")]
+internal partial interface IUIAutomationEventHandler
+{
+    void HandleAutomationEvent(IUIAutomationElement sender, int id);
 }
 
 [GeneratedComInterface]

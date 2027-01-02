@@ -37,6 +37,12 @@ public sealed class MarkdownPreview : ScrollViewer
     /// <summary>Each picture's decode by its file, kept while the preview is shown and let go as it goes.</summary>
     private Dictionary<string, Task<AssetPreview?>> pictures = new(PathNames.Comparer);
 
+    /// <summary>How many diagrams' drawings are kept, for the blocks a scroll brings back.</summary>
+    private const int MostDiagramsKept = 64;
+
+    /// <summary>Each Mermaid diagram's render by its source and theme, kept while the preview is shown.</summary>
+    private Dictionary<(string Source, MermaidTheme Theme), Task<MermaidRender>> diagrams = [];
+
     protected override Type StyleKeyOverride => typeof(ScrollViewer);
 
     internal MarkdownPreview(CodeEditor editor, EditorArea area)
@@ -47,7 +53,7 @@ public sealed class MarkdownPreview : ScrollViewer
         Focusable = true;
         ShownWords.SetName(this, EditorWords.MarkdownPreviewName);
         HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled;
-        links = new MarkdownPage(Follow) { LocalLinks = true, ImageFile = ImageFile, Load = LoadAsync };
+        links = new MarkdownPage(Follow) { LocalLinks = true, ImageFile = ImageFile, Load = LoadAsync, RenderDiagram = RenderDiagramAsync };
         typing = new Debounce(TypingPauses.Previews, RenderAsync);
         editor.ScrollChanged += (_, _) => OnEditorScrolled();
         // Before the preview scrolls for them, so the move they make is the preview's own.
@@ -63,6 +69,9 @@ public sealed class MarkdownPreview : ScrollViewer
 
     /// <summary>How many of the file's lines its last read of the text read again, for a test of what a typing pause costs.</summary>
     public int LinesRead { get; private set; }
+
+    /// <summary>How many Mermaid diagrams were rendered, for a test of what editing other text costs.</summary>
+    public int DiagramsRendered { get; private set; }
 
     /// <summary>Typing's pause held open until let go (<see cref="Debounce.HoldOpen"/>): for a test of what keys typed within
     /// the pause draw, however slow its machine is between them.</summary>
@@ -226,6 +235,7 @@ public sealed class MarkdownPreview : ScrollViewer
     {
         Dictionary<string, Task<AssetPreview?>> drawn = pictures;
         pictures = new(PathNames.Comparer);
+        diagrams = [];
         foreach (Task<AssetPreview?> picture in drawn.Values)
         {
             if (picture.IsCompletedSuccessfully)
@@ -495,7 +505,7 @@ public sealed class MarkdownPreview : ScrollViewer
         }
         if (FileOf(path) is { } file)
         {
-            area.OpenLinked(file);
+            area.OpenLinked(file, ToolWindows.LinkedLines.OfFragment(anchor));
         }
     }
 
@@ -525,50 +535,9 @@ public sealed class MarkdownPreview : ScrollViewer
         return true;
     }
 
-    /// <summary>The file a link or an image names from the previewed file's folder, or from the open folder's root for one
-    /// that begins with a slash; null for a link that names none.</summary>
-    private string? FileOf(string written)
-    {
-        if (document is null)
-        {
-            return null;
-        }
-        string relative = Uri.UnescapeDataString(written.Split('?', 2)[0]);
-        string rest = relative.TrimStart('/');
-        // Still rooted (a drive, a share's \\host): none of the folder's, and resolving it would reach that host.
-        if (Path.IsPathRooted(rest) || rest.StartsWith('\\'))
-        {
-            return null;
-        }
-        string? from = relative.StartsWith('/') ? area.Root() : Path.GetDirectoryName(document.Path);
-        if (from is null)
-        {
-            return null;
-        }
-        try
-        {
-            // Climbed out by its dots to an automount root (../../net/host), it is no file of the folder's to ask about.
-            string combined = Path.Combine(from, rest);
-            return FoundPaths.Askable(combined, [from]) ? PathNames.Canonical(combined) : null;
-        }
-        catch (Exception error) when (error is ArgumentException or IOException or NotSupportedException)
-        {
-            return null;
-        }
-    }
+    private string? FileOf(string written) => document is null ? null : MarkdownFiles.Of(document.Path, area.Root(), written);
 
-    /// <summary>The file of an image the preview draws: one of an image type, there, inside the open folder once its links
-    /// are resolved; never a web address, which nothing here fetches.</summary>
-    private string? ImageFile(string target)
-    {
-        if (area.Root() is not { } root || MarkdownPage.Local(target) is not { } written)
-        {
-            return null;
-        }
-        return FileOf(written) is { } file && AssetPreview.KindOf(file) == AssetKind.Image && PathNames.IsUnder(file, PathNames.Canonical(root)) && File.Exists(file)
-            ? file
-            : null;
-    }
+    private string? ImageFile(string target) => document is null ? null : MarkdownFiles.ImageOf(document.Path, area.Root(), target);
 
     /// <summary>A picture's decode off the window's thread, once while the preview is shown, its size and pixels held
     /// to an image preview's limits; null when it could not be read.</summary>
@@ -598,5 +567,22 @@ public sealed class MarkdownPreview : ScrollViewer
             return null;
         }
         return picture?.Bitmap;
+    }
+
+    /// <summary>A diagram's drawing off the window's thread, once for a text and a look while the preview is shown.</summary>
+    private Task<MermaidRender> RenderDiagramAsync(string source, MermaidTheme theme)
+    {
+        (string Source, MermaidTheme Theme) key = (source, theme);
+        if (!diagrams.TryGetValue(key, out Task<MermaidRender>? rendering))
+        {
+            if (diagrams.Count >= MostDiagramsKept)
+            {
+                diagrams.Clear();
+            }
+            DiagramsRendered++;
+            rendering = BackgroundWork.Run(() => MermaidDrawings.Render(source, theme));
+            diagrams[key] = rendering;
+        }
+        return rendering;
     }
 }

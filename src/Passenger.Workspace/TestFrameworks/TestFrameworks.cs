@@ -58,6 +58,7 @@ public static class TestFrameworks
     {
         Packages = ["NUnit"],
         Adapters = ["NUnit3TestAdapter"],
+        OldAdapter = (3, "NUnitTestAdapter"),
         Family = "NUnit",
         TestAttributes = ["Test", "TestCase", "TestCaseSource"],
         NamedCase = ("TestCase", "TestName"),
@@ -78,6 +79,7 @@ public static class TestFrameworks
     {
         Packages = ["MSTest", "MSTest.TestFramework"],
         Adapters = ["MSTest.TestAdapter", "MSTest"],
+        VisualStudios = "Microsoft.VisualStudio.QualityTools.UnitTestFramework",
         Family = "MSTest",
         TestAttributes = ["TestMethod", "DataTestMethod", "STATestMethod", "UITestMethod"],
         CategoryAttributes = ["TestCategory"],
@@ -141,7 +143,7 @@ public static class TestFrameworks
 
     /// <summary>The packages that make a project one VSTest or the Testing Platform runs tests in: the runners' own and every
     /// framework's adapters (<see cref="TestFramework.Adapters"/>).</summary>
-    public static IReadOnlySet<string> TestPackages { get; } = new HashSet<string>([.. RunnerPackages, .. All.SelectMany(f => f.Adapters)], StringComparer.OrdinalIgnoreCase);
+    public static IReadOnlySet<string> TestPackages { get; } = new HashSet<string>([.. RunnerPackages, .. All.SelectMany(f => f.Adapters), .. All.Select(f => f.OldAdapter?.Package).OfType<string>()], StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Every framework's own packages (<see cref="TestFramework.Packages"/>).</summary>
     public static IReadOnlySet<string> OwnPackages { get; } = new HashSet<string>(All.SelectMany(f => f.Packages), StringComparer.OrdinalIgnoreCase);
@@ -183,6 +185,13 @@ public static class TestFrameworks
 
     /// <summary>Whether a framework's adapter numbers its failures' stacks (<see cref="TestFramework.NumbersStacks"/>).</summary>
     public static bool NumbersStacks { get; } = All.Any(f => f.NumbersStacks);
+
+    /// <summary>The kind ProjectTypeGuids names Visual Studio's own test projects by.</summary>
+    public const string ProjectKind = "{3AC096D0-A1C2-E12C-1390-A8335801FDAB}";
+
+    /// <summary>The first of a list of packages that is a framework's own, with its framework; null where it holds none.</summary>
+    public static (TestFramework Framework, Host.ClassicPackage Package)? Listed(IReadOnlyList<Host.ClassicPackage> packages) =>
+        packages.SelectMany(p => All.Where(f => f.Packages.Contains(p.Id, StringComparer.OrdinalIgnoreCase)).Select(f => ((TestFramework, Host.ClassicPackage)?)(f, p))).FirstOrDefault();
 
     /// <summary>Whether a package is of a framework whose tests its code marks with attributes, so a project referencing it
     /// lists them before its runner runs.</summary>

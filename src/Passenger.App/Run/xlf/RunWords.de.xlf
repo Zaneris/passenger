@@ -17,6 +17,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Ausführungskonfiguration</target>
         <note>Beside each run configuration Run Anything lists.</note>
       </trans-unit>
+      <trans-unit id="ChosenConfiguration">
+        <source>Chosen run configuration</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ausgewählte Ausführungskonfiguration</target>
+        <note>Beside the run configuration chosen in the toolbar, in Choose and Run, Choose and Debug and Run Anything, which open on it.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

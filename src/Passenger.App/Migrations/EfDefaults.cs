@@ -45,7 +45,7 @@ public sealed record EfDefaults(string? Project, string? StartupProject, string?
         try
         {
             using FileStream stream = new(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            using JsonDocument read = JsonDocument.Parse(stream);
+            using JsonDocument read = Utf8Json.Read(stream);
             if (read.RootElement.ValueKind != JsonValueKind.Object)
             {
                 return null;

@@ -317,7 +317,7 @@ internal sealed class GodotScriptTypes(GodotSceneIndex index, Func<string, strin
             IReadOnlyList<GDScriptFinding> findings = [.. analysis.Findings(settings).Where(f => f.End <= text.Length)];
             // In the order of their places, as the editor keeps them, those at one place in Godot's.
             Marker[] marks = [.. findings.OrderBy(f => f.Start).Select(f => Marker.Coded(TextRange.FromBounds(f.Start, f.End),
-                f.IsNote ? MarkerKind.Info : f.IsError ? MarkerKind.Error : MarkerKind.Warning, f.IsError ? null : f.Code, f.Message))];
+                f.IsNote ? MarkerKind.Info : f.IsError ? MarkerKind.Error : MarkerKind.Warning, f.IsError ? null : f.Code, f.Message) with { Worded = f.Note })];
             SyntaxSpan[] colours = [.. analysis.Colours().Select(c => new SyntaxSpan(c.Start, c.Length, KindOf(c.Colour)))];
             return (Typed?)new Typed(version, parsed, analysis, analyzer, text, hints, findings, marks, colours, Languages.ColourLayer.Differing(shown, colours));
         });

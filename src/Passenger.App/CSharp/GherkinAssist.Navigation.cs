@@ -51,7 +51,7 @@ internal sealed partial class GherkinAssist
         return true;
     }
 
-    public override Task<bool> DefinitionAsync(int offset) => GoToDeclarationAsync(context, navigation, offset, IsFeature);
+    public override Task<Action?> DefinitionAsync(int offset) => GoToDeclarationAsync(context, navigation, offset, IsFeature);
 
     /// <summary>From a step, the definitions that bind it (every example's for an outline's); from a feature's, rule's,
     /// scenario's or examples' header or tags, the hooks that run for it; null in any other file.</summary>
@@ -122,13 +122,19 @@ internal sealed partial class GherkinAssist
     /// <summary>Whether a hook runs in a context: one of its scopes (its tags among them) fits, or it has none.</summary>
     private static bool Fits(StepHook hook, StepContext context) => hook.Scopes.Count == 0 || hook.Scopes.Any(scope => scope.Fits(context, anyScenario: true));
 
+    /// <summary>The steps a step in a feature shares its definitions with, or a step definition's expression in C# binds.
+    /// On its method's name the C# that calls it is asked for too, so they are listed beside that
+    /// (<see cref="BoundStepsAsync"/>).</summary>
     public override async Task<bool> UsagesAsync(int offset, bool inPopup)
     {
         if (context.Editors.Active is not { } shown || Bdd is not { } bdd)
         {
             return false;
         }
-        if (await UsesAsync(bdd, shown, offset) is not ({ } title, { } places))
+        using ChangeTracker asked = new(shown.Text);
+        if ((IsFeature(shown) ? await UsesAsync(bdd, shown, offset)
+            : await DefinitionAtAsync(bdd, shown, offset) is { ExpressionPlace: not null } definition && OnExpression(shown.Text.Snapshot, definition, asked.MapOffset(offset)) ? await UsesOfAsync(bdd, [definition])
+            : null) is not ({ } title, { } places))
         {
             return false;
         }
@@ -138,40 +144,41 @@ internal sealed partial class GherkinAssist
         }
         else
         {
-            context.ShowUsages(AssistWords.StepsBoundTo(Words.Verbatim(title)), places, inPopup ? offset : null);
+            context.ShowUsages(AssistWords.StepsBoundTo(Words.Verbatim(title)), places, inPopup ? asked.MapOffset(offset) : null);
         }
         return true;
     }
 
-    /// <summary>The steps bound to what is at an offset, the window's and an agent's alike: a step's definitions' (every step
-    /// they bind), or a step definition's in C# (on its method's name or its expression); null where neither is there.</summary>
-    public async Task<(string Title, IReadOnlyList<LspLocation> Places)?> UsesAsync(BddSource bdd, OpenDocument document, int offset)
+    /// <summary>Every step the definitions of the step at an offset of a feature bind; null where no step a definition
+    /// binds is there.</summary>
+    private static async Task<(string Title, IReadOnlyList<LspLocation> Places)?> UsesAsync(BddSource bdd, OpenDocument feature, int offset)
     {
-        IReadOnlyList<StepBinding> bindings;
-        if (IsFeature(document))
-        {
-            if (await bdd.AnalysisAsync(document) is not { } analysis || analysis.StepAt(offset) is not { } step
-                || !analysis.Matches.TryGetValue(step, out StepMatch? match) || match.Bindings.Count == 0)
-            {
-                return null;
-            }
-            bindings = [.. match.Bindings.Select(b => b.Binding)];
-        }
-        else if (PathNames.HasExtension(document.Path, [".cs"]))
-        {
-            // The bindings as last read, never waited for: every C# Find Usages passes through here, Reqnroll or not.
-            if (bdd.Session.Steps.Wants || bdd.BindingAt(document, offset) is not { } binding)
-            {
-                return null;
-            }
-            bindings = [binding];
-        }
-        else
+        using ChangeTracker asked = new(feature.Text);
+        if (await bdd.AnalysisAsync(feature) is not { } analysis || analysis.StepAt(asked.MapOffset(offset)) is not { } step
+            || !analysis.Matches.TryGetValue(step, out StepMatch? match) || match.Bindings.Count == 0)
         {
             return null;
         }
-        return await UsesOfAsync(bdd, bindings);
+        return await UsesOfAsync(bdd, [.. match.Bindings.Select(b => b.Binding)]);
     }
+
+    /// <summary>The step definition a C# file declares at an offset, the bindings read first where a read is due; null
+    /// for any other file, and at once in a folder with no project of steps, as every C# Find Usages asks.</summary>
+    private static async Task<StepBinding?> DefinitionAtAsync(BddSource bdd, OpenDocument document, int offset)
+    {
+        if (!bdd.HasProjects || !PathNames.HasExtension(document.Path, [".cs"]))
+        {
+            return null;
+        }
+        using ChangeTracker asked = new(document.Text);
+        await bdd.StepsAsync();
+        return bdd.BindingAt(document, asked.MapOffset(offset));
+    }
+
+    /// <summary>The steps the step definition at an offset of a C# file binds, which no language server knows of, for its
+    /// usages beside the C# that names it; none where none is declared there.</summary>
+    public async Task<IReadOnlyList<LspLocation>> BoundStepsAsync(OpenDocument document, int offset) =>
+        Bdd is { } bdd && await DefinitionAtAsync(bdd, document, offset) is { } definition ? (await UsesOfAsync(bdd, [definition])).Places : [];
 
     /// <summary>Every step the bindings given bind in the features of the projects that see them, and their names as a title.</summary>
     private static async Task<(string Title, IReadOnlyList<LspLocation> Places)> UsesOfAsync(BddSource bdd, IReadOnlyList<StepBinding> bindings)
@@ -190,17 +197,21 @@ internal sealed partial class GherkinAssist
         return (string.Join(", ", bindings.Select(b => b.Shown).Distinct()), places);
     }
 
-    /// <summary>An agent's usages of a step or step definition (<see cref="UsesAsync"/>), the bindings read first where the
-    /// solution has a Reqnroll project; null where neither is at the place.</summary>
-    internal async Task<(string Title, IReadOnlyList<LspLocation> Places)?> AgentUsesAsync(OpenDocument document, int offset)
+    /// <summary>An agent's usages of a step of a feature (<see cref="UsesAsync"/>); null where no step a definition binds
+    /// is there.</summary>
+    internal async Task<(string Title, IReadOnlyList<LspLocation> Places)?> AgentUsesAsync(OpenDocument feature, int offset)
     {
-        if (Bdd is not { } bdd || (!IsFeature(document) && !bdd.Session.Steps.Projects.Any()))
+        if (Bdd is not { } bdd)
         {
             return null;
         }
         await bdd.StepsAsync();
-        return await UsesAsync(bdd, document, offset);
+        return await UsesAsync(bdd, feature, offset);
     }
+
+    /// <summary><see cref="BoundStepsAsync"/> once each project is evaluated, before which an agent, or a person at once, may ask.</summary>
+    internal async Task<IReadOnlyList<LspLocation>> AgentBoundStepsAsync(OpenDocument document, int offset) =>
+        Bdd is { } bdd && await bdd.HasProjectsAsync() ? await BoundStepsAsync(document, offset) : [];
 
     /// <summary>Find Unused Step Definitions: every step definition of the solution's code that no step of the features of
     /// the projects seeing it binds, listed as usages are.</summary>

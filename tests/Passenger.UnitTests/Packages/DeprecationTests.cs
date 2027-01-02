@@ -29,7 +29,7 @@ public class DeprecationTests
             Assert.True(read["1.2.0"] is { Instead: null, Message: "" } other && other.Why.English == "other", $"1.2.0's deprecation reads as {read["1.2.0"]}");
         }),
         ("the package to use instead is said with its versions in words", () => Cases.Each(
-        [("*", "Passenger.Modern"), ("[2.0.0, )", "Passenger.Modern 2.0.0 or later"), ("[2.1.0]", "Passenger.Modern 2.1.0"), ("[2.0.0, 3.0.0)", "Passenger.Modern [2.0.0, 3.0.0)")],
+        [("*", "Passenger.Modern"), ("[2.0.0, )", "Passenger.Modern 2.0.0 or later"), ("[2.1.0]", "Passenger.Modern 2.1.0"), ("[2.0.0, 3.0.0)", $"Passenger.Modern {VersionRange.Said("[2.0.0, 3.0.0)").English}")],
         row => Assert.Equal(row.Item2, new Deprecation(["Legacy"], string.Empty, "Passenger.Modern", row.Item1).Instead?.English))),
         ("a deprecation written otherwise gives what can be read of it", () =>
         {

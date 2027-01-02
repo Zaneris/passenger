@@ -14,7 +14,21 @@ public sealed record UpdatesState : IStateDocument<UpdatesState>
 {
     public string? Announced { get; init; }
 
+    /// <summary>The newest preview announced, apart, as a preview's version is above that of a stable release still to come
+    /// out before its own, which would then go unsaid.</summary>
+    public string? AnnouncedPreview { get; init; }
+
+    /// <summary>The newest stable security release a preview's copy was told it lacks the fixes of
+    /// (<see cref="ReleaseCheck.Below"/>), said once.</summary>
+    public string? LackingSaid { get; init; }
+
     public GitHubListing? GitHub { get; init; }
+
+    /// <summary>The release a patch failed to make here, downloaded whole at every start from then on.</summary>
+    public string? Unpatched { get; init; }
+
+    /// <summary>The version installed whose files were found other than released, for which no patch is asked.</summary>
+    public string? Altered { get; init; }
 
     public string? Installing { get; init; }
 
@@ -44,6 +58,10 @@ public sealed record UpdatesState : IStateDocument<UpdatesState>
     public UpdatesState Clamped() => this with
     {
         Announced = string.IsNullOrWhiteSpace(Announced) ? null : Announced.Trim(),
+        AnnouncedPreview = string.IsNullOrWhiteSpace(AnnouncedPreview) ? null : AnnouncedPreview.Trim(),
+        LackingSaid = string.IsNullOrWhiteSpace(LackingSaid) ? null : LackingSaid.Trim(),
+        Unpatched = string.IsNullOrWhiteSpace(Unpatched) ? null : Unpatched.Trim(),
+        Altered = string.IsNullOrWhiteSpace(Altered) ? null : Altered.Trim(),
         Installing = string.IsNullOrWhiteSpace(Installing) ? null : Installing.Trim(),
         NotInstalled = string.IsNullOrWhiteSpace(NotInstalled?.English) ? null : NotInstalled,
         NotesShown = string.IsNullOrWhiteSpace(NotesShown) ? null : NotesShown.Trim(),

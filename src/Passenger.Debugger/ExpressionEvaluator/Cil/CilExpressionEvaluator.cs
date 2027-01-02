@@ -27,6 +27,7 @@ internal sealed class CilExpressionEvaluator(RuntimeAssemblyPrimitiveTypeClasses
     {
         try
         {
+            debugger.SettleLines(expression);
             if (expression == DapRows.Exception && debugger.GetCurrentException(context.ThreadId) is { } currentException)
             {
                 if (currentException is not ICorDebugReferenceValue { IsNull: false } reference)

@@ -4,12 +4,17 @@ using Passenger.Core;
 using Passenger.Host;
 using Passenger.Packages;
 using Passenger.Workspace;
+using Passenger.Workspace.WinForms;
 
 namespace Passenger.App.Run;
 
 /// <summary>A desktop app a start runs: what it is in words, the file it runs from, and what keeps a startup hook given to
 /// the start from reaching it, in words; null where the hook goes in with it.</summary>
-public sealed record DesktopProgram(Words Called, string File, Words? PastHooks = null);
+public sealed record DesktopProgram(Words Called, string File, Words? PastHooks = null)
+{
+    /// <summary>Whether it is its own build that keeps startup hooks out, the start handing them on.</summary>
+    public bool BuiltWithout { get; init; }
+}
 
 /// <summary>What desktop app a program's start runs, read from the start itself: the program it names, the assembly a
 /// <c>dotnet</c> is given, the project a <c>dotnet run</c> builds or its arguments name. A native program reads by a Mac's
@@ -44,15 +49,13 @@ public static class DesktopPrograms
     /// <summary>What a <c>dotnet run</c> of a project no window has loaded is, nothing having been read of it.</summary>
     public static Words UnreadProject => LaunchWords.UnreadProject;
 
-    /// <summary>The switch in a program's runtime configuration that turns its startup hooks off (StartupHookSupport).</summary>
-    private const string StartupHooksSwitch = "System.StartupHookProvider.IsSupported";
-
     /// <summary>The UI frameworks that make a program a desktop app, with what such an app is called: the assembly found beside
     /// it, and the package a project takes the framework by, or a package named under it.</summary>
     private static readonly (string File, Words Called, string Package)[] Frameworks =
     [
         (AvaloniaAssembly, Avalonia, AvaloniaPackage), (WinUIAssembly, LaunchWords.WinUIApp, "Microsoft.WindowsAppSDK"), ("Microsoft.Maui.dll", Maui, "Microsoft.Maui.Controls"),
         ("Uno.UI.dll", LaunchWords.UnoApp, "Uno.WinUI"), ("Eto.dll", LaunchWords.EtoApp, "Eto.Forms"), ("GtkSharp.dll", LaunchWords.GtkApp, "GtkSharp"),
+        (FormsLayer, WindowsDesktop, FormsPackage.Id),
     ];
 
     /// <summary>The libraries that open a macOS program's windows, as each is named or begins, for a program that links one.</summary>
@@ -101,6 +104,12 @@ public static class DesktopPrograms
 
     /// <summary>Whether a program's file is an Avalonia app's, <see cref="AvaloniaAssembly"/> beside it.</summary>
     public static bool BesideAvalonia(string file) => File.Exists(Path.Combine(Path.GetDirectoryName(file)!, AvaloniaAssembly));
+
+    /// <summary>What a Windows Forms app that runs off Windows has beside it, by the package it references.</summary>
+    private const string FormsLayer = FormsPackage.Id + "/Passenger.FormsLayer.dll";
+
+    /// <summary>Whether a program's file is a Windows Forms app's that runs on this system, off Windows.</summary>
+    public static bool BesideFormsLayer(string file) => !OperatingSystem.IsWindows() && File.Exists(Path.Combine(Path.GetDirectoryName(file)!, FormsLayer));
 
     /// <summary>The WinUI projection found beside a WinUI app.</summary>
     public const string WinUIAssembly = "Microsoft.WinUI.dll";
@@ -185,14 +194,26 @@ public static class DesktopPrograms
     internal static bool UsesForms(IReadOnlyList<ProjectModel> projects) =>
         projects.Any(p => p.Evaluated?.Dependencies.Any(d => FrameworkNames.UsesWindowsForms(d.FrameworkReferences)) == true);
 
+    /// <summary>Whether a project itself takes a framework whose pages are XAML Passenger previews, whether it is an app or a
+    /// library of views: Avalonia, WinUI or .NET MAUI by its packages, WPF by its framework reference.</summary>
+    public static bool WritesXaml(ProjectModel project) =>
+        project.Packages.Any(p => XamlFrameworks.Any(family => ProjectModel.InFamily(p.Name, family))) || FrameworkNames.UsesWpf(project.DesktopReferences());
+
+    private static readonly string[] XamlFrameworks = [AvaloniaPackage, "Microsoft.WindowsAppSDK", "Microsoft.Maui.Controls"];
+
     /// <summary>Whether Passenger's inspector looks into the app a project builds, by what it and the projects it references
     /// say: an Avalonia or WPF app of this computer's desktop (<see cref="TakesXaml"/>), a Windows Forms app
-    /// (<see cref="TakesForms"/>), a WinUI app or a .NET MAUI app.</summary>
+    /// (<see cref="TakesForms"/>), a WinUI app or a .NET MAUI app; never one on .NET Framework, whose program no inspector of
+    /// Passenger's reaches.</summary>
     public static bool Inspected(ProjectModel project, IReadOnlyList<ProjectModel> projects) => InspectedReaching.Of(project, projects);
 
     /// <summary><see cref="Inspected"/> of a project and the projects it reaches, kept while they stand as they were.</summary>
     private static readonly ReachFact<bool> InspectedReaching = new((project, reached) =>
     {
+        if (project.NetFrameworkOf() is not null)
+        {
+            return false;
+        }
         Words? app = OfProjectAndReferences(project, reached);
         return UsesXaml(project, reached, app) || UsesForms(reached) || app == Maui || app == LaunchWords.WinUIApp;
     });
@@ -252,7 +273,7 @@ public static class DesktopPrograms
         {
             if (Of(file) is { } called)
             {
-                return new DesktopProgram(called, file, HooksOff(file));
+                return Hooked(called, file, Configured(program, arguments, folder));
             }
             // A .NET program (an assembly, an apphost) takes a hook given to the start out of whatever it starts in turn.
             if ((built is null || !PathNames.Same(file, built)) && (IsDotnet(program) || RuntimeConfig.Read(file) is not null))
@@ -260,7 +281,7 @@ public static class DesktopPrograms
                 return null;
             }
         }
-        return built is not null && (Of(built) ?? declared) is { } wrapped ? new DesktopProgram(wrapped, built, HooksOff(built)) : null;
+        return built is not null && (Of(built) ?? declared) is { } wrapped ? Hooked(wrapped, built, RuntimeConfig.Read(built)) : null;
     }
 
     /// <summary>Whether a program is the <c>dotnet</c> host.</summary>
@@ -282,7 +303,15 @@ public static class DesktopPrograms
         return at < arguments.Count && arguments[at].EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ? Path.Combine(folder, arguments[at]) : null;
     }
 
-    /// <summary>What keeps startup hooks out of a program: a build that turned them off in its runtime configuration; null
-    /// where they go in.</summary>
-    private static Words? HooksOff(string file) => RuntimeConfig.Read(file)?.Switch(StartupHooksSwitch) == false ? LaunchWords.HooksOff : null;
+    /// <summary>A program a start hands its hooks to, which go in unless its runtime configuration turns them off.</summary>
+    private static DesktopProgram Hooked(Words called, string file, RuntimeConfig? configured)
+    {
+        bool without = configured?.Switch(RuntimeSwitches.StartupHooks) == false;
+        return new DesktopProgram(called, file, without ? LaunchWords.HooksOff : null) { BuiltWithout = without };
+    }
+
+    /// <summary>The runtime configuration the program a start runs is started on, as <see cref="Runs"/> finds it: the one a
+    /// <c>dotnet</c> is given, else its build's; null for a program with none.</summary>
+    public static RuntimeConfig? Configured(string program, IReadOnlyList<string> arguments, string folder) =>
+        Runs(program, arguments, folder) is { } file ? RuntimeConfig.OfRun(file, IsDotnet(program) ? arguments : []) : null;
 }

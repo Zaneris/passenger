@@ -9,14 +9,14 @@ using Passenger.Core;
 
 namespace Passenger.App.Mcp;
 
-/// <summary>The Play mode of the Unity Editor linked to the window as an agent's app_ tools read it, as they read a Godot
-/// game's scene: its scenes and GameObjects (app_tree), one GameObject's components' properties (app_details), one set as
-/// it plays (app_type's property), its Game view as its cameras draw it (app_screenshot), and clicks, keys, text and the wheel
-/// given the game through Unity's Input System as its hardware's are (app_click, app_key, app_type, app_scroll); a click
+/// <summary>The Play mode of the Unity Editor linked to the window as an agent's ui_ tools read it, as they read a Godot
+/// game's scene: its scenes and GameObjects (ui_tree), one GameObject's components' properties (ui_element), one set as
+/// it plays (ui_use's property), its Game view as its cameras draw it (ui_show), and clicks, keys, text and the wheel
+/// given the game through Unity's Input System as its hardware's are (ui_use); a click
 /// while Select Element is on picks the GameObject drawn there instead.</summary>
 public sealed partial class PassengerTools
 {
-    /// <summary>The Unity Editor's Play mode an app_ tool's app names: its configuration's name, or none while no other app or
+    /// <summary>The Unity Editor's Play mode a ui_ tool's app names: its configuration's name, or none while no other app or
     /// game runs; null where it names another or none plays. Throws where the editor has stopped playing.</summary>
     private UnityPlayMode? UnityPlayOf(string? app)
     {
@@ -29,7 +29,7 @@ public sealed partial class PassengerTools
             : throw new InvalidOperationException($"{play.Name} has stopped playing: ide_action {AppActions.UnityPlay} plays it again");
     }
 
-    /// <summary>A GameObject as app_details reads it: its components' serialized properties, each by its component.</summary>
+    /// <summary>A GameObject as ui_element reads it: its components' serialized properties, each by its component.</summary>
     private async Task<AppElementDetails> SceneDetailsAsync(UnityPlayMode play, string control, string? window, string? properties)
     {
         AppNode element = await SceneNodeAsync(play, control, window);
@@ -62,13 +62,13 @@ public sealed partial class PassengerTools
             throw new ArgumentException($"{play.Name} is a Unity Editor's Play mode, whose picture Unity draws of its whole Game view: name no control or area");
         }
         UnityPicture picture = await play.PictureAsync();
-        string mapped = picture.Width == picture.ViewWidth ? "which app_click's x and y count from its top left"
-            : string.Create(CultureInfo.InvariantCulture, $"of its {picture.ViewWidth}x{picture.ViewHeight}, so the pixel px,py is app_click's x,y of px*{(double)picture.ViewWidth / picture.Width:0.###},py*{(double)picture.ViewHeight / picture.Height:0.###}");
+        string mapped = picture.Width == picture.ViewWidth ? "which ui_use's x and y count from its top left"
+            : string.Create(CultureInfo.InvariantCulture, $"of its {picture.ViewWidth}x{picture.ViewHeight}, so the pixel px,py is ui_use's x,y of px*{(double)picture.ViewWidth / picture.Width:0.###},py*{(double)picture.ViewHeight / picture.Height:0.###}");
         return new CallToolResult
         {
             Content = [ImageContentBlock.FromBytes(picture.Png, "image/png"), new TextContentBlock
             {
-                Text = string.Create(CultureInfo.InvariantCulture, $"{play.Name}'s Game view as its cameras draw it: {picture.Width}x{picture.Height} pixels, {mapped}"),
+                Text = string.Create(CultureInfo.InvariantCulture, $"{play.Name}'s Game view as its cameras draw it: {picture.Width}x{picture.Height} pixels, {mapped}. Nothing was looked through for secrets, as Unity doesn't tell what a scene shows as text"),
             }],
         };
     }
@@ -86,7 +86,7 @@ public sealed partial class PassengerTools
             _ => throw new ArgumentException($"No button '{button}': there are left, right and middle"),
         };
         JsonObject asked = await PointedAsync(play, control, x, y, window);
-        if (play.Picking)
+        if (play.Picking && count > 0)
         {
             // Select Element takes the click, as it takes a person's in the Game view: the game reads none of it.
             int picks = play.Picks;
@@ -94,14 +94,9 @@ public sealed partial class PassengerTools
             return $"Clicked {play.Name}'s Game view{await PickedAsync(play, picking: true, picks, AppQuery.Flatten(await play.TreeAsync()))}";
         }
         asked["button"] = pressed;
-        asked["count"] = Math.Max(1, count);
+        asked["count"] = Math.Max(0, count);
         asked["modifiers"] = UnityModifiers(modifiers);
-        string clicked = count switch
-        {
-            2 => "Double-clicked",
-            >= 3 => "Triple-clicked",
-            _ => button == "left" ? "Clicked" : $"{char.ToUpperInvariant(button[0])}{button[1..]}-clicked",
-        };
+        string clicked = Clicked(button, count);
         (JsonElement? done, string? paused) = await SceneInputAsync(play, "click", asked, cancel);
         return done is { } at ? $"{clicked} {PointSaid(play, at)}, through the Input System's mouse" : $"{clicked} in {play.Name}'s game, and {paused}";
     }
@@ -155,7 +150,7 @@ public sealed partial class PassengerTools
             return new JsonObject { ["id"] = ((ulong)(await SceneNodeAsync(play, control, window)).Element.Id).ToString(CultureInfo.InvariantCulture) };
         }
         return x is double across && y is double down ? new JsonObject { ["x"] = across, ["y"] = down }
-            : throw new ArgumentException("Name a GameObject (control), or give x and y in the Game view's pixels from its top left, as app_screenshot draws it");
+            : throw new ArgumentException("Name a GameObject (control), or give x and y in the Game view's pixels from its top left, as ui_show draws it");
     }
 
     /// <summary>Where the package says a pointer's input went: the GameObject aimed at, the point, and the Game view's size.</summary>
@@ -188,7 +183,7 @@ public sealed partial class PassengerTools
         }
         if (debugged.State == DebugState.Paused)
         {
-            throw new InvalidOperationException($"{play.Name} is paused in the debugger, and its game takes no input until it runs: debug_continue");
+            throw new InvalidOperationException($"{play.Name} is paused in the debugger, and its game takes no input until it runs: debug_step continue");
         }
         using CancellationTokenSource giveUp = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         Task<JsonElement> sent = play.InputAsync(method, asked, giveUp.Token);

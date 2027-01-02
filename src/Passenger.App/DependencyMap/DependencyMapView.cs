@@ -45,7 +45,7 @@ public sealed record MapEdgeRow(MapEdge Edge, bool Out, MapNode Chosen, bool Bro
     }
 }
 
-/// <summary>The Dependency Map window: how the solution's projects depend on each other, and, a level at a time as each is
+/// <summary>The Dependency Map tab of Code Quality: how the solution's projects depend on each other, and, a level at a time as each is
 /// opened, their namespaces, types and members, from the compiler's binding of the code (Passenger's extension). The
 /// picture (<see cref="MapPicture"/>) and the tree beside it show the same nodes, open alike: a screen reader reads the
 /// tree, and under it what the chosen node uses and what uses it. The filter narrows the tree by name, its menu choosing
@@ -146,11 +146,23 @@ public sealed class DependencyMapView : DockPanel
 
         tree = new TreeList { Classes = { StyleClasses.Tree }, ItemsSource = rows };
         ReusedRows.Use(tree, Row);
+        tree.Reach = TreeReach.OneLevel;
         ListFilter.Over(filter, tree);
         TreeKeys.Attach<MapRow>(tree, row => Toggle(row.Node), row =>
         {
             GoToRequested?.Invoke(this, row.Node);
             return true;
+        }, new ListActs
+        {
+            Copied = row => (row as MapRow)?.Node.Name,
+            CopyTitle = SharedWords.CopyName,
+            Remove = () =>
+            {
+                if (Diagram is not null)
+                {
+                    request(AppActions.DiagramRemove);
+                }
+            },
         });
         tree.SelectionChanged += (_, _) =>
         {
@@ -162,13 +174,12 @@ public sealed class DependencyMapView : DockPanel
         ListMenus.Attach(tree, () => tree.SelectedItem is not MapRow chosen ? [] :
         [
             ListMenus.Source(() => GoToRequested?.Invoke(this, chosen.Node), chosen.Node.Given.Path is null ? Refusals.MapNodeUnplaced : null),
-            ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Node.Name))),
             .. Diagram is null
                 ? (Control[])[ListMenus.Keyed(ActionTitles.ShowInClassDiagram, AppActions.ShowInClassDiagram, () => request(AppActions.ShowInClassDiagram), WhyNotShowInDiagram(chosen.Node))]
                 : ActionItem is not { } item ? []
                 : [
                     new Separator(),
-                    .. DiagramActions.Select(item),
+                    .. DiagramActions.Select(id => id == AppActions.DiagramRemove ? ListMenus.OnKey(item(id), ListKeys.RemoveKey) : item(id)),
                     new Separator(),
                     .. DiagramRefactorings.Offered.Select(item),
                 ],
@@ -275,7 +286,7 @@ public sealed class DependencyMapView : DockPanel
         Words? unread = diagram.Read ? null : await ReadDiagramAsync();
         if (another && Diagram == diagram)
         {
-            UiThread.Post(Picture.Fit);
+            Picture.FitWhenArranged();
         }
         return unread;
     }
@@ -309,6 +320,16 @@ public sealed class DependencyMapView : DockPanel
         finally
         {
             reading--;
+        }
+    }
+
+    /// <summary>The class diagram's file moved, with a folder it is in or by itself: the diagram is of it where it is now.</summary>
+    public void MoveDiagram(string from, string to)
+    {
+        if (Diagram is { Path: { } path } diagram && PathNames.Moved(path, from, to) is var now && now != path)
+        {
+            diagram.Path = now;
+            NameDiagram(diagram);
         }
     }
 
@@ -350,13 +371,15 @@ public sealed class DependencyMapView : DockPanel
     /// <summary>A class diagram's name: its file's, else a new one's.</summary>
     public static string DiagramName(MapDiagram diagram) => diagram.Path is { } path ? Path.GetFileName(path) : MapWords.NewDiagram.Shown;
 
+    private void NameDiagram(MapDiagram diagram) => ShownWords.Set(diagramTitle, TextBlock.TextProperty, MapWords.DiagramHeading(Core.Words.Verbatim(DiagramName(diagram))));
+
     /// <summary>The class diagram shown again as it now stands: its bar, the types the code no longer declares, its picture
     /// and its rows.</summary>
     private void DiagramShown()
     {
         MapDiagram diagram = Diagram!;
         diagramBar.IsVisible = true;
-        ShownWords.Set(diagramTitle, TextBlock.TextProperty, MapWords.DiagramHeading(Core.Words.Verbatim(DiagramName(diagram))));
+        NameDiagram(diagram);
         IReadOnlyList<string> gone = diagram.Missing;
         missing.Say(gone.Count == 0 ? null : MapWords.TypesMissing(Core.Words.Verbatim(string.Join(", ", gone.Select(MapDiagram.Short))), gone.Count));
         if (diagram.File.Shapes.Count == 0)
@@ -476,20 +499,39 @@ public sealed class DependencyMapView : DockPanel
             }
         }
         Redraw();
+        if (!fitted)
+        {
+            // Whole as it opens, in whatever room its pane has by the time it is laid out.
+            fitted = true;
+            Picture.FitWhenArranged();
+        }
         if (reached is not null)
         {
             Choose(reached, fromPicture: false);
             Picture.Reveal(reached);
         }
-        else if (!fitted)
-        {
-            fitted = true;
-            UiThread.Post(Picture.Fit);
-        }
         return null;
     }
 
     private bool fitted;
+
+    /// <summary>Lets go of the map, and of a class diagram shown in its place: the folder they are of is left, and an answer
+    /// still to come is passed over.</summary>
+    public void LetGo()
+    {
+        following.Stop();
+        (ask, askTypes) = (null, null);
+        foreach (string level in asked.Keys.ToList())
+        {
+            asked[level]++;
+        }
+        answers.Clear();
+        map.Clear();
+        (mapStale, stale, fitted) = (false, false, false);
+        CloseDiagram();
+        Redraw();
+        Say(MapWords.ShowsOnceRead);
+    }
 
     /// <summary>Says why there is no map, in its place.</summary>
     public void Say(Words why)
@@ -735,13 +777,13 @@ public sealed class DependencyMapView : DockPanel
     /// <summary>The tree's rows: the nodes shown, those the filter's words name and the nodes above them.</summary>
     private void ListRows()
     {
-        string words = filter.Text?.Trim() ?? string.Empty;
+        TypedWords typed = TypedWords.Of(filter.Text);
         IReadOnlyList<MapNode> nodes = graph.ShownNodes();
         HashSet<MapNode>? kept = null;
-        if (words.Length > 0)
+        if (!typed.IsEmpty)
         {
             kept = [];
-            foreach (MapNode node in nodes.Where(n => MapWords.NameOf(n).Shown.Contains(words, StringComparison.OrdinalIgnoreCase)))
+            foreach (MapNode node in nodes.Where(Named))
             {
                 for (MapNode? up = node; up is not null && kept.Add(up); up = up.Parent)
                 {
@@ -764,7 +806,19 @@ public sealed class DependencyMapView : DockPanel
         }
         tree.SelectedItem = was is not null && rows.Contains(was) ? was : Chosen is { } chosen && rowOf.TryGetValue(chosen, out MapRow? now) ? now : null;
         tree.Retell();
-        noneFits.IsVisible = words.Length > 0 && rows.Count == 0;
+        noneFits.IsVisible = !typed.IsEmpty && rows.Count == 0;
+
+        // A node is found by its own name with those above it, so "shop order" finds Order in the project Shop.
+        bool Named(MapNode node)
+        {
+            string name = MapWords.NameOf(node).Shown;
+            TypedWords left = typed.HoldsAny(name) ? typed.Under(name) : typed;
+            for (MapNode? up = left == typed ? null : node.Parent; up is not null && !left.IsEmpty; up = up.Parent)
+            {
+                left = left.Under(MapWords.NameOf(up).Shown);
+            }
+            return left.IsEmpty;
+        }
     }
 
     /// <summary>A node chosen: ringed in the picture, its row chosen in the tree, and its edges listed.</summary>

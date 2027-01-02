@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.IO.MemoryMappedFiles;
 using System.Runtime.InteropServices;
@@ -7,8 +8,9 @@ namespace Passenger.Core;
 
 /// <summary>The region a recorded program's recorder shares with the debugger (<see cref="RecorderLayout"/>), made before
 /// the program starts by what starts it, under a name the program's environment gives the recorder: shared memory on macOS
-/// and Linux, whose name the last to open it lets go of (<see cref="RecorderLayout.Header.Openers"/>), and a section of the
-/// paging file on Windows. It lives in memory alone, so nothing of the ring is written to a disk.</summary>
+/// and Linux, whose name the last to open it lets go of (<see cref="RecorderLayout.Header.Openers"/>), else its maker, else
+/// a later Passenger (<see cref="LetGoOfLeft"/>), and a section of the paging file on Windows. It lives in memory alone, so
+/// nothing of the ring is written to a disk.</summary>
 public sealed unsafe partial class RecorderRegion : IDisposable
 {
     private static int made;
@@ -83,17 +85,23 @@ public sealed unsafe partial class RecorderRegion : IDisposable
         return (modules, plans, functions, threads, Aligned(threads + (long)RecorderLayout.DefaultThreads * RecorderLayout.ThreadSize(RecorderLayout.DefaultFramesPerThread), RecorderLayout.DefaultChunkSize));
     }
 
-    /// <summary>Makes a region of the default sizes, its header written, which <paramref name="openers"/> open by its name
-    /// (the recorder alone, or the debugger too where it attaches to the program later), following
-    /// <paramref name="functions"/> functions: where shared memory is short (a container's /dev/shm), with the biggest ring
-    /// down to <see cref="SmallestRingSize"/> it holds whole; null where the system gives none, or no room for that
-    /// (<see cref="SharedMemoryFree"/> says how much it has).</summary>
-    public static RecorderRegion? Make(int openers = 1, long ringSize = RecorderLayout.DefaultRingSize, int functions = RecorderLayout.DefaultFunctions)
+    /// <summary>Makes a region of the default sizes, its header written, which <paramref name="openers"/> open by its name (the recorder
+    /// alone, or the debugger too where it attaches later), following <paramref name="functions"/> functions, with
+    /// <paramref name="readsSize"/> bytes for what their code reads. Where shared memory is short (a container's /dev/shm), its
+    /// ring is the biggest down to <see cref="SmallestRingSize"/> it holds whole, that of reads as much smaller, at last
+    /// none; null where the system gives none, or no room for that (<see cref="SharedMemoryFree"/>).</summary>
+    public static RecorderRegion? Make(int openers = 1, long ringSize = RecorderLayout.DefaultRingSize, int functions = RecorderLayout.DefaultFunctions, long readsSize = 0)
     {
+        LetGoOfLeft();
         for (long ring = ringSize; ; ring /= 2)
         {
-            RecorderRegion? made = Make(openers, ring, functions, out bool roomless);
-            if (made is not null || !roomless || ring / 2 < Math.Min(ringSize, SmallestRingSize))
+            bool smallest = ring / 2 < Math.Min(ringSize, SmallestRingSize);
+            RecorderRegion? made = Make(openers, ring, functions, readsSize / (ringSize / ring), out bool roomless);
+            if (made is null && roomless && smallest && readsSize > 0)
+            {
+                made = Make(openers, ring, functions, 0, out roomless);
+            }
+            if (made is not null || !roomless || smallest)
             {
                 return made;
             }
@@ -121,13 +129,97 @@ public sealed unsafe partial class RecorderRegion : IDisposable
     /// <summary>Where Linux's C library makes shared memory: a file system of its own, which a container sizes.</summary>
     private const string SharedMemoryFolder = "/dev/shm";
 
-    private static RecorderRegion? Make(int openers, long ringSize, int functionCount, out bool roomless)
+    /// <summary>What begins the name of every region in shared memory, its maker's process id after it.</summary>
+    private const string Named = "psr-";
+
+    /// <summary>Where the names of the regions in shared memory are found: Linux's own folder of it; on macOS, which lists
+    /// none, a folder of the user's in which each is noted by an empty file before it is made; null on Windows, whose
+    /// sections go with the last process holding them.</summary>
+    public static string? Names() => OperatingSystem.IsLinux() ? SharedMemoryFolder
+        : OperatingSystem.IsMacOS() ? Path.Combine(UserTemporary.Folder(), "passenger-recorder") : null;
+
+    /// <summary>Lets go of the regions of this user's whose maker no longer runs, killed before the program it was made for
+    /// opened it (<see cref="Names"/>): a name left holds the region's memory until the machine restarts. Asked as Passenger
+    /// starts, as a debugger ends and before a region is made.</summary>
+    public static void LetGoOfLeft()
+    {
+        if (Names() is not { } names || !Directory.Exists(names))
+        {
+            return;
+        }
+        try
+        {
+            foreach (string left in Directory.EnumerateFiles(names, Named + "*"))
+            {
+                string name = Path.GetFileName(left);
+                if (UserTemporary.OwnerOf(name.AsSpan(Named.Length)) is int maker && maker != Environment.ProcessId && !DotnetProcesses.Runs(maker) && UnixFileMetadata.HolderOf(left)?.Owner == Libc.EffectiveUserId())
+                {
+                    Unlink("/" + name);
+                }
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            PassengerLog.Write($"The recorder's regions left in {names} could not be looked through: {error.Message}");
+        }
+    }
+
+    /// <summary>The names in shared memory this process made and has not let go of.</summary>
+    private static readonly ConcurrentDictionary<string, bool> Held = new(StringComparer.Ordinal);
+
+    /// <summary>Lets go of every name this process made and still holds, as it ends: a debugger ends without its session's
+    /// own end where the program had yet to start.</summary>
+    public static void LetGoOfHeld()
+    {
+        foreach (string name in Held.Keys)
+        {
+            Unlink(name);
+        }
+    }
+
+    /// <summary>Notes a region about to be made, where the system lists none (<see cref="Names"/>).</summary>
+    private static void Note(string name)
+    {
+        Held.TryAdd(name, true);
+        if (!OperatingSystem.IsMacOS() || Names() is not { } names)
+        {
+            return;
+        }
+        try
+        {
+            File.Create(Path.Combine(UserTemporary.Own(names), name[1..])).Dispose();
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            PassengerLog.Write($"The recorder's region {name} is not noted, so it stays until the machine restarts should its debugger be killed first: {error.Message}");
+        }
+    }
+
+    /// <summary>Lets go of a name in shared memory, gone already or not, and of its note.</summary>
+    private static void Unlink(string name)
+    {
+        UnlinkShared(name);
+        Held.TryRemove(name, out _);
+        if (OperatingSystem.IsMacOS() && Names() is { } names)
+        {
+            try
+            {
+                File.Delete(Path.Combine(names, name[1..]));
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                // The note alone stays, for the next look.
+            }
+        }
+    }
+
+    private static RecorderRegion? Make(int openers, long ringSize, int functionCount, long readsSize, out bool roomless)
     {
         roomless = false;
         (long modules, long plans, long functions, long threads, long ring) = Parts(functionCount);
-        long size = ring + ringSize;
+        long size = ring + ringSize + readsSize;
         string unique = string.Create(CultureInfo.InvariantCulture, $"{Environment.ProcessId}-{Interlocked.Increment(ref made)}-{Convert.ToHexString(RandomNumberGenerator.GetBytes(3))}");
-        RecorderRegion? region = OperatingSystem.IsWindows() ? Section($@"Local\passenger-recorder-{unique}", size) : Shared($"/psr-{unique}", size, out roomless);
+        RecorderRegion? region = OperatingSystem.IsWindows() ? Section($@"Local\passenger-recorder-{unique}", size) : Shared($"/{Named}{unique}", size, out roomless);
         if (region is null)
         {
             return null;
@@ -149,6 +241,8 @@ public sealed unsafe partial class RecorderRegion : IDisposable
         region.Write32(RecorderLayout.Header.FramesPerThread, RecorderLayout.DefaultFramesPerThread);
         region.Write64(RecorderLayout.Header.RingOffset, (ulong)ring);
         region.Write64(RecorderLayout.Header.RingSize, (ulong)ringSize);
+        region.Write64(RecorderLayout.Header.ReadsOffset, readsSize == 0 ? 0 : (ulong)(ring + ringSize));
+        region.Write64(RecorderLayout.Header.ReadsSize, (ulong)readsSize);
         region.Write32(RecorderLayout.Header.ChunkSize, RecorderLayout.DefaultChunkSize);
         region.Write32(RecorderLayout.Header.Openers, (uint)openers);
         region.maker = true;
@@ -255,6 +349,7 @@ public sealed unsafe partial class RecorderRegion : IDisposable
     {
         roomless = false;
         int descriptor;
+        Note(name);
         try
         {
             // shm_open's mode is variadic on macOS, which arm64 passes on the stack, past the registers the padding fills.
@@ -275,14 +370,14 @@ public sealed unsafe partial class RecorderRegion : IDisposable
         {
             roomless = taken == NoSpace;
             Libc.Close(descriptor);
-            UnlinkShared(name);
+            Unlink(name);
             return null;
         }
         nint mapped = Map(0, (nuint)size, ReadAndWrite, SharedMapping, descriptor, 0);
         Libc.Close(descriptor);
         if (mapped == -1)
         {
-            UnlinkShared(name);
+            Unlink(name);
             return null;
         }
         return new RecorderRegion(name, (byte*)mapped, size, null, null);
@@ -326,7 +421,7 @@ public sealed unsafe partial class RecorderRegion : IDisposable
         if (!unlinked && section is null)
         {
             unlinked = true;
-            UnlinkShared(Name);
+            Unlink(Name);
         }
     }
 

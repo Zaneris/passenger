@@ -135,6 +135,16 @@ public sealed class RecorderRingTests
             holds.WentBut(9, 800);
             holds.Fold();
             Assert.True(holds.HeldAt(900, 9) && !holds.HeldAt(900, 8), "A thread still held apart for an evaluation running on was let go as the holds were folded");
+            // The same thread's evaluations one after another, none folded between.
+            ProgramHolds many = new();
+            for (int round = 0; round < 1_000; round++)
+            {
+                many.Stopped(10 * round);
+                many.WentBut(7, 10 * round + 2);
+                many.Returned(7, 10 * round + 4);
+            }
+            Assert.True(many.HeldAt(5_003, 7) && !many.HeldAt(5_006, 7) && !many.HeldAt(5_003, 8) && many.HeldAt(5_001, 8),
+                "Of a thousand evaluations on a thread, one is taken for the program's own time or the program's time for one");
         }),
         ("holds folded still count before every time after them", () =>
         {

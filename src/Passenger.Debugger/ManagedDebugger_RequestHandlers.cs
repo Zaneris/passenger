@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using Microsoft.CodeAnalysis.CSharp;
 using Passenger.Core;
 using Passenger.Dap;
@@ -135,14 +137,36 @@ public partial class ManagedDebugger
         _terminatedReported = 0;
         _exitTold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         SuspendedLaunch launch;
+        TerminalStandIn? terminal = null;
+        (ICorDebug Debugging, StrongBox<ICorDebugProcess> Held)? itsOwn = null;
+        string program = Resolve(launchInfo.Program);
+        string folder = launchInfo.Cwd ?? Environment.CurrentDirectory;
+        _exited.Reset();
         try
         {
-            RecordFromStart(launchInfo.Env);
-            launch = SuspendedLaunch.Start(Resolve(launchInfo.Program), launchInfo.Arguments, launchInfo.Cwd ?? Environment.CurrentDirectory, launchInfo.Env, launchInfo.Unseen);
+            RefuseOtherProcessor(OperatingSystem.IsWindows() && Path.IsPathRooted(program) ? Core.ProgramProcessors.RunsAs(program, RuntimeInformation.OSArchitecture) : null);
+            if (OperatingSystem.IsWindows() && Path.IsPathRooted(program) && FrameworkDebugging.Of(program, launchInfo.HostsNetFramework) is { } framework)
+            {
+                Runtime = framework;
+                _unrecorded = framework.RecordsNoCalls;
+                itsOwn = (FrameworkDebugging.Debugging(framework, _callbacks), new StrongBox<ICorDebugProcess>());
+                PipedStart.Create create = FrameworkDebugging.Starting(itsOwn.Value.Debugging, program, itsOwn.Value.Held);
+                terminal = launchInfo.LaunchRequestConsoleType is LaunchRequestConsoleType.InternalConsole ? null
+                    : await TerminalStandIn.StartAsync(launchInfo, SendRunInTerminalRequest, _ending.Token);
+                launch = terminal is { } there ? SuspendedLaunch.StartIn(there, create, program, launchInfo.Arguments, folder, launchInfo.Env)
+                    : SuspendedLaunch.StartBy(create, program, launchInfo.Arguments, folder, launchInfo.Env, launchInfo.Unseen);
+            }
+            else
+            {
+                ProgramTemporary.TakeOf(launchInfo.Env, _logger);
+                RecordFromStart(launchInfo.Env);
+                launch = SuspendedLaunch.Start(program, launchInfo.Arguments, folder, launchInfo.Env, launchInfo.Unseen);
+            }
         }
         catch (Exception error)
         {
             _logger?.Invoke($"Starting {launchInfo.Program} failed: {error}");
+            LetGoOf(terminal, null);
             throw new DebuggerException(DebuggerWords.CouldNotStartProgram(launchInfo.Program, DebuggerException.Of(error)), error);
         }
         _launch = launch;
@@ -155,14 +179,17 @@ public partial class ManagedDebugger
         // Told as the program goes, not when the runtime's word of it is handled, which mscordbi may lose tearing down.
         _launchFiles = Core.RuntimeFiles.Of(launch.ProcessId, launchInfo.Env?.GetValueOrDefault("TMPDIR") ?? Path.GetTempPath());
         Core.UnawaitedWork.Observe(EndedLaunchAsync(launchExit, _launchFiles));
+        if (terminal is not null)
+        {
+            Core.UnawaitedWork.Observe(EndsWithItAsync(terminal));
+        }
         int processId = launch.ProcessId;
 
         _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Process created suspended with PID: {processId}"));
 
-        _exited.Reset();
         try
         {
-            (_corDebug, _process) = await ClrDebugExtensions.Automatic(processId, _ =>
+            (_corDebug, _process) = itsOwn is var (own, held) ? (own, held.Value!) : await ClrDebugExtensions.Automatic(processId, _ =>
             {
                 launch.Resume();
                 return Task.CompletedTask;
@@ -191,6 +218,16 @@ public partial class ManagedDebugger
         OnProcessStarted?.Invoke(processId, launchInfo.Program);
         SendAllBreakpointEvents();
         return;
+
+        async Task EndsWithItAsync(TerminalStandIn there) => LetGoOf(there, await launchExit);
+
+        static void LetGoOf(TerminalStandIn? standIn, int? code)
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                standIn?.End(code);
+            }
+        }
 
         // A program's output as it comes, a prompt with no line end included; not held, as it lasts as the program does.
         Task Forward(Stream stream, bool isError) => Core.BackgroundWork.Unheld(async () =>
@@ -235,7 +272,9 @@ public partial class ManagedDebugger
         }
 
         LetGo(bp);
-        return _breakpointManager.RemoveBreakpoint(id);
+        bool removed = _breakpointManager.RemoveBreakpoint(id);
+        Unpin(bp.Bindings);
+        return removed;
     }
 
     /// <summary>A breakpoint's bindings let go, as it is removed.</summary>
@@ -257,6 +296,7 @@ public partial class ManagedDebugger
         {
             LetGo(each);
             _breakpointManager.RemoveBreakpoint(each.Id);
+            Unpin(each.Bindings);
         }
     }
 
@@ -364,6 +404,11 @@ public partial class ManagedDebugger
 
         if (_pendingLaunchInfo is { LaunchRequestConsoleType: LaunchRequestConsoleType.ExternalTerminal or LaunchRequestConsoleType.IntegratedTerminal } inTerminal)
         {
+            if (OperatingSystem.IsWindows() && Resolve(inTerminal.Program) is var itself && Path.IsPathRooted(itself) && FrameworkDebugging.Of(itself) is not null)
+            {
+                await PerformLaunch();
+                return;
+            }
             _pendingLaunchInfo = null;
             int launchedProcessId = await SendRunInTerminalRequest.Invoke(inTerminal);
             try
@@ -549,9 +594,14 @@ public partial class ManagedDebugger
         _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"{type} on thread {threadId}{(force ? ", forced" : string.Empty)}"));
         _lastStep = type;
         ICorDebugThread thread = SteppingThread(threadId).Thread;
-        if (_stepper is not null || _stepAfterEvaluation is not null)
+        if (_stepper is not null || _stepAfterEvaluation is not null || _stepFromPlace is not null)
         {
             throw new DebuggerException(DebuggerWords.StepUnderWay);
+        }
+        if (MeetsPlaceFirst(threadId, () => Step(threadId, type, force)))
+        {
+            Continue(clearVariables: true);
+            return;
         }
         _forcing = force;
         ForgetReturnedValues();
@@ -598,12 +648,13 @@ public partial class ManagedDebugger
     /// of it already on its way still stops, and a change elsewhere in the file starts no count again; one asked for at the
     /// same line and column with the same condition and hit count counts on from the hits of the one it replaces
     /// (<see cref="BreakpointHits.Reconcile"/>). Those no longer asked for are let go, and the new ones bound.</summary>
-    public List<BreakpointManager.BreakpointInfo> SetBreakpoints(string filePath, BreakpointRequest[] breakpoints)
+    public List<BreakpointManager.BreakpointInfo> SetBreakpoints(string filePath, BreakpointRequest[] breakpoints, LibraryFile? library = null)
     {
         _logger?.Invoke($"SetBreakpoints: {filePath}, breakpoints: {string.Join(",", breakpoints.Select(b => string.Create(CultureInfo.InvariantCulture, $"L{b.Line} {(b.Column is not null ? string.Create(CultureInfo.InvariantCulture, $"C{b.Column}") : null)} {(b.Condition is not null ? $"[{b.Condition}]" : null)}{(b.HitCondition is not null ? $" hits {b.HitCondition}" : null)}")))}");
 
         (BreakpointManager.BreakpointInfo? Kept, int Hits)[] matched = BreakpointHits.Reconcile(breakpoints, _breakpointManager.GetBreakpointsForFile(filePath), b => b.Request,
             static (was, now) => was.Line == now.Line && was.Column == now.Column, out List<BreakpointManager.BreakpointInfo> gone);
+        using CopiesHold? held = HoldForCopies();
         Remove(gone);
 
         List<BreakpointManager.BreakpointInfo> result = new List<BreakpointManager.BreakpointInfo>();
@@ -618,6 +669,7 @@ public partial class ManagedDebugger
             BreakpointRequest request = breakpoints[i];
             BreakpointManager.BreakpointInfo bp = _breakpointManager.CreateBreakpoint(filePath, request.Line, request.Column, request.Condition, request.HitCondition, request.LogMessage, request.Suspend);
             bp.Request = request;
+            bp.Library = library;
             if (Asked(bp, request, matched[i].Hits))
             {
                 result.Add(bp);
@@ -646,6 +698,7 @@ public partial class ManagedDebugger
     {
         (BreakpointManager.BreakpointInfo? Kept, int Hits)[] matched = BreakpointHits.Reconcile(breakpoints, _breakpointManager.GetFunctionBreakpoints(), b => b.FunctionRequest,
             static (was, now) => was.Name == now.Name, out List<BreakpointManager.BreakpointInfo> gone);
+        using CopiesHold? held = HoldForCopies();
         Remove(gone);
 
         List<BreakpointManager.BreakpointInfo> result = new List<BreakpointManager.BreakpointInfo>();
@@ -913,7 +966,7 @@ public partial class ManagedDebugger
                 return stackFrameInfo;
             }
             int? kickoffMethodToken = module.MetadataReader.GetStateMachineKickoffMethodToken(function.Token);
-            (stackFrameInfo.Name, stackFrameInfo.NameWords) = GetMethodNamed(module, kickoffMethodToken ?? function.Token, ilFrame.TypeParameters);
+            (stackFrameInfo.Name, stackFrameInfo.NameWords, stackFrameInfo.ShortName) = GetMethodNamed(module, kickoffMethodToken ?? function.Token, ilFrame.TypeParameters);
             SourceInfo? sourceInfo = GetSourceInfoAtFrame(ilFrame, decompiled);
             // A method its own code says is not the user's ([DebuggerNonUserCode] and kin) is shown as external code.
             stackFrameInfo.IsOwn = module.IsOwn && !(JustMyCodeNow && module.MetadataReader.IsNonUserCode(function.Token));
@@ -925,6 +978,7 @@ public partial class ManagedDebugger
                 stackFrameInfo.Column = sourceInfo.Value.StartColumn;
                 stackFrameInfo.EndColumn = sourceInfo.Value.EndColumn;
                 stackFrameInfo.Source = ShownDocument(module, sourceInfo.Value.FilePath);
+                stackFrameInfo.MethodLines = module.MetadataReader.MethodLines(function.Token, module.MetadataReader.VersionOf(ilFrame), sourceInfo.Value.FilePath);
                 stackFrameInfo.DecompiledSourceInfo = sourceInfo.Value.DecompiledSourceInfo;
                 stackFrameInfo.Library = LibrarySourceOf(module, sourceInfo.Value.FilePath);
             }
@@ -951,13 +1005,15 @@ public partial class ManagedDebugger
         return new StackFrameInfo
         {
             Id = frameId,
-            Name = frame.Name,
-            NameWords = frame.NameWords,
+            Name = frame.Named.Whole,
+            NameWords = frame.Named.Words,
+            ShortName = frame.Named.Short,
             Line = source?.StartLine ?? 0,
             EndLine = source?.EndLine,
             Column = source?.StartColumn ?? 0,
             EndColumn = source?.EndColumn,
             Source = source is { } placed ? ShownDocument(frame.Module, placed.FilePath) : null,
+            MethodLines = source is { } written ? frame.Module.MetadataReader.MethodLines(frame.MoveNextToken, null, written.FilePath) : null,
             IsOwn = frame.Module.IsOwn,
             IsResolved = frame.Module.MetadataReader.HasSymbols,
             DecompiledSourceInfo = source?.DecompiledSourceInfo,
@@ -1083,7 +1139,7 @@ public partial class ManagedDebugger
                 }
                 else if (unwrappedDebugValue is ICorDebugObjectValue objectValue)
                 {
-                    if (CodeMayNotRun && StoredOf(objectValue) is { } stored)
+                    if (ListedAsStored(objectValue) is { } stored)
                     {
                         // Its items as its debugger view gives them, read from what it stores, its fields under them.
                         await AddStoredItems(stored, variablesReference.ThreadId, variablesReference.FrameStackDepth, variablesReference.Expression, result);
@@ -1310,16 +1366,26 @@ public partial class ManagedDebugger
 
     /// <summary>Asks the program the session launched to end, as Ctrl+C in its console does, unless its client asks it itself
     /// (<paramref name="askedByClient"/>, one the client started), and lets it run to its end: on from the stop shown,
-    /// its breakpoints let go, no step, exception or Debugger.Break() stopping it again. Its end is told as any end is.
-    /// False, the program left as it is, where it cannot be asked.</summary>
+    /// its breakpoints let go, no step, exception or Debugger.Break() stopping it again. Its end is told as any end is, that
+    /// of one that has gone already or goes as it is asked among them. False, the program left as it is, where it cannot be
+    /// asked.</summary>
     public bool AskToEnd(bool askedByClient)
     {
-        if (_process is not { } process || _exited.IsSet || Failure is not null || !askedByClient && _launch?.AskToEnd() != true)
+        if (_exited.IsSet && Failure is null)
+        {
+            _logger?.Invoke("The program had ended before it was asked to");
+            return true;
+        }
+        if (_process is null || Failure is not null || !askedByClient && _launch?.AskToEnd() != true)
         {
             _logger?.Invoke("The program cannot be asked to end");
             return false;
         }
         _logger?.Invoke(askedByClient ? "Let run to its end, its client asking it to" : "Asked to end");
+        if (HoldsAsked)
+        {
+            SpinWait.SpinUntil(() => _runtimeEventChannel.Reader.Count > 0 || _exited.IsSet, TimeSpan.FromSeconds(5));
+        }
         _runsToItsEnd = true;
         _pauseRequested = false;
         EndStepForStop();
@@ -1328,7 +1394,8 @@ public partial class ManagedDebugger
         {
             LetGo(each);
         }
-        if (_stopShown || process.TryIsRunning(out bool isRunning) is Cor.S_OK && !isRunning)
+        // Held for an event of the runtime's (its word of the Ctrl+Break itself), it is that event's handling that lets it go.
+        if (_stopShown)
         {
             Continue(clearVariables: true, allowSuperfluous: true);
         }
@@ -1345,6 +1412,7 @@ public partial class ManagedDebugger
     public async Task TerminateAsync()
     {
         _logger?.Invoke("Terminate");
+        await HearAttachedEndAsync().ConfigureAwait(false);
         if (Unending() is { } why)
         {
             _logger?.Invoke(why);
@@ -1404,6 +1472,7 @@ public partial class ManagedDebugger
     /// <summary>Lets go of a program attached to, which runs on (stopped first, so no thread is let go amid an event).</summary>
     private async Task LetGoAsync(TimeSpan? within)
     {
+        await HearAttachedEndAsync().ConfigureAwait(false);
         if (HoldsLetGo)
         {
             await HoldUntilEvaluationsEndAsync().ConfigureAwait(false);
@@ -1473,7 +1542,7 @@ public partial class ManagedDebugger
             (ExceptionBreakMode mode, ExceptionCatch? caught, _) = _exceptionBreakModes.GetValueOrDefault(threadId, (ExceptionBreakMode.Unknown, null, null));
             // The program's type, assembly and message as written; with an inner exception, a line naming the innermost.
             Core.Words thrown = top.Source is { Length: > 0 } source
-                ? DebuggerWords.ExceptionThrownIn(top.TypeName, source, top.Message) : DebuggerWords.ExceptionThrown(top.TypeName, top.Message);
+                ? DebuggerWords.ExceptionThrownIn(top.TypeName, FileOfAssembly(source), top.Message) : DebuggerWords.ExceptionThrown(top.TypeName, top.Message);
             Core.Words described = chain.Count > 1 ? DebuggerWords.ExceptionWithInner(thrown, DapRows.Exception, chain[^1].TypeName) : thrown;
             return new ExceptionInfo
             {
@@ -1629,6 +1698,11 @@ public partial class ManagedDebugger
 
         static string? Text(ICorDebugObjectValue exception, string field) => ExceptionField(exception, field)?.UnwrapDebugValue() is ICorDebugStringValue text ? text.String : null;
     }
+
+    /// <summary>The file of an assembly an exception names as its source, as the program loaded it: a .NET Framework
+    /// program's own is its .exe; the .dll of its name where none of that name is loaded.</summary>
+    private string FileOfAssembly(string assembly) =>
+        _modules.Values.FirstOrDefault(module => !module.IsDynamic && string.Equals(AssemblyNameOf(module), assembly, StringComparison.OrdinalIgnoreCase))?.ModuleName ?? $"{assembly}.dll";
 
     /// <summary>A field System.Exception declares, of an exception of any type, never a field of the same name a derived
     /// type declares; null where the runtime's Exception has none of that name.</summary>

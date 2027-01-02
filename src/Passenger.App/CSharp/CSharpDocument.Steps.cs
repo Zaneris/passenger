@@ -13,11 +13,11 @@ public sealed partial class CSharpDocument
 
     /// <summary>The file's regular-expression step definitions whose methods take more or fewer parameters than their steps give
     /// (<see cref="StepCounts.Miscounted"/>), each an error on its expression (else its method's name) in the words a step bound
-    /// to it is marked with, read by Passenger's extension from the code as the server holds it; none for a Razor file, nor in a
+    /// to it is marked with, read by Passenger's extension from the code as the server holds it; none for a Razor or Visual Basic file, nor in a
     /// folder holding no Reqnroll or SpecFlow project, whose files ask nothing of the extension.</summary>
     internal async Task<IReadOnlyList<Diagnostic>> StepFindingsAsync(LspDocument lsp, CancellationToken cancel)
     {
-        if (lsp.IsRazor || service.Session is not { } roslyn || service.HoldsStepDefinitions?.Invoke() != true)
+        if (!lsp.IsCSharp || service.Session is not { } roslyn || service.HoldsStepDefinitions?.Invoke() != true)
         {
             return [];
         }

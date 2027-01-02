@@ -87,6 +87,208 @@ public sealed class KeysPlaceTests : IDisposable
         window.Close();
     }
 
+    /// <summary>A tool window shown by a press takes the keys as its shortcut gives them, and one hidden by a press gives them
+    /// to the editor, where the stripe's button kept them (#3555): by its stripe's button, its header's Hide, and under titled
+    /// tabs its edge's or its place's tab. The keys of another window stay as one beside it is hidden, and an agent's press
+    /// takes them to none.</summary>
+    internal void A_press_that_shows_a_tool_window_gives_it_the_keys_and_one_that_hides_it_gives_them_to_the_editor()
+    {
+        TestFolders.Write(folder, "Notes.txt", "one\ntwo\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        window.OpenFile("Notes.txt");
+        Ui.Settle();
+        // Find's icon, which comes to the stripe once it is used.
+        Ui.GiveEveryIcon(window);
+        Passenger.App.Docking.DockHost dock = window.DockHost;
+        List<string> wrong = [];
+        foreach (string id in (string[])[ToolWindowIds.Structure, ToolWindowIds.Problems, ToolWindowIds.Find, ToolWindowIds.Tests, ToolWindowIds.Terminal])
+        {
+            window.EditorArea.CodeEditor.Focus();
+            Assert.False(dock.IsShown(id), $"{id} was shown before its button was pressed");
+            Ui.Click(Named(id));
+            Holds(id, "its stripe button showed it");
+            Ui.Click(Named(id));
+            Assert.False(dock.IsShown(id), $"A second press on its stripe button left {id} shown");
+            EditorHolds($"its stripe button hid {id}");
+            Ui.Click(Named(id));
+            if (id != ToolWindowIds.Terminal)
+            {
+                Ui.Press(window, "ESCAPE");
+                EditorHolds($"Escape in {id} shown by its button");
+                Ui.Click(Named(id));
+                Ui.Click(Named(id));
+                Holds(id, "its stripe button showed it again");
+            }
+            Ui.Click(HideOf(id));
+            Assert.False(dock.IsShown(id), $"Its header's Hide left {id} shown");
+            EditorHolds($"its header's Hide hid {id}");
+        }
+
+        Ui.Click(Named(ToolWindowIds.Problems));
+        Ui.Run(window, AppActions.FocusExplorer);
+        ExplorerNode row = window.ExplorerView.Selected!;
+        Ui.Click(HideOf(ToolWindowIds.Problems));
+        Assert.True(RowHasKeys(window, row), $"Hiding Problems by its header took the keys from the Explorer's row to {Focused(window)}");
+
+        AgentAsks.Input(() => Ui.Click(Named(ToolWindowIds.Problems)));
+        Assert.True(dock.IsShown(ToolWindowIds.Problems) && !dock[ToolWindowIds.Problems].Content.IsKeyboardFocusWithin, "An agent's press on Problems' button gave Problems the person's keys");
+        dock.Hide(ToolWindowIds.Problems);
+
+        window.ApplySettings(window.Settings with { Look = SourcedTheme.BuiltIn("Cubicle") });
+        Ui.Settle();
+        // With no window of their place shown, its windows are named by tabs along the edge, each opening over the editor.
+        foreach (Passenger.App.Docking.ToolWindow shown in dock.Windows.Where(w => w.IsShown && w.Anchor == dock[ToolWindowIds.Problems].Anchor).ToList())
+        {
+            dock.Hide(shown.Id);
+        }
+        Ui.Settle();
+        window.EditorArea.CodeEditor.Focus();
+        foreach (string id in (string[])[ToolWindowIds.Problems, ToolWindowIds.Find])
+        {
+            Ui.Click(EdgeTab(id));
+            Assert.True(dock.Peeked == dock[id], $"{id}'s tab along the edge opened {dock.Peeked?.Id ?? "nothing"} over the editor");
+            Holds(id, "its edge's tab opened it over the editor");
+            Ui.Click(EdgeTab(id));
+            Assert.False(dock.IsShown(id), $"A second press on its edge's tab left {id} shown");
+            EditorHolds($"its edge's tab hid {id}");
+        }
+        dock.Show(ToolWindowIds.Problems);
+        Ui.Settle();
+        Ui.Click(Named(ToolWindowIds.Find));
+        Holds(ToolWindowIds.Find, "its tab at its place's foot showed it");
+        window.ApplySettings(new Passenger.App.Settings.AppSettings());
+        window.Close();
+        Assert.True(wrong.Count == 0, string.Join("\n", wrong));
+
+        void Holds(string id, string why)
+        {
+            if (!dock.IsShown(id) || window.FocusManager?.GetFocusedElement() is not Visual focused || (focused != dock[id].Content && !dock[id].Content.IsVisualAncestorOf(focused)))
+            {
+                wrong.Add($"After {why}, {id} is {(dock.IsShown(id) ? "shown" : "not shown")} with the keys on {Describe(window.FocusManager?.GetFocusedElement())}");
+            }
+        }
+
+        void EditorHolds(string why)
+        {
+            if (!window.EditorArea.CodeEditor.IsFocused)
+            {
+                wrong.Add($"After {why}, the keys are on {Describe(window.FocusManager?.GetFocusedElement())}, not the editor");
+            }
+        }
+
+        // Its stripe's button, or under titled tabs its tab along an edge or at its place's foot.
+        Control Named(string id) => dock.GetVisualDescendants().OfType<Control>().First(c => c is Avalonia.Controls.Primitives.ToggleButton or Border && Equals(c.Tag, id) && c.IsEffectivelyVisible);
+
+        Control EdgeTab(string id) => dock.GetVisualDescendants().OfType<Border>().First(b => Equals(b.Tag, id) && b.IsEffectivelyVisible
+            && b.GetVisualAncestors().OfType<Border>().Any(a => a.Classes.Contains(StyleClasses.EdgeTabs)));
+
+        Button HideOf(string id) => dock[id].Content.GetVisualAncestors().OfType<DockPanel>().First(p => p.Classes.Contains(StyleClasses.ToolPane)).GetVisualDescendants().OfType<Button>()
+            .First(b => b.Name == AppActions.HideToolWindow && b.IsEffectivelyVisible);
+    }
+
+    /// <summary>The Terminal chosen where windows are listed, by the Switcher, More Tool Windows, View's list, Tools and Find
+    /// Action, shows with the keys though it had them (#3784): its shortcut and its icon alone hide it.</summary>
+    internal void The_terminal_chosen_in_a_list_shows_whatever_had_the_keys_and_its_shortcut_and_icon_alone_hide_it()
+    {
+        TestFolders.Write(folder, "Notes.txt", "one\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        window.OpenFile("Notes.txt");
+        Func<bool> byHand = NativeMenus.ChosenByHand;
+        Passenger.App.Docking.DockHost dock = window.DockHost;
+        try
+        {
+            NativeMenus.ChosenByHand = () => true;
+            (string From, Action Choose)[] lists =
+            [
+                ("the Switcher", () =>
+                {
+                    Assert.True(window.Perform(AppActions.Switcher));
+                    Ui.Settle();
+                    Passenger.App.Navigation.SwitcherPopup switcher = Assert.IsType<Passenger.App.Navigation.SwitcherPopup>(window.Popup);
+                    switcher.Query = ToolWindowTitles.Terminal.Shown;
+                    Ui.Settle();
+                    Ui.Press(window, "ENTER");
+                }),
+                ("More Tool Windows", () => Passenger.App.Docking.ToolWindowRows.Of(dock).Single(r => r.Window.Id == ToolWindowIds.Terminal).Choose()),
+                ("macOS's View | Tool Windows", () => Native(Ui.Submenu(Ui.Submenu(window.MenuBar, "View"), MainMenu.ToolWindows), ToolWindowTitles.Terminal.Shown)),
+                ("macOS's Tools", () => Native(Ui.Submenu(window.MenuBar, "Tools"), ToolWindowTitles.Terminal.Shown)),
+                ("Find Action", () => Assert.True(window.Perform(AppActions.ShowTerminal))),
+            ];
+            foreach ((string from, Action choose) in lists)
+            {
+                foreach (bool inside in (bool[])[false, true])
+                {
+                    if (inside)
+                    {
+                        window.TerminalPanel.View.Focus();
+                    }
+                    else
+                    {
+                        dock.Hide(ToolWindowIds.Terminal);
+                        window.EditorArea.CodeEditor.Focus();
+                    }
+                    Ui.Settle();
+                    choose();
+                    Ui.Settle();
+                    Assert.True(dock.IsShown(ToolWindowIds.Terminal) && window.TerminalPanel.View.IsFocused,
+                        $"The Terminal chosen from {from} with the keys {(inside ? "in it" : "in the editor")} is {(dock.IsShown(ToolWindowIds.Terminal) ? "shown without them" : "hidden")}");
+                }
+            }
+            Ui.Run(window, AppActions.ShowTerminal);
+            Assert.False(dock.IsShown(ToolWindowIds.Terminal), "The Terminal's shortcut pressed in it left it shown");
+            Ui.Run(window, AppActions.ShowTerminal);
+            Assert.True(dock.IsShown(ToolWindowIds.Terminal), "The Terminal's shortcut did not show it again");
+            NativeMenus.ChosenByHand = () => false;
+            Native(Ui.Submenu(window.MenuBar, "Tools"), ToolWindowTitles.Terminal.Shown);
+            Ui.Settle();
+            Assert.False(dock.IsShown(ToolWindowIds.Terminal), "The Terminal's shortcut, which macOS's bar takes first, left it shown");
+        }
+        finally
+        {
+            NativeMenus.ChosenByHand = byHand;
+            window.Close();
+        }
+
+        static void Native(NativeMenu menu, string title) =>
+            menu.Items.OfType<NativeMenuItem>().Single(i => i.Header == title).Command!.Execute(null);
+    }
+
+    /// <summary>A drag of any edge, the Explorer's, the Terminal's and the line between two editors, leaves the keys in the
+    /// code or the shell they were in (#3573); the edge is still a stop of Tab the arrows move.</summary>
+    internal void A_drag_of_a_panels_edge_leaves_the_keys_where_they_were()
+    {
+        TestFolders.Write(folder, "Notes.txt", "one\ntwo\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        window.OpenFile("Notes.txt");
+        Assert.True(window.Perform(AppActions.SplitRight), "Split Right did not run");
+        Ui.Settle();
+        Ui.Run(window, AppActions.ShowTerminal);
+        GridSplitter[] edges = [.. window.GetVisualDescendants().OfType<GridSplitter>().Where(s => s.IsEffectivelyVisible && s.IsEffectivelyEnabled)];
+        Assert.True(edges.Length >= 3, $"The Explorer, the Terminal and two editors shown have {edges.Length} edges to drag between them");
+        List<string> wrong = [];
+        foreach (Control holder in (Control[])[window.EditorArea.CodeEditor, window.TerminalPanel.View])
+        {
+            foreach (GridSplitter edge in edges)
+            {
+                holder.Focus();
+                Point from = Ui.Centre(edge, window);
+                bool across = edge.ResizeDirection == GridResizeDirection.Columns;
+                Ui.Drag(window, from, from + (across ? new Vector(-24, 0) : new Vector(0, -24)));
+                if (Math.Abs(across ? Ui.Centre(edge, window).X - from.X : Ui.Centre(edge, window).Y - from.Y) < 8)
+                {
+                    wrong.Add($"A drag of the edge at {from} did not move it");
+                }
+                if (!holder.IsFocused)
+                {
+                    wrong.Add($"A drag of the edge at {from} took the keys from {holder.GetType().Name} to {Describe(window.FocusManager?.GetFocusedElement())}");
+                }
+            }
+        }
+        Assert.True(edges[0].Focus(Avalonia.Input.NavigationMethod.Tab) && edges[0].IsFocused, "An edge no longer takes the keys as by Tab, so nobody without a mouse can move it");
+        window.Close();
+        Assert.True(wrong.Count == 0, string.Join("\n", wrong));
+    }
+
     /// <summary>Escape in a tool window with nothing of its own to cancel gives the editor the keys, the window still shown;
     /// a search with words in it takes Escape for itself first.</summary>
     internal void Escape_in_a_tool_window_gives_the_editor_the_keys_with_the_window_still_shown()

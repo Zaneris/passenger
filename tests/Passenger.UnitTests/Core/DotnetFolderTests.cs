@@ -24,8 +24,22 @@ public sealed class DotnetFolderTests
         ("a trusted folder takes only a global json in a folder trusted too", A_trusted_folder_takes_only_a_global_json_in_a_folder_trusted_too),
         ("a tools start sends no telemetry the person has not asked for and a programs own run is left as the person has it",
             A_tools_start_sends_no_telemetry_the_person_has_not_asked_for_and_a_programs_own_run_is_left_as_the_person_has_it),
+        ("a test hosts programs are named the dotnet it runs on where neither its variables nor the persons name one",
+            A_test_hosts_programs_are_named_the_dotnet_it_runs_on_where_neither_its_variables_nor_the_persons_name_one),
         ("an sdks command building nothing of the persons takes passengers own temporary folder and a build or a programs run the persons",
             An_sdks_command_building_nothing_of_the_persons_takes_passengers_own_temporary_folder_and_a_build_or_a_programs_run_the_persons));
+
+    private void A_test_hosts_programs_are_named_the_dotnet_it_runs_on_where_neither_its_variables_nor_the_persons_name_one()
+    {
+        string own = RuntimeVariables.RootFor(System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString());
+        Assert.Equal(Dotnet.Root(), ChildProcesses.NamingRuntime([], Repository, _ => null).GetValueOrDefault(own));
+        foreach (string named in (string[])[own, RuntimeVariables.Root])
+        {
+            Dictionary<string, string> tests = new() { [named] = Home };
+            Assert.True(ChildProcesses.NamingRuntime(tests, Repository, _ => null).SequenceEqual([new(named, Home)]), $"The {named} a test project's launch profile names was replaced or added to");
+            Assert.True(ChildProcesses.NamingRuntime([], Repository, variable => variable == named ? Home : null).Count == 0, $"The person's own {named} was replaced for what their tests start");
+        }
+    }
 
     private void An_sdks_command_for_a_folder_not_trusted_works_in_the_persons_home()
     {

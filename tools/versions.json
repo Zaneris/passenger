@@ -32,10 +32,28 @@
       "below": "12.0.0"
     },
     {
+      "pin": "nuget:Microsoft.CodeAnalysis.Common (OldestSdkRoslynVersion)",
+      "why": "the compiler of .NET 10's first SDK, the oldest that loads Passenger.WindowsForms' analyzers",
+      "reasoned": "2026-12-25",
+      "line": "5.0"
+    },
+    {
+      "pin": "nuget:Microsoft.WindowsDesktop.App.Runtime.win-arm64 (WindowsForms10Version)",
+      "why": "Windows Forms of .NET 10, which the package Passenger.WindowsForms carries for apps of it",
+      "reasoned": "2026-12-28",
+      "line": "10.0"
+    },
+    {
       "pin": "nuget:Microsoft.EntityFrameworkCore.Design (EfCoreVersion)",
       "why": "EF Core of the tests' net10.0 target",
       "reasoned": "2026-12-12",
       "line": "10.0"
+    },
+    {
+      "pin": "nuget:Microsoft.Build.Sql (MicrosoftBuildSqlVersion)",
+      "why": "the version of the database project reported in #3819, whose items and lines DatabaseProjectTests' stand-in has",
+      "reasoned": "2026-12-28",
+      "line": "2.3"
     },
     {
       "pin": "nuget:Microsoft.EntityFrameworkCore.Sqlite (EfCoreOlderVersion)",
@@ -43,6 +61,15 @@
       "reasoned": "2026-12-12",
       "line": "10.0",
       "below": "10.0.17"
+    },
+    {
+      "pin": "nuget:SQLite (SqliteVersion)",
+      "why": "the version Microsoft.Data.Sqlite's bundle (SQLitePCLRaw) names, one for the app and for what goes into others'",
+      "reasoned": "2026-12-25",
+      "while": {
+        "pin": "nuget:Microsoft.Data.Sqlite",
+        "newest": "11.0.1"
+      }
     },
     {
       "pin": "nuget:Npgsql.EntityFrameworkCore.PostgreSQL (NpgsqlEfVersion)",
@@ -156,6 +183,42 @@
       }
     },
     {
+      "pin": "nuget:xunit (XunitOneVersion)",
+      "why": "xunit 1, as older .NET Framework projects list it, for OldFrameworkProjectsTests",
+      "reasoned": "2026-12-27",
+      "line": "1"
+    },
+    {
+      "pin": "nuget:xunit.runner.visualstudio (XunitOneRunnerVersion)",
+      "why": "the xunit adapter's 2.8 line, as older .NET Framework projects of xunit 1 list it, for OldFrameworkProjectsTests",
+      "reasoned": "2026-12-27",
+      "line": "2.8"
+    },
+    {
+      "pin": "nuget:NUnit (NUnitTwoVersion)",
+      "why": "NUnit 2.6, as older .NET Framework projects list it, for OldFrameworkProjectsTests",
+      "reasoned": "2026-12-27",
+      "line": "2.6"
+    },
+    {
+      "pin": "nuget:NUnitTestAdapter (NUnitTwoAdapterVersion)",
+      "why": "NUnit 2's own adapter, for OldFrameworkProjectsTests",
+      "reasoned": "2026-12-27",
+      "line": "2"
+    },
+    {
+      "pin": "nuget:NUnit (NUnitThreeVersion)",
+      "why": "NUnit 3, as older .NET Framework projects list it, for OldFrameworkProjectsTests",
+      "reasoned": "2026-12-27",
+      "line": "3"
+    },
+    {
+      "pin": "nuget:NUnit3TestAdapter (NUnitThreeAdapterVersion)",
+      "why": "the adapter's 4.x line, of NUnit 3's day, for OldFrameworkProjectsTests",
+      "reasoned": "2026-12-27",
+      "line": "4"
+    },
+    {
       "pin": "nuget:NUnit (NUnitFourVersion)",
       "why": "NUnit 4.4.0 with adapter 5.2.0 on VSTest, the 5.x adapter's last line",
       "reasoned": "2026-12-12",
@@ -169,6 +232,96 @@
       "why": "NUnit's 5.x adapter's last line",
       "reasoned": "2026-12-12",
       "line": "5"
+    },
+    {
+      "pin": "nuget:Microsoft.TestPlatform.ObjectModel (NetFrameworkTestObjectModelVersion)",
+      "why": "the object model xunit.runner.visualstudio 4.0.2 names at .NET Framework, for NetFrameworkTests' net48 tests",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:xunit (XunitTwoVersion)",
+        "newest": "2.9.3"
+      }
+    },
+    {
+      "pin": "nuget:System.Buffers (NetFrameworkBuffersVersion)",
+      "why": "what a net48 test project of NUnit 4.4.0 and its 5.x adapter resolves at .NET Framework, for NetFrameworkTests",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:NUnit3TestAdapter (NUnitFourAdapterVersion)",
+        "newest": "5.2.0"
+      }
+    },
+    {
+      "pin": "nuget:System.Collections.Immutable (NetFrameworkImmutableVersion)",
+      "why": "what a net48 test project of NUnit 4.4.0 and its 5.x adapter resolves at .NET Framework, for NetFrameworkTests",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:NUnit3TestAdapter (NUnitFourAdapterVersion)",
+        "newest": "5.2.0"
+      }
+    },
+    {
+      "pin": "nuget:System.Diagnostics.DiagnosticSource (NetFrameworkDiagnosticSourceVersion)",
+      "why": "what a net48 test project of NUnit 4.4.0 and its 5.x adapter resolves at .NET Framework, for NetFrameworkTests",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:NUnit3TestAdapter (NUnitFourAdapterVersion)",
+        "newest": "5.2.0"
+      }
+    },
+    {
+      "pin": "nuget:System.Memory (NetFrameworkMemoryVersion)",
+      "why": "what a net48 test project of NUnit 4.4.0 and its 5.x adapter resolves at .NET Framework, for NetFrameworkTests",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:NUnit3TestAdapter (NUnitFourAdapterVersion)",
+        "newest": "5.2.0"
+      }
+    },
+    {
+      "pin": "nuget:System.Numerics.Vectors (NetFrameworkVectorsVersion)",
+      "why": "what a net48 test project of NUnit 4.4.0 and its 5.x adapter resolves at .NET Framework, for NetFrameworkTests",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:NUnit3TestAdapter (NUnitFourAdapterVersion)",
+        "newest": "5.2.0"
+      }
+    },
+    {
+      "pin": "nuget:System.Reflection.Metadata (NetFrameworkMetadataVersion)",
+      "why": "what a net48 test project of NUnit 4.4.0 and its 5.x adapter resolves at .NET Framework, for NetFrameworkTests",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:NUnit3TestAdapter (NUnitFourAdapterVersion)",
+        "newest": "5.2.0"
+      }
+    },
+    {
+      "pin": "nuget:System.Runtime.CompilerServices.Unsafe (NetFrameworkUnsafeVersion)",
+      "why": "what a net48 test project of NUnit 4.4.0 and its 5.x adapter resolves at .NET Framework, for NetFrameworkTests",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:NUnit3TestAdapter (NUnitFourAdapterVersion)",
+        "newest": "5.2.0"
+      }
+    },
+    {
+      "pin": "nuget:System.Threading.Tasks.Extensions (NetFrameworkTaskExtensionsVersion)",
+      "why": "what a net48 test project of NUnit 4.4.0 and its 5.x adapter resolves at .NET Framework, for NetFrameworkTests",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:NUnit3TestAdapter (NUnitFourAdapterVersion)",
+        "newest": "5.2.0"
+      }
+    },
+    {
+      "pin": "nuget:System.ValueTuple (NetFrameworkValueTupleVersion)",
+      "why": "what a net48 test project of NUnit 4.4.0 and its 5.x adapter resolves at .NET Framework, for NetFrameworkTests",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:NUnit3TestAdapter (NUnitFourAdapterVersion)",
+        "newest": "5.2.0"
+      }
     },
     {
       "pin": "nuget:Microsoft.Testing.Platform (NUnitFourPlatformVersion)",
@@ -276,6 +429,18 @@
       "below": "5.0.0"
     },
     {
+      "pin": "nuget:Microsoft.Build (OldestMSBuildVersion)",
+      "why": "the MSBuild of the oldest .NET SDK the project host loads (2.1.300's 15.7), which HostMSBuildTests holds its calls to",
+      "reasoned": "2026-12-24",
+      "line": "15.7"
+    },
+    {
+      "pin": "nuget:Microsoft.Build.Framework (OldestMSBuildVersion)",
+      "why": "the MSBuild of the oldest .NET SDK the project host loads (2.1.300's 15.7), which HostMSBuildTests holds its calls to",
+      "reasoned": "2026-12-24",
+      "line": "15.7"
+    },
+    {
       "pin": "nuget:Microsoft.TestPlatform.ObjectModel",
       "why": "VSTest's client at the vstest.console global.json's SDK carries",
       "reasoned": "2026-12-12",
@@ -303,98 +468,14 @@
       }
     },
     {
-      "pin": "nuget:Microsoft.Diagnostics.NETCore.Client",
-      "why": "0.2.756701, published on 2026-12-22 as 0.5.9 was being prepared, waits for the move right after 0.5.14, a security release as 0.5.13 before it, which needs nothing of it: the debugger's attach and the profiler's recording keep the 0.2.750501 their tests ran on; held below 0.3.0, so a later 0.2 build waits with it",
-      "reasoned": "2026-12-22",
-      "below": "0.3.0",
-      "after": "0.5.14"
-    },
-    {
-      "pin": "npm:svelte [site-src/package.json]",
-      "why": "5.63.1, out as 0.5.11 was being prepared, waits for the move right after 0.5.14, a security release as 0.5.13 before it, which needs nothing of it: the site keeps the version its pages were built with",
-      "reasoned": "2026-12-29",
-      "below": "6.0.0",
-      "after": "0.5.14"
-    },
-    {
-      "pin": "npm:astro [site-src/package.json]",
-      "why": "7.5.4, out as 0.5.11 was being prepared, waits for the move right after 0.5.14, a security release as 0.5.13 before it, which needs nothing of it: the site keeps the version its pages were built with",
-      "reasoned": "2026-12-29",
-      "below": "8.0.0",
-      "after": "0.5.14"
-    },
-    {
-      "pin": "npm:oxfmt [tests/Passenger.Tests/NodePackages/package.json]",
-      "why": "0.85.0, out as 0.5.11 was being prepared, waits for the move right after 0.5.14, a security release as 0.5.13 before it, which needs nothing of it: the tests' formatter alone",
-      "reasoned": "2026-12-29",
-      "below": "1.0.0",
-      "after": "0.5.14"
-    },
-    {
-      "pin": "npm:oxlint [tests/Passenger.Tests/NodePackages/package.json]",
-      "why": "1.100.0, out as 0.5.11 was being prepared, waits for the move right after 0.5.14, a security release as 0.5.13 before it, which needs nothing of it: the tests' linter alone",
-      "reasoned": "2026-12-29",
-      "below": "2.0.0",
-      "after": "0.5.14"
-    },
-    {
-      "pin": "npm:tsx [tests/Passenger.Tests/NodePackages/package.json]",
-      "why": "4.23.18, out as 0.5.11 was being prepared, waits for the move right after 0.5.14, a security release as 0.5.13 before it, which needs nothing of it: the tests' runner alone",
-      "reasoned": "2026-12-29",
-      "below": "5.0.0",
-      "after": "0.5.14"
-    },
-    {
-      "pin": "nuget:JustyBase.NetezzaDriver",
-      "why": "2.2.2, out within minutes of 2.2.1, the security release 0.5.13 takes, waits for the move right after 0.5.14, a security release alone: it adds cancellation to the driver's catalog helpers, which Passenger doesn't use",
-      "reasoned": "2026-12-31",
-      "below": "3.0.0",
-      "after": "0.5.14"
-    },
-    {
-      "pin": "nuget:Porta.Pty",
-      "why": "2.2.7, out as 0.5.11 was being prepared, waits for the move right after 0.5.14, a security release as 0.5.13 before it, which needs nothing of it: the terminal keeps the version its tests ran on",
-      "reasoned": "2026-12-29",
-      "below": "3.0.0",
-      "after": "0.5.14"
-    },
-    {
-      "pin": "vim:VimTests' Vim",
-      "why": "9.2.1629, out as 0.5.11 was being prepared, waits for the move right after 0.5.14, a security release as 0.5.13 before it, which needs nothing of it: the Vim that Vim mode's tests are held to",
-      "reasoned": "2026-12-29",
-      "below": "9.3",
-      "after": "0.5.14"
-    },
-    {
-      "pin": "nuget:NUnit (NUnitVersion)",
-      "why": "5.1.0, out as 0.5.13 was being prepared, waits for the move right after 0.5.14, a security release as 0.5.13 before it, which needs nothing of it: the tests' own projects alone",
-      "reasoned": "2026-12-31",
-      "below": "6.0.0",
-      "after": "0.5.14"
-    },
-    {
-      "pin": "nuget:ReactiveUI (ReactiveUiVersion)",
-      "why": "29.0.0, out as 0.5.13 was being prepared, waits for the move right after 0.5.14, a security release as 0.5.13 before it, which needs nothing of it: the tests' own projects alone",
-      "reasoned": "2026-12-31",
-      "below": "30.0.0",
-      "after": "0.5.14"
-    },
-    {
-      "pin": "nuget:ReactiveUI.SourceGenerators (ReactiveUiGeneratorsVersion)",
-      "why": "8.0.0, out as 0.5.13 was being prepared, waits for the move right after 0.5.14, a security release as 0.5.13 before it, which needs nothing of it: the tests' own projects alone",
-      "reasoned": "2026-12-31",
-      "below": "9.0.0",
-      "after": "0.5.14"
-    },
-    {
       "pin": "nuget:Microsoft.Build",
-      "why": "compiled against the oldest MSBuild an SDK the project host loads carries (8.0.4xx's 17.11)",
+      "why": "compiled against as .NET 8's last SDKs carry it (17.11), older ones' lacks named apart in SaidByNewer",
       "reasoned": "2026-12-12",
       "line": "17.11"
     },
     {
       "pin": "nuget:Microsoft.Build.Framework",
-      "why": "compiled against the oldest MSBuild an SDK the project host loads carries (8.0.4xx's 17.11)",
+      "why": "compiled against as .NET 8's last SDKs carry it (17.11), older ones' lacks named apart in SaidByNewer",
       "reasoned": "2026-12-12",
       "line": "17.11"
     },
@@ -532,12 +613,21 @@
       }
     },
     {
-      "pin": "nuget:Microsoft.CodeAnalysis.CSharp.Workspaces",
-      "why": "the unit tests' workspaces, at Microsoft.CodeAnalysis.CSharp's version, held with it",
-      "reasoned": "2026-12-15",
+      "pin": "nuget:Microsoft.CodeAnalysis.VisualBasic (RoslynVisualBasicVersion)",
+      "why": "Roslyn's Visual Basic is three packages at one version, and Microsoft.CodeAnalysis.VisualBasic.Features has no 5.13.0 on nuget.org: a restore with it fails (NU1102)",
+      "reasoned": "2026-12-23",
       "while": {
-        "pin": "dotnet:sdk",
-        "newest": "11.0.101"
+        "pin": "nuget:Microsoft.CodeAnalysis.VisualBasic.Features (RoslynVisualBasicVersion)",
+        "newest": "5.12.0"
+      }
+    },
+    {
+      "pin": "nuget:Microsoft.CodeAnalysis.VisualBasic.Workspaces (RoslynVisualBasicVersion)",
+      "why": "moves with Microsoft.CodeAnalysis.VisualBasic.Features, which has no 5.13.0 on nuget.org",
+      "reasoned": "2026-12-23",
+      "while": {
+        "pin": "nuget:Microsoft.CodeAnalysis.VisualBasic.Features (RoslynVisualBasicVersion)",
+        "newest": "5.12.0"
       }
     },
     {
@@ -635,12 +725,6 @@
       "why": "the platform .NET for Android 37 builds against (platforms;android-37.0)",
       "reasoned": "2026-12-12",
       "below": "38"
-    },
-    {
-      "pin": "unity:tests' editor",
-      "why": "the Unity 7 installed on the Mac the tests run on, whose own runtimes UnityRuntimeTests debugs programs on; 7000.0.0b2 is taken once it is installed there through Unity Hub and UnityRuntimeTests pass on it",
-      "reasoned": "2026-12-20",
-      "below": "7000.0.0b3"
     }
   ],
   "upstream": [
@@ -715,8 +799,28 @@
       "for": "every scrollbar's thumb a ScrollThumb of Passenger's own, as Track's thumb drifts from the pointer under layout rounding"
     },
     {
+      "item": "AvaloniaUI/Avalonia#23262",
+      "for": "a wheel's notch moving Avalonia's own ScrollViewer a fixed 50 px whatever the system says, so the Explorer, the Git window's lists, What's New and Settings scroll apart from the editor, with no workaround made (#3526)"
+    },
+    {
+      "item": "AvaloniaUI/Avalonia#23328",
+      "for": "the parent of a control hidden and shown again told to a screen reader before its parent's children are read (PeerPlaces, dropped once a release Passenger takes has the fix)"
+    },
+    {
+      "item": "ionide/FsAutoComplete#1580",
+      "for": "a save or a close told to F#'s server alone, and a text told again where the server says nothing of it, as it loses what comes close together (LanguageServer.NotifyAlone, LspDocument.TellAgainAsync, looked at again once a release has the fix)"
+    },
+    {
+      "item": "AvaloniaUI/Avalonia#22958",
+      "for": "an input context of each window's own on Windows, where Avalonia makes one at each focus of a text field and lets go of none (InputContexts)"
+    },
+    {
       "item": "AvaloniaUI/Avalonia#23155",
       "for": "IBus not asked about a letter a dead key or Compose made (ComposedKeys)"
+    },
+    {
+      "item": "AvaloniaUI/Avalonia#22863",
+      "for": "what Passenger and a Windows Forms app have Orca say, which ours announces on the bus (AccessibilityBus.Announce)"
     },
     {
       "item": "AvaloniaUI/Avalonia.Headless.Integrations#3",
@@ -735,6 +839,14 @@
       "item": "godot-gdunit-labs/gdUnit4Net#547",
       "for": "GdUnit4's engine tests on Godot 4.8 (the README's and the site's word on them)",
       "done": "2026-12-12: CI run 48968464867 passed GdUnit4Tests on Godot 4.8; the README and the site say nothing of it"
+    },
+    {
+      "item": "AvaloniaUI/Avalonia.Controls.WebView#127",
+      "for": "a page's start asked of WebKitGTK itself, and a step back or forward, so neither of its threads waits for the other (PagePolicy, WebBridge.StepsAsync, Step); #117 there"
+    },
+    {
+      "item": "AvaloniaUI/Avalonia.Controls.WebView#129",
+      "for": "the keys on Linux going by the focus and not by the pointer (PageKeys, GtkThread in the App, WebPageTests keeping watch), merged on 2026-12-28 with #128 there, in no release yet: it goes as the release after 12.1.2 is taken"
     }
   ]
 }

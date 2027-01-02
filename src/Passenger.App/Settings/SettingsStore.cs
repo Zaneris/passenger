@@ -51,7 +51,7 @@ public sealed class SettingsStore : IDisposable
     /// sees opens on, read as a window keeping them reads them, on any thread: null with no folder named, or none kept there
     /// (no file, or one that did not read).</summary>
     internal static AppSettings? KeptWhereNamed() =>
-        StateStore.Named is { } folder ? new StateDocument<AppSettings>(Path.Combine(folder, StateStore.SettingsFile)).KeptNow() : null;
+        StateStore.Named is { } folder ? StateDocument<AppSettings>.KeptUnwritten(Path.Combine(folder, StateStore.SettingsFile)) : null;
 
     /// <summary>The logs' switches of the settings a process opens on, put in force before any window takes them, so what
     /// it begins ahead of its window (a language server, an agent's first calls) is traced from its start.</summary>
@@ -176,7 +176,9 @@ public sealed class SettingsStore : IDisposable
         }
         // Taken before the read, so a write after it moves the stamp past this.
         watched?.Saw(FileStamp.Of(document.Path));
-        if (!document.Reread())
+        bool changed = document.Reread();
+        watched?.Taken(!document.RereadRefused);
+        if (!changed)
         {
             return;
         }
@@ -197,7 +199,8 @@ public sealed class SettingsStore : IDisposable
 
     /// <summary>The process's share of the look, put in force once for every window: the theme, its dark or light and the
     /// code's colours only when their settings change, so one named on the command line stands until then; plain folders'
-    /// icons; the code font and the window's; rendered Markdown's size; the lines a wheel's notch scrolls; the carets' width.</summary>
+    /// icons; the code font and the window's; rendered Markdown's size; the lines a wheel's notch scrolls; the carets' width;
+    /// whether changed files say their lines.</summary>
     private static void VisualsInForce(AppSettings? before, AppSettings after)
     {
         if (Avalonia.Application.Current is { } app && (before is null || before.Theme != after.Theme))
@@ -233,6 +236,10 @@ public sealed class SettingsStore : IDisposable
         if (Avalonia.Application.Current is { } careted && (before is null || before.CaretWidth != after.CaretWidth))
         {
             Passenger.Editor.Carets.UseWidth(careted, after.CaretWidth);
+        }
+        if (Avalonia.Application.Current is { } counted && (before is null || before.ShowChangedLines != after.ShowChangedLines))
+        {
+            Vcs.LinesText.Show(counted, after.ShowChangedLines);
         }
         if (Avalonia.Application.Current is { } scaled && (before is null || before.DisplayScale != after.DisplayScale))
         {
@@ -291,6 +298,10 @@ public sealed class SettingsStore : IDisposable
         if (before is null || before.Keymap != after.Keymap || !SameShortcuts(before.OwnShortcuts(), after.OwnShortcuts()))
         {
             AppActions.Choose(after.Keymap, after.OwnShortcuts());
+        }
+        if (before?.ConsoleBufferKb != after.ConsoleBufferKb)
+        {
+            ToolWindows.OutputView.UseLimit(after.ConsoleBufferKb);
         }
         LogsInForce(before, after);
         if (before is null || before.ContainerEngine != after.ContainerEngine)

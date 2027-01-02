@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="DirectiveUnknown" xml:space="preserve">
+    <value>''{name}'' is no directive of ASP.NET''s</value>
+    <comment>A Web Forms page's problem, marked in the editor; {name} what follows &lt;%@.</comment>
+  </data>
+  <data name="PrefixUnknown" xml:space="preserve">
+    <value>Nothing in the page, or in a Web.config down to it, names the prefix ''{prefix}''. One that a parent application or the machine names isn''t seen from here</value>
+    <comment>A Web Forms page's problem, marked in the editor; {prefix} a tag's prefix (uc1 of uc1:Card).</comment>
+  </data>
+  <data name="ActionUnknown" xml:space="preserve">
+    <value>The controller {controller} has no action ''{name}''</value>
+    <comment>A view's problem in ASP.NET MVC, marked in the editor: a link names an action there is none of. {controller} the controller's name without "Controller" (Home), {name} the action.</comment>
+  </data>
+  <data name="ControllerUnknown" xml:space="preserve">
+    <value>There is no controller ''{name}''</value>
+    <comment>A view's problem in ASP.NET MVC, marked in the editor: a link names a controller there is none of. {name} its name without "Controller" (Home).</comment>
+  </data>
+  <data name="ControlUnknown" xml:space="preserve">
+    <value>Nothing the prefix ''{prefix}'' stands for has a control ''{name}''</value>
+    <comment>A Web Forms page's problem, marked in the editor; {name} the tag's name after its prefix.</comment>
+  </data>
+  <data name="NewIn" xml:space="preserve">
+    <value>New in {file}</value>
+    <comment>Beside a method's name in a Web Forms page's completion list: choosing it makes the method, which the page's code hasn't yet. {file} the code file (Orders.aspx.cs).</comment>
+  </data>
+  <data name="NotRunAtServer" xml:space="preserve">
+    <value>{name} is sent to the browser as written: it is a control only with {attribute}</value>
+    <comment>A Web Forms page's problem, marked in the editor; {name} a control's tag (asp:Label), {attribute} runat="server".</comment>
+  </data>
+  <data name="CreateDesignerFix" xml:space="preserve">
+    <value>Create {file}, with a field for each control</value>
+    <comment>A Web Forms page's quick fix, on its directive: the designer file through which the page's code reaches its controls isn't there. {file} its name (Orders.aspx.designer.cs).</comment>
+  </data>
+  <data name="CreateHandlerFix" xml:space="preserve">
+    <value>Create ''{name}'' in {file}</value>
+    <comment>A Web Forms page's quick fix: a control's event names a method its code lacks. {name} the method made, {file} the code file it is made in (Orders.aspx.cs).</comment>
+  </data>
+  <data name="FrameworkUnrestored" xml:space="preserve">
+    <value>.NET Framework''s controls aren''t known here: {package}, the NuGet package Passenger knows them by, couldn''t be restored. {why}</value>
+    <comment>Marked once in a Web Forms page of a web site with no project file. {package} a NuGet package's name, {why} NuGet's own words.</comment>
+  </data>
+  <data name="FrameworkUntrusted" xml:space="preserve">
+    <value>.NET Framework''s controls aren''t known here yet: Passenger restores {package}, the NuGet package it knows them by, once this folder is trusted</value>
+    <comment>Marked once in a Web Forms page of a web site with no project file, in a folder the person hasn't trusted. {package} a NuGet package's name.</comment>
+  </data>
+  <data name="HandlerUnknown" xml:space="preserve">
+    <value>{type} has no method ''{name}''</value>
+    <comment>A Web Forms page's problem, marked in the editor: a control's event names a method its code lacks. {type} the page's class, {name} the method.</comment>
+  </data>
+  <data name="PropertyUnknown" xml:space="preserve">
+    <value>{type} has no property ''{name}''</value>
+    <comment>A Web Forms page's problem, marked in the editor; {type} a control's type, {name} the attribute or element written on it.</comment>
+  </data>
+  <data name="ValueRefused" xml:space="preserve">
+    <value>''{value}'' is no value of {property}, which takes {type}</value>
+    <comment>A Web Forms page's problem, marked in the editor; {property} the attribute, {type} its type (bool, HorizontalAlign).</comment>
+  </data>
+  <data name="ControlUnbuilt" xml:space="preserve">
+    <value>What {name} is isn''t known, so nothing in it is marked: its assembly may not be there yet</value>
+    <comment>On the hover card of a server control in a Web Forms page whose type isn't known; {name} its tag.</comment>
+  </data>
+  <data name="UserControlUnbuilt" xml:space="preserve">
+    <value>The control in {file}, whose class isn''t known, so nothing in it is marked: its assembly may not be there yet</value>
+    <comment>On the hover card of a user control in a Web Forms page whose class isn't known; {file} its .ascx file.</comment>
+  </data>
+  <data name="AsLastBuilt" xml:space="preserve">
+    <value>As {assembly} was last built, {when}: build it for what changed since</value>
+    <comment>On the hover card of a server control of a Visual Basic project's own in a Web Forms page; {assembly} its assembly, {when} a day and time.</comment>
+  </data>
+  <data name="RenamesWhat" xml:space="preserve">
+    <value>In a page, Rename renames a control''s ID, an event''s method, and a control, a property or a class of the site''s own C#</value>
+    <comment>The status bar, where Rename is asked for at a place of a Web Forms page that names nothing it renames. An ID is the name a page gives a control.</comment>
+  </data>
+</root>

@@ -1,5 +1,6 @@
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input.Platform;
 using Passenger.App;
 using Passenger.App.Mcp;
 using Passenger.Core;
@@ -66,6 +67,9 @@ public sealed class FormatOnTypeTests : IClassFixture<FormatOnTypeTests.Project>
             Flow.Step("an agent's edit is written as given and never laid out",
                 () => An_agents_edit_is_written_as_given_and_never_laid_out(window));
             ResetWindow(window, defaults);
+            Flow.Step("a pasted method with no indentation is laid out by C#'s rules, one Undo leaving it as it came and a second taking it",
+                () => A_pasted_method_with_no_indentation_is_laid_out_by_c_sharps_rules_one_undo_leaving_it_as_it_came_and_a_second_taking_it(window));
+            ResetWindow(window, defaults);
             Flow.Step("in Vim mode the layout joins the insert session's one step, and dot types again what the keys typed",
                 () => In_vim_mode_the_layout_joins_the_insert_sessions_one_step_and_dot_types_again_what_the_keys_typed(window));
         }
@@ -74,6 +78,28 @@ public sealed class FormatOnTypeTests : IClassFixture<FormatOnTypeTests.Project>
             window.ApplySettings(defaults);
             window.Close();
         }
+    }
+
+    /// <summary>#3683: a method copied with its indentation lost moves to the class's level and is laid out there by the language
+    /// server, both one step of Undo after the paste's.</summary>
+    private static void A_pasted_method_with_no_indentation_is_laid_out_by_c_sharps_rules_one_undo_leaving_it_as_it_came_and_a_second_taking_it(MainWindow window)
+    {
+        const string Flat = "public static void Pasted()\n{\nif (true)\n{\nRun();\n}\n}\n";
+        Open(window, "Loop.cs");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        string before = editor.Document.Snapshot.ToString();
+        editor.Focus();
+        Ui.PlaceAfter(editor, "static class Loop\n{\n");
+        Ui.Await(window.Clipboard!.SetTextAsync(Flat), "the clipboard to take the method");
+        Ui.Run(window, EditorActions.Paste);
+        Ui.Settle();
+        string laid = before.Replace("{\n    public static void Run", "{\n    public static void Pasted()\n    {\n        if (true)\n        {\n            Run();\n        }\n    }\n    public static void Run", StringComparison.Ordinal);
+        Assert.True(editor.Document.Snapshot.ToString() == laid, $"The method pasted with no indentation was not laid out:\n{editor.Document.Snapshot}");
+        Ui.Run(window, EditorActions.Undo);
+        string came = before.Replace("static class Loop\n{\n", "static class Loop\n{\n" + Flat, StringComparison.Ordinal);
+        Assert.True(editor.Document.Snapshot.ToString() == came, $"One Undo did not leave the method as it came:\n{editor.Document.Snapshot}");
+        Ui.Run(window, EditorActions.Undo);
+        Assert.True(editor.Document.Snapshot.ToString() == before, $"A second Undo did not take the method back:\n{editor.Document.Snapshot}");
     }
 
     /// <summary>#2014's chain typed in a method as a person types it: Enter after its start goes a level in from the

@@ -17,6 +17,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Chamadas de {symbol}</target>
         <note>The Hierarchy window's heading over a symbol's call hierarchy; {symbol} is its name.</note>
       </trans-unit>
+      <trans-unit id="OpeningHierarchy">
+        <source>Opening the levels of the hierarchy…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Abrindo os níveis da hierarquia…</target>
+        <note>What the status bar says is under way while Expand All opens every row of the Hierarchy window, asking for each level; Stop Background Work ends it.</note>
+      </trans-unit>
       <trans-unit id="HierarchyOf">
         <source>Hierarchy of {symbol}</source>
         <target state="translated" state-qualifier="leveraged-mt">Hierarquia de {symbol}</target>
@@ -72,11 +77,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Não há estrutura de tópicos para {file}</target>
         <note>The Structure window's words over a file with no types, members or parts; {file} is its name.</note>
       </trans-unit>
-      <trans-unit id="ClearConsole">
-        <source>Clear</source>
-        <target state="translated" state-qualifier="leveraged-mt">Limpar</target>
-        <note>The tip of a console's toolbar button that clears what it shows.</note>
-      </trans-unit>
       <trans-unit id="GodotErrorsOnly">
         <source>Show only Godot's errors and warnings, each once with how many times it came</source>
         <target state="translated" state-qualifier="leveraged-mt">Mostrar apenas os erros e avisos do Godot, cada um uma vez com quantas vezes ocorreu</target>
@@ -86,11 +86,6 @@
         <source>Select All</source>
         <target state="translated" state-qualifier="leveraged-mt">Selecionar Tudo</target>
         <note>A console's menu item selecting all its text.</note>
-      </trans-unit>
-      <trans-unit id="ClearAll">
-        <source>Clear All</source>
-        <target state="translated" state-qualifier="leveraged-mt">Limpar Tudo</target>
-        <note>A console's menu item clearing all it shows, as its toolbar's Clear does.</note>
       </trans-unit>
       <trans-unit id="CameAgain">
         <source>×{count, number} · last at {last, time, medium}</source>
@@ -117,15 +112,10 @@
         <target state="translated" state-qualifier="leveraged-mt">Não foi possível iniciar {program}: {why}</target>
         <note>What a Terminal tab says when a run configuration's program could not start in it; {program} is the program's file name, {why} the system's words.</note>
       </trans-unit>
-      <trans-unit id="LocalShell">
-        <source>Local</source>
-        <target state="translated" state-qualifier="leveraged-mt">Local</target>
-        <note>The name of the Terminal window's first shell tab: a shell on this machine.</note>
-      </trans-unit>
-      <trans-unit id="LocalShellCounted">
-        <source>Local ({count, number})</source>
-        <target state="translated" state-qualifier="leveraged-mt">Local ({count, number})</target>
-        <note>The name of the Terminal window's second and later shell tabs: a shell on this machine, numbered as they opened.</note>
+      <trans-unit id="TerminalTabCounted">
+        <source>{name} ({count, number})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ({count, number})</target>
+        <note>A terminal's tab where one before it has the same name: {name} what runs in it or its folder (npm run dev, shop), {count} its number among them, from 2.</note>
       </trans-unit>
       <trans-unit id="AgentShell">
         <source>Agent Shell</source>
@@ -138,9 +128,9 @@
         <note>What a new Terminal tab shows when its shell could not start; {why} is the system's words or Passenger's.</note>
       </trans-unit>
       <trans-unit id="ShellPathNamesNone">
-        <source>the Shell path in {place} names no program to start</source>
-        <target state="translated" state-qualifier="leveraged-mt">o caminho do shell em {place} não indica nenhum programa para iniciar</target>
-        <note>Why a Terminal tab's shell could not start, a clause: Settings' Shell path is set but empty; {place} is where it is in Settings (Settings | Tools | Terminal).</note>
+        <source>{place} names no program to start</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} não indica nenhum programa a iniciar</target>
+        <note>Why a Terminal tab's shell could not start, a clause: Settings' Shell row is set but names no program; {place} is that row's place in Settings (Settings | Terminal | Shell).</note>
       </trans-unit>
       <trans-unit id="NoSyntaxSource">
         <source>Open a C# file to see its syntax tree.</source>
@@ -277,6 +267,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Nada verificou este arquivo: o projeto dele, {project}, não foi carregado, e {toolset} diz por quê</target>
         <note>Problems' File tab's words for a C# file whose project's load failed, so the C# language server checked nothing in it; {project} is the project's name, {toolset} the title of Problems' tab listing what its load met.</note>
       </trans-unit>
+      <trans-unit id="LookingForProblems">
+        <source>Looking through the solution for problems…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Procurando problemas na solução…</target>
+        <note>Problems' Solution tab while the analysis is in its first round and has found none yet, in place of NoProblemsInSolution.</note>
+      </trans-unit>
       <trans-unit id="NoProblemsInSolution">
         <source>No problems in the solution</source>
         <target state="translated" state-qualifier="leveraged-mt">Nenhum problema na solução</target>
@@ -316,6 +311,31 @@
         <source>Every breakpoint binds, or may yet as its code loads</source>
         <target state="translated" state-qualifier="leveraged-mt">Todos os pontos de interrupção estão associados, ou ainda podem se associar quando seu código for carregado</target>
         <note>Problems' Breakpoints tab's words while no breakpoint fails to bind.</note>
+      </trans-unit>
+      <trans-unit id="UpgradeTab">
+        <source>Upgrade</source>
+        <target state="translated" state-qualifier="leveraged-mt">Atualização</target>
+        <note>Problems' tab listing what a look at upgrading a solution from .NET Framework left for a person to see to.</note>
+      </trans-unit>
+      <trans-unit id="AotTab">
+        <source>Native AOT</source>
+        <target state="translated" state-qualifier="leveraged-mt">AOT nativo</target>
+        <note>A tab of Problems: what won't work in an app once it is published with native AOT, .NET's own name.</note>
+      </trans-unit>
+      <trans-unit id="NoAotProblems">
+        <source>The native AOT compiler has no warnings of the apps as last built</source>
+        <target state="translated" state-qualifier="leveraged-mt">O compilador do AOT nativo não dá avisos sobre os apps conforme a última compilação</target>
+        <note>The Native AOT tab of Problems with nothing in it.</note>
+      </trans-unit>
+      <trans-unit id="UpgradeLeftNothing">
+        <source>Nothing left to see to</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nada mais a resolver</target>
+        <note>Problems' Upgrade tab's words once everything it listed was seen to.</note>
+      </trans-unit>
+      <trans-unit id="MarkAsDone">
+        <source>Mark as Done</source>
+        <target state="translated" state-qualifier="leveraged-mt">Marcar como feito</target>
+        <note>The item of a row's menu in Problems' Upgrade tab that takes the row off the list.</note>
       </trans-unit>
       <trans-unit id="RuleReportsNothing">
         <source>The rule reports no place in the solution</source>
@@ -1200,6 +1220,11 @@
         <target state="translated" state-qualifier="leveraged-mt">encerrado</target>
         <note>Beside a part's name on its tab in the Run window: it has ended.</note>
       </trans-unit>
+      <trans-unit id="PartNotStarted">
+        <source>not started</source>
+        <target state="translated" state-qualifier="leveraged-mt">não iniciado</target>
+        <note>Beside a part's name on its tab in the Run window: the run went no further before its turn came, or it could not start.</note>
+      </trans-unit>
       <trans-unit id="PartEndedWith">
         <source>ended {code}</source>
         <target state="translated" state-qualifier="leveraged-mt">encerrado com {code}</target>
@@ -1350,6 +1375,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Descartar…</target>
         <note>The Stashes tab's button deleting the chosen stash; it asks first.</note>
       </trans-unit>
+      <trans-unit id="GitCouldNotRead">
+        <source>Git could not read this: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">O Git não conseguiu ler isto: {why}</target>
+        <note>In a Git list's place (the log, a file's history, the stashes, what differs from a branch, a commit's message), where Git could not read what it lists; {why} is git's words, or Passenger's.</note>
+      </trans-unit>
       <trans-unit id="NothingStashed">
         <source>Nothing is stashed: changes put away wait here to be popped back later</source>
         <target state="translated" state-qualifier="leveraged-mt">Nenhum stash: as alterações guardadas esperam aqui para serem retiradas depois</target>
@@ -1425,11 +1455,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Reverter</target>
         <note>The tip of the Commit window's button putting the chosen files back as the last commit has them.</note>
       </trans-unit>
-      <trans-unit id="RollbackEllipsis">
-        <source>Rollback…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Reverter…</target>
-        <note>A changed file's menu item in the Commit window: put it back as the last commit has it, once the person agrees.</note>
-      </trans-unit>
       <trans-unit id="GroupBy">
         <source>Group By</source>
         <target state="translated" state-qualifier="leveraged-mt">Agrupar Por</target>
@@ -1448,7 +1473,7 @@
       <trans-unit id="Amend">
         <source>Amend</source>
         <target state="translated" state-qualifier="leveraged-mt">Alterar Commit</target>
-        <note>A check box over the commit message: the commit replaces the last one.</note>
+        <note>A check box over the commit message: the commit replaces the last one. While it is ticked, the button that makes the commit says it too.</note>
       </trans-unit>
       <trans-unit id="SignOff">
         <source>Sign-off</source>
@@ -1494,6 +1519,16 @@
         <source>Commit message</source>
         <target state="translated" state-qualifier="leveraged-mt">Mensagem de commit</target>
         <note>The accessible name of the Commit window's message box.</note>
+      </trans-unit>
+      <trans-unit id="AmendAndPush">
+        <source>Amend and Push…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Alterar Commit e Efetuar Push…</target>
+        <note>The Commit window's button beside Amend, in the place of Commit and Push…, while Amend is ticked: the last commit is changed and pushed.</note>
+      </trans-unit>
+      <trans-unit id="AmendsPushed">
+        <source>Already on {branch}: changing it means a force push</source>
+        <target state="translated" state-qualifier="leveraged-mt">Já está em {branch}: alterá-lo exige um push forçado</target>
+        <note>A warning under the ticked Amend: the last commit, which Amend changes, is on a remote's branch already (origin/main).</note>
       </trans-unit>
       <trans-unit id="CommitButton">
         <source>Commit</source>
@@ -1598,7 +1633,7 @@
       <trans-unit id="HeldBackGroup">
         <source>Held Back</source>
         <target state="translated" state-qualifier="leveraged-mt">Retidos</target>
-        <note>The Commit window's group, at the foot of its list, of the changed files the person unticked, whole or some of their changes: kept out of commits until ticked again.</note>
+        <note>The Commit window's group, at the foot of its list, of the changed files the person unticked: kept out of commits until ticked again.</note>
       </trans-unit>
       <trans-unit id="HeldBackTip">
         <source>Left out of every commit until ticked again</source>
@@ -1608,7 +1643,7 @@
       <trans-unit id="ChangesHeldBack">
         <source>{held, number} of {all, plural, one {# change} other {# changes}} held back</source>
         <target state="translated" state-qualifier="leveraged-mt">Alterações retidas: {held, number} de {all, number}</target>
-        <note>The tip of a box in the Commit window's Held Back group showing part ticked: how many of the file's changes are held back out of commits, of how many it has. {held} is at least 1 and fewer than {all}, which is at least 2.</note>
+        <note>The tip of a file's box in the Commit window showing part ticked: how many of the file's changes are held back out of commits, of how many it has. {held} is at least 1 and fewer than {all}, which is at least 2.</note>
       </trans-unit>
       <trans-unit id="ConflictsGroup">
         <source>Merge Conflicts</source>
@@ -1691,6 +1726,16 @@
         <source>Checkout</source>
         <target state="translated" state-qualifier="leveraged-mt">Fazer Check-out</target>
         <note>A branch's or tag's menu item: it checked out.</note>
+      </trans-unit>
+      <trans-unit id="CheckoutNamed">
+        <source>Checkout ''{branch}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">Fazer Check-out de “{branch}”</target>
+        <note>A commit's menu item in the Git log: the one branch at it checked out.</note>
+      </trans-unit>
+      <trans-unit id="CheckoutBranch">
+        <source>Checkout Branch</source>
+        <target state="translated" state-qualifier="leveraged-mt">Fazer Check-out de um Branch</target>
+        <note>A commit's submenu in the Git log, over the names of the branches at it, each checked out by its own.</note>
       </trans-unit>
       <trans-unit id="NewBranchFrom">
         <source>New Branch from ''{branch}''…</source>
@@ -1872,6 +1917,21 @@
         <target state="translated" state-qualifier="leveraged-mt">na worktree {worktree}</target>
         <note>Muted after a local branch's name, where another working tree has it checked out.</note>
       </trans-unit>
+      <trans-unit id="UpstreamGoneTag">
+        <source>gone</source>
+        <target state="translated" state-qualifier="leveraged-mt">ausente</target>
+        <note>The tag of a local branch in the Git log's branches whose upstream the remote no longer has, beside the upstream's name.</note>
+      </trans-unit>
+      <trans-unit id="UpstreamGone">
+        <source>{upstream} is gone from the remote, as last fetched</source>
+        <target state="translated" state-qualifier="leveraged-mt">{upstream} não está mais no remoto, conforme a última busca</target>
+        <note>A branch's tip in the Git log's branches where the remote no longer has its upstream, and why Update is greyed there.</note>
+      </trans-unit>
+      <trans-unit id="UpstreamGoneBeside">
+        <source>{upstream} (gone)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{upstream} (ausente)</target>
+        <note>What a branch tracks, beside its name in the branch menu, where the remote no longer has it.</note>
+      </trans-unit>
       <trans-unit id="PassedTests">
         <source>Passed Tests</source>
         <target state="translated" state-qualifier="leveraged-mt">Testes Aprovados</target>
@@ -2028,6 +2088,16 @@ Mantenha {key} pressionada para selecionar vários filtros</target>
         <source>Package changes' output</source>
         <target state="translated" state-qualifier="leveraged-mt">Saída das alterações de pacotes</target>
         <note>The accessible name of the NuGet window's box of what a package change printed.</note>
+      </trans-unit>
+      <trans-unit id="ShowPackageLog">
+        <source>Show Log</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mostrar Log</target>
+        <note>The NuGet window's link showing what NuGet printed as it changed packages; HidePackageLog hides it again.</note>
+      </trans-unit>
+      <trans-unit id="HidePackageLog">
+        <source>Hide Log</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ocultar Log</target>
+        <note>The NuGet window's link hiding what NuGet printed as it changed packages, which ShowPackageLog showed.</note>
       </trans-unit>
       <trans-unit id="PackageWorking">
         <source>Working…</source>
@@ -2189,6 +2259,81 @@ Mantenha {key} pressionada para selecionar vários filtros</target>
         <target state="translated" state-qualifier="leveraged-mt">{authors}, {count, plural, one {# download} many {# de downloads} other {# downloads}}</target>
         <note>Under a package's description: its authors and how many times it was downloaded.</note>
       </trans-unit>
+      <trans-unit id="LicenseLabel">
+        <source>License:</source>
+        <target state="translated" state-qualifier="leveraged-mt">Licença:</target>
+        <note>In a NuGet package's details: before its license as the package states it (an SPDX expression, the file it carries, or its license page).</note>
+      </trans-unit>
+      <trans-unit id="LicenseFileIn">
+        <source>the file {file} in the package</source>
+        <target state="translated" state-qualifier="leveraged-mt">o arquivo {file} no pacote</target>
+        <note>In a NuGet package's details, after "License:": the package carries its license as a file; {file} its path in the package.</note>
+      </trans-unit>
+      <trans-unit id="ProjectPageLabel">
+        <source>Project page:</source>
+        <target state="translated" state-qualifier="leveraged-mt">Página do projeto:</target>
+        <note>In a NuGet package's details: before the address of the project page the package names, a link.</note>
+      </trans-unit>
+      <trans-unit id="ReleaseNotesLabel">
+        <source>Release notes:</source>
+        <target state="translated" state-qualifier="leveraged-mt">Notas de versão:</target>
+        <note>In a NuGet package's details: before the release notes the package gives, its words or a link to them.</note>
+      </trans-unit>
+      <trans-unit id="ShowAllReleaseNotes">
+        <source>Show all release notes</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mostrar todas as notas de versão</target>
+        <note>A link under the first lines of a NuGet package version's release notes: shows them whole.</note>
+      </trans-unit>
+      <trans-unit id="ShowLessReleaseNotes">
+        <source>Show fewer lines</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mostrar menos linhas</target>
+        <note>A link under a NuGet package version's release notes shown whole: folds them to their first lines again.</note>
+      </trans-unit>
+      <trans-unit id="StatesNoDetails">
+        <source>This version states no license, project page, release notes or dependencies.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Esta versão não informa licença, página do projeto, notas de versão nem dependências.</target>
+        <note>In a NuGet package's details: the version chosen states none of them in its metadata.</note>
+      </trans-unit>
+      <trans-unit id="DetailsNotGiven">
+        <source>No feed gave this version's license or dependencies.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nenhum feed informou a licença ou as dependências desta versão.</target>
+        <note>In a NuGet package's details: no feed had the metadata of the version chosen.</note>
+      </trans-unit>
+      <trans-unit id="DetailsUnreadFrom">
+        <source>Its license and dependencies couldn't be read from {feed}: {problem}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Não foi possível ler a licença e as dependências em {feed}: {problem}</target>
+        <note>In a NuGet package's details: a feed did not answer for the version chosen; {feed} its name, {problem} why.</note>
+      </trans-unit>
+      <trans-unit id="DependenciesTitle">
+        <source>Dependencies</source>
+        <target state="translated" state-qualifier="leveraged-mt">Dependências</target>
+        <note>The title over a NuGet package version's dependencies, by target framework.</note>
+      </trans-unit>
+      <trans-unit id="AnyFramework">
+        <source>Any framework</source>
+        <target state="translated" state-qualifier="leveraged-mt">Qualquer estrutura</target>
+        <note>In a NuGet package's dependencies: the group of no target framework, which any project takes.</note>
+      </trans-unit>
+      <trans-unit id="NoDependencies">
+        <source>No dependencies</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nenhuma dependência</target>
+        <note>In a NuGet package's dependencies: a target framework for which the package depends on nothing.</note>
+      </trans-unit>
+      <trans-unit id="ShowOtherFrameworks">
+        <source>{count, plural, one {Show # other framework} other {Show # other frameworks}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Mostrar # outra estrutura} many {Mostrar # de outras estruturas} other {Mostrar # outras estruturas}}</target>
+        <note>A link under a NuGet package's dependencies for the frameworks the folder's projects take: shows those of the other frameworks, folded.</note>
+      </trans-unit>
+      <trans-unit id="ShowFrameworks">
+        <source>{count, plural, one {Show # framework} other {Show # frameworks}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Mostrar # estrutura} many {Mostrar # de estruturas} other {Mostrar # estruturas}}</target>
+        <note>A link under a NuGet package's Dependencies title where the folder's projects take none of its frameworks: shows them, folded.</note>
+      </trans-unit>
+      <trans-unit id="HideOtherFrameworks">
+        <source>Hide other frameworks</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ocultar outras estruturas</target>
+        <note>A link under a NuGet package's dependencies: folds again the frameworks shown with Show other frameworks.</note>
+      </trans-unit>
       <trans-unit id="InFeeds">
         <source>In {feeds}</source>
         <target state="translated" state-qualifier="leveraged-mt">Em {feeds}</target>
@@ -2349,10 +2494,30 @@ Mantenha {key} pressionada para selecionar vários filtros</target>
         <target state="translated" state-qualifier="leveraged-mt">Nenhum projeto faz referência a ele; sua versão está em {file}</target>
         <note>The tip of the tag after a package whose central version no project references; {file} is the file that gives it (Directory.Packages.props).</note>
       </trans-unit>
+      <trans-unit id="VulnerableTag">
+        <source>vulnerable</source>
+        <target state="translated" state-qualifier="leveraged-mt">vulnerável</target>
+        <note>A tag beside the version chosen of a package in the NuGet window: that version has a known security vulnerability.</note>
+      </trans-unit>
       <trans-unit id="DeprecatedTag">
         <source>deprecated</source>
         <target state="translated" state-qualifier="leveraged-mt">preterido</target>
         <note>A tag after a package or project: a version it has is deprecated.</note>
+      </trans-unit>
+      <trans-unit id="AotUnstatedTag">
+        <source>AOT not stated</source>
+        <target state="translated" state-qualifier="leveraged-mt">AOT não informado</target>
+        <note>A tag after a package in the NuGet window, in a project to be published with native AOT: the package doesn't say whether it works so. As short as can be; the tip says the rest.</note>
+      </trans-unit>
+      <trans-unit id="AotWarningsTag">
+        <source>{count, plural, one {# AOT warning} other {# AOT warnings}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# aviso de AOT} many {# de avisos de AOT} other {# avisos de AOT}}</target>
+        <note>A tag after a package in the NuGet window, in a project to be published with native AOT: how many warnings .NET's native AOT compiler has of the package's code that the program uses. As short as can be; the tip says the rest.</note>
+      </trans-unit>
+      <trans-unit id="TrimmingUnstatedTag">
+        <source>trimming not stated</source>
+        <target state="translated" state-qualifier="leveraged-mt">corte não informado</target>
+        <note>As AotUnstatedTag, in a project to be published trimmed, with the code it doesn't use left out.</note>
       </trans-unit>
       <trans-unit id="HeldBackTag">
         <source>held back</source>
@@ -2699,6 +2864,31 @@ Mantenha {key} pressionada para selecionar vários filtros</target>
         <target state="translated" state-qualifier="leveraged-mt">{version} está fora de {ranges}</target>
         <note>Why a package's newest version is held back: the ranges projects give that keep it out.</note>
       </trans-unit>
+      <trans-unit id="LeftAsConditioned">
+        <source>{file} gives it another version under a condition that isn't the framework's, so it is left as it is</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} dá-lhe outra versão sob uma condição que não é a do framework, por isso fica como está</target>
+        <note>Why the Updates tab moves a package's central version nowhere: file is Directory.Packages.props, and the condition a configuration's or another property's.</note>
+      </trans-unit>
+      <trans-unit id="UpdatedByFramework">
+        <source>{id} has a version of its own for each framework: update it on the framework's line</source>
+        <target state="translated" state-qualifier="leveraged-mt">{id} tem uma versão própria para cada framework: atualize-o na linha do framework</target>
+        <note>Why Update in All Projects can't run on a package whose central version differs by target framework (net10.0, net11.0).</note>
+      </trans-unit>
+      <trans-unit id="MovesFramework">
+        <source>Moves {id} to {version} for {frameworks} alone, in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passa {id} para {version} apenas para {frameworks}, em {file}</target>
+        <note>A tip of the Update button on a target framework's line: frameworks is net10.0, or several apart by commas.</note>
+      </trans-unit>
+      <trans-unit id="LatestForEach">
+        <source>Latest for each framework</source>
+        <target state="translated" state-qualifier="leveraged-mt">A mais recente de cada framework</target>
+        <note>The first choice of a package's version box in the NuGet window, where its versions differ by target framework: until one version is picked, each framework's line updates to its own latest.</note>
+      </trans-unit>
+      <trans-unit id="VersionNotFor">
+        <source>{id} {version} is for {supported}, not {framework}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{id} {version} é para {supported}, não para {framework}</target>
+        <note>Why a target framework's line has its Update greyed once a version is picked: supported lists the frameworks that version is made for, net11.0.</note>
+      </trans-unit>
       <trans-unit id="GivenIn">
         <source>{range} in {project}</source>
         <target state="translated" state-qualifier="leveraged-mt">{range} em {project}</target>
@@ -2859,6 +3049,21 @@ Mantenha {key} pressionada para selecionar vários filtros</target>
         <target state="translated" state-qualifier="leveraged-mt">Editar</target>
         <note>The tip of a feed's button changing its name or URL.</note>
       </trans-unit>
+      <trans-unit id="EditFeedCommand">
+        <source>Edit Feed {feed}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Editar Feed {feed}</target>
+        <note>What Undo and Redo name the change of a feed's name, address or sign-in in the NuGet window's Sources tab.</note>
+      </trans-unit>
+      <trans-unit id="EnableFeedCommand">
+        <source>Enable Feed {feed}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Habilitar Feed {feed}</target>
+        <note>What Undo and Redo name a feed enabled in the NuGet window's Sources tab.</note>
+      </trans-unit>
+      <trans-unit id="DisableFeedCommand">
+        <source>Disable Feed {feed}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Desabilitar Feed {feed}</target>
+        <note>What Undo and Redo name a feed disabled in the NuGet window's Sources tab.</note>
+      </trans-unit>
       <trans-unit id="DeleteFeed">
         <source>Delete Feed</source>
         <target state="translated" state-qualifier="leveraged-mt">Excluir Feed</target>
@@ -2873,6 +3078,11 @@ Mantenha {key} pressionada para selecionar vários filtros</target>
         <source>disabled</source>
         <target state="translated" state-qualifier="leveraged-mt">desabilitado</target>
         <note>After a feed in the Sources tab's summary: a restore does not use it.</note>
+      </trans-unit>
+      <trans-unit id="FeedWaits">
+        <source>not trusted</source>
+        <target state="translated" state-qualifier="leveraged-mt">não confiável</target>
+        <note>After a feed in the Sources tab's summary: only the folder's nuget.config names it, and it is asked nothing until the person trusts the folder. Short, in a narrow column.</note>
       </trans-unit>
       <trans-unit id="FeedFrom">
         <source>{enabled, select, true {Enabled} other {Disabled}}, from {from}</source>

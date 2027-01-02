@@ -36,7 +36,7 @@ public sealed class LinkedDotnetTests(LinkedDotnetTests.Linked linked) : McpRig,
             await Restore.RunAsync(tests);
         }, tests);
         await using McpClient client = await Start(["--mcp", tests], environment: linked.Environment, languageServer: false);
-        string summary = (await Call(client, McpTools.TestsRun)).GetProperty("summary").GetString()!;
+        string summary = (await Call(client, McpTools.TestRun)).GetProperty("summary").GetString()!;
         Assert.True(summary.StartsWith("Tests passed: 1, failed: 0 of 1", StringComparison.Ordinal),
             $"With dotnet a link on the PATH, an agent's run of a VSTest project's passing test answered: {summary}");
     }
@@ -49,13 +49,13 @@ public sealed class LinkedDotnetTests(LinkedDotnetTests.Linked linked) : McpRig,
         DeleteAtEnd(folder);
         await using McpClient client = await Start(["--mcp", folder], environment: linked.Environment, languageServer: false);
         await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.ViewBreakpoints });
-        await Call(client, McpTools.AppClick, new() { ["app"] = "ide", ["control"] = "BreakpointsWindow/Button.tool[1]" });
+        await Call(client, McpTools.UiUse, new() { ["action"] = "click", ["app"] = "ide", ["control"] = "BreakpointsWindow/Button.tool[1]" });
         // The + offers the kinds of breakpoint it adds.
-        await Call(client, McpTools.AppClick, new() { ["app"] = "ide", ["control"] = $"MenuItem \"{Passenger.App.Debugging.BreakpointsWindow.AddExceptions.English}\"" });
-        await Call(client, McpTools.AppType, new() { ["app"] = "ide", ["control"] = "BreakpointsWindow/TextBox.search", ["text"] = "ArgumentNull" });
+        await Call(client, McpTools.UiUse, new() { ["action"] = "click", ["app"] = "ide", ["control"] = $"MenuItem \"{Passenger.App.Debugging.BreakpointsWindow.AddExceptions.English}\"" });
+        await Call(client, McpTools.UiUse, new() { ["action"] = "type", ["app"] = "ide", ["control"] = "BreakpointsWindow/TextBox.search", ["text"] = "ArgumentNull" });
         Dictionary<string, object?> offered = new() { ["app"] = "ide", ["filter"] = "BreakpointsWindow/ListBoxItem/\"ArgumentNullException\"" };
         string found = string.Empty;
-        await Waiting.UntilAsync(async () => (found = Text(await Call(client, McpTools.AppTree, offered))).StartsWith("TextBlock", StringComparison.Ordinal),
+        await Waiting.UntilAsync(async () => (found = Text(await Call(client, McpTools.UiTree, offered))).StartsWith("TextBlock", StringComparison.Ordinal),
             TimeSpan.FromSeconds(30), Cancel, TimeSpan.FromMilliseconds(200));
         Assert.True(found.StartsWith("TextBlock", StringComparison.Ordinal),
             $"With dotnet a link on the PATH, Add .NET Exception Breakpoints offers none of the runtime's exception types for \"ArgumentNull\": {found}");
@@ -80,7 +80,7 @@ public sealed class LinkedDotnetTests(LinkedDotnetTests.Linked linked) : McpRig,
         }, app);
         await using McpClient client = await Start(["--mcp", app], environment: linked.Environment, languageServer: false);
         int line = window[..window.IndexOf("<sys:String", StringComparison.Ordinal)].Count(c => c == '\n') + 1;
-        JsonElement type = await Call(client, McpTools.SymbolInfo, new() { ["path"] = "MainWindow.axaml", ["line"] = line, ["column"] = 15 });
+        JsonElement type = await Call(client, McpTools.CodeSymbol, new() { ["path"] = "MainWindow.axaml", ["line"] = line, ["column"] = 15 });
         Assert.True(Text(type).StartsWith("class System.String", StringComparison.Ordinal),
             $"With dotnet a link on the PATH, XAML does not resolve sys:String, the framework's System.String: {Text(type)}");
     }

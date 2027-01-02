@@ -367,6 +367,21 @@
         <target state="translated" state-qualifier="leveraged-mt">新しいクラス図</target>
         <note>The title of a class diagram not yet saved as a .cd file.</note>
       </trans-unit>
+      <trans-unit id="DiagramUnsavedAsked">
+        <source>The new class diagram is in no file yet. Save it as a .cd file, or discard it?</source>
+        <target state="translated" state-qualifier="leveraged-mt">新しいクラス図はまだどのファイルにもありません。.cd ファイルとして保存しますか、それとも破棄しますか?</target>
+        <note>The question before a class diagram not yet saved as a .cd file is closed, or gives way to another, to the map, or to another folder.</note>
+      </trans-unit>
+      <trans-unit id="DiscardDiagram">
+        <source>Discard</source>
+        <target state="translated" state-qualifier="leveraged-mt">破棄</target>
+        <note>The answer that lets a class diagram not yet saved go.</note>
+      </trans-unit>
+      <trans-unit id="DiagramKept">
+        <source>The new class diagram is still open: save or close it first</source>
+        <target state="translated" state-qualifier="leveraged-mt">新しいクラス図がまだ開いています: 先に保存するか閉じてください</target>
+        <note>Why the map or another class diagram is not shown: the person called off the question over the one not yet saved.</note>
+      </trans-unit>
       <trans-unit id="DiagramHeading">
         <source>Class diagram: {name}</source>
         <target state="translated" state-qualifier="leveraged-mt">クラス図: {name}</target>

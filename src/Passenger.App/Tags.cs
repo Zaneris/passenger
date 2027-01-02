@@ -99,6 +99,14 @@ public static class Tags
         return new Border { Width = KindSize, Height = KindSize, Classes = { StyleClasses.KindBadge }, VerticalAlignment = VerticalAlignment.Center, Child = letter };
     }
 
+    /// <summary>A control's number in its form's Tab order, over the form's drawing: on the accent once it was given one now.</summary>
+    public static Border Number()
+    {
+        TextBlock number = new() { Classes = { StyleClasses.BadgeText }, VerticalAlignment = VerticalAlignment.Center };
+        AutomationProperties.SetAccessibilityView(number, AccessibilityView.Raw);
+        return new Border { Classes = { StyleClasses.Tag, StyleClasses.TabNumber }, Child = number };
+    }
+
     /// <summary>A solution's initials on a badge (a recent one's on the Welcome screen).</summary>
     public static Border Initials(out TextBlock letters)
     {

@@ -11,8 +11,9 @@ using Passenger.Editor;
 namespace Passenger.App.Editors;
 
 /// <summary>A run icon on a line (from zero), right of the line numbers, beside the tests' own: something a run
-/// configuration runs (a compose file's service, a Dockerfile's image) or a route sends; a click on it asks for its menu.</summary>
-public readonly record struct RunMark(int Line);
+/// configuration runs (a compose file's service, a Dockerfile's image) or a route sends; a click on it asks for its menu.
+/// <paramref name="Refused"/> greys it, as Run greys, where nothing it runs can launch here.</summary>
+public readonly record struct RunMark(int Line, bool Refused = false);
 
 /// <summary>A mark on a line (from zero) of a Godot script's code leading into its scenes: a class's to the scenes it runs
 /// in, a handler's to the connections calling it, each a lead in order; a click on it asks for its menu of them.</summary>
@@ -37,7 +38,8 @@ public sealed class MarkColumn : IGutterColumn
 
     private readonly DebugMarks debug = new();
     private readonly Dictionary<int, TestMarkKind> tests = [];
-    private readonly HashSet<int> runs = [];
+    /// <summary>The lines with a run icon shown, each with whether every mark on it is refused.</summary>
+    private readonly Dictionary<int, bool> runs = [];
     private readonly HashSet<int> scenes = [];
     private readonly Dictionary<int, Passenger.Workspace.Gherkin.StepOutcome> steps = [];
     private readonly FollowedDocument file;
@@ -108,7 +110,7 @@ public sealed class MarkColumn : IGutterColumn
         scenes.Clear();
         steps.Clear();
         Shown(TestMarks, static m => m.Line, frame, tests, static (into, m) => into[m.Line] = m.Kind);
-        Shown(RunMarks, static m => m.Line, frame, runs, static (into, m) => into.Add(m.Line));
+        Shown(RunMarks, static m => m.Line, frame, runs, static (into, m) => into[m.Line] = m.Refused && into.GetValueOrDefault(m.Line, true));
         Shown(SceneMarks, static m => m.Line, frame, scenes, static (into, m) => into.Add(m.Line));
         Shown(StepMarks, static m => m.Line, frame, steps, static (into, m) => into.TryAdd(m.Line, m.Outcome));
         double left = frame.Left;
@@ -137,10 +139,10 @@ public sealed class MarkColumn : IGutterColumn
             {
                 Testing.TestMarks.Draw(frame, test, left, top);
             }
-            else if (runs.Contains(line))
+            else if (runs.TryGetValue(line, out bool refused))
             {
                 // A run configuration's service or image: the run icon a test not yet run has.
-                Testing.TestMarks.Draw(frame, TestMarkKind.NotRun, left, top);
+                Testing.TestMarks.Draw(frame, TestMarkKind.NotRun, left, top, greyed: refused);
             }
             else if (scenes.Contains(line))
             {
@@ -151,7 +153,7 @@ public sealed class MarkColumn : IGutterColumn
                 Testing.StepMarks.Draw(frame, step, left, top);
             }
             bool preview = !debug.TryBreakpoint(line, out LineMark mark);
-            if (preview && (!shown.NumberHovered || file.Document is null))
+            if (preview && (!shown.NumberHovered || file.Document is not { Language.HoldsBreakpoints: true }))
             {
                 continue;
             }
@@ -184,6 +186,8 @@ public sealed class MarkColumn : IGutterColumn
     }
 
     public void Drag(int line) => arrowAt = line;
+
+    public void Abandon() => arrowAt = arrowFrom = -1;
 
     public bool Drop(GutterPress press)
     {

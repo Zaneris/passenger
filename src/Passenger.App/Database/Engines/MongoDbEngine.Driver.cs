@@ -17,6 +17,48 @@ public sealed partial class MongoDbEngine
             int.TryParse(DatabaseKinds.Value(connection, "Port"), CultureInfo.InvariantCulture, out int named) ? named : Port);
     }
 
+    /// <summary>Each server its URI names, a mongodb+srv one's by the name that lists them.</summary>
+    public override IReadOnlyList<string>? ServersNamed(string connection) => DatabaseKinds.Value(connection, "Uri") is { } uri
+        ? [.. new MongoDB.Driver.MongoUrl(uri).Servers.Select(s => string.Create(CultureInfo.InvariantCulture, $"{s.Host}:{s.Port}"))] : null;
+
+    internal override void Read(string connection)
+    {
+        base.Read(connection);
+        try
+        {
+            _ = DatabaseKinds.Value(connection, "Uri") is { } uri ? new MongoDB.Driver.MongoUrl(uri) : null;
+        }
+        catch (MongoDB.Driver.MongoException refused)
+        {
+            throw new FormatException(refused.Message, refused);
+        }
+    }
+
+    /// <summary>A login its URI names a way of its own for: Kerberos', AWS', a cloud's token.</summary>
+    public override bool LendsLogin(string connection) => OptionsOf(connection).Any(o => o.Key.Equals("authMechanism", StringComparison.OrdinalIgnoreCase)
+        && !o.Value.StartsWith("SCRAM", StringComparison.OrdinalIgnoreCase) && !o.Value.Equals("PLAIN", StringComparison.OrdinalIgnoreCase));
+
+    internal override IEnumerable<(string Key, string Value)> OptionsOf(string connection)
+    {
+        foreach ((string key, string value) in base.OptionsOf(connection))
+        {
+            if (!key.Equals("Uri", StringComparison.OrdinalIgnoreCase))
+            {
+                yield return (key, value);
+                continue;
+            }
+            MongoDB.Driver.MongoUrl url = new(value);
+            yield return ("scheme", url.Scheme.ToString());
+            yield return ("user", url.Username ?? string.Empty);
+            yield return ("authSource", url.AuthenticationSource ?? url.DatabaseName ?? string.Empty);
+            foreach (string option in value.Contains('?') ? value[(value.IndexOf('?') + 1)..].Split('&', ';') : [])
+            {
+                string[] parts = option.Split('=', 2);
+                yield return (parts[0], parts.Length == 2 ? Uri.UnescapeDataString(parts[1]) : string.Empty);
+            }
+        }
+    }
+
     public override string DatabaseOf(string connection) => DatabaseKinds.Value(connection, "Database")
         ?? (DatabaseKinds.Value(connection, "Uri") is { } uri ? new MongoDB.Driver.MongoUrl(uri).DatabaseName : null) ?? "test";
 

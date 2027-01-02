@@ -13,16 +13,16 @@ public static class SavePanel
     private const string Untyped = "*.\u2063";
 
     /// <summary>The path as the person named it, and the kind they chose where the system tells it; no path where they chose none.</summary>
-    public static async Task<(string? Path, FilePickerFileType? Kind)> AskAsync(IStorageProvider panels, FilePickerSaveOptions options, bool addsLate)
+    public static async Task<(string? Path, FilePickerFileType? Kind)> AskAsync(IStorageProvider panels, FilePickerSaveOptions options, bool addsLate, nint over = 0)
     {
         List<FilePickerFileType> kinds = [.. options.FileTypeChoices ?? []];
         List<FilePickerFileType> marked = !addsLate ? kinds : [.. kinds.Select(kind => new FilePickerFileType(kind.Name) { Patterns = [.. kind.Patterns ?? [], Untyped], MimeTypes = kind.MimeTypes })];
-        SaveFilePickerResult saved = await panels.SaveFilePickerWithResultAsync(new FilePickerSaveOptions
+        SaveFilePickerResult saved = await PanelKeys.AskAsync(over, () => panels.SaveFilePickerWithResultAsync(new FilePickerSaveOptions
         {
             Title = options.Title, SuggestedFileName = options.SuggestedFileName, SuggestedStartLocation = options.SuggestedStartLocation, ShowOverwritePrompt = options.ShowOverwritePrompt,
             FileTypeChoices = marked, SuggestedFileType = options.SuggestedFileType is { } first && kinds.IndexOf(first) is >= 0 and int at ? marked[at] : null,
             DefaultExtension = addsLate ? Untyped : options.DefaultExtension,
-        });
+        }));
         string? path = saved.File?.TryGetLocalPath();
         path = path is not null && path.EndsWith("." + Untyped, StringComparison.Ordinal) ? path[..^(Untyped.Length + 1)] : path;
         return (path, saved.SelectedFileType is { } chosen && marked.IndexOf(chosen) is >= 0 and int place ? kinds[place] : null);

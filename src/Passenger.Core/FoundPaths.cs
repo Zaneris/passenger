@@ -33,6 +33,12 @@ public static class FoundPaths
         {
             return false;
         }
+        return IsReached(path, folders);
+    }
+
+    /// <summary>Whether a path is at or inside a folder the IDE works in, or one of <paramref name="folders"/>.</summary>
+    private static bool IsReached(string path, IEnumerable<string> folders)
+    {
         // Its dots resolved, so none climbs out of the folder to another host.
         string full;
         try
@@ -136,6 +142,15 @@ public static class FoundPaths
 
         static string[] Names(string of) => of.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries);
     }
+
+    /// <summary>Whether a path lies on a share, or under a root the system mounts by itself, outside the folders the IDE works
+    /// in, as its text says.</summary>
+    public static bool IsShares(string path) => !Askable(path) && WhyNotAsked(path) is FoundPathRefusal.Share or FoundPathRefusal.Automounted;
+
+    /// <summary>Whether another machine holds a path's file, in the folders the IDE works in or not: a share's, or one on a drive
+    /// mapped to a share or a share's mount (<see cref="RemoteVolumes"/>), which text found may name as this machine's own. Its
+    /// host, when away, keeps who asks of it waiting for as long as the system tries it.</summary>
+    public static bool IsRemote(string path) => IsShares(path) || RemoteVolumes.RootOf(path) is not null;
 
     /// <summary>Why a path is never asked of the disk, as written and once made whole; null for one that may be.</summary>
     public static FoundPathRefusal? WhyNotAsked(string path)

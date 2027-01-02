@@ -36,6 +36,30 @@
     <value>Bottom Right</value>
     <comment>A tool window's place: the right half of the bottom.</comment>
   </data>
+  <data name="LeftHalf" xml:space="preserve">
+    <value>Left Half</value>
+    <comment>Where a dragged editor tab goes, after its name (Basket.cs: Left Half): a dragged tab splits the group it is over, taking its left half.</comment>
+  </data>
+  <data name="RightHalf" xml:space="preserve">
+    <value>Right Half</value>
+    <comment>Where a dragged editor tab goes, after its name (Basket.cs: Right Half): a dragged tab splits the group it is over, taking its right half.</comment>
+  </data>
+  <data name="TopHalf" xml:space="preserve">
+    <value>Top Half</value>
+    <comment>Where a dragged editor tab goes, after its name (Basket.cs: Top Half): a dragged tab splits the group it is over, taking its upper half.</comment>
+  </data>
+  <data name="BottomHalf" xml:space="preserve">
+    <value>Bottom Half</value>
+    <comment>Where a dragged editor tab goes, after its name (Basket.cs: Bottom Half): a dragged tab splits the group it is over, taking its lower half.</comment>
+  </data>
+  <data name="TheseTabs" xml:space="preserve">
+    <value>These Tabs</value>
+    <comment>Where a dragged editor tab goes, after its name (Basket.cs: These Tabs): a dragged tab joins the tabs of the group it is over.</comment>
+  </data>
+  <data name="NewWindow" xml:space="preserve">
+    <value>New Window</value>
+    <comment>Where a dragged editor tab goes, after its name (Basket.cs: New Window): a dragged tab opens in a window of its own where it is let go.</comment>
+  </data>
   <data name="ExpandAll" xml:space="preserve">
     <value>Expand All</value>
     <comment>The tip of a tool window's header button opening every row of its tree.</comment>
@@ -64,13 +88,13 @@
     <value>Dock</value>
     <comment>A tool window's header button and menu item docking it where it was shown over the editors.</comment>
   </data>
-  <data name="HiddenToolWindows" xml:space="preserve">
-    <value>Hidden Tool Windows</value>
-    <comment>The tip of the button listing a place's tabs that have no room.</comment>
+  <data name="MoreAreHere" xml:space="preserve">
+    <value>The other tool windows are in here</value>
+    <comment>Said once to a person, in the tip of the button More Tool Windows (⋮) at the foot of the tool windows' bar, the first time their window shows a bar without every window's icon; a screen reader hears it too.</comment>
   </data>
   <data name="MoreToolWindows" xml:space="preserve">
     <value>More Tool Windows</value>
-    <comment>The tip of a stripe's button listing the windows it has no room for.</comment>
+    <comment>The button (⋮) at the end of the tool windows' bar, or of a row of their tabs, that lists every tool window, and its action in Find Action.</comment>
   </data>
   <data name="MoveTo" xml:space="preserve">
     <value>Move to</value>
@@ -122,6 +146,6 @@
   </data>
   <data name="DropIn" xml:space="preserve">
     <value>{window}: {place}</value>
-    <comment>Where a dragged tool window goes; {window} is its name and {place} the place, as Left Top.</comment>
+    <comment>Where a dragged tool window or an editor's tab goes; {window} is its name (Terminal, Basket.cs) and {place} the place, as Left Top or New Window.</comment>
   </data>
 </root>

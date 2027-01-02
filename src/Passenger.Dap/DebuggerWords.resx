@@ -64,6 +64,26 @@
     <value>No module loaded yet holds this file's code: the breakpoint binds as one loads</value>
     <comment>Why a breakpoint is not bound yet, while the program runs: none of its loaded assemblies holds the file's code.</comment>
   </data>
+  <data name="NotInDecompiled" xml:space="preserve">
+    <value>This line is not in the code the debugger decompiles of this library: step into the library and set the breakpoint in the file that opens</value>
+    <comment>Why a breakpoint set in a library's decompiled file is not bound: the debugger's own decompile of the type has no line that is surely this one.</comment>
+  </data>
+  <data name="OtherVersionLoaded" xml:space="preserve">
+    <value>The program has loaded another version of {assembly} than this code is of</value>
+    <comment>Why a breakpoint set in a library's decompiled file is not bound; {assembly} is the library's name.</comment>
+  </data>
+  <data name="SymbolsUnread" xml:space="preserve">
+    <value>{file} could not be read ({why}), so no breakpoint in {module}''s code can bind</value>
+    <comment>Why a breakpoint is not bound, while the program runs: none of its loaded assemblies is known to hold the file's code, and the PDB, {file} (Shop.pdb), of one, {module} (Shop.exe), could not be read; {why} is the system's own words of the failure.</comment>
+  </data>
+  <data name="SymbolsDamaged" xml:space="preserve">
+    <value>{file} is damaged or no symbol file, so no breakpoint in {module}''s code can bind. Rebuild it</value>
+    <comment>Why a breakpoint is not bound, while the program runs: none of its loaded assemblies is known to hold the file's code, and the PDB, {file} (Shop.pdb), of one, {module} (Shop.exe), holds nothing that reads as symbols. "It" is {module}.</comment>
+  </data>
+  <data name="SymbolsOfAnotherBuild" xml:space="preserve">
+    <value>{file} is from another build of {module}, so no breakpoint in its code can bind. Rebuild it</value>
+    <comment>Why a breakpoint is not bound, while the program runs: none of its loaded assemblies is known to hold the file's code, and the PDB, {file} (Shop.pdb), of one, {module} (Shop.exe), was made by another build of it than the one that runs. "It" is {module}.</comment>
+  </data>
   <data name="NoCode" xml:space="preserve">
     <value>Its line has no code to stop at in the program as built: put the breakpoint on a line with a statement</value>
     <comment>Why a breakpoint will not be hit: its line has no code in the program as built.</comment>
@@ -73,8 +93,8 @@
     <comment>Why a breakpoint will not be hit: Just My Code passes over its method; the attribute names stay as written.</comment>
   </data>
   <data name="Decompiling" xml:space="preserve">
-    <value>Decompiling {assembly}</value>
-    <comment>The debugger's long work, shown while it lasts: an assembly that ships no symbols decompiled to show its code; {assembly} its name as written (System.Private.CoreLib).</comment>
+    <value>Decompiling {assembly} (the first time only)</value>
+    <comment>The debugger's long work, shown while it lasts: an assembly that ships no symbols decompiled to show its code, which is kept, so that version of it is not decompiled again; {assembly} its name as written (System.Private.CoreLib).</comment>
   </data>
   <data name="FetchingSymbols" xml:space="preserve">
     <value>Downloading the symbols of {assembly}</value>
@@ -172,6 +192,10 @@
     <value>The expression {expression} nests deeper than the debugger reads.</value>
     <comment>Why a snapshot point is refused: one of its expressions, {expression} as written, nests too deeply to read.</comment>
   </data>
+  <data name="MemberNotEmbedded" xml:space="preserve">
+    <value>The program has no {member} of {type}: of a COM type put into it (EmbedInteropTypes), the compiler keeps only the members its code uses</value>
+    <comment>Why an expression is not evaluated: {member} is a member of the COM type {type}, which the code knows and the program doesn't hold. EmbedInteropTypes is MSBuild's name.</comment>
+  </data>
   <data name="ExpressionNestedTooDeep" xml:space="preserve">
     <value>The expression nests deeper than the debugger reads</value>
     <comment>Why an expression is not evaluated: it nests too deeply to read.</comment>
@@ -187,6 +211,10 @@
   <data name="EvaluationError" xml:space="preserve">
     <value>error: {why}</value>
     <comment>A value that could not be read, as its row shows it: {why} the compiler's errors, the debugger's refusal or what the program threw.</comment>
+  </data>
+  <data name="ReadAsCSharp" xml:space="preserve">
+    <value>{why} (an expression is read as C#, in Visual Basic''s code too)</value>
+    <comment>Why an expression is not evaluated where the program stands in Visual Basic code: {why} the C# compiler's errors.</comment>
   </data>
   <data name="NotEvaluated" xml:space="preserve">
     <value>Not evaluated: the program went on</value>
@@ -292,6 +320,10 @@
     <value>Cannot evaluate expression because a thread is stopped at a point where garbage collection is impossible, possibly because the code is optimized</value>
     <comment>Why a value was not read: the runtime runs no evaluation where a thread is stopped.</comment>
   </data>
+  <data name="EvaluationStackGuarded" xml:space="preserve">
+    <value>Cannot evaluate expression on this thread: Windows guards this program's call stacks and would end it if code were run from where the thread was caught. Step this thread once, then evaluate</value>
+    <comment>Why a value was not read: the program runs with hardware shadow stacks (Intel CET) on .NET 9 or earlier, and the thread stands where a pause or another thread's stop caught it, at no breakpoint or step of its own.</comment>
+  </data>
   <data name="EvaluationWhereStopped" xml:space="preserve">
     <value>Cannot evaluate expression where the thread is stopped: {why}</value>
     <comment>Why a value was not read: the runtime refused to run an evaluation; {why} the runtime's reason.</comment>
@@ -339,6 +371,10 @@
   <data name="SnapshotRunsNoCode" xml:space="preserve">
     <value>Not read: a snapshot runs none of the program's code</value>
     <comment>Why a value a snapshot would run code to read is not read: a getter, a ToString, a debugger view.</comment>
+  </data>
+  <data name="NetFrameworkWatchesNoData" xml:space="preserve">
+    <value>Data breakpoints need .NET: .NET Framework watches no memory for a debugger</value>
+    <comment>Why a row of Variables can't be watched for changes (a data breakpoint) where the program debugged runs on .NET Framework.</comment>
   </data>
   <data name="DataBreakpointsOnWindowsX64" xml:space="preserve">
     <value>Data breakpoints are only available on Windows x64, the one system whose .NET runtime supports them; this is {system} on {processor}</value>
@@ -504,6 +540,74 @@
     <value>the breakpoint on GDScript errors</value>
     <comment>GDScript Errors' breakpoint, as ConditionUnreadStopped names it.</comment>
   </data>
+  <data name="AnotherValue" xml:space="preserve">
+    <value>another {value}</value>
+    <comment>What a value was before it changed, within ChangedBetween, ChangedBeforeStop, GivenAnother, ReturnedAnother and ReturnedBefore as {was}, where it reads as the one it changed to does, as two objects of one type do: {value} that text, as {Item}.</comment>
+  </data>
+  <data name="ChangedBetween" xml:space="preserve">
+    <value>{value} was {was} at {call}, and {now} at {next}: it changed in between</value>
+    <comment>When Did This Change?'s answer, shown with the recorded moment it goes to: {value} the expression asked about, {was} its value at that moment ({call}, a call as it began, or its return, as written: Add(12, "cake")), {now} its value at the next recorded moment that shows it, {next}.</comment>
+  </data>
+  <data name="ChangedBeforeStop" xml:space="preserve">
+    <value>{value} was {was} at {call}, and is {now} at the stop: it changed in between</value>
+    <comment>When Did This Change?'s answer, shown with the recorded moment it goes to: {value} the expression asked about, {was} its value at that moment ({call}, a call as it began, or its return, as written: Add(12, "cake")), {now} its value where the program is stopped.</comment>
+  </data>
+  <data name="GivenAnother" xml:space="preserve">
+    <value>{value} is {now} from this call on: the call before was given {was}</value>
+    <comment>When Did This Change?'s answer for a method's argument, shown with the first recorded call given its value: {value} the argument, {now} what this call was given, {was} what the method's call before was.</comment>
+  </data>
+  <data name="ReturnedAnother" xml:space="preserve">
+    <value>It returned {now} from here on, and {was} the time before</value>
+    <comment>When Did This Change?'s answer for what a call returned, shown with the first recorded return of that value: {now} what the method returned there, {was} what it returned the time before.</comment>
+  </data>
+  <data name="ReturnedBefore" xml:space="preserve">
+    <value>It returned {was} here, and {now} the next time</value>
+    <comment>When Did This Change?'s answer for what a call returned, asked at the first recorded return of that value and shown with the one before it: {was} what the method returned there, {now} what it returned the next time.</comment>
+  </data>
+  <data name="YieldedAnother" xml:space="preserve">
+    <value>It yielded {now} from here on, and {was} the time before</value>
+    <comment>When Did This Change?'s answer for what an iterator yielded, shown with the first recorded yield of that value: {now} what the iterator yielded there, {was} what it yielded the time before.</comment>
+  </data>
+  <data name="YieldedBefore" xml:space="preserve">
+    <value>It yielded {was} here, and {now} the next time</value>
+    <comment>When Did This Change?'s answer for what an iterator yielded, asked at the first recorded yield of that value and shown with the one before it: {was} what the iterator yielded there, {now} what it yielded the next time.</comment>
+  </data>
+  <data name="ChangesSinceLetGo" xml:space="preserve">
+    <value>{said}. Calls since were let go to make room, so a later change may be missing</value>
+    <comment>When Did This Change?'s answer, {said}, where the recording let calls made after the one it goes to go; {said} ends without a full stop.</comment>
+  </data>
+  <data name="NoOtherValue" xml:space="preserve">
+    <value>The recording holds no other value of {value}: it was {now} already at {call}, the first that shows it</value>
+    <comment>Why When Did This Change? goes nowhere: every recorded moment that shows {value}, the expression asked about, has its value now, {now}; {call} the oldest of them, a call or its return, as written.</comment>
+  </data>
+  <data name="NoOtherValueLetGo" xml:space="preserve">
+    <value>The recording holds no other value of {value}: it was {now} already at {call}, the first that shows it. Older calls were let go to make room</value>
+    <comment>Why When Did This Change? goes nowhere: every recorded moment kept that shows {value}, the expression asked about, has its value now, {now}; {call} the oldest of them, a call or its return, as written; older ones are no longer kept.</comment>
+  </data>
+  <data name="NoOtherValueCollected" xml:space="preserve">
+    <value>{value} was {now} already at {call}. A garbage collection moved objects before it, so which older calls were given this one is not known</value>
+    <comment>Why When Did This Change? goes nowhere: every recorded moment known to show the object {value} is in has its value now, {now}; {call} the oldest of them, a call or its return, as written. .NET's garbage collector moves objects, after which their addresses no longer tell them.</comment>
+  </data>
+  <data name="ChangeNeverSeen" xml:space="preserve">
+    <value>No recorded call was given the object {value} is in, so nothing says when it changed</value>
+    <comment>Why When Did This Change? goes nowhere: {value} is the expression asked about.</comment>
+  </data>
+  <data name="ChangeTooDeep" xml:space="preserve">
+    <value>{value} lies past what a recording copies of its object</value>
+    <comment>Why When Did This Change? goes nowhere: a recording copies an object's first bytes alone; {value} is the field asked about.</comment>
+  </data>
+  <data name="ChangeCallUnrecorded" xml:space="preserve">
+    <value>The call {value} belongs to was not recorded, so nothing says when it changed</value>
+    <comment>Why When Did This Change? goes nowhere: {value} is a method's argument whose call the recording doesn't hold.</comment>
+  </data>
+  <data name="ChangeOfNoKind" xml:space="preserve">
+    <value>A recording keeps what calls were given, their objects' fields and what they returned, and {value} is none of these</value>
+    <comment>Why When Did This Change? goes nowhere: {value} is the expression asked about, a local, a static or one worked out by code.</comment>
+  </data>
+  <data name="ChangeUnrecorded" xml:space="preserve">
+    <value>The program's calls are not recorded, so nothing says when a value changed</value>
+    <comment>Why When Did This Change? goes nowhere: step back debugging records nothing of this program.</comment>
+  </data>
   <data name="MomentLetGo" xml:space="preserve">
     <value>Moment {index} is no longer kept: the recording let it go with the oldest</value>
     <comment>Why a recorded moment is not shown: the recording let it go; {index} its number.</comment>
@@ -585,8 +689,8 @@
     <comment>An exception the program stopped at; {type} its type's full name and {message} its message, the program's, as written.</comment>
   </data>
   <data name="ExceptionThrownIn" xml:space="preserve">
-    <value>Exception thrown: ''{type}'' in {assembly}.dll: ''{message}''</value>
-    <comment>An exception the program stopped at; {type} its type's full name, {assembly} the assembly it was thrown in and {message} its message, the program's, as written.</comment>
+    <value>Exception thrown: ''{type}'' in {module}: ''{message}''</value>
+    <comment>An exception the program stopped at; {type} its type's full name, {module} the file of the assembly it was thrown in (Shop.dll, Shop.exe) and {message} its message, the program's, as written.</comment>
   </data>
   <data name="ExceptionWithInner" xml:space="preserve">
     <value>{thrown}
@@ -1215,6 +1319,26 @@
     <value>Not read: the recording kept no more of it</value>
     <comment>What a recorded moment's row of step back debugging says where the recording kept none of a value, or not all of it (an object's members past the bytes it copies).</comment>
   </data>
+  <data name="RecordedNotAtLine" xml:space="preserve">
+    <value>Not recorded at this line</value>
+    <comment>What a local's or a parameter's row says at a line gone back to while debugging, where the recording can't surely tell what it held as the line began.</comment>
+  </data>
+  <data name="RecordedMayHaveChanged" xml:space="preserve">
+    <value>Not recorded at this line: it may have changed since the object was last recorded</value>
+    <comment>What a member's row of an object says at a line gone back to while debugging, where the member can change and the recording copied the object earlier than that line.</comment>
+  </data>
+  <data name="SetAtLine" xml:space="preserve">
+    <value>This line gave {value} its value, {now}</value>
+    <comment>When Did This Change?'s answer for a local, over the values at the line it goes to: the line that first set the local ({value}: total) to the value it still had where it was asked about ({now}: 42).</comment>
+  </data>
+  <data name="ChangedAtLine" xml:space="preserve">
+    <value>This line changed {value} from {was} to {now}</value>
+    <comment>When Did This Change?'s answer for a local, over the values at the line it goes to: the line that last changed the local ({value}: total) from {was} to {now}.</comment>
+  </data>
+  <data name="ChangeLinesUnrecorded" xml:space="preserve">
+    <value>Some lines of this call can't be told from the recording, so nothing tells which line last changed {value}</value>
+    <comment>Why When Did This Change? goes nowhere for a local ({value}: total): lines that may have changed it aren't known.</comment>
+  </data>
   <data name="RecordingNoSharedMemory" xml:space="preserve">
     <value>Not recording: the system's shared memory (/dev/shm) has {free} free, less than the {needed} a recording takes. A container is given more by docker run's --shm-size</value>
     <comment>The Timeline of step back debugging where the program debugged records nothing because the system's shared memory, which a container sizes (Docker gives 64 MB), had too little room for the recording; {free} and {needed} are sizes (12 MB); /dev/shm, docker run and --shm-size are kept as written.</comment>
@@ -1230,6 +1354,14 @@
   <data name="RecorderNot32Bit" xml:space="preserve">
     <value>Not recording: Passenger can't record a 32-bit program</value>
     <comment>The Timeline of step back debugging, a step back's refusal and an agent's answer, where the program debugged runs as a 32-bit one on Windows, whose calls Passenger's recorder, built for 64-bit programs alone, cannot record.</comment>
+  </data>
+  <data name="RecorderOtherProcessor" xml:space="preserve">
+    <value>Not recording: Passenger can't record an x64 program on Arm64 Windows</value>
+    <comment>The Timeline of step back debugging, a step back's refusal and an agent's answer, where the program debugged runs as an x64 one on Arm64 Windows, whose calls Passenger's recorder, built for Arm64 there, cannot record.</comment>
+  </data>
+  <data name="RecorderNetFramework" xml:space="preserve">
+    <value>Not recording: Passenger can't record a .NET Framework program</value>
+    <comment>The Timeline of step back debugging, a step back's refusal and an agent's answer, where the program debugged runs on .NET Framework, whose calls Passenger's recorder, built for .NET alone, cannot record.</comment>
   </data>
   <data name="RecordedUnreadable" xml:space="preserve">
     <value>Not read: it refers to memory that could not be read</value>
@@ -1327,9 +1459,21 @@
     <value>There is no process {process} to attach to</value>
     <comment>Why Attach failed: no process has the id given; {process} the id.</comment>
   </data>
+  <data name="TemporaryGone" xml:space="preserve">
+    <value>the program's temporary folder, {folder}, isn't there, and its runtime keeps the pipes a debugger reaches it by in it</value>
+    <comment>Why a program can't be debugged, after CouldNotAttach's or CouldNotStartProgram's words: {folder} the folder its TMPDIR names.</comment>
+  </data>
+  <data name="TemporaryUnread" xml:space="preserve">
+    <value>its environment can't be read, so where its runtime keeps the pipes a debugger reaches it by isn't known, and they aren't in the debugger's temporary folder, {folder}</value>
+    <comment>Why a program can't be debugged, after CouldNotAttach's words: {folder} the debugger's own temporary folder.</comment>
+  </data>
   <data name="CouldNotAttach" xml:space="preserve">
     <value>Could not attach to process {process}: {why}</value>
     <comment>Why Attach failed; {process} the process's id, {why} the failure.</comment>
+  </data>
+  <data name="DebuggedAlready" xml:space="preserve">
+    <value>another debugger is attached to it, and a program takes one at a time</value>
+    <comment>Why Attach failed: Passenger's debugger in another window or tab, or another program's, holds the program.</comment>
   </data>
   <data name="StepUnderWay" xml:space="preserve">
     <value>A step operation is already in progress</value>
@@ -1451,6 +1595,10 @@
     <value>the runtime's own code runs above the method, called from it</value>
     <comment>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the runtime's code runs above the method.</comment>
   </data>
+  <data name="StackGuarded" xml:space="preserve">
+    <value>Windows guards this program's call stacks and would end it if this thread were moved from where it was caught. Step this thread once, then set its next statement</value>
+    <comment>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the program runs with hardware shadow stacks (Intel CET), and the thread stands where a pause or another thread's stop caught it, at no breakpoint or step of its own.</comment>
+  </data>
   <data name="WillNotMove" xml:space="preserve">
     <value>the runtime will not move the thread there (0x{code})</value>
     <comment>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the runtime refuses for another reason; {code} its answer as eight hexadecimal digits.</comment>
@@ -1494,6 +1642,14 @@
   <data name="EndedBeforeStart" xml:space="preserve">
     <value>it ended before its runtime told the debugger it had started</value>
     <comment>Why a launch failed: the program ended before its runtime started.</comment>
+  </data>
+  <data name="OtherProcessor" xml:space="preserve">
+    <value>it runs as a program for {program}, and this debugger is the one for {debugger}</value>
+    <comment>Why a launch or an attach failed at once: a program's debugger is one of its own processor. {program} and {debugger} are processors (x86, x64, Arm64).</comment>
+  </data>
+  <data name="FrameworkTooOld" xml:space="preserve">
+    <value>it runs on .NET Framework {version}, where Passenger debugs .NET Framework 4 and later</value>
+    <comment>Why a launch or an attach failed: a .NET Framework before 4. {version} is its runtime's version (v2.0.50727).</comment>
   </data>
   <data name="RuntimeNotHeld" xml:space="preserve">
     <value>dbgshim could not take hold of process {process}'s runtime: {why}</value>
@@ -1738,6 +1894,10 @@
   <data name="ExpressionNotEvaluated" xml:space="preserve">
     <value>The expression could not be evaluated</value>
     <comment>Why an expression has no value, where the debugger was told nothing of why (a WebAssembly app's, where .NET's browser debug proxy said nothing).</comment>
+  </data>
+  <data name="FrameCodeChanged" xml:space="preserve">
+    <value>{method}, its code changed since</value>
+    <comment>A frame of a recorded moment of step back debugging, as the Debug window's frames and an agent's answer name it, where Hot Reload has changed the line it stood at since, so there is no line to show; {method} the method, as frames name it (Program (top-level statements), Main(string[] args)).</comment>
   </data>
   <data name="FrameLineUnrecorded" xml:space="preserve">
     <value>{method}, its line not recorded</value>

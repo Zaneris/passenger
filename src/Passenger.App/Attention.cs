@@ -6,9 +6,10 @@ namespace Passenger.App;
 /// <summary>The system asked for the person's attention while a window waits on them and may not have come forward, each
 /// as its own desktop marks a window that wants it, since Avalonia 12 has no call for it: on macOS the Dock icon bounces
 /// (Activate is refused while another app is in front, macOS 14's cooperative activation), on Windows the taskbar button
-/// flashes, on Linux under X11 the window takes the urgency hint, each until the request is taken back. Wayland lets an
-/// app ask for none, and the headless platform has nothing to mark. UI thread only (AppKit's main thread on macOS).</summary>
-internal static partial class Attention
+/// flashes, on Linux under X11 the window takes the urgency hint, of which GNOME makes its "is ready" notice, a press on it
+/// bringing the window forward, each until the request is taken back. Wayland lets an app ask for none, and the headless
+/// platform has nothing to mark. UI thread only (AppKit's main thread on macOS).</summary>
+public static partial class Attention
 {
     private const string User32 = "user32.dll";
 
@@ -70,7 +71,7 @@ internal static partial class Attention
         return new Taken(() => SetUrgency(window, false));
     }
 
-    private static unsafe bool SetUrgency(nint window, bool urgent)
+    private static bool SetUrgency(nint window, bool urgent)
     {
         nint display = Xlib.OpenDisplay(0);
         if (display == 0)
@@ -79,22 +80,33 @@ internal static partial class Attention
         }
         try
         {
-            // XWMHints begins with its flags, a C long; the rest is kept as the window has it.
-            long* hints = (long*)Xlib.GetWMHints(display, window);
-            if (hints is null)
-            {
-                return false;
-            }
-            *hints = urgent ? *hints | Urgency : *hints & ~Urgency;
-            Xlib.SetWMHints(display, window, (nint)hints);
-            Xlib.Free((nint)hints);
-            Xlib.Flush(display);
-            return true;
+            return SetUrgency(display, window, urgent);
         }
         finally
         {
             Xlib.CloseDisplay(display);
         }
+    }
+
+    /// <summary>Sets or clears a window's urgency hint on a display, its other hints kept as it has them; Avalonia's windows have none
+    /// at all, so they are made with it.</summary>
+    public static unsafe bool SetUrgency(nint display, nint window, bool urgent)
+    {
+        // XWMHints begins with its flags, a C long.
+        long* hints = (long*)Xlib.GetWMHints(display, window);
+        if (hints is null)
+        {
+            hints = (long*)Xlib.AllocWMHints();
+        }
+        if (hints is null)
+        {
+            return false;
+        }
+        *hints = urgent ? *hints | Urgency : *hints & ~Urgency;
+        Xlib.SetWMHints(display, window, (nint)hints);
+        Xlib.Free((nint)hints);
+        Xlib.Flush(display);
+        return true;
     }
 
     [StructLayout(LayoutKind.Sequential)]

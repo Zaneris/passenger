@@ -13,14 +13,6 @@ public sealed partial class CSharpService
     /// <summary>The folder's choice of framework for each multi-targeted project; none leaves the server's own.</summary>
     public TargetFrameworkChoices? Frameworks { get; init; }
 
-    /// <summary>The contexts a file's switcher offers: the server's but those of .NET Framework's targets, which Passenger
-    /// never runs, while another is left.</summary>
-    internal static IReadOnlyList<ProjectContext> Offered(IReadOnlyList<ProjectContext> contexts)
-    {
-        List<ProjectContext> runs = [.. contexts.Where(c => ProjectContext.FrameworkOf(c.Label) is not { } framework || !FrameworkNames.IsNetFramework(framework))];
-        return runs.Count > 0 ? runs : contexts;
-    }
-
     /// <summary>A file's contexts in the order its project lists its frameworks, where they are that project's, as the
     /// Explorer and a XAML file's switcher list them (the server gives its own order); as given otherwise.</summary>
     internal IReadOnlyList<ProjectContext> InProjectsOrder(string path, IReadOnlyList<ProjectContext> contexts)
@@ -64,6 +56,36 @@ public sealed partial class CSharpService
         return true;
     }
 
+    /// <summary>A file's diagnostics as they are shown: as given, but one that says so where its project is compiled for .NET
+    /// Framework with none of that framework's reference assemblies, in place of an error on every type the file names.</summary>
+    internal IReadOnlyList<Diagnostic> Referenced(IReadOnlyList<Diagnostic> found, string path, string? context) =>
+        found.FirstOrDefault(LacksFoundation) is { } first && Unreferenced(path, context) is { } said ? [said.At(first.Range)] : found;
+
+    /// <summary>A closed file's report as Problems lists it: <see cref="Referenced"/>, on the project file, so a project's many
+    /// files list it once.</summary>
+    private WorkspaceReport Referenced(WorkspaceReport report) =>
+        report.Problems.Any(p => LacksFoundation(p.Diagnostic)) && Unreferenced(report.Path, report.Context?.Label) is { } said
+            ? report with { Path = said.Project, Problems = [new SolutionProblem(said.Project, said.At(new LspRange(new LspPosition(0, 0), new LspPosition(0, 0))), default)] }
+            : report;
+
+    private static bool LacksFoundation(Diagnostic diagnostic) =>
+        diagnostic.Code == RoslynNames.PredefinedTypeMissing && RoslynNames.FoundationTypes.Any(t => diagnostic.Message.Contains(t, StringComparison.Ordinal));
+
+    /// <summary>What is said of a file's project compiled for a .NET Framework target without its reference assemblies; null
+    /// where it is compiled for another.</summary>
+    private Unreferencing? Unreferenced(string path, string? context)
+    {
+        IReadOnlyList<ProjectModel> projects = ProjectsNow?.Invoke() ?? [];
+        ProjectModel? project = CompilationSymbols.Named(projects, path, context) ?? ProjectModel.Owning(projects, path);
+        return project?.NetFrameworkOf(context is null ? null : ProjectContext.FrameworkOf(context)) is { } framework
+            ? new Unreferencing(project.Path, AssistWords.NetFrameworkUnreferenced(project.Shown, framework)) : null;
+    }
+
+    private sealed record Unreferencing(string Project, Words Said)
+    {
+        public Diagnostic At(LspRange range) => new() { Range = range, Severity = DiagnosticSeverity.Error, Message = Said.English, Worded = Said };
+    }
+
     /// <summary>A project's framework was chosen: each open file answered for in its project's choice from now on, and
     /// solution-wide analysis follows it.</summary>
     public void FrameworkChosen()
@@ -78,7 +100,7 @@ public sealed partial class CSharpService
 
     /// <summary>The framework solution-wide analysis takes each multi-targeted project in, by its file: the one its files are
     /// answered for in, so Problems lists what the editor shows and no other framework's build is analysed.</summary>
-    private Dictionary<string, string> AnalysedFrameworks()
+    internal Dictionary<string, string> AnalysedFrameworks()
     {
         Dictionary<string, string> chosen = new(StringComparer.Ordinal);
         if (Frameworks is { } choices && workspace is { } opened)
@@ -99,6 +121,12 @@ public sealed partial class CSharpService
     /// <paramref name="of"/> null, else the level below that node.</summary>
     internal Task<Roslyn.Extension.DependenciesFound> DependenciesAsync(string? of) =>
         session is { } running ? running.DependenciesAsync(of, AnalysedFrameworks(), Layers) : throw new RefusedException(NotRunning);
+
+    /// <summary>What a symbol or lines changed reach, from the server running now (<see cref="Roslyn.Extension.ReachAsked"/>),
+    /// each multi-targeted project read in the framework its files are answered for in.</summary>
+    internal Task<Roslyn.Extension.ReachFound> ReachAsync(Roslyn.Extension.PathPlace? of, IReadOnlyList<Roslyn.Extension.LinesTouched> changed, int levels, IReadOnlyList<string> tests, int seconds,
+        int enough, CancellationToken cancel) =>
+        session is { } running ? running.ReachAsync(new Roslyn.Extension.ReachAsked(of, changed, levels, tests, seconds, AnalysedFrameworks(), enough), cancel) : throw new RefusedException(NotRunning);
 
     /// <summary>A class diagram's types from the server running now, each multi-targeted project read in the framework its
     /// files are answered for in, and the types deriving from the one <paramref name="derivedOf"/> names.</summary>

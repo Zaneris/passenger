@@ -51,6 +51,13 @@ internal sealed class AspireRecords
         Json,
     }
 
+    /// <summary>The name of the scope a group of records was written in (a span's activity source, a log's category), which
+    /// tells two spans of one name apart; null for none, or one too long to be a name.</summary>
+    public string? ScopeName(JsonElement group) =>
+        JsonMembers.Value(AspireJson.Object(group), "scope") is { ValueKind: JsonValueKind.Object } scope
+        && JsonMembers.Value(scope, "name") is { ValueKind: JsonValueKind.String } name
+        && name.GetString() is { Length: > 0 and <= 512 } value ? Masked(value) : null;
+
     /// <summary>A log record as kept: its bytes, and the resource and service names written in it.</summary>
     public (byte[] Json, string ResourceName, string ServiceName) Log(JsonElement row, string resource, string service)
     {

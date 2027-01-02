@@ -3,7 +3,7 @@ using Passenger.Core;
 
 namespace Passenger.Tests;
 
-/// <summary>An agent fixing a Godot game's checks through code_actions and apply_code_action as a person does through Show
+/// <summary>An agent fixing a Godot game's checks through code_fixes and code_apply_fix as a person does through Show
 /// Fixes and Refactorings: outline gives the scene's nodes, script and connections, and the open scene's connection to a method its
 /// script lacks lists the method's making, which makes it in the script, saved, so the scene's mark goes; and outline names
 /// an imported model a node instances. Without a Godot 4 .NET build, the fix skips saying why.</summary>
@@ -23,9 +23,9 @@ public sealed class McpGodotFixTests : McpRig
             GodotTests.Game.Make(folder, godot!.Version!, godot.Packages!, GodotFixesTests.Script, GodotFixesTests.Scene);
             await Restore.RunAsync(folder);
             await using ModelContextProtocol.Client.McpClient client = await Start(["--mcp", folder]);
-            await Until(async () => Text(await Call(client, McpTools.Diagnostics, new() { ["path"] = "Main.cs" })).Contains("which Main has no method of", StringComparison.Ordinal),
+            await Until(async () => Text(await Call(client, McpTools.CodeProblems, new() { ["path"] = "Main.cs" })).Contains("which Main has no method of", StringComparison.Ordinal),
                 "Main.cs to be read against its scene");
-            string outline = Text(await Call(client, McpTools.Outline, new() { ["path"] = "main.tscn" }));
+            string outline = Text(await Call(client, McpTools.CodeOutline, new() { ["path"] = "main.tscn" }));
             Assert.Equal($"""
                 Main : Node2D (node, line {GodotSceneTests.LineOf(GodotFixesTests.Scene, "[node name=\"Main\"")})
                   Main.cs script
@@ -41,14 +41,14 @@ public sealed class McpGodotFixTests : McpRig
             int column = GodotFixesTests.Scene.Split('\n')[line - 1].IndexOf("OnQuitPressed", StringComparison.Ordinal) + 2;
             Dictionary<string, object?> at = new() { ["path"] = "main.tscn", ["line"] = line, ["column"] = column };
             string fix = "Create method OnQuitPressed() in Main";
-            string[] offered = [.. (await Call(client, McpTools.CodeActions, at)).EnumerateArray().Select(a => a.GetString()!)];
+            string[] offered = [.. (await Call(client, McpTools.CodeFixes, at)).EnumerateArray().Select(a => a.GetString()!)];
             Assert.Contains($"{fix} [quickfix]", offered);
 
-            string made = Text(await Call(client, McpTools.ApplyCodeAction, new(at) { ["title"] = fix }));
+            string made = Text(await Call(client, McpTools.CodeApplyFix, new(at) { ["title"] = fix }));
             Assert.Contains("Main.cs", made, StringComparison.Ordinal);
             Assert.Contains("private void OnQuitPressed()", File.ReadAllText(Path.Combine(folder, "Main.cs")), StringComparison.Ordinal);
             string marks = string.Empty;
-            Exception? failed = await Record.ExceptionAsync(() => Until(async () => !(marks = Text(await Call(client, McpTools.Diagnostics, new() { ["path"] = "main.tscn" })))
+            Exception? failed = await Record.ExceptionAsync(() => Until(async () => !(marks = Text(await Call(client, McpTools.CodeProblems, new() { ["path"] = "main.tscn" })))
                 .Contains("has no method OnQuitPressed", StringComparison.Ordinal), "the scene's mark of the missing method to go"));
             Assert.True(failed is null, $"{failed?.Message}\nThe scene's marks: {marks}");
         }
@@ -78,7 +78,7 @@ public sealed class McpGodotFixTests : McpRig
                     flag.tscn instance
                   Tree (node, line 10)
                     models/tree.glb instance
-                """, Text(await Call(client, McpTools.Outline, new() { ["path"] = "main.tscn" })).ReplaceLineEndings("\n"));
+                """, Text(await Call(client, McpTools.CodeOutline, new() { ["path"] = "main.tscn" })).ReplaceLineEndings("\n"));
         }
         finally
         {

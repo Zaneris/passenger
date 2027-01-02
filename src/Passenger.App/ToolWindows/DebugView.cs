@@ -7,6 +7,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.VisualTree;
 using Passenger.App.Debugging;
+using Passenger.App.Run;
 using Passenger.App.Telemetry;
 using Passenger.Core;
 using Passenger.Dap;
@@ -240,13 +241,12 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         variables.Pinned = node => model.Pinned(node);
         variables.DataBreakpointRequested += (_, node) => model.ToggleDataBreakpoint(node);
         variables.TextOpened += (_, node) => model.OpenText(node);
+        variables.Refused += (_, why) => model.Refuse(why);
         Memory = new DebugMemoryView(model);
-        variables.MemoryRequested += (_, request) =>
-        {
-            model.ShowMemory();
-            IdeErrors.Observe(Memory.OpenAsync(request.Address, request.Expression));
-        };
-        variables.MemoryWhyNot = () => model.NotLive() ?? (model.Sessions.First(tab => tab.IsChosen).Session is { ReadsMemory: false } ? Refusals.MemoryOfDotnet : model.NotPaused());
+        variables.MemoryRequested += (_, request) => ShowMemoryAt(request.Address, request.Expression);
+        variables.MemoryWhyNot = model.WhyNoMemory;
+        variables.ChangeRequested += (_, node) => model.WhenChanged(node.Recorded!);
+        variables.ChangeWhyNot = () => model.WhyNotWhenChanged();
         ListMenus.Attach(frames, FramesMenu);
         ListMenus.Attach(threads, ThreadsMenu);
         // Over the values, once every thread ran in an evaluation: those read before it may have moved.
@@ -272,7 +272,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         unrecorded.Margin = new Thickness(Gaps.Normal, Gaps.Small);
         ShownWords.Set(unrecorded, ToolTip.TipProperty, DebuggingWords.LocalsNotRecorded);
         DockPanel.SetDock(unrecorded, Dock.Top);
-        unrecorded.IsVisible = model.ShownSnapshot is { Moment: not null };
+        unrecorded.IsVisible = model.ShownSnapshot is { Moment: not null, Line: null };
         model.MovedChanged += (_, _) =>
         {
             moved.Say(model.Moved);
@@ -285,7 +285,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
             {
                 Announcer.Of(TopLevel.GetTopLevel(this))?.Tell(now, Urgency.Polite, recalled);
             }
-            unrecorded.IsVisible = model.ShownSnapshot is { Moment: not null };
+            unrecorded.IsVisible = model.ShownSnapshot is { Moment: not null, Line: null };
             ShowTools();
         };
         DockPanel variablesPane = new() { Children = { evaluate, moved, quiet, past, recalled, unrecorded, variables } };
@@ -335,7 +335,14 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         timelineBar = ToolBars.Top(ToolBars.Flow(timelineViews, timelineSaid, ToolFlow.Spring(), momentsFilter));
         // Given way to the values, it keeps its bar and cuts what it has no room for, never drawing it over the bar or them.
         timelinePane = new DockPanel { ClipToBounds = true, Children = { timelineBar, overview, trend, new Panel { ClipToBounds = true, Children = { callsTable, moments, noMoments } } } };
-        // Where its height changes, the charts it has room for.
+        // Where its height changes, or its bar's as the bar's parts wrap, the charts it has room for.
+        timelineBar.SizeChanged += (_, e) =>
+        {
+            if (e.HeightChanged)
+            {
+                ShowOverview();
+            }
+        };
         timelinePane.SizeChanged += (_, e) =>
         {
             if (e.HeightChanged || e.WidthChanged)
@@ -352,10 +359,11 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         };
         model.TimelineFocused += (_, _) => ListKeys.Hold(model.TimelineShows == TimelineShows.Calls ? calls : moments, chooseFirst: false, NavigationMethod.Tab);
 
-        // The thread and frames two fifths of the stop's panes and the variables and watches the rest, so a narrow window narrows both.
-        PaneSplit values = new(framesPane, variablesPane, "2*,1,3*");
-        // The stop's own story first, half the width; while a program records, its Timeline beside it (LaysTimeline).
-        framesColumn = new PaneSplit(values, timelinePane, string.Create(System.Globalization.CultureInfo.InvariantCulture, $"*,{TimelineDivider},*"));
+        // The thread and frames nearly half of the stop's panes and the variables and watches the rest, so a narrow window narrows both.
+        PaneSplit values = new(framesPane, variablesPane, "5*,1,6*");
+        // The stop's own story first, over half the width; while a program records, its Timeline beside it (LaysTimeline).
+        framesColumn = new PaneSplit(values, timelinePane, string.Create(System.Globalization.CultureInfo.InvariantCulture, $"5*,{TimelineDivider},4*"),
+            string.Create(System.Globalization.CultureInfo.InvariantCulture, $"*,{TimelineDivider},*"));
         LaysTimeline();
         placeholder = new EmptyState(Refusals.NothingDebugged);
         placeholder.Offer(AppActions.Debug, ActionTitles.Debug);
@@ -397,6 +405,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         model.Snapshots.CollectionChanged += (_, _) => noSnapshots.IsVisible = model.Snapshots.Count == 0;
 
         model.ToolsChanged += (_, _) => ShowWhyNoMoments();
+        model.HasKeys = () => IsKeyboardFocusWithin;
 
         tabs.Add(DebuggerTab, ToolWindowWords.DebuggerTab);
         tabs.Add(ConsoleTab, ToolWindowWords.ConsoleTab);
@@ -422,6 +431,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
             {
                 model.ShowTab(console: tab == ConsoleTab);
             }
+            model.ChosePage();
         };
         // Pressed while steps and stops keep to the user's own code, the setting's.
         justMyCode = ToolButtons.Toggle(IconKeys.Filter, ActionTitles.JustMyCode);
@@ -485,10 +495,10 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         };
 
         Border leftBar = ToolBars.Side(
-            Tool(AppActions.Rerun, IconKeys.Rerun, ActionTitles.Rerun),
-            Tool(AppActions.Resume, IconKeys.Resume, ActionTitles.Resume),
-            Tool(AppActions.Pause, IconKeys.Pause, ActionTitles.Pause),
-            Tool(AppActions.Stop, IconKeys.Stop, ActionTitles.Stop),
+            Tool(ProgramButton.Rerun(AppActions.DebugWindowRerun, null)),
+            Tool(ProgramButton.Resume(null)),
+            Tool(ProgramButton.Pause(null)),
+            Tool(ProgramButton.Stop(AppActions.DebugWindowStop, null)),
             Tool(AppActions.Detach, IconKeys.Detach, ActionTitles.Detach),
             HotReloadTool(),
             ToolBars.Gap(),
@@ -505,14 +515,24 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         Children.Add(topBar);
         Children.Add(new Panel { Children = { debugger, consolePane, Memory, telemetry, snapshotsPane } });
         model.ToolsChanged += (_, _) => ShowTools();
-        model.FramesShown += (_, _) => ShowChosen();
+        model.FramesShown += (_, _) =>
+        {
+            ShowChosen();
+            // Another thread chosen changes whether Step Back goes anywhere.
+            ShowStepsInTime();
+        };
         model.TabShown += (_, _) => ShowTab();
+        AttachedToVisualTree += (_, _) => model.SeenInWindow(true);
+        DetachedFromVisualTree += (_, _) => model.SeenInWindow(false);
         model.OfferChanged += (_, _) => ShowOffer();
         model.EvaluateFocused += (_, _) => FocusEvaluate();
         model.PlacesMoved += (_, _) => ShowPlacesAgain();
         ShowTools();
         ShowChosen();
         ShowTab();
+        // What the stop's Timeline read before this was made.
+        FollowTimeline();
+        ShowCalls();
         if (model.EvaluateText is { } text)
         {
             evaluate.Text = text;
@@ -599,8 +619,8 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
                 TimelinePlace.Live => ToolWindowWords.LiveStopRow,
                 _ => shown.Moment!.Said.Said,
             });
-            ShownWords.Set(where, TextBlock.TextProperty, shown.Moment is { } moment ? ToolWindowWords.MomentWhere(model.PlaceShown(Standing(moment)) ?? moment.Place.Name, BeforeStop(moment))
-                : shown.Where is { } live ? Words.Verbatim(model.PlaceShown(live) ?? live.Name) : null);
+            ShownWords.Set(where, TextBlock.TextProperty, shown.Moment is { } moment ? ToolWindowWords.MomentWhere(model.PlaceOrName(Standing(moment)), BeforeStop(moment))
+                : shown.Where is { } live ? model.PlaceOrName(live) : null);
         });
     }
 
@@ -644,9 +664,9 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     /// many led to the stop and how many the filter shows, the moment shown chosen in it.</summary>
     private void ShowTimeline()
     {
-        string[] words = MomentsFilter.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        TypedWords words = TypedWords.Of(MomentsFilter);
         TimelineResponse? read = model.TimelineRead;
-        if (words.Length > 0 && read is not null && (read.First > 0 || read.Moments.Count < read.Total))
+        if (!words.IsEmpty && read is not null && (read.First > 0 || read.Moments.Count < read.Total))
         {
             // The filter weighs every moment the run keeps.
             model.Want(new TimelineArguments());
@@ -663,9 +683,9 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         {
             row.Fits = row.Place switch
             {
-                TimelinePlace.Moment => row.Below.Any(below => below.Fits) || words.All(word => Fits(row.Moment!, word)),
+                TimelinePlace.Moment => row.Below.Any(below => below.Fits) || Fits(row.Moment!, words),
                 TimelinePlace.Live => true,
-                _ => words.Length == 0,
+                _ => words.IsEmpty,
             };
             fitting += row.Fits && row.Moment is not null ? 1 : 0;
         }
@@ -687,7 +707,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     /// the run recorded, and how many the filter leaves, its whole words in its tip.</summary>
     private void ShowTimelineSaid()
     {
-        bool filtered = MomentsFilter.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length > 0;
+        bool filtered = !TypedWords.Of(MomentsFilter).IsEmpty;
         TimelineResponse? read = model.TimelineRead;
         Words? said = model.TimelineShows == TimelineShows.Calls
             ? model.CallsRead is { Method: { } method } calls
@@ -867,10 +887,8 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         }
     }
 
-    /// <summary>Whether a moment's words or place hold a word of the filter's.</summary>
-    private bool Fits(DapMoment moment, string word) =>
-        WordsMatch.Finds(moment.Said.Said.Shown, word)
-        || (model.PlaceShown(Standing(moment)) ?? moment.Place.Name).Contains(word, StringComparison.OrdinalIgnoreCase);
+    /// <summary>Whether a moment's words or place hold each word of the filter's.</summary>
+    private bool Fits(DapMoment moment, TypedWords words) => words.IsEmpty || words.Fit(moment.Said.Said.Shown, model.PlaceOrName(Standing(moment)).Shown);
 
     /// <summary>Where a moment read stands to be told (<see cref="MomentSteps.Standing"/>): a loop's turn at the line calling it.</summary>
     private DapStackFrame Standing(DapMoment moment) =>
@@ -941,8 +959,12 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     {
         TextBlock name = new();
         TextBlock state = new();
+        // Its page failed, its error in a console nobody has seen since.
+        RowIcon failed = new() { DataKey = IconKeys.Error, ForegroundKey = TokenKeys.Error, VerticalAlignment = VerticalAlignment.Center };
+        ShrinkingRow title = ToolTabs.Stated(name, state);
+        title.Children.Insert(0, failed);
         ToggleButton button = null!;
-        button = ToolTabs.Tab(ToolTabs.Stated(name, state), () =>
+        button = ToolTabs.Tab(title, () =>
         {
             if (button.DataContext is DebugTab shown)
             {
@@ -967,6 +989,8 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
                 DebugState.Paused => ToolWindowWords.PartPaused,
                 _ => ToolWindowWords.PartEnded,
             });
+            failed.IsVisible = tab.HasUnseenFailure;
+            ShownWords.Set(button, Avalonia.Automation.AutomationProperties.HelpTextProperty, tab.HasUnseenFailure ? DebuggingWords.PageFailed : null);
             button.IsChecked = tab.IsChosen;
         });
     }
@@ -1058,22 +1082,28 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     private void ShowStops()
     {
         Words? notPaused = model.NotPaused();
-        foreach (string action in StopActions[..^2])
+        foreach (string action in StopActions[..^3])
         {
             Grey(action, notPaused);
         }
-        Grey(AppActions.Pause, model.NotLive() ?? model.State switch
+        Words? notRunning = model.NotLive() ?? model.State switch
         {
             DebugState.Paused => DebuggingWords.PausedAlready,
             DebugState.Starting => DebuggingWords.StillTakingHold,
             _ => null,
-        });
-        Grey(AppActions.Stop, model.NotLive());
+        };
+        Words? program = model.ShownProgram;
+        foreach ((ProgramButton button, Words? why) in (ReadOnlySpan<(ProgramButton, Words?)>)[(ProgramButton.Resume(program), notPaused), (ProgramButton.Pause(program), notRunning),
+            (ProgramButton.Stop(AppActions.DebugWindowStop, program), model.NotLive()), (ProgramButton.Rerun(AppActions.DebugWindowRerun, program), model.RerunWhyNot())])
+        {
+            ActionTips.Rename(tools[button.Action], button);
+            Grey(button.Action, why);
+        }
     }
 
-    /// <summary>The toolbar's actions <see cref="ShowStops"/> greys, Pause and Stop last.</summary>
+    /// <summary>The toolbar's actions <see cref="ShowStops"/> greys, those that name the program last.</summary>
     private static readonly string[] StopActions = [AppActions.StepOver, AppActions.StepInto, AppActions.SmartStepInto, AppActions.StepOut,
-        AppActions.RunToCursor, AppActions.Evaluate, AppActions.Resume, AppActions.Pause, AppActions.Stop];
+        AppActions.RunToCursor, AppActions.Evaluate, AppActions.Resume, AppActions.Pause, AppActions.DebugWindowStop];
 
     /// <summary>The steps through code, Run to Cursor and Resume, which a recorded moment shown changes, saying under their
     /// tips what each does there: the steps and Run to Cursor go through the recording, Resume runs on from the live stop.</summary>
@@ -1084,7 +1114,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         {
             ActionTips.About(tools[action], past ? about : null);
         }
-        ActionTips.About(tools[AppActions.Resume], past && model.LiveTop is { } top ? DebuggingWords.ResumesFromLiveStop(model.PlaceShown(top) ?? top.Name) : null);
+        ActionTips.About(tools[AppActions.Resume], past && model.LiveTop is { } top ? DebuggingWords.ResumesFromLiveStop(model.PlaceOrName(top)) : null);
     }
 
     /// <summary>What each step through code and Run to Cursor does from a recorded moment shown.</summary>
@@ -1122,6 +1152,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
             consolePane.Children.Add(model.Console);
         }
         // The Telemetry tab is there while the chosen program's run has records; without them its place is the console's.
+        telemetry.Project = model.TelemetryProject;
         telemetry.Source = model.ChosenDashboard?.Telemetry;
         tabs[RunWindows.TelemetryTab].IsVisible = telemetry.Source is not null;
         bool records = model.IsTelemetryShown && telemetry.Source is not null;
@@ -1152,6 +1183,13 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
 
     /// <summary>The chosen program's Telemetry, the Telemetry tab's.</summary>
     public TelemetryPane Telemetry => telemetry;
+
+    /// <summary>The Memory tab shown at an address, or where a row's expression refers to now.</summary>
+    internal void ShowMemoryAt(string address, string? expression)
+    {
+        model.ShowMemory();
+        IdeErrors.Observe(Memory.OpenAsync(address, expression));
+    }
 
     private void FocusEvaluate()
     {
@@ -1208,6 +1246,8 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         return button;
     }
 
+    private Button Tool(ProgramButton button) => Tool(button.Action, button.Icon, button.Said);
+
     private Button Tool(string action, string icon, Words tip) => tools[action] = ToolButtons.Of(action, icon, tip, model.Request);
 
     /// <summary>A thread as the threads list names it (<see cref="ThreadNames.Listed"/>).</summary>
@@ -1217,13 +1257,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     /// an edit made while paused may have moved.</summary>
     private void ShowPlacesAgain()
     {
-        foreach (TextBlock where in frames.GetVisualDescendants().OfType<TextBlock>())
-        {
-            if (where.Tag is DapStackFrame frame && model.PlaceShown(frame) is { } place)
-            {
-                where.Text = place;
-            }
-        }
+        FrameRow.ShowPlacesAgain(frames, model.PlaceShown);
         foreach (TimelineRow row in momentRows)
         {
             row.PlacesMoved();

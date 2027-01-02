@@ -629,6 +629,10 @@ public static class WorkspaceEdits
     public static IReadOnlyList<(string From, string To)> Renames(JsonElement edit) =>
         [.. Shapes.WorkspaceEdit(edit).Where(c => c.Operation is not null).Select(c => Resource.Read(c.Operation!.Value)).Where(r => r.To is not null).Select(r => (r.Path, r.To!))];
 
+    /// <summary>The files an edit's creates make.</summary>
+    public static IReadOnlyList<string> Creates(JsonElement edit) =>
+        [.. Shapes.WorkspaceEdit(edit).Where(c => c.Operation is not null).Select(c => Resource.Read(c.Operation!.Value)).Where(r => r.Kind == "create").Select(r => r.Path)];
+
     /// <summary>The files and folders an edit's deletes take.</summary>
     public static IReadOnlyList<string> Deletes(JsonElement edit) =>
         [.. Shapes.WorkspaceEdit(edit).Where(c => c.Operation is not null).Select(c => Resource.Read(c.Operation!.Value)).Where(r => r.Kind == "delete").Select(r => r.Path)];
@@ -668,15 +672,24 @@ public sealed record RefactorOutcome(Words Said, Words? Problem, IReadOnlyList<R
     /// <summary>Why a file the change takes along could not be moved, the change made all the same; null once each was.</summary>
     public Words? Unmoved { get; init; }
 
+    /// <summary>What a rename went without, which <see cref="Said"/> says too: the uses in a project that did not load; null where none.</summary>
+    public Words? Without { get; init; }
+
     /// <summary>Where the server that made it asked a name it wrote be renamed at once (TypeScript's Extract to function's
     /// new function), in the text as it left it; null where it asked none.</summary>
     public LspLocation? RenameAt { get; init; }
+
+    /// <summary>The place in another file that what the person was in moved to, on the server's lines; null where they stay.</summary>
+    public (string Path, LspPosition At)? GoesTo { get; init; }
 
     /// <summary>For a refusal only for uses it can't see: what a person is asked, naming them, and the change made anyway,
     /// leaving them; null for any other.</summary>
     public FixConfirmed? Anyway { get; init; }
 
     public static RefactorOutcome Refused(Words problem) => new(problem, problem, [], []);
+
+    /// <summary>The same, saying this too after what it came to, where it changed a file.</summary>
+    public RefactorOutcome Telling(Words? more) => more is null || Problem is not null || Files.Count == 0 ? this : this with { Said = Said.IsEmpty ? more : Clauses.Then(Said, more) };
 }
 
 /// <summary>A use a refactoring left as it was, which the change leaves wrong: its file, its line and column from one as

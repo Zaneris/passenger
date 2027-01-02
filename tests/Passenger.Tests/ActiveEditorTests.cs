@@ -23,6 +23,64 @@ namespace Passenger.Tests;
 [SameOnEverySystem]
 public sealed class ActiveEditorTests : ActiveEditorFolders
 {
+    [AvaloniaFact]
+    public void Sticky_lines_jump_to_the_nearest_scopes_even_with_guides_off()
+    {
+        string code = "class Store:\n    def run(self):\n        if self.ready:\n" +
+            string.Concat(Enumerable.Repeat("            self.work()\n", 120)) +
+            "        if self.late:\n            self.work()\n" + string.Concat(Enumerable.Repeat("        self.stop()\n", 120));
+        MainWindow window = Open("store.py", code);
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.SetGuides(GuideStyle.Off, 0);
+        editor.StickyLineLimit = 2;
+        double height = editor.LineHeight;
+        Vector away = new(0, 40 * height);
+        editor.ScrollTo(away);
+        Ui.Settle();
+        Click(window, editor, new Point(100, height / 2));
+        Assert.Equal(new TextPosition(1, 4), editor.CaretPosition);
+        editor.ScrollTo(away);
+        Ui.Settle();
+        Click(window, editor, new Point(100, height * 1.5));
+        Assert.Equal(new TextPosition(2, 8), editor.CaretPosition);
+        // The header pressed stands right under those still pinned: the class and the method.
+        Assert.Equal(0, editor.ScrollOffset.Y, 1);
+
+        // The headers are those of the first line below them: one they cover is pinned, one whose block ends under them is not.
+        editor.ScrollTo(new Vector(0, 2 * height));
+        Ui.Settle();
+        Click(window, editor, new Point(100, height * 1.5));
+        Assert.Equal(new TextPosition(2, 8), editor.CaretPosition);
+        editor.ScrollTo(new Vector(0, 124 * height));
+        Ui.Settle();
+        Click(window, editor, new Point(100, height / 2));
+        Assert.Equal(new TextPosition(0, 0), editor.CaretPosition);
+        editor.ScrollTo(new Vector(0, 180 * height));
+        Ui.Settle();
+        editor.ScrollTo(new Vector(0, 122 * height));
+        Ui.Settle();
+        Click(window, editor, new Point(100, height * 1.5));
+        Assert.Equal(new TextPosition(123, 8), editor.CaretPosition);
+        Assert.Equal(121 * height, editor.ScrollOffset.Y, 1);
+
+        // Up into a deeper block pins one more header, which must not cover the caret.
+        editor.StickyLineLimit = 3;
+        editor.ScrollTo(new Vector(0, 123 * height));
+        Ui.Settle();
+        Click(window, editor, new Point(100, height * 2.5));
+        Assert.Equal(125, editor.CaretPosition.Line);
+        Ui.Press(window, "UP");
+        Ui.Settle();
+        Assert.Equal(124, editor.CaretPosition.Line);
+        Assert.True(124 - editor.ScrollOffset.Y / height >= 3, "the pinned headers cover the caret's line");
+        editor.StickyLineLimit = 0;
+        editor.ScrollTo(away);
+        Ui.Settle();
+        Click(window, editor, new Point(100, height / 2));
+        Assert.Equal(40, editor.CaretPosition.Line);
+        window.Close();
+    }
+
     /// <summary>Soft wrap: a Markdown file opens wrapped at the editor's width numbered by its first row, Down and Up
     /// go by rows and End and Home by IntelliJ's rules, a click on a wrapped row puts the caret on the character
     /// clicked, a narrower window wraps again keeping the line at the top, and folds and a breakpoint stay on their
@@ -373,11 +431,22 @@ public sealed class ActiveEditorTests : ActiveEditorFolders
         Assert.True(pressed is { Line: 7, Word.Data: -2 }, $"A press on M1's second word above it told {pressed?.Word.Data ?? "nothing"}.");
         Assert.True(editor.Selections.Primary.Caret == caret, "A press on a word above a line moved the caret.");
         pressed = null;
-        Point past = editor.TranslatePoint(new Point(editor.Bounds.Width - 40, editor.RowAbovePoint(7, 0, 0)!.Value.Y), rig.Window)!.Value;
+        double rowAbove = editor.RowAbovePoint(7, 0, 0)!.Value.Y;
+        Point past = editor.TranslatePoint(new Point(editor.Bounds.Width - 40, rowAbove), rig.Window)!.Value;
         rig.Window.MouseDown(past, MouseButton.Left);
         rig.Window.MouseUp(past, MouseButton.Left);
         Ui.Settle();
-        Assert.True(pressed is null && editor.Selections.Primary.Caret == caret, "A press on a row above a line, past its words, did something.");
+        Assert.True(pressed is null && editor.Selections.Primary == Selection.At(text.GetLine(7).End),
+            $"A press beside the words above M1's declaration left the caret at {editor.CaretPosition}, not at the end of its line (#3560).");
+        Point indent = editor.TranslatePoint(new Point(editor.PointOf(text.GetLineStart(7) + 2).X, rowAbove), rig.Window)!.Value;
+        Point below = editor.TranslatePoint(editor.PointOf(text.GetLineStart(9) + 8) + new Vector(0, h / 2), rig.Window)!.Value;
+        rig.Window.MouseDown(indent, MouseButton.Left);
+        rig.Window.MouseMove(below, RawInputModifiers.LeftMouseButton);
+        rig.Window.MouseUp(below, MouseButton.Left);
+        Ui.Settle();
+        Assert.True(pressed is null && editor.Selections.Primary == new Selection(text.GetLineStart(7) + 2, text.GetLineStart(9) + 8),
+            $"A drag begun before the words above M1's declaration selected {editor.Selections.Primary}, not from the declaration's column under the press.");
+        rig.PlaceCaret(caret);
         Point beside = editor.TranslatePoint(new Point(4, editor.RowAbovePoint(7, 0, 0)!.Value.Y), rig.Window)!.Value;
         rig.Window.MouseDown(beside, MouseButton.Left);
         rig.Window.MouseUp(beside, MouseButton.Left);

@@ -33,6 +33,16 @@ public sealed class ChangeTracker : IDisposable
         return offset;
     }
 
+    /// <summary>A range of the text as it was, where it is now (<see cref="TextEditing.MapRange"/>); null for none.</summary>
+    public TextRange? MapRange(TextRange? range)
+    {
+        foreach (IReadOnlyList<TextEdit> change in changes)
+        {
+            range = range is { } before ? TextEditing.MapRange(before, change) : null;
+        }
+        return range;
+    }
+
     /// <summary>Edits in the offsets of the text as it was, in the offsets of the text now; null when the text one of them
     /// replaces was changed meanwhile, so it would no longer replace what it was made for. Text typed at either end of
     /// what an edit replaces stays outside it.</summary>

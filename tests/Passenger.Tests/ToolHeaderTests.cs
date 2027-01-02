@@ -7,6 +7,7 @@ using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Docking;
 using Passenger.App.Settings;
+using Passenger.App.ToolWindows;
 using Passenger.Core;
 
 namespace Passenger.Tests;
@@ -51,6 +52,10 @@ public sealed class ToolHeaderTests : IDisposable
                 () => At_Cubicles_own_width_the_Explorers_header_stands_whole_in_every_carried_language(window));
             window.ApplySettings(defaults);
             ResetDock(window);
+            Flow.Step("a view choosers name is cut last and stands at a width as it did whichever way its side is dragged to it",
+                () => A_view_choosers_name_is_cut_last_and_stands_at_a_width_as_it_did_whichever_way_its_side_is_dragged_to_it(window));
+            ResetDock(window);
+            Flow.Step("an empty windows link keeps its keys whole on one line and leaves them to its tip where none has room", An_empty_windows_link_keeps_its_keys_whole_on_one_line_and_leaves_them_to_its_tip_where_none_has_room);
             Flow.Step("at its places first width every tool windows header gives way in one order in every language the same changed to it as laid out anew",
                 () => At_its_places_first_width_every_tool_windows_header_gives_way_in_one_order_in_every_language_the_same_changed_to_it_as_laid_out_anew(window));
         }
@@ -63,7 +68,9 @@ public sealed class ToolHeaderTests : IDisposable
     }
 
     /// <summary>Each window, docked on the left as Move to puts it, its side dragged narrower step by step to as far as it
-    /// goes: at every width its header's parts are apart, inside it and uncut, and its Options still open their menu there.</summary>
+    /// goes: at every width its header's parts are apart, inside it and uncut, and its Options still open their menu there.
+    /// A window that wants a width of its own (<see cref="IWantsWidth"/>: Properties, its names read whole) stops at that,
+    /// its title whole, and any other narrower still.</summary>
     private static void Every_tool_windows_header_keeps_its_parts_apart_and_whole_from_a_wide_place_down_to_its_least(MainWindow window)
     {
         DockHost dock = window.DockHost;
@@ -82,7 +89,7 @@ public sealed class ToolHeaderTests : IDisposable
                 Ui.WaitFor(() => window.TerminalPanel.Active is { IsRunning: true }, "the shell to start");
             }
             Assert.True(tool.IsShown && tool.Mode == ToolMode.Docked, $"{tool.Title} did not show docked on the left");
-            double was = double.PositiveInfinity;
+            List<double> stood = [];
             foreach (double width in (double[])[360, 330, 300, 270, 240, 210, 180, 150, 120, 0])
             {
                 DragSide(window, width, drag++);
@@ -90,13 +97,17 @@ public sealed class ToolHeaderTests : IDisposable
                 wrong.AddRange(Apart(HeaderOf(tool), $"{tool.Title} {now:0} wide"));
                 if (width == 0)
                 {
-                    Assert.True(now < was, $"{tool.Title}'s side, {was:0} wide, did not narrow as its divider was dragged to the stripe");
+                    bool wants = tool.Content is IWantsWidth;
+                    double wider = stood[wants ? ^2 : ^1];
+                    Assert.True(now < wider, $"{tool.Title}'s side, {wider:0} wide, did not narrow as its divider was dragged to the stripe");
+                    Assert.True(!wants || Parts(HeaderOf(tool)).OfType<TextBlock>().First().TextLayout.TextLines.All(l => !l.HasCollapsed),
+                        $"{tool.Title}'s side, held at the {now:0} its view wants, cuts its title");
                     Button options = OptionsOf(tool);
                     Ui.Click(options);
                     Assert.True(OpensFrom(dock, options), $"{tool.Title}'s Options, its side at its least ({now:0} wide), opened no menu");
                     Ui.Click(options);
                 }
-                was = now;
+                stood.Add(now);
             }
             DragSide(window, 300, drag++);
         }
@@ -235,14 +246,16 @@ public sealed class ToolHeaderTests : IDisposable
 
     /// <summary>Each tool window in its own place at the width that place first opens at, under Passenger's own theme and
     /// under Cubicle, the language changed as it stands to each carried one and to the pseudo-locale, whose words run longer:
-    /// its header's parts are apart, inside it and uncut, Options among them; its title gives a letter only once what Options
-    /// holds too (Hide, Close, the pin) has gone; and laid out anew, as in a window started so, it stands the same (#3464).</summary>
+    /// its header's parts are apart, inside it and uncut, Options among them; its title, and the name of its view where it has a
+    /// chooser of one, give a letter only once what Options holds too (Hide, Close, the pin) has gone, the view's last; the links of a window with nothing to show wrap inside its
+    /// words' margins, whole, their keys on one line (#3530); and laid out anew, as in a window started so, it stands the same (#3464).</summary>
     private static void At_its_places_first_width_every_tool_windows_header_gives_way_in_one_order_in_every_language_the_same_changed_to_it_as_laid_out_anew(MainWindow window)
     {
         DockHost dock = window.DockHost;
         List<string> wrong = [];
         HashSet<string> held = [];
         int cutTitles = 0;
+        int links = 0;
         try
         {
             foreach (string? look in (string?[])[null, "Cubicle"])
@@ -289,6 +302,13 @@ public sealed class ToolHeaderTests : IDisposable
                                 {
                                     wrong.Add($"{where}, cuts its title '{title.Text}' while {string.Join(" and ", left.Select(Name))} stands, which Options holds too");
                                 }
+                                // A view chooser's words are read to know what the window shows.
+                                if (tool.HeaderTools is Button view && view.GetVisualDescendants().OfType<TextBlock>().First() is var named && !Whole(named)
+                                    && (title.Bounds.Width > ShrinkingRow.GetLeast(title) + 0.5 || Parts(HeaderOf(tool)).Any(p => ShrinkingRow.GetHeldElsewhere(p) && Reachable(p))))
+                                {
+                                    wrong.Add($"{where}, cuts its view's name '{named.Text}' beside its title {title.Bounds.Width:0} wide and {Buttons(tool)}");
+                                }
+                                links += tool.Content.GetVisualDescendants().OfType<EmptyState>().Where(e => e.IsEffectivelyVisible).Sum(empty => LinksWrong(empty, where, wrong));
                             }
                         }
                     }
@@ -299,8 +319,93 @@ public sealed class ToolHeaderTests : IDisposable
         {
             UiLanguage.Put(LanguageSetting.InForce(null));
         }
-        Assert.True(held.Count > 20 && cutTitles > 0, $"Only {held.Count} tool windows were shown in their places, {cutTitles} titles short of room");
+        Assert.True(held.Count > 20 && cutTitles > 0 && links > 50, $"Only {held.Count} tool windows were shown in their places, {cutTitles} titles short of room, {links} links of empty ones");
         Assert.True(wrong.Count == 0, $"{wrong.Count} headers stand wrong at their first width: {string.Join("; ", wrong.Take(12))}");
+    }
+
+    /// <summary>A link's keys written out, as on Windows and Linux, are longer than a narrow window's line: they stand whole on
+    /// one line where one has room for them, and where none has, the title stands without them, cut no more (#3617).</summary>
+    private static void An_empty_windows_link_keeps_its_keys_whole_on_one_line_and_leaves_them_to_its_tip_where_none_has_room()
+    {
+        WrappingWords link = Assert.IsType<WrappingWords>(EmptyState.OfLink.Convert("Show Coverage (Ctrl+Shift+Alt+F11)", typeof(object), null, System.Globalization.CultureInfo.InvariantCulture));
+        double keys = link.LeastWidth;
+        bool Uncut() => link.TextLayout.TextLines.All(l => !l.HasCollapsed);
+        link.Measure(new Size(keys + 1, double.PositiveInfinity));
+        Assert.True(!link.IsShort && Uncut(), $"With {keys + 1:0} of room for keys {keys:0} wide, the link leaves them out or is cut");
+        link.Measure(new Size(keys - 1, double.PositiveInfinity));
+        Assert.True(link.IsShort && Uncut() && link.TextLayout.TextLines.Sum(l => l.Length) <= "Show Coverage".Length + link.TextLayout.TextLines.Count,
+            $"With {keys - 1:0} of room for keys {keys:0} wide, the link is {(Uncut() ? "whole, its keys in it" : "cut")}");
+    }
+
+    /// <summary>The links under what an empty window says that are cut, stand past its words' margins or break the keys they
+    /// name, which are left to the tip where no line has room for them, added to <paramref name="wrong"/>; how many it has.</summary>
+    private static int LinksWrong(EmptyState empty, string where, List<string> wrong)
+    {
+        Button[] links = [.. empty.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains(StyleClasses.Link) && b.IsEffectivelyVisible)];
+        foreach (Button link in links)
+        {
+            WrappingWords words = link.GetVisualDescendants().OfType<WrappingWords>().Single();
+            Rect place = Placed(link, empty);
+            string text = (words.IsShort ? words.Short : words.Text) ?? string.Empty;
+            string[] lines = [.. words.TextLayout.TextLines.Select(l => text.Substring(l.FirstTextSourceIndex, Math.Min(l.Length, text.Length - l.FirstTextSourceIndex)))];
+            string? keys = ActionTips.Keys(link.Name!)?.Shown.Replace(' ', '\u00a0');
+            if (!Whole(words) || place.X < Gaps.Group - 0.5 || place.Right > empty.Bounds.Width - Gaps.Group + 0.5 || (keys is not null && !words.IsShort && !lines.Any(l => l.Contains($"{keys}", StringComparison.Ordinal))))
+            {
+                wrong.Add($"{where}, shows its link as [{string.Join(" | ", lines)}] from {place.X:0} to {place.Right:0} of {empty.Bounds.Width:0}{(Whole(words) ? string.Empty : ", cut")}");
+            }
+        }
+        return links.Length;
+    }
+
+    /// <summary>In Italian, whose title and view name together have no room at the side's first width, the Explorer's side
+    /// dragged narrower step by step and back: Hide goes first, then the title gives way down to its few letters, its whole
+    /// words in its tip, and only then is the view's name cut; and at each width the header stands as it did on the way there,
+    /// so nothing jumps to and fro as a divider rests where it changes (#3524).</summary>
+    private static void A_view_choosers_name_is_cut_last_and_stands_at_a_width_as_it_did_whichever_way_its_side_is_dragged_to_it(MainWindow window)
+    {
+        try
+        {
+            UiLanguage.Put(UiLanguage.Of("it", LanguageSetting.Carried)!);
+            Ui.Settle();
+            ToolWindow explorer = window.DockHost[ToolWindowIds.Explorer];
+            TextBlock title = Parts(HeaderOf(explorer)).OfType<TextBlock>().First();
+            TextBlock view = window.ExplorerView.ViewSwitchButton.GetVisualDescendants().OfType<TextBlock>().First();
+            double[] narrower = [.. Enumerable.Range(0, 28).Select(step => 400.0 - (step * 10))];
+            Dictionary<double, string> stood = [];
+            List<string> wrong = [];
+            (int titles, int views, int drag) = (0, 0, 0);
+            foreach (double width in (double[])[.. narrower, .. narrower.Reverse()])
+            {
+                DragSide(window, width, drag++);
+                double at = window.DockHost.ColumnDefinitions[1].ActualWidth;
+                string stands = Stands(explorer);
+                if (!stood.TryAdd(at, stands) && stood[at] != stands)
+                {
+                    wrong.Add($"{at:0} wide it stood [{stood[at]}] and, dragged back there, stands [{stands}]");
+                }
+                bool holds = Parts(HeaderOf(explorer)).Any(p => ShrinkingRow.GetHeldElsewhere(p) && Reachable(p));
+                bool least = title.Bounds.Width <= ShrinkingRow.GetLeast(title) + 0.5;
+                titles += Whole(title) ? 0 : 1;
+                views += Reachable(view) && !Whole(view) ? 1 : 0;
+                if ((!Whole(title) && holds) || (Reachable(view) && !Whole(view) && (holds || !least)))
+                {
+                    wrong.Add($"{at:0} wide it stands [{stands}], its title {(Whole(title) ? "whole" : "cut")}, its view's name {(Whole(view) ? "whole" : "cut")}");
+                }
+                if (titles == 1 && !Whole(title))
+                {
+                    Ui.Hover(title);
+                    Ui.WaitFor(() => ToolTip.GetIsOpen(title), "the tip of the title cut short");
+                    Assert.Equal(TrimmedTip.Parted(title.Text!), ToolTip.GetTip(title) as string);
+                    Ui.Hover(window.EditorArea);
+                    titles++;
+                }
+            }
+            Assert.True(wrong.Count == 0 && titles > 1 && views > 0, $"With its title cut {titles} times and its view's name {views}, the Explorer's header gives way out of order: {string.Join("; ", wrong)}");
+        }
+        finally
+        {
+            UiLanguage.Put(LanguageSetting.InForce(null));
+        }
     }
 
     /// <summary>How a header stands: each of its parts by its name, where it is drawn, or gone.</summary>

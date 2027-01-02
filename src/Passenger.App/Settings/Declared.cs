@@ -1,4 +1,3 @@
-using System.Globalization;
 using Passenger.Core;
 using Passenger.Languages;
 using Passenger.Vcs;
@@ -26,6 +25,10 @@ public static class Declared
 
     /// <summary>The settings with every value a theme gives filled in as it stands where the person gave none.</summary>
     public static AppSettings InForce(AppSettings settings) => All.Aggregate(settings, (filled, setting) => setting.FilledIn(filled));
+
+    /// <summary>The .editorconfig keys that decide what no setting does, how lines are indented and what is at their ends, said
+    /// on the row that tells where.</summary>
+    public static readonly EditorConfigOver Indentation = new(["indent_style", "indent_size", "tab_width", "trim_trailing_whitespace"]);
 
     public static readonly ThemeSetting Look = new(code: false, s => s.Look, (s, v) => s with { Look = v },
         new(D.Appearance, SettingsWords.LookLabel, SettingsWords.LookWords(Words.Verbatim(string.Join(" ", ThemeSource.FormerlyCarried.Select(n => n.ToLowerInvariant())))))
@@ -148,8 +151,19 @@ public static class Declared
     public static readonly LanguageSetting DisplayLanguage = new(s => s.DisplayLanguage, (s, v) => s with { DisplayLanguage = v },
         new(D.GeneralPage, SettingsWords.Language, SettingsWords.LanguageWords, SettingsWords.LanguageNote(OperatingSystem.IsMacOS() ? "mac" : "other")));
 
+    public static readonly ToggleSetting KeepRecentSolutions = new(s => s.KeepRecentSolutions, (s, v) => s with { KeepRecentSolutions = v },
+        new(D.GeneralPage, SettingsWords.KeepRecentSolutionsLabel, SettingsWords.KeepRecentSolutionsWords,
+            SettingsWords.KeepRecentSolutionsNote(menu: MainMenu.PlaceOf("File", MenuTitles.RecentSolutions),
+                os: OperatingSystem.IsWindows() ? "windows" : OperatingSystem.IsMacOS() ? "mac" : "other")));
+
     public static readonly ToggleSetting ReopenProjectsOnStartup = new(s => s.ReopenProjectsOnStartup, (s, v) => s with { ReopenProjectsOnStartup = v },
-        new(D.GeneralPage, SettingsWords.ReopenProjectsOnStartupLabel, SettingsWords.ReopenProjectsOnStartupWords));
+        new(D.GeneralPage, SettingsWords.ReopenProjectsOnStartupLabel, SettingsWords.ReopenProjectsOnStartupWords)
+        {
+            When = new(s => s.KeepRecentSolutions, SettingsWords.RecentSolutionsUnkept),
+        });
+
+    public static readonly ToggleSetting ShowReadmeOnOpen = new(s => s.ShowReadmeOnOpen, (s, v) => s with { ShowReadmeOnOpen = v },
+        new(D.GeneralPage, SettingsWords.ShowReadmeOnOpenLabel, SettingsWords.ShowReadmeOnOpenWords, SettingsWords.ShowReadmeOnOpenNote));
 
     public static readonly ChoiceSetting<OpenProjectIn> OpenProjectIn = new(s => s.OpenProjectIn, (s, v) => s with { OpenProjectIn = v }, D.OpenProjectChoices);
 
@@ -161,6 +175,10 @@ public static class Declared
     public static readonly ToggleSetting CheckForUpdates = new(s => s.CheckForUpdates, (s, v) => s with { CheckForUpdates = v },
         new(D.GeneralPage, SettingsWords.CheckForUpdatesLabel, SettingsWords.CheckForUpdatesWords,
             SettingsWords.CheckForUpdatesNote));
+
+    public static readonly ToggleSetting GetPreviewReleases = new(s => s.GetsPreviews(Product.Version), (s, v) => s with { GetPreviewReleases = v },
+        new(D.GeneralPage, SettingsWords.GetPreviewReleasesLabel, SettingsWords.GetPreviewReleasesWords, SettingsWords.GetPreviewReleasesNote),
+        follows: (s => s.GetPreviewReleases is not null, s => s with { GetPreviewReleases = null }));
 
     public static readonly ChoiceSetting<DiscordShown> DiscordShows = new(s => s.DiscordShows, (s, v) => s with { DiscordShows = v },
         Named<DiscordShown>(D.DiscordChoices));
@@ -224,6 +242,15 @@ public static class Declared
     public static readonly ToggleSetting ShowWhitespaces = new(s => s.ShowWhitespaces, (s, v) => s with { ShowWhitespaces = v },
         new(D.EditorPage, SettingsWords.ShowWhitespacesLabel, SettingsWords.ShowWhitespacesWords));
 
+    public static readonly ToggleSetting StickyLines = new(s => s.StickyLines, (s, v) => s with { StickyLines = v },
+        new(D.EditorPage, SettingsWords.StickyLinesLabel, SettingsWords.StickyLinesWords, SettingsWords.StickyLinesNote));
+
+    public static readonly NumberSetting StickyLineCount = new(s => s.StickyLineCount, (s, v) => s with { StickyLineCount = (int)v }, 1, Editor.CodeEditor.MostStickyLines, 1,
+        new(D.EditorPage, SettingsWords.StickyLineCountLabel, SettingsWords.StickyLineCountWords, SettingsWords.StickyLineCountNote)
+        {
+            When = new(s => s.StickyLines, SettingsWords.StickyLinesOff),
+        });
+
     public static readonly ChoiceSetting<Editor.GuideStyle> IndentGuides = new(s => s.IndentGuides, (s, v) => s with { IndentGuides = v },
         [(Editor.GuideStyle.Off, SettingsWords.GuidesOff), (Editor.GuideStyle.Plain, SettingsWords.GuidesPlain),
             (Editor.GuideStyle.Levels, SettingsWords.GuidesLevels)],
@@ -238,6 +265,14 @@ public static class Declared
             When = new(s => s.ShowRuler, SettingsWords.ShowRulerOff),
             Over = new(["max_line_length"]),
         }, SettingsWords.UnitColumns);
+
+    public static readonly ToggleSetting ShowCodeMap = new(s => s.ShowCodeMap, (s, v) => s with { ShowCodeMap = v },
+        new(D.EditorPage, SettingsWords.ShowCodeMapLabel, SettingsWords.ShowCodeMapWords, SettingsWords.ShowCodeMapNote));
+
+    public static readonly NumberSetting CodeMapWidth = new(s => s.CodeMapWidth, (s, v) => s with { CodeMapWidth = v },
+        Passenger.Editor.CodeEditor.LeastCodeMapWidth, Passenger.Editor.CodeEditor.MostCodeMapWidth, 10,
+        new(D.EditorPage, SettingsWords.CodeMapWidthLabel, SettingsWords.CodeMapWidthWords) { When = new(s => s.ShowCodeMap, SettingsWords.CodeMapOff) },
+        SettingsWords.UnitPixels);
 
     public static readonly ToggleSetting RainbowBraces = new(s => s.RainbowBraces, (s, v) => s with { RainbowBraces = v },
         new(D.EditorPage, SettingsWords.RainbowBracesLabel, SettingsWords.RainbowBracesWords));
@@ -268,6 +303,10 @@ public static class Declared
         new(D.TypingPage, SettingsWords.TabStepsOverClosersLabel, SettingsWords.TabStepsOverClosersWords,
             SettingsWords.TabStepsOverClosersNote));
 
+    public static readonly ToggleSetting IndentPasted = new(s => s.IndentPasted, (s, v) => s with { IndentPasted = v },
+        new(D.TypingPage, SettingsWords.IndentPastedLabel, SettingsWords.IndentPastedWords,
+            SettingsWords.IndentPastedNote(Editor.EditorActionTitles.PasteAsPlainText)));
+
     public static readonly ToggleSetting CompletionParentheses = new(s => s.CompletionParentheses, (s, v) => s with { CompletionParentheses = v },
         new(D.TypingPage, SettingsWords.CompletionParenthesesLabel, SettingsWords.CompletionParenthesesWords,
             SettingsWords.CompletionParenthesesNote(KeyWords.Of(Avalonia.Input.Key.Enter), KeyWords.Of(Avalonia.Input.Key.Tab))));
@@ -288,6 +327,9 @@ public static class Declared
 
     public static readonly ToggleSetting TypeHints = new(s => s.TypeHints, (s, v) => s with { TypeHints = v },
         new(D.AnalysisPage, SettingsWords.TypeHintsLabel, SettingsWords.TypeHintsWords));
+
+    public static readonly ToggleSetting InterceptorHints = new(s => s.InterceptorHints, (s, v) => s with { InterceptorHints = v },
+        new(D.AnalysisPage, SettingsWords.InterceptorHintsLabel, SettingsWords.InterceptorHintsWords));
 
     public static readonly ToggleSetting Signposts = new(s => s.Signposts, (s, v) => s with { Signposts = v },
         new(D.AnalysisPage, SettingsWords.SignpostsLabel, SettingsWords.SignpostsWords,
@@ -329,8 +371,8 @@ public static class Declared
         { When = ComplexityShown }, refused: YellowAboveRed);
 
     /// <summary>Why complexity's yellow cannot begin where it does: above where red begins, which leaves no score yellow.</summary>
-    private static string? YellowAboveRed(AppSettings s) => s.SignpostComplexityYellowFrom > s.SignpostComplexityRedFrom
-        ? string.Create(CultureInfo.InvariantCulture, $"would have yellow from {s.SignpostComplexityYellowFrom}, above red from {s.SignpostComplexityRedFrom}")
+    private static Words? YellowAboveRed(AppSettings s) => s.SignpostComplexityYellowFrom > s.SignpostComplexityRedFrom
+        ? SettingsWords.ComplexityYellowAboveRed(s.SignpostComplexityYellowFrom, s.SignpostComplexityRedFrom)
         : null;
 
     public static readonly ToggleSetting FoldFileHeader = new(s => s.FoldFileHeader, (s, v) => s with { FoldFileHeader = v },
@@ -560,7 +602,14 @@ public static class Declared
             SettingsWords.FilledFolderIconsNote) { When = new(s => s.PlainFolderIcons, SettingsWords.PlainFolderIconsOff) });
 
     public static readonly ProgramSetting TerminalShell = new(s => s.TerminalShell, (s, v) => s with { TerminalShell = v },
-        () => Passenger.Terminal.TerminalSession.DefaultShell().App, new(D.TerminalPage, SettingsWords.TerminalShellLabel, SettingsWords.TerminalShellWords));
+        () => Passenger.Terminal.TerminalSession.DefaultShell().App, new(D.TerminalPage, SettingsWords.TerminalShellLabel, SettingsWords.TerminalShellWords,
+            SettingsWords.TerminalShellNote), ShellDescribedAsync, offered: () => Passenger.Terminal.InstalledShells.FindAsync());
+
+    /// <summary>What a shell's line starts, said under its row as Godot's and Unity's rows say theirs: that its program is not
+    /// there where it is not, else nothing; found off the window's thread, as a name is looked for on the PATH.</summary>
+    private static Task<Words> ShellDescribedAsync(string? line) => BackgroundWork.Run(() =>
+        line is not null && Run.CommandLine.Split(line) is [var program, ..] && (Path.IsPathRooted(program) ? !Programs.Runs(program) : Programs.Command(program) is null)
+            ? SettingsWords.ShellNotThere(Words.Verbatim(program)) : Words.Verbatim(string.Empty));
 
     public static readonly FontSetting TerminalFontFamily = new(nameof(AppSettings.TerminalFontFamily), s => s.TerminalFontFamily, (s, v) => s with { TerminalFontFamily = v },
         SettingsWords.SameAsEditor, FontChoices.Code, new(D.TerminalPage, SettingsWords.TerminalFontFamilyLabel, SettingsWords.TerminalFontFamilyWords));
@@ -591,6 +640,9 @@ public static class Declared
     public static readonly ToggleSetting DiffSoftWrap = new(s => s.DiffSoftWrap, (s, v) => s with { DiffSoftWrap = v },
         new(D.VersionControlPage, SettingsWords.DiffSoftWrapLabel, SettingsWords.DiffSoftWrapWords, SettingsWords.DiffSoftWrapNote));
 
+    public static readonly ToggleSetting ShowChangedLines = new(s => s.ShowChangedLines, (s, v) => s with { ShowChangedLines = v },
+        new(D.VersionControlPage, SettingsWords.ShowChangedLinesLabel, SettingsWords.ShowChangedLinesWords, SettingsWords.ShowChangedLinesNote));
+
     public static readonly ChoiceSetting<CheckoutChanges> ChangesAtCheckout = new(s => s.ChangesAtCheckout, (s, v) => s with { ChangesAtCheckout = v },
         [(CheckoutChanges.Ask, SettingsWords.ChangesAtCheckoutAskChoice), (CheckoutChanges.Bring, SettingsWords.ChangesAtCheckoutBringChoice), (CheckoutChanges.StashAndReturn, SettingsWords.ChangesAtCheckoutStashAndReturnChoice),
             (CheckoutChanges.Stash, SettingsWords.ChangesAtCheckoutStashChoice)],
@@ -598,10 +650,18 @@ public static class Declared
             SettingsWords.ChangesAtCheckoutWords,
             SettingsWords.ChangesAtCheckoutNote));
 
+    public static readonly ToggleSetting KeepLocalHistory = new(s => s.KeepLocalHistory, (s, v) => s with { KeepLocalHistory = v },
+        new(D.VersionControlPage, SettingsWords.KeepLocalHistoryLabel, SettingsWords.KeepLocalHistoryWords,
+            SettingsWords.KeepLocalHistoryNote(MainMenu.PlaceOf("File", MenuTitles.LocalHistory))));
+
+
     public static readonly ChoiceSetting<BuildResultsMode> ShowBuildResults = new(s => s.ShowBuildResults, (s, v) => s with { ShowBuildResults = v },
         Named<BuildResultsMode>(D.BuildResultsChoices),
         new(D.BuildPage, SettingsWords.ShowBuildResultsLabel,
             SettingsWords.ShowBuildResultsWords));
+
+    public static readonly ToggleSetting AnalyzeForAot = new(s => s.AnalyzeForAot, (s, v) => s with { AnalyzeForAot = v },
+        new(D.BuildPage, SettingsWords.AnalyzeForAotLabel, SettingsWords.AnalyzeForAotWords, SettingsWords.AnalyzeForAotNote));
 
     public static readonly ToggleSetting AskBeforeRerun = new(s => s.AskBeforeRerun, (s, v) => s with { AskBeforeRerun = v },
         new(D.RunPage, SettingsWords.AskBeforeRerunLabel,
@@ -660,10 +720,10 @@ public static class Declared
         }, refused: UnreachedSymbolServer);
 
     /// <summary>Why a symbol server listed will not do: one that is neither HTTPS nor http on this machine.</summary>
-    private static string? UnreachedSymbolServer(AppSettings s) =>
+    private static Words? UnreachedSymbolServer(AppSettings s) =>
         s.SymbolServerAddresses.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
             .FirstOrDefault(a => SymbolKey.Server(a) is null) is { } insecure
-            ? $"lists {insecure}, which is no HTTPS address" : null;
+            ? SettingsWords.SymbolServerNotHttps(Words.Code(insecure)) : null;
 
     public static readonly ToggleSetting ShowElapsedAtStops = new(s => s.ShowElapsedAtStops, (s, v) => s with { ShowElapsedAtStops = v },
         new(D.DebuggerPage, SettingsWords.ShowElapsedAtStopsLabel,
@@ -682,19 +742,15 @@ public static class Declared
         new(D.HotReloadPage, SettingsWords.HotReloadLabel, SettingsWords.HotReloadWords));
 
     public static readonly ToggleSetting HotReloadOnSave = new(s => s.HotReloadOnSave, (s, v) => s with { HotReloadOnSave = v },
-        new(D.HotReloadPage, SettingsWords.HotReloadOnSaveLabel, SettingsWords.HotReloadOnSaveWords));
-
-    public static readonly ToggleSetting XamlHotReloadOnSave = new(s => s.XamlHotReloadOnSave, (s, v) => s with { XamlHotReloadOnSave = v },
-        new(D.HotReloadPage, SettingsWords.XamlHotReloadOnSaveLabel,
-            SettingsWords.XamlHotReloadOnSaveWords));
+        new(D.HotReloadPage, SettingsWords.HotReloadOnSaveLabel, SettingsWords.HotReloadOnSaveWords, SettingsWords.HotReloadOnSaveNote));
 
     public static readonly ToggleSetting RestartOnRudeEdit = new(s => s.RestartOnRudeEdit, (s, v) => s with { RestartOnRudeEdit = v },
         new(D.HotReloadPage, SettingsWords.RestartOnRudeEditLabel, SettingsWords.RestartOnRudeEditWords));
 
     /// <summary>Whether a repository's tests run continuously (<see cref="Testing.ContinuousTests"/>): off until the person says,
-    /// asked the first time they run tests in it.</summary>
+    /// asked over the results of the first tests they run in it.</summary>
     public static readonly FirstTimeQuestion ContinuousTesting = new("continuousTesting", QuestionScope.Repository,
-        SettingsWords.ContinuousTestingTitle, SettingsWords.ContinuousTestingAsked(SettingsDialog.PlaceOf(SettingsDialog.TestsPage)), SettingsWords.TurnOn, SettingsWords.NotNow)
+        SettingsWords.ContinuousTestingAsked, SettingsWords.ContinuousTestingYes, SettingsWords.NotNow)
     {
         Default = false,
         Row = new(D.TestsPage, SettingsWords.ContinuousTestingLabel, SettingsWords.ContinuousTestingWords,
@@ -738,6 +794,11 @@ public static class Declared
     public static readonly ToggleSetting GodotSelectionFollows = new(s => s.GodotSelectionFollows, (s, v) => s with { GodotSelectionFollows = v },
         new(D.GodotPage, SettingsWords.GodotSelectionFollowsLabel, SettingsWords.GodotSelectionFollowsWords,
             SettingsWords.GodotSelectionFollowsNote));
+
+    public static readonly ProgramSetting UnityEditor = new(s => s.UnityEditor, (s, v) => s with { UnityEditor = v },
+        () => Unity.UnityEditorChoice.Found(null) is { } found ? Words.Verbatim(found.Executable) : SettingsWords.NotFound,
+        new(D.UnityPage, SettingsWords.UnityEditorLabel, SettingsWords.UnityEditorWords, SettingsWords.UnityEditorNote(SupportedVersions.Unity.Least)),
+        Unity.UnityEditorChoice.DescribedAsync);
 
     public static readonly ChoiceSetting<RuntimeChoice> WebRuntime = new(s => s.WebRuntime, (s, v) => s with { WebRuntime = v },
         [(RuntimeChoice.FromLockfile, SettingsWords.WebRuntimeFromLockfileChoice), (RuntimeChoice.Node, SettingsWords.WebRuntimeNodeChoice), (RuntimeChoice.Bun, SettingsWords.WebRuntimeBunChoice), (RuntimeChoice.Deno, SettingsWords.WebRuntimeDenoChoice)],
@@ -784,36 +845,30 @@ public static class Declared
 
     public static readonly ChoiceSetting<Passenger.Editor.KeymapPreset> Keymap = new(s => s.Keymap, (s, v) => s with { Keymap = v });
 
-    /// <summary>Whether a save tidies C# files, asked at the person's first save of one in a repository: Reformat on save,
-    /// Optimize imports on save and a final line break, each as its box says, one an .editorconfig decides left to it.</summary>
+    /// <summary>Whether a save reformats C# files, asked as the person first reformats a whole one in a repository by hand.</summary>
     public static readonly FirstTimeQuestion SaveFormatting = new("saveFormatting", QuestionScope.Repository,
-        SettingsWords.SaveFormattingTitle, SettingsWords.SaveFormattingAsked(SettingsDialog.PlaceOf(SettingsDialog.SavingPage)), SettingsWords.TurnOn, SettingsWords.NotNow)
+        SettingsWords.SaveFormattingAsked, SettingsWords.SaveFormattingYes, SettingsWords.NotNow)
     {
-        Settings = [ReformatOnSave, OptimizeImportsOnSave, EnsureFinalLineBreak],
+        Setting = ReformatOnSave,
     };
 
-    /// <summary>Whether Run runs with Hot Reload, asked at the person's first Run or Debug in a repository of a program Hot
-    /// Reload reaches.</summary>
+    /// <summary>Whether Run runs with Hot Reload, asked as the person first saves, in a repository, C# that a program running
+    /// without it runs.</summary>
     public static readonly FirstTimeQuestion RunWithHotReload = new("hotReload", QuestionScope.Repository,
-        SettingsWords.RunWithHotReloadTitle, SettingsWords.RunWithHotReloadAsked(SettingsDialog.PlaceOf(SettingsDialog.HotReloadPage)),
+        SettingsWords.RunWithHotReloadAsked,
         SettingsWords.RunWithHotReloadYes, SettingsWords.NotNow)
     {
-        Settings = [HotReload],
+        Setting = HotReload,
     };
-
-    /// <summary>Whether to sign commits, asked once at the person's first commit that git's config signs nothing of, its words
-    /// naming the key found and the git configs Commit Signing… may set, which its Set Up… opens on that key.</summary>
-    public static readonly FirstTimeQuestion CommitSigning = new("commitSigning", QuestionScope.State,
-        SettingsWords.CommitSigningTitle, SettingsWords.CommitSigningAsked, SettingsWords.CommitSigningYes, SettingsWords.NotNow);
 
     /// <summary>Whether Passenger is Godot's script editor, asked once as the first Godot project opens, its words naming the
     /// Godot found and the settings file it writes, which Write Settings writes (as Make Passenger Godot's Script Editor…
     /// does later).</summary>
     public static readonly FirstTimeQuestion GodotScriptEditor = new("godotScriptEditor", QuestionScope.State,
-        SettingsWords.GodotScriptEditorTitle, SettingsWords.GodotScriptEditorAsked, SettingsWords.GodotScriptEditorYes, SettingsWords.NotNow);
+        SettingsWords.GodotScriptEditorAsked, SettingsWords.GodotScriptEditorYes, SettingsWords.NotNow) { Later = AppActions.GodotScriptEditor };
 
     /// <summary>Every first-time question.</summary>
-    public static IReadOnlyList<FirstTimeQuestion> Questions { get; } = [ContinuousTesting, SaveFormatting, RunWithHotReload, CommitSigning, GodotScriptEditor];
+    public static IReadOnlyList<FirstTimeQuestion> Questions { get; } = [ContinuousTesting, SaveFormatting, RunWithHotReload, GodotScriptEditor];
 
     /// <summary>The keys XAML's layout is said over by: the XML formatter's (<c>xml_</c>, read under <c>resharper_xml_</c>
     /// too), and any <paramref name="more"/> after it.</summary>

@@ -9,7 +9,99 @@ namespace Passenger.Debugger.ExpressionEvaluator.Compiler;
 internal sealed record DelegateMaterializerAssembly(string AssemblyName, Guid ModuleVersionId, string TypeName, string MethodName, byte[] Assembly);
 internal static class DelegateMaterializerCompiler
 {
-    public static DelegateMaterializerAssembly Compile(IEnumerable<MetadataReference> references)
+    /// <summary>Each evaluation's code in a collectible load context of its own, which finds what it names beside the code it stands
+    /// in, and is unloaded as the evaluation ends.</summary>
+    private const string OwnLoadContext = """
+		private sealed class DelegateAssemblyLoadContext : System.Runtime.Loader.AssemblyLoadContext
+		{
+			private readonly System.Runtime.Loader.AssemblyLoadContext? _context;
+
+			public DelegateAssemblyLoadContext(System.Reflection.Assembly contextAssembly)
+				: base("Passenger.Evaluation." + System.Guid.NewGuid().ToString("N"), isCollectible: true)
+			{
+				_context = System.Runtime.Loader.AssemblyLoadContext.GetLoadContext(contextAssembly);
+			}
+
+			protected override System.Reflection.Assembly? Load(System.Reflection.AssemblyName requested)
+			{
+				if (_context != null)
+				{
+					foreach (var candidate in _context.Assemblies)
+					{
+						if (System.Reflection.AssemblyName.ReferenceMatchesDefinition(candidate.GetName(), requested)) return candidate;
+					}
+				}
+				foreach (var candidate in System.Runtime.Loader.AssemblyLoadContext.Default.Assemblies)
+				{
+					if (System.Reflection.AssemblyName.ReferenceMatchesDefinition(candidate.GetName(), requested)) return candidate;
+				}
+				return null;
+			}
+		}
+
+		private sealed record DelegateAssemblySession(DelegateAssemblyLoadContext LoadContext, System.Reflection.Assembly Assembly);
+
+		public static int Begin(byte[] assembly, string contextModuleVersionId)
+		{
+			var loadContext = new DelegateAssemblyLoadContext(FindModule(contextModuleVersionId).Assembly);
+			System.Reflection.Assembly loaded;
+			using (var stream = new System.IO.MemoryStream(assembly, writable: false)) loaded = loadContext.LoadFromStream(stream);
+			lock (DelegateAssemblySessionLock)
+			{
+				var sessionId = ++NextSessionId;
+				DelegateAssemblySessions.Add(sessionId, new DelegateAssemblySession(loadContext, loaded));
+				return sessionId;
+			}
+		}
+
+		public static void End(int sessionId)
+		{
+			DelegateAssemblySession? session;
+			lock (DelegateAssemblySessionLock)
+			{
+				if (!DelegateAssemblySessions.Remove(sessionId, out session)) return;
+			}
+			session.LoadContext.Unload();
+		}
+		""";
+
+    /// <summary>A type looked for first among the assemblies of the load context the code stands in.</summary>
+    private const string ContextFirst = """
+			var loadContext = System.Runtime.Loader.AssemblyLoadContext.GetLoadContext(contextAssembly);
+			if (loadContext != null)
+			{
+				foreach (var candidate in loadContext.Assemblies)
+				{
+					if (System.Reflection.AssemblyName.ReferenceMatchesDefinition(candidate.GetName(), requested)) return candidate;
+				}
+			}
+		""";
+
+    /// <summary>Each evaluation's code loaded for good, in a program whose runtime has no load contexts to unload.</summary>
+    private const string KeptLoaded = """
+		private sealed class DelegateAssemblySession(System.Reflection.Assembly assembly)
+		{
+			public System.Reflection.Assembly Assembly => assembly;
+		}
+
+		public static int Begin(byte[] assembly, string contextModuleVersionId)
+		{
+			var loaded = System.Reflection.Assembly.Load(assembly);
+			lock (DelegateAssemblySessionLock)
+			{
+				var sessionId = ++NextSessionId;
+				DelegateAssemblySessions.Add(sessionId, new DelegateAssemblySession(loaded));
+				return sessionId;
+			}
+		}
+
+		public static void End(int sessionId)
+		{
+			lock (DelegateAssemblySessionLock) DelegateAssemblySessions.Remove(sessionId);
+		}
+		""";
+
+    public static DelegateMaterializerAssembly Compile(IEnumerable<MetadataReference> references, bool loadContexts)
     {
         string id = Guid.NewGuid().ToString("N");
         string assemblyName = $"Passenger.DelegateMaterializer.{id}";
@@ -17,34 +109,8 @@ internal static class DelegateMaterializerCompiler
         string source = $$"""
 			public static class {{typeName}}
 			{
-				private sealed class DelegateAssemblyLoadContext : System.Runtime.Loader.AssemblyLoadContext
-				{
-					private readonly System.Runtime.Loader.AssemblyLoadContext? _context;
+				{{(loadContexts ? OwnLoadContext : KeptLoaded)}}
 
-					public DelegateAssemblyLoadContext(System.Reflection.Assembly contextAssembly)
-						: base("Passenger.Evaluation." + System.Guid.NewGuid().ToString("N"), isCollectible: true)
-					{
-						_context = System.Runtime.Loader.AssemblyLoadContext.GetLoadContext(contextAssembly);
-					}
-
-					protected override System.Reflection.Assembly? Load(System.Reflection.AssemblyName requested)
-					{
-						if (_context != null)
-						{
-							foreach (var candidate in _context.Assemblies)
-							{
-								if (System.Reflection.AssemblyName.ReferenceMatchesDefinition(candidate.GetName(), requested)) return candidate;
-							}
-						}
-						foreach (var candidate in System.Runtime.Loader.AssemblyLoadContext.Default.Assemblies)
-						{
-							if (System.Reflection.AssemblyName.ReferenceMatchesDefinition(candidate.GetName(), requested)) return candidate;
-						}
-						return null;
-					}
-				}
-
-				private sealed record DelegateAssemblySession(DelegateAssemblyLoadContext LoadContext, System.Reflection.Assembly Assembly);
 				private static readonly object DelegateAssemblySessionLock = new();
 				private static readonly System.Collections.Generic.Dictionary<int, DelegateAssemblySession> DelegateAssemblySessions = new();
 				private static int NextSessionId;
@@ -66,14 +132,7 @@ internal static class DelegateMaterializerCompiler
 					System.Reflection.AssemblyName requested,
 					System.Reflection.Assembly contextAssembly)
 				{
-					var loadContext = System.Runtime.Loader.AssemblyLoadContext.GetLoadContext(contextAssembly);
-					if (loadContext != null)
-					{
-						foreach (var candidate in loadContext.Assemblies)
-						{
-							if (System.Reflection.AssemblyName.ReferenceMatchesDefinition(candidate.GetName(), requested)) return candidate;
-						}
-					}
+					{{(loadContexts ? ContextFirst : string.Empty)}}
 					foreach (var candidate in System.AppDomain.CurrentDomain.GetAssemblies())
 					{
 						if (System.Reflection.AssemblyName.ReferenceMatchesDefinition(candidate.GetName(), requested)) return candidate;
@@ -94,29 +153,6 @@ internal static class DelegateMaterializerCompiler
 				private static DelegateAssemblySession GetSession(int sessionId)
 				{
 					lock (DelegateAssemblySessionLock) return DelegateAssemblySessions[sessionId];
-				}
-
-				public static int Begin(byte[] assembly, string contextModuleVersionId)
-				{
-					var loadContext = new DelegateAssemblyLoadContext(FindModule(contextModuleVersionId).Assembly);
-					System.Reflection.Assembly loaded;
-					using (var stream = new System.IO.MemoryStream(assembly, writable: false)) loaded = loadContext.LoadFromStream(stream);
-					lock (DelegateAssemblySessionLock)
-					{
-						var sessionId = ++NextSessionId;
-						DelegateAssemblySessions.Add(sessionId, new DelegateAssemblySession(loadContext, loaded));
-						return sessionId;
-					}
-				}
-
-				public static void End(int sessionId)
-				{
-					DelegateAssemblySession? session;
-					lock (DelegateAssemblySessionLock)
-					{
-						if (!DelegateAssemblySessions.Remove(sessionId, out session)) return;
-					}
-					session.LoadContext.Unload();
 				}
 
 				public static object CreateObject(int sessionId, int constructorToken)

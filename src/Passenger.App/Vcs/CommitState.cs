@@ -27,16 +27,28 @@ public sealed record CommitState : IStateDocument<CommitState>
     public bool GroupsByDirectory { get; init; }
 
     /// <summary>The messages committed from the Commit window, newest first, each once, by the repository's top folder.</summary>
+    [KeptPath]
     public Dictionary<string, List<string>> Messages { get; init; } = [];
 
     /// <summary>The files unticked in the Commit window, each whole or some of its changes, by the repository's top folder:
     /// left out of its commits until ticked again, or until their changes are gone for good (<see cref="HeldBack"/>).</summary>
+    [KeptPath]
     public Dictionary<string, List<HeldFile>> Held { get; init; } = [];
 
     /// <summary>The stashes a checkout made that are unstashed as the branch they were made on is checked out again.</summary>
     public List<ReturningStash> Returning { get; init; } = [];
 
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned];
+
+    /// <summary>By repository: its messages, the person's first, and the files held back by path.</summary>
+    public static CommitState Joined(CommitState own, CommitState shared, CommitState last, Joining joining) => Joining.Whole(own, shared, last) with
+    {
+        Messages = own.Messages.Keys.Union(shared.Messages.Keys).ToDictionary(r => r, r => Joining.Members(Of(own.Messages, r), Of(shared.Messages, r), Of(last.Messages, r))),
+        Held = own.Held.Keys.Union(shared.Held.Keys).ToDictionary(r => r, r => Joining.Entries(Of(own.Held, r), Of(shared.Held, r), Of(last.Held, r), f => f.Path, StringComparer.Ordinal)),
+        Returning = Joining.Entries(own.Returning, shared.Returning, last.Returning, r => r),
+    };
+
+    private static List<T> Of<T>(Dictionary<string, List<T>> kept, string repository) => kept.GetValueOrDefault(repository) ?? [];
 
     public CommitState Clamped() => this with
     {
@@ -54,7 +66,7 @@ public sealed record CommitState : IStateDocument<CommitState>
 
 /// <summary>A stash a checkout made of the changes on <paramref name="Branch"/> in the repository whose top is
 /// <paramref name="Repository"/>, by its commit, to unstash as that branch is checked out again.</summary>
-public sealed record ReturningStash(string Repository, string Branch, string Stash);
+public sealed record ReturningStash([property: KeptPath] string Repository, string Branch, string Stash);
 
 /// <summary>A file held back from the Commit window's commits, by its path from the repository's top as git names it: whole,
 /// or only the changes of it whose hashes are <paramref name="Changes"/> (<see cref="HeldBack.ChangesOf"/>), each held while

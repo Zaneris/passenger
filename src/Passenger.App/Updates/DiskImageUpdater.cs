@@ -22,6 +22,9 @@ public sealed partial class DiskImageUpdater : InPlaceUpdater
     /// <summary>The app made ready, named so LaunchServices never takes it for an app to open until it is in place.</summary>
     private const string ReadyApp = "Passenger.update";
 
+    /// <summary>The app while a patch makes it, which no start takes for one made ready.</summary>
+    private const string MakingApp = "Passenger.making";
+
     private const string Sums = ReleaseSums.Name;
 
     private static readonly TimeSpan ToolLimit = TimeSpan.FromMinutes(10);
@@ -140,6 +143,10 @@ public sealed partial class DiskImageUpdater : InPlaceUpdater
             }
         }
         Directory.CreateDirectory(folder);
+        if (await PatchedAsync(release, package.Download, folder, progress, (files, patch) => MakeAsync(files, patch, folder, app, identifier, team, cancel), cancel).ConfigureAwait(false))
+        {
+            return new UpdateOutcome.Ready($"Passenger {release.Version} made ready at {app} from its patch: every file is the release's, and the app's signature holds{Signed(team)}");
+        }
         string opened = Path.Combine(Directory.CreateDirectory(ImageFolder, OwnerOnly).FullName, release.Version);
         Directory.CreateDirectory(opened);
         (string saved, string expected) = await DownloadCheckedAsync(package, opened, progress, cancel).ConfigureAwait(false);
@@ -149,6 +156,22 @@ public sealed partial class DiskImageUpdater : InPlaceUpdater
         RemoveEmpty(ImageFolder);
         await CheckAsync(app, identifier, release.Version, team, cancel).ConfigureAwait(false);
         return new UpdateOutcome.Ready($"Passenger {release.Version} downloaded to {app}: {package.Download.Name}'s SHA-256 is {Sums}' {expected}, and the app's signature holds{Signed(team)}");
+    }
+
+    /// <summary>The app made of the installed one and a patch, checked as one downloaded whole is, then made ready in one step.</summary>
+    private async Task MakeAsync(ReleasedFiles files, string patch, string folder, string app, string identifier, string? team, CancellationToken cancel)
+    {
+        string making = Path.Combine(folder, MakingApp);
+        try
+        {
+            PatchedRelease.InFolder(patch, files, Running, Bundle, making, cancel);
+            await CheckAsync(making, identifier, files.Version, team, cancel).ConfigureAwait(false);
+            Directory.Move(making, app);
+        }
+        finally
+        {
+            Remove(making);
+        }
     }
 
     protected override string Staged(string version) => Path.Combine(Staging, version, ReadyApp);

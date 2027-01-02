@@ -45,6 +45,8 @@ public sealed class FileNestingTests : IDisposable
         Write("Shop/Forms/Form1.cs", "namespace Shop.Forms;\n\npublic partial class Form1\n{\n}\n");
         Write("Shop/Forms/Form1.Designer.cs", "namespace Shop.Forms;\n\npublic partial class Form1\n{\n}\n");
         Write("Shop/Forms/Form1.resx", "<root />\n");
+        Write("Shop/Forms/Form1.de.resx", "<root />\n");
+        Write("Shop/Forms/Form1.pt-BR.resx", "<root />\n");
         Write("Shop/Properties/Resources.resx", "<root />\n");
         Write("Shop/Properties/Resources.Designer.cs", "namespace Shop.Properties;\n");
         Directory.CreateDirectory(Path.Combine(folder, "Shop", "Archive"));
@@ -83,6 +85,8 @@ public sealed class FileNestingTests : IDisposable
             ("Pages/Index.cshtml.cs", "Pages/Index.cshtml"),
             ("Forms/Form1.Designer.cs", "Forms/Form1.cs"),
             ("Forms/Form1.resx", "Forms/Form1.cs"),
+            ("Forms/Form1.de.resx", "Forms/Form1.cs"),
+            ("Forms/Form1.pt-BR.resx", "Forms/Form1.cs"),
             ("Properties/Resources.Designer.cs", "Properties/Resources.resx"),
             ("appsettings.Development.json", "appsettings.json"),
         ];
@@ -205,7 +209,7 @@ public sealed class FileNestingTests : IDisposable
         Choose(window, At("Archive"));
         Ui.Run(window, EditorActions.Paste);
         Assert.Empty(Directory.GetFiles(At("Forms")));
-        Assert.Equal(["Form1.Designer.cs", "Form1.cs", "Form1.resx"], Directory.GetFiles(At("Archive")).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        Assert.Equal(["Form1.Designer.cs", "Form1.cs", "Form1.de.resx", "Form1.pt-BR.resx", "Form1.resx"], Directory.GetFiles(At("Archive")).Select(Path.GetFileName).Order(StringComparer.Ordinal));
         Assert.Equal(At("Archive/Form1.cs"), Holder(window, At("Archive/Form1.resx")).Path);
 
         // Deleted, the form takes the files nested under it to the Trash too, as it took them where it moved.
@@ -219,10 +223,10 @@ public sealed class FileNestingTests : IDisposable
         Ui.Press(window, "BACK_SPACE");
         Ui.WaitFor(() => Directory.GetFiles(At("Archive")).Length == 0,
             () => $"Form1.cs to go to the Trash with the files nested under it, where Archive holds [{string.Join(", ", Directory.GetFiles(At("Archive")).Select(Path.GetFileName))}]: {window.Status}");
-        Assert.Equal(["Move Form1.cs to the Trash, with 2 files nested under it?"], questions);
+        Assert.Equal(["Move Form1.cs to the Trash, with 4 files nested under it?"], questions);
         Choose(window, At("Archive"));
         Ui.Run(window, EditorActions.Undo);
-        Ui.WaitFor(() => Directory.GetFiles(At("Archive")).Length == 3, () => $"Undo to bring Form1.cs and its nested files back: {window.Status}");
+        Ui.WaitFor(() => Directory.GetFiles(At("Archive")).Length == 5, () => $"Undo to bring Form1.cs and its nested files back: {window.Status}");
         window.Close();
     }
 

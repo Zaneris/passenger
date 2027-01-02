@@ -80,15 +80,17 @@ internal sealed class GodotShaderMarks(GodotSceneIndex index, Func<string, strin
         GodotShaderChecked result = await checker.CheckAsync(unit, scenes);
         IReadOnlyList<GodotShaderMark> marks = await BackgroundWork.Run(() => unit.MarksIn(null, result.Messages));
         // A check that read no uniform for an error leaves what the last one read standing until one reads them again.
-        if (Show(document, reading, [.. marks.Select(m => new Marker(TextRange.FromBounds(m.Start, Math.Max(m.Start, m.End)), KindOf(m), m.Message))])
+        if (Show(document, reading, [.. marks.Select(m => MarkerOf(m, m.Start, Math.Max(m.Start, m.End)))])
             && (result.Uniforms.Count > 0 || !result.Messages.Any(m => m.Error || m.Note)))
         {
             kept.Uniforms = result.Uniforms.Select(u => GodotShaderUniform.Of(u.Key, u.Value)).ToDictionary(u => u.Name, StringComparer.Ordinal);
         }
     }
 
-    /// <summary>The kind of mark a compile's mark is.</summary>
-    internal static MarkerKind KindOf(GodotShaderMark mark) => mark.Note ? MarkerKind.Info : mark.Error ? MarkerKind.Error : MarkerKind.Warning;
+    /// <summary>A compile's mark as an editor shows it, where its text lies in the file: an error, a warning, or a note of
+    /// Passenger's own.</summary>
+    internal static Marker MarkerOf(GodotShaderMark mark, int start, int end) =>
+        new(TextRange.FromBounds(start, end), mark.Note ? MarkerKind.Info : mark.Error ? MarkerKind.Error : MarkerKind.Warning, mark.Message) { Worded = mark.Said };
 
     /// <summary>What is kept of an open shader: what its last compile that read them read of its uniforms, by name.</summary>
     internal sealed class Shader

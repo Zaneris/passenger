@@ -32,6 +32,14 @@ public interface ILiveTreeSource
     Task<ElementDetails> DetailsAsync(long element);
 }
 
+/// <summary>A source that tells what its elements say (a button's caption, a text), read for the elements asked alone, so a
+/// tree of thousands costs only the rows in sight.</summary>
+public interface ILiveTexts
+{
+    /// <summary>What each element says, a line; one that says nothing left out.</summary>
+    Task<IReadOnlyDictionary<long, string>> TextsAsync(IReadOnlyList<long> elements);
+}
+
 /// <summary>A source whose elements are a game engine's scene's nodes (a Godot game's, a Unity Editor's Play mode): each
 /// chosen in the tree alone, with its properties alone shown, never styles or layout.</summary>
 public interface ILiveScene : ILiveTreeSource;
@@ -145,4 +153,29 @@ public abstract class LiveValueCell
     /// <summary>Shows a property of an element: whether the editor takes the place of the value's text, and whether the note
     /// takes the place of its source.</summary>
     public abstract (bool Edits, bool Notes) Show(long element, PropertyValue value);
+}
+
+/// <summary>A game whose engine's counters the Live Visual Tree says on its line under the buttons and charts (its
+/// monitors): a Godot game's, which it sends each second, a Unity Editor's Play mode's, read each second while the window
+/// shows them. Events on the UI thread.</summary>
+public interface IMonitoredGame : ILiveGame
+{
+    /// <summary>The frames its loop has run, once counted.</summary>
+    long? Frame { get; }
+
+    /// <summary>Its counters in a line of words, as last read; null before.</summary>
+    Words? MonitorsSaid { get; }
+
+    /// <summary>Its counters as last read, as readings a chart takes; none before.</summary>
+    IReadOnlyList<Passenger.Profiler.MetricReading> MonitorReadings { get; }
+
+    /// <summary>Its counters came, about once a second.</summary>
+    event EventHandler? MonitorsChanged;
+
+    /// <summary>What its charts say before its first counters come, and once they have: how they come.</summary>
+    (Words Waiting, Words Coming) MonitorsCome { get; }
+
+    /// <summary>Whether the window shows its counters: a game read only while they show is read from now, or no longer; one
+    /// that sends its own sends them regardless.</summary>
+    void ShowMonitors(bool shown);
 }

@@ -45,11 +45,15 @@ public partial class ManagedDebugger
     }
 
     /// <summary>A field: the name a row shows (an auto-property's by the property's), its offset, kind and type, whether a
-    /// row shows it (none of the compiler's own), its name as declared and its token.</summary>
-    private sealed record RecordedField(string Name, uint Offset, CorElementType Kind, COR_TYPEID Type, bool Shown = true, string? Declared = null, uint Token = 0);
+    /// row shows it (none of the compiler's own), its name as declared, its token and whether it
+    /// is readonly.</summary>
+    private sealed record RecordedField(string Name, uint Offset, CorElementType Kind, COR_TYPEID Type, bool Shown = true, string? Declared = null, uint Token = 0, bool Fixed = false);
 
     /// <summary>A type's field by the name it is declared by; null for none.</summary>
     private static RecordedField? FieldNamed(ObjectLayout layout, string declared) => layout.Fields.LastOrDefault(field => (field.Declared ?? field.Name) == declared);
+
+    /// <summary>A type's field by the first of the names given that it declares one by; null for none.</summary>
+    private static RecordedField? FieldNamed(ObjectLayout layout, string[] declared) => declared.Select(name => FieldNamed(layout, name)).FirstOrDefault(field => field is not null);
 
     /// <summary>Each type read, by its method table's address.</summary>
     private readonly Dictionary<ulong, ObjectLayout?> _layouts = [];
@@ -674,12 +678,12 @@ public partial class ManagedDebugger
             if (element is CorElementType.SZARRAY or CorElementType.ARRAY)
             {
                 CorElementType of = type.TryGetFirstTypeParameter(out ICorDebugType item) is Cor.S_OK && item.TryGetType(out CorElementType kind) is Cor.S_OK ? kind : CorElementType.END;
-                // A value type's elements (an enum's, a struct's) are read by its own layout.
-                ObjectLayout? items = of == CorElementType.VALUETYPE && IdOf(item) is ulong itemTable ? LayoutOf(itemTable) : null;
                 // Where an array's elements lie and their size, as the runtime lays them out, and one of more dimensions its bounds.
-                COR_ARRAY_LAYOUT array = default;
-                bool arrayLaid = (of != CorElementType.VALUETYPE || items is not null) && heap.TryGetArrayLayout(new COR_TYPEID { token1 = table }, out array) is Cor.S_OK
+                bool arrayLaid = heap.TryGetArrayLayout(new COR_TYPEID { token1 = table }, out COR_ARRAY_LAYOUT array) is Cor.S_OK
                     && (element == CorElementType.SZARRAY ? array.numRanks == 1 : array.numRanks >= 1 && array.rankSize == 4);
+                // A struct's elements by the table the layout names: .NET 9 asked an element type's own (a dictionary's Entry) ends the debugger.
+                ObjectLayout? items = arrayLaid && of == CorElementType.VALUETYPE ? LayoutOf(array.componentID.token1) : null;
+                arrayLaid &= of != CorElementType.VALUETYPE || items is not null;
                 layout = arrayLaid
                     ? new ObjectLayout(name, element, [], of, (int)array.elementSize, FirstElement: (int)array.firstElementOffset)
                     {
@@ -772,11 +776,25 @@ public partial class ManagedDebugger
             {
                 continue;
             }
-            string declared = reader.GetString(reader.GetFieldDefinition(MetadataTokens.FieldDefinitionHandle(field.token & 0x00FF_FFFF)).Name);
-            int backing = declared.StartsWith('<') ? declared.IndexOf(">k__BackingField", StringComparison.Ordinal) : -1;
-            string name = backing > 0 ? declared[1..backing] : declared;
-            named.Add(new RecordedField(name, field.offset, field.fieldType, field.id, !declared.StartsWith('<') || backing > 0, declared, (uint)field.token));
+            FieldDefinition definition = reader.GetFieldDefinition(MetadataTokens.FieldDefinitionHandle(field.token & 0x00FF_FFFF));
+            string declared = reader.GetString(definition.Name);
+            string? property = PropertyOf(reader, definition, declared);
+            named.Add(new RecordedField(property ?? declared, field.offset, field.fieldType, field.id, property is not null || !declared.StartsWith('<') && MadeName.Of(declared).Kind is MadeKind.None,
+                declared, (uint)field.token, definition.Attributes.HasFlag(System.Reflection.FieldAttributes.InitOnly)));
         }
         return named;
+    }
+
+    /// <summary>The property a compiler made a field for: C#'s by the field's name, Visual Basic's (<c>_Total</c>) by the
+    /// property of the name after its first sign; null for a field written as one.</summary>
+    private static string? PropertyOf(MetadataReader reader, FieldDefinition field, string declared)
+    {
+        if (declared.StartsWith('<') && declared.IndexOf(">k__BackingField", StringComparison.Ordinal) is > 0 and int end)
+        {
+            return declared[1..end];
+        }
+        return declared.StartsWith('_') && ModuleMetadataReader.HasAttribute(reader, field.GetCustomAttributes(), ModuleMetadataReader.CompilerGenerated)
+            && reader.GetTypeDefinition(field.GetDeclaringType()).GetProperties().Any(property => reader.StringComparer.Equals(reader.GetPropertyDefinition(property).Name, declared[1..]))
+            ? declared[1..] : null;
     }
 }

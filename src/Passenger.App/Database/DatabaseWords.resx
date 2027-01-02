@@ -45,8 +45,8 @@
     <comment>A table's rows (a collection's documents, DynamoDB's items) added and not yet written; {noun} is row, document or item.</comment>
   </data>
   <data name="ChangesPending" xml:space="preserve">
-    <value>{changes} pending</value>
-    <comment>A table's changes not yet written: {changes} lists them (2 rows changed, 1 row deleted).</comment>
+    <value>Not submitted: {changes}</value>
+    <comment>A table's changes not yet written: {changes} lists them (2 rows changed, 1 row deleted); Submit writes them.</comment>
   </data>
   <data name="ChangesWritten" xml:space="preserve">
     <value>{changes} written</value>
@@ -172,6 +172,14 @@
     <value>{connection} is marked production. Write {changes} to {table}?</value>
     <comment>The question before a table's changes are written to a connection marked production; {changes} lists them (2 rows changed, 1 row deleted).</comment>
   </data>
+  <data name="SubmitUnfitAsked" xml:space="preserve">
+    <value>{count, plural, one {{first}} other {# values don't fit their columns. The first: {first}}}. {database} would keep {count, plural, one {it} other {them}} as text, which may break what reads the column.</value>
+    <comment>Asked before a table's changes are submitted to a database that keeps any value in any column (SQLite). {first} is Refusals' UnfitAt: Row 3: Height is a number (REAL), not 'tall'.</comment>
+  </data>
+  <data name="SubmitAnyway" xml:space="preserve">
+    <value>Submit Anyway</value>
+    <comment>A button: submit a table's changes, their values that don't fit too.</comment>
+  </data>
   <data name="Submit" xml:space="preserve">
     <value>Submit</value>
     <comment>The answer that writes a table's changes.</comment>
@@ -182,7 +190,7 @@
   </data>
   <data name="PartlyWritten" xml:space="preserve">
     <value>{failure} Written before it: {written}; {left}.</value>
-    <comment>A submission ended partway, as no transaction held it: {failure} is what ended it, {written} what was written, {left} what still waits (2 rows changed pending).</comment>
+    <comment>A submission ended partway, as no transaction held it: {failure} is what ended it, {written} what was written, {left} what still waits (Not submitted: 2 rows changed).</comment>
   </data>
   <data name="Written" xml:space="preserve">
     <value>{written}.</value>
@@ -191,6 +199,18 @@
   <data name="WrittenNotReadAgain" xml:space="preserve">
     <value>{written}; stopped before the table was read again.</value>
     <comment>A submission's changes written and Stop pressed before the table was read again.</comment>
+  </data>
+  <data name="WrittenNotRead" xml:space="preserve">
+    <value>{written}, but the table could not be read again, so its rows are shown as they were before: {why}</value>
+    <comment>A submission's changes written ({written}: 2 rows changed), where reading the table after it failed; {why} is the database's own reason.</comment>
+  </data>
+  <data name="WriteUnknown" xml:space="preserve">
+    <value>It isn't known whether {several, select, true {the last change was} other {this was}} written, as the connection failed while it was being saved: {why} Read the data again and compare before you write it once more.</value>
+    <comment>A submission, an import or a commit whose answer never came: it may have been written or not. {several} where others before it were written. {why} is the connection's failure, a sentence of its own.</comment>
+  </data>
+  <data name="ReadOnlyAsked" xml:space="preserve">
+    <value>{connection} can still be written to through {held}. Commit or roll back before it becomes read-only?</value>
+    <comment>The question as a connection is marked read-only while a console on it holds a transaction open; {held} is TransactionHeld's words, several joined. The choices are Commit and Rollback.</comment>
   </data>
   <data name="ChangesReverted" xml:space="preserve">
     <value>Changes reverted.</value>
@@ -206,7 +226,27 @@
   </data>
   <data name="StatusWithChanges" xml:space="preserve">
     <value>{said} · {changes}</value>
-    <comment>Over a table tab's rows: the page shown, then its changes not yet written (2 rows changed pending).</comment>
+    <comment>Over a table tab's rows: the page shown, then its changes not yet written (Not submitted: 2 rows changed).</comment>
+  </data>
+  <data name="FilterMode" xml:space="preserve">
+    <value>Filter mode</value>
+    <comment>The table filter's choice of a column and comparison or a SQL condition.</comment>
+  </data>
+  <data name="FilterSimple" xml:space="preserve">
+    <value>Simple</value>
+    <comment>The mode in which a table filter compares one column to a value.</comment>
+  </data>
+  <data name="FilterSql" xml:space="preserve">
+    <value>SQL</value>
+    <comment>The mode in which a table filter takes a SQL condition. Keep the language name SQL.</comment>
+  </data>
+  <data name="FilterCondition" xml:space="preserve">
+    <value>SQL condition without WHERE</value>
+    <comment>The name and placeholder of the SQL filter field on a table. WHERE is a SQL keyword.</comment>
+  </data>
+  <data name="OneReadCondition" xml:space="preserve">
+    <value>Enter a single read-only SQL condition without WHERE.</value>
+    <comment>The table filter cannot take a statement or a condition that could change data. WHERE is a SQL keyword.</comment>
   </data>
   <data name="FilterContains" xml:space="preserve">
     <value>Contains</value>
@@ -260,6 +300,30 @@
     <value>A transaction is open in {console}. Commit it or roll it back before the console closes?</value>
     <comment>The question as a query console with a transaction open closes.</comment>
   </data>
+  <data name="CloseRunningHeldAsked" xml:space="preserve">
+    <value>A statement is still running in {console}, where a transaction is open. Stop it, then commit the transaction or roll it back before the console closes?</value>
+    <comment>The question as a query console closes while a statement runs in it, over a transaction open. The statement is stopped first.</comment>
+  </data>
+  <data name="CloseRunningAsked" xml:space="preserve">
+    <value>A statement is still running in {console}. Stop it and close the console?</value>
+    <comment>The question as a query console closes while a statement that may change data runs in it, each committed as it runs.</comment>
+  </data>
+  <data name="StopAndCommit" xml:space="preserve">
+    <value>Stop and Commit</value>
+    <comment>The answer that stops the statement running in a query console and commits what its transaction holds.</comment>
+  </data>
+  <data name="StopAndRollBack" xml:space="preserve">
+    <value>Stop and Roll Back</value>
+    <comment>The answer that stops the statement running in a query console and rolls its transaction back.</comment>
+  </data>
+  <data name="ConsoleFileGone" xml:space="preserve">
+    <value>{file} is no longer on disk: it was renamed or deleted. Its text, connection and transaction stay in this tab.</value>
+    <comment>The line over a query console's results once another program renamed or deleted its file while a transaction is open in it; Save beside it writes the file again. {file} is the file's name.</comment>
+  </data>
+  <data name="ConsolesCameBack" xml:space="preserve">
+    <value>{count, plural, one {{names} is} other {{names} are}} back from Passenger's own copy: gone from the repository's .passenger</value>
+    <comment>The status bar once a repository was cleaned (git clean -xdf) and DB Deck's query consoles, whose files it deleted, were put back; {names} lists their files.</comment>
+  </data>
   <data name="ChangesNotWritten" xml:space="preserve">
     <value>Database Changes Not Written</value>
     <comment>The title of the question before a window, folder or Passenger closes with tables' changes not written or transactions open.</comment>
@@ -298,6 +362,26 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>as {folder} opens here</value>
     <comment>When changes would be lost, in the question before another folder opens in the window.</comment>
   </data>
+  <data name="WorkUnderWay" xml:space="preserve">
+    <value>Database Work Under Way</value>
+    <comment>The title of the question before a window, folder or Passenger closes while an import, an export or a migration's update of the database runs.</comment>
+  </data>
+  <data name="WorkNamed" xml:space="preserve">
+    <value>{what, select, import {the import} export {the export} other {the database update}}</value>
+    <comment>What is under way, listed in the question before it is stopped: a file's import, an export, a migration's update of the database.</comment>
+  </data>
+  <data name="StatementRunning" xml:space="preserve">
+    <value>the statement running in {console}</value>
+    <comment>What is under way, listed in the question before it is stopped: a statement a query console runs.</comment>
+  </data>
+  <data name="WorkWouldStop" xml:space="preserve">
+    <value>Still under way: {work}. It stops {leaving}. An import or an export then leaves nothing of itself, and an update may leave the database between two migrations.</value>
+    <comment>Asked before the folder is left: {work} lists what is under way (WorkNamed), {leaving} is how it is left (AsWindowCloses and its kin).</comment>
+  </data>
+  <data name="StopAndGoOn" xml:space="preserve">
+    <value>Stop It</value>
+    <comment>The answer that stops the import, export or update under way and leaves the folder.</comment>
+  </data>
   <data name="ShownAsDiagram" xml:space="preserve">
     <value>a database schema's diagram</value>
     <comment>What a schema diagram's tab among the editors is, after its title, to a screen reader.</comment>
@@ -327,6 +411,30 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
 
 {statements}</value>
     <comment>The question before statements that change data run on a connection marked production; {statements} are the statements themselves.</comment>
+  </data>
+  <data name="EveryRowTitle" xml:space="preserve">
+    <value>{deletes, select, true {Delete Every Row} other {Change Every Row}}</value>
+    <comment>The title of the question before a query console's UPDATE or DELETE with no WHERE runs; {deletes} is true where every such statement of the run deletes.</comment>
+  </data>
+  <data name="EveryRow" xml:space="preserve">
+    <value>{deletes, select, true {This deletes} other {This changes}} {rows, plural, one {the only row} other {all # rows}} of {table}, as it has no WHERE.</value>
+    <comment>A statement of a query console that reaches every row of a table, its number of rows known; WHERE is SQL's word.</comment>
+  </data>
+  <data name="EveryRowUncounted" xml:space="preserve">
+    <value>{deletes, select, true {This deletes} other {This changes}} every row of {table}, as it has no WHERE.</value>
+    <comment>As EveryRow, the number of rows not known: in the question, and the tip of the quiet mark under the statement while it is written.</comment>
+  </data>
+  <data name="EveryRowWithin" xml:space="preserve">
+    <value>{said} It runs in the database {database}.</value>
+    <comment>What a statement reaching every row does ({said}: This deletes all 502 rows of Trees, as it has no WHERE.), then the database of its server the query console had chosen; EveryRowAsked's sentence follows.</comment>
+  </data>
+  <data name="EveryRowAsked" xml:space="preserve">
+    <value>{said} Once run, it can't be taken back.</value>
+    <comment>The question before such a statement runs; {said} is EveryRow's or EveryRowUncounted's sentence, or a line of them for each statement.</comment>
+  </data>
+  <data name="NotAgainInConsole" xml:space="preserve">
+    <value>Don't ask again in this console</value>
+    <comment>A question's check box: the answer holds for this query console alone, until it is closed.</comment>
   </data>
   <data name="Run" xml:space="preserve">
     <value>Run</value>
@@ -384,6 +492,10 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>{said} · transaction open: {statements, plural, one {# statement} other {# statements}}, {rows, plural, one {# row} other {# rows}} changed</value>
     <comment>What a console's run came to, then the transaction it holds open in manual commit: how many statements it holds and rows they changed.</comment>
   </data>
+  <data name="EndedInRun" xml:space="preserve">
+    <value>{said} · {by, select, commit {{statements, plural, one {# statement} other {# statements}} committed by the script} rollback {{statements, plural, one {# statement} other {# statements}} rolled back by the script} schema {{statements, plural, one {# statement} other {# statements}} committed: {database} commits with a change of schema, which can't be taken back} prepare {{statements, plural, one {# statement} other {# statements}} prepared, waiting for COMMIT PREPARED} undone {{database} rolled back {statements, plural, one {# statement} other {# statements}}} other {{database} ended the transaction of {statements, plural, one {# statement} other {# statements}} by itself}}</value>
+    <comment>What a console's run in manual commit came to ({said}), then how many of its statements are in no transaction any more, {by} what ended it: a COMMIT or ROLLBACK among the run's statements, a change of schema, PostgreSQL's PREPARE TRANSACTION, the database undoing them all as a statement failed (undone: a deadlock), or the database by itself, not known how. COMMIT PREPARED is SQL's own.</comment>
+  </data>
   <data name="Stopped" xml:space="preserve">
     <value>Stopped.</value>
     <comment>What a console's run or plan, or a table's changes written partway, came to once Stop ended it.</comment>
@@ -439,6 +551,14 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
   <data name="ImportedNew" xml:space="preserve">
     <value>Imported {rows, plural, one {# row} other {# rows}} of {file} into the new table {table}</value>
     <comment>What Import Data came to, into a table it made.</comment>
+  </data>
+  <data name="ImportedLeavingOut" xml:space="preserve">
+    <value>{imported}, {rows, plural, one {# row} other {# rows}} left out</value>
+    <comment>What Import Data came to where it left out the rows holding a value that doesn't fit its column; {imported} is Imported's or ImportedNew's sentence.</comment>
+  </data>
+  <data name="ImportedMixedDates" xml:space="preserve">
+    <value>{said}. Look over the dates in {columns}: the file writes them both day first and month first, so {database} read each as it could</value>
+    <comment>What an import came to, added to its words ({said}: Imported 12 rows of sales.csv into sales) where a column's dates are written in both orders in one file (25.04.2025 and 04.25.2025), so they went to the database as they stand. {columns} names the columns, {database} is the database's product.</comment>
   </data>
   <data name="ImportStopped" xml:space="preserve">
     <value>Import stopped: nothing of {file} was written</value>
@@ -793,6 +913,10 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
 -- {outcome} in {while}</value>
     <comment>One statement's place in a console's output: the statement, then as a SQL comment what it came to and how long it took.</comment>
   </data>
+  <data name="OutputRollsBack" xml:space="preserve">
+    <value>{ran}. Until it is committed, {rollback} takes it back</value>
+    <comment>A statement's place in a console's output (OutputRan's words, {ran}) where it changed rows in manual commit and its transaction is still open; {rollback} is the title of the console's button Roll Back.</comment>
+  </data>
   <data name="OutputFailed" xml:space="preserve">
     <value>{statement}
 -- {outcome}</value>
@@ -806,6 +930,30 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>Manual commit</value>
     <comment>A query console's commit choice: statements wait in a transaction until Commit or Roll Back.</comment>
   </data>
+  <data name="BeginUnheld" xml:space="preserve">
+    <value>A transaction is begun here and not ended. In automatic commit each run is a session of its own, so the transaction would be rolled back as the run ends. In manual commit it stays open until you commit it or roll it back.</value>
+    <comment>The question before a query console in automatic commit runs statements with a BEGIN and no COMMIT or ROLLBACK after it.</comment>
+  </data>
+  <data name="RollbackUnheld" xml:space="preserve">
+    <value>A ROLLBACK here has nothing to take back. In automatic commit each statement is committed as it runs, so what the ones before it change would stay changed. In manual commit it takes them back.</value>
+    <comment>The question before a query console in automatic commit runs statements with a ROLLBACK (SQL's word) and no BEGIN before it.</comment>
+  </data>
+  <data name="ToManualCommit" xml:space="preserve">
+    <value>Go to Manual Commit</value>
+    <comment>The answer that puts a query console in manual commit, where nothing is left to run.</comment>
+  </data>
+  <data name="RunInManualCommit" xml:space="preserve">
+    <value>Run in Manual Commit</value>
+    <comment>The answer that puts a query console in manual commit and runs its statements there.</comment>
+  </data>
+  <data name="RunAsItIs" xml:space="preserve">
+    <value>Run as It Is</value>
+    <comment>The answer that runs a query console's statements in automatic commit all the same.</comment>
+  </data>
+  <data name="NowInManualCommit" xml:space="preserve">
+    <value>In manual commit: the next statement begins a transaction.</value>
+    <comment>On a query console's bar once BEGIN put it in manual commit.</comment>
+  </data>
   <data name="ConsoleConnectionName" xml:space="preserve">
     <value>Connection</value>
     <comment>A query console's connection drop-down, as a screen reader names it.</comment>
@@ -817,6 +965,30 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
   <data name="NoConsoleConnection" xml:space="preserve">
     <value>Choose a connection</value>
     <comment>A query console's connection drop-down while it holds none, its connection removed or no longer found: Run Statement asks which then.</comment>
+  </data>
+  <data name="ConsoleDatabaseName" xml:space="preserve">
+    <value>Database</value>
+    <comment>A query console's database drop-down, as a screen reader names it.</comment>
+  </data>
+  <data name="ConsoleDatabaseTip" xml:space="preserve">
+    <value>The database of the connection's server this file's SQL runs in, and whose tables and columns completion offers</value>
+    <comment>The tip of a query console's database drop-down.</comment>
+  </data>
+  <data name="NoConsoleDatabase" xml:space="preserve">
+    <value>Default database</value>
+    <comment>A query console's database drop-down while no database was chosen: the one its connection opens.</comment>
+  </data>
+  <data name="ConsoleDatabaseDefault" xml:space="preserve">
+    <value>{database} (default)</value>
+    <comment>A query console's database drop-down: its first row, the database its connection opens, named, where the connection's string names one; choosing it returns the console to it.</comment>
+  </data>
+  <data name="ConnectionInDatabase" xml:space="preserve">
+    <value>{connection} ({database})</value>
+    <comment>A connection named with the database of its server a query console chose to run in, wherever a run on it is said: Running on Shop (archive)…; Run on Shop (archive)?</comment>
+  </data>
+  <data name="RanWithin" xml:space="preserve">
+    <value>{said} · in {database}</value>
+    <comment>What a console's run came to ({said}), then the database of its server the console had chosen for it.</comment>
   </data>
   <data name="ConsoleCommitName" xml:space="preserve">
     <value>Commit</value>
@@ -1628,6 +1800,54 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>An empty field of a CSV is NULL and "" empty text; JSON's null is NULL. A binary column takes Base64 or 0x-hex; dates and times are read as ISO 8601 (2024-05-01 13:45:00). The rows are written in one transaction: the first the database refuses stops the import, and nothing is written.</value>
     <comment>The import dialog's note: how a file's text becomes values.</comment>
   </data>
+  <data name="ImportDropsOffset" xml:space="preserve">
+    <value>{column} keeps each time as it is written and leaves out its offset from UTC, as {type} holds none.</value>
+    <comment>Added to the import dialog's note where a file's times are written with an offset (10:00 +02:00) and the column's type has no place for one: 10:00 is stored. {type} is the type as the database names it.</comment>
+  </data>
+  <data name="DateOrderTitle" xml:space="preserve">
+    <value>Day or Month First</value>
+    <comment>The title of the question which of a date's figures is its day, asked before an import (DateOrderAsked).</comment>
+  </data>
+  <data name="DateOrderAsked" xml:space="preserve">
+    <value>The dates in {columns} can be read two ways, and nothing in the file says which. What is {date}?</value>
+    <comment>Asked once before an import where every date of a column is written in figures with its day and month both 12 or less. {columns} names the columns, {date} is the first such date as the file writes it (03.04.2025). The answers are DayFirst and MonthFirst.</comment>
+  </data>
+  <data name="DayFirst" xml:space="preserve">
+    <value>Day First: {day}</value>
+    <comment>An answer to DateOrderAsked, a button: the figures before the year are the day, then the month. {day} is the date so read, in the person's own form.</comment>
+  </data>
+  <data name="MonthFirst" xml:space="preserve">
+    <value>Month First: {day}</value>
+    <comment>An answer to DateOrderAsked, a button: the figures before the year are the month, then the day. {day} is the date so read, in the person's own form.</comment>
+  </data>
+  <data name="CheckingRows" xml:space="preserve">
+    <value>Checking the file's rows…</value>
+    <comment>The import dialog's words beside Import while every row of the file is checked against the table's columns.</comment>
+  </data>
+  <data name="UnfitTitle" xml:space="preserve">
+    <value>Values That Don't Fit</value>
+    <comment>The title of the question asked before values that don't fit their columns are imported or submitted.</comment>
+  </data>
+  <data name="ImportUnfitAsked" xml:space="preserve">
+    <value>{rows, plural, one {# row of {file} holds} other {# rows of {file} hold}} a value that doesn't fit its column. {keeps, select, true {{rows, plural, one {Written as it is, {database} keeps such a value} other {Written as they are, {database} keeps such values}} as text, which may break what reads the column.} other {{rows, plural, one {Written as it is, such a value is for {database} to judge: where it refuses it, nothing is written.} other {Written as they are, such values are for {database} to judge: where it refuses one, nothing is written.}}}}</value>
+    <comment>Asked before an import, the first of those rows listed under it: leave them out, write them as they are, or Cancel. {keeps} whether the database keeps any value in any column, as SQLite does; {database} its product's name.</comment>
+  </data>
+  <data name="UnfitFirst" xml:space="preserve">
+    <value>The first of them:</value>
+    <comment>Over the first five rows of a question about more.</comment>
+  </data>
+  <data name="UnfitRowLabel" xml:space="preserve">
+    <value>Row {row, number}</value>
+    <comment>A row's label in the question about rows holding a value that doesn't fit, before why it doesn't.</comment>
+  </data>
+  <data name="LeaveRowsOut" xml:space="preserve">
+    <value>{rows, plural, one {Leave This Row Out} other {Leave These Rows Out}}</value>
+    <comment>A button: import every other row.</comment>
+  </data>
+  <data name="WriteAsTheyAre" xml:space="preserve">
+    <value>{rows, plural, one {Write It as It Is} other {Write Them as They Are}}</value>
+    <comment>A button: import the rows whose values don't fit too, those values given as the file has them.</comment>
+  </data>
   <data name="ImportButton" xml:space="preserve">
     <value>Import</value>
     <comment>The import dialog's button writing the rows.</comment>
@@ -1968,38 +2188,6 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>{why} ProxyCommand said: {said}</value>
     <comment>Why an SSH tunnel could not be opened, with what its ProxyCommand (ssh's setting) wrote; {why} and {said} are the programs' own words.</comment>
   </data>
-  <data name="KindTrueOrFalse" xml:space="preserve">
-    <value>true or false</value>
-    <comment>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</comment>
-  </data>
-  <data name="KindEncodedBytes" xml:space="preserve">
-    <value>Base64 or 0x-hex bytes</value>
-    <comment>What a value its column takes is, after "'x' is no" where a cell is refused as no such value; Base64 and 0x-hex are the encodings' names.</comment>
-  </data>
-  <data name="KindDateAndTime" xml:space="preserve">
-    <value>date and time</value>
-    <comment>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</comment>
-  </data>
-  <data name="KindDate" xml:space="preserve">
-    <value>date</value>
-    <comment>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</comment>
-  </data>
-  <data name="KindTime" xml:space="preserve">
-    <value>time</value>
-    <comment>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</comment>
-  </data>
-  <data name="KindGuid" xml:space="preserve">
-    <value>GUID</value>
-    <comment>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</comment>
-  </data>
-  <data name="KindNumber" xml:space="preserve">
-    <value>number</value>
-    <comment>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</comment>
-  </data>
-  <data name="KindWholeNumber" xml:space="preserve">
-    <value>whole number</value>
-    <comment>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</comment>
-  </data>
   <data name="KindBytes" xml:space="preserve">
     <value>bytes</value>
     <comment>What a value its column takes is, after "'x' is no" where a cell is refused as no such value: DynamoDB's binary attribute.</comment>
@@ -2131,6 +2319,10 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
   <data name="CompletionColumnOf" xml:space="preserve">
     <value>{table}, {type}</value>
     <comment>A console's completion item's detail, beside its name: a column of a table the statement reads, with its type as the database names it.</comment>
+  </data>
+  <data name="CompletionColumnOfMore" xml:space="preserve">
+    <value>{table} and {count, plural, one {# more table} other {# more tables}}</value>
+    <comment>A console's completion item's detail, beside its name: a column that several tables have, offered before the statement names a table: one of them, and how many more have it.</comment>
   </data>
   <data name="CompletionOption" xml:space="preserve">
     <value>option</value>
@@ -2447,5 +2639,53 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
   <data name="MySqlOrMariaDb" xml:space="preserve">
     <value>MySQL or MariaDB</value>
     <comment>A kind of database, as a connection, a refusal or an export names it: either of the two products, whose connections are alike.</comment>
+  </data>
+  <data name="LoginChangedTitle" xml:space="preserve">
+    <value>Send Your Sign-In After This Change?</value>
+    <comment>The title of the question asked as a connection still names its server, but how it signs in there changed (its user, its encryption), what changed listed under it.</comment>
+  </data>
+  <data name="LoginChangedAsked" xml:space="preserve">
+    <value>{connection} now signs in another way.</value>
+    <comment>The question as a connection still names its server, but its shared file was changed otherwise, what changed listed under it: {connection} is its name.</comment>
+  </data>
+  <data name="ChangedFrom" xml:space="preserve">
+    <value>{now} (was {was})</value>
+    <comment>One thing of a connection that changed, in the question whether its login is still sent: {now} is its value now (Off, a user's name), {was} its value before.</comment>
+  </data>
+  <data name="NoneBefore" xml:space="preserve">
+    <value>none</value>
+    <comment>The value of a connection's option that has none, beside the one it has now or had before: none (was /certs/shop.pem).</comment>
+  </data>
+  <data name="EncryptionLabel" xml:space="preserve">
+    <value>Encryption</value>
+    <comment>The label of how a connection is encrypted, in the question whether its login is still sent, before one of the SSL choices (Off; Required, not verified).</comment>
+  </data>
+  <data name="CertificateLabel" xml:space="preserve">
+    <value>Certificate file</value>
+    <comment>The label of the file a server's certificate is verified by, in the question whether a connection's login is still sent.</comment>
+  </data>
+  <data name="SignInLabel" xml:space="preserve">
+    <value>Sign-in</value>
+    <comment>The label of a connection's cloud sign-in, in the question whether it is still sent, before its kind and what it names.</comment>
+  </data>
+  <data name="NoLongerReadOnly" xml:space="preserve">
+    <value>{connection} is no longer read-only</value>
+    <comment>A line over DB Deck, a console or a table as the folder's shared file took a connection's Read-only mark off: {connection} is its name. As short as it can be.</comment>
+  </data>
+  <data name="NoLongerProduction" xml:space="preserve">
+    <value>{connection} is no longer marked production</value>
+    <comment>A line over DB Deck, a console or a table as the folder's shared file took a connection's Production mark off: {connection} is its name. As short as it can be.</comment>
+  </data>
+  <data name="MarkGoneWhy" xml:space="preserve">
+    <value>The folder's shared connections no longer mark it</value>
+    <comment>Why a connection is no longer marked read-only or production, after the line that says so: its tip, and told by a screen reader. &quot;it&quot; is the connection.</comment>
+  </data>
+  <data name="MarkAgain" xml:space="preserve">
+    <value>Mark It Again</value>
+    <comment>The link that marks a connection read-only or production again, as it was, in the line that says it no longer is.</comment>
+  </data>
+  <data name="MarkAgainTip" xml:space="preserve">
+    <value>Writes the mark to .passenger, so your team gets it with your next commit if you share that folder</value>
+    <comment>The tip of Mark It Again: .passenger is the folder the shared connections are kept in.</comment>
   </data>
 </root>

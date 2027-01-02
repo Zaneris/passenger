@@ -77,7 +77,7 @@ public partial class MainWindow
             }
             string own = project.Folder;
             List<string> keep = [.. made.Where(m => KeepingFolder(m)?.Path == project.Path)];
-            yield return (project.Path, keep, LetsGo(own));
+            yield return (project.Path, keep, LetsGo(own, filled: DatabaseProjects.Is(project.Path)));
         }
         foreach (string items in reached.Select(SharedItemsOf).OfType<string>().Distinct(PathNames.Comparer))
         {
@@ -86,7 +86,8 @@ public partial class MainWindow
             yield return (items, keep, LetsGo(own));
         }
 
-        Func<string, bool> LetsGo(string own) => folder => went.Any(w => PathNames.Within(folder, w)) || came.Any(c => PathNames.IsUnder(c, folder))
+        // A database project names every folder of its own, as SQL Server Data Tools writes one, with files in it or none.
+        Func<string, bool> LetsGo(string own, bool filled = false) => folder => went.Any(w => PathNames.Within(folder, w)) || !filled && came.Any(c => PathNames.IsUnder(c, folder))
             || !PathNames.IsUnder(folder, own) && came.Any(c => PathNames.Within(folder, c));
     }
 
@@ -178,6 +179,12 @@ public partial class MainWindow
         }
         if (cameUnfollowed.Count == 0 || Editors.Commands.IsMaking)
         {
+            return;
+        }
+        if (!RemoteVolume.Reaches(following.Folder!))
+        {
+            // All is read again once the share is back.
+            cameUnfollowed.Clear();
             return;
         }
         string[] paths = [.. cameUnfollowed];

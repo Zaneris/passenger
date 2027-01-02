@@ -137,7 +137,7 @@ public sealed class DebugMarks
     /// <summary>A breakpoint's dot (a method breakpoint's diamond), centred at a point: filled when set, with a tick once bound,
     /// a ring when it cannot bind or is off; a chevron on it while it waits for another, else a lens for a snapshot point, else
     /// a 1 for a temporary one, else a question mark for a condition; amber for a tracepoint or a snapshot point, grey muted.</summary>
-    public static void DrawBreakpoint(GutterFrame frame, LineMark mark, double x, double y)
+    public static void DrawBreakpoint(IMarkFrame frame, LineMark mark, double x, double y)
     {
         double radius = Math.Min(frame.LineHeight - 6, 14) / 2;
         string fillKey = mark.Muted ? TokenKeys.Editor_BreakpointMuted : mark.Tracepoint ? TokenKeys.Editor_Tracepoint : TokenKeys.Editor_Breakpoint;
@@ -205,7 +205,7 @@ public sealed class DebugMarks
     }
 
     /// <summary>A breakpoint's own shape of a radius: a method breakpoint's diamond, any other's circle.</summary>
-    private static void Dot(GutterFrame frame, LineMark mark, IBrush? fill, IPen? pen, double x, double y, double radius)
+    private static void Dot(IMarkFrame frame, LineMark mark, IBrush? fill, IPen? pen, double x, double y, double radius)
     {
         if (!mark.Method)
         {

@@ -27,8 +27,8 @@ public partial class MainWindow
     }
 
     /// <summary>The editor's menu: fixes and refactorings and the clipboard, Find Usages, Refactor, Go To, Generate and
-    /// Folding, Reformat and Cleanup, an HTML page's Open in Browser, the test at the caret, the paused program's actions,
-    /// breakpoints, Local History and Git.</summary>
+    /// Folding, Reformat and Cleanup, the test at the caret, the paused program's actions, breakpoints, and what every file has
+    /// (<see cref="FileEntries"/>).</summary>
     private void ShowEditorMenu(CodeEditor editor, Point? at)
     {
         if (Editors.Groups.FirstOrDefault(g => g.Editor == editor) is { } group)
@@ -39,54 +39,51 @@ public partial class MainWindow
         {
             return;
         }
-        // The items read what can run from where the menu opened, before it takes the keys.
-        ActionContext context = actions!.Context();
+        // The items read what can run in the code, which the menu opened from, whatever has the keys.
+        ActionContext context = ContextAt(editor, null, fileMenu: true);
         List<Control> items = [];
         void Add(params MenuEntry[] entries) => items.AddRange(entries.Select(entry => FlyoutEntry(entry, context)));
         MenuEntry separator = new(null);
         Add(Item(A.QuickFix), separator, Item(E.Cut), Item(E.Copy), Item(E.Paste), Item(A.CopyPathWithLine), separator,
             Item(A.FindUsages), Item(A.FindClonesOfSelection),
             MainMenu.Of(actions!.All, MainMenu.Refactor),
-            Sub("Go To", Item(A.GoToDeclaration), Item(A.DerivedSymbols), Item(A.GoToImplementation), Item(A.GoToTypeDeclaration), Item(A.BaseSymbols),
+            Sub("Go To", Item(A.GoToDeclaration), Item(A.DerivedSymbols), Item(A.GoToImplementation), Item(A.GoToInterceptor), Item(A.GoToTypeDeclaration), Item(A.BaseSymbols),
                 separator, Item(A.CallHierarchy), Item(A.TypeHierarchy), Item(A.ShowDependencyMap), Item(A.ShowInClassDiagram)),
             Item(A.Generate),
             Sub("Folding", Item(E.Unfold), Item(E.UnfoldAll), separator, Item(E.Fold), Item(E.FoldToDefinitions), Item(E.FoldAll), separator,
                 Item(E.UnfoldDocComments), Item(E.FoldDocComments), separator, Item(E.ToggleFold)),
             separator,
             Item(A.Reformat), Item(A.CodeCleanup));
+        if (definitions.ContainsKey(active))
+        {
+            Add(Item(A.DatabaseScriptAlter));
+        }
         if (Web.WebLanguages.LanguageOf(active.Path) is not null || session.Web?.Prettier.PackageFor(active.Path) is not null)
         {
             Add(Item(A.ReformatWithPrettier), Item(A.FixEslintProblems));
         }
-        if (Languages.Language.ForPath(active.Path) == Languages.Language.Html)
+        if (TestItemsAt(active, editor.CaretPosition.Line).ToList() is { Count: > 0 } tests)
         {
-            Add(separator, Item(A.OpenInBrowser));
-        }
-        if (TestAt(active, editor.CaretPosition.Line) is { } test)
-        {
-            string name = test.Method ?? TypeNames.Short(test.Type);
             items.Add(new Separator());
-            items.Add(ToolWindows.ListMenus.Item(Testing.TestingWords.RunNamed(name), () => RunTestsAt(test, active.Path, debug: false)));
-            items.Add(ToolWindows.ListMenus.Item(Testing.TestingWords.DebugNamed(name), () => RunTestsAt(test, active.Path, debug: true)));
-            items.Add(ToolWindows.ListMenus.Item(Testing.TestingWords.RunNamedUntilFailure(name), () => RunTestsAt(test, active.Path, debug: false, untilFailure: true)));
+            items.AddRange(tests);
         }
         Add(separator);
-        if (session.Debug.Session is { State: DebugState.Paused })
+        bool paused = session.Debug.Session is { State: DebugState.Paused };
+        PinnedValues pins = session.Debug.Breakpoints.Pins;
+        PinnedValue[] pinned = [.. pins.In(active.Path).Where(p => p.Line == editor.CaretPosition.Line)];
+        if (paused)
         {
-            Add(Item(A.RunToCursor), Item(A.SetNextStatement), Item(A.Evaluate), Item(A.AddToWatches), Item(A.PinToLine), separator);
+            Add(Item(A.RunToCursor), Item(A.SetNextStatement), Item(A.Evaluate), Item(A.AddToWatches), Item(A.PinToLine), Item(A.WhenChanged));
         }
-        else if (session.Debug.Breakpoints.Pins.In(active.Path).Any(p => p.Line == editor.CaretPosition.Line))
+        // A pin is taken away from its line whether or not anything is debugged, one the line's own words don't spell too; the caret's own by the item above.
+        items.AddRange(pinned.Where(pin => !paused || pin.Expression != context.Symbol).Select(pin => ToolWindows.ListMenus.Item(DebuggingWords.UnpinNamed(pin.Expression), () => pins.Remove(pin))));
+        if (paused || pinned.Length > 0)
         {
-            // A pin is taken away from its line whether or not anything is debugged.
-            Add(Item(A.PinToLine), separator);
+            Add(separator);
         }
         Add(Item(A.ToggleBreakpoint));
-        Add(separator, Sub("Local History", Item(A.ShowLocalHistory), separator, Item(A.ShowProjectHistory), Item(A.RecentChanges), Item(A.PutLabel)));
-        if (session.Vcs.Repository is not null)
-        {
-            Add(Sub("Git", Item(A.Annotate), Item(A.ShowDiff), Item(A.CompareWithRevision), Item(A.CompareWithBranch), Item(A.GetFromBranch), separator,
-                Item(A.ShowHistory), Item(A.ShowHistoryForSelection), separator, Item(A.RollbackLines)));
-        }
+        Add([separator, OpenIn(active.Path), LocalHistoryOf(null, A.ShowProjectHistory, A.RecentChanges, A.PutLabel),
+            .. GitOf(active.Path, first: [A.Annotate], history: [A.ShowHistoryForSelection], rollback: [A.RollbackLines])]);
         OpenInEditor(new ContextMenu { ItemsSource = items }, editor, atPointer: at is not null);
 
         static MenuEntry Item(string action) => new(action);

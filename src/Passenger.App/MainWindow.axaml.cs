@@ -85,12 +85,29 @@ public partial class MainWindow : IdeWindow
         announcer = new Announcer(this, Root);
         status = new StatusBar(StatusMessage, StatusText, StatusIcon, StatusWorking, VimModeText, CaretButton, CaretText, IndentButton, IndentText, LanguageText, LineSeparatorButton,
             LineEndingText, EncodingButton, EncodingText, TargetFrameworkButton, TargetFrameworkText, announcer);
+        StatusText.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == TextBlock.TextProperty && work.Background is not null)
+            {
+                ShowStopWork();
+            }
+        };
+        StopWorkButton.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == IsPointerOverProperty)
+            {
+                HoldStopWork();
+            }
+        };
         // A search popup (Go to File, Find Action) stands just under the toolbar and the editor tabs, as tall as the theme draws them.
         popups = new PopupHost(Overlay, OverlayHost, Editors, () => session.Debug.Breakpoints,
             () => Toolbar.Height + (ToolRow.IsVisible ? ToolRow.Bounds.Height : 0) + (OverlayHost.TryFindResource(TokenKeys.TabStripHeight, ActualThemeVariant, out object? tabs) && tabs is double strip ? strip : 0) + Gaps.Small);
-        navigator = new Navigation.Navigator(new Navigation.NavigatorParts(Editors, () => session, popups, status, (path, opened) => OpenFile(path, opened), Editors.TextOf)
+        navigator = new Navigation.Navigator(new Navigation.NavigatorParts(Editors, () => session, popups, status, (path, opened, at) => OpenFile(path, opened, at), Editors.TextOf)
         {
             Declare = () => Request(AppActions.GoToDeclaration),
+            SearchText = SearchEverywhereAsync,
+            FindInFiles = text => ShowFindInFiles(replace: false, EverywhereScope, text),
+            Ligatures = () => settings.Ligatures,
         });
         // One keymap for the whole window, seen before any control: editor actions go to the editor with the focus.
         windowKeys = new IdeKeys(this, keys, popups, OnEscape, OnKey, OnTypingRefused, RunThere, OnActivity, OnLeft);
@@ -98,14 +115,14 @@ public partial class MainWindow : IdeWindow
         foreach (Action add in (Action[])
         [
             AddActions, AddTitleBar, AddWelcome, AddChords, AddToolWindows, AddToolTabs, ShowActionWork, AddVcs, AddTerminal, AddSettings,
-            AddActiveEditor, AddFolding, AddClipboard, AddCompilationSymbols, AddPackages, AddProfiler, AddLiveTree, AddBreadcrumbs, AddBookmarks,
+            AddActiveEditor, AddFolding, AddClipboard, AddCompilationSymbols, AddPackages, AddUnityPackages, AddProfiler, AddLiveTree, AddBreadcrumbs, AddBookmarks,
             AddGamePane, AddEndpoints, AddGodotEditor, AddGodotProject, AddGodotExport, AddUnity, AddUnityPackage, AddDotnet, AddPassengerCommand, AddTrust, AddRoutes, AddSteps,
-            AddStepLibrary, AddCoverage, AddContinuousTesting, AddRequestMarks, AddRequests, AddMigrations, AddDatabase, AddContainers, AddRunMarks,
-            AddRunHere, AddPlaces, AddSwitcher, AddHierarchy, AddSyntaxTree, AddClones, AddCodeMetrics, AddDependencyMap, AddIlViewer, AddTestDoubles,
+            AddStepLibrary, AddCoverage, AddContinuousTesting, AddRequestMarks, AddRequests, AddMigrations, AddDatabase, AddConsoleCopies, AddContainers, AddRunMarks,
+            AddRunHere, AddPlaces, AddSwitcher, AddHierarchy, AddSyntaxTree, AddCodeQuality, AddClones, AddCodeMetrics, AddDependencyMap, AddIlViewer, AddTestDoubles,
             AddFileOperations, () => AcceptDrops(this), AddFileProperties, AddTargetFramework, AddRunTargets, AddRunAnything, AddCodeMoves,
-            AddBuildConfigurations, AddMobile, AddSolutionAbove, AddFolderGone, AddNodePackages, AddAutosave, AddReadOnly, AddConflicts, AddLookingAgain, AddConventions, AddErrors, AddProjectHostEnds, AddNodes, AddAbout, AddContextHelp,
-            AddUpdates, AddWhatsNew, AddAgents, AddDiscord, AddShutdown, AddOwnWindows, AddPreview, AddXamlWorkspace, AddMarkdownPreview,
-            AddFormDesigner, AddPropertiesWindow, AddStaleAnalyzers, AddExceptionCard
+            AddBuildConfigurations, AddMobile, AddSolutionAbove, AddFolderGone, AddNodePackages, AddUnsaved, AddMovedPages, AddAutosave, AddReadOnly, AddConflicts, AddLookingAgain, AddConventions, AddErrors, AddProjectHostEnds, AddNodes, AddAbout, AddContextHelp,
+            AddUpdates, AddCustomTools, AddWhatsNew, AddAgents, AddDiscord, AddShutdown, AddOwnWindows, AddPreview, AddXamlWorkspace, AddMarkdownPreview,
+            AddFormDesigner, AddPageDesigners, AddPropertiesWindow, AddStaleAnalyzers, AddExceptionCard, AddShares, AddFirstShown
         ])
         {
             add();
@@ -132,7 +149,7 @@ public partial class MainWindow : IdeWindow
         {
             if (Editors.ActiveFile is { } shown)
             {
-                session.Opened(shown.Path);
+                session.Recent.Seen(shown.Path);
             }
         };
         // An unbuilt Structure window asks for the file itself; a C# file's outline waits out the pause.
@@ -229,7 +246,7 @@ public partial class MainWindow : IdeWindow
             {
                 if (Editors.Active is { } active && session.Debug.Session is { State: DebugState.Paused } paused)
                 {
-                    IdeErrors.Observe(session.Debug.SetNextStatementAsync(paused, active.Path, line));
+                    IdeErrors.Observe(session.Debug.SetNextStatementAsync(paused, active.Path, line, session.Debug.ThreadChosen));
                 }
             };
             gutter.Marks.Pressed = click => Editors.Active is { } active && PressMark(editor, active, click);
@@ -256,19 +273,19 @@ public partial class MainWindow : IdeWindow
             }
             if (click.Context)
             {
-                if (active.Syntax?.Current is { } parsed && Debugging.LambdaBreakpoints.On(parsed, click.Line) is { Count: > 0 } lambdas)
+                // One breakpoint on a plain line is edited at once; several, or a line of lambdas, are chosen from.
+                if (session.Debug.Breakpoints.On(active.Path, click.Line) is [{ } only] && LambdasOn(active, click.Line).Count == 0)
                 {
-                    ShowGutterMenu(editor, active, click.Line, LineBreakpointChoices(active, parsed.Text, click.Line, lambdas));
-                }
-                else if ((session.Debug.Breakpoints.In(active.Path).FirstOrDefault(b => b.Line == click.Line)
-                    ?? (Debugging.CodeBreakpoint?)session.Debug.Breakpoints.MethodsIn(active.Path).FirstOrDefault(m => m.Line == click.Line)) is { } breakpoint)
-                {
-                    ShowBreakpointPopup(breakpoint);
+                    ShowBreakpointPopup(only);
                 }
                 else
                 {
                     ShowGutterMenu(editor, active, click.Line);
                 }
+            }
+            else if (session.Debug.WhyNoBreakpoint(active, click.Line) is not null)
+            {
+                // No program stops in the file, so a press beside its lines sets nothing.
             }
             else if (click.Modifiers.HasFlag(KeyModifiers.Shift))
             {
@@ -285,23 +302,27 @@ public partial class MainWindow : IdeWindow
             GodotShaders = () => session.GodotShaders,
             GodotScriptTypes = () => session.GodotScriptTypes,
             CompanionsOf = path => session.CompanionsOf(path),
+            UnityAssets = () => session.UnityAssets,
             Stylesheets = () => session.Stylesheets,
             Projects = () => session.Workspace?.Projects ?? [],
         };
         assist.Navigate += (_, target) => NavigateTo(target.Path, target.Position);
+        assist.CompletionClosed += (_, _) => PreviewsTyped();
         assist.Message += (_, message) => status.Text = message;
         assist.Browse += (_, page) => Browse(page);
         assist.FollowLink += (_, target) => OpenLink((ToolWindows.LinkTarget)target);
         assist.FollowKeys = () => actions?.ShortcutsShown(AppActions.GoToDeclaration);
         assist.Play += (_, file) => IdeErrors.Observe(PlaySoundAsync(file));
         assist.FilesChanging = FollowingAsync;
+        assist.Nested = WithDependents;
+        assist.FollowMoved = FollowMoved;
         assist.Chosen = ChosenCode;
         // The wait an agent's run over a project takes, so the window's over the Explorer's choice is the same.
         assist.WholeCode = cancel => new Mcp.PassengerTools(this).WholeCodeAsync(cancel);
         assist.History = () => session.LocalHistory;
         assist.DotnetFormat = DotnetFormatAsync;
         assist.KeepsPlaces = () => settings.FindResultsIn() == FindResults.FindWindow;
-        assist.UsesWithout = document => session.UsesWithout(document.Path);
+        assist.UsesWithout = (path, reach) => session.UsesWithout(path, reach);
         assist.DeclaredWithout = document => session.DeclaredWithout(document.Path);
         assist.HttpRouteTargets = HttpRouteTargets;
         assist.RouteCallers = RouteCallers;
@@ -310,7 +331,7 @@ public partial class MainWindow : IdeWindow
         assist.Bdd = () => bdd ??= new Bdd.BddSource(() => session, Editors, StepsAsync, NamespaceFor);
         // Once the window has drawn, so its first frame waits for none of it.
         Opened += (_, _) => Dispatcher.UIThread.Post(assist.LayOutAhead, DispatcherPriority.Background);
-        usages = new UsageHighlighting(Editors, () => session.CSharp, () => session.WhyNoCSharp);
+        usages = new UsageHighlighting(Editors, () => session.CSharp, () => session.Web, () => session.WhyNoCSharp);
         usages.Message += (_, message) => status.Text = message;
         Bottom.Problems.Chosen += (_, problem) =>
         {
@@ -325,16 +346,18 @@ public partial class MainWindow : IdeWindow
         Bottom.Build.OfferWhenEmpty(WindowWords.BuildOutputShowsHere, AppActions.Build, ActionTitles.Build);
         Bottom.Run.ActionRequested += (_, action) => Request(action);
         Editors.ActionRequested += (_, action) => Request(action);
-        Bottom.RunWindow.ActionRequested += (_, action) => Request(action);
+        Bottom.RunWindow.ActionRequested += (_, action) =>
+        {
+            if (Request(action) && action == AppActions.EditConfigurations
+                && (Bottom.RunWindow.ShownPart?.Project?.Name ?? Bottom.RunWindow.Program?.Name) is { } project)
+            {
+                RunConfigurationsDialog?.EditForRun(project);
+            }
+        };
         Bottom.Build.ActionRequested += (_, action) => Request(action);
         AddUnitTests();
         AddLinks();
         AddLocalHistory();
-        Bottom.Problems.FixRequested += (_, problem) =>
-        {
-            NavigateTo(problem.Path!, problem.Position);
-            Request(AppActions.QuickFix);
-        };
         assist.DebuggerValue = async (offset, cancel) => Editors.Active is { } shown && Debugging.XamlBreakpoints.Compiled(shown.Path)
             ? bindingValues!.HoverAt(shown, offset)
             : await session.Debug.HoverAt(offset, cancel);
@@ -342,19 +365,30 @@ public partial class MainWindow : IdeWindow
         assist.GutterWords = line => Editors.Active is { } beside ? GutterWordsOf(beside, line) : null;
         AddSignposts();
         assist.AnnotationCard = (annotation, card) => Editors.Active is { } annotated
-            && (session.Debug.PinCard(annotated, annotation, card) || godotValues is { } live && live.Card(annotated, annotation, card));
-        // Passenger's own fixes: bindings, compose names, Aspire, configuration and localized keys, layer rules, Godot's checks, colours; each language's own come from its assist.
+            && (session.Debug.PinCard(annotated, annotation, card) || session.Debug.ElapsedCard(annotated, annotation, card)
+                || godotValues is { } live && live.Card(annotated, annotation, card));
+        // Passenger's own fixes: bindings, compose names, Aspire, configuration and localized keys, layer rules, Godot's checks, where a Blazor component runs, colours; each language's own come from its assist.
         assist.EditorFixesAsked = TestDoubleFixesAsync;
         assist.EditorFixes = (file, offset) => [.. Passenger.App.LiveTree.BindingErrors.Fixes(file, offset, buildRun.PlacedBindings),
             .. session.Web?.Checks.Fixes(file, offset) ?? [], .. assist.AspireFixes(file, offset), .. assist.ComposeReadFixes(file, offset), .. MigrationFixes(file, offset),
             .. assist.ConfigurationFixes(file, offset), .. assist.LocalizationFixes(file, offset), .. assist.LayerFixes(file, offset), .. ProjectLayerFixes(file, offset), .. assist.GodotFixes(file, offset, session.GodotMarks),
-            .. MobileFixes(file, offset), .. PackageFixes(file, offset), .. ColourFixes(file, offset)];
+            .. MobileFixes(file, offset), .. PackageFixes(file, offset), .. PassedOverFixes(file, offset), .. BlazorFixes(file, offset), .. ColourFixes(file, offset)];
         assist.AskValue = AskValueAsync;
         assist.ConfirmFix = (title, text, yes) => Confirm(title.Shown, text.Shown, yes.Shown);
         // The session as each call finds it.
         assist.ConfiguredCodeOf = path => session.ConfiguredCodeOf(path);
         assist.ConfiguredBy = path => session.ConfiguredBy(path);
         assist.AppHostChecks = () => session.AppHostChecks;
+        assist.Pages = () => session.Pages;
+        assist.Languages.Pages.FieldOf = (page, name) => session.SiteCode.FieldOf(page, name);
+        assist.Views = () => session.Views;
+        Editors.ActiveChanged += (_, _) =>
+        {
+            if (Editors.Active is { } shown)
+            {
+                session.Views.Shown(shown);
+            }
+        };
         assist.IndexedFiles = () => session.Folder is { } folder ? (folder, session.Index.Files) : null;
         assist.Repository = () => session.Vcs.Repository;
         FollowSqlConsoles();
@@ -366,7 +400,9 @@ public partial class MainWindow : IdeWindow
         AddErrorFiles();
         AddContextMenus();
         AddProjectWindows();
+        AddListedSymbols();
         AddDiagramRefactorings();
+        AddProblemFixes();
         AddMainMenu();
         // Once every tool window is added, so the theme's default places each.
         FollowThemeLayout();
@@ -438,12 +474,17 @@ public partial class MainWindow : IdeWindow
 
     private string? followed;
 
+    /// <summary>Whether the folder's kept tabs are being put back.</summary>
+    private bool restoring;
+
     /// <summary>Chooses the file shown in the Explorer as another is shown, a tab switched to as well as a file opened,
-    /// while Always Select Opened File is on; a row chosen there meanwhile stays chosen until then.</summary>
+    /// while Always Select Opened File is on; a row chosen there meanwhile stays chosen until then. A README the folder opened
+    /// on by itself comes back without opening its folder there.</summary>
     private void FollowInExplorer()
     {
         string? shown = Editors.Active?.FilePath;
-        if (shown is not null && shown != followed && settings.AlwaysSelectOpenedFile)
+        bool unasked = restoring && Editors.Active is { } back && Editors.IsToRead(back);
+        if (shown is not null && shown != followed && !unasked && settings.AlwaysSelectOpenedFile)
         {
             Explorer.Reveal(shown);
         }
@@ -451,15 +492,21 @@ public partial class MainWindow : IdeWindow
     }
 
     /// <summary>Opens a file in the editor; null once it is open, else why not, which the status bar says too.</summary>
-    public Words? OpenFile(string path) => OpenInEditor(OpenedPath(path), null);
+    public Words? OpenFile(string path) => OpenFile(path, null);
 
     /// <summary>Opens a file as a person opened it (<paramref name="opened"/>), a Windows Forms form's file showing its design
     /// or its code by how (<see cref="ShowFormAsOpened"/>), a database file of the folder opened whole shown in DB Deck
     /// (<see cref="ShowDatabaseFileAsync"/>), a class diagram's in the Dependency Map (<see cref="ShowDiagramFileAsync"/>);
-    /// null once it is open, else why not, which the status bar says too.</summary>
-    public Words? OpenFile(string path, Navigation.OpenedAs? opened)
+    /// null once it is open, else why not, which the status bar says too: one on a share comes once its host answers
+    /// (<see cref="OpenFromShare"/>). Its caret goes to <paramref name="at"/> where it comes so.</summary>
+    public Words? OpenFile(string path, Navigation.OpenedAs? opened, TextPosition? at = null) =>
+        ShareFiles.Is(path) && Editors.Find(path) is null ? OpenFromShare(path, opened, at) : OpenFound(Editors.Find(path)?.Path ?? OpenedPath(path), opened);
+
+    /// <summary>Opens a file by its canonical path as <see cref="OpenFile(string, Navigation.OpenedAs?, TextPosition?)"/> does, its
+    /// text from <paramref name="read"/> where it was read already, <paramref name="behind"/> what the person went on to, and
+    /// given the keys only with <paramref name="focus"/>.</summary>
+    private Words? OpenFound(string full, Navigation.OpenedAs? opened, OpenDocument.FileRead? read = null, bool focus = true, bool behind = false)
     {
-        string full = OpenedPath(path);
         if (opened == Navigation.OpenedAs.Whole && MayShowInDatabase(full))
         {
             IdeErrors.Observe(ShowDatabaseFileAsync(full));
@@ -470,21 +517,20 @@ public partial class MainWindow : IdeWindow
             IdeErrors.Observe(ShowDiagramFileAsync(full));
             return null;
         }
-        return OpenInEditor(full, opened);
+        return OpenInEditor(full, opened, read, focus, behind);
     }
 
     /// <summary>A path to open, canonical: one written from the open folder taken under it.</summary>
     private string OpenedPath(string path) => PathNames.Canonical(Path.IsPathRooted(path) || session.Folder is not { } open ? path : Path.Combine(open, path));
 
-    /// <summary>Opens a file by its canonical path in the editor, as <see cref="OpenFile(string, Navigation.OpenedAs?)"/> does.</summary>
-    private Words? OpenInEditor(string full, Navigation.OpenedAs? opened)
+    /// <summary>Opens a file by its canonical path in the editor, as <see cref="OpenFile(string, Navigation.OpenedAs?, TextPosition?)"/> does.</summary>
+    private Words? OpenInEditor(string full, Navigation.OpenedAs? opened, OpenDocument.FileRead? read = null, bool focus = true, bool behind = false)
     {
-        if (Editors.Open(full) is { } problem)
+        if (Editors.Open(full, focus, behind, read) is { } problem)
         {
             status.Text = problem;
             return problem;
         }
-        session.Opened(full);
         // Behind the file shown (an agent's), it is neither the Explorer's to follow nor the form layout's.
         if (Editors.Active is { } shown && shown.Path == full)
         {
@@ -526,9 +572,10 @@ public partial class MainWindow : IdeWindow
             e.Handled |= consumed;
             return;
         }
-        if (!shifted && focused is Tables.CellGrid && Editors.Active?.DatabaseTable is not null && TableTakes(action) is { } taken)
+        if (!shifted && (focused as Visual)?.FindAncestorOfType<Tables.CellGrid>(includeSelf: true) is { } cells && Editors.Active?.DatabaseTable is not null
+            && TableTakes(action) is { } taken && (cells == focused || taken == AppActions.DatabaseSubmit))
         {
-            // A table's grid takes the keys Rider's data grid gives its own actions.
+            // A table's grid takes the keys Rider's data grid gives its own actions; a cell being written, Submit's alone.
             Request(taken);
             e.Handled = true;
             return;
@@ -542,9 +589,9 @@ public partial class MainWindow : IdeWindow
         {
             if (!shifted)
             {
-                if (!BranchesTake(action) && !PlaceTakes(action))
+                if (!PlaceTakes(action))
                 {
-                    Request(action);
+                    Request(action, actions.Context().ForKeys());
                 }
                 e.Handled = true;
             }
@@ -558,14 +605,14 @@ public partial class MainWindow : IdeWindow
             e.Handled = true;
             return;
         }
-        if (!shifted && (focused as Visual)?.FindAncestorOfType<WinForms.FormDesignPane>(includeSelf: true) is { } design && DesignTakes(design, action))
+        if (!shifted && (focused as Visual)?.FindAncestorOfType<WinForms.FormDesignPane>(includeSelf: true) is { Typing: false } design && DesignTakes(design, action))
         {
             e.Handled = true;
             return;
         }
         if (EditorWithKeys(window, focused) is not { } editor)
         {
-            if (!shifted && (ExplorerTakes(action) || CommitTakes(action, focused) || DiagramTakes(action, focused)
+            if (!shifted && (ExplorerTakes(action) || CommitTakes(action, focused) || DiagramTakes(action, focused) || UndoTakenBeside(action, focused) || RowsRefuse(action, focused)
                 || (focused as Visual)?.FindAncestorOfType<ReleaseNotesView>(includeSelf: true)?.Move(action) == true))
             {
                 e.Handled = true;
@@ -627,7 +674,35 @@ public partial class MainWindow : IdeWindow
     private void RunThere(TopLevel window, string action)
     {
         Editors.Front(window);
+        Request(action, actions!.Context().ForKeys());
+    }
+
+    /// <summary>Undo and Redo pressed with the keys on no text: on nothing, as a popup or a dialog may leave them with no file
+    /// open, or on a button, as the Edit menu's do; in a tool window's list, the last command, as the Explorer's. So what was
+    /// just done comes back wherever the keys are, as the question before a stash is dropped says (#3610).</summary>
+    private bool UndoTakenBeside(string action, object? focused)
+    {
+        if (action is not (EditorActions.Undo or EditorActions.Redo) || popups.IsOpen || focused is TextBox or SelectableWords or CodeEditor or Terminal.TerminalView)
+        {
+            return false;
+        }
+        if (focused is null or TopLevel or Button)
+        {
+            Request(action);
+            return true;
+        }
+        return UndoCommand(action == EditorActions.Redo, null);
+    }
+
+    /// <summary>Cut and Paste pressed on a list's row, which takes neither, say why.</summary>
+    private bool RowsRefuse(string action, object? focused)
+    {
+        if (action is not (EditorActions.Cut or EditorActions.Paste) || ListKeys.WithKeys(focused) is null)
+        {
+            return false;
+        }
         Request(action);
+        return true;
     }
 
     /// <summary>Escape in one of the IDE's windows with no popup over it: whether it closed a pin's card or the exception
@@ -695,6 +770,7 @@ public partial class MainWindow : IdeWindow
     {
         if (!OwnWindowActive())
         {
+            frontTaken = null;
             SaveOnLeaving();
         }
     }
@@ -730,6 +806,13 @@ public partial class MainWindow : IdeWindow
             Dock.Activate(ToolWindowIds.Debug);
         }
         show();
+    }
+
+    /// <summary>A debugged program's console shown, its tab chosen: where the status bar's word of its page's failure leads.</summary>
+    private async Task ShowConsoleOfAsync(ToolWindows.DebugTab tab)
+    {
+        await session.Debug.ChooseAsync(tab);
+        ShowDebugTab(actions!.Context(), () => Bottom.Debug.ShowTab(console: true));
     }
 
     /// <summary>The open folder, canonical, or null before one is opened.</summary>
@@ -770,7 +853,7 @@ public partial class MainWindow : IdeWindow
 
     /// <summary>Builds the solution (or, with none, the folder's projects), as Build does; <paramref name="then"/> hears how
     /// it ended.</summary>
-    public void BuildSolution(Action<BuildOutcome>? then = null) => buildRun.Build(BuildKind.Build, null, then);
+    public void BuildSolution(Action<BuildOutcome>? then = null, BuildCause cause = BuildCause.Explicit) => buildRun.Build(BuildKind.Build, null, then, cause: cause);
 
     /// <summary>Builds, rebuilds or cleans the solution, or the projects given, as the open folder's
     /// <see cref="BuildRunController.Build"/> does.</summary>
@@ -780,18 +863,6 @@ public partial class MainWindow : IdeWindow
     /// <summary>Whether a build, rebuild or clean is under way, from its start until its callers have heard how it ended.</summary>
     public bool IsBuilding => buildRun.IsBuilding;
 
-    /// <summary>The projects Build Selected Projects means: those chosen in the Explorer (a solution folder's, those under
-    /// it), else the active file's.</summary>
-    public IReadOnlyList<string> SelectedProjects()
-    {
-        List<string> chosen = [.. Explorer.SelectedNodes.SelectMany(Explorer.Tree.ProjectsOf).Distinct()];
-        if (chosen.Count == 0 && Editors.Active is { } file && ProjectOf(file.Path) is { } owner)
-        {
-            chosen.Add(owner.Path);
-        }
-        return chosen;
-    }
-
     /// <summary>Shows where the debugger stopped (a step, a breakpoint, a frame chosen): the file and line, the view left
     /// still where the line already stands in it, and the Debug window's frames.</summary>
     private void ShowStop(string path, TextPosition position)
@@ -799,7 +870,7 @@ public partial class MainWindow : IdeWindow
         // A moment chosen in the Timeline is shown with the keys left there, so Up and Down walk on.
         bool walking = debugView?.MomentsList.IsKeyboardFocusWithin == true;
         navigator.NavigateTo(path, position);
-        ShowToolWindow(ToolWindowIds.Debug);
+        Dock.Come(ToolWindowIds.Debug);
         if (!Bottom.Debug.IsMemoryShown)
         {
             Bottom.Debug.ShowTab(console: false);
@@ -821,6 +892,25 @@ public partial class MainWindow : IdeWindow
         ShowTrust();
     }
 
+    /// <summary>The status bar's own Stop after its words, there while work is under way that Stop leaves alone (<see
+    /// cref="ActionWork.Background"/>), its tip saying what it ends; not after another work's stage (a build's), which would
+    /// read as what it stops.</summary>
+    private void ShowStopWork()
+    {
+        Working? background = work.Background is { } stops && (work.Latest == stops || !status.Says(work.Latest!)) ? work.Background : null;
+        StopWorkButton.IsVisible = background is not null;
+        if (background is null)
+        {
+            StatusMessage.Width = double.NaN;
+        }
+        ActionTips.Set(StopWorkButton, AppActions.StopWork, ActionTitles.StopWork, background?.Stage);
+    }
+
+    /// <summary>The words' width held while the pointer is on the Stop after them, so a next stage moves it from under none.</summary>
+    private void HoldStopWork() => StatusMessage.Width = StopWorkButton.IsPointerOver ? StatusMessage.Bounds.Width : double.NaN;
+
+    private void OnStopWorkClicked(object? sender, RoutedEventArgs e) => Request(AppActions.StopWork);
+
     private void OnDebugStateChanged()
     {
         ShowStop();
@@ -841,7 +931,12 @@ public partial class MainWindow : IdeWindow
         {
             return;
         }
-        CallPerson(forward: settings.WhenDebuggerStops == DebuggerStop.ComeForward);
+        bool forward = settings.WhenDebuggerStops == DebuggerStop.ComeForward;
+        if (forward)
+        {
+            KeepFront();
+        }
+        CallPerson(forward);
     }
 
     /// <summary>The system's request for the person's attention to this window, until it is active (<see cref="Attention"/>);
@@ -878,17 +973,13 @@ public partial class MainWindow : IdeWindow
     public void ShowToolWindow(string id) => Dock.Show(id);
 
     /// <summary>Shift+Escape: the tool window open last closes, and the editor has the keys again. An agent's leaves the keys
-    /// where they are and brings no window forward, the editor taking them only where they went with what it hid.</summary>
+    /// where they are, and the window that has them open.</summary>
     private void HideToolWindow(ActionContext context)
     {
         Dock.HideActive();
         if (!context.ByAgent)
         {
             FocusEditor();
-        }
-        else if (Editors.Active is not null && TopLevel.GetTopLevel(Editors.CodeEditor)?.FocusManager?.GetFocusedElement() is null)
-        {
-            Editors.CodeEditor.Focus();
         }
     }
 
@@ -923,11 +1014,17 @@ public partial class MainWindow : IdeWindow
     /// <summary>The tool windows, each in its first place.</summary>
     private void AddToolWindows()
     {
+        Dock.KeysLeft += (_, _) => TakeKeysBack();
         // Each shows only while the open folder holds what it serves, every one added later too.
         Dock.WhyUnserved = window => window.Serves.WhyNot(session.Folder is null ? null : session.Holds);
+        // And one waiting for its first use stands meanwhile for what the folder holds or has running.
+        Dock.Holds = () => session.Holds;
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Explorer, ToolWindowTitles.Explorer, IconKeys.Explorer, Explorer, Docking.ToolAnchor.LeftTop)
         {
+            Purpose = ToolWindowPurposes.Explorer,
             Serves = ToolWindowServes.EveryFolder,
+            Comes = Docking.ToolWindowComes.AtFirst,
+            Leaves = Docking.ToolWindowLeaves.Emptied(Explorer.Unload),
             Action = AppActions.FocusExplorer,
             HeaderTools = Explorer.TakeHeaderTools(),
             Options = ExplorerOptions,
@@ -940,34 +1037,48 @@ public partial class MainWindow : IdeWindow
         // Shown however it is (its action, its stripe button, a layout), it asks for the file shown then itself.
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Structure, ToolWindowTitles.Structure, IconKeys.Structure, MakeStructure, Docking.ToolAnchor.LeftBottom)
         {
+            Purpose = ToolWindowPurposes.Structure,
             Serves = ToolWindowServes.EveryFolder,
+            Comes = Docking.ToolWindowComes.AtFirst,
+            Leaves = Docking.ToolWindowLeaves.WithFiles,
             Action = AppActions.ShowStructure,
         });
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Run, ToolWindowTitles.Run, IconKeys.RunOutline, Bottom.RunWindow, Docking.ToolAnchor.BottomLeft)
         {
+            Purpose = ToolWindowPurposes.Run,
             Serves = ToolWindowServes.EveryFolder,
+            Comes = Docking.ToolWindowComes.AtFirst,
+            Leaves = Docking.ToolWindowLeaves.WithSession,
             Action = AppActions.ShowRun,
             ActionTitle = ActionTitles.ShowRun,
             HeaderTools = Bottom.RunWindow.Pages,
         });
-        Dock.Add(new Docking.ToolWindow(ToolWindowIds.Debug, ToolWindowTitles.Debug, IconKeys.Debug, () => debugView = new ToolWindows.DebugView(Bottom.Debug), Docking.ToolAnchor.BottomLeft)
+        Dock.Add(new Docking.ToolWindow(ToolWindowIds.Debug, ToolWindowTitles.Debug, IconKeys.Debug, MakeDebugView, Docking.ToolAnchor.BottomLeft)
         {
+            Purpose = ToolWindowPurposes.Debug,
             Serves = ToolWindowServes.EveryFolder,
+            Comes = Docking.ToolWindowComes.AtFirst,
+            Leaves = Docking.ToolWindowLeaves.WithSession,
             Action = AppActions.ShowDebug,
             ActionTitle = ActionTitles.ShowDebug,
             Tools = () => debugView?.HeaderTools,
         });
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Modules, ToolWindowTitles.Modules, IconKeys.Modules, MakeModules, Docking.ToolAnchor.BottomLeft)
         {
+            Purpose = ToolWindowPurposes.Modules,
             Serves = ToolWindowServes.EveryFolder,
+            Comes = Docking.ToolWindowComes.WithDebugging,
+            Leaves = Docking.ToolWindowLeaves.WithSession,
             Action = AppActions.ShowModules,
             Menus = [new MenuPlace("Run", 1, 19)],
         });
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Aspire, ToolWindowTitles.Aspire, IconKeys.Aspire, MakeAspire, Docking.ToolAnchor.BottomLeft)
         {
+            Purpose = ToolWindowPurposes.Aspire,
             Serves = ToolWindowServes.AppHosts,
+            Comes = Docking.ToolWindowComes.AtFirst,
+            Leaves = Docking.ToolWindowLeaves.WithSession,
             Action = AppActions.ShowAspire,
-            ActionTitle = ActionTitles.ShowAspire,
         });
         Closed += (_, _) =>
         {
@@ -976,23 +1087,34 @@ public partial class MainWindow : IdeWindow
         };
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Tests, ToolWindowTitles.Tests, IconKeys.Tests, Bottom.Tests, Docking.ToolAnchor.BottomLeft)
         {
+            Purpose = ToolWindowPurposes.Tests,
             Serves = ToolWindowServes.EveryFolder,
+            Comes = Docking.ToolWindowComes.AtFirst,
+            Leaves = Docking.ToolWindowLeaves.Emptied(FindTests),
             Action = AppActions.ShowTests,
             HeaderTools = Bottom.Tests.Sessions,
             Menus = [new MenuPlace("Tests", 2, 0)],
             Chosen = () => Bottom.Tests.Selected,
+            // A test is renamed in its code; a session shown is what has a name here.
+            Renames = () => Bottom.TestTree.Shown is null ? null : new RowAct(RenameTestSession, null),
             ExpandAll = Bottom.TestTree.ExpandAll,
             CollapseAll = Bottom.TestTree.CollapseAll,
         });
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Build, ToolWindowTitles.Build, IconKeys.Build, Bottom.Build, Docking.ToolAnchor.BottomLeft)
         {
+            Purpose = ToolWindowPurposes.Build,
             Serves = ToolWindowServes.EveryFolder,
+            Comes = Docking.ToolWindowComes.AtFirst,
+            Leaves = Docking.ToolWindowLeaves.WithSession,
             Action = AppActions.ShowBuild,
             ActionTitle = ActionTitles.ShowBuild,
         });
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Problems, ToolWindowTitles.Problems, IconKeys.Problems, MakeProblemsView, Docking.ToolAnchor.BottomLeft)
         {
+            Purpose = ToolWindowPurposes.Problems,
             Serves = ToolWindowServes.EveryFolder,
+            Comes = Docking.ToolWindowComes.AtFirst,
+            Leaves = Docking.ToolWindowLeaves.WithSession,
             Action = AppActions.ShowProblems,
             ActionTitle = ActionTitles.ShowProblems,
             Tools = () => ProblemsWindow.Tabs,
@@ -1032,7 +1154,13 @@ public partial class MainWindow : IdeWindow
         assist.RenameSettingsChanged += (_, _) => state?.Refactorings.Set(assist.RenameSettings);
         keepsWorkspace = true;
         RestoreWorkspace();
-        ShowRecent();
+        if (session.Folder is not null)
+        {
+            terminal?.FolderCame();
+            // Its answers were read as those of a window keeping none.
+            IdeErrors.Observe(FollowRepositoryAsync(session));
+        }
+        FollowRecentKept();
     }
 
     /// <summary>A window nobody sees, on a state of its own (<see cref="State.StateStore.NamedApart"/>), keeps there the
@@ -1099,9 +1227,11 @@ public partial class MainWindow : IdeWindow
             };
             Action news = () => UiThread.Post(SayStateNews);
             State.StateFile.NewsNow += news;
+            state.Placed += TakePlaced;
             Closed += (_, _) =>
             {
                 State.StateFile.NewsNow -= news;
+                state.Placed -= TakePlaced;
                 LetGoFolder();
                 questions?.Dispose();
                 state.Release();
@@ -1126,6 +1256,36 @@ public partial class MainWindow : IdeWindow
         return documents;
     }
 
+    /// <summary>The documents of the folder being opened, held as <see cref="Hold"/> holds them once the person's kept trust is
+    /// in, those it keeps in its .passenger taken from there (<see cref="State.StateStore.HoldAsync"/>), and read off the
+    /// window's thread; let go at once where a later open began meanwhile.</summary>
+    private async Task HoldReadAsync(string folder, int open)
+    {
+        await TakeKeptTrustAsync();
+        if (open != opens)
+        {
+            return;
+        }
+        State.ProjectState documents;
+        if (heldFolder is { } now && now.Folder == folder)
+        {
+            documents = now.Documents;
+        }
+        else
+        {
+            State.StateStore store = Store();
+            LetGoFolder();
+            documents = await store.HoldAsync(folder);
+            if (open != opens || heldFolder is not null)
+            {
+                store.LetGo(folder);
+                return;
+            }
+            heldFolder = (folder, documents);
+        }
+        await documents.ReadAsync();
+    }
+
     /// <summary>The window's hold on its folder's documents let go: written, and dropped once no window holds them.</summary>
     private void LetGoFolder()
     {
@@ -1138,10 +1298,18 @@ public partial class MainWindow : IdeWindow
 
     /// <summary>A file of the window's state that did not read (its settings, a folder's breakpoints), set aside, read
     /// again or a value of it passed over, is said in the status bar, so the person knows what stands and where what they
-    /// kept went.</summary>
+    /// kept went; and what of a folder's documents could not be joined, all of it once the folder being opened is there, as
+    /// its opening says its own words over any before.</summary>
     private void SayStateNews()
     {
-        if (State.StateFile.TakeUnsaid(StateFolder) is { Count: > 0 } said)
+        if (opening is not null)
+        {
+            return;
+        }
+        List<(Words Said, string Kept)> said = [.. State.StateFile.TakeUnsaid(StateFolder),
+            .. repository is { } set ? State.StateFile.TakeUnsaid(Path.GetDirectoryName(set.File)!) : [],
+            .. heldFolder is { Documents.InFolder: true } held ? State.StateFile.TakeUnsaid(held.Documents.Place) : []];
+        if (said.Count > 0)
         {
             Say(said.Skip(1).Aggregate(said[0].Said, (all, next) => Clauses.Then(all, next.Said)), SetAsidePlace(said[0].Kept));
         }
@@ -1159,10 +1327,45 @@ public partial class MainWindow : IdeWindow
         State.StateStore store = Store();
         if (store.Layout.IsKept)
         {
-            Dock.Apply(store.Layout.Value);
+            Docking.DockLayout kept = store.Layout.Value;
+            bool barNow = kept is { IsEarlier: true, ArrangesBar: false };
+            Dock.Apply(barNow ? Dock.WithBarNow(kept) : kept);
+            if (barNow)
+            {
+                store.Layout.Set(Dock.Capture());
+            }
         }
         laid = Dock.Capture();
         UseThemeLayout();
+    }
+
+    /// <summary>The first time the person's window shows a folder with a bar that leaves windows out, More Tool Windows' own tip
+    /// says that they are there (<see cref="Docking.DockHost.PointOutMore"/>), once for them, and a screen reader hears it;
+    /// never in a window nobody sees.</summary>
+    private void PointOutMoreOnce()
+    {
+        string key = State.HiddenBanner.Key(State.HiddenBanner.MoreToolWindows, string.Empty);
+        if (Unseen || AgentsOwn || !keepsWorkspace || state is not { } store || store.Banners.Value.Hides(key))
+        {
+            return;
+        }
+        if (!IsActive)
+        {
+            Activated -= PointOutAsActivated;
+            Activated += PointOutAsActivated;
+            return;
+        }
+        if (Dock.PointOutMore())
+        {
+            store.Banners.Set(store.Banners.Value with { Hidden = [.. store.Banners.Value.Hidden, key] });
+            announcer.Tell(Docking.DockingWords.MoreAreHere, Urgency.Polite);
+        }
+    }
+
+    private void PointOutAsActivated(object? sender, EventArgs e)
+    {
+        Activated -= PointOutAsActivated;
+        UiThread.Post(PointOutMoreOnce);
     }
 
     /// <summary>The window's change of layout made the person's, which another window takes at its next folder's opening,
@@ -1177,23 +1380,39 @@ public partial class MainWindow : IdeWindow
         laid = now;
     }
 
-    private void KeepWorkspace() => session.State?.Workspace.Set(new WorkspaceState
+    private void KeepWorkspace()
+    {
+        if (session.State is not { } kept)
+        {
+            return;
+        }
+        WorkspaceState now = Workspacing();
+        kept.Workspace.Set(now);
+        KeepShares(kept, now);
+    }
+
+    private WorkspaceState Workspacing() => new()
     {
         Editors = Editors.Capture(),
         EditorWindows = Editors.CaptureWindows(),
-        RecentFiles = [.. session.RecentFiles],
+        RecentFiles = [.. session.Recent.Paths],
         UnloadedProjects = [.. session.KeptUnloaded],
         TargetFrameworks = session.Frameworks.Kept,
         MigrationEnvironments = session.MigrationEnvironments.Kept,
         MigrationFolders = session.MigrationFolders.Kept,
+        MigrationChoices = session.MigrationChoices.Kept,
         RunTargets = session.Targets.Kept,
         Build = session.BuildChoices.Kept,
         Folds = session.Folds.Capture(Editors.Documents),
         GodotTemplatesStyle = godotTemplatesStyle,
         ExplorerView = explorerView,
         ExplorerRows = Explorer.OpenRows(),
+        UpgradeNotes = [.. upgradeNotes.All],
         AttachScope = attachScope.Where == Debugging.AttachWhere.Anywhere ? null : attachScope,
-    });
+        NuGet = nuget?.Kept ?? nugetKept,
+        ReadmeClosed = readmeClosed,
+        TerminalNames = [.. terminalNames],
+    };
 
     /// <summary>The open folder's state as the store kept it, once the window keeps state, on the person's one layout as
     /// changed last in any window: its breakpoints, bookmarks, the Unit Tests window's view and its tests' last results, the
@@ -1201,22 +1420,44 @@ public partial class MainWindow : IdeWindow
     /// the one shown the latest recent file; a window keeping none takes only what the Commit window holds back there.</summary>
     private void RestoreWorkspace()
     {
-        if (!keepsWorkspace || session.Folder is not { } folder)
+        if (session.Folder is not { } folder)
+        {
+            return;
+        }
+        if (!keepsWorkspace)
         {
             // Keeping none of it (an agent's own Passenger), the window leaves out of commits what the person holds back.
-            if (session.Folder is { } unkept)
-            {
-                session.HeldBack.ReadFrom(State.ProjectState.CommitOf(StateFolder, unkept));
-            }
+            session.HeldBack.ReadFrom(StateFolder, folder);
             return;
         }
         State.ProjectState opening = Hold(folder);
         TakePersonsLayout();
         // Before the folder's documents are this window's, so what restoring them changes is not written back.
-        RestoreUnitTests(opening.UnitTests.Value);
         session.Tests.Keep(opening.UnitTestResults.Value.Methods);
         session.Tests.KeepFound(opening.RunnerFound.Value.Assemblies);
         session.Continuous.Open(folder, opening.TestReach.Value);
+        WorkspaceState kept = TakeArranged(opening);
+        restoring = true;
+        Editors.Restore(kept.Editors, kept.EditorWindows, sharesOpened.Contains);
+        restoring = false;
+        if (Editors.ActiveFile is { } shown)
+        {
+            session.Recent.Seen(shown.Path);
+        }
+        OfferGodotEditor();
+        OfferAgents();
+        ReadAgentRules();
+        ListenForGodotEditors();
+        ListenForUnityEditors();
+        // Once the folder's window is laid out.
+        UiThread.Post(PointOutMoreOnce);
+    }
+
+    /// <summary>What the person arranged or chose for the folder, but for the files open, taken from its documents over what the
+    /// window has, the documents the window's from now on.</summary>
+    private WorkspaceState TakeArranged(State.ProjectState opening)
+    {
+        RestoreUnitTests(opening.UnitTests.Value);
         branchFavorites = opening.GitBranches.Value;
         session.Vcs.SignOff = opening.Commit.Value.SignOff;
         session.Vcs.GroupsByDirectory = opening.Commit.Value.GroupsByDirectory;
@@ -1226,8 +1467,11 @@ public partial class MainWindow : IdeWindow
             branches.Favorites = branchFavorites;
         }
         session.Keep(opening);
-        database?.Keep(opening.Database);
+        database?.Keep(opening.Database, opening.DatabaseApart, state!.DatabaseLogins, opening.DatabaseFollowed);
+        KeepConsolesSoon();
         WorkspaceState kept = opening.Workspace.Value;
+        readmeClosed = kept.ReadmeClosed;
+        terminalNames = kept.TerminalNames;
         if (kept.UnloadedProjects.Count > 0)
         {
             Explorer.Refresh();
@@ -1235,17 +1479,54 @@ public partial class MainWindow : IdeWindow
         // A folder open before the window kept state comes back to its view here; one just begun shows it already.
         explorerView = kept.ExplorerView;
         Explorer.ShowView(explorerView);
+        upgradeNotes.Restore(kept.UpgradeNotes);
         attachScope = kept.AttachScope ?? Debugging.AttachScope.Anywhere;
-        Editors.Restore(kept.Editors, kept.EditorWindows);
-        if (Editors.ActiveFile is { } shown)
-        {
-            session.Opened(shown.Path);
-        }
+        nugetKept = kept.NuGet;
+        nuget?.Take(nugetKept);
+        TakeShares(opening, kept);
         godotTemplatesStyle = kept.GodotTemplatesStyle;
-        OfferGodotEditor();
-        OfferAgents();
-        ListenForGodotEditors();
-        ListenForUnityEditors();
+        return kept;
+    }
+
+    /// <summary>The open folder, trusted since, has its documents in its .passenger from now on: what that holds comes in beside
+    /// what the window has, the files it brings behind those open, and a console of DB Deck's open here goes on as the
+    /// .passenger's.</summary>
+    private void TakePlaced(string folder, State.ProjectState documents, State.PassengerPlace place)
+    {
+        if (heldFolder is not { } held || held.Folder != folder)
+        {
+            return;
+        }
+        heldFolder = (folder, documents);
+        if (session.Folder != folder)
+        {
+            // Still opening: it takes them as it begins.
+            return;
+        }
+        database?.Follow(place.ConsolesMoved);
+        foreach (OpenDocument console in Editors.Documents.Where(d => place.ConsolesMoved.ContainsKey(d.Path)).ToList())
+        {
+            // Saved after it was copied, its copy is older, which the folder's watcher would read over what was typed.
+            bool ours = !console.ChangedOnDisk();
+            Editors.FollowSpelling(console, place.ConsolesMoved[console.Path]);
+            if (ours && !console.IsSavedAt(console.Path))
+            {
+                Editors.SaveOver(console);
+            }
+        }
+        WorkspaceState kept = TakeArranged(documents);
+        HashSet<string> open = new(Editors.Documents.Select(d => d.Path), PathNames.Comparer);
+        if ((kept.Editors?.AllTabs ?? []).Any(t => !open.Contains(t.Path)) || kept.EditorWindows.Any(Comes))
+        {
+            restoring = true;
+            Editors.Restore(kept.Editors, [.. kept.EditorWindows.Where(Comes)], sharesOpened.Contains);
+            restoring = false;
+        }
+        SayStateNews();
+        // The answers of its repository were read as those of the state folder.
+        IdeErrors.Observe(FollowRepositoryAsync(session));
+
+        bool Comes(KeptEditorWindow window) => (window.Editors?.AllTabs ?? []).Any() && !window.Editors!.AllTabs.Any(t => open.Contains(t.Path));
     }
 
     /// <summary>The Structure tool window, built as it is first shown or asked for.</summary>
@@ -1274,6 +1555,10 @@ public partial class MainWindow : IdeWindow
         };
         structure.UsagesRequested += (_, row) =>
         {
+            if (FindComponentUsages(row))
+            {
+                return;
+            }
             NavigateTo(row.Path, row.Position);
             Request(AppActions.FindUsages);
         };
@@ -1316,6 +1601,25 @@ public partial class MainWindow : IdeWindow
         });
     }
 
+    /// <summary>Go to Pinned Value: the folder's pinned values, each expression by its line, in a popup narrowed as words are
+    /// typed; the one chosen's line gone to, where it is unpinned.</summary>
+    public Vcs.ChoicePopup ShowPins()
+    {
+        IReadOnlyList<Debugging.PinnedValue> pins = session.Debug.Breakpoints.Pins.All;
+        IReadOnlyDictionary<string, string> apart = NamesApart.OfEach(pins.Select(p => p.Path), ProjectNameOf);
+        Vcs.ChoicePopup popup = new(TitleOf(AppActions.GoToPin), Debugging.DebuggingWords.SearchPins,
+            [.. pins.OrderBy(p => p.Path, NameOrder.Instance).ThenBy(p => p.Line).Select(p => new Vcs.Choice(Words.Verbatim(p.Expression), Navigation.FilePlace.Of(p.Path, p.Line, apart), p, IsCode: true))],
+            Refusals.NothingPinned);
+        popups.Show(popup, chosen =>
+        {
+            if (chosen?.Value is Debugging.PinnedValue pin)
+            {
+                NavigateTo(pin.Path, new TextPosition(pin.Line, 0));
+            }
+        });
+        return popup;
+    }
+
     /// <summary>A menu's quick list, which the action <paramref name="id"/> opens: the actions of the menu titled
     /// <paramref name="menu"/> that can run where it was asked (<see cref="MainMenu.RunnableIn"/>), with their keys, in a
     /// popup narrowed as words are typed; the one chosen runs there.</summary>
@@ -1354,29 +1658,40 @@ public partial class MainWindow : IdeWindow
         }
         Explorer.ShowProjectAgain(project);
         session.Configurations.Configure(Projects);
-        Words done = unloaded ? WindowWords.ProjectUnloaded(Path.GetFileNameWithoutExtension(project)) : WindowWords.ProjectReloaded(Path.GetFileNameWithoutExtension(project));
+        Words done = unloaded ? WindowWords.ProjectUnloaded(session.ProjectShown(project)) : WindowWords.ProjectReloaded(session.ProjectShown(project));
         status.Text = done;
         ActionWork.Tell(true, done);
         FindTests();
         ShowSolutionProblems();
+        ListPackagesAgain();
         KeepWorkspace();
+    }
+
+    /// <summary>The NuGet window's list made again, once it has one or while it shows, as the projects it is over changed.</summary>
+    private void ListPackagesAgain()
+    {
+        if (nuget is { } shown && (shown.Rows.Count > 0 || shown.IsShown))
+        {
+            IdeErrors.Observe(shown.RefreshAsync());
+        }
     }
 
     /// <summary>The language server let go of a project unloaded, the action under way until it has, so what an agent asks
     /// next has none of it.</summary>
     private async Task LeaveLanguageServerAsync(string project)
     {
-        using Working? work = actions!.Work.Begin(AppActions.UnloadProject, WindowWords.UnloadingProject(Path.GetFileNameWithoutExtension(project)), stoppable: false);
+        using Working? work = actions!.Work.Begin(AppActions.UnloadProject, WindowWords.UnloadingProject(session.ProjectShown(project)), stoppable: false);
         await (session.CSharp?.UnloadAsync([project]) ?? Task.CompletedTask);
     }
 
-    /// <summary>A breakpoint's properties beside its line in the gutter (a method breakpoint's, its method's), its condition
-    /// ready to type.</summary>
+    /// <summary>A breakpoint's properties under its line (a method breakpoint's, its method's), or over it with no room there,
+    /// never across it, its condition ready to type.</summary>
     public void ShowBreakpointPopup(Debugging.CodeBreakpoint breakpoint)
     {
         CodeEditor editor = Editors.CodeEditor;
         int line = breakpoint is Debugging.MethodBreakpoint method ? method.Line : ((Debugging.LineBreakpoint)breakpoint).Line;
-        Point at = popups.PointIn(editor, editor.GutterPoint(line)) ?? new Point(100, 100);
+        (double top, double foot) = editor.SpanOf(line);
+        Point at = popups.PointIn(editor, new Point(editor.GutterPoint(line).X, foot + Gaps.Hair)) ?? new Point(100, 100);
         Debugging.BreakpointPopup popup = new(breakpoint, session.Debug.Breakpoints, actions!.Shortcut(AppActions.ViewBreakpoints));
         popup.Closed += (_, more) =>
         {
@@ -1386,53 +1701,86 @@ public partial class MainWindow : IdeWindow
                 ShowBreakpoints(breakpoint);
             }
         };
-        popups.Show(popup, at);
+        popups.Show(popup, at, clear: foot - top + (2 * Gaps.Hair));
         Dispatcher.UIThread.Post(popup.Properties.FocusCondition, DispatcherPriority.Loaded);
     }
 
-    /// <summary>The gutter menu's breakpoints on a line holding lambdas: the line's own and each lambda's, by its text, each
-    /// set or taken away as it is chosen, and Edit for each set.</summary>
-    private List<Control> LineBreakpointChoices(OpenDocument document, TextSnapshot text, int line, IReadOnlyList<Debugging.LambdaBreakpoints.Lambda> lambdas)
+    /// <summary>An open C# file's lambdas on a line that a breakpoint can be set in, by its latest parse.</summary>
+    private static IReadOnlyList<Debugging.LambdaBreakpoints.Lambda> LambdasOn(OpenDocument document, int line) =>
+        document.Syntax?.Current is { } parsed ? Debugging.LambdaBreakpoints.On(parsed, line) : [];
+
+    /// <summary>The gutter menu's breakpoints of a line: on one with none, each kind to add; else, or on a line holding lambdas, the
+    /// line's own, each lambda's, each XAML attribute's and each method's there, ticked where set, set or taken away as it is
+    /// chosen, and Edit for each set.</summary>
+    private List<Control> BreakpointItems(OpenDocument document, int line)
     {
         Debugging.BreakpointStore store = session.Debug.Breakpoints;
-        Debugging.LineBreakpoint? own = store.In(document.Path).FirstOrDefault(b => b.Line == line && !b.OnPart);
-        List<Control> items = [Choice(WindowWords.LineBreakpointChoice, own is not null, () =>
+        IReadOnlyList<Debugging.CodeBreakpoint> there = store.On(document.Path, line);
+        IReadOnlyList<Debugging.LambdaBreakpoints.Lambda> lambdas = LambdasOn(document, line);
+        List<Control> items = [];
+        if (there.Count == 0 && document.Language.HoldsBreakpoints)
         {
-            if (own is null)
-            {
-                store.Set(document.Path, line);
-            }
-            else
-            {
-                store.Remove(own);
-            }
-        })];
-        List<(Words Name, Debugging.LineBreakpoint Breakpoint)> set = own is null ? [] : [(WindowWords.LineBreakpointNamed, own)];
+            (Words Title, Action<Debugging.LineBreakpoint>? Made)[] kinds = [(DebuggingWords.AddBreakpoint, null), (DebuggingWords.AddTracepoint, Debugging.BreakpointStore.MadeTracepoint),
+                (DebuggingWords.AddTemporaryBreakpoint, Debugging.BreakpointStore.MadeTemporary), (Passenger.App.Vcs.VcsWords.AddSnapshotPoint, Debugging.BreakpointStore.MadeSnapshot)];
+            items.AddRange(kinds.Select(kind => ToolWindows.ListMenus.Item(kind.Title, () => store.ToggleKind(document.Path, line, kind.Made))));
+        }
+        if (lambdas.Count == 0 && there.Count == 0)
+        {
+            return items;
+        }
+        if (items.Count > 0)
+        {
+            items.Add(new Separator());
+        }
+        List<(Words Name, Debugging.CodeBreakpoint Breakpoint)> set = [];
+        if (there.OfType<Debugging.LineBreakpoint>().FirstOrDefault(b => !b.OnPart) is { } own)
+        {
+            Choice(WindowWords.LineBreakpointChoice, WindowWords.LineBreakpointNamed, own, () => store.Remove(own));
+        }
+        else if (there.Count > 0 && document.Language.HoldsBreakpoints)
+        {
+            Choice(WindowWords.LineBreakpointChoice, WindowWords.LineBreakpointNamed, null, () => store.Set(document.Path, line));
+        }
         foreach (Debugging.LambdaBreakpoints.Lambda lambda in lambdas)
         {
-            string name = Debugging.LambdaBreakpoints.Named(text, lambda);
-            Debugging.LineBreakpoint? inside = session.Debug.OnLambda(document, lambda);
-            MenuItem choice = Choice(Words.Verbatim(name), inside is not null, () => session.Debug.ToggleLambda(document, lambda));
-            // Its code as the editor draws it.
-            choice.Classes.Add(StyleClasses.Code);
-            choice.FontFeatures = CSharp.Fonts.Features(settings.Ligatures);
-            items.Add(choice);
-            if (inside is not null)
-            {
-                set.Add((WindowWords.BreakpointIn(name), inside));
-            }
+            string name = Debugging.LambdaBreakpoints.Named(document.Text.Snapshot, lambda);
+            Code(Choice(Words.Verbatim(name), WindowWords.BreakpointIn(name), session.Debug.OnLambda(document, lambda), () => session.Debug.ToggleLambda(document, lambda)));
+        }
+        foreach (Debugging.LineBreakpoint on in there.OfType<Debugging.LineBreakpoint>().Where(b => b.Attribute is not null))
+        {
+            Code(Choice(Words.Verbatim(on.Attribute!), WindowWords.BreakpointIn(on.Attribute!), on, () => store.Remove(on)));
+        }
+        foreach (Debugging.MethodBreakpoint on in there.OfType<Debugging.MethodBreakpoint>())
+        {
+            Choice(DebuggingWords.KindMethodBreakpoint, DebuggingWords.KindMethodBreakpoint, on, () => store.Remove(on));
         }
         if (set.Count > 0)
         {
             items.Add(new Separator());
         }
-        foreach ((Words name, Debugging.LineBreakpoint breakpoint) in set)
+        foreach ((Words name, Debugging.CodeBreakpoint breakpoint) in set)
         {
             items.Add(ToolWindows.ListMenus.Item(set.Count == 1 ? ActionTitles.EditBreakpoint : WindowWords.EditNamedBreakpoint(name), () => ShowBreakpointPopup(breakpoint)));
         }
         return items;
 
-        static MenuItem Choice(Words name, bool on, Action toggle) => ToolWindows.ListMenus.Toggle(name, on, _ => toggle());
+        MenuItem Choice(Words shown, Words named, Debugging.CodeBreakpoint? on, Action toggle)
+        {
+            MenuItem choice = ToolWindows.ListMenus.Toggle(shown, on is not null, _ => toggle());
+            items.Add(choice);
+            if (on is not null)
+            {
+                set.Add((named, on));
+            }
+            return choice;
+        }
+
+        // Its code as the editor draws it.
+        void Code(MenuItem choice)
+        {
+            choice.Classes.Add(StyleClasses.Code);
+            choice.FontFeatures = CSharp.Fonts.Features(settings.Ligatures);
+        }
     }
 
     /// <summary>A press on an icon of the gutter's marks: a test's menu, a route's or an .http request's, a run
@@ -1480,8 +1828,9 @@ public partial class MainWindow : IdeWindow
     {
         IReadOnlyList<string> files = FileIndex.Files;
         Debugging.BreakpointsWindow window = new(session.Debug.Breakpoints, chosen, ExceptionTypesAsync,
-            path => Editors.Find(path) is { HoldsText: true } open ? Task.FromResult<TextSnapshot?>(open.Text.Snapshot) : BackgroundWork.Run(() => EditorArea.Read(path)),
-            (files.Any(Passenger.App.Xaml.XamlService.IsXaml), files.Any(Passenger.App.Godot.GodotScriptAdapter.Takes)));
+            path => Editors.Find(path) is { HoldsText: true } open ? Task.FromResult<TextSnapshot?>(open.Text.Snapshot)
+                : FoundPaths.Askable(path) || sharesOpened.Contains(path) ? BackgroundWork.Run(() => EditorArea.Read(path)) : Task.FromResult<TextSnapshot?>(null),
+            (files.Any(Passenger.App.Xaml.XamlService.IsXaml), files.Any(Passenger.App.Godot.GodotScriptAdapter.Takes)), session.Debug.LookOf) { Folder = Folder };
         window.Closed += (_, show) =>
         {
             popups.Close();
@@ -1551,26 +1900,29 @@ public partial class MainWindow : IdeWindow
     }
 
     /// <summary>The file's language, with the language server's state beside it while it is not ready, or the work it
-    /// reports under way (its projects loading, and how far) whenever there is some.</summary>
-    private string LanguageLabel()
+    /// reports under way (its projects loading, and how far) whenever there is some and there is an SDK to load them; a file no server can check says its
+    /// language alone, the status bar's hollow mark saying why (<see cref="WhyFileUnchecked"/>).</summary>
+    private Words LanguageLabel()
     {
-        if (Editors.Active?.DatabaseTab is not null) { return ToolWindowTitles.Database.Shown; }
+        if (Editors.Active?.DatabaseTab is not null) { return ToolWindowTitles.Database; }
         // A tab of no file names no language of its own.
-        string language = Editors.ActiveFile is { } file ? file.Language.Name : string.Empty;
+        Words language = Words.Verbatim(Editors.ActiveFile is { } file ? file.Language.Name : string.Empty);
         if (Editors.ActiveFile is { } active && Web.WebLanguages.LanguageOf(active.Path) is not null)
         {
+            if (session.Web?.CannotStart(active) == true)
+            {
+                return language;
+            }
             // A web file's server, not C#'s, is what it waits on; one named as its language is said once (TypeScript's TypeScript).
-            return (session.Web?.StateOf(active) ?? session.Web?.DetailOf(active)) is { Length: > 0 } said
-                ? said.StartsWith(language + " ", StringComparison.Ordinal) ? said : WindowWords.LanguageSaying(language, said).Shown
+            return (session.Web?.StateOf(active) ?? session.Web?.DetailOf(active)) is { IsEmpty: false } said
+                ? said.English.StartsWith(language.English + " ", StringComparison.Ordinal) ? said : WindowWords.LanguageSaying(language, said)
                 : language;
         }
         CSharpService? csharp = session.CSharp;
-        string? shown = (csharp?.Progress ?? (csharp is { IsReady: false, State: { IsEmpty: false } state } ? state : null))?.Shown;
-        if (shown is not null)
-        {
-            return language.Length > 0 ? WindowWords.LanguageSaying(language, shown).Shown : shown;
-        }
-        return language;
+        // Without an SDK its projects take it loads none, whatever it says of its work: the banner says what is missing.
+        Words? work = LoadsNothing && csharp is not ({ IsStopped: true } or { Unavailable: not null }) ? null
+            : csharp?.Progress ?? (csharp is { IsReady: false, State: { IsEmpty: false } state } ? state : null);
+        return work is null ? language : language.IsEmpty ? work : WindowWords.LanguageSaying(language, work);
     }
 
     /// <summary>The status bar's caret and Vim mode words worded again, as <see cref="caretWords"/> runs it.</summary>

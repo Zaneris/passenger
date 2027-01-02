@@ -185,6 +185,7 @@ public class VsCodeThemesTests
             ("""{"colors": {""", "is not JSON as VS Code reads it"),
         ], row => A_theme_that_cannot_be_read_is_refused_saying_why(row.Item1, row.Item2))),
         ("a theme file past the most a theme file holds is refused unread", A_theme_file_past_the_most_a_theme_file_holds_is_refused_unread),
+        ("a theme and a manifest saved in another encoding are refused in words", A_theme_and_a_manifest_saved_in_another_encoding_are_refused_in_words),
         ("a path a file names is taken inside the extension or refused", () => Cases.Each<(string, string, string?)>(
         [
             ("theme/../themes/dark.json", "", "themes/dark.json"),
@@ -201,6 +202,13 @@ public class VsCodeThemesTests
             ("""{"iconDefinitions": {"a": {"iconPath": "../../outside.svg"}}}""", "defines no icon Passenger draws"),
             ("""{"iconDefinitions": {""", "is not JSON as VS Code reads it"),
         ], row => A_file_icon_theme_that_cannot_be_read_is_refused_saying_why(row.Item1, row.Item2))));
+
+    private void A_theme_and_a_manifest_saved_in_another_encoding_are_refused_in_words()
+    {
+        byte[] theme = Encoding.Latin1.GetBytes("""{"name": "Mürbe", "colors": {"editor.background": "#111111"}}""");
+        Assert.EndsWith(Utf8Json.NotUtf8.English, VsCodeThemes.ReadTheme("theme.json", null, null, _ => (theme, null)).Refused?.English, StringComparison.Ordinal);
+        Assert.EndsWith(Utf8Json.NotUtf8.English, VsCodeThemes.ReadManifest("package.json", Encoding.Latin1.GetBytes("""{"publisher": "Jürgen", "name": "a"}""")).Refused?.English, StringComparison.Ordinal);
+    }
 
     private void A_file_icon_theme_that_cannot_be_read_is_refused_saying_why(string json, string why)
     {

@@ -17,7 +17,7 @@ namespace Passenger.App.Xaml;
 /// last frame, what the preview is doing, the error that kept the XAML from loading, and the file's elements with their
 /// boxes in the frame (WPF's), kept on their XAML as it is typed. Its previewer rests while the preview is not shown,
 /// the last frame kept, and starts again as it is shown. A UI-thread object.</summary>
-public sealed class XamlPreview : Editors.IRestingView, IDisposable
+public sealed partial class XamlPreview : Editors.IRestingView, IDisposable
 {
     private readonly XamlDocument document;
 
@@ -70,8 +70,26 @@ public sealed class XamlPreview : Editors.IRestingView, IDisposable
     /// <summary>What the preview is doing, or why it shows nothing.</summary>
     public Words Status { get; internal set; } = XamlWords.StartingPreviewer;
 
+    /// <summary>Which framework's build is drawn where it is not the one the code is read in; null where it is.</summary>
+    public Words? Notice { get; private set; }
+
     /// <summary>What the previewer said of the XAML it could not load, with its line; null when the last load went well.</summary>
-    public Words? Error { get; internal set; }
+    public Words? Error { get; private set; }
+
+    /// <summary>That error as the pane says it: without its place, which is given apart; null when the last load went well.</summary>
+    internal PreviewFault? Fault { get; private set; }
+
+    /// <summary>The XAML sent did not load: what the previewer said of it, at the line and column it names in
+    /// <paramref name="sent"/>, from one (<see cref="Where"/>), <paramref name="shown"/> in the pane where it says it otherwise.</summary>
+    internal void Fail(Words message, TextSnapshot sent, int? line, int? column, Words? shown = null)
+    {
+        Error = Where(message, sent, line, column);
+        Fault = new PreviewFault(shown ?? message, OffsetOf(sent, line, column));
+        pressed = null;
+    }
+
+    /// <summary>The XAML sent loaded, or there is none to load.</summary>
+    internal void Loaded() => (Error, Fault) = (null, null);
 
     /// <summary>The file's elements the frame draws, parents before children, each with its XAML (carried through what was
     /// typed since) and its box in the frame; empty when the previewer gives none or the text drawn is gone.</summary>
@@ -91,10 +109,89 @@ public sealed class XamlPreview : Editors.IRestingView, IDisposable
         {
             wholes.Set(document.Document.Text, value);
             tags.Set(document.Document.Text, [.. value.Select(e => e.Tag)]);
+            TellPlaced();
         }
     }
 
+    /// <summary>Raised once the previewer has told where its frame shows the file's elements, which it can then be asked of
+    /// (<see cref="PropertiesOfAsync"/>), and as it tells what it was asked.</summary>
+    public event EventHandler? Placed;
+
+    internal void TellPlaced() => Placed?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>Every property of an element of the file's text as the previewer drew it, with its value and where that comes
+    /// from; null where the previewer tells none, or has not drawn that text.</summary>
+    public Task<IReadOnlyList<Passenger.Inspector.PropertyValue>?> PropertiesOfAsync(TextSnapshot text, Passenger.Xaml.Syntax.XmlElement element) =>
+        host?.PropertiesOfAsync(text, element) ?? Task.FromResult<IReadOnlyList<Passenger.Inspector.PropertyValue>?>(null);
+
     internal XamlDocument Document => document;
+
+    /// <summary>Whether each element's look is asked for with its box (<see cref="PreviewElement.Look"/>), for whoever reads the
+    /// preview in place of seeing it.</summary>
+    public bool Looks { get; init; }
+
+    /// <summary>With <see cref="Looks"/>, the page's picture made with its elements' places, and its size in units; null where
+    /// the previewer gives its frame alone. A frame may be sent before the page is laid out whole, so it can lack what the
+    /// places tell of.</summary>
+    public (Bitmap Picture, Size Size)? Drawn { get; internal set; }
+
+    /// <summary>The language the page is drawn in, by its culture's name; null for the system's.</summary>
+    public string? Language { get; init; }
+
+    /// <summary>The text what stands here is of, frame, elements and error alike, once the previewer has answered all it was
+    /// asked, at the scale it was asked at; null while an answer is on its way.</summary>
+    public TextSnapshot? Answered { get; internal set; }
+
+    /// <summary>Why the page's bound texts are blank, and the design-time data that would fill them; null where they lack none.</summary>
+    public Passenger.Xaml.Features.DesignData? Missing { get; private set; }
+
+    /// <summary>How long the page's design-time data may take to be made before the previewer is taken to hang in it.</summary>
+    public TimeSpan DataLimit { get; set; } = TimeSpan.FromSeconds(20);
+
+    /// <summary>The design-time data the previewer could not make, and what is said of it; drawn without while the page and the
+    /// build have the same.</summary>
+    private (string Markup, DateTime Built, Words Said)? refused;
+
+    /// <summary>The page's design-time data as a text holds it; what was refused of other data, or of another build's, is
+    /// forgotten.</summary>
+    internal (TextRange Range, string Type)? DataOf(string text, PreviewedBuild build)
+    {
+        if (Passenger.Xaml.Features.DesignData.In(text) is not { } data)
+        {
+            refused = null;
+            return null;
+        }
+        if (refused is { } no && (no.Built != build.Written || !text.AsSpan(data.Range.Start, data.Range.Length).SequenceEqual(no.Markup)))
+        {
+            refused = null;
+        }
+        return data;
+    }
+
+    /// <summary>Whether the page's design-time data was refused, so it is drawn without.</summary>
+    internal bool WithoutData => refused is not null;
+
+    /// <summary>The page's design-time data could not be made: it is drawn without from now, saying so.</summary>
+    internal void Refuse(string text, TextRange data, PreviewedBuild build, Words said) =>
+        refused = (text.Substring(data.Start, data.Length), build.Written, said);
+
+    /// <summary>Why the page is drawn without data where none can be added: its data could not be made, or takes arguments; null
+    /// where it lacks none, or it can be added.</summary>
+    public Words? WithoutDataFor => refused?.Said ?? (Missing is { Add: null } blank ? XamlWords.BlankData(Words.Verbatim(blank.Type)) : null);
+
+    /// <summary>What the page's bindings lack read again, off the window's thread, as its text was drawn.</summary>
+    internal async Task ReadDataAsync()
+    {
+        using IDisposable held = BackgroundWork.Scope();
+        XamlFile? file = await document.FileAsync();
+        Passenger.Xaml.Features.DesignData? missing = file is null ? null : await BackgroundWork.Run(() => Passenger.Xaml.Features.DesignData.Missing(file));
+        if (disposed || missing == Missing)
+        {
+            return;
+        }
+        Missing = missing;
+        Tell();
+    }
 
     /// <summary>Starts the previewer of the file's framework on the project's last build, once the project's XAML has been
     /// read; or says why there is none, the folder not trusted among them.</summary>
@@ -111,6 +208,20 @@ public sealed class XamlPreview : Editors.IRestingView, IDisposable
         if (start != starts)
         {
             return;
+        }
+        ProjectInputs project = builder.Current.Inputs;
+        Notice = null;
+        if (PreviewsHere(builder.Dialect) && (project.PreviewFramework ?? project.TargetFramework) is { } previewed)
+        {
+            if (builder.Dialect is not WpfDialect && FrameworkNames.IsNetFramework(previewed))
+            {
+                Say(XamlWords.NetFrameworkNotPreviewed(Words.Verbatim(Path.GetFileNameWithoutExtension(project.ProjectPath))));
+                return;
+            }
+            if (project.ChosenFramework is { } read && read != previewed && FrameworkNames.IsNetFramework(read))
+            {
+                Notice = XamlWords.PreviewedForAnother(Words.Verbatim(previewed), Words.Verbatim(read));
+            }
         }
         // A previewer runs the project's built assemblies: none of a folder not trusted, the next edit asking again.
         if (PreviewsHere(builder.Dialect) && !WorkspaceTrust.Trusts(document.Document.Path))
@@ -295,6 +406,56 @@ public sealed class XamlPreview : Editors.IRestingView, IDisposable
     }
 
     private MauiLook look = MauiLook.AsBuilt;
+
+    /// <summary>Whether the file is drawn dark or light, at once as it changes; null, as a preview starts, for the app's own
+    /// theme: the one it asks for, else the system's.</summary>
+    public bool? Dark
+    {
+        get => dark;
+        set
+        {
+            UiThread.Check();
+            if (value == dark)
+            {
+                return;
+            }
+            dark = value;
+            Dress();
+        }
+    }
+
+    private bool? dark;
+
+    /// <summary>Whether the system is dark, as the previewer was last told it.</summary>
+    internal bool SystemDark { get; private set; } = Themes.SystemDark == true;
+
+    /// <summary>The system's theme may have changed: a preview in the app's own is drawn in it.</summary>
+    internal void FollowSystem()
+    {
+        if ((Themes.SystemDark == true) != SystemDark)
+        {
+            SystemDark = !SystemDark;
+            if (dark is null)
+            {
+                Dress();
+            }
+        }
+    }
+
+    private void Dress()
+    {
+        if (!disposed)
+        {
+            host?.Dress();
+        }
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Whether the file's previewer draws it in the theme given it (<see cref="Dark"/>).</summary>
+    public bool TakesThemes => host?.TakesThemes == true;
+
+    /// <summary>Why the file is drawn in one theme whichever is chosen; null where the choice holds.</summary>
+    public Words? WhyOneTheme => host?.WhyOneTheme;
 
     /// <summary>The platform a MAUI preview is drawn for where <see cref="Look"/> chooses none: that of the build drawn.</summary>
     public string BuiltPlatform { get; internal set; } = Passenger.MauiPreview.MauiPreviewDevices.Android;
@@ -505,7 +666,7 @@ public sealed class XamlPreview : Editors.IRestingView, IDisposable
     /// <summary>The file's path in its project's assembly, as Avalonia's previewer reads it (<c>/Views/MainWindow.axaml</c>).</summary>
     internal string ProjectPath() => "/" + XamlProject.PathIn(document.Loading.Folder, document.Document.Path);
 
-    /// <summary>The project's newest build of the chosen framework (<see cref="ProjectInputs.Builds"/>), with a runtime
+    /// <summary>The project's newest build of the framework previewed (<see cref="ProjectInputs.Builds"/>), with a runtime
     /// configuration and a .NET entry point when <paramref name="configured"/>.</summary>
     public static string? Output(ProjectInputs inputs, bool configured = true) => inputs.Builds().FirstOrDefault(f => !configured || CanRun(f));
 
@@ -513,37 +674,50 @@ public sealed class XamlPreview : Editors.IRestingView, IDisposable
         File.Exists(Path.ChangeExtension(assembly, ".runtimeconfig.json")) && AssemblyFacts.Read(assembly)?.HasEntryPoint == true;
 
     /// <summary>What the pane says of a project with no build to preview (<see cref="Output"/>): of a multi-targeted one,
-    /// that the framework chosen has none.</summary>
+    /// that the framework previewed has none.</summary>
     internal static Words Unbuilt(ProjectInputs inputs)
     {
         Words project = Words.Verbatim(Path.GetFileNameWithoutExtension(inputs.ProjectPath));
-        return inputs.ChosenFramework is { } chosen
-            ? XamlWords.BuildForFramework(project, Words.Verbatim(chosen))
+        return inputs.PreviewFramework is { } previewed
+            ? XamlWords.BuildForFramework(project, Words.Verbatim(previewed))
             : XamlWords.BuildToPreview(project);
     }
 
     /// <summary>A previewer's boxes on the elements of the text it drew: a box's line and column (from one) are its element's
     /// name, or its '&lt;', as an XML reader places it, a lone '\r' ending a line (<see cref="Lsp.ServerLines.OfXml"/>).</summary>
-    internal static List<PreviewElement> Placed(TextSnapshot text, IReadOnlyList<(int Line, int Column, Rect Box)> boxes)
+    internal static List<PreviewElement> PlacedIn(TextSnapshot text, IReadOnlyList<(int Line, int Column, Rect Box, ElementLook? Look)> boxes)
     {
         XmlTree tree = XmlTree.Parse(text.ToString());
-        Lsp.ServerLines lines = Lsp.ServerLines.OfXml(text);
         List<PreviewElement> placed = [];
-        foreach ((int line, int column, Rect box) in boxes)
+        foreach ((int line, int column, Rect box, ElementLook? look) in boxes)
         {
-            if (line < 1 || line > lines.LineCount)
-            {
-                continue;
-            }
-            int offset = lines.OffsetOf(line - 1, Math.Max(0, column - 1));
-            XmlElement? element = tree.Elements.Where(e => e.Start <= offset && offset <= e.NameEnd).MaxBy(e => e.Start);
-            if (element is not null)
+            if (ElementAt(text, tree, line, column) is { } element)
             {
                 placed.Add(new PreviewElement(TextRange.FromBounds(element.Start, element.StartTagEnd), TextRange.FromBounds(element.Start, element.End),
-                    new Rect(box.X, box.Y, Math.Max(0, box.Width), Math.Max(0, box.Height))));
+                    new Rect(box.X, box.Y, Math.Max(0, box.Width), Math.Max(0, box.Height))) { Look = look });
             }
         }
         return placed;
+    }
+
+    /// <summary>The element of a text whose start tag, to its name's end, holds a place a previewer names; null for none.</summary>
+    private static XmlElement? ElementAt(TextSnapshot sent, XmlTree tree, int line, int column)
+    {
+        Lsp.ServerLines lines = Lsp.ServerLines.OfXml(sent);
+        if (line < 1 || line > lines.LineCount)
+        {
+            return null;
+        }
+        int offset = lines.OffsetOf(line - 1, Math.Max(0, column - 1));
+        return tree.Elements.Where(e => e.Start <= offset && offset <= e.NameEnd).MaxBy(e => e.Start);
+    }
+
+    /// <summary>Where a previewer knows an element of the text it was sent by, from its '&lt;' to its name's end (<see cref="PlacedIn"/>).</summary>
+    internal static PreviewPlace PlaceOf(TextSnapshot sent, XmlElement element)
+    {
+        Lsp.ServerLines lines = Lsp.ServerLines.OfXml(sent);
+        (Lsp.LspPosition from, Lsp.LspPosition to) = (lines.PositionOf(element.Start), lines.PositionOf(element.NameEnd));
+        return new PreviewPlace(from.Line + 1, from.Character + 1, to.Character + 1);
     }
 
     /// <summary>What a previewer says of the XAML it was sent, at the line and column it names, from one, as the editor counts
@@ -551,14 +725,18 @@ public sealed class XamlPreview : Editors.IRestingView, IDisposable
     /// line, so below one theirs run ahead of the editor's (<see cref="Lsp.ServerLines.OfXml"/>).</summary>
     internal static Words Where(Words message, TextSnapshot sent, int? line, int? column)
     {
-        if (line is not int reported || reported < 1)
+        if (OffsetOf(sent, line, column) is not { } offset)
         {
             return message;
         }
-        TextPosition at = sent.GetPosition(Lsp.ServerLines.OfXml(sent).OffsetOf(reported - 1, Math.Max(0, (column ?? 1) - 1)));
+        TextPosition at = sent.GetPosition(offset);
         Words shownLine = Words.Verbatim((at.Line + 1).ToString(CultureInfo.InvariantCulture));
         return column is null ? XamlWords.AtLine(message, shownLine) : XamlWords.AtLineColumn(message, shownLine, Words.Verbatim((at.Column + 1).ToString(CultureInfo.InvariantCulture)));
     }
+
+    /// <summary>Where in the text sent the line and column a previewer names are; null where it names none.</summary>
+    private static int? OffsetOf(TextSnapshot sent, int? line, int? column) =>
+        line is int reported && reported >= 1 ? Lsp.ServerLines.OfXml(sent).OffsetOf(reported - 1, Math.Max(0, (column ?? 1) - 1)) : null;
 
     private void Stop()
     {
@@ -574,6 +752,7 @@ public sealed class XamlPreview : Editors.IRestingView, IDisposable
         Stop();
         wholes.Clear();
         tags.Clear();
+        LetGoOfParts();
     }
 
     /// <summary>The file's previewer ended by itself (<see cref="PreviewerLog.Ended"/>): the preview lets go of it and says how,
@@ -625,9 +804,25 @@ internal interface IPreviewHost : IDisposable
 
     void Rescale(double scaling);
 
+    /// <summary>A part of the page was chosen or pressed on (<see cref="XamlPreview.AskedParts"/>).</summary>
+    void Show() => Update();
+
+    /// <summary>Whether it draws the file dark or light as asked (<see cref="XamlPreview.Dark"/>).</summary>
+    bool TakesThemes => false;
+
+    /// <summary>What <see cref="XamlPreview.WhyOneTheme"/> says.</summary>
+    Words? WhyOneTheme => null;
+
+    /// <summary>The theme to draw in changed.</summary>
+    void Dress() => Update();
+
     /// <summary>Whether it draws another of the project's files from its text (a view the file includes), so an edit there
     /// draws the file again.</summary>
     bool Includes(string path) => false;
+
+    /// <summary>What <see cref="XamlPreview.PropertiesOfAsync"/> answers; null from a previewer that tells none.</summary>
+    Task<IReadOnlyList<Passenger.Inspector.PropertyValue>?> PropertiesOfAsync(TextSnapshot text, Passenger.Xaml.Syntax.XmlElement element) =>
+        Task.FromResult<IReadOnlyList<Passenger.Inspector.PropertyValue>?>(null);
 }
 
 /// <summary>A build a previewer draws from: its assembly, found as <see cref="XamlPreview.Output"/> finds it
@@ -670,6 +865,14 @@ internal sealed record PreviewedBuild(string Assembly, DateTime Written, bool Co
     }
 }
 
+/// <summary>What a previewer said of the XAML it could not load, and where in the text it was sent; no place where it named
+/// none.</summary>
+internal sealed record PreviewFault(Words Message, int? At);
+
 /// <summary>An element of the file as the frame draws it: its start tag and its whole markup in the file's text, and its
 /// box in the frame, in the frame's units.</summary>
-public sealed record PreviewElement(TextRange Tag, TextRange Whole, Rect Box);
+public sealed record PreviewElement(TextRange Tag, TextRange Whole, Rect Box)
+{
+    /// <summary>How it is drawn, where the preview asks (<see cref="XamlPreview.Looks"/>).</summary>
+    public ElementLook? Look { get; init; }
+}

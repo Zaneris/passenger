@@ -18,9 +18,11 @@ public sealed record BrowserDebugging(ChromiumFound Browser, string Proxy, Uri P
     private static readonly string[] Hosting = ["Microsoft.AspNetCore.Components.WebAssembly.Server", "Microsoft.AspNetCore.Components.WebAssembly.DevServer"];
 
     /// <summary>The proxy's own limits, said where its session begins.</summary>
-    public const string Limits = "In the browser, .NET's debug proxy evaluates a narrower C# than Passenger's engine and sets no values; Hot Reload of "
-        + "the WebAssembly half comes through dotnet watch's browser refresh (Run with Hot Reload), not through the debugger; and only Chromium browsers "
+    public const string Limits = "In the browser, .NET's debug proxy evaluates a narrower C# than Passenger's engine and sets no values; and only Chromium browsers "
         + "(Chrome, Edge, Chromium, Brave) are debugged";
+
+    /// <summary>What Hot Reload does not reach there: an app with no server of its own, whose page alone runs its code.</summary>
+    public const string StandaloneLimit = "Hot Reload of an app with no server of its own comes through dotnet watch (Run with Hot Reload), not through the debugger";
 
     /// <summary>What a plan's browser half needs on this machine, or why it cannot be debugged there (no Chromium browser,
     /// the one named no Chromium, no proxy restored, no page); none at all for a plan with no code in the browser. The browser

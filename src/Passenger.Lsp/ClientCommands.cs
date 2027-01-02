@@ -63,7 +63,10 @@ public static class ClientCommands
     }
 
     /// <summary>How many actions a list holds as Roslyn's server counts them: each but the fix-all it lists beside its fix.</summary>
-    public static int Counted(IEnumerable<CodeAction> listed) => listed.Count(a => a.Command?.Command != FixAllCodeAction);
+    public static int Counted(IEnumerable<CodeAction> listed) => listed.Count(a => !IsFixAll(a));
+
+    /// <summary>Whether an action is the fix-all Roslyn's server lists beside its fix.</summary>
+    public static bool IsFixAll(CodeAction action) => action.Command?.Command == FixAllCodeAction;
 
     /// <summary>The request for a fix-all's change over a scope, with its data as it came, named as Roslyn names it.</summary>
     public static FixAllCodeActionParams FixAll(CodeAction action, string scope)

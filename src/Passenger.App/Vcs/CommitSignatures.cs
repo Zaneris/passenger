@@ -3,7 +3,7 @@ using Passenger.Vcs;
 
 namespace Passenger.App.Vcs;
 
-/// <summary>The signatures of the commits a window shows (the Log's rows, a history's, vcs_log's), each read once and kept
+/// <summary>The signatures of the commits a window shows (the Log's rows, a history's, git_status's), each read once and kept
 /// by hash for the working tree it was read in: a row asks as it is shown and those asked for together are one read, so a
 /// history of thousands of signed commits runs a verifier only for those seen. Forgotten when the person refreshes the Log
 /// or the signing set-up changes what git trusts. A UI-thread object.</summary>

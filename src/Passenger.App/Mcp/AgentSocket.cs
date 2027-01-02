@@ -287,10 +287,10 @@ public enum Admission
 /// <see cref="MainWindow.AgentAnswerLimit"/>. UI thread only, but for <see cref="Gone"/>.</summary>
 public sealed class AgentConnection(CancellationToken gone, bool attached)
 {
-    /// <summary>What every tool at once is asked, allowed and denied under for the session (request_full_access).</summary>
-    private const string EveryTool = McpTools.RequestFullAccess;
+    /// <summary>What every tool at once is asked, allowed and denied under for the session (ide_full_access).</summary>
+    private const string EveryTool = McpTools.IdeFullAccess;
 
-    /// <summary>Whether the person allowed every tool at once for this agent (request_full_access's Allow Once), which holds
+    /// <summary>Whether the person allowed every tool at once for this agent (ide_full_access's Allow Once), which holds
     /// until it goes or the window opens another folder.</summary>
     private bool everyToolAllowed;
 
@@ -422,7 +422,7 @@ public sealed class AgentConnection(CancellationToken gone, bool attached)
     }
 
     /// <summary>Whether the person lets this call of a tool go on, or why not: asked each time unless they allowed the tool, or
-    /// every tool, beyond one call, an app_ tool's input to Passenger's own windows apart from an app's; never where nobody
+    /// every tool, beyond one call, a ui_ tool's input to Passenger's own windows apart from an app's; never where nobody
     /// is at the window (<see cref="MainWindow.AgentsUnattended"/>), as <see cref="AnswerAsync"/> asks.</summary>
     internal async Task<string?> AllowAsync(MainWindow window, Tool tool, IDictionary<string, JsonElement>? arguments, AgentCall call, CancellationToken cancel)
     {
@@ -432,10 +432,11 @@ public sealed class AgentConnection(CancellationToken gone, bool attached)
             return null;
         }
         bool own = OnOwnWindows(arguments);
-        string key = own ? $"{tool.Name} {PassengerTools.OwnWindows}" : tool.Name;
-        string named = own ? $"{tool.Name} in Passenger's own windows (app {PassengerTools.OwnWindows})" : tool.Name;
-        (Admission said, string? folder) = await AnswerAsync(window, key, named, takenAway => window.AllowAgentAsync(Agent, key, tool.Name, own,
-            [.. (arguments ?? new Dictionary<string, JsonElement>()).Select(a => (a.Key, Shown(a.Value)))], takenAway), call, cancel);
+        (string, JsonElement)[] given = [.. (arguments ?? new Dictionary<string, JsonElement>()).Select(a => (a.Key, a.Value))];
+        string key = ToolsInWords.AllowedAs(tool.Name, given, own);
+        string work = ToolsInWords.Work(tool.Name, given);
+        string named = own ? $"{work} in Passenger's own windows (app {PassengerTools.OwnWindows})" : work;
+        (Admission said, string? folder) = await AnswerAsync(window, key, named, takenAway => window.AllowAgentAsync(Agent, key, tool.Name, own, given, takenAway), call, cancel);
         return said switch
         {
             Admission.Allowed or Admission.AllowedOnce or Admission.AllowedUntilClose or Admission.AllowedAlways => null,
@@ -448,7 +449,7 @@ public sealed class AgentConnection(CancellationToken gone, bool attached)
     /// <summary>What a request for every tool answers on the agent's own IDE, which asks nobody.</summary>
     public const string NothingAsks = "Nothing asks here: this Passenger is the agent's own (--mcp), whose every tool goes on without a question.";
 
-    /// <summary>Whether the person lets every tool that changes something go on unasked (request_full_access): for this agent,
+    /// <summary>Whether the person lets every tool that changes something go on unasked (ide_full_access): for this agent,
     /// any agent until the window closes, or always, in words for the agent, with whether they refuse; asked once, the tools'
     /// own questions waiting then taken away as allowed; a Deny refuses this agent's later requests unasked until it goes,
     /// each tool still asking at its call. Nothing asks on the agent's own IDE or a window nobody is at.</summary>
@@ -554,7 +555,7 @@ public sealed class AgentConnection(CancellationToken gone, bool attached)
     /// agent, or either for any agent in the window until it closes or for good in its folder.</summary>
     private bool Allows(MainWindow window, string key) => everyToolAllowed || window.AllowsToolHere(key) || window.AllowsToolHere(EveryTool);
 
-    /// <summary>Whether a call gives its input to Passenger's own windows (an app_ tool's app ide), where it does what the
+    /// <summary>Whether a call gives its input to Passenger's own windows (a ui_ tool's app ide), where it does what the
     /// person's would.</summary>
     private static bool OnOwnWindows(IDictionary<string, JsonElement>? arguments) =>
         arguments is not null && arguments.TryGetValue("app", out JsonElement app) && app.ValueKind == JsonValueKind.String
@@ -577,9 +578,6 @@ public sealed class AgentConnection(CancellationToken gone, bool attached)
         Admitted = true;
         window.Agents++;
     }
-
-    private static string Shown(JsonElement value) =>
-        value.ValueKind == JsonValueKind.String ? value.GetString() ?? string.Empty : value.GetRawText();
 
     /// <summary>A question while it is asked: its answer, what takes it away unanswered, the folder it was asked in, and
     /// how many calls wait on it.</summary>
@@ -643,12 +641,13 @@ internal sealed class ConnectedTool(McpServerTool tool, MainWindow? window, Agen
         }
     }
 
-    /// <summary>An answer, a refusal's too, with what it is not of said after it (<see cref="AgentCall.LeftOut"/>).</summary>
+    /// <summary>An answer, a refusal's too, with what it is not of said after it (<see cref="AgentCall.LeftOut"/>), then what
+    /// else its agent is to know (<see cref="AgentCall.ToldToo"/>).</summary>
     private static CallToolResult Whole(CallToolResult answer, AgentCall told)
     {
-        if (told.LeftOut is { } without)
+        foreach (string after in new[] { told.LeftOut, told.ToldToo }.OfType<string>())
         {
-            answer.Content = [.. answer.Content, new TextContentBlock { Text = without }];
+            answer.Content = [.. answer.Content, new TextContentBlock { Text = after }];
         }
         return answer;
     }
@@ -668,7 +667,7 @@ internal sealed class ConnectedTool(McpServerTool tool, MainWindow? window, Agen
             {
                 await McpHost.Serving.Value.ReadWholeAsync(cancel);
             }
-            return await UntrustedAsync(shown) is { } held ? Refused(held) : await base.InvokeAsync(request, cancel);
+            return await UntrustedAsync(shown, request) is { } held ? Refused(held) : await base.InvokeAsync(request, cancel);
         }
         // Read-only or not, no call goes on before the agent is let into the window.
         string? refused = await UiThread.InvokeAsync(() =>
@@ -681,7 +680,7 @@ internal sealed class ConnectedTool(McpServerTool tool, MainWindow? window, Agen
         {
             return elsewhere;
         }
-        refused ??= await UntrustedAsync(shown);
+        refused ??= await UntrustedAsync(shown, request);
         if (refused is null && Asks(shown) && !ChangesNothing(shown, request.Params?.Arguments))
         {
             refused = await UiThread.InvokeAsync(() => connection.AllowAsync(window!, shown, request.Params?.Arguments, told, cancel));
@@ -697,21 +696,26 @@ internal sealed class ConnectedTool(McpServerTool tool, MainWindow? window, Agen
         {
             return await base.InvokeAsync(request, cancel);
         }
-        UiThread.Post(() => window!.AgentWorkStarted(shown.Name));
+        string work = ToolsInWords.Work(shown.Name, Given(request));
+        UiThread.Post(() => window!.AgentWorkStarted(work));
         try
         {
             return await base.InvokeAsync(request, cancel);
         }
         finally
         {
-            UiThread.Post(() => window!.AgentWorkEnded(shown.Name));
+            UiThread.Post(() => window!.AgentWorkEnded(work));
         }
     }
 
+    private static IEnumerable<(string Name, JsonElement Value)> Given(RequestContext<CallToolRequestParams> request) =>
+        (request.Params?.Arguments ?? new Dictionary<string, JsonElement>()).Select(a => (a.Key, a.Value));
+
     /// <summary>Why a tool runs nothing in a folder not trusted: none of its code, nor are its feeds asked, for any agent, until
     /// the person trusts it; null for one that may run.</summary>
-    private static async Task<string?> UntrustedAsync(Tool shown) =>
-        McpTools.Untrusted.TryGetValue(shown.Name, out string? untrusted) && await McpHost.Serving.Value!.IsUntrustedAsync() ? untrusted : null;
+    private static async Task<string?> UntrustedAsync(Tool shown, RequestContext<CallToolRequestParams> request) =>
+        // Attached to, a program runs already: nothing of the folder's is started.
+        !(shown.Name == McpTools.DebugStart && PassengerTools.Attaches(Given(request))) && McpTools.Untrusted.TryGetValue(shown.Name, out string? untrusted) && await McpHost.Serving.Value!.IsUntrustedAsync() ? untrusted : null;
 
     /// <summary>The answer to a call that names places in another worktree (<see cref="WorktreeRouter"/>), once the agent is
     /// let in here: from there on an agent's own IDE, else what sends its relay there, or why nothing answers it; null for a
@@ -741,11 +745,11 @@ internal sealed class ConnectedTool(McpServerTool tool, MainWindow? window, Agen
     internal static bool Asks(Tool tool) => tool.Annotations is not ({ ReadOnlyHint: true } or { DestructiveHint: false });
 
     /// <summary>Whether a call of a tool that may change something changes nothing by what it is given, and so asks nobody:
-    /// godot_editor's reads (<see cref="PassengerTools.GodotEditorReads"/>), and ide_action of an action a tool does, which it
+    /// engine_edit's reads (<see cref="PassengerTools.EngineEditorReads"/>), and ide_action of an action a tool does, which it
     /// refuses (<see cref="McpTools.Covered"/>).</summary>
     internal static bool ChangesNothing(Tool tool, IDictionary<string, JsonElement>? arguments) =>
         arguments is not null && arguments.TryGetValue("action", out JsonElement action) && action.ValueKind == JsonValueKind.String
-        && (tool.Name == McpTools.GodotEditor && PassengerTools.GodotEditorReads.Contains(action.GetString()!.Trim().ToLowerInvariant())
+        && (tool.Name == McpTools.EngineEdit && PassengerTools.EngineEditorReads.Contains(action.GetString()!.Trim().ToLowerInvariant())
             || tool.Name == McpTools.IdeAction && McpTools.Covered.ContainsKey(action.GetString()!));
 
     /// <summary>What is wrong with a call's arguments by its tool's schema (a parameter it lacks, a required one missing, a

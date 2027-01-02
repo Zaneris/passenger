@@ -16,6 +16,49 @@ public partial class MainWindow
     private AppSettings settings = new();
     private bool keepsSettings;
 
+    /// <summary>The settings of the repository the window's folder is in, put over the person's (<see cref="Follow"/>); null
+    /// with no folder, or one not trusted.</summary>
+    private RepositorySettings? repository;
+
+    /// <summary>Reads of the repository's settings, the last asked alone taken.</summary>
+    private int repositoryReads;
+
+    /// <summary>The repository settings of the window's folder, read anew as it opens and as its trust changes, and let go as
+    /// it is left: those of the folder before let go, and the window's settings put in force again over what this one sets.</summary>
+    private async Task FollowRepositorySettingsAsync()
+    {
+        LetGoOfRepository();
+        int read = repositoryReads;
+        RepositorySettings? next = session.Folder is { } folder
+            ? await RepositorySettings.OpenAsync(folder, writes: keepsWorkspace && State.StateStore.KeepsInFoldersAt(StateFolder)) : null;
+        if (read != repositoryReads || Ended is not null)
+        {
+            next?.Dispose();
+            return;
+        }
+        repository = next;
+        if (next is not null)
+        {
+            next.Changed += (_, _) => Follow(settingsStore.Value);
+        }
+        Follow(settingsStore.Value);
+    }
+
+    /// <summary>The repository's settings let go, their file watched no more, and a read of them under way let go as it lands:
+    /// that watch's handlers would otherwise keep the window for good once it closed.</summary>
+    private void LetGoOfRepository()
+    {
+        repositoryReads++;
+        repository?.Dispose();
+        repository = null;
+    }
+
+    /// <summary>Why an action may not change a setting the repository the window's folder is in sets (a property's name);
+    /// null where it sets none.</summary>
+    private Words? SetByRepository(string property) =>
+        repository is { } set && set.Values.ContainsKey(State.StateFile.Options.PropertyNamingPolicy!.ConvertName(property))
+            ? Refusals.SetByRepository(State.StateFile.Options.PropertyNamingPolicy.ConvertName(property)) : null;
+
     /// <summary>The settings in force.</summary>
     public AppSettings Settings => settings;
 
@@ -30,6 +73,8 @@ public partial class MainWindow
         Activated += (_, _) =>
         {
             settingsStore.LookAgain();
+            repository?.LookAgain();
+            session.State?.LookAgain();
             SystemMotion.LookAgain();
             SystemWheel.LookAgain();
             SystemContrast.LookAgain();
@@ -43,6 +88,7 @@ public partial class MainWindow
             Themes.FontsChanged -= OnThemeFonts;
             settingsStore.Changed -= OnSettingsChanged;
             settingsStore.PreviewChanged -= OnPreviewChanged;
+            LetGoOfRepository();
             if (!settingsStore.IsKept)
             {
                 settingsStore.Dispose();
@@ -118,8 +164,24 @@ public partial class MainWindow
     }
 
     /// <summary>Puts settings in force: what they change from this window's is put over the settings every window
-    /// following them has, and kept when they are kept.</summary>
-    public void ApplySettings(AppSettings next) => settingsStore.Apply(settings, next);
+    /// following them has, and kept when they are kept. A change of what the repository sets is refused whole, said in the
+    /// status bar, as it would do nothing here and hold in every other folder.</summary>
+    public void ApplySettings(AppSettings next)
+    {
+        if (WhyNotSet(next) is { } why)
+        {
+            Refuse(why);
+            return;
+        }
+        settingsStore.Apply(settings, next);
+    }
+
+    /// <summary>Why a change of this window's settings is refused: the repository the window's folder is in sets one it
+    /// changes; null where it sets none of them.</summary>
+    public Words? WhyNotSet(AppSettings next) => repository?.Held(settings, next) is [{ } held, ..] ? Refusals.SetByRepository(held) : null;
+
+    /// <summary>What the repository's settings file says of a setting, by its name there; null where it sets none.</summary>
+    public Words? RepositorySays(string setting) => repository is { } set && Folder is { } folder ? set.Said(setting, folder) : null;
 
     /// <summary>The settings as this window last showed them, a Settings dialog's preview too.</summary>
     private AppSettings visualSettings = new();
@@ -143,7 +205,8 @@ public partial class MainWindow
             FollowTerminalLook(panel, next, visualSettings);
         }
         session.CSharp?.Hints = (next.ParameterHints, next.TypeHints);
-        signposts?.Follow(next);
+        session.CSharp?.Interceptors = next.InterceptorHints;
+        signposts?.Follow(SignpostsSettings);
         session.Debug.ShowsElapsed = next.ShowElapsedAtStops;
         session.Debug.GreysAhead = next.GreyCodeAhead;
         visualSettings = next;
@@ -178,10 +241,14 @@ public partial class MainWindow
     /// <summary>What the status bar last said of the themes.</summary>
     private Core.Words? themesSaid;
 
+    /// <summary>What the signposts show by: the look Settings previews, and over it the thresholds the repository sets.</summary>
+    private AppSettings SignpostsSettings => repository?.Over(settingsStore.Effective) ?? settingsStore.Effective;
+
     /// <summary>The window's share of settings come into force: each editor's, the terminal's, the consoles', the menus'
     /// shortcuts and the rest that is this window's.</summary>
     private void Follow(AppSettings next)
     {
+        next = repository?.Over(next) ?? next;
         AppSettings before = settings;
         settings = next;
         Keymap keymap = keys.Keymap;
@@ -228,11 +295,12 @@ public partial class MainWindow
         {
             FollowTerminalSettings(panel, next, before);
         }
-        foreach (ToolWindows.OutputView console in (ToolWindows.OutputView[])[Bottom.Run, Bottom.Build, .. Bottom.Debug.Consoles])
-        {
-            console.Limit = next.ConsoleBufferKb * 1024;
-        }
+        signposts?.Follow(SignpostsSettings);
         ApplyAnalysis();
+        if (!next.AnalyzeForAot)
+        {
+            session.AotReadiness.End();
+        }
         godotValues?.On = next.GodotLiveValues;
         session.Web?.UseRuntime(next.WebRuntime, next.NodeInterpreter);
         session.Web?.UseTools();
@@ -255,6 +323,12 @@ public partial class MainWindow
             OfferAgents();
         }
         WatchUpdates(next.CheckForUpdates);
+        FollowPreviews(before, next);
+        FollowLocalHistory(next.KeepLocalHistory);
+        if (next.KeepRecentSolutions != before.KeepRecentSolutions)
+        {
+            FollowRecentKept();
+        }
         FollowInDiscord();
         session.Debug.JustMyCode = next.JustMyCode;
         session.Debug.CallsASecond = next.RecordedCallsASecond;
@@ -280,11 +354,25 @@ public partial class MainWindow
     /// <summary>Settings (Ctrl+Alt+S, Cmd+, on the Mac), over this window until OK or Cancel.</summary>
     public SettingsDialog ShowSettings()
     {
-        SettingsDialog dialog = new(settings, actions!, (from, to) => settingsStore.Apply(from, to), Mcp.AgentSetup.Here(Folder, settings.TerminalShell), settingsStore.BeginPreview(),
-            session.EditorConfigs, keepsWorkspace ? new TrustAnswers(Store().Trust.Value, ApplyTrust) : null, Questions, Connector,
-            (VimMappingsPath, () => IdeErrors.Observe(OpenVimrcAsync())), AllowedToolsForSettings());
+        SettingsDialog dialog = new(settingsStore.Value, actions!, (from, to) => settingsStore.Apply(from, to), Mcp.AgentSetup.Here(Folder, settings.TerminalShell), settingsStore.BeginPreview(),
+            session.EditorConfigs, keepsWorkspace ? new TrustAnswers(Store().Trust.Value, ApplyTrust) : null, Questions, Connector, repository, session.Workspace?.Unity,
+            (VimMappingsPath, () => IdeErrors.Observe(OpenVimrcAsync())), AllowedToolsForSettings(), GoToSetPlace,
+            Folder is { } folder ? (Path.Combine(folder, Passenger.Text.EditorConfig.FileName),
+                () => IdeErrors.Observe(AddRepositoryFileAsync(AppActions.NewEditorConfig, folder, Templates.RepositoryFile.EditorConfig))) : null);
         IdeErrors.Observe(dialog.ShowDialog(this));
         return dialog;
+    }
+
+    /// <summary>Goes to where a file sets a value a dialog shows (<see cref="SaidOver"/>), the editor taking the keys where the
+    /// dialog closed for it (<paramref name="keys"/>).</summary>
+    private void GoToSetPlace(SetPlace place, bool keys)
+    {
+        int line = place.Member is { } member && TextNow(place.Path) is { } text ? Passenger.Workspace.JsonText.LineOf(text, member.Split('.')) : place.Line;
+        NavigateTo(place.Path, new Passenger.Text.TextPosition(line - 1, 0));
+        if (keys)
+        {
+            FocusEditor();
+        }
     }
 
     /// <summary>Vim mode's mappings file in an editor tab, made empty first where there is none; Vim mode reads it again as
@@ -323,6 +411,8 @@ public partial class MainWindow
         if (taken != EditorSettingsTaken.Guides)
         {
             editor.ZoomRequested += (_, points) => Zoom(settings.CodeSize() + points);
+            // A drag of the code map's edge sets the width for every editor, as Settings does.
+            editor.CodeMapResized += (_, width) => ApplySettings(settings with { CodeMapWidth = width });
         }
     }
 
@@ -356,12 +446,16 @@ public partial class MainWindow
         if (taken == EditorSettingsTaken.Whole)
         {
             editor.LineNumbers = with.LineNumbers;
+            editor.StickyLineLimit = with.StickyLines ? with.StickyLineCount : 0;
+            editor.ShowCodeMap = with.ShowCodeMap;
+            editor.CodeMapWidth = with.CodeMapWidth;
             editor.ShowParameterHints = with.ParameterHints;
             editor.ShowTypeHints = with.TypeHints;
             editor.UsesVim = with.VimMode;
             editor.VimLeavesKeys = Declared.VimKeysToKeymap.Given(with);
             editor.ClosesTags = with.CloseTags;
             editor.TabStepsOverClosers = with.TabStepsOverClosers;
+            editor.MovesPaste = with.IndentPasted;
         }
         editor.InvalidateVisual();
     }

@@ -29,6 +29,11 @@ public sealed class PartialCommitTests
             ("a\nb\n", "a\nx\ny\nb\n", "2", "", "a\ny\nb\n"),
             ("a\nb\nc\nd\n", "a\nX\nd\n", "", "2", "a\nb\nd\n"),
             ("a\nb\nc\nd\n", "a\nd\n", "0", "", "a\nd\n"),
+            // Where one of the two ends in no break, each line still ends in one but the last.
+            ("a", "a\nx\ny\nz\n", "1-2", "", "a\nx\ny\n"),
+            ("a\nb\nc\nd\n", "a", "", "1", "a\nc\nd\n"),
+            ("a\nb\nc\nd\n", "a", "", "2-3", "a\nb"),
+            ("a\nb\nc\n", "a\nB", "", "1", "a\nB\nc\n"),
         ], row => Lines_chosen_take_their_own_part_of_a_change(row.Item1, row.Item2, row.Item3, row.Item4, row.Item5))),
         ("a change is held in the index where the file differs from it nowhere among its lines", () => Cases.Each<(string, string)>(
         [
@@ -90,7 +95,21 @@ public sealed class PartialCommitTests
             ("a\nb\nc\nd\ne\nf\nlast\n", 6, 0, "a\nb\nc\nd\ne\nf\n"),
         ], row => A_change_unstaged_gives_back_the_last_commits_lines_where_the_index_changed_them_and_keeps_the_rest(row.Item1, row.Item2, row.Item3, row.Item4))),
         ("unstaging keeps the index byte for byte beyond the change and refuses one wide in part", Unstaging_keeps_the_index_byte_for_byte_beyond_the_change_and_refuses_one_wide_in_part),
-        ("unstaging a line of a staged change gives back that line alone", Unstaging_a_line_of_a_staged_change_gives_back_that_line_alone));
+        ("unstaging a line of a staged change gives back that line alone", Unstaging_a_line_of_a_staged_change_gives_back_that_line_alone),
+        ("lines staged and unstaged on top of what is staged change no other, over random files", Lines_staged_and_unstaged_on_top_of_what_is_staged_change_no_other),
+        ("lines staged or unstaged one after another end as the file or the last commit, over random files", Lines_staged_or_unstaged_one_after_another_end_as_the_file_or_the_last_commit),
+        ("lines staged or unstaged leave what the index holds beside them", () => Cases.Each<(string Head, string File, string Held, string Lines, bool Stages, string Expected)>(
+        [
+            ("a\nz\n", "a\nX\nY\nz\n", "a\nX\nz\n", "2", true, "a\nX\nY\nz\n"),
+            ("a\nz\n", "a\nX\nY\nz\n", "a\nX\nY\nz\n", "1", false, "a\nY\nz\n"),
+            // A line edited since it was staged gives way to what it became, alone.
+            ("a\nz\n", "a\nX\nthe line now\nz\n", "a\nthe line then\nz\n", "2", true, "a\nthe line now\nz\n"),
+            ("a\nz\n", "a\nX\nthe line now\nz\n", "a\nthe line then\nz\n", "1", true, "a\nX\nthe line then\nz\n"),
+            ("a\nz\n", "a\nX\nthe line now\nz\n", "a\nX\nthe line then\nz\n", "2", false, "a\nX\nz\n"),
+            ("a\nz\n", "a\nX\nthe line now\nY\nz\n", "a\nX\nthe line then\nz\n", "3", true, "a\nX\nthe line then\nY\nz\n"),
+            // What the index holds that the file took back since stays.
+            ("a\nb\nz\n", "a\nb\nX\nz\n", "a\nB\nz\n", "2", true, "a\nB\nX\nz\n"),
+        ], row => Lines_staged_or_unstaged_leave_what_the_index_holds_beside_them(row))));
 
     /// <summary>What the index holds of "a".."f" once a commit took its changes: the staged text with the committed
     /// changes taken in, each staged change left out of the commit still there; where both changed the same lines,
@@ -164,6 +183,99 @@ public sealed class PartialCommitTests
 
         static IReadOnlyList<(int, int)> Lines(string range) => range.Length == 0 ? [] : range.Split('-') is [{ } one] ? [(int.Parse(one), int.Parse(one))]
             : range.Split('-') is [{ } first, { } last] ? [(int.Parse(first), int.Parse(last))] : [];
+    }
+
+    /// <summary>A line staged or unstaged (from 0, of the file) leaves every other line the index holds, one the file has since
+    /// edited too, unless it is the one that line became.</summary>
+    private void Lines_staged_or_unstaged_leave_what_the_index_holds_beside_them((string Head, string File, string Held, string Lines, bool Stages, string Expected) row)
+    {
+        FileDiff diff = FileDiff.Compare(row.Head, new TextDocument(row.File).Snapshot);
+        int line = int.Parse(row.Lines);
+        Assert.Equal(row.Expected, Staged(new PartialCommit(diff, PartialCommit.LinesChosen(diff, [(line, line)], [])), row.Held, row.Stages));
+    }
+
+    /// <summary>Of files of lines unlike each other, whose every state of the index is made by one set of lines staged: staging
+    /// or unstaging others on top leaves the index as with the two sets joined, or the one without the other.</summary>
+    private void Lines_staged_and_unstaged_on_top_of_what_is_staged_change_no_other()
+    {
+        Random random = new(4217);
+        for (int round = 0; round < 4000; round++)
+        {
+            (FileDiff diff, List<DiffHunk> parts) = Made(random, words: 1000);
+            HashSet<DiffHunk> staged = [.. parts.Where(_ => random.Next(2) == 0)], chosen = [.. parts.Where(_ => random.Next(3) == 0)];
+            bool stages = random.Next(2) == 0;
+            string held = With(diff, staged);
+            string expected = With(diff, stages ? staged.Union(chosen) : staged.Except(chosen));
+            Same(expected, Staged(new PartialCommit(diff, [.. chosen]), held, stages), diff, held, chosen, stages);
+        }
+    }
+
+    /// <summary>Of files whose lines are often alike, so which of them the index holds can be read in several ways: each line
+    /// staged adds itself alone or was held, each unstaged takes itself alone or was not, and going on ends as the file or as
+    /// the last commit.</summary>
+    private void Lines_staged_or_unstaged_one_after_another_end_as_the_file_or_the_last_commit()
+    {
+        Random random = new(4217);
+        for (int round = 0; round < 3000; round++)
+        {
+            (FileDiff diff, List<DiffHunk> parts) = Made(random, words: 4);
+            bool stages = random.Next(2) == 0;
+            string held = With(diff, stages ? [] : parts);
+            string end = With(diff, stages ? parts : []);
+            DiffHunk[] order = [.. parts];
+            random.Shuffle(order);
+            for (int pass = 0; pass < order.Length && held != end; pass++)
+            {
+                foreach (DiffHunk part in order)
+                {
+                    string next = Staged(new PartialCommit(diff, [part]), held, stages) ?? "nothing";
+                    int grown = Lines(next) - Lines(held), grows = (part.NewCount - part.OldCount) * (stages ? 1 : -1);
+                    Assert.True(grown == 0 || grown == grows, $"{(stages ? "Staging" : "Unstaging")} {part} of {Shown(diff)} made {Written(held)} {Written(next)}");
+                    held = next;
+                }
+            }
+            Same(end, held, diff, "each line in turn", order, stages);
+        }
+    }
+
+    private static void Same(string expected, string? got, FileDiff diff, string held, IEnumerable<DiffHunk> chosen, bool stages) => Assert.True(expected == got,
+        $"{(stages ? "Staging" : "Unstaging")} {string.Join(", ", chosen)} of {Shown(diff)} where the index holds {Written(held)} left {Written(got ?? "nothing")}, not {Written(expected)}");
+
+    private static string Shown(FileDiff diff) => $"{Written(diff.Head)} -> {Written(diff.Text.ToString())}";
+
+    private static int Lines(string text) => text.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length;
+
+    private static string Written(string text) => text.Replace("\n", "|");
+
+    private static string With(FileDiff diff, IEnumerable<DiffHunk> parts) => new PartialCommit(diff, [.. parts]).Content();
+
+    private static string? Staged(PartialCommit chosen, string held, bool stages) =>
+        chosen.Staged(Encoding.UTF8.GetBytes(chosen.Diff.Head), Encoding.UTF8.GetBytes(held), Encoding.UTF8.GetBytes(chosen.Diff.Text.ToString()), stages) is { } bytes
+            ? Encoding.UTF8.GetString(bytes) : null;
+
+    /// <summary>A random file and its last commit, a break ending each or not, with the parts a person can choose line by line.</summary>
+    private static (FileDiff Diff, List<DiffHunk> Parts) Made(Random random, int words)
+    {
+        List<string> head = [.. Enumerable.Range(0, random.Next(9)).Select(_ => $"w{random.Next(words)}")];
+        List<string> file = [.. head];
+        for (int edits = random.Next(1, 7); edits > 0; edits--)
+        {
+            int at = random.Next(file.Count + 1);
+            if (random.Next(3) == 0 && at < file.Count)
+            {
+                file.RemoveAt(at);
+            }
+            else
+            {
+                file.Insert(at, $"w{random.Next(words)}");
+            }
+        }
+        FileDiff diff = FileDiff.Compare(Text(head), new TextDocument(Text(file)).Snapshot);
+        int lines = file.Count, lasts = head.Count;
+        return (diff, [.. Enumerable.Range(0, lines).SelectMany(l => PartialCommit.LinesChosen(diff, [(l, l)], []))
+            .Concat(Enumerable.Range(0, lasts).SelectMany(l => PartialCommit.LinesChosen(diff, [], [(l, l)]))).Where(part => part.OldCount <= 1 && part.NewCount <= 1).Distinct()]);
+
+        string Text(List<string> of) => string.Join('\n', of) + (of.Count > 0 && random.Next(4) > 0 ? "\n" : string.Empty);
     }
 
     /// <summary>Unstaging a line of a change the index holds gives back that line alone, the change's other lines kept.</summary>

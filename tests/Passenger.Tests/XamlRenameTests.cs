@@ -115,6 +115,12 @@ public sealed class XamlRenameTests : IClassFixture<XamlRenameTests.Shop>
         Flow.StepApart("a rename whose use stands past where a view was read is refused and renames nothing", () => new XamlRenameTests(shop), t => t.A_rename_whose_use_stands_past_where_a_view_was_read_is_refused_and_renames_nothing());
         Flow.StepApart("renaming an ObservableProperty field renames its property's uses and change method, and a binding to its property renames the field", () => new XamlRenameTests(shop), t => t.Renaming_an_ObservableProperty_field_renames_its_propertys_uses_and_change_method_and_a_binding_to_its_property_renames_the_field());
         Flow.StepApart("renaming a RelayCommand method renames its command's and cancel command's uses, and a binding to the cancel command renames the method", () => new XamlRenameTests(shop), t => t.Renaming_a_RelayCommand_method_renames_its_command_and_cancel_commands_uses_and_a_binding_to_the_cancel_command_renames_the_method());
+        Flow.StepApart("a type renamed from its constructor, its finalizer, a place making one or its record's parameters renames the XAML naming it", () => new XamlRenameTests(shop), t => t.A_type_renamed_from_its_constructor_its_finalizer_a_place_making_one_or_its_records_parameters_renames_the_xaml_naming_it());
+        Flow.StepApart("a file renamed in the Solution view with its type renames the XAML naming the type", () => new XamlRenameTests(shop), t => t.A_file_renamed_in_the_solution_view_with_its_type_renames_the_xaml_naming_the_type());
+        Flow.StepApart("a code action renaming a type renames the XAML naming it", () => new XamlRenameTests(shop), t => t.A_code_action_renaming_a_type_renames_the_xaml_naming_it());
+        Flow.StepApart("a code action renaming a property, a toolkit's field or a handler renames the XAML naming it, but not where an overload keeps the name", () => new XamlRenameTests(shop), t => t.A_code_action_renaming_a_member_renames_the_xaml_naming_it_but_not_where_an_overload_keeps_the_name());
+        Flow.StepApart("an edit trading two types' names or two members' is no rename", () => new XamlRenameTests(shop), t => t.An_edit_trading_two_types_names_or_two_members_is_no_rename());
+        Flow.StepApart("a copy's type renamed leaves the XAML naming the original's", () => new XamlRenameTests(shop), t => t.A_copys_type_renamed_leaves_the_xaml_naming_the_originals());
     }
 
     /// <summary>Rename on a binding's property in a view hands over to C#'s: the view model's property, its use in another C#
@@ -233,6 +239,374 @@ public sealed class XamlRenameTests : IClassFixture<XamlRenameTests.Shop>
         Assert.Contains("{Binding ReloadCancelCommand}", window.EditorArea.Active!.Text.Snapshot.ToString(), StringComparison.Ordinal);
         window.Close();
     }
+
+    /// <summary>Rename at a constructor's name, a finalizer's or a type's where one is made renames the type (#3750), as at
+    /// its declaration, one with no constructor written or a record's own among them: the view making and naming it
+    /// follows, one Undo putting both back.</summary>
+    private void A_type_renamed_from_its_constructor_its_finalizer_a_place_making_one_or_its_records_parameters_renames_the_xaml_naming_it()
+    {
+        shop.Write([("ViewModels/People.cs", People), ("Views/PeopleCard.axaml", PeopleCard), ("Views/PeopleCard.axaml.cs", PeopleCardCode)]);
+        string view = shop.PathOf("Views/PeopleCard.axaml");
+        MainWindow window = shop.Open(shop.PathOf("ViewModels/People.cs"));
+        OpenDocument code = window.EditorArea.Active!;
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+
+        XamlTests.RenameInCode(window, "public Per", "Human");
+        Assert.True(File.ReadAllText(view) == PeopleCard.Replace("vm:Person", "vm:Human", StringComparison.Ordinal),
+            $"the view making a Person kept its old name once renamed from its constructor ({window.Status}):\n{File.ReadAllText(view)}");
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Run(window, EditorActions.Undo);
+        Ui.WaitFor(() => File.ReadAllText(view) == PeopleCard && code.Text.Snapshot.ToString() == People,
+            () => $"one Undo to put the constructor's rename back in both files ({window.Status}):\n{File.ReadAllText(view)}\n{code.Text.Snapshot}");
+
+        (string At, string Old, string Name)[] renames =
+        [
+            ("static Per", "Person", "Being"), ("~Bei", "Being", "Folk"), ("=> new Fol", "Folk", "Soul"), ("=> new Pe", "Pet", "Animal"), ("=> new Bad", "Badge", "Label"),
+        ];
+        string written = PeopleCard;
+        foreach ((string at, string old, string name) in renames)
+        {
+            XamlTests.RenameInCode(window, at, name);
+            written = written.Replace($"vm:{old}", $"vm:{name}", StringComparison.Ordinal);
+            Assert.True(File.ReadAllText(view) == written, $"the view naming {old} did not follow its rename to {name} begun at \"{at}\" ({window.Status}):\n{File.ReadAllText(view)}");
+        }
+        window.Close();
+    }
+
+    /// <summary>A C# file renamed in the Solution view, the type it is named after with it, renames the view's elements,
+    /// x:DataType and x:Type naming the type, as Rename at the type does, all one step of Undo there (#3750).</summary>
+    private void A_file_renamed_in_the_solution_view_with_its_type_renames_the_xaml_naming_the_type()
+    {
+        shop.Write([("ViewModels/Person.cs", Person), ("Views/PeopleCard.axaml", PersonCard), ("Views/PeopleCard.axaml.cs", PeopleCardCode)]);
+        string view = shop.PathOf("Views/PeopleCard.axaml");
+        MainWindow window = shop.Open(ReaderPath);
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+
+        CodeBehindRenameTests.RenameInSolutionView(window, shop.PathOf("ViewModels/Person.cs"), "Human", "Person");
+        Assert.Equal(Person.Replace("Person", "Human", StringComparison.Ordinal), File.ReadAllText(shop.PathOf("ViewModels/Human.cs")));
+        Assert.True(File.ReadAllText(view) == PersonCard.Replace("vm:Person", "vm:Human", StringComparison.Ordinal),
+            $"the view naming Person kept its old name once Person.cs was renamed with it ({window.Status}):\n{File.ReadAllText(view)}");
+
+        CodeBehindRenameTests.UndoInSolutionView(window, shop.PathOf("ViewModels/Human.cs"));
+        Assert.True(File.ReadAllText(view) == PersonCard && File.ReadAllText(shop.PathOf("ViewModels/Person.cs")) == Person,
+            $"one Undo did not put the file, its type and the view back ({window.Status}):\n{File.ReadAllText(view)}");
+        window.Close();
+    }
+
+    /// <summary>Show Fixes' Fix name violation at a type's name, and the server's Rename type to match its file, rename the
+    /// view's uses of the type with it, in a view open or not, in one step of Undo (#3750).</summary>
+    private void A_code_action_renaming_a_type_renames_the_xaml_naming_it()
+    {
+        string lower = Person.Replace("Person", "person", StringComparison.Ordinal);
+        string card = PersonCard.Replace("vm:Person", "vm:person", StringComparison.Ordinal);
+        shop.Write([("ViewModels/Human.cs", lower), ("Views/PeopleCard.axaml", card), ("Views/PeopleCard.axaml.cs", PeopleCardCode)]);
+        string view = shop.PathOf("Views/PeopleCard.axaml");
+        MainWindow window = shop.Open(shop.PathOf("ViewModels/Human.cs"));
+        OpenDocument code = window.EditorArea.Active!;
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+
+        TypeRenameTests.ContextAction(window, "class per", "Fix name violation: Person");
+        Ui.WaitFor(() => code.Text.Snapshot.ToString() == Person, () => $"the fix to rename the type: {window.Status}\n{code.Text.Snapshot}");
+        Ui.Settle();
+        Assert.True(File.ReadAllText(view) == PersonCard, $"the view naming person kept its old name once a fix renamed it Person ({window.Status}):\n{File.ReadAllText(view)}");
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Run(window, EditorActions.Undo);
+        Ui.WaitFor(() => File.ReadAllText(view) == card && code.Text.Snapshot.ToString() == lower,
+            () => $"one Undo to put the fix's rename back in both files ({window.Status}):\n{File.ReadAllText(view)}\n{code.Text.Snapshot}");
+
+        window.OpenFile(view);
+        OpenDocument shown = window.EditorArea.Active!;
+        window.OpenFile(code.Path);
+        Ui.Settle();
+        TypeRenameTests.ContextAction(window, "class per", "Rename type to Human");
+        Ui.WaitFor(() => code.Text.Snapshot.ToString().Contains("class Human", StringComparison.Ordinal), () => $"the action to rename the type as its file: {window.Status}\n{code.Text.Snapshot}");
+        Ui.Settle();
+        Assert.True(shown.Text.Snapshot.ToString() == PersonCard.Replace("vm:Person", "vm:Human", StringComparison.Ordinal),
+            $"the open view naming person kept its old name once an action renamed it Human ({window.Status}):\n{shown.Text.Snapshot}");
+        window.Close();
+    }
+
+    /// <summary>Fix name violation at a property renames a view's binding and compiled binding to it, in one step of Undo with
+    /// the C#; at a field the MVVM Toolkit makes a property of, that property's bindings and C# uses; and at a code-behind's
+    /// handler the event naming it, but not where an overload goes on having the name (#3750).</summary>
+    private void A_code_action_renaming_a_member_renames_the_xaml_naming_it_but_not_where_an_overload_keeps_the_name()
+    {
+        shop.Write([(".editorconfig", TextFields), ("ViewModels/Owner.cs", Owner), ("Views/OwnerCard.axaml", OwnerCard), ("Views/OwnerCard.axaml.cs", OwnerCardCode),
+            ("Till.cs", Till)]);
+        string view = shop.PathOf("Views/OwnerCard.axaml");
+        MainWindow window = shop.Open(shop.PathOf("ViewModels/Owner.cs"));
+        OpenDocument model = window.EditorArea.Active!;
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+
+        Fix(null, "string gree", "greeting", "Greeting");
+        string bound = OwnerCard.Replace("Binding greeting}", "Binding Greeting}", StringComparison.Ordinal);
+        Assert.True(File.ReadAllText(view) == bound, $"the bindings to greeting kept its old name once a fix renamed it Greeting ({window.Status}):\n{File.ReadAllText(view)}");
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Run(window, EditorActions.Undo);
+        Ui.WaitFor(() => File.ReadAllText(view) == OwnerCard && model.Text.Snapshot.ToString() == Owner,
+            () => $"one Undo to put the property and its bindings back ({window.Status}):\n{File.ReadAllText(view)}\n{model.Text.Snapshot}");
+
+        Fix(ViewModelPath, "string _off", "_offer", "_offerText");
+        Assert.Contains("OnOfferTextChanged(", window.EditorArea.Active!.Text.Snapshot.ToString(), StringComparison.Ordinal);
+        Assert.Equal((Reader.Replace("model.Offer", "model.OfferText", StringComparison.Ordinal), Card.Replace("{Binding Offer}", "{Binding OfferText}", StringComparison.Ordinal)),
+            (File.ReadAllText(ReaderPath), File.ReadAllText(CardPath)));
+
+        Fix(shop.PathOf("Views/OwnerCard.axaml.cs"), "void onG", "onGo", "OnGo");
+        Assert.True(File.ReadAllText(view) == OwnerCard.Replace("\"onGo\"", "\"OnGo\"", StringComparison.Ordinal),
+            $"the event naming onGo kept its old name once a fix renamed it OnGo ({window.Status}):\n{File.ReadAllText(view)}");
+        Fix(null, "void onE", "onEnd", "OnEnd");
+        Assert.Contains("void onEnd(object? sender", window.EditorArea.Active!.Text.Snapshot.ToString(), StringComparison.Ordinal);
+        Assert.True(File.ReadAllText(view).Contains("Click=\"onEnd\"", StringComparison.Ordinal),
+            $"the event took the new name of an overload that isn't its handler, which kept its own ({window.Status}):\n{File.ReadAllText(view)}");
+
+        Fix(shop.PathOf("Till.cs"), "private Button ok", "okay", "_okayText");
+        Assert.True(window.EditorArea.Active!.Text.Snapshot.ToString() == Till.Replace("okay", "_okayText", StringComparison.Ordinal),
+            $"the form's designer code names its button otherwise than its field ({window.Status}):\n{window.EditorArea.Active!.Text.Snapshot}");
+        window.Close();
+
+        void Fix(string? file, string at, string old, string name)
+        {
+            if (file is not null)
+            {
+                window.OpenFile(file);
+                Ui.Settle();
+            }
+            TypeRenameTests.ContextAction(window, at, $"Fix name violation: {name}");
+            Ui.WaitFor(() => window.EditorArea.Active!.Text.Snapshot.ToString().Contains($" {name}", StringComparison.Ordinal),
+                () => $"the fix to rename {old} to {name}: {window.Status}\n{window.EditorArea.Active!.Text.Snapshot}");
+            Ui.Settle();
+        }
+    }
+
+    /// <summary>An edit after which two types of a file, or two members of a type, have each other's names renames neither, as
+    /// one that moves them past each other reads the same; one giving each a name of its own renames both.</summary>
+    private void An_edit_trading_two_types_names_or_two_members_is_no_rename()
+    {
+        shop.Write([("ViewModels/Owner.cs", Owner + "public class Guest;\n")]);
+        string path = shop.PathOf("ViewModels/Owner.cs");
+        MainWindow window = shop.Open(ReaderPath, languageServer: false);
+
+        Assert.Equal(("Owner Host, Guest Visitor", "greeting hello, farewell bye"), Renamed(("class Owner", "class Host"), ("class Guest", "class Visitor"), ("string greeting", "string hello"), ("string farewell", "string bye")));
+        Assert.Equal((string.Empty, string.Empty), Renamed(("class Owner", "class Guest"), ("class Guest", "class Owner")));
+        Assert.Equal((string.Empty, string.Empty), Renamed(("string greeting", "string farewell"), ("string farewell", "string greeting")));
+        window.Close();
+
+        (string Types, string Members) Renamed(params (string Old, string New)[] changes)
+        {
+            Passenger.Text.TextSnapshot text = Passenger.Text.TextSnapshot.From(File.ReadAllText(path));
+            Passenger.Lsp.ServerLines lines = Passenger.Lsp.ServerLines.Of(text);
+            var edits = changes.Select(c => new
+            {
+                range = lines.RangeOf(new Passenger.Text.TextRange(text.ToString().IndexOf(c.Old, StringComparison.Ordinal), c.Old.Length)), newText = c.New,
+            });
+            System.Text.Json.JsonElement edit = System.Text.Json.JsonSerializer.SerializeToElement(new { documentChanges = new[] { new { textDocument = new { uri = Passenger.Lsp.DocumentUris.FromPath(path) }, edits } } }, Passenger.Lsp.Json.Options);
+            Passenger.App.CSharp.TypeRename.Renames renames = Ui.Await(Passenger.App.CSharp.TypeRename.RenamedByAsync(window.EditorArea, edit, null), "what the edit renames");
+            return (string.Join(", ", renames.Types.Select(t => $"{t.Type.Type} {t.Name}")), string.Join(", ", renames.Members.Select(m => $"{m.Old} {m.Name}")));
+        }
+    }
+
+    /// <summary>A form declared in one file, its designer's code beside its field, over the little of Windows Forms it names.</summary>
+    private const string Till = """
+        namespace Shop;
+
+        public class Button
+        {
+            public string Name { get; set; } = "";
+        }
+
+        public class Till
+        {
+            private Button okay;
+            private Button other;
+
+            public Till() => InitializeComponent();
+
+            private void InitializeComponent()
+            {
+                this.okay = new Button();
+                this.other = new Button();
+                //
+                // okay
+                //
+                this.okay.Name = "okay";
+            }
+        }
+
+        """;
+
+    /// <summary>A naming rule by which a private field's name ends in Text.</summary>
+    private const string TextFields = """
+        root = true
+
+        [*.cs]
+        dotnet_naming_symbols.fields.applicable_kinds = field
+        dotnet_naming_symbols.fields.applicable_accessibilities = private
+        dotnet_naming_style.text.required_prefix = _
+        dotnet_naming_style.text.required_suffix = Text
+        dotnet_naming_style.text.capitalization = camel_case
+        dotnet_naming_symbols.others.applicable_kinds = property, method
+        dotnet_naming_style.pascal.capitalization = pascal_case
+        dotnet_naming_rule.fields_end_in_text.symbols = fields
+        dotnet_naming_rule.fields_end_in_text.style = text
+        dotnet_naming_rule.fields_end_in_text.severity = suggestion
+        dotnet_naming_rule.others_are_pascal.symbols = others
+        dotnet_naming_rule.others_are_pascal.style = pascal
+        dotnet_naming_rule.others_are_pascal.severity = suggestion
+
+        """;
+
+    private const string Owner = """
+        namespace Shop.ViewModels;
+
+        public class Owner
+        {
+            public string greeting { get; set; } = "Hello";
+
+            public string farewell { get; set; } = "Bye";
+        }
+
+        """;
+
+    private const string OwnerCard = """
+        <UserControl xmlns="https://github.com/avaloniaui"
+                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                     xmlns:vm="using:Shop.ViewModels"
+                     x:Class="Shop.Views.OwnerCard"
+                     x:DataType="vm:Owner">
+            <StackPanel>
+                <TextBlock Text="{Binding greeting}" />
+                <TextBlock Text="{CompiledBinding greeting}" />
+                <Button Content="Go" Click="onGo" />
+                <Button Content="End" Click="onEnd" />
+            </StackPanel>
+        </UserControl>
+
+        """;
+
+    private const string OwnerCardCode = """
+        using Avalonia.Controls;
+        using Avalonia.Interactivity;
+
+        namespace Shop.Views;
+
+        public partial class OwnerCard : UserControl
+        {
+            public OwnerCard()
+            {
+                InitializeComponent();
+            }
+
+            private void onGo(object? sender, RoutedEventArgs e)
+            {
+            }
+
+            private void onEnd()
+            {
+            }
+
+            private void onEnd(object? sender, RoutedEventArgs e)
+            {
+            }
+        }
+
+        """;
+
+    /// <summary>A type a copied file declares again, renamed in the copy, is the copy's alone, so the view goes on naming the
+    /// original's, which keeps its name.</summary>
+    private void A_copys_type_renamed_leaves_the_xaml_naming_the_originals()
+    {
+        shop.Write([("ViewModels/Person.cs", Person), ("ViewModels/PersonCopy.cs", Person), ("Views/PeopleCard.axaml", PersonCard), ("Views/PeopleCard.axaml.cs", PeopleCardCode)]);
+        MainWindow window = shop.Open(shop.PathOf("ViewModels/PersonCopy.cs"));
+
+        XamlTests.RenameInCode(window, "class Per", "Human");
+        Assert.Contains("class Human", window.EditorArea.Active!.Text.Snapshot.ToString(), StringComparison.Ordinal);
+        Assert.Equal(Person, File.ReadAllText(shop.PathOf("ViewModels/Person.cs")));
+        Assert.True(File.ReadAllText(shop.PathOf("Views/PeopleCard.axaml")) == PersonCard,
+            $"the view naming the original's Person took the copy's new name ({window.Status}):\n{File.ReadAllText(shop.PathOf("Views/PeopleCard.axaml"))}");
+        window.Close();
+    }
+
+    private const string Person = """
+        namespace Shop.ViewModels;
+
+        public class Person
+        {
+            public int Age { get; set; }
+
+            public static object Made() => new Person();
+        }
+
+        """;
+
+    /// <summary><see cref="PeopleCard"/> naming one type alone: in an element, its x:DataType and an x:Type.</summary>
+    private static readonly string PersonCard = PeopleCard.Replace("vm:Badge", "vm:Person", StringComparison.Ordinal).Replace("vm:Pet", "vm:Person", StringComparison.Ordinal);
+
+    private const string People = """
+        namespace Shop.ViewModels;
+
+        public class Person
+        {
+            static Person()
+            {
+            }
+
+            public Person()
+            {
+            }
+
+            ~Person()
+            {
+            }
+
+            public int Age { get; set; }
+
+            public static object Made() => new Person();
+        }
+
+        public class Pet
+        {
+            public static object Made() => new Pet();
+        }
+
+        public record Badge(string Text)
+        {
+            public static object Made() => new Badge("one");
+        }
+
+        """;
+
+    private const string PeopleCard = """
+        <UserControl xmlns="https://github.com/avaloniaui"
+                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                     xmlns:vm="using:Shop.ViewModels"
+                     x:Class="Shop.Views.PeopleCard"
+                     x:DataType="vm:Badge">
+            <StackPanel>
+                <ContentControl Tag="{x:Type vm:Person}">
+                    <vm:Person Age="1" />
+                </ContentControl>
+                <ContentControl>
+                    <vm:Pet />
+                </ContentControl>
+            </StackPanel>
+        </UserControl>
+
+        """;
+
+    private const string PeopleCardCode = """
+        using Avalonia.Controls;
+
+        namespace Shop.Views;
+
+        public partial class PeopleCard : UserControl
+        {
+            public PeopleCard()
+            {
+                InitializeComponent();
+            }
+        }
+
+        """;
 
     private const string Loader = """
         using System.Threading;

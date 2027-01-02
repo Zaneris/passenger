@@ -303,6 +303,16 @@ public sealed class GodotScriptGameTests : IClassFixture<GodotScriptGameTests.Ga
             Assert.True(ConsoleColoursTests.LookAt(console, "at 3") is { Opacity: < 1, Style: Passenger.Editor.LookStyle.Italic }
                 && Ui.LinksIn(console.Links, $"at 3{place}").SingleOrDefault().Target is Passenger.App.ToolWindows.BreakpointLink { Breakpoint: LineBreakpoint { Line: var linked } } && linked == counted,
                 $"The tracepoint's line was drawn {ConsoleColoursTests.LookAt(console, "at 3")} with links {string.Join(", ", Ui.LinksIn(console.Links, $"at 3{place}"))}, where it is the debugger's, faint, its place a link to the tracepoint");
+            // A step that ends on the tracepoint's line logs its turn, once, before its stop shows.
+            for (int step = 0; step < 4 && Stopped(editor) != counted; step++)
+            {
+                int stops = window.Debugger.Session!.Stops;
+                Ui.Run(window, AppActions.StepOver);
+                Ui.WaitFor(() => window.Debugger.Session is { State: DebugState.Paused } stepped && stepped.Stops > stops,
+                    () => $"step {step + 1} to end ({Sessions(window)}; {Console(window)})", TimeSpan.FromMinutes(1));
+            }
+            Assert.True(Stopped(editor) == counted && Console(window).Split("at 251").Length == 2,
+                $"Stepped onto its line, {Stopped(editor)} of {counted}, the tracepoint should have logged turn 251 once: {Console(window)}");
             // A Godot folder's Breakpoints window lists GDScript's errors, and no XAML's.
             Ui.Run(window, AppActions.ViewBreakpoints);
             BreakpointsWindow breakpoints = Assert.IsType<BreakpointsWindow>(window.Popup);

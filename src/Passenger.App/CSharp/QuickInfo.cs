@@ -62,6 +62,8 @@ internal sealed class QuickInfo
             return Task.CompletedTask;
         });
         hoverCard.PointerEntered += (_, _) => leaving.Stop();
+        // A move alone is the person's: the pointer comes and goes by itself as what is under it changes.
+        hoverCard.AddHandler(InputElement.PointerMovedEvent, (_, _) => writtenAnew = false, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
         hoverCard.PointerExited += (_, _) => Leave();
         hoverCard.PropertyChanged += (_, e) =>
         {
@@ -114,13 +116,19 @@ internal sealed class QuickInfo
     /// <summary>Whether the card shown is in use (<see cref="InfoCard.InUse"/>): its keys, a menu of its, a value typed in it.</summary>
     public bool InUse => hoverCard.IsVisible && hoverCard.InUse;
 
-    /// <summary>Whether the card shown stays: in use, or the pointer is on it.</summary>
-    private bool HoverHeld => InUse || (hoverCard.IsVisible && hoverCard.IsPointerOver);
+    /// <summary>Whether the card shown stays: in use, the pointer is on it, or a press of its own just wrote it anew.</summary>
+    private bool HoverHeld => InUse || (hoverCard.IsVisible && (hoverCard.IsPointerOver || writtenAnew));
+
+    /// <summary>Whether a link pressed in the card wrote it anew (names whole, its full documentation): the link gone from
+    /// under the pointer, and the card another size, the pointer may be off it with nobody having moved it. So it stays
+    /// until the pointer was moved on it, and then left it, or left the word it is of.</summary>
+    private bool writtenAnew;
 
     /// <summary>The pointer left the word the card is of: the card goes after a pause, unless the pointer reaches it.</summary>
     public void PointerLeft()
     {
         pointerLeft = true;
+        writtenAnew = false;
         cards.Moved();
         Leave();
     }
@@ -281,7 +289,7 @@ internal sealed class QuickInfo
         foreach (Marker marker in (over?.Editor ?? Editor).MarkersAt(offset))
         {
             problem = true;
-            hoverCard.AddText(marker.Shown, marker.Kind);
+            hoverCard.AddProblem(marker);
         }
         DebuggerHover? debuggerValue = over is null && DebuggerValue is { } value ? await value(offset, cancel.Token) : null;
         if (cancel.IsCancellationRequested)
@@ -289,14 +297,11 @@ internal sealed class QuickInfo
             return;
         }
         Debugging.VariablesList? values = null;
-        if (debuggerValue is not null)
+        if (debuggerValue is not null && !AddValue(debuggerValue, out values))
         {
-            if (!AddValue(debuggerValue, out values))
-            {
-                return;
-            }
+            return;
         }
-        else
+        if (debuggerValue is null or { Unread: not null })
         {
             try
             {
@@ -318,6 +323,7 @@ internal sealed class QuickInfo
                     {
                         hoverCard.OfferFullDocumentation(() => ReadFullHoverAsync(shown, snapshot, offset, over, cancel.Token), () =>
                         {
+                            writtenAnew = true;
                             Place(offset, point, null, null, over);
                             Said();
                         });
@@ -505,6 +511,10 @@ internal sealed class QuickInfo
         {
             hoverCard.AddText(problem.Shown, MarkerKind.Error);
         }
+        if (value.Unread is { } unread)
+        {
+            hoverCard.AddText(unread);
+        }
         if (value.Values is { } rows)
         {
             values = rows;
@@ -530,6 +540,11 @@ internal sealed class QuickInfo
     private void Place(int offset, Point point, Debugging.VariablesList? values, DebuggerHover? debuggerValue, DiffSide? over)
     {
         hoverCard.IsVisible = true;
+        hoverCard.Grown = () =>
+        {
+            writtenAnew = true;
+            Place(offset, point, values, debuggerValue, over);
+        };
         CodeEditor editor = over?.Editor ?? Editor;
         TextSnapshot text = editor.Document.Snapshot;
         int lineStart = text.GetLineStart(text.GetLineFromOffset(Math.Min(offset, text.Length)));
@@ -618,52 +633,78 @@ internal sealed class QuickInfo
         hoverCard.OpenDeclaration = null;
         side = null;
         ofCaret = null;
+        writtenAnew = false;
         leaving.Stop();
         hoverGone.Dispose();
         hoverGone = default;
         valuesPlace = null;
     }
 
-    /// <summary>The card for an inlay hint the pointer rests on: what the server says of it (a type's description, a
-    /// parameter's), or none when it says nothing.</summary>
+    /// <summary>The card for an inlay hint the pointer rests on, hung under the row it is drawn on: what the server says
+    /// of it (a type's description, a parameter's), or an intercepted call's interceptor (<see cref="InterceptorCardAsync"/>);
+    /// none when it says nothing, or the text changed while it was asked.</summary>
     public async Task ShowHint(InlayHint hint, Point point)
     {
         LatestAsk.Ask cancel = cards.Begin(PointerOn());
         ForgetValues();
         hoverCard.Clear();
-        if (hint.Data is not LspInlayHint server || context.Current?.Lsp is not { } lsp)
+        if (context.Current?.Lsp is not { } lsp || context.Editors.Active is not { } file)
         {
             hoverCard.IsVisible = false;
             return;
         }
         using IDisposable held = BackgroundWork.Scope();
+        TextSnapshot asked = file.Text.Snapshot;
         try
         {
-            System.Text.Json.JsonElement? tooltip = await lsp.InlayHintTooltipAsync(server, cancel.Token);
+            Action? fill = hint.Data switch
+            {
+                CSharpDocument.InterceptedCall => await InterceptorCardAsync(lsp, file, asked, hint.Offset, cancel.Token),
+                LspInlayHint server => await ServerHintCardAsync(lsp, server, cancel.Token),
+                _ => null,
+            };
             if (cancel.IsCancellationRequested)
             {
                 return;
             }
-            if (tooltip is not { } said || Shapes.Text(said) is not { Length: > 0 } words || completing() || !cancel.Open())
+            if (fill is null || completing() || file.Text.Snapshot != asked || !cancel.Open())
             {
                 hoverCard.IsVisible = false;
                 return;
             }
-            hoverCard.AddDocumentation(words, HoverMarkdown.IsPlain(said, bareIsPlain: true), csharp: lsp.LanguageId == LanguageIds.CSharp);
+            fill();
             hoverCard.IsVisible = true;
-            TextSnapshot text = Editor.Document.Snapshot;
-            int lineStart = text.GetLineStart(text.GetLineFromOffset(Math.Min(hint.Offset, text.Length)));
-            popups.Place(hoverCard, new Point(point.X, Editor.PointOf(lineStart).Y), above: false);
+            double rowTop = point.Y - (point.Y + Editor.ScrollOffset.Y) % Editor.LineHeight;
+            popups.Place(hoverCard, new Point(point.X, rowTop), above: false);
         }
         catch (OperationCanceledException)
         {
         }
         catch (LanguageServerFailed)
         {
-            // A server that no longer has the hint (the file changed since) shows no card for it.
+            // A server that no longer has the hint (the file changed since), or can't say now, shows no card for it.
             hoverCard.IsVisible = false;
         }
     }
+
+    /// <summary>What fills a server's hint's card: its tooltip as documentation; null where it has none.</summary>
+    private async Task<Action?> ServerHintCardAsync(LspDocument lsp, LspInlayHint hint, CancellationToken cancel) =>
+        await lsp.InlayHintTooltipAsync(hint, cancel) is { } said && Shapes.Text(said) is { Length: > 0 } words
+            ? () => hoverCard.AddDocumentation(words, HoverMarkdown.IsPlain(said, bareIsPlain: true), csharp: lsp.LanguageId == LanguageIds.CSharp)
+            : null;
+
+    /// <summary>What fills an intercepted call's mark's card: the interceptor as the server names it now for the call the
+    /// mark ends, read again, so a mark an edit left behind shows nothing stale, its name leading to its declaration as a
+    /// hover's signature does; null where no interceptor takes the call's place now.</summary>
+    private async Task<Action?> InterceptorCardAsync(LspDocument lsp, Workspace.OpenDocument file, TextSnapshot asked, int offset, CancellationToken cancel) =>
+        await lsp.InterceptorAtAsync(offset, cancel) is { } interceptor
+            ? () =>
+            {
+                declarationOrigin = (file, asked, offset);
+                hoverCard.OpenDeclaration = OpenDeclaration;
+                hoverCard.AddInterceptor(interceptor);
+            }
+            : null;
 
     /// <summary>What the card says of a line-end annotation the pointer rests on (a running game's value), added to the card;
     /// false where it says nothing of it.</summary>

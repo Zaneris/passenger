@@ -27,6 +27,7 @@ public sealed class MultiTargetedXamlTests : IClassFixture<MultiTargetedXamlTest
 
     internal static readonly Color Older = Colors.Blue;
     internal static readonly Color Newer = Colors.Red;
+    internal static readonly Color NetFramework = Colors.Gold;
 
     private readonly Pair app;
 
@@ -156,7 +157,7 @@ public sealed class MultiTargetedXamlTests : IClassFixture<MultiTargetedXamlTest
 
     /// <summary>Waits for the preview to draw the marker in a framework's colour: its left half the build's, its right half
     /// the runtime's, which is the build's own.</summary>
-    private static void Drawn(MainWindow window, OpenDocument document, XamlPreview preview, Color colour, string what)
+    internal static void Drawn(MainWindow window, OpenDocument document, XamlPreview preview, Color colour, string what)
     {
         Image frame = window.PreviewPaneOf(document)!.Frame;
         Color At(double x) => Ui.Pixel(window, frame.TranslatePoint(new Point(frame.Bounds.Width * x, frame.Bounds.Height / 2), window)
@@ -179,7 +180,7 @@ public sealed class MultiTargetedXamlTests : IClassFixture<MultiTargetedXamlTest
     }
 
     /// <summary>Clicks the status bar's context widget and the framework in the menu it opens.</summary>
-    private static void Choose(MainWindow window, string context)
+    internal static void Choose(MainWindow window, string context)
     {
         Button widget = Avalonia.Controls.ControlExtensions.FindControl<Button>(window, "TargetFrameworkButton")!;
         Assert.True(widget.IsEffectivelyVisible, "The status bar shows no target framework for a file of a project of two");
@@ -289,6 +290,51 @@ public sealed class MultiTargetedWpfPreviewTests : IClassFixture<MultiTargetedWp
         MultiTargetedXamlTests.Check(app, "MainWindow.xaml", TestProjects.Framework + "-windows", MultiTargetedXamlTests.Second + "-windows");
     }
 
+    /// <summary>net48 beside .NET's targets, chosen for the editor (#3529): the XAML is read against .NET Framework's WPF, finding
+    /// nothing wrong, and the preview draws net48's build on .NET Framework; net48 alone is drawn too.</summary>
+    [AvaloniaFact]
+    public void A_net_framework_target_chosen_for_the_editor_is_the_one_the_wpf_preview_draws()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "WPF draws only on Windows, so its previewer runs only there");
+        Assert.SkipUnless(Pair.HasOlderPack(), $"No WindowsDesktop reference pack for {TestProjects.Framework} beside the SDK, which a WPF app of it restores");
+        const string first = TestProjects.Framework + "-windows";
+        string project = app.PathOf("Pair.csproj");
+        string targets = File.ReadAllText(project);
+        targets = targets.Replace("</Project>", "  <PropertyGroup>\n    <LangVersion>latest</LangVersion>\n  </PropertyGroup>\n  <ItemGroup Condition=\"'$(TargetFramework)' == 'net48'\">\n"
+            + "    <Reference Include=\"System.Net.Http\" />\n  </ItemGroup>\n</Project>", StringComparison.Ordinal);
+        app.Write("Pair.csproj", targets.Replace("<TargetFrameworks>", "<TargetFrameworks>net48;", StringComparison.Ordinal));
+        MainWindow window = app.Open(app.PathOf("MainWindow.xaml"));
+        OpenDocument document = window.EditorArea.Active!;
+        Ui.WaitFor(() => window.TargetFrameworkShown == first && document.ProjectContexts.Count == 3, () => $"{first} chosen of three (the status bar shows {window.TargetFrameworkShown ?? "nothing"})", TimeSpan.FromMinutes(2));
+        if (window.PreviewOf(document) is null)
+        {
+            Assert.True(window.Perform(AppActions.XamlPreview), $"XAML Preview could not run: {window.Status}");
+        }
+        Assert.True(window.Perform(AppActions.BuildForPreview), $"Build for XAML Preview could not run: {window.Status}");
+        XamlPreview preview = window.PreviewOf(document)!;
+        MultiTargetedXamlTests.Drawn(window, document, preview, MultiTargetedXamlTests.Older, $"{first}'s build");
+        Assert.Null(window.PreviewPaneOf(document)!.NoticeShown);
+
+        MultiTargetedXamlTests.Choose(window, "Pair (net48)");
+        Ui.WaitFor(() => window.TargetFrameworkShown == "net48", "net48 chosen");
+        Assert.True(window.Perform(AppActions.BuildForPreview), $"Build for XAML Preview could not run: {window.Status}");
+        MultiTargetedXamlTests.Drawn(window, document, preview, MultiTargetedXamlTests.NetFramework, "net48's build");
+        Assert.Null(window.PreviewPaneOf(document)!.NoticeShown);
+        Assert.True(document.Markers.Count == 0, $"Read for net48 the XAML is marked: {string.Join("; ", document.Markers.Select(m => m.Message))}");
+
+        window.Close();
+        app.Write("Pair.csproj", System.Text.RegularExpressions.Regex.Replace(targets, "<TargetFrameworks>[^<]*</TargetFrameworks>", "<TargetFramework>net48</TargetFramework>"));
+        window = app.Open(app.PathOf("MainWindow.xaml"));
+        document = window.EditorArea.Active!;
+        if (window.PreviewOf(document) is null)
+        {
+            Assert.True(window.Perform(AppActions.XamlPreview), $"XAML Preview could not run: {window.Status}");
+        }
+        preview = window.PreviewOf(document)!;
+        MultiTargetedXamlTests.Drawn(window, document, preview, MultiTargetedXamlTests.NetFramework, "net48's build, its one target");
+        window.Close();
+    }
+
     private const string WpfMarker = """
         using System;
         using System.Windows.Controls;
@@ -304,11 +350,13 @@ public sealed class MultiTargetedWpfPreviewTests : IClassFixture<MultiTargetedWp
                 ColumnDefinitions.Add(new ColumnDefinition());
         #if NET11_0_OR_GREATER
                 Brush built = Brushes.Red;
+        #elif NETFRAMEWORK
+                Brush built = Brushes.Gold;
         #else
                 Brush built = Brushes.Blue;
         #endif
                 Children.Add(new Border { Background = built });
-                Border runs = new() { Background = Environment.Version.Major >= 11 ? Brushes.Red : Brushes.Blue };
+                Border runs = new() { Background = Environment.Version.Major >= 11 ? Brushes.Red : Environment.Version.Major == 4 ? Brushes.Gold : Brushes.Blue };
                 SetColumn(runs, 1);
                 Children.Add(runs);
             }

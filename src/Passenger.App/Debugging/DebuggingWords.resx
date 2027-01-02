@@ -36,6 +36,10 @@
     <value>Attaching to {name} was stopped</value>
     <comment>Attach to a program that Stop ended before the debugger had it.</comment>
   </data>
+  <data name="BuiltFromAnother" xml:space="preserve">
+    <value>The program was built from another version of this file: lines marked here may not match</value>
+    <comment>A banner over a file while the program debugged was built from another text of it that is nowhere to be had: its breakpoints and the line it stopped at may stand at other lines than those that run. One line, seen whole in a narrow window: keep it short.</comment>
+  </data>
   <data name="CannotLetGo" xml:space="preserve">
     <value>{name} cannot be let go: Hot Reload changed its code, after which its runtime lets no debugger go; restart it to run it without the debugger</value>
     <comment>Detach, or a tab's close, of a program Hot Reload changed, whose runtime would hold it for good once let go.</comment>
@@ -280,6 +284,22 @@
     <value>Add Breakpoint</value>
     <comment>The Breakpoints window's + button's tip.</comment>
   </data>
+  <data name="AddTracepoint" xml:space="preserve">
+    <value>Add Tracepoint</value>
+    <comment>An item of the menu beside the code: a breakpoint that logs its hits and lets the program go on.</comment>
+  </data>
+  <data name="AddTemporaryBreakpoint" xml:space="preserve">
+    <value>Add Temporary Breakpoint</value>
+    <comment>An item of the menu beside the code: a breakpoint taken away once it is hit.</comment>
+  </data>
+  <data name="AllMuted" xml:space="preserve">
+    <value>Every breakpoint is muted: none of them stops the program</value>
+    <comment>The Breakpoints window's notice at its top while Mute Breakpoints is on.</comment>
+  </data>
+  <data name="Unmute" xml:space="preserve">
+    <value>Unmute</value>
+    <comment>The link beside AllMuted, which turns Mute Breakpoints off.</comment>
+  </data>
   <data name="Import" xml:space="preserve">
     <value>Import…</value>
     <comment>The Breakpoints window's button reading breakpoints from a file.</comment>
@@ -484,6 +504,10 @@
     <value>Hot Reload: dotnet watch could not apply the changes: the code does not compile</value>
     <comment>dotnet watch could not apply the saved edits: they do not compile.</comment>
   </data>
+  <data name="WatchGeneratorFailed" xml:space="preserve">
+    <value>Hot Reload: dotnet watch could not apply the changes: a source generator failed, as the Run window says</value>
+    <comment>dotnet watch could not apply the saved edits: a source generator of the project's (Razor's, say) failed on them; its error is in the Run window.</comment>
+  </data>
   <data name="TheGame" xml:space="preserve">
     <value>the game</value>
     <comment>A game named no other way, in a sentence of its scripts saved.</comment>
@@ -504,9 +528,17 @@
     <value>Restarting application to apply changes…</value>
     <comment>The status bar while the debugged program restarts for edits Hot Reload could not apply.</comment>
   </data>
+  <data name="SearchPins" xml:space="preserve">
+    <value>Search pinned values</value>
+    <comment>In the empty field of Go to Pinned Value's list.</comment>
+  </data>
+  <data name="UnpinNamed" xml:space="preserve">
+    <value>Unpin ''{expression}''</value>
+    <comment>The editor's menu item on a line a value is pinned to: takes that pin away; {expression} is its code.</comment>
+  </data>
   <data name="PinCard" xml:space="preserve">
-    <value>Pinned to this line: read again at each stop with a frame in {file}. {action} with the caret on the expression here again unpins it.</value>
-    <comment>A pinned expression's hover card: how it is read, and that its action unpins it; {action} is Pin to Line's title.</comment>
+    <value>Pinned to this line: read again at each stop in the method this line is in. The line's menu unpins it.</value>
+    <comment>A pinned expression's hover card: how it is read, and that the menu a right-click on its line opens takes it away.</comment>
   </data>
   <data name="HeldApply" xml:space="preserve">
     <value>Hot Reload: {name} stopped as it takes the changes: what they came to is said once it goes on</value>
@@ -848,9 +880,9 @@
     <value>Breakpoint not bound: {why}</value>
     <comment>Problems' Breakpoints: a breakpoint the debugger could not bind; {why} the debugger's words, saying how to put it right.</comment>
   </data>
-  <data name="BreakpointProblemOfMethod" xml:space="preserve">
+  <data name="BreakpointProblemOf" xml:space="preserve">
     <value>{problem} ({method})</value>
-    <comment>Problems' Breakpoints: a method breakpoint's line, {problem} BreakpointProblem, {method} its name as written.</comment>
+    <comment>Problems' Breakpoints: a breakpoint of no line of its own (on a method, an exception, a property), {problem} BreakpointProblem, {method} its name.</comment>
   </data>
   <data name="DebuggerSaidNoWhy" xml:space="preserve">
     <value>the debugger did not say why</value>
@@ -1044,6 +1076,14 @@
     <value>Remove Watch</value>
     <comment>The Variables list's menu: removes a watch.</comment>
   </data>
+  <data name="SetDataBreakpoint" xml:space="preserve">
+    <value>Set Data Breakpoint</value>
+    <comment>The Variables list's menu: stops the program where the value changes.</comment>
+  </data>
+  <data name="RemoveDataBreakpoint" xml:space="preserve">
+    <value>Remove Data Breakpoint</value>
+    <comment>The Variables list's menu: removes the data breakpoint set on the value.</comment>
+  </data>
   <data name="ScopeNoValue" xml:space="preserve">
     <value>A scope groups the frame's values and is no value of its own</value>
     <comment>The Variables list: why a scope's row cannot be set, watched or inspected.</comment>
@@ -1137,6 +1177,26 @@
     <value>Goes to this method's start, {before} earlier</value>
     <comment>Under Step Back's name and keys in its tip where a step back goes to the start of the method shown, nothing recorded in it since: how long before the stop shown that was ({before}: 4 min).</comment>
   </data>
+  <data name="StepBackToLine" xml:space="preserve">
+    <value>Goes to the line that ran before this one</value>
+    <comment>Under Step Back's name and keys in its tip: a step back goes one line back in the method shown, its locals as they were.</comment>
+  </data>
+  <data name="LineOfCall" xml:space="preserve">
+    <value>{call}, as this line began</value>
+    <comment>What is shown over the values at a line gone back to while debugging: the call it is a line of ({call}: Price(2)) and that the values are those held just before the line ran.</comment>
+  </data>
+  <data name="LinesTooOften" xml:space="preserve">
+    <value>Some lines between weren't recorded: this code runs too often to record all of it</value>
+    <comment>After a step back or forward through a recording ({note} of MomentNoted) that passed over lines the recording left out, the method reading more in a second than it keeps.</comment>
+  </data>
+  <data name="LinesLetGo" xml:space="preserve">
+    <value>Some lines between were let go to make room for newer ones</value>
+    <comment>After a step back or forward through a recording ({note} of MomentNoted) that passed over lines it no longer keeps.</comment>
+  </data>
+  <data name="LinesUntold" xml:space="preserve">
+    <value>Some lines between can't be told from the recording</value>
+    <comment>After a step back or forward through a recording ({note} of MomentNoted) that passed over lines whose way hung on what isn't recorded.</comment>
+  </data>
   <data name="StepBackToCaller" xml:space="preserve">
     <value>Goes to the line that called this method</value>
     <comment>Under Step Back's name and keys in its tip while a method's start is shown from the recording: a step back goes to its caller's line that called it.</comment>
@@ -1200,6 +1260,18 @@
   <data name="RecordingReadsOwnFrame" xml:space="preserve">
     <value>A recording reads the values of each call's own frame alone</value>
     <comment>Why a recorded moment's frame below its top shows no values.</comment>
+  </data>
+  <data name="PinOutOfReach" xml:space="preserve">
+    <value>Not in reach</value>
+    <comment>In a pinned expression's value's place, after its name (total: Not in reach), at a stop with no frame of the method its line is in, where that name may be another method's.</comment>
+  </data>
+  <data name="PastDoesNotHold" xml:space="preserve">
+    <value>{kind, select, moment {Not recorded at this moment} other {Not read in this snapshot}}</value>
+    <comment>In the value's place, after the name (total: Not recorded at this moment), where a past stop shown holds none of it: in the hover card, Quick Evaluate and a pin's chip. {kind} is moment for a recorded moment, else a snapshot.</comment>
+  </data>
+  <data name="PastNotWorkedOut" xml:space="preserve">
+    <value>{kind, select, moment {Nothing runs at a recorded moment: name a value it recorded} other {Nothing runs in a snapshot: name a value it read}}</value>
+    <comment>In the value's place, after an expression that code would have to work out (a sum, a call), where a past stop is shown: in Quick Evaluate and a pin's chip. {kind} is moment for a recorded moment, else a snapshot.</comment>
   </data>
   <data name="SnapshotReadsUserCode" xml:space="preserve">
     <value>A snapshot reads the values of the user's code alone</value>
@@ -1269,6 +1341,14 @@
     <value>Passenger's 32-bit debugger</value>
     <comment>What the debugger's 32-bit host is called where it is downloaded for a 32-bit program.</comment>
   </data>
+  <data name="X64Debugger" xml:space="preserve">
+    <value>Passenger's x64 debugger</value>
+    <comment>What the debugger's x64 host is called where it is downloaded for an x64 program on Arm64 Windows.</comment>
+  </data>
+  <data name="HostFromRelease" xml:space="preserve">
+    <value>it comes from Passenger's own release on GitHub, once for each version: debug again to try again</value>
+    <comment>Said after why the debugger's 32-bit or x64 host could not be downloaded ("… could not be downloaded (why); it comes from …"): what "it" is, where from, and what to do.</comment>
+  </data>
   <data name="BreakpointsNotJson" xml:space="preserve">
     <value>It is not JSON: {why}</value>
     <comment>Why a file of breakpoints could not be imported, after "… could not be imported:"; {why} is the JSON reader's words.</comment>
@@ -1316,6 +1396,14 @@
   <data name="NoBreakpointImported" xml:space="preserve">
     <value>{file} held no breakpoint that is not set already</value>
     <comment>Import Breakpoints added nothing.</comment>
+  </data>
+  <data name="PinsPart" xml:space="preserve">
+    <value>{count, plural, one {# pinned value} other {# pinned values}}</value>
+    <comment>What Undo of Unpin All Values pins again, in the question before it, listed as a file it changes is.</comment>
+  </data>
+  <data name="BreakpointsPart" xml:space="preserve">
+    <value>{count, plural, one {# breakpoint} other {# breakpoints}}</value>
+    <comment>What Undo of Remove All Breakpoints sets again, in the question before it, listed as a file it changes is.</comment>
   </data>
   <data name="BreakpointsImported" xml:space="preserve">
     <value>Imported {count, plural, one {# breakpoint} other {# breakpoints}} from {file}</value>
@@ -1551,6 +1639,10 @@
     <value>Hot Reload: {library}'s scoped CSS could not be bundled again: {why}</value>
     <comment>A Debug console's line where an edited component's styles could not be bundled: {why} as the bundling said it.</comment>
   </data>
+  <data name="PageTakesNoCode" xml:space="preserve">
+    <value>Hot Reload doesn't reach a page open in the browser, which keeps the code it was built with: a browser lets a page take edits only over https or at localhost. Open the page at one of those to have them</value>
+    <comment>A Debug console's line, said once a run, where a web app's page is open at an http address other than localhost.</comment>
+  </data>
   <data name="StaticFileNoPage" xml:space="preserve">
     <value>Hot Reload: {url} changed, with no page open to {kind, select, css {apply it in} other {reload}}</value>
     <comment>A Debug console's line where a web app's static file changed and no page was open: {kind} is css for a stylesheet.</comment>
@@ -1635,25 +1727,61 @@
     <value>GDScript Errors</value>
     <comment>The Breakpoints window's heading over the breakpoint at GDScript errors.</comment>
   </data>
+  <data name="PageFailed" xml:space="preserve">
+    <value>The page failed in the browser</value>
+    <comment>The status bar, with a click to its error, and the tip of the red mark on the Debug window's tab of a Blazor page's WebAssembly: an exception none of its code took, written in that tab's console.</comment>
+  </data>
+  <data name="ShowPageError" xml:space="preserve">
+    <value>show its error</value>
+    <comment>What a click on PageFailed in the status bar does, after "Click to": the tab's console shown.</comment>
+  </data>
+  <data name="PausedInPass" xml:space="preserve">
+    <value>{said}, {pass}</value>
+    <comment>The status bar: a debugged Blazor app paused ({said}, PausedFor or the like) in a component, and in which of its runs ({pass}: PassDrawingPage, PassLiveOnServer or PassInBrowser).</comment>
+  </data>
+  <data name="PassDrawingPage" xml:space="preserve">
+    <value>drawing the page on the server</value>
+    <comment>In the status bar and a frame's tip at a stop in a Blazor component: it runs as the server draws the page's HTML (prerendering, for an interactive component), before it is live anywhere.</comment>
+  </data>
+  <data name="PassDrawingPageShort" xml:space="preserve">
+    <value>drawing the page</value>
+    <comment>PassDrawingPage in few words, after a frame's method in the Debug window's list.</comment>
+  </data>
+  <data name="PassLiveOnServer" xml:space="preserve">
+    <value>live on the server</value>
+    <comment>Beside a frame and in the status bar at a stop in a Blazor component: the interactive component runs on the server, connected to the page.</comment>
+  </data>
+  <data name="PassInBrowser" xml:space="preserve">
+    <value>in the browser</value>
+    <comment>Beside a frame and in the status bar at a stop in a Blazor component that runs in the browser, on WebAssembly.</comment>
+  </data>
+  <data name="PassAbout" xml:space="preserve">
+    <value>Blazor runs an interactive component twice: once as the server draws the page, then again where it is live</value>
+    <comment>In a frame's tip under PassDrawingPage or PassLiveOnServer: why a breakpoint in a component's OnInitialized stops twice.</comment>
+  </data>
+  <data name="TimeToStop" xml:space="preserve">
+    <value>+{time}</value>
+    <comment>The chip after a stop's line, after its values: how long the program ran from the stop before to this one ({time}: 3.4 ms), whose card says it whole (RanSinceStop and its kind).</comment>
+  </data>
   <data name="RanSinceStart" xml:space="preserve">
     <value>ran {time} since debugging began</value>
-    <comment>The chip after a stop's line: how long the program ran of its own from its start to its first stop, the time the debugger held it meanwhile left out.</comment>
+    <comment>In the card of the chip after a stop's line (TimeToStop), and what an agent reads: how long the program ran of its own from its start to its first stop, the time the debugger held it meanwhile left out.</comment>
   </data>
   <data name="RanSinceStop" xml:space="preserve">
     <value>ran {time} since the last stop</value>
-    <comment>The chip after a stop's line: how long the program ran of its own from the stop before to this one, the time the debugger held it meanwhile left out.</comment>
+    <comment>In the card of the chip after a stop's line (TimeToStop), and what an agent reads: how long the program ran of its own from the stop before to this one, the time the debugger held it meanwhile left out.</comment>
   </data>
   <data name="HeldByDebugger" xml:space="preserve">
     <value>held {time} by the debugger</value>
-    <comment>A clause after the chip that says how long the program ran to a stop: how long the debugger held the program meanwhile (evaluating a breakpoint's condition, handling a module's load), said where that was longer than the program ran.</comment>
+    <comment>A clause after how long the program ran to a stop: how long the debugger held the program meanwhile (evaluating a breakpoint's condition, handling a module's load), said where that was longer than the program ran.</comment>
   </data>
   <data name="ClockSinceStart" xml:space="preserve">
     <value>{time} on the clock since debugging began</value>
-    <comment>The chip after a stop's line: how long passed on the clock from the program's start to its first stop, the time the debugger held it included, where the debugger could not tell the program's own time.</comment>
+    <comment>In the card of the chip after a stop's line (TimeToStop), and what an agent reads: how long passed on the clock from the program's start to its first stop, the time the debugger held it included, where the debugger could not tell the program's own time.</comment>
   </data>
   <data name="ClockSinceStop" xml:space="preserve">
     <value>{time} on the clock since the last stop</value>
-    <comment>The chip after a stop's line: how long passed on the clock from the stop before to this one, the time the debugger held the program included, where the debugger could not tell the program's own time.</comment>
+    <comment>In the card of the chip after a stop's line (TimeToStop), and what an agent reads: how long passed on the clock from the stop before to this one, the time the debugger held the program included, where the debugger could not tell the program's own time.</comment>
   </data>
   <data name="UpdateHandlerFailed" xml:space="preserve">
     <value>Hot Reload: the program's update handler {failure}</value>
@@ -1710,5 +1838,53 @@
   <data name="FilesWaitForHotReload" xml:space="preserve">
     <value>{count, plural, one {Edits to # file wait to be applied} other {Edits to # files wait to be applied}}</value>
     <comment>A line of the tip of Apply Hot Reload Changes' flame (the toolbar's, the Debug and Run windows'), under its name, while the person's code edits Hot Reload has yet to apply to the program wait: {count} how many files hold them. The flame shows a dot beside it meanwhile.</comment>
+  </data>
+  <data name="AppliedOnServerAlone" xml:space="preserve">
+    <value>{files}: applied on the server; the browser keeps the old code until {restart}</value>
+    <comment>What Hot Reload came to for Blazor components whose code runs in the browser too: the server took the edits, the page's own copy of the code did not. {files} their files' names, {restart} the word Restart (RestartLink), a link that restarts the program.</comment>
+  </data>
+  <data name="BrowserKeepsOld" xml:space="preserve">
+    <value>{files}: the browser keeps the old code until {restart}</value>
+    <comment>What Hot Reload says of files whose code runs in the browser, which has not taken their edits: {files} their names, {restart} the word Restart (RestartLink), a link that restarts the program.</comment>
+  </data>
+  <data name="AppliedInPagesToo" xml:space="preserve">
+    <value>{said}, in the browser too ({pages, plural, one {# page} other {# pages}})</value>
+    <comment>What Hot Reload came to where the edits' code runs in the browser as well as on the server and the open pages took them: {said} what it came to on the server (CSharpAppliedTo), {pages} how many pages run them.</comment>
+  </data>
+  <data name="BrowserTakesAsItGoesOn" xml:space="preserve">
+    <value>{files}: applied on the server; the browser takes the change once the program goes on</value>
+    <comment>What Hot Reload came to for Blazor components whose code runs in the browser too, applied while the program is stopped at a breakpoint: {files} their files' names. The page takes it as soon as the program runs on.</comment>
+  </data>
+  <data name="BrowserTook" xml:space="preserve">
+    <value>{files}: applied in the browser too ({pages, plural, one {# page} other {# pages}})</value>
+    <comment>Hot Reload once a stopped program went on and its open pages took the edits that waited for it: {files} the files' names, {pages} how many pages run them now.</comment>
+  </data>
+  <data name="BrowserTakesAsItStarts" xml:space="preserve">
+    <value>{files}: applied on the server; the browser takes the change once a page starts its code there</value>
+    <comment>What Hot Reload came to for Blazor components whose code runs in the browser too, where no open page has started that code yet: {files} their files' names. The next page to start it runs the edits.</comment>
+  </data>
+  <data name="RendererRace" xml:space="preserve">
+    <value>This exception is ASP.NET Core's own, not your code's (dotnet/aspnetcore#71412): it comes now and then as an edit is applied, and ends the app until {restart}</value>
+    <comment>What Hot Reload says where the debugger stopped at an exception that ASP.NET Core throws by itself when it takes an edit as a page it drew has just ended, and nothing catches; dotnet/aspnetcore#71412 is the report of it there. {restart} the word Restart (RestartLink), a link that restarts the program.</comment>
+  </data>
+  <data name="RestartLink" xml:space="preserve">
+    <value>Restart</value>
+    <comment>The word that ends "the browser keeps the old code until Restart" (AppliedOnServerAlone, BrowserKeepsOld), a link that restarts the program: in the form it takes there.</comment>
+  </data>
+  <data name="RestartForEdits" xml:space="preserve">
+    <value>restart the program, so it runs the changes</value>
+    <comment>What a click on Hot Reload's words in the status bar does, after "Click to", where a save's changes can't go into the program as it runs: it is built and started again.</comment>
+  </data>
+  <data name="RestartForBrowser" xml:space="preserve">
+    <value>restart the program, so the browser runs the edits too</value>
+    <comment>What a click on Hot Reload's words in the status bar does, after "Click to": the program starts again, its page in the browser with the edited code.</comment>
+  </data>
+  <data name="FilesOldInBrowser" xml:space="preserve">
+    <value>{count, plural, one {The browser keeps the old code of # file until a restart} other {The browser keeps the old code of # files until a restart}}</value>
+    <comment>A line of the tip of Apply Hot Reload Changes' flame, under its name, while a web app's pages run the code of edited files in the browser as it was built: {count} how many files. The flame shows a dot beside it meanwhile.</comment>
+  </data>
+  <data name="HotReloadWindowsPdb" xml:space="preserve">
+    <value>Hot Reload can't take edits to {project}: it was built with symbols in Windows' own format. Set DebugType to portable in it and build again</value>
+    <comment>Why Hot Reload applied nothing: the edited project's DebugType is full or pdbonly; DebugType and portable are what the project file says.</comment>
   </data>
 </root>

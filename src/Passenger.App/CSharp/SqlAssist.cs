@@ -19,6 +19,34 @@ internal sealed class SqlAssist(AssistContext context, CodeCompletion completion
     /// <summary>A SQL file's database and what its connection holds, where it is a console; null for a file of none.</summary>
     public Func<OpenDocument, (DatabaseKind Kind, Task<SqlCatalog?> Catalog)?>? Live { get; set; }
 
+    /// <summary>The console's or definition's connection without asking for its catalog. Holding the navigation gesture never connects.</summary>
+    public Func<OpenDocument, DatabaseSource?>? Connection { get; set; }
+
+    public Func<OpenDocument, DatabaseSource, SqlChecks.ObjectName, Task>? ShowDefinition { get; set; }
+
+    public DatabaseSource? SourceOf(OpenDocument document) => document.Language == Language.Sql
+        && Connection?.Invoke(document) is { Engine.SpeaksSql: true } source ? source : null;
+
+    public Action? DeclarationAt(OpenDocument document, int offset)
+    {
+        if (SourceOf(document) is not { } source || ShowDefinition is not { } show)
+        {
+            return null;
+        }
+        (int from, string text) = Around(document, offset, source.Kind);
+        return SqlChecks.ObjectAt(text, offset - from, source.Kind) is { } name
+            ? () => IdeErrors.Observe(show(document, source, name)) : null;
+    }
+
+    public override Task<Action?> DefinitionAsync(int offset)
+    {
+        if (context.Editors.ActiveFile is not { } file || SourceOf(file) is null)
+        {
+            return NowhereToGo;
+        }
+        return Task.FromResult<Action?>(DeclarationAt(file, offset) ?? (() => context.Say(Refusals.NoDeclaration)));
+    }
+
     /// <summary>How Reformat Code writes keywords, as Settings leaves it.</summary>
     public SqlKeywordCase Keywords { get; set; }
 
@@ -65,9 +93,9 @@ internal sealed class SqlAssist(AssistContext context, CodeCompletion completion
         TextSnapshot asked = shown.Text.Snapshot;
         (DatabaseKind Kind, Task<SqlCatalog?> Catalog)? live = Live?.Invoke(shown);
         SqlCatalog? catalog = live is { } known ? await known.Catalog : null;
-        if (cancel.IsCancellationRequested || context.Editors.Active != shown || shown.Text.Snapshot != asked)
+        if (await OvertakenAsync(context, shown, asked, cancel, trigger, incomplete) is { } answered)
         {
-            return true;
+            return answered;
         }
         (int from, string text) around = Around(shown, context.Caret, live?.Kind ?? DatabaseKind.Sqlite);
         if (InLiteral(shown, context.Caret, around))
@@ -128,13 +156,12 @@ internal sealed class SqlAssist(AssistContext context, CodeCompletion completion
         WriteOver(context, insert, start, end);
     }
 
-    public override async Task<CodeActions.Reformatted?> FormatAsync(OpenDocument document, TextRange? within)
+    public override async Task<CodeActions.Reformatted?> FormatAsync(OpenDocument document, TextRange? within, Words what)
     {
         if (!Owns(document) || IsShell(document) || IsRedis(document))
         {
             return null;
         }
-        Words what = ActionTitles.Reformat;
         if (CodeActions.Reformatted.ReadOnly(document, what) is { } refused)
         {
             return refused;

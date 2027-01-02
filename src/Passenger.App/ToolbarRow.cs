@@ -28,6 +28,10 @@ public sealed class ToolbarRow : Panel
     /// has been measured.</summary>
     public double LeastWidth { get; private set; }
 
+    /// <summary>The least it holds with its start group's first part whole (a header's title), every other part at its least,
+    /// known once it has been measured.</summary>
+    public double LeastFirstWhole { get; private set; }
+
     /// <summary>Whether an end group's parts held elsewhere too go before any of the start group is cut, rather than only
     /// before its first part is: a header's whose end holds two of them.</summary>
     public bool KeepsStartWhole
@@ -48,11 +52,13 @@ public sealed class ToolbarRow : Panel
         Control? start = Start;
         double least = 0;
         double keeps = 0;
+        double firstWhole = 0;
         if (start is not null)
         {
             start.Measure(availableSize);
             least = LeastOf(start);
-            keeps = start is ShrinkingRow row ? (KeepsStartWhole ? row.WholeWidth : row.LeastFirstWhole) + row.Margin.Left + row.Margin.Right : least;
+            firstWhole = start is ShrinkingRow whole ? whole.LeastFirstWhole + whole.Margin.Left + whole.Margin.Right : least;
+            keeps = KeepsStartWhole && start is ShrinkingRow row ? row.WholeWidth + row.Margin.Left + row.Margin.Right : firstWhole;
         }
         double ends = 0;
         double endsLeast = 0;
@@ -80,6 +86,7 @@ public sealed class ToolbarRow : Panel
             height = Math.Max(height, end.DesiredSize.Height);
         }
         LeastWidth = least + endsLeast;
+        LeastFirstWhole = firstWhole + endsLeast;
         if (start is not null)
         {
             start.Measure(availableSize.WithWidth(Math.Max(0, availableSize.Width - ends)));

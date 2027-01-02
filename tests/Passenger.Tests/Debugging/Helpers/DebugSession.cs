@@ -39,7 +39,8 @@ public sealed class DebugSession : IAsyncDisposable
     /// above it, which a test reading what its own session did must not take for its own.</summary>
     private readonly long engineLogStart;
 
-    private DebugSession(ITestOutputHelper output, Process? debuggee, bool terminateDebuggee, string? symbolCache = null, IReadOnlyDictionary<string, string>? environment = null)
+    private DebugSession(ITestOutputHelper output, Process? debuggee, bool terminateDebuggee, string? symbolCache = null, IReadOnlyDictionary<string, string>? environment = null,
+        string? host = null)
     {
         this.debuggee = debuggee;
         this.terminateDebuggee = terminateDebuggee;
@@ -57,7 +58,7 @@ public sealed class DebugSession : IAsyncDisposable
         string symbols = symbolCache ?? Passenger.App.Debugging.DebugSession.SymbolCache;
         List<string> arguments = [AdapterFlags.Interpreter, AdapterFlags.EngineLogging + engineLog, AdapterFlags.SymbolCache + symbols];
         // Started as the IDE starts it, so a test run that is killed leaves no adapter or program behind.
-        ProcessStartInfo start = ChildProcesses.HelperCommand(path, arguments);
+        ProcessStartInfo start = ChildProcesses.HelperCommand(path, arguments, host: host);
         start.RedirectStandardInput = true;
         start.RedirectStandardOutput = true;
         start.RedirectStandardError = true;
@@ -113,6 +114,9 @@ public sealed class DebugSession : IAsyncDisposable
     /// <summary>The modules told of as unloaded, in turn.</summary>
     public System.Collections.Concurrent.ConcurrentQueue<DapModule> Unloaded { get; } = new();
 
+    /// <summary>The adapter's process.</summary>
+    public int AdapterId => adapter.Id;
+
     /// <summary>What <see cref="Progress"/> holds for the end of the debugger's long work.</summary>
     public const string ProgressEnded = "ended";
 
@@ -141,6 +145,35 @@ public sealed class DebugSession : IAsyncDisposable
     /// <paramref name="symbolCache"/> when given, and the adapter has <paramref name="environment"/> over the run's.</summary>
     public static DebugSession ForLaunch(ITestOutputHelper output, string? symbolCache = null, IReadOnlyDictionary<string, string>? environment = null) =>
         new(output, null, terminateDebuggee: true, symbolCache, environment);
+
+    /// <summary>The adapter for DebuggableConsoleApp as a build of it runs, in the debugger's host for its processor, and the
+    /// program held from its start as the session takes hold of it (<see cref="HeldAsync"/>): .NET's started waiting for
+    /// the attach that lets it go, .NET Framework's, which waits for none, launched by the adapter. A build that does not run
+    /// here skips. <paramref name="copy"/>, a copy of the build in a folder of the test's own, is launched in its place.</summary>
+    public static DebugSession ForHeld(ITestOutputHelper output, DebuggeeBuild build, string? symbolCache = null, IReadOnlyDictionary<string, string>? programEnvironment = null,
+        string? copy = null)
+    {
+        if (build == DebuggeeBuild.Dotnet)
+        {
+            return copy is not null ? new DebugSession(output, null, terminateDebuggee: true, symbolCache) { launches = copy } : ForAttach(output, startSuspended: true, out _, symbolCache, programEnvironment: programEnvironment);
+        }
+        Assert.SkipUnless(OperatingSystem.IsWindows(), ".NET Framework runs on Windows alone");
+        string program = copy ?? Debuggees.Program(build);
+        // For any processor it runs as an x64 program, on Arm64 Windows too.
+        System.Runtime.InteropServices.Architecture runsAs = build == DebuggeeBuild.NetFrameworkX86
+            ? System.Runtime.InteropServices.Architecture.X86 : System.Runtime.InteropServices.Architecture.X64;
+        string? host = Passenger.App.Debugging.DebuggerHosts.Wanted(runsAs) is not { } processor ? null
+            : Passenger.App.Debugging.DebuggerHosts.Default(Passenger.App.Updates.ReleaseFeed.Default).Here(processor)
+                ?? throw new DirectoryNotFoundException($"This build carries no debugger's host for {processor}, which {program} runs as");
+        return new DebugSession(output, null, terminateDebuggee: true, symbolCache, host: host) { launches = program };
+    }
+
+    /// <summary>The program <see cref="ForHeld"/> made the adapter for, where the adapter is to launch it itself.</summary>
+    private string? launches;
+
+    /// <summary>Takes hold of the program <see cref="ForHeld"/> made the adapter for, from its start.</summary>
+    public Task<DebugSession> HeldAsync(bool justMyCode = true) =>
+        launches is { } program ? LaunchAsync(program, stopAtEntry: false, justMyCode) : AttachAsync(debuggee!.Id, justMyCode);
 
     /// <summary>An adapter's environment giving it the run's evaluation limit scaled for the machine, for a session whose
     /// first evaluation pays a cold cost (a library loading, or the debugger's own code loaded into the program) that a
@@ -228,6 +261,9 @@ public sealed class DebugSession : IAsyncDisposable
     /// <summary>Whether the adapter has ended within the time given (scaled), its input still open.</summary>
     public bool Ended(TimeSpan within) => adapter.WaitForExit(within.Scaled());
 
+    /// <summary>The adapter's exit code once it has ended: 0, or how it crashed.</summary>
+    public int AdapterCode => adapter.ExitCode;
+
     /// <summary>Whether the engine is decompiling an assembly's symbols, by its log: begun and not yet said to have made
     /// them or none. A stop in code without symbols, Just My Code off, comes only once that ends.</summary>
     private bool Decompiling()
@@ -252,10 +288,14 @@ public sealed class DebugSession : IAsyncDisposable
     /// <summary>The time a wait for the adapter's events has, from its start (<see cref="EventLimit"/>), begun again where it
     /// runs out while the engine does the IDE's work the stop waits for: decompiles symbols (<see cref="Decompiling"/>), or
     /// tries a condition at a loop's turn after turn (<see cref="PassedOver"/>), slow on a loaded machine; one whose
-    /// evaluation never came back passes over no more.</summary>
+    /// evaluation never came back passes over no more. Begun again <see cref="MostAgain"/> times at most, as a condition a
+    /// program's loop never meets is tried for as long as the program runs.</summary>
     private sealed class EventWait(DebugSession session) : IDisposable
     {
+        private const int MostAgain = 4;
+
         private CancellationTokenSource limit = Limited();
+        private int again;
         private int passed = session.PassedOver();
 
         /// <summary>The next event, or null once the wait's time has run out with none of that work done in it.</summary>
@@ -270,10 +310,11 @@ public sealed class DebugSession : IAsyncDisposable
                 catch (OperationCanceledException) when (!TestContext.Current.CancellationToken.IsCancellationRequested)
                 {
                     int now = session.PassedOver();
-                    if (!session.Decompiling() && now == passed)
+                    if (again == MostAgain || (!session.Decompiling() && now == passed))
                     {
                         return null;
                     }
+                    again++;
                     passed = now;
                     limit.Dispose();
                     limit = Limited();
@@ -542,6 +583,9 @@ public sealed class DebugSession : IAsyncDisposable
 
 
 
+    /// <summary>What <see cref="WaitForStopOrEnd"/> heard the program ended with; null until then.</summary>
+    public int? ExitCode { get; private set; }
+
     /// <summary>The next stop, or null where the session ends first, with what the program wrote to its standard output
     /// meanwhile: for a step after which the program is to run on to its end.</summary>
     public async Task<(StoppedEvent? Stop, string Output)> WaitForStopOrEnd()
@@ -560,9 +604,42 @@ public sealed class DebugSession : IAsyncDisposable
             {
                 return (next.Body.Deserialize<StoppedEvent>(DapConnection.Options)!, output.ToString());
             }
+            if (next.Name == DapEvents.Exited)
+            {
+                ExitCode = next.Body.Deserialize<ExitedEvent>(DapConnection.Options)!.ExitCode;
+            }
             if (next.Name == DapEvents.Output && next.Body.Deserialize<OutputEvent>(DapConnection.Options) is { Category: DapOutputCategories.Stdout } written)
             {
                 output.Append(written.Output);
+            }
+        }
+    }
+
+    /// <summary>The next stop, or null where the session ends first, with what breakpoints did meanwhile, in order: a message
+    /// logged as it says, a snapshot by its first expression, a breakpoint gone as <see cref="EventReasons.Removed"/>.</summary>
+    public async Task<(StoppedEvent? Stop, List<string> Did)> WaitForStopOrEndHearingBreakpoints()
+    {
+        using EventWait wait = new(this);
+        List<string> did = [];
+        while (true)
+        {
+            (string Name, JsonElement Body) next = await wait.NextAsync()
+                ?? throw new TimeoutException($"Neither a stop nor the session's end came in {EventLimit.TotalSeconds:0} s. {Heard()}");
+            switch (next.Name)
+            {
+                case DapEvents.Terminated:
+                    return (null, did);
+                case DapEvents.Stopped:
+                    return (next.Body.Deserialize<StoppedEvent>(DapConnection.Options)!, did);
+                case DapEvents.Output when next.Body.Deserialize<OutputEvent>(DapConnection.Options) is { Category: DapOutputCategories.Console } logged:
+                    did.Add(logged.Output.TrimEnd());
+                    break;
+                case DapEvents.Snapshot:
+                    did.Add($"took {next.Body.Deserialize<SnapshotEvent>(DapConnection.Options)!.Asked[0].Value}");
+                    break;
+                case DapEvents.Breakpoint when next.Body.Deserialize<BreakpointEvent>(DapConnection.Options)!.Reason == EventReasons.Removed:
+                    did.Add(EventReasons.Removed);
+                    break;
             }
         }
     }
@@ -786,20 +863,31 @@ public sealed class DebugSession : IAsyncDisposable
 
 public static class StoppedEventExtensions
 {
-    /// <summary>The frames without what says whether each has source yet, nor what the build's symbols record of a frame's
-    /// document (its checksum, its Source Link), which follows the checkout it was built in, for comparing with frames
-    /// written out by hand.</summary>
+    /// <summary>The frames without what says whether each has source yet, what the build's symbols record of a frame's
+    /// document (its checksum, its Source Link), which follows the checkout it was built in, the short name the Frames list
+    /// begins with, and the lines its method's code reaches, for comparing with frames written out by hand.</summary>
     public static List<DapStackFrame> WithoutResolution(this IEnumerable<DapStackFrame> frames) =>
         [.. frames.Select(frame => frame with
         {
             IsResolved = null,
             DecompiledSourceInfo = null,
+            ShortName = null,
+            MethodLines = null,
             Source = frame.Source is { } source ? source with { Checksums = null, SourceLink = null } : null,
         })];
 
     /// <summary>Where a stop is, which this adapter puts in the event itself.</summary>
     public static (string filePath, int line, int column) ReadStopInfo(this StoppedEvent stopped) =>
         (stopped.Source?.Path ?? throw new InvalidOperationException("The stop has no source"), stopped.Line ?? 0, stopped.Column ?? 0);
+}
+
+/// <summary>How DebuggableConsoleApp is built for a test: for .NET, or its same sources for .NET Framework, for any processor
+/// with a portable PDB, or 32-bit with a Windows one.</summary>
+public enum DebuggeeBuild
+{
+    Dotnet,
+    NetFramework,
+    NetFrameworkX86,
 }
 
 /// <summary>The programs the tests debug: their sources under tests/Debuggees, their builds under
@@ -826,11 +914,45 @@ public static class Debuggees
 
     public static string Source(params string[] path) => Path.Combine([Repository.Value, "tests", "Debuggees", .. path]);
 
-    public static string Program(string name) => Path.Combine(Repository.Value, "artifacts", "bin", name, "debug", $"{name}.dll");
+    /// <summary>A debuggee's built assembly, for a test to run: one skips where the machine has no .NET it runs on.</summary>
+    public static string Program(string name)
+    {
+        MachineNeeds.TestedDotnet();
+        return Path.Combine(Repository.Value, "artifacts", "bin", name, "debug", $"{name}.dll");
+    }
+
+    /// <summary>DebuggableConsoleApp's built program, as one of its builds.</summary>
+    public static string Program(DebuggeeBuild build) => build switch
+    {
+        DebuggeeBuild.Dotnet => Apphost("DebuggableConsoleApp"),
+        DebuggeeBuild.NetFramework => Built("DebuggableConsoleAppNetFramework"),
+        DebuggeeBuild.NetFrameworkX86 => Built("DebuggableConsoleAppNetFrameworkX86"),
+        _ => throw new ArgumentOutOfRangeException(nameof(build)),
+    };
+
+    private static string Built(string project) => Path.Combine(Repository.Value, "artifacts", "bin", project, "debug", "DebuggableConsoleApp.exe");
+
+    /// <summary>Steps that take a build of DebuggableConsoleApp, each a step for each of its builds for .NET Framework, for
+    /// <see cref="Flow.ApartAllAsync{TTest}(int, Func{TTest}, ValueTuple{string, Func{TTest, Task}}[])"/>; the test skips off
+    /// Windows, where none runs.</summary>
+    public static (string Name, Func<TTest, Task> Step)[] OnNetFramework<TTest>(params (string Name, Func<TTest, DebuggeeBuild, Task> Step)[] steps)
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), ".NET Framework runs on Windows alone");
+        return [.. steps.SelectMany(step => ((DebuggeeBuild[])[DebuggeeBuild.NetFramework, DebuggeeBuild.NetFrameworkX86])
+            .Select(build => ($"{step.Name}, built for {build}", (Func<TTest, Task>)(test => step.Step(test, build)))))];
+    }
+
+    /// <summary>What a frame of DebuggableConsoleApp's names its module as in one of its builds.</summary>
+    public static string Module(DebuggeeBuild build) => build == DebuggeeBuild.Dotnet ? "DebuggableConsoleApp.dll" : "DebuggableConsoleApp.exe";
 
     /// <summary>What runs a debuggee on the newest .NET installed rather than the one it targets: from .NET 11 on, the
     /// runtime leaves its own exception dispatch among a stop's frames for the debugger to hide.</summary>
     public static IReadOnlyDictionary<string, string> NewestRuntime { get; } = new Dictionary<string, string> { [Passenger.Core.RuntimeVariables.RollForward] = "LatestMajor" };
+
+    /// <summary>The environment of a program recorded through the adapter alone, the App's guard in it (UpdateHandlerHook.Placing): without
+    /// it .NET 9's and 10's own debugger ends one, now and then, as it starts a thread.</summary>
+    public static IReadOnlyDictionary<string, string> Recorded(string program, IReadOnlyDictionary<string, string>? environment = null) =>
+        Passenger.App.Debugging.UpdateHandlerHook.Placing(Passenger.Core.RuntimeConfig.Read(program)?.TargetFramework, environment ?? new Dictionary<string, string>());
 
     /// <summary>What a debuggee asked to run on the newest .NET evaluates in a frame to show it does: true on .NET 11 or later.</summary>
     public const string RunsOnNewestRuntime = "System.Environment.Version.Major >= 11";
@@ -889,6 +1011,8 @@ public static class DebugSessionChain
     public static async Task<DebugSession> AttachAsync(this Task<DebugSession> chain, int processId, bool justMyCode = true, IReadOnlyList<string>? own = null,
         bool ownAlone = false) =>
         await (await chain).AttachAsync(processId, justMyCode, own, ownAlone);
+
+    public static async Task<DebugSession> HeldAsync(this Task<DebugSession> chain, bool justMyCode = true) => await (await chain).HeldAsync(justMyCode);
 
     public static async Task<DebugSession> LaunchAsync(this Task<DebugSession> chain, string program, bool stopAtEntry, bool justMyCode,
         IReadOnlyList<string>? arguments = null, string console = "internalConsole", IReadOnlyDictionary<string, string>? environment = null,

@@ -1,6 +1,9 @@
+extern alias inspector;
+
 using System.ComponentModel;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml;
 using Avalonia;
@@ -17,6 +20,8 @@ using Microsoft.Maui.Controls.Xaml;
 using Microsoft.Maui.Controls.Xaml.Diagnostics;
 using Passenger.Core;
 using AvaloniaWindow = Avalonia.Controls.Window;
+using Element = Microsoft.Maui.Controls.Element;
+using InspectorDetails = inspector::Passenger.Inspector.Maui.Details;
 using ContentPage = Microsoft.Maui.Controls.ContentPage;
 using MauiApplication = Microsoft.Maui.Controls.Application;
 using MauiNameScope = Microsoft.Maui.Controls.Internals.NameScope;
@@ -44,6 +49,9 @@ internal sealed partial class Previewer(Assembly project, Type? appType, IMauiCo
     private (string Xaml, string Platform, string Idiom)? applicationLoaded;
     private string? applicationProblem;
 
+    /// <summary>The theme App.xaml asks for (its UserAppTheme); Unspecified where it asks for none.</summary>
+    private AppTheme ownTheme = AppTheme.Unspecified;
+
     /// <summary>A failure of the project's code while the page was laid out or drawn (a converter, a handler).</summary>
     private Exception? failed;
 
@@ -67,9 +75,10 @@ internal sealed partial class Previewer(Assembly project, Type? appType, IMauiCo
     private PreviewReply Drawn(MauiPreviewRequest request)
     {
         PreviewDevice.Use(request.Platform, request.Idiom);
-        bool dark = request.Theme == MauiPreviewThemes.Dark;
-        Avalonia.Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        PreviewLanguage.Speak(request.Language);
         MauiApplication application = Application(request);
+        bool dark = request.Dark ?? (ownTheme == AppTheme.Unspecified ? request.SystemDark : ownTheme == AppTheme.Dark);
+        Avalonia.Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
         application.UserAppTheme = dark ? AppTheme.Dark : AppTheme.Light;
         if (Root(request.Xaml, request.Extensions) is not { } root)
         {
@@ -109,19 +118,23 @@ internal sealed partial class Previewer(Assembly project, Type? appType, IMauiCo
         {
             window.SetRenderScaling(scale);
             window.Show();
-            for (int round = 0; round < Settling; round++)
-            {
-                Dispatcher.UIThread.RunJobs();
-                AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-            }
+            Settle();
+            Uri? file = VisualDiagnostics.GetSourceInfo(root)?.SourceUri;
+            PreviewShown? parts = root is IVisualTreeElement page ? Choose(page, window, request, file, notes) : null;
             if (failed is { } failure)
             {
                 return Error(request.Sequence, failure);
             }
             List<PreviewBox> boxes = [];
+            List<Avalonia.Visual> drawn = [];
             if (root is IVisualTreeElement tree)
             {
-                Walk(tree, window, boxes, VisualDiagnostics.GetSourceInfo(root)?.SourceUri);
+                Walk(tree, window, boxes, drawn, file);
+            }
+            if (request.Looks)
+            {
+                HashSet<Avalonia.Visual> ours = [.. drawn];
+                boxes = [.. boxes.Select((box, i) => box with { Look = Inspector.Looks.Of(drawn[i], window, ours.Contains) })];
             }
             PixelSize pixels = new(Math.Max(1, (int)Math.Round(width * scale)), Math.Max(1, (int)Math.Round(height * scale)));
             using RenderTargetBitmap bitmap = new(pixels, new Vector(96 * scale, 96 * scale));
@@ -135,6 +148,9 @@ internal sealed partial class Previewer(Assembly project, Type? appType, IMauiCo
                 Png = png.ToArray(),
                 Scale = scale,
                 Elements = boxes,
+                Asked = request.Asked,
+                Shown = parts,
+                Values = request.Asked is { } asked && root is IVisualTreeElement made && At(made, asked, file) is { } element ? ValuesOf(element) : null,
                 Notes = notes.Count > 0 ? notes : null,
             };
         }
@@ -143,6 +159,24 @@ internal sealed partial class Previewer(Assembly project, Type? appType, IMauiCo
             window.Close();
             handler.DisconnectHandler();
         }
+    }
+
+    private static void Settle()
+    {
+        for (int round = 0; round < Settling; round++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        }
+    }
+
+    /// <summary>The parts of the page chosen shown, and the one pressed on where the frame was; what the frame then shows of them.</summary>
+    private static PreviewShown Choose(IVisualTreeElement page, AvaloniaWindow window, MauiPreviewRequest request, Uri? file, List<PreviewNote> notes)
+    {
+        IReadOnlyList<PreviewSwitch> Read() => Switches.In(page, made => VisualDiagnostics.GetSourceInfo(made) is { } at && at.SourceUri == file
+            ? new PreviewPlace(at.LineNumber, at.LinePosition, at.LinePosition) : null);
+        return PreviewSwitches.Put(request.Choices ?? [], Read, Settle, request.Pressed, at => Switches.At(window, new Point(at.X, at.Y), Read()),
+            error => notes.Add(new PreviewNote($"A part of the page was not shown: {CauseOf(error).Message}")));
     }
 
     /// <summary>A failure of the project's code in the dispatcher's jobs as the page is laid out, kept as the frame's error.</summary>
@@ -160,9 +194,12 @@ internal sealed partial class Previewer(Assembly project, Type? appType, IMauiCo
         }
         applicationLoaded = (source.Xaml, request.Platform, request.Idiom);
         applicationProblem = null;
+        // The theme drawn in before is none App.xaml asked for.
+        application.UserAppTheme = AppTheme.Unspecified;
         try
         {
             Load(application, source.Xaml);
+            ownTheme = application.UserAppTheme;
         }
         catch (Exception error) when (error is XamlParseException or TargetInvocationException or XmlException or InvalidOperationException)
         {
@@ -517,8 +554,8 @@ internal sealed partial class Previewer(Assembly project, Type? appType, IMauiCo
     }
 
     /// <summary>Each element MAUI made from the file's text (<paramref name="file"/>, not a view's it includes), with its line
-    /// and column there and its box in the window.</summary>
-    private static void Walk(IVisualTreeElement element, AvaloniaWindow window, List<PreviewBox> boxes, Uri? file)
+    /// and column there and its box in the window, and the control that draws it.</summary>
+    private static void Walk(IVisualTreeElement element, AvaloniaWindow window, List<PreviewBox> boxes, List<Avalonia.Visual> drawn, Uri? file)
     {
         if (VisualDiagnostics.GetSourceInfo(element) is { } source && source.SourceUri == file && element is IView { Handler: { } handler })
         {
@@ -526,13 +563,35 @@ internal sealed partial class Previewer(Assembly project, Type? appType, IMauiCo
             if (control is not null && control.TranslatePoint(new Point(0, 0), window) is { } at)
             {
                 boxes.Add(new PreviewBox(source.LineNumber, source.LinePosition, at.X, at.Y, control.Bounds.Width, control.Bounds.Height));
+                drawn.Add(control);
             }
         }
         foreach (IVisualTreeElement child in element.GetVisualChildren())
         {
-            Walk(child, window, boxes, file);
+            Walk(child, window, boxes, drawn, file);
         }
     }
+
+    /// <summary>The first element MAUI made at a place of the file's text; null where it made none there.</summary>
+    private static Element? At(IVisualTreeElement element, PreviewPlace place, Uri? file)
+    {
+        if (element is Element made && VisualDiagnostics.GetSourceInfo(element) is { } source && source.SourceUri == file && source.LineNumber == place.Line
+            && place.From <= source.LinePosition && source.LinePosition <= place.To)
+        {
+            return made;
+        }
+        foreach (IVisualTreeElement child in element.GetVisualChildren())
+        {
+            if (At(child, place, file) is { } found)
+            {
+                return found;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>Every bindable property of an element with its value, as the inspector in a running app tells them.</summary>
+    private static JsonElement ValuesOf(Element element) => JsonSerializer.SerializeToElement(InspectorDetails.Properties(element), PeerJson.Options);
 
     /// <summary>An assembly's types that load here: a platform's build has types of its platform (an Android activity)
     /// that no plain .NET has, which no page needs.</summary>

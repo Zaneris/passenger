@@ -42,7 +42,7 @@ public static class WordsMatch
 
     /// <summary>A character's letter without its accents, in lower case, Turkish's dotless ı an i as its capital I is; a
     /// surrogate as it is.</summary>
-    private static char Fold(char c)
+    internal static char Fold(char c)
     {
         if (c < 0x80)
         {

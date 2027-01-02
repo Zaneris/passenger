@@ -107,6 +107,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{app} 的检查器使用的是 Passenger 协议的第 {version, number} 版，而不是第 {wanted, number} 版</target>
         <note>Why the Live Visual Tree could not look at an app: the app's inspector is of another Passenger.</note>
       </trans-unit>
+      <trans-unit id="LeaveOutPartsTip">
+        <source>Leave Out Template Parts: list the app's own controls without the parts their templates make</source>
+        <target state="translated" state-qualifier="leveraged-mt">省略模板部件：列出应用自己的控件，不含其模板创建的部件</target>
+        <note>The Live Visual Tree window: the tip of the toggle that leaves out the parts control templates make.</note>
+      </trans-unit>
+      <trans-unit id="MadeByNoTemplates">
+        <source>The Live Visual Tree tells no template parts of {app}</source>
+        <target state="translated" state-qualifier="leveraged-mt">实时可视化树不提供 {app} 的模板部件</target>
+        <note>Why Leave Out Template Parts is greyed: the app or game followed is of a framework whose tree names no parts made by a template. {app} is its name.</note>
+      </trans-unit>
       <trans-unit id="SelectElementTip">
         <source>Select Element: point at a control in the app, or a node in the game, and click it</source>
         <target state="translated" state-qualifier="leveraged-mt">选择元素：指向应用中的控件或游戏中的节点，然后单击它</target>
@@ -146,6 +156,11 @@
         <source>Hide charts</source>
         <target state="translated" state-qualifier="leveraged-mt">隐藏图表</target>
         <note>The Live Visual Tree window: the link hiding a game's monitors' charts.</note>
+      </trans-unit>
+      <trans-unit id="NoRoomForCharts">
+        <source>No room to show the charts now</source>
+        <target state="translated" state-qualifier="leveraged-mt">当前没有空间显示图表</target>
+        <note>The Live Visual Tree window: a muted line where a game's monitors' charts would stand, while they are asked for and the window is too short for a row of them; they show once it has the room.</note>
       </trans-unit>
       <trans-unit id="FilterProperties">
         <source>Filter properties</source>
@@ -357,9 +372,19 @@
         <target state="translated" state-qualifier="leveraged-mt">在树中选择一个节点。</target>
         <note>The Live Visual Tree window: the details pane of a game engine's scene (a Godot game's, a Unity Editor's Play mode) while no node is chosen.</note>
       </trans-unit>
+      <trans-unit id="StartedWithRun">
+        <source>{app} was started with Run</source>
+        <target state="translated" state-qualifier="leveraged-mt">{app} 是通过“运行”启动的</target>
+        <note>The Live Visual Tree window: a line over the tree of an app no debugger is on, before a link that debugs it. {app} is its configuration's name; Run is the action.</note>
+      </trans-unit>
+      <trans-unit id="RunsUnderWatch">
+        <source>{app} runs under dotnet watch, so its windows and controls can't be shown here. Debug it to see them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{app} 正在 dotnet watch 下运行，因此无法在此处显示其窗口和控件。请调试它以查看。</target>
+        <note>The Live Visual Tree window, in the tree's place, before a link that debugs it: {app} is the configuration's name. dotnet watch is a command.</note>
+      </trans-unit>
       <trans-unit id="NothingShown">
-        <source>Debug an Avalonia, WPF, WinUI, .NET MAUI or Windows Forms app to see its windows and controls here, or run a Godot game or play the Unity Editor connected here to see its scene.</source>
-        <target state="translated" state-qualifier="leveraged-mt">调试 Avalonia、WPF、WinUI、.NET MAUI 或 Windows Forms 应用即可在此处查看其窗口和控件，运行 Godot 游戏或让此处连接的 Unity 编辑器进入播放模式即可查看其场景。</target>
+        <source>Run or debug an Avalonia, WPF, WinUI, .NET MAUI or Windows Forms app to see its windows and controls here, or run a Godot game or play the Unity Editor connected here to see its scene.</source>
+        <target state="translated" state-qualifier="leveraged-mt">运行或调试 Avalonia、WPF、WinUI、.NET MAUI 或 Windows Forms 应用即可在此处查看其窗口和控件，运行 Godot 游戏或让此处连接的 Unity 编辑器进入播放模式即可查看其场景。</target>
         <note>The Live Visual Tree window: what it says while it follows no app.</note>
       </trans-unit>
       <trans-unit id="WaitingForMonitors">
@@ -508,9 +533,9 @@
         <note>The Live Visual Tree window: Select Element turned off in a game.</note>
       </trans-unit>
       <trans-unit id="PickHeadless">
-        <source>Select Element: {game} runs headless, with no window to click in: a click an agent gives at a point (app_click) picks among its {among, select, in3D {3D nodes (in a game drawing nothing, those with a collision shape alone)} other {2D nodes and controls}} there</source>
-        <target state="translated" state-qualifier="leveraged-mt">选择元素：{game} 以无头模式运行，没有可单击的窗口：智能体在某个点上的单击（app_click）会在该处的{among, select, in3D {3D 节点（在不绘制任何内容的游戏中，仅限具有碰撞形状的节点）} other {2D 节点和控件}}中选取</target>
-        <note>The Live Visual Tree window: Select Element turned on in a game with no window; app_click is an agent's tool.</note>
+        <source>Select Element: {game} runs headless, with no window to click in: a click an agent gives at a point (ui_use) picks among its {among, select, in3D {3D nodes (in a game drawing nothing, those with a collision shape alone)} other {2D nodes and controls}} there</source>
+        <target state="translated" state-qualifier="leveraged-mt">选择元素：{game} 以无头模式运行，没有可单击的窗口：智能体在某个点上的单击（ui_use）会在该处的{among, select, in3D {3D 节点（在不绘制任何内容的游戏中，仅限具有碰撞形状的节点）} other {2D 节点和控件}}中选取</target>
+        <note>The Live Visual Tree window: Select Element turned on in a game with no window; ui_use is an agent's tool.</note>
       </trans-unit>
       <trans-unit id="PickInWindow">
         <source>Select Element: click a node in {game}'s window, which picks among its {among, select, in3D {3D nodes (in a game drawing nothing, those with a collision shape alone)} other {2D nodes and controls}}</source>

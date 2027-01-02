@@ -86,9 +86,7 @@ public sealed class AssetPreviewControl : DockPanel, IDisposable, IOwnKeys
         AddSample(content, typeface, EditorWords.FontLowercase, Lowercase);
         AddSample(content, typeface, EditorWords.FontDigits, Digits);
         AddSample(content, typeface, EditorWords.FontSymbols, Symbols);
-        string missing = string.Join(" ", (Uppercase + Lowercase + Digits + Symbols + " ")
-            .Where(character => typeface.CharacterToGlyphMap.GetGlyph(character) == 0)
-            .Select(character => $"U+{(int)character:X4}"));
+        string missing = MissingOf(typeface);
         content.Children.Add(Label(missing.Length == 0 ? EditorWords.AllGlyphsPresent : EditorWords.MissingGlyphs(missing)));
         Children.Add(new ScrollViewer
         {
@@ -97,6 +95,11 @@ public sealed class AssetPreviewControl : DockPanel, IDisposable, IOwnKeys
             Content = content,
         });
     }
+
+    /// <summary>Which of the sample's characters a face has no glyph for, each by its number; empty for none.</summary>
+    internal static string MissingOf(GlyphTypeface typeface) => string.Join(" ", (Uppercase + Lowercase + Digits + Symbols + " ")
+        .Where(character => typeface.CharacterToGlyphMap.GetGlyph(character) == 0)
+        .Select(character => $"U+{(int)character:X4}"));
 
     private void AddSample(StackPanel content, GlyphTypeface typeface, Words label, string text)
     {

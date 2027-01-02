@@ -34,15 +34,19 @@ internal static class WpfApp
     /// off Windows its folder says EnableWindowsTargeting unless it is to be as dotnet new makes it.</summary>
     public static Task CreateAsync(string folder, string name, bool asMade = false) => Make("wpf", folder, name, asMade);
 
-    /// <summary>A Windows Forms app as dotnet new winforms makes it, without restoring it, on the same reference pack.</summary>
-    public static Task CreateWindowsFormsAsync(string folder, string name) => Make("winforms", folder, name, asMade: true);
+    /// <summary>A Windows Forms app as dotnet new winforms makes it, in C# or the language named (VB), without restoring it,
+    /// on the same reference pack.</summary>
+    public static Task CreateWindowsFormsAsync(string folder, string name, string? language = null) => Make("winforms", folder, name, asMade: true, language);
+
+    /// <summary>What one of .NET's Windows Forms templates makes, as it makes it.</summary>
+    public static Task CreateFormsAsync(string template, string folder, string name) => Make(template, folder, name, asMade: true, null);
 
     /// <summary>The project file of a WPF app of tests/Debuggees (WpfTreeApp), which has none of its own, written into its
     /// folder: a Windows app for the test project's own target, restoring from the run's local feed alone; with
     /// <paramref name="forms"/>, a Windows Forms app (FormsTreeApp); with <paramref name="properties"/>' lines too. Its path.</summary>
     public static string Project(string folder, string name, bool forms = false, params string[] properties)
     {
-        string more = string.Concat(properties.Select(p => $"\n    {p}"));
+        string more = string.Concat((OperatingSystem.IsWindows() ? properties : [.. properties, "<EnableWindowsTargeting>true</EnableWindowsTargeting>"]).Select(p => $"\n    {p}"));
         AddToFeed(Pinned());
         AvaloniaApp.UseFeed(folder);
         string project = Path.Combine(folder, name + ".csproj");
@@ -61,6 +65,59 @@ internal static class WpfApp
         return project;
     }
 
+    /// <summary><see cref="Project"/> for .NET Framework: the same app's sources, compiled by the same C#, with what they call that
+    /// .NET Framework lacks beside them.</summary>
+    public static string FrameworkProject(string folder, string name, bool forms = false)
+    {
+        string project = Path.Combine(folder, name + ".csproj");
+        File.WriteAllText(project, $"""
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <OutputType>WinExe</OutputType>
+                <TargetFramework>net48</TargetFramework>
+                <{(forms ? "UseWindowsForms" : "UseWPF")}>true</{(forms ? "UseWindowsForms" : "UseWPF")}>
+                <LangVersion>latest</LangVersion>
+                <Nullable>enable</Nullable>
+                <ImplicitUsings>enable</ImplicitUsings>
+              </PropertyGroup>
+              <ItemGroup>
+                <Reference Include="System.Net.Http" />
+              </ItemGroup>
+            </Project>
+
+            """);
+        File.WriteAllText(Path.Combine(folder, "Missing.cs"), """
+            using System.Globalization;
+
+            namespace System
+            {
+                internal readonly struct Index(int value, bool fromEnd = false)
+                {
+                    public int GetOffset(int length) => fromEnd ? length - value : value;
+                }
+            }
+
+            /// <summary>What the app calls of .NET's that .NET Framework lacks.</summary>
+            internal static class Missing
+            {
+                extension(string)
+                {
+                    public static string Create(IFormatProvider provider, FormattableString text) => text.ToString(provider);
+                }
+
+                public static string[] Split(this string text, char apart, int most) => text.Split([apart], most);
+            }
+
+            """ + (forms ? """
+            internal static class ApplicationConfiguration
+            {
+                public static void Initialize() => System.Windows.Forms.Application.EnableVisualStyles();
+            }
+
+            """ : string.Empty));
+        return project;
+    }
+
     /// <summary>The reference pack's version Directory.Packages.props pins, checked against the one this SDK's WPF takes.</summary>
     private static string Pinned()
     {
@@ -72,11 +129,11 @@ internal static class WpfApp
         return pinned;
     }
 
-    private static async Task Make(string template, string folder, string name, bool asMade)
+    private static async Task Make(string template, string folder, string name, bool asMade, string? language = null)
     {
         string pinned = Pinned();
         ChildResult made = await Run(["new", template, "--output", folder, "--name", name, "--framework", Framework, "--no-restore", "--no-update-check",
-            "--debug:custom-hive", Hive.Value]);
+            "--debug:custom-hive", Hive.Value, .. language is null ? [] : new[] { "--language", language }]);
         Assert.True(made.Succeeded, $"dotnet new {template} did not make the test's app (exit code {made.ExitCode}):\n{made.Output}{made.Error}");
         AddToFeed(pinned);
         AvaloniaApp.UseFeed(folder);

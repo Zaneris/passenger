@@ -56,7 +56,7 @@ public sealed class PrettierService : IAsyncDisposable
             _ when !WorkspaceTrust.Trusts(path) => null,
             ToolConfiguration.Disabled => null,
             ToolConfiguration.Manual => ProjectPackages.Named(now.PrettierPackage, folder),
-            _ => ProjectPackages.Installed(path, "prettier"),
+            _ => RemoteVolume.Near(path, () => ProjectPackages.Installed(path, "prettier"), null),
         };
     }
 

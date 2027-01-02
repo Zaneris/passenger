@@ -43,7 +43,7 @@ public partial class MainWindow
     }
 
     private string? NothingToSwitchTo() =>
-        (Editors.Groups.Any(g => g.Tabs.Count > 0) || Dock.Windows.Any(w => w.Unserved is null && w.Action is not null) ? null : Refusals.NothingToSwitchTo)?.Shown;
+        (Editors.Groups.Any(g => g.Tabs.Count > 0) || Dock.Windows.Any(w => w.Unserved is null) ? null : Refusals.NothingToSwitchTo)?.Shown;
 
     /// <summary>The Switcher's rows as they stand: the tabs open (a file's or a diff's; a tool window's is among the
     /// windows), the latest used first, those not used since the window opened in Recent Files' order, each named as its tab
@@ -52,12 +52,12 @@ public partial class MainWindow
     public IReadOnlyList<SwitcherRow> SwitcherRows()
     {
         string? root = Folder;
-        IReadOnlyList<string> recent = session.RecentFiles;
+        IReadOnlyList<string> recent = session.Recent.Paths;
         List<OpenDocument> tabs = [.. Editors.Groups.SelectMany(g => g.Tabs).Select(t => t.Document).Where(d => d.Tool is null).Distinct()
             .OrderBy(d => RankIn(recent, d))];
-        List<SwitcherRow> rows = [.. tabsUsed.Of(tabs).Select(d => new SwitcherRow(Editors.ListedTitle(d), !d.OfNoFile && root is not null ? Path.GetDirectoryName(PathNames.Shown(d.Path, root)) ?? string.Empty : string.Empty, d, null))];
-        rows.AddRange(Dock.Windows.Where(w => w.Unserved is null && w.Action is not null).OrderBy(w => w.Title.Shown, Collation.Shown)
-            .Select(w => new SwitcherRow(w.Title.Shown, actions!.Shortcut(w.Action!)?.Shown ?? string.Empty, null, w)));
+        List<SwitcherRow> rows = [.. tabsUsed.Of(tabs).Select(d => new SwitcherRow(ListedTab.Of(Editors, d, root)))];
+        rows.AddRange(Docking.ToolWindowRows.Of(Dock).Select(row => row.Window)
+            .Select(w => new SwitcherRow(w.Title.Shown, w.Action is { } action ? actions!.Shortcut(action)?.Shown ?? string.Empty : string.Empty, null, w)));
         return rows;
 
         static int RankIn(IReadOnlyList<string> recent, OpenDocument document)

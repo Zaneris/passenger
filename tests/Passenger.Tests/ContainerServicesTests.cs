@@ -233,13 +233,21 @@ public sealed class ContainerServicesTests(ContainerServicesTests.Ready ready) :
             Ui.WaitFor(() => !window.IsRunning, "the run to be let go of whole");
             Assert.Equal("Detached from docker-compose-api: its containers run on until the Containers window stops them or the folder closes", window.Status);
             Assert.All(ContainerRunsTests.States(project).Values, state => Assert.Equal("running", state));
-
         }
         catch
         {
             Docker.Stopped(window, project, "Stop to take every container down");
             throw;
         }
+        // Made held for the debugger and let go of since, it runs unheld once stopped and started again (#4251).
+        ContainersView listed = Shown(window);
+        Act(window, listed, project, "internal-api", AppActions.ContainerStop);
+        Ui.WaitFor(() => listed.Rows.Any(r => r.Service == "internal-api" && r.Containers is [{ IsRunning: false }]), () => $"internal-api's row to show it stopped: {window.Status}", TimeSpan.FromMinutes(2));
+        Act(window, listed, project, "internal-api", AppActions.ContainerStart);
+        Ui.WaitFor(() => window.Actions.Work.Of(AppActions.ContainerStart) is null, () => $"Start of internal-api: {window.Status}", TimeSpan.FromMinutes(3));
+        Assert.True(ContainerRunsTests.StatesNow(project)?.GetValueOrDefault("internal-api") == "running", $"internal-api did not start: {window.Status}\n{ContainerRunsTests.Run(window)}");
+        Assert.Equal("api 1", Answered(Request(project, "internal-api"), project, "internal-api"));
+        Assert.DoesNotContain(window.Debugger.Tabs, t => t.IsLive);
         // Let go of, its containers are the folder's: the close of a window nobody sees takes them down unasked.
         window.Close();
         Docker.TakenDown(project, "the window's close to take down the containers of the run let go of");

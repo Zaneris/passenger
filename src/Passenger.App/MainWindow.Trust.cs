@@ -1,3 +1,4 @@
+using Passenger.App.Workspace;
 using Passenger.Core;
 
 namespace Passenger.App;
@@ -27,6 +28,7 @@ public partial class MainWindow
             Words = ["Workspace Trust", "Restricted", "Safe Mode"],
             Works = AppActions.TrustFolder,
         });
+        Explorer.TrustAsked += (_, _) => AskTrustAgain();
         TrustBanner.Link(actions[AppActions.TrustFolder]!.Title, () =>
         {
             if (session.Trusted && ProjectHeld() is { } held)
@@ -38,7 +40,7 @@ public partial class MainWindow
         });
         Editors.ActiveChanged += (_, _) => SayTrust();
         Editors.Opened += (_, document) => document.Saved += (_, _) => SayTrust();
-        EventHandler changed = (_, _) => UiThread.Post(FollowTrust);
+        EventHandler changed = (_, _) => UiThread.Post(() => IdeErrors.Observe(FollowTrustAsync()));
         WorkspaceTrust.Changed += changed;
         Closed += (_, _) => WorkspaceTrust.Changed -= changed;
     }
@@ -82,6 +84,28 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>The window follows the trust of its folder (<see cref="FollowTrust"/>), one just trusted once its documents are in
+    /// its .passenger (<see cref="State.StateStore.PlaceAsync"/>): the projects it keeps unloaded and the configurations it
+    /// brings are there before anything of its code begins.</summary>
+    private async Task FollowTrustAsync()
+    {
+        if (keepsWorkspace && session is { Folder: { } folder, Trusted: false } && WorkspaceTrust.Trusts(folder) && heldFolder?.Documents.InFolder == false)
+        {
+            using IDisposable held = BackgroundWork.Scope();
+            foreach (OpenDocument edited in Editors.Documents.Where(d => d.IsModified && session.State is { } state && PathNames.IsUnder(d.Path, state.Folder)).ToList())
+            {
+                Editors.Save(edited);
+            }
+            KeepWorkspace();
+            await Store().PlaceAsync(folder);
+            if (Ended is not null)
+            {
+                return;
+            }
+        }
+        FollowTrust();
+    }
+
     /// <summary>A folder trusted since its session began (here, in another window, or a folder above it) has the session
     /// begin what it held back, and its XAML previews start; one whose trust was taken back has the session hold back what
     /// trusting began, and its previews end; the banner says what stands.</summary>
@@ -104,9 +128,12 @@ public partial class MainWindow
             // The Unit Tests, NuGet and Problems windows say what the projects hold, which are read only while the folder is trusted.
             FindTests();
             nuget?.SayEmpty();
+            ReadPackageSourcesAgain();
             ShowUncheckedProblems();
             // DB Deck's connections the folder's files name wait for its trust, their rows greyed meanwhile.
             databaseExplorer?.FollowTrust();
+            IdeErrors.Observe(FollowRepositorySettingsAsync());
+            IdeErrors.Observe(TeamFilesInAsync(folder));
             UpdateStatus();
         }
         // An open project file from outside the folder waits for its own folder's trust.
@@ -121,6 +148,7 @@ public partial class MainWindow
     private void ShowTrust()
     {
         SayTrust();
+        Explorer.Tree.ShowTrust(session.Folder is not null && !session.Trusted);
         FollowActionButtons();
     }
 
@@ -140,6 +168,15 @@ public partial class MainWindow
             && Passenger.Host.ProgramFiles.Head(Enumerable.Range(0, shown.Text.Snapshot.LineCount).Select(line => shown.Text.Snapshot.GetLineText(line))).Count > 0)
             ? WorkspaceTrust.FolderToTrust(Path.GetDirectoryName(path)!)
             : null;
+
+    /// <summary>The trust question for the open folder, asked by the person in the Explorer whatever they answered before.</summary>
+    private void AskTrustAgain()
+    {
+        if (session is { Folder: { } folder, Trusted: false } && !AgentsOwn && AskingTrust is null)
+        {
+            IdeErrors.Observe(AnswersTrustAsync(folder));
+        }
+    }
 
     /// <summary>Settings' Trusted Folders put in force: each folder trusted there trusted, one in a Git repository with the
     /// repository (<see cref="WorkspaceTrust.FolderToTrust"/>), each no longer trusted taken back (every window of it holding
@@ -200,6 +237,19 @@ public partial class MainWindow
         IdeErrors.Observe(AnswersTrustAsync(folder));
     }
 
+    /// <summary>Asks whether the person trusts a folder about to open, so it opens on what its .passenger keeps, which is read
+    /// for a trusted folder alone; false where they closed the question unanswered. True unasked where a folder opened there
+    /// would ask nothing.</summary>
+    private async Task<bool> AsksTrustFirstAsync(string folder)
+    {
+        if (WorkspaceTrust.Trusts(folder) || AgentsOwn)
+        {
+            return true;
+        }
+        IReadOnlyList<LinkAway> away = await LinksNotToldAsync(folder, CancellationToken.None);
+        return (away.Count == 0 && keepsWorkspace && Store().Trust.Value.Answered(folder)) || await AnswersTrustAsync(folder, away);
+    }
+
     /// <summary>The trust question asked over the window and its answer taken, naming what the folder's links lead to
     /// (<paramref name="away"/>) before it opens: whether there was one, or nobody was asked of a folder with none.</summary>
     private async Task<bool> AnswersTrustAsync(string folder, IReadOnlyList<LinkAway>? away = null)
@@ -245,6 +295,22 @@ public partial class MainWindow
         };
         await dialog.ShowDialog(this);
         return dialog.Answered is not null || WorkspaceTrust.Trusts(folder);
+    }
+
+    /// <summary>Done once the person answered whether the open folder is trusted, or closed the question, and the session
+    /// follows the answer: whether it was asked; at once not where none shows, nor in a window nobody sees, where nobody
+    /// answers.</summary>
+    private async Task<bool> TrustAnsweredAsync()
+    {
+        if (AskingTrust is not { } asking || Unseen)
+        {
+            return false;
+        }
+        TaskCompletionSource answered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        asking.Closed += (_, _) => answered.TrySetResult();
+        await answered.Task;
+        await FollowTrustAsync();
+        return true;
     }
 
     /// <summary>Trusts a folder, with every folder under it, one in a Git repository with the whole repository

@@ -61,42 +61,42 @@ public static partial class McpHost
     /// tools by name alone, and Claude Code cuts the instructions at 4,096 characters, so both modes' whole texts fit there.
     /// A tool is named from <see cref="McpTools"/>.</summary>
     private const string ByTask = $"""
-        Passenger is an IDE for C# and .NET, and these tools act on the workspace it has open. For C# it answers from the compiler: ask it who calls, uses, overrides or declares something, and have it change code across the solution, rather than searching and editing text. It also knows XAML, project files, GDScript and the web languages.
+        Passenger is an IDE for C# and .NET, and these tools act on the folder it has open. Ask {McpTools.CodeUsages} who uses, calls or derives from something before searching text: it answers from the compiler. {McpTools.UiShow} shows how a page, form, diagram or running app looks. Begin with {McpTools.IdeWorkspace}: the open folder, its projects, run configurations and open files.
 
-        Begin with {McpTools.Workspace}: the open folder, its projects, run configurations and open files. {McpTools.Open} opens another folder, solution or file. In another Git worktree of its repository, give full paths (path, or within with symbol) to be answered about it. A call that names none, {McpTools.Build} and {McpTools.TestsRun} too, is about the open folder.
+        It also knows VB, F#, XAML, project files, GDScript and the web languages. In another Git worktree of its repository, give full paths (path, or within with symbol): a call that names none, {McpTools.ProjectBuild} and {McpTools.TestRun} too, is about the open folder.
 
         Find code
-        - {McpTools.Hierarchy}: who calls a method, what it calls, and what implements, overrides or derives from a symbol.
-        - {McpTools.Usages}: every place a symbol is used. {McpTools.Definition}: where it is declared. {McpTools.SymbolInfo}: its signature and documentation.
-        - {McpTools.FindSymbol}: a type or member by name. {McpTools.Outline}: a file's types and members. {McpTools.Clones}: duplicated code. {McpTools.Dependencies}: what each project, namespace and type uses. {McpTools.FindInFiles}: text.
+        - {McpTools.CodeUsages}: what a symbol calls too, and the tests that reach it or (changes) your uncommitted work.
+        - {McpTools.CodeDefinition}: where it is declared. {McpTools.CodeSymbol}: its signature and documentation.
+        - {McpTools.CodeFindSymbol}: a type or member by name. {McpTools.CodeOutline}: a file's types and members. {McpTools.CodeDuplicates}: duplicates. {McpTools.CodeDependencies}: what each project, namespace and type uses. {McpTools.CodeFindText}: text.
 
         Change code
-        - {McpTools.Edit} changes a file, and {McpTools.EditorText} reads one. Files you write on disk are taken in too.
-        - {McpTools.Rename}: a symbol, everywhere it is used.
-        - {McpTools.Refactor}: change a signature and its calls, move, delete safely, extract an interface, pull members up or push them down, clean up code and more. With describe true it answers the options to send.
-        - {McpTools.CodeActions}: the fixes and refactorings offered at a place. {McpTools.ApplyCodeAction} applies one.
+        - {McpTools.CodeEdit} changes a file, and {McpTools.CodeRead} reads one. Files written on disk count too.
+        - {McpTools.CodeRename}: a symbol, everywhere.
+        - {McpTools.CodeRefactor}: change a signature and its calls, move, delete safely, extract an interface, pull members up or push them down, clean up code. With describe true it answers the options to send.
+        - {McpTools.CodeFixes}: the fixes and refactorings at a place. {McpTools.CodeApplyFix} applies one.
 
         Check, build and test
-        - {McpTools.Diagnostics}: a file's errors and warnings, or with no path the Problems list. {McpTools.Build} builds or publishes.
-        - {McpTools.TestsRun}: every test, or those whose full name contains filter. {McpTools.TestsList} lists them.
+        - {McpTools.CodeProblems}: a file's errors and warnings, or with no path the Problems list. {McpTools.ProjectBuild} builds or publishes.
+        - {McpTools.TestRun}: every test, or those whose full name contains filter.
 
         Run and debug
-        - {McpTools.Run} starts a run configuration, {McpTools.Output} reads what it wrote, {McpTools.Stop} ends it. {McpTools.HotReload} applies edits as it runs. {McpTools.Profile}: where its time goes.
-        - To see why code throws or goes wrong: {McpTools.BreakpointSet} on a line, method or exception, then {McpTools.DebugStart}, {McpTools.DebugAttach}, or {McpTools.TestsRun} with debug. Each waits for the stop and answers its place and locals. Then {McpTools.DebugEvaluate}, {McpTools.DebugStep} (back too) and {McpTools.DebugContinue}.
+        - {McpTools.RunStart} starts a run configuration, {McpTools.RunOutput} reads what it wrote, {McpTools.RunStop} ends it. {McpTools.RunHotReload} applies edits as it runs. {McpTools.RunProfile}: where its time goes.
+        - Why code goes wrong: {McpTools.DebugBreakpoint} on a line, method or exception, then {McpTools.DebugStart} (attach true for a program that runs) or {McpTools.TestRun} with debug. Each waits for the stop and answers its place and locals. Then {McpTools.DebugEvaluate} and {McpTools.DebugStep} (over, back, continue).
 
-        Use an app's UI
-        - Start it with {McpTools.Run} or {McpTools.DebugStart}. {McpTools.AppTree} lists its elements, {McpTools.AppScreenshot} shows it, and {McpTools.AppClick}, {McpTools.AppType}, {McpTools.AppKey} and {McpTools.AppScroll} use it as a person would. {McpTools.AppDetails}: why an element looks as it does.
-        - The app: Avalonia 12, WPF, WinUI, Windows Forms, MAUI, Godot, or with app ide, Passenger itself.
+        See and use a UI
+        - {McpTools.UiShow} also says what is cut off or hard to read. {McpTools.UiDesign} changes a form.
+        - An app that runs: {McpTools.UiTree} lists its elements, {McpTools.UiUse} clicks, types and scrolls, {McpTools.UiElement} says why an element looks as it does. Avalonia 12, WPF, WinUI, Windows Forms, MAUI, Godot, or with app ide, Passenger itself.
 
-        Also: git (vcs_), packages (nuget_), earlier versions of files ({McpTools.LocalHistory}), {McpTools.Containers}, logs, traces and metrics ({McpTools.Telemetry}), databases, read only ({McpTools.Database}), a shell ({McpTools.TerminalRun}), {McpTools.Settings}, and other IDE commands ({McpTools.IdeAction}, listed by {McpTools.IdeActions}).
+        Also: {McpTools.GitStatus} (changes, history), packages, earlier versions of files ({McpTools.HistoryList}), {McpTools.ContainerList}, logs, traces and metrics ({McpTools.RunTelemetry}), databases, read only ({McpTools.DatabaseRead}), a shell ({McpTools.TerminalRun}), and other IDE commands ({McpTools.IdeAction}; {McpTools.IdeFind} lists them and the settings).
         """;
 
     /// <summary>What a person's window asks them, and what it refuses while its folder is not trusted.</summary>
     private static readonly string Attached = $"""
         Beside a person
         - Your first call joins the person's window on your folder, or opens one. They may be asked to let you in.
-        - They may be asked before each call that changes something ({McpTools.Edit}, {McpTools.Build}, {McpTools.Run}, {McpTools.VcsCommit}, {McpTools.AppClick} and the like) or opens another folder. The call waits up to 2 minutes; if refused, a later one asks again. Reading, stepping, {McpTools.Stop} and {McpTools.SaveAll} never ask.
-        - Before several changes, {McpTools.RequestFullAccess} asks once for them all.
+        - They may be asked before each call that changes something ({McpTools.CodeEdit}, {McpTools.ProjectBuild}, {McpTools.RunStart}, {McpTools.GitCommit}, {McpTools.UiUse} and the like) or opens another folder. The call waits up to 2 minutes; if refused, a later one asks again. Reading, stepping, {McpTools.RunStop} and {McpTools.CodeSaveAll} never ask.
+        - Before several changes, {McpTools.IdeFullAccess} asks once for them all.
         - Until they trust the folder, none of its code runs: questions about C# are refused, as are {Plural.Listed([.. McpTools.Untrusted.Keys])}.
         """;
 
@@ -106,12 +106,12 @@ public static partial class McpHost
     /// <summary>What a parameter means wherever a tool has it, said once here rather than on each.</summary>
     private const string SharedParameters = $"""
         Parameters several tools share
-        - Lines and columns count from 1. Relative paths are the open folder's.
+        - Lines and columns count from 1. Relative paths are the open folder's. A flag left out is false.
         - symbol: a C# symbol's name in place of path, line and column: Name, Type.Member, Namespace.Type, or Member(string, int) for one overload.
         - within: the folder or file to answer about.
-        - control: an app's element, by the @id {McpTools.AppTree} shows or a query: type, #name, .class or "text" (Button#Save), / for one inside another (#Panel/Button), [2] for the second.
+        - control: an app's element, by the @id {McpTools.UiTree} shows or a query: type, #name, .class or "text" (Button#Save), / for one inside another (#Panel/Button), [2] for the second.
         - session: which debugged program, as {McpTools.DebugState} names them.
-        - resource: one service or project of a run, as {McpTools.Workspace} names it.
+        - resource: one service or project of a run, as {McpTools.IdeWorkspace} names it.
         - waitSeconds: how long to wait for a program to stop, end or be up.
         """;
 
@@ -147,14 +147,18 @@ public static partial class McpHost
     internal static McpServerToolCreateOptions ToolCreateOptions() => new() { SerializerOptions = AnswerJson };
 
     /// <summary>A tool as every connection and <c>--mcp-attach</c> list it: its schema without what says nothing (an
-    /// optional parameter's null default and null type), and its title once, where the SDK writes it again in its
-    /// annotations.</summary>
+    /// optional parameter's null default and null type, a flag's false default, which the instructions say once), its
+    /// title once, where the SDK writes it again in its annotations, and no annotations where none says anything.</summary>
     internal static McpServerTool Lean(McpServerTool tool)
     {
         Tool shown = tool.ProtocolTool;
         if (shown.Annotations is { } annotations && annotations.Title == shown.Title)
         {
             annotations.Title = null;
+        }
+        if (shown.Annotations is { Title: null, ReadOnlyHint: null, DestructiveHint: null, IdempotentHint: null, OpenWorldHint: null })
+        {
+            shown.Annotations = null;
         }
         if (JsonNode.Parse(shown.InputSchema.GetRawText()) is JsonObject schema)
         {
@@ -178,14 +182,15 @@ public static partial class McpHost
             {
                 return;
             }
-            if (part.TryGetPropertyValue("default", out JsonNode? given) && given is null)
-            {
-                part.Remove("default");
-            }
             if (part["type"] is JsonArray { Count: 2 } types && types.Select(t => t?.GetValue<string>()).ToList() is { } named
                 && named.Contains("null") && named.Single(t => t != "null") is { } type)
             {
                 part["type"] = type;
+            }
+            if (part.TryGetPropertyValue("default", out JsonNode? given)
+                && (given is null || part["type"] is JsonValue { } kind && kind.GetValue<string>() == "boolean" && given.GetValueKind() == JsonValueKind.False))
+            {
+                part.Remove("default");
             }
             foreach (JsonNode? child in part.Select(p => p.Value).ToList())
             {
@@ -226,8 +231,15 @@ public static partial class McpHost
             ServerInfo = ServerInfo,
             ServerInstructions = Instructions(connection.Attached),
             ToolCollection = collection,
+            Handlers = new McpServerHandlers { CallToolHandler = AnswerFormer },
         };
     }
+
+    /// <summary>A call of a tool there is none of: one that had that name before is answered with what does its work now.</summary>
+    internal static ValueTask<CallToolResult> AnswerFormer(RequestContext<CallToolRequestParams> request, CancellationToken cancel) =>
+        request.Params?.Name is { } name && McpTools.Former.TryGetValue(name, out (string Tool, string Given) now)
+            ? ValueTask.FromResult(new CallToolResult { IsError = true, Content = [new TextContentBlock { Text = $"{name} is {now.Tool} now: {now.Given}. Nothing was done" }] })
+            : throw new McpProtocolException($"Unknown tool: '{request.Params?.Name}'", McpErrorCode.InvalidParams);
 
     /// <summary>The tools an agent is offered, by how it reaches Passenger: beside a person (<paramref name="attached"/>) every
     /// one, else those that mean something with nobody there (<see cref="McpTools.AttachedOnly"/>).</summary>

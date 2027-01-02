@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Text.Json;
 using ModelContextProtocol.Server;
 using Passenger.App.Aspire;
+using Passenger.App.Containers;
 using Passenger.App.Debugging;
 using Passenger.App.Godot;
 using Passenger.App.LiveTree;
@@ -14,11 +15,11 @@ namespace Passenger.App.Mcp;
 
 public sealed partial class PassengerTools
 {
-    [McpServerTool(Name = McpTools.Telemetry, Title = "Logs, traces and metrics", ReadOnly = true), Description(
+    [McpServerTool(Name = McpTools.RunTelemetry, Title = "Logs, traces and metrics", ReadOnly = true), Description(
         "A run's structured logs or traces (kind) from its dashboard: an Aspire AppHost's, or a container or project run's when its "
         + "configuration collects them; a resource's, Compose service's or project's (resource) or one trace's (traceId) alone. "
         + "kind metrics: a resource's .NET program's instruments read from its runtime a few seconds, each one's latest value and rate; "
-        + "or a running Godot game's monitors, its own custom ones among them (resource the game's name, the chosen game when none is given).")]
+        + "or a running Godot game's monitors (its own custom ones too) or a Unity Editor Play mode's counters (resource the game's name, the chosen game when none is given).")]
     public Task<TelemetryInfo> GetTelemetry(string kind = "logs", string? appHost = null,
         string? resource = null, string? traceId = null, int limit = 200,
         CancellationToken cancel = default) => OnUi(cancel, async () =>
@@ -53,9 +54,57 @@ public sealed partial class PassengerTools
         {
             throw new InvalidOperationException("The workspace or its run changed");
         }
-        return new TelemetryInfo([.. logs.Select(log => log.Data)],
-            [.. traces.Select(trace => new TraceInfo(trace.TraceId, trace.Data, [.. trace.Spans.Select(span => span.Data)]))]);
+        // A program's words as any other's: a log's text may say what the folder's .env holds.
+        Func<string, string> masking = ContainerSecrets.Masking(current.Folder);
+        return await BackgroundWork.Run(() => kind == "logs" ? LogsWithin([.. logs.Select(log => ContainerSecrets.InRecord(log.Data, masking))]) : TracesWithin(traces, masking));
     });
+
+    /// <summary>Logs held within <see cref="AgentAnswers.MostCharacters"/>, in the order they came, the newest of them (#4355).</summary>
+    private static TelemetryInfo LogsWithin(IReadOnlyList<JsonElement> logs)
+    {
+        int kept = AgentAnswers.Fitting([.. logs.Reverse()], Size, AgentAnswers.MostCharacters - WordsRoom);
+        return new TelemetryInfo([.. logs.Skip(logs.Count - kept)], [])
+        {
+            More = kept == logs.Count ? null : AgentAnswers.More(logs.Count - kept, "log", "the newest are listed; resource or traceId narrows them"),
+        };
+    }
+
+    /// <summary>Traces held within <see cref="AgentAnswers.MostCharacters"/>: each one's summary first, as many as fit, then their
+    /// spans, what room is left shared among the traces (<see cref="AgentAnswers.Shares"/>). One whose spans don't fit gives its
+    /// root, those that failed, then the longest, in the order they began (#4355).</summary>
+    private static TelemetryInfo TracesWithin(IReadOnlyList<AspireTrace> traces, Func<string, string> masking)
+    {
+        int room = AgentAnswers.MostCharacters - WordsRoom;
+        TraceInfo[] summaries = [.. traces.Select(trace => new TraceInfo(trace.TraceId, ContainerSecrets.InRecord(trace.Data, masking), []) { LeftOut = SpansLeftOut(trace.Spans.Count, chosen: true) })];
+        (IReadOnlyList<TraceInfo> kept, string? more) = AgentAnswers.Within(summaries, Size, room, "trace", "traceId lists one alone");
+        (JsonElement Data, int Size)[][] spans = [.. traces.Take(kept.Count).Select(trace => trace.Spans.Select(span => ContainerSecrets.InRecord(span.Data, masking)).Select(data => (data, Size(data) + 1)).ToArray())];
+        int[] shares = AgentAnswers.Shares([.. spans.Select(of => of.Sum(span => span.Size))], room - kept.Sum(trace => Size(trace) + 1));
+        return new TelemetryInfo([], [.. kept.Select((trace, at) =>
+        {
+            bool[] listed = Chosen(traces[at], [.. spans[at].Select(span => span.Size)], shares[at]);
+            int left = listed.Count(chosen => !chosen);
+            return trace with { Spans = [.. spans[at].Where((_, i) => listed[i]).Select(span => span.Data)], LeftOut = SpansLeftOut(left + traces[at].LeftOut, chosen: left > 0) };
+        })]) { More = more };
+    }
+
+    private static string? SpansLeftOut(int count, bool chosen) => count == 0 ? null
+        : AgentAnswers.More(count, "span", chosen ? "the trace's root, those that failed and the longest are listed; traceId lists one trace alone" : "the trace's root and the first to begin are listed");
+
+    /// <summary>Which of a trace's spans are listed in <paramref name="room"/> characters, given each one's.</summary>
+    private static bool[] Chosen(AspireTrace trace, IReadOnlyList<int> sizes, int room)
+    {
+        bool[] listed = new bool[sizes.Count];
+        foreach (int at in Enumerable.Range(0, sizes.Count).OrderBy(i => trace.Spans[i].ParentSpanId is null ? 0 : AspireJson.String(trace.Spans[i].Data, "status") == "Error" ? 1 : 2)
+            .ThenByDescending(i => AspireJson.DurationMs(trace.Spans[i].Data) ?? 0))
+        {
+            if (sizes[at] <= room)
+            {
+                listed[at] = true;
+                room -= sizes[at];
+            }
+        }
+        return listed;
+    }
 
     /// <summary>The run an agent's <c>telemetry</c> reads, with the resource it reads alone: a project run's that collects
     /// telemetry, named by its configuration or its records' name, or a Compose service of the container run that does, else an
@@ -109,10 +158,10 @@ public sealed partial class PassengerTools
         AspireAppRun[] apps = [.. current.ServiceRuns.OfType<AspireAppRun>().Where(app => path is null || Passenger.Core.PathNames.Same(path, app.Configuration.Project))];
         AspireAppRun app = apps.Length == 1 ? apps[0]
             : throw new InvalidOperationException(containers is not null && path is null
-                ? $"Name the run: appHost, or resource (a service of {containers.Name} or an AppHost's); workspace lists them"
+                ? $"Name the run: appHost, or resource (a service of {containers.Name} or an AppHost's); ide_workspace lists them"
                 : apps.Length == 0 && path is null && containers is null && current.Running.Count == 0
-                ? $"Nothing runs whose logs and traces a dashboard collects: {McpTools.Run} with telemetry true runs a project so, and an AppHost's runs always are"
-                : "Name one owned AppHost by appHost or a unique resource; workspace lists targets");
+                ? $"Nothing runs whose logs and traces a dashboard collects: {McpTools.RunStart} with telemetry true runs a project so, and an AppHost's runs always are"
+                : "Name one owned AppHost by appHost or a unique resource; ide_workspace lists targets");
         if (Session != current || current.IsEnded)
         {
             throw new InvalidOperationException("The workspace or its run changed");
@@ -136,9 +185,32 @@ public sealed partial class PassengerTools
         await When(() => game.Monitors is not null && !ReferenceEquals(game.Monitors, before), Waits.Of(TimeSpan.FromSeconds(3)), cancel,
             On(h => game.MonitorsChanged += h, h => game.MonitorsChanged -= h));
         GodotMonitors monitors = game.Monitors ?? throw new InvalidOperationException($"{game.Name} sent no monitors in 3 s: it sends them once a second as it runs");
-        MetricInfo[] heard = [.. MetricsPane.Combined(monitors.Readings()).Select(v => new MetricInfo(v.Meter, v.Instrument, v.Unit, v.Said.English))];
-        (IReadOnlyList<MetricInfo> kept, string? more) = AgentAnswers.Listed(heard, Math.Max(1, limit), "monitor", "a larger limit gives them");
+        return Readings(monitors.Readings(), limit, "monitor");
+    }
+
+    /// <summary>A game's readings as an agent's metrics, each its latest value, at most <paramref name="limit"/>.</summary>
+    private static TelemetryInfo Readings(IReadOnlyList<MetricReading> readings, int limit, string each)
+    {
+        MetricInfo[] heard = [.. MetricsPane.Combined(readings).Select(v => new MetricInfo(v.Meter, v.Instrument, v.Unit, v.Said.English))];
+        (IReadOnlyList<MetricInfo> kept, string? more) = AgentAnswers.Listed(heard, Math.Max(1, limit), each, "a larger limit gives them");
         return new TelemetryInfo([], []) { Metrics = kept, More = more };
+    }
+
+    /// <summary>A Unity Editor's Play mode's counters for an agent, as the Live Visual Tree charts them: read each second while
+    /// it waits, the first read that holds a frame's, at most <paramref name="limit"/>.</summary>
+    private static async Task<TelemetryInfo> PlayMetricsAsync(Unity.UnityPlayMode play, int limit, CancellationToken cancel)
+    {
+        if (play.State != LiveAppState.Connected)
+        {
+            throw new InvalidOperationException($"{play.Name} has stopped playing: ide_action {AppActions.UnityPlay} plays it again");
+        }
+        using IDisposable looking = play.LookAtMonitors();
+        Unity.UnityMonitors? before = play.Monitors;
+        await When(() => play.Monitors is { MainThread: not null } now && !ReferenceEquals(now, before), Waits.Of(TimeSpan.FromSeconds(5)), cancel,
+            On(h => play.MonitorsChanged += h, h => play.MonitorsChanged -= h));
+        Unity.UnityMonitors monitors = play.Monitors is { MainThread: not null } read ? read
+            : throw new InvalidOperationException($"{play.Name}'s counters held no frame in 5 s: Unity's profiler counts the frames the editor draws, which one started with -nographics never does");
+        return Readings(monitors.Readings(), limit, "counter");
     }
 
     /// <summary>A resource's .NET program's metrics for an agent, as the Aspire window's Stats tab reads them: its runtime's
@@ -151,13 +223,17 @@ public sealed partial class PassengerTools
         {
             return await GameMetricsAsync(game, limit, cancel);
         }
+        if (appHost is null && current.UnityPlay is { } play && (resource is null ? current.Game is null : play.Name.Equals(resource, StringComparison.OrdinalIgnoreCase)))
+        {
+            return await PlayMetricsAsync(play, limit, cancel);
+        }
         if (resource is null)
         {
-            throw new ArgumentException("kind metrics reads one resource's program: give resource, as workspace lists them");
+            throw new ArgumentException("kind metrics reads one resource's program: give resource, as ide_workspace lists them");
         }
         string qualified = appHost is not null && !resource.Contains("::", StringComparison.Ordinal) ? $"{Resolve(appHost)}::{resource}" : resource;
         AspireSelection selected = await window.ResolveOwnedAspireResourceAsync(qualified, null, cancel)
-            ?? throw new InvalidOperationException($"No owned AppHost has a resource {resource}; workspace lists them");
+            ?? throw new InvalidOperationException($"No owned AppHost has a resource {resource}; ide_workspace lists them");
         int program = AspireController.ProgramOf(selected.Resource) ?? current.Aspire.FindService(selected)?.ProcessId
             ?? throw new InvalidOperationException($"{selected.Resource.DisplayName} runs no .NET program on this machine to read metrics from");
         Dictionary<(string, string), MetricValue> latest = [];
@@ -238,10 +314,14 @@ public sealed partial class PassengerTools
 
     /// <summary>What a run that collects no logs or traces says to an agent: what to turn on.</summary>
     private static string Uncollected(string name) =>
-        $"{name} collects no logs or traces: run it again with run's telemetry true (Edit Configurations' {RunConfigurationsDialog.TelemetryWords.English})";
+        $"{name} collects no logs or traces: run it again with run_start's telemetry true (Edit Configurations' {RunConfigurationsDialog.TelemetryWords.English})";
 }
 
-public sealed record TraceInfo(string TraceId, JsonElement Summary, IReadOnlyList<JsonElement> Spans);
+public sealed record TraceInfo(string TraceId, JsonElement Summary, IReadOnlyList<JsonElement> Spans)
+{
+    /// <summary>What a trace larger than is kept of one, or than the answer holds, goes without; null for a whole one.</summary>
+    public string? LeftOut { get; init; }
+}
 public sealed record TelemetryInfo(IReadOnlyList<JsonElement> Logs, IReadOnlyList<TraceInfo> Traces)
 {
     /// <summary>kind metrics': each instrument's latest value as the Stats tab says it.</summary>

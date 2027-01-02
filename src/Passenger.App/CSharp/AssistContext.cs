@@ -48,6 +48,13 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
     /// <summary>The project of a game engine keeping companions beside its files that a path is of; null for none.</summary>
     public Func<string, Passenger.Workspace.CompanionProject?> CompanionsOf { get; set; } = _ => null;
 
+    /// <summary>The text-serialized assets of the window's Unity project.</summary>
+    public Func<Unity.UnityAssetIndex?>? UnityAssets { get; set; }
+
+    /// <summary>The assets of the Unity project a file lies in among its own folders and that project's folder; null for a file of none.</summary>
+    public (Unity.UnityAssetIndex Index, string Folder)? UnityOf(string path) =>
+        UnityAssets?.Invoke() is { } index && CompanionsOf(path) is { Engine: Passenger.Workspace.GameEngine.Unity, Folder: var folder } ? (index, folder) : null;
+
     /// <summary>The scenes of the Godot project a file is of and that project's folder; null for a file of none.</summary>
     public (Godot.GodotSceneIndex Index, string Folder)? GodotOf(string path) =>
         GodotScenes?.Invoke() is { } index && index.GameOf(path) is { } folder ? (index, folder) : null;
@@ -76,6 +83,31 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
 
     /// <summary>The shown file's share of its language server: C#'s or Razor's, else a web language's.</summary>
     public IServerDocument? Current => editors.Active is { } active ? ServerOf(active) : null;
+
+    /// <summary>What an ask of a place in a file answers, null once the file's text has moved on since it was asked: its
+    /// offset is of that text, and in a shorter one may lie past the end, so what still reads there is let go of, a fault of
+    /// its own too. Every ask holding an offset over a wait is made through it, or maps the offset (<see cref="ChangeTracker"/>).</summary>
+    public static async Task<T?> AsAskedAsync<T>(OpenDocument document, Func<Task<T?>> ask) where T : class
+    {
+        TaskCompletionSource moved = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        EventHandler<DocumentChangedEventArgs> changed = (_, _) => moved.TrySetResult();
+        document.Text.Changed += changed;
+        try
+        {
+            Task<T?> asked = ask();
+            await Task.WhenAny(asked, moved.Task);
+            if (!moved.Task.IsCompleted)
+            {
+                return await asked;
+            }
+            UnawaitedWork.Dismiss(asked);
+            return null;
+        }
+        finally
+        {
+            document.Text.Changed -= changed;
+        }
+    }
 
     /// <summary>A file's share of its language server: C#'s or Razor's, else a web language's.</summary>
     public IServerDocument? ServerOf(OpenDocument document) => service()?.For(document) ?? (IServerDocument?)WebOf(document);
@@ -229,12 +261,16 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
     /// <summary>A change the window makes of a server's edit, run in a <see cref="Patience"/>: made again once the server has
     /// read the files not open written a moment before it was asked (by Undo, another change, another program), what it
     /// waits for said as the work of the <paramref name="action"/> that asked for it.</summary>
-    public Task<RefactorOutcome> PatientlyAsync(string action, Func<Patience, Task<RefactorOutcome>> attempt) =>
-        PatientlyAsync(action, attempt, made => made.Problem is not null);
+    public async Task<RefactorOutcome> PatientlyAsync(string action, Func<Patience, Task<RefactorOutcome>> attempt)
+    {
+        (RefactorOutcome made, Words? unread) = await PatientlyAsync(action, attempt, made => made.Problem is not null);
+        return made.Telling(unread);
+    }
 
-    /// <summary>As <see cref="PatientlyAsync(string, Func{Patience, Task{RefactorOutcome}})"/>, for an answer
-    /// <paramref name="refused"/> tells a refusal of.</summary>
-    public Task<T> PatientlyAsync<T>(string action, Func<Patience, Task<T>> attempt, Func<T, bool> refused)
+    /// <summary>As <see cref="PatientlyAsync(string, Func{Patience, Task{RefactorOutcome}})"/>, for an answer <paramref name="refused"/>
+    /// tells a refusal of, with what is to be told beside it of open files on a share that did not answer, null for none. Every open file first takes what another program wrote in it, as the
+    /// server is asked of each as the editor holds it (<see cref="EditorArea.TakeDiskTextsAsync(CancellationToken)"/>).</summary>
+    public async Task<(T Answer, Words? Unread)> PatientlyAsync<T>(string action, Func<Patience, Task<T>> attempt, Func<T, bool> refused)
     {
         Action<Words?> waits = Work?.Waits(action, Say) ?? (stage =>
         {
@@ -243,8 +279,10 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
                 Say(stage);
             }
         });
-        return Patience.RunAsync(Editors.Commands, () => CSharp?.Session, attempt, refused, stage => waits(stage is null ? null : AssistWords.Waiting(stage)), CancellationToken.None,
+        int unread = (await Editors.TakeDiskTextsAsync(CancellationToken.None)).Unanswered.Count;
+        T answer = await Patience.RunAsync(Editors.Commands, () => CSharp?.Session, attempt, refused, stage => waits(stage is null ? null : AssistWords.Waiting(stage)), CancellationToken.None,
             stages: waits);
+        return (answer, unread == 0 ? null : AssistWords.ShareTakenAsLastRead(unread));
     }
 
     private static Words? NotTakenIn(IReadOnlyList<(string Path, string Project)> left) =>
@@ -270,7 +308,24 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
 
     /// <summary>What a list of the uses of what a file declares went without (<see cref="ProjectSession.UsesWithout"/>);
     /// null where it went without none.</summary>
-    public Func<OpenDocument, Words?> UsesWithout { get; set; } = _ => null;
+    public Func<string, NameReach, Words?> UsesWithout { get; set; } = (_, _) => null;
+
+    /// <summary>What a change of a symbol's every use goes without (<see cref="UsesWithout"/>), by where the name declared at a
+    /// place may be used from; null where nothing that did not load could use it.</summary>
+    public Words? ChangedWithout(LspLocation declared)
+    {
+        if (DocumentUris.GeneratedName(declared.Uri) is not null)
+        {
+            return null;
+        }
+        string path = DocumentUris.ToPath(declared.Uri);
+        if (UsesWithout(path, NameReach.Everywhere) is null)
+        {
+            return null;
+        }
+        ParsedText? syntax = Editors.Find(path)?.Syntax?.Current ?? (FileText.Load(path) is { } file ? SafeDeletion.Parse(file.Text, Editors.ParseOptions(path)) : null);
+        return UsesWithout(path, syntax is null ? NameReach.Everywhere : DeclarationReach.Of(syntax, ServerLines.Of(syntax.Text).OffsetOf(declared.Range.Start)));
+    }
 
     /// <summary>What a list of what implements, overrides or derives from what a file declares went without (<see
     /// cref="ProjectSession.DeclaredWithout"/>); null where it went without none.</summary>
@@ -278,11 +333,89 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
 
     /// <summary>Find Usages' answer, for the Find window, or Show Usages' for its popup at an offset: what was searched for,
     /// where it is used, and what the answer went without, when it did.</summary>
-    public void ShowUsages(Words title, IReadOnlyList<LspLocation> usages, int? popupAt, Words? note = null) =>
-        UsagesFound?.Invoke(this, new UsagesFound(title, usages, note, popupAt));
+    /// <param name="of">The symbol they were asked for (<see cref="Listed"/>), which Rename and its kin act on in their list.</param>
+    /// <param name="declares">Whether each place declares a symbol of its own (<see cref="CSharp.UsagesFound.Declares"/>).</param>
+    public void ShowUsages(Words title, IReadOnlyList<LspLocation> usages, int? popupAt, Words? note = null, ToolWindows.ListedSymbol? of = null, bool declares = false) =>
+        UsagesFound?.Invoke(this, new UsagesFound(title, usages, note, popupAt) { Of = of, Declares = declares, From = declaredHere.Value });
+
+    /// <summary>The usages found of a place asked of, whichever file is shown by now: for the Find window, or the popup there while its
+    /// file still is.</summary>
+    public void ShowUsages(AskedPlace asked, Words title, IReadOnlyList<LspLocation> usages, bool inPopup, Words? note = null, Func<string, Words>? titled = null) =>
+        ShowUsages(title, usages, inPopup ? asked.InSight : null, note, asked.Listed(titled));
+
+    /// <summary>A place of a file to ask of, held while the answer is waited for.</summary>
+    public AskedPlace Asked(OpenDocument document, int offset) => new(Editors, document, offset);
+
+    /// <summary>Whether Find Usages answers in a file.</summary>
+    public Func<OpenDocument, bool> FindsUsages { get; set; } = _ => false;
+
+    /// <summary>The declaration whose usages Go to Declaration asks for, while it does.</summary>
+    private readonly AsyncLocal<UsagesFrom?> declaredHere = new();
+
+    /// <summary>Go to Declaration's one rule on a declaration itself: where one of the places it found is the very place asked,
+    /// an offset of the file shown, it goes to the usages (<see cref="UsagesFound.From"/>), in every language that finds
+    /// them; whether it does. A generator's code goes to the person's part of it as ever, and <paramref name="parts"/> offers
+    /// the declaration's parts, where a generator made one and nothing uses it.</summary>
+    public bool GoesToUses(IReadOnlyList<LspLocation> places, int offset, Action parts)
+    {
+        if (Editors.Active is not { OfNoFile: false } shown || GeneratedCode.IsCopy(shown.Path) || !FindsUsages(shown))
+        {
+            return false;
+        }
+        string uri = DocumentUris.FromPath(shown.Path);
+        ServerLines lines = ServerLines.Of(shown.Text.Snapshot);
+        LspPosition asked = lines.PositionOf(offset);
+        LspPosition named = lines.PositionOf(WordStart(offset));
+        if (!places.Any(p => DocumentUris.Same(p.Uri, uri) && (p.Range.Holds(asked) || p.Range.Start == named)))
+        {
+            return false;
+        }
+        IdeErrors.Observe(ToUsesAsync());
+        return true;
+
+        async Task ToUsesAsync()
+        {
+            using IDisposable held = BackgroundWork.Scope();
+            declaredHere.Value = new UsagesFrom(places, parts);
+            await Languages.UsagesAsync(offset, inPopup: !KeepsPlaces());
+        }
+    }
+
+    /// <summary>The usages found of a name at a place asked of, for the Find window or the popup there; said where there are none.</summary>
+    public void ShowFound(AskedPlace asked, string name, IReadOnlyList<LspLocation> usages, bool inPopup)
+    {
+        if (usages.Count == 0)
+        {
+            Say(AssistWords.NoUsagesFound);
+            return;
+        }
+        ShowUsages(asked, AssistWords.UsagesOf(Words.Verbatim(name)), usages, inPopup);
+    }
+
+    /// <summary>The symbol named at an offset of a file, as a list asked for there keeps it, titled by its name as
+    /// <paramref name="titled"/> says (<see cref="AssistWords.UsagesOf"/> where it doesn't); null with no name there.</summary>
+    public static ToolWindows.ListedSymbol? Listed(OpenDocument document, int offset, Func<string, Words>? titled = null)
+    {
+        TextSnapshot text = document.Text.Snapshot;
+        offset = Math.Min(offset, text.Length);
+        return !document.OfNoFile && NameAt(text, offset) is { Length: > 0 } name
+            ? new ToolWindows.ListedSymbol(name, document.Path, text.GetPosition(TextNavigation.WordAt(text, offset).Start), titled ?? (now => AssistWords.UsagesOf(Words.Verbatim(now)))) : null;
+    }
+
+    /// <summary>A name was renamed, its files written: a list of its usages goes by the new one.</summary>
+    public event EventHandler<(string Old, string New)>? Renamed;
+
+    /// <summary>Tells that a name was renamed.</summary>
+    public void TellRenamed(string old, string now) => Renamed?.Invoke(this, (old, now));
 
     /// <summary>How the window runs a change of files beyond the open ones (<see cref="ChangeFilesAsync"/>).</summary>
     public Func<IReadOnlyCollection<string>, CommandHistory.Recording, Action, Task>? FilesChanging { get; set; }
+
+    /// <summary>Where the files nested under one go as it takes a new name, as a form's .resx, each language's too.</summary>
+    public Func<string, string, IEnumerable<(string From, string To)>> Nested { get; set; } = (_, _) => [];
+
+    /// <summary>What names files by their paths, as a project that lists its own, follows them within a command; why one could not, else null.</summary>
+    public Func<IReadOnlyList<(string From, string To)>, CommandHistory.Recording, Words?> FollowMoved { get; set; } = (_, _) => null;
 
     /// <summary>Runs a refactoring's change of files beyond the open ones within its command's recording, which writes the
     /// files not open it changes (<see cref="CommandHistory.Recording.WriteAsync"/>); the window follows it once they are
@@ -324,10 +457,12 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
     public bool StartsName(char typed, int caret) => IsIdentifierStart(typed) && WordStart(caret) == caret - 1;
 
     /// <summary>Where the identifier before an offset of the editor's text starts.</summary>
-    public int WordStart(int caret)
+    public int WordStart(int caret) => WordStart(Editor.Document.Snapshot, caret);
+
+    /// <summary>Where the identifier before an offset of a text starts: of what is asked about, where a wait came between.</summary>
+    public static int WordStart(TextSnapshot text, int caret)
     {
-        TextSnapshot text = Editor.Document.Snapshot;
-        int start = caret;
+        int start = Math.Min(caret, text.Length);
         while (start > 0 && IsIdentifierChar(text[start - 1]))
         {
             start--;

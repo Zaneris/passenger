@@ -66,15 +66,17 @@ internal sealed class Connection : IDisposable
         }
     }
 
-    /// <summary>Connects to Passenger's socket, or null, having said why, when it cannot: a path past what a Unix socket's
-    /// address holds, a folder gone, a socket refused (Passenger gone, the run not its). Never throws: the app runs on
-    /// without the inspector.</summary>
-    public static Connection? Open(string path)
+    /// <summary>Connects to Passenger's socket and says the launch's token (<see cref="Wire.Connects"/>), or null, having said
+    /// why, when it cannot: a path past what a Unix socket's address holds, a folder gone, a socket refused (Passenger gone,
+    /// the run not its), or a connection that cannot be served, which Passenger is told over it. Never throws: the app runs
+    /// on without the inspector.</summary>
+    public static Connection? Open(string place)
     {
-        if (path.StartsWith(Wire.Listens))
+        if (place.StartsWith(Wire.Listens))
         {
-            return Accept(path[1..]);
+            return Accept(place[1..]);
         }
+        (string token, string path) = Wire.Parted(place);
         if (!SocketFolders.Fits(path))
         {
             NotIn(SocketFolders.TooLong(path));
@@ -85,7 +87,7 @@ internal sealed class Connection : IDisposable
         {
             socket = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
             socket.Connect(new UnixDomainSocketEndPoint(path));
-            return new Connection(socket);
+            socket.Send(Encoding.UTF8.GetBytes(token + "\n"));
         }
         catch (Exception error) when (error is SocketException or ArgumentException or IOException or UnauthorizedAccessException
             or NotSupportedException or InvalidOperationException)
@@ -93,6 +95,41 @@ internal sealed class Connection : IDisposable
             socket?.Dispose();
             NotIn($"it could not reach Passenger at {path}: {error.Message}");
             return null;
+        }
+        try
+        {
+            return new Connection(socket);
+        }
+        catch (Exception error)
+        {
+            string why = $"The inspector could not start in the app: {error.GetBaseException().Message}";
+            InspectorTrace.Step($"{why}: {error}");
+            SayByHand(socket, why);
+            socket.Dispose();
+            NotIn(why);
+            return null;
+        }
+    }
+
+    /// <summary>The hello that says why the inspector cannot serve the app, written out here: what failed may be what writes
+    /// every other message (System.Text.Json, as the app brings it).</summary>
+    private static void SayByHand(Socket socket, string problem)
+    {
+        StringBuilder said = new();
+        foreach (char c in problem)
+        {
+            _ = c < ' ' ? said.Append("\\u").Append(((int)c).ToString("x4", System.Globalization.CultureInfo.InvariantCulture))
+                : c is '"' or '\\' ? said.Append('\\').Append(c) : said.Append(c);
+        }
+        string process = Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        string version = Wire.Version.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        try
+        {
+            socket.Send(Encoding.UTF8.GetBytes($"{{\"event\":\"{Wire.Hello}\",\"hello\":{{\"protocol\":{version},\"processId\":{process},\"problem\":\"{said}\"}}}}\n"));
+        }
+        catch (SocketException)
+        {
+            // Passenger went meanwhile: the app's own error output has why.
         }
     }
 

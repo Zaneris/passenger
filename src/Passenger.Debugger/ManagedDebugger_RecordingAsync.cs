@@ -116,6 +116,10 @@ public partial class ManagedDebugger
         {
             return;
         }
+        if (run.Call is int of)
+        {
+            KeepRun(of, new CodeRun(record.Position, record.Values(region), record.Collections, record.Thread, true));
+        }
         (run.Machine, run.Collections) = (record.Link, record.Collections);
         _asyncRuns[record.Link] = run;
         if (_asyncRuns.Count > MostAsyncRuns)
@@ -132,7 +136,7 @@ public partial class ManagedDebugger
         }
         // Begun inside another of its runs (a consumer going on inside the yield that gave its item): that yield, gone by its end.
         if (runs.Any(each => each.Run == run) && record.Values(region) is [{ Bytes.Length: >= 8 } machine, ..] && StateOf(machine.Bytes) is ({ } layout, int now)
-            && run.Method?.YieldedAt is { } yields && yields.TryGetValue(now, out int offset) && FieldNamed(layout, ModuleMetadataReader.YieldedField) is { } current)
+            && run.Method?.YieldedAt is { } yields && yields.TryGetValue(now, out int offset) && FieldNamed(layout, ModuleMetadataReader.YieldedFields) is { } current)
         {
             KeepYielded(run, record, machine.Bytes, current, offset, RecorderClock.Of(region, _holds), record.Collections == (uint)region.Read64(RecorderLayout.Header.Collections));
         }
@@ -209,7 +213,7 @@ public partial class ManagedDebugger
         if (!ranAgain && _process is ICorDebugProcess5 heap && Read(heap, open.Machine, 2 * (int)region.Read32(RecorderLayout.Header.ObjectBytes)) is { Length: >= 8 } now
             && StateOf(now) is ({ } layout, ModuleMetadataReader.AsyncDone))
         {
-            RingValue? task = FieldNamed(layout, ModuleMetadataReader.BuilderField) is { } builder && builder.Offset + 8 <= now.Length
+            RingValue? task = FieldNamed(layout, ModuleMetadataReader.BuilderFields) is { } builder && builder.Offset + 8 <= now.Length
                 && BinaryPrimitives.ReadUInt64LittleEndian(now.AsSpan((int)builder.Offset)) is var address and not 0
                 ? new RingValue(RecorderLayout.ValueKind.Object, RecorderLayout.ValueFlags.None, address, Read(heap, address, (int)region.Read32(RecorderLayout.Header.ObjectBytes)))
                 : null;
@@ -231,7 +235,7 @@ public partial class ManagedDebugger
 
     /// <summary>A state machine's layout and state from a copy of it; null where its layout or state field is not read.</summary>
     private (ObjectLayout Layout, int State)? StateOf(byte[] machine) =>
-        RecordedLayoutOf(machine) is { } layout && FieldNamed(layout, ModuleMetadataReader.StateField) is { Kind: CorElementType.I4 } state
+        RecordedLayoutOf(machine) is { } layout && FieldNamed(layout, ModuleMetadataReader.StateFields) is { Kind: CorElementType.I4 } state
             && state.Offset + 4 <= machine.Length
             ? (layout, BinaryPrimitives.ReadInt32LittleEndian(machine.AsSpan((int)state.Offset)))
             : null;
@@ -266,7 +270,7 @@ public partial class ManagedDebugger
         {
             Complete(run, record, values.Count > 1 ? values[1] : null, kept, clock, fresh);
         }
-        else if (kept && run.Method?.YieldedAt is { } yields && yields.TryGetValue(now, out int offset) && FieldNamed(layout, ModuleMetadataReader.YieldedField) is { } current)
+        else if (kept && run.Method?.YieldedAt is { } yields && yields.TryGetValue(now, out int offset) && FieldNamed(layout, ModuleMetadataReader.YieldedFields) is { } current)
         {
             KeepYielded(run, record, machine.Bytes, current, offset, clock, fresh);
         }
@@ -312,13 +316,13 @@ public partial class ManagedDebugger
         IReadOnlyList<VariableInfo> top = [.. yielded, .. called?.TopRows ?? []];
         int topReference = capture.Add(top);
         StackFrameInfo place = Framed(run.Kickoff.End, 0);
-        if (run.Method is { } stateMachine && run.Kickoff.Module.MetadataReader.VisibleSequencePoints(stateMachine.MoveNext).LastOrDefault(at => at.Offset <= offset) is { Document: { } document } at)
+        if (run.Method is { } stateMachine)
         {
-            (place.Source, place.Line, place.Column, place.EndLine, place.EndColumn) = (document, at.StartLine, at.StartColumn, at.EndLine, at.EndColumn);
+            Stands(place, run.Kickoff.Module, stateMachine.MoveNext, run.Kickoff.Version, offset);
         }
         Keep(new KeptMoment(new RecordedMoment(_momentsRecorded + 1, MomentKind.Return, (int)record.Thread, clock.At(record.Time), place, run.CallDepth,
             DebuggerWords.MomentYieldedValue(run.Kickoff.Label, Cut(yielded[0].Value))), ThreadNameOf((int)record.Thread), called?.Callers ?? [], called?.Parent, capture.Values,
-            topReference, top, capture.Said, run.Flow) { Share = record.Function });
+            topReference, top, capture.Said, run.Flow) { Share = record.Function, Copied = (run.Kickoff, [], record.Collections), Yielded = true });
     }
 
     /// <summary>The run a stopped thread is in and how many recorded calls it stands in: the async call whose run goes on on

@@ -240,7 +240,7 @@
       <trans-unit id="ListedOnceRun">
         <source>The tests of {names} are listed once they run: their framework finds them by convention, and their code names none</source>
         <target state="translated" state-qualifier="leveraged-mt">I test di {names} vengono elencati una volta eseguiti: il loro framework li trova per convenzione e il loro codice non ne nomina nessuno</target>
-        <note>The Unit Tests window over test projects whose framework finds tests by convention (Fixie's), {names} those projects' names joined, and an agent's tests_list then; Run All Tests is offered beside it.</note>
+        <note>The Unit Tests window over test projects whose framework finds tests by convention (Fixie's), {names} those projects' names joined, and an agent's test_list then; Run All Tests is offered beside it.</note>
       </trans-unit>
       <trans-unit id="NoTestsYet">
         <source>No tests in the test projects yet</source>
@@ -943,6 +943,21 @@
         <source>&lt;{percent}</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;{percent}</target>
         <note>A share of code tests ran that is more than none but less than one percent: {percent} is one percent as the language writes it (1%).</note>
+      </trans-unit>
+      <trans-unit id="NoRunnerListed">
+        <source>{project}'s {list} lists {framework} and no package that runs its tests: {adapter} does</source>
+        <target state="translated" state-qualifier="leveraged-mt">{list} di {project} elenca {framework} e nessun pacchetto che ne esegua i test: lo fa {adapter}</target>
+        <note>Why a project's tests could not be run: {list} is a file's name (packages.config), {framework} a NuGet package and its version (NUnit 2.6.4), {adapter} a NuGet package's name.</note>
+      </trans-unit>
+      <trans-unit id="RunnerMissed">
+        <source>{project}'s runner did not find {tests, plural, one {# test} other {# tests}} its code declares</source>
+        <target state="translated" state-qualifier="leveraged-mt">il runner di {project} non ha trovato {tests, plural, one {# test dichiarato} many {# di test dichiarati} other {# test dichiarati}} nel suo codice</target>
+        <note>After a run's tally, or after what found no test: tests a project's code declares that its test framework's runner did not find in what was built, for no reason it gave. {project} is a project's name.</note>
+      </trans-unit>
+      <trans-unit id="RunnerMissedWhy">
+        <source>{project}'s runner did not find {tests, plural, one {# test} other {# tests}} its code declares: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">il runner di {project} non ha trovato {tests, plural, one {# test dichiarato} many {# di test dichiarati} other {# test dichiarati}} nel suo codice: {why}</target>
+        <note>After a run's tally, or after what found no test: tests a project's code declares that its test framework's runner did not find in what was built, and what the runner said, in its own words ({why}). {project} is a project's name.</note>
       </trans-unit>
     </body>
   </file>

@@ -87,19 +87,14 @@ public partial class MainWindow
         }
         if (PublishTarget(context).Project is { } project)
         {
-            return Projects.FirstOrDefault(p => PathNames.Same(p.Path, project))?.GodotFolder;
+            return project.GodotFolder;
         }
         if (RowOf(context) is { } row && GodotProjectOfRow(row) is { } game)
         {
             return game;
         }
-        IReadOnlyList<string> chosen = ChosenProjects(context) ?? SelectedProjects();
-        return chosen.Count switch
-        {
-            1 => Projects.FirstOrDefault(p => PathNames.Same(p.Path, chosen[0]))?.GodotFolder,
-            0 => GodotProjectOf(context),
-            _ => null,
-        };
+        MeantProjects meant = ProjectsMeant(context);
+        return meant.One is { } one ? one.GodotFolder : meant.Unsaid ? GodotProjectOf(context) : null;
     }
 
     /// <summary>The Godot project an agent's export is of: the one at hand, as Publish finds it with nothing chosen.</summary>

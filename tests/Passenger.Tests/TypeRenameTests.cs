@@ -57,7 +57,7 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
     private static string WriteProject(string made)
     {
         string project = PathNames.Canonical(made);
-        TestFolders.Write(project, "Shop.csproj", TestProjects.Library());
+        TestFolders.Write(project, "Shop.csproj", TestProjects.Library().Replace("</Project>", "  <ItemGroup>\n    <EmbeddedResource Update=\"Basket.resx\">\n      <DependentUpon>Basket.cs</DependentUpon>\n    </EmbeddedResource>\n  </ItemGroup>\n</Project>", StringComparison.Ordinal));
         TestFolders.Write(project, ".gitignore", "bin/\nobj/\n");
         TestFolders.Write(project, "Order.cs", Order);
         TestFolders.Write(project, "Till.cs", Till);
@@ -179,6 +179,8 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
             MainWindow window = run.Open("Tally.cs");
             try
             {
+                Flow.Step("files closed after a rename are let go of and its Undo still puts them back", () =>
+                    run.Files_closed_after_a_rename_are_let_go_of_and_its_undo_still_puts_them_back(window, uses));
                 Flow.Step("Undo pressed while a rename writes its closed files waits for it and takes the whole rename back", () =>
                     run.Undo_pressed_while_a_rename_writes_its_closed_files_waits_for_it_and_takes_the_whole_rename_back(window, uses));
                 IReadOnlyList<string> four = run.TrimTally(window, uses, 4);
@@ -311,6 +313,10 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
     [AvaloniaFact]
     public void Each_partial_part_named_after_its_class_is_renamed_with_it_and_with_the_file_option_turned_off_only_the_code_is_and_it_stays_off()
     {
+        foreach (string resources in new[] { "Basket.resx", "Basket.de.resx" })
+        {
+            TestFolders.Write(Folder, resources, "<root />\n");
+        }
         MainWindow window = Open("Basket.Lines.cs");
         try
         {
@@ -322,6 +328,15 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
             Assert.Equal("Cart.Lines.cs", window.EditorArea.Active?.Name);
             Assert.Contains("public partial class Cart", File.ReadAllText(Path.Combine(Folder, "BasketExtras.cs")), StringComparison.Ordinal);
             Assert.False(File.Exists(Path.Combine(Folder, "Basket.cs")), "Basket.cs is still there");
+            // Its resources are named after it, or what it reads from them throws; the project that names them follows.
+            string project = Path.Combine(Folder, "Shop.csproj");
+            Assert.Equal(["Cart.Lines.cs", "Cart.cs", "Cart.de.resx", "Cart.resx"], Directory.GetFiles(Folder, "Cart*").Select(Path.GetFileName).Order(StringComparer.Ordinal));
+            Assert.Equal(["BasketExtras.cs"], Directory.GetFiles(Folder, "Basket*").Select(Path.GetFileName));
+            string listing = File.ReadAllText(project);
+            Assert.True(listing.Contains("Update=\"Cart.resx\"", StringComparison.Ordinal) && listing.Contains("<DependentUpon>Cart.cs<", StringComparison.Ordinal), $"The project names the files as they were:\n{listing}");
+            Answer(window);
+            Ui.Run(window, EditorActions.Undo);
+            Ui.WaitFor(() => File.Exists(Path.Combine(Folder, "Basket.de.resx")) && File.ReadAllText(project).Contains("Update=\"Basket.resx\"", StringComparison.Ordinal), $"Undo to take the resources and the project back too: {window.Status}");
 
             window.OpenFile(OrderPath);
             Ui.Settle();
@@ -610,6 +625,47 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
         }
     }
 
+    /// <summary>Two open files a rename changed, their tabs closed: global Undo keeps their texts, not the files, which would stay whole in
+    /// memory with the command however many tabs are closed since (#4291); and its Undo, from the Solution view, puts every file back.</summary>
+    private void Files_closed_after_a_rename_are_let_go_of_and_its_undo_still_puts_them_back(MainWindow window, IReadOnlyList<string> uses)
+    {
+        string tally = Path.Combine(Folder, "Tally.cs");
+        Dictionary<string, string> before = uses.Append(tally).ToDictionary(p => p, File.ReadAllText);
+        Answer(window);
+        foreach (WeakReference<OpenDocument> closed in RenamedThenClosed(window, uses[0]))
+        {
+            Ui.Collected(closed, "a file a rename changed, closed since, to be let go: the rename global Undo keeps would hold it with its text, its undo steps and its marks");
+        }
+        Assert.Contains("Tally.More(", File.ReadAllText(uses[0]), StringComparison.Ordinal);
+
+        window.ExplorerView.Reveal(PathNames.Canonical(tally));
+        Ui.Settle();
+        Ui.ClickRow(window, window.ExplorerView.Tree.Rows.First(r => r.Path == PathNames.Canonical(tally)));
+        Ui.Run(window, EditorActions.Undo);
+        Ui.WaitFor(() => before.All(f => File.ReadAllText(f.Key) == f.Value), () => $"Undo of the rename to put every file back, those closed since too; the status says '{window.Status}'");
+        OpenIn(window, "Tally.cs");
+    }
+
+    /// <summary>Tally.cs's method renamed with a file that uses it open too, and both tabs closed: the files held only weakly here.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private WeakReference<OpenDocument>[] RenamedThenClosed(MainWindow window, string use)
+    {
+        OpenIn(window, Path.GetFileName(use));
+        OpenIn(window, "Tally.cs");
+        OpenRenameBox(window, "int Ma", "More");
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => Text(window).Contains("int More(int value)", StringComparison.Ordinal) && !window.EditorArea.Commands.IsMaking, () => $"the rename to be made; the status says '{window.Status}'");
+        WeakReference<OpenDocument>[] open = [.. window.EditorArea.Documents.Select(d => new WeakReference<OpenDocument>(d))];
+        Assert.Equal(2, open.Length);
+        while (window.EditorArea.Active is not null)
+        {
+            Ui.Run(window, AppActions.CloseTab);
+            Ui.Settle();
+        }
+        Assert.Empty(window.EditorArea.Documents);
+        return open;
+    }
+
     /// <summary>Undo pressed in the open file as soon as a rename across closed files shows there, while those files are
     /// still being written, waits for the rename and then takes all of it back, asked once: the open file's change is
     /// never undone on its own, which would leave the rename's Undo refused and the solution half renamed.</summary>
@@ -884,17 +940,29 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
 
     /// <summary>Show Fixes and Refactorings by its key at the end of a piece of the active file, and the action of that title
     /// chosen once offered.</summary>
-    internal static void ContextAction(MainWindow window, string after, string title)
+    internal static void ContextAction(MainWindow window, string after, string title) => ContextAction(window, after, offered => offered == title, title);
+
+    /// <summary>Fix name violation chosen the same way at the end of a piece of the active file, and the name it gives.</summary>
+    internal static string FixName(MainWindow window, string after)
+    {
+        const string fix = "Fix name violation: ";
+        return ContextAction(window, after, offered => offered.StartsWith(fix, StringComparison.Ordinal), fix)[fix.Length..];
+    }
+
+    private static string ContextAction(MainWindow window, string after, Func<string, bool> chosen, string title)
     {
         Ui.PlaceAfter(window.EditorArea.CodeEditor, after);
         window.EditorArea.CodeEditor.Focus();
         Ui.Press(window, "alt ENTER");
-        Ui.WaitFor(() => window.Assist.Offered.Contains(title), () => $"Show Fixes and Refactorings to offer {title}: [{string.Join("; ", window.Assist.Offered)}]");
-        for (int i = window.Assist.Offered.ToList().IndexOf(title); i > 0; i--)
+        Ui.WaitFor(() => window.Assist.Offered.Any(chosen), () => $"Show Fixes and Refactorings after \"{after}\" to offer {title}: [{string.Join("; ", window.Assist.Offered)}] ({window.Status})");
+        List<string> offered = [.. window.Assist.Offered];
+        int at = offered.FindIndex(o => chosen(o));
+        for (int i = at; i > 0; i--)
         {
             Ui.Press(window, "DOWN");
         }
         Ui.Press(window, "ENTER");
+        return offered[at];
     }
 
     private MainWindow Open(string file)

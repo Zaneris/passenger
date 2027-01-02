@@ -122,6 +122,60 @@ public sealed partial class CSharpService : IAsyncDisposable
     /// <summary>The code source generators made, copied where places lead into it and shown read-only.</summary>
     public GeneratedCode Generated { get; }
 
+    /// <summary>The types each project can name, as the server last gave them.</summary>
+    internal ImportIndex Imports { get; } = new();
+
+    /// <summary>The namespaces known so far, by which C#'s problems are shown with their types short.</summary>
+    internal KnownNamespaces Names { get; private set; } = KnownNamespaces.None;
+
+    /// <summary>More namespaces are known (<see cref="Names"/>): what was shown by those before is shown again by these.</summary>
+    internal event EventHandler? NamesGrew;
+
+    /// <summary>The files and the projects whose namespaces were asked for, each once.</summary>
+    private readonly HashSet<string> namesAsked = new(PathNames.Comparer);
+
+    /// <summary>Takes what a message names of a file (null for none) needs to be written short, .NET's own namespaces and its project's
+    /// as they were last kept, where it holds a name that may be: read on the thread pool, once a project.</summary>
+    internal void LearnNames(string? path, string message)
+    {
+        if (!ShortNames.MayHold(message) || !namesAsked.Add(path ?? string.Empty))
+        {
+            return;
+        }
+        string? project = path is null ? null : ProjectModel.Owning(ProjectsNow?.Invoke() ?? workspace?.Projects ?? [], path)?.Path;
+        if (project is null || namesAsked.Add(project))
+        {
+            IdeErrors.Observe(TakeNamesAsync(project));
+        }
+    }
+
+    /// <summary>Takes the namespaces of the project a file is shown in as the server has them now, asked once a file when its compilation
+    /// stands. Nobody waits for it.</summary>
+    internal async Task AskNamesAsync(OpenDocument document, LspDocument lsp)
+    {
+        await Imports.RefreshAsync(lsp, document.Path);
+        await TakeNamesAsync(ProjectOf(document));
+    }
+
+    private async Task TakeNamesAsync(string? project)
+    {
+        IReadOnlyList<string> runtime = await KnownNamespaces.OfRuntimeAsync();
+        ImportableNames? kept = project is null ? null : await Imports.OfAsync(project);
+        Learn([.. runtime, .. kept?.Found.Namespaces?.Select(n => n.Name) ?? []]);
+    }
+
+    private void Learn(IEnumerable<string> names)
+    {
+        UiThread.Check();
+        KnownNamespaces known = Names.With(names);
+        if (!disposed && known != Names)
+        {
+            Names = known;
+            Each(document => document.ShowAgain());
+            NamesGrew?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
     /// <summary>The projects a starting server opens before the rest, asked on the UI thread as it is ready to open them:
     /// the file shown's and those it references, so that file's answers come first.</summary>
     public Func<Task<IReadOnlyList<string>>>? FirstProjects { get; set; }
@@ -129,6 +183,10 @@ public sealed partial class CSharpService : IAsyncDisposable
     /// <summary>The projects' design-time builds, made by the project host: a server with Passenger's project loader loads
     /// its projects from these rather than building them itself.</summary>
     public IProjectFeed? Feed { get; set; }
+
+    /// <summary>Asked as a solution's restore begins, tells once it has ended whether the design-time builds of the projects named
+    /// are those there were then and still stand: a restore that left each project as it was has none to load again.</summary>
+    public Func<IReadOnlyList<string>, Func<Task<bool>>>? BuildsStand { get; set; }
 
     /// <summary>The HTML language server, which Razor's questions about a Razor file's HTML go to (the folder's web
     /// languages'); null for Passenger's own few answers.</summary>
@@ -156,7 +214,7 @@ public sealed partial class CSharpService : IAsyncDisposable
         return true;
     }
 
-    /// <summary>Programs found while the server started, loaded once it has.</summary>
+    /// <summary>Programs found, and projects changed, while the server started, loaded once it has.</summary>
     private readonly List<string> found = [];
 
     /// <summary>Has the server load projects again whose files or imports changed (a Directory.Build.props edited), which
@@ -170,9 +228,15 @@ public sealed partial class CSharpService : IAsyncDisposable
             hold.Reached.TrySetResult();
             projects = [.. projects.Where(p => !PathNames.Same(p, hold.Project))];
         }
+        if (session is null)
+        {
+            // Still starting: it may have been given their builds as they were before.
+            found.AddRange(projects);
+            return;
+        }
         // Before it is sent: the server may ask for the builds its load reads at once.
         DateTime asking = DateTime.UtcNow;
-        Reloading(projects, asking, session?.Reload(projects) ?? 0);
+        Reloading(projects, asking, session.Reload(projects));
     }
 
     /// <summary>Holds back every load again the window asks of the server for a project until <paramref name="until"/> has
@@ -245,27 +309,39 @@ public sealed partial class CSharpService : IAsyncDisposable
     }
 
     /// <summary>Done once the server holds what the last build wrote of the assemblies its projects reference: one a
-    /// project it does not load makes, say, which what it answers from then on knows.</summary>
+    /// project it does not load makes, say, which what it answers from then on knows; and the projects that build left read
+    /// otherwise are asked to load again.</summary>
     public Task ReferencesHeld { get; private set; } = Task.CompletedTask;
 
     /// <summary>A build ended, its assemblies on disk: the server reads now those of them its projects reference. It restored
     /// first, so the projects whose packages were gone load again, and where it <paramref name="succeeded"/>, those the
-    /// server's own restore failed for: their assets may be as they were, which the server hears nothing of.</summary>
-    public void Built(bool succeeded)
+    /// server's own restore failed for: their assets may be as they were, which the server hears nothing of. So do those whose
+    /// design-time builds no longer stand (<paramref name="fallen"/>), now and not once the folder's watcher says it.</summary>
+    public void Built(bool succeeded, Func<Task<IReadOnlyList<string>>> fallen)
     {
         UiThread.Check();
-        if (loadProblems.Where(p => p.Value.Any(met => met.PackagesGone || (succeeded && met.RestoreSaid))).Select(p => p.Key).ToList() is { Count: > 0 } without)
+        List<string> without = [.. loadProblems.Where(p => p.Value.Any(met => met.PackagesGone || (succeeded && met.RestoreSaid))).Select(p => p.Key)];
+        if (without.Count > 0)
         {
             Reload(without);
         }
         if (session is { } running)
         {
-            IdeErrors.Observe(ReferencesHeld = ReadReferencesAsync(running));
+            IdeErrors.Observe(ReferencesHeld = HoldBuiltAsync(running, without, fallen));
         }
     }
 
-    private static async Task ReadReferencesAsync(RoslynSession running)
+    private async Task HoldBuiltAsync(RoslynSession running, List<string> loading, Func<Task<IReadOnlyList<string>>> fallen)
     {
+        List<string> again = [.. (await fallen()).Where(p => Holds(running, p) && !loading.Contains(p, PathNames.Comparer))];
+        if (session != running)
+        {
+            return;
+        }
+        if (again.Count > 0)
+        {
+            Reload(again);
+        }
         try
         {
             await running.ReadReferencesAsync();
@@ -313,6 +389,19 @@ public sealed partial class CSharpService : IAsyncDisposable
 
     /// <summary>What the server is doing, as the status bar says it (Loading Shop.sln…, C# ready); nothing before it starts.</summary>
     public Words State { get; private set; } = string.Empty;
+
+    /// <summary><see cref="State"/>, and, while projects still load, those that failed to already, with why the first did:
+    /// what keeps a load waiting may be what failed them.</summary>
+    public Words StateWithFailed => IsReady ? State : WithFailed(State);
+
+    private Words WithFailed(Words state)
+    {
+        // Until a server loads them, only the design-time builds begun ahead of it have said which fail.
+        (string Project, string Why)[] failed = session is null ? [.. headStart?.FailedBuilds ?? []]
+            : [.. ProjectProblems.Where(p => p.Severity == ProblemSeverity.Error).DistinctBy(p => p.Project, PathNames.Comparer).Select(p => (p.Project, p.Message))];
+        return failed.Length == 0 ? state
+            : AssistWords.LoadingWithFailed(state, count: failed.Length, project: Path.GetFileName(failed[0].Project), error: ChildResult.FirstLineOf(failed[0].Why).TrimEnd('.'));
+    }
     public bool IsReady => session is { IsLoaded: true } && !hearingSaid;
 
     /// <summary>Whether what a server started ahead said before this window took it up, its projects' load and restore among
@@ -414,9 +503,28 @@ public sealed partial class CSharpService : IAsyncDisposable
             reloadingRestored = false;
         }
         restoredToLoad.Clear();
+        RestoresLetGo = RestoresLetGo with { Quiet = RestoresLetGo.Quiet + 1 };
         IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"C# language server (process {session?.Server.ProcessId}) had loaded none of {string.Join(", ", restored)} again ")
             + Durations.Said(LoadsQuiet) + " after its restore, which left what their builds read as it was: agents' questions no longer wait for them");
     }
+
+    /// <summary>How often a load after a restore was no longer waited for: at once, every design-time build standing (<see
+    /// cref="BuildsStand"/>), or only once the server had said nothing for <see cref="LoadsQuiet"/>.</summary>
+    public (int Standing, int Quiet) RestoresLetGo { get; private set; }
+
+    /// <summary>A solution's restore ended: where it left every project's builds as they stood, no load comes of it.</summary>
+    private async Task LetGoWhereNothingMovedAsync((int Projects, Func<Task<bool>> Stand) before)
+    {
+        int held = reported.Projects.Count;
+        if (await before.Stand() && before == beforeRestore && held == before.Projects && reloadingRestored && !restoredLoaded)
+        {
+            reloadingRestored = false;
+            RestoresLetGo = RestoresLetGo with { Standing = RestoresLetGo.Standing + 1 };
+        }
+    }
+
+    /// <summary>The projects held as the last restore began, how many and whether their builds stand as they did then.</summary>
+    private (int Projects, Func<Task<bool>> Stand)? beforeRestore;
 
     /// <summary>The files the server's builds wrote that it held otherwise than the disk as the generators' wait last looked
     /// (<see cref="WaitForGenerators"/>).</summary>
@@ -857,6 +965,15 @@ public sealed partial class CSharpService : IAsyncDisposable
     /// named: the empty name): its problems are of every change the server was told before then.</summary>
     private readonly Dictionary<string, long> analysedAt = new(StringComparer.Ordinal);
 
+    /// <summary>Where the server's answers stood as the latest pull to reach each project's own report was asked, by the
+    /// project's file: a pull's sources come a project at a time, its own report last, so the project's problems are of
+    /// every change the server was told before then (<see cref="UnanalysedSince"/>).</summary>
+    private readonly Dictionary<string, long> projectsAnalysedAt = new(PathNames.Comparer);
+
+    /// <summary>Each project's file by the URI its own report names, from its first full report: an unchanged one names
+    /// no more than its URI.</summary>
+    private readonly Dictionary<string, string> projectReports = new(StringComparer.Ordinal);
+
     /// <summary>A source's pull analysed every document, or answered (<see cref="AnalysedSince"/>); raised on the UI thread.</summary>
     public event EventHandler? PullAnalysed;
 
@@ -893,6 +1010,35 @@ public sealed partial class CSharpService : IAsyncDisposable
         PullAnalysed?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>The projects the server holds whose problems solution-wide analysis has not found as of every change it was
+    /// told before <paramref name="changes"/> (<see cref="AnalysedSince"/>), each with whether an earlier pull analysed it:
+    /// those whose own report has not come in a pull asked since.</summary>
+    public IReadOnlyList<(ProjectModel Project, bool Earlier)> UnanalysedSince(long changes)
+    {
+        UiThread.Check();
+        if (!solutionWide || session is not { } running || workspace is not { } opened)
+        {
+            return [];
+        }
+        return [.. (ProjectsNow?.Invoke() ?? opened.Projects).Where(p => Holds(running, p.Path) && !LoadFailed(p.Path))
+            .Select(p => (Project: p, At: projectsAnalysedAt.GetValueOrDefault(p.Path, -1)))
+            .Where(p => p.At < changes)
+            .Select(p => (p.Project, p.At >= 0))];
+    }
+
+    /// <summary>Whether a server holds a project: one it said it loaded, or with no word of its loads, one it was started on.</summary>
+    private bool Holds(RoslynSession running, string project) =>
+        reported.Server == running.Server ? reported.Projects.Contains(project) : running.Projects.Contains(project, PathNames.Comparer);
+
+    /// <summary>A project's own report came in a pull asked as the server's answers stood at <paramref name="stood"/>.</summary>
+    private void ProjectAnalysed(string project, long stood)
+    {
+        if (stood > projectsAnalysedAt.GetValueOrDefault(project, -1))
+        {
+            projectsAnalysedAt[project] = stood;
+        }
+    }
+
     /// <summary>How many pulls the analysis has asked of each source (none named: the empty name).</summary>
     private readonly Dictionary<string, int> pullsAsked = new(StringComparer.Ordinal);
 
@@ -918,17 +1064,17 @@ public sealed partial class CSharpService : IAsyncDisposable
 
     /// <summary>An open file's pull begun at its change, held until it ends: the analysis's pulls held open are let go, and
     /// none is asked again until no open file's pull is under way.</summary>
-    internal IDisposable FilePulling()
+    internal IDisposable FilePulling(string? file = null)
     {
         UiThread.Check();
         filesPulling++;
-        Step(AnalysisStepKind.FilePullBegun, count: filesPulling);
+        Step(AnalysisStepKind.FilePullBegun, file, filesPulling);
         // Taken apart first: a pull let go may end at once, leaving the list as it does.
         foreach (CancellationTokenSource held in askedPulls.Where(p => p.Value).Select(p => p.Key).ToList())
         {
             held.Cancel();
         }
-        return new FilePull(this);
+        return new FilePull(this, file);
     }
 
     /// <summary>The server said its solution moved other than by an open file's text (projects loaded, its generators asked
@@ -953,7 +1099,7 @@ public sealed partial class CSharpService : IAsyncDisposable
     private Task FilesPulled() => filesPulling == 0 ? Task.CompletedTask
         : (filesPulled ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously)).Task;
 
-    private sealed class FilePull(CSharpService service) : IDisposable
+    private sealed class FilePull(CSharpService service, string? file) : IDisposable
     {
         private bool ended;
 
@@ -964,7 +1110,7 @@ public sealed partial class CSharpService : IAsyncDisposable
                 return;
             }
             ended = true;
-            service.Step(AnalysisStepKind.FilePullEnded, count: service.filesPulling - 1);
+            service.Step(AnalysisStepKind.FilePullEnded, file, service.filesPulling - 1);
             if (--service.filesPulling == 0 && service.filesPulled is { } waiting)
             {
                 service.filesPulled = null;
@@ -1108,6 +1254,36 @@ public sealed partial class CSharpService : IAsyncDisposable
     /// <summary>Whether a file's pull asks the server for its inlay hints: while the editors show either kind.</summary>
     internal bool AsksHints => hints.Parameters || hints.Types;
 
+    private bool interceptors = true;
+
+    /// <summary>Whether the editors mark the calls an interceptor takes the place of (Settings' third kind of hint), which
+    /// Passenger's extension finds, no server option: no file asks for them while off, turned off their marks go at once,
+    /// and turned on every open file asks again.</summary>
+    public bool Interceptors
+    {
+        get => interceptors;
+        set
+        {
+            UiThread.Check();
+            if (interceptors == value)
+            {
+                return;
+            }
+            interceptors = value;
+            Each(document =>
+            {
+                if (value)
+                {
+                    document.RefreshHints();
+                }
+                else
+                {
+                    document.DropInterceptedHints();
+                }
+            });
+        }
+    }
+
     /// <summary>Roslyn's scope for its analyzers and compiler: every document with solution-wide analysis on, else its own.</summary>
     private static IReadOnlyDictionary<string, object> ScopeSettings(bool solutionWide) => solutionWide ? FullSolution : OwnScope;
 
@@ -1240,13 +1416,15 @@ public sealed partial class CSharpService : IAsyncDisposable
         reportsOf.Clear();
         analysed.Clear();
         analysedAt.Clear();
+        projectsAnalysedAt.Clear();
+        projectReports.Clear();
         unrenewed.Clear();
     }
 
     /// <summary>The reports a pull changed, each URI made a path once and each file with problems looked at as the server read
     /// it (a file not open is the disk's) for breaks only the server counts, its problems placed on the editor's lines, a
     /// source generator's document's where <paramref name="made"/> shows them: off the UI thread, as they come.</summary>
-    private static List<WorkspaceReport> Placed(IReadOnlyList<WorkspaceDocumentDiagnosticReport> changed, IReadOnlyDictionary<string, MadeShown> made)
+    private static List<WorkspaceReport> Placed(IReadOnlyList<WorkspaceDocumentDiagnosticReport> changed, IReadOnlyDictionary<string, MadeShown> made, IProjectFeed? feed)
     {
         Dictionary<string, string> paths = DocumentUris.ToPaths(changed.Select(r => r.Uri));
         Dictionary<string, ServerLines?> lines = new(PathNames.Comparer);
@@ -1256,9 +1434,10 @@ public sealed partial class CSharpService : IAsyncDisposable
             MadeShown? shown = made.GetValueOrDefault(report.Uri);
             string path = shown is null ? paths[report.Uri] : PathNames.Canonical(shown.Path);
             List<SolutionProblem> problems = [];
+            bool unread = feed?.IsUnread(path) == true;
             foreach (Diagnostic diagnostic in report.Items ?? [])
             {
-                if (!Listed(diagnostic))
+                if (!Listed(diagnostic) || unread && UnknownNames.Says(diagnostic))
                 {
                     continue;
                 }
@@ -1438,15 +1617,20 @@ public sealed partial class CSharpService : IAsyncDisposable
                         {
                             // Every source analysed, and the pull held open: the first round has its answer, though the pull has none yet.
                             told = pull;
-                            changed += await TakeAsync(Drain(streamed.Reader));
+                            changed += await TakeAsync(Drain(streamed.Reader), stood);
                             Step(AnalysisStepKind.Analysed, source, first ? 1 : 0);
                             Answered();
                             Analysed(source, stood);
                             Checking(source, on: false);
                             continue;
                         }
-                        askedPulls[round] = false;
-                        changed += await TakeAsync(Drain(streamed.Reader));
+                        List<WorkspaceDocumentDiagnosticReport> reports = Drain(streamed.Reader);
+                        // A project's own report unchanged says only that the pull reached the project, not that it reported anything.
+                        if (reports.Any(r => r.Kind != "unchanged" || !projectReports.ContainsKey(r.Uri)))
+                        {
+                            askedPulls[round] = false;
+                        }
+                        changed += await TakeAsync(reports, stood);
                         more = streamed.Reader.WaitToReadAsync(CancellationToken.None).AsTask();
                     }
                     answered = await pull;
@@ -1469,7 +1653,7 @@ public sealed partial class CSharpService : IAsyncDisposable
                     UnawaitedWork.Dismiss(pull);
                 }
                 // What a pull sent before it answered or failed is the server's word as much as its answer.
-                changed += await TakeAsync([.. Drain(streamed.Reader), .. answered]);
+                changed += await TakeAsync([.. Drain(streamed.Reader), .. answered], stood);
                 cancel.ThrowIfCancellationRequested();
                 Step(letGo ? AnalysisStepKind.LetGo : refused is not null ? AnalysisStepKind.Refused : AnalysisStepKind.Answered, source, changed);
                 if (letGo)
@@ -1550,20 +1734,38 @@ public sealed partial class CSharpService : IAsyncDisposable
             Unanswered(-1);
         }
 
-        // The reports that changed placed off the UI thread and merged into each file's problems, which are said: how many.
-        async Task<int> TakeAsync(List<WorkspaceDocumentDiagnosticReport> reports)
+        // The reports that changed placed off the UI thread and merged into each file's problems, which are said: how many;
+        // each project's own, unchanged too, heard as its analysis in the pull asked as the server's answers stood at stood.
+        async Task<int> TakeAsync(List<WorkspaceDocumentDiagnosticReport> reports, long stood)
         {
-            List<WorkspaceDocumentDiagnosticReport> changed = [.. reports.Where(r => r.Kind != "unchanged")];
+            List<WorkspaceDocumentDiagnosticReport> changed = [];
+            foreach (WorkspaceDocumentDiagnosticReport report in reports)
+            {
+                if (report.Kind != "unchanged")
+                {
+                    changed.Add(report);
+                }
+                else if (projectReports.GetValueOrDefault(report.Uri) is { } project)
+                {
+                    ProjectAnalysed(project, stood);
+                }
+            }
             if (changed.Count == 0)
             {
                 return 0;
             }
             IReadOnlyDictionary<string, MadeShown> made = await MadeShownAsync(running, changed, cancel);
-            List<WorkspaceReport> placed = await BackgroundWork.Run(() => Placed(changed, made), cancel);
+            List<WorkspaceReport> placed = await BackgroundWork.Run(() => Placed(changed, made, Feed), cancel);
             cancel.ThrowIfCancellationRequested();
             HashSet<string> files = new(PathNames.Comparer);
-            foreach (WorkspaceReport report in placed)
+            foreach (WorkspaceReport own in placed)
             {
+                if (own.Previous is not null && Holds(running, own.Path))
+                {
+                    projectReports[own.Uri] = own.Path;
+                    ProjectAnalysed(own.Path, stood);
+                }
+                WorkspaceReport report = Referenced(own);
                 ReportKey key = new(source, report.Uri, report.Context?.Id);
                 unrenewed.GetValueOrDefault(source ?? string.Empty)?.Remove(key);
                 files.Add(report.Path);
@@ -1622,6 +1824,7 @@ public sealed partial class CSharpService : IAsyncDisposable
         IsStopped = false;
         Unavailable = null;
         reloadingRestored = restoreFailed = restoringTheirs = restoredLoaded = toRestoreLoaded = false;
+        beforeRestore = null;
         toRestore.Clear();
         restoring.Clear();
         restoredNone.Clear();
@@ -2181,7 +2384,7 @@ public sealed partial class CSharpService : IAsyncDisposable
             }
             if (found.Count > 0)
             {
-                started.Reload([.. found]);
+                started.Reload([.. found.Distinct(PathNames.Comparer)]);
                 found.Clear();
             }
             // One that ended before Exited was listened to (as its start came back to this thread) is replaced as any that ends.
@@ -2217,7 +2420,7 @@ public sealed partial class CSharpService : IAsyncDisposable
                     IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"C# language server (process {started.Server.ProcessId}) had not loaded {loading.English} after {Durations.Said(slow)}, and goes on loading it"));
                     Words still = AssistWords.StillLoading(loading, Durations.Words(slow));
                     SetState(still);
-                    LoadRanLong?.Invoke(this, new ServerSaid(still, ProblemSeverity.Warning));
+                    LoadRanLong?.Invoke(this, new ServerSaid(WithFailed(still), ProblemSeverity.Warning));
                     EndHold();
                     // Never given up while the server lives: a large solution on a slow machine loads in its own time.
                     await Task.WhenAny(loaded.Task, gone.Task, Task.Delay(Timeout.InfiniteTimeSpan, cancel));
@@ -2290,7 +2493,7 @@ public sealed partial class CSharpService : IAsyncDisposable
         IdeErrors.Write($"C# language server started ahead for {ahead.Folder} had not begun loading {loading.English} after {Durations.Said(slow)}: it waits for {awaited}, and C# for it");
         Words still = AssistWords.StillStarting(loading, Durations.Words(slow), ahead.Builds.IsCompleted ? "server" : "builds");
         SetState(still);
-        LoadRanLong?.Invoke(this, new ServerSaid(still, ProblemSeverity.Warning));
+        LoadRanLong?.Invoke(this, new ServerSaid(WithFailed(still), ProblemSeverity.Warning));
         return true;
     }
 
@@ -2503,6 +2706,21 @@ public sealed partial class CSharpService : IAsyncDisposable
         }
         LetGoOfQuietRestores();
         loadSaid = Stopwatch.GetTimestamp();
+        // Of the projects restored together, each is told of by itself, as one restored alone is.
+        if (report.Project is { } together && RestoredTogether.IsOne(together))
+        {
+            string? named = report.Problem is not { } said ? null : said.Under ?? (RestoredTogether.IsOne(said.Project) ? session?.Solution : said.Project);
+            report = report with { Project = named, Problem = named is null ? null : report.Problem! with { Project = named, Under = null } };
+        }
+        // Restored without what is gone from it, it is the solution all the same.
+        if (session?.Solution is { } whole)
+        {
+            report = report with
+            {
+                Project = report.Project is { } given && GoneProjects.IsFilter(given) ? whole : report.Project,
+                Problem = report.Problem is { } met && GoneProjects.IsFilter(met.Project) ? met with { Project = whole } : report.Problem,
+            };
+        }
         switch (report)
         {
             case { Kind: LoadReportKind.Problem or LoadReportKind.RestoreFailed, Problem: { } problem }:
@@ -2540,6 +2758,7 @@ public sealed partial class CSharpService : IAsyncDisposable
                 if (!restoringTheirs)
                 {
                     restoreFailedFor.Clear();
+                    beforeRestore = reported.Projects.Count > 0 && BuildsStand?.Invoke([.. reported.Projects]) is { } stand ? (reported.Projects.Count, stand) : null;
                 }
                 restoringTheirs = true;
                 // The restore's work is under way among these: once each has ended, so has it, whatever its log says.
@@ -2625,6 +2844,10 @@ public sealed partial class CSharpService : IAsyncDisposable
             if (WorkspaceModel.IsSolution(restored))
             {
                 reloadingRestored = true;
+                if (beforeRestore is { } before)
+                {
+                    IdeErrors.Observe(LetGoWhereNothingMovedAsync(before));
+                }
             }
             else if (!restoreFailedFor.Contains(restored))
             {
@@ -3182,14 +3405,21 @@ public sealed partial class CSharpService : IAsyncDisposable
     /// as it is pulled; none while the folder has none, or its file cannot be read.</summary>
     public Func<Roslyn.Extension.LayerRules?>? LayersNow { get; init; }
 
+    /// <summary>What the native AOT compiler found in a file's code, whose text is given (<see cref="AotReadiness.InAsync"/>).</summary>
+    internal Func<string, TextSnapshot, CancellationToken, Task<IReadOnlyList<AotEntry>>>? AotIn { get; init; }
+
+    /// <summary>A file's endpoints that native AOT answers with an error (<see cref="AotProblems.EndpointsInAsync"/>).</summary>
+    internal Func<string, CancellationToken, Task<IReadOnlyList<Roslyn.Extension.JsonEndpoint>>>? JsonEndpointsIn { get; init; }
+
     /// <summary>The folder's layer rules as they stand (<see cref="LayersNow"/>).</summary>
     internal Roslyn.Extension.LayerRules? Layers => LayersNow?.Invoke();
 
     /// <summary>Reads the folder's layer rules again, as the window does when their file changes: for a fix that wrote it.</summary>
     internal Action? ReadLayersAgain { get; set; }
 
-    /// <summary>The folder's layer rules changed: each open file pulled again.</summary>
-    internal void LayersChanged() => Each(document => document.RefreshDiagnostics());
+    /// <summary>What Passenger marks in the folder's code changed, its layer rules or what native AOT can't do there: each open
+    /// file pulled again.</summary>
+    internal void MarksChanged() => Each(document => document.RefreshDiagnostics());
 
     /// <summary>What the folder's pages link changed: each open Razor file's classes are checked again.</summary>
     internal void StylesheetsChanged() => Each(document => document.StylesheetsChanged());
@@ -3242,6 +3472,81 @@ public sealed partial class CSharpService : IAsyncDisposable
         }
     }
 
+    /// <summary>The web programs of the session's projects, each with the projects whose code its pages run in the browser; none
+    /// while a project is yet to be evaluated, and without a session.</summary>
+    public Func<IReadOnlyList<Roslyn.Extension.BlazorProgram>>? BlazorPrograms { get; init; }
+
+    /// <summary>A component's reading landed (<see cref="CSharpDocument.BlazorFindingsAsync"/>): where it runs, for the row above it.</summary>
+    internal Action<OpenDocument, Roslyn.Extension.BlazorMode?>? ComponentPlaced { get; set; }
+
+    /// <summary>Where a Razor component runs and the mistakes a run of it would show, asked of Passenger's extension for the
+    /// code as the server holds it; in a folder of no web program only those that hold in any app. Null without the server.</summary>
+    internal async Task<Roslyn.Extension.BlazorFound?> BlazorAsync(string path, CancellationToken cancel)
+    {
+        if (session is not { } roslyn)
+        {
+            return null;
+        }
+        IReadOnlyList<Roslyn.Extension.BlazorProgram> programs = BlazorPrograms?.Invoke() ?? [];
+        try
+        {
+            return await roslyn.ExtensionAsync<Roslyn.Extension.BlazorFound>(Roslyn.Extension.Handlers.BlazorComponent, new Roslyn.Extension.BlazorAsked(path, programs), cancel);
+        }
+        catch (LanguageServerFailed)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>What the component whose tag holds a place in a Razor file takes, asked of Passenger's extension; not known where
+    /// it can't say.</summary>
+    internal async Task<Roslyn.Extension.ComponentTaken> ComponentTakesAsync(string path, Roslyn.Extension.Place at, CancellationToken cancel)
+    {
+        try
+        {
+            return session is { } roslyn ? await roslyn.ExtensionAsync<Roslyn.Extension.ComponentTaken>(Roslyn.Extension.Handlers.ComponentTakes, new Roslyn.Extension.ComponentTakesAsked(path, at), cancel)
+                : Roslyn.Extension.ComponentTaken.Unknown;
+        }
+        catch (LanguageServerFailed)
+        {
+            return Roslyn.Extension.ComponentTaken.Unknown;
+        }
+    }
+
+    /// <summary>What the parts of a Razor text are, read by Razor's own parser in the server; asked once for a text, however many
+    /// show its outline.</summary>
+    internal Task<Roslyn.Extension.RazorPartsRead> RazorPartsAsync(TextSnapshot text, bool component, CancellationToken cancel)
+    {
+        if (session is not { } roslyn)
+        {
+            throw new LanguageServerFailed(State);
+        }
+        if (razorRead is not { } last || last.Text != text || last.Read.IsFaulted || last.Read.IsCanceled)
+        {
+            razorRead = last = (text, roslyn.ExtensionAsync<Roslyn.Extension.RazorPartsRead>(Roslyn.Extension.Handlers.RazorOutlines, new Roslyn.Extension.RazorPartsAsked(text.ToString(), component)));
+        }
+        return last.Read.WaitAsync(cancel);
+    }
+
+    /// <summary>The Razor text whose parts were last asked for, with them.</summary>
+    private (TextSnapshot Text, Task<Roslyn.Extension.RazorPartsRead> Read)? razorRead;
+
+    /// <summary>What follows Razor components about to move, asked of Passenger's extension while the server holds them where
+    /// they are.</summary>
+    internal async Task<Roslyn.Extension.ComponentsFollow> ComponentsMovingAsync(IReadOnlyList<Roslyn.Extension.FileMoving> moves, bool copies) => session is { } roslyn
+        ? await roslyn.ExtensionAsync<Roslyn.Extension.ComponentsFollow>(Roslyn.Extension.Handlers.ComponentsMoved, new Roslyn.Extension.ComponentsMoving(moves, copies), CancellationToken.None)
+        : Roslyn.Extension.ComponentsFollow.Nothing;
+
+    /// <summary>The members a component's <c>@code</c> gave up put in its code-behind, and a code-behind's in its component's
+    /// <c>@code</c>, worked out by Passenger's extension over the code as the server holds it.</summary>
+    internal Task<Roslyn.Extension.CodeMoved> CodeToBehindAsync(Roslyn.Extension.CodeToBehindAsked asked) => AskWorkspaceAsync<Roslyn.Extension.CodeMoved>(Roslyn.Extension.Handlers.CodeToBehind, asked);
+
+    /// <inheritdoc cref="CodeToBehindAsync"/>
+    internal Task<Roslyn.Extension.CodeMoved> BehindToCodeAsync(Roslyn.Extension.BehindToCodeAsked asked) => AskWorkspaceAsync<Roslyn.Extension.CodeMoved>(Roslyn.Extension.Handlers.BehindToCode, asked);
+
+    private Task<T> AskWorkspaceAsync<T>(string handler, object message) =>
+        session is { } roslyn ? roslyn.ExtensionAsync<T>(handler, message) : throw new LanguageServerFailed(State, handler);
+
     /// <summary>The folder of the Godot project a C# file's project builds a game for or runs as a host (the session's
     /// project's <see cref="Passenger.Workspace.ProjectModel.NamedGodotFolder"/>); null for any other file, and without a session.</summary>
     public Func<string, string?>? GodotOf { get; init; }
@@ -3251,6 +3556,13 @@ public sealed partial class CSharpService : IAsyncDisposable
 
     /// <summary>The folder's Godot scenes and resources, read once and followed; none without a session.</summary>
     public Godot.GodotSceneIndex? GodotScenes { get; init; }
+
+    /// <summary>The assets of the Unity project a file lies in among its own folders, with the project's folder; null for a
+    /// file of none, and without a session.</summary>
+    public Func<string, (Unity.UnityAssetIndex Index, string Folder)?>? UnityOf { get; init; }
+
+    /// <summary>A Unity project's settings or actions assets changed: each open file of a Unity project pulls again.</summary>
+    internal void UnitySettingsChanged() => Each(document => document.UnityChanged());
 
     /// <summary>The person's Godot editors open on the folder's projects, which completion asks; none without a session.</summary>
     internal Godot.GodotIdeLink? GodotIde { get; init; }

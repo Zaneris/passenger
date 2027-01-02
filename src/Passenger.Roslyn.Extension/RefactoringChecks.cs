@@ -117,6 +117,14 @@ public static class RefactoringChecks
         return CodeBrackets.ParameterList(text)?.Parameters[0];
     }
 
+    /// <summary>A parameter written whole where its type is asked for ("string note", "ref int count"): its modifier, type
+    /// and name; null for a type alone, one with a default value, and what is no parameter.</summary>
+    public static (string Modifier, string Type, string Name)? WrittenWhole(string typed) =>
+        CodeBrackets.ParameterList($"({typed})") is { ContainsDiagnostics: false, Parameters: [{ Type: { } type, Default: null, AttributeLists.Count: 0 } parameter] } list
+            && list.FullSpan.Length == typed.Length + 2
+            ? (parameter.Modifiers.ToString(), type.ToString(), parameter.Identifier.Text)
+            : null;
+
     /// <summary>Why a parameter's own words will not do, its name not among <paramref name="names"/>, to which it is added.</summary>
     private static Wording? WhyNotParameter(ParameterChange parameter, HashSet<string> names)
     {

@@ -8,7 +8,7 @@ namespace Passenger.Tests;
 
 /// <summary>An agent sees a running Godot game's frames with no window on the person's screen: its own Passenger runs the
 /// game through Godot's embedded display on macOS (a background process with no window or Dock icon), on Windows in a window
-/// of a desktop of its own that nobody switches to, on Linux in a window of Xvfb's, so app_screenshot gives what the game
+/// of a desktop of its own that nobody switches to, on Linux in a window of Xvfb's, so ui_show gives what the game
 /// draws. On Linux without Xvfb, or on macOS with a Godot before 4.5, it skips saying why. Run alone: it holds a game to its
 /// frames.</summary>
 [Collection(ProcessAlone.Name)]
@@ -47,22 +47,22 @@ public sealed class McpGodotFramesTests : McpRig
     {
         await using McpClient client = await Start(["--mcp", folder], languageServer: false,
             environment: new() { [Passenger.App.Godot.GodotUserFolders.HomeVariable] = folder + "-home" });
-        await Call(client, McpTools.Run, new() { ["configuration"] = "Stepper", ["waitSeconds"] = 60 });
+        await Call(client, McpTools.RunStart, new() { ["configuration"] = "Stepper", ["waitSeconds"] = 60 });
 
         (int width, int height, double before) = await FrameAsync(client);
         Assert.Equal((640, 360), (width, height));
         Assert.InRange(before, 60, 100);
-        string pressed = Text(await Call(client, McpTools.AppKey, new() { ["keys"] = "Right" }));
-        await Until(async () => Text(await Call(client, McpTools.Output)).Contains("stepped to 240", StringComparison.Ordinal), $"the game to step its player ({pressed})");
+        string pressed = Text(await Call(client, McpTools.UiUse, new() { ["action"] = "key", ["keys"] = "Right" }));
+        await Until(async () => Text(await Call(client, McpTools.RunOutput)).Contains("stepped to 240", StringComparison.Ordinal), $"the game to step its player ({pressed})");
         double after = (await FrameAsync(client)).Player;
         Assert.True(after is > 260 and < 300, $"The frame after the step was to show the player moved right from x {before} to about 280: it is at {after}");
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
     }
 
-    /// <summary>The game's frame as app_screenshot gives it: its size, and the middle of the player's orange across it.</summary>
+    /// <summary>The game's frame as ui_show gives it: its size, and the middle of the player's orange across it.</summary>
     private async Task<(int Width, int Height, double Player)> FrameAsync(McpClient client)
     {
-        CallToolResult picture = await Result(client, McpTools.AppScreenshot);
+        CallToolResult picture = await Result(client, McpTools.UiShow);
         Assert.True(picture.IsError != true, $"The game's picture was refused: {Text(picture)}");
         ImageContentBlock image = Assert.Single(picture.Content.OfType<ImageContentBlock>());
         using SKBitmap frame = SKBitmap.Decode(image.DecodedData.ToArray());

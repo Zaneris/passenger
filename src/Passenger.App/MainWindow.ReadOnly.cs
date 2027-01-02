@@ -32,12 +32,25 @@ public partial class MainWindow
             }
             bool was = modified;
             modified = document.IsModified;
-            if (modified && !was && !document.IsReadOnly && FileText.IsReadOnly(document.Path))
+            if (modified && !was && !document.IsReadOnly && ShareFiles.Is(document.Path))
+            {
+                IdeErrors.Observe(AskWritableOnShareAsync(document));
+            }
+            else if (modified && !was && !document.IsReadOnly && FileText.IsReadOnly(document.Path))
             {
                 IdeErrors.Observe(MakeWritableAsync([document]));
             }
         };
     };
+
+    /// <summary>Asks as <see cref="MakeWritableAsync"/> does of a share's file typed in, once its host has said it is read-only.</summary>
+    private async Task AskWritableOnShareAsync(OpenDocument document)
+    {
+        if (await BackgroundWork.UnheldThread(() => FileText.IsReadOnly(document.Path)) && document.IsModified && Editors.Documents.Contains(document))
+        {
+            await MakeWritableAsync([document]);
+        }
+    }
 
     /// <summary>Asks whether to make read-only files writable, and makes them so when the person agrees; whether every one
     /// is writable now. Kept read-only, their changes stay unsaved in the editor, and each save says why.</summary>
@@ -102,7 +115,12 @@ public partial class MainWindow
     private async Task CloseUnsavedAsync(bool quit)
     {
         List<OpenDocument> unsaved = [.. Editors.Documents.Where(d => d.IsModified && !conflicted.Contains(d) && !leftUnsaved.Contains(d))];
-        if (unsaved.Count == 0 || askingWritable)
+        if (askingWritable)
+        {
+            MeetAsking(quit);
+            return;
+        }
+        if (unsaved.Count == 0)
         {
             return;
         }
@@ -126,14 +144,8 @@ public partial class MainWindow
         if (answer == WindowWords.CloseWithoutSaving)
         {
             leftUnsaved.UnionWith(unsaved);
+            unsavedTexts!.LetGo(unsaved);
         }
-        if (quit)
-        {
-            PassengerApp.Answered(carryOn: closes);
-        }
-        else if (closes)
-        {
-            CloseAsAnswered();
-        }
+        CloseAnswered(closes, quit);
     }
 }

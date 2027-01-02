@@ -4,8 +4,10 @@ using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Bdd;
+using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Languages.CSharp;
 using Passenger.Workspace.Gherkin;
 
 namespace Passenger.Tests;
@@ -127,9 +129,11 @@ public sealed class StepLibraryTests : IClassFixture<RestoredFolders>, IDisposab
             Ui.WaitFor(() => window.EditorArea.Active?.Path == Path.Combine(root, "Calc.Specs", "StepDefinitions", "CalculatorStepDefinitions.cs"),
                 () => $"the linked step's definition in the test project ({window.Status})");
             Ui.PlaceAfter(window.EditorArea.CodeEditor, "public void GivenTheFirst");
-            Ui.Run(window, AppActions.FindUsages);
+            Ui.FindUsagesAtCaret(window);
             Ui.WaitFor(() => window.Find.Rows.Any(r => r.Usage is not null), () => $"the linked step in Find ({window.Status})");
-            Assert.Equal(linked, Assert.Single(window.Find.Rows, r => r.Usage is not null).Usage!.Path);
+            Usage[] listed = [.. window.Find.Rows.Select(r => r.Usage).OfType<Usage>()];
+            Assert.True(listed.Where(u => u.Kind != UsageKind.Declaration).Select(u => u.Path).SequenceEqual([linked]) && listed.Where(u => u.Kind == UsageKind.Declaration).Select(u => u.Path).SequenceEqual([window.EditorArea.Active!.Path]),
+                $"Find lists {string.Join(" | ", listed.Select(u => $"{u.Kind} {Path.GetFileName(u.Path)}:{u.Line + 1} {u.LineText.Trim()}"))}, not the linked step once beside the method's own declaration");
 
             Assert.Null(window.OpenFile(Path.Combine(root, ReqnrollProjects.Both)));
             Ui.WaitFor(() => window.EditorArea.Active!.Markers.Any(m => m.Code == FeatureAnalysis.Undefined), "the step missing from the library marked");

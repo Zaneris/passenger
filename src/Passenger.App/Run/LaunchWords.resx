@@ -12,9 +12,85 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="AddFormsPackageTitle" xml:space="preserve">
+    <value>Add {package}?</value>
+    <comment>The title of the question a start of a Windows Forms app asks on macOS or Linux, where its project lacks the package it runs with there; {package} is Passenger.WindowsForms.</comment>
+  </data>
+  <data name="AddFormsPackageAsked" xml:space="preserve">
+    <value>{project} is a Windows Forms app, which runs on macOS and Linux with the package {package}. Its build for Windows stays as it is. The package is about 47 MB to download, and Undo takes it out of the project again.</value>
+    <comment>The question itself; its answers are Add and Cancel.</comment>
+  </data>
+  <data name="AddAotLinkerAsked" xml:space="preserve">
+    <value>{project} is published with native AOT. With the package {package}, about 6 MB, it needs no Visual Studio, here or on a build server. Without it the .NET SDK needs Visual Studio''s C++ tools. Undo takes the package out again.</value>
+    <comment>The question a publish on Windows asks, its title AddFormsPackageTitle with {package}, Passenger.AotLinker; its answers are AddAotLinkerAnswer, WithoutAotLinkerAnswer and Cancel. {project} is the project's name.</comment>
+  </data>
+  <data name="AddAotLinkerAnswer" xml:space="preserve">
+    <value>Add and Publish</value>
+    <comment>The button that puts the package into the project and goes on with the publish.</comment>
+  </data>
+  <data name="WithoutAotLinkerAnswer" xml:space="preserve">
+    <value>Publish Without It</value>
+    <comment>The button that publishes with the project as it is, and has the question not asked again for this project.</comment>
+  </data>
+  <data name="AotLinkerTold" xml:space="preserve">
+    <value>The .NET SDK links this app with Visual Studio''s C++ tools; with the package {package} in its project it needs none</value>
+    <comment>In the Build window as a publish with native AOT on Windows begins that nobody could be asked about: {package} is Passenger.AotLinker.</comment>
+  </data>
+  <data name="AotLinkerBox" xml:space="preserve">
+    <value>Link with {package}</value>
+    <comment>A box in the Publish dialog of an app published with native AOT on Windows whose project has not the package {package}, Passenger.AotLinker: ticked, a publish offers to add it.</comment>
+  </data>
+  <data name="AotLinkerBoxTip" xml:space="preserve">
+    <value>Publish offers to add the package, and the app needs no Visual Studio to link. Without it the .NET SDK needs Visual Studio''s C++ tools.</value>
+    <comment>The tip of the box AotLinkerBox.</comment>
+  </data>
+  <data name="AddPackageAnswer" xml:space="preserve">
+    <value>Add</value>
+    <comment>The button that puts the package in and goes on with the start.</comment>
+  </data>
+  <data name="LookAtSolutionAnswer" xml:space="preserve">
+    <value>Look at the Solution…</value>
+    <comment>The button beside Add that opens the look at everything a solution needs for its Windows Forms apps to run on macOS and Linux, in place of the start.</comment>
+  </data>
+  <data name="FormsNeedsMore" xml:space="preserve">
+    <value>More of the solution needs changing before all of it works on macOS and Linux.</value>
+    <comment>A sentence after the question, where other projects, or places in the code, still work on Windows alone.</comment>
+  </data>
   <data name="CannotRunHere" xml:space="preserve">
     <value>{configuration} cannot run here: {why}</value>
     <comment>A run configuration this machine cannot run, and why.</comment>
+  </data>
+  <data name="RunsWithoutProfile" xml:space="preserve">
+    <value>runs without its launch profile: {why}</value>
+    <comment>Beside a person's own run configuration in every list of them: it names a launch profile that cannot run here, so it runs its project without it. {why} says why the profile cannot run.</comment>
+  </data>
+  <data name="NamedRunsWithoutProfile" xml:space="preserve">
+    <value>{name} runs without its launch profile: {why}</value>
+    <comment>The tip of a person's own run configuration that names a launch profile that cannot run here, in every list of them and on the toolbar, and what its run says first; {name} its name, with (running) or (paused) after it while it runs, {why} why the profile cannot run.</comment>
+  </data>
+  <data name="RerunNamed" xml:space="preserve">
+    <value>Rerun {program}</value>
+    <comment>What the button that starts a program again says, its tip and to a screen reader, its keys after it: the Run window's, the Debug window's and the toolbar's. {program} is the run configuration's or part's name.</comment>
+  </data>
+  <data name="RerunInDebugger" xml:space="preserve">
+    <value>Rerun {program} in Debugger</value>
+    <comment>What Debug's button on the toolbar says while the program it started runs, its tip and to a screen reader, its keys after it: a press ends the program and debugs it again. {program} is the run configuration's name.</comment>
+  </data>
+  <data name="RerunInProfiler" xml:space="preserve">
+    <value>Rerun {program} in Profiler</value>
+    <comment>What Profile's button on the toolbar says while the program it started runs, its tip and to a screen reader, its keys after it: a press ends the program and profiles it again. {program} is the run configuration's name.</comment>
+  </data>
+  <data name="StopNamed" xml:space="preserve">
+    <value>Stop {program}</value>
+    <comment>What the button that ends a program says, its tip and to a screen reader, its keys after it: the Run window's and the Debug window's. {program} is the run configuration's or part's name.</comment>
+  </data>
+  <data name="PauseNamed" xml:space="preserve">
+    <value>Pause {program}</value>
+    <comment>What the button that pauses a debugged program says while it runs, its tip and to a screen reader, its keys after it: the toolbar's and the Debug window's. {program} is the program's name, as its Debug window tab has it.</comment>
+  </data>
+  <data name="ResumeNamed" xml:space="preserve">
+    <value>Resume {program}</value>
+    <comment>What the button that lets a paused program go on says, its tip and to a screen reader, its keys after it: the toolbar's and the Debug window's. {program} is the program's name, as its Debug window tab has it.</comment>
   </data>
   <data name="CannotRunService" xml:space="preserve">
     <value>{configuration} cannot run {service}: {why}</value>
@@ -204,6 +280,14 @@
     <value>{name} was not run: it would replace {containers} of {project}, which Passenger did not make for this folder, and {why}; remove them first, or run it from the window</value>
     <comment>A container run that would replace containers of its Compose project ({project}) Passenger did not make, where nobody can be asked ({why}, NobodyToAsk or AgentStartedRun).</comment>
   </data>
+  <data name="MightReplace" xml:space="preserve">
+    <value>{name} was not run: whether containers of {project} are your own couldn't be seen ({unseen}), and {why}; run it again, or from the window</value>
+    <comment>A container run whose engine didn't say whose its Compose project's containers are ({unseen}: the engine's words), where nobody can be asked ({why}, NobodyToAsk or AgentStartedRun).</comment>
+  </data>
+  <data name="LeftUnseen" xml:space="preserve">
+    <value>{name} was not run: whether containers of {project} are your own couldn't be seen ({unseen})</value>
+    <comment>The same, where the person chose not to run it.</comment>
+  </data>
   <data name="LeftAsTheyAre" xml:space="preserve">
     <value>{name} was not run: {containers} of {project}, which Passenger did not make for this folder, were left as they are</value>
     <comment>A container run the person chose not to run rather than replace containers of its Compose project ({project}) Passenger did not make.</comment>
@@ -259,10 +343,6 @@
   <data name="ProfilerRecords" xml:space="preserve">
     <value>The profiler records {service} of {name}: Stop ends the recording, and Detach lets go of a run nothing records</value>
     <comment>Detach of a container run one of whose services the profiler records.</comment>
-  </data>
-  <data name="NoContainerRunUnderWay" xml:space="preserve">
-    <value>No container run is under way</value>
-    <comment>A Containers window action on the run's own Compose project where no container run is under way.</comment>
   </data>
   <data name="NoContainerRun" xml:space="preserve">
     <value>No container run is under way: Run, Debug or Profile a container configuration first</value>
@@ -371,6 +451,26 @@
   <data name="FolderGone" xml:space="preserve">
     <value>its folder {folder} is gone</value>
     <comment>Why a command part of a run configuration cannot start (CannotStartPart's why): the folder it runs in is gone.</comment>
+  </data>
+  <data name="ScriptFileGone" xml:space="preserve">
+    <value>its script {file} is gone</value>
+    <comment>Why a shell command configuration cannot run, after its name and "cannot run:": {file} the script file's path.</comment>
+  </data>
+  <data name="ShellNotFound" xml:space="preserve">
+    <value>{program}, which runs its script, is not on this machine</value>
+    <comment>Why a shell command configuration cannot run, after its name and "cannot run:": {program} the shell or interpreter, by its name or path.</comment>
+  </data>
+  <data name="NothingRunsScript" xml:space="preserve">
+    <value>nothing says what runs {file} here: name its shell, or the program on its first line (#!)</value>
+    <comment>Why a shell command configuration cannot run, after its name and "cannot run:": on Windows, a script whose extension and first line name no program. {file} the script file's path.</comment>
+  </data>
+  <data name="BatchOnWindowsAlone" xml:space="preserve">
+    <value>{file} is a batch file, which runs on Windows alone</value>
+    <comment>Why a shell command configuration cannot run, after its name and "cannot run:": {file} a .cmd or .bat file's path.</comment>
+  </data>
+  <data name="CmdRunsBatchAlone" xml:space="preserve">
+    <value>cmd runs .cmd and .bat files alone, and {file} is neither</value>
+    <comment>Why a shell command configuration cannot run, after its name and "cannot run:": the shell named for it is Windows' cmd. {file} the script file's path.</comment>
   </data>
   <data name="ProgramNotFound" xml:space="preserve">
     <value>{program} was not found</value>
@@ -835,6 +935,10 @@
   <data name="ContainersUpImages" xml:space="preserve">
     <value>{how, select, run {{started}: {count, plural, one {# .NET service} other {# .NET services}} from Passenger's build images, {others, plural, one {# other service} other {# other services}}; Stop takes them down} other {{started}; {count, plural, one {# .NET service} other {# .NET services}} from Passenger's build images, {others, plural, one {# other service} other {# other services}}; Stop takes them down}}</value>
     <comment>A container run up in images mode, its .NET services from images of Passenger's build and the others.</comment>
+  </data>
+  <data name="ContainersUpNoDotnet" xml:space="preserve">
+    <value>{how, select, run {{started}: {count, plural, one {# service} other {# services}}; Stop takes them down} other {{started}; {count, plural, one {# service} other {# services}}; Stop takes them down}}</value>
+    <comment>A container run up with no .NET service in it ({started}: what it runs), and how many services it brought up.</comment>
   </data>
   <data name="Noted" xml:space="preserve">
     <value>{said} ({notes})</value>
@@ -1376,9 +1480,17 @@
     <value>Install the templates {preset} takes first</value>
     <comment>The Godot export dialog where the preset's templates are missing.</comment>
   </data>
+  <data name="InstallTemplatesButton" xml:space="preserve">
+    <value>Install Templates…</value>
+    <comment>The Godot export dialog's button that installs Godot's export templates from an archive the person picks.</comment>
+  </data>
   <data name="NothingPublishedYet" xml:space="preserve">
     <value>Nothing has been published here yet: {action} first</value>
     <comment>Publish Again refused: nothing was published in this folder; {action} is the Publish action's title.</comment>
+  </data>
+  <data name="NotPublishedYet" xml:space="preserve">
+    <value>{project} has not been published here yet: {action} first</value>
+    <comment>Publish Again refused: the project meant was never published in this folder; {action} is the Publish action's title.</comment>
   </data>
   <data name="PortableRuntime" xml:space="preserve">
     <value>Portable</value>
@@ -1740,6 +1852,74 @@
     <value>Environment variables</value>
     <comment>A part's details: its environment variables.</comment>
   </data>
+  <data name="RunBeforeLabel" xml:space="preserve">
+    <value>Run before</value>
+    <comment>Edit Configurations: a row's label: the other configurations run before this one's program starts, in a table.</comment>
+  </data>
+  <data name="RunAfterLabel" xml:space="preserve">
+    <value>Run after</value>
+    <comment>Edit Configurations: a row's label: the other configurations run once this one's program has ended, in a table.</comment>
+  </data>
+  <data name="StepColumn" xml:space="preserve">
+    <value>Configuration</value>
+    <comment>Edit Configurations: the title of the one column of the tables of configurations run before and after this one.</comment>
+  </data>
+  <data name="NothingBefore" xml:space="preserve">
+    <value>Nothing runs before it</value>
+    <comment>Edit Configurations: in place of rows, while no configuration is named to run before this one.</comment>
+  </data>
+  <data name="NothingAfter" xml:space="preserve">
+    <value>Nothing runs after it</value>
+    <comment>Edit Configurations: in place of rows, while no configuration is named to run after this one.</comment>
+  </data>
+  <data name="AfterNote" xml:space="preserve">
+    <value>They run once the program ends, by itself or by Stop. A second Stop, a restart or closing the folder leaves them out.</value>
+    <comment>Edit Configurations: under the table of configurations run after this one: when they run. Stop is the action's name.</comment>
+  </data>
+  <data name="AddStep" xml:space="preserve">
+    <value>Add Configuration</value>
+    <comment>Edit Configurations: the button under the tables of configurations run before and after this one, whose menu lists the folder's configurations.</comment>
+  </data>
+  <data name="RemoveStep" xml:space="preserve">
+    <value>Take out</value>
+    <comment>Edit Configurations: the tip of the × that takes a configuration out of those run before or after this one.</comment>
+  </data>
+  <data name="NoOtherConfigurations" xml:space="preserve">
+    <value>No other configurations</value>
+    <comment>Edit Configurations: in the menu of configurations to run before or after this one, where the folder has no other.</comment>
+  </data>
+  <data name="StepGone" xml:space="preserve">
+    <value>it runs {step} before or after it, which is no longer here</value>
+    <comment>Why a configuration cannot run here, after its name and "cannot run here:" or "cannot run:": a configuration it names to run before or after itself, {step}, is none of the folder's.</comment>
+  </data>
+  <data name="StepsGoRound" xml:space="preserve">
+    <value>it would come to run itself ({round})</value>
+    <comment>Why a configuration cannot run here, after its name and "cannot run here:" or "cannot run:": the configurations it runs before or after itself come round to it. {round} their names with arrows between them, as Migrate → Seed → Migrate.</comment>
+  </data>
+  <data name="StepNotOneProgram" xml:space="preserve">
+    <value>{step} does not run one program on this machine that ends</value>
+    <comment>Why a configuration cannot run here, after its name and "cannot run here:" or "cannot run:": the configuration {step}, named to run before or after it, runs containers, an AppHost, several parts, or an engine's editor. Also why {step} is greyed in Edit Configurations' menu.</comment>
+  </data>
+  <data name="RunningStep" xml:space="preserve">
+    <value>{when, select, before {Running {step} before {name}} other {Running {step} after {name}}}</value>
+    <comment>The status bar while a configuration, {step}, runs before or after another's program, {name}; {when} is before or after.</comment>
+  </data>
+  <data name="NotStartedForStep" xml:space="preserve">
+    <value>{name} did not start: {why}</value>
+    <comment>Why a configuration's program did not start, in the Run window's tab of the configuration run before it and in the status bar; {why} what became of that one (StepExited, StepStopped, StepNotStarted).</comment>
+  </data>
+  <data name="StepExited" xml:space="preserve">
+    <value>{when, select, before {{step}, which runs before {of}, ended with exit code {code}} other {{step}, which runs after {of}, ended with exit code {code}}}</value>
+    <comment>What became of a configuration run before or after another's program, {of}; {when} is before or after.</comment>
+  </data>
+  <data name="StepStopped" xml:space="preserve">
+    <value>{when, select, before {{step}, which runs before {of}, was stopped} other {{step}, which runs after {of}, was stopped}}</value>
+    <comment>What became of a configuration run before or after another's program, {of}, which a person stopped; {when} is before or after.</comment>
+  </data>
+  <data name="StepNotStarted" xml:space="preserve">
+    <value>{when, select, before {{step}, which runs before {of}, did not start: {why}} other {{step}, which runs after {of}, did not start: {why}}}</value>
+    <comment>What became of a configuration run before or after another's program, {of}, whose own program could not start; {when} is before or after.</comment>
+  </data>
   <data name="RemovePart" xml:space="preserve">
     <value>Remove Part</value>
     <comment>The button that removes a part from a run of several parts.</comment>
@@ -1775,6 +1955,10 @@
   <data name="NamesNoScript" xml:space="preserve">
     <value>it names no script of its package.json to run</value>
     <comment>Why a package.json script configuration cannot run here, after its name and "cannot run here:".</comment>
+  </data>
+  <data name="NamesNoShellCommand" xml:space="preserve">
+    <value>it names no script file and no commands to run</value>
+    <comment>Why a shell command configuration cannot run here, after its name and "cannot run here:".</comment>
   </data>
   <data name="StartsNoPart" xml:space="preserve">
     <value>it starts no part: each is set to None</value>
@@ -1829,8 +2013,8 @@
     <comment>Why a launch profile cannot run here, after "cannot run here:"; commandName is launchSettings.json's key, kept as written.</comment>
   </data>
   <data name="IisExpressProfile" xml:space="preserve">
-    <value>an IIS Express profile runs under IIS Express on Windows, which Passenger does not start</value>
-    <comment>Why a launch profile cannot run here.</comment>
+    <value>Passenger runs an ASP.NET Core project itself, not under IIS Express</value>
+    <comment>Why a launch profile whose command is IISExpress cannot run here. Passenger starts IIS Express for web projects on .NET Framework alone.</comment>
   </data>
   <data name="IisProfile" xml:space="preserve">
     <value>an IIS profile runs under IIS on Windows, which Passenger does not drive</value>
@@ -2208,6 +2392,50 @@
     <value>package.json Script</value>
     <comment>Edit Configurations: a configuration's kind, in its Kind row.</comment>
   </data>
+  <data name="ShellKind" xml:space="preserve">
+    <value>Shell Command</value>
+    <comment>Edit Configurations: a configuration's kind, in its Kind row and Add New Configuration's menu: one that runs a shell script, a file or commands typed in place.</comment>
+  </data>
+  <data name="ShellRunsLabel" xml:space="preserve">
+    <value>Runs</value>
+    <comment>Edit Configurations: a shell command's row's label, before its choice of a script file or commands typed here.</comment>
+  </data>
+  <data name="ShellRunsFile" xml:space="preserve">
+    <value>A script file</value>
+    <comment>Edit Configurations: a choice of what a shell command runs.</comment>
+  </data>
+  <data name="ShellRunsTyped" xml:space="preserve">
+    <value>Commands typed here</value>
+    <comment>Edit Configurations: a choice of what a shell command runs: the lines in the Commands box.</comment>
+  </data>
+  <data name="ScriptFileLabel" xml:space="preserve">
+    <value>Script file</value>
+    <comment>Edit Configurations: a shell command's row's label: the script file it runs.</comment>
+  </data>
+  <data name="CommandsLabel" xml:space="preserve">
+    <value>Commands</value>
+    <comment>Edit Configurations: a shell command's row's label: the commands typed in place, a line each.</comment>
+  </data>
+  <data name="CommandsPlaceholder" xml:space="preserve">
+    <value>One command a line, as in a terminal</value>
+    <comment>Edit Configurations: what a shell command's Commands box says while empty.</comment>
+  </data>
+  <data name="ShellLabel" xml:space="preserve">
+    <value>Shell</value>
+    <comment>Edit Configurations: a shell command's row's label: the shell that runs its script.</comment>
+  </data>
+  <data name="ShellOfScript" xml:space="preserve">
+    <value>The one the script names, else {shell}</value>
+    <comment>Edit Configurations: what a shell command's Shell box says while empty, for a script file: the program its first line (#!) or its extension names. {shell} the shell taken where neither does, as sh or powershell.exe.</comment>
+  </data>
+  <data name="ShellArgumentsPlaceholder" xml:space="preserve">
+    <value>Given to the script</value>
+    <comment>Edit Configurations: what a shell command's Program arguments box says while empty.</comment>
+  </data>
+  <data name="ShellDirectoryPlaceholder" xml:space="preserve">
+    <value>The open folder</value>
+    <comment>Edit Configurations: what a shell command's Working directory box says while empty.</comment>
+  </data>
   <data name="SeveralPartsKind" xml:space="preserve">
     <value>Several Parts</value>
     <comment>Edit Configurations: a run of several parts together, as its Kind row and Add New Configuration's menu name it.</comment>
@@ -2292,6 +2520,10 @@
     <value>{name} has no project to run</value>
     <comment>Why a configuration is refused: Edit Configurations' Apply or OK, Save as Launch Profile.</comment>
   </data>
+  <data name="NoShellCommandToRun" xml:space="preserve">
+    <value>{name} has no script file and no commands to run</value>
+    <comment>Why a shell command configuration is refused by Edit Configurations' Apply or OK.</comment>
+  </data>
   <data name="LinksUnavailableAppHost" xml:space="preserve">
     <value>{name} links an AppHost that is not available in this solution</value>
     <comment>Edit Configurations: why Apply or OK is refused.</comment>
@@ -2344,9 +2576,21 @@
     <value>No other AppHosts in this solution</value>
     <comment>Edit Configurations: what Linked Aspire apps says with no AppHost to link.</comment>
   </data>
+  <data name="StartsFramework" xml:space="preserve">
+    <value>Starts {configuration} ({framework})</value>
+    <comment>A second line of the tip of the toolbar's Run, Debug and Profile, where the project targets several frameworks: the run configuration a press starts, and the target framework it runs on (net9.0).</comment>
+  </data>
+  <data name="NamesItsFramework" xml:space="preserve">
+    <value>{configuration} still runs {framework}, which its run configuration names</value>
+    <comment>The status bar, once another target framework is chosen for the project: the run configuration chosen ({configuration}) names a framework of its own ({framework}, as net10.0), which Run and Debug go on starting. A click opens Edit Configurations.</comment>
+  </data>
   <data name="DefaultFramework" xml:space="preserve">
     <value>Default ({framework})</value>
-    <comment>Edit Configurations: the Target framework drop-down's first choice: the project's first framework.</comment>
+    <comment>Edit Configurations: the Target framework drop-down's first choice: the framework the project runs on where none is chosen.</comment>
+  </data>
+  <data name="NetFrameworkLeftOut" xml:space="preserve">
+    <value>{frameworks} can't be chosen here: .NET Framework runs only on Windows.</value>
+    <comment>Edit Configurations, a sentence of the note under the fields on macOS and Linux: {frameworks} are the project's .NET Framework targets (net48, or net472 and net48) the Target framework drop-down leaves out.</comment>
   </data>
   <data name="FrameworkDefault" xml:space="preserve">
     <value>Default</value>
@@ -2396,6 +2640,10 @@
     <value>It cannot run here: {why}.</value>
     <comment>Edit Configurations: a configuration's note: why it cannot run on this machine.</comment>
   </data>
+  <data name="RunsWithoutProfileSentence" xml:space="preserve">
+    <value>It runs without its launch profile: {why}.</value>
+    <comment>Edit Configurations: a configuration's note: the launch profile it names cannot run here, so it runs its project without it.</comment>
+  </data>
   <data name="Sentences" xml:space="preserve">
     <value>{first} {then}</value>
     <comment>Two sentences one after the other: a configuration's note.</comment>
@@ -2418,15 +2666,15 @@
   </data>
   <data name="RunningRow" xml:space="preserve">
     <value>{name} (running)</value>
-    <comment>Edit Configurations: a configuration's row while a run of it is up.</comment>
+    <comment>A run configuration in every list of them (the toolbar's, Choose and Run, Run Anything, Edit Configurations) while a run of it is up.</comment>
   </data>
   <data name="PausedRow" xml:space="preserve">
     <value>{name} (paused)</value>
-    <comment>The toolbar's run configuration: its name while the debugger holds its program at a stop.</comment>
+    <comment>A run configuration in every list of them while the debugger holds its program at a stop.</comment>
   </data>
   <data name="AppsRunningRow" xml:space="preserve">
     <value>{name} ({count, plural, one {# app running} other {# apps running}})</value>
-    <comment>Edit Configurations: an AppHost's configuration's row while several of the AppHosts it starts run.</comment>
+    <comment>An AppHost's run configuration in every list of them while several of the AppHosts it starts run: {name} its name, {count} how many run.</comment>
   </data>
   <data name="ChangedRowTip" xml:space="preserve">
     <value>{name} is changed here from what its {source, select, launchProfile {launch profile} composeProject {Docker Compose project} composeFile {compose file} dockerfile {Dockerfile} packageJson {package.json} other {project}} gives</value>
@@ -2490,6 +2738,10 @@
   </data>
   <data name="ShareRunsScript" xml:space="preserve">
     <value>{name} runs a package.json script: a launch profile saved here runs a .NET project</value>
+    <comment>Why Save as Launch Profile cannot save a configuration.</comment>
+  </data>
+  <data name="ShareRunsShell" xml:space="preserve">
+    <value>{name} runs a shell command: a launch profile saved here runs a .NET project</value>
     <comment>Why Save as Launch Profile cannot save a configuration.</comment>
   </data>
   <data name="ProjectOfNotLoaded" xml:space="preserve">
@@ -2706,7 +2958,7 @@
   </data>
   <data name="PublishDidNotLoad" xml:space="preserve">
     <value>{project} did not load: {why}</value>
-    <comment>Why Publish is greyed for a project: MSBuild could not load it, with its words.</comment>
+    <comment>Why Publish is greyed for a project, what its row in the Explorer says under the pointer, and the NuGet window beside it: MSBuild could not load it, with its words.</comment>
   </data>
   <data name="PublishStillRead" xml:space="preserve">
     <value>{project} is still being read</value>
@@ -2808,6 +3060,10 @@
     <value>Its build turns startup hooks off (StartupHookSupport), so the inspector that puts it on Avalonia's headless platform cannot go in</value>
     <comment>Why an Avalonia app cannot start where nobody sees it: its build turned .NET's startup hooks off.</comment>
   </data>
+  <data name="BuiltWithoutHooks" xml:space="preserve">
+    <value>{without, select, browser {Hot Reload: the browser is not kept up: } frames {The windows of failing tests are not drawn: } other {Passenger cannot look into it as it runs: }}{program}'s build turns .NET's startup hooks off, as PublishAot and PublishTrimmed do. StartupHookSupport set to true in its project, for Debug alone if you like, lets Passenger in.</value>
+    <comment>What a program ({program}) goes without because its own build turned off what Passenger comes in by; {without} is what is missing: browser, a web app's pages kept up with its edits (a Debug console's line); frames, pictures of a failing test's windows (the Build console's line, {program} the test project's); other, the Live Visual Tree and what else looks into a running app (that window's text, {program} the app). PublishAot, PublishTrimmed and StartupHookSupport are project properties; Debug is the build configuration.</comment>
+  </data>
   <data name="WatchStartsUninspected" xml:space="preserve">
     <value>dotnet watch starts it without the inspector that puts it on Avalonia's headless platform, which a run without Hot Reload gives it</value>
     <comment>Why an Avalonia app run with Hot Reload cannot start where nobody sees it: dotnet watch starts it past Passenger's inspector.</comment>
@@ -2900,6 +3156,10 @@
     <value>The program was still running after {limit}, so Passenger ended it</value>
     <comment>A Run or Debug console's line where a program asked to end, by Stop or by a restart, had not shut down in the time it is given: {limit} is that time (35 s).</comment>
   </data>
+  <data name="LeftRunning" xml:space="preserve">
+    <value>Started by the program and still running: {programs}</value>
+    <comment>A line of a Run, Debug or terminal console once its program has ended by itself, naming the programs it had started that go on running, which Passenger ends no more: {programs} lists them, each with its process's number (notepad.exe (process 4321)).</comment>
+  </data>
   <data name="ProcessFinished" xml:space="preserve">
     <value>Process finished with {code}.</value>
     <comment>A Run, Build or Debug console's last line once its program ended, {code} its exit code as the system writes it.</comment>
@@ -2956,10 +3216,6 @@
     <value>restarted from its window</value>
     <comment>Why a service of a run is restarted, as its console says after its name: the person restarted it from the Aspire or Containers window.</comment>
   </data>
-  <data name="ConfigurationAppsRunning" xml:space="preserve">
-    <value>{name} ({count, plural, one {# app running} other {# apps running}})</value>
-    <comment>A run configuration's name on the toolbar while several AppHosts of it run: {name} its name, {count} how many run.</comment>
-  </data>
   <data name="RunService" xml:space="preserve">
     <value>Run</value>
     <comment>A choice in the drop-down of what a run's .NET service does (Edit Configurations' services table): run its project.</comment>
@@ -2979,5 +3235,233 @@
   <data name="NoServiceProject" xml:space="preserve">
     <value>None: as Compose says</value>
     <comment>The first choice of a Compose service's project drop-down (Edit Configurations' services table): no project of the solution, the service run as its Compose file says.</comment>
+  </data>
+  <data name="ExportWithUnity" xml:space="preserve">
+    <value>Export {name} with Unity</value>
+    <comment>The Unity Export dialog's heading: {name} the Unity project's name.</comment>
+  </data>
+  <data name="ScenesLabel" xml:space="preserve">
+    <value>Scenes</value>
+    <comment>The Unity Export dialog's label of the scenes the player is built of, in their order.</comment>
+  </data>
+  <data name="DevelopmentBuild" xml:space="preserve">
+    <value>Development build</value>
+    <comment>The Unity Export dialog's check box for a development build, as Unity's Build Profiles call it: a player with its debugging on.</comment>
+  </data>
+  <data name="RunsElsewhere" xml:space="preserve">
+    <value>{platform}'s player runs on another system</value>
+    <comment>Why the Unity Export dialog's Run once built is greyed: {platform} the platform chosen, as Unity names it (Windows).</comment>
+  </data>
+  <data name="ChooseScene" xml:space="preserve">
+    <value>Choose a scene to build</value>
+    <comment>Why the Unity Export dialog's Export is greyed: no scene is checked.</comment>
+  </data>
+  <data name="ReadingUnityPlatforms" xml:space="preserve">
+    <value>Reading the platforms Unity builds…</value>
+    <comment>The Unity Export dialog while it reads the editor's build support.</comment>
+  </data>
+  <data name="UnityBuildsPlayer" xml:space="preserve">
+    <value>Unity {version} builds {platform}'s player on .NET (CoreCLR)</value>
+    <comment>The Unity Export dialog's note under its platform: {version} the editor's version, {platform} the platform chosen, as Unity names it.</comment>
+  </data>
+  <data name="GiveExportFolder" xml:space="preserve">
+    <value>Give the folder to export to</value>
+    <comment>Why the Unity Export dialog's Export is greyed: its output folder is empty.</comment>
+  </data>
+  <data name="OnceBuiltLabel" xml:space="preserve">
+    <value>Once built</value>
+    <comment>The Unity Export dialog's label of what starts once the player is built: nothing, Run or Debug.</comment>
+  </data>
+  <data name="OnceNothing" xml:space="preserve">
+    <value>Nothing</value>
+    <comment>The Unity Export dialog's choice of starting nothing once the player is built.</comment>
+  </data>
+  <data name="OnceRun" xml:space="preserve">
+    <value>Run</value>
+    <comment>The Unity Export dialog's choice of running the player once it is built, as the project's Unity Player configuration runs it.</comment>
+  </data>
+  <data name="OnceDebug" xml:space="preserve">
+    <value>Debug</value>
+    <comment>The Unity Export dialog's choice of debugging the player once it is built, as the project's Unity Player configuration debugs it.</comment>
+  </data>
+  <data name="DebugNeedsDevelopment" xml:space="preserve">
+    <value>Debug takes a development build: check Development build</value>
+    <comment>Why the Unity Export dialog's Export is greyed: Debug is chosen once built and Development build is not checked; Development build is the check box's words.</comment>
+  </data>
+  <data name="ServedWithoutIisExpress" xml:space="preserve">
+    <value>IIS Express isn't installed, so Passenger serves {name} itself. HTTPS, Windows sign-in, modules and handlers named in system.webServer, OWIN and SignalR need IIS Express.</value>
+    <comment>Said in the console as an ASP.NET app on .NET Framework starts. IIS Express is Microsoft's program; system.webServer is a section of a Web.config file; OWIN and SignalR are names.</comment>
+  </data>
+  <data name="NoWebConfig" xml:space="preserve">
+    <value>{folder} has no Web.config with ASP.NET's settings</value>
+    <comment>Why a web site of no project file cannot run, after its name and "cannot run:"; {folder} is its folder. Web.config is a file's name.</comment>
+  </data>
+  <data name="PortTakenBy" xml:space="preserve">
+    <value>port {port}, which its address names, is taken by {program} (process {id})</value>
+    <comment>Why an ASP.NET app cannot run, after its name and "cannot run:"; {program} is a program's file name (node.exe).</comment>
+  </data>
+  <data name="PortTakenBySite" xml:space="preserve">
+    <value>another site already answers at port {port}, which its address names: one IIS Express or IIS serves</value>
+    <comment>Why an ASP.NET app cannot run, after its name and "cannot run:". IIS and IIS Express are Microsoft's programs.</comment>
+  </data>
+  <data name="IisExpressOfOtherBits" xml:space="preserve">
+    <value>{name} asks for the {asked}-bit IIS Express, and only the {bits}-bit one is installed: it runs in that.</value>
+    <comment>Said in the console as an ASP.NET app starts; {asked} and {bits} are 32 or 64.</comment>
+  </data>
+  <data name="HttpsUnanswered" xml:space="preserve">
+    <value>HTTPS doesn't answer at port {port}: Windows has no working certificate for it.</value>
+    <comment>Said in the console as an ASP.NET app starts whose settings name an HTTPS port.</comment>
+  </data>
+  <data name="HttpsUnansweredOpensHttp" xml:space="preserve">
+    <value>HTTPS doesn't answer at port {port}: Windows has no working certificate for it. The app is at {address} instead.</value>
+    <comment>Said in the console as an ASP.NET app starts whose own address is an HTTPS one; {address} is its HTTP address, which the browser opens.</comment>
+  </data>
+  <data name="WebSiteKind" xml:space="preserve">
+    <value>ASP.NET Web Site</value>
+    <comment>Edit Configurations: the kind of a configuration of a folder of ASP.NET pages that has no project file.</comment>
+  </data>
+  <data name="ForServedApp" xml:space="preserve">
+    <value>Generated for the ASP.NET app {project}</value>
+    <comment>Edit Configurations: where a generated configuration comes from, in its note; {project} is a project's or a web site's name.</comment>
+  </data>
+  <data name="ServedProgramPlaceholder" xml:space="preserve">
+    <value>IIS Express, else Passenger's own host</value>
+    <comment>Edit Configurations: what the Exe path box of an ASP.NET app on .NET Framework says while empty. IIS Express is Microsoft's program.</comment>
+  </data>
+  <data name="ServedArgumentsPlaceholder" xml:space="preserve">
+    <value>IIS Express's own, as /trace:error</value>
+    <comment>Edit Configurations: what the Program arguments box of an ASP.NET app on .NET Framework says while empty; /trace:error is kept as written.</comment>
+  </data>
+  <data name="PublishHoldsSources" xml:space="preserve">
+    <value>{name} can't be published to {folder}: that folder holds {held}, and publishing would write over its files. Choose another folder</value>
+    <comment>A publish refused before anything is written: the folder chosen holds a project or the solution ({held}, a file name).</comment>
+  </data>
+  <data name="PublishClears" xml:space="preserve">
+    <value>What an earlier publish put there and this one doesn't is deleted. Anything else there stays.</value>
+    <comment>Under the publish dialog's folder, where the profile asks for existing files to be deleted (DeleteExistingFiles).</comment>
+  </data>
+  <data name="PublishedBeforeDeleted" xml:space="preserve">
+    <value>{count, plural, one {Deleted {files}, which an earlier publish put there} other {Deleted {count} files an earlier publish put there: {files}}}</value>
+    <comment>In the Build window after a publish: files of an earlier publish that are published no more; {files} names a few.</comment>
+  </data>
+  <data name="PublishedOthersStay" xml:space="preserve">
+    <value>{folder} holds files no publish of this project put there, or that were changed since: they stay</value>
+    <comment>In the Build window after a publish whose profile asks for existing files to be deleted.</comment>
+  </data>
+  <data name="PublishedBeforeKept" xml:space="preserve">
+    <value>What an earlier publish left could not be looked through: {why}</value>
+    <comment>In the Build window after a publish: files of an earlier one may still be there; {why} the system's reason.</comment>
+  </data>
+  <data name="ClickOnceTarget" xml:space="preserve">
+    <value>ClickOnce</value>
+    <comment>The publish dialog's target for an older .NET Framework project: an app people install by ClickOnce, Windows' own installer of .NET Framework apps. A name, not translated.</comment>
+  </data>
+  <data name="ClickOnceOnWindows" xml:space="preserve">
+    <value>ClickOnce is made on Windows: publish it there</value>
+    <comment>Why ClickOnce is greyed or refused off Windows.</comment>
+  </data>
+  <data name="ClickOnceVersionLabel" xml:space="preserve">
+    <value>Version</value>
+    <comment>The publish dialog's label of the version ClickOnce installs an app as.</comment>
+  </data>
+  <data name="ClickOnceVersionRefused" xml:space="preserve">
+    <value>ClickOnce's version is four numbers up to 65535, as in 1.0.0.1</value>
+    <comment>Why the publish dialog can't publish: the version typed is none ClickOnce takes.</comment>
+  </data>
+  <data name="CertificateLabel" xml:space="preserve">
+    <value>Certificate</value>
+    <comment>The publish dialog's label of the certificate file that signs what ClickOnce installs.</comment>
+  </data>
+  <data name="CertificatePlaceholder" xml:space="preserve">
+    <value>A .pfx file</value>
+    <comment>In the publish dialog's empty Certificate field.</comment>
+  </data>
+  <data name="CertificateFileSaid" xml:space="preserve">
+    <value>This certificate signs what is installed. If it has a password, Publish asks for it.</value>
+    <comment>Under the publish dialog's Certificate field, a file named in it. Publish is the button's name.</comment>
+  </data>
+  <data name="CertificateInWindows" xml:space="preserve">
+    <value>The project names a certificate in Windows by its thumbprint, {thumbprint}. A .pfx file chosen here signs in its place.</value>
+    <comment>Under the publish dialog's empty Certificate field, where the project names a certificate in the person's Windows store by its thumbprint.</comment>
+  </data>
+  <data name="CertificateWanted" xml:space="preserve">
+    <value>ClickOnce installs what a certificate signs, and the project names none</value>
+    <comment>Under the publish dialog's empty Certificate field.</comment>
+  </data>
+  <data name="ClickOnceNeedsCertificate" xml:space="preserve">
+    <value>Choose the certificate (.pfx) that signs it</value>
+    <comment>Why the publish dialog can't publish by ClickOnce yet.</comment>
+  </data>
+  <data name="CertificateToSignWith" xml:space="preserve">
+    <value>Certificate to sign with</value>
+    <comment>The title of the panel that picks a certificate file for ClickOnce.</comment>
+  </data>
+  <data name="CertificateFiles" xml:space="preserve">
+    <value>Certificates</value>
+    <comment>The kind of file (.pfx, .p12) the panel that picks a certificate shows.</comment>
+  </data>
+  <data name="ClickOnceInstalls" xml:space="preserve">
+    <value>People install it, and later a higher version of it, by opening its .application file there. No setup.exe is made.</value>
+    <comment>Under the publish dialog's folder for ClickOnce. .application and setup.exe are file names.</comment>
+  </data>
+  <data name="ClickOnceUnsigned" xml:space="preserve">
+    <value>{name} has no certificate to sign it for ClickOnce: choose one in {publish}</value>
+    <comment>A ClickOnce publish refused: neither the project nor its profile names a certificate. {publish} is the action's title.</comment>
+  </data>
+  <data name="ClickOnceKeyGone" xml:space="preserve">
+    <value>{name} can't be signed for ClickOnce: {file} isn't there. Choose its certificate in {publish}</value>
+    <comment>A ClickOnce publish refused: the certificate file ({file}, a path) is missing. {publish} is the action's title.</comment>
+  </data>
+  <data name="AskingSigningPassword" xml:space="preserve">
+    <value>Waiting for the password of {file}</value>
+    <comment>The status bar while the password of a certificate file is asked for.</comment>
+  </data>
+  <data name="SigningPasswordNotGiven" xml:space="preserve">
+    <value>Not published: the password of {file} wasn't given</value>
+    <comment>A ClickOnce publish the person canceled at the question for its certificate's password.</comment>
+  </data>
+  <data name="SigningPasswordTitle" xml:space="preserve">
+    <value>Password of {file}</value>
+    <comment>The title of the question for a certificate file's password.</comment>
+  </data>
+  <data name="SigningPasswordAsked" xml:space="preserve">
+    <value>Publishing {name} signs it with {file}, which opens with its password.</value>
+    <comment>The question for a certificate file's password.</comment>
+  </data>
+  <data name="SigningPasswordLabel" xml:space="preserve">
+    <value>Password</value>
+    <comment>The label of a certificate file's password.</comment>
+  </data>
+  <data name="SigningPasswordWrong" xml:space="preserve">
+    <value>{file} doesn't open with this password</value>
+    <comment>Under the question for a certificate file's password.</comment>
+  </data>
+  <data name="KeepSigningPassword" xml:space="preserve">
+    <value>Keep it in the system's credential store</value>
+    <comment>A checkbox in the question for a certificate file's password: the store is Windows' Credential Manager.</comment>
+  </data>
+  <data name="SigningPasswordForNow" xml:space="preserve">
+    <value>It is asked for again once you open this folder anew: this system has no credential store Passenger reaches.</value>
+    <comment>Under the password in that question, where it can't be kept: Passenger remembers it only while the folder stays open.</comment>
+  </data>
+  <data name="BuildPasswordAsked" xml:space="preserve">
+    <value>Building {name} signs it with {file}, which opens with its password.</value>
+    <comment>The question for a certificate file's password as a project is built: the file gives its assembly the strong name.</comment>
+  </data>
+  <data name="BuildPasswordNotGiven" xml:space="preserve">
+    <value>Not built: the password of {file} wasn't given</value>
+    <comment>A build the person canceled at the question for the password of the certificate that signs it.</comment>
+  </data>
+  <data name="BuildSignedButton" xml:space="preserve">
+    <value>Build</value>
+    <comment>The button of that question, which goes on with the build. A verb.</comment>
+  </data>
+  <data name="ClickOnceVersionThere" xml:space="preserve">
+    <value>Version {version} is published there already: apps installed from it won't update until a higher one is</value>
+    <comment>Under the publish dialog's folder for ClickOnce, and in the Build window as the publish begins: {version} is four numbers, as 1.0.0.3.</comment>
+  </data>
+  <data name="ClickOnceCountNotKept" xml:space="preserve">
+    <value>The profile could not be given its next version number, {number, number}: {why}</value>
+    <comment>In the Build window once an app is published by ClickOnce: its version counts by itself, one higher after each publish, and the profile's file could not be written.</comment>
   </data>
 </root>

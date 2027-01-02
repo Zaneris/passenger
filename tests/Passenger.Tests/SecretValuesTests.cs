@@ -1,4 +1,5 @@
 using Passenger.App.Containers;
+using Passenger.App.Database;
 using Passenger.App.Endpoints;
 
 namespace Passenger.Tests;
@@ -19,7 +20,7 @@ public sealed class SecretValuesTests
         foreach ((string found, string password) in (ReadOnlySpan<(string, string)>)[("postgres://shop:Url5ecret@db/shop", "Url5ecret"),
             ("redis://Lone5ecret@cache:6379", "Lone5ecret"), ("Server=db;Database=shop;User Id=sa;Password=Kv5ecret", "Kv5ecret"), ("cache:6379,password=Cfg5ecret", "Cfg5ecret")])
         {
-            Passenger.App.Database.DatabaseKinds.MarkFound(found);
+            DatabaseKinds.MarkFound(found);
             string said = ContainerSecrets.InSaid($"retrying the shop's database with {password} in a moment");
             Assert.True(!said.Contains(password, StringComparison.Ordinal), $"The password of {found}, found, shows in what a program says: {said}");
         }
@@ -86,5 +87,33 @@ public sealed class SecretValuesTests
 
         static string Parameters(string listed, string sql) =>
             CommandParameters.Of($"Executed DbCommand (1ms) [Parameters=[{listed}], CommandType='Text', CommandTimeout='30']\n{sql}");
+    }
+
+    /// <summary>A password written inside a connection's address is kept apart from what a file holds of it, and comes back where it was.</summary>
+    internal void A_password_inside_an_address_is_kept_apart_and_put_back()
+    {
+        Cases.Each(
+            ((DatabaseKind Kind, string Key, string Address)[])
+            [
+                (DatabaseKind.Redis, "Configuration", "redis://s3cret@cache:6379"),
+                (DatabaseKind.Redis, "Configuration", "rediss://:s3cret@cache:6379/2"),
+                (DatabaseKind.Redis, "Configuration", "redis://app:s3cret@cache"),
+                (DatabaseKind.Redis, "Configuration", "cache:6379,password=s3cret"),
+                (DatabaseKind.MongoDb, "Uri", "mongodb://app:s3cret@db/shop"),
+            ],
+            row =>
+            {
+                (DatabaseKind kind, string key, string address) = row;
+                string whole = DatabaseKinds.With(string.Empty, key, address);
+                (string kept, string secret) = KeptConnection.Split(kind, whole);
+                Assert.DoesNotContain("s3cret", kept, StringComparison.Ordinal);
+                Assert.Contains("s3cret", secret, StringComparison.Ordinal);
+                Assert.Equal(address, DatabaseKinds.Value(KeptConnection.Joined(kind, kept, secret), key));
+                Assert.True(KeptConnection.Split(kind, kept).Secret.Length == 0, "What is left without its password is taken for a password once it is kept again");
+            });
+
+        // What an earlier Passenger kept of a Redis address, its user with no colon, still takes its password.
+        string before = DatabaseKinds.With(string.Empty, "Configuration", "redis://app@cache");
+        Assert.Equal("redis://app:s3cret@cache", DatabaseKinds.Value(KeptConnection.Joined(DatabaseKind.Redis, before, "configuration password=s3cret"), "Configuration"));
     }
 }

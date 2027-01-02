@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Diagnostics;
 using System.Globalization;
 using System.Net;
@@ -17,6 +18,20 @@ public readonly record struct LongWait(string Asked, string Conversation, bool T
 /// what has waited and how long (<see cref="Asked"/>), what shows the server working (<see cref="Working"/>), and where the
 /// conversation stood; <see cref="Over"/> once it answers its check again, <see cref="Asked"/> then saying after how long.</summary>
 public readonly record struct BusySpell(string Asked, string Working, string Conversation, bool Over);
+
+/// <summary>How a server that loads its own projects said one's load stands, and why it failed where it did, in its words.</summary>
+public sealed record ServerProjectLoad(ServerProjectState State, string? Why)
+{
+    /// <summary>The files it compiles, once loaded; none said of one still loading, or that failed.</summary>
+    public IReadOnlySet<string> Files { get; init; } = FrozenSet<string>.Empty;
+}
+
+public enum ServerProjectState
+{
+    Loading,
+    Loaded,
+    Failed,
+}
 
 /// <summary>A language server process and the JSON-RPC connection to it over its standard input and
 /// output, or over TCP on a loopback port (Godot's, in its editor: one Passenger started, or the person's own). Requests and notifications go out typed, and each failure of the server's comes back as a
@@ -178,6 +193,8 @@ public sealed class LanguageServer : IAsyncDisposable
         Live[this] = 0;
         rpc.Disconnected += (_, e) =>
         {
+            gone.Cancel();
+            RestoreEnded();
             if (!disposing)
             {
                 // Noted before it is told, so a handler added meanwhile hears it or finds it in Ended.
@@ -263,6 +280,35 @@ public sealed class LanguageServer : IAsyncDisposable
     /// started for (<see cref="LspMethods.GodotChangeWorkspace"/>: a Godot editor open on another project); else null.</summary>
     public string? OtherFolder { get; private set; }
 
+    /// <summary>Each project a server that loads its own projects said it loads (F#'s, <see cref="LspMethods.FSharpNotifyWorkspace"/>),
+    /// by its file, as it last said: still loading, loaded, or failed with why.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, ServerProjectLoad> loadsSaid = new(PathNames.Comparer);
+
+    /// <summary>How the server last said a project's load stands (<see cref="loadsSaid"/>); null where it has said nothing
+    /// of the project. Any thread.</summary>
+    public ServerProjectLoad? ProjectLoadOf(string project) => loadsSaid.GetValueOrDefault(project);
+
+    /// <summary>Whether the server has said it is through loading the projects it finds, none of them loading again since. Any thread.</summary>
+    public bool OwnProjectsLoaded { get; private set; }
+
+    /// <summary>Whether a project the server loaded compiles a file, by its canonical path, which it then checks; null while
+    /// that is not known: projects still loading, or one that failed with the file under its folder. Any thread.</summary>
+    public bool? Compiles(string path) => loadsSaid.Values.Any(load => load.Files.Contains(path)) ? true
+        : !OwnProjectsLoaded || loadsSaid.Any(said => said.Value.State == ServerProjectState.Failed && PathNames.IsUnder(path, Path.GetDirectoryName(said.Key)!)) ? null
+        : false;
+
+    /// <summary>The server said a project's load moved on (<see cref="ProjectLoadOf"/>), or that all are through
+    /// (<see cref="OwnProjectsLoaded"/>); raised on any thread.</summary>
+    public event EventHandler? ProjectLoadsChanged;
+
+    /// <summary>A project's load as the server said it, from its file on.</summary>
+    private void ProjectLoadSaid(string project, ServerProjectLoad load)
+    {
+        loadsSaid[PathNames.Canonical(project)] = load;
+        OwnProjectsLoaded &= load.State != ServerProjectState.Loading;
+        ProjectLoadsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     /// <summary>A message the server logged (<c>window/logMessage</c>), every one of which is in its own log too; raised on
     /// any thread.</summary>
     public event EventHandler<LogMessageParams>? Logged;
@@ -338,8 +384,76 @@ public sealed class LanguageServer : IAsyncDisposable
 
     private int projectLoads;
 
-    /// <summary>Where Passenger's project loader in the server gets the projects' design-time builds it asks for.</summary>
-    public IProjectFeed? Feed { get; set; }
+    /// <summary>Where Passenger's project loader in the server gets the projects' design-time builds it asks for. A restore
+    /// under way as another client takes the server up has its turn there from then on.</summary>
+    public IProjectFeed? Feed
+    {
+        get => Volatile.Read(ref feed);
+        set
+        {
+            Volatile.Write(ref feed, value);
+            if (value is not null && Volatile.Read(ref restore) is { Turn: null } begun)
+            {
+                UnawaitedWork.Observe(TakeTurnAsync(begun, value));
+            }
+        }
+    }
+
+    private IProjectFeed? feed;
+
+    /// <summary>The restore the server asked for last, until it has ended; its turn once its client has given it one.</summary>
+    private sealed record RestoreBegun(int Number)
+    {
+        public IDisposable? Turn;
+    }
+
+    private RestoreBegun? restore;
+
+    /// <summary>The server's turn at restoring, waited for: it restores one after another, so that it asks says that the last
+    /// has ended.</summary>
+    private async Task RestoreAsync(int number)
+    {
+        RestoreBegun begun = new(number);
+        LetGoOfRestore(Interlocked.Exchange(ref restore, begun));
+        if (Feed is { } from)
+        {
+            await TakeTurnAsync(begun, from).ConfigureAwait(false);
+        }
+    }
+
+    private async Task TakeTurnAsync(RestoreBegun begun, IProjectFeed from)
+    {
+        IDisposable? mine = await from.RestoresAsync(gone.Token).ConfigureAwait(false);
+        // Another feed's turn given first is kept; one that comes once the restore has ended is nobody's.
+        if (mine is not null && Interlocked.CompareExchange(ref begun.Turn, mine, null) is not null)
+        {
+            mine.Dispose();
+        }
+        if (Volatile.Read(ref restore) != begun)
+        {
+            LetGoOfRestore(begun);
+        }
+    }
+
+    private static void LetGoOfRestore(RestoreBegun? ended)
+    {
+        if (ended is not null)
+        {
+            Interlocked.Exchange(ref ended.Turn, null)?.Dispose();
+        }
+    }
+
+    /// <summary>A restore has ended (the one numbered so; whichever it is once the server has).</summary>
+    private void RestoreEnded(int? number = null)
+    {
+        if (Volatile.Read(ref restore) is { } begun && (number is null || number == begun.Number))
+        {
+            LetGoOfRestore(Interlocked.Exchange(ref restore, null));
+        }
+    }
+
+    /// <summary>Cancelled once the server is gone, which takes no turn any more.</summary>
+    private readonly CancellationTokenSource gone = new();
 
     /// <summary>The words the server logs its loads in, as Passenger's loader in it says them; null for a server without it.</summary>
     public LoaderWords? LoaderWords
@@ -376,6 +490,10 @@ public sealed class LanguageServer : IAsyncDisposable
     /// <summary>A document's diagnostics, as a server that pushes them sends them (<c>textDocument/publishDiagnostics</c>:
     /// TypeScript's); raised on any thread.</summary>
     public event EventHandler<PublishDiagnosticsParams>? DiagnosticsPublished;
+
+    /// <summary>The server is done with a version of a document, its diagnostics all pushed
+    /// (<see cref="PushPace.SaysWhenDone"/>); raised on any thread, after the pushes that came before.</summary>
+    public event EventHandler<VersionedTextDocumentIdentifier>? DocumentAnalyzed;
 
     /// <summary>A message of the server's own beyond the protocol (ESLint's <c>eslint/status</c>, <c>eslint/noLibrary</c>,
     /// <c>eslint/noConfig</c>, <c>eslint/probeFailed</c>, <c>eslint/openDoc</c>): a request among them is answered at once
@@ -1198,7 +1316,11 @@ public sealed class LanguageServer : IAsyncDisposable
     /// <summary>Sends a notification whose parameters are made and written off the caller's thread (a document's whole text
     /// as it opens), in its place among the sends all the same: whatever is sent after it, from any thread, goes after it.
     /// Dropped as <see cref="Notify"/> drops one the server can no longer take.</summary>
-    internal void NotifyApart(string method, Func<object> parameters)
+    internal void NotifyApart(string method, Func<object> parameters) =>
+        TakeTurn(method, () => NotifyOrDropAsync(method, parameters(), ownTurn: true));
+
+    /// <summary>Makes a send of a notification's in its turn, off the caller's thread, the turn over once it ends.</summary>
+    private void TakeTurn(string method, Func<Task> send)
     {
         Changing(method);
         Task sent;
@@ -1208,10 +1330,61 @@ public sealed class LanguageServer : IAsyncDisposable
             turn = sent = BackgroundWork.Run(async () =>
             {
                 await before.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-                await NotifyOrDropAsync(method, parameters(), ownTurn: true).ConfigureAwait(false);
+                await send().ConfigureAwait(false);
             });
         }
         UnawaitedWork.Observe(sent);
+    }
+
+    /// <summary>How long a document's save or close sent alone waits for the server's word on what came before it, and what
+    /// follows it for its word on it: longer than it takes to begin on a message, not on a whole check of a long file.</summary>
+    private static readonly TimeSpan AloneWithin = TimeSpan.FromMilliseconds(250);
+
+    /// <summary>The version of each document the server last said it is done with (<see cref="DocumentAnalyzed"/>), by its path.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> doneWith = new(PathNames.Comparer);
+
+    /// <summary>Whether the server last said it is done with this version of a document.</summary>
+    internal bool IsDoneWith(string uri, int version) => doneWith.TryGetValue(DocumentUris.ToPath(uri), out int done) && done == version;
+
+    /// <summary>Sends a document's save or close alone: once the server is done with its version last sent, and with what is sent
+    /// after waiting until it is done with this too, each for <see cref="AloneWithin"/> at most. A server that takes messages
+    /// sent together in any order (F#'s) else puts back the text a save or a close found over a change that came with it.</summary>
+    internal void NotifyAlone(string method, object parameters, string uri, int version) => TakeTurn(method, async () =>
+    {
+        string path = DocumentUris.ToPath(uri);
+        await DoneAsync(path, version, null).ConfigureAwait(false);
+        await DoneAsync(path, null, () => NotifyOrDropAsync(method, parameters, ownTurn: true)).ConfigureAwait(false);
+    });
+
+    /// <summary>Waits until the server is done with a version of a document, or, with none given, makes a send and waits for its
+    /// next word on the document whatever its version; <see cref="AloneWithin"/> at most.</summary>
+    private async Task DoneAsync(string path, int? version, Func<Task>? send)
+    {
+        TaskCompletionSource said = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        void Said(object? sender, VersionedTextDocumentIdentifier done)
+        {
+            if ((version is null || done.Version == version) && PathNames.Same(DocumentUris.ToPath(done.Uri), path))
+            {
+                said.TrySetResult();
+            }
+        }
+        DocumentAnalyzed += Said;
+        try
+        {
+            if (send is not null)
+            {
+                await send().ConfigureAwait(false);
+            }
+            // One being ended is waited on for nothing, so a folder closes at once however many files were open.
+            if (!disposing && (version is null || !doneWith.TryGetValue(path, out int done) || done != version))
+            {
+                await Task.WhenAny(said.Task, Task.Delay(Waits.Of(AloneWithin))).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            DocumentAnalyzed -= Said;
+        }
     }
 
     /// <summary>A request made in its turn (<see cref="InTurn"/>): its own task, once it is made.</summary>
@@ -1402,6 +1575,15 @@ public sealed class LanguageServer : IAsyncDisposable
         : sent ? $"sent messages in the last {Durations.Said(over)}"
         : owed is not null ? $"waits on Passenger's answer to its {owed}"
         : null;
+
+    /// <summary>Whether the server did nothing over the stretch from now (<see cref="Working"/>), once it has passed.</summary>
+    internal async Task<bool> RestsAsync(TimeSpan over)
+    {
+        long since = Stopwatch.GetTimestamp();
+        TimeSpan used = ProcessorTime();
+        await Task.Delay(over).ConfigureAwait(false);
+        return Working(ProcessorTime() - used, Stopwatch.GetElapsedTime(since), messages.LastHeard > since, null) is null;
+    }
 
     private async Task AnswerAsync()
     {
@@ -1853,6 +2035,49 @@ public sealed class LanguageServer : IAsyncDisposable
             }
         }
 
+        /// <summary>F#'s word of a project's load, its content JSON written as text: a project loading, loaded with the files
+        /// it compiles, or one it could not load with why, and that it is through them all; anything else passed over.</summary>
+        [JsonRpcMethod(LspMethods.FSharpNotifyWorkspace)]
+        public void FSharpNotifyWorkspace(JsonElement said)
+        {
+            if (Owner is not { } owner || JsonMembers.ObjectIn(JsonMembers.Text(said, "content") ?? string.Empty) is not { } content)
+            {
+                return;
+            }
+            JsonElement? data = JsonMembers.Object(content, "Data");
+            switch (JsonMembers.Text(content, "Kind"))
+            {
+                case "projectLoading" when JsonMembers.Text(data, "Project") is { } project:
+                    owner.ProjectLoadSaid(project, new ServerProjectLoad(ServerProjectState.Loading, null));
+                    break;
+                case "project" when JsonMembers.Text(data, "Project") is { } project:
+                    owner.ProjectLoadSaid(project, new ServerProjectLoad(ServerProjectState.Loaded, null)
+                    {
+                        Files = JsonMembers.Items(data, "Files").Select(file => file.GetString()).OfType<string>().Select(FoundPaths.Canonical).ToFrozenSet(PathNames.Comparer),
+                    });
+                    break;
+                case "workspaceLoad" when JsonMembers.Text(data, "Status") == "finished":
+                    owner.OwnProjectsLoaded = true;
+                    owner.ProjectLoadsChanged?.Invoke(owner, EventArgs.Empty);
+                    break;
+                case "error" when JsonMembers.Text(JsonMembers.Object(data, "AdditionalData"), "Project") is { } project:
+                    owner.ProjectLoadSaid(project, new ServerProjectLoad(ServerProjectState.Failed, JsonMembers.Text(data, "Message")));
+                    break;
+            }
+        }
+
+        /// <summary>F#'s word that it is done with a version of a document.</summary>
+        [JsonRpcMethod(LspMethods.FSharpDocumentAnalyzed)]
+        public void FSharpDocumentAnalyzed(JsonElement said)
+        {
+            if (Owner is { } owner && JsonMembers.Object(said, "textDocument") is { } document && JsonMembers.Text(document, "uri") is { } uri
+                && JsonMembers.Number(document, "version") is { } version)
+            {
+                owner.doneWith[DocumentUris.ToPath(uri)] = version;
+                owner.DocumentAnalyzed?.Invoke(owner, new VersionedTextDocumentIdentifier(uri, version));
+            }
+        }
+
         [JsonRpcMethod(LspMethods.LogMessage)]
         public void LogMessage(LogMessageParams message) => Heard(message, shown: false);
 
@@ -2124,6 +2349,21 @@ public sealed class LanguageServer : IAsyncDisposable
             owner.ProjectGiven?.Invoke(owner, new ProjectGiven(asked.Path, at, fed.Changed.Count > 0, fed.Info.Infos));
             return fed.Info;
         }
+
+        /// <summary>The server is to restore, once nothing of the client's restores the same projects.</summary>
+        [JsonRpcMethod(Roslyn.Extension.ProjectMethods.Restore)]
+        public async Task<Roslyn.Extension.RestoreTurn> Restore(Roslyn.Extension.ServerRestore asked)
+        {
+            if (Owner is not { } owner)
+            {
+                return new Roslyn.Extension.RestoreTurn(null, [], null);
+            }
+            await owner.RestoreAsync(asked.Number).ConfigureAwait(false);
+            return owner.Feed is { } feed ? await feed.RestoredByAsync(asked.Due ?? []).ConfigureAwait(false) : new Roslyn.Extension.RestoreTurn(null, [], null);
+        }
+
+        [JsonRpcMethod(Roslyn.Extension.ProjectMethods.RestoreEnded)]
+        public void RestoreEnded(Roslyn.Extension.ServerRestore ended) => Owner?.RestoreEnded(ended.Number);
 
         [JsonRpcMethod(LspMethods.SemanticTokensRefresh)]
         public object? RefreshTokens(JsonElement? request = null)

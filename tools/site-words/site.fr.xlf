@@ -167,14 +167,14 @@
         <target state="translated" state-qualifier="leveraged-mt">Télécharger</target>
         <note>index: a 11 (and 10 more pages)</note>
       </trans-unit>
-      <trans-unit id="a26684e95f66">
-        <source>New in 0.5.14</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nouveau dans la 0.5.14</target>
+      <trans-unit id="d74730ec5b7b">
+        <source>New in 0.5.10</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nouveau dans la 0.5.10</target>
         <note>index: span 1</note>
       </trans-unit>
-      <trans-unit id="8fd2909dc903">
-        <source>A security release: update if you open folders or clone repositories that other people made, on Windows above all</source>
-        <target state="translated" state-qualifier="leveraged-mt">Une version de sécurité : faites la mise à jour si vous ouvrez des dossiers ou clonez des dépôts créés par d’autres, surtout sous Windows</target>
+      <trans-unit id="778817e77157">
+        <source>Wide database results no longer freeze the window, and your code stays put after Go to Declaration</source>
+        <target state="translated" state-qualifier="leveraged-mt">Les résultats de base de données très larges ne bloquent plus la fenêtre, et votre code reste en place après Atteindre la déclaration</target>
         <note>index: span 2</note>
       </trans-unit>
       <trans-unit id="135e912e8905">
@@ -1592,9 +1592,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Est-il prêt pour le travail quotidien ?</target>
         <note>index: summary 2</note>
       </trans-unit>
-      <trans-unit id="2da6ac1253a3">
-        <source>Passenger is young (0.5.14), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger est jeune (0.5.14), et son propre développement passe par lui tous les jours : les agents de codage qui en écrivent une grande partie travaillent via son serveur MCP. Ses tests pilotent l’IDE entier, une fenêtre avec de vraies touches et de vrais clics, sous macOS, Windows et Linux, et une version ne sort qu’une fois ses tests essentiels réussis sur les trois. Les notes de chaque version disent ce qu’elle fait et ses limites connues, pour que vous puissiez juger pour vos propres projets.</target>
+      <trans-unit id="69366b2432a8">
+        <source>Passenger is young (0.5.10), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger est jeune (0.5.10), et son propre développement passe par lui tous les jours : les agents de codage qui en écrivent une grande partie travaillent via son serveur MCP. Ses tests pilotent l’IDE entier, une fenêtre avec de vraies touches et de vrais clics, sous macOS, Windows et Linux, et une version ne sort qu’une fois ses tests essentiels réussis sur les trois. Les notes de chaque version disent ce qu’elle fait et ses limites connues, pour que vous puissiez juger pour vos propres projets.</target>
         <note>index: p 121</note>
       </trans-unit>
       <trans-unit id="6707ed22cdf8">
@@ -1642,9 +1642,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Puis-je l’utiliser avec un lecteur d’écran ?</target>
         <note>index: summary 7</note>
       </trans-unit>
-      <trans-unit id="e22431bbcd6a">
-        <source>Yes, on Windows and macOS: Narrator, NVDA, JAWS and VoiceOver read the code editor and the terminal by character, word and line, and hear completion, status messages and the trees. On Linux, Orca reads little of Passenger so far. &lt;a href="/accessibility"&gt;What each system gets&lt;/a&gt;, and what isn't there yet.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Oui, sous Windows et macOS : le Narrateur, NVDA, JAWS et VoiceOver lisent l’éditeur de code et le terminal par caractère, mot et ligne, et annoncent la complétion, les messages d’état et les arborescences. Sous Linux, Orca ne lit pour l’instant que peu de choses de Passenger. &lt;a href="/accessibility"&gt;Ce que reçoit chaque système&lt;/a&gt;, et ce qui manque encore.</target>
+      <trans-unit id="5de67c944aec">
+        <source>Yes, on Windows and macOS: Narrator, NVDA, JAWS and VoiceOver read the code editor and the terminal by character, word and line, and hear completion, status messages and the trees. On Linux, Orca reads the code editor, the terminal and dialogs, not menus and completion yet. &lt;a href="/accessibility"&gt;What each system gets&lt;/a&gt;, and what isn't there yet.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Oui, sous Windows et macOS : le Narrateur, NVDA, JAWS et VoiceOver lisent l’éditeur de code et le terminal par caractère, mot et ligne, et annoncent la complétion, les messages d’état et les arborescences. Sous Linux, Orca lit l’éditeur de code, le terminal et les boîtes de dialogue, pas encore les menus ni la complétion. &lt;a href="/accessibility"&gt;Ce que reçoit chaque système&lt;/a&gt;, et ce qui manque encore.</target>
         <note>index: p 126</note>
       </trans-unit>
       <trans-unit id="fbd45fb333a7">
@@ -1822,9 +1822,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger avec un lecteur d’écran : l’accessibilité dans un IDE C# gratuit</target>
         <note>accessibility: title 1</note>
       </trans-unit>
-      <trans-unit id="b766ec5147fe">
-        <source>What Passenger, a free C# and .NET IDE, gives you with VoiceOver, Narrator, NVDA or JAWS, from the keyboard, and at readable contrast: system by system.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ce que Passenger, un IDE C# et .NET gratuit, vous offre avec VoiceOver, le Narrateur, NVDA ou JAWS, au clavier et avec un contraste lisible : système par système.</target>
+      <trans-unit id="61e35245e1b6">
+        <source>What Passenger, a free C# and .NET IDE, gives you with VoiceOver, Narrator, NVDA, JAWS or Orca, from the keyboard, and at readable contrast: system by system.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ce que Passenger, un IDE C# et .NET gratuit, vous offre avec VoiceOver, le Narrateur, NVDA, JAWS ou Orca, au clavier et avec un contraste lisible : système par système.</target>
         <note>accessibility: meta description 1</note>
       </trans-unit>
       <trans-unit id="9046da16aea9">
@@ -1857,9 +1857,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Un IDE C# que votre lecteur d’écran sait lire</target>
         <note>accessibility: h1 1</note>
       </trans-unit>
-      <trans-unit id="44cb40a0a414">
-        <source>On Windows and macOS, a screen reader reads Passenger's code editor and terminal as it reads a text field, hears what Passenger tells you, and finds its way round the window from the keyboard. This page says what each system gets today, and what isn't there yet.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sous Windows et macOS, un lecteur d’écran lit l’éditeur de code et le terminal de Passenger comme un champ de texte, annonce ce que Passenger vous dit et se repère dans la fenêtre au clavier. Cette page dit ce que reçoit chaque système aujourd’hui, et ce qui manque encore.</target>
+      <trans-unit id="af8061b1c4ce">
+        <source>A screen reader reads Passenger's code editor and terminal as it reads a text field, hears what Passenger tells you, and finds its way round the window from the keyboard. This page says what each system gets today, and what isn't there yet.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Un lecteur d’écran lit l’éditeur de code et le terminal de Passenger comme un champ de texte, annonce ce que Passenger vous dit et se repère dans la fenêtre au clavier. Cette page dit ce que reçoit chaque système aujourd’hui, et ce qui manque encore.</target>
         <note>accessibility: p 2</note>
       </trans-unit>
       <trans-unit id="6a4b5ee11d67">
@@ -1877,9 +1877,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Votre lecteur d’écran, système par système</target>
         <note>accessibility: h2 1</note>
       </trans-unit>
-      <trans-unit id="ac1b0078f754">
-        <source>Passenger draws its own editor and terminal, so on Windows and macOS it gives the screen reader their text itself, through the system's own accessibility interfaces.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger dessine lui-même son éditeur et son terminal ; sous Windows et macOS, il fournit donc lui-même leur texte au lecteur d’écran, via les interfaces d’accessibilité du système.</target>
+      <trans-unit id="c3d5d39f5214">
+        <source>Passenger draws its own editor and terminal, so it gives each system's screen reader their text itself, through the system's own accessibility interfaces.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger dessine lui-même son éditeur et son terminal ; il fournit donc lui-même leur texte au lecteur d’écran de chaque système, via les interfaces d’accessibilité du système.</target>
         <note>accessibility: p 3</note>
       </trans-unit>
       <trans-unit id="ef1c2e430e26">
@@ -1907,19 +1907,19 @@
         <target state="translated" state-qualifier="leveraged-mt">L’éditeur de code et le terminal sont lus comme une zone de texte du système : par caractère, mot et ligne, en suivant et en annonçant la sélection, en parcourant n’importe quelle ligne, et en annonçant ce que chaque touche a saisi ou supprimé et où le curseur est allé.</target>
         <note>accessibility: p 6</note>
       </trans-unit>
-      <trans-unit id="4ce6e420c624">
-        <source>Linux: Orca, very little so far</source>
-        <target state="translated" state-qualifier="leveraged-mt">Linux : Orca, très peu pour l’instant</target>
+      <trans-unit id="543a6fa81bc1">
+        <source>Linux: Orca, all but menus and completion</source>
+        <target state="translated" state-qualifier="leveraged-mt">Linux : Orca, tout sauf les menus et la complétion</target>
         <note>accessibility: h3 3</note>
       </trans-unit>
-      <trans-unit id="03d4a0b7780e">
-        <source>Tried with Orca 50.2 on Ubuntu 26.04, Orca reads the Explorer's tree, each row with its level and whether it is open, and in the code editor the line the caret is on as you come to it and as you type.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Essayé avec Orca 50.2 sur Ubuntu 26.04 : Orca lit l’arborescence de l’Explorateur, chaque ligne avec son niveau et si elle est ouverte, et, dans l’éditeur de code, la ligne où se trouve le curseur quand vous y arrivez et quand vous tapez.</target>
+      <trans-unit id="8a3e478618ad">
+        <source>Heard with Orca 50.2 on Ubuntu 26.04: the code editor by character, word and line, with what you select, type and delete; the terminal, what you type and what comes out; the Explorer's tree; and a dialog's fields and buttons as you go through them with Tab.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Entendu avec Orca 50.2 sur Ubuntu 26.04 : l’éditeur de code par caractère, mot et ligne, avec ce que vous sélectionnez, tapez et supprimez ; le terminal, ce que vous tapez et ce qui s’affiche ; l’arborescence de l’Explorateur ; et les champs et boutons d’une boîte de dialogue quand vous les parcourez avec Tab.</target>
         <note>accessibility: p 8</note>
       </trans-unit>
-      <trans-unit id="8861027e27bd">
-        <source>Moving the caret is silent, and so are menus, the completion list, the controls of a dialog and what the terminal prints. With a screen reader on Linux, Passenger can't really be used yet. We are &lt;a href="https://github.com/Zaneris/passenger/issues/3764"&gt;working on it&lt;/a&gt;.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Déplacer le curseur ne dit rien, pas plus que les menus, la liste de complétion, les contrôles d’une boîte de dialogue et ce qu’affiche le terminal. Avec un lecteur d’écran sous Linux, Passenger n’est pas encore vraiment utilisable. Nous &lt;a href="https://github.com/Zaneris/passenger/issues/3764"&gt;y travaillons&lt;/a&gt;.</target>
+      <trans-unit id="8056cf369dbf">
+        <source>Menus and the completion list are silent still.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Les menus et la liste de complétion restent encore muets.</target>
         <note>accessibility: p 9</note>
       </trans-unit>
       <trans-unit id="d66999e5d92b">
@@ -2157,14 +2157,14 @@
         <target state="translated" state-qualifier="leveraged-mt">Pas encore là</target>
         <note>accessibility: h2 5</note>
       </trans-unit>
-      <trans-unit id="6576a06b59de">
-        <source>What a screen reader user still meets in 0.5.14. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ce qu’un utilisateur de lecteur d’écran rencontre encore dans la 0.5.14. Si autre chose vous gêne, &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;ouvrez une issue&lt;/a&gt; en nommant votre système et votre lecteur d’écran.</target>
+      <trans-unit id="1588bdb977ce">
+        <source>What a screen reader user still meets in 0.5.10. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ce qu’un utilisateur de lecteur d’écran rencontre encore dans la 0.5.10. Si autre chose vous gêne, &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;ouvrez une issue&lt;/a&gt; en nommant votre système et votre lecteur d’écran.</target>
         <note>accessibility: p 13</note>
       </trans-unit>
-      <trans-unit id="2ab6db00b57e">
-        <source>&lt;strong&gt;On Linux&lt;/strong&gt;, nearly all of what is heard on Windows and macOS: the moving caret, menus, completion, dialogs and the terminal are silent.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Sous Linux&lt;/strong&gt;, presque tout ce qui s’entend sous Windows et macOS : les déplacements du curseur, les menus, la complétion, les boîtes de dialogue et le terminal restent muets.</target>
+      <trans-unit id="3dfdb58a799d">
+        <source>&lt;strong&gt;On Linux&lt;/strong&gt;, menus and the completion list, and hearing what Passenger tells you for certain.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Sous Linux&lt;/strong&gt;, les menus et la liste de complétion, et l’annonce certaine de ce que Passenger vous dit.</target>
         <note>accessibility: li 1</note>
       </trans-unit>
       <trans-unit id="03966e94f03d">
@@ -2987,9 +2987,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Le Pont BDD, ce sont les outils de base de données de Passenger : connectez-vous aux bases que vous utilisez, dans le cloud aussi, parcourez leurs schémas, écrivez du SQL avec une complétion issue de la base en direct, et lisez et modifiez leurs données, sans second outil ni seconde licence. Il trouve les connexions que votre application utilise déjà. Gratuit et open source, sous Windows, macOS et Linux.</target>
         <note>databases: p 2</note>
       </trans-unit>
-      <trans-unit id="46df59ddddf3">
-        <source>What's new in 0.5.14</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nouveautés de la 0.5.14</target>
+      <trans-unit id="2d2948321d75">
+        <source>What's new in 0.5.13</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">Nouveautés de la 0.5.10</target>
         <note>databases: a 9</note>
       </trans-unit>
       <trans-unit id="1d2353ad4e50">
@@ -4352,9 +4352,9 @@
         <target state="translated" state-qualifier="leveraged-mt">La barre d’outils est la barre de titre de la fenêtre, comme sous Windows et macOS, avec les boutons de la fenêtre à sa droite. Pour avoir à la place la barre de titre de votre gestionnaire de fenêtres, désactivez Paramètres | Apparence | Disposition | Fusionner le menu principal et la barre de titre. Sous WSL et avec les gestionnaires de fenêtres en mosaïque, celle du gestionnaire de fenêtres reste.</target>
         <note>linux: p 8</note>
       </trans-unit>
-      <trans-unit id="66120aa7f3c8">
-        <source>With a screen reader, Passenger can't really be used on Linux yet: Orca reads little of it so far. &lt;a href="/accessibility"&gt;Accessibility&lt;/a&gt; says what each system's screen reader gets.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Avec un lecteur d’écran, Passenger n’est pas encore vraiment utilisable sous Linux : Orca n’en lit pour l’instant que peu de choses. &lt;a href="/accessibility"&gt;Accessibilité&lt;/a&gt; dit ce que reçoit le lecteur d’écran de chaque système.</target>
+      <trans-unit id="198f1070134b">
+        <source>With Orca, Passenger reads the code editor, the terminal and dialogs; menus and the completion list are silent still. &lt;a href="/accessibility"&gt;Accessibility&lt;/a&gt; says what each system's screen reader gets.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Avec Orca, Passenger lit l’éditeur de code, le terminal et les boîtes de dialogue ; les menus et la liste de complétion restent encore muets. &lt;a href="/accessibility"&gt;Accessibilité&lt;/a&gt; dit ce que reçoit le lecteur d’écran de chaque système.</target>
         <note>linux: p 9</note>
       </trans-unit>
       <trans-unit id="0b5260e1b405">

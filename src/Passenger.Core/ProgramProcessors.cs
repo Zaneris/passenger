@@ -1,5 +1,10 @@
 using System.Buffers.Binary;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 using System.Runtime.InteropServices;
+using System.Xml;
+using System.Xml.Linq;
+using PeMachine = System.Reflection.PortableExecutable.Machine;
 
 namespace Passenger.Core;
 
@@ -56,6 +61,109 @@ public static class ProgramProcessors
             };
         }
         return [];
+    }
+
+    /// <summary>The processor a Windows program at a path runs as on a Windows of <paramref name="system"/>'s processor
+    /// (<see cref="RunsAs(Stream, Architecture)"/>); null where it cannot be read.</summary>
+    public static Architecture? RunsAs(string path, Architecture system)
+    {
+        try
+        {
+            using FileStream program = File.OpenRead(path);
+            return RunsAs(program, system);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The processor a Windows program runs as on a Windows of <paramref name="system"/>'s processor: a native one as
+    /// its machine; a .NET Framework one, which Windows starts by its own header, as the machine it is built for, as x86 where
+    /// it requires or prefers 32 bits, else as the system's own, but on Arm64 as x64 unless its manifest names arm64 among the
+    /// processors it supports. Null for a file that is no Windows program.</summary>
+    public static Architecture? RunsAs(Stream program, Architecture system)
+    {
+        if (Of(program) is [var native])
+        {
+            return native;
+        }
+        program.Position = 0;
+        try
+        {
+            using PEReader read = new(program, PEStreamOptions.LeaveOpen);
+            if (read.PEHeaders.CorHeader is not { } managed)
+            {
+                return null;
+            }
+            bool anyProcessor = (managed.Flags & (CorFlags.ILOnly | CorFlags.Requires32Bit)) == CorFlags.ILOnly;
+            return read.PEHeaders.CoffHeader.Machine switch
+            {
+                PeMachine.Amd64 => Architecture.X64,
+                PeMachine.Arm64 => Architecture.Arm64,
+                PeMachine.I386 when !anyProcessor => Architecture.X86,
+                PeMachine.I386 => system is Architecture.Arm64 && !SupportsArm64(read) ? Architecture.X64 : system,
+                _ => null,
+            };
+        }
+        catch (BadImageFormatException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The type of a program's manifest among its Windows resources (RT_MANIFEST).</summary>
+    private const int ManifestResource = 24;
+
+    /// <summary>Whether a program's own manifest names arm64 among its supportedArchitectures.</summary>
+    private static bool SupportsArm64(PEReader program)
+    {
+        if (program.PEHeaders.PEHeader?.ResourceTableDirectory is not { Size: > 0 } resources || Manifest(program, resources.RelativeVirtualAddress) is not { } manifest)
+        {
+            return false;
+        }
+        try
+        {
+            using MemoryStream text = new(manifest);
+            return XDocument.Load(text).Descendants().Any(element => element.Name.LocalName == "supportedArchitectures"
+                && element.Value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Contains("arm64", StringComparer.OrdinalIgnoreCase));
+        }
+        catch (XmlException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>The bytes of a program's manifest: the resource directory's entry of its type, then the first of its names and
+    /// of that one's languages; null where it holds none.</summary>
+    private static byte[]? Manifest(PEReader program, int resources)
+    {
+        if (Below(0, ManifestResource) is not { } names || Below(names, null) is not { } languages || Below(languages, null) is not { } found)
+        {
+            return null;
+        }
+        BlobReader entry = program.GetSectionData(resources + found).GetReader();
+        int address = entry.ReadInt32();
+        BlobReader manifest = program.GetSectionData(address).GetReader(0, entry.ReadInt32());
+        return manifest.ReadBytes(manifest.Length);
+
+        // A directory's header ends in its counts of named and numbered entries, each entry an id and an offset whose top bit marks a directory.
+        int? Below(int directory, int? id)
+        {
+            BlobReader reader = program.GetSectionData(resources + directory).GetReader();
+            reader.Offset = 12;
+            int entries = reader.ReadUInt16() + reader.ReadUInt16();
+            for (int i = 0; i < entries; i++)
+            {
+                int named = reader.ReadInt32();
+                int offset = reader.ReadInt32() & int.MaxValue;
+                if (id is null || named == id)
+                {
+                    return offset;
+                }
+            }
+            return null;
+        }
     }
 
     /// <summary>A Mach-O CPU type's processor: x86-64 or arm64 (each the 64-bit flag over its family), or i386.</summary>

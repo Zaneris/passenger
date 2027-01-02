@@ -34,7 +34,9 @@ internal static class DiagnosticMarks
         {
             return null;
         }
-        Marker marker = Editor.Marker.Coded(range, k, diagnostic.Code, diagnostic.Message) with { Worded = diagnostic.Worded };
+        // A server's own words flow across the lines it broke a sentence at; Passenger's own are worded already.
+        Marker marker = Editor.Marker.Coded(range, k, diagnostic.Code, diagnostic.Worded is null ? MessageFlow.Of(diagnostic.Message) : diagnostic.Message)
+            with { Worded = diagnostic.Worded };
         bool unusedLocal = !diagnostic.CodeIsNumber && diagnostic.Code is { } code && RoslynNames.UnusedLocals.Contains(code);
         return (unnecessary && k is MarkerKind.Warning or MarkerKind.Info) || (unusedLocal && k is not MarkerKind.Unnecessary) ? marker with { Faded = true } : marker;
     }

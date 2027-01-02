@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Passenger.Core;
 using Passenger.Languages.CSharp;
+using Passenger.Workspace.WinForms;
 
 namespace Passenger.Languages.WinForms;
 
@@ -25,6 +26,25 @@ public sealed record DesignerSource(string? Namespace, IReadOnlyList<string> Usi
     IReadOnlyList<DesignerStatement> Statements)
 {
     public DesignerLayout Layout { get; init; } = DesignerLayout.None;
+
+    /// <summary>Whether it is Visual Basic's.</summary>
+    public bool IsBasic { get; init; }
+
+    public DesignerLanguage Language => IsBasic ? DesignerLanguage.VisualBasic : DesignerLanguage.CSharp;
+
+    /// <summary>The design's model of it.</summary>
+    public FormModel Model() => Written(Statements);
+
+    /// <summary>The events the class's own methods say they handle (<see cref="DesignerLanguage.Handled"/>) of what it makes, each named as it names
+    /// the component.</summary>
+    public IReadOnlyList<FormHandled> Known(IReadOnlyList<FormHandled> handled)
+    {
+        IReadOnlyList<string> made = handled.Count == 0 ? [] : Model().Components;
+        return [.. handled.Select(h => made.FirstOrDefault(c => c.Equals(h.Component, StringComparison.OrdinalIgnoreCase)) is { } own ? h with { Component = own } : null).OfType<FormHandled>()];
+    }
+
+    /// <summary>The model of its class made of other statements, written as its file is.</summary>
+    public FormModel Written(IReadOnlyList<DesignerStatement> statements) => new(statements, Fields, Layout.Qualified, IsBasic);
 
     /// <summary>Where a field is made; the method's name for the class's root (an empty field); null for a field it does not make.</summary>
     public int? MadeAt(string field) => field.Length == 0 ? Method
@@ -64,7 +84,10 @@ public static partial class DesignerCode
                 continue;
             }
             List<FieldDeclarationSyntax> declared = [.. type.Members.OfType<FieldDeclarationSyntax>()];
-            List<DesignerField> fields = [.. declared.SelectMany(f => f.Declaration.Variables.Select(v => new DesignerField(v.Identifier.ValueText, Written(f.Declaration.Type))))];
+            List<DesignerField> fields = [.. declared.SelectMany(f => f.Declaration.Variables.Select(v => new DesignerField(v.Identifier.ValueText, Written(f.Declaration.Type))
+            {
+                Modifiers = f.Modifiers.ToString(),
+            }))];
             HashSet<string> named = [.. fields.Select(f => f.Name)];
             IReadOnlyList<StatementSyntax> statements = method.Body?.Statements ?? [];
             string? section = null;
@@ -92,16 +115,17 @@ public static partial class DesignerCode
 
     /// <summary>What an edit of a designer file changed, class by class (<see cref="DesignerEdit"/>), from its text before to
     /// its text after; a class whose code it left as it was has none.</summary>
-    public static IReadOnlyList<DesignerEdit> Changed(string before, string after)
+    public static IReadOnlyList<DesignerEdit> Changed(string before, string after, DesignerLanguage? language = null)
     {
+        language ??= DesignerLanguage.CSharp;
         List<DesignerEdit> edits = [];
-        foreach (string designed in Designed(after))
+        foreach (string designed in language.Designed(after))
         {
-            if (Read(after, designed) is not { } now)
+            if (language.Read(after, designed) is not { } now)
             {
                 continue;
             }
-            DesignerSource? was = Read(before, designed);
+            DesignerSource? was = language.Read(before, designed);
             List<string> wasTexts = was is null ? [] : [.. was.Layout.Statements.Select(s => before[s.Start..s.End])];
             List<string> nowTexts = [.. now.Layout.Statements.Select(s => after[s.Start..s.End])];
             HashSet<string> written = [.. wasTexts];
@@ -161,6 +185,28 @@ public static partial class DesignerCode
         }
         return null;
     }
+
+    /// <summary>Where a file's text names a class it declares, by its full name; null where it declares none.</summary>
+    public static int? NameOf(string text, string fullName) =>
+        Classes((CompilationUnitSyntax)CSharpParsing.Parse(text).GetRoot()).FirstOrDefault(type => FullName(type) == fullName)?.Identifier.SpanStart;
+
+    /// <summary>The methods a file's declarations of a class declare that an event of a return type and parameters (as the
+    /// designer lists them, <c>object? sender, EventArgs e</c>) takes for its handler, in their order: each type the event's own
+    /// by its short name, or one every handler may take in its place (object, EventArgs).</summary>
+    public static IReadOnlyList<string> Handling(string text, string fullName, string returns, string parameters)
+    {
+        string[] given = [.. parameters.Split(", ", StringSplitOptions.RemoveEmptyEntries).Select(p => Short(p[..Math.Max(0, p.LastIndexOf(' '))]))];
+        return [.. Classes((CompilationUnitSyntax)CSharpParsing.Parse(text).GetRoot()).Where(type => FullName(type) == fullName).SelectMany(type => type.Members.OfType<MethodDeclarationSyntax>())
+            .Where(m => m.TypeParameterList is null && Short(m.ReturnType.ToString()) == Short(returns) && m.ParameterList.Parameters.Count == given.Length
+                && m.ParameterList.Parameters.Select((p, i) => Takes(Short(p.Type?.ToString() ?? string.Empty), given[i])).All(fits => fits))
+            .Select(m => m.Identifier.ValueText).Distinct(StringComparer.Ordinal)];
+
+        static string Short(string type) => type.TrimEnd('?') is var bare && bare.Contains('<') ? bare : bare[(bare.LastIndexOfAny(['.', ':']) + 1)..];
+    }
+
+    /// <summary>Whether a handler's parameter of a type takes what an event gives there, both by their short names.</summary>
+    internal static bool Takes(string taken, string given) =>
+        taken == given || taken is "object" or "Object" || taken == "EventArgs" && given.EndsWith("EventArgs", StringComparison.Ordinal);
 
     /// <summary>Where a file's text ends a class's last declaration there, by its full name: its closing brace's offset, and the
     /// indentation of its members (its first member's, else its brace's and four spaces); null where it declares none.</summary>
@@ -273,20 +319,21 @@ public static partial class DesignerCode
             case ExpressionStatementSyntax { Expression: InvocationExpressionSyntax { Expression: var called } invoked } when Path(called) is { } method:
                 return Of(DesignerAct.Call, method, fields, Start(called)) with { Arguments = [.. invoked.ArgumentList.Arguments.Select(a => Value(a.Expression))] };
             case ExpressionStatementSyntax { Expression: InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Expression: var on, Name: var name } } invoked }
-                when Inside(on) is CastExpressionSyntax { Expression: var cast } && Path(Inside(cast)) is { } target:
+                when Inside(on) is CastExpressionSyntax { Type: var via, Expression: var cast } && Path(Inside(cast)) is { } target:
                 // ((ISupportInitialize)(grid)).BeginInit(): the method of an interface the component implements.
                 return Of(DesignerAct.Call, [.. target, name.Identifier.ValueText], fields, Start(Inside(cast))) with
                 {
                     Arguments = [.. invoked.ArgumentList.Arguments.Select(a => Value(a.Expression))],
+                    Via = Written(via),
                 };
         }
         // A local the code declares (a resource manager, an item) is the designer's own: its name tells it from another, its value what it is.
         if (statement is LocalDeclarationStatementSyntax { Declaration: { Variables: [var local] } declared })
         {
-            DesignerValue? made = local.Initializer is { } given ? Value(given.Value) : null;
+            DesignerValue made = local.Initializer is { } given ? Value(given.Value) : new DesignerValue(DesignerValueKinds.Declared);
             return new DesignerStatement(DesignerAct.Other, local.Identifier.ValueText, null, statement.SpanStart)
             {
-                Value = made is { Kind: DesignerValueKinds.New, Type: null } ? made with { Type = Written(declared.Type) } : made,
+                Value = made is { Kind: DesignerValueKinds.New or DesignerValueKinds.Declared, Type: null } ? made with { Type = Written(declared.Type) } : made,
             };
         }
         return new DesignerStatement(DesignerAct.Other, string.Empty, null, statement.SpanStart)
@@ -315,7 +362,7 @@ public static partial class DesignerCode
         Unread = [.. code.DescendantTokens().Where(t => t.IsKind(SyntaxKind.IdentifierToken)).Select(t => t.ValueText).Distinct(StringComparer.Ordinal)],
     };
 
-    /// <summary>Whether a chain of names starts at <c>this</c>.</summary>
+    /// <summary>Whether a chain of member accesses starts at <c>this</c> (<c>this.button1.Text</c>).</summary>
     private static bool FromThis(ExpressionSyntax expression)
     {
         ExpressionSyntax at = expression;
@@ -337,6 +384,23 @@ public static partial class DesignerCode
         return at;
     }
 
+    /// <inheritdoc cref="DesignerLanguage.Texts"/>
+    public static IReadOnlyList<(int Start, int End)> Texts(string statements) =>
+        [.. DeepText.Read(statements.Length, () => SyntaxFactory.ParseTokens(statements).ToList()).Where(token => token.Text.Contains('\n')).Select(token => (token.SpanStart, token.Span.End))];
+
+    /// <summary>A text written as a sum of its parts, as .NET Framework's designer breaks a long one; null for any other sum.</summary>
+    private static string? Joined(ExpressionSyntax expression)
+    {
+        Stack<string> parts = new();
+        ExpressionSyntax at = expression;
+        while (at is BinaryExpressionSyntax { RawKind: (int)SyntaxKind.AddExpression, Right: LiteralExpressionSyntax { Token.Value: string part }, Left: var left })
+        {
+            parts.Push(part);
+            at = Inside(left);
+        }
+        return at is LiteralExpressionSyntax { Token.Value: string first } ? first + string.Concat(parts) : null;
+    }
+
     /// <summary>A value as the code writes it; one the designer does not write (a lambda, an initializer) is unread, its text kept.</summary>
     private static DesignerValue Value(ExpressionSyntax expression)
     {
@@ -344,7 +408,7 @@ public static partial class DesignerCode
         switch (at)
         {
             case LiteralExpressionSyntax literal:
-                return Literal(literal);
+                return Literal(literal.Token.Value);
             case ThisExpressionSyntax:
                 return new DesignerValue(DesignerValueKinds.Name) { Name = "this" };
             case IdentifierNameSyntax or MemberAccessExpressionSyntax or QualifiedNameSyntax or AliasQualifiedNameSyntax when Dotted(at) is { } name:
@@ -366,8 +430,15 @@ public static partial class DesignerCode
                 return made with { Type = made.Type ?? Written(cast.Type) };
             case CastExpressionSyntax cast:
                 return new DesignerValue(DesignerValueKinds.Cast) { Type = Written(cast.Type), Arguments = [Value(cast.Expression)] };
+            case BinaryExpressionSyntax { RawKind: (int)SyntaxKind.AddExpression } when Joined(at) is { } joined:
+                return Literal(joined);
             case BinaryExpressionSyntax { RawKind: (int)SyntaxKind.BitwiseOrExpression } ored:
                 return new DesignerValue(DesignerValueKinds.Or) { Arguments = [Value(ored.Left), Value(ored.Right)] };
+            case PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.UnaryMinusExpression, Operand: LiteralExpressionSyntax { Token.Value: uint and 2147483648 } }:
+                // int.MinValue, whose digits alone are a uint's.
+                return new DesignerValue(DesignerValueKinds.Literal) { Type = "int", Text = int.MinValue.ToString(CultureInfo.InvariantCulture) };
+            case PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.UnaryMinusExpression, Operand: LiteralExpressionSyntax { Token.Value: ulong and 9223372036854775808 } }:
+                return new DesignerValue(DesignerValueKinds.Literal) { Type = "long", Text = long.MinValue.ToString(CultureInfo.InvariantCulture) };
             case PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.UnaryMinusExpression } negated:
                 return new DesignerValue(DesignerValueKinds.Negate) { Arguments = [Value(negated.Operand)] };
             case PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.UnaryPlusExpression } plus:
@@ -375,14 +446,14 @@ public static partial class DesignerCode
             case TypeOfExpressionSyntax typed:
                 return new DesignerValue(DesignerValueKinds.TypeOf) { Type = Written(typed.Type) };
         }
-        return Unread(at) with { Text = at.ToString() };
+        return Unread(at) with { Text = LinesOfCode.Of(at, at.FirstAncestorOrSelf<StatementSyntax>()) };
     }
 
     private static IReadOnlyList<DesignerValue> Values(ArgumentListSyntax? arguments) => [.. (arguments?.Arguments ?? []).Select(a => Value(a.Expression))];
 
-    private static DesignerValue Literal(LiteralExpressionSyntax literal)
+    /// <summary>A literal of a value as the compiler reads it.</summary>
+    internal static DesignerValue Literal(object? value)
     {
-        object? value = literal.Token.Value;
         string type = value switch
         {
             null => "null",

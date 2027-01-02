@@ -1,0 +1,6 @@
+<Project>
+  <!-- In the place of Visual Studio's own, so that a SharePoint project is read and its code built. -->
+  <PropertyGroup>
+    <PassengerUnmade>a SharePoint project, of which its code alone is built: the package it is deployed by (.wsp) is left to Visual Studio's own tools</PassengerUnmade>
+  </PropertyGroup>
+</Project>

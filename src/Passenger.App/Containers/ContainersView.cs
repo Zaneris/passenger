@@ -35,7 +35,7 @@ public sealed record DotnetLookup(int Process, Profiler.ProfilePlace? Place, Wor
 /// the engine only while shown: its lists once, then again as the engine's events say something changed; a container's
 /// log and stats stream only while their tab is shown. On the frame of a run's windows (<see cref="RunWindowFrame"/>), its
 /// toolbar's buttons and its tabs run the window's actions.</summary>
-public sealed class ContainersView : DockPanel
+public sealed class ContainersView : DockPanel, IRunWindow
 {
     // The tabs' names are those every list of a run's services has, in its order (RunWindows.Tabs).
     private const string LogTab = RunWindows.LogTab;
@@ -87,23 +87,30 @@ public sealed class ContainersView : DockPanel
         Telemetry.LinkClicked += (_, link) => LinkClicked?.Invoke(this, link);
         Telemetry.ShownChanged += (_, _) => ShowChosen();
 
-        ToolFlow tools = RunWindowFrame.Tools();
-        // Its Refresh, then the service actions, then a container's own.
-        foreach ((string action, string icon) in (ReadOnlySpan<(string, string)>)[
-            (AppActions.ContainersRefresh, IconKeys.Rerun),
-            .. RunWindows.ServiceActions,
-            (AppActions.ContainerStart, IconKeys.Run),
-            (AppActions.ContainerStop, IconKeys.Stop),
-            (AppActions.ContainerRestart, IconKeys.Update),
-            (AppActions.ContainerPause, IconKeys.Pause),
-            (AppActions.ContainerRemove, IconKeys.Close),
-            (AppActions.ContainerShell, IconKeys.Terminal),
-            (AppActions.ContainerInspect, IconKeys.DocumentText),
-            (AppActions.ContainerPull, IconKeys.ArrowDown),
-            (AppActions.ContainerScale, IconKeys.Add),
-            (AppActions.ContainerPrune, IconKeys.Clear)])
+        ToolFlow bar = RunWindowFrame.Tools();
+        // Its Refresh, then a .NET service's actions, then a container's own; the rarer ones are in its row's menu and the Options.
+        foreach ((string Action, string Icon)[] group in ((string, string)[][])[
+            [(AppActions.ContainersRefresh, IconKeys.Rerun)],
+            [.. RunWindows.ServiceActions],
+            [
+                (AppActions.ContainerStart, IconKeys.Run),
+                (AppActions.ContainerStop, IconKeys.Stop),
+                (AppActions.ContainerRestart, IconKeys.Rerun),
+                (AppActions.ContainerPause, IconKeys.Pause),
+                (AppActions.ContainerShell, IconKeys.Terminal),
+                (AppActions.ContainerRemove, IconKeys.Close),
+            ]])
         {
-            tools.Children.Add(ToolButtons.Of(action, icon, parts.Title(action), Request));
+            if (bar.Children.Count > 0)
+            {
+                bar.Children.Add(ToolBars.Rule());
+            }
+            foreach ((string action, string icon) in group)
+            {
+                Button button = ToolButtons.Of(action, icon, parts.Title(action), Request);
+                tools.Add((button, action));
+                bar.Children.Add(button);
+            }
         }
 
         list = new TreeList
@@ -118,9 +125,10 @@ public sealed class ContainersView : DockPanel
             {
                 ShowChosen();
                 RowChosen?.Invoke(this, EventArgs.Empty);
+                ActionsChanged?.Invoke(this, EventArgs.Empty);
             }
         };
-        RunRows.Toggles<ContainerRow>(list, Toggle);
+        RunRows.Toggles<ContainerRow>(list, Toggle, new ListActs { Remove = () => Request(AppActions.ContainerRemove) });
         // The service actions first (greyed with why where it is no .NET service of the run under way), then the row's own.
         ListMenus.Attach(list, () => Chosen is not { Kind: not ContainerRowKind.Group } ? [] :
         [
@@ -141,7 +149,7 @@ public sealed class ContainersView : DockPanel
         empty = new EmptyState(ContainerWords.ReadingEngine);
         nothingChosen = new EmptyState(ContainerWords.ChooseToSeeLog);
 
-        tabs = RunWindowFrame.Build(this, tools, new Panel { Children = { list, empty } }, new Panel { Children = { detail, nothingChosen } }, Pages, PageAction,
+        tabs = RunWindowFrame.Build(this, bar, new Panel { Children = { list, empty } }, new Panel { Children = { detail, nothingChosen } }, Pages, PageAction,
             "containers", Request);
         ShowChosen();
     }
@@ -164,6 +172,14 @@ public sealed class ContainersView : DockPanel
         TelemetryTab => AppActions.ContainersTelemetry,
         _ => throw new ArgumentException("Unknown Containers tab.", nameof(name)),
     };
+
+    private readonly List<(Button Button, string Action)> tools = [];
+
+    /// <inheritdoc/>
+    public IReadOnlyList<(Button Button, string Action)> ToolbarActions => tools;
+
+    /// <inheritdoc/>
+    public event EventHandler? ActionsChanged;
 
     /// <summary>A person chose a row (a click, the keys), never the list read again.</summary>
     public event EventHandler? RowChosen;
@@ -218,6 +234,9 @@ public sealed class ContainersView : DockPanel
 
     /// <summary>What a .NET service's metrics say once a lookup found no program, <paramref name="why"/>, until the next.</summary>
     public static Words LookingAgain(Words why) => ContainerWords.LookingAgain(why);
+
+    /// <summary>The Compose project of the row chosen, its own or its container's; null for none.</summary>
+    public string? ChosenProject => Chosen is { } row ? row.Project?.Name ?? row.Container?.Project : null;
 
     /// <summary>The Telemetry tab's logs and traces, a log's trace and a span's logs the window's actions.</summary>
     public TelemetryView Telemetry { get; }
@@ -604,6 +623,7 @@ public sealed class ContainersView : DockPanel
         }
         empty.IsVisible = rows.Count == 0;
         ShowChosen();
+        ActionsChanged?.Invoke(this, EventArgs.Empty);
 
         void Group(string name, Words count, Action fill)
         {
@@ -677,7 +697,7 @@ public sealed class ContainersView : DockPanel
         tabs[LogTab].IsVisible = !image;
         tabs[StatsTab].IsVisible = !image;
         nothingChosen.Say(row is { LeftUnstarted: true } ? ContainerCommands.NotStarted(row) : ContainerWords.ChooseToSeeLog);
-        TelemetrySource? telemetry = (row?.Project?.Name ?? row?.Container?.Project) is { } project ? TelemetryOf?.Invoke(project) : null;
+        TelemetrySource? telemetry = ChosenProject is { } project ? TelemetryOf?.Invoke(project) : null;
         tabs[FilesTab].IsVisible = container;
         tabs[DetailsTab].IsVisible = detailed;
         tabs[TelemetryTab].IsVisible = telemetry is not null;
@@ -847,7 +867,7 @@ public sealed class ContainersView : DockPanel
             {
                 try
                 {
-                    Core.ChildResult result = await engine.RunAsync(words, ContainerEngine.AskLimit * 15, working.Stopping);
+                    Core.ChildResult result = await engine.RunAsync(words, ContainerCommands.LimitOf(action), working.Stopping);
                     return result.Succeeded ? null : Words.Verbatim(ContainerEngine.Said(result));
                 }
                 catch (OperationCanceledException)

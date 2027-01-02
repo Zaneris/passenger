@@ -204,6 +204,66 @@ public static class Wordings
     public static Wording MovedUseLeft(string type) =>
         Of($"a use of {type} in code made from this file, which Move to Namespace cannot change", nameof(MovedUseLeft), Text("type", type));
 
+    public static Wording ComponentMoveUnread(string type) =>
+        Of($"the uses of {type}, whose namespace could not be worked out", nameof(ComponentMoveUnread), Text("type", type));
+
+    public static Wording ImportLineLeft(string line, string fileName) =>
+        Of($"{fileName} gave it {line}, which goes over several lines and was not brought along", nameof(ImportLineLeft), Text("line", line), Text("fileName", fileName));
+
+    public static Wording PageGuardedThere(string line) =>
+        Of($"{line} was not brought along, as pages are protected there: who could open it before may not now", nameof(PageGuardedThere), Text("line", line));
+
+    public static Wording PageOpenThere(string line) =>
+        Of($"anybody can open it there: {line} of its new folder undoes every [Authorize]", nameof(PageOpenThere), Text("line", line));
+
+    public static Wording ImportGivesOther(string line, string other) =>
+        Of($"{line} was not brought along, as its new folder gives it {other}", nameof(ImportGivesOther), Text("line", line), Text("other", other));
+
+    public static Wording OwnGaveWay(string line, string other) =>
+        Of($"its own {line} was taken out, as its new folder gives it {other} and a class takes only one", nameof(OwnGaveWay), Text("line", line), Text("other", other));
+
+    public static Wording GivenTwice(string line) =>
+        Of($"it does not build there: its code-behind and its new folder both give it {line}, which a class takes only once", nameof(GivenTwice), Text("line", line));
+
+    public static Wording HelperLost(string helper) =>
+        Of($"its tags that {helper} ran for go to the browser as they are written", nameof(HelperLost), Text("helper", helper));
+
+    public static Wording HelpersPrefixed(string line) =>
+        Of($"its tag helpers do not run there: {line} of its new folder asks for a prefix its tags lack", nameof(HelpersPrefixed), Text("line", line));
+
+    public static Wording PageStartLost(string file) =>
+        Of($"{file} no longer runs before it, where its layout may be set", nameof(PageStartLost), Text("file", file));
+
+    public static Wording PageStartThere(string file) =>
+        Of($"{file} runs before it there and may set another layout", nameof(PageStartThere), Text("file", file));
+
+    public static Wording ConventionFollows(string call, string path) =>
+        Of($"{call} names {path} now", nameof(ConventionFollows), Text("call", call), Text("path", path));
+
+    public static Wording ConventionLost(string call, string file) =>
+        Of($"{call} in {file} protected it where it was and no longer does", nameof(ConventionLost), Text("call", call), Text("file", file));
+
+    public static Wording ConventionOpens(string call, string file) =>
+        Of($"{call} in {file} opens it to anybody there", nameof(ConventionOpens), Text("call", call), Text("file", file));
+
+    public static Wording ConventionClosed(string call, string file) =>
+        Of($"{call} in {file} opened it to anybody where it was and no longer does", nameof(ConventionClosed), Text("call", call), Text("file", file));
+
+    public static Wording ComponentOutOfReach(string type, string project, string user) =>
+        Of($"a use of {type}, which is in {project} now, and {user} does not reference it", nameof(ComponentOutOfReach), Text("type", type), Text("project", project), Text("user", user));
+
+    public static Wording ComponentCodeLeft(string type, string space) =>
+        Of($"the code of {type}, which goes in the namespace {space} beside other types", nameof(ComponentCodeLeft), Text("type", type), Text("space", space));
+
+    public static Wording CodeBehindWithoutPart(string type, string fileName) =>
+        Of($"{fileName} is there, but declares no partial class {type}", nameof(CodeBehindWithoutPart), Text("type", type), Text("fileName", fileName));
+
+    public static Wording CodeBehindStays(string fileName) =>
+        Of($"{fileName} holds what @code can't: a constructor, a modifier, a constraint, another type or a # directive outside the class", nameof(CodeBehindStays), Text("fileName", fileName));
+
+    public static Wording CodeNotMovedWhole(string fileName) =>
+        Of($"not all of the code in {fileName} would come along", nameof(CodeNotMovedWhole), Text("fileName", fileName));
+
     public static Wording FileExists(string type, string fileName) =>
         Of($"Unable to move {type} because a file with the name '{fileName}' already exists", nameof(FileExists), Text("type", type), Text("fileName", fileName));
 
@@ -497,6 +557,23 @@ public static class Wordings
         return Of($"Changing the signature of {what} '{member}' requires restarting the application: {file}:{line} still calls it as it was",
             nameof(SignatureNeedsRestart), Text("kind", what), Text("member", member), Text("file", file), Text("line", line));
     }
+
+    public static Wording OffWindowsNeedsRestart(string assembly) =>
+        Of($"Applying this edit requires restarting the application: its calls in {assembly} could not be made to work off Windows",
+            nameof(OffWindowsNeedsRestart), Text("assembly", assembly));
+
+    public static Wording RoslynFailedAtEdit =>
+        Of($"Applying this edit requires restarting the application: Roslyn failed as it compared it with the running code", nameof(RoslynFailedAtEdit));
+
+    // JsonFixes, EndpointJson and AotFixes: what a change offered in code that is to run trimmed or as native AOT is called.
+
+    public static Wording SourceGeneratedJson(string context) => Of($"Use source-generated JSON through {context}", nameof(SourceGeneratedJson), Text("context", context));
+
+    public static Wording EndpointJson(string context) => Of($"Give the endpoints' JSON types to {context}", nameof(EndpointJson), Text("context", context));
+
+    public static Wording AppBaseDirectory => Of("Use AppContext.BaseDirectory", nameof(AppBaseDirectory));
+
+    public static Wording ArrayByNew => Of("Make the array with new", nameof(ArrayByNew));
 
     private static Wording Of(string english, string key, params WordingArgument[] arguments) => new(english, key, arguments.Length == 0 ? null : arguments);
 

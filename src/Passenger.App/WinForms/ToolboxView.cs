@@ -1,10 +1,12 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Media.TextFormatting;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Editor;
@@ -12,7 +14,8 @@ using Passenger.Editor;
 namespace Passenger.App.WinForms;
 
 /// <summary>A row of the Toolbox: a group, open or not, or an item under it with its picture.</summary>
-public sealed class ToolboxRow(DesignerSaid group, ToolboxEntry? entry) : Observable, ITreeRow
+/// <param name="lacks">Why some of a group's types are not listed; null for one with all, and for an item.</param>
+public sealed class ToolboxRow(DesignerSaid group, ToolboxEntry? entry, DesignerSaid? lacks = null) : Observable, ITreeRow
 {
     private bool expanded;
     private Bitmap? picture;
@@ -22,6 +25,9 @@ public sealed class ToolboxRow(DesignerSaid group, ToolboxEntry? entry) : Observ
 
     /// <summary>The group's heading as the person reads it.</summary>
     public Words Heading => group.Said;
+
+    /// <summary>Why some of the group's types are not listed, where some are not.</summary>
+    public Words? Lacks => lacks?.Said;
 
     /// <summary>The item it lists; null for its group's row.</summary>
     public ToolboxEntry? Entry { get; } = entry;
@@ -56,9 +62,9 @@ public sealed class ToolboxRow(DesignerSaid group, ToolboxEntry? entry) : Observ
 
 /// <summary>The Toolbox: what can be added to the form whose design is shown, as its designer lists it from the project's
 /// build (Windows Forms' controls in their groups, the project's own and its references'), narrowed by its filter (Find's
-/// keys). Enter or a double-click on an item adds it to the design, into the chosen container (<see cref="AddRequested"/>);
+/// keys), those of its code no build holds yet muted, saying so. Enter or a double-click on an item adds it to the design, into the chosen container (<see cref="AddRequested"/>);
 /// a drag of one onto the design adds it where it is dropped (<see cref="Dragging"/>, <see cref="Dropped"/>).</summary>
-public sealed class ToolboxView : DockPanel
+public sealed class ToolboxView : DockPanel, Docking.IWantsWidth
 {
     private readonly TextBox filter = SearchBox.Finding(FormWords.FilterToolbox);
     private readonly TreeRows<ToolboxRow> rows = [];
@@ -67,6 +73,9 @@ public sealed class ToolboxView : DockPanel
     private List<ToolboxRow> top = [];
     private IReadOnlyList<ToolboxEntry>? listed;
     private (ToolboxEntry Entry, Point Start, bool Dragging)? pressed;
+
+    /// <summary>How wide and high an item's picture stands, as Windows Forms draws it.</summary>
+    private const double PictureSize = 16;
 
     public ToolboxView()
     {
@@ -89,8 +98,21 @@ public sealed class ToolboxView : DockPanel
         list.AddHandler(PointerCaptureLostEvent, (_, _) => EndDrag(), RoutingStrategies.Bubble, handledEventsToo: true);
         placeholder = new EmptyState();
         Children.Add(new Panel { Children = { list, placeholder } });
+        list.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == TextElement.FontFamilyProperty || e.Property == TextElement.FontSizeProperty)
+            {
+                FollowWidth();
+            }
+        };
         Show([], Refusals.NoFormDesign);
     }
+
+    /// <summary>As wide as the list needs for every group's heading and item's name whole, which the frame gives the window
+    /// where it has the room, the names cut where it has not; 0 while it lists nothing.</summary>
+    public double WidthWanted { get; private set; }
+
+    public event EventHandler? WidthWantedChanged;
 
     /// <summary>An item to add to the design, into its chosen container.</summary>
     public event EventHandler<ToolboxEntry>? AddRequested;
@@ -138,7 +160,10 @@ public sealed class ToolboxView : DockPanel
 
     /// <summary>Shows a design's items, each group open as it was by its name; none says why (<paramref name="why"/>). The
     /// items shown already (the design drawn again) keep their rows, and with them the row chosen and the keys.</summary>
-    public void Show(IReadOnlyList<ToolboxEntry> entries, Words? why)
+    /// <param name="entries">The items.</param>
+    /// <param name="why">Why there are none.</param>
+    /// <param name="lacks">Why some of a library's types are not among them, which its group's row says.</param>
+    public void Show(IReadOnlyList<ToolboxEntry> entries, Words? why, IReadOnlyList<ToolboxLack>? lacks = null)
     {
         UiThread.Check();
         if (ReferenceEquals(entries, listed))
@@ -155,12 +180,44 @@ public sealed class ToolboxView : DockPanel
         foreach (IGrouping<string, ToolboxEntry> group in entries.GroupBy(e => e.Group.English))
         {
             DesignerSaid heading = group.First().Group;
-            ToolboxRow row = new(heading, null) { IsExpanded = !closed.Contains(group.Key) };
+            ToolboxRow row = new(heading, null, lacks?.FirstOrDefault(l => l.Group.English == group.Key)?.Why) { IsExpanded = !closed.Contains(group.Key) };
             row.Below.AddRange(group.Select(e => new ToolboxRow(heading, e)));
             top.Add(row);
         }
         placeholder.Say(top.Count == 0 ? why ?? Refusals.NoFormDesign : null);
         Relist();
+        FollowWidth();
+    }
+
+    /// <summary>The rows' words measured again in the list's font as it is now: a group's heading strong after its chevron,
+    /// an item's name after its indent and picture, with what stands across a row in the list.</summary>
+    private void FollowWidth()
+    {
+        Typeface plain = new(TextElement.GetFontFamily(list));
+        Typeface strong = new(plain.FontFamily, FontStyle.Normal, FontWeight.SemiBold);
+        double size = TextElement.GetFontSize(list);
+        double widest = 0;
+        foreach (ToolboxRow group in top)
+        {
+            widest = Math.Max(widest, Measured(group.Heading.Shown, strong));
+            foreach (ToolboxRow item in group.Below)
+            {
+                widest = Math.Max(widest, ListRow.Indent(1).Left + PictureSize + Gaps.Normal + Measured(item.Entry!.Name, plain));
+            }
+        }
+        double wanted = widest <= 0 ? 0 : Math.Ceiling(RowExpander.Column + widest + Gaps.Normal + ListRow.TreePadding.Left + ListRow.TreePadding.Right
+            + list.Padding.Left + list.Padding.Right + list.BorderThickness.Left + list.BorderThickness.Right);
+        if (wanted != WidthWanted)
+        {
+            WidthWanted = wanted;
+            WidthWantedChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        double Measured(string words, Typeface face)
+        {
+            using TextLayout layout = new(words, face, size, null, letterSpacing: WindowTracking.At(size));
+            return layout.WidthIncludingTrailingWhitespace;
+        }
     }
 
     /// <summary>Opens or closes a group's row, as a click on its chevron does.</summary>
@@ -187,9 +244,12 @@ public sealed class ToolboxView : DockPanel
         Relist();
     }
 
-    /// <summary>A group's items the filter keeps.</summary>
-    private List<ToolboxRow> Matching(ToolboxRow group) =>
-        [.. group.Below.Where(r => Filter.Length == 0 || r.Entry!.Name.Contains(Filter.Trim(), StringComparison.OrdinalIgnoreCase))];
+    /// <summary>The groups the filter opened, closed again as it is cleared, as every filtered tree's are.</summary>
+    private readonly FilterOpenings<ToolboxRow, string> openings = new(r => r.Group, r => r.IsExpanded, (r, open) => r.IsExpanded = open);
+
+    /// <summary>A group's items the filter keeps, those its words name nearest first.</summary>
+    private List<ToolboxRow> Matching(ToolboxRow group) => Filter.Trim() is not { Length: > 0 } typed ? [.. group.Below]
+        : [.. group.Below.Where(r => TypedWords.Of(typed).Fit(r.Entry!.Name)).OrderBy(r => ListFilter.Rank(r.Entry!.Name, typed))];
 
     /// <summary>The rows listed again, the one chosen (or another design's row of its item) chosen still, with the keys
     /// where the list had them.</summary>
@@ -198,8 +258,17 @@ public sealed class ToolboxView : DockPanel
         ToolboxRow? chosen = list.SelectedItem as ToolboxRow;
         bool held = list.IsKeyboardFocusWithin;
         rows.Clear();
-        List<ToolboxRow> shown = [.. top.Where(g => Filter.Length == 0 || Matching(g).Count > 0)];
-        rows.InsertRange(0, TreeRows<ToolboxRow>.Shown(shown, r => Filter.Length > 0 || r.IsExpanded ? Matching(r) : null));
+        List<ToolboxRow> shown = [.. top.Where(g => Filter.Length == 0 || Matching(g).Count > 0)
+            .OrderBy(g => Filter.Length == 0 ? 0 : ListFilter.Rank(Matching(g)[0].Entry!.Name, Filter.Trim()))];
+        if (Filter.Length > 0)
+        {
+            openings.Filter(top, shown);
+        }
+        else
+        {
+            openings.Clear(top);
+        }
+        rows.InsertRange(0, TreeRows<ToolboxRow>.Shown(shown, Matching));
         list.SelectedItem = chosen is null ? null : rows.FirstOrDefault(r => r == chosen || r.Group == chosen.Group && r.Entry?.Name == chosen.Entry?.Name);
         if (held && list.SelectedItem is not null)
         {
@@ -232,6 +301,10 @@ public sealed class ToolboxView : DockPanel
         }
         if (press.Dragging || Docking.DragGesture.Drags(e.GetPosition(list) - press.Start))
         {
+            if (!press.Dragging)
+            {
+                HeldDrag.Begin(this, EndDrag);
+            }
             pressed = press with { Dragging = true };
             Dragging?.Invoke(this, (press.Entry, e));
         }
@@ -264,7 +337,7 @@ public sealed class ToolboxView : DockPanel
     {
         RowExpander chevron = RowExpander.Of<ToolboxRow>(Toggle);
         DockPanel.SetDock(chevron, Dock.Left);
-        Image picture = new() { Width = 16, Height = 16, Margin = new Thickness(0, 0, Gaps.Normal, 0), VerticalAlignment = VerticalAlignment.Center };
+        Image picture = new() { Width = PictureSize, Height = PictureSize, Margin = new Thickness(0, 0, Gaps.Normal, 0), VerticalAlignment = VerticalAlignment.Center };
         RenderOptions.SetBitmapInterpolationMode(picture, BitmapInterpolationMode.None);
         DockPanel.SetDock(picture, Dock.Left);
         TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
@@ -275,11 +348,12 @@ public sealed class ToolboxView : DockPanel
             chevron.IsOpen = shown.IsExpanded;
             row.Margin = ListRow.Indent(shown.Depth);
             name.Classes.Set(StyleClasses.Strong, shown.Entry is null);
+            name.Classes.Set(StyleClasses.Muted, shown.Entry is { Unbuilt: true });
             ShownWords.Set(name, TextBlock.TextProperty, shown.Entry is { } item ? Words.Verbatim(item.Name) : shown.Heading);
             picture.Source = shown.Picture;
             picture.IsVisible = shown.Entry is not null;
             ShownWords.Set(row, ToolTip.TipProperty, shown.Entry is { } entry
-                ? entry.Description is { } said ? FormWords.ToolboxTip(Words.Verbatim(entry.Name), Words.Verbatim(said)) : Words.Verbatim(entry.Name) : null);
+                ? entry.Unbuilt ? FormWords.BuildToUse(Words.Verbatim(entry.Name)) : entry.Description is { } said ? FormWords.ToolboxTip(Words.Verbatim(entry.Name), Words.Verbatim(said)) : Words.Verbatim(entry.Name) : shown.Lacks);
         });
     }
 }

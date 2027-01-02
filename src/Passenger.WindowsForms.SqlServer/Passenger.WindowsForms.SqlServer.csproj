@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- What stands for SQL Server LocalDB off Windows in an app whose data is in it (#3748): a server inside the app's own process
+       that speaks SQL Server's protocol ([MS-TDS]) to the app's own client library, unchanged, and keeps its databases in SQLite
+       files. It goes only with an app that references one of Microsoft's two clients. The language is read by Microsoft's own
+       parser; what an answer is comes from what a server was asked (tests/SqlServerAsks). -->
+  <PropertyGroup>
+    <RootNamespace>Passenger.WindowsForms.SqlServer</RootNamespace>
+    <!-- The oldest .NET whose apps it goes with. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PassengerPlainWords>true</PassengerPlainWords>
+    <!-- What it needs lies beside it, as an app that takes it as a plain reference takes that along. -->
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.SqlServer.TransactSql.ScriptDom" />
+    <!-- SQLite itself, called by its own functions (Store/Sqlite.cs). -->
+    <PackageReference Include="SQLite" />
+    <!-- Named in the helpers' signatures alone: an app brings the one it uses. -->
+    <PackageReference Include="Microsoft.Data.SqlClient" ExcludeAssets="runtime" PrivateAssets="all" />
+    <!-- The release that mends the one it asks for (Directory.Packages.props). -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" ExcludeAssets="runtime" PrivateAssets="all" />
+    <ProjectReference Include="../Passenger.WindowsForms/Passenger.WindowsForms.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Each letter's place among the others in SQL Server's order, as a server told it (tests/SqlServerAsks). -->
+    <EmbeddedResource Include="Values/Letters.gz" LogicalName="Letters.gz" />
+    <InternalsVisibleTo Include="Passenger.Tests" />
+    <InternalsVisibleTo Include="Passenger.UnitTests" />
+  </ItemGroup>
+  <Import Project="OlderClient.targets" />
+</Project>

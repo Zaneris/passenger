@@ -91,15 +91,15 @@ public sealed class ReadAsTextTests : IDisposable
 
     internal void The_terminals_last_command_and_its_output_open_as_text_and_Escape_gives_the_terminal_its_keys_back()
     {
-        (MainWindow window, TerminalSession shell) = TerminalTests.Open(folder, OperatingSystem.IsWindows() ? "cmd.exe" : "/bin/sh");
+        (MainWindow window, TerminalSession shell) = TerminalRig.Open(folder, OperatingSystem.IsWindows() ? "cmd.exe" : "/bin/sh");
         try
         {
             window.KeyTextInput("echo first");
             Ui.Press(window, "ENTER");
-            TerminalTests.WaitForScreen(window, shell, s => PromptBelow(s, "first"), "the shell's prompt under first");
+            TerminalRig.WaitForScreen(window, shell, s => PromptBelow(s, "first"), "the shell's prompt under first");
             window.KeyTextInput("echo second");
             Ui.Press(window, "ENTER");
-            TerminalTests.WaitForScreen(window, shell, s => PromptBelow(s, "second"), "the shell's prompt under second");
+            TerminalRig.WaitForScreen(window, shell, s => PromptBelow(s, "second"), "the shell's prompt under second");
             TerminalView terminal = window.TerminalPanel.View;
             PlainTextView view = Opened(window, window, "the terminal");
             Assert.Equal("Terminal: last command and its output", view.Title);

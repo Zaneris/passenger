@@ -47,7 +47,7 @@ public partial class MainWindow
     /// <summary>New Solution: the dialog over this window, and the solution opened, built, once it is made.</summary>
     public NewProjectDialog ShowNewSolution()
     {
-        NewProjectDialog dialog = new(BesideLast(), null, ContainersWhyNot(), settings.GodotExecutable, RecentTemplates(), RepositoryKept())
+        NewProjectDialog dialog = new(BesideLast(), null, ContainersWhyNot(), settings.GodotExecutable, RecentTemplates(), RepositoryKept(), settings.UnityEditor)
         {
             Workloads = InstallAskedWorkloadsAsync, WorkloadPlace = WorkloadFoldersAsync,
         };
@@ -59,7 +59,7 @@ public partial class MainWindow
                 state!.NewSolution.Set(dialog.RepositoryChosen);
             }
             // What Passenger made is the person's own code, opened trusted, but in a Git repository only the person trusts.
-            if (dialog.Created is { } created && (created.Solution is not null || created.Game)
+            if (dialog.Created is { } created && (created.Solution is not null || created.Game || created.Unity)
                 && PathNames.Canonical(created.Solution is { } named ? Path.GetDirectoryName(named)! : created.Folder) is { } own
                 && WorkspaceTrust.TrustsAlone(own))
             {
@@ -72,7 +72,12 @@ public partial class MainWindow
             else if (dialog.Created is { Game: true } game)
             {
                 // A Godot game of GDScript is its folder, which opens as the workspace.
-                Open(game.Folder, opened => opened.OfferGodotEditor(null));
+                IdeErrors.Observe(OpenNewGameAsync(game.Folder));
+            }
+            else if (dialog.Created is { Unity: true } unity)
+            {
+                // A Unity project is its folder, which opens as the workspace.
+                Open(unity.Folder, opened => opened.status.Text = WindowWords.UnityProjectMade(Path.GetFileName(unity.Folder)));
             }
         };
         IdeErrors.Observe(dialog.ShowDialog(this));
@@ -84,14 +89,14 @@ public partial class MainWindow
     /// keeping nothing; none in any other.</summary>
     private IReadOnlyList<string> RecentTemplates() => keepsWorkspace ? state!.Templates.Value.Newest()
         : Unseen && State.StateStore.Named is { } named
-        ? new State.StateDocument<RecentTemplatesState>(Path.Combine(named, State.StateStore.TemplatesFile)).KeptNow()?.Newest() ?? []
+        ? State.StateDocument<RecentTemplatesState>.KeptUnwritten(Path.Combine(named, State.StateStore.TemplatesFile))?.Newest() ?? []
         : [];
 
     /// <summary>What New Solution made for Git with the last solution, as <see cref="RecentTemplates"/> reads the recent
     /// templates; every file and the repository in a window that keeps none.</summary>
     private RepositoryChoices RepositoryKept() => keepsWorkspace ? state!.NewSolution.Value
         : Unseen && State.StateStore.Named is { } named
-        ? new State.StateDocument<RepositoryChoices>(Path.Combine(named, State.StateStore.NewSolutionFile)).KeptNow() ?? new RepositoryChoices()
+        ? State.StateDocument<RepositoryChoices>.KeptUnwritten(Path.Combine(named, State.StateStore.NewSolutionFile)) ?? new RepositoryChoices()
         : new RepositoryChoices();
 
     /// <summary>Keeps the template a dialog made something from among the recent ones, in the person's window.</summary>
@@ -260,9 +265,9 @@ public partial class MainWindow
     private Task<Words?> ContainersWhyNot() =>
         BackgroundWork.Run(() => Engine.Look() is null ? WindowWords.NoDockerCommand : null);
 
-    /// <summary>The new solution with its project in it, opened as the workspace and built, ready to run: by the window
-    /// it opens in once its session there has begun, since Open may first ask where, open it in another window, or
-    /// leave this one's solution first, once the solution's file holds them.</summary>
+    /// <summary>The new solution with its project in it, opened as the workspace on its main file and built, ready to run: by
+    /// the window it opens in once its session there has begun, since Open may first ask where, open it in another window,
+    /// or leave this one's solution first, once the solution's file holds them.</summary>
     private async Task OpenNewSolutionAsync(string solution, CreatedProjects made)
     {
         IReadOnlyList<string> projects = made.Projects;
@@ -278,8 +283,10 @@ public partial class MainWindow
         {
             refused.Add(WindowWords.SolutionNotChanged(Path.GetFileNameWithoutExtension(solution), RefusedException.Of(unlanded)));
         }
+        string? main = await MainFileAsync([.. projects.Select(p => Path.GetDirectoryName(p)!)]);
         Open(solution, opened =>
         {
+            opened.ShowMain(main);
             if (refused.Count > 0)
             {
                 opened.status.Text = refused.Aggregate(Clauses.Then);
@@ -292,7 +299,17 @@ public partial class MainWindow
                 IdeErrors.Observe(setUp);
                 return;
             }
-            opened.BuildSolution(made.Game ? built => opened.OfferGodotEditor(built.Message) : null);
+            opened.BuildSolution(made.Game ? built => opened.OfferGodotEditor(built.Message) : null, BuildCause.NewSolution);
+        });
+    }
+
+    private async Task OpenNewGameAsync(string folder)
+    {
+        string? main = await MainFileAsync([folder]);
+        Open(folder, opened =>
+        {
+            opened.ShowMain(main);
+            opened.OfferGodotEditor(null);
         });
     }
 
@@ -312,7 +329,7 @@ public partial class MainWindow
             }
         }
         TaskCompletionSource<BuildOutcome> building = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        BuildSolution(ended => building.TrySetResult(ended));
+        BuildSolution(ended => building.TrySetResult(ended), BuildCause.NewSolution);
         BuildOutcome built = await building.Task;
         status.Say(Clauses.Then(said, built.Message), problem is null ? null : ProblemSeverity.Warning, buildRun.Place(built));
         return problem;

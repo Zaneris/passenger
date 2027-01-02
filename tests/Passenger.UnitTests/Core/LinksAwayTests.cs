@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text;
 using Passenger.Core;
+using Passenger.Profiler;
 
 namespace Passenger.UnitTests.Core;
 
@@ -41,7 +42,18 @@ public sealed class LinksAwayTests : IDisposable
         ("The links of many folders are all found", test => test.The_links_of_many_folders_are_all_found()),
         ("The addresses the system takes for another computers are told and never asked", test => test.The_systems_own_addresses_are_told()),
         ("A git folder above the folder that is a link away is found and makes no repository until trusted", test => test.A_git_folder_above_is_found()),
-        ("A walk up reads a file through a link away only in a folder trusted", test => test.A_walk_up_reads_through_a_link_away_only_where_trusted()));
+        ("A walk up reads a file through a link away only in a folder trusted", test => test.A_walk_up_reads_through_a_link_away_only_where_trusted()),
+        ("A module a snapshot names is looked for on this machine alone", test => test.A_snapshots_module_is_looked_for_on_this_machine_alone()));
+
+    private void A_snapshots_module_is_looked_for_on_this_machine_alone()
+    {
+        string here = Path.Combine(beside, "App.dll"), away = Path.Combine(share, "one", "App.dll");
+        File.Copy(typeof(LinksAwayTests).Assembly.Location, here);
+        File.Copy(here, away);
+
+        Assert.Equal(here, MethodSources.OnDisk(here));
+        Assert.Null(MethodSources.OnDisk(away));
+    }
 
     private void A_link_that_stays_on_this_disk_is_none()
     {

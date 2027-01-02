@@ -19,7 +19,8 @@ namespace Passenger.App;
 /// windows, or brings them back.</summary>
 public partial class MainWindow
 {
-    /// <summary>The tabs a group's strip hides, listed under its button, the one chosen gone to.</summary>
+    /// <summary>The tabs a group's strip hides, listed under its button, every other open tab found once a name is typed; the
+    /// one chosen gone to, in this group where it has it.</summary>
     private void ShowHiddenTabs(EditorGroup group)
     {
         List<OpenDocument> hidden = [.. group.HiddenTabs.Select(tab => tab.Document)];
@@ -27,23 +28,28 @@ public partial class MainWindow
         {
             return;
         }
+        List<OpenDocument> inSight = [.. group.Tabs.Concat(Editors.Groups.SelectMany(g => g.Tabs)).Select(tab => tab.Document).Distinct().Except(hidden)];
         Button button = group.HiddenTabsButton;
         // Its right edge under the button's, at the strip's end.
         Avalonia.Point? under = popups.PointIn(button, new Avalonia.Point(button.Bounds.Width - PopupFrame.Medium, button.Bounds.Height));
-        popups.Show(new HiddenTabsPopup(hidden, Folder, Editors.ListedTitle), chosen =>
+        popups.Show(new HiddenTabsPopup(hidden, inSight, tab => ListedTab.Of(Editors, tab, Folder)), chosen =>
         {
             if (chosen is not null && group.Has(chosen.Document))
             {
                 group.GoTo(chosen.Document);
+            }
+            else if (chosen is not null && Editors.HasTab(chosen.Document))
+            {
+                Editors.Activate(chosen.Document);
             }
         }, under);
     }
 
     private const string TabsMenu = "Window/Editor Tabs";
 
-    /// <summary>A tab's menu items, in their order: the file's path and Open In as the Explorer's row has them, an HTML
-    /// page's browser too.</summary>
-    private static MenuEntry[] TabMenuItems(OpenDocument file) => file.Tool is not null
+    /// <summary>A tab's menu items, in their order: the file's as every place has them
+    /// (<see cref="FileEntries"/>).</summary>
+    private MenuEntry[] TabMenuItems(OpenDocument file) => file.Tool is not null
         ? Items(A.CloseTab, A.CloseOtherTabs, A.CloseAllTabs, null, A.MoveToOppositeGroup, null, A.DockToolWindow)
         :
     [
@@ -51,9 +57,7 @@ public partial class MainWindow
             A.SplitRight, A.SplitDown, A.MoveToOppositeGroup, A.Unsplit, A.UnsplitAll, null,
             A.PinTab, A.OpenInNewWindow, null,
             A.CopyPath),
-        new MenuEntry(null, "Open In", Languages.Language.ForPath(file.Path) == Languages.Language.Html
-            ? Items(A.RevealInFileManager, A.OpenInTerminal, A.OpenInBrowser)
-            : Items(A.RevealInFileManager, A.OpenInTerminal)),
+        OpenIn(file.Path), .. file.OfNoFile ? [] : (MenuEntry[])[LocalHistoryOf(), .. GitOf(file.Path)],
         .. Items(null, A.ReopenClosedTab),
     ];
 
@@ -61,6 +65,7 @@ public partial class MainWindow
     {
         Editors.TabMenuOpening += (_, opening) => FillTabMenu(opening);
         Editors.MaximizeRequested += (_, _) => Request(A.HideAllToolWindows);
+        Editors.CloseOthersRequested += (_, tab) => Request(A.CloseOtherTabs, TabContext(tab.Group, tab.File));
         Editors.HiddenTabsRequested += (_, group) => ShowHiddenTabs(group);
         // Run from the terminal too, as its shells are tabs of their own.
         actions!.Add(new IdeAction(A.NextTab, ActionTitles.NextTab, ActionGroups.EditorTabs, c => StepTab(c, 1)) { WhyNot = WhyNotStepTab, Menus = [new MenuPlace(TabsMenu, 0, 0)], FromTerminal = true });
@@ -224,7 +229,7 @@ public partial class MainWindow
 
     /// <summary>Where a tab action runs on one tab of a group, whatever is shown or has the keys when it runs.</summary>
     private ActionContext TabContext(EditorGroup group, OpenDocument file) =>
-        new(file, group.Editor, null, null, session.Debug.IsDebugging ? session.Debug.Session?.State : null) { Tab = (group, file) };
+        new(file, group.Editor, null, null, session.Debug.IsDebugging ? session.Debug.Session?.State : null) { Tab = (group, file), InFileMenu = true };
 
     private static MenuEntry[] Items(params string?[] ids) => [.. ids.Select(id => new MenuEntry(id))];
 }

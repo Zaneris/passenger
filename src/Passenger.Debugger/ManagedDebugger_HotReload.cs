@@ -97,6 +97,10 @@ public partial class ManagedDebugger
         {
             return (null, CoreLibNotLoaded);
         }
+        if (Runtime.TakesEdits is { } known)
+        {
+            return (known, null);
+        }
         string? said = coreLib.MetadataReader.ConstantString("System.Reflection.Metadata.MetadataUpdater", "GetCapabilities");
         return said is null
             ? (null, DebuggerWords.CapabilitiesUnsaid)
@@ -364,6 +368,8 @@ public partial class ManagedDebugger
             _firstChanges[(update.Module, text.Document)] = text.Line;
         }
         ModuleSet_Version++;
+        LeaveCodeOf(module, update.UpdatedMethods);
+        SettleRecorded(module, changed);
         foreach (int method in update.UpdatedMethods)
         {
             _logger?.Invoke($"  0x{method:X8}: {string.Join(", ", module.MetadataReader.Points(method).Select(p => string.Create(CultureInfo.InvariantCulture, $"IL_{p.Offset:X4} {p.StartLine}:{p.StartColumn}")))}");

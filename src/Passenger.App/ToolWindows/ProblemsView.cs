@@ -73,7 +73,7 @@ public sealed class ProblemsView : DockPanel
             }
             model.GoTo(problem);
             return true;
-        });
+        }, new ListActs { Files = row => (row as ProblemRow)?.File, Copied = row => (row as ProblemRow)?.Problem?.Copied, CopyTitle = ToolWindowWords.CopyMessage });
         list.SelectionChanged += (_, _) =>
         {
             if (!following)
@@ -84,10 +84,10 @@ public sealed class ProblemsView : DockPanel
         ListMenus.Attach(list, () => list.SelectedItem is not ProblemRow { Problem: { } problem } ? [] :
         [
             ListMenus.Source(Choose, problem.Path is null ? Refusals.ProblemNamesNoFile : null),
-            ListMenus.Item(ToolWindowWords.CopyMessage, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, problem.Shown))),
             ListMenus.Item(ToolWindowWords.OpenLink, () => model.Open(problem.Link!), problem.Link is null ? Refusals.ProblemHasNoLink : null),
             new Separator(),
             ListMenus.Item(ActionTitles.QuickFix, () => model.Fix(problem), model.WhyNotFix(problem)),
+            .. model.Shown == ProblemsTab.Upgrade ? [ListMenus.Item(ToolWindowWords.MarkAsDone, () => model.SeenTo(problem))] : (Control[])[],
         ]);
         model.TabsChanged += (_, _) => Titles();
         model.ChosenRowChanged += (_, reveal) => Follow(reveal);
@@ -182,12 +182,13 @@ public sealed class ProblemsView : DockPanel
                 e.Handled = true;
             }
         };
-        ProblemRow? drawn = null;
+        (ProblemRow Row, Words Said)? drawn = null;
         return panel.Showing<ProblemRow>(row =>
         {
-            if (row != drawn)
+            // Its words change too where it stays: a file's name, as another of that name comes beside it.
+            if ((row, row.Said) != drawn)
             {
-                drawn = row;
+                drawn = (row, row.Said);
                 Draw(row);
             }
             ShownWords.Set(detail, TextBlock.TextProperty, row.Problem?.Code is { Length: > 0 } code ? Words.Verbatim($"{row.Detail}  {code}") : row.DetailSaid);

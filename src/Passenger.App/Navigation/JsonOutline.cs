@@ -42,7 +42,7 @@ public sealed class JsonOutline(TextDocument document) : FileOutline
 
     /// <summary>An object or array holds rows unless the server would call it empty ("{}", "[]").</summary>
     public override bool Holds(Outline<SymbolRow> read, int row) =>
-        row < 0 ? topHolds : read.Rows[row] is { Kind: SymbolKind.Module or SymbolKind.Array, Detail: null };
+        row < 0 ? topHolds : read.Rows[row] is { Kind: SymbolKind.Object or SymbolKind.Array, Detail: null };
 
     public override bool HoldsAnything(Outline<SymbolRow> read) => topHolds;
 
@@ -50,10 +50,10 @@ public sealed class JsonOutline(TextDocument document) : FileOutline
         new(member.Name, member.Detail is { } detail && detail != member.Name ? Words.Verbatim($": {detail}") : null, null, KindOf(member.Kind), path,
             text.GetPosition(member.Start), depth, member.End >= 0 ? text.GetPosition(member.End).Line : null);
 
-    /// <summary>A value's kind as the JSON server gives its symbol.</summary>
+    /// <summary>A value's kind as the protocol names it, an object the protocol's Object.</summary>
     private static SymbolKind KindOf(JsonKind kind) => kind switch
     {
-        JsonKind.Object => SymbolKind.Module,
+        JsonKind.Object => SymbolKind.Object,
         JsonKind.Array => SymbolKind.Array,
         JsonKind.String => SymbolKind.String,
         JsonKind.Number => SymbolKind.Number,

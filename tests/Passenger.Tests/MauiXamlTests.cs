@@ -143,6 +143,11 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
                 Renaming_a_view_models_property_from_its_csharp_renames_the_expressions_reading_it(window);
                 RewriteInWindow(window, ("ViewModels/MainViewModel.cs", Gallery.MainViewModel), ("PeoplePage.xaml", Gallery.People));
             });
+            Flow.Step("a type renamed from its constructor, or from a C# expression making one, renames the page naming it", () =>
+            {
+                A_type_renamed_from_its_constructor_or_an_expression_making_one_renames_the_page_naming_it(window);
+                RewriteInWindow(window, ("ViewModels/MainViewModel.cs", Gallery.MainViewModel), ("PeoplePage.xaml", Gallery.People));
+            });
             Flow.Step("Find Usages and Rename from a C# extension property's declaration reach the Label setting it", () =>
             {
                 Find_usages_and_rename_from_a_csharp_extension_propertys_declaration_reach_the_label_setting_it(window);
@@ -187,8 +192,17 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
                 preview.An_open_dictionarys_unsaved_colour_is_drawn_in_the_page_that_takes_it_through_app_xaml(window);
                 ResetPreview(window);
             });
+            Flow.Step("a tabbed page and a Shell show the tab pressed or holding the caret", () =>
+            {
+                preview.A_tabbed_page_and_a_shell_show_the_tab_pressed_or_holding_the_caret(window);
+                ResetPreview(window);
+            });
             Flow.Step("a view the page includes is drawn as its editor holds it, unsaved, as it is edited beside the page, and an unedited one as built", () =>
-                preview.A_view_the_page_includes_is_drawn_as_its_editor_holds_it_unsaved_as_it_is_edited_beside_the_page_and_an_unedited_one_as_built(window));
+            {
+                preview.A_view_the_page_includes_is_drawn_as_its_editor_holds_it_unsaved_as_it_is_edited_beside_the_page_and_an_unedited_one_as_built(window);
+                ResetPreview(window);
+            });
+            Flow.Step("an agent is shown a page by its file, at a size asked, what is bound and blank named, and no tab opens", () => preview.An_agent_is_shown_a_page_by_its_file(window));
         }
         finally
         {
@@ -670,7 +684,7 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
         string folder = PathNames.Canonical(TestFolders.Create("maui-tags"));
         string version = AvaloniaApp.Metadata("MauiVersion");
         string generators = Directory.CreateDirectory(Path.Combine(folder, "Generators")).FullName;
-        TestProjects.CompileLibrary(Path.Combine(generators, "TagsMaker.dll"), TagsGenerator, "the tags' generator", typeof(Microsoft.CodeAnalysis.IIncrementalGenerator).Assembly.Location);
+        TestProjects.CompileLibrary(Path.Combine(generators, "TagsMaker.dll"), TagsGenerator, "the tags' generator", TestProjects.AnalyzersCompiler);
         File.WriteAllText(Path.Combine(folder, "Tags.slnx"), "<Solution>\n  <Project Path=\"App/App.csproj\" />\n  <Project Path=\"Tags/Tags.csproj\" />\n</Solution>\n");
         File.WriteAllText(Path.Combine(Directory.CreateDirectory(Path.Combine(folder, "Tags")).FullName, "Tags.csproj"), MauiLibrary(version, "<Analyzer Include=\"../Generators/TagsMaker.dll\" />"));
         string app = Directory.CreateDirectory(Path.Combine(folder, "App")).FullName;
@@ -976,6 +990,27 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
             () => $"the expression reading Greeting renamed with it: {File.ReadAllText(page)}");
     }
 
+    /// <summary>Rename at a constructor's name renames its type (#3750), a data template's x:DataType and an expression making
+    /// one with it; and Rename in that expression renames the type from there.</summary>
+    private void A_type_renamed_from_its_constructor_or_an_expression_making_one_renames_the_page_naming_it(MainWindow window)
+    {
+        string people = Gallery.People.Replace("Title=\"{Binding Greeting}\"", "Title=\"{new vm:Person().Name}\"", StringComparison.Ordinal);
+        RewriteInWindow(window, ("ViewModels/MainViewModel.cs", Gallery.MainViewModel.Replace("public class Person\n{\n", "public class Person\n{\n    public Person()\n    {\n    }\n\n", StringComparison.Ordinal)),
+            ("PeoplePage.xaml", people));
+        string page = app.PathOf("PeoplePage.xaml");
+        window.OpenFile(app.PathOf("ViewModels/MainViewModel.cs"));
+        Ui.Settle();
+        RenameInCode(window, "public Per", "Human");
+        Ui.WaitFor(() => File.ReadAllText(page) == people.Replace("vm:Person", "vm:Human", StringComparison.Ordinal),
+            () => $"the page naming Person to follow its rename from its constructor ({window.Status}): {File.ReadAllText(page)}");
+
+        window.OpenFile(page);
+        Ui.Settle();
+        RenameInCode(window, "{new vm:Hum", "Being");
+        Ui.WaitFor(() => window.EditorArea.Active!.Text.Snapshot.ToString() == people.Replace("vm:Person", "vm:Being", StringComparison.Ordinal),
+            () => $"the type renamed from the expression making one ({window.Status}): {window.EditorArea.Active!.Text.Snapshot}");
+    }
+
     /// <summary>A C# extension property's uses in XAML are its declaration's (#2941): Find Usages from where its class
     /// declares it lists the Label setting it by its name alone, and Rename there renames that attribute too.</summary>
     private void Find_usages_and_rename_from_a_csharp_extension_propertys_declaration_reach_the_label_setting_it(MainWindow window)
@@ -1062,7 +1097,7 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
     private static IReadOnlyList<string> FoundUsages(MainWindow window)
     {
         int searches = window.Find.Searches.Count;
-        Ui.Run(window, AppActions.FindUsages);
+        Ui.FindUsagesAtCaret(window);
         Ui.WaitFor(() => window.Find.Searches.Count > searches, "the usages in the Find window");
         return [.. window.Find.Rows.Where(r => r.Usage is not null).Select(r => $"{Path.GetFileName(r.Usage!.Path)}:{r.Usage.Line + 1} {r.Label}")];
     }

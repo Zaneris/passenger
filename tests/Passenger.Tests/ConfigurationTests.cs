@@ -10,6 +10,7 @@ using Passenger.App.Explorer;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Text;
 using Passenger.Workspace;
 
 namespace Passenger.Tests;
@@ -50,6 +51,10 @@ public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Projec
             Go_to_Declaration_goes_from_a_key_to_its_property_and_from_a_read_to_where_it_is_given);
         OpenWindows.CloseAll();
         project.Reset();
+        Flow.Step(nameof(Go_to_Declaration_from_a_key_asks_no_other_language_once_the_text_is_made_shorter_before_the_answer),
+            Go_to_Declaration_from_a_key_asks_no_other_language_once_the_text_is_made_shorter_before_the_answer);
+        OpenWindows.CloseAll();
+        project.Reset();
         Flow.Step(nameof(A_file_the_code_adds_to_its_configuration_takes_comments_and_trailing_commas_where_another_json_marks_them),
             A_file_the_code_adds_to_its_configuration_takes_comments_and_trailing_commas_where_another_json_marks_them);
     }
@@ -71,8 +76,97 @@ public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Projec
             A_read_pulled_before_its_projects_are_evaluated_is_warned_of_once_they_are);
         OpenWindows.CloseAll();
         project.Reset();
+        Flow.Step(nameof(A_test_s_read_is_checked_against_the_settings_of_the_app_it_tests_too), A_test_s_read_is_checked_against_the_settings_of_the_app_it_tests_too);
+        OpenWindows.CloseAll();
         project.Reset();
+        Flow.Step(nameof(A_section_nothing_gives_is_added_with_its_options_names_and_no_warning_stays_where_code_gives_configuration),
+            A_section_nothing_gives_is_added_with_its_options_names_and_no_warning_stays_where_code_gives_configuration);
+        OpenWindows.CloseAll();
         project.Reset();
+    }
+
+    /// <summary>A test project reads what the app it tests is given: a key Shop's appsettings.json gives is warned of in no
+    /// test of Shop's, one neither gives is.</summary>
+    private void A_test_s_read_is_checked_against_the_settings_of_the_app_it_tests_too()
+    {
+        MainWindow window = project.Open(project.PathOf("Shop.Tests/Reads.cs"));
+        try
+        {
+            Ui.WaitFor(() => Ungiven(window).SetEquals(["Shop:Nowhere"]), () => $"the key neither the test nor Shop is given, and only it, to be warned of: {Marked(window)}");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>A section GetRequiredSection wants and nothing gives (#3640): its fix adds the options class's own names, asking
+    /// nothing, a secret's to the user secrets and the rest to appsettings.json, one undo step; the warning goes then; a .env file above the program gives it too, by
+    /// its names' <c>__</c>; and once the code adds a source of its own, or sets an environment variable, nothing is claimed.</summary>
+    private void A_section_nothing_gives_is_added_with_its_options_names_and_no_warning_stays_where_code_gives_configuration()
+    {
+        const string Section = "ADMIN_USER_SEED_OPTIONS";
+        string settings = project.PathOf("Seeder/appsettings.json");
+        string env = project.PathOf(".env");
+        string projectFile = project.PathOf("Seeder/Seeder.csproj");
+        string writtenProject = File.ReadAllText(projectFile);
+        string? secretsId = null;
+        MainWindow window = project.Open(project.PathOf("Seeder/Program.cs"));
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        try
+        {
+            void Warned(bool wanted, string when) =>
+                Ui.WaitFor(() => Ungiven(window).SetEquals(wanted ? [Section] : []), () => $"the section {(wanted ? "to be warned of" : "not to be warned of")} {when}: {Marked(window)}");
+
+            Warned(true, "while nothing gives it");
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "GetRequiredSection(\"ADMIN");
+            Ui.Run(window, AppActions.QuickFix);
+            string fix = Passenger.App.CSharp.AssistWords.AddSectionTo(section: Words.Verbatim(Section), where: Passenger.App.CSharp.AssistWords.SettingsAndSecretsFiles).English;
+            Ui.WaitFor(() => window.Assist.Offered.Contains(fix), () => $"{fix} to be offered: {string.Join("; ", window.Assist.Offered)}");
+            Assert.Equal(fix, window.Assist.Offered[0]);
+            Ui.Press(window, "ENTER");
+            Ui.WaitFor(() => File.Exists(settings), $"the section to be added to a new appsettings.json ({window.Status})");
+            Assert.Equal("{\n  \"ADMIN_USER_SEED_OPTIONS\": {\n    \"USER_NAME\": \"\",\n    \"Retries\": 3,\n    \"Mail\": {\n      \"Host\": \"localhost\"\n    }\n  }\n}\n",
+                File.ReadAllText(settings).ReplaceLineEndings("\n"));
+            Ui.WaitFor(() => ProjectEditsPropertyIn(File.ReadAllText(projectFile)) is not null, "the program to be given a UserSecretsId for the password");
+            secretsId = ProjectEditsPropertyIn(File.ReadAllText(projectFile))!;
+            string secrets = Path.Combine(TestRun.UserSecrets, secretsId, "secrets.json");
+            Ui.WaitFor(() => File.Exists(secrets), "the password's name to be kept in the user secrets");
+            Assert.Equal([$"{Section}:Password="], ConfigurationKeys.Of(File.ReadAllText(secrets)).Select(k => $"{k.Key}={k.Value}"));
+            TestRun.OnlyThePersons(secrets, folderToo: true);
+            Assert.Equal(Passenger.App.CSharp.AssistWords.AddedKeyTo(Words.Verbatim(Section), Words.Verbatim("Seeder"), "both", "given").Shown, window.Status);
+            Warned(false, "once appsettings.json and the user secrets hold it");
+            Ui.Run(window, AppActions.FocusExplorer);
+            Ui.Run(window, EditorActions.Undo);
+            Ui.WaitFor(() => !File.Exists(settings) && !File.Exists(secrets) && File.ReadAllText(projectFile) == writtenProject,
+                "one undo to take away both files it made and the UserSecretsId");
+            Warned(true, "once undo took it away");
+
+            File.WriteAllText(env, "# kept out of Git\nexport ADMIN_USER_SEED_OPTIONS__USER_NAME='amy'\n");
+            Warned(false, "once the solution's .env gives a key of it");
+            File.Delete(env);
+            Warned(true, "once the .env is gone");
+
+            foreach (string given in new[] { "builder.Configuration.AddInMemoryCollection([]);", "Environment.SetEnvironmentVariable(\"SEED\", \"1\");", "builder.Configuration[\"Other\"] = \"1\";" })
+            {
+                CodeEditor editor = window.EditorArea.CodeEditor;
+                string text = editor.Document.Snapshot.ToString();
+                int at = text.IndexOf("var seed", StringComparison.Ordinal);
+                editor.ApplyEdits([new TextEdit(at, 0, given + "\n")]);
+                Warned(false, $"where the code gives configuration itself, by {given}");
+                editor.ApplyEdits([new TextEdit(at, given.Length + 1, string.Empty)]);
+                Warned(true, $"once {given} is gone");
+            }
+        }
+        finally
+        {
+            window.Close();
+            File.Delete(env);
+            if (secretsId is not null && Directory.Exists(Path.Combine(TestRun.UserSecrets, secretsId)))
+            {
+                Directory.Delete(Path.Combine(TestRun.UserSecrets, secretsId), recursive: true);
+            }
+        }
     }
 
     /// <summary>Completion in appsettings.json lists a section's keys from the options class bound to it (its
@@ -173,6 +267,37 @@ public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Projec
         }
     }
 
+    /// <summary>What a key's property is asked of C#'s server: the text cut short before it answers, the ask ends there, with
+    /// no language after it asked of a place past the text's end, nothing said, nothing gone to and no error (#3528).</summary>
+    private void Go_to_Declaration_from_a_key_asks_no_other_language_once_the_text_is_made_shorter_before_the_answer()
+    {
+        WebLanguagesTests.SkipWithoutNode();
+        MainWindow window = project.Open(project.PathOf("Shop/appsettings.json"));
+        TaskCompletionSource answered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            Ui.PlaceAfter(editor, "\"Ho");
+            Ui.Settle();
+            Task held = window.CSharpService!.Session!.Server.HoldNextAnswer(Passenger.Lsp.LspMethods.DispatchExtensionMessage,
+                parameters => parameters is Passenger.Lsp.RoslynExtension.DispatchWorkspaceMessageParams { MessageName: Passenger.Roslyn.Extension.Handlers.ConnectionReads }, answered.Task);
+            Ui.Run(window, AppActions.GoToDeclaration, settle: false);
+            Ui.PumpUntil(() => held.IsCompleted, "the server's answer of what reads the key to be held");
+            (string? status, int errors) = (window.Status, IdeErrors.Errors.Count);
+            editor.ApplyEdits([new TextEdit(2, editor.Document.Snapshot.Length - 2, string.Empty)]);
+            answered.TrySetResult();
+            Ui.Settle();
+            Assert.True(window.Status == status && IdeErrors.Errors.Count == errors && window.EditorArea.Active?.Name == "appsettings.json",
+                $"Go to Declaration asked of text since cut short went on: says \"{window.Status}\" where it said \"{status}\", shows {window.EditorArea.Active?.Name}; {string.Join("; ", IdeErrors.Errors.Skip(errors))}");
+            Ui.Run(window, EditorActions.Undo);
+        }
+        finally
+        {
+            answered.TrySetResult();
+            window.Close();
+        }
+    }
+
     /// <summary>logger.json, which Shop's code adds to its configuration (AddJsonFile), takes a comment and a trailing comma
     /// unmarked once the code is read, as .NET's configuration reads them, where data.json beside it, which nothing reads as
     /// configuration, marks both.</summary>
@@ -205,7 +330,7 @@ public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Projec
     /// checked for null, a value type's, one a launch profile gives and one a file the code adds gives (logger.json) are not.
     /// Its fix sets it in appsettings.json, or for a secret's name (masked as typed) in user secrets (on macOS and Linux the
     /// person's alone), giving the project a UserSecretsId first, each one undo step leaving no folder it made; the warning goes
-    /// once the key is given. An agent's code_actions lists the same fix first and apply_code_action makes it with the value given as name.</summary>
+    /// once the key is given. An agent's code_fixes lists the same fix first and code_apply_fix makes it with the value given as name.</summary>
     private void A_key_nothing_gives_is_warned_of_and_its_fixes_set_it_in_appsettings_or_user_secrets()
     {
         string settings = project.PathOf("Shop/appsettings.json");
@@ -622,7 +747,8 @@ public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Projec
         public Project() : base("configuration-")
         {
             TestFolders.Write(Folder, "Shop.slnx", "<Solution><Project Path=\"Shop/Shop.csproj\" /><Project Path=\"Admin/Admin.csproj\" />"
-                + "<Project Path=\"Catalog/Catalog.csproj\" /><Project Path=\"Tools/Tools.csproj\" /></Solution>");
+                + "<Project Path=\"Catalog/Catalog.csproj\" /><Project Path=\"Tools/Tools.csproj\" />"
+                + "<Project Path=\"Seeder/Seeder.csproj\" /><Project Path=\"Shop.Tests/Shop.Tests.csproj\" /></Solution>");
             const string Catalog = "<ItemGroup><ProjectReference Include=\"../Catalog/Catalog.csproj\" /></ItemGroup>";
             TestFolders.Write(Folder, "Shop/Shop.csproj", TestProjects.Web("<ImplicitUsings>enable</ImplicitUsings>", "<Nullable>enable</Nullable>").With(Catalog));
             // A library both programs run, reading a key Shop's appsettings.json gives and one nothing does.
@@ -655,6 +781,44 @@ public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Projec
                         int unused = 0;
                         return configuration["Tools:Motto"];
                     }
+                }
+
+                """);
+            // A program that wants a whole section, which nothing gives.
+            TestFolders.Write(Folder, "Seeder/Seeder.csproj", TestProjects.Web("<ImplicitUsings>enable</ImplicitUsings>", "<Nullable>enable</Nullable>"));
+            TestFolders.Write(Folder, "Seeder/Program.cs", """
+                var builder = WebApplication.CreateBuilder(args);
+                var seed = builder.Configuration.GetRequiredSection("ADMIN_USER_SEED_OPTIONS").Get<SeedOptions>();
+                Console.WriteLine(seed);
+
+                public sealed class SeedOptions
+                {
+                    [ConfigurationKeyName("USER_NAME")]
+                    public string UserName { get; set; } = null!;
+                    public string Password { get; set; } = "";
+                    public int Retries { get; set; } = 3;
+                    public TimeSpan Wait { get; set; } = TimeSpan.FromSeconds(5);
+                    public SeedMail Mail { get; set; } = new();
+                }
+
+                public sealed class SeedMail
+                {
+                    public string Host { get; set; } = "localhost";
+                    public int? Port { get; set; }
+                }
+
+                """);
+            // Tests of Shop, which reads what Shop is given.
+            TestFolders.Write(Folder, "Shop.Tests/Shop.Tests.csproj", TestProjects.Library("<Nullable>enable</Nullable>", "<IsTestProject>true</IsTestProject>")
+                .With(Configured + "<ItemGroup><ProjectReference Include=\"../Shop/Shop.csproj\" /></ItemGroup>"));
+            TestFolders.Write(Folder, "Shop.Tests/Reads.cs", """
+                using Microsoft.Extensions.Configuration;
+
+                public sealed class Reads(IConfiguration configuration)
+                {
+                    public string? Region => configuration["Payments:Region"];
+
+                    public string? Nowhere => configuration["Shop:Nowhere"];
                 }
 
                 """);

@@ -27,15 +27,14 @@ internal static class BlobProbe
             BatchReader reader = new(output, buffer);
             foreach (string blob in blobs)
             {
-                string[] header = await reader.LineAsync() is { } line ? line.Split(' ') : [];
-                if (header is [_, "missing"])
+                if (await SizeAsync(reader) is not { } size)
+                {
+                    break;
+                }
+                if (size == Missing)
                 {
                     found[blob] = false;
                     continue;
-                }
-                if (header is not [_, "blob", { } length] || !long.TryParse(length, NumberStyles.None, CultureInfo.InvariantCulture, out long size))
-                {
-                    break;
                 }
                 int probe = (int)Math.Min(size, FileText.BinaryProbe);
                 if (!await reader.TakeAsync(kept.AsMemory(0, probe)))
@@ -55,6 +54,43 @@ internal static class BlobProbe
         finally
         {
             ArrayPool<byte>.Shared.Return(kept);
+            ArrayPool<byte>.Shared.Return(buffer);
+        }
+    }
+
+    /// <summary>What <see cref="SizeAsync"/> gives for an object git does not have.</summary>
+    private const long Missing = -1;
+
+    /// <summary>The size in the next answer's header ("&lt;object&gt; blob &lt;size&gt;"), <see cref="Missing"/> where git
+    /// has no such object; null where it is no blob's header.</summary>
+    private static async Task<long?> SizeAsync(BatchReader reader)
+    {
+        string[] header = await reader.LineAsync() is { } line ? line.Split(' ') : [];
+        return header is [_, "missing"] ? Missing
+            : header is [_, "blob", { } length] && long.TryParse(length, NumberStyles.None, CultureInfo.InvariantCulture, out long size) ? size : null;
+    }
+
+    /// <summary>Each of <paramref name="count"/> blobs' bytes handed to <paramref name="read"/> in turn, by its place among
+    /// them, as git's answer comes, so no more than one is held here: none for one that is missing, binary, or longer than
+    /// <paramref name="longest"/>, which is read past. From an answer that is none on, nothing is handed over.</summary>
+    public static async Task EachTextAsync(Stream output, int count, long longest, Action<int, byte[]?> read)
+    {
+        byte[] buffer = ArrayPool<byte>.Shared.Rent(ReadSize);
+        try
+        {
+            BatchReader reader = new(output, buffer);
+            for (int at = 0; at < count && await SizeAsync(reader) is { } size; at++)
+            {
+                byte[]? bytes = size is Missing || size > longest ? null : new byte[size];
+                if (bytes is not null && !await reader.TakeAsync(bytes) || size is not Missing && !await reader.SkipAsync(bytes is null ? size + 1 : 1))
+                {
+                    break;
+                }
+                read(at, bytes is not null && !FileText.LooksBinary(bytes) ? bytes : null);
+            }
+        }
+        finally
+        {
             ArrayPool<byte>.Shared.Return(buffer);
         }
     }

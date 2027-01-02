@@ -247,6 +247,18 @@ public static class TextNavigation
         return text.GetText(line.Start, IndentEnd(text, line) - line.Start);
     }
 
+    /// <summary>Where a line's code begins, past its leading spaces and tabs; a line with none begins at its start.</summary>
+    public static int CodeStart(TextSnapshot text, LineSpan line) => IndentEnd(text, line) is var code && code < line.End ? code : line.Start;
+
+    /// <summary>The line (from zero) of a mark carried through an edit, given where its line's start and its code's first
+    /// character went: the start's, or the code's where the line was broken in front of it, leaving nothing above (#4356).</summary>
+    public static int LineOfCode(TextSnapshot text, int start, int code)
+    {
+        int line = text.GetLineFromOffset(start);
+        LineSpan span = text.GetLine(line);
+        return code > span.End && IndentEnd(text, span) == span.End ? text.GetLineFromOffset(code) : line;
+    }
+
     /// <summary>Where the leading spaces and tabs of a line of a string end, the line starting at
     /// <paramref name="lineStart"/>.</summary>
     public static int IndentEnd(string text, int lineStart)

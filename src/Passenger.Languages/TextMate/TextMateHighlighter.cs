@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.RegularExpressions;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Text;
@@ -12,7 +13,7 @@ namespace Passenger.Languages.TextMate;
 /// pass lands, its colours are carried through the edits since. A long pass shows what it has read as it goes, and a
 /// newer key ends it a little way on, the next pass going on from there. A pass that reads the text whole finds its runs
 /// of line comments (<see cref="Folds"/>), where the language has a line comment.</summary>
-public sealed partial class TextMateHighlighter : IHighlighter, IBraceMatcher, IFoldFinder, IDisposable
+public sealed partial class TextMateHighlighter : IHighlighter, IBraceMatcher, IMemberTeller, IFoldFinder, IDisposable
 {
     /// <summary>A line longer than this (minified, generated) is left plain, read only for the state it ends in, once a pass
     /// within <see cref="LongLineTime"/>, and once more where that runs out.</summary>
@@ -165,6 +166,43 @@ public sealed partial class TextMateHighlighter : IHighlighter, IBraceMatcher, I
         return inside;
     }
 
+    /// <summary>The lines after <paramref name="first"/>, as far as <paramref name="last"/>, that begin inside one of the
+    /// grammar's strings, read here and now, for what an edit has just put there: on from the state the line above ended in, or
+    /// from a file's start where that isn't known yet. None of a grammar that failed.</summary>
+    public IReadOnlySet<int> StringLinesNow(TextSnapshot text, int first, int last)
+    {
+        HashSet<int> inside = [];
+        if (Failure is not null)
+        {
+            return inside;
+        }
+        StateStack? state = first > 0 && BeginsInString(text, first) is not null ? table![first - 1].End : null;
+        TimeSpan limit = LineTime;
+        TimeSpan longLimit = LongLineTime;
+        List<SyntaxSpan> scratch = [];
+        char[] buffer = [];
+        for (int number = first; number < last; number++)
+        {
+            LineSpan line = text.GetLine(number);
+            if (line.Length > LongestLine)
+            {
+                state = ReadLong(grammar, text, line, state, limit, longLimit, ref buffer).End;
+            }
+            else
+            {
+                lock (grammar.Gate)
+                {
+                    state = Read(grammar, grammar.Rules, limit, text, line, state, scratch, ref buffer, includeText: false).End;
+                }
+            }
+            if (InScope(state, IsRunningString))
+            {
+                inside.Add(number + 1);
+            }
+        }
+        return inside;
+    }
+
     /// <summary>Whether a line begins inside one of the grammar's strings, by the state the line above it ended in; null
     /// until the grammar has read the lines above it, or where a change since reaches them.</summary>
     public bool? BeginsInString(TextSnapshot text, int line)
@@ -182,6 +220,50 @@ public sealed partial class TextMateHighlighter : IHighlighter, IBraceMatcher, I
         }
         return line > 0 && InScope(lines[line - 1].End, IsRunningString);
     }
+
+    /// <summary>Whether a member's declaration begins on a line, as its grammar tells it (<see cref="Members"/>): by the states
+    /// the line above and the line itself ended in, null until they are read as they stand, or by its first words.</summary>
+    public bool? BeginsMember(TextSnapshot text, int line) => grammar.Members switch
+    {
+        Members.Scopes => BeginsInString(text, line) is null || BeginsInString(text, line + 1) is null || table is not { } lines || line >= lines.Count ? null
+            : OpensFunction(line > 0 ? lines[line - 1].End : null, lines[line].End),
+        Members.Python => PythonMember().IsMatch(text.GetLineText(line)),
+        Members.GDScript => GDScriptMember().IsMatch(text.GetLineText(line)),
+        _ => null,
+    };
+
+    /// <summary>Whether a line that began in one state and ended in another opened a function or method, or an arrow function or
+    /// function expression with the variable or field it is given to; one a call is given (a test's body) is a block.</summary>
+    private static bool OpensFunction(StateStack? before, StateStack? after)
+    {
+        bool Opened(Func<string, bool> scope) => ScopesIn(after, scope) > ScopesIn(before, scope);
+        return Opened(IsFunction) || (Opened(IsFunctionValue) && Opened(IsDeclared));
+    }
+
+    private static bool IsFunction(string scope) => scope.StartsWith("meta.method.declaration.", StringComparison.Ordinal)
+        || (scope.StartsWith("meta.function.", StringComparison.Ordinal) && !scope.StartsWith("meta.function.expression.", StringComparison.Ordinal));
+
+    private static bool IsFunctionValue(string scope) => scope.StartsWith("meta.arrow.", StringComparison.Ordinal)
+        || scope.StartsWith("meta.function.expression.", StringComparison.Ordinal);
+
+    private static bool IsDeclared(string scope) => scope.StartsWith("meta.var.expr.", StringComparison.Ordinal)
+        || scope.StartsWith("meta.field.declaration.", StringComparison.Ordinal);
+
+    private static int ScopesIn(StateStack? state, Func<string, bool> matches)
+    {
+        int count = 0;
+        for (AttributedScopeStack? scope = state?.Scopes; scope is not null; scope = scope.Parent)
+        {
+            count += matches(scope.ScopeName) ? 1 : 0;
+        }
+        return count;
+    }
+
+    [GeneratedRegex(@"^\s*(?:async\s+)?def\b")]
+    private static partial Regex PythonMember();
+
+    [GeneratedRegex(@"^\s*(?:@\w+(?:\([^)]*\))?\s+)*(?:static\s+)?(?:func|var)\b")]
+    private static partial Regex GDScriptMember();
 
     private static bool InScope(StateStack? state, Func<string, bool> matches)
     {

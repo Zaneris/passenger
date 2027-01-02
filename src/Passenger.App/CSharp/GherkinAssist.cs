@@ -86,9 +86,13 @@ internal sealed partial class GherkinAssist : LanguageAssist
         CancellationTokenSource cancel = completion.Asking();
         TextSnapshot asked = shown.Text.Snapshot;
         FeatureAnalysis? analysis = await bdd.AnalysisAsync(shown);
-        if (analysis is null || cancel.IsCancellationRequested || context.Editors.Active != shown || shown.Text.Snapshot != asked)
+        if (analysis is null)
         {
             return true;
+        }
+        if (await OvertakenAsync(context, shown, asked, cancel, trigger, incomplete) is { } answered)
+        {
+            return answered;
         }
         int caret = context.Caret;
         int line = asked.GetLineFromOffset(caret);

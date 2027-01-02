@@ -2,8 +2,11 @@ using System.Globalization;
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
 using Avalonia.Styling;
@@ -973,7 +976,45 @@ public sealed class GitLogTests : IDisposable
         Assert.True(diff.Left.Document.Snapshot.ToString() == Shop, $"The merge's diff of Shop.cs has on its left \"{diff.Left.Document.Snapshot}\", not the first parent's text");
         Assert.Equal(merged, diff.Right.Document.Snapshot.ToString());
         shown.Close();
+        A_details_scroll_bar_goes_with_the_lines_that_needed_it(log);
         window.Close();
+    }
+
+    /// <summary>A commit's details shown after a longer commit's stand as they do with none shown before: a scroll bar the
+    /// longer ones needed goes with them, though lines wrapped for its room would need it again.</summary>
+    private static void A_details_scroll_bar_goes_with_the_lines_that_needed_it(GitLogView log)
+    {
+        TextBox details = log.GetVisualDescendants().OfType<TextBox>().Single(b => b.IsReadOnly && b.IsEffectivelyVisible);
+        ScrollViewer scroll = details.GetVisualDescendants().OfType<ScrollViewer>().First();
+        ScrollBar bar = scroll.GetVisualDescendants().OfType<ScrollBar>().Single(b => b.Orientation == Orientation.Vertical);
+        TextPresenter words = details.GetVisualDescendants().OfType<TextPresenter>().Single();
+        Show("iiiiiiiiii");
+        (double letter, double wide) = (words.TextLayout.Width / 10, scroll.Viewport.Width);
+        int lines = 0;
+        while (!bar.IsVisible && lines < 100)
+        {
+            lines++;
+            Show(string.Join("\n", Enumerable.Repeat("i", lines + 1)));
+        }
+        Assert.True(lines is > 0 and < 100 && letter > 0, $"The details hold {lines} lines of letters {letter} wide, so no line's wrapping tells whether they keep their bar");
+        for (int letters = (int)(wide / letter); letters > (wide / letter) - (24 / letter); letters--)
+        {
+            string shorter = string.Join("\n", Enumerable.Repeat(new string('i', letters), lines));
+            Show(string.Empty);
+            Show(shorter);
+            (bool Bar, int Lines) first = (bar.IsVisible, words.TextLayout.TextLines.Count);
+            Show(string.Join("\n", Enumerable.Repeat("i", 3 * lines)));
+            Assert.True(bar.IsVisible, $"{3 * lines} lines in details that hold {lines} show no scroll bar");
+            Show(shorter);
+            (bool Bar, int Lines) after = (bar.IsVisible, words.TextLayout.TextLines.Count);
+            Assert.True(after == first, $"{lines} lines {letters * letter:0} wide in details {wide:0} wide stand {first} shown first, and {after} after longer ones");
+        }
+
+        void Show(string text)
+        {
+            details.Text = text;
+            Ui.Settle();
+        }
     }
 
     /// <summary>A wheel step down a log of 2,000 commits allocates on the UI thread what one down 100 does, and the rows

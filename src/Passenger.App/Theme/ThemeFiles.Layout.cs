@@ -65,13 +65,14 @@ public static partial class ThemeFiles
         PassOver(file, layout.Value, ["places", "open", "sizes", "mainMenu", "toolbar", "editorTabs", "toolWindows", "stripeIcons", "closedWindows", "findResults"], Words.Verbatim("layout"), problems);
         List<PlacedWindow> places = [];
         List<string> inEditor = [];
+        HashSet<string> joined = new(StringComparer.Ordinal);
         if (Part(layout.Value, "places") is { } placed)
         {
             foreach (JsonProperty place in placed.EnumerateObject())
             {
                 if (place.Name == "editor")
                 {
-                    inEditor.AddRange(Windows(file, place.Value, ThemeWords.LayoutPlace(place.Name), problems));
+                    inEditor.AddRange(Windows(file, place.Value, ThemeWords.LayoutPlace(place.Name), problems, joined));
                     continue;
                 }
                 int found = Array.FindIndex(AnchorWords, a => a.Word == place.Name);
@@ -80,7 +81,7 @@ public static partial class ThemeFiles
                     problems.Add(ThemeWords.PlacePassedOver(file, place.Name, Listed([.. AnchorWords.Select(a => a.Word), "editor"])));
                     continue;
                 }
-                foreach (string id in Windows(file, place.Value, ThemeWords.LayoutPlace(place.Name), problems))
+                foreach (string id in Windows(file, place.Value, ThemeWords.LayoutPlace(place.Name), problems, joined))
                 {
                     if (places.FirstOrDefault(p => p.Id == id) is { } before)
                     {
@@ -94,7 +95,7 @@ public static partial class ThemeFiles
         {
             throw new ThemeRefusedException(ThemeWords.PlacedTwice(twice, AnchorWords.First(a => a.Anchor == places.First(p => p.Id == twice).Anchor).Word, Words.Verbatim("editor")));
         }
-        List<string>? open = JsonMembers.Value(layout.Value, "open") is { } opened ? [.. Windows(file, opened, ThemeWords.LayoutOpen, problems).Distinct(StringComparer.Ordinal)] : null;
+        List<string>? open = JsonMembers.Value(layout.Value, "open") is { } opened ? [.. Windows(file, opened, ThemeWords.LayoutOpen, problems, []).Distinct(StringComparer.Ordinal)] : null;
         JsonElement? sizes = Part(layout.Value, "sizes");
         PassOver(file, sizes ?? default, ["left", "right", "bottom"], ThemeWords.LayoutSizes, problems);
         return new ThemeLayout(places, open, Area(sizes, "left"), Area(sizes, "right"), Area(sizes, "bottom"))
@@ -131,8 +132,10 @@ public static partial class ThemeFiles
         return value;
     }
 
-    /// <summary>A list of tool windows' ids, each one this Passenger has, the rest passed over and named.</summary>
-    private static List<string> Windows(Words file, JsonElement list, Words where, List<Words> problems)
+    /// <summary>A list of tool windows' ids, each one this Passenger has, the rest passed over and named. Windows that are one
+    /// now (<see cref="ToolWindowIds.Joined"/>) are it where the first of them is named, those in <paramref name="joined"/>
+    /// passed over.</summary>
+    private static List<string> Windows(Words file, JsonElement list, Words where, List<Words> problems, HashSet<string> joined)
     {
         if (list.ValueKind != JsonValueKind.Array || list.GetArrayLength() > MostEntries)
         {
@@ -146,6 +149,14 @@ public static partial class ThemeFiles
                 throw new ThemeRefusedException(ThemeWords.WindowNotNamed(ThemeJson.Shown(item), where));
             }
             string id = item.GetString()!;
+            if (ToolWindowIds.Joined.FirstOrDefault(j => j.Former == id).Now is { } now)
+            {
+                if (joined.Add(now))
+                {
+                    ids.Add(now);
+                }
+                continue;
+            }
             if (!ToolWindowIds.All.Contains(id))
             {
                 problems.Add(ThemeWords.WindowPassedOver(file, ThemeJson.Shown(item), where));

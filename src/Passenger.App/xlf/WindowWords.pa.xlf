@@ -52,6 +52,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{rule} {title}: {files, plural, one {# ਫ਼ਾਈਲ} other {# ਫ਼ਾਈਲਾਂ}} ਵਿੱਚ {places, plural, one {# ਥਾਂ} other {# ਥਾਂਵਾਂ}}</target>
         <note>What Run Inspection by Name came to: {rule} the rule's id (CA1822), {title} its title, {places} how many places it reported, in how many {files}.</note>
       </trans-unit>
+      <trans-unit id="InspectionThrew">
+        <source>{found}. Its analyzer failed in {projects}, so what it reports there isn't known: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{found}। ਇਸਦਾ analyzer {projects} ਵਿੱਚ ਅਸਫਲ ਰਿਹਾ, ਇਸ ਲਈ ਉਹ ਉੱਥੇ ਕੀ ਰਿਪੋਰਟ ਕਰਦਾ ਹੈ, ਪਤਾ ਨਹੀਂ: {why}</target>
+        <note>What Run Inspection by Name came to where the rule's analyzer threw an exception as it ran: {found} what the run came to (InspectionFound, InspectionFoundNone), {projects} the names of the projects it threw in, {why} the exception's type and message, as the analyzer gives them.</note>
+      </trans-unit>
       <trans-unit id="InspectionStopped">
         <source>Run Inspection by Name stopped</source>
         <target state="translated" state-qualifier="leveraged-mt">“ਨਾਂ ਨਾਲ ਇੰਸਪੈਕਸ਼ਨ ਚਲਾਓ” ਰੋਕਿਆ ਗਿਆ</target>
@@ -160,6 +165,16 @@
         <source>Replace {what} with ''{replacement}''? A closed file is written; one Undo takes back every file's change. Not replaced: {files}.</source>
         <target state="translated" state-qualifier="leveraged-mt">{what} ਨੂੰ “{replacement}” ਨਾਲ ਬਦਲਣਾ ਹੈ? ਬੰਦ ਫ਼ਾਈਲ ਡਿਸਕ 'ਤੇ ਲਿਖੀ ਜਾਂਦੀ ਹੈ; ਇੱਕ ਵਾਰ ਅਣਕੀਤਾ ਕਰਨ ਨਾਲ ਹਰ ਫ਼ਾਈਲ ਦੀ ਤਬਦੀਲੀ ਵਾਪਸ ਹੋ ਜਾਂਦੀ ਹੈ। ਨਹੀਂ ਬਦਲੀਆਂ: {files}।</target>
         <note>Replace in Files' question before it replaces: {what} counts the matches and files (3 matches in 2 files), {replacement} is the text replacing them, {files} lists each file it leaves with why (Kit.cs (read-only)).</note>
+      </trans-unit>
+      <trans-unit id="DeleteMatchesAsked">
+        <source>Delete {what}? A closed file is written; one Undo takes back every file's change.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} ਨੂੰ ਮਿਟਾਉਣਾ ਹੈ? ਬੰਦ ਫ਼ਾਈਲ ਡਿਸਕ 'ਤੇ ਲਿਖੀ ਜਾਂਦੀ ਹੈ; ਇੱਕ ਵਾਰ ਅਣਕੀਤਾ ਕਰਨ ਨਾਲ ਹਰ ਫ਼ਾਈਲ ਦੀ ਤਬਦੀਲੀ ਵਾਪਸ ਹੋ ਜਾਂਦੀ ਹੈ।</target>
+        <note>Replace in Files' question where the replacement is empty: {what} counts the matches and files (3 matches in 2 files).</note>
+      </trans-unit>
+      <trans-unit id="DeleteMatchesAskedLeaving">
+        <source>Delete {what}? A closed file is written; one Undo takes back every file's change. Not deleted: {files}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} ਨੂੰ ਮਿਟਾਉਣਾ ਹੈ? ਬੰਦ ਫ਼ਾਈਲ ਡਿਸਕ 'ਤੇ ਲਿਖੀ ਜਾਂਦੀ ਹੈ; ਇੱਕ ਵਾਰ ਅਣਕੀਤਾ ਕਰਨ ਨਾਲ ਹਰ ਫ਼ਾਈਲ ਦੀ ਤਬਦੀਲੀ ਵਾਪਸ ਹੋ ਜਾਂਦੀ ਹੈ। ਨਹੀਂ ਮਿਟਾਈਆਂ: {files}।</target>
+        <note>Replace in Files' question where the replacement is empty: {what} counts the matches and files (3 matches in 2 files), {files} lists each file it leaves with why (Kit.cs (read-only)).</note>
       </trans-unit>
       <trans-unit id="Replaced">
         <source>Replaced {what}</source>
@@ -315,6 +330,16 @@ Click to {place}</source>
         <target state="translated" state-qualifier="leveraged-mt">{route} ਨੂੰ {app} ਉੱਤੇ ਭੇਜੋ</target>
         <note>An item of the menu of a route's icon in the editor's gutter where the route is declared once and served by several apps, which sends a request to it in one of them; {route} is the route as its method and path (GET /v1/orders), {app} the name of the app's project (Web).</note>
       </trans-unit>
+      <trans-unit id="EditAndSendRoute">
+        <source>Edit and Send {route}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{route} ਸੋਧੋ ਅਤੇ ਭੇਜੋ…</target>
+        <note>An item of the menu of a route's icon in the editor's gutter, which opens a request to it to be changed before it is sent; {route} is the route as its method and path (POST /weather).</note>
+      </trans-unit>
+      <trans-unit id="EditAndSendRouteTo">
+        <source>Edit and Send {route} to {app}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{route} ਸੋਧੋ ਅਤੇ {app} ਉੱਤੇ ਭੇਜੋ…</target>
+        <note>An item of the menu of a route's icon in the editor's gutter where the route is declared once and served by several apps, which opens a request to it in one of them to be changed before it is sent; {route} is the route as its method and path (POST /v1/orders), {app} the name of the app's project (Web).</note>
+      </trans-unit>
       <trans-unit id="SolutionNotClosed">
         <source>The solution was not closed: an open file could not be saved</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸੋਲਿਊਸ਼ਨ ਬੰਦ ਨਹੀਂ ਹੋਇਆ: ਇੱਕ ਖੁੱਲ੍ਹੀ ਫ਼ਾਈਲ ਸੰਭਾਲੀ ਨਹੀਂ ਜਾ ਸਕੀ</target>
@@ -329,16 +354,6 @@ Click to {place}</source>
         <source>{file} is compiled for one target framework only</source>
         <target state="translated" state-qualifier="leveraged-mt">ਫ਼ਾਈਲ {file} ਸਿਰਫ਼ ਇੱਕ ਟਾਰਗੈੱਟ ਫ੍ਰੇਮਵਰਕ ਲਈ ਕੰਪਾਈਲ ਹੁੰਦੀ ਹੈ</target>
         <note>Why Target Framework is greyed: the file shown is in one project of one target framework, so there is no other to analyse it as; on a project's row in the Explorer, {file} is the project's file.</note>
-      </trans-unit>
-      <trans-unit id="OneFrameworkRuns">
-        <source>{file} has one target framework Passenger runs: the others are .NET Framework's</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਫ਼ਾਈਲ {file} ਵਿੱਚ ਅਜਿਹਾ ਇੱਕੋ ਟਾਰਗੈੱਟ ਫ੍ਰੇਮਵਰਕ ਹੈ ਜਿਸ ਨੂੰ Passenger ਚਲਾਉਂਦਾ ਹੈ: ਬਾਕੀ .NET Framework ਦੇ ਹਨ</target>
-        <note>Why the Explorer's Target Framework on a project's row is greyed: the project targets several frameworks, but all but one are .NET Framework's, which Passenger never runs, so there is no other to choose.</note>
-      </trans-unit>
-      <trans-unit id="NoFrameworkRuns">
-        <source>{file} has no target framework Passenger runs: they are all .NET Framework's</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਫ਼ਾਈਲ {file} ਵਿੱਚ ਅਜਿਹਾ ਕੋਈ ਟਾਰਗੈੱਟ ਫ੍ਰੇਮਵਰਕ ਨਹੀਂ ਹੈ ਜਿਸ ਨੂੰ Passenger ਚਲਾਉਂਦਾ ਹੈ: ਸਾਰੇ .NET Framework ਦੇ ਹਨ</target>
-        <note>Why the Explorer's Target Framework on a project's row is greyed: the project targets several frameworks, all of them .NET Framework's, which Passenger never runs, so there is none to choose.</note>
       </trans-unit>
       <trans-unit id="Restore">
         <source>Restore</source>
@@ -400,10 +415,20 @@ Click to {place}</source>
         <target state="translated" state-qualifier="leveraged-mt">ਡਿਟੈਚ ਵੱਲੋਂ ਛੱਡੇ ਰਨਾਂ ਦੇ ਕੰਟੇਨਰ ਰੋਕਣੇ ਹਨ ਜਾਂ ਨਹੀਂ, ਇਸ ਦਾ ਜਵਾਬ ਦੇਣ 'ਤੇ ਸੋਲਿਊਸ਼ਨ ਬੰਦ ਹੋਵੇਗਾ</target>
         <note>Why Close Solution has not closed it yet: it asks first whether to stop the containers of runs Detach let go of.</note>
       </trans-unit>
+      <trans-unit id="ClosesOnceTerminalAnswered">
+        <source>The solution closes once you answer whether to end what runs in its terminal</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਜਿਵੇਂ ਹੀ ਤੁਸੀਂ ਦੱਸੋਗੇ ਕਿ ਇਸ ਦੇ ਟਰਮੀਨਲ ਵਿੱਚ ਜੋ ਚੱਲ ਰਿਹਾ ਹੈ ਉਸ ਨੂੰ ਖ਼ਤਮ ਕਰਨਾ ਹੈ ਜਾਂ ਨਹੀਂ, ਸੋਲਿਊਸ਼ਨ ਬੰਦ ਹੋ ਜਾਵੇਗਾ</target>
+        <note>Why Close Solution has not closed it yet: it asks first whether to end the programs its terminals run.</note>
+      </trans-unit>
       <trans-unit id="ClosesOnceDatabaseAnswered">
         <source>The solution closes once you answer whether to write or drop its database changes not yet written</source>
         <target state="translated" state-qualifier="leveraged-mt">ਡਾਟਾਬੇਸ ਦੀਆਂ ਅਜੇ ਨਾ ਲਿਖੀਆਂ ਤਬਦੀਲੀਆਂ ਲਿਖਣੀਆਂ ਹਨ ਜਾਂ ਛੱਡਣੀਆਂ ਹਨ, ਇਸ ਦਾ ਜਵਾਬ ਦੇਣ 'ਤੇ ਸੋਲਿਊਸ਼ਨ ਬੰਦ ਹੋਵੇਗਾ</target>
         <note>Why Close Solution has not closed it yet: it asks first whether to write or drop DB Deck's changes not yet written.</note>
+      </trans-unit>
+      <trans-unit id="ClosesOnceDiagramAnswered">
+        <source>The solution closes once you answer whether to save or discard its new class diagram</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਨਵਾਂ ਕਲਾਸ ਡਾਇਗ੍ਰਾਮ ਸੰਭਾਲਣਾ ਹੈ ਜਾਂ ਛੱਡਣਾ ਹੈ, ਇਸ ਦਾ ਜਵਾਬ ਦੇਣ 'ਤੇ ਸੋਲਿਊਸ਼ਨ ਬੰਦ ਹੋਵੇਗਾ</target>
+        <note>Why Close Solution has not closed it yet: it asks first whether to save the class diagram no file holds.</note>
       </trans-unit>
       <trans-unit id="SolutionNotClosedUnsaved">
         <source>The solution was not closed: a changed file could not be saved</source>
@@ -443,6 +468,71 @@ Click to {place}</source>
         <source>Stop and Open</source>
         <target state="translated" state-qualifier="leveraged-mt">ਰੋਕੋ ਅਤੇ ਖੋਲ੍ਹੋ</target>
         <note>The answer that stops programs Hot Reload changed and then opens another folder in the window.</note>
+      </trans-unit>
+      <trans-unit id="TerminalProgramsTitle">
+        <source>{count, plural, one {Program Running in the Terminal} other {Programs Running in the Terminal}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {ਟਰਮੀਨਲ ਵਿੱਚ ਪ੍ਰੋਗਰਾਮ ਚੱਲ ਰਿਹਾ ਹੈ} other {ਟਰਮੀਨਲ ਵਿੱਚ ਪ੍ਰੋਗਰਾਮ ਚੱਲ ਰਹੇ ਹਨ}}</target>
+        <note>The title of the question before a terminal's tab, the window or the solution closes with programs running in it.</note>
+      </trans-unit>
+      <trans-unit id="TerminalProgramsAsked">
+        <source>{count, plural, one {{names} is still running in this terminal. End it?} other {{names} are still running in this terminal. End them?}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{names} ਹਾਲੇ ਵੀ ਇਸ ਟਰਮੀਨਲ ਵਿੱਚ ਚੱਲ ਰਿਹਾ ਹੈ। ਇਸ ਨੂੰ ਖ਼ਤਮ ਕਰਨਾ ਹੈ?} other {{names} ਹਾਲੇ ਵੀ ਇਸ ਟਰਮੀਨਲ ਵਿੱਚ ਚੱਲ ਰਹੇ ਹਨ। ਇਨ੍ਹਾਂ ਨੂੰ ਖ਼ਤਮ ਕਰਨਾ ਹੈ?}}</target>
+        <note>Asked before a terminal's tab closes: {names} lists the programs running in its shell (vim), which end with it.</note>
+      </trans-unit>
+      <trans-unit id="TerminalProgramsEnd">
+        <source>{count, plural, one {{names} is still running in the terminal, and ends} other {{names} are still running in the terminal, and end}} {leaving, select, solution {as the solution closes} window {as the window closes} quit {as Passenger quits} other {as {folder} opens here}}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{names} ਹਾਲੇ ਵੀ ਟਰਮੀਨਲ ਵਿੱਚ ਚੱਲ ਰਿਹਾ ਹੈ ਅਤੇ} other {{names} ਹਾਲੇ ਵੀ ਟਰਮੀਨਲ ਵਿੱਚ ਚੱਲ ਰਹੇ ਹਨ ਅਤੇ}} {leaving, select, solution {ਸੋਲਿਊਸ਼ਨ ਬੰਦ ਹੁੰਦਿਆਂ ਹੀ} window {ਵਿੰਡੋ ਬੰਦ ਹੁੰਦਿਆਂ ਹੀ} quit {Passenger ਤੋਂ ਬਾਹਰ ਜਾਂਦਿਆਂ ਹੀ} other {ਇੱਥੇ {folder} ਖੁੱਲ੍ਹਦਿਆਂ ਹੀ}} {count, plural, one {ਖ਼ਤਮ ਹੋ ਜਾਵੇਗਾ} other {ਖ਼ਤਮ ਹੋ ਜਾਣਗੇ}}।</target>
+        <note>Asked before the folder is left: {names} lists the programs the terminals' shells run; {leaving} is how it is left (solution: Close Solution, window: the window closed, quit: Passenger quitting, other: another folder, {folder}, opened in the window).</note>
+      </trans-unit>
+      <trans-unit id="EndPrograms">
+        <source>{count, plural, one {End It} other {End Them}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {ਇਸ ਨੂੰ ਖ਼ਤਮ ਕਰੋ} other {ਇਨ੍ਹਾਂ ਨੂੰ ਖ਼ਤਮ ਕਰੋ}}</target>
+        <note>The answer that ends the programs running in a terminal and closes its tab; Cancel is the default.</note>
+      </trans-unit>
+      <trans-unit id="EndAndClose">
+        <source>End and Close</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਖ਼ਤਮ ਕਰੋ ਅਤੇ ਬੰਦ ਕਰੋ</target>
+        <note>The answer that ends the programs running in the terminal and closes the solution or the window.</note>
+      </trans-unit>
+      <trans-unit id="EndAndQuit">
+        <source>End and Quit</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਖ਼ਤਮ ਕਰੋ ਅਤੇ ਬਾਹਰ ਜਾਓ</target>
+        <note>The answer that ends the programs running in the terminal and quits Passenger.</note>
+      </trans-unit>
+      <trans-unit id="EndAndOpen">
+        <source>End and Open</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਖ਼ਤਮ ਕਰੋ ਅਤੇ ਖੋਲ੍ਹੋ</target>
+        <note>The answer that ends the programs running in the terminal and opens another folder in the window.</note>
+      </trans-unit>
+      <trans-unit id="LeavesOnceGitEnds">
+        <source>{leaving, select, quit {Passenger quits once Git has finished. Quit again to stop Git.} other {The window closes once Git has finished. Close it again to stop Git.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{leaving, select, quit {Git ਦਾ ਕੰਮ ਪੂਰਾ ਹੁੰਦੇ ਹੀ Passenger ਬੰਦ ਹੋਵੇਗਾ। Git ਨੂੰ ਰੋਕਣ ਲਈ ਦੁਬਾਰਾ ਬੰਦ ਕਰੋ।} other {Git ਦਾ ਕੰਮ ਪੂਰਾ ਹੁੰਦੇ ਹੀ ਵਿੰਡੋ ਬੰਦ ਹੋਵੇਗੀ। Git ਨੂੰ ਰੋਕਣ ਲਈ ਇਸਨੂੰ ਦੁਬਾਰਾ ਬੰਦ ਕਰੋ।}}</target>
+        <note>In the status bar where the window is closed, or Passenger quits, while Git changes the repository (a commit, a switch of branch): {leaving} is quit, or window where the window is closed.</note>
+      </trans-unit>
+      <trans-unit id="LeavesOnceWritten">
+        <source>{leaving, select, quit {Passenger quits once its files are written: {change}. Quit again to stop it.} other {The window closes once its files are written: {change}. Close it again to stop it.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{leaving, select, quit {ਫਾਈਲਾਂ ਲਿਖੀਆਂ ਜਾਣ ’ਤੇ Passenger ਬੰਦ ਹੋ ਜਾਵੇਗਾ: {change}. ਇਸਨੂੰ ਰੋਕਣ ਲਈ ਦੁਬਾਰਾ ਬੰਦ ਕਰੋ।} other {ਫਾਈਲਾਂ ਲਿਖੀਆਂ ਜਾਣ ’ਤੇ ਵਿੰਡੋ ਬੰਦ ਹੋ ਜਾਵੇਗੀ: {change}. ਇਸਨੂੰ ਰੋਕਣ ਲਈ ਵਿੰਡੋ ਦੁਬਾਰਾ ਬੰਦ ਕਰੋ।}}</target>
+        <note>In the status bar where the window is closed, or Passenger quits, while a change is still writing files: {change} is its name (Replace "a" with "b", Rename Foo to Bar), {leaving} is quit, or window where the window is closed.</note>
+      </trans-unit>
+      <trans-unit id="StopWritingTitle">
+        <source>Stop Writing Files?</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਫਾਈਲਾਂ ਲਿਖਣਾ ਰੋਕਣਾ ਹੈ?</target>
+        <note>The title of the question asked where the window is closed, or Passenger quits, again while a change still writes files.</note>
+      </trans-unit>
+      <trans-unit id="StopWritingAsked">
+        <source>{change} is still writing files. Stopped now, some files have the change and the others don''t, and no Undo takes it back afterwards.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{change} ਹਾਲੇ ਫਾਈਲਾਂ ਲਿਖ ਰਿਹਾ ਹੈ। ਹੁਣ ਰੋਕਣ ’ਤੇ ਕੁਝ ਫਾਈਲਾਂ ਵਿੱਚ ਤਬਦੀਲੀ ਹੋਵੇਗੀ ਅਤੇ ਬਾਕੀਆਂ ਵਿੱਚ ਨਹੀਂ, ਅਤੇ ਬਾਅਦ ਵਿੱਚ ਇਸਨੂੰ ਅਣਕੀਤਾ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕੇਗਾ।</target>
+        <note>The question asked where the window is closed, or Passenger quits, again while a change still writes files: {change} is its name (Replace "a" with "b", Rename Foo to Bar). Cancel keeps the window open.</note>
+      </trans-unit>
+      <trans-unit id="StopGitTitle">
+        <source>Stop Git?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Git ਨੂੰ ਰੋਕਣਾ ਹੈ?</target>
+        <note>The title of the question asked where the window is closed, or Passenger quits, again while Git still changes the repository.</note>
+      </trans-unit>
+      <trans-unit id="StopGitAsked">
+        <source>Git is still changing the repository. Stopped now, it leaves what it began half done: a commit not made, or the files of two branches mixed.{system, select, windows { If Git then says that another of its processes is running, delete .git/index.lock.} other {}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Git ਅਜੇ ਵੀ ਰਿਪਾਜ਼ਟਰੀ ਬਦਲ ਰਿਹਾ ਹੈ। ਹੁਣ ਰੋਕਣ ਨਾਲ ਸ਼ੁਰੂ ਕੀਤਾ ਕੰਮ ਅਧੂਰਾ ਰਹਿ ਜਾਵੇਗਾ: ਕਮਿਟ ਨਹੀਂ ਬਣੇਗਾ, ਜਾਂ ਦੋ ਬ੍ਰਾਂਚਾਂ ਦੀਆਂ ਫ਼ਾਈਲਾਂ ਰਲ ਜਾਣਗੀਆਂ।{system, select, windows { ਇਸ ਤੋਂ ਬਾਅਦ ਜੇ Git ਕਹੇ ਕਿ ਉਸਦੀ ਕੋਈ ਹੋਰ ਪ੍ਰਕਿਰਿਆ ਚੱਲ ਰਹੀ ਹੈ, ਤਾਂ .git/index.lock ਮਿਟਾ ਦਿਓ।} other {}}</target>
+        <note>The question asked where the window is closed, or Passenger quits, again while Git still changes the repository (a commit whose hook takes long, a switch of branch, a rebase). Cancel keeps the window open. {system} is windows on Windows, where a git ended can leave its lock file behind, and another elsewhere.</note>
       </trans-unit>
       <trans-unit id="ContainersLeftRunning">
         <source>Containers Left Running</source>
@@ -551,7 +641,7 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
       <trans-unit id="OpenProjectAsked">
         <source>Open Project</source>
         <target state="translated" state-qualifier="leveraged-mt">ਪ੍ਰੋਜੈਕਟ ਖੋਲ੍ਹੋ</target>
-        <note>The title of the question of where to open a C# project (a .csproj opened alone) while another is open.</note>
+        <note>The title of the question of where to open a project (a .csproj, .vbproj or .fsproj opened alone) while another is open.</note>
       </trans-unit>
       <trans-unit id="WhereToOpenProject">
         <source>Where would you like to open the project ''{name}''?</source>
@@ -577,6 +667,26 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
         <source>New Window</source>
         <target state="translated" state-qualifier="leveraged-mt">ਨਵੀਂ ਵਿੰਡੋ</target>
         <note>The answer that opens a solution, project or folder in a new window.</note>
+      </trans-unit>
+      <trans-unit id="OpenedAlone">
+        <source>Only {opened} opens: a window opens one folder at a time, so not {others}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਿਰਫ਼ {opened} ਖੁੱਲ੍ਹ ਰਿਹਾ ਹੈ: ਇੱਕ ਵਿੰਡੋ ਇੱਕ ਵਾਰ ਵਿੱਚ ਇੱਕ ਹੀ ਫੋਲਡਰ ਖੋਲ੍ਹਦੀ ਹੈ, ਇਸ ਲਈ {others} ਨਹੀਂ</target>
+        <note>The status bar once several folders, solutions or projects were dropped on the window together; {opened} the first, {others} the rest, by name.</note>
+      </trans-unit>
+      <trans-unit id="NewWindowTip">
+        <source>A Passenger window with nothing open</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ਦੀ ਇੱਕ ਵਿੰਡੋ ਜਿਸ ਵਿੱਚ ਕੁਝ ਖੁੱਲ੍ਹਾ ਨਹੀਂ</target>
+        <note>The tip of New Window in the taskbar's list of Passenger on Windows.</note>
+      </trans-unit>
+      <trans-unit id="MiscellaneousFiles">
+        <source>Miscellaneous Files</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਫੁਟਕਲ ਫ਼ਾਈਲਾਂ</target>
+        <note>The group of files in no project, in Problems and Find's results.</note>
+      </trans-unit>
+      <trans-unit id="FrameworkForEditorAlone">
+        <source>for the editor only, runs on Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਿਰਫ਼ ਐਡੀਟਰ ਲਈ, Windows 'ਤੇ ਚੱਲਦਾ ਹੈ</target>
+        <note>Muted after a target (net48, or a WPF app's net10.0-windows) in the lists of target frameworks to choose on macOS and Linux, the status bar's and the Explorer's: the code is read and checked as that target compiles it, while Run and Debug take another, as this one runs only on Windows.</note>
       </trans-unit>
       <trans-unit id="AnalysedAs">
         <source>{file} is analyzed as {context}: click to choose another target framework</source>
@@ -864,9 +974,9 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
         <note>The title of a diff comparing two clones side by side: each clone's file and first line.</note>
       </trans-unit>
       <trans-unit id="NewItemTitle">
-        <source>New {kind}</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਨਵਾਂ {kind}</target>
-        <note>The title of the box naming an item New Item makes from a template; {kind} is the template's name (Razor Component).</note>
+        <source>New {kind} in {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} ਵਿੱਚ ਨਵਾਂ {kind}</target>
+        <note>The title of the box naming an item Add makes from a template; {kind} is the template's name (Class, Razor Component), {folder} the name of the folder it goes in.</note>
       </trans-unit>
       <trans-unit id="ItemNotMade">
         <source>{name} was not made</source>
@@ -874,9 +984,9 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
         <note>Why New Item made nothing: the box was closed while dotnet new ran.</note>
       </trans-unit>
       <trans-unit id="NewClassTitle">
-        <source>New Class/Interface</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਨਵੀਂ ਕਲਾਸ/ਇੰਟਰਫੇਸ</target>
-        <note>The title of the box naming a C# type Add, Class/Interface makes, its kind chosen under it.</note>
+        <source>New Class/Interface in {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} ਵਿੱਚ ਨਵੀਂ ਕਲਾਸ/ਇੰਟਰਫੇਸ</target>
+        <note>The title of the box naming a C# type Class/Interface… makes, its kind chosen under it; {folder} is the name of the folder it goes in.</note>
       </trans-unit>
       <trans-unit id="RenameTitle">
         <source>Rename</source>
@@ -1478,14 +1588,14 @@ Make them writable?</source>
         <note>The status bar while Undo or Redo waits for the design-time builds of the projects in the folders it moves.</note>
       </trans-unit>
       <trans-unit id="NewFileTitle">
-        <source>New File</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਨਵੀਂ ਫ਼ਾਈਲ</target>
-        <note>The title of the box naming a new file.</note>
+        <source>New File in {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} ਵਿੱਚ ਨਵੀਂ ਫ਼ਾਈਲ</target>
+        <note>The title of the box naming a new file; {folder} is the name of the folder it goes in.</note>
       </trans-unit>
       <trans-unit id="NewFolderTitle">
-        <source>New Folder</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਨਵਾਂ ਫੋਲਡਰ</target>
-        <note>The title of the box naming a new folder.</note>
+        <source>New Folder in {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} ਵਿੱਚ ਨਵਾਂ ਫੋਲਡਰ</target>
+        <note>The title of the box naming a new folder; {folder} is the name of the folder it goes in.</note>
       </trans-unit>
       <trans-unit id="NewSolutionFolderTitle">
         <source>New Solution Folder</source>
@@ -1602,6 +1712,11 @@ Make them writable?</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} ਵਿੱਚ ਕੋਈ ਪੈਕੇਜ ਨਹੀਂ ਹੈ</target>
         <note>Why Manage NuGet Packages is greyed on a row that is no project.</note>
       </trans-unit>
+      <trans-unit id="IsNoPackage">
+        <source>{name} is not a package</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ਕੋਈ ਪੈਕੇਜ ਨਹੀਂ ਹੈ</target>
+        <note>Why Update Package and Show in NuGet are greyed on a row of the Explorer that is no NuGet package.</note>
+      </trans-unit>
       <trans-unit id="SolutionPackagesFromRow">
         <source>The solution's packages are managed from its row</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸੋਲਿਊਸ਼ਨ ਦੇ ਪੈਕੇਜ ਉਸ ਦੀ ਕਤਾਰ ਤੋਂ ਪ੍ਰਬੰਧਿਤ ਹੁੰਦੇ ਹਨ</target>
@@ -1610,7 +1725,7 @@ Make them writable?</source>
       <trans-unit id="IsUnloaded">
         <source>{name} is unloaded</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} ਅਨਲੋਡ ਹੈ</target>
-        <note>Why Unload Project is greyed: the project is unloaded already.</note>
+        <note>Why an action takes no unloaded project (Build Selected Projects, Publish, Properties, an agent's tool), and Unload Project one unloaded already.</note>
       </trans-unit>
       <trans-unit id="IsLoaded">
         <source>{name} is loaded</source>
@@ -1627,15 +1742,20 @@ Make them writable?</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} ਦਾ ਨਾਂ ਨਹੀਂ ਬਦਲਿਆ ਜਾ ਸਕਦਾ</target>
         <note>Why Rename is greyed on an Explorer row nothing renames.</note>
       </trans-unit>
+      <trans-unit id="KindInMenu">
+        <source>{kind}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind}…</target>
+        <note>A kind of file at the top of the Explorer's Add menu, which asks its name: {kind} is Class, Interface or a template's name.</note>
+      </trans-unit>
       <trans-unit id="ProjectItemsInMenu">
         <source>Project Items</source>
         <target state="translated" state-qualifier="leveraged-mt">ਪ੍ਰੋਜੈਕਟ ਆਈਟਮਾਂ</target>
-        <note>The greyed last item of Add | New on the solution's row (or a solution folder's): what a project takes, which is made from the project's own row.</note>
+        <note>The greyed last kind of file in Add on the solution's row (or a solution folder's): what a project takes, which is made from the project's own row.</note>
       </trans-unit>
       <trans-unit id="ProjectItemsFromRow">
         <source>A class, a form or a window goes into a project: choose the project's row</source>
         <target state="translated" state-qualifier="leveraged-mt">ਕਲਾਸ, ਫ਼ਾਰਮ ਜਾਂ ਵਿੰਡੋ ਕਿਸੇ ਪ੍ਰੋਜੈਕਟ ਵਿੱਚ ਜਾਂਦੀ ਹੈ: ਪ੍ਰੋਜੈਕਟ ਦੀ ਕਤਾਰ ਚੁਣੋ</target>
-        <note>Why Project Items is greyed on the solution's row: Add | New on a project's row (or a folder in it) offers what that project takes.</note>
+        <note>Why Project Items is greyed on the solution's row: Add on a project's row (or a folder in it) offers what that project takes.</note>
       </trans-unit>
       <trans-unit id="NothingNewGoesIn">
         <source>Nothing new goes in {name}</source>
@@ -1686,6 +1806,41 @@ Make them writable?</source>
         <source>{file} could not follow its folders: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} ਨੂੰ ਉਸ ਦੇ ਫੋਲਡਰਾਂ ਮੁਤਾਬਕ ਨਹੀਂ ਬਦਲਿਆ ਜਾ ਸਕਿਆ: {why}</target>
         <note>Why a project file was not changed to keep the folders a change made or emptied.</note>
+      </trans-unit>
+      <trans-unit id="MakeCodeCommand">
+        <source>Make the Code of {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਦਾ ਕੋਡ ਬਣਾਓ</target>
+        <note>What Undo names a step by: the code of a file ({file}, as Settings.settings) made for the first time, by the custom tool its project names for it.</note>
+      </trans-unit>
+      <trans-unit id="MakingCode">
+        <source>Making the code of {files}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files} ਦਾ ਕੋਡ ਬਣਾਇਆ ਜਾ ਰਿਹਾ ਹੈ</target>
+        <note>The status bar while Run Custom Tool runs; {files} names the files the code is made of, as Settings.settings.</note>
+      </trans-unit>
+      <trans-unit id="CodeMade">
+        <source>Made {files}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files} ਬਣਾਇਆ ਗਿਆ</target>
+        <note>The status bar once Run Custom Tool made code; {files} names the files it wrote, as Settings.Designer.cs and App.config.</note>
+      </trans-unit>
+      <trans-unit id="CodeAsItWas">
+        <source>The code of {files} was up to date</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files} ਦਾ ਕੋਡ ਪਹਿਲਾਂ ਹੀ ਅੱਪ-ਟੂ-ਡੇਟ ਸੀ</target>
+        <note>The status bar once Run Custom Tool found nothing to change; {files} names the files the code is made of, as Settings.settings.</note>
+      </trans-unit>
+      <trans-unit id="CodeNotMade">
+        <source>The code of {file} wasn't made: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਦਾ ਕੋਡ ਨਹੀਂ ਬਣਿਆ: {why}</target>
+        <note>The status bar, after a file whose project makes code of it (Settings.settings) was saved: the code stays as it was.</note>
+      </trans-unit>
+      <trans-unit id="CodeStopped">
+        <source>it was stopped</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸਨੂੰ ਰੋਕ ਦਿੱਤਾ ਗਿਆ</target>
+        <note>Why code wasn't made, after "The code of Settings.settings wasn't made:": the person stopped it.</note>
+      </trans-unit>
+      <trans-unit id="CodeNotMadeAt">
+        <source>The code of {file} wasn't made: line {line}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਦਾ ਕੋਡ ਨਹੀਂ ਬਣਿਆ: ਲਾਈਨ {line}: {why}</target>
+        <note>As CodeNotMade, with the line of the file that stopped it.</note>
       </trans-unit>
       <trans-unit id="FilesNotFollowed">
         <source>{file} could not follow the files: {why}</source>
@@ -1887,6 +2042,16 @@ Make them writable?</source>
         <target state="translated" state-qualifier="leveraged-mt">{names} ਨੂੰ {folder} ਵਿੱਚ ਕਾਪੀ ਕੀਤਾ</target>
         <note>The status bar once files and folders were copied.</note>
       </trans-unit>
+      <trans-unit id="CopyingTo">
+        <source>Copying {name} to {folder}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ਨੂੰ {folder} ਵਿੱਚ ਕਾਪੀ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ…</target>
+        <note>The status bar while the Explorer's Paste, or a drop, copies a file or folder; Stop ends it, what was copied taken away.</note>
+      </trans-unit>
+      <trans-unit id="StoppedCopying">
+        <source>Stopped copying {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ਦੀ ਕਾਪੀ ਰੋਕੀ ਗਈ</target>
+        <note>The status bar once Stop ended a file's or folder's copy (CopyingTo), what was copied of it taken away.</note>
+      </trans-unit>
       <trans-unit id="MovedTo">
         <source>Moved {names} to {folder}</source>
         <target state="translated" state-qualifier="leveraged-mt">{names} ਨੂੰ {folder} ਵਿੱਚ ਭੇਜਿਆ</target>
@@ -1972,6 +2137,11 @@ Make them writable?</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸੋਲਿਊਸ਼ਨ ਫੋਲਡਰ {old} ਦਾ ਨਾਂ ਬਦਲ ਕੇ {name} ਕੀਤਾ</target>
         <note>The status bar once a solution folder was renamed.</note>
       </trans-unit>
+      <trans-unit id="SolutionPlacesMoved">
+        <source>Moved {names} to {folder} in the solution, their files staying where they are</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸੋਲਿਊਸ਼ਨ ਵਿੱਚ {names} ਨੂੰ {folder} ਵਿੱਚ ਭੇਜਿਆ, ਉਨ੍ਹਾਂ ਦੀਆਂ ਫਾਈਲਾਂ ਆਪਣੀ ਥਾਂ ਹੀ ਹਨ</target>
+        <note>The status bar once projects, solution folders or listed files went to another solution folder ({folder}), or to the solution's top, its name.</note>
+      </trans-unit>
       <trans-unit id="RemoveSolutionFolderTitle">
         <source>Remove Solution Folder</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸੋਲਿਊਸ਼ਨ ਫੋਲਡਰ ਹਟਾਓ</target>
@@ -2016,6 +2186,16 @@ Make them writable?</source>
         <source>Removed {name} from {folder}</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} ਨੂੰ {folder} ਤੋਂ ਹਟਾਇਆ</target>
         <note>The status bar once a file left a solution folder.</note>
+      </trans-unit>
+      <trans-unit id="BuildWithSolution">
+        <source>Build {name} with the Solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ਨੂੰ ਹੱਲ ਨਾਲ ਬਿਲਡ ਕਰੋ</target>
+        <note>A fix, and the name Undo gives it: the solution's file is made to say that the project {name} is built when the solution is.</note>
+      </trans-unit>
+      <trans-unit id="BuiltWithSolution">
+        <source>{name} is now built with the solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ਹੁਣ ਹੱਲ ਨਾਲ ਬਿਲਡ ਹੁੰਦਾ ਹੈ</target>
+        <note>The status bar once the solution's file says that the project {name} is built when the solution is.</note>
       </trans-unit>
       <trans-unit id="RemoveItemCommand">
         <source>Remove Item {name}</source>
@@ -2288,6 +2468,11 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
         <source>{name} ended</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} ਖਤਮ ਹੋਇਆ</target>
         <note>The Requests window's line once the program it followed ended.</note>
+      </trans-unit>
+      <trans-unit id="WaitingForWatch">
+        <source>Waiting for dotnet watch to start {name}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet watch ਵੱਲੋਂ {name} ਸ਼ੁਰੂ ਕਰਨ ਦੀ ਉਡੀਕ…</target>
+        <note>The Requests window's line while the program runs with Hot Reload and dotnet watch has yet to build and start it, or to start it again after an edit.</note>
       </trans-unit>
       <trans-unit id="WaitingForDiagnosticPort">
         <source>Waiting for {name}'s runtime to open its diagnostic port…</source>
@@ -2597,9 +2782,9 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
         <note>The status bar once Find Usages (or a search like it) showed what it found: its title and how many.</note>
       </trans-unit>
       <trans-unit id="UsagesFoundGenerated">
-        <source>{title}: {count, number} found, {generated, number} in generated code</source>
-        <target state="translated" state-qualifier="leveraged-mt">{title}: {count, number} ਮਿਲੇ, {generated, number} ਜਨਰੇਟ ਕੀਤੇ ਕੋਡ ਵਿੱਚ</target>
-        <note>The status bar once Find Usages showed what it found: its title, how many, and how many of them are in generated code.</note>
+        <source>{title}: {count, number} found, {generated, number} more in generated code</source>
+        <target state="translated" state-qualifier="leveraged-mt">{title}: {count, number} ਮਿਲੇ, {generated, number} ਹੋਰ ਜਨਰੇਟ ਕੀਤੇ ਕੋਡ ਵਿੱਚ</target>
+        <note>The status bar once Find Usages showed what it found: its title, how many in the person's own code, and how many more, not among them, in generated code.</note>
       </trans-unit>
       <trans-unit id="NotTextFile">
         <source>{file} is not a text file</source>
@@ -2816,20 +3001,65 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
         <target state="translated" state-qualifier="leveraged-mt">{count, number}+</target>
         <note>The status bar's count of the errors the window lists, more having come than the list holds; {count} how many it lists.</note>
       </trans-unit>
+      <trans-unit id="MovedAlike">
+        <source>{warning}, and so for {count, plural, one {# more page} other {# more pages}} moved with it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{warning}, ਅਤੇ ਇਹੀ ਇਸਦੇ ਨਾਲ ਲਿਜਾਏ ਗਏ {count, plural, one {# ਹੋਰ ਪੰਨੇ} other {# ਹੋਰ ਪੰਨਿਆਂ}} 'ਤੇ ਵੀ ਲਾਗੂ ਹੈ</target>
+        <note>A warning over the editors after a folder of web pages was moved: {warning} what is said of the first page, a file's name and a clause, such as "Index.cshtml, AuthorizeFolder("/Admin") in Program.cs protected it where it was and no longer does"; {count} how many other pages the same holds for.</note>
+      </trans-unit>
       <trans-unit id="HideBanner">
         <source>Hide</source>
         <target state="translated" state-qualifier="leveraged-mt">ਲੁਕਾਓ</target>
         <note>A link of a banner over the window's middle (.NET, the mobile projects' needs): hides what it says in every window until it says something else.</note>
+      </trans-unit>
+      <trans-unit id="MoveTeamFilesCommand">
+        <source>Move {files} into .passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files} ਨੂੰ .passenger ਵਿੱਚ ਲੈ ਜਾਓ</target>
+        <note>The name Undo gives Move Team Files into .passenger: the files moved, listed.</note>
+      </trans-unit>
+      <trans-unit id="UnityProjectMade">
+        <source>{name} is a Unity project your Unity editor made, with Passenger's package</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ਤੁਹਾਡੇ Unity ਐਡੀਟਰ ਦਾ ਬਣਾਇਆ ਇੱਕ Unity ਪ੍ਰੋਜੈਕਟ ਹੈ, Passenger ਦੇ ਪੈਕੇਜ ਦੇ ਨਾਲ</target>
+        <note>The status bar once New Project made a Unity project and opened it.</note>
+      </trans-unit>
+      <trans-unit id="EditorScriptOutsideEditor">
+        <source>{name} is in no {folder} folder, and a player build leaves out only {folder} folders: the Unity editor's code it uses would break the build</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ਕਿਸੇ {folder} ਫੋਲਡਰ ਵਿੱਚ ਨਹੀਂ ਹੈ, ਅਤੇ ਪਲੇਅਰ ਬਿਲਡ ਸਿਰਫ਼ {folder} ਫੋਲਡਰ ਛੱਡਦਾ ਹੈ: ਇਸ ਵਿੱਚ ਵਰਤਿਆ Unity ਐਡੀਟਰ ਦਾ ਕੋਡ ਬਿਲਡ ਤੋੜ ਦੇਵੇਗਾ</target>
+        <note>The status bar once a Unity Editor or EditorWindow script was made where the person named a place outside an Editor folder; {folder} is Unity's folder name Editor, kept as written.</note>
       </trans-unit>
       <trans-unit id="WorktreeGone">
         <source>The worktree {name} is gone: {path} no longer exists</source>
         <target state="translated" state-qualifier="leveraged-mt">worktree {name} ਹੁਣ ਨਹੀਂ ਹੈ: {path} ਹੁਣ ਮੌਜੂਦ ਨਹੀਂ ਹੈ</target>
         <note>The status bar and the Welcome screen as the Git worktree the window showed was removed, moved or deleted by another program.</note>
       </trans-unit>
+      <trans-unit id="FolderMoved">
+        <source>{path} was renamed or moved: it is now {now}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path} ਦਾ ਨਾਂ ਬਦਲਿਆ ਗਿਆ ਜਾਂ ਉਸਨੂੰ ਲਿਜਾਇਆ ਗਿਆ: ਇਹ ਹੁਣ {now} ਹੈ</target>
+        <note>The status bar and the Welcome screen as the folder the window showed was renamed or moved by another program: where it was, and where it is now.</note>
+      </trans-unit>
       <trans-unit id="KeptUnsaved">
         <source>{count, plural, one {{path} no longer exists. A file still open here has changes that were not saved: save it elsewhere to keep them.} other {{path} no longer exists. # files still open here have changes that were not saved: save them elsewhere to keep them.}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{path} ਹੁਣ ਮੌਜੂਦ ਨਹੀਂ ਹੈ। ਇੱਥੇ ਅਜੇ ਵੀ ਖੁੱਲ੍ਹੀ ਇੱਕ ਫ਼ਾਈਲ ਵਿੱਚ ਅਜਿਹੇ ਬਦਲਾਅ ਹਨ ਜੋ ਸੰਭਾਲੇ ਨਹੀਂ ਗਏ: ਉਹਨਾਂ ਨੂੰ ਰੱਖਣ ਲਈ ਫ਼ਾਈਲ ਨੂੰ ਕਿਤੇ ਹੋਰ ਸੰਭਾਲੋ।} other {{path} ਹੁਣ ਮੌਜੂਦ ਨਹੀਂ ਹੈ। ਇੱਥੇ ਅਜੇ ਵੀ ਖੁੱਲ੍ਹੀਆਂ # ਫ਼ਾਈਲਾਂ ਵਿੱਚ ਅਜਿਹੇ ਬਦਲਾਅ ਹਨ ਜੋ ਸੰਭਾਲੇ ਨਹੀਂ ਗਏ: ਉਹਨਾਂ ਨੂੰ ਰੱਖਣ ਲਈ ਫ਼ਾਈਲਾਂ ਨੂੰ ਕਿਤੇ ਹੋਰ ਸੰਭਾਲੋ।}}</target>
         <note>A banner over the window's middle where the folder open was removed from disk with files changed and not saved, which stay open in their tabs; {path} is the folder's path, {count} how many files.</note>
+      </trans-unit>
+      <trans-unit id="ShareAwayKept">
+        <source>{share} isn't answering. What you type is kept here, and what you save is saved by itself once it's back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{share} ਜਵਾਬ ਨਹੀਂ ਦੇ ਰਿਹਾ। ਤੁਸੀਂ ਜੋ ਲਿਖਦੇ ਹੋ ਉਹ ਇੱਥੇ ਰੱਖਿਆ ਰਹਿੰਦਾ ਹੈ, ਅਤੇ ਜੋ ਤੁਸੀਂ ਸੰਭਾਲਦੇ ਹੋ ਉਹ ਇਸ ਦੇ ਵਾਪਸ ਆਉਣ ਤੇ ਆਪਣੇ ਆਪ ਸੰਭਾਲਿਆ ਜਾਵੇਗਾ।</target>
+        <note>A banner over the window's middle while the network share the open folder lies on does not answer: {share} is the share (\\server\code), or its drive's or mount's name.</note>
+      </trans-unit>
+      <trans-unit id="ShareBack">
+        <source>{share} is back</source>
+        <target state="translated" state-qualifier="leveraged-mt">{share} ਵਾਪਸ ਆ ਗਿਆ ਹੈ</target>
+        <note>The status bar as the network share the open folder lies on answers again, after a banner said that it didn't: {share} is the share (\\server\code), or its drive's or mount's name.</note>
+      </trans-unit>
+      <trans-unit id="KeptUnsavedAway">
+        <source>{count, plural, one {{share} couldn't be reached as its folder closed. A file still open here has changes that were not saved: save it elsewhere, or where it was once {share} is back.} other {{share} couldn't be reached as its folder closed. # files still open here have changes that were not saved: save them elsewhere, or where they were once {share} is back.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {ਫੋਲਡਰ ਬੰਦ ਹੋਣ ਵੇਲੇ {share} ਤੱਕ ਨਹੀਂ ਪਹੁੰਚਿਆ ਜਾ ਸਕਿਆ। ਇੱਥੇ ਅਜੇ ਵੀ ਖੁੱਲ੍ਹੀ ਇੱਕ ਫ਼ਾਈਲ ਵਿੱਚ ਅਜਿਹੇ ਬਦਲਾਅ ਹਨ ਜੋ ਸੰਭਾਲੇ ਨਹੀਂ ਗਏ: ਫ਼ਾਈਲ ਨੂੰ ਕਿਤੇ ਹੋਰ ਸੰਭਾਲੋ, ਜਾਂ {share} ਦੇ ਵਾਪਸ ਆਉਣ ਤੇ ਉਸੇ ਥਾਂ।} other {ਫੋਲਡਰ ਬੰਦ ਹੋਣ ਵੇਲੇ {share} ਤੱਕ ਨਹੀਂ ਪਹੁੰਚਿਆ ਜਾ ਸਕਿਆ। ਇੱਥੇ ਅਜੇ ਵੀ ਖੁੱਲ੍ਹੀਆਂ # ਫ਼ਾਈਲਾਂ ਵਿੱਚ ਅਜਿਹੇ ਬਦਲਾਅ ਹਨ ਜੋ ਸੰਭਾਲੇ ਨਹੀਂ ਗਏ: ਫ਼ਾਈਲਾਂ ਨੂੰ ਕਿਤੇ ਹੋਰ ਸੰਭਾਲੋ, ਜਾਂ {share} ਦੇ ਵਾਪਸ ਆਉਣ ਤੇ ਉਸੇ ਥਾਂ।}}</target>
+        <note>A banner over the window's middle where the folder closed lay on a share whose host was not answering, files changed and not saved staying open in their tabs; {share} is the share's name (\\server\code) or its drive's or mount's, {count} how many files.</note>
+      </trans-unit>
+      <trans-unit id="UnsavedIn">
+        <source>Text typed in {file} at {when} was not saved</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਵਿੱਚ ਟਾਈਪ ਕੀਤਾ ਟੈਕਸਟ ({when}) ਸੰਭਾਲਿਆ ਨਹੀਂ ਗਿਆ</target>
+        <note>A banner over the window’s middle, before its links Compare and Hide, where Passenger or the system ended before what was typed in a file was saved and no tab shows that file; {file} is its path in the open folder, {when} its time of day, or its date and time where that was another day.</note>
       </trans-unit>
       <trans-unit id="SaveElsewhere">
         <source>Save Elsewhere…</source>
@@ -2860,6 +3090,26 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
         <source>MSBuild can't reach the processes it starts on this computer. Projects load one at a time, and building several projects at once can fail. The log has what MSBuild said of it.</source>
         <target state="translated" state-qualifier="leveraged-mt">MSBuild ਇਸ ਕੰਪਿਊਟਰ ਉੱਤੇ ਆਪਣੇ ਸ਼ੁਰੂ ਕੀਤੇ ਪ੍ਰੋਸੈੱਸਾਂ ਨਾਲ ਕਨੈਕਟ ਨਹੀਂ ਕਰ ਸਕਦਾ। ਪ੍ਰੋਜੈਕਟ ਇੱਕ-ਇੱਕ ਕਰਕੇ ਲੋਡ ਹੁੰਦੇ ਹਨ, ਅਤੇ ਇੱਕੋ ਵੇਲੇ ਕਈ ਪ੍ਰੋਜੈਕਟਾਂ ਦਾ ਬਿਲਡ ਅਸਫਲ ਹੋ ਸਕਦਾ ਹੈ। MSBuild ਨੇ ਇਸ ਬਾਰੇ ਜੋ ਦੱਸਿਆ, ਉਹ ਲੌਗ ਵਿੱਚ ਹੈ।</target>
         <note>A banner over the window's middle where MSBuild, which builds .NET projects several at once in processes of its own, starts them but can't connect to them, for a reason Passenger doesn't know. Without them projects load slower, one after another. The banner has a link that shows the log.</note>
+      </trans-unit>
+      <trans-unit id="ShareUnreached">
+        <source>{share} couldn't be reached: {count, plural, one {# file} other {# files}} on it will open the next time this folder does</source>
+        <target state="translated" state-qualifier="leveraged-mt">{share} ਤੱਕ ਨਹੀਂ ਪਹੁੰਚਿਆ ਜਾ ਸਕਿਆ: ਇਸ 'ਤੇ ਮੌਜੂਦ {count, plural, one {# ਫ਼ਾਈਲ} other {# ਫ਼ਾਈਲਾਂ}} ਅਗਲੀ ਵਾਰ ਇਹ ਫੋਲਡਰ ਖੁੱਲ੍ਹਣ 'ਤੇ ਖੁੱਲ੍ਹਣਗੀਆਂ</target>
+        <note>The status bar as a folder opens whose tabs include files on a network share that didn't answer: {share} is the share (\\server\code), {count} how many tabs wait for it.</note>
+      </trans-unit>
+      <trans-unit id="ShareNotOpened">
+        <source>{share} couldn't be reached. Not opened: {files}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{share} ਤੱਕ ਨਹੀਂ ਪਹੁੰਚਿਆ ਜਾ ਸਕਿਆ। ਨਹੀਂ ਖੋਲ੍ਹਿਆ ਗਿਆ: {files}</target>
+        <note>The status bar and the Welcome screen as files opened from a network share don't come, its host not answering: {share} is the share (\\server\code), {files} the names of the files asked for there, the first few of many.</note>
+      </trans-unit>
+      <trans-unit id="ShareGivenUp">
+        <source>Stopped waiting for {share}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{share} ਦੀ ਉਡੀਕ ਰੋਕ ਦਿੱਤੀ ਗਈ</target>
+        <note>The status bar as the person gives up the wait for a file on a network share, by Stop or Esc: {share} is the share (\\server\code).</note>
+      </trans-unit>
+      <trans-unit id="ShorterBar">
+        <source>Your tool windows stand as you arranged them. By default the bar now has only the icons used all day, and the others come when they are used. Restoring the default layout puts every tool window in its default place, at its default size.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਤੁਹਾਡੀਆਂ ਟੂਲ ਵਿੰਡੋਆਂ ਉਵੇਂ ਹੀ ਹਨ ਜਿਵੇਂ ਤੁਸੀਂ ਉਨ੍ਹਾਂ ਨੂੰ ਲਗਾਇਆ ਸੀ। ਡਿਫਾਲਟ ਰੂਪ ਵਿੱਚ ਹੁਣ ਬਾਰ ਵਿੱਚ ਸਿਰਫ਼ ਉਹ ਆਈਕਨ ਹਨ ਜੋ ਸਾਰਾ ਦਿਨ ਵਰਤੇ ਜਾਂਦੇ ਹਨ, ਅਤੇ ਬਾਕੀ ਵਰਤਣ ’ਤੇ ਆਉਂਦੇ ਹਨ। ਡਿਫਾਲਟ ਲੇਆਉਟ ਬਹਾਲ ਕਰਨ ਨਾਲ ਹਰ ਟੂਲ ਵਿੰਡੋ ਆਪਣੀ ਡਿਫਾਲਟ ਥਾਂ ਅਤੇ ਡਿਫਾਲਟ ਆਕਾਰ ਵਿੱਚ ਵਾਪਸ ਆ ਜਾਂਦੀ ਹੈ।</target>
+        <note>Over What's New, for a person whose tool windows are as they arranged them in an earlier version, before a link, Restore Default Layout, that lays the new default: what changes with it. The bar is the row of tool window icons down the window's edge.</note>
       </trans-unit>
     </body>
   </file>

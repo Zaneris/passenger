@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The step a publish with native AOT for Windows takes in the place of Microsoft's linker (Passenger.AotLinker.targets): it turns the
+       .NET SDK's own list of what to link into the one for LLVM's, and starts that. Packed with it (src/Passenger.AotLinker). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Passenger.AotLinker.Build</RootNamespace>
+    <UseAppHost>false</UseAppHost>
+    <!-- Run by whichever SDK publishes the app. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <RollForward>Major</RollForward>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Passenger.UnitTests;Passenger.AotLinkerTests" />
+  </ItemGroup>
+</Project>

@@ -48,7 +48,7 @@ public partial class MainWindow
             sceneProperties?.Show(null);
             return;
         }
-        sceneProperties ??= new GodotSceneProperties((popup, from) => popups.Show(popup, popups.PointIn(from, new Avalonia.Point(0, from.Bounds.Height + 4))),
+        sceneProperties ??= new GodotSceneProperties(popups.ShowUnder,
             () => popups.Close(), why => Refuse(why), (file, line) => NavigateTo(file, new Passenger.Text.TextPosition(line - 1, 0)));
         ShowProperties(sceneProperties);
         row = NodeOf(view.Rows, row);

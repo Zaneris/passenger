@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Unanswered" xml:space="preserve">
+    <value>SQL Server answers this on Windows. The database this app uses on macOS and Linux can't yet: {what}</value>
+    <comment>An app's error message, on macOS and Linux, where an SQLite file stands for its SQL Server database. {what} is the part of the app's SQL statement that isn't supported, such as "MERGE products USING orders…".</comment>
+  </data>
+  <data name="NotMade" xml:space="preserve">
+    <value>There is no database {name} on this computer yet: nothing has made it, and none of the app's .sql scripts says CREATE DATABASE for it.</value>
+    <comment>Follows SQL Server's own English message that the database can't be opened. {name} is the database's name from the app's connection string. CREATE DATABASE is a word of SQL and stays as it is.</comment>
+  </data>
+  <data name="NoFile" xml:space="preserve">
+    <value>The app's database file {file} is neither where the app looks for it nor beside the app.</value>
+    <comment>An app's error message, on macOS and Linux. {file} is the path of an .mdf file from the app's connection string.</comment>
+  </data>
+  <data name="NotReadable" xml:space="preserve">
+    <value>{file} was made by SQL Server and can't be brought over to macOS and Linux: {why}</value>
+    <comment>An app's error message, on macOS and Linux. {file} is the path of an .mdf file, {why} a sentence of its own that says what is in the way.</comment>
+  </data>
+  <data name="FileOfVersion" xml:space="preserve">
+    <value>It is of version {version}, which can't be read. Opened once by a newer LocalDB on Windows, it becomes one that can.</value>
+    <comment>Follows a message that an .mdf file can't be brought over. {version} is the number SQL Server gives the file's own form, such as 706. LocalDB is a product of Microsoft's.</comment>
+  </data>
+  <data name="FileNotClosed" xml:space="preserve">
+    <value>It wasn't closed cleanly, so some of its data may still be in its .ldf file alone. Opened and detached once on Windows, it is whole.</value>
+    <comment>Follows a message that an .mdf file can't be brought over. An .ldf file is SQL Server's log beside the .mdf. To detach a database is SQL Server's own word for letting its file go.</comment>
+  </data>
+  <data name="FileDamaged" xml:space="preserve">
+    <value>It is damaged at page {page}, and nothing of it was taken.</value>
+    <comment>Follows a message that an .mdf file can't be brought over. {page} is the number of a page, one of the equal parts SQL Server's files consist of.</comment>
+  </data>
+  <data name="FileHolds" xml:space="preserve">
+    <value>It holds something that isn't read yet, and nothing of it was taken: {what}</value>
+    <comment>Follows a message that an .mdf file can't be brought over. {what} is SQL Server's own name for a part of the database, such as TRIGGER ADD_USER.</comment>
+  </data>
+  <data name="FileHoldsOfVersion" xml:space="preserve">
+    <value>It holds something that isn't read yet in a file of version {version}, and nothing of it was taken: {what}. Opened once by a newer LocalDB on Windows, it becomes one that can be read.</value>
+    <comment>Follows a message that an .mdf file can't be brought over. {version} is the number SQL Server gives the file's own form, such as 904; {what} is SQL Server's own name for a part of the database, such as SNAPSHOT_ISOLATION. LocalDB is a product of Microsoft's.</comment>
+  </data>
+  <data name="Undone" xml:space="preserve">
+    <value>All that this transaction had changed is undone, and nothing of it is saved.</value>
+    <comment>An app's error message, on macOS and Linux, where an SQLite file stands for its SQL Server database. Follows a message of what went wrong, such as a full disk. A transaction is a group of changes that are saved together or not at all.</comment>
+  </data>
+  <data name="ScriptRefused" xml:space="preserve">
+    <value>The app's script {file} makes it, but stopped at line {line}, and nothing of it is kept. {why}</value>
+    <comment>Follows SQL Server's own English message that the database can't be opened. {file} is a .sql file's name, {line} a line's number in it, and {why} a sentence of its own that says what isn't supported there.</comment>
+  </data>
+  <data name="SeveralScripts" xml:space="preserve">
+    <value>More than one of the app's scripts makes it, so none was run: {files}</value>
+    <comment>Follows SQL Server's own English message that the database can't be opened. {files} are the names of .sql files, separated by commas.</comment>
+  </data>
+  <data name="ScriptLeft" xml:space="preserve">
+    <value>There is no database {name} on this computer yet. The script that makes it, {file}, was left out when the app was published. The app's author can publish it with the app.</value>
+    <comment>Follows SQL Server's own English message that the database can't be opened. {name} is the database's name, {file} a .sql file's name.</comment>
+  </data>
+</root>

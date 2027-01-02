@@ -111,12 +111,13 @@ public static class ShellEnvironment
     public static async Task<ShellRead> OfAsync(string shell, TimeSpan limit, IReadOnlyDictionary<string, string>? given = null)
     {
         long asked = Stopwatch.GetTimestamp();
-        Task<ShellRead> window = AskAsync(shell, ["-l", "-i"], Write, inTmux: false, limit, given);
+        (IReadOnlyList<string> flags, string script) = AsLogin(shell);
+        Task<ShellRead> window = AskAsync(shell, flags, script, inTmux: false, limit, given);
         if (await Task.WhenAny(window, Task.Delay(limit / 2)) == window && (await window).Variables is not null)
         {
             return await window;
         }
-        (IReadOnlyList<string> flags, string script) = ToItsEnd(shell);
+        (flags, script) = ToItsEnd(shell);
         ShellRead tmux = await AskAsync(shell, flags, script, inTmux: true, limit - Stopwatch.GetElapsedTime(asked), given);
         ShellRead read = await window;
         return read.Variables is not null ? read : read with { Variables = tmux.Variables };
@@ -129,7 +130,16 @@ public static class ShellEnvironment
         ? new() { ["TMUX_TMPDIR"] = file, ["TERM"] = "screen", ["TMUX"] = $"{file}/none,0,0", ["STY"] = "0.none", ["ZELLIJ"] = "0" }
         : new() { ["TMUX_TMPDIR"] = file, ["TERM"] = "xterm-256color" };
 
-    private const string Write = "/usr/bin/env -0 > \"$" + Written + "\"";
+    /// <summary>What a shell is asked to run, one line every shell reads alike: sh on a script in single quotes, whose $ no
+    /// shell takes for a variable of its own (PowerShell and Nushell have theirs apart from the environment's), and with no
+    /// double quote in it, which PowerShell before 7.3 loses. The file's name is taken whole, spaces and all.</summary>
+    private const string Write = "/bin/sh -c 'set -f; IFS=; /usr/bin/env -0 >$" + Written + "'";
+
+    /// <summary>How a shell is asked for what a terminal window's has. csh is a login shell only where that is all it is
+    /// told, so it is given the files one reads after its own.</summary>
+    private static (IReadOnlyList<string> Flags, string Script) AsLogin(string shell) => ShellKinds.Of(shell) == ShellKind.Csh
+        ? (["-i"], "if (-r /etc/csh.login) source /etc/csh.login; if (-r ~/.login) source ~/.login; " + Write)
+        : (["-l", "-i"], Write);
 
     /// <summary>How a shell is asked again: its environment written as it ends too, so startup files that end it give what
     /// they exported before. The hook stands before they are read, so bash is given its profile by the script and zsh its
@@ -143,7 +153,7 @@ public static class ShellEnvironment
                 + "[ -r \"${ZDOTDIR:-$HOME}/.zshrc\" ] && . \"${ZDOTDIR:-$HOME}/.zshrc\"; passenger_environment"),
             ShellKind.Bash => (["--norc", "-i"], "set +m; " + Function + "trap passenger_environment EXIT; [ -r /etc/profile ] && . /etc/profile; "
                 + "for profile in ~/.bash_profile ~/.bash_login ~/.profile; do if [ -r \"$profile\" ]; then . \"$profile\"; break; fi; done; passenger_environment"),
-            _ => (["-l", "-i"], Write),
+            _ => AsLogin(shell),
         };
     }
 
@@ -235,7 +245,7 @@ public static class ShellEnvironment
         {
             string line = string.Join(' ', mask(errors).Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries));
             return $"The login shell's environment was {(inPart ? "read only once asked again, perhaps in part" : "not read")}, so programs are looked for on "
-                + $"the PATH {(inPart ? "they give" : "Passenger was given")} ({path}): {shell} -l -i: {why}{(line.Length == 0 ? string.Empty : $": {line}")}";
+                + $"the PATH {(inPart ? "they give" : "Passenger was given")} ({path}): {shell} {string.Join(' ', AsLogin(shell).Flags)}: {why}{(line.Length == 0 ? string.Empty : $": {line}")}";
         });
     }
 

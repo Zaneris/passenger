@@ -19,7 +19,7 @@ internal sealed class Inspector : Inspecting<Component>
     private readonly Driver driver;
 
     /// <summary>The controls whose coming and going the inspector hears, each once.</summary>
-    private readonly ConditionalWeakTable<Control, object> heard = [];
+    private readonly ConditionalWeakTable<Control, object> heard = new();
     private readonly System.Windows.Forms.Timer tops = new() { Interval = (int)TopsLook.TotalMilliseconds };
     private IReadOnlyList<Control> lastTops = [];
 
@@ -121,12 +121,21 @@ internal sealed class Inspector : Inspecting<Component>
                 OutOfView = box is { Width: > 0, Height: > 0 } && clip.IsEmpty ? true : null,
             };
         }
-        return look.Properties.Count == 0 ? node : node with { Values = Shown.Values(component, look.Properties) };
+        return look.Properties.Count == 0 ? node : node with { Values = Guarded(component, Shown.Values(component, look.Properties)) };
     }
 
     protected override List<AppWindow> Windows() =>
         [.. TopLevels().Select(top => new AppWindow(IdOf(top), Words.TypeName(top.GetType()), Shown.NameOf(top), top is Form ? Native.TitleOf(top.Handle) : null,
             top.ClientSize.Width, top.ClientSize.Height, 1, Form.ActiveForm == top, top.Visible, OwnerOf(top) is { } owner ? IdOf(owner) : null))];
+
+    protected override string? TextOf(Component element) => Shown.TextOf(element);
+
+    protected override bool HidesText(Component element) => Shown.HidesText(element);
+
+    /// <summary>None is: Windows Forms keeps every control's words as its own.</summary>
+    protected override bool Captioned(Component element) => false;
+
+    protected override IEnumerable<Component> Held(Component element) => Children(element);
 
     protected override ElementDetails DetailsOf(Component element) => Details.Of(this, element);
 
@@ -157,7 +166,12 @@ internal sealed class Inspector : Inspecting<Component>
 
     protected override XamlReloaded Reload(XamlChange change) => new([], "A Windows Forms app has no XAML to reload", []);
 
+    /// <summary>A design's edits reach a running app through Hot Reload on .NET alone.</summary>
+#if NETFRAMEWORK
+    protected override XamlReloaded Designed(DesignedChange change) => throw new Refusal("A form's edits reach no app running on .NET Framework");
+#else
     protected override XamlReloaded Designed(DesignedChange change) => WinForms.Designed.Apply(change);
+#endif
 
     protected override void Later(TimeSpan delay, Action action)
     {

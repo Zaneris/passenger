@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.Godot;
@@ -52,19 +53,32 @@ public sealed class GDScriptScenePropertiesTests
             Passenger.App.LiveTree.PropertyList<GodotSceneProperty> list = shown.List;
             list.Filter.Text = "oo";
             Ui.WaitFor(() => shown.Rows.Select(r => r.Property.Name).SequenceEqual(["mood"]), () => $"the filter to leave mood alone, not {string.Join(", ", shown.Rows.Take(6).Select(r => r.Property.Name))}");
-            Assert.Equal(["Copy Value", "Reset"], Menu(list, shown.Rows[0]).Select(m => (string?)m.Header));
-            Assert.True(Menu(list, shown.Rows[0]).Last() is { IsEnabled: false } reset && ToolTip.GetTip(reset) is string why && why.Contains("nothing to reset", StringComparison.Ordinal),
+            Assert.Equal(["Reset", "Copy Value"], Menu(list, shown.Rows[0]).Select(m => (string?)m.Header));
+            Assert.True(Menu(list, shown.Rows[0]).First() is { IsEnabled: false } reset && ToolTip.GetTip(reset) is string why && why.Contains("nothing to reset", StringComparison.Ordinal),
                 "Reset of a value the scene does not set is not greyed saying why");
             list.Filter.Text = string.Empty;
             list.ShowsDefaults = false;
             Ui.WaitFor(() => shown.Rows.Select(r => r.Property.Name).SequenceEqual(["speed"]), () => $"Defaults off to leave what the scene sets, not {string.Join(", ", shown.Rows.Take(6).Select(r => r.Property.Name))}");
-            Assert.Equal(["Copy Value", "Go to Source", "Reset"], Menu(list, shown.Rows[0]).Select(m => (string?)m.Header));
-            Assert.True(Menu(list, shown.Rows[0]).Last().IsEnabled, "Reset of a value the scene sets is greyed");
+            Assert.Equal(["Go to Source", "Reset", "Copy Value"], Menu(list, shown.Rows[0]).Select(m => (string?)m.Header));
+            Assert.True(Menu(list, shown.Rows[0]).ElementAt(1).IsEnabled, "Reset of a value the scene sets is greyed");
             Passenger.App.ListKeys.Hold(list.List);
             Ui.Press(window, "F4");
             Passenger.Editor.CodeEditor editor = window.EditorArea.CodeEditor;
             Assert.Equal(6, editor.Document.Snapshot.GetLineFromOffset(editor.Selections.Primary.Caret));
+
+            // A value typed stays in its box as the rows round it come, and is written whole.
+            list.List.SelectedItem = shown.Rows[0];
+            shown.EditText();
+            Ui.WaitFor(() => shown.Typing is { IsKeyboardFocusWithin: true }, "the speed's value to be typed over in its row");
+            TextBox typing = shown.Typing!;
+            window.KeyTextInput("6");
             list.ShowsDefaults = true;
+            Ui.Settle();
+            Assert.True(shown.Rows.Count > 1 && shown.Typing == typing && typing is { IsKeyboardFocusWithin: true, Text: "6" },
+                $"As the other properties' rows came, the speed being typed is {(shown.Typing is null ? "closed" : $"'{shown.Typing.Text}'")}, not 6 with the keys in it");
+            window.KeyTextInput(".5");
+            Ui.Press(window, "Enter");
+            Ui.WaitFor(() => editor.Document.Snapshot.ToString().Contains("speed = 6.5", StringComparison.Ordinal), () => $"the speed entered whole in the scene, which is now:\n{editor.Document.Snapshot}");
         }
         finally
         {
@@ -77,6 +91,6 @@ public sealed class GDScriptScenePropertiesTests
     {
         list.List.SelectedItem = row;
         Ui.Settle();
-        return [.. list.List.ContextMenu?.ItemsSource?.OfType<MenuItem>() ?? []];
+        return Ui.MenuOf(list.List);
     }
 }

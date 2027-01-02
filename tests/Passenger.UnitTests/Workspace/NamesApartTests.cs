@@ -1,4 +1,4 @@
-using Passenger.App.Workspace;
+using Passenger.Core;
 
 namespace Passenger.UnitTests.Workspace;
 

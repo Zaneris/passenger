@@ -281,11 +281,16 @@ impl Threads {
     }
 
     /// Whether a call of `function` may go unopened on `slot`, which `deeper` found room for (so it counts no deeper call a
-    /// return would take), its return and its unwind closing nothing: no open call of `function` lies where a return
-    /// (`pop`) or an unwind looks.
+    /// return would take), its return and its unwind closing nothing: no open call of `function`, nor of another a method's own code is
+    /// compiled as, lies where a return (`pop`), an unwind or a read (kept.rs, which tells them by the method) looks.
     pub fn passes_unopened(&self, slot: Slot, function: u32) -> bool {
         let depth = self.region.u32(slot.0 + thread::DEPTH);
-        (0..depth.min(UNHEARD_REACH)).all(|below| self.region.u32(self.frame_at(slot, depth - 1 - below) + frame::FUNCTION) != function)
+        let plan = |index| self.region.u32(crate::plans::entry(self.region, index) + crate::layout::function::PLAN);
+        let mine = plan(function);
+        (0..depth.min(UNHEARD_REACH)).all(|below| {
+            let open = self.region.u32(self.frame_at(slot, depth - 1 - below) + frame::FUNCTION);
+            open != function && plan(open) != mine
+        })
     }
 
     /// Closes the newest open call where the runtime has unwound the frame of a function `matches` says is its: an unwind
@@ -339,6 +344,22 @@ mod tests {
         }
         assert_eq!(threads.depth_now(slot), 1);
         assert!(matches!(threads.pop(slot, 9, &|_| {}), Closed::None));
+    }
+
+    /// Three functions, two of them a generic method compiled for two types: a call of either left unopened above one of the other would
+    /// have its reads taken for that one's.
+    #[test]
+    fn a_call_left_out_is_opened_above_one_of_its_method_for_other_types() {
+        let test = region(1 << 14, 4096);
+        let threads = Threads::of(test.region);
+        for (function, plan) in [(1, 64), (2, 128), (3, 128)] {
+            test.region.set_u32(crate::plans::entry(test.region, function) + crate::layout::function::PLAN, plan);
+        }
+        let slot = threads.take(11, 1).expect("a slot");
+        assert!(threads.push(slot, open(2, 0, true)));
+        assert!(threads.passes_unopened(slot, 1));
+        assert!(!threads.passes_unopened(slot, 2), "a call above one of its own method is left unopened");
+        assert!(!threads.passes_unopened(slot, 3), "a call above one of its method for another type is left unopened");
     }
 
     #[test]

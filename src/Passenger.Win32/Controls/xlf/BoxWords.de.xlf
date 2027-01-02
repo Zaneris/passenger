@@ -1,0 +1,792 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="de" original="../BoxWords.resx">
+    <body>
+      <trans-unit id="Ok">
+        <source>OK</source>
+        <target state="translated" state-qualifier="leveraged-mt">OK</target>
+        <note>A message box's button: the person has read it, or agrees.</note>
+      </trans-unit>
+      <trans-unit id="Cancel">
+        <source>Cancel</source>
+        <target state="translated" state-qualifier="leveraged-mt">Abbrechen</target>
+        <note>A message box's button: nothing is done of what it asks.</note>
+      </trans-unit>
+      <trans-unit id="Abort">
+        <source>&amp;Abort</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Abbrechen</target>
+        <note>A message box's button, beside Retry and Ignore: gives up what failed. &amp; stands before the letter that chooses it, marked while Alt is held; another button of the same box has another.</note>
+      </trans-unit>
+      <trans-unit id="Retry">
+        <source>&amp;Retry</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Wiederholen</target>
+        <note>A message box's button, beside Cancel, or Abort and Ignore: does what failed again. &amp; stands before the letter that chooses it, marked while Alt is held; another button of the same box has another.</note>
+      </trans-unit>
+      <trans-unit id="Ignore">
+        <source>&amp;Ignore</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Ignorieren</target>
+        <note>A message box's button, beside Abort and Retry: goes on as if nothing had failed. &amp; stands before the letter that chooses it, marked while Alt is held; another button of the same box has another.</note>
+      </trans-unit>
+      <trans-unit id="Yes">
+        <source>&amp;Yes</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Ja</target>
+        <note>A message box's button, the answer to its question. &amp; stands before the letter that chooses it, marked while Alt is held; another button of the same box has another.</note>
+      </trans-unit>
+      <trans-unit id="No">
+        <source>&amp;No</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Nein</target>
+        <note>A message box's button, the answer to its question. &amp; stands before the letter that chooses it, marked while Alt is held; another button of the same box has another.</note>
+      </trans-unit>
+      <trans-unit id="TryAgain">
+        <source>&amp;Try Again</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Wiederholen</target>
+        <note>A message box's button, beside Cancel and Continue: does what failed again. &amp; stands before the letter that chooses it, marked while Alt is held; another button of the same box has another.</note>
+      </trans-unit>
+      <trans-unit id="Continue">
+        <source>&amp;Continue</source>
+        <target state="translated" state-qualifier="leveraged-mt">W&amp;eiter</target>
+        <note>A message box's button, beside Cancel and Try Again: goes on all the same. &amp; stands before the letter that chooses it, marked while Alt is held; another button of the same box has another.</note>
+      </trans-unit>
+      <trans-unit id="Help">
+        <source>Help</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hilfe</target>
+        <note>A message box's button: asks the app to show its help.</note>
+      </trans-unit>
+      <trans-unit id="Error">
+        <source>Error</source>
+        <target state="translated" state-qualifier="leveraged-mt">Fehler</target>
+        <note>A message box's title where the app gives it none.</note>
+      </trans-unit>
+      <trans-unit id="Copy">
+        <source>Copy</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kopieren</target>
+        <note>A message box's title, over a question about copying files.</note>
+      </trans-unit>
+      <trans-unit id="Move">
+        <source>Move</source>
+        <target state="translated" state-qualifier="leveraged-mt">Verschieben</target>
+        <note>A message box's title, over a question about moving files.</note>
+      </trans-unit>
+      <trans-unit id="Delete">
+        <source>Delete</source>
+        <target state="translated" state-qualifier="leveraged-mt">Löschen</target>
+        <note>A message box's title, over a question about deleting files.</note>
+      </trans-unit>
+      <trans-unit id="Replace">
+        <source>There is already a file named “{name}”. Replace it?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Es gibt schon eine Datei namens „{name}“. Soll sie ersetzt werden?</target>
+        <note>Asked before a file is copied or moved to where one of its name is; answered Yes, No or Cancel. {name} is the file's name.</note>
+      </trans-unit>
+      <trans-unit id="ReplaceOrKeep">
+        <source>There is already a file named “{name}”. Replace it? “No” keeps it and goes on with the rest.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Es gibt schon eine Datei namens „{name}“. Soll sie ersetzt werden? „Nein“ behält sie und macht mit den übrigen weiter.</target>
+        <note>Asked before a file is copied or moved to where one of its name is, or goes first; answered Yes, No or Cancel, and the No it names is the button's word. {name} is the file's name.</note>
+      </trans-unit>
+      <trans-unit id="SecondOfAName">
+        <source>Another file of the same name went there first, so this one stays where it is.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Eine andere Datei mit demselben Namen ist schon dorthin gekommen, deshalb bleibt diese, wo sie ist.</target>
+        <note>Why a file was not moved: another in the same move has its name and took its place. Said below MoveFailed.</note>
+      </trans-unit>
+      <trans-unit id="ReplaceMany">
+        <source>Files with the same names are already there: {count}. Replace them all? “No” keeps them and goes on with the rest.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Dateien mit denselben Namen gibt es dort schon: {count}. Sollen alle ersetzt werden? „Nein“ behält sie und macht mit den übrigen weiter.</target>
+        <note>Asked once before files are copied or moved to where some of their names are; No keeps those and takes the rest, and the No it names is the button's word. {count} is their number, 2 or more.</note>
+      </trans-unit>
+      <trans-unit id="DeleteForGood">
+        <source>Delete “{name}” for good? This can’t be undone.</source>
+        <target state="translated" state-qualifier="leveraged-mt">„{name}“ endgültig löschen? Das lässt sich nicht rückgängig machen.</target>
+        <note>Asked before a file or folder is deleted, not put in the Trash; answered Yes or No. {name} is its name.</note>
+      </trans-unit>
+      <trans-unit id="DeleteManyForGood">
+        <source>Items to delete for good: {count}. This can’t be undone. Delete them?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Endgültig zu löschende Objekte: {count}. Das lässt sich nicht rückgängig machen. Sollen sie gelöscht werden?</target>
+        <note>Asked before files or folders are deleted, not put in the Trash; answered Yes or No. {count} is their number, 2 or more.</note>
+      </trans-unit>
+      <trans-unit id="CopyFailed">
+        <source>“{name}” couldn’t be copied.</source>
+        <target state="translated" state-qualifier="leveraged-mt">„{name}“ konnte nicht kopiert werden.</target>
+        <note>Said where a file could not be copied, the reason below it. {name} is its name.</note>
+      </trans-unit>
+      <trans-unit id="MoveFailed">
+        <source>“{name}” couldn’t be moved.</source>
+        <target state="translated" state-qualifier="leveraged-mt">„{name}“ konnte nicht verschoben werden.</target>
+        <note>Said where a file could not be moved, the reason below it. {name} is its name.</note>
+      </trans-unit>
+      <trans-unit id="DeleteFailed">
+        <source>“{name}” couldn’t be deleted.</source>
+        <target state="translated" state-qualifier="leveraged-mt">„{name}“ konnte nicht gelöscht werden.</target>
+        <note>Said where a file could not be deleted, the reason below it. {name} is its name.</note>
+      </trans-unit>
+      <trans-unit id="TrashFailed">
+        <source>“{name}” couldn’t be put in the Trash, so it stays where it is.</source>
+        <target state="translated" state-qualifier="leveraged-mt">„{name}“ konnte nicht in den Papierkorb gelegt werden und bleibt, wo es ist.</target>
+        <note>Said where a file could not be put in the Trash, the reason below it. {name} is its name.</note>
+      </trans-unit>
+      <trans-unit id="NoActiveX">
+        <source>{name} is an ActiveX control, and those run on Windows alone.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ist ein ActiveX-Steuerelement, und die laufen nur unter Windows.</target>
+        <note>Said in the place of an ActiveX control in a form, off Windows. {name} is the class the program has for it, as AxWindowsMediaPlayer.</note>
+      </trans-unit>
+      <trans-unit id="NoWebView">
+        <source>This page can’t be shown here, as {name} is missing on this system.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Diese Seite kann hier nicht angezeigt werden, da {name} auf diesem System fehlt.</target>
+        <note>Said in the place of a web page a program shows, where the system has no web view. {name} is the package the system lacks, as WebKitGTK 4.1.</note>
+      </trans-unit>
+      <trans-unit id="SaidByPage">
+        <source>Message from webpage</source>
+        <target state="translated" state-qualifier="leveraged-mt">Meldung von der Webseite</target>
+        <note>The title of a box by which a web page a program shows says something to the person, or asks them, in words of its own.</note>
+      </trans-unit>
+      <trans-unit id="Color">
+        <source>Color</source>
+        <target state="translated" state-qualifier="leveraged-mt">Farbe</target>
+        <note>A dialog's title, in which a person picks a color, and the word under the color picked.</note>
+      </trans-unit>
+      <trans-unit id="BasicColors">
+        <source>&amp;Basic colors:</source>
+        <target state="translated" state-qualifier="leveraged-mt">G&amp;rundfarben:</target>
+        <note>In the dialog for a color: over the forty-eight always there. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="CustomColors">
+        <source>&amp;Custom colors:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Eigene Farben:</target>
+        <note>In the dialog for a color: over the sixteen a person mixed. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="DefineColors">
+        <source>&amp;Define custom colors &gt;&gt;</source>
+        <target state="translated" state-qualifier="leveraged-mt">Farben &amp;definieren &gt;&gt;</target>
+        <note>In the dialog for a color: a button that opens its other half, where any color can be mixed. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="AddColor">
+        <source>&amp;Add to custom colors</source>
+        <target state="translated" state-qualifier="leveraged-mt">Zu eigenen Farben h&amp;inzufügen</target>
+        <note>In the dialog for a color: a button that keeps the color mixed among the custom ones. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="Hue">
+        <source>Hu&amp;e:</source>
+        <target state="translated" state-qualifier="leveraged-mt">F&amp;arbton:</target>
+        <note>In the dialog for a color: a number, where on the circle of colors it lies. Short. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="Saturation">
+        <source>&amp;Sat:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Sätt.:</target>
+        <note>In the dialog for a color: a number, how far it is from gray; saturation. Short. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="Light">
+        <source>&amp;Lum:</source>
+        <target state="translated" state-qualifier="leveraged-mt">He&amp;ll.:</target>
+        <note>In the dialog for a color: a number, how light it is; luminance. Short. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="Red">
+        <source>&amp;Red:</source>
+        <target state="translated" state-qualifier="leveraged-mt">R&amp;ot:</target>
+        <note>In the dialog for a color: a number, how much red is in it. Short. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="Green">
+        <source>&amp;Green:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Grün:</target>
+        <note>In the dialog for a color: a number, how much green is in it. Short. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="Blue">
+        <source>Bl&amp;ue:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Blau:</target>
+        <note>In the dialog for a color: a number, how much blue is in it. Short. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="Font">
+        <source>Font</source>
+        <target state="translated" state-qualifier="leveraged-mt">Schriftart</target>
+        <note>A dialog's title, in which a person picks a font.</note>
+      </trans-unit>
+      <trans-unit id="FontName">
+        <source>&amp;Font:</source>
+        <target state="translated" state-qualifier="leveraged-mt">Schr&amp;iftart:</target>
+        <note>In the dialog for a font: over the families. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="FontStyle">
+        <source>Font st&amp;yle:</source>
+        <target state="translated" state-qualifier="leveraged-mt">Schrifts&amp;chnitt:</target>
+        <note>In the dialog for a font: over the styles a family has, as regular and bold. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="FontSize">
+        <source>&amp;Size:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Größe:</target>
+        <note>In the dialog for a font: over the sizes in points. Short. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="Effects">
+        <source>Effects</source>
+        <target state="translated" state-qualifier="leveraged-mt">Darstellung</target>
+        <note>In the dialog for a font: the title of a group, what is done to letters besides: struck out, underlined, colored.</note>
+      </trans-unit>
+      <trans-unit id="StrikeOut">
+        <source>Stri&amp;keout</source>
+        <target state="translated" state-qualifier="leveraged-mt">Du&amp;rchgestrichen</target>
+        <note>In the dialog for a font: a check box, a line through the letters. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="Underline">
+        <source>&amp;Underline</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Unterstrichen</target>
+        <note>In the dialog for a font: a check box, a line under the letters. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="FontColor">
+        <source>&amp;Color:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Farbe:</target>
+        <note>In the dialog for a font: the color letters are written in. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="Sample">
+        <source>Sample</source>
+        <target state="translated" state-qualifier="leveraged-mt">Beispiel</target>
+        <note>In the dialog for a font: the title of a group, a few letters as the font writes them.</note>
+      </trans-unit>
+      <trans-unit id="Script">
+        <source>Sc&amp;ript:</source>
+        <target state="translated" state-qualifier="leveraged-mt">S&amp;kript:</target>
+        <note>In the dialog for a font: the kind of writing it is for, as Western or Greek. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="Apply">
+        <source>&amp;Apply</source>
+        <target state="translated" state-qualifier="leveraged-mt">Über&amp;nehmen</target>
+        <note>A dialog's button: does what is chosen and leaves the dialog open. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="Regular">
+        <source>Regular</source>
+        <target state="translated" state-qualifier="leveraged-mt">Standard</target>
+        <note>A font's style: neither bold nor italic.</note>
+      </trans-unit>
+      <trans-unit id="Bold">
+        <source>Bold</source>
+        <target state="translated" state-qualifier="leveraged-mt">Fett</target>
+        <note>A font's style.</note>
+      </trans-unit>
+      <trans-unit id="Italic">
+        <source>Italic</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kursiv</target>
+        <note>A font's style.</note>
+      </trans-unit>
+      <trans-unit id="BoldItalic">
+        <source>Bold Italic</source>
+        <target state="translated" state-qualifier="leveraged-mt">Fett Kursiv</target>
+        <note>A font's style: both.</note>
+      </trans-unit>
+      <trans-unit id="ColorBlack">
+        <source>Black</source>
+        <target state="translated" state-qualifier="leveraged-mt">Schwarz</target>
+        <note>A color letters can be written in, in a list of sixteen.</note>
+      </trans-unit>
+      <trans-unit id="ColorMaroon">
+        <source>Maroon</source>
+        <target state="translated" state-qualifier="leveraged-mt">Rotbraun</target>
+        <note>A color letters can be written in, in a list of sixteen: a dark red.</note>
+      </trans-unit>
+      <trans-unit id="ColorGreen">
+        <source>Green</source>
+        <target state="translated" state-qualifier="leveraged-mt">Grün</target>
+        <note>A color letters can be written in, in a list of sixteen.</note>
+      </trans-unit>
+      <trans-unit id="ColorOlive">
+        <source>Olive</source>
+        <target state="translated" state-qualifier="leveraged-mt">Olivgrün</target>
+        <note>A color letters can be written in, in a list of sixteen: a dark yellow.</note>
+      </trans-unit>
+      <trans-unit id="ColorNavy">
+        <source>Navy</source>
+        <target state="translated" state-qualifier="leveraged-mt">Marineblau</target>
+        <note>A color letters can be written in, in a list of sixteen: a dark blue.</note>
+      </trans-unit>
+      <trans-unit id="ColorPurple">
+        <source>Purple</source>
+        <target state="translated" state-qualifier="leveraged-mt">Violett</target>
+        <note>A color letters can be written in, in a list of sixteen.</note>
+      </trans-unit>
+      <trans-unit id="ColorTeal">
+        <source>Teal</source>
+        <target state="translated" state-qualifier="leveraged-mt">Blaugrün</target>
+        <note>A color letters can be written in, in a list of sixteen: a dark blue-green.</note>
+      </trans-unit>
+      <trans-unit id="ColorGray">
+        <source>Gray</source>
+        <target state="translated" state-qualifier="leveraged-mt">Grau</target>
+        <note>A color letters can be written in, in a list of sixteen.</note>
+      </trans-unit>
+      <trans-unit id="ColorSilver">
+        <source>Silver</source>
+        <target state="translated" state-qualifier="leveraged-mt">Silber</target>
+        <note>A color letters can be written in, in a list of sixteen: a light gray.</note>
+      </trans-unit>
+      <trans-unit id="ColorRed">
+        <source>Red</source>
+        <target state="translated" state-qualifier="leveraged-mt">Rot</target>
+        <note>A color letters can be written in, in a list of sixteen.</note>
+      </trans-unit>
+      <trans-unit id="ColorLime">
+        <source>Lime</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hellgrün</target>
+        <note>A color letters can be written in, in a list of sixteen: a bright green.</note>
+      </trans-unit>
+      <trans-unit id="ColorYellow">
+        <source>Yellow</source>
+        <target state="translated" state-qualifier="leveraged-mt">Gelb</target>
+        <note>A color letters can be written in, in a list of sixteen.</note>
+      </trans-unit>
+      <trans-unit id="ColorBlue">
+        <source>Blue</source>
+        <target state="translated" state-qualifier="leveraged-mt">Blau</target>
+        <note>A color letters can be written in, in a list of sixteen.</note>
+      </trans-unit>
+      <trans-unit id="ColorFuchsia">
+        <source>Fuchsia</source>
+        <target state="translated" state-qualifier="leveraged-mt">Fuchsia</target>
+        <note>A color letters can be written in, in a list of sixteen: a bright pink.</note>
+      </trans-unit>
+      <trans-unit id="ColorAqua">
+        <source>Aqua</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aquamarin</target>
+        <note>A color letters can be written in, in a list of sixteen: a bright blue-green.</note>
+      </trans-unit>
+      <trans-unit id="ColorWhite">
+        <source>White</source>
+        <target state="translated" state-qualifier="leveraged-mt">Weiß</target>
+        <note>A color letters can be written in, in a list of sixteen.</note>
+      </trans-unit>
+      <trans-unit id="ScriptWestern">
+        <source>Western</source>
+        <target state="translated" state-qualifier="leveraged-mt">Westlich</target>
+        <note>A kind of writing a font is for: the Latin letters of Western Europe.</note>
+      </trans-unit>
+      <trans-unit id="ScriptCentral">
+        <source>Central European</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mitteleuropäisch</target>
+        <note>A kind of writing a font is for: the Latin letters of Central Europe.</note>
+      </trans-unit>
+      <trans-unit id="ScriptBaltic">
+        <source>Baltic</source>
+        <target state="translated" state-qualifier="leveraged-mt">Baltisch</target>
+        <note>A kind of writing a font is for: the Latin letters of the Baltic languages.</note>
+      </trans-unit>
+      <trans-unit id="ScriptTurkish">
+        <source>Turkish</source>
+        <target state="translated" state-qualifier="leveraged-mt">Türkisch</target>
+        <note>A kind of writing a font is for.</note>
+      </trans-unit>
+      <trans-unit id="ScriptVietnamese">
+        <source>Vietnamese</source>
+        <target state="translated" state-qualifier="leveraged-mt">Vietnamesisch</target>
+        <note>A kind of writing a font is for.</note>
+      </trans-unit>
+      <trans-unit id="ScriptCyrillic">
+        <source>Cyrillic</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kyrillisch</target>
+        <note>A kind of writing a font is for.</note>
+      </trans-unit>
+      <trans-unit id="ScriptGreek">
+        <source>Greek</source>
+        <target state="translated" state-qualifier="leveraged-mt">Griechisch</target>
+        <note>A kind of writing a font is for.</note>
+      </trans-unit>
+      <trans-unit id="ScriptHebrew">
+        <source>Hebrew</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hebräisch</target>
+        <note>A kind of writing a font is for.</note>
+      </trans-unit>
+      <trans-unit id="ScriptArabic">
+        <source>Arabic</source>
+        <target state="translated" state-qualifier="leveraged-mt">Arabisch</target>
+        <note>A kind of writing a font is for.</note>
+      </trans-unit>
+      <trans-unit id="ScriptThai">
+        <source>Thai</source>
+        <target state="translated" state-qualifier="leveraged-mt">Thailändisch</target>
+        <note>A kind of writing a font is for.</note>
+      </trans-unit>
+      <trans-unit id="ScriptJapanese">
+        <source>Japanese</source>
+        <target state="translated" state-qualifier="leveraged-mt">Japanisch</target>
+        <note>A kind of writing a font is for.</note>
+      </trans-unit>
+      <trans-unit id="ScriptSimplified">
+        <source>Chinese (Simplified)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Chinesisch (vereinfacht)</target>
+        <note>A kind of writing a font is for.</note>
+      </trans-unit>
+      <trans-unit id="ScriptTraditional">
+        <source>Chinese (Traditional)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Chinesisch (traditionell)</target>
+        <note>A kind of writing a font is for.</note>
+      </trans-unit>
+      <trans-unit id="ScriptKorean">
+        <source>Korean</source>
+        <target state="translated" state-qualifier="leveraged-mt">Koreanisch</target>
+        <note>A kind of writing a font is for.</note>
+      </trans-unit>
+      <trans-unit id="ScriptSymbols">
+        <source>Symbols</source>
+        <target state="translated" state-qualifier="leveraged-mt">Symbole</target>
+        <note>A kind of writing a font is for: one of signs in place of letters.</note>
+      </trans-unit>
+      <trans-unit id="SizeIsNoNumber">
+        <source>The size has to be a whole number.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Größe muss eine ganze Zahl sein.</target>
+        <note>Said in a box over the dialog for a font as it is agreed to.</note>
+      </trans-unit>
+      <trans-unit id="SizeBetween">
+        <source>The size has to be between {least} and {most} points.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Größe muss zwischen {least} und {most} Punkt liegen.</target>
+        <note>Said in a box over the dialog for a font as it is agreed to; both are whole numbers the program set.</note>
+      </trans-unit>
+      <trans-unit id="NoSuchFont">
+        <source>There is no font of that name. Choose one from the list.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Es gibt keine Schriftart mit diesem Namen. Wähle eine aus der Liste.</target>
+        <note>Said in a box over the dialog for a font as it is agreed to.</note>
+      </trans-unit>
+      <trans-unit id="PrintToPdf">
+        <source>Print to PDF</source>
+        <target state="translated" state-qualifier="leveraged-mt">Als PDF drucken</target>
+        <note>The printer that is always there and writes a PDF, as a person reads its name; also the title of the panel that asks for the file.</note>
+      </trans-unit>
+      <trans-unit id="NotPrinted">
+        <source>The document was not printed: {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Das Dokument wurde nicht gedruckt: {name}</target>
+        <note>Said once a finished document could not be handed over; {name} is what the system says of why.</note>
+      </trans-unit>
+      <trans-unit id="Envelope">
+        <source>Envelope {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Umschlag {name}</target>
+        <note>A size of paper; {name} is the size, as in C5 or #10.</note>
+      </trans-unit>
+      <trans-unit id="Print">
+        <source>Print</source>
+        <target state="translated" state-qualifier="leveraged-mt">Drucken</target>
+        <note>The title of the dialog for printing.</note>
+      </trans-unit>
+      <trans-unit id="PrinterName">
+        <source>&amp;Printer:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Drucker:</target>
+        <note>A label in the dialog for printing, before the list of printers. &amp; marks its letter.</note>
+      </trans-unit>
+      <trans-unit id="PrintRange">
+        <source>Pages</source>
+        <target state="translated" state-qualifier="leveraged-mt">Seiten</target>
+        <note>The title of the group that says which pages are printed.</note>
+      </trans-unit>
+      <trans-unit id="AllPages">
+        <source>&amp;All</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Alle</target>
+        <note>Every page is printed.</note>
+      </trans-unit>
+      <trans-unit id="ChosenPages">
+        <source>Pa&amp;ges</source>
+        <target state="translated" state-qualifier="leveraged-mt">S&amp;eiten</target>
+        <note>Only the pages from one number to another, which stand after it, are printed.</note>
+      </trans-unit>
+      <trans-unit id="FromPage">
+        <source>&amp;from:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;von:</target>
+        <note>Before the number of the first page, after "Pages".</note>
+      </trans-unit>
+      <trans-unit id="ToPage">
+        <source>&amp;to:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;bis:</target>
+        <note>Before the number of the last page.</note>
+      </trans-unit>
+      <trans-unit id="Selection">
+        <source>&amp;Selection</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Markierung</target>
+        <note>Only what is selected in the program is printed.</note>
+      </trans-unit>
+      <trans-unit id="CurrentPage">
+        <source>C&amp;urrent page</source>
+        <target state="translated" state-qualifier="leveraged-mt">A&amp;ktuelle Seite</target>
+        <note>Only the page shown in the program is printed.</note>
+      </trans-unit>
+      <trans-unit id="Copies">
+        <source>Copies</source>
+        <target state="translated" state-qualifier="leveraged-mt">Exemplare</target>
+        <note>The title of the group for how many copies are printed.</note>
+      </trans-unit>
+      <trans-unit id="CopyCount">
+        <source>&amp;Number of copies:</source>
+        <target state="translated" state-qualifier="leveraged-mt">A&amp;nzahl:</target>
+        <note>Before the field for how many.</note>
+      </trans-unit>
+      <trans-unit id="Collate">
+        <source>C&amp;ollate</source>
+        <target state="translated" state-qualifier="leveraged-mt">So&amp;rtieren</target>
+        <note>Copies come out one whole document after another.</note>
+      </trans-unit>
+      <trans-unit id="BothSides">
+        <source>On &amp;both sides</source>
+        <target state="translated" state-qualifier="leveraged-mt">Beid&amp;seitig</target>
+        <note>The paper is printed on both of its sides.</note>
+      </trans-unit>
+      <trans-unit id="IntoFile">
+        <source>Print to a fi&amp;le</source>
+        <target state="translated" state-qualifier="leveraged-mt">In Da&amp;tei drucken</target>
+        <note>What is printed becomes a file rather than paper.</note>
+      </trans-unit>
+      <trans-unit id="PagesBetween">
+        <source>The pages have to be between {least} and {most}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Seiten müssen zwischen {least} und {most} liegen.</target>
+        <note>Said in a box over the dialog for printing as it is agreed to; both are whole numbers.</note>
+      </trans-unit>
+      <trans-unit id="CopiesBetween">
+        <source>The number of copies has to be between {least} and {most}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Anzahl der Exemplare muss zwischen {least} und {most} liegen.</target>
+        <note>Said in a box over the dialog for printing as it is agreed to; both are whole numbers.</note>
+      </trans-unit>
+      <trans-unit id="PageSetup">
+        <source>Page Setup</source>
+        <target state="translated" state-qualifier="leveraged-mt">Seite einrichten</target>
+        <note>The title of the dialog for a page's paper and margins.</note>
+      </trans-unit>
+      <trans-unit id="PaperGroup">
+        <source>Paper</source>
+        <target state="translated" state-qualifier="leveraged-mt">Papier</target>
+        <note>The title of the group for the paper.</note>
+      </trans-unit>
+      <trans-unit id="PaperSize">
+        <source>Si&amp;ze:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Größe:</target>
+        <note>Before the list of sizes of paper.</note>
+      </trans-unit>
+      <trans-unit id="Orientation">
+        <source>Orientation</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ausrichtung</target>
+        <note>The title of the group for how the page lies.</note>
+      </trans-unit>
+      <trans-unit id="Upright">
+        <source>P&amp;ortrait</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Hochformat</target>
+        <note>The page stands upright.</note>
+      </trans-unit>
+      <trans-unit id="Sideways">
+        <source>L&amp;andscape</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Querformat</target>
+        <note>The page lies on its side.</note>
+      </trans-unit>
+      <trans-unit id="MarginsMillimeters">
+        <source>Margins (millimeters)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ränder (Millimeter)</target>
+        <note>The title of the group for the margins, measured in millimeters.</note>
+      </trans-unit>
+      <trans-unit id="MarginsInches">
+        <source>Margins (inches)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ränder (Zoll)</target>
+        <note>The title of the group for the margins, measured in inches.</note>
+      </trans-unit>
+      <trans-unit id="MarginLeft">
+        <source>&amp;Left:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Links:</target>
+        <note>Before the left margin.</note>
+      </trans-unit>
+      <trans-unit id="MarginTop">
+        <source>&amp;Top:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Oben:</target>
+        <note>Before the top margin.</note>
+      </trans-unit>
+      <trans-unit id="MarginRight">
+        <source>&amp;Right:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Rechts:</target>
+        <note>Before the right margin.</note>
+      </trans-unit>
+      <trans-unit id="MarginBottom">
+        <source>&amp;Bottom:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Unten:</target>
+        <note>Before the bottom margin.</note>
+      </trans-unit>
+      <trans-unit id="ChoosePrinter">
+        <source>&amp;Printer…</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Drucker …</target>
+        <note>A button in the dialog for a page that opens the one for printing.</note>
+      </trans-unit>
+      <trans-unit id="MarginsTooWide">
+        <source>The margins leave no room on the page. Make them smaller.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Ränder lassen auf der Seite keinen Platz. Mach sie kleiner.</target>
+        <note>Said in a box over the dialog for a page as it is agreed to.</note>
+      </trans-unit>
+      <trans-unit id="MarginIsNoNumber">
+        <source>A margin has to be a number.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ein Rand muss eine Zahl sein.</target>
+        <note>Said in a box over the dialog for a page as it is agreed to.</note>
+      </trans-unit>
+      <trans-unit id="MenuRestore">
+        <source>&amp;Restore</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Wiederherstellen</target>
+        <note>An item of the menu a window inside an app's main one has under its icon: gives a window that is small or large its own size back. &amp; stands before the letter that chooses it; each item of the menu has another.</note>
+      </trans-unit>
+      <trans-unit id="MenuMove">
+        <source>&amp;Move</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Verschieben</target>
+        <note>An item of the menu a window inside an app's main one has under its icon: moves the window by the arrow keys. &amp; stands before the letter that chooses it; each item of the menu has another.</note>
+      </trans-unit>
+      <trans-unit id="MenuSize">
+        <source>&amp;Size</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Größe ändern</target>
+        <note>An item of the menu a window inside an app's main one has under its icon: sizes the window by the arrow keys. &amp; stands before the letter that chooses it; each item of the menu has another.</note>
+      </trans-unit>
+      <trans-unit id="MenuMinimize">
+        <source>Mi&amp;nimize</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mi&amp;nimieren</target>
+        <note>An item of the menu a window inside an app's main one has under its icon: makes the window small. &amp; stands before the letter that chooses it; each item of the menu has another.</note>
+      </trans-unit>
+      <trans-unit id="MenuMaximize">
+        <source>Ma&amp;ximize</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ma&amp;ximieren</target>
+        <note>An item of the menu a window inside an app's main one has under its icon: makes the window as large as what it stands in. &amp; stands before the letter that chooses it; each item of the menu has another.</note>
+      </trans-unit>
+      <trans-unit id="MenuClose">
+        <source>&amp;Close</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Schließen</target>
+        <note>An item of the menu a window inside an app's main one has under its icon: closes the window. &amp; stands before the letter that chooses it; each item of the menu has another.</note>
+      </trans-unit>
+      <trans-unit id="MenuNext">
+        <source>Nex&amp;t</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nä&amp;chstes</target>
+        <note>An item of the menu a window inside an app's main one has under its icon: goes on to the next window of the app. &amp; stands before the letter that chooses it; each item of the menu has another.</note>
+      </trans-unit>
+      <trans-unit id="TextUndo">
+        <source>&amp;Undo</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Rückgängig</target>
+        <note>An item of the menu a right press in a text box brings: takes back what was changed last in it. &amp; stands before the letter that chooses it; each item of the menu has another.</note>
+      </trans-unit>
+      <trans-unit id="TextCut">
+        <source>Cu&amp;t</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Ausschneiden</target>
+        <note>An item of the menu a right press in a text box brings: takes the chosen text out onto the clipboard. &amp; stands before the letter that chooses it; each item of the menu has another.</note>
+      </trans-unit>
+      <trans-unit id="TextCopy">
+        <source>&amp;Copy</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Kopieren</target>
+        <note>An item of the menu a right press in a text box brings: copies the chosen text to the clipboard. &amp; stands before the letter that chooses it; each item of the menu has another.</note>
+      </trans-unit>
+      <trans-unit id="TextPaste">
+        <source>&amp;Paste</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Einfügen</target>
+        <note>An item of the menu a right press in a text box brings: puts the clipboard's text in. &amp; stands before the letter that chooses it; each item of the menu has another.</note>
+      </trans-unit>
+      <trans-unit id="TextDelete">
+        <source>&amp;Delete</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Löschen</target>
+        <note>An item of the menu a right press in a text box brings: takes the chosen text out. &amp; stands before the letter that chooses it; each item of the menu has another.</note>
+      </trans-unit>
+      <trans-unit id="TextSelectAll">
+        <source>Select &amp;All</source>
+        <target state="translated" state-qualifier="leveraged-mt">Alles aus&amp;wählen</target>
+        <note>An item of the menu a right press in a text box brings: chooses all of its text. &amp; stands before the letter that chooses it; each item of the menu has another.</note>
+      </trans-unit>
+      <trans-unit id="TaskClose">
+        <source>&amp;Close</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Schließen</target>
+        <note>A button of a dialog that tells of something, where closing it is all there is to do. &amp; stands before the letter that chooses it.</note>
+      </trans-unit>
+      <trans-unit id="TaskHelp">
+        <source>&amp;Help</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Hilfe</target>
+        <note>Of a dialog that asks or tells something: a button that asks the program for help with it. &amp; stands before the letter that chooses it.</note>
+      </trans-unit>
+      <trans-unit id="SeeDetails">
+        <source>See &amp;details</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Details anzeigen</target>
+        <note>In a dialog that asks or tells something, beside an arrow that points down: shows more text about it. &amp; stands before the letter that chooses it.</note>
+      </trans-unit>
+      <trans-unit id="HideDetails">
+        <source>Hide &amp;details</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Details ausblenden</target>
+        <note>In the same place once more text is shown, beside an arrow that points up: hides it again. &amp; stands before the letter that chooses it.</note>
+      </trans-unit>
+      <trans-unit id="MenuAbout">
+        <source>About {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Über {name}</target>
+        <note>The first item of an app's own menu on a Mac, with the app's name in the place of {name}: shows macOS' panel about the app.</note>
+      </trans-unit>
+      <trans-unit id="MenuHide">
+        <source>Hide {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ausblenden</target>
+        <note>Of an app's own menu on a Mac, with the app's name in the place of {name}: hides the app's windows, as in every Mac app.</note>
+      </trans-unit>
+      <trans-unit id="MenuHideOthers">
+        <source>Hide Others</source>
+        <target state="translated" state-qualifier="leveraged-mt">Andere ausblenden</target>
+        <note>Of an app's own menu on a Mac: hides the windows of all other apps, as in every Mac app.</note>
+      </trans-unit>
+      <trans-unit id="MenuShowAll">
+        <source>Show All</source>
+        <target state="translated" state-qualifier="leveraged-mt">Alle einblenden</target>
+        <note>Of an app's own menu on a Mac: shows all apps' hidden windows again, as in every Mac app.</note>
+      </trans-unit>
+      <trans-unit id="MenuQuit">
+        <source>Quit {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} beenden</target>
+        <note>The last of an app's own menu on a Mac, with the app's name in the place of {name}: ends the app, as in every Mac app.</note>
+      </trans-unit>
+      <trans-unit id="ScrollHere">
+        <source>Scroll Here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hierher scrollen</target>
+        <note>An item of the menu a right press on a scroll bar brings: scrolls to the place that was pressed.</note>
+      </trans-unit>
+      <trans-unit id="ScrollTop">
+        <source>Top</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ganz nach oben</target>
+        <note>An item of the menu a right press on a scroll bar brings: scrolls to the top.</note>
+      </trans-unit>
+      <trans-unit id="ScrollBottom">
+        <source>Bottom</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ganz nach unten</target>
+        <note>An item of the menu a right press on a scroll bar brings: scrolls to the bottom.</note>
+      </trans-unit>
+      <trans-unit id="ScrollLeftEdge">
+        <source>Left Edge</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ganz nach links</target>
+        <note>An item of the menu a right press on a scroll bar brings: scrolls all the way to the left.</note>
+      </trans-unit>
+      <trans-unit id="ScrollRightEdge">
+        <source>Right Edge</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ganz nach rechts</target>
+        <note>An item of the menu a right press on a scroll bar brings: scrolls all the way to the right.</note>
+      </trans-unit>
+      <trans-unit id="ScrollPageUp">
+        <source>Page Up</source>
+        <target state="translated" state-qualifier="leveraged-mt">Seite nach oben</target>
+        <note>An item of the menu a right press on a scroll bar brings: scrolls up by a page.</note>
+      </trans-unit>
+      <trans-unit id="ScrollPageDown">
+        <source>Page Down</source>
+        <target state="translated" state-qualifier="leveraged-mt">Seite nach unten</target>
+        <note>An item of the menu a right press on a scroll bar brings: scrolls down by a page.</note>
+      </trans-unit>
+      <trans-unit id="ScrollPageLeft">
+        <source>Page Left</source>
+        <target state="translated" state-qualifier="leveraged-mt">Seite nach links</target>
+        <note>An item of the menu a right press on a scroll bar brings: scrolls to the left by a page.</note>
+      </trans-unit>
+      <trans-unit id="ScrollPageRight">
+        <source>Page Right</source>
+        <target state="translated" state-qualifier="leveraged-mt">Seite nach rechts</target>
+        <note>An item of the menu a right press on a scroll bar brings: scrolls to the right by a page.</note>
+      </trans-unit>
+      <trans-unit id="ScrollUp">
+        <source>Scroll Up</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nach oben scrollen</target>
+        <note>An item of the menu a right press on a scroll bar brings: scrolls up by a line.</note>
+      </trans-unit>
+      <trans-unit id="ScrollDown">
+        <source>Scroll Down</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nach unten scrollen</target>
+        <note>An item of the menu a right press on a scroll bar brings: scrolls down by a line.</note>
+      </trans-unit>
+      <trans-unit id="ScrollLeft">
+        <source>Scroll Left</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nach links scrollen</target>
+        <note>An item of the menu a right press on a scroll bar brings: scrolls a little to the left.</note>
+      </trans-unit>
+      <trans-unit id="ScrollRight">
+        <source>Scroll Right</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nach rechts scrollen</target>
+        <note>An item of the menu a right press on a scroll bar brings: scrolls a little to the right.</note>
+      </trans-unit>
+      <trans-unit id="TodayIs">
+        <source>Today: {date}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Heute: {date}</target>
+        <note>The line under the days of a calendar, pressed to go to that day; {date} is the date of today in figures, as the app's own language writes it.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

@@ -12,21 +12,34 @@ namespace Passenger.Debugger;
 /// exception thrown in the user's code (or reaching it from code that is not) and one caught there by a catch the person
 /// wrote, the exception read as a stop's $exception is; and a hit of one of the person's breakpoints that went on (its
 /// condition false, its hit count not reached, a tracepoint's message logged, a snapshot taken), its frame's values read as
-/// a snapshot reads them. Each comes after the calls recorded before it, in the recorded call its frame is. An exception is
-/// read from its bytes, as a recorded call's object is, so a program that throws and catches often runs on almost as fast
-/// as one recording nothing.</summary>
+/// a snapshot reads them. Each comes after the calls recorded before it, in the recorded call its frame is, which is settled
+/// only as the recording is next read (<see cref="KeepEvents"/>): the event reads what it alone can tell, an exception's
+/// bytes as a recorded call's object is, so a program that throws and catches often runs on almost as fast as one recording
+/// nothing, however many calls it makes between.</summary>
 public partial class ManagedDebugger
 {
     /// <summary>The threads whose exception now passing through has been kept as thrown, until it is caught or ends them,
-    /// each with the number of the moment it was first thrown at (0 while that moment is being kept).</summary>
-    private readonly Dictionary<int, int> _throwsRecorded = [];
+    /// each with the event it was first thrown at (null while that is being read).</summary>
+    private readonly Dictionary<int, RecordedEvent?> _throwsRecorded = [];
 
     /// <summary>How many exceptions the person's catches took are followed at once, the oldest let go past them.</summary>
     private const int CaughtFollowed = 16;
 
-    /// <summary>The exceptions the person's catches took, newest last, each by a weak handle with the number of the moment it
+    /// <summary>The exceptions the person's catches took, newest last, each by a weak handle with the event it
     /// was first thrown at: thrown again (a catch's throw;), it is still the one first thrown there (<see cref="RecordedMoment.FirstThrown"/>).</summary>
-    private readonly List<(ICorDebugHandleValue Exception, int FirstThrown)> _caughtKept = [];
+    private readonly List<(ICorDebugHandleValue Exception, RecordedEvent FirstThrown)> _caughtKept = [];
+
+    /// <summary>An event read and not yet a moment: where the ring's writing stood, what it is, when, on which thread and in
+    /// which frame, its rows, the newest recorded call open there and whether it is the frame's own, and the event an exception
+    /// thrown again was first thrown at. Its moment's number, once it has one.</summary>
+    private sealed record RecordedEvent(ulong Position, MomentKind Kind, int ThreadId, MomentTime At, StackFrameInfo Place, Core.Words Said, Core.Words? ThreadName,
+        Capture Capture, int Top, (RecorderSlots.OpenCall Call, bool Own)? Open, RecordedEvent? FirstThrown)
+    {
+        public int Index { get; set; }
+    }
+
+    /// <summary>The events read since the recording was, in order.</summary>
+    private readonly Queue<RecordedEvent> _events = [];
 
     /// <summary>Whether the program records now, and so keeps its debugger's events as moments.</summary>
     private bool RecordsMoments => _records && _recorder is { } region && (region.State & RecorderLayout.States.Loaded) != 0;
@@ -39,12 +52,12 @@ public partial class ManagedDebugger
     private async Task RecordExceptionAsync(ICorDebugThread thread, CorDebugExceptionCallbackType seen, ICorDebugFrame? at, uint offset, string type)
     {
         MomentKind kind;
-        int caughtFirst = 0;
+        RecordedEvent? caughtFirst = null;
         switch (seen)
         {
             case CorDebugExceptionCallbackType.DEBUG_EXCEPTION_FIRST_CHANCE when IsUserCodeFrame(at):
             case CorDebugExceptionCallbackType.DEBUG_EXCEPTION_USER_FIRST_CHANCE:
-                if (!_throwsRecorded.TryAdd(thread.Id, 0))
+                if (!_throwsRecorded.TryAdd(thread.Id, null))
                 {
                     return;
                 }
@@ -77,8 +90,8 @@ public partial class ManagedDebugger
         // The type as C# writes it, as Variables and the exception's card name it.
         string shown = Core.TypeNames.Short(type);
         Core.Words said = kind == MomentKind.Caught ? DebuggerWords.MomentCaught(shown) : message is null ? DebuggerWords.MomentThrown(shown) : DebuggerWords.MomentThrownWith(shown, Cut(message));
-        int? firstThrown = kind == MomentKind.Thrown && exception is not null ? CaughtBefore(exception) : null;
-        int kept = await KeepInFrameAsync(thread, frame, kind, said, capture =>
+        RecordedEvent? firstThrown = kind == MomentKind.Thrown && exception is not null ? CaughtBefore(exception) : null;
+        RecordedEvent kept = await ReadInFrameAsync(thread, frame, kind, said, capture =>
         {
             VariableInfo row = thrown is null ? NotRead(DapRows.Exception, type, DebuggerWords.RecordedNotCopied)
                 : RecordedRow(capture, DapRows.Exception, new RecordedType(type, CorElementType.CLASS), thrown, fresh: true);
@@ -89,14 +102,14 @@ public partial class ManagedDebugger
         {
             _throwsRecorded[thread.Id] = firstThrown ?? kept;
         }
-        else if (kind == MomentKind.Caught && caughtFirst > 0 && exception?.UnwrapDebugValue() is ICorDebugHeapValue2 heap)
+        else if (kind == MomentKind.Caught && caughtFirst is not null && exception?.UnwrapDebugValue() is ICorDebugHeapValue2 heap)
         {
             KeepCaught(heap, caughtFirst);
         }
     }
 
-    /// <summary>Follows an exception a catch of the person's took, first thrown at the moment numbered <paramref name="first"/>.</summary>
-    private void KeepCaught(ICorDebugHeapValue2 exception, int first)
+    /// <summary>Follows an exception a catch of the person's took, first thrown at <paramref name="first"/>.</summary>
+    private void KeepCaught(ICorDebugHeapValue2 exception, RecordedEvent first)
     {
         try
         {
@@ -113,9 +126,9 @@ public partial class ManagedDebugger
         }
     }
 
-    /// <summary>Where an exception thrown now is one a catch of the person's took, thrown again: the number of the moment it was
-    /// first thrown at, which it is no longer followed from; null for any other.</summary>
-    private int? CaughtBefore(ICorDebugValue exception)
+    /// <summary>Where an exception thrown now is one a catch of the person's took, thrown again: the event it was first
+    /// thrown at, which it is no longer followed from; null for any other.</summary>
+    private RecordedEvent? CaughtBefore(ICorDebugValue exception)
     {
         if (_caughtKept.Count == 0)
         {
@@ -129,7 +142,7 @@ public partial class ManagedDebugger
             {
                 return null;
             }
-            int first = _caughtKept[at].FirstThrown;
+            RecordedEvent first = _caughtKept[at].FirstThrown;
             _caughtKept[at].Exception.TryDispose();
             _caughtKept.RemoveAt(at);
             return first;
@@ -177,36 +190,56 @@ public partial class ManagedDebugger
             return Task.CompletedTask;
         }
         Core.Words said = DebuggerWords.MomentWentOn(named.Capitalized(), why);
-        return KeepInFrameAsync(thread, frame, MomentKind.Passed, said, capture =>
+        return ReadInFrameAsync(thread, frame, MomentKind.Passed, said, capture =>
         {
             List<VariableInfo> rows = [];
             return ReadRecordedAsync(capture, rows, () => AddFrameVariables(module, frame.Function, rows, new ThreadId(thread.Id), new FrameStackDepth(0)));
         });
     }
 
-    /// <summary>Keeps a moment that stands in a frame, not a call, after the calls recorded before it: in the recorded call
-    /// the frame is (its callers and the call it ran in), else one deeper than the newest recorded call open below the frame
-    /// on the thread (a catch's, under the calls its exception passes through), its rows those <paramref name="read"/> adds
-    /// to the capture it is given, by their reference there; for an exception thrown again, the moment it was first thrown at.
-    /// The number of the moment kept.</summary>
-    private async Task<int> KeepInFrameAsync(ICorDebugThread thread, ICorDebugILFrame frame, MomentKind kind, Core.Words said, Func<Capture, Task<int>> read,
-        int? firstThrown = null)
+    /// <summary>Reads an event of <paramref name="kind"/> that stands in a frame, not a call, for the moment it becomes once the
+    /// recording is read (<see cref="KeepEvents"/>): its rows those <paramref name="read"/> adds to the capture it is given, by
+    /// their reference there; for an exception thrown again, the event it was first thrown at.</summary>
+    private async Task<RecordedEvent> ReadInFrameAsync(ICorDebugThread thread, ICorDebugILFrame frame, MomentKind kind, Core.Words said, Func<Capture, Task<int>> read,
+        RecordedEvent? firstThrown = null)
     {
-        ((Recorder.RecorderSlots.OpenCall Call, KeptMoment? Moment) Open, bool Own)? at = OpenAt(thread, frame);
-        (Recorder.RecorderSlots.OpenCall Call, KeptMoment? Moment)? newest = at?.Open;
-        bool inside = at?.Own is true;
+        (RecorderSlots.OpenCall, bool)? open = OpenAt(thread, frame);
         StackFrameInfo place = DescribeFrame(0, frame);
+        if (place.Source is not null && FindModule(frame.Function.Module) is { } module && module.MetadataReader.VersionOf(frame) is int version)
+        {
+            place.At = new CodePlace(module, frame.Function.Token, version, frame.IP.pnOffset, module.MetadataReader.Generations);
+        }
         Capture capture = NewRecordingCapture(null, (uint)thread.Id);
         int top = await read(capture);
-        // In the async call whose run goes on on the thread, where one does: an await's continuation runs on any thread.
-        int raw = newest is { } call ? call.Call.Depth + 1 : 0;
-        Context context = ContextOf((uint)thread.Id, raw);
-        IReadOnlyList<StackFrameInfo> callers = inside ? newest?.Moment?.Callers ?? [] : newest?.Moment is { } holding ? [holding.Moment.Place] : [];
-        int? parent = inside ? newest?.Moment?.Parent : newest?.Moment?.Moment.Index;
-        int index = _momentsRecorded + 1;
-        Keep(new KeptMoment(new RecordedMoment(index, kind, thread.Id, HeldTime(), place, context.DepthOf(raw), said) { FirstThrown = firstThrown }, ThreadNameOf(thread),
-            callers, parent, capture.Values, top, capture.Values[top], capture.Said, context.FlowOf((uint)thread.Id)));
-        return index;
+        RecordedEvent seen = new(_recorder?.Read64(RecorderLayout.Header.Head) ?? 0, kind, thread.Id, HeldTime(), place, said, ThreadNameOf(thread), capture, top, open, firstThrown);
+        _events.Enqueue(seen);
+        if (_events.Count >= MostMoments)
+        {
+            // As many as a recording keeps: read once for all of them, so each event still costs the reading of a moment at most.
+            ReadRecorded();
+        }
+        return seen;
+    }
+
+    /// <summary>Keeps as moments the events seen before the ring's writing reached <paramref name="position"/>, after the calls
+    /// recorded before them: each in the recorded call its frame is (its callers and the call it ran in), else one deeper than the
+    /// newest recorded call open below the frame on the thread (a catch's, under the calls its exception passes through).</summary>
+    private void KeepEvents(ulong position)
+    {
+        while (_events.TryPeek(out RecordedEvent? seen) && seen.Position <= position)
+        {
+            _events.Dequeue();
+            KeptMoment? newest = seen.Open is { } open && _callMoments.TryGetValue(open.Call.Position, out int call) ? Find(call) : null;
+            bool inside = seen.Open?.Own is true;
+            // In the async call whose run goes on on the thread, where one does: an await's continuation runs on any thread.
+            int raw = seen.Open is { } at ? at.Call.Depth + 1 : 0;
+            Context context = ContextOf((uint)seen.ThreadId, raw);
+            IReadOnlyList<StackFrameInfo> callers = inside ? newest?.Callers ?? [] : newest is { } holding ? [holding.Moment.Place] : [];
+            seen.Index = _momentsRecorded + 1;
+            Keep(new KeptMoment(new RecordedMoment(seen.Index, seen.Kind, seen.ThreadId, seen.At, seen.Place, context.DepthOf(raw), seen.Said) { FirstThrown = seen.FirstThrown?.Index },
+                seen.ThreadName, callers, inside ? newest?.Parent : newest?.Moment.Index, seen.Capture.Values, seen.Top, seen.Capture.Values[seen.Top], seen.Capture.Said,
+                context.FlowOf((uint)seen.ThreadId)) { Call = inside ? newest?.Moment.Index : null, Position = seen.Position });
+        }
     }
 
     /// <summary>Rows <paramref name="read"/> adds to <paramref name="rows"/>, read running none of the program's code, then

@@ -3,12 +3,13 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Passenger.App.Navigation;
+using Passenger.Core;
 using Passenger.Editor;
 
 namespace Passenger.App.ToolWindows;
 
 /// <summary>The Bookmarks window: every bookmark with its file (told apart from another of its name among them), line and
-/// the line's text, in the order they were set; a double-click or Enter goes there, Delete takes it away. It shows the open
+/// the line's text, in the order Next Bookmark goes; a double-click or Enter goes there, Delete takes it away. It shows the open
 /// folder's (<see cref="Bind"/>).</summary>
 public sealed class BookmarksView : DockPanel
 {
@@ -22,7 +23,7 @@ public sealed class BookmarksView : DockPanel
     private IReadOnlyDictionary<string, string> apart = new Dictionary<string, string>();
 
     /// <param name="projectOf">The name of the project a file is in, by which it is told apart from another of its name.</param>
-    public BookmarksView(BookmarkStore bookmarks, Func<string, int, string> lineText, Func<string, string?> projectOf)
+    public BookmarksView(BookmarkStore bookmarks, Func<string, int, string> lineText, Func<string, string?> projectOf, Func<string, int, string> placeOf)
     {
         store = bookmarks;
         this.lineText = lineText;
@@ -34,6 +35,8 @@ public sealed class BookmarksView : DockPanel
         ReusedRows.Use(list, Row);
         ListKeys.Act(list, new ListActs
         {
+            Files = row => (row as Bookmark)?.Path,
+            Copied = row => row is Bookmark marked ? placeOf(marked.Path, marked.Line) : null,
             Open = Go,
             Source = Go,
             Remove = () =>
@@ -78,9 +81,10 @@ public sealed class BookmarksView : DockPanel
 
     private void Refresh()
     {
-        apart = Workspace.NamesApart.OfEach(store.All.Select(b => b.Path), projectOf);
-        list.ItemsSource = store.All.ToList();
-        placeholder.IsVisible = store.All.Count == 0;
+        IReadOnlyList<Bookmark> all = store.All;
+        apart = NamesApart.OfEach(all.Select(b => b.Path), projectOf);
+        list.ItemsSource = all;
+        placeholder.IsVisible = all.Count == 0;
     }
 
     private void Go()

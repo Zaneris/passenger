@@ -6,9 +6,19 @@ namespace Passenger.App;
 /// or handed over (a program running, a session open): a <see cref="Working"/> under the id of the action that starts it,
 /// saying its stage. While one works, its action starts nothing more (<see cref="ActionRegistry"/> says what is under way),
 /// a button that runs it shows it busy (<see cref="ActionButtons"/>), and the status bar says its stage beside a spinner.
-/// Stop ends the starts it can. UI thread only.</summary>
+/// Stop ends the starts and builds among them (<see cref="Starts"/>), Stop Background Work any other that can be stopped.
+/// UI thread only.</summary>
 public sealed class ActionWork
 {
+    /// <summary>The actions whose works start a program or build, which Stop ends as it ends programs: no other's, as what an
+    /// import, a push or a migration does is not a program's.</summary>
+    private static readonly HashSet<string> Starts = new(StringComparer.Ordinal)
+    {
+        AppActions.RunProgram, AppActions.Debug, AppActions.Profile, AppActions.AttachToProcess, AppActions.AttachProfiler, AppActions.MemorySnapshot,
+        AppActions.ServiceRun, AppActions.ServiceDebug, AppActions.ServiceAttach, AppActions.ServiceProfile, AppActions.ContainerRestart,
+        AppActions.Build, AppActions.BuildForPreview, AppActions.Publish, AppActions.GodotAddon, AppActions.RunTests, Testing.ContinuousTests.RoundWork,
+    };
+
     private static readonly AsyncLocal<Hearing?> hearing = new();
 
     private readonly List<Working> under = [];
@@ -18,7 +28,9 @@ public sealed class ActionWork
 
     /// <summary>Hears the action about to run in this flow (an agent's ide_action), for the rest of the caller's flow: the
     /// works it begins as it runs (until <see cref="Hearing.Ran"/>) and what its operations come to.</summary>
-    public static Hearing Hear() => hearing.Value = new Hearing();
+    /// <param name="nobody">Whether nobody is at this Passenger, an agent's own: its questions are then answered by
+    /// <see cref="ConfirmDialog.WithNobody"/>, none shown.</param>
+    public static Hearing Hear(bool nobody = false) => hearing.Value = new Hearing { Nobody = nobody };
 
     /// <summary>The action heard in this flow, or null.</summary>
     public static Hearing? Heard => hearing.Value;
@@ -35,8 +47,12 @@ public sealed class ActionWork
     /// <summary>The work under way that said its stage last, which the status bar shows; null with none under way.</summary>
     public Working? Latest => under.Count > 0 ? under[^1] : null;
 
-    /// <summary>Whether Stop has a start under way to end.</summary>
-    public bool CanStop => under.Any(w => w.Stoppable);
+    /// <summary>Whether Stop has a start or a build under way to end.</summary>
+    public bool CanStop => under.Any(w => w.Stoppable && Starts.Contains(w.Id));
+
+    /// <summary>The work under way that said its stage last of those Stop leaves alone and that can be stopped, which Stop
+    /// Background Work ends; null for none.</summary>
+    public Working? Background => under.FindLast(w => w.Stoppable && !Starts.Contains(w.Id));
 
     /// <summary>Begins an action's work, saying its first stage; null when that action's work is under way already, which
     /// <see cref="Of"/> then gives.</summary>
@@ -104,10 +120,10 @@ public sealed class ActionWork
     /// refused one.</summary>
     public Words Busy(string id) => Busy(Of(id)!);
 
-    /// <summary>Ends every start that Stop can end: each sees its <see cref="Working.Stopping"/> and ends itself.</summary>
+    /// <summary>Ends every start and build under way that can be: each sees its <see cref="Working.Stopping"/> and ends itself.</summary>
     public void Stop()
     {
-        foreach (Working work in under.Where(w => w.Stoppable).ToList())
+        foreach (Working work in under.Where(w => w.Stoppable && Starts.Contains(w.Id)).ToList())
         {
             work.Cancel();
         }
@@ -152,6 +168,15 @@ public sealed class Hearing
     /// <summary>What the action came to as its operation told it, and whether that failed; null while none has told.</summary>
     public (bool Failed, Words Said)? Outcome { get; private set; }
 
+    /// <summary>Whether nobody is there to answer what the action asks.</summary>
+    public bool Nobody { get; init; }
+
+    /// <summary>The question that was not agreed to, nobody being there, and why; null with none.</summary>
+    public (Words Question, Words Why)? Refused { get; private set; }
+
+    /// <summary>Keeps the question the action asked that nobody could agree to.</summary>
+    internal void Refuse(Words question, Words why) => Refused ??= (question, why);
+
     /// <summary>The action has run: a work begun from here is not its own.</summary>
     public void Ran() => running = false;
 
@@ -170,9 +195,11 @@ public sealed class Hearing
         return running;
     }
 
+    /// <summary>One of its works ended: handed over once every one has, though not while the action runs, which may begin the
+    /// next (the abort after its question).</summary>
     internal void Ended()
     {
-        if (begun.All(w => w.HasEnded))
+        if (!running && begun.All(w => w.HasEnded))
         {
             handedOver.TrySetResult();
         }
@@ -226,7 +253,7 @@ public sealed class Working : IDisposable
     /// <summary>What it is doing now, as the status bar says it ("Building Hello…").</summary>
     public Words Stage { get; private set; }
 
-    /// <summary>Whether Stop ends it as it starts.</summary>
+    /// <summary>Whether it can be stopped: by Stop as a start or a build, else by Stop Background Work.</summary>
     public bool Stoppable { get; }
 
     /// <summary>Canceled when Stop asks the start to end.</summary>

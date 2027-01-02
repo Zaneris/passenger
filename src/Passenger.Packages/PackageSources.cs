@@ -87,6 +87,13 @@ public sealed record FeedSource(string Name, string Source, bool Enabled, string
     /// <summary>The folder asking, whose trust lets the person's own account sign in to the feed (<see cref="FeedClient"/>); null
     /// where a nuget.config or a variable gives credentials for it, read or not, as the account is never sent in their place.</summary>
     public string? AccountFor { get; init; }
+
+    /// <summary>The folder whose trust the feed waits for, as only a nuget.config of the folder's names its address; null where the
+    /// person's own configuration does.</summary>
+    public string? WaitsFor { get; init; }
+
+    /// <summary>Whether it is asked nothing now, its folder not being trusted.</summary>
+    public bool Waits => WaitsFor is { } folder && !WorkspaceTrust.Trusts(folder);
 }
 
 /// <summary>Where a feed's credentials go: only to the host they were stored for, matched by the feed's URL, never by its
@@ -299,6 +306,7 @@ public sealed class PackageSourceSet
         try
         {
             PackageSourceProvider provider = new(settings);
+            IReadOnlyList<PackageSource> persons = Persons(files);
             foreach (PackageSource source in provider.LoadPackageSources())
             {
                 (FeedCredentials? credentials, Words? withheld) = Credentials(source, files);
@@ -308,6 +316,7 @@ public sealed class PackageSourceSet
                 {
                     Withheld = withheld,
                     AccountFor = source.Credentials is null ? root : null,
+                    WaitsFor = IsAmong(persons, source) ? null : root,
                     MinPublishAge = source.MinPublishAge,
                 });
             }
@@ -315,7 +324,10 @@ public sealed class PackageSourceSet
             {
                 (FeedCredentials? credentials, Words? withheld) = Credentials(source, files);
                 audits.Add(new FeedSource(source.Name, source.Source, true, null, source.ProtocolVersion, source.AllowInsecureConnections,
-                    source.DisableTLSCertificateValidation, credentials) { Withheld = withheld, AccountFor = source.Credentials is null ? root : null });
+                    source.DisableTLSCertificateValidation, credentials)
+                {
+                    Withheld = withheld, AccountFor = source.Credentials is null ? root : null, WaitsFor = IsAmong(persons, source) ? null : root,
+                });
             }
         }
         catch (Exception failed) when (failed is NuGetConfigurationException or InvalidOperationException or ArgumentException)
@@ -340,6 +352,18 @@ public sealed class PackageSourceSet
         }
         return new PackageSourceSet(root, files, feeds, mapping, patterns, null, audits, exceptions);
     }
+
+    /// <summary>The sources of the person's own configuration (the user's, the machine's), by themselves, whatever a folder's file
+    /// says of them.</summary>
+    private static IReadOnlyList<PackageSource> Persons(IReadOnlyList<ConfigFile> files)
+    {
+        PackageSourceProvider own = new(Settings.LoadSettingsGivenConfigPaths([.. files.Where(f => f.Place is ConfigPlace.User or ConfigPlace.Machine).Select(f => f.Path)]));
+        return [.. own.LoadPackageSources(), .. own.LoadAuditSources()];
+    }
+
+    /// <summary>Whether a source is one of these by its address, its certificate checked as theirs is.</summary>
+    private static bool IsAmong(IReadOnlyList<PackageSource> sources, PackageSource source) => sources.Any(own =>
+        own.Source.TrimEnd('/').Equals(source.Source.TrimEnd('/'), StringComparison.OrdinalIgnoreCase) && (own.DisableTLSCertificateValidation || !source.DisableTLSCertificateValidation));
 
     /// <summary>A feed's credentials as NuGet would send them, where they are for its host (<see cref="FeedCredentialHosts"/>),
     /// else none and why; a password NuGet keeps encrypted, which only Windows can read, is none elsewhere.</summary>

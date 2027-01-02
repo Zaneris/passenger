@@ -17,7 +17,7 @@ public sealed class ExtractResourceDialog : RefactoringDialog
 
     public ExtractResourceDialog(ExtractableValue value, IReadOnlyList<ResourcePlace> places, Func<string, Words?> problem,
         Func<string, ResourcePlace, bool, Task<Words?>> make)
-        : base(XamlWords.ExtractResourceTitle, XamlWords.ExtractResourcePage, XamlWords.ExtractResourceAbout(Words.Verbatim(value.Property), Words.Verbatim(value.Value)), DialogWidths.Form)
+        : base(XamlWords.ExtractResourceTitle, XamlWords.ExtractResourceAbout(Words.Verbatim(value.Property), Words.Verbatim(value.Value)), DialogWidths.Form)
     {
         this.places = places;
         this.problem = problem;
@@ -61,7 +61,7 @@ public sealed class ExtractStyleDialog : RefactoringDialog
 
     public ExtractStyleDialog(StyleSource source, IReadOnlyList<ResourcePlace> places, Func<string, Words?> problem,
         Func<string, IReadOnlyList<string>, ResourcePlace, Task<Words?>> make)
-        : base(XamlWords.ExtractStyleTitle, XamlWords.ExtractStylePage, source.ByClass
+        : base(XamlWords.ExtractStyleTitle, source.ByClass
             ? XamlWords.ExtractStyleByClassAbout(Words.Verbatim(source.ElementName))
             : XamlWords.ExtractStyleNamedAbout(Words.Verbatim(source.ElementName)), DialogWidths.Form)
     {

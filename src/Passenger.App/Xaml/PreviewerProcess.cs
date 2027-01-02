@@ -162,10 +162,11 @@ internal sealed record PreviewerEnd(Words Exit, Words Last, string? Thrown);
 
 /// <summary>The window's background work held while a previewer draws what it was sent, so screenshots and tests wait for its
 /// answer, let go of as the answer comes or a minute later at most. A UI-thread object.</summary>
-internal sealed class AnswerHold
+/// <param name="lapsed">Told where the answer didn't come in that time.</param>
+internal sealed class AnswerHold(Action? lapsed = null)
 {
     /// <summary>How long a hold waits for the previewer's answer before it is let go.</summary>
-    private static readonly TimeSpan Answer = TimeSpan.FromSeconds(60);
+    public TimeSpan Limit { get; set; } = TimeSpan.FromSeconds(60);
 
     private IDisposable? waiting;
 
@@ -182,11 +183,12 @@ internal sealed class AnswerHold
         IDisposable held = BackgroundWork.Scope();
         waiting = held;
         answered = new CancellationTokenSource();
-        IdeErrors.Observe(Task.Delay(Answer, answered.Token).ContinueWith(_ => UiThread.Post(() =>
+        IdeErrors.Observe(Task.Delay(Limit, answered.Token).ContinueWith(_ => UiThread.Post(() =>
         {
             if (waiting == held)
             {
                 Let();
+                lapsed?.Invoke();
             }
         }), TaskScheduler.Default));
     }

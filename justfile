@@ -71,6 +71,10 @@ publish rid:
 publish rid:
     $sh = (Get-Command sh -ErrorAction SilentlyContinue).Source; if (-not $sh) { $sh = Join-Path (Split-Path (Split-Path (Get-Command git).Source)) 'bin\sh.exe' }; & $sh -c '. tools/release-common.sh && version=$(release_version .) && publish_app . $1 $version' publish {{rid}}
 
+# The package Passenger.WindowsForms into artifacts/package, with the native entries this machine builds: just pack-forms [a folder of the other systems', by <rid>/]
+pack-forms entries="":
+    dotnet pack src/Passenger.FormsPackage -c Release -o artifacts/package -p:ContinuousIntegrationBuild=true {{ if entries == "" { "" } else { "-p:EntriesFolder=" + absolute_path(entries) } }}
+
 # Passenger's container tools (its debug adapter and process lister, run inside a Linux container) self-contained for one
 # system into artifacts/container-tools/<rid>/, where a dev build finds them; --archive also packs the release's
 # Passenger-container-tools-<rid>.tar.gz. No RID: the glibc one for the container engine's processor.
@@ -107,8 +111,8 @@ package-mac *args:
 
 # Passenger's Windows installer, packed by Velopack's vpk: per user, no administrator, a Start menu entry, Open With
 # for .sln, .slnx and .csproj, uninstalled from Settings > Apps, signed as tools/package-win.sh says. Beside it the
-# portable build, Passenger-duckdb-win-x64.zip (or -arm64) and win-x64's Passenger-debugger-win-x86.zip, the two a
-# release downloads: just package-win [win-x64|win-arm64]
+# portable build, Passenger-duckdb-win-x64.zip (or -arm64) and the debugger's host for another processor
+# (win-x64's Passenger-debugger-win-x86.zip, win-arm64's -win-x64.zip), the two a release downloads: just package-win [win-x64|win-arm64]
 [unix]
 package-win rid="win-x64":
     tools/package-win.sh {{rid}}
@@ -162,6 +166,11 @@ rider-keymaps rider="":
 icons:
     python3 -I tools/icons.py
 
+# Rewrite what of WebView2's members nobody answers off Windows (src/Passenger.WebView2/Face.g.cs), and the list its tests hold
+# them to, from Microsoft's package as restored.
+webview2-face:
+    python3 -I tools/webview2-face.py
+
 # Rewrite Theme/FileIconSet.axaml, the File Icons set's shapes, from the list in tools/file-icons.py.
 file-icons:
     python3 -I tools/file-icons.py
@@ -175,10 +184,18 @@ aspire-protocol:
 notices:
     python3 -I tools/check-notices.py
 
+# What Windows told tests/Win32Asks of its theme and its faces, as the Windows Forms layer carries it (tools/win32-facts.py).
+win32-facts folder:
+    python3 -I tools/win32-facts.py {{folder}}
+
 # Every pin against its newest release on its channel, held or not and why (tools/versions.py, tools/versions.json):
 # --check fails on a newer release no hold covers, a hold past its date or a vulnerable version; --pins asks nothing.
 versions *args:
     python3 -I tools/versions.py {{args}}
+
+# Rewrite where modern .NET has each type of .NET Framework's, from both's reference assemblies (tools/framework-types.py).
+framework-types:
+    python3 -I tools/framework-types.py
 
 # Rewrite the terminal's table of wide characters from the Unicode Character Database (tools/unicode-widths.py).
 unicode-widths:
@@ -224,6 +241,12 @@ mcp folder="":
 [unix]
 mcp-call folder tool="" arguments="":
     @python3 -I tools/mcp-call.py --from {{ quote(invocation_directory()) }} {{ quote(folder) }} {{ quote(tool) }} {{ quote(arguments) }}
+
+# Windows Forms' own unit tests, fetched at their commits into artifacts, run over Passenger's layer, and what is worse or
+# better than the base of today named (tools/forms-own-tests/run.py): by hand alone, as no workflow, release or test runs it
+[unix]
+forms-own-tests *args:
+    @python3 -I tools/forms-own-tests/run.py {{args}}
 
 # Clones the real Godot projects of tools/godot-projects.json outside the repository and sweeps each through a headless
 # Passenger after just build, writing a report (tools/godot-sweep.py): just godot-sweep [--godot GODOT] [NAME...]

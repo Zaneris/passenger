@@ -41,6 +41,10 @@ public partial class ManagedDebugger
                 trace = earlier;
                 return true;
             }
+            if (!Runtime.WritesExceptionsAlike)
+            {
+                return false;
+            }
             if (StoredFrames(exception, stored, thread) is not { } frames)
             {
                 _logger?.Invoke($"The stack trace a {GetCorDebugTypeFriendlyName(exception.ExactType)} stores was not read whole: its getter gives it");
@@ -61,6 +65,10 @@ public partial class ManagedDebugger
     /// ToString, or a stack trace cannot be read, so that ToString must run.</summary>
     private async Task<string?> ExceptionTextAsync(ICorDebugValue exception, ThreadId threadId, FrameStackDepth depth)
     {
+        if (!Runtime.WritesExceptionsAlike)
+        {
+            return null;
+        }
         List<ThrownException> chain;
         try
         {

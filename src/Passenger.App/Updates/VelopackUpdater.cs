@@ -20,10 +20,17 @@ public sealed class VelopackUpdater(IVelopackLocator locator, string? log = null
     /// <summary>The most of Velopack's log's end read for why an update was not applied: a few applies' lines.</summary>
     private const int LogRead = 1 << 20;
 
+    /// <summary>How Velopack ends the name of a package it is downloading, and Passenger that of one it is making.</summary>
+    private const string Partial = ".partial";
+
     private UpdateManager? manager;
     private VelopackAsset? package;
 
     public override string Installed => locator.RootAppDir ?? AppContext.BaseDirectory;
+
+    protected override string? PatchedSystem => locator.Channel;
+
+    protected override string Running => locator.CurrentlyInstalledVersion?.ToString() ?? Product.Version;
 
     public override Words? WhyNotInstalled(string version)
     {
@@ -71,8 +78,27 @@ public sealed class VelopackUpdater(IVelopackLocator locator, string? log = null
         {
             throw new UpdateRefusedException(UpdatesWords.FeedOffersOther(Words.Verbatim(feed), Words.Verbatim(target.Version.ToString()), Words.Verbatim(release.Version)));
         }
-        // Velopack takes a package already there as downloaded; one left from before is checked again instead.
+        ReleaseFile whole = release.File(target.FileName) ?? throw new UpdateRefusedException(UpdatesWords.FeedNamesMissing(Words.Verbatim(feed), Words.Verbatim(target.FileName)));
+        if (release.File(ReleaseSums.Name) is not { } sums)
+        {
+            return new UpdateOutcome.Unavailable($"Passenger {release.Version} is only announced: its release carries no {ReleaseSums.Name}");
+        }
+        // The release says the package's SHA-256 twice, to Velopack and in its sums: where only one does, or the two differ, one was changed.
+        string given = await SumAsync(new ReleasePackage(whole, sums), cancel).ConfigureAwait(false);
+        if (!string.Equals(given, target.SHA256, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new UpdateRefusedException(UpdatesWords.FeedNoMatch(Words.Verbatim(target.FileName), Words.Verbatim(ReleaseSums.Name)), $"{feed} gives it {target.SHA256}, {ReleaseSums.Name} {given}");
+        }
         string local = Path.Combine(locator.PackagesDir!, target.FileName);
+        if (locator.AppContentDir is { } current && (await MadeBeforeAsync(release, local, cancel).ConfigureAwait(false)
+            || await PatchedAsync(release, whole, locator.PackagesDir!, progress, (files, patch) => MakeAsync(files, patch, current, local, cancel), cancel).ConfigureAwait(false)))
+        {
+            manager = updates;
+            package = target;
+            return new UpdateOutcome.Ready($"Passenger {release.Version} made ready at {local} from its patch: every file is the release's");
+        }
+        Downloading = whole.Size;
+        // Velopack takes a package already there as downloaded; one left from before is checked again instead.
         if (File.Exists(local) && !string.Equals(await Releases.Sha256Async(local, cancel).ConfigureAwait(false), target.SHA256, StringComparison.OrdinalIgnoreCase))
         {
             File.Delete(local);
@@ -89,6 +115,43 @@ public sealed class VelopackUpdater(IVelopackLocator locator, string? log = null
         manager = updates;
         package = target;
         return new UpdateOutcome.Ready($"Passenger {release.Version} downloaded to {local}: its size and SHA-256 are {feed}'s {target.SHA256}");
+    }
+
+    /// <summary>Velopack's package made of the installed app and a patch, every entry checked, then given the name its update takes.</summary>
+    private async Task MakeAsync(ReleasedFiles files, string patch, string current, string local, CancellationToken cancel)
+    {
+        string making = local + Partial;
+        try
+        {
+            PatchedRelease.AsPackage(patch, files, Running, current, making, cancel);
+            Drop(local);
+            await ReleaseAssets.WaitingAsync(() => File.Move(making, local), cancel).ConfigureAwait(false);
+        }
+        finally
+        {
+            Drop(making);
+        }
+    }
+
+    /// <summary>Whether a package made of a patch by an earlier start stands ready still, each entry checked against the release's
+    /// list again: its own SHA-256 is no release's.</summary>
+    private async Task<bool> MadeBeforeAsync(LatestRelease release, string local, CancellationToken cancel)
+    {
+        if (!File.Exists(local) || PatchedSystem is not { } system || release.File(ReleasedFiles.NameFor(system)) is not { } listed || release.File(ReleaseSums.Name) is not { } sums)
+        {
+            return false;
+        }
+        try
+        {
+            (byte[] json, string sha256) = await Releases.ReadBytesAsync(listed, ReleasedFiles.MostList, cancel).ConfigureAwait(false);
+            return ReleaseSums.Of(await SumsAsync(sums, cancel).ConfigureAwait(false), listed.Name) == sha256
+                && await BackgroundWork.Unheld(() => PatchedRelease.DiffersPacked(local, ReleasedFiles.Read(json, release.Version, system), cancel), cancel).ConfigureAwait(false) is null;
+        }
+        catch (Exception unread) when (unread is ReleaseRefusedException or UpdateRefusedException or UpdateFailedException or IOException or UnauthorizedAccessException)
+        {
+            IdeErrors.Write($"Updates: {local} could not be checked against the release's list, so it is made or downloaded again: {unread.Message}");
+            return false;
+        }
     }
 
     protected override void InstallReady(bool restart)
@@ -167,7 +230,7 @@ public sealed class VelopackUpdater(IVelopackLocator locator, string? log = null
         {
             Delete(Path.Combine(packages, newer.FileName));
         }
-        foreach (string partial in Directory.EnumerateFiles(packages, "*.partial"))
+        foreach (string partial in Directory.EnumerateFiles(packages, "*" + Partial))
         {
             Delete(partial);
         }

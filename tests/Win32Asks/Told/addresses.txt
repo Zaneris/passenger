@@ -1,0 +1,65 @@
+address www.example.org = goes to http://www.example.org/
+address example.org = goes to http://example.org/
+address example.org/page = goes to http://example.org/page
+address example.org/a page?q=b c#d = goes to http://www.bing.com/search?q=example.org%2Fa+page%3Fq%3Db+c%23d&FORM=IE8SRC
+address example.org/a%20page = goes to http://example.org/a%20page
+address example.org:8080/x = goes to example.org:8080/x
+address HTTP://Example.org/Page = goes to http://example.org/Page
+address https://example.org = goes to https://example.org/
+address //example.org/x = goes to http://example.org/x
+address localhost = goes to http://localhost/
+address localhost/a = goes to http://localhost/a
+address localhost:5000 = goes to localhost:5000
+address localhost:5000/a = goes to localhost:5000/a
+address 127.0.0.1 = goes to http://127.0.0.1/
+address 127.0.0.1/a = goes to http://127.0.0.1/a
+address 127.0.0.1:5000 = goes to res://ieframe.dll/navcancl.htm#127.0.0.1:5000
+address 127.0.0.1:5000/a = goes to res://ieframe.dll/navcancl.htm#127.0.0.1:5000/a
+address http://[::1]:5000/a = goes to http://[::1]:5000/a
+address name = goes to http://name/
+address name/page = goes to http://name/page
+address name:80 = goes to name:80
+address two words = goes to http://www.bing.com/search?q=two+words&FORM=IE8SRC
+address two words.org = goes to http://www.bing.com/search?q=two+words.org&FORM=IE8SRC
+address  www.example.org  = goes to http://www.bing.com/search?q=www.example.org&FORM=IE8SRC
+address example.org. = goes to http://example.org./
+address .org = goes to http://www.bing.com/search?q=.org&FORM=IE8SRC
+address a@example.org = goes to http://a@example.org/
+address mailto:a@example.org = goes to mailto:a@example.org
+address ftp.example.org = goes to ftp://ftp.example.org/
+address ftp://example.org/f = goes to ftp://example.org/f/
+address about:blank = goes to about:blank
+address about:nothing = goes to about:nothing
+address ?q=a = goes to http://www.bing.com/search?q=q%3Da&FORM=IE8SRC
+address #place = goes to res://ieframe.dll/navcancl.htm#http:///#place
+address http:example.org = goes to res://ieframe.dll/navcancl.htm#http:example.org
+address http:/example.org = goes to res://ieframe.dll/navcancl.htm#http:/example.org
+address http:\\example.org\a = goes to http://example.org/a
+address nothing://example.org/a = goes to nothing://example.org/a
+address FOLDER\page.html = goes to file FOLDER/page.html
+address FOLDER/page.html = goes to file FOLDER/page.html
+address file:///FOLDER/page.html = goes to file FOLDER/page.html
+address file://FOLDER\page.html = goes to file FOLDER/page.html
+address FOLDER\with a blank.html = goes to file FOLDER/with a blank.html
+address FOLDER\with a blank.html#place = goes to file FOLDER/with a blank.html
+address FOLDER\none.html = goes to file FOLDER/none.html
+address FOLDER = goes to file FOLDER
+address page.html = goes to http://page.html/
+address .\page.html = goes to http://www.bing.com/search?q=.%5Cpage.html&FORM=IE8SRC
+address with a blank.html = goes to http://www.bing.com/search?q=with+a+blank.html&FORM=IE8SRC
+address beside-the-app.html = goes to http://beside-the-app.html/
+address none.html = goes to http://none.html/
+address 50% off = goes to http://www.bing.com/search?q=50%25+off&FORM=IE8SRC
+address exämple.org = goes to http://exämple.org/
+address example.org/ä = goes to http://example.org/ä
+address C:\app\help.html = goes to file C:/app/help.html
+address C:\app\a #b\help.html = goes to file C:/app/a #b/help.html
+address FOLDER\a #b\page.html = goes to file FOLDER/a #b/page.html
+address FOLDER/a #b/page.html = goes to file FOLDER/a #b/page.html
+address file:///FOLDER/a #b/page.html = goes to file FOLDER/a #b/page.html
+address file:///FOLDER/a%20%23b/page.html = goes to file FOLDER/a #b/page.html
+address FOLDER\a #b\page.html#place = goes to file FOLDER/a #b/page.html
+address url file:///FOLDER/page.html = goes to file FOLDER/page.html
+address url FOLDER/page.html = goes to file FOLDER/page.html
+address url FOLDER/a #b/page.html = goes to file FOLDER/a #b/page.html
+address url file:///FOLDER/a%20%23b/page.html = goes to file FOLDER/a #b/page.html

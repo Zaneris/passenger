@@ -19,6 +19,30 @@ internal static class ProcessTree
     /// may still start it.</summary>
     private static readonly TimeSpan EndingWait = TimeSpan.FromSeconds(2);
 
+    /// <summary>A process and everything it started as it stands, by their ids, each held by a handle that is the caller's to
+    /// let go; null where it has ended.</summary>
+    public static (IReadOnlyCollection<int> Ids, List<SafeProcessHandle> Held)? Held(int id)
+    {
+        if (Opened(id, out _) is not { } root)
+        {
+            return null;
+        }
+        List<SafeProcessHandle> held = [root];
+        if (Kernel32.BeganAt(root) is not { } began)
+        {
+            root.Dispose();
+            return null;
+        }
+        HashSet<int> found = [id, Environment.ProcessId];
+        List<(SafeProcessHandle Process, bool Endable)> tree = [];
+        for (Dictionary<int, long> level = new() { [id] = began }; level.Count > 0;)
+        {
+            level = Below(level, found, held, tree);
+        }
+        found.Remove(Environment.ProcessId);
+        return (found, held);
+    }
+
     /// <summary>Ends the process <paramref name="root"/> holds, whose id is <paramref name="id"/>, then everything it
     /// started, whether or not it had ended itself. The handle stays the caller's.</summary>
     public static void End(int id, SafeProcessHandle root)

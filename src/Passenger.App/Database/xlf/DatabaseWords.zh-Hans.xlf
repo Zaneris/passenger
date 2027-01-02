@@ -43,9 +43,9 @@
         <note>A table's rows (a collection's documents, DynamoDB's items) added and not yet written; {noun} is row, document or item.</note>
       </trans-unit>
       <trans-unit id="ChangesPending">
-        <source>{changes} pending</source>
-        <target state="translated" state-qualifier="leveraged-mt">待写入：{changes}</target>
-        <note>A table's changes not yet written: {changes} lists them (2 rows changed, 1 row deleted).</note>
+        <source>Not submitted: {changes}</source>
+        <target state="translated" state-qualifier="leveraged-mt">未提交：{changes}</target>
+        <note>A table's changes not yet written: {changes} lists them (2 rows changed, 1 row deleted); Submit writes them.</note>
       </trans-unit>
       <trans-unit id="ChangesWritten">
         <source>{changes} written</source>
@@ -202,6 +202,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{connection} 已标记为生产环境。是否将 {changes} 写入 {table}？</target>
         <note>The question before a table's changes are written to a connection marked production; {changes} lists them (2 rows changed, 1 row deleted).</note>
       </trans-unit>
+      <trans-unit id="SubmitUnfitAsked">
+        <source>{count, plural, one {{first}} other {# values don't fit their columns. The first: {first}}}. {database} would keep {count, plural, one {it} other {them}} as text, which may break what reads the column.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, =1 {{first}} other {# 个值不符合其列。第一个：{first}}}。{database} 会将{count, plural, other {这样的值}}保留为文本，可能影响读取该列的程序。</target>
+        <note>Asked before a table's changes are submitted to a database that keeps any value in any column (SQLite). {first} is Refusals' UnfitAt: Row 3: Height is a number (REAL), not 'tall'.</note>
+      </trans-unit>
+      <trans-unit id="SubmitAnyway">
+        <source>Submit Anyway</source>
+        <target state="translated" state-qualifier="leveraged-mt">仍然提交</target>
+        <note>A button: submit a table's changes, their values that don't fit too.</note>
+      </trans-unit>
       <trans-unit id="Submit">
         <source>Submit</source>
         <target state="translated" state-qualifier="leveraged-mt">提交</target>
@@ -215,7 +225,7 @@
       <trans-unit id="PartlyWritten">
         <source>{failure} Written before it: {written}; {left}.</source>
         <target state="translated" state-qualifier="leveraged-mt">{failure} 在此之前已写入：{written}；{left}。</target>
-        <note>A submission ended partway, as no transaction held it: {failure} is what ended it, {written} what was written, {left} what still waits (2 rows changed pending).</note>
+        <note>A submission ended partway, as no transaction held it: {failure} is what ended it, {written} what was written, {left} what still waits (Not submitted: 2 rows changed).</note>
       </trans-unit>
       <trans-unit id="Written">
         <source>{written}.</source>
@@ -226,6 +236,21 @@
         <source>{written}; stopped before the table was read again.</source>
         <target state="translated" state-qualifier="leveraged-mt">{written}；在重新读取表之前已停止。</target>
         <note>A submission's changes written and Stop pressed before the table was read again.</note>
+      </trans-unit>
+      <trans-unit id="WrittenNotRead">
+        <source>{written}, but the table could not be read again, so its rows are shown as they were before: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{written}，但无法重新读取该表，因此其中的行仍按之前的样子显示：{why}</target>
+        <note>A submission's changes written ({written}: 2 rows changed), where reading the table after it failed; {why} is the database's own reason.</note>
+      </trans-unit>
+      <trans-unit id="WriteUnknown">
+        <source>It isn't known whether {several, select, true {the last change was} other {this was}} written, as the connection failed while it was being saved: {why} Read the data again and compare before you write it once more.</source>
+        <target state="translated" state-qualifier="leveraged-mt">不知道{several, select, true {最后一项更改} other {这些内容}}是否已写入，因为保存时连接中断：{why} 再次写入之前，请重新读取数据并进行比较。</target>
+        <note>A submission, an import or a commit whose answer never came: it may have been written or not. {several} where others before it were written. {why} is the connection's failure, a sentence of its own.</note>
+      </trans-unit>
+      <trans-unit id="ReadOnlyAsked">
+        <source>{connection} can still be written to through {held}. Commit or roll back before it becomes read-only?</source>
+        <target state="translated" state-qualifier="leveraged-mt">仍可通过{held}写入 {connection}。在将其设为只读之前，要提交还是回滚？</target>
+        <note>The question as a connection is marked read-only while a console on it holds a transaction open; {held} is TransactionHeld's words, several joined. The choices are Commit and Rollback.</note>
       </trans-unit>
       <trans-unit id="ChangesReverted">
         <source>Changes reverted.</source>
@@ -245,7 +270,32 @@
       <trans-unit id="StatusWithChanges">
         <source>{said} · {changes}</source>
         <target state="translated" state-qualifier="leveraged-mt">{said} · {changes}</target>
-        <note>Over a table tab's rows: the page shown, then its changes not yet written (2 rows changed pending).</note>
+        <note>Over a table tab's rows: the page shown, then its changes not yet written (Not submitted: 2 rows changed).</note>
+      </trans-unit>
+      <trans-unit id="FilterMode">
+        <source>Filter mode</source>
+        <target state="translated" state-qualifier="leveraged-mt">筛选模式</target>
+        <note>The table filter's choice of a column and comparison or a SQL condition.</note>
+      </trans-unit>
+      <trans-unit id="FilterSimple">
+        <source>Simple</source>
+        <target state="translated" state-qualifier="leveraged-mt">简单</target>
+        <note>The mode in which a table filter compares one column to a value.</note>
+      </trans-unit>
+      <trans-unit id="FilterSql">
+        <source>SQL</source>
+        <target state="translated" state-qualifier="leveraged-mt">SQL</target>
+        <note>The mode in which a table filter takes a SQL condition. Keep the language name SQL.</note>
+      </trans-unit>
+      <trans-unit id="FilterCondition">
+        <source>SQL condition without WHERE</source>
+        <target state="translated" state-qualifier="leveraged-mt">不含 WHERE 的 SQL 条件</target>
+        <note>The name and placeholder of the SQL filter field on a table. WHERE is a SQL keyword.</note>
+      </trans-unit>
+      <trans-unit id="OneReadCondition">
+        <source>Enter a single read-only SQL condition without WHERE.</source>
+        <target state="translated" state-qualifier="leveraged-mt">请输入一个不含 WHERE 的只读 SQL 条件。</target>
+        <note>The table filter cannot take a statement or a condition that could change data. WHERE is a SQL keyword.</note>
       </trans-unit>
       <trans-unit id="FilterContains">
         <source>Contains</source>
@@ -312,6 +362,36 @@
         <target state="translated" state-qualifier="leveraged-mt">{console} 中有一个打开的事务。在控制台关闭前提交还是回滚它？</target>
         <note>The question as a query console with a transaction open closes.</note>
       </trans-unit>
+      <trans-unit id="CloseRunningHeldAsked">
+        <source>A statement is still running in {console}, where a transaction is open. Stop it, then commit the transaction or roll it back before the console closes?</source>
+        <target state="translated" state-qualifier="leveraged-mt">{console} 中仍有语句在运行，并且有一个打开的事务。是否先停止该语句，然后在控制台关闭前提交或回滚事务？</target>
+        <note>The question as a query console closes while a statement runs in it, over a transaction open. The statement is stopped first.</note>
+      </trans-unit>
+      <trans-unit id="CloseRunningAsked">
+        <source>A statement is still running in {console}. Stop it and close the console?</source>
+        <target state="translated" state-qualifier="leveraged-mt">{console} 中仍有语句在运行。停止它并关闭控制台？</target>
+        <note>The question as a query console closes while a statement that may change data runs in it, each committed as it runs.</note>
+      </trans-unit>
+      <trans-unit id="StopAndCommit">
+        <source>Stop and Commit</source>
+        <target state="translated" state-qualifier="leveraged-mt">停止并提交</target>
+        <note>The answer that stops the statement running in a query console and commits what its transaction holds.</note>
+      </trans-unit>
+      <trans-unit id="StopAndRollBack">
+        <source>Stop and Roll Back</source>
+        <target state="translated" state-qualifier="leveraged-mt">停止并回滚</target>
+        <note>The answer that stops the statement running in a query console and rolls its transaction back.</note>
+      </trans-unit>
+      <trans-unit id="ConsoleFileGone">
+        <source>{file} is no longer on disk: it was renamed or deleted. Its text, connection and transaction stay in this tab.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 已不在磁盘上：它已被重命名或删除。其文本、连接和事务保留在此标签页中。</target>
+        <note>The line over a query console's results once another program renamed or deleted its file while a transaction is open in it; Save beside it writes the file again. {file} is the file's name.</note>
+      </trans-unit>
+      <trans-unit id="ConsolesCameBack">
+        <source>{count, plural, one {{names} is} other {{names} are}} back from Passenger's own copy: gone from the repository's .passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {{names} 已恢复}}：它已从 .passenger 中消失，现从 Passenger 的副本中取回</target>
+        <note>The status bar once a repository was cleaned (git clean -xdf) and DB Deck's query consoles, whose files it deleted, were put back; {names} lists their files.</note>
+      </trans-unit>
       <trans-unit id="ChangesNotWritten">
         <source>Database Changes Not Written</source>
         <target state="translated" state-qualifier="leveraged-mt">数据库更改未写入</target>
@@ -361,6 +441,31 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">在此处打开 {folder} 时</target>
         <note>When changes would be lost, in the question before another folder opens in the window.</note>
       </trans-unit>
+      <trans-unit id="WorkUnderWay">
+        <source>Database Work Under Way</source>
+        <target state="translated" state-qualifier="leveraged-mt">数据库工作正在进行</target>
+        <note>The title of the question before a window, folder or Passenger closes while an import, an export or a migration's update of the database runs.</note>
+      </trans-unit>
+      <trans-unit id="WorkNamed">
+        <source>{what, select, import {the import} export {the export} other {the database update}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what, select, import {导入} export {导出} other {数据库更新}}</target>
+        <note>What is under way, listed in the question before it is stopped: a file's import, an export, a migration's update of the database.</note>
+      </trans-unit>
+      <trans-unit id="StatementRunning">
+        <source>the statement running in {console}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{console} 中正在运行的语句</target>
+        <note>What is under way, listed in the question before it is stopped: a statement a query console runs.</note>
+      </trans-unit>
+      <trans-unit id="WorkWouldStop">
+        <source>Still under way: {work}. It stops {leaving}. An import or an export then leaves nothing of itself, and an update may leave the database between two migrations.</source>
+        <target state="translated" state-qualifier="leveraged-mt">仍在进行：{work}。{leaving}将停止。导入或导出届时不会留下任何内容，更新则可能使数据库停在两次迁移之间。</target>
+        <note>Asked before the folder is left: {work} lists what is under way (WorkNamed), {leaving} is how it is left (AsWindowCloses and its kin).</note>
+      </trans-unit>
+      <trans-unit id="StopAndGoOn">
+        <source>Stop It</source>
+        <target state="translated" state-qualifier="leveraged-mt">停止</target>
+        <note>The answer that stops the import, export or update under way and leaves the folder.</note>
+      </trans-unit>
       <trans-unit id="ShownAsDiagram">
         <source>a database schema's diagram</source>
         <target state="translated" state-qualifier="leveraged-mt">数据库架构图</target>
@@ -399,6 +504,36 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
 
 {statements}</target>
         <note>The question before statements that change data run on a connection marked production; {statements} are the statements themselves.</note>
+      </trans-unit>
+      <trans-unit id="EveryRowTitle">
+        <source>{deletes, select, true {Delete Every Row} other {Change Every Row}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{deletes, select, true {删除所有行} other {更改所有行}}</target>
+        <note>The title of the question before a query console's UPDATE or DELETE with no WHERE runs; {deletes} is true where every such statement of the run deletes.</note>
+      </trans-unit>
+      <trans-unit id="EveryRow">
+        <source>{deletes, select, true {This deletes} other {This changes}} {rows, plural, one {the only row} other {all # rows}} of {table}, as it has no WHERE.</source>
+        <target state="translated" state-qualifier="leveraged-mt">由于没有 WHERE，这将{deletes, select, true {删除} other {更改}} {table} 的{rows, plural, =1 {唯一一行} other {全部 # 行}}。</target>
+        <note>A statement of a query console that reaches every row of a table, its number of rows known; WHERE is SQL's word.</note>
+      </trans-unit>
+      <trans-unit id="EveryRowUncounted">
+        <source>{deletes, select, true {This deletes} other {This changes}} every row of {table}, as it has no WHERE.</source>
+        <target state="translated" state-qualifier="leveraged-mt">由于没有 WHERE，这将{deletes, select, true {删除} other {更改}} {table} 的每一行。</target>
+        <note>As EveryRow, the number of rows not known: in the question, and the tip of the quiet mark under the statement while it is written.</note>
+      </trans-unit>
+      <trans-unit id="EveryRowWithin">
+        <source>{said} It runs in the database {database}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said}它在数据库“{database}”中运行。</target>
+        <note>What a statement reaching every row does ({said}: This deletes all 502 rows of Trees, as it has no WHERE.), then the database of its server the query console had chosen; EveryRowAsked's sentence follows.</note>
+      </trans-unit>
+      <trans-unit id="EveryRowAsked">
+        <source>{said} Once run, it can't be taken back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said}运行后无法撤回。</target>
+        <note>The question before such a statement runs; {said} is EveryRow's or EveryRowUncounted's sentence, or a line of them for each statement.</note>
+      </trans-unit>
+      <trans-unit id="NotAgainInConsole">
+        <source>Don't ask again in this console</source>
+        <target state="translated" state-qualifier="leveraged-mt">在此控制台中不再询问</target>
+        <note>A question's check box: the answer holds for this query console alone, until it is closed.</note>
       </trans-unit>
       <trans-unit id="Run">
         <source>Run</source>
@@ -470,6 +605,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">{said} · 事务已打开：{statements, plural, other {# 条语句}}，已更改 {rows, plural, other {# 行}}</target>
         <note>What a console's run came to, then the transaction it holds open in manual commit: how many statements it holds and rows they changed.</note>
       </trans-unit>
+      <trans-unit id="EndedInRun">
+        <source>{said} · {by, select, commit {{statements, plural, one {# statement} other {# statements}} committed by the script} rollback {{statements, plural, one {# statement} other {# statements}} rolled back by the script} schema {{statements, plural, one {# statement} other {# statements}} committed: {database} commits with a change of schema, which can't be taken back} prepare {{statements, plural, one {# statement} other {# statements}} prepared, waiting for COMMIT PREPARED} undone {{database} rolled back {statements, plural, one {# statement} other {# statements}}} other {{database} ended the transaction of {statements, plural, one {# statement} other {# statements}} by itself}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said} · {by, select, commit {脚本已提交 {statements, plural, other {# 条语句}}} rollback {脚本已回滚 {statements, plural, other {# 条语句}}} schema {已提交 {statements, plural, other {# 条语句}}：{database} 会随架构更改一并提交，该更改无法撤销} prepare {已准备 {statements, plural, other {# 条语句}}，等待 COMMIT PREPARED} undone {{database} 已回滚 {statements, plural, other {# 条语句}}} other {{database} 自行结束了事务，其中有 {statements, plural, other {# 条语句}}}}</target>
+        <note>What a console's run in manual commit came to ({said}), then how many of its statements are in no transaction any more, {by} what ended it: a COMMIT or ROLLBACK among the run's statements, a change of schema, PostgreSQL's PREPARE TRANSACTION, the database undoing them all as a statement failed (undone: a deadlock), or the database by itself, not known how. COMMIT PREPARED is SQL's own.</note>
+      </trans-unit>
       <trans-unit id="Stopped">
         <source>Stopped.</source>
         <target state="translated" state-qualifier="leveraged-mt">已停止。</target>
@@ -539,6 +679,16 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <source>Imported {rows, plural, one {# row} other {# rows}} of {file} into the new table {table}</source>
         <target state="translated" state-qualifier="leveraged-mt">已将 {file} 的 {rows, plural, other {# 行}}导入新表 {table}</target>
         <note>What Import Data came to, into a table it made.</note>
+      </trans-unit>
+      <trans-unit id="ImportedLeavingOut">
+        <source>{imported}, {rows, plural, one {# row} other {# rows}} left out</source>
+        <target state="translated" state-qualifier="leveraged-mt">{imported}，跳过 {rows, plural, other {# 行}}</target>
+        <note>What Import Data came to where it left out the rows holding a value that doesn't fit its column; {imported} is Imported's or ImportedNew's sentence.</note>
+      </trans-unit>
+      <trans-unit id="ImportedMixedDates">
+        <source>{said}. Look over the dates in {columns}: the file writes them both day first and month first, so {database} read each as it could</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said}。请检查 {columns} 中的日期：文件中既有日在前也有月在前的写法，因此 {database} 按各自能读的方式读取</target>
+        <note>What an import came to, added to its words ({said}: Imported 12 rows of sales.csv into sales) where a column's dates are written in both orders in one file (25.04.2025 and 04.25.2025), so they went to the database as they stand. {columns} names the columns, {database} is the database's product.</note>
       </trans-unit>
       <trans-unit id="ImportStopped">
         <source>Import stopped: nothing of {file} was written</source>
@@ -982,6 +1132,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
 -- {outcome}，用时 {while}</target>
         <note>One statement's place in a console's output: the statement, then as a SQL comment what it came to and how long it took.</note>
       </trans-unit>
+      <trans-unit id="OutputRollsBack">
+        <source>{ran}. Until it is committed, {rollback} takes it back</source>
+        <target state="translated" state-qualifier="leveraged-mt">{ran}。提交之前可用“{rollback}”撤回</target>
+        <note>A statement's place in a console's output (OutputRan's words, {ran}) where it changed rows in manual commit and its transaction is still open; {rollback} is the title of the console's button Roll Back.</note>
+      </trans-unit>
       <trans-unit id="OutputFailed">
         <source>{statement}
 -- {outcome}</source>
@@ -999,6 +1154,36 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">手动提交</target>
         <note>A query console's commit choice: statements wait in a transaction until Commit or Roll Back.</note>
       </trans-unit>
+      <trans-unit id="BeginUnheld">
+        <source>A transaction is begun here and not ended. In automatic commit each run is a session of its own, so the transaction would be rolled back as the run ends. In manual commit it stays open until you commit it or roll it back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">这里开始了一个事务，但没有结束它。在自动提交下，每次运行都是单独的会话，因此运行结束时该事务会被回滚。在手动提交下，它会保持打开，直到你提交或回滚它。</target>
+        <note>The question before a query console in automatic commit runs statements with a BEGIN and no COMMIT or ROLLBACK after it.</note>
+      </trans-unit>
+      <trans-unit id="RollbackUnheld">
+        <source>A ROLLBACK here has nothing to take back. In automatic commit each statement is committed as it runs, so what the ones before it change would stay changed. In manual commit it takes them back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">这里的 ROLLBACK 没有可回滚的内容。在自动提交下，每条语句运行时即被提交，因此前面语句所做的更改会保留。在手动提交下，它会撤回这些更改。</target>
+        <note>The question before a query console in automatic commit runs statements with a ROLLBACK (SQL's word) and no BEGIN before it.</note>
+      </trans-unit>
+      <trans-unit id="ToManualCommit">
+        <source>Go to Manual Commit</source>
+        <target state="translated" state-qualifier="leveraged-mt">切换到手动提交</target>
+        <note>The answer that puts a query console in manual commit, where nothing is left to run.</note>
+      </trans-unit>
+      <trans-unit id="RunInManualCommit">
+        <source>Run in Manual Commit</source>
+        <target state="translated" state-qualifier="leveraged-mt">以手动提交运行</target>
+        <note>The answer that puts a query console in manual commit and runs its statements there.</note>
+      </trans-unit>
+      <trans-unit id="RunAsItIs">
+        <source>Run as It Is</source>
+        <target state="translated" state-qualifier="leveraged-mt">按原样运行</target>
+        <note>The answer that runs a query console's statements in automatic commit all the same.</note>
+      </trans-unit>
+      <trans-unit id="NowInManualCommit">
+        <source>In manual commit: the next statement begins a transaction.</source>
+        <target state="translated" state-qualifier="leveraged-mt">现为手动提交：下一条语句将开始一个事务。</target>
+        <note>On a query console's bar once BEGIN put it in manual commit.</note>
+      </trans-unit>
       <trans-unit id="ConsoleConnectionName">
         <source>Connection</source>
         <target state="translated" state-qualifier="leveraged-mt">连接</target>
@@ -1013,6 +1198,36 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <source>Choose a connection</source>
         <target state="translated" state-qualifier="leveraged-mt">选择连接</target>
         <note>A query console's connection drop-down while it holds none, its connection removed or no longer found: Run Statement asks which then.</note>
+      </trans-unit>
+      <trans-unit id="ConsoleDatabaseName">
+        <source>Database</source>
+        <target state="translated" state-qualifier="leveraged-mt">数据库</target>
+        <note>A query console's database drop-down, as a screen reader names it.</note>
+      </trans-unit>
+      <trans-unit id="ConsoleDatabaseTip">
+        <source>The database of the connection's server this file's SQL runs in, and whose tables and columns completion offers</source>
+        <target state="translated" state-qualifier="leveraged-mt">此文件的 SQL 在连接的服务器上运行所用的数据库，补全也提供该数据库的表和列</target>
+        <note>The tip of a query console's database drop-down.</note>
+      </trans-unit>
+      <trans-unit id="NoConsoleDatabase">
+        <source>Default database</source>
+        <target state="translated" state-qualifier="leveraged-mt">默认数据库</target>
+        <note>A query console's database drop-down while no database was chosen: the one its connection opens.</note>
+      </trans-unit>
+      <trans-unit id="ConsoleDatabaseDefault">
+        <source>{database} (default)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{database}（默认）</target>
+        <note>A query console's database drop-down: its first row, the database its connection opens, named, where the connection's string names one; choosing it returns the console to it.</note>
+      </trans-unit>
+      <trans-unit id="ConnectionInDatabase">
+        <source>{connection} ({database})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection}（{database}）</target>
+        <note>A connection named with the database of its server a query console chose to run in, wherever a run on it is said: Running on Shop (archive)…; Run on Shop (archive)?</note>
+      </trans-unit>
+      <trans-unit id="RanWithin">
+        <source>{said} · in {database}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said} · 在 {database} 中</target>
+        <note>What a console's run came to ({said}), then the database of its server the console had chosen for it.</note>
       </trans-unit>
       <trans-unit id="ConsoleCommitName">
         <source>Commit</source>
@@ -2028,6 +2243,66 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">CSV 的空字段为 NULL，"" 为空文本；JSON 的 null 为 NULL。二进制列接受 Base64 或 0x 十六进制；日期和时间按 ISO 8601 读取 (2024-05-01 13:45:00)。所有行在一个事务中写入：数据库拒绝的第一行会停止导入，且不会写入任何内容。</target>
         <note>The import dialog's note: how a file's text becomes values.</note>
       </trans-unit>
+      <trans-unit id="ImportDropsOffset">
+        <source>{column} keeps each time as it is written and leaves out its offset from UTC, as {type} holds none.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{column} 按书写的样子保存每个时间，并略去其与 UTC 的时差，因为 {type} 不保存时差。</target>
+        <note>Added to the import dialog's note where a file's times are written with an offset (10:00 +02:00) and the column's type has no place for one: 10:00 is stored. {type} is the type as the database names it.</note>
+      </trans-unit>
+      <trans-unit id="DateOrderTitle">
+        <source>Day or Month First</source>
+        <target state="translated" state-qualifier="leveraged-mt">日在前还是月在前</target>
+        <note>The title of the question which of a date's figures is its day, asked before an import (DateOrderAsked).</note>
+      </trans-unit>
+      <trans-unit id="DateOrderAsked">
+        <source>The dates in {columns} can be read two ways, and nothing in the file says which. What is {date}?</source>
+        <target state="translated" state-qualifier="leveraged-mt">{columns} 中的日期有两种读法，文件中没有任何内容说明是哪一种。{date} 是哪一天？</target>
+        <note>Asked once before an import where every date of a column is written in figures with its day and month both 12 or less. {columns} names the columns, {date} is the first such date as the file writes it (03.04.2025). The answers are DayFirst and MonthFirst.</note>
+      </trans-unit>
+      <trans-unit id="DayFirst">
+        <source>Day First: {day}</source>
+        <target state="translated" state-qualifier="leveraged-mt">日在前：{day}</target>
+        <note>An answer to DateOrderAsked, a button: the figures before the year are the day, then the month. {day} is the date so read, in the person's own form.</note>
+      </trans-unit>
+      <trans-unit id="MonthFirst">
+        <source>Month First: {day}</source>
+        <target state="translated" state-qualifier="leveraged-mt">月在前：{day}</target>
+        <note>An answer to DateOrderAsked, a button: the figures before the year are the month, then the day. {day} is the date so read, in the person's own form.</note>
+      </trans-unit>
+      <trans-unit id="CheckingRows">
+        <source>Checking the file's rows…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在检查文件的行…</target>
+        <note>The import dialog's words beside Import while every row of the file is checked against the table's columns.</note>
+      </trans-unit>
+      <trans-unit id="UnfitTitle">
+        <source>Values That Don't Fit</source>
+        <target state="translated" state-qualifier="leveraged-mt">不符合列的值</target>
+        <note>The title of the question asked before values that don't fit their columns are imported or submitted.</note>
+      </trans-unit>
+      <trans-unit id="ImportUnfitAsked">
+        <source>{rows, plural, one {# row of {file} holds} other {# rows of {file} hold}} a value that doesn't fit its column. {keeps, select, true {{rows, plural, one {Written as it is, {database} keeps such a value} other {Written as they are, {database} keeps such values}} as text, which may break what reads the column.} other {{rows, plural, one {Written as it is, such a value is for {database} to judge: where it refuses it, nothing is written.} other {Written as they are, such values are for {database} to judge: where it refuses one, nothing is written.}}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 中有 {rows, plural, other {# 行}}包含不符合其列的值。{keeps, select, true {如果按原样写入，{database} 会将{rows, plural, =1 {该值} other {这些值}}保留为文本，可能影响读取该列的程序。} other {如果按原样写入，由 {database} 判断{rows, plural, =1 {该值：如果被拒绝} other {这些值：只要拒绝一个}}，就不会写入任何内容。}}</target>
+        <note>Asked before an import, the first of those rows listed under it: leave them out, write them as they are, or Cancel. {keeps} whether the database keeps any value in any column, as SQLite does; {database} its product's name.</note>
+      </trans-unit>
+      <trans-unit id="UnfitFirst">
+        <source>The first of them:</source>
+        <target state="translated" state-qualifier="leveraged-mt">最前面的几行：</target>
+        <note>Over the first five rows of a question about more.</note>
+      </trans-unit>
+      <trans-unit id="UnfitRowLabel">
+        <source>Row {row, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">第 {row, number} 行</target>
+        <note>A row's label in the question about rows holding a value that doesn't fit, before why it doesn't.</note>
+      </trans-unit>
+      <trans-unit id="LeaveRowsOut">
+        <source>{rows, plural, one {Leave This Row Out} other {Leave These Rows Out}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{rows, plural, =1 {跳过此行} other {跳过这些行}}</target>
+        <note>A button: import every other row.</note>
+      </trans-unit>
+      <trans-unit id="WriteAsTheyAre">
+        <source>{rows, plural, one {Write It as It Is} other {Write Them as They Are}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{rows, plural, other {按原样写入}}</target>
+        <note>A button: import the rows whose values don't fit too, those values given as the file has them.</note>
+      </trans-unit>
       <trans-unit id="ImportButton">
         <source>Import</source>
         <target state="translated" state-qualifier="leveraged-mt">导入</target>
@@ -2453,46 +2728,6 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">{why} ProxyCommand 输出：{said}</target>
         <note>Why an SSH tunnel could not be opened, with what its ProxyCommand (ssh's setting) wrote; {why} and {said} are the programs' own words.</note>
       </trans-unit>
-      <trans-unit id="KindTrueOrFalse">
-        <source>true or false</source>
-        <target state="translated" state-qualifier="leveraged-mt">true 或 false</target>
-        <note>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</note>
-      </trans-unit>
-      <trans-unit id="KindEncodedBytes">
-        <source>Base64 or 0x-hex bytes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Base64 或 0x 十六进制字节</target>
-        <note>What a value its column takes is, after "'x' is no" where a cell is refused as no such value; Base64 and 0x-hex are the encodings' names.</note>
-      </trans-unit>
-      <trans-unit id="KindDateAndTime">
-        <source>date and time</source>
-        <target state="translated" state-qualifier="leveraged-mt">日期和时间</target>
-        <note>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</note>
-      </trans-unit>
-      <trans-unit id="KindDate">
-        <source>date</source>
-        <target state="translated" state-qualifier="leveraged-mt">日期</target>
-        <note>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</note>
-      </trans-unit>
-      <trans-unit id="KindTime">
-        <source>time</source>
-        <target state="translated" state-qualifier="leveraged-mt">时间</target>
-        <note>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</note>
-      </trans-unit>
-      <trans-unit id="KindGuid">
-        <source>GUID</source>
-        <target state="translated" state-qualifier="leveraged-mt">GUID</target>
-        <note>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</note>
-      </trans-unit>
-      <trans-unit id="KindNumber">
-        <source>number</source>
-        <target state="translated" state-qualifier="leveraged-mt">数字</target>
-        <note>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</note>
-      </trans-unit>
-      <trans-unit id="KindWholeNumber">
-        <source>whole number</source>
-        <target state="translated" state-qualifier="leveraged-mt">整数</target>
-        <note>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</note>
-      </trans-unit>
       <trans-unit id="KindBytes">
         <source>bytes</source>
         <target state="translated" state-qualifier="leveraged-mt">字节</target>
@@ -2657,6 +2892,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <source>{table}, {type}</source>
         <target state="translated" state-qualifier="leveraged-mt">{table}，{type}</target>
         <note>A console's completion item's detail, beside its name: a column of a table the statement reads, with its type as the database names it.</note>
+      </trans-unit>
+      <trans-unit id="CompletionColumnOfMore">
+        <source>{table} and {count, plural, one {# more table} other {# more tables}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{table} 和另外 {count, plural, other {# 个表}}</target>
+        <note>A console's completion item's detail, beside its name: a column that several tables have, offered before the statement names a table: one of them, and how many more have it.</note>
       </trans-unit>
       <trans-unit id="CompletionOption">
         <source>option</source>
@@ -3052,6 +3292,66 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <source>MySQL or MariaDB</source>
         <target state="translated" state-qualifier="leveraged-mt">MySQL 或 MariaDB</target>
         <note>A kind of database, as a connection, a refusal or an export names it: either of the two products, whose connections are alike.</note>
+      </trans-unit>
+      <trans-unit id="LoginChangedTitle">
+        <source>Send Your Sign-In After This Change?</source>
+        <target state="translated" state-qualifier="leveraged-mt">此更改之后仍发送你的登录信息？</target>
+        <note>The title of the question asked as a connection still names its server, but how it signs in there changed (its user, its encryption), what changed listed under it.</note>
+      </trans-unit>
+      <trans-unit id="LoginChangedAsked">
+        <source>{connection} now signs in another way.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} 现在以其他方式登录。</target>
+        <note>The question as a connection still names its server, but its shared file was changed otherwise, what changed listed under it: {connection} is its name.</note>
+      </trans-unit>
+      <trans-unit id="ChangedFrom">
+        <source>{now} (was {was})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{now}（之前为 {was}）</target>
+        <note>One thing of a connection that changed, in the question whether its login is still sent: {now} is its value now (Off, a user's name), {was} its value before.</note>
+      </trans-unit>
+      <trans-unit id="NoneBefore">
+        <source>none</source>
+        <target state="translated" state-qualifier="leveraged-mt">无</target>
+        <note>The value of a connection's option that has none, beside the one it has now or had before: none (was /certs/shop.pem).</note>
+      </trans-unit>
+      <trans-unit id="EncryptionLabel">
+        <source>Encryption</source>
+        <target state="translated" state-qualifier="leveraged-mt">加密</target>
+        <note>The label of how a connection is encrypted, in the question whether its login is still sent, before one of the SSL choices (Off; Required, not verified).</note>
+      </trans-unit>
+      <trans-unit id="CertificateLabel">
+        <source>Certificate file</source>
+        <target state="translated" state-qualifier="leveraged-mt">证书文件</target>
+        <note>The label of the file a server's certificate is verified by, in the question whether a connection's login is still sent.</note>
+      </trans-unit>
+      <trans-unit id="SignInLabel">
+        <source>Sign-in</source>
+        <target state="translated" state-qualifier="leveraged-mt">登录</target>
+        <note>The label of a connection's cloud sign-in, in the question whether it is still sent, before its kind and what it names.</note>
+      </trans-unit>
+      <trans-unit id="NoLongerReadOnly">
+        <source>{connection} is no longer read-only</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} 不再是只读</target>
+        <note>A line over DB Deck, a console or a table as the folder's shared file took a connection's Read-only mark off: {connection} is its name. As short as it can be.</note>
+      </trans-unit>
+      <trans-unit id="NoLongerProduction">
+        <source>{connection} is no longer marked production</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} 不再标记为生产</target>
+        <note>A line over DB Deck, a console or a table as the folder's shared file took a connection's Production mark off: {connection} is its name. As short as it can be.</note>
+      </trans-unit>
+      <trans-unit id="MarkGoneWhy">
+        <source>The folder's shared connections no longer mark it</source>
+        <target state="translated" state-qualifier="leveraged-mt">该文件夹的共享连接不再标记它</target>
+        <note>Why a connection is no longer marked read-only or production, after the line that says so: its tip, and told by a screen reader. "it" is the connection.</note>
+      </trans-unit>
+      <trans-unit id="MarkAgain">
+        <source>Mark It Again</source>
+        <target state="translated" state-qualifier="leveraged-mt">重新标记</target>
+        <note>The link that marks a connection read-only or production again, as it was, in the line that says it no longer is.</note>
+      </trans-unit>
+      <trans-unit id="MarkAgainTip">
+        <source>Writes the mark to .passenger, so your team gets it with your next commit if you share that folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">将标记写入 .passenger；如果你共享该文件夹，团队会随你的下一次提交收到它</target>
+        <note>The tip of Mark It Again: .passenger is the folder the shared connections are kept in.</note>
       </trans-unit>
     </body>
   </file>

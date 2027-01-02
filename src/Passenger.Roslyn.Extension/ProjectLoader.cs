@@ -72,6 +72,11 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
                 given[project.Path] = (infos, project.Diagnostics);
                 AnalyzerCopies.Building(project.Path, OutputsOf(infos));
             }
+            else
+            {
+                // Named again before its load took what it was given: that is of before what it changed for, so it is asked for.
+                given.TryRemove(project.Path, out _);
+            }
             // A program found in the folder as the server started, before it was told not to look, is this loader's alone.
             if (project.Path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)
                 && services.GetService<ILspMiscellaneousFilesWorkspaceProvider>() is Microsoft.CodeAnalysis.LanguageServer.FileBasedPrograms.FileBasedProgramsProjectSystem own)
@@ -152,18 +157,49 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
     private IReadOnlyDictionary<string, string> restoredWith = new Dictionary<string, string>();
 
     /// <summary>What a load restores: the projects of the solution open restored with the solution, whose restore leaves
-    /// its MSBuild nodes with the server, and the rest on their own; each under the folder's build configuration, given the
-    /// dotnet restore the server starts through its environment (<see cref="RestoreEnvironment"/>).</summary>
+    /// its MSBuild nodes with the server, those it passes over as Passenger says (<see cref="RestoreTurn"/>), and the rest on their
+    /// own; each under the folder's build configuration, given the dotnet restore the server starts through its environment
+    /// (<see cref="RestoreEnvironment"/>), and begun once nothing of Passenger's restores them too.</summary>
     public override async ValueTask<ImmutableArray<string>> GetPathsToRestoreAsync(ImmutableArray<string> projectsThatNeedRestore, CancellationToken cancellationToken)
     {
+        // The restore is the last a batch of loads does, so its end is the batch's, however it went.
+        Task batch = _projectsToReload._updateTask;
+        ServerRestore restore = new(Interlocked.Increment(ref restores), projectsThatNeedRestore);
+        RestoreTurn turn = await client.SendRequestAsync<ServerRestore, RestoreTurn>(ProjectMethods.Restore, restore, cancellationToken).ConfigureAwait(false);
+        // It fails only where Passenger is gone, which lets go of the turn itself.
+        UnawaitedWork.Dismiss(TellEndedAsync(batch, restore));
+        HashSet<string> leftOut = new(turn.LeftOut, global::Roslyn.Utilities.PathUtilities.Comparer);
+        ImmutableArray<string> apart = [.. projectsThatNeedRestore.Where(leftOut.Contains)];
+        ImmutableArray<string> paths = await PathsToRestoreAsync(projectsThatNeedRestore, leftOut, turn.Solution, cancellationToken).ConfigureAwait(false);
+        return apart.Length == 0 ? paths : turn.Together is { } together ? [.. paths, together] : [.. paths, .. apart];
+    }
+
+    /// <summary>How many restores the server has asked for.</summary>
+    private int restores;
+
+    private async Task TellEndedAsync(Task batch, ServerRestore restore)
+    {
+        await batch.Ended().ConfigureAwait(false);
+        await client.SendNotificationAsync(ProjectMethods.RestoreEnded, restore, CancellationToken.None).ConfigureAwait(false);
+    }
+
+    /// <summary>What restores the projects but those <paramref name="leftOut"/> of the solution's build, <paramref name="standIn"/> in the
+    /// solution's place where there is one.</summary>
+    private async ValueTask<ImmutableArray<string>> PathsToRestoreAsync(ImmutableArray<string> projectsThatNeedRestore, HashSet<string> leftOut, string? standIn, CancellationToken cancellationToken)
+    {
         RestoreEnvironment.Give(Volatile.Read(ref restoredWith));
+        foreach (string project in projectsThatNeedRestore.Where(unrestored.ContainsKey))
+        {
+            unrestored[project] = true;
+        }
         foreach (string project in projectsThatNeedRestore.Where(packagesGone.ContainsKey))
         {
             packagesGone[project] = true;
             // The next batch, which waits for this restore: its assets may come out as they were, which the server loads nothing for.
             _projectsToReload.AddWork(project, (int)ProjectReloadPriority.Medium);
         }
-        if (_workspaceFactory.HostProjectFactory.SolutionPath is not { } solution)
+        projectsThatNeedRestore = projectsThatNeedRestore.RemoveAll(leftOut.Contains);
+        if (_workspaceFactory.HostProjectFactory.SolutionPath is not { } solution || HoldsSite(solution))
         {
             return projectsThatNeedRestore;
         }
@@ -179,7 +215,22 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
             return projectsThatNeedRestore;
         }
         ImmutableArray<string> outside = [.. projectsThatNeedRestore.Where(p => !inSolution.Contains(p))];
-        return outside.Length == projectsThatNeedRestore.Length ? projectsThatNeedRestore : [solution, .. outside];
+        return outside.Length == projectsThatNeedRestore.Length ? projectsThatNeedRestore
+            : [standIn ?? solution, .. outside];
+    }
+
+    /// <summary>Whether a solution lists a web site of no project file, by which .NET's own MSBuild refuses the solution whole (MSB4249).</summary>
+    private static bool HoldsSite(string solution)
+    {
+        const string Kind = "E24C65DC-7377-472B-9ABA-BC803B73C61A";
+        try
+        {
+            return File.ReadAllText(solution).Contains(Kind, StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     // Public as the publicized base declares it; the runtime takes a public override of a protected method.
@@ -213,11 +264,27 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
         if (restored || logged?.FirstOrDefault(d => d is { Error: true, PackageGone: true }) is not { } gone
             || !GlobalOptionService.GetOption(LanguageServerProjectSystemOptionsStorage.EnableAutomaticRestore))
         {
-            return Result(projectPath, infos, Logged(logged));
+            return Result(projectPath, infos, Logged(FirstRestored(projectPath, infos) ? [.. (logged ?? []).Where(d => d.Error)] : logged));
         }
         packagesGone[projectPath] = false;
         return Result(projectPath, [.. infos.Select(i => i with { ProjectAssetsFilePath = null })],
             [new DiagnosticLogItem(DiagnosticLogItemKind.Warning, ProjectDiagnostic.ToRestore + gone.Logged, projectPath)]);
+    }
+
+    /// <summary>The projects last loaded with no restore of theirs on disk, each with whether one was asked for since.</summary>
+    private readonly ConcurrentDictionary<string, bool> unrestored = new(global::Roslyn.Utilities.PathUtilities.Comparer);
+
+    /// <summary>Whether a load comes before the project's first restore, which the server asks for once its batches have loaded, one
+    /// that loads it again among them: its warnings are of what that restore brings (.NET Framework's reference assemblies), and the
+    /// load after it makes again those that still hold. A restore that failed says so itself.</summary>
+    private bool FirstRestored(string projectPath, ProjectFileInfo[] infos)
+    {
+        if (!infos.Any(i => i.ProjectAssetsFilePath is { Length: > 0 } assets && !File.Exists(assets)))
+        {
+            unrestored.TryRemove(projectPath, out _);
+            return false;
+        }
+        return !unrestored.GetOrAdd(projectPath, false) && GlobalOptionService.GetOption(LanguageServerProjectSystemOptionsStorage.EnableAutomaticRestore);
     }
 
     /// <summary>What the builds logged, as the server's log items, each with its code and place (<see cref="ProjectDiagnostic.Logged"/>):
@@ -230,10 +297,11 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
     {
         Dictionary<string, bool> deep = new(StringComparer.Ordinal);
         AnalyzerCopies.Building(projectPath, infos.SelectMany(i => (string?[])[i.OutputFilePath, i.IntermediateOutputFilePath]));
-        string[][] arguments = AnalyzerCopies.Given(projectPath, [.. infos.Select(i => (Path.GetDirectoryName(i.FilePath) ?? ".", WithUnitysAnalyzers(i)))]);
+        string[][] arguments = AnalyzerCopies.Given(projectPath, [.. infos.Select(i => (Path.GetDirectoryName(i.FilePath) ?? ".", WithAnalyzersOfCalled(i)))]);
+        // Depth is read by C#'s parser alone, so only a C# project's files are left out for it.
         ProjectFileInfo[] read = [.. infos.Select((info, at) => info.Language == LanguageNames.CSharp
             ? info with { Documents = [.. info.Documents.Where(d => !TooDeep(d.FilePath, info, deep))], CommandLineArgs = arguments[at] }
-            : info)];
+            : info with { CommandLineArgs = arguments[at] })];
         DiagnosticLogItem[] said = [.. problems, .. deep.Where(d => d.Value).Select(d => new DiagnosticLogItem(DiagnosticLogItemKind.Warning,
             $"{Path.GetFileName(d.Key)} is nested too deeply for the C# language server to read, so it is left out and what it declares reads as missing", projectPath))];
         return Made(projectPath, Recased(projectPath, read), said);
@@ -291,15 +359,20 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
             CodeBrackets.DeepAt(Microsoft.CodeAnalysis.Text.SourceText.From(text), Parsing(info)) is not null);
     }
 
-    /// <summary>The analyzers Passenger gives a Unity project, carried beside the extension (Passenger.Unity.Analyzers).</summary>
-    private static readonly string UnitysAnalyzers = Path.Combine(Path.GetDirectoryName(typeof(PassengerProjectLoader).Assembly.Location) ?? ".", "Passenger.Unity.Analyzers.dll");
+    /// <summary>The analyzers Passenger gives a project whose methods are called by their names alone, carried beside the extension
+    /// (Passenger.Unity.Analyzers, ASP.NET's among them).</summary>
+    private static readonly string AnalyzersOfCalled = Path.Combine(Path.GetDirectoryName(typeof(PassengerProjectLoader).Assembly.Location) ?? ".", "Passenger.Unity.Analyzers.dll");
 
-    /// <summary>A build's compiler arguments, those of a project Unity generated (its capability Unity) with Passenger's
-    /// analyzers for Unity's ways after them, where they are carried.</summary>
-    private static string[] WithUnitysAnalyzers(ProjectFileInfo info) =>
-        info.ProjectCapabilities.Contains("Unity", StringComparer.OrdinalIgnoreCase) && File.Exists(UnitysAnalyzers)
-            ? [.. info.CommandLineArgs, $"-analyzer:{UnitysAnalyzers}"]
+    /// <summary>A build's compiler arguments, those of a project Unity generated (its capability Unity) or of .NET Framework's ASP.NET with
+    /// Passenger's analyzers for their ways after them, where they are carried.</summary>
+    private static string[] WithAnalyzersOfCalled(ProjectFileInfo info) =>
+        (info.ProjectCapabilities.Contains("Unity", StringComparer.OrdinalIgnoreCase) || IsAspNet(info)) && File.Exists(AnalyzersOfCalled)
+            ? [.. info.CommandLineArgs, $"-analyzer:{AnalyzersOfCalled}"]
             : info.CommandLineArgs;
+
+    /// <summary>Whether a build is compiled with .NET Framework's System.Web; .NET's own assembly of that name holds nothing of it.</summary>
+    private static bool IsAspNet(ProjectFileInfo info) => info.Language == LanguageNames.CSharp && info.TargetFrameworkIdentifier == ".NETFramework"
+        && info.CommandLineArgs.Any(a => a.TrimEnd('"').EndsWith("System.Web.dll", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>What a framework's build parses its files with: its preprocessor symbols and C# version.</summary>
     private static Microsoft.CodeAnalysis.CSharp.CSharpParseOptions Parsing(ProjectFileInfo info) =>

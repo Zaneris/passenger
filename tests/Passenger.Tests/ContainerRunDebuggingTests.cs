@@ -132,11 +132,11 @@ public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Ready 
         }
     }
 
-    /// <summary>Two services debugged at once, each stopping in Main and in a request, stepped and evaluated, web's address in
-    /// its console linked where it is published here; then the Containers window's actions on the run go through it: the
-    /// project's Restart ends the sessions, restarts every service and attaches to the debugged ones again; a service's Stop
-    /// and Remove end its session before its container stops or goes (an adapter losing it would be the IDE's error, which
-    /// fails the test), the run going on; and the project's Stop is the run's, its sessions ended before its containers go.</summary>
+    /// <summary>Two services debugged at once, each stopping in Main and in a request, web's address in its console linked; then the
+    /// Containers window's actions on the run go through it: the project's Restart attaches to the debugged ones again, a service's Stop
+    /// and Remove end its session first (an adapter losing it would be the IDE's error, which fails the test), a stopped one's Start, its
+    /// own, its project's or the first after every service was stopped, attaches again, as it waits at its start (#4251), and the
+    /// project's Stop is the run's.</summary>
     private void Two_services_debugged_at_once_stop_in_Main_and_in_a_request_and_the_Containers_windows_Restart_Stop_and_Remove_go_through_the_run()
     {
         Assert.SkipWhen(ready.WhyNot is not null, ready.WhyNot ?? string.Empty);
@@ -206,9 +206,23 @@ public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Ready 
             Ui.WaitFor(() => !api.IsLive && ContainerRunsTests.StatesNow(project)?.GetValueOrDefault("api") == "exited", "api's session to end and its container to stop",
                 TimeSpan.FromMinutes(2));
             Assert.True(web.IsLive, "Stop of api ended web's session");
+            AnswersStarted(window, view, project, project + "/api", r => r.Kind == ContainerRowKind.Service && r.Service == "api");
+            Assert.True(web.IsLive, "Start of api ended web's session");
+            ContainerServicesTests.Act(window, view, project, "api", AppActions.ContainerStop);
+            AnswersStarted(window, view, project, "the project", r => r.Kind == ContainerRowKind.Project);
+            Assert.True(web.IsLive, "Start of the project, web running, ended web's session");
             ContainerServicesTests.Act(window, view, project, "web", AppActions.ContainerRemove);
+            Ui.Settle();
+            Ui.ClickButton(window.Asked!, ContainerWords.Remove.Shown);
             Ui.WaitFor(() => !web.IsLive && ContainerRunsTests.StatesNow(project) is { } states && !states.ContainsKey("web"), "web's session to end and its container to go", TimeSpan.FromMinutes(2));
             Assert.Equal("running", ContainerRunsTests.States(project)["cache"]);
+
+            ContainerServicesTests.Act(window, view, project, "cache", AppActions.ContainerStop);
+            Ui.WaitFor(() => window.Actions.Work.Of(AppActions.ContainerStop) is null, "cache to stop", TimeSpan.FromMinutes(1));
+            ContainerServicesTests.Act(window, view, project, "api", AppActions.ContainerStop);
+            Ui.WaitFor(() => !window.IsRunning, "the run's log to end with the last of its services", TimeSpan.FromMinutes(1));
+            AnswersStarted(window, view, project, "api, every service stopped,", r => r.Kind == ContainerRowKind.Service && r.Service == "api");
+            Assert.True(window.IsRunning, "The run, a service of it started again, is not under way");
 
             Ui.WaitFor(() => view.Choose(r => r.Kind == ContainerRowKind.Project && r.Project?.Name == project), $"{project}'s row");
             Assert.True(window.Perform(AppActions.ContainerStop), $"Stop could not run on {project}: {window.Status}");
@@ -222,6 +236,19 @@ public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Ready 
         }
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "both sessions to end with the run");
         window.Close();
+    }
+
+    /// <summary>Start of the row chosen once api is stopped, api then debugged again and answering.</summary>
+    private static void AnswersStarted(MainWindow window, ContainersView view, string project, string started, Func<ContainerRow, bool> row)
+    {
+        Ui.WaitFor(() => view.Rows.Any(r => r.Kind == ContainerRowKind.Service && r.Project?.Name == project && r.Service == "api" && r.Containers.All(c => !c.IsRunning)),
+            "api's row to show it stopped", TimeSpan.FromMinutes(2));
+        Ui.WaitFor(() => view.Choose(r => r.Project?.Name == project && row(r)), $"{started}'s row");
+        Assert.True(window.Perform(AppActions.ContainerStart), $"Start could not run on {started}: {window.Status}");
+        Ui.WaitFor(() => window.Actions.Work.Of(AppActions.ContainerStart) is null, $"Start of {started}", TimeSpan.FromMinutes(3));
+        Assert.True(Ui.Pumped(() => window.Debugger.Tabs.Any(t => t.Name == "api" && t.IsLive && t.Session is { State: DebugState.Running }), TimeSpan.FromMinutes(1)),
+            $"api, started again by Start of {started}, waits at its start with no debugger: {window.Status}\n{ContainerRunsTests.Run(window)}");
+        Assert.Equal("api 1", Ui.Await(Get(ContainerRunsTests.Published(project, "api")), $"api's answer after Start of {started}", TimeSpan.FromMinutes(1)));
     }
 
     /// <summary>A run of several parts in the folder's passenger-runs.json, a Compose part bringing up web (and cache, which it
@@ -975,8 +1002,8 @@ public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Ready 
 
     internal static string Evaluate(DebugSession session, string expression)
     {
-        IReadOnlyList<Passenger.Dap.DapStackFrame> frames = Ui.Await(session.StackTraceAsync(session.StoppedThread ?? 0), "the stop's frames");
-        return Ui.Await(session.EvaluateAsync(expression, frames[0].Id, Dap.EvaluateContexts.Watch), $"{expression} to be evaluated").Result;
+        IReadOnlyList<Passenger.App.Debugging.LiveFrame> frames = Ui.Await(session.StackTraceAsync(session.StoppedThread ?? 0), "the stop's frames");
+        return Ui.Await(session.EvaluateAsync(expression, frames[0], Dap.EvaluateContexts.Watch), $"{expression} to be evaluated").Result;
     }
 
     /// <summary>Resumes a tab's program as Resume does with its tab chosen, waiting for it to run.</summary>

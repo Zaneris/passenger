@@ -9,7 +9,10 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using Passenger.App;
+using Passenger.App.Database;
+using Passenger.App.Settings;
 using Passenger.App.Tables;
+using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Xaml.Localization;
 
@@ -47,7 +50,51 @@ public sealed class TablesTests : IDisposable
         Flow.StepApart<TablesTests>("a workbook shows each sheet with its numbers formatted as Excel shows them and is never written", t => t.A_workbook_shows_each_sheet_with_its_numbers_formatted_as_Excel_shows_them_and_is_never_written());
         Flow.StepApart<TablesTests>("a workbook saved again by another program shows its new cells or why not alone and no text's storage in the status bar", t => t.A_workbook_saved_again_by_another_program_shows_its_new_cells_or_why_not_alone_and_no_texts_storage_in_the_status_bar());
         Flow.StepApart<TablesTests>("keys choose a range of cells that Copy writes as tab separated lines and a screen reader reads each row's cells", t => t.Keys_choose_a_range_of_cells_that_Copy_writes_as_tab_separated_lines_and_a_screen_reader_reads_each_rows_cells());
+        Flow.StepApart<TablesTests>("a column named as a secret is painted over in an agent's picture under its title", t => t.A_column_named_as_a_secret_is_painted_over_in_an_agents_picture_under_its_title());
         Flow.StepApart<TablesTests>("Find searches the table's cells and enter walks them not the text under it", t => t.Find_searches_the_tables_cells_and_enter_walks_them_not_the_text_under_it());
+        Flow.StepApart<TablesTests>("a table's columns are fitted again to its dates as the language changes but one sized by its edge", t => t.A_tables_columns_are_fitted_again_to_its_dates_as_the_language_changes_but_one_sized_by_its_edge());
+    }
+
+    /// <summary>A database's dates read longer or shorter in another language: their column is as wide as in a table opened
+    /// in it, and a column a person sized is as they left it.</summary>
+    private void A_tables_columns_are_fitted_again_to_its_dates_as_the_language_changes_but_one_sized_by_its_edge()
+    {
+        DatabaseRows rows = new(["Due", "Paid"], [.. Enumerable.Range(5, 4).Select(day => new object?[] { new DateTime(2026, 10, day, 21, 12, 0), new DateTime(2026, 11, day, 21, 12, 0) })]);
+        CellGrid grid = new() { Table = rows };
+        Window window = new() { Width = 700, Height = 200, Content = grid };
+        window.Show();
+        Ui.Settle();
+        try
+        {
+            Point edge = grid.SortArrow(1).Center + new Vector(14, 0);
+            Ui.Drag(window, grid.TranslatePoint(edge, window)!.Value, grid.TranslatePoint(edge + new Vector(60, 0), window)!.Value);
+            double sized = Wide(grid, 1);
+            HashSet<double> fitted = [Wide(grid, 0)];
+            foreach (string tag in (string[])["hi", "tr", "ja", "de"])
+            {
+                UiLanguage.Put(UiLanguage.Of(tag, LanguageSetting.Carried)!);
+                Ui.Settle();
+                CellGrid opened = new() { Table = rows };
+                Window beside = new() { Width = 700, Height = 200, Content = opened };
+                beside.Show();
+                Ui.Settle();
+                fitted.Add(Wide(opened, 0));
+                Assert.True(Alike(Wide(grid, 0), Wide(opened, 0)) && Alike(Wide(grid, 1), sized),
+                    $"In {tag} the dates' columns are {Wide(grid, 0):0} and, sized to {sized:0}, {Wide(grid, 1):0} wide, where a table opened in it fits them in {Wide(opened, 0):0}");
+                beside.Close();
+            }
+            Assert.True(fitted.Count > 1, "The dates read as long in every language, so no column was fitted anew");
+        }
+        finally
+        {
+            UiLanguage.Put(LanguageSetting.InForce(null));
+            window.Close();
+        }
+
+        // Told apart by where the columns begin, whose sums round otherwise beside a first column of another width.
+        static bool Alike(double one, double other) => Math.Abs(one - other) < 0.01;
+
+        static double Wide(CellGrid grid, int column) => grid.SortArrow(column).X - (column == 0 ? 0 : grid.SortArrow(column - 1).X);
     }
 
     private void A_CSV_opens_as_its_table_under_its_first_rows_names_and_its_Text_edits_show_in_the_Table()
@@ -166,10 +213,22 @@ public sealed class TablesTests : IDisposable
         Assert.Null(window.EditorArea.ActiveGroup.Table);
         Assert.Contains("<value>Goodbye</value>", window.EditorArea.CodeEditor.Document.Snapshot.ToString(), StringComparison.Ordinal);
         Ui.Click(Named(window, "ShowTable"));
-        window.Perform(AppActions.SaveAll);
-        Ui.Settle();
-        window.Close();
-        Assert.Equal(expected, File.ReadAllText(path));
+
+        grid = Grid(window);
+        // A cell written and not yet left is in the file its keys save, and in the one its window's close does.
+        foreach ((string value, Action asked) in new (string, Action)[] { ("Saved", () => Ui.Press(window, Ui.Shortcut(AppActions.Save))), ("Closed", window.Close) })
+        {
+            Ui.Click(grid, Cell(1, 1));
+            window.KeyTextInput(value);
+            // The cell's own keys leave it being written, and so does what an agent asks.
+            Ui.Press(window, Ui.Shortcut(EditorActions.SelectAll));
+            Ui.Press(window, Ui.Shortcut(EditorActions.Copy));
+            window.Actions.RunForAgent(AppActions.SaveAll);
+            Assert.Equal(value, grid.Writing?.Text);
+            asked();
+            expected = ResourceFiles.WithValue(expected, EntryOf(expected, "Farewell"), value)!;
+            Ui.WaitFor(() => File.ReadAllText(path) == expected, () => $"the cell's {value} in the file, where the status bar says {window.Status}");
+        }
     }
 
     /// <summary>A resource's XLIFF file opens as a table of its units, of which a target written is translated as
@@ -214,7 +273,15 @@ public sealed class TablesTests : IDisposable
         Ui.Press(window, "ENTER");
         Assert.Equal(ResourceFiles.WithTarget(Text, "Greeting", "Bonjour", "Hello", "On the first page"), window.EditorArea.Active!.Text.Snapshot.ToString());
         Ui.WaitFor(() => grid.Table?.Cell(0, 3) == "translated", "the unit's state in the table once its target was written");
-        window.Close();
+
+        // A cell still being written as the system ends the session is in the file, nothing held up for it.
+        string before = window.EditorArea.Active!.Text.Snapshot.ToString();
+        Ui.Click(grid, grid.SortArrow(2).Center + new Vector(-20, ListRow.Height));
+        window.KeyTextInput("Salut");
+        Assert.Equal("Salut", grid.Writing?.Text);
+        Ui.CloseAsSessionEnds(window);
+        Assert.False(window.IsVisible, "The window held up the system's end of the session");
+        Assert.Equal(ResourceFiles.WithTarget(before, "Greeting", "Salut", "Hello", "On the first page"), File.ReadAllText(path));
     }
 
     /// <summary>A CSV sorted by a column's title, as a person clicks its arrow: a column of numbers by their values, then
@@ -342,12 +409,36 @@ public sealed class TablesTests : IDisposable
         string Row(int row) => string.Join('\t', Enumerable.Range(0, table.ColumnCount).Select(c => table.Cell(row, c)));
         Assert.Equal(string.Join('\n', [string.Join('\t', Enumerable.Range(0, table.ColumnCount).Select(table.Header)), Row(0), Row(1)]), read.Text.Read(read.Text.Shown));
         Assert.True(read.Value == Row(0), $"A screen reader reads \"{read.Value}\" at the first cell, not its row's cells");
+        // An agent's picture paints over the row whose words are masked, and no other.
+        Passenger.Inspector.Box painted = Assert.Single(Passenger.App.Mcp.AppSecrets.DrawnIn(window, line => line == Row(1) ? string.Empty : line, _ => true));
+        Point second = grid.TranslatePoint(read.Text.BoundsOf(read.Text.LineAt(read.Text.Line(2).Start))[0].TopLeft, window)!.Value;
+        Assert.True(Math.Abs(painted.X - second.X) < 1 && Math.Abs(painted.Y - second.Y) < 1, $"The table's second row, drawn at {second}, is painted over at {painted}");
 
         Ui.Press(window, "shift DOWN");
         Ui.Press(window, "shift RIGHT");
         Assert.True(read.Value == Row(1), $"A screen reader reads \"{read.Value}\" once the keys chose a cell of the second row, not that row's cells");
         Ui.Press(window, Ui.Shortcut(EditorActions.Copy));
         Assert.Equal($"1\t2{Environment.NewLine}4\t5{Environment.NewLine}", Ui.Clipboard(window));
+        window.Close();
+    }
+
+    /// <summary>A column named as a secret is painted over in an agent's picture whatever its values look like, under its title
+    /// and no wider than itself, the columns beside it left.</summary>
+    private void A_column_named_as_a_secret_is_painted_over_in_an_agents_picture_under_its_title()
+    {
+        string path = Path.Combine(folder, "people.csv");
+        File.WriteAllText(path, "Name,Password,City\nAda,abc,London\nBob,def,Paris\n");
+        MainWindow window = Open(path);
+        CellGrid grid = Grid(window);
+        Passenger.Inspector.Box painted = Assert.Single(Passenger.App.Mcp.AppSecrets.DrawnIn(window, line => line, _ => true));
+        Point at = grid.TranslatePoint(default, window)!.Value;
+        int[] columns = [.. new[] { painted.X + 2, painted.X + painted.Width - 2 }.Select(x =>
+        {
+            Ui.Click(grid, new Point(x - at.X, painted.Y - at.Y + 2));
+            return grid.Caret.Column;
+        })];
+        Assert.True(columns is [1, 1] && Math.Abs(painted.Y - at.Y - ListRow.Height) < 1 && Math.Abs(painted.Height - (2 * ListRow.Height)) < 1,
+            $"The two passwords are painted over at {painted}, from column {columns[0]} to {columns[1]}, in the table at {at}");
         window.Close();
     }
 
@@ -391,7 +482,11 @@ public sealed class TablesTests : IDisposable
         Assert.False(window.EditorArea.FindBar.FindControl<ToggleButton>("InSelection")!.IsVisible,
             "A table's Find offered In Selection, which keeps a search inside an editor's text and does nothing over its cells");
 
+        List<(string Words, Avalonia.Automation.AutomationLiveSetting Live)> heard = AccessibilityTests.Listen(window);
         Ui.Press(window, "ENTER");
+        Ui.Settle();
+        string said = Passenger.Core.Words.Joined(": ", Passenger.App.Editors.EditorWords.MatchHeard(at: 2, count: 2), Passenger.Core.Words.Verbatim("Lonny")).Shown;
+        Assert.True(heard.Any(h => h.Words == said), $"Enter to a table's next cell was heard as {AccessibilityTests.Said(heard)}, not \"{said}\"");
         Assert.True(grid.Caret == (2, 0), $"Enter should go to the next cell holding the query, Lonny, but chose {grid.Caret}");
         Assert.Equal("2/2", window.EditorArea.FindBar.CountText);
         Ui.Press(window, "shift ENTER");

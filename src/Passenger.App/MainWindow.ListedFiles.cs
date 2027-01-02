@@ -8,12 +8,35 @@ namespace Passenger.App;
 
 /// <summary>A project that names its files one by one (one of no SDK, or with its SDK's wildcards turned off) takes each file
 /// the window makes in its folder (a new file or item, a paste or a drop, a refactoring's) by an item of its own
-/// (<see cref="ExistingItems.Needed"/>), written within the command that made the file, so one Undo takes back both.</summary>
+/// (<see cref="ExistingItems.Needed"/>), written within the command that made the file, so one Undo takes back both; a file
+/// or folder the window deletes there goes from its items the same way, as its build fails on one that isn't there.</summary>
 public partial class MainWindow
 {
     /// <summary>Files made given the items they need to be in their projects, a shared project's in its items file
     /// (<see cref="IntoShared"/>), as part of the command recording them: null once written, else why not.</summary>
     private Words? IntoProjects(IReadOnlyCollection<string> made, CommandHistory.Recording recording) => IntoShared(made, recording) ?? IntoListing(made, recording);
+
+    /// <summary>Files and folders deleted taken out of the projects that name them, a shared project's out of its items file
+    /// (<see cref="OutOfShared"/>), as part of the command recording them: null once written, else why not.</summary>
+    private Words? OutOfProjects(IReadOnlyCollection<string> gone, CommandHistory.Recording recording) => OutOfShared(gone, recording) ?? OutOfListing(gone, recording);
+
+    private Words? OutOfListing(IReadOnlyCollection<string> gone, CommandHistory.Recording recording)
+    {
+        foreach (IGrouping<ProjectModel, string> held in gone.Where(g => SharedItemsOf(g) is null && !WorkspaceModel.IsProjectFile(g)).Select(g => (Path: g, Project: ProjectOf(g)))
+            .Where(g => g.Project is { IsProgram: false } && Below(g.Path, g.Project.Folder)).GroupBy(g => g.Project!, g => g.Path).ToList())
+        {
+            if (!File.Exists(held.Key.Path) || UnityProject.IsProject(held.Key.Folder) || Editors.TextOf(held.Key.Path)?.ToString() is not { } text)
+            {
+                continue;
+            }
+            string[] named = [.. held.Where(g => ExistingItems.ListsOneByOne(held.Key, text, MSBuildNames.Compile) || ExistingItems.ListsOneByOne(held.Key, text, ExistingItems.TypeOf(held.Key, g)))];
+            if (named.Length > 0 && SharedProjects.WithRemoved(text, held.Key.Path, named) != text && KeepItems(held.Key.Path, named, recording, SharedProjects.Remove) is { } refused)
+            {
+                return refused;
+            }
+        }
+        return null;
+    }
 
     /// <summary>Whether files made at these paths would need items in their projects.</summary>
     private bool NeedsItems(IReadOnlyCollection<string> made) => Needing(made).Any();
@@ -58,8 +81,11 @@ public partial class MainWindow
             {
                 continue;
             }
+            // Under a file the project had already too: a form's .resx, made once the form has its first picture.
+            ILookup<string?, string> had = (held.Key.Evaluated?.Items ?? []).Select(i => i.Path).ToLookup(Path.GetDirectoryName, PathNames.Comparer);
             Dictionary<string, string> parents = held.GroupBy(Path.GetDirectoryName, PathNames.Comparer)
-                .SelectMany(folder => FileNesting.Parents([.. folder], project: null, byName: true)).ToDictionary(p => p.Key, p => p.Value, PathNames.Comparer);
+                .SelectMany(folder => FileNesting.Parents([.. folder.Union(had[folder.Key], PathNames.Comparer)], project: null, byName: true).Where(p => folder.Contains(p.Key, PathNames.Comparer)))
+                .ToDictionary(p => p.Key, p => p.Value, PathNames.Comparer);
             if (ExistingItems.Needed(held.Key, text, [.. held], parents) is { Count: > 0 } items)
             {
                 yield return (held.Key.Path, items);

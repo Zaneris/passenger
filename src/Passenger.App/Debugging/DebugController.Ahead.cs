@@ -24,12 +24,12 @@ public sealed partial class DebugController
             }
             greysAhead = value;
             aheadShown = null;
-            if (inlineShown is { } inline && Session is { State: DebugState.Paused } session && view.ShownSnapshot is null)
+            if (inlineShown is { Frame: LiveFrame live } inline && Session is { State: DebugState.Paused } session)
             {
-                ShowInlineValues(inline.Frame, inline.Values);
+                ShowInlineValues(live, inline.Values);
                 if (value)
                 {
-                    IdeErrors.Observe(ShowAheadAsync(session, inline.Frame, shown));
+                    IdeErrors.Observe(ShowAheadAsync(session, live, shown));
                 }
             }
         }
@@ -42,7 +42,7 @@ public sealed partial class DebugController
 
     /// <summary>What a stop's top frame will do from where it stands, as the debugger reads it; null where it reads none (a
     /// debugger that is not Passenger's .NET one, a frame below the top).</summary>
-    public async Task<AheadResponse?> AheadOfAsync(DebugSession session, DapStackFrame frame)
+    public async Task<AheadResponse?> AheadOfAsync(DebugSession session, LiveFrame frame)
     {
         if (!greysAhead || session.Engine != DebugEngine.Managed || session.State != DebugState.Paused)
         {
@@ -50,7 +50,7 @@ public sealed partial class DebugController
         }
         try
         {
-            return await session.AheadAsync(frame.Id);
+            return await session.AheadAsync(frame);
         }
         catch (DapException error)
         {
@@ -61,7 +61,7 @@ public sealed partial class DebugController
 
     /// <summary>Reads the code ahead of the chosen frame, where it is its stop's top one, and shows it while that stop and
     /// frame are still the ones shown.</summary>
-    private async Task ShowAheadAsync(DebugSession session, DapStackFrame current, int stop)
+    private async Task ShowAheadAsync(DebugSession session, LiveFrame current, int stop)
     {
         if (Stop?.Frames.FirstOrDefault()?.Id != current.Id || await AheadOfAsync(session, current) is not { } read)
         {

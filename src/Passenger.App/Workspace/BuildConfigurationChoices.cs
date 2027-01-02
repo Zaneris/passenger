@@ -295,9 +295,13 @@ public sealed class BuildConfigurationChoices
 /// and what the solution mapped each project to under them as last read.</summary>
 public sealed record KeptBuildChoice(string Configuration, string Platform, bool OfSolution)
 {
+    [KeptPath(As = typeof(KeptMapping))]
     public List<SolutionBuilt> Mapped { get; init; } = [];
 
     /// <summary>Whether another is the same choice with the same mapping.</summary>
     public bool Same(KeptBuildChoice other) =>
         Configuration == other.Configuration && Platform == other.Platform && OfSolution == other.OfSolution && Mapped.SequenceEqual(other.Mapped);
 }
+
+/// <summary>A <see cref="SolutionBuilt"/> as a folder keeps it, its project a path: the project host's own record bears no mark.</summary>
+internal sealed record KeptMapping([property: KeptPath] string Project, string Configuration, string Platform);

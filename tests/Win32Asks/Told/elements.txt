@@ -1,0 +1,51 @@
+before it is shown = True True True True False True
+shown with nothing =  => none Uninitialized idle back False forward False
+the first file = navigating one.html frame '' Uninitialized; download; download; title 'One'; navigated one.html one.html Loading; title 'One'; completed one.html Complete 'One' text True => one.html Complete idle back False forward False
+a link pressed by the app = navigating two.html frame '' Complete; download; back True; navigated two.html two.html Complete; title 'Two'; completed two.html Complete 'Two' text True => two.html Complete idle back True forward False
+the first file again = navigating one.html frame '' Loading; download; download; title 'One'; navigated one.html one.html Loading; title 'One'; completed one.html Complete 'One' text True => one.html Complete idle back True forward False
+a link to a new window = new window => one.html Complete idle back True forward False
+a page of elements = navigating about:blank frame '' Loading; download; download; title ''; navigated about:blank about:blank Loading; title ''; download; navigated about:blank about:blank Complete; title 'Parts'; completed about:blank Complete 'Parts' text True => about:blank Complete idle back True forward False
+title = String Parts
+address = Uri about:blank
+forms, links, images = String 1 0 1
+an element there isn't = null
+by its tag = String one two bold
+a field's value = String old
+a value given = String new
+a button pressed = String pressed
+a class = String c|||
+a box ticked = String 
+a choice = String |
+inner html = String <LI>one\r\n<LI>two <B>bold</B></LI>
+outer html = String \r\n<DIV id=box style="COLOR: red">box</DIV>
+inner text = String one\r\ntwo bold
+a style = String COLOR: red
+a tag, an id, a name = String INPUT name name
+a parent and children = String FORM 2 LI two bold
+text put in = String a &lt; b
+html put in = String under
+one made and put in = String \r\n<P>made</P>
+the same element = Boolean True
+one that isn't there asked = null
+an event heard = Int32 1
+a page of scripts = navigating about:blank frame '' Loading; download; download; title ''; navigated about:blank about:blank Loading; title ''; download; navigated about:blank about:blank Complete; title ''; completed about:blank Complete '' text True => about:blank Complete idle back True forward False
+adds numbers = Int32 3
+adds words = String ab
+gives nothing = null
+gives none = DBNull 
+gives yes = Boolean True
+gives a half = Double 1.5
+gives several = String __ComObject
+gives a thing = String __ComObject
+fails = null
+isn't there = null
+what kinds it is given = String number string boolean number undefined
+counts long = Double 4999950000
+calls the app that gave it nothing = null
+calls the app = String hello heard5app
+the page of scripts again, with the app given = download; title ''; navigating about:blank frame '' Loading; download; download; title ''; navigated about:blank about:blank Loading; title ''; download; navigated about:blank about:blank Complete; title ''; completed about:blank Complete '' text True => about:blank Complete idle back True forward False
+calls the app then = String hello heard5app
+evaluates = Int32 3
+the window's name and size = String |True
+written anew = title ''; title '' => none Interactive idle back True forward False
+what was written = String written

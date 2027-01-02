@@ -95,6 +95,10 @@ public sealed class CoverageNode(CoverageNodeKind kind, string name, string full
     public IReadOnlyList<CoverageNode> Children { get; internal set; } = [];
 }
 
+/// <summary>A file as a run with coverage measured it: its lines as the editor counted them in its text then, and a hash of each of
+/// that text's lines, and that text's lines as its compiler counted them where they are not the editor's.</summary>
+public sealed record MeasuredFile(IReadOnlyList<CoveredLine> Lines, uint[] Hashes, ServerLines? Compiled = null);
+
 /// <summary>A run's coverage: what its runners' reports said, one a test assembly, merged (<see cref="Read"/>), as each file's
 /// lines and as a tree of projects, namespaces, types and members, and written out as one Cobertura report. Made off the
 /// window's thread; read on any.</summary>
@@ -132,6 +136,39 @@ public sealed class CoverageReport
 
     /// <summary>A file's lines, none for a file no report named.</summary>
     public IReadOnlyList<CoveredLine> In(string path) => Files.TryGetValue(path, out IReadOnlyList<CoveredLine>? lines) ? lines : [];
+
+    /// <summary>Each file as it read when it was measured, by its canonical path; none for one whose text then isn't known, changed as the
+    /// run went on and open in no editor.</summary>
+    public IReadOnlyDictionary<string, MeasuredFile> Measured { get; internal set; } = new Dictionary<string, MeasuredFile>();
+
+    /// <summary>A file's lines as it reads now (<paramref name="now"/>, a hash of each, <see cref="TestReachState.LinesOf"/>), each where its
+    /// text stands; those changed since they were measured left out, and every one of a file whose text then isn't known.</summary>
+    public IReadOnlyList<CoveredLine> Marks(string path, uint[] now)
+    {
+        if (!Measured.TryGetValue(path, out MeasuredFile? file))
+        {
+            return [];
+        }
+        int[] moved = TestReachState.Moved(file.Hashes, now);
+        return [.. file.Lines.Where(l => l.Line <= moved.Length && moved[l.Line - 1] > 0).Select(l => l with { Line = moved[l.Line - 1] })];
+    }
+
+    /// <summary>Where a line of a file as its compiler counted it (from one) stands as the file reads now, or the nearest above it that is still
+    /// there; null for a file whose text as it was measured isn't known.</summary>
+    public int? LineNow(string path, int line, uint[] now)
+    {
+        if (!Measured.TryGetValue(path, out MeasuredFile? file))
+        {
+            return null;
+        }
+        int[] moved = TestReachState.Moved(file.Hashes, now);
+        int at = Math.Min(file.Compiled?.EditorLineOf(line - 1) ?? line - 1, moved.Length - 1);
+        while (at > 0 && moved[at] == 0)
+        {
+            at--;
+        }
+        return at >= 0 ? Math.Max(1, moved[at]) : 1;
+    }
 
     /// <summary>A file's lines as the report has them, its compiler's (the PDB's), as the editor counts them through the
     /// lines its compiler counts apart from the editor's (<see cref="ServerLines"/>; none where it counts none), those the
@@ -185,7 +222,7 @@ public sealed class CoverageReport
         {
             try
             {
-                using JsonDocument read = JsonDocument.Parse(bytes());
+                using JsonDocument read = Utf8Json.Read(bytes());
                 Take(read.RootElement, runs, fileOf);
             }
             catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or JsonException)

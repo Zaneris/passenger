@@ -80,7 +80,8 @@ public sealed class CommitSigningDialog : IdeWindow
         DialogFooter.Question(this, VcsWords.CommitSigningTitle, [fields, listed], DialogFooter.Of(ok, DialogFooter.Cancel(() => Close(null))));
         FirstKeys = ok;
         Say();
-        Find();
+        Looked = FindAsync();
+        IdeErrors.Observe(Looked);
     }
 
     /// <summary>The format chosen.</summary>
@@ -113,6 +114,10 @@ public sealed class CommitSigningDialog : IdeWindow
         SigningFormat.X509 => x509,
         _ => gpg,
     }).IsChecked = true;
+
+    /// <summary>Done once the keys of the format it opens with were looked for: the dialog shows after that, as what is found
+    /// changes its height, and its buttons would move from under a press.</summary>
+    public Task Looked { get; }
 
     /// <summary>The keys offered for the format chosen, once found.</summary>
     public IReadOnlyList<SigningKey> Found { get; private set; } = [];

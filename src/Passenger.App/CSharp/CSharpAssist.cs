@@ -1,3 +1,4 @@
+using Passenger.App.Navigation;
 using Passenger.App.Web;
 using Passenger.App.Workspace;
 using Passenger.Core;
@@ -25,7 +26,7 @@ internal sealed partial class CSharpAssist(AssistContext context, PopupPlacement
         {
             IdeErrors.Observe(completion.Start(last.ToString()));
         }
-        else if (last is '"' or '/' or '%' && !context.InRazor && InGodotPath(caret) || last == '"' && !context.InRazor && InGodotFile() && InGodotKind(caret))
+        else if (last is '"' or '/' or '%' && !context.InRazor && InGodotPath(caret) || last == '"' && !context.InRazor && (InGodotFile() && InGodotKind(caret) || InUnityName(caret)))
         {
             IdeErrors.Observe(completion.Start(null));
         }
@@ -53,7 +54,7 @@ internal sealed partial class CSharpAssist(AssistContext context, PopupPlacement
         }
         await completion.ServerListAsync(lsp, trigger, incomplete, null,
             async (text, caret, cancel) => await LocalizedCompletionAsync(lsp, text, caret, cancel) is { } keys ? new CodeCompletion.OwnItems(keys.Start, keys.Items, keys.Tail)
-                : await GodotCompletionAsync(lsp, text, caret, cancel),
+                : await GodotCompletionAsync(lsp, text, caret, cancel) ?? await UnityCompletionAsync(lsp, text, caret, cancel),
             cancel => StartAspireCompletion(lsp, cancel));
         return true;
     }
@@ -91,51 +92,116 @@ internal sealed partial class CSharpAssist(AssistContext context, PopupPlacement
         return true;
     }
 
-    /// <summary>Go to Declaration for the part of a hover signature the person clicked.</summary>
-    public Task OpenHoverDeclarationAsync(OpenDocument document, TextSnapshot snapshot, int offset, string name, string symbolKey) =>
-        FollowDeclarationAsync(document, offset, async () =>
-        {
-            if (context.ServerOf(document)?.Lsp is not { } lsp)
-            {
-                return null;
-            }
-            IReadOnlyList<LspLocation> places = await lsp.HoverDeclarationAsync(symbolKey);
-            if (context.CSharp is { } csharp)
-            {
-                (places, _) = await UnloadedSources.OfAsync(places, csharp.UnloadedNow?.Invoke() ?? []);
-                places = await csharp.Generated.CopiedAsync(places);
-            }
-            return new Declared(places, Refusals.NoDeclaration) { Title = AssistWords.DeclarationsOf(Words.Verbatim(name)) };
-        }, snapshot);
-
-    /// <summary>Go to Declaration from the file shown, where <see cref="DeclaredAsync"/> leads.</summary>
-    public override async Task<bool> DefinitionAsync(int offset)
+    /// <summary>Go to Declaration for the part of a hover signature the person clicked, while the file is shown as it was
+    /// when its card was asked for.</summary>
+    public async Task OpenHoverDeclarationAsync(OpenDocument document, TextSnapshot snapshot, int offset, string name, string symbolKey)
     {
-        if (context.Editors.Active is { } shown && (GeneratedCode.IsCopy(shown.Path) && context.CSharp is not null
-            || context.Ask(ActionTitles.GoToDeclaration) is not null))
+        if (document.Text.Snapshot == snapshot)
         {
-            await FollowDeclarationAsync(shown, offset, () => DeclaredAsync(shown, offset));
+            await GoAsAskedAsync(document, () => GoingAsync(offset, () => KeyDeclaredAsync(document, symbolKey, AssistWords.DeclarationsOf(Words.Verbatim(name)), Refusals.NoDeclaration)));
         }
-        return true;
     }
 
-    private async Task FollowDeclarationAsync(OpenDocument shown, int offset, Func<Task<Declared?>> find, TextSnapshot? snapshot = null)
+    /// <summary>Go to Interceptor: from the call whose name an offset is in or ends at to the interceptor a source generator
+    /// writes in its place, asked of the server for the text as it stands, so a mark an edit left behind never misleads; an
+    /// agent's ide_action hears where it went once it has.</summary>
+    public async Task GoToInterceptorAsync(int offset)
+    {
+        using Working? working = context.Work?.Unseen(AppActions.GoToInterceptor);
+        if (context.Ask(ActionTitles.GoToInterceptor) is not { } lsp || context.Editors.Active is not { } shown)
+        {
+            return;
+        }
+        await GoAsAskedAsync(shown, () => GoingAsync(offset, async () => await lsp.InterceptorAtAsync(offset) is { } interceptor
+            ? await KeyDeclaredAsync(shown, interceptor.Key, ActionTitles.GoToInterceptor, AssistWords.NoInterceptor)
+            : new Declared([], AssistWords.NoInterceptor), ActionTitles.GoToInterceptor, working,
+            went: place =>
+            {
+                string path = DocumentUris.ToPath(place.Uri);
+                return AssistWords.WentToInterceptor(FilePlace.Of(path, ServerPlaces.PositionOf(context.Editors, path, place.Range.Start).Line));
+            }));
+    }
+
+    /// <summary>Goes where a file's ask leads, as long as the file is still the one shown and its text as it was asked.</summary>
+    private async Task GoAsAskedAsync(OpenDocument document, Func<Task<Action?>> going)
     {
         using IDisposable held = BackgroundWork.Scope();
+        if (await AssistContext.AsAskedAsync(document, going) is { } go && context.Editors.Active == document)
+        {
+            go();
+        }
+    }
+
+    /// <summary>Where a symbol a key names is declared: in its own source, else a generator's code's copy.</summary>
+    private async Task<Declared?> KeyDeclaredAsync(OpenDocument document, string symbolKey, Words title, Words none)
+    {
+        if (context.ServerOf(document)?.Lsp is not { } lsp)
+        {
+            return null;
+        }
+        IReadOnlyList<LspLocation> places = await lsp.HoverDeclarationAsync(symbolKey);
+        if (context.CSharp is { } csharp)
+        {
+            (places, _) = await UnloadedSources.OfAsync(places, csharp.UnloadedNow?.Invoke() ?? []);
+            places = await csharp.Generated.CopiedAsync(places);
+        }
+        return new Declared(places, none) { Title = title };
+    }
+
+    /// <summary>Go to Declaration from the file shown, where <see cref="DeclaredAsync"/> leads.</summary>
+    public override async Task<Action?> DefinitionAsync(int offset)
+    {
+        if (context.Editors.Active is not { } shown)
+        {
+            return null;
+        }
+        if (!(GeneratedCode.IsCopy(shown.Path) && context.CSharp is not null) && context.Current?.Lsp is null)
+        {
+            return context.Unready(ActionTitles.GoToDeclaration) is { } unready ? () => context.Say(unready) : null;
+        }
+        return await GoingAsync(offset, () => DeclaredAsync(shown, offset), onItself: true);
+    }
+
+    /// <summary>What goes where a declaration is found, what is to be said of the places after it, or says that the server
+    /// failed; null where none is. Going tells <paramref name="working"/> where none was found or the server failed, and,
+    /// given <paramref name="went"/>, its words for the one place it went to.</summary>
+    private async Task<Action?> GoingAsync(int offset, Func<Task<Declared?>> find, Words? what = null, Working? working = null, Func<LspLocation, Words>? went = null,
+        bool onItself = false)
+    {
         try
         {
-            if (await find() is { } declared && context.Editors.Active == shown && (snapshot is null || shown.Text.Snapshot == snapshot))
+            return await find() is { } declared ? () =>
             {
-                navigation.Go(declared, offset);
+                navigation.Go(declared, offset, onItself);
                 if (declared.Note is { } note)
                 {
                     context.Say(note);
                 }
-            }
+                if (declared.Places.Count == 0 && declared.Page is null)
+                {
+                    working?.Tell(false, declared.None);
+                }
+                else if (declared.Places is [{ } place] && went is not null)
+                {
+                    // A generator's document with no copy to open was not gone to.
+                    if (DocumentUris.GeneratedName(place.Uri) is { } generated)
+                    {
+                        working?.Tell(false, AssistWords.GeneratedNotGiven(Words.Verbatim(generated)));
+                    }
+                    else
+                    {
+                        working?.Tell(true, went(place));
+                    }
+                }
+            } : null;
         }
         catch (LanguageServerFailed failed)
         {
-            context.Failed(ActionTitles.GoToDeclaration, failed);
+            return () =>
+            {
+                context.Failed(what ?? ActionTitles.GoToDeclaration, failed);
+                working?.Tell(false, SharedWords.Failed(what ?? ActionTitles.GoToDeclaration, failed.Why));
+            };
         }
     }
 

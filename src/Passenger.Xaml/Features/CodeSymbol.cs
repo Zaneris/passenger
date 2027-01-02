@@ -6,10 +6,14 @@ namespace Passenger.Xaml.Features;
 /// <summary>A symbol of a project's C# as its XAML names it, from its documentation id (<c>P:App.MainViewModel.Greeting</c>)
 /// and where the name of its declaration is: a type by its name (a markup extension's without <c>Extension</c> too), a
 /// property, field, method or event of one by its own, and the members the MVVM Toolkit makes of it (a field's property, a
-/// method's command and cancel command), which share its place. A method is named by XAML without its parameters, so every overload is it.
+/// method's command and cancel command), which share its place. A method is named by XAML without its parameters, so every overload is it;
+/// a constructor with none is used where XAML makes one of its type (<see cref="XamlNavigation.Creations"/>).
 /// Its uses in a file are those <see cref="XamlNavigation.Uses"/> finds by its names and <see cref="Is"/>.</summary>
 public sealed class CodeSymbol
 {
+    /// <summary>The kind of a constructor without parameters, named by its type; every other is its documentation id's.</summary>
+    private const char Constructor = 'C';
+
     private readonly char kind;
     private readonly string type;
     private readonly string name;
@@ -24,7 +28,7 @@ public sealed class CodeSymbol
     }
 
     /// <summary>The symbol of a documentation id, declared at <paramref name="declared"/> (Roslyn's lines and columns, from
-    /// zero); null for one XAML never names: a namespace, a constructor, an operator.</summary>
+    /// zero); null for one XAML never names: a namespace, a constructor with parameters, an operator.</summary>
     public static CodeSymbol? Of(string id, SourcePlace? declared)
     {
         if (id.Length < 3 || id[1] != ':' || "TPFME".IndexOf(id[0], StringComparison.Ordinal) < 0)
@@ -42,15 +46,22 @@ public sealed class CodeSymbol
         member = member.Split("``")[0];
         int dot = member.LastIndexOf('.');
         string own = member[(dot + 1)..];
+        if (dot > 0 && own == "#ctor" && parameters < 0)
+        {
+            return new CodeSymbol(Constructor, member[..dot], member[..dot].Split('.')[^1].Split('`')[0], declared);
+        }
         return dot <= 0 || own.StartsWith('#') || own.StartsWith("op_", StringComparison.Ordinal) ? null : new CodeSymbol(id[0], member[..dot], own, declared);
     }
+
+    /// <summary>Whether it is a constructor, so only the places making one of its type are its uses.</summary>
+    public bool IsConstructor => kind == Constructor;
 
     /// <summary>The words a XAML file must hold to use it, known without its project's types: its name, a markup
     /// extension's without <c>Extension</c> too, and the property and the commands the MVVM Toolkit makes of a field and a
     /// method. A file holding none of them has no use of it, so its project's C# need not be read to know.</summary>
     private IReadOnlyList<string> Spellings => kind switch
     {
-        'T' => name.EndsWith("Extension", StringComparison.Ordinal) && name.Length > "Extension".Length ? [name, name[..^"Extension".Length]] : [name],
+        'T' or Constructor => name.EndsWith("Extension", StringComparison.Ordinal) && name.Length > "Extension".Length ? [name, name[..^"Extension".Length]] : [name],
         'F' when ToolkitNames.PropertyOf(name) is { } property => [name, property],
         'M' => [name, ToolkitNames.CommandOf(name, task: false), ToolkitNames.CommandOf(name, task: true), ToolkitNames.CancelCommandOf(name)],
         _ => [name],
@@ -63,7 +74,7 @@ public sealed class CodeSymbol
     /// <summary>The names a XAML file of a project may write it as.</summary>
     public IReadOnlyList<string> NamesIn(TypeSystem types)
     {
-        if (kind == 'T')
+        if (kind is 'T' or Constructor)
         {
             return name.EndsWith("Extension", StringComparison.Ordinal) && name.Length > "Extension".Length ? [name, name[..^"Extension".Length]] : [name];
         }
@@ -75,10 +86,10 @@ public sealed class CodeSymbol
         return [.. names.Distinct(StringComparer.Ordinal)];
     }
 
-    /// <summary>Whether a place a XAML name leads to is the symbol.</summary>
+    /// <summary>Whether a place a XAML name leads to is the symbol, a constructor's its type.</summary>
     public bool Is(XamlTarget target)
     {
-        if (kind == 'T')
+        if (kind is 'T' or Constructor)
         {
             return target is { Kind: XamlTargetKind.Type, Type: { } named } && Dotted(named) == type;
         }

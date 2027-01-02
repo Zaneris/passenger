@@ -73,7 +73,7 @@ internal sealed class AppHostAssist(AssistContext context, PopupPlacement popups
         WriteOver(context, item.Label, start, end);
     }
 
-    public override Task<bool> DefinitionAsync(int offset) => GoToDeclarationAsync(context, navigation, offset);
+    public override Task<Action?> DefinitionAsync(int offset) => GoToDeclarationAsync(context, navigation, offset);
 
     /// <summary>From a resource's name the AppHost gives a call, where it adds that resource; from a .NET project's path, the
     /// project as Aspire takes the path (<see cref="AspireServices.ProjectOf"/>); null elsewhere, for its language server's.</summary>

@@ -13,9 +13,9 @@ namespace Passenger.Tests;
 /// (<c>--mcp</c>): ide_action app.chooseRunTarget chooses the emulator, and run, or debug_start once the session runs
 /// there, answers once the app has started, naming the emulator and the app's process; stop answers once the app has
 /// ended there. An agent that goes as stop answers a debugged app's leaves nothing of Passenger's on the emulator. An
-/// Avalonia app's Android head shows its view root as its one window to app_tree asked as run answers; the MAUI
-/// template's Android head lists its main page's label and button to app_tree, its picture to app_screenshot, and
-/// app_click taps the button. An agent's Passenger killed as its app runs with Hot Reload leaves no adb forward or reverse
+/// Avalonia app's Android head shows its view root as its one window to ui_tree asked as run answers; the MAUI
+/// template's Android head lists its main page's label and button to ui_tree, its picture to ui_show, and
+/// ui_use taps the button. An agent's Passenger killed as its app runs with Hot Reload leaves no adb forward or reverse
 /// of its own, nor the app running, its watchdog ending them. Every adb call names the emulator, ANDROID_SERIAL's where several run. Skips, saying why,
 /// without the Android workload, its SDK and Java, or an emulator (and the relays, for the debugged app; Avalonia's
 /// Android packages, or MAUI's workload, for their apps). Alone, as AndroidDeviceTests is, the emulator one for both.</summary>
@@ -34,7 +34,7 @@ public sealed class McpAndroidDeviceTests : McpRig
         await using (client)
         {
             // Longer than the build, the install and the start take: the answer comes at the start, not at the wait's end.
-            JsonElement ran = await Call(client, McpTools.Run, new() { ["configuration"] = "AndroidApp", ["waitSeconds"] = 3600 });
+            JsonElement ran = await Call(client, McpTools.RunStart, new() { ["configuration"] = "AndroidApp", ["waitSeconds"] = 3600 });
             string status = ran.GetProperty("status").GetString() ?? string.Empty;
             Assert.True(ran.GetProperty("stillRunning").GetBoolean(), $"run said the app ended on the emulator: {ran}");
             Assert.True(status.StartsWith($"Running AndroidApp, {Package} started on {target.Name} as process ", StringComparison.Ordinal),
@@ -42,7 +42,7 @@ public sealed class McpAndroidDeviceTests : McpRig
             Assert.True(int.TryParse(status[status.LastIndexOf(' ')..], out _), $"run named no process of the app's: {status}");
 
             string serial = await SerialAsync(target, project);
-            await Call(client, McpTools.Stop);
+            await Call(client, McpTools.RunStop);
             await EndedAsync(serial, tools);
         }
     }
@@ -65,7 +65,7 @@ public sealed class McpAndroidDeviceTests : McpRig
             Assert.True(int.TryParse(status[status.LastIndexOf(' ')..], out _), $"debug_start named no process of the app's: {status}");
 
             string serial = await SerialAsync(target, project);
-            await Call(client, McpTools.Stop);
+            await Call(client, McpTools.RunStop);
             await EndedAsync(serial, tools);
         }
     }
@@ -116,7 +116,7 @@ public sealed class McpAndroidDeviceTests : McpRig
     /// <summary>The agent's Passenger, once it lists the configuration, has it run on the target, through ide_action app.chooseRunTarget.</summary>
     private async Task ChooseAsync(McpClient client, string configuration, DeviceTarget target)
     {
-        await Waiting.UntilAsync(async () => (await Call(client, McpTools.Workspace)).GetProperty("runConfigurations").EnumerateArray().Any(c => c.GetString() == configuration),
+        await Waiting.UntilAsync(async () => (await Call(client, McpTools.IdeWorkspace)).GetProperty("runConfigurations").EnumerateArray().Any(c => c.GetString() == configuration),
             TimeSpan.FromMinutes(3), Cancel, TimeSpan.FromMilliseconds(500));
         string chose = Text(await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.ChooseRunTarget, ["input"] = target.Name }));
         Assert.Equal($"{configuration} runs on {target.Name}", chose);
@@ -156,20 +156,20 @@ public sealed class McpAndroidDeviceTests : McpRig
         (DeviceTarget target, AndroidTools tools) = await TargetAsync(project);
         await using McpClient client = await Start(["--mcp", folder], languageServer: false);
         await ChooseAsync(client, "XApp.Android", target);
-        JsonElement ran = await Call(client, McpTools.Run, new() { ["configuration"] = "XApp.Android", ["waitSeconds"] = 3600 });
+        JsonElement ran = await Call(client, McpTools.RunStart, new() { ["configuration"] = "XApp.Android", ["waitSeconds"] = 3600 });
         Assert.True(ran.GetProperty("stillRunning").GetBoolean(), $"run said the app ended on the emulator: {ran}");
 
         // Asked the moment run answers, as the app has started on the device and before its activity has made its view.
         string windows = await WindowsAsync(client);
         Assert.True(AppTreeWindows.Of(windows) is [{ Type: "EmbeddableControlRoot", Hidden: false }],
-            $"app_tree did not name the app's view root as its one window, so an agent finds nothing to look at or click: {windows}");
+            $"ui_tree did not name the app's view root as its one window, so an agent finds nothing to look at or click: {windows}");
         string id = AppTreeWindows.Of(windows)[0].Id;
-        string tree = Text(await Call(client, McpTools.AppTree, new() { ["window"] = id, ["depth"] = 2 }));
+        string tree = Text(await Call(client, McpTools.UiTree, new() { ["window"] = id, ["depth"] = 2 }));
         Assert.True(tree.Split('\n')[1].StartsWith($"EmbeddableControlRoot {id} ", StringComparison.Ordinal) && tree.Contains("MainView", StringComparison.Ordinal),
-            $"The window app_tree named at depth 0 is not the one it shows the app's view in: {tree}");
+            $"The window ui_tree named at depth 0 is not the one it shows the app's view in: {tree}");
 
         string serial = await SerialAsync(target, project);
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
         await EndedAsync(serial, tools, "com.CompanyName.XApp");
     }
 
@@ -186,35 +186,35 @@ public sealed class McpAndroidDeviceTests : McpRig
         (DeviceTarget target, AndroidTools tools) = await TargetAsync(project);
         await using McpClient client = await Start(["--mcp", folder], languageServer: false);
         await ChooseAsync(client, MauiApp.Name, target);
-        JsonElement ran = await Call(client, McpTools.Run, new() { ["configuration"] = MauiApp.Name, ["waitSeconds"] = 3600 });
+        JsonElement ran = await Call(client, McpTools.RunStart, new() { ["configuration"] = MauiApp.Name, ["waitSeconds"] = 3600 });
         Assert.True(ran.GetProperty("stillRunning").GetBoolean(), $"run said the app ended on the emulator: {ran}");
 
         string windows = await WindowsAsync(client);
         Assert.True(AppTreeWindows.App(windows).Framework.StartsWith("MAUI 11.", StringComparison.Ordinal) && AppTreeWindows.Of(windows) is [{ Type: "Window" }],
-            $"app_tree did not name the MAUI app's one window: {windows}");
-        string tree = Text(await Call(client, McpTools.AppTree));
+            $"ui_tree did not name the MAUI app's one window: {windows}");
+        string tree = Text(await Call(client, McpTools.UiTree));
         string[] lines = tree.Split('\n');
         Assert.True(lines.Any(l => l.TrimStart().StartsWith("MainPage @", StringComparison.Ordinal))
             && lines.Any(l => l.TrimStart().StartsWith("Label \"Hello, World!\" @", StringComparison.Ordinal))
             && lines.Any(l => l.TrimStart().StartsWith("Button#CounterBtn \"Click me\" @", StringComparison.Ordinal)),
-            $"app_tree did not list the main page with its label and its button, by its x:Name and text, so an agent finds nothing to click:\n{tree}");
+            $"ui_tree did not list the main page with its label and its button, by its x:Name and text, so an agent finds nothing to click:\n{tree}");
 
-        CallToolResult picture = await Result(client, McpTools.AppScreenshot);
+        CallToolResult picture = await Result(client, McpTools.UiShow);
         Assert.True(picture.IsError != true, $"The app's picture was refused: {Text(picture)}");
         ImageContentBlock image = Assert.Single(picture.Content.OfType<ImageContentBlock>());
         using (SkiaSharp.SKBitmap frame = SkiaSharp.SKBitmap.Decode(image.DecodedData.ToArray()))
         {
-            Assert.True(frame is { Width: > 200, Height: > 400 }, $"app_screenshot's picture of the app's window is {frame?.Width}x{frame?.Height}: {Text(picture)}");
+            Assert.True(frame is { Width: > 200, Height: > 400 }, $"ui_show's picture of the app's window is {frame?.Width}x{frame?.Height}: {Text(picture)}");
         }
 
-        string clicked = Text(await Call(client, McpTools.AppClick, new() { ["control"] = "#CounterBtn" }));
+        string clicked = Text(await Call(client, McpTools.UiUse, new() { ["action"] = "click", ["control"] = "#CounterBtn" }));
         Assert.True(clicked.StartsWith("Clicked Button#CounterBtn @", StringComparison.Ordinal) && clicked.Contains("it shows \"Clicked 1 time\"", StringComparison.Ordinal),
-            $"app_click did not tap the button so its click counted: {clicked}");
-        string counted = Text(await Call(client, McpTools.AppTree, new() { ["filter"] = "#CounterBtn" }));
-        Assert.True(counted.StartsWith("Button#CounterBtn \"Clicked 1 time\" @", StringComparison.Ordinal), $"The button does not show its click in app_tree: {counted}");
+            $"ui_use did not tap the button so its click counted: {clicked}");
+        string counted = Text(await Call(client, McpTools.UiTree, new() { ["filter"] = "#CounterBtn" }));
+        Assert.True(counted.StartsWith("Button#CounterBtn \"Clicked 1 time\" @", StringComparison.Ordinal), $"The button does not show its click in ui_tree: {counted}");
 
         string serial = await SerialAsync(target, project);
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
         await EndedAsync(serial, tools, MauiApp.Package);
     }
 
@@ -239,14 +239,14 @@ public sealed class McpAndroidDeviceTests : McpRig
         }
         System.Diagnostics.Process passenger = StartPassenger(["--mcp", folder], languageServer: false);
         McpClient client = await Connect(passenger, ["--mcp", folder]);
-        await Waiting.UntilAsync(async () => (await Call(client, McpTools.Workspace)).GetProperty("runConfigurations").EnumerateArray().Any(c => c.GetString() == "AndroidApp"),
+        await Waiting.UntilAsync(async () => (await Call(client, McpTools.IdeWorkspace)).GetProperty("runConfigurations").EnumerateArray().Any(c => c.GetString() == "AndroidApp"),
             TimeSpan.FromMinutes(3), Cancel, TimeSpan.FromMilliseconds(500));
         await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.ChooseRunTarget, ["input"] = target.Name });
         JsonElement started = await Call(client, McpTools.DebugStart, new() { ["configuration"] = "AndroidApp", ["waitSeconds"] = 5 });
         string serial = await SerialAsync(target, project);
         Assert.True((await LeftAsync(tools, serial)).Length > 0, $"debug_start put nothing of Passenger's on the emulator: {started}");
 
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
         await client.DisposeAsync();
         Assert.True(await Waiting.Within(passenger.WaitForExitAsync(Cancel), TimeSpan.FromMinutes(1), Cancel), "Passenger did not end once the agent went");
         string left = await LeftAsync(tools, serial);
@@ -334,7 +334,7 @@ public sealed class McpAndroidDeviceTests : McpRig
         {
             McpClient client = await Connect(passenger, ["--mcp", folder]);
             await ChooseAsync(client, "AndroidApp", target);
-            JsonElement ran = await Call(client, McpTools.Run, new() { ["configuration"] = "AndroidApp", ["hotReload"] = true, ["waitSeconds"] = 3600 });
+            JsonElement ran = await Call(client, McpTools.RunStart, new() { ["configuration"] = "AndroidApp", ["hotReload"] = true, ["waitSeconds"] = 3600 });
             Assert.True(ran.GetProperty("stillRunning").GetBoolean(), $"run said the app ended on the emulator: {ran}");
             serial = await SerialAsync(target, project);
             string[] made = [.. await RulesAsync(tools, serial), .. await RunningAsync(tools, serial)];

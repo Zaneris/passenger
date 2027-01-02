@@ -52,6 +52,10 @@
     <value>{rule} {title}: {places, plural, one {# place} other {# places}} in {files, plural, one {# file} other {# files}}</value>
     <comment>What Run Inspection by Name came to: {rule} the rule's id (CA1822), {title} its title, {places} how many places it reported, in how many {files}.</comment>
   </data>
+  <data name="InspectionThrew" xml:space="preserve">
+    <value>{found}. Its analyzer failed in {projects}, so what it reports there isn't known: {why}</value>
+    <comment>What Run Inspection by Name came to where the rule's analyzer threw an exception as it ran: {found} what the run came to (InspectionFound, InspectionFoundNone), {projects} the names of the projects it threw in, {why} the exception's type and message, as the analyzer gives them.</comment>
+  </data>
   <data name="InspectionStopped" xml:space="preserve">
     <value>Run Inspection by Name stopped</value>
     <comment>The status bar as a run of one rule over the solution is stopped.</comment>
@@ -137,6 +141,14 @@
   <data name="ReplaceAskedLeaving" xml:space="preserve">
     <value>Replace {what} with ''{replacement}''? A closed file is written; one Undo takes back every file's change. Not replaced: {files}.</value>
     <comment>Replace in Files' question before it replaces: {what} counts the matches and files (3 matches in 2 files), {replacement} is the text replacing them, {files} lists each file it leaves with why (Kit.cs (read-only)).</comment>
+  </data>
+  <data name="DeleteMatchesAsked" xml:space="preserve">
+    <value>Delete {what}? A closed file is written; one Undo takes back every file's change.</value>
+    <comment>Replace in Files' question where the replacement is empty: {what} counts the matches and files (3 matches in 2 files).</comment>
+  </data>
+  <data name="DeleteMatchesAskedLeaving" xml:space="preserve">
+    <value>Delete {what}? A closed file is written; one Undo takes back every file's change. Not deleted: {files}.</value>
+    <comment>Replace in Files' question where the replacement is empty: {what} counts the matches and files (3 matches in 2 files), {files} lists each file it leaves with why (Kit.cs (read-only)).</comment>
   </data>
   <data name="Replaced" xml:space="preserve">
     <value>Replaced {what}</value>
@@ -260,6 +272,14 @@ Click to {place}</value>
     <value>Send {route} to {app}</value>
     <comment>An item of the menu of a route's icon in the editor's gutter where the route is declared once and served by several apps, which sends a request to it in one of them; {route} is the route as its method and path (GET /v1/orders), {app} the name of the app's project (Web).</comment>
   </data>
+  <data name="EditAndSendRoute" xml:space="preserve">
+    <value>Edit and Send {route}…</value>
+    <comment>An item of the menu of a route's icon in the editor's gutter, which opens a request to it to be changed before it is sent; {route} is the route as its method and path (POST /weather).</comment>
+  </data>
+  <data name="EditAndSendRouteTo" xml:space="preserve">
+    <value>Edit and Send {route} to {app}…</value>
+    <comment>An item of the menu of a route's icon in the editor's gutter where the route is declared once and served by several apps, which opens a request to it in one of them to be changed before it is sent; {route} is the route as its method and path (POST /v1/orders), {app} the name of the app's project (Web).</comment>
+  </data>
   <data name="SolutionNotClosed" xml:space="preserve">
     <value>The solution was not closed: an open file could not be saved</value>
     <comment>The status bar as Close Solution stops: a file open with changes could not be saved first.</comment>
@@ -271,14 +291,6 @@ Click to {place}</value>
   <data name="OneTargetFramework" xml:space="preserve">
     <value>{file} is compiled for one target framework only</value>
     <comment>Why Target Framework is greyed: the file shown is in one project of one target framework, so there is no other to analyse it as; on a project's row in the Explorer, {file} is the project's file.</comment>
-  </data>
-  <data name="OneFrameworkRuns" xml:space="preserve">
-    <value>{file} has one target framework Passenger runs: the others are .NET Framework's</value>
-    <comment>Why the Explorer's Target Framework on a project's row is greyed: the project targets several frameworks, but all but one are .NET Framework's, which Passenger never runs, so there is no other to choose.</comment>
-  </data>
-  <data name="NoFrameworkRuns" xml:space="preserve">
-    <value>{file} has no target framework Passenger runs: they are all .NET Framework's</value>
-    <comment>Why the Explorer's Target Framework on a project's row is greyed: the project targets several frameworks, all of them .NET Framework's, which Passenger never runs, so there is none to choose.</comment>
   </data>
   <data name="Restore" xml:space="preserve">
     <value>Restore</value>
@@ -328,9 +340,17 @@ Click to {place}</value>
     <value>The solution closes once you answer whether to stop the containers of the runs Detach let go of</value>
     <comment>Why Close Solution has not closed it yet: it asks first whether to stop the containers of runs Detach let go of.</comment>
   </data>
+  <data name="ClosesOnceTerminalAnswered" xml:space="preserve">
+    <value>The solution closes once you answer whether to end what runs in its terminal</value>
+    <comment>Why Close Solution has not closed it yet: it asks first whether to end the programs its terminals run.</comment>
+  </data>
   <data name="ClosesOnceDatabaseAnswered" xml:space="preserve">
     <value>The solution closes once you answer whether to write or drop its database changes not yet written</value>
     <comment>Why Close Solution has not closed it yet: it asks first whether to write or drop DB Deck's changes not yet written.</comment>
+  </data>
+  <data name="ClosesOnceDiagramAnswered" xml:space="preserve">
+    <value>The solution closes once you answer whether to save or discard its new class diagram</value>
+    <comment>Why Close Solution has not closed it yet: it asks first whether to save the class diagram no file holds.</comment>
   </data>
   <data name="SolutionNotClosedUnsaved" xml:space="preserve">
     <value>The solution was not closed: a changed file could not be saved</value>
@@ -361,6 +381,58 @@ Click to {place}</value>
   <data name="StopAndOpen" xml:space="preserve">
     <value>Stop and Open</value>
     <comment>The answer that stops programs Hot Reload changed and then opens another folder in the window.</comment>
+  </data>
+  <data name="TerminalProgramsTitle" xml:space="preserve">
+    <value>{count, plural, one {Program Running in the Terminal} other {Programs Running in the Terminal}}</value>
+    <comment>The title of the question before a terminal's tab, the window or the solution closes with programs running in it.</comment>
+  </data>
+  <data name="TerminalProgramsAsked" xml:space="preserve">
+    <value>{count, plural, one {{names} is still running in this terminal. End it?} other {{names} are still running in this terminal. End them?}}</value>
+    <comment>Asked before a terminal's tab closes: {names} lists the programs running in its shell (vim), which end with it.</comment>
+  </data>
+  <data name="TerminalProgramsEnd" xml:space="preserve">
+    <value>{count, plural, one {{names} is still running in the terminal, and ends} other {{names} are still running in the terminal, and end}} {leaving, select, solution {as the solution closes} window {as the window closes} quit {as Passenger quits} other {as {folder} opens here}}.</value>
+    <comment>Asked before the folder is left: {names} lists the programs the terminals' shells run; {leaving} is how it is left (solution: Close Solution, window: the window closed, quit: Passenger quitting, other: another folder, {folder}, opened in the window).</comment>
+  </data>
+  <data name="EndPrograms" xml:space="preserve">
+    <value>{count, plural, one {End It} other {End Them}}</value>
+    <comment>The answer that ends the programs running in a terminal and closes its tab; Cancel is the default.</comment>
+  </data>
+  <data name="EndAndClose" xml:space="preserve">
+    <value>End and Close</value>
+    <comment>The answer that ends the programs running in the terminal and closes the solution or the window.</comment>
+  </data>
+  <data name="EndAndQuit" xml:space="preserve">
+    <value>End and Quit</value>
+    <comment>The answer that ends the programs running in the terminal and quits Passenger.</comment>
+  </data>
+  <data name="EndAndOpen" xml:space="preserve">
+    <value>End and Open</value>
+    <comment>The answer that ends the programs running in the terminal and opens another folder in the window.</comment>
+  </data>
+  <data name="LeavesOnceGitEnds" xml:space="preserve">
+    <value>{leaving, select, quit {Passenger quits once Git has finished. Quit again to stop Git.} other {The window closes once Git has finished. Close it again to stop Git.}}</value>
+    <comment>In the status bar where the window is closed, or Passenger quits, while Git changes the repository (a commit, a switch of branch): {leaving} is quit, or window where the window is closed.</comment>
+  </data>
+  <data name="LeavesOnceWritten" xml:space="preserve">
+    <value>{leaving, select, quit {Passenger quits once its files are written: {change}. Quit again to stop it.} other {The window closes once its files are written: {change}. Close it again to stop it.}}</value>
+    <comment>In the status bar where the window is closed, or Passenger quits, while a change is still writing files: {change} is its name (Replace "a" with "b", Rename Foo to Bar), {leaving} is quit, or window where the window is closed.</comment>
+  </data>
+  <data name="StopWritingTitle" xml:space="preserve">
+    <value>Stop Writing Files?</value>
+    <comment>The title of the question asked where the window is closed, or Passenger quits, again while a change still writes files.</comment>
+  </data>
+  <data name="StopWritingAsked" xml:space="preserve">
+    <value>{change} is still writing files. Stopped now, some files have the change and the others don''t, and no Undo takes it back afterwards.</value>
+    <comment>The question asked where the window is closed, or Passenger quits, again while a change still writes files: {change} is its name (Replace "a" with "b", Rename Foo to Bar). Cancel keeps the window open.</comment>
+  </data>
+  <data name="StopGitTitle" xml:space="preserve">
+    <value>Stop Git?</value>
+    <comment>The title of the question asked where the window is closed, or Passenger quits, again while Git still changes the repository.</comment>
+  </data>
+  <data name="StopGitAsked" xml:space="preserve">
+    <value>Git is still changing the repository. Stopped now, it leaves what it began half done: a commit not made, or the files of two branches mixed.{system, select, windows { If Git then says that another of its processes is running, delete .git/index.lock.} other {}}</value>
+    <comment>The question asked where the window is closed, or Passenger quits, again while Git still changes the repository (a commit whose hook takes long, a switch of branch, a rebase). Cancel keeps the window open. {system} is windows on Windows, where a git ended can leave its lock file behind, and another elsewhere.</comment>
   </data>
   <data name="ContainersLeftRunning" xml:space="preserve">
     <value>Containers Left Running</value>
@@ -446,7 +518,7 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
   </data>
   <data name="OpenProjectAsked" xml:space="preserve">
     <value>Open Project</value>
-    <comment>The title of the question of where to open a C# project (a .csproj opened alone) while another is open.</comment>
+    <comment>The title of the question of where to open a project (a .csproj, .vbproj or .fsproj opened alone) while another is open.</comment>
   </data>
   <data name="WhereToOpenProject" xml:space="preserve">
     <value>Where would you like to open the project ''{name}''?</value>
@@ -467,6 +539,22 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
   <data name="NewWindow" xml:space="preserve">
     <value>New Window</value>
     <comment>The answer that opens a solution, project or folder in a new window.</comment>
+  </data>
+  <data name="OpenedAlone" xml:space="preserve">
+    <value>Only {opened} opens: a window opens one folder at a time, so not {others}</value>
+    <comment>The status bar once several folders, solutions or projects were dropped on the window together; {opened} the first, {others} the rest, by name.</comment>
+  </data>
+  <data name="NewWindowTip" xml:space="preserve">
+    <value>A Passenger window with nothing open</value>
+    <comment>The tip of New Window in the taskbar's list of Passenger on Windows.</comment>
+  </data>
+  <data name="MiscellaneousFiles" xml:space="preserve">
+    <value>Miscellaneous Files</value>
+    <comment>The group of files in no project, in Problems and Find's results.</comment>
+  </data>
+  <data name="FrameworkForEditorAlone" xml:space="preserve">
+    <value>for the editor only, runs on Windows</value>
+    <comment>Muted after a target (net48, or a WPF app's net10.0-windows) in the lists of target frameworks to choose on macOS and Linux, the status bar's and the Explorer's: the code is read and checked as that target compiles it, while Run and Debug take another, as this one runs only on Windows.</comment>
   </data>
   <data name="AnalysedAs" xml:space="preserve">
     <value>{file} is analyzed as {context}: click to choose another target framework</value>
@@ -697,16 +785,16 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
     <comment>The title of a diff comparing two clones side by side: each clone's file and first line.</comment>
   </data>
   <data name="NewItemTitle" xml:space="preserve">
-    <value>New {kind}</value>
-    <comment>The title of the box naming an item New Item makes from a template; {kind} is the template's name (Razor Component).</comment>
+    <value>New {kind} in {folder}</value>
+    <comment>The title of the box naming an item Add makes from a template; {kind} is the template's name (Class, Razor Component), {folder} the name of the folder it goes in.</comment>
   </data>
   <data name="ItemNotMade" xml:space="preserve">
     <value>{name} was not made</value>
     <comment>Why New Item made nothing: the box was closed while dotnet new ran.</comment>
   </data>
   <data name="NewClassTitle" xml:space="preserve">
-    <value>New Class/Interface</value>
-    <comment>The title of the box naming a C# type Add, Class/Interface makes, its kind chosen under it.</comment>
+    <value>New Class/Interface in {folder}</value>
+    <comment>The title of the box naming a C# type Class/Interface… makes, its kind chosen under it; {folder} is the name of the folder it goes in.</comment>
   </data>
   <data name="RenameTitle" xml:space="preserve">
     <value>Rename</value>
@@ -1187,12 +1275,12 @@ Make them writable?</value>
     <comment>The status bar while Undo or Redo waits for the design-time builds of the projects in the folders it moves.</comment>
   </data>
   <data name="NewFileTitle" xml:space="preserve">
-    <value>New File</value>
-    <comment>The title of the box naming a new file.</comment>
+    <value>New File in {folder}</value>
+    <comment>The title of the box naming a new file; {folder} is the name of the folder it goes in.</comment>
   </data>
   <data name="NewFolderTitle" xml:space="preserve">
-    <value>New Folder</value>
-    <comment>The title of the box naming a new folder.</comment>
+    <value>New Folder in {folder}</value>
+    <comment>The title of the box naming a new folder; {folder} is the name of the folder it goes in.</comment>
   </data>
   <data name="NewSolutionFolderTitle" xml:space="preserve">
     <value>New Solution Folder</value>
@@ -1286,13 +1374,17 @@ Make them writable?</value>
     <value>{name} has no packages</value>
     <comment>Why Manage NuGet Packages is greyed on a row that is no project.</comment>
   </data>
+  <data name="IsNoPackage" xml:space="preserve">
+    <value>{name} is not a package</value>
+    <comment>Why Update Package and Show in NuGet are greyed on a row of the Explorer that is no NuGet package.</comment>
+  </data>
   <data name="SolutionPackagesFromRow" xml:space="preserve">
     <value>The solution's packages are managed from its row</value>
     <comment>Why Manage NuGet Packages for Solution is greyed on another row.</comment>
   </data>
   <data name="IsUnloaded" xml:space="preserve">
     <value>{name} is unloaded</value>
-    <comment>Why Unload Project is greyed: the project is unloaded already.</comment>
+    <comment>Why an action takes no unloaded project (Build Selected Projects, Publish, Properties, an agent's tool), and Unload Project one unloaded already.</comment>
   </data>
   <data name="IsLoaded" xml:space="preserve">
     <value>{name} is loaded</value>
@@ -1306,13 +1398,17 @@ Make them writable?</value>
     <value>{name} cannot be renamed</value>
     <comment>Why Rename is greyed on an Explorer row nothing renames.</comment>
   </data>
+  <data name="KindInMenu" xml:space="preserve">
+    <value>{kind}…</value>
+    <comment>A kind of file at the top of the Explorer's Add menu, which asks its name: {kind} is Class, Interface or a template's name.</comment>
+  </data>
   <data name="ProjectItemsInMenu" xml:space="preserve">
     <value>Project Items</value>
-    <comment>The greyed last item of Add | New on the solution's row (or a solution folder's): what a project takes, which is made from the project's own row.</comment>
+    <comment>The greyed last kind of file in Add on the solution's row (or a solution folder's): what a project takes, which is made from the project's own row.</comment>
   </data>
   <data name="ProjectItemsFromRow" xml:space="preserve">
     <value>A class, a form or a window goes into a project: choose the project's row</value>
-    <comment>Why Project Items is greyed on the solution's row: Add | New on a project's row (or a folder in it) offers what that project takes.</comment>
+    <comment>Why Project Items is greyed on the solution's row: Add on a project's row (or a folder in it) offers what that project takes.</comment>
   </data>
   <data name="NothingNewGoesIn" xml:space="preserve">
     <value>Nothing new goes in {name}</value>
@@ -1353,6 +1449,34 @@ Make them writable?</value>
   <data name="FoldersNotFollowed" xml:space="preserve">
     <value>{file} could not follow its folders: {why}</value>
     <comment>Why a project file was not changed to keep the folders a change made or emptied.</comment>
+  </data>
+  <data name="MakeCodeCommand" xml:space="preserve">
+    <value>Make the Code of {file}</value>
+    <comment>What Undo names a step by: the code of a file ({file}, as Settings.settings) made for the first time, by the custom tool its project names for it.</comment>
+  </data>
+  <data name="MakingCode" xml:space="preserve">
+    <value>Making the code of {files}</value>
+    <comment>The status bar while Run Custom Tool runs; {files} names the files the code is made of, as Settings.settings.</comment>
+  </data>
+  <data name="CodeMade" xml:space="preserve">
+    <value>Made {files}</value>
+    <comment>The status bar once Run Custom Tool made code; {files} names the files it wrote, as Settings.Designer.cs and App.config.</comment>
+  </data>
+  <data name="CodeAsItWas" xml:space="preserve">
+    <value>The code of {files} was up to date</value>
+    <comment>The status bar once Run Custom Tool found nothing to change; {files} names the files the code is made of, as Settings.settings.</comment>
+  </data>
+  <data name="CodeNotMade" xml:space="preserve">
+    <value>The code of {file} wasn't made: {why}</value>
+    <comment>The status bar, after a file whose project makes code of it (Settings.settings) was saved: the code stays as it was.</comment>
+  </data>
+  <data name="CodeStopped" xml:space="preserve">
+    <value>it was stopped</value>
+    <comment>Why code wasn't made, after "The code of Settings.settings wasn't made:": the person stopped it.</comment>
+  </data>
+  <data name="CodeNotMadeAt" xml:space="preserve">
+    <value>The code of {file} wasn't made: line {line}: {why}</value>
+    <comment>As CodeNotMade, with the line of the file that stopped it.</comment>
   </data>
   <data name="FilesNotFollowed" xml:space="preserve">
     <value>{file} could not follow the files: {why}</value>
@@ -1514,6 +1638,14 @@ Make them writable?</value>
     <value>Copied {names} to {folder}</value>
     <comment>The status bar once files and folders were copied.</comment>
   </data>
+  <data name="CopyingTo" xml:space="preserve">
+    <value>Copying {name} to {folder}…</value>
+    <comment>The status bar while the Explorer's Paste, or a drop, copies a file or folder; Stop ends it, what was copied taken away.</comment>
+  </data>
+  <data name="StoppedCopying" xml:space="preserve">
+    <value>Stopped copying {name}</value>
+    <comment>The status bar once Stop ended a file's or folder's copy (CopyingTo), what was copied of it taken away.</comment>
+  </data>
   <data name="MovedTo" xml:space="preserve">
     <value>Moved {names} to {folder}</value>
     <comment>The status bar once files and folders were moved.</comment>
@@ -1582,6 +1714,10 @@ Make them writable?</value>
     <value>Renamed solution folder {old} to {name}</value>
     <comment>The status bar once a solution folder was renamed.</comment>
   </data>
+  <data name="SolutionPlacesMoved" xml:space="preserve">
+    <value>Moved {names} to {folder} in the solution, their files staying where they are</value>
+    <comment>The status bar once projects, solution folders or listed files went to another solution folder ({folder}), or to the solution's top, its name.</comment>
+  </data>
   <data name="RemoveSolutionFolderTitle" xml:space="preserve">
     <value>Remove Solution Folder</value>
     <comment>The title of the question before a solution folder leaves the solution.</comment>
@@ -1617,6 +1753,14 @@ Make them writable?</value>
   <data name="ItemRemoved" xml:space="preserve">
     <value>Removed {name} from {folder}</value>
     <comment>The status bar once a file left a solution folder.</comment>
+  </data>
+  <data name="BuildWithSolution" xml:space="preserve">
+    <value>Build {name} with the Solution</value>
+    <comment>A fix, and the name Undo gives it: the solution's file is made to say that the project {name} is built when the solution is.</comment>
+  </data>
+  <data name="BuiltWithSolution" xml:space="preserve">
+    <value>{name} is now built with the solution</value>
+    <comment>The status bar once the solution's file says that the project {name} is built when the solution is.</comment>
   </data>
   <data name="RemoveItemCommand" xml:space="preserve">
     <value>Remove Item {name}</value>
@@ -1831,6 +1975,10 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
   <data name="TargetEnded" xml:space="preserve">
     <value>{name} ended</value>
     <comment>The Requests window's line once the program it followed ended.</comment>
+  </data>
+  <data name="WaitingForWatch" xml:space="preserve">
+    <value>Waiting for dotnet watch to start {name}…</value>
+    <comment>The Requests window's line while the program runs with Hot Reload and dotnet watch has yet to build and start it, or to start it again after an edit.</comment>
   </data>
   <data name="WaitingForDiagnosticPort" xml:space="preserve">
     <value>Waiting for {name}'s runtime to open its diagnostic port…</value>
@@ -2078,8 +2226,8 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
     <comment>The status bar once Find Usages (or a search like it) showed what it found: its title and how many.</comment>
   </data>
   <data name="UsagesFoundGenerated" xml:space="preserve">
-    <value>{title}: {count, number} found, {generated, number} in generated code</value>
-    <comment>The status bar once Find Usages showed what it found: its title, how many, and how many of them are in generated code.</comment>
+    <value>{title}: {count, number} found, {generated, number} more in generated code</value>
+    <comment>The status bar once Find Usages showed what it found: its title, how many in the person's own code, and how many more, not among them, in generated code.</comment>
   </data>
   <data name="NotTextFile" xml:space="preserve">
     <value>{file} is not a text file</value>
@@ -2253,17 +2401,53 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
     <value>{count, number}+</value>
     <comment>The status bar's count of the errors the window lists, more having come than the list holds; {count} how many it lists.</comment>
   </data>
+  <data name="MovedAlike" xml:space="preserve">
+    <value>{warning}, and so for {count, plural, one {# more page} other {# more pages}} moved with it</value>
+    <comment>A warning over the editors after a folder of web pages was moved: {warning} what is said of the first page, a file's name and a clause, such as "Index.cshtml, AuthorizeFolder("/Admin") in Program.cs protected it where it was and no longer does"; {count} how many other pages the same holds for.</comment>
+  </data>
   <data name="HideBanner" xml:space="preserve">
     <value>Hide</value>
     <comment>A link of a banner over the window's middle (.NET, the mobile projects' needs): hides what it says in every window until it says something else.</comment>
+  </data>
+  <data name="MoveTeamFilesCommand" xml:space="preserve">
+    <value>Move {files} into .passenger</value>
+    <comment>The name Undo gives Move Team Files into .passenger: the files moved, listed.</comment>
+  </data>
+  <data name="UnityProjectMade" xml:space="preserve">
+    <value>{name} is a Unity project your Unity editor made, with Passenger's package</value>
+    <comment>The status bar once New Project made a Unity project and opened it.</comment>
+  </data>
+  <data name="EditorScriptOutsideEditor" xml:space="preserve">
+    <value>{name} is in no {folder} folder, and a player build leaves out only {folder} folders: the Unity editor's code it uses would break the build</value>
+    <comment>The status bar once a Unity Editor or EditorWindow script was made where the person named a place outside an Editor folder; {folder} is Unity's folder name Editor, kept as written.</comment>
   </data>
   <data name="WorktreeGone" xml:space="preserve">
     <value>The worktree {name} is gone: {path} no longer exists</value>
     <comment>The status bar and the Welcome screen as the Git worktree the window showed was removed, moved or deleted by another program.</comment>
   </data>
+  <data name="FolderMoved" xml:space="preserve">
+    <value>{path} was renamed or moved: it is now {now}</value>
+    <comment>The status bar and the Welcome screen as the folder the window showed was renamed or moved by another program: where it was, and where it is now.</comment>
+  </data>
   <data name="KeptUnsaved" xml:space="preserve">
     <value>{count, plural, one {{path} no longer exists. A file still open here has changes that were not saved: save it elsewhere to keep them.} other {{path} no longer exists. # files still open here have changes that were not saved: save them elsewhere to keep them.}}</value>
     <comment>A banner over the window's middle where the folder open was removed from disk with files changed and not saved, which stay open in their tabs; {path} is the folder's path, {count} how many files.</comment>
+  </data>
+  <data name="ShareAwayKept" xml:space="preserve">
+    <value>{share} isn't answering. What you type is kept here, and what you save is saved by itself once it's back.</value>
+    <comment>A banner over the window's middle while the network share the open folder lies on does not answer: {share} is the share (\\server\code), or its drive's or mount's name.</comment>
+  </data>
+  <data name="ShareBack" xml:space="preserve">
+    <value>{share} is back</value>
+    <comment>The status bar as the network share the open folder lies on answers again, after a banner said that it didn't: {share} is the share (\\server\code), or its drive's or mount's name.</comment>
+  </data>
+  <data name="KeptUnsavedAway" xml:space="preserve">
+    <value>{count, plural, one {{share} couldn't be reached as its folder closed. A file still open here has changes that were not saved: save it elsewhere, or where it was once {share} is back.} other {{share} couldn't be reached as its folder closed. # files still open here have changes that were not saved: save them elsewhere, or where they were once {share} is back.}}</value>
+    <comment>A banner over the window's middle where the folder closed lay on a share whose host was not answering, files changed and not saved staying open in their tabs; {share} is the share's name (\\server\code) or its drive's or mount's, {count} how many files.</comment>
+  </data>
+  <data name="UnsavedIn" xml:space="preserve">
+    <value>Text typed in {file} at {when} was not saved</value>
+    <comment>A banner over the window’s middle, before its links Compare and Hide, where Passenger or the system ended before what was typed in a file was saved and no tab shows that file; {file} is its path in the open folder, {when} its time of day, or its date and time where that was another day.</comment>
   </data>
   <data name="SaveElsewhere" xml:space="preserve">
     <value>Save Elsewhere…</value>
@@ -2288,5 +2472,21 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
   <data name="NodesUnreached" xml:space="preserve">
     <value>MSBuild can't reach the processes it starts on this computer. Projects load one at a time, and building several projects at once can fail. The log has what MSBuild said of it.</value>
     <comment>A banner over the window's middle where MSBuild, which builds .NET projects several at once in processes of its own, starts them but can't connect to them, for a reason Passenger doesn't know. Without them projects load slower, one after another. The banner has a link that shows the log.</comment>
+  </data>
+  <data name="ShareUnreached" xml:space="preserve">
+    <value>{share} couldn't be reached: {count, plural, one {# file} other {# files}} on it will open the next time this folder does</value>
+    <comment>The status bar as a folder opens whose tabs include files on a network share that didn't answer: {share} is the share (\\server\code), {count} how many tabs wait for it.</comment>
+  </data>
+  <data name="ShareNotOpened" xml:space="preserve">
+    <value>{share} couldn't be reached. Not opened: {files}</value>
+    <comment>The status bar and the Welcome screen as files opened from a network share don't come, its host not answering: {share} is the share (\\server\code), {files} the names of the files asked for there, the first few of many.</comment>
+  </data>
+  <data name="ShareGivenUp" xml:space="preserve">
+    <value>Stopped waiting for {share}</value>
+    <comment>The status bar as the person gives up the wait for a file on a network share, by Stop or Esc: {share} is the share (\\server\code).</comment>
+  </data>
+  <data name="ShorterBar" xml:space="preserve">
+    <value>Your tool windows stand as you arranged them. By default the bar now has only the icons used all day, and the others come when they are used. Restoring the default layout puts every tool window in its default place, at its default size.</value>
+    <comment>Over What's New, for a person whose tool windows are as they arranged them in an earlier version, before a link, Restore Default Layout, that lays the new default: what changes with it. The bar is the row of tool window icons down the window's edge.</comment>
   </data>
 </root>

@@ -54,6 +54,10 @@ public sealed record AgentSurface(string Id, Words Name, string Source)
     /// <summary>The command of its CLI, looked for on the PATH; null for one with no CLI.</summary>
     public string? Command { get; init; }
 
+    /// <summary>The folders its maker's own installer puts the command in, as its documentation says, looked in once the PATH
+    /// has none: a PATH the installer could not add to, or one read before it did, hides a command that is there.</summary>
+    public Func<AgentMachine, IReadOnlyList<string>> InstalledIn { get; init; } = _ => [];
+
     /// <summary>The folders a surface of it keeps on a machine, any of which says it is installed.</summary>
     public Func<AgentMachine, IReadOnlyList<string>> Folders { get; init; } = _ => [];
 
@@ -80,6 +84,10 @@ public sealed record AgentSurface(string Id, Words Name, string Source)
     /// <summary>The first major version of it that reads a file's <see cref="AgentFile.Later"/> entry.</summary>
     public int LaterFrom { get; init; }
 
+    /// <summary>The files it keeps rules in that name a server's tools (<see cref="AgentRules"/>), as its maker documents them; none for one
+    /// whose rules are kept where only its own windows read them.</summary>
+    public IReadOnlyList<AgentRuleFile> Rules { get; init; } = [];
+
     /// <summary>The setups Settings › Agents shows for it, in order.</summary>
     public IReadOnlyList<AgentSetupShown> Setups { get; init; } = [];
 
@@ -93,11 +101,17 @@ public sealed record AgentSurface(string Id, Words Name, string Source)
         new("claude-code", Words.Verbatim("Claude Code"), "https://code.claude.com/docs/en/mcp")
         {
             Command = "claude",
+            InstalledIn = m => [m.InHome(".local", "bin")],
             Folders = m => [m.Under("CLAUDE_CONFIG_DIR", [".claude"])],
             Everywhere = [new(EntryShape.ClaudeJson, m => m.Under("CLAUDE_CONFIG_DIR", [], ".claude.json"))],
             Project = [new(EntryShape.McpServers, ".mcp.json", s => s.McpJson)],
             Adds = s => ["mcp", "add", "--scope", "user", Server, .. Serving(s)],
             Removes = Remove,
+            Rules =
+            [
+                new(RuleShape.Claude, m => m.Under("CLAUDE_CONFIG_DIR", [".claude"], "settings.json")),
+                new(RuleShape.Claude, Project: ".claude/settings.json"), new(RuleShape.Claude, Project: ".claude/settings.local.json"),
+            ],
             Setups =
             [
                 new(Words.Verbatim("Claude Code"), s => s.ClaudeCode, (_, runIn) => SettingsWords.ClaudeCodeNote(runIn), SettingsWords.ClaudeCodeWords),
@@ -122,6 +136,10 @@ public sealed record AgentSurface(string Id, Words Name, string Source)
             Folders = m => [m.Under("CODEX_HOME", [".codex"])],
             Everywhere = [new(EntryShape.Toml, m => m.Under("CODEX_HOME", [".codex"], "config.toml"), s => s.CodexToml)],
             Project = [new(EntryShape.Toml, ".codex/config.toml", s => s.CodexToml)],
+            Rules =
+            [
+                new(RuleShape.Codex, m => m.Under("CODEX_HOME", [".codex"], "config.toml")), new(RuleShape.Codex, Project: ".codex/config.toml"),
+            ],
             Setups =
             [
                 new(Words.Verbatim("Codex"), s => s.Codex, (_, runIn) => SettingsWords.CodexNote(runIn), SettingsWords.CodexWords),
@@ -138,6 +156,11 @@ public sealed record AgentSurface(string Id, Words Name, string Source)
             Project = [new(EntryShape.McpServers, ".mcp.json", s => s.McpJson), new(EntryShape.McpServers, ".github/mcp.json")],
             Adds = s => ["mcp", "add", "--timeout", AgentSetup.CopilotTimeout.ToString(CultureInfo.InvariantCulture), Server, .. Serving(s)],
             Removes = Remove,
+            Rules =
+            [
+                new(RuleShape.Server, m => m.Under("COPILOT_HOME", [".copilot"], "mcp-config.json")),
+                new(RuleShape.Server, Project: ".mcp.json"), new(RuleShape.Server, Project: ".github/mcp.json"),
+            ],
             Setups =
             [
                 new(Words.Verbatim("GitHub Copilot"), s => s.Copilot, (_, _) => SettingsWords.CopilotNote, SettingsWords.CopilotWords),
@@ -147,9 +170,16 @@ public sealed record AgentSurface(string Id, Words Name, string Source)
         new("antigravity", Words.Verbatim("Antigravity"), "https://antigravity.google/docs/mcp")
         {
             Command = "agy",
+            InstalledIn = m => [m.System == AgentSystem.Windows ? m.Under("LOCALAPPDATA", ["AppData", "Local"], "agy", "bin") : m.InHome(".local", "bin")],
             Folders = m => [m.InHome(".gemini", "antigravity"), m.InHome(".gemini", "antigravity-cli"), m.InHome(".gemini", "antigravity-ide")],
             Everywhere = [new(EntryShape.McpServers, m => m.InHome(".gemini", "config", "mcp_config.json"), s => s.Antigravity)],
             Project = [new(EntryShape.McpServers, ".agents/mcp_config.json", s => s.Antigravity)],
+            Rules =
+            [
+                new(RuleShape.Server, m => m.InHome(".gemini", "config", "mcp_config.json")), new(RuleShape.Server, Project: ".agents/mcp_config.json"),
+                // The desktop app keeps its own where only it reads them.
+                new(RuleShape.Antigravity, m => m.InHome(".gemini", "antigravity-cli", "settings.json")),
+            ],
             Setups = [new(Words.Verbatim("Antigravity"), s => s.Antigravity, (_, _) => SettingsWords.AntigravityNote, SettingsWords.AntigravityWords)],
         },
         new("grok-build", Words.Verbatim("Grok Build"), "https://docs.grok.com/build/agents-window/mcp")
@@ -170,6 +200,10 @@ public sealed record AgentSurface(string Id, Words Name, string Source)
             Project = [new(EntryShape.Toml, ".grok/config.toml"), new(EntryShape.McpServers, ".cursor/mcp.json"), new(EntryShape.McpServers, ".mcp.json")],
             Adds = s => ["mcp", "add", Server, .. Serving(s)],
             Removes = Remove,
+            Rules =
+            [
+                new(RuleShape.Grok, m => m.Under("GROK_HOME", [".grok"], "config.toml")), new(RuleShape.Grok, Project: ".grok/config.toml"),
+            ],
             Setups =
             [
                 new(AgentWords.GrokBuildTerminal, s => s.GrokBuildTerminal, (_, runIn) => SettingsWords.GrokBuildTerminalNote(runIn), SettingsWords.GrokBuildTerminalWords),
@@ -178,6 +212,7 @@ public sealed record AgentSurface(string Id, Words Name, string Source)
         new("opencode", Words.Verbatim("OpenCode"), "https://opencode.ai/docs/config")
         {
             Command = "opencode",
+            InstalledIn = m => [m.InHome(".opencode", "bin")],
             SaysVersion = ["--version"],
             LaterFrom = 2,
             Folders = m => [m.InHome(".config", "opencode")],
@@ -190,6 +225,12 @@ public sealed record AgentSurface(string Id, Words Name, string Source)
             [
                 new(EntryShape.OpenCode, "opencode.json", s => s.OpenCode, s => s.OpenCode2), new(EntryShape.OpenCode, "opencode.jsonc", s => s.OpenCode, s => s.OpenCode2),
                 new(EntryShape.OpenCode, ".opencode/opencode.json"), new(EntryShape.OpenCode, ".opencode/opencode.jsonc"),
+            ],
+            Rules =
+            [
+                new(RuleShape.OpenCode, m => m.InHome(".config", "opencode", "opencode.json")), new(RuleShape.OpenCode, m => m.InHome(".config", "opencode", "opencode.jsonc")),
+                new(RuleShape.OpenCode, Project: "opencode.json"), new(RuleShape.OpenCode, Project: "opencode.jsonc"),
+                new(RuleShape.OpenCode, Project: ".opencode/opencode.json"), new(RuleShape.OpenCode, Project: ".opencode/opencode.jsonc"),
             ],
             Setups =
             [
@@ -205,6 +246,10 @@ public sealed record AgentSurface(string Id, Words Name, string Source)
             Project = [new(EntryShape.McpServers, ".pi/mcp.json")],
             Adds = s => ["mcp", "add", Server, "--exposure", "direct", .. Serving(s)],
             Removes = Remove,
+            Rules =
+            [
+                new(RuleShape.Server, m => m.Under("PI_CODING_AGENT_DIR", [".pi", "agent"], "mcp.json")), new(RuleShape.Server, Project: ".pi/mcp.json"),
+            ],
             Setups = [new(Words.Verbatim("Pi"), s => s.Pi, (_, runIn) => SettingsWords.PiNote(runIn), SettingsWords.PiWords)],
         },
         new("t3-code", Words.Verbatim("T3 Code"), "https://github.com/pingdotgg/t3code/blob/main/docs/user/tools.md")

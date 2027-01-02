@@ -257,6 +257,14 @@
     <value>Remove Snapshot</value>
     <comment>The menu item that removes a memory snapshot from the Memory tab's list.</comment>
   </data>
+  <data name="DeleteSnapshots" xml:space="preserve">
+    <value>{count, plural, one {Delete Snapshot} other {Delete # Snapshots}}</value>
+    <comment>The menu item of recordings chosen on the Snapshots page, which moves their files to the Trash.</comment>
+  </data>
+  <data name="SnapshotNotDeleted" xml:space="preserve">
+    <value>{name} was not deleted: {why}</value>
+    <comment>The status bar after Delete of a recording that could not go to the Trash: its file's name and why.</comment>
+  </data>
   <data name="FilterTypes" xml:space="preserve">
     <value>Filter types</value>
     <comment>The name of the Memory tab's filter over a snapshot's or a comparison's types.</comment>
@@ -365,6 +373,14 @@
     <value>{new} new, {dead} dead and {survived} survived objects from {older} to {newer}</value>
     <comment>Two memory snapshots compared: how many objects are new, dead and survived, from the older snapshot to the newer.</comment>
   </data>
+  <data name="ComparedByType" xml:space="preserve">
+    <value>Compared by type, from {older} to {newer}</value>
+    <comment>Over a comparison of two memory snapshots of a .NET Framework program, before a sentence of why its objects are not compared one by one. {older} and {newer} are snapshots, as "Snapshot #1".</comment>
+  </data>
+  <data name="MemorySnapshotTip" xml:space="preserve">
+    <value>Writes the program's memory to the disk, as much as it holds, reads it and deletes it. {held, select, moment {The program stands still for a moment.} other {The program stands still until it is written, seconds for a large one.}}</value>
+    <comment>Under the tip of Get Memory Snapshot. held is moment for a program on .NET Framework, of which a copy is written.</comment>
+  </data>
   <data name="ComparisonInexact" xml:space="preserve">
     <value>{inexact}: some objects may show as dead and new though they survived.</value>
     <comment>After a comparison's summary where objects could not be matched exactly: {inexact} says why.</comment>
@@ -392,6 +408,10 @@
   <data name="ProfilePlaceholder" xml:space="preserve">
     <value>The chosen configuration runs under the profiler; Get Snapshot shows where its time went</value>
     <comment>The Profiler window before anything is profiled.</comment>
+  </data>
+  <data name="RecordingHoldsNoMemory" xml:space="preserve">
+    <value>This recording holds no memory snapshot: one is taken while the program runs</value>
+    <comment>The Profiler window's Memory page once a run has ended with none taken, above a link to Profile.</comment>
   </data>
   <data name="ProfileOffer" xml:space="preserve">
     <value>Profile</value>
@@ -454,7 +474,7 @@
     <comment>The Profiler window's Snapshots tab with none kept.</comment>
   </data>
   <data name="SnapshotsKept" xml:space="preserve">
-    <value>{count, plural, one {{count, number} snapshot, the newest first, kept in {folder}. Past {kept, number}, the oldest go.} other {{count, number} snapshots, the newest first, kept in {folder}. Past {kept, number}, the oldest go.}}</value>
+    <value>{count, plural, one {{count, number} snapshot, the newest first, kept in {folder}. Past {kept, number}, the oldest go, those you named last.} other {{count, number} snapshots, the newest first, kept in {folder}. Past {kept, number}, the oldest go, those you named last.}}</value>
     <comment>The Profiler window's Snapshots tab: how many are kept and where.</comment>
   </data>
   <data name="StartingUnder" xml:space="preserve">
@@ -477,6 +497,138 @@
     <value>{snapshot}: {duration}, {threads, plural, one {{threads, number} thread} other {{threads, number} threads}}, {samples} samples{cut, select, cut {, its trace cut short} other {}}</value>
     <comment>The Profiler window's status over a snapshot of a whole run; {cut} is cut where its trace was cut short.</comment>
   </data>
+  <data name="LineColumn" xml:space="preserve">
+    <value>Line</value>
+    <comment>The title of the Hot Spots' column of a line of the person's own code: Program.cs:120.</comment>
+  </data>
+  <data name="TimeInLineColumn" xml:space="preserve">
+    <value>Time</value>
+    <comment>The title of the Hot Spots' column of a line's time, what it called of a library's counted to it; beside Time in all.</comment>
+  </data>
+  <data name="MyCodeOnly" xml:space="preserve">
+    <value>My Code Only</value>
+    <comment>The Hot Spots page's check box: lists the lines of the person's own code alone.</comment>
+  </data>
+  <data name="MyCodeOnlyTip" xml:space="preserve">
+    <value>Lists the lines of your own code, a library's time counted to the line that called it</value>
+    <comment>The tip of the check box My Code Only.</comment>
+  </data>
+  <data name="NameColumn" xml:space="preserve">
+    <value>Name</value>
+    <comment>The title of the Snapshots page's column of a recording's name: the person's own, else its program's.</comment>
+  </data>
+  <data name="LengthColumn" xml:space="preserve">
+    <value>Length</value>
+    <comment>The title of the Snapshots page's column of how long a recording ran.</comment>
+  </data>
+  <data name="BuildColumn" xml:space="preserve">
+    <value>Build</value>
+    <comment>The title of the Snapshots page's column of the build configuration a recording's program was built in (Debug).</comment>
+  </data>
+  <data name="NotOptimized" xml:space="preserve">
+    <value>Not optimized</value>
+    <comment>In the Snapshots page's Build column: a program built without the compiler's optimizations in a configuration not known by name.</comment>
+  </data>
+  <data name="Compare" xml:space="preserve">
+    <value>Compare</value>
+    <comment>The Snapshots page's button and menu item that compares the two recordings chosen.</comment>
+  </data>
+  <data name="CompareWithKept" xml:space="preserve">
+    <value>Compare With</value>
+    <comment>In a recording's menu on the Snapshots page, a submenu of the other recordings to compare it with.</comment>
+  </data>
+  <data name="OpenKept" xml:space="preserve">
+    <value>Open</value>
+    <comment>In a recording's menu on the Snapshots page: shows it.</comment>
+  </data>
+  <data name="RenameSnapshot" xml:space="preserve">
+    <value>Rename Snapshot</value>
+    <comment>The title of the box asking for a recording's new name.</comment>
+  </data>
+  <data name="PairChosen" xml:space="preserve">
+    <value>Before: {before}. After: {after}.</value>
+    <comment>The Snapshots page's line while two recordings are chosen to compare: the earlier and the later, each by its name and when it ran.</comment>
+  </data>
+  <data name="ComparisonTab" xml:space="preserve">
+    <value>Comparison</value>
+    <comment>The Profiler window's tab of two recordings compared.</comment>
+  </data>
+  <data name="BeforeColumn" xml:space="preserve">
+    <value>Before</value>
+    <comment>The title of a comparison's column of the earlier recording's own time or share of a method.</comment>
+  </data>
+  <data name="AfterColumn" xml:space="preserve">
+    <value>After</value>
+    <comment>The title of a comparison's column of the later recording's own time or share of a method.</comment>
+  </data>
+  <data name="ChangeColumn" xml:space="preserve">
+    <value>Change</value>
+    <comment>The title of a comparison's column of how much a method's time or share changed.</comment>
+  </data>
+  <data name="ChangePercentColumn" xml:space="preserve">
+    <value>Change %</value>
+    <comment>The title of a comparison's column of how much a method's time or share changed, in percent of what it was.</comment>
+  </data>
+  <data name="BeforeInAllColumn" xml:space="preserve">
+    <value>Before, all</value>
+    <comment>The title of a comparison's column of the earlier recording's time in a method with all it calls.</comment>
+  </data>
+  <data name="AfterInAllColumn" xml:space="preserve">
+    <value>After, all</value>
+    <comment>The title of a comparison's column of the later recording's time in a method with all it calls.</comment>
+  </data>
+  <data name="MethodNew" xml:space="preserve">
+    <value>new</value>
+    <comment>In a comparison's Change % column: the method was in the later recording alone.</comment>
+  </data>
+  <data name="MethodGone" xml:space="preserve">
+    <value>gone</value>
+    <comment>In a comparison's Change % column: the method was in the earlier recording alone.</comment>
+  </data>
+  <data name="SharePoints" xml:space="preserve">
+    <value>{points} pts</value>
+    <comment>In a comparison's narrow column: how much a method's share of its recording changed, in percentage points, abbreviated, as from 40% to 35% is 5 pts.</comment>
+  </data>
+  <data name="RestsOnFew" xml:space="preserve">
+    <value>fewer than {few, number} samples on one side, so its change may be chance</value>
+    <comment>Ends the tip of a comparison's row, after the method's name: why its percentage is grey.</comment>
+  </data>
+  <data name="RunsCompared" xml:space="preserve">
+    <value>Before: {before}, {beforeLength}. After: {after}, {afterLength}.{build, select, apart { They were built differently, which changes the times too.} other {}}{measure, select, part { Not both ran from start to end by themselves, so shares compare them better than times.} other {}}</value>
+    <comment>The line over two recordings compared: each by its name and build (Shop (Debug)) and how long it ran, which may end in an abbreviation's dot; {build} is apart where their builds differ, {measure} is part where either was stopped or attached to.</comment>
+  </data>
+  <data name="RunsComparedNamed" xml:space="preserve">
+    <value>Before: {before}. After: {after}</value>
+    <comment>What a screen reader calls the table of two recordings compared.</comment>
+  </data>
+  <data name="SnapshotsCompared" xml:space="preserve">
+    <value>Compared {before} with {after}</value>
+    <comment>The status once two recordings were compared.</comment>
+  </data>
+  <data name="NotCompared" xml:space="preserve">
+    <value>The snapshots could not be compared: {why}</value>
+    <comment>The status where a recording to compare could not be read.</comment>
+  </data>
+  <data name="RunBuiltAs" xml:space="preserve">
+    <value>{program} ({configuration})</value>
+    <comment>A profiled run in the Profiler window's status: the program, then the build configuration it was built in (Shop (Debug)).</comment>
+  </data>
+  <data name="RunNotOptimized" xml:space="preserve">
+    <value>{program} (not optimized)</value>
+    <comment>A profiled run in the Profiler window's status, its program built without the compiler's optimizations in a configuration not known by name.</comment>
+  </data>
+  <data name="ProfileRelease" xml:space="preserve">
+    <value>Profile the Release build</value>
+    <comment>The link beside a recording of a program built as Debug: profiles its Release build instead. Release is the build configuration's name.</comment>
+  </data>
+  <data name="ProfileReleaseTip" xml:space="preserve">
+    <value>Builds this configuration as Release for this one run, whose times are those the program takes once released</value>
+    <comment>The tip of the link Profile the Release build.</comment>
+  </data>
+  <data name="MeasuresBuild" xml:space="preserve">
+    <value>Measures {configuration}'s {build} build, which runs slower than Release</value>
+    <comment>A second line of the tip of the toolbar's Profile: the run configuration it profiles, and the build configuration that is built as (Debug), not optimized.</comment>
+  </data>
   <data name="StretchSummary" xml:space="preserve">
     <value>{snapshot}: {from} to {to} ms of {whole}, {samples} samples</value>
     <comment>The Profiler window's status over a stretch of a run's snapshot.</comment>
@@ -494,8 +646,8 @@
     <comment>How many garbage collections were of one generation, in the GC tab's summary.</comment>
   </data>
   <data name="EventPipeTraces" xml:space="preserve">
-    <value>EventPipe traces</value>
-    <comment>The kind of file Open Snapshot's panel offers (.nettrace).</comment>
+    <value>Snapshots</value>
+    <comment>The kinds of file Open Snapshot's panel offers (.nettrace, .heldtrace).</comment>
   </data>
   <data name="TakeIntoOutputAsked" xml:space="preserve">
     <value>{why}. Take it anyway?</value>
@@ -588,10 +740,6 @@
   <data name="EngineCalledCSharp" xml:space="preserve">
     <value>C# the engine called (sampled)</value>
     <comment>A kind of work in the Godot Frames page's table: the C# methods Godot called, as sampled.</comment>
-  </data>
-  <data name="ScriptsCallsIntoGodot" xml:space="preserve">
-    <value>Scripts' calls into Godot's API</value>
-    <comment>A kind of work in the Godot Frames page's table: the scripts' calls into the engine.</comment>
   </data>
   <data name="RenderingOnCpu" xml:space="preserve">
     <value>Rendering (CPU)</value>
@@ -725,10 +873,6 @@
     <value>Reason</value>
     <comment>The Profiler's GC page: the column of why each garbage collection ran, in the runtime's own words.</comment>
   </data>
-  <data name="ProgramColumn" xml:space="preserve">
-    <value>Program</value>
-    <comment>The Profiler's Snapshots page: the column naming the program each kept snapshot is of.</comment>
-  </data>
   <data name="AsyncSummary" xml:space="preserve">
     <value>{runs, plural, one {{runs, number} run} other {{runs, number} runs}} of {operations, plural, one {{operations, number} async operation} other {{operations, number} async operations}}, each timed from its first await to its end{unended, plural, =0 {} one {; {unended, number} had not ended when the trace did} other {; {unended, number} had not ended when the trace did}}{lost, plural, =0 {} one {; the runtime dropped {lost, number} event from the trace, so a run or an await may be missing} other {; the runtime dropped {lost, number} events from the trace, so runs or awaits may be missing}}. Choosing one marks its runs on the timeline; opening one shows what it awaited, in turn.</value>
     <comment>The line over the Profiler's Async page: how many runs of how many async operations (methods) the stretch shown holds, how many were still going as the trace ended, and how many events the runtime dropped (its buffers full).</comment>
@@ -745,6 +889,10 @@
     <value>{why, select, off {{setting} was off when this run began, so its async operations were not recorded} other {No async operations were recorded: the program awaited no task that had yet to finish, or its trace holds no task events}}</value>
     <comment>The Profiler's Async page where it lists nothing; {why} is off where the run began with the setting Profile async operations off, {setting} that setting's place in Settings: its page, then its label, as Settings names them.</comment>
   </data>
+  <data name="EventSourcesOff" xml:space="preserve">
+    <value>{what, select, async {No async operations were recorded} other {No Avalonia frames were recorded}}: the program's build turns .NET's event sources off, as PublishAot does.{how, select, attached { Profile starts the program with them on, which attaching to it cannot.} other { EventSourceSupport set to true in its project turns them on.}}</value>
+    <comment>The Profiler's Async page (what is async) or its Frames page (other) where it lists nothing, as the program's own build turned off what it would be told by; {how} is attached where the profiler was attached to a program already running, Profile being the command that starts one. PublishAot and EventSourceSupport are project properties.</comment>
+  </data>
   <data name="AwaitedUnnamedTask" xml:space="preserve">
     <value>A task the runtime names no operation of: I/O's, a lock's, a runtime-async method's</value>
     <comment>A row of the Profiler's Async page: what an async operation awaited, a task the runtime's events name nothing of.</comment>
@@ -753,8 +901,76 @@
     <value>{operation} (runs left out)</value>
     <comment>A row of the Profiler's Async page: what an async operation awaited, {operation} an async method as its code names it ("Shop.Orders.GetAsync"), whose runs the read left out where a long recording needed more memory than it had, timed by the awaits alone.</comment>
   </data>
+  <data name="MarkerColumn" xml:space="preserve">
+    <value>Marker</value>
+    <comment>The Unity Frames page's column naming Unity's categories of work, its profiler's markers under each, and the C# sampled. A marker is a named piece of work Unity's own profiler times.</comment>
+  </data>
+  <data name="RenderingLegend" xml:space="preserve">
+    <value>Rendering</value>
+    <comment>The Unity Frames page's legend: the part of a frame's bar spent on rendering.</comment>
+  </data>
+  <data name="WaitsAndEditorLegend" xml:space="preserve">
+    <value>Waits and the editor</value>
+    <comment>The Unity Frames page's legend: the rest of a frame's bar, its waits for the next frame and what the Unity Editor itself took, which the built game has none of.</comment>
+  </data>
+  <data name="RenderThread" xml:space="preserve">
+    <value>Render thread</value>
+    <comment>A row of the Unity Frames page's table: what Unity's render thread did in the frames, its markers under it.</comment>
+  </data>
+  <data name="JobThreads" xml:space="preserve">
+    <value>Job threads</value>
+    <comment>A row of the Unity Frames page's table: what the threads running Unity's jobs did in the frames, together, their markers under it.</comment>
+  </data>
+  <data name="FrameWaits" xml:space="preserve">
+    <value>Waiting</value>
+    <comment>A row of the Unity Frames page's table: the main thread's waits, for the next frame's time or for another thread, their markers under it.</comment>
+  </data>
+  <data name="EditorsOwn" xml:space="preserve">
+    <value>The Unity Editor's own, none of the game's</value>
+    <comment>A row of the Unity Frames page's table: the time in the frames the Unity Editor took for itself, which the built game does not have.</comment>
+  </data>
+  <data name="UnityFramesJoining" xml:space="preserve">
+    <value>Unity times each C# method it calls, with all that method calls. The C# rows marked sampled are Passenger's own samples in the same frames: they show what those methods called in turn, but a method that ends quickly is seldom caught, so they add up to less than Unity's times.</value>
+    <comment>The Unity Frames page's note under its summary on how Unity's own times and Passenger's samples differ. Said to AI agents too, in English.</comment>
+  </data>
+  <data name="NoUnityFrames" xml:space="preserve">
+    <value>No Unity frames in this run: Passenger's package in the project has Unity record them while its editor plays, and an editor started with -nographics records none</value>
+    <comment>The Unity Frames page of a run that recorded no frames. -nographics is a switch of the Unity Editor's command line.</comment>
+  </data>
+  <data name="UnityFrameSummary" xml:space="preserve">
+    <value>Frame {number} at {at} ms: {duration} ms; physics {physics} ms, C# {scripts} ms, rendering {rendering} ms, the rest of Unity {engine} ms.{timed, select, timed { The GPU took {gpu} ms.} other {}}</value>
+    <comment>The Unity Frames page's line over its table for the frame chosen: its times on Unity's main thread in milliseconds, written; {timed} is timed where Unity measured the GPU's time, {gpu}.</comment>
+  </data>
+  <data name="UnityFramesSummary" xml:space="preserve">
+    <value>{engine}, {frames, plural, one {{frames, number} frame} other {{frames, number} frames}}: {median} ms at the median, {longest} ms at the longest (frame {number}); physics {physics} ms, C# {scripts} ms, rendering {rendering} ms, the rest of Unity {rest} ms in all.{timed, select, timed { The GPU took {gpu} ms.} other {}} Choose a frame for its own.</value>
+    <comment>The Unity Frames page's line over its table: {engine} names the engine and its version (Unity 7000.0.0b2), then the frames' times on Unity's main thread in milliseconds, written; {timed} is timed where Unity measured the GPU's time, {gpu}.</comment>
+  </data>
+  <data name="TimelineFrame" xml:space="preserve">
+    <value>Frame {number}, {duration}, at {time}</value>
+    <comment>The Profiler timeline's tip over a game's frame: its number, how long it took (a while, 17 ms) and the moment under the pointer, a while from the run's start (1.2 s).</comment>
+  </data>
   <data name="AwaitedNoTask" xml:space="preserve">
     <value>No task: a ValueTask's own source (a socket's, a pipe's, a channel's) or another awaitable</value>
     <comment>A row of the Profiler's Async page: what an async operation awaited where the runtime told of no task, as a ValueTask a socket gives.</comment>
+  </data>
+  <data name="HeldToSample" xml:space="preserve">
+    <value>.NET Framework doesn't sample itself, so the program was held {share} of the time to look at its threads: its times are longer by that.{unwalked, plural, =0 {} one { {unwalked, number} stack couldn't be read and is left out.} other { {unwalked, number} stacks couldn't be read and are left out.}}</value>
+    <comment>Under the Profiler window's status over a snapshot of a program on .NET Framework; {share} is a percentage.</comment>
+  </data>
+  <data name="FrameworkTellsNone" xml:space="preserve">
+    <value>.NET Framework doesn't tell Passenger of its garbage collections, allocations and async operations</value>
+    <comment>Why the Profiler window's GC, Allocations and Async tabs are greyed over a snapshot of a program on .NET Framework.</comment>
+  </data>
+  <data name="TimelineSaidThreads" xml:space="preserve">
+    <value>Timeline of {duration}: {threads, plural, one {{threads, number} thread} other {{threads, number} threads}}</value>
+    <comment>What a screen reader hears the Profiler's timeline called over a program on .NET Framework, which tells of no garbage collections.</comment>
+  </data>
+  <data name="SelectedServiceGone" xml:space="preserve">
+    <value>The selected Aspire service {service} is no longer available to profile</value>
+    <comment>Why Attach Profiler has nothing to attach to: the service chosen in the Aspire window has ended; {service} is its name.</comment>
+  </data>
+  <data name="SeveralRun" xml:space="preserve">
+    <value>Several programs run ({names}): show the tab of the one to profile, then attach</value>
+    <comment>Why Attach Profiler has nothing to attach to: a run configuration runs several projects, each in a tab of the Run window or the terminal, and none of their tabs is shown; {names} lists them.</comment>
   </data>
 </root>

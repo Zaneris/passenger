@@ -20,6 +20,9 @@ public sealed partial record Problem(ProblemSeverity Severity, string Message, s
     /// its file): it is gone to at the file's start.</summary>
     public bool Unplaced { get; init; }
 
+    /// <summary>Whether Show Fixes at its place offers one, of a tab whose problems have none of their own.</summary>
+    public bool Fixable { get; init; }
+
     /// <summary>The page the message points to for more (a vulnerable package's advisory), which Problems links.</summary>
     public Uri? Link { get; init; }
 
@@ -37,6 +40,9 @@ public sealed partial record Problem(ProblemSeverity Severity, string Message, s
 
     /// <summary>What it says in the person's language, as Problems shows it.</summary>
     public string Shown => Worded?.Shown ?? Message;
+
+    /// <summary>What a copy of it takes: a tool's own words whole, where it is shown with them shorter; Passenger's as shown.</summary>
+    public string Copied => Worded is { IsVerbatim: true } ? Message : Shown;
 
     /// <summary>Whether another problem is this one, wherever in its file each is.</summary>
     public bool SaysWhat(Problem other) => ReferenceEquals(this, other)
@@ -79,6 +85,9 @@ public enum BuildStatus
 /// whatever the Problems and Build windows show by the time a caller reads them.</summary>
 public sealed record BuildOutcome(BuildStatus Status, Words Message)
 {
+    /// <summary>What a publish said as it began that nobody could be asked about, for an agent's answer (<see cref="PublishRequest.Told"/>).</summary>
+    public IReadOnlyList<Words> Told { get; init; } = [];
+
     public bool Succeeded => Status == BuildStatus.Succeeded;
 
     /// <summary>The errors and warnings the build reported, each once, as Problems lists them.</summary>
@@ -115,6 +124,55 @@ public enum BuildCause
 
     /// <summary>A test run's, which opens no Build window whatever the settings say.</summary>
     Tests,
+
+    /// <summary>A solution's first, begun as New Solution made it: nobody asked for it, so it opens no Build window either.</summary>
+    NewSolution,
+}
+
+/// <summary>A build's lines read one after another into its problems, each once it is whole: MSBuild writes every line of a
+/// message as a line of its own (<see cref="BuildOutput.Next"/>), and one that begins with empty ones begins at its first
+/// words here, as every list of problems shows it.</summary>
+public sealed class ProblemReader
+{
+    /// <summary>Each file the lines named, made canonical once.</summary>
+    private readonly Dictionary<string, string> canonical = new(StringComparer.Ordinal);
+
+    /// <summary>The problem the lines read so far may go on with.</summary>
+    private Problem? reading;
+
+    /// <summary>Reads a line; the problem the lines before it named, where this one shows it whole.</summary>
+    public Problem? Read(string line)
+    {
+        (Problem? next, bool continued) = BuildOutput.Next(reading, line, canonical);
+        Problem? whole = continued ? null : End();
+        reading = next;
+        return whole;
+    }
+
+    /// <summary>The problem the last lines named, no more of it to come, or null.</summary>
+    public Problem? End()
+    {
+        Problem? whole = reading is { } read ? read with { Message = read.Message.Trim() } : null;
+        reading = null;
+        return whole;
+    }
+
+    /// <summary>Every problem lines name, in their order.</summary>
+    public static IEnumerable<Problem> All(IEnumerable<string> lines)
+    {
+        ProblemReader reader = new();
+        foreach (string line in lines)
+        {
+            if (reader.Read(line) is { } problem)
+            {
+                yield return problem;
+            }
+        }
+        if (reader.End() is { } last)
+        {
+            yield return last;
+        }
+    }
 }
 
 /// <summary>Reads MSBuild's error and warning lines ("File.cs(12,5): error CS0103: ... [Project.csproj]")
@@ -278,7 +336,7 @@ public static partial class BuildOutput
         {
             if (canonical is null)
             {
-                path = Canonical(path);
+                path = FoundPaths.Canonical(path);
             }
             else if (canonical.TryGetValue(path, out string? known))
             {
@@ -286,7 +344,7 @@ public static partial class BuildOutput
             }
             else
             {
-                path = canonical[path] = Canonical(path);
+                path = canonical[path] = FoundPaths.Canonical(path);
             }
         }
         int lineNumber = int.TryParse(match.Groups["line"].Value, out int l) ? l - 1 : 0;
@@ -299,10 +357,6 @@ public static partial class BuildOutput
             Framework = framework,
         };
     }
-
-    /// <summary>A problem's file as the file system names it; a share's or a device's (as a #line directive may name one)
-    /// as written, never asked.</summary>
-    private static string Canonical(string path) => FoundPaths.Askable(path) ? PathNames.Canonical(path) : path;
 
     /// <summary>The project a problem's line names after it, and the framework of the inner build of a multi-targeted one,
     /// as MSBuild writes it (<c>/src/App/App.csproj::TargetFramework=net9.0</c>); no framework for a build of one.</summary>
@@ -322,7 +376,7 @@ public static partial class BuildOutput
         {
             return null;
         }
-        return problem.Path is { } path && path.StartsWith('/') && paths.ToHost(path) is { } host ? problem with { Path = Canonical(host) } : problem;
+        return problem.Path is { } path && path.StartsWith('/') && paths.ToHost(path) is { } host ? problem with { Path = FoundPaths.Canonical(host) } : problem;
     }
 
     [GeneratedRegex(@"^#\d+\s+\d+(?:\.\d+)?\s+")]
@@ -334,6 +388,11 @@ public static partial class BuildOutput
         !line.ContainsAny(Severities) ? null
         : Matched(line.ToString()) is not { } match ? null
         : match.Groups["severity"].Value == "error" ? ProblemSeverity.Error : ProblemSeverity.Warning;
+
+    /// <summary>Whether a console's line names an error and says something of it, as the first line of a message that begins with
+    /// empty ones does not.</summary>
+    public static bool SaysError(ReadOnlySpan<char> line) =>
+        line.ContainsAny(Severities) && Matched(line.ToString()) is { } match && match.Groups["severity"].Value == "error" && !string.IsNullOrWhiteSpace(match.Groups["message"].Value);
 
     /// <summary>Whether a line's origin is a file: one with a place in it, a folder or an extension. A tool's origin
     /// ("CSC", "EXEC", "MSBUILD") is none, its problem the project's.</summary>
@@ -362,12 +421,13 @@ public static partial class BuildOutput
     private static partial Regex RepeatedPlace();
 
     /// <summary>The problem before with this line's text added, when the line goes on with its message: MSBuild writes
-    /// each further line of one (an XAML compiler's stack trace, NuGet's dependency chains) with the same place, code
-    /// and project, its text indented past the code. Null when the line (its match, and the problem it names) is a
-    /// problem of its own.</summary>
+    /// each further line of one with the same place, code and project, its text indented past the code (an XAML compiler's
+    /// stack trace, NuGet's dependency chains), or whatever it is once the message has an empty line (Aspire's ASPIRE009,
+    /// which begins with four): two problems of one code may stand one after the other (NuGet's of two packages), but
+    /// neither with an empty line. Null when the line is a problem of its own.</summary>
     private static Problem? Continued(Problem before, Match match, Problem more)
     {
-        if (more with { Message = before.Message, Link = before.Link } != before || (match.Groups["gap"].Length < 2 && more.Message.Length > 0))
+        if (more with { Message = before.Message, Link = before.Link } != before || (match.Groups["gap"].Length < 2 && more.Message.Length > 0 && !HasEmptyLine(before.Message)))
         {
             return null;
         }
@@ -376,9 +436,13 @@ public static partial class BuildOutput
         return before with { Message = message, Link = Problem.LinkIn(message) };
     }
 
+    /// <summary>Whether a message read so far has a line with nothing on it, its first where it is empty.</summary>
+    private static bool HasEmptyLine(string message) => message.Length == 0 || message[0] == '\n' || message[^1] == '\n' || message.Contains("\n\n", StringComparison.Ordinal);
+
     /// <summary>The location is the parenthesis just before ": error", so the path may hold parentheses of its own
     /// ("Shop (copy)", "C:\Program Files (x86)"); MSBuild's subcategory may stand before the category (Avalonia's XAML
-    /// compiler's "Avalonia error AVLN2000").</summary>
-    [GeneratedRegex(@"^\s*(?<file>.*?)(?:\((?<line>\d+)(?:,(?<column>\d+))?(?:[-,]\d+)*\))?\s*:\s*(?:[A-Za-z][\w.]*\s+)?(?<severity>error|warning)\s+(?<code>[A-Za-z]+\d+)\s*:(?<gap>\s*)(?<message>.*?)(?:\s+\[(?<project>[^\]]+)\])?\s*$")]
+    /// compiler's "Avalonia error AVLN2000"). A line of a message with nothing on it has its project after the
+    /// code. An error may have no code (a task's own failure, NuGet's): then the project after it is what tells it from prose.</summary>
+    [GeneratedRegex(@"^\s*(?<file>.*?)(?:\((?<line>\d+)(?:,(?<column>\d+))?(?:[-,]\d+)*\))?\s*:\s*(?:[A-Za-z][\w.]*\s+)?(?<severity>error|warning)(?:\s+(?<code>[A-Za-z]+\d+))?\s*:(?<gap>\s*)(?<message>(?!\[[^\]]*[\\/.][^\]]*\]\s*$).*?)(?(code)(?:\s+\[(?<project>[^\]]+)\])?|\s+\[(?<project>[^\]]*[\\/.][^\]]*)\])\s*$")]
     private static partial Regex Diagnostic();
 }

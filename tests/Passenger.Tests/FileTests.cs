@@ -237,7 +237,7 @@ public sealed partial class FileTests : IDisposable
             Assert.Contains("data.bin is a binary file, shown as its bytes' text", asked.Exception!.InnerException!.Message, StringComparison.Ordinal);
         }
         Task<string> replacing = agent.ReplaceInFiles("key", "lock");
-        Assert.DoesNotContain("data.bin", Ui.Await(replacing, "replace_in_files' answer"), StringComparison.Ordinal);
+        Assert.DoesNotContain("data.bin", Ui.Await(replacing, "code_edit' answer"), StringComparison.Ordinal);
         Assert.Equal("lock\n", File.ReadAllText(Path.Combine(folder, "notes.txt")));
         Assert.True(bytes.AsSpan().SequenceEqual(File.ReadAllBytes(path)), "Replace in Files wrote over a binary file's bytes");
         Assert.False(window.EditorArea.Active.IsModified, "Replace in Files changed a binary file's tab");
@@ -688,7 +688,7 @@ public sealed partial class FileTests : IDisposable
         Assert.True(window.EditorArea.Active!.IsModified, "The read-only file's changes were taken for saved");
 
         Task<string> saving = new Passenger.App.Mcp.PassengerTools(window).SaveAll();
-        Ui.WaitFor(() => saving.IsCompleted, "save_all's answer");
+        Ui.WaitFor(() => saving.IsCompleted, "code_save_all's answer");
         Assert.Equal("Saved 0 of 1 files; not saved: Locked.cs (read-only)", Assert.IsType<ModelContextProtocol.McpException>(saving.Exception?.InnerException).Message);
         Assert.Equal("class Locked { }\n", File.ReadAllText(path));
 

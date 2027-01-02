@@ -1,0 +1,30 @@
+sizable: where = window 200,200,500,400, client {X=208,Y=208,Width=284,Height=184}
+sizable: from the left = behind behind behind behind behind behind behind behind a line over it form form form
+sizable: from the top = behind a line over it F3F3F3 F3F3F3 F3F3F3 F3F3F3 F3F3F3 F3F3F3 F3F3F3 form form form
+sizable: from the right = behind behind behind behind behind behind behind behind a line over it form form form
+sizable: from the foot = behind behind behind behind behind behind behind behind a line over it form form form
+fixed: where = window 200,200,500,400, client {X=201,Y=201,Width=298,Height=198}
+fixed: from the left = behind 646464 form form form form form form form form form form
+fixed: from the top = behind 646464 form form form form form form form form form form
+fixed: from the right = behind 646464 form form form form form form form form form form
+fixed: from the foot = behind 646464 form form form form form form form form form form
+a dialog's: where = window 200,200,500,400, client {X=203,Y=203,Width=294,Height=194}
+a dialog's: from the left = behind E3E3E3 FFFFFF F0F0F0 form form form form form form form form
+a dialog's: from the top = behind E3E3E3 FFFFFF F0F0F0 form form form form form form form form
+a dialog's: from the right = behind 696969 A0A0A0 F0F0F0 form form form form form form form form
+a dialog's: from the foot = behind 696969 A0A0A0 F0F0F0 form form form form form form form form
+a tool's: where = window 200,200,500,400, client {X=208,Y=208,Width=284,Height=184}
+a tool's: from the left = behind behind behind behind behind behind behind behind a line over it form form form
+a tool's: from the top = behind a line over it F3F3F3 F3F3F3 F3F3F3 F3F3F3 F3F3F3 F3F3F3 F3F3F3 form form form
+a tool's: from the right = behind behind behind behind behind behind behind behind a line over it form form form
+a tool's: from the foot = behind behind behind behind behind behind behind behind a line over it form form form
+with its border taken: where = window 200,200,500,400, client {X=200,Y=200,Width=300,Height=200}
+with its border taken: from the left = behind form form form form form form form form form form form
+with its border taken: from the top = behind form form form form form form form form form form form
+with its border taken: from the right = behind form form form form form form form form form form form
+with its border taken: from the foot = behind form form form form form form form form form form form
+none: where = window 200,200,500,400, client {X=200,Y=200,Width=300,Height=200}
+none: from the left = behind form form form form form form form form form form form
+none: from the top = behind form form form form form form form form form form form
+none: from the right = behind form form form form form form form form form form form
+none: from the foot = behind form form form form form form form form form form form

@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform;
+using Passenger.App.AtSpi;
 using Passenger.Core;
 using Passenger.Editor;
 
@@ -49,6 +50,10 @@ public abstract partial class IdeWindow : Window
         FollowLanguage(this, EventArgs.Empty);
         UiLanguage.Changed += FollowLanguage;
         Closed += (_, _) => UiLanguage.Changed -= FollowLanguage;
+        if (OperatingSystem.IsLinux())
+        {
+            AccessibilityBus.Follow(this);
+        }
         // Its template applied before the platform takes its size, so the display scale its content takes grows that first.
         AddHandler(WindowOpenedEvent, (_, _) =>
         {

@@ -2,9 +2,20 @@
   <!-- The folder's projects with no UI: the solution and project models, their files changed as text (SolutionEdits,
        ProjectEdits), the project host that evaluates them, and the folder's walk. No Avalonia, so the boundary is the
        project's own. -->
+  <Import Project="../Passenger.FormsPack.props" />
+  <Import Project="../Passenger.AotLinker/Version.props" />
+
   <PropertyGroup>
     <RootNamespace>Passenger.Workspace</RootNamespace>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The package that links native AOT apps on Windows (AotLinkerPackage). -->
+    <AssemblyMetadata Include="AotLinkerVersion" Value="$(AotLinkerVersion)" />
+    <!-- The package that has a Windows Forms app run off Windows, and the .NETs it serves, as its FormsPackage.csproj gathers them (WinForms/FormsPackage). -->
+    <AssemblyMetadata Include="FormsPackageVersion" Value="$(FormsPackageVersion)" />
+    <AssemblyMetadata Include="FormsPackageDotnets" Value="10.0 $(BundledNETCoreAppTargetFrameworkVersion)" />
+  </ItemGroup>
 
   <ItemGroup>
     <!-- What the app's part of the folder and nuget.config's editing read as they did inside one assembly (JsonText's
@@ -13,12 +24,16 @@
     <InternalsVisibleTo Include="Passenger.Packages" />
     <!-- How a program's includes match its files, unit tested in folders that tell letter case apart and that ignore it. -->
     <InternalsVisibleTo Include="Passenger.UnitTests" />
+    <!-- The most time and memory a T4 template may take, which a test gives less of. -->
+    <InternalsVisibleTo Include="Passenger.Tests" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- Godot's shading language as its sources say it, written by just godot-shader-types (GodotShaderTable). -->
     <EmbeddedResource Include="GodotShaderTypes.json" LogicalName="Passenger.Workspace.GodotShaderTypes.json" />
     <EmbeddedResource Include="GDScript/GodotRenames.json" LogicalName="Passenger.Workspace.GodotRenames.json" />
+    <!-- Where .NET Framework's types are in each modern .NET, written by just framework-types (ModernTypes). -->
+    <EmbeddedResource Include="Conversion/NetFrameworkTypes.*.txt" LogicalName="Passenger.Workspace.%(Filename)%(Extension)" />
     <!-- Godot's default theme as its sources say it, written by just godot-theme (GodotThemeTable). -->
     <EmbeddedResource Include="GodotDefaultTheme.json" LogicalName="Passenger.Workspace.GodotDefaultTheme.json" />
   </ItemGroup>
@@ -27,6 +42,8 @@
     <!-- A .feature file read and its steps matched (Gherkin/). -->
     <PackageReference Include="Gherkin" />
     <PackageReference Include="Cucumber.CucumberExpressions" />
+    <!-- Texts, types and names written as C# and Visual Basic write them, in the code a custom tool makes (CustomTools/). -->
+    <PackageReference Include="System.CodeDom" />
   </ItemGroup>
 
   <ItemGroup>
@@ -34,9 +51,11 @@
     <ProjectReference Include="../Passenger.Text/Passenger.Text.csproj" />
     <!-- The host's messages, one definition for both ends. -->
     <Compile Include="../Passenger.Host/Protocol.cs" Link="HostProtocol.cs" />
+    <Compile Include="../Passenger.Host/ClassicPackages.cs" Link="HostClassicPackages.cs" />
     <Compile Include="../Passenger.Host/Stamps.cs" Link="HostStamps.cs" />
     <Compile Include="../Passenger.Host/RestoredPackages.cs" Link="HostRestoredPackages.cs" />
     <Compile Include="../Passenger.Host/ProgramFiles.cs" Link="HostProgramFiles.cs" />
+    <Compile Include="../Passenger.Host/RoslynProjectInfo.cs" Link="HostRoslynProjectInfo.cs" />
     <Compile Include="../Passenger.Host/AspireHosts.cs" Link="HostAspireHosts.cs" />
   </ItemGroup>
 </Project>

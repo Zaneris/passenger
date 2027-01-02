@@ -65,6 +65,8 @@ ICONS = [
     ("SolutionFolder", "Folder", "20_filled"),
     ("SolutionFolderOpen", "Folder Open", "20_filled"),
     ("Package", "Box Multiple", "20_regular"),
+    # The Unity Packages window's stripe button: a Unity project's packages, drawn apart from NuGet's boxes.
+    ("UnityPackages", "Cube", "20_regular"),
     ("Reference", "Link", "20_regular"),
     ("Error", "Error Circle", "20_regular"),
     ("Info", "Info", "20_regular"),
@@ -105,10 +107,14 @@ ICONS = [
     ("ExpandAll", "Arrow Expand All", "20_regular"),
     ("CollapseAll", "Arrow Collapse All", "20_regular"),
     ("GroupBy", "Group List", "20_regular"),
+    # Its Continuous Testing: the affected tests run again after each change.
+    ("ContinuousTesting", "Arrow Repeat All", "20_regular"),
     ("Pin", "Pin", "16_regular"),
     # The merge window's Apply All Non-Conflicting Changes (arrows meeting in the result) and Resolve Simple Conflicts.
     ("ApplyNonConflicts", "Arrow Minimize Vertical", "20_regular"),
     ("Wand", "Wand", "20_regular"),
+    # An intercepted call's inlay hint: a path routed elsewhere, as the call goes to the method written in its place.
+    ("Intercepted", "Arrow Routing", "20_regular"),
     # Local History's tool window and its labels.
     ("History", "History", "20_regular"),
     ("Label", "Tag", "16_regular"),
@@ -211,6 +217,8 @@ ICONS = [
     ("AvaloniaApp", "Desktop", "20_regular"),
     ("WpfApp", "Window", "20_regular"),
     ("FormsApp", "Form", "20_regular"),
+    # The order the Tab key goes through a form's controls, on its design's bar.
+    ("TabOrder", "Text Number List LTR", "20_regular"),
     ("DesktopApp", "Window Apps", "20_regular"),
     ("ClassLibrary", "Library", "20_regular"),
     ("SharedProject", "Folder Link", "20_regular"),
@@ -241,6 +249,8 @@ CODICONS = [
     ("Preview", "open-preview"),
     # Find's In Selection, the find bar's option looking only inside the stretch it was turned on over.
     ("Selection", "list-selection"),
+    # A Blazor Web App's client, whose code runs in the browser: a page in one, beside its server's globe.
+    ("BlazorClient", "browser"),
 ]
 
 

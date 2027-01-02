@@ -1,4 +1,6 @@
 using System.Text;
+using Avalonia;
+using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Passenger.App.CSharp;
 using Passenger.App.Editors;
@@ -24,11 +26,29 @@ public partial class MainWindow
         AddExplorerActions();
         AddConfiguration();
         Explorer.Dropped += (_, dropped) => IdeErrors.Observe(DropAsync(dropped));
+        Explorer.Outside = (items, at) => OutsideZone(FilesOf(items), at);
+        Explorer.DroppedOutside += (_, dropped) =>
+        {
+            if (OutsideZone(FilesOf(dropped.Items), dropped.At) is not null && Under(dropped.At) is ({ } window, var at))
+            {
+                Editors.Front(window, at, raise: true);
+                TakeFiles(window.InputHitTest(at) as Visual, FilesOf(dropped.Items));
+            }
+        };
         Explorer.NestingAsked += (_, _) => IdeErrors.Observe(AskNestingAsync());
         Editors.Moved += (_, move) => OnFileMoved(move);
         // The watcher that saw the move reads the Explorer, the index and Git again itself.
         Editors.Followed += (_, move) => session.Followed(move);
         Editors.Commands.LetGo = (folders, redo) => LetGoForCommandAsync(folders, redo);
+        Editors.Commands.KeepsBytes = (BytesAside, LandedPart);
+    }
+
+    /// <summary>A folder under the window's state for the bytes a command keeps of files that hold no text, what earlier processes left there deleted.</summary>
+    private string BytesAside()
+    {
+        string state = StateFolder;
+        IdeErrors.Observe(BackgroundWork.Run(() => MadeFolders.Sweep(state)));
+        return MadeFolders.Aside(state, "bytes");
     }
 
     /// <summary>File Nesting, over the window: its "Show files with the same names as nested" is the setting every
@@ -73,11 +93,11 @@ public partial class MainWindow
     public static IReadOnlyList<string> TypeKinds => Templates.OwnTemplates.TypeKinds;
 
     /// <summary>Add, Class/Interface: a name, and the kind of type chosen under it with Up and Down, the C# types alone
-    /// whatever the project (a form or a window comes from Add's New, with the files made beside it).</summary>
+    /// whatever the project (a form or a window comes from the top of Add, with the files made beside it).</summary>
     private void AskType(string into)
     {
         Vcs.NamePopup? popup = null;
-        popup = new Vcs.NamePopup(WindowWords.NewClassTitle, string.Empty, name => Task.FromResult(CreateType(into, name, popup?.Kind ?? TypeKinds[0])),
+        popup = new Vcs.NamePopup(WindowWords.NewClassTitle(Path.GetFileName(into)), string.Empty, name => Task.FromResult(CreateType(into, name, popup?.Kind ?? TypeKinds[0])),
             [.. Templates.OwnTemplates.Types.Select(t => (t.Name, t.Titled, TypeBadge(t.Name)))]);
         popups.Show(popup, _ => { });
     }
@@ -86,34 +106,46 @@ public partial class MainWindow
     private static Avalonia.Controls.Control TypeBadge(string kind)
     {
         (string letter, string brush) = Navigation.SymbolPopup.Badge(kind switch { "Interface" => Lsp.SymbolKind.Interface, "Struct" => Lsp.SymbolKind.Struct, "Enum" => Lsp.SymbolKind.Enum, _ => Lsp.SymbolKind.Class });
-        return Navigation.SymbolPopup.KindBadge(kind == "Record" ? "R" : letter, brush);
+        return Navigation.SymbolPopup.KindBadge(letter, brush);
     }
 
     /// <summary>Makes a file in a folder (folders in its name made too) and opens it; null when it worked, else why not. One
     /// made in a project that names its files is given its item, a shared project's in its items file, and one made in a
-    /// folder its project keeps empty takes the folder's item out, each with the file one command Undo takes back whole.</summary>
-    public Words? CreateFile(string into, string name, string text)
+    /// folder its project keeps empty takes the folder's item out (<see cref="KeepFolders"/>), and a Unity script's .meta
+    /// (<paramref name="meta"/>) is made beside it, all with the file one command Undo takes back whole. The caret stands at
+    /// <paramref name="caret"/> in it, its start where none is given.</summary>
+    public Words? CreateFile(string into, string name, string text, string? meta = null, TextPosition? caret = null)
     {
         if (WhyNotMade(into, name, out string path) is { } problem)
         {
             return problem;
         }
-        using CommandHistory.Recording? recording = InShared([path]) || NeedsItems([path]) || KeepsFolders([], [path], [])
-            ? Editors.Commands.Record(WindowWords.NewFileCommand(Path.GetFileName(path))) : null;
-        recording?.Made(path);
+        string[] made = meta is null ? [path] : [path, path + UnityMeta];
+        using CommandHistory.Recording recording = Editors.Commands.Record(WindowWords.NewFileCommand(Path.GetFileName(path)));
+        foreach (string each in made)
+        {
+            recording.Made(each);
+        }
         Words? unshared = null;
         try
         {
-            Following([path], () =>
+            Following(made, () =>
             {
                 FileText.SaveNew(path, text);
+                if (meta is not null)
+                {
+                    FileText.SaveNew(path + UnityMeta, meta);
+                }
                 string made = PathNames.Canonical(path);
-                unshared = recording is null ? null : IntoProjects([made], recording) ?? KeepFolders([], [made], [], recording);
+                unshared = IntoProjects([made], recording) ?? KeepFolders([], [made], [], recording);
             });
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            recording?.Unwritten(path);
+            foreach (string each in made)
+            {
+                recording.Unwritten(each);
+            }
             return NotMade(name, error);
         }
         if (unshared is not null)
@@ -121,8 +153,21 @@ public partial class MainWindow
             status.Text = unshared;
         }
         OpenFile(path);
+        if (caret is { } at)
+        {
+            PlaceCaretIn(PathNames.Canonical(path), at);
+        }
         Explorer.Reveal(PathNames.Canonical(path));
         return null;
+    }
+
+    /// <summary>The caret of a file just made and opened put where what is typed next goes, where the file came to be shown.</summary>
+    private void PlaceCaretIn(string path, TextPosition at)
+    {
+        if (Editors.Active?.FilePath == path)
+        {
+            Editors.GoTo(at);
+        }
     }
 
     /// <summary>Makes a folder in a folder (folders in its name made too); null when it worked, else why not. One made in a
@@ -141,7 +186,7 @@ public partial class MainWindow
             first = above;
         }
         // Its stamps are read off the window's thread, so of the open files it takes only what it writes.
-        using CommandHistory.Recording? recording = KeepsFolders([path], [path], []) ? Editors.Commands.RecordWrites(WindowWords.NewFolderCommand(name)) : null;
+        using CommandHistory.Recording recording = Editors.Commands.RecordWrites(WindowWords.NewFolderCommand(name));
         Words? unkept = null;
         try
         {
@@ -149,17 +194,14 @@ public partial class MainWindow
             {
                 Directory.CreateDirectory(path);
                 string made = PathNames.Canonical(path);
-                unkept = recording is null ? null : KeepFolders([made], [made], [], recording);
+                unkept = KeepFolders([made], [made], [], recording);
             });
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             return NotMade(name, error);
         }
-        if (recording is not null)
-        {
-            recording.Also(await MadeFolderAsync(PathNames.Canonical(first)));
-        }
+        recording.Also(await MadeFolderAsync(PathNames.Canonical(first)));
         if (unkept is not null)
         {
             status.Text = unkept;
@@ -170,7 +212,7 @@ public partial class MainWindow
 
     /// <summary>Why a file or folder could not be made (its folder read-only or denied to this user, a path too long, a
     /// full disk), as the popup that asked for its name says it.</summary>
-    private static Words NotMade(string name, Exception error) =>
+    internal static Words NotMade(string name, Exception error) =>
         error is UnauthorizedAccessException ? WindowWords.NotMadeDenied(name) : WindowWords.NotMade(name, RefusedException.Of(error));
 
     /// <summary>New Class: a file of its name holding a class in the namespace its folder gives (the project's name,
@@ -184,9 +226,10 @@ public partial class MainWindow
 
     /// <summary>The file of one of Passenger's own templates that makes no other beside it (Class/Interface's types, Add's
     /// New of a type or a text file; one with files beside it is made whole by New Item's way, <see cref="CreateOwnFilesAsync"/>):
-    /// of the name given, its extension added where it was not written, made from the template with the namespace its folder
-    /// gives, a type's name a C# name. Folders before the name ("Shapes/Circle") are made and the file goes in them.</summary>
-    private Words? CreateOwn(string into, string name, Templates.OwnTemplate own)
+    /// its extension added where it was not written, a type's name a C# name, in the folder its template puts it in
+    /// (<see cref="Templates.OwnTemplate.PlacedIn"/>), or in those named before it ("Shapes/Circle"), made too, the status bar
+    /// saying where that leaves a Unity editor script out of an Editor folder.</summary>
+    public Words? CreateOwn(string into, string name, Templates.OwnTemplate own)
     {
         string[] parts = name.Trim().Split('/', '\\');
         string bare = own.Bare(parts[^1]);
@@ -202,9 +245,22 @@ public partial class MainWindow
         {
             return problem;
         }
+        bool named = parts[..^1].Any(p => p.Length > 0);
         into = Path.Combine([into, .. parts[..^1].Where(p => p.Length > 0)]);
-        return CreateFile(into, bare + own.Extension, own.Text(bare, OwnStyleFor(into)));
+        // A script for Unity's editor alone goes in an Editor folder, but where the person named a place of their own.
+        bool apart = named && !PathNames.Same(own.PlacedIn(into), into);
+        into = named ? into : own.PlacedIn(into);
+        (string path, string text) = own.Files(into, bare, OwnStyleFor(into))[0];
+        Words? refused = CreateFile(into, bare + own.Extension, text, own.Companions(path) is [(_, { } meta)] ? meta : null, own.CaretIn(text));
+        if (refused is null && apart)
+        {
+            status.Text = WindowWords.EditorScriptOutsideEditor(name: bare + own.Extension, folder: UnityScripts.EditorFolder);
+        }
+        return refused;
     }
+
+    /// <summary>The ending of the companion Unity keeps beside each of its assets.</summary>
+    private const string UnityMeta = ".meta";
 
     /// <summary>The namespace a folder's code takes: its project's evaluated RootNamespace (until it is evaluated, its
     /// name, "Shop.App"), a shared project's as its items file names it, then the folders below, each name a C#
@@ -277,8 +333,8 @@ public partial class MainWindow
     /// <summary>Renames a file and, when asked, the type it is named after: the language server renames the type
     /// everywhere it is used, from its declaration (a markup file's in its code-behind, a Razor component's with none
     /// where the server takes its class, <see cref="TypeRename.ComponentAsync"/>), then the file and any other named after
-    /// the type (Foo.Designer.cs, a code-behind) take its name, the markup its class is made with following
-    /// (<see cref="TypeRename.MarkupAsync"/>), all one command for Undo. Null once renamed, else why not.</summary>
+    /// the type (Foo.Designer.cs, a code-behind) take its name, its class's markup (<see cref="TypeRename.MarkupAsync"/>)
+    /// and the XAML naming it following, all one command for Undo. Null once renamed, else why not.</summary>
     public async Task<Words?> RenameWithTypeAsync(string path, string name, TypeRename.FileType type, bool renameType)
     {
         string renamed = TypeRename.Stem(name);
@@ -310,8 +366,6 @@ public partial class MainWindow
             return csharp?.Unready(WindowWords.RenamingTheType) ?? WindowWords.RenamingTypeNeedsServer;
         }
         OpenDocument? open = Editors.Find(type.Declaring);
-        // A file not open is shown to the server for the question alone, never opened in a tab.
-        Lsp.LspDocument? shown = null;
         Anchor? at = null;
         Asked? asked = null;
         BackgroundWork.Begin();
@@ -331,17 +385,17 @@ public partial class MainWindow
             TypeRename.Named? named = null;
             TypeRename.Markup markup = new([], null);
             // Asked again once the server has read a file not open written a moment before (by Undo, another change).
-            (Words? refused, System.Text.Json.JsonElement made) = await assist.PatientlyAsync(AppActions.Rename, async patience =>
+            ((Words? refused, System.Text.Json.JsonElement made), Words? unread) = await assist.PatientlyAsync(AppActions.Rename, async patience =>
             {
-                Lsp.LspDocument? document = component is not null ? null
-                    : opened ?? (shown = server.Open(type.Declaring, new TextDocument(FileText.Load(type.Declaring)?.Text ?? string.Empty)));
+                // A file not open is shown to the server for the question alone, never opened in a tab.
+                using Lsp.LspDocument? shown = component is null && opened is null
+                    ? server.Open(type.Declaring, new TextDocument(FileText.Load(type.Declaring)?.Text ?? string.Empty)) : null;
+                Lsp.LspDocument? document = opened ?? shown;
                 named = component?.Type ?? await TypeRename.NamedAsync(Editors, server.Folder, document!, at?.Offset ?? type.Offset);
                 asked?.Dispose();
                 asked = WorkspaceEdits.Track(Editors);
                 System.Text.Json.JsonElement? edit = component is not null ? await server.RenameAsync(component.Name, renamed)
                     : await document!.RenameAsync(at?.Offset ?? type.Offset, renamed);
-                shown?.Dispose();
-                shown = null;
                 if (edit is not { } given)
                 {
                     return (WindowWords.TypeNotRenamed(type.Name), default(System.Text.Json.JsonElement));
@@ -349,16 +403,25 @@ public partial class MainWindow
                 markup = named is null ? new([], null) : await TypeRename.MarkupAsync(session.Xaml, named, renamed, renameFiles: true);
                 // A type declared whole again elsewhere (the file a copy of another) is renamed in the file named alone.
                 given = named is { Apart: true } ? TypeRename.Only(given, type.Declaring) : given;
+                CodeActions.Carried carried = component is not null ? await assist.Actions.CarriedAsync(component, renamed, asked, patience)
+                    : named is null or { Apart: true } ? CodeActions.Carried.None
+                    : await assist.Actions.CarriedAsync(type.Declaring, document!, () => at?.Offset ?? type.Offset, renamed, asked, patience);
+                if (carried.Problem is { } uncarried)
+                {
+                    return (Refusals.NotRenamed(type.Name, uncarried), given);
+                }
+                shown?.Dispose();
                 return await WorkspaceEdits.StaleAsync(Editors, paths => server.HeldTextsAsync(paths), given, asked.Since, patience,
                         elsewhere: after => server.WrittenSinceAsync(after)) is { } stale
-                    ? (Refusals.NotRenamed(type.Name, stale), given) : (null, given);
+                    ? (Refusals.NotRenamed(type.Name, stale), given) : (null, TypeRename.With(given, carried.Edits));
             }, answer => answer.Item1 is not null);
             if (refused is not null || asked is null)
             {
                 return refused;
             }
             if (markup.ClassFile is { } xaml && named?.FullName is { } fullName
-                && TypeRename.ClassEdit(xaml, WorkspaceEdits.Answered(Editors, asked)(xaml), fullName, renamed) is { } classEdit)
+                && TypeRename.ClassEdit(xaml, WorkspaceEdits.Answered(Editors, asked)(xaml), fullName, renamed) is { } classEdit
+                && !WorkspaceEdits.Changes(made, classEdit.Path, classEdit.Edit.Range))
             {
                 made = TypeRename.With(made, classEdit.Path, classEdit.Edit);
             }
@@ -386,6 +449,7 @@ public partial class MainWindow
             Words said = applied?.Unmoved is { } unmoved
                 ? WindowWords.RenamedButUnmoved(Refusals.EditedMeanwhile(WindowWords.TypeRenamedIn(type.Name, renamed, files), dropped), dropped.Count > 0 ? "and" : "but", unmoved)
                 : Refusals.EditedMeanwhile(WindowWords.FileAndTypeRenamed(Path.GetFileName(path), name, type.Name, renamed, files), dropped);
+            said = unread is null ? said : Clauses.Then(said, unread);
             status.Text = (unfollowed is null ? said : Clauses.Then(said, unfollowed));
             return null;
         }
@@ -400,7 +464,6 @@ public partial class MainWindow
         finally
         {
             at?.Remove();
-            shown?.Dispose();
             asked?.Dispose();
             BackgroundWork.End();
         }
@@ -442,6 +505,7 @@ public partial class MainWindow
         using IDisposable? releasing = Directory.Exists(path)
             ? await LetGoAsync([path], WindowWords.WaitingToRename(Path.GetFileName(path)))
             : null;
+        CSharp.ComponentsPlan? components = await assist.Languages.CSharp.ComponentsMovingAsync(moves);
         using CommandHistory.Recording recording = Editors.Commands.Record(WindowWords.RenameCommand(Path.GetFileName(path), name));
         string? unmoved = null;
         Words? failed = Following([.. moves.SelectMany(m => new[] { m.From, m.To })], () =>
@@ -475,6 +539,12 @@ public partial class MainWindow
         if (await FollowEnginesAsync([.. moves.Select(m => (m.From, PathNames.Canonical(m.To)))], recording, left) is { } enginesUnfollowed)
         {
             status.Text = enginesUnfollowed;
+        }
+        else if (components is not null)
+        {
+            CSharp.ComponentsFollowed told = await assist.Languages.CSharp.ComponentsFollowAsync(components, [.. moves.Select(m => (m.From, PathNames.Canonical(m.To)))], recording);
+            status.Text = Joined([.. told.Said, .. Words.Names(left)]) ?? string.Empty;
+            WarnOfMoved(told.Warned);
         }
         else if (left.Count > 0)
         {
@@ -518,7 +588,7 @@ public partial class MainWindow
     /// solution or another of its projects. Both are one command Undo takes back whole.</summary>
     public async Task<bool> RemoveProjectAsync(string project)
     {
-        string name = Path.GetFileNameWithoutExtension(project);
+        string name = session.ProjectShown(project);
         if (Solution is not { } solution || Folder is null)
         {
             status.Text = WindowWords.InNoSolution(name);
@@ -562,10 +632,15 @@ public partial class MainWindow
     /// first, and again just before they go, so the Trash and Local History have what the editor showed, then closed. The
     /// builds of the projects in them are held off; a folder only another disk's Trash takes is carried off the window's
     /// thread as its work, Stop leaving it and the rest where they were. Each goes in the command given, else one of its
-    /// own. Each that stayed, with why; null where a file was not saved.</summary>
+    /// own. Each that stayed, with why; null where a file was not saved or a console's transaction stays open.</summary>
     private async Task<IReadOnlyList<(string Path, Words Why)>?> TrashAsync(IReadOnlyList<string> paths, CommandHistory.Recording? within)
     {
         List<string> names = [.. paths.Select(Path.GetFileName).OfType<string>()];
+        if (await TransactionsEndedAsync(paths) is { } open)
+        {
+            status.Text = WindowWords.NotDeleted(Plural.Listed(Words.Names(names)), open);
+            return null;
+        }
         if (SavedFirst() is null)
         {
             return null;
@@ -625,7 +700,7 @@ public partial class MainWindow
             CameOrWent(gone);
         }
         List<Words> said = gone.Count == 0 ? [] : [WindowWords.MovedToTrash(Plural.Listed(Words.Names(gone.Select(Path.GetFileName).OfType<string>())))];
-        if (gone.Count > 0 && (OutOfShared(gone, recording) ?? KeepFolders([], [], gone, recording)) is { } unshared)
+        if (gone.Count > 0 && (OutOfProjects(gone, recording) ?? KeepFolders([], [], gone, recording)) is { } unshared)
         {
             said.Add(unshared);
         }
@@ -928,7 +1003,9 @@ public partial class MainWindow
         // Now, rather than once the watcher hears of it.
         session.Xaml.FilesChanged([.. texts.Concat(moved).Where(p => p.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)).Distinct(PathNames.Comparer)]);
         session.GodotScenes.FilesChanged(texts);
+        session.UnityAssets.FilesChanged(texts);
         IdeErrors.Observe(XamlWrittenAsync(texts));
+        MakeCode(texts);
     }
 
     /// <summary>Files or folders the IDE itself made, moved or deleted, followed at once rather than when the folder watcher
@@ -945,11 +1022,17 @@ public partial class MainWindow
         session.CSharp?.FilesCameOrWent(named);
         session.Xaml.CameOrWent(named);
         session.GodotScenes.CameOrWent(named);
+        session.UnityAssets.CameOrWent(named);
+        ConsolesCameOrWent(named, own: true);
         if (Folder is { } folder)
         {
             session.Index.Apply(folder, named);
         }
         IdeErrors.Observe(session.Vcs.RefreshAsync());
+        foreach (VcsController other in session.Others.Where(o => o.Repository is { } tree && named.Any(path => PathNames.Within(path, tree.Root))))
+        {
+            IdeErrors.Observe(other.RefreshAsync());
+        }
     }
 
     /// <summary>Why a name given a new or renamed file or folder is none: empty, holding a character no name may, or with a
@@ -960,7 +1043,7 @@ public partial class MainWindow
         : null;
 
     /// <summary>A file the person named written whole with <paramref name="text"/> (an export), as every export is
-    /// (<see cref="ExportAsync(Words, string, Encoding, Func{Stream, Task})"/>): over the file there in the encoding it was
+    /// (<see cref="ExportAsync(Words, string, Encoding?, Func{Stream, Task})"/>): over the file there in the encoding it was
     /// stored in, else new as its .editorconfig asks; null once written, else why not.</summary>
     private async Task<Words?> ExportAsync(Words command, string path, string text)
     {
@@ -975,12 +1058,12 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>A file the person named (an export) written whole as <paramref name="fill"/> writes its bytes off the window's
-    /// thread, never held whole, then put in place (<see cref="FileText.WriteAsync"/>) as one command of Undo: one holding
-    /// texts where neither file is larger than Local History keeps, else one keeping them as a delete does (<see
-    /// cref="ReplaceWholeAsync"/>). Null once written, else why not (its folder gone, it read-only, the window's writes
+    /// <summary>A file the person named (an export) written whole as <paramref name="fill"/> writes its bytes (no encoding: no
+    /// text's) off the window's thread, never held whole, then put in place (<see cref="FileText.WriteAsync"/>) as one command
+    /// of Undo: one holding texts where neither file is larger than Local History keeps, else one keeping them as a delete does
+    /// (<see cref="ReplaceWholeAsync"/>). Null once written, else why not (its folder gone, it read-only, the window's writes
     /// refusing, or the person keeping a file Undo could not bring back); a failure of the fill's or the disk's is thrown.</summary>
-    private async Task<Words?> ExportAsync(Words command, string path, Encoding encoding, Func<Stream, Task> fill)
+    private async Task<Words?> ExportAsync(Words command, string path, Encoding? encoding, Func<Stream, Task> fill)
     {
         if (await WhyNotExportedAsync(path) is { } refused)
         {

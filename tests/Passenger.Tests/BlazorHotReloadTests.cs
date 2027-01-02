@@ -60,18 +60,21 @@ public sealed class BlazorHotReloadTests : IDisposable
         }
     }
 
+    /// <summary>The project names Counter.razor in an item of its own, as Visual Studio writes one, which a build passes over and
+    /// had dotnet watch's Razor generator fail at every edit, the page covered with it (#3778). A generator that fails all
+    /// the same is said in the status bar, never that there was nothing to apply.</summary>
     private void Under_run_with_hot_reload_a_components_markup_and_code_edits_reach_its_page_as_dotnet_watch_runs_the_update_handlers()
     {
         Make();
+        string project = Path.Combine(folder, "Bell.csproj");
+        File.WriteAllText(project, File.ReadAllText(project).With("  <ItemGroup>\n    <AdditionalFiles Include=\"Components\\Pages\\Counter.razor\" />\n  </ItemGroup>\n"));
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         window.ApplySettings(window.Settings with { HotReload = true });
         try
         {
             Choose(window);
-            window.Perform(AppActions.RunProgram);
             Func<string> output = () => window.BottomPanel.Run.Document.Snapshot.ToString();
-            Ui.WaitFor(() => output().Contains("Waiting for changes", StringComparison.Ordinal) || output().Contains("Waiting for a file to change", StringComparison.Ordinal),
-                () => $"dotnet watch to watch the app ({window.Status}):\n{output()}", TimeSpan.FromMinutes(3));
+            Watched();
             Assert.Contains("<h1>Counter</h1>", Page(window, output), StringComparison.Ordinal);
 
             Edit(window, "<h1>Counter</h1>", "<h1>Tally</h1>");
@@ -83,6 +86,23 @@ public sealed class BlazorHotReloadTests : IDisposable
             window.Perform(AppActions.Save);
             Ui.WaitFor(() => Count(output(), HandlersRan) == 2, () => $"dotnet watch to run the update handlers after the code's edit:\n{output()}", TimeSpan.FromMinutes(1));
             Assert.Contains("Current count: 5", Page(window, output), StringComparison.Ordinal);
+
+            // Named again behind Razor's own targets, where nothing of Passenger's takes it out: the generator fails, which is said.
+            window.Perform(AppActions.Stop);
+            Ui.WaitFor(() => !window.Builds.IsRunning, "the run to end");
+            TestFolders.Write(folder, "Directory.Build.targets", "<Project>\n  <Target Name=\"Again\" AfterTargets=\"_PrepareRazorSourceGenerators\">\n"
+                + "    <ItemGroup><AdditionalFiles Include=\"Components\\Pages\\Counter.razor\" /></ItemGroup>\n  </Target>\n</Project>\n");
+            Watched();
+            Edit(window, "private int currentCount = 5;", "private int currentCount = 6;");
+            window.Perform(AppActions.ApplyHotReloadChanges);
+            Ui.WaitFor(() => window.Status == DebuggingWords.WatchGeneratorFailed.Shown, () => $"the generator's failure to be said, where the status bar says {window.Status}:\n{output()}", TimeSpan.FromMinutes(1));
+
+            void Watched()
+            {
+                window.Perform(AppActions.RunProgram);
+                Ui.WaitFor(() => output().Contains("Waiting for changes", StringComparison.Ordinal) || output().Contains("Waiting for a file to change", StringComparison.Ordinal),
+                    () => $"dotnet watch to watch the app ({window.Status}):\n{output()}", TimeSpan.FromMinutes(3));
+            }
         }
         finally
         {

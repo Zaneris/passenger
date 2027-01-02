@@ -1,4 +1,5 @@
 using System.Globalization;
+using Passenger.App.Packages;
 using Passenger.App.Run;
 using Passenger.App.Workspace;
 using Passenger.Core;
@@ -475,8 +476,9 @@ public sealed class MSBuildDocument : IDisposable
         shownAdvisories = advisories;
         IEnumerable<Marker> found = diagnostics.Select(d => Marker.Coded(RangeOf(text, tree, d), d.Error ? MarkerKind.Error : MarkerKind.Warning, d.Code, BuildOutput.Unplaced(d.Message)));
         LayersBroken = LayerMarks(tree);
+        NativesMissing = NativeMarks(tree);
         // Text typed at a problem's start goes before it.
-        Document.Markers = [.. found.Concat(advisories).Concat(LayersBroken.Select(b => b.Mark))
+        Document.Markers = [.. found.Concat(advisories).Concat(LayersBroken.Select(b => b.Mark)).Concat(NativesMissing.Select(m => m.Mark)).Concat(UnstatedMarks(tree))
             .Select(m => m with { Range = Clamped(m.Range, text.Length), StartGravity = AnchorGravity.After })];
     }
 
@@ -487,9 +489,48 @@ public sealed class MSBuildDocument : IDisposable
     /// each marked on its include, with the layer of the project and that of the one it references.</summary>
     public IReadOnlyList<(Marker Mark, string From, string To)> LayersBroken { get; private set; } = [];
 
-    /// <summary>The folder's layer rules changed: the file's marks shown again with its references held to them, as its text
-    /// was last evaluated.</summary>
-    internal void LayersChanged()
+    /// <summary>The project's packages with no native library for the system its program runs on here, as last shown: each
+    /// marked where the file names it or what brings it in, else on the project's element.</summary>
+    public IReadOnlyList<(Marker Mark, ShownMissingNative Shown)> NativesMissing { get; private set; } = [];
+
+    /// <summary>The marks of a project file's packages with no native library here; none in a file that is no project.</summary>
+    private IReadOnlyList<(Marker Mark, ShownMissingNative Shown)> NativeMarks(XmlTree tree) =>
+        Project is { } project && PathNames.Same(project, Document.Path) && service.MissingNatives?.Invoke(project) is { } missing
+            ? [.. missing.Select(shown => (new Marker(ReferenceOf(tree, shown.Missing) ?? tree.Root?.NameRange ?? new TextRange(0, 0), MarkerKind.Warning, shown.Said.English) { Worded = shown.Said }, shown))]
+            : [];
+
+    /// <summary>A quiet mark on each reference of a project file whose package, or one it brings in, doesn't say it works as the
+    /// project is to be published: one a reference, and none for what another file references. What the native AOT compiler
+    /// found there that no line of code has is a warning, on the project's element where the file has no such reference.</summary>
+    private IEnumerable<Marker> UnstatedMarks(XmlTree tree) =>
+        Project is { } project && PathNames.Same(project, Document.Path) && service.Unstated?.Invoke(project) is { } unstated
+            ? UnstatedPackage.ByReference(unstated).Select(r => (At: BringerOf(tree, r.Reference) ?? (r.Alone ? tree.Root?.NameRange : null), r.Said, r.Alone)).Where(r => r.At is not null)
+                .Select(r => new Marker(r.At!.Value, r.Alone ? MarkerKind.Warning : MarkerKind.Info, r.Said.English) { Worded = r.Said })
+            : [];
+
+    /// <summary>Where a project file names a package with no native library, or the first that brings it in; null where it
+    /// names neither.</summary>
+    internal static TextRange? ReferenceOf(XmlTree tree, ProjectMissingNative missing) =>
+        missing.BroughtBy.DefaultIfEmpty(missing.Id).Select(name => BringerOf(tree, name)).FirstOrDefault(range => range is not null);
+
+    /// <summary>Where a project's file on disk names the first of some packages or projects; null where it names none, or does not
+    /// read.</summary>
+    internal static TextPosition? PlaceOf(string project, IEnumerable<string> names)
+    {
+        try
+        {
+            return FileText.Load(project) is { } file && XmlTree.Parse(file.Text) is var tree && names.Select(name => BringerOf(tree, name)).FirstOrDefault(range => range is not null) is { } range
+                ? TextSnapshot.From(file.Text).GetPosition(range.Start) : null;
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The folder's layer rules, or what its packages lack, changed: the file's marks shown again with
+    /// its references held to them, as its text was last evaluated.</summary>
+    internal void MarksChanged()
     {
         if (EvaluatedVersion is { } version && version == Document.Text.Version && parsed is { } kept && kept.Version == version)
         {

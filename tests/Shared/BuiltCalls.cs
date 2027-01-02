@@ -1,12 +1,13 @@
 using System.Reflection;
 using System.Reflection.Emit;
+using System.Text.RegularExpressions;
 
 namespace Passenger.TestTables;
 
 /// <summary>What built code calls, read from its IL, for the rules held to what a method's code does: each method it calls,
 /// makes or takes as a delegate, with the field or method the instruction just before it names, which pushed the call's
 /// last argument where that argument is read from one.</summary>
-internal static class BuiltCalls
+internal static partial class BuiltCalls
 {
     /// <summary>Each instruction by its first byte, and those beginning 0xFE by their second.</summary>
     private static readonly (OpCode[] OneByte, OpCode[] TwoByte) Instructions = ReadInstructions();
@@ -28,6 +29,14 @@ internal static class BuiltCalls
         }
         return type;
     }
+
+    /// <summary>The member a method's code is written in, by its type's name and its own ("Shop.LoadAsync"): a lambda's, a local
+    /// function's and a state machine's is that of the method they stand in, which their names hold.</summary>
+    public static string WrittenIn(MethodBase method) => $"{Outermost(method.DeclaringType!).Name}."
+        + (Holding().Match($"{method.DeclaringType!.Name}+{method.Name}") is { Success: true } of ? of.Groups[1].Value : method.Name);
+
+    [GeneratedRegex(@"<(\.?\w+)>")]
+    private static partial Regex Holding();
 
     /// <summary>The methods <paramref name="method"/>'s code calls, makes or takes as a delegate, each with the member the
     /// instruction before it names (null where that instruction names none).</summary>

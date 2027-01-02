@@ -9,8 +9,7 @@ internal sealed record SyntheticAsyncCallerFrame(
     int KickoffMethodToken,
     int MoveNextToken,
     ICorDebugValue StateMachine,
-    string Name,
-    Core.Words? NameWords);
+    ManagedDebugger.FrameNamed Named);
 
 public partial class ManagedDebugger
 {
@@ -87,12 +86,13 @@ public partial class ManagedDebugger
     private static ICorDebugValue? GetStateMachineTask(ICorDebugValue stateMachine)
     {
         ICorDebugObjectValue? stateMachineObject = stateMachine.UnwrapDebugValueToObjectOrNull();
-        ICorDebugValue? builder = stateMachineObject?.FieldNamed(ModuleMetadataReader.BuilderField) ?? stateMachineObject?.FieldNamed("$Builder");
+        ICorDebugValue? builder = ModuleMetadataReader.BuilderFields.Select(name => stateMachineObject?.FieldNamed(name)).FirstOrDefault(field => field is not null);
         ICorDebugObjectValue? builderObject = builder?.UnwrapDebugValueToObjectOrNull();
-        return builderObject?.FieldNamed("m_task") ?? builderObject?.FieldNamed("_task");
+        // .NET Framework's builder of an async Task holds its task in the builder it wraps.
+        return builderObject?.FieldNamed("m_task") ?? builderObject?.FieldNamed("_task") ?? builderObject?.FieldNamed("m_builder")?.UnwrapDebugValueToObjectOrNull()?.FieldNamed("m_task");
     }
 
-    private static readonly string[] StateMachineFieldNameCandidates = ["StateMachine", "m_stateMachine", "m_action"];
+    private static readonly string[] StateMachineFieldNameCandidates = ["StateMachine", "m_stateMachine", "m_action", "m_continuation"];
     private static ICorDebugValue? FindStateMachine(ICorDebugValue value, int depth)
     {
         if (depth >= MaxStateMachineSearchDepth)
@@ -127,12 +127,13 @@ public partial class ManagedDebugger
             return value;
         }
 
-        if (objectValue is ICorDebugDelegateObjectValue delegateValue && delegateValue.Target.IsNull is false)
+        if (objectValue is ICorDebugDelegateObjectValue delegateValue)
         {
-            return FindStateMachine(delegateValue.Target, depth + 1);
+            return delegateValue.Target.IsNull ? null : FindStateMachine(delegateValue.Target, depth + 1);
         }
 
-        return null;
+        // .NET Framework's debugging interface knows no delegates, whose target is a field of theirs like any other.
+        return objectValue.FieldNamed("_target") is ICorDebugReferenceValue { IsNull: false } target ? FindStateMachine(target, depth + 1) : null;
     }
 
     private SyntheticAsyncCallerFrame? CreateSyntheticAsyncCallerFrame(ICorDebugValue stateMachine)
@@ -157,8 +158,8 @@ public partial class ManagedDebugger
             return null;
         }
 
-        (string name, Core.Words? words) = GetMethodNamed(module, kickoffToken.Value, objectValue.ExactType.TypeParameters);
-        return new SyntheticAsyncCallerFrame(module, kickoffToken.Value, moveNextToken, stateMachine, name, words);
+        return new SyntheticAsyncCallerFrame(module, kickoffToken.Value, moveNextToken, stateMachine,
+            GetMethodNamed(module, kickoffToken.Value, objectValue.ExactType.TypeParameters));
     }
 
     /// Source info for a synthetic frame is the location of the await the caller is currently suspended on. It is

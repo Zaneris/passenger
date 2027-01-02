@@ -145,12 +145,13 @@ internal sealed partial class CSharpAssist
         {
             return [];
         }
+        using ChangeTracker waited = new(document.Text);
         if (await GodotKindAtAsync(document, offset) is { } kind)
         {
             return await KindUsesAsync(kind);
         }
-        GodotNamesFound? names = await GodotNamesAsync(document, lsp, offset, uses: true);
-        IReadOnlyList<LspLocation> scenes = GodotLocations(await GodotNamedAsync(names?.Symbol ?? await lsp.SymbolAtAsync(offset)));
+        GodotNamesFound? names = await GodotNamesAsync(document, lsp, waited.MapOffset(offset), uses: true);
+        IReadOnlyList<LspLocation> scenes = GodotLocations(await GodotNamedAsync(names?.Symbol ?? await lsp.SymbolAtAsync(waited.MapOffset(offset))));
         return names is null ? scenes : [.. scenes, .. names.Uses.Select(u => new LspLocation(DocumentUris.FromPath(u.Path),
             new LspRange(new LspPosition(u.At.Line, u.At.Character), new LspPosition(u.End.Line, u.End.Character))))];
     }
@@ -410,9 +411,13 @@ internal sealed partial class CSharpAssist
     /// <summary>The member of a Godot script's code at an offset by any name Godot knows it by (<see cref="GodotGenerated"/>):
     /// its own, one Godot's source generator writes for it, or a string Godot's calls take; with its uses by those other
     /// names when <paramref name="uses"/>. Null for an offset on none, and in a file of no Godot project.</summary>
-    internal async Task<GodotNamesFound?> GodotNamesAsync(OpenDocument document, LspDocument lsp, int offset, bool uses)
+    internal Task<GodotNamesFound?> GodotNamesAsync(OpenDocument document, LspDocument lsp, int offset, bool uses) =>
+        document.Language == Languages.Language.CSharp ? GodotNamesAsync(document.Path, lsp, offset, uses) : Task.FromResult<GodotNamesFound?>(null);
+
+    /// <summary>As <see cref="GodotNamesAsync(OpenDocument, LspDocument, int, bool)"/>, in a C# file open or not.</summary>
+    internal async Task<GodotNamesFound?> GodotNamesAsync(string path, LspDocument lsp, int offset, bool uses)
     {
-        if (document.Language != Languages.Language.CSharp || context.CSharp?.GodotOf?.Invoke(document.Path) is null)
+        if (context.CSharp?.GodotOf?.Invoke(path) is null)
         {
             return null;
         }
@@ -543,24 +548,7 @@ internal sealed partial class CSharpAssist
         using Asked asked = WorkspaceEdits.Track(context.Editors);
         GodotFollowed followed = await GodotFollowedAsync(index, moved, companions);
         left.AddRange(followed.Left);
-        if (followed.Files.Count > 0)
-        {
-            System.Text.Json.JsonElement edit = TypeRename.With(System.Text.Json.JsonSerializer.SerializeToElement(new { changes = new Dictionary<string, object>() }), followed.Files);
-            List<string> dropped = [];
-            try
-            {
-                await context.ChangeFilesAsync([.. followed.Files.Select(f => f.Path)], recording, () => WorkspaceEdits.ApplyAsCommand(context.Editors, edit, recording, asked, dropped));
-            }
-            catch (WorkspaceEditFailed failed)
-            {
-                return failed.Why;
-            }
-            if (dropped.Count > 0)
-            {
-                return AssistWords.CouldNotFollow(Plural.Listed(Words.Names(dropped)), Refusals.EditedMeanwhile(dropped.Count));
-            }
-        }
-        return await GodotRewriteAsync(followed.Binary, followed.Projects, recording);
+        return await FollowedAsync(followed.Files, recording, asked) ?? await GodotRewriteAsync(followed.Binary, followed.Projects, recording);
     }
 
     /// <summary>What the Godot projects' files take once files and folders of theirs moved (<see cref="GodotFollowedAsync"/>):

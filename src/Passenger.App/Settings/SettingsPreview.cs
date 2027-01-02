@@ -57,7 +57,7 @@ public sealed class SettingsPreview : IDisposable
     }
 
     /// <summary>The settings in force with the looks this dialog changed put over them: the window's, the code's and what
-    /// is drawn over it, the terminal's font and cursor, and the consoles' size.</summary>
+    /// is drawn over it, the lines changed files say, the terminal's font and cursor, and the consoles' size.</summary>
     internal AppSettings Over(AppSettings saved) => saved with
     {
         Theme = Shown(from.Theme, to.Theme, saved.Theme),
@@ -80,6 +80,7 @@ public sealed class SettingsPreview : IDisposable
         EditorFontSize = Shown(from.EditorFontSize, to.EditorFontSize, saved.EditorFontSize),
         MarkdownFontSize = Shown(from.MarkdownFontSize, to.MarkdownFontSize, saved.MarkdownFontSize),
         EditorLineSpacing = Shown(from.EditorLineSpacing, to.EditorLineSpacing, saved.EditorLineSpacing),
+        ShowChangedLines = Shown(from.ShowChangedLines, to.ShowChangedLines, saved.ShowChangedLines),
         CaretWidth = Shown(from.CaretWidth, to.CaretWidth, saved.CaretWidth),
         WheelLines = Shown(from.WheelLines, to.WheelLines, saved.WheelLines),
         Ligatures = Shown(from.Ligatures, to.Ligatures, saved.Ligatures),
@@ -88,6 +89,7 @@ public sealed class SettingsPreview : IDisposable
         RainbowBraces = Shown(from.RainbowBraces, to.RainbowBraces, saved.RainbowBraces),
         ParameterHints = Shown(from.ParameterHints, to.ParameterHints, saved.ParameterHints),
         TypeHints = Shown(from.TypeHints, to.TypeHints, saved.TypeHints),
+        InterceptorHints = Shown(from.InterceptorHints, to.InterceptorHints, saved.InterceptorHints),
         Signposts = Shown(from.Signposts, to.Signposts, saved.Signposts),
         SignpostUsages = Shown(from.SignpostUsages, to.SignpostUsages, saved.SignpostUsages),
         SignpostInheriting = Shown(from.SignpostInheriting, to.SignpostInheriting, saved.SignpostInheriting),
@@ -101,10 +103,14 @@ public sealed class SettingsPreview : IDisposable
         SoftWrap = Shown(from.SoftWrap, to.SoftWrap, saved.SoftWrap),
         SoftWrapFiles = Shown(from.SoftWrapFiles, to.SoftWrapFiles, saved.SoftWrapFiles),
         SoftWrapIndent = Shown(from.SoftWrapIndent, to.SoftWrapIndent, saved.SoftWrapIndent),
+        StickyLines = Shown(from.StickyLines, to.StickyLines, saved.StickyLines),
+        StickyLineCount = Shown(from.StickyLineCount, to.StickyLineCount, saved.StickyLineCount),
         IndentGuides = Shown(from.IndentGuides, to.IndentGuides, saved.IndentGuides),
         ShowRuler = Shown(from.ShowRuler, to.ShowRuler, saved.ShowRuler),
         RulerColumn = Shown(from.RulerColumn, to.RulerColumn, saved.RulerColumn),
         ShowWhitespaces = Shown(from.ShowWhitespaces, to.ShowWhitespaces, saved.ShowWhitespaces),
+        ShowCodeMap = Shown(from.ShowCodeMap, to.ShowCodeMap, saved.ShowCodeMap),
+        CodeMapWidth = Shown(from.CodeMapWidth, to.CodeMapWidth, saved.CodeMapWidth),
         TerminalFontSize = Shown(from.TerminalFontSize, to.TerminalFontSize, saved.TerminalFontSize),
         ConsoleFontSize = Shown(from.ConsoleFontSize, to.ConsoleFontSize, saved.ConsoleFontSize),
         TerminalFontFamily = Shown(from.TerminalFontFamily, to.TerminalFontFamily, saved.TerminalFontFamily),

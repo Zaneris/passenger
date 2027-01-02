@@ -1,4 +1,3 @@
-using System.Globalization;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -299,17 +298,10 @@ public sealed class ThemeExplorer : StackPanel
         [
             Theme.Dark ? SettingsWords.ThemeDark : SettingsWords.ThemeLight,
             SettingsWords.ExtensionBy(Entry.DisplayName, Entry.Namespace),
-            SettingsWords.Downloads(Count(Entry.Downloads)),
-            Entry.Rating is { } rated ? SettingsWords.Rated(rated.ToString("0.0", CultureInfo.InvariantCulture)) : null,
+            SettingsWords.Downloads(Numbers.Words(Entry.Downloads)),
+            Entry.Rating is { } rated ? SettingsWords.Rated(Numbers.Column(rated, 1)) : null,
         ]).OfType<Words>().Aggregate(SettingsWords.AboutThen);
 
         public override string ToString() => Theme.Label;
-
-        private static string Count(long many) => many switch
-        {
-            >= 1_000_000 => (many / 1_000_000.0).ToString("0.#", CultureInfo.InvariantCulture) + "M",
-            >= 1_000 => (many / 1_000.0).ToString("0.#", CultureInfo.InvariantCulture) + "K",
-            _ => many.ToString(CultureInfo.InvariantCulture),
-        };
     }
 }

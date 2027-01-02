@@ -76,6 +76,14 @@ internal sealed class Driver(Inspector inspector) : Driving<Visual, TopLevel>
         return Done(top, at, Took(element, hit), Shown.TextOf(element ?? hit ?? top));
     }
 
+    protected override InputDone Rest(TopLevel top, Visual? element, InputAction action)
+    {
+        Point at = Aim(top, element, action, "pointer", disabled: true);
+        Visual? hit = Hit(top, at.X, at.Y);
+        Send(top, new RawPointerEventArgs(mouse, Now, Root(top), RawPointerEventType.Move, at, Held(action.Modifiers)));
+        return Done(top, at, Took(element, hit), Shown.TextOf(element ?? hit ?? top));
+    }
+
     protected override InputDone Scroll(TopLevel top, Visual? element, InputAction action)
     {
         Point at = Aim(top, element, action, "scroll");
@@ -157,7 +165,8 @@ internal sealed class Driver(Inspector inspector) : Driving<Visual, TopLevel>
         {
             Send(top, new RawTextInputEventArgs(keyboard, Now, root, text));
         }
-        if (top.PlatformImpl is not null)
+        // Where the press opened a dialog kept from agents, its release would go there: it did what it does by then.
+        if (top.PlatformImpl is not null && WhyKept(top, keys: true) is null)
         {
             Send(top, new RawKeyEventArgs(keyboard, Now, root, RawKeyEventType.KeyUp, key.Key, key.Held, physical, text));
         }
@@ -207,9 +216,9 @@ internal sealed class Driver(Inspector inspector) : Driving<Visual, TopLevel>
     }
 
     /// <summary>Where the pointer acts (<see cref="Driving{T, TTop}.At"/>), as Avalonia's point.</summary>
-    private Point Aim(TopLevel top, Visual? element, InputAction action, string doing)
+    private Point Aim(TopLevel top, Visual? element, InputAction action, string doing, bool disabled = false)
     {
-        (double x, double y) = At(top, element, action, doing);
+        (double x, double y) = At(top, element, action, doing, disabled);
         return new Point(x, y);
     }
 
@@ -273,23 +282,25 @@ internal sealed class Driver(Inspector inspector) : Driving<Visual, TopLevel>
         deliver(input);
     }
 
-    /// <summary>Refuses input the app keeps from agents (<see cref="Agent.Guard"/>): into a top level it names, or, for keys
-    /// and text, to the focus held in one, wherever Avalonia routes them.</summary>
+    /// <summary>Refuses input the app keeps from agents (<see cref="WhyKept"/>).</summary>
     private static void Refuse(TopLevel top, bool keys)
     {
-        if (Agent.Refusing is not { } refusing)
-        {
-            return;
-        }
-        string? why = refusing(top);
-        if (why is null && keys && Shown.Focused() is Visual focused && TopLevel.GetTopLevel(focused) is { } holding && holding != top)
-        {
-            why = refusing(holding);
-        }
-        if (why is not null)
+        if (WhyKept(top, keys) is { } why)
         {
             throw new Refusal(why);
         }
+    }
+
+    /// <summary>Why the app keeps input from agents (<see cref="Agent.Guard"/>), null where it doesn't: into a top level it
+    /// names, or, for keys and text, to the focus held in one, wherever Avalonia routes them.</summary>
+    private static string? WhyKept(TopLevel top, bool keys)
+    {
+        if (Agent.Refusing is not { } refusing)
+        {
+            return null;
+        }
+        return refusing(top)
+            ?? (keys && Shown.Focused() is Visual focused && TopLevel.GetTopLevel(focused) is { } holding && holding != top ? refusing(holding) : null);
     }
 
     /// <summary>The platform's own keys for what typing needs, from the app's hotkey configuration (Avalonia's platform

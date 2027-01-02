@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
 using Passenger.App.CSharp;
@@ -26,6 +27,10 @@ public sealed class HeadStart
     private readonly CancellationTokenSource stop = new();
 
     private (Task<RoslynSession?> Started, IReadOnlyDictionary<string, object> Options)? server;
+
+    /// <summary>The cache of the state this Passenger keeps, where what restores the solution's projects is written; a person's, only read, is left alone.</summary>
+    private string cache = Path.GetTempPath();
+
     private Task<ProjectHost?> hosting = Task.FromResult<ProjectHost?>(null);
     private bool ended;
 
@@ -68,6 +73,11 @@ public sealed class HeadStart
     /// where the host could not build them.</summary>
     public Task<ProjectBuildCache> Builds { get; private set; } = null!;
 
+    /// <summary>The projects whose design-time builds have failed so far, each with why, in the order they ended.</summary>
+    public IReadOnlyCollection<(string Project, string Why)> FailedBuilds => failedBuilds;
+
+    private readonly ConcurrentQueue<(string Project, string Why)> failedBuilds = new();
+
     /// <summary>Begins opening the folder or solution the command line names, with a C# language server when
     /// <paramref name="languageServer"/>, taking up the evaluations and builds of it the store at <paramref name="keptIn"/>
     /// keeps (<see cref="State.ProjectState.CachesOf"/>), read alone where the store is the person's (<paramref name="ours"/>
@@ -100,6 +110,7 @@ public sealed class HeadStart
         // Not held: nothing drawn waits for these, and the session that takes one up waits for it as its own.
         if (keptIn is not null)
         {
+            cache = ours ? State.StateStore.CacheIn(keptIn) : cache;
             kept = BackgroundWork.Unheld(() => State.ProjectState.CachesOf(keptIn, Folder, ours));
             keptChoice = BackgroundWork.Unheld(() => State.ProjectState.ChoiceOf(keptIn, Folder));
         }
@@ -252,6 +263,10 @@ public sealed class HeadStart
             {
                 BuildDone done = await host.BuildAsync(stale, ProjectBuilds.Properties(ProjectModels.Properties(read)), project =>
                 {
+                    if ((project.Problem ?? project.Diagnostics?.FirstOrDefault(d => d.Error)?.Message) is { } why)
+                    {
+                        failedBuilds.Enqueue((project.Path, why));
+                    }
                     if (project.Problem is null)
                     {
                         made(project.Path, KeptBuild.Of(project, ProjectBuilds.GivenOf(read, project.Path)));
@@ -401,7 +416,11 @@ public sealed class HeadStart
     /// and answers in their place: none when the host could not build them, and the server builds its projects itself.</summary>
     private sealed class Feed(HeadStart head) : IProjectFeed
     {
-        public IReadOnlyDictionary<string, string>? Restored => head.Choice is { IsCompletedSuccessfully: true } chosen ? BuildChoice.Restored(chosen.Result) : null;
+        public IReadOnlyDictionary<string, string>? Restored => head is { Choice: { IsCompletedSuccessfully: true } chosen, Read: { IsCompletedSuccessfully: true } read }
+            ? (read.Result with { Build = chosen.Result }).RestoredWith : null;
+
+        public async Task<RestoreTurn> RestoredByAsync(IReadOnlyList<string> due) => await head.hosting is not { } host ? new RestoreTurn(null, [], null)
+            : await SolutionRestores.TurnAsync(due, () => Task.FromResult(host), await head.Read, await head.Choice, head.cache);
 
         public async Task<FedProjects?> ProjectsAsync(CancellationToken cancel)
         {

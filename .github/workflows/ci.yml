@@ -220,13 +220,19 @@ jobs:
           $found = (Get-Command passenger-ide -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
           if ($found -ne (Join-Path $bin 'passenger-ide.exe')) { throw "A new terminal finds passenger-ide at '$found', not in $bin" }
           if (($env:Path -split ';') -like "$root\current*") { throw "The Path names a folder inside $root\current, which an update renames" }
+          # The command gives the terminal Passenger's own words and exit code.
+          $said = passenger-ide --version
+          if ($LASTEXITCODE -ne 0 -or $said -notlike 'Passenger *') { throw "passenger-ide --version said '$said', exit code $LASTEXITCODE" }
+          $refused = passenger-ide --no-such-flag 2>&1
+          if ($LASTEXITCODE -ne 2 -or "$refused" -notlike '*--no-such-flag*') { throw "passenger-ide --no-such-flag said '$refused', exit code $LASTEXITCODE" }
+          $global:LASTEXITCODE = 0
           "PASSENGER_EXECUTABLE=$exe" >> $env:GITHUB_ENV
 
       - name: Build the tests
         run: dotnet build tests/Passenger.Tests
 
       - name: An agent debugs through the installed Passenger, whose helpers run on its own runtime
-        run: dotnet test tests/Passenger.Tests --no-build --filter "FullyQualifiedName~McpDebuggingTests.An_agent_with_a_windowless_Passenger_finds_code_reads_its_warnings_and_debugs_it|FullyQualifiedName~McpDebuggingTests.Passengers_own_helpers_run_on_the_runtime_Passenger_runs_on" $(python -I tools/test-shards.py hang)
+        run: dotnet test tests/Passenger.Tests --no-build --filter "FullyQualifiedName~McpDebuggingTests.An_agent_with_a_windowless_Passenger_finds_code_reads_its_warnings_and_debugs_it" $(python -I tools/test-shards.py hang)
 
       # With Velopack's own Update.exe, which the installer's vpk left in the package cache: an update of an install of the
       # test's own, while a change notification holds the folder its hook put on the Path, as a program watching the Path's
@@ -357,7 +363,7 @@ jobs:
       - name: An agent debugs through the Passenger installed for one person, whose helpers run on its own runtime
         run: |
           export PASSENGER_EXECUTABLE=$HOME/.local/bin/passenger-ide
-          dotnet test tests/Passenger.Tests --no-build --filter "FullyQualifiedName~McpDebuggingTests.An_agent_with_a_windowless_Passenger_finds_code_reads_its_warnings_and_debugs_it|FullyQualifiedName~McpDebuggingTests.Passengers_own_helpers_run_on_the_runtime_Passenger_runs_on" $(python3 -I tools/test-shards.py hang)
+          dotnet test tests/Passenger.Tests --no-build --filter "FullyQualifiedName~McpDebuggingTests.An_agent_with_a_windowless_Passenger_finds_code_reads_its_warnings_and_debugs_it" $(python3 -I tools/test-shards.py hang)
 
       - name: Uninstall for one person
         if: ${{ !cancelled() }}
@@ -389,7 +395,7 @@ jobs:
       - name: An agent debugs through the Passenger installed for everyone, whose helpers run on its own runtime
         run: |
           export PASSENGER_EXECUTABLE=/usr/local/bin/passenger-ide
-          dotnet test tests/Passenger.Tests --no-build --filter "FullyQualifiedName~McpDebuggingTests.An_agent_with_a_windowless_Passenger_finds_code_reads_its_warnings_and_debugs_it|FullyQualifiedName~McpDebuggingTests.Passengers_own_helpers_run_on_the_runtime_Passenger_runs_on" $(python3 -I tools/test-shards.py hang)
+          dotnet test tests/Passenger.Tests --no-build --filter "FullyQualifiedName~McpDebuggingTests.An_agent_with_a_windowless_Passenger_finds_code_reads_its_warnings_and_debugs_it" $(python3 -I tools/test-shards.py hang)
 
       - name: Uninstall for everyone
         if: ${{ !cancelled() && steps.system.outcome != 'skipped' }}

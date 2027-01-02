@@ -1,3 +1,4 @@
+using System.Text;
 using Passenger.Core;
 
 namespace Passenger.Vcs;
@@ -176,6 +177,14 @@ public static class AllowedSigners
         return $"{before}{signer} namespaces=\"git\" {key[0]} {key[1]}\n";
     }
 
+    /// <summary><see cref="With(string, string, string)"/> of the file's bytes, each of which stays: not all need be UTF-8.</summary>
+    public static byte[]? With(byte[] file, string signer, string publicKey)
+    {
+        // A character for each byte, so what is looked for in it is written as its bytes too.
+        Encoding bytes = Encoding.Latin1;
+        return With(bytes.GetString(file), bytes.GetString(Encoding.UTF8.GetBytes(signer)), publicKey) is { } written ? bytes.GetBytes(written) : null;
+    }
+
     private static bool IsKeyType(string word) =>
         word.StartsWith("ssh-", StringComparison.Ordinal) || word.StartsWith("ecdsa-", StringComparison.Ordinal) || word.StartsWith("sk-", StringComparison.Ordinal);
 
@@ -307,9 +316,7 @@ public static class SigningFailure
 
     /// <summary>The first line git said that holds these words, less "error: " and "fatal: ".</summary>
     private static string? Line(string said, string words) => said.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-        .FirstOrDefault(l => l.Contains(words, StringComparison.OrdinalIgnoreCase)) is { } line
-        ? line.StartsWith("error: ", StringComparison.Ordinal) || line.StartsWith("fatal: ", StringComparison.Ordinal) ? line[7..] : line
-        : null;
+        .FirstOrDefault(l => l.Contains(words, StringComparison.OrdinalIgnoreCase)) is { } line ? GitResult.Bare(line) : null;
 }
 
 /// <summary>What Commit Signing… sets: the format and key commits are signed with, whether every commit is signed, in the
@@ -355,10 +362,10 @@ public sealed partial class Git
             : choice.AllowedSigners ?? System.IO.Path.Combine(GitDir, "allowed_signers");
         GitResult email = await RunAsync(Root, ["config", "--get", GitConfigKeys.UserEmail], answers: [1]);
         string signer = email.Output.Trim() is { Length: > 0 } address ? address : "*";
-        if (AllowedSigners.With(File.Exists(file) ? await File.ReadAllTextAsync(file) : string.Empty, signer, publicKey) is { } written)
+        if (AllowedSigners.With(File.Exists(file) ? await File.ReadAllBytesAsync(file) : [], signer, publicKey) is { } written)
         {
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(file)!);
-            AtomicFile.Write(file, System.Text.Encoding.UTF8.GetBytes(written));
+            AtomicFile.Write(file, written);
         }
         return named.Succeeded ? named : await RunAsync(Root, ["config", scope, GitConfigKeys.GpgSshAllowedSignersFile, file]);
     }
@@ -375,7 +382,7 @@ public sealed partial class Git
             return null;
         }
         GitResult url = await RunAsync(Root, ["remote", "get-url", "--push", "--end-of-options", remote], answers: [2, NotThere]);
-        return url.Succeeded ? AllowedSigners.HostOf(url.Output.Trim()) : null;
+        return url.Succeeded && AllowedSigners.HostOf(url.Output.Trim()) is { } host && SshNames.IsHost(host) ? host : null;
     }
 
     /// <summary>How the tree's git config has a commit signed, read by one git.</summary>

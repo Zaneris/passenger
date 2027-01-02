@@ -77,10 +77,11 @@ public sealed record SetKey(string File, string Glob, int Line, string Key, stri
 
     /// <summary>What it sets as a person reads it, the file by its way from <paramref name="folder"/>:
     /// "./.editorconfig sets max_line_length = 120 for *.gd"; one taking the key back unsets it.</summary>
-    public string Said(string folder)
+    public Words Said(string folder)
     {
         string way = PathNames.Route(File, folder);
         string file = way.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(way) ? way : "./" + way;
-        return EditorConfig.Word(Value) == "unset" ? $"{file} unsets {Key} for {Glob}" : $"{file} sets {Key} = {Value} for {Glob}";
+        return EditorConfig.Word(Value) == "unset" ? TextWords.EditorConfigUnsets(file: file, key: Key, glob: Glob)
+            : TextWords.EditorConfigSets(file: file, key: Key, value: Value, glob: Glob);
     }
 }

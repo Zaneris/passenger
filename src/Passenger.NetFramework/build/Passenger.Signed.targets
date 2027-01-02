@@ -1,0 +1,27 @@
+<Project>
+  <!-- The strong name of an assembly whose key is in a certificate's file (.pfx), which .NET's MSBuild can't read. Passenger opens
+       the file as a build of its own begins, with the password the person gives, and leaves its key in a file of theirs alone until
+       the build ends: PASSENGER_SIGNING_KEYS names the list, a line each of the .pfx, "|" and its key. -->
+  <Target Name="ResolveKeySource">
+    <PropertyGroup>
+      <_PassengerPfx>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(AssemblyOriginatorKeyFile)'))</_PassengerPfx>
+      <_PassengerPfxSaid>$(MSBuildProjectName) is signed with $([System.IO.Path]::GetFileName('$(AssemblyOriginatorKeyFile)'))</_PassengerPfxSaid>
+    </PropertyGroup>
+    <ReadLinesFromFile File="$(PASSENGER_SIGNING_KEYS)" Condition="'$(PASSENGER_SIGNING_KEYS)' != '' And Exists('$(PASSENGER_SIGNING_KEYS)')">
+      <Output TaskParameter="Lines" ItemName="_PassengerKey" />
+    </ReadLinesFromFile>
+    <ItemGroup>
+      <_PassengerKey Remove="@(_PassengerKey)" Condition="!$([System.String]::Copy('%(Identity)').StartsWith('$(_PassengerPfx)|', StringComparison.OrdinalIgnoreCase))" />
+    </ItemGroup>
+    <!-- As a property first: a property's functions run before an item is put in its place. -->
+    <PropertyGroup Condition="'@(_PassengerKey)' != ''">
+      <_PassengerKeyLine>@(_PassengerKey)</_PassengerKeyLine>
+      <KeyOriginatorFile>$(_PassengerKeyLine.Substring($(_PassengerKeyLine.LastIndexOf('|'))).TrimStart('|'))</KeyOriginatorFile>
+      <KeyContainerName></KeyContainerName>
+    </PropertyGroup>
+    <Error Code="PNF0020" File="$(MSBuildProjectFullPath)" Condition="'$(DesignTimeBuild)' != 'true' And !Exists('$(_PassengerPfx)')"
+           Text="$(_PassengerPfxSaid), which isn't there" />
+    <Error Code="PNF0020" File="$(MSBuildProjectFullPath)" Condition="'$(DesignTimeBuild)' != 'true' And '@(_PassengerKey)' == '' And Exists('$(_PassengerPfx)')"
+           Text="$(_PassengerPfxSaid), which opens with a password that is yours alone to give: build it once in Passenger's window and keep the password, or name the same key in a .snk file" />
+  </Target>
+</Project>

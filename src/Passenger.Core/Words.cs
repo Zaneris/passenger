@@ -120,7 +120,15 @@ public sealed class Words : IEquatable<Words>
 
     /// <summary>These words without <paramref name="ending"/> where they end in it, in every language: an action's title
     /// without the "…" that says it asks more, as the popup it opens is titled.</summary>
-    public Words TrimmedEnd(char ending) => IsVerbatim ? new(name.TrimEnd(ending)) : new(new SaidTrimmed(this, ending));
+    public Words TrimmedEnd(char ending) => WithoutEnd(ending.ToString());
+
+    /// <summary>What ends a sentence in the languages Passenger speaks: Japanese and Chinese, and Hindi and Punjabi, have marks of their own.</summary>
+    private const string FullStops = ".。।";
+
+    /// <summary>These words without the full stop they end in, as each language writes one: a sentence to be said before another, by words that end it themselves.</summary>
+    public Words WithoutFullStop() => WithoutEnd(FullStops);
+
+    private Words WithoutEnd(string endings) => IsVerbatim ? new(name.TrimEnd(endings.ToCharArray())) : new(new SaidTrimmed(this, endings));
 
     /// <summary>These words with their first letter in upper case as each language writes it: a clause said as a sentence
     /// of its own (a failure's reason as its message).</summary>
@@ -173,11 +181,11 @@ public sealed class Words : IEquatable<Words>
         return said.ToString();
     }
 
-    private sealed record SaidTrimmed(Words Trimmed, char Ending) : ISaid
+    private sealed record SaidTrimmed(Words Trimmed, string Endings) : ISaid
     {
-        public string In(UiLanguage language) => Trimmed.Unpadded(language).TrimEnd(Ending);
+        public string In(UiLanguage language) => Trimmed.Unpadded(language).TrimEnd(Endings.ToCharArray());
 
-        public KeptSaid Keep() => new("trimmed", Items: [Trimmed.Keep()], Ending: Ending.ToString());
+        public KeptSaid Keep() => new("trimmed", Items: [Trimmed.Keep()], Ending: Endings);
     }
 
     private sealed record SaidInEnglishAs(Words Translated, string English) : ISaid
@@ -297,7 +305,7 @@ public sealed class Words : IEquatable<Words>
             ("joined", _) when said.Text is { } separator => Joined(separator, items),
             ("list", _) => Plural.Listed(items),
             ("either", _) => Plural.Either(items),
-            ("trimmed", _) when items.Count == 1 && said.Ending is { Length: 1 } ending => items[0].TrimmedEnd(ending[0]),
+            ("trimmed", _) when items.Count == 1 && said.Ending is { Length: > 0 } endings => items[0].WithoutEnd(endings),
             ("capitalized", _) when items.Count == 1 => items[0].Capitalized(),
             ("uncapitalized", _) when items.Count == 1 => items[0].Uncapitalized(),
             ("language", _) when items is [{ IsVerbatim: true } culture] => CultureNames.Words(culture.Key),

@@ -1,0 +1,643 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Ok" xml:space="preserve">
+    <value>OK</value>
+    <comment>A message box's button: the person has read it, or agrees.</comment>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>A message box's button: nothing is done of what it asks.</comment>
+  </data>
+  <data name="Abort" xml:space="preserve">
+    <value>&amp;Abort</value>
+    <comment>A message box's button, beside Retry and Ignore: gives up what failed. &amp; stands before the letter that chooses it, marked while Alt is held; another button of the same box has another.</comment>
+  </data>
+  <data name="Retry" xml:space="preserve">
+    <value>&amp;Retry</value>
+    <comment>A message box's button, beside Cancel, or Abort and Ignore: does what failed again. &amp; stands before the letter that chooses it, marked while Alt is held; another button of the same box has another.</comment>
+  </data>
+  <data name="Ignore" xml:space="preserve">
+    <value>&amp;Ignore</value>
+    <comment>A message box's button, beside Abort and Retry: goes on as if nothing had failed. &amp; stands before the letter that chooses it, marked while Alt is held; another button of the same box has another.</comment>
+  </data>
+  <data name="Yes" xml:space="preserve">
+    <value>&amp;Yes</value>
+    <comment>A message box's button, the answer to its question. &amp; stands before the letter that chooses it, marked while Alt is held; another button of the same box has another.</comment>
+  </data>
+  <data name="No" xml:space="preserve">
+    <value>&amp;No</value>
+    <comment>A message box's button, the answer to its question. &amp; stands before the letter that chooses it, marked while Alt is held; another button of the same box has another.</comment>
+  </data>
+  <data name="TryAgain" xml:space="preserve">
+    <value>&amp;Try Again</value>
+    <comment>A message box's button, beside Cancel and Continue: does what failed again. &amp; stands before the letter that chooses it, marked while Alt is held; another button of the same box has another.</comment>
+  </data>
+  <data name="Continue" xml:space="preserve">
+    <value>&amp;Continue</value>
+    <comment>A message box's button, beside Cancel and Try Again: goes on all the same. &amp; stands before the letter that chooses it, marked while Alt is held; another button of the same box has another.</comment>
+  </data>
+  <data name="Help" xml:space="preserve">
+    <value>Help</value>
+    <comment>A message box's button: asks the app to show its help.</comment>
+  </data>
+  <data name="Error" xml:space="preserve">
+    <value>Error</value>
+    <comment>A message box's title where the app gives it none.</comment>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Copy</value>
+    <comment>A message box's title, over a question about copying files.</comment>
+  </data>
+  <data name="Move" xml:space="preserve">
+    <value>Move</value>
+    <comment>A message box's title, over a question about moving files.</comment>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Delete</value>
+    <comment>A message box's title, over a question about deleting files.</comment>
+  </data>
+  <data name="Replace" xml:space="preserve">
+    <value>There is already a file named “{name}”. Replace it?</value>
+    <comment>Asked before a file is copied or moved to where one of its name is; answered Yes, No or Cancel. {name} is the file's name.</comment>
+  </data>
+  <data name="ReplaceOrKeep" xml:space="preserve">
+    <value>There is already a file named “{name}”. Replace it? “No” keeps it and goes on with the rest.</value>
+    <comment>Asked before a file is copied or moved to where one of its name is, or goes first; answered Yes, No or Cancel, and the No it names is the button's word. {name} is the file's name.</comment>
+  </data>
+  <data name="SecondOfAName" xml:space="preserve">
+    <value>Another file of the same name went there first, so this one stays where it is.</value>
+    <comment>Why a file was not moved: another in the same move has its name and took its place. Said below MoveFailed.</comment>
+  </data>
+  <data name="ReplaceMany" xml:space="preserve">
+    <value>Files with the same names are already there: {count}. Replace them all? “No” keeps them and goes on with the rest.</value>
+    <comment>Asked once before files are copied or moved to where some of their names are; No keeps those and takes the rest, and the No it names is the button's word. {count} is their number, 2 or more.</comment>
+  </data>
+  <data name="DeleteForGood" xml:space="preserve">
+    <value>Delete “{name}” for good? This can’t be undone.</value>
+    <comment>Asked before a file or folder is deleted, not put in the Trash; answered Yes or No. {name} is its name.</comment>
+  </data>
+  <data name="DeleteManyForGood" xml:space="preserve">
+    <value>Items to delete for good: {count}. This can’t be undone. Delete them?</value>
+    <comment>Asked before files or folders are deleted, not put in the Trash; answered Yes or No. {count} is their number, 2 or more.</comment>
+  </data>
+  <data name="CopyFailed" xml:space="preserve">
+    <value>“{name}” couldn’t be copied.</value>
+    <comment>Said where a file could not be copied, the reason below it. {name} is its name.</comment>
+  </data>
+  <data name="MoveFailed" xml:space="preserve">
+    <value>“{name}” couldn’t be moved.</value>
+    <comment>Said where a file could not be moved, the reason below it. {name} is its name.</comment>
+  </data>
+  <data name="DeleteFailed" xml:space="preserve">
+    <value>“{name}” couldn’t be deleted.</value>
+    <comment>Said where a file could not be deleted, the reason below it. {name} is its name.</comment>
+  </data>
+  <data name="TrashFailed" xml:space="preserve">
+    <value>“{name}” couldn’t be put in the Trash, so it stays where it is.</value>
+    <comment>Said where a file could not be put in the Trash, the reason below it. {name} is its name.</comment>
+  </data>
+  <data name="NoActiveX" xml:space="preserve">
+    <value>{name} is an ActiveX control, and those run on Windows alone.</value>
+    <comment>Said in the place of an ActiveX control in a form, off Windows. {name} is the class the program has for it, as AxWindowsMediaPlayer.</comment>
+  </data>
+  <data name="NoWebView" xml:space="preserve">
+    <value>This page can’t be shown here, as {name} is missing on this system.</value>
+    <comment>Said in the place of a web page a program shows, where the system has no web view. {name} is the package the system lacks, as WebKitGTK 4.1.</comment>
+  </data>
+  <data name="SaidByPage" xml:space="preserve">
+    <value>Message from webpage</value>
+    <comment>The title of a box by which a web page a program shows says something to the person, or asks them, in words of its own.</comment>
+  </data>
+  <data name="Color" xml:space="preserve">
+    <value>Color</value>
+    <comment>A dialog's title, in which a person picks a color, and the word under the color picked.</comment>
+  </data>
+  <data name="BasicColors" xml:space="preserve">
+    <value>&amp;Basic colors:</value>
+    <comment>In the dialog for a color: over the forty-eight always there. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
+  <data name="CustomColors" xml:space="preserve">
+    <value>&amp;Custom colors:</value>
+    <comment>In the dialog for a color: over the sixteen a person mixed. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
+  <data name="DefineColors" xml:space="preserve">
+    <value>&amp;Define custom colors &gt;&gt;</value>
+    <comment>In the dialog for a color: a button that opens its other half, where any color can be mixed. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
+  <data name="AddColor" xml:space="preserve">
+    <value>&amp;Add to custom colors</value>
+    <comment>In the dialog for a color: a button that keeps the color mixed among the custom ones. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
+  <data name="Hue" xml:space="preserve">
+    <value>Hu&amp;e:</value>
+    <comment>In the dialog for a color: a number, where on the circle of colors it lies. Short. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
+  <data name="Saturation" xml:space="preserve">
+    <value>&amp;Sat:</value>
+    <comment>In the dialog for a color: a number, how far it is from gray; saturation. Short. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
+  <data name="Light" xml:space="preserve">
+    <value>&amp;Lum:</value>
+    <comment>In the dialog for a color: a number, how light it is; luminance. Short. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
+  <data name="Red" xml:space="preserve">
+    <value>&amp;Red:</value>
+    <comment>In the dialog for a color: a number, how much red is in it. Short. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
+  <data name="Green" xml:space="preserve">
+    <value>&amp;Green:</value>
+    <comment>In the dialog for a color: a number, how much green is in it. Short. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
+  <data name="Blue" xml:space="preserve">
+    <value>Bl&amp;ue:</value>
+    <comment>In the dialog for a color: a number, how much blue is in it. Short. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
+  <data name="Font" xml:space="preserve">
+    <value>Font</value>
+    <comment>A dialog's title, in which a person picks a font.</comment>
+  </data>
+  <data name="FontName" xml:space="preserve">
+    <value>&amp;Font:</value>
+    <comment>In the dialog for a font: over the families. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
+  <data name="FontStyle" xml:space="preserve">
+    <value>Font st&amp;yle:</value>
+    <comment>In the dialog for a font: over the styles a family has, as regular and bold. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
+  <data name="FontSize" xml:space="preserve">
+    <value>&amp;Size:</value>
+    <comment>In the dialog for a font: over the sizes in points. Short. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
+  <data name="Effects" xml:space="preserve">
+    <value>Effects</value>
+    <comment>In the dialog for a font: the title of a group, what is done to letters besides: struck out, underlined, colored.</comment>
+  </data>
+  <data name="StrikeOut" xml:space="preserve">
+    <value>Stri&amp;keout</value>
+    <comment>In the dialog for a font: a check box, a line through the letters. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
+  <data name="Underline" xml:space="preserve">
+    <value>&amp;Underline</value>
+    <comment>In the dialog for a font: a check box, a line under the letters. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
+  <data name="FontColor" xml:space="preserve">
+    <value>&amp;Color:</value>
+    <comment>In the dialog for a font: the color letters are written in. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
+  <data name="Sample" xml:space="preserve">
+    <value>Sample</value>
+    <comment>In the dialog for a font: the title of a group, a few letters as the font writes them.</comment>
+  </data>
+  <data name="Script" xml:space="preserve">
+    <value>Sc&amp;ript:</value>
+    <comment>In the dialog for a font: the kind of writing it is for, as Western or Greek. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
+  <data name="Apply" xml:space="preserve">
+    <value>&amp;Apply</value>
+    <comment>A dialog's button: does what is chosen and leaves the dialog open. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
+  <data name="Regular" xml:space="preserve">
+    <value>Regular</value>
+    <comment>A font's style: neither bold nor italic.</comment>
+  </data>
+  <data name="Bold" xml:space="preserve">
+    <value>Bold</value>
+    <comment>A font's style.</comment>
+  </data>
+  <data name="Italic" xml:space="preserve">
+    <value>Italic</value>
+    <comment>A font's style.</comment>
+  </data>
+  <data name="BoldItalic" xml:space="preserve">
+    <value>Bold Italic</value>
+    <comment>A font's style: both.</comment>
+  </data>
+  <data name="ColorBlack" xml:space="preserve">
+    <value>Black</value>
+    <comment>A color letters can be written in, in a list of sixteen.</comment>
+  </data>
+  <data name="ColorMaroon" xml:space="preserve">
+    <value>Maroon</value>
+    <comment>A color letters can be written in, in a list of sixteen: a dark red.</comment>
+  </data>
+  <data name="ColorGreen" xml:space="preserve">
+    <value>Green</value>
+    <comment>A color letters can be written in, in a list of sixteen.</comment>
+  </data>
+  <data name="ColorOlive" xml:space="preserve">
+    <value>Olive</value>
+    <comment>A color letters can be written in, in a list of sixteen: a dark yellow.</comment>
+  </data>
+  <data name="ColorNavy" xml:space="preserve">
+    <value>Navy</value>
+    <comment>A color letters can be written in, in a list of sixteen: a dark blue.</comment>
+  </data>
+  <data name="ColorPurple" xml:space="preserve">
+    <value>Purple</value>
+    <comment>A color letters can be written in, in a list of sixteen.</comment>
+  </data>
+  <data name="ColorTeal" xml:space="preserve">
+    <value>Teal</value>
+    <comment>A color letters can be written in, in a list of sixteen: a dark blue-green.</comment>
+  </data>
+  <data name="ColorGray" xml:space="preserve">
+    <value>Gray</value>
+    <comment>A color letters can be written in, in a list of sixteen.</comment>
+  </data>
+  <data name="ColorSilver" xml:space="preserve">
+    <value>Silver</value>
+    <comment>A color letters can be written in, in a list of sixteen: a light gray.</comment>
+  </data>
+  <data name="ColorRed" xml:space="preserve">
+    <value>Red</value>
+    <comment>A color letters can be written in, in a list of sixteen.</comment>
+  </data>
+  <data name="ColorLime" xml:space="preserve">
+    <value>Lime</value>
+    <comment>A color letters can be written in, in a list of sixteen: a bright green.</comment>
+  </data>
+  <data name="ColorYellow" xml:space="preserve">
+    <value>Yellow</value>
+    <comment>A color letters can be written in, in a list of sixteen.</comment>
+  </data>
+  <data name="ColorBlue" xml:space="preserve">
+    <value>Blue</value>
+    <comment>A color letters can be written in, in a list of sixteen.</comment>
+  </data>
+  <data name="ColorFuchsia" xml:space="preserve">
+    <value>Fuchsia</value>
+    <comment>A color letters can be written in, in a list of sixteen: a bright pink.</comment>
+  </data>
+  <data name="ColorAqua" xml:space="preserve">
+    <value>Aqua</value>
+    <comment>A color letters can be written in, in a list of sixteen: a bright blue-green.</comment>
+  </data>
+  <data name="ColorWhite" xml:space="preserve">
+    <value>White</value>
+    <comment>A color letters can be written in, in a list of sixteen.</comment>
+  </data>
+  <data name="ScriptWestern" xml:space="preserve">
+    <value>Western</value>
+    <comment>A kind of writing a font is for: the Latin letters of Western Europe.</comment>
+  </data>
+  <data name="ScriptCentral" xml:space="preserve">
+    <value>Central European</value>
+    <comment>A kind of writing a font is for: the Latin letters of Central Europe.</comment>
+  </data>
+  <data name="ScriptBaltic" xml:space="preserve">
+    <value>Baltic</value>
+    <comment>A kind of writing a font is for: the Latin letters of the Baltic languages.</comment>
+  </data>
+  <data name="ScriptTurkish" xml:space="preserve">
+    <value>Turkish</value>
+    <comment>A kind of writing a font is for.</comment>
+  </data>
+  <data name="ScriptVietnamese" xml:space="preserve">
+    <value>Vietnamese</value>
+    <comment>A kind of writing a font is for.</comment>
+  </data>
+  <data name="ScriptCyrillic" xml:space="preserve">
+    <value>Cyrillic</value>
+    <comment>A kind of writing a font is for.</comment>
+  </data>
+  <data name="ScriptGreek" xml:space="preserve">
+    <value>Greek</value>
+    <comment>A kind of writing a font is for.</comment>
+  </data>
+  <data name="ScriptHebrew" xml:space="preserve">
+    <value>Hebrew</value>
+    <comment>A kind of writing a font is for.</comment>
+  </data>
+  <data name="ScriptArabic" xml:space="preserve">
+    <value>Arabic</value>
+    <comment>A kind of writing a font is for.</comment>
+  </data>
+  <data name="ScriptThai" xml:space="preserve">
+    <value>Thai</value>
+    <comment>A kind of writing a font is for.</comment>
+  </data>
+  <data name="ScriptJapanese" xml:space="preserve">
+    <value>Japanese</value>
+    <comment>A kind of writing a font is for.</comment>
+  </data>
+  <data name="ScriptSimplified" xml:space="preserve">
+    <value>Chinese (Simplified)</value>
+    <comment>A kind of writing a font is for.</comment>
+  </data>
+  <data name="ScriptTraditional" xml:space="preserve">
+    <value>Chinese (Traditional)</value>
+    <comment>A kind of writing a font is for.</comment>
+  </data>
+  <data name="ScriptKorean" xml:space="preserve">
+    <value>Korean</value>
+    <comment>A kind of writing a font is for.</comment>
+  </data>
+  <data name="ScriptSymbols" xml:space="preserve">
+    <value>Symbols</value>
+    <comment>A kind of writing a font is for: one of signs in place of letters.</comment>
+  </data>
+  <data name="SizeIsNoNumber" xml:space="preserve">
+    <value>The size has to be a whole number.</value>
+    <comment>Said in a box over the dialog for a font as it is agreed to.</comment>
+  </data>
+  <data name="SizeBetween" xml:space="preserve">
+    <value>The size has to be between {least} and {most} points.</value>
+    <comment>Said in a box over the dialog for a font as it is agreed to; both are whole numbers the program set.</comment>
+  </data>
+  <data name="NoSuchFont" xml:space="preserve">
+    <value>There is no font of that name. Choose one from the list.</value>
+    <comment>Said in a box over the dialog for a font as it is agreed to.</comment>
+  </data>
+  <data name="PrintToPdf" xml:space="preserve">
+    <value>Print to PDF</value>
+    <comment>The printer that is always there and writes a PDF, as a person reads its name; also the title of the panel that asks for the file.</comment>
+  </data>
+  <data name="NotPrinted" xml:space="preserve">
+    <value>The document was not printed: {name}</value>
+    <comment>Said once a finished document could not be handed over; {name} is what the system says of why.</comment>
+  </data>
+  <data name="Envelope" xml:space="preserve">
+    <value>Envelope {name}</value>
+    <comment>A size of paper; {name} is the size, as in C5 or #10.</comment>
+  </data>
+  <data name="Print" xml:space="preserve">
+    <value>Print</value>
+    <comment>The title of the dialog for printing.</comment>
+  </data>
+  <data name="PrinterName" xml:space="preserve">
+    <value>&amp;Printer:</value>
+    <comment>A label in the dialog for printing, before the list of printers. &amp; marks its letter.</comment>
+  </data>
+  <data name="PrintRange" xml:space="preserve">
+    <value>Pages</value>
+    <comment>The title of the group that says which pages are printed.</comment>
+  </data>
+  <data name="AllPages" xml:space="preserve">
+    <value>&amp;All</value>
+    <comment>Every page is printed.</comment>
+  </data>
+  <data name="ChosenPages" xml:space="preserve">
+    <value>Pa&amp;ges</value>
+    <comment>Only the pages from one number to another, which stand after it, are printed.</comment>
+  </data>
+  <data name="FromPage" xml:space="preserve">
+    <value>&amp;from:</value>
+    <comment>Before the number of the first page, after "Pages".</comment>
+  </data>
+  <data name="ToPage" xml:space="preserve">
+    <value>&amp;to:</value>
+    <comment>Before the number of the last page.</comment>
+  </data>
+  <data name="Selection" xml:space="preserve">
+    <value>&amp;Selection</value>
+    <comment>Only what is selected in the program is printed.</comment>
+  </data>
+  <data name="CurrentPage" xml:space="preserve">
+    <value>C&amp;urrent page</value>
+    <comment>Only the page shown in the program is printed.</comment>
+  </data>
+  <data name="Copies" xml:space="preserve">
+    <value>Copies</value>
+    <comment>The title of the group for how many copies are printed.</comment>
+  </data>
+  <data name="CopyCount" xml:space="preserve">
+    <value>&amp;Number of copies:</value>
+    <comment>Before the field for how many.</comment>
+  </data>
+  <data name="Collate" xml:space="preserve">
+    <value>C&amp;ollate</value>
+    <comment>Copies come out one whole document after another.</comment>
+  </data>
+  <data name="BothSides" xml:space="preserve">
+    <value>On &amp;both sides</value>
+    <comment>The paper is printed on both of its sides.</comment>
+  </data>
+  <data name="IntoFile" xml:space="preserve">
+    <value>Print to a fi&amp;le</value>
+    <comment>What is printed becomes a file rather than paper.</comment>
+  </data>
+  <data name="PagesBetween" xml:space="preserve">
+    <value>The pages have to be between {least} and {most}.</value>
+    <comment>Said in a box over the dialog for printing as it is agreed to; both are whole numbers.</comment>
+  </data>
+  <data name="CopiesBetween" xml:space="preserve">
+    <value>The number of copies has to be between {least} and {most}.</value>
+    <comment>Said in a box over the dialog for printing as it is agreed to; both are whole numbers.</comment>
+  </data>
+  <data name="PageSetup" xml:space="preserve">
+    <value>Page Setup</value>
+    <comment>The title of the dialog for a page's paper and margins.</comment>
+  </data>
+  <data name="PaperGroup" xml:space="preserve">
+    <value>Paper</value>
+    <comment>The title of the group for the paper.</comment>
+  </data>
+  <data name="PaperSize" xml:space="preserve">
+    <value>Si&amp;ze:</value>
+    <comment>Before the list of sizes of paper.</comment>
+  </data>
+  <data name="Orientation" xml:space="preserve">
+    <value>Orientation</value>
+    <comment>The title of the group for how the page lies.</comment>
+  </data>
+  <data name="Upright" xml:space="preserve">
+    <value>P&amp;ortrait</value>
+    <comment>The page stands upright.</comment>
+  </data>
+  <data name="Sideways" xml:space="preserve">
+    <value>L&amp;andscape</value>
+    <comment>The page lies on its side.</comment>
+  </data>
+  <data name="MarginsMillimeters" xml:space="preserve">
+    <value>Margins (millimeters)</value>
+    <comment>The title of the group for the margins, measured in millimeters.</comment>
+  </data>
+  <data name="MarginsInches" xml:space="preserve">
+    <value>Margins (inches)</value>
+    <comment>The title of the group for the margins, measured in inches.</comment>
+  </data>
+  <data name="MarginLeft" xml:space="preserve">
+    <value>&amp;Left:</value>
+    <comment>Before the left margin.</comment>
+  </data>
+  <data name="MarginTop" xml:space="preserve">
+    <value>&amp;Top:</value>
+    <comment>Before the top margin.</comment>
+  </data>
+  <data name="MarginRight" xml:space="preserve">
+    <value>&amp;Right:</value>
+    <comment>Before the right margin.</comment>
+  </data>
+  <data name="MarginBottom" xml:space="preserve">
+    <value>&amp;Bottom:</value>
+    <comment>Before the bottom margin.</comment>
+  </data>
+  <data name="ChoosePrinter" xml:space="preserve">
+    <value>&amp;Printer…</value>
+    <comment>A button in the dialog for a page that opens the one for printing.</comment>
+  </data>
+  <data name="MarginsTooWide" xml:space="preserve">
+    <value>The margins leave no room on the page. Make them smaller.</value>
+    <comment>Said in a box over the dialog for a page as it is agreed to.</comment>
+  </data>
+  <data name="MarginIsNoNumber" xml:space="preserve">
+    <value>A margin has to be a number.</value>
+    <comment>Said in a box over the dialog for a page as it is agreed to.</comment>
+  </data>
+  <data name="MenuRestore" xml:space="preserve">
+    <value>&amp;Restore</value>
+    <comment>An item of the menu a window inside an app's main one has under its icon: gives a window that is small or large its own size back. &amp; stands before the letter that chooses it; each item of the menu has another.</comment>
+  </data>
+  <data name="MenuMove" xml:space="preserve">
+    <value>&amp;Move</value>
+    <comment>An item of the menu a window inside an app's main one has under its icon: moves the window by the arrow keys. &amp; stands before the letter that chooses it; each item of the menu has another.</comment>
+  </data>
+  <data name="MenuSize" xml:space="preserve">
+    <value>&amp;Size</value>
+    <comment>An item of the menu a window inside an app's main one has under its icon: sizes the window by the arrow keys. &amp; stands before the letter that chooses it; each item of the menu has another.</comment>
+  </data>
+  <data name="MenuMinimize" xml:space="preserve">
+    <value>Mi&amp;nimize</value>
+    <comment>An item of the menu a window inside an app's main one has under its icon: makes the window small. &amp; stands before the letter that chooses it; each item of the menu has another.</comment>
+  </data>
+  <data name="MenuMaximize" xml:space="preserve">
+    <value>Ma&amp;ximize</value>
+    <comment>An item of the menu a window inside an app's main one has under its icon: makes the window as large as what it stands in. &amp; stands before the letter that chooses it; each item of the menu has another.</comment>
+  </data>
+  <data name="MenuClose" xml:space="preserve">
+    <value>&amp;Close</value>
+    <comment>An item of the menu a window inside an app's main one has under its icon: closes the window. &amp; stands before the letter that chooses it; each item of the menu has another.</comment>
+  </data>
+  <data name="MenuNext" xml:space="preserve">
+    <value>Nex&amp;t</value>
+    <comment>An item of the menu a window inside an app's main one has under its icon: goes on to the next window of the app. &amp; stands before the letter that chooses it; each item of the menu has another.</comment>
+  </data>
+  <data name="TextUndo" xml:space="preserve">
+    <value>&amp;Undo</value>
+    <comment>An item of the menu a right press in a text box brings: takes back what was changed last in it. &amp; stands before the letter that chooses it; each item of the menu has another.</comment>
+  </data>
+  <data name="TextCut" xml:space="preserve">
+    <value>Cu&amp;t</value>
+    <comment>An item of the menu a right press in a text box brings: takes the chosen text out onto the clipboard. &amp; stands before the letter that chooses it; each item of the menu has another.</comment>
+  </data>
+  <data name="TextCopy" xml:space="preserve">
+    <value>&amp;Copy</value>
+    <comment>An item of the menu a right press in a text box brings: copies the chosen text to the clipboard. &amp; stands before the letter that chooses it; each item of the menu has another.</comment>
+  </data>
+  <data name="TextPaste" xml:space="preserve">
+    <value>&amp;Paste</value>
+    <comment>An item of the menu a right press in a text box brings: puts the clipboard's text in. &amp; stands before the letter that chooses it; each item of the menu has another.</comment>
+  </data>
+  <data name="TextDelete" xml:space="preserve">
+    <value>&amp;Delete</value>
+    <comment>An item of the menu a right press in a text box brings: takes the chosen text out. &amp; stands before the letter that chooses it; each item of the menu has another.</comment>
+  </data>
+  <data name="TextSelectAll" xml:space="preserve">
+    <value>Select &amp;All</value>
+    <comment>An item of the menu a right press in a text box brings: chooses all of its text. &amp; stands before the letter that chooses it; each item of the menu has another.</comment>
+  </data>
+  <data name="TaskClose" xml:space="preserve">
+    <value>&amp;Close</value>
+    <comment>A button of a dialog that tells of something, where closing it is all there is to do. &amp; stands before the letter that chooses it.</comment>
+  </data>
+  <data name="TaskHelp" xml:space="preserve">
+    <value>&amp;Help</value>
+    <comment>Of a dialog that asks or tells something: a button that asks the program for help with it. &amp; stands before the letter that chooses it.</comment>
+  </data>
+  <data name="SeeDetails" xml:space="preserve">
+    <value>See &amp;details</value>
+    <comment>In a dialog that asks or tells something, beside an arrow that points down: shows more text about it. &amp; stands before the letter that chooses it.</comment>
+  </data>
+  <data name="HideDetails" xml:space="preserve">
+    <value>Hide &amp;details</value>
+    <comment>In the same place once more text is shown, beside an arrow that points up: hides it again. &amp; stands before the letter that chooses it.</comment>
+  </data>
+  <data name="MenuAbout" xml:space="preserve">
+    <value>About {name}</value>
+    <comment>The first item of an app's own menu on a Mac, with the app's name in the place of {name}: shows macOS' panel about the app.</comment>
+  </data>
+  <data name="MenuHide" xml:space="preserve">
+    <value>Hide {name}</value>
+    <comment>Of an app's own menu on a Mac, with the app's name in the place of {name}: hides the app's windows, as in every Mac app.</comment>
+  </data>
+  <data name="MenuHideOthers" xml:space="preserve">
+    <value>Hide Others</value>
+    <comment>Of an app's own menu on a Mac: hides the windows of all other apps, as in every Mac app.</comment>
+  </data>
+  <data name="MenuShowAll" xml:space="preserve">
+    <value>Show All</value>
+    <comment>Of an app's own menu on a Mac: shows all apps' hidden windows again, as in every Mac app.</comment>
+  </data>
+  <data name="MenuQuit" xml:space="preserve">
+    <value>Quit {name}</value>
+    <comment>The last of an app's own menu on a Mac, with the app's name in the place of {name}: ends the app, as in every Mac app.</comment>
+  </data>
+  <data name="ScrollHere" xml:space="preserve">
+    <value>Scroll Here</value>
+    <comment>An item of the menu a right press on a scroll bar brings: scrolls to the place that was pressed.</comment>
+  </data>
+  <data name="ScrollTop" xml:space="preserve">
+    <value>Top</value>
+    <comment>An item of the menu a right press on a scroll bar brings: scrolls to the top.</comment>
+  </data>
+  <data name="ScrollBottom" xml:space="preserve">
+    <value>Bottom</value>
+    <comment>An item of the menu a right press on a scroll bar brings: scrolls to the bottom.</comment>
+  </data>
+  <data name="ScrollLeftEdge" xml:space="preserve">
+    <value>Left Edge</value>
+    <comment>An item of the menu a right press on a scroll bar brings: scrolls all the way to the left.</comment>
+  </data>
+  <data name="ScrollRightEdge" xml:space="preserve">
+    <value>Right Edge</value>
+    <comment>An item of the menu a right press on a scroll bar brings: scrolls all the way to the right.</comment>
+  </data>
+  <data name="ScrollPageUp" xml:space="preserve">
+    <value>Page Up</value>
+    <comment>An item of the menu a right press on a scroll bar brings: scrolls up by a page.</comment>
+  </data>
+  <data name="ScrollPageDown" xml:space="preserve">
+    <value>Page Down</value>
+    <comment>An item of the menu a right press on a scroll bar brings: scrolls down by a page.</comment>
+  </data>
+  <data name="ScrollPageLeft" xml:space="preserve">
+    <value>Page Left</value>
+    <comment>An item of the menu a right press on a scroll bar brings: scrolls to the left by a page.</comment>
+  </data>
+  <data name="ScrollPageRight" xml:space="preserve">
+    <value>Page Right</value>
+    <comment>An item of the menu a right press on a scroll bar brings: scrolls to the right by a page.</comment>
+  </data>
+  <data name="ScrollUp" xml:space="preserve">
+    <value>Scroll Up</value>
+    <comment>An item of the menu a right press on a scroll bar brings: scrolls up by a line.</comment>
+  </data>
+  <data name="ScrollDown" xml:space="preserve">
+    <value>Scroll Down</value>
+    <comment>An item of the menu a right press on a scroll bar brings: scrolls down by a line.</comment>
+  </data>
+  <data name="ScrollLeft" xml:space="preserve">
+    <value>Scroll Left</value>
+    <comment>An item of the menu a right press on a scroll bar brings: scrolls a little to the left.</comment>
+  </data>
+  <data name="ScrollRight" xml:space="preserve">
+    <value>Scroll Right</value>
+    <comment>An item of the menu a right press on a scroll bar brings: scrolls a little to the right.</comment>
+  </data>
+  <data name="TodayIs" xml:space="preserve">
+    <value>Today: {date}</value>
+    <comment>The line under the days of a calendar, pressed to go to that day; {date} is the date of today in figures, as the app's own language writes it.</comment>
+  </data>
+</root>

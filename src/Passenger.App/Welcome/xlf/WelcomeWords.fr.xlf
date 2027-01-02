@@ -82,6 +82,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Retirer des solutions récentes</target>
         <note>A recent solution's row menu item.</note>
       </trans-unit>
+      <trans-unit id="RecentNotKeptTitle">
+        <source>Recent solutions aren't kept</source>
+        <target state="translated" state-qualifier="leveraged-mt">Les solutions récentes ne sont pas conservées</target>
+        <note>While Keep recent solutions is off: the Welcome page's list says it first, File | Recent Solutions shows it greyed, and the Welcome page's search greys saying it.</note>
+      </trans-unit>
+      <trans-unit id="RecentListedOnce">
+        <source>The solutions, projects and folders you open are listed here once {place} is on</source>
+        <target state="translated" state-qualifier="leveraged-mt">Les solutions, projets et dossiers que vous ouvrez sont listés ici dès que {place} est activé</target>
+        <note>While Keep recent solutions is off, under the words saying so: on the Welcome page's list, and the tip of File | Recent Solutions' greyed item. {place} is that row's place in Settings.</note>
+      </trans-unit>
       <trans-unit id="NoRecent">
         <source>No recent solutions yet
 The solutions, projects and folders you open are listed here</source>
@@ -98,6 +108,11 @@ Les solutions, projets et dossiers que vous ouvrez sont listés ici</target>
         <source>Remove Missing</source>
         <target state="translated" state-qualifier="leveraged-mt">Retirer les introuvables</target>
         <note>A link beside the Welcome page's Recent solutions heading, there while any of them is marked Missing: takes all of those marked off the list.</note>
+      </trans-unit>
+      <trans-unit id="OpenThere">
+        <source>Open There</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ouvrir là</target>
+        <note>A link on the Welcome page under what it says of the window's folder renamed or moved by another program (FolderMoved): opens the folder where it is now.</note>
       </trans-unit>
       <trans-unit id="OtherWorktrees">
         <source>Other worktrees of {repository}</source>
@@ -142,7 +157,22 @@ Les solutions, projets et dossiers que vous ouvrez sont listés ici</target>
       <trans-unit id="KeepDefaults">
         <source>Keep the Defaults</source>
         <target state="translated" state-qualifier="leveraged-mt">Conserver les valeurs par défaut</target>
-        <note>The first start's link leaving every choice as it is.</note>
+        <note>The first start's button on its first question, leaving every choice as it is.</note>
+      </trans-unit>
+      <trans-unit id="SkipRest">
+        <source>Skip the Rest</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passer le reste</target>
+        <note>The first start's button from its second question on, in place of KeepDefaults: what was chosen stays, and the questions left aren't asked.</note>
+      </trans-unit>
+      <trans-unit id="StartPassenger">
+        <source>Start</source>
+        <target state="translated" state-qualifier="leveraged-mt">Commencer</target>
+        <note>The first start's button on its last question, once everything is chosen: begins working in Passenger.</note>
+      </trans-unit>
+      <trans-unit id="QuestionOf">
+        <source>{at, number} of {count, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{at, number} sur {count, number}</target>
+        <note>At the foot of the first start's page: which question it is, of how many (1 of 3).</note>
       </trans-unit>
       <trans-unit id="VimOverKeys">
         <source>Vim mode over these keys</source>

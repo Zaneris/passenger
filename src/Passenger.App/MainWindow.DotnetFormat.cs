@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Passenger.Core;
 using Passenger.Workspace;
 
@@ -51,7 +52,9 @@ public partial class MainWindow
                 ChildResult ran;
                 try
                 {
-                    ran = await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(arguments, folder), cancel: cancel);
+                    ProcessStartInfo start = ChildProcesses.DotnetCommand(arguments, folder);
+                    session.Workspace?.GiveSolution(start);
+                    ran = await ChildProcesses.RunAsync(start, cancel: cancel);
                 }
                 catch (FileNotFoundException)
                 {

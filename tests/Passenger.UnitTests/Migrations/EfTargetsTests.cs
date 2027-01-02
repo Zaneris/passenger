@@ -10,6 +10,24 @@ namespace Passenger.UnitTests.Migrations;
 /// that load the chosen one and run on .NET, the programs with dotnet ef's Design package first.</summary>
 public sealed class EfTargetsTests
 {
+    /// <summary>A migration's file is named by the migration where its designer file is beside it, the newest first in its
+    /// folder, before what else is there; the designer files and the snapshot are dotnet ef's own.</summary>
+    [Fact]
+    public void Migrations_files_are_named_by_their_migration_the_newest_first()
+    {
+        string At(string name) => Path.Combine(Path.GetTempPath(), "Migrations", name);
+        List<string> files = [.. new[] { "20260101000000_Initial.cs", "20260101000000_Initial.Designer.cs", "20260203000000_AddAge.cs", "20260203000000_AddAge.Designer.cs",
+            "20260301000000_Notes.cs", "Helpers.cs", "ShopContextModelSnapshot.cs" }.Select(At)];
+        IReadOnlyDictionary<string, MigrationFile> migrations = MigrationFile.Among(files, f => f);
+        Assert.Equal(["AddAge", "Initial"], migrations.Values.Select(m => m.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(["20260203000000_AddAge.cs", "20260101000000_Initial.cs"], MigrationFile.NewestFirst(files, f => f, migrations).Take(2).Select(Path.GetFileName));
+        Assert.Equal(["20260101000000_Initial.Designer.cs", "20260203000000_AddAge.Designer.cs", "ShopContextModelSnapshot.cs"],
+            files.Where(f => MigrationFile.IsEfsOwn(f, migrations)).Select(Path.GetFileName));
+        Assert.False(MigrationFile.IsEfsOwn(At("ShopContextModelSnapshot.cs"), MigrationFile.Among([At("ShopContextModelSnapshot.cs")], f => f)), "A file named as a snapshot was marked in a folder of no migration");
+        List<string> plain = [At("20260301000000_Notes.cs"), At("Helpers.cs")];
+        Assert.Same(plain, MigrationFile.NewestFirst(plain, f => f, MigrationFile.Among(plain, f => f)));
+    }
+
     private static readonly string Root = OperatingSystem.IsWindows() ? @"C:\shop" : "/shop";
 
     private const string Sqlite = "Microsoft.EntityFrameworkCore.Sqlite";
@@ -100,4 +118,27 @@ public sealed class EfTargetsTests
         Assert.True(Names(startups) == "Web, Api", $"Startup listed [{Names(startups)}]: dotnet ef refuses a .NET Standard or .NET Framework startup, and one without the Design package fails first");
     }
 
+    /// <summary>A context's migrations kept for each provider in a project of its own: which of them dotnet ef listed is told
+    /// by the migrations' ids, whichever project it was asked for, and what one lacks by their names, whenever each was
+    /// made.</summary>
+    [Fact]
+    public void Each_providers_migrations_are_a_set_told_apart_by_ids_and_compared_by_names()
+    {
+        static string Migration(string id, string context = "StockContext") => $"[DbContext(typeof({context}))]\n[Migration(\"{id}\")]\npublic class {id[15..]} : Migration {{ }}";
+        ProjectModel postgres = Project("Depot.PostgreSql");
+        ProjectModel sqlite = Project("Depot.Sqlite");
+        ProjectModel audit = Project("Depot.Audit");
+        ProjectModel[] all = [audit, postgres, sqlite];
+        IReadOnlyList<EfProjectRead> read = Read((postgres, [Migration("20260101000000_InitialCreate"), Migration("20260104000000_AddBuyer")]),
+            (sqlite, [Migration("20260103000000_AddShelf"), Migration("20260102000000_InitialCreate")]), (audit, [Migration("20260101000000_InitialCreate", "AuditContext")]));
+
+        IReadOnlyList<EfMigrationSet> sets = EfMigrationSet.Of("StockContext", all, read, _ => null, Root);
+        Assert.Equal(["Depot.PostgreSql", "Depot.Sqlite"], sets.Select(s => s.Folder));
+        Assert.Equal(["InitialCreate", "AddShelf"], sets[1].Names);
+        Assert.Equal(["AddShelf"], sets[0].Lacks(sets[1]));
+        Assert.Equal(["AddBuyer"], sets[1].Lacks(sets[0]));
+        MigrationRow[] listed = [new("20260102000000_InitialCreate", "InitialCreate", true)];
+        Assert.True(EfMigrationSet.Listed(sets, listed, postgres)?.Project == sqlite, "dotnet ef's listing of SQLite's migrations was taken for those of the project it was asked for");
+        Assert.Null(EfMigrationSet.Listed(sets, [new("20250101000000_Older", "Older", null)], postgres));
+    }
 }

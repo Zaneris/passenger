@@ -18,6 +18,9 @@ public partial class ManagedDebugger
     private ICorDebug? _corDebug;
     private ICorDebugProcess? _process;
 
+    /// <summary>The runtime of the program debugged, set as it is reached.</summary>
+    internal DebuggedRuntime Runtime { get; private set; } = DebuggedRuntime.Dotnet;
+
     /// <summary>Set on the runtime's callback thread the moment the debuggee is gone, before the event is
     /// queued: from then on mscordbi neuters the process on its own thread and shuts its transport down, and
     /// a call into the process races that and can crash the adapter (a Stop or Detach sent over a transport
@@ -207,7 +210,8 @@ public partial class ManagedDebugger
     }
 
     /// <summary>Waits for the launched program's output readers to end, while its output still comes: a program it started
-    /// that holds its output open gives up the wait once a second passes with nothing read, and 10 s at the most.</summary>
+    /// that holds its output open gives up the wait once a second passes with nothing read, and 3 s at the most, far longer
+    /// than what a pipe holds takes to read: what still comes then is that program's.</summary>
     private async Task WaitForLastOutputAsync()
     {
         if (_launchOutput is not { } output)
@@ -218,8 +222,9 @@ public partial class ManagedDebugger
         while (await Task.WhenAny(output, Task.Delay(TimeSpan.FromMilliseconds(100))).ConfigureAwait(false) != output)
         {
             long quietSince = Math.Max(began, Interlocked.Read(ref _lastOutputAt));
-            if (Stopwatch.GetElapsedTime(quietSince) >= TimeSpan.FromSeconds(1) || Stopwatch.GetElapsedTime(began) >= TimeSpan.FromSeconds(10))
+            if (Stopwatch.GetElapsedTime(quietSince) >= TimeSpan.FromSeconds(1) || Stopwatch.GetElapsedTime(began) >= TimeSpan.FromSeconds(3))
             {
+                _launch?.LeaveOutput();
                 return;
             }
         }
@@ -283,6 +288,7 @@ public partial class ManagedDebugger
     /// <summary>What the program logged for its debugger (Debug's and Trace's lines, Debugger.Log's messages), a line for
     /// each message (<see cref="LoggedLine"/>).</summary>
     public event Action<string>? OnProgramLogged;
+    public event Action<Words>? OnFirstCallFailed;
     public event Action<int, string>? OnProcessStarted;
 
     /// <summary>The debugger has hold of a process it attached to, told before configurationDone answers.</summary>
@@ -353,12 +359,14 @@ public partial class ManagedDebugger
         {
             AbortWhenDue = (thread, eval, after) => Core.UnawaitedWork.Observe(AbortWhenDueAsync(thread, eval, after)),
             WhyNoAbortTakes = WhyNoAbortTakes,
+            WhyNoneRuns = WhyNoneRuns,
             Running = EvaluationRunning,
             HoldOthers = HoldOthersDuringEvaluation,
             GoesButOn = GoesButOn,
             HoldsAgain = () => HoldBegins(),
             ClearStarts = ClearStartsAsync,
             Log = logger,
+            PlacesGiven = PlacesGiven,
             TellThreads = logger is null ? null : thread => logger(WhereThreadsStand(thread)),
         };
         _asyncStepper = new AsyncStepper(this);
@@ -454,6 +462,8 @@ public partial class ManagedDebugger
             await OnAnyEvent(this, callbackEvent).ConfigureAwait(false);
             if (callbackEvent is EvalCompleteCorDebugManagedCallbackEventArgs or EvalExceptionCorDebugManagedCallbackEventArgs && !abandoned)
             {
+                // The program's code ran, whose reads lie in the ring with the rest.
+                ForgetLines();
                 return callbackEvent;
             }
         }
@@ -608,7 +618,9 @@ public partial class ManagedDebugger
                 case DeferredExceptionStop a: await StopAtExceptionIfHit(a).ConfigureAwait(false); break;
                 case HandlingFailed a: StopForFailure(a); break;
                 case DataBreakpointCorDebugManagedCallbackEventArgs a: await HandleDataBreakpoint(a).ConfigureAwait(false); break;
+                case FunctionRemapOpportunityCorDebugManagedCallbackEventArgs a when TookChosenPlace(a): break;
                 case FunctionRemapOpportunityCorDebugManagedCallbackEventArgs a: HandleFunctionRemapOpportunity(a); break;
+                case FunctionRemapCompleteCorDebugManagedCallbackEventArgs a when StoodInNewCode(a): break;
                 case FunctionRemapCompleteCorDebugManagedCallbackEventArgs a: HandleFunctionRemapComplete(a); break;
                 case DebuggerErrorCorDebugManagedCallbackEventArgs a: await HandleDebuggerError(a).ConfigureAwait(false); break;
                 case EvalCompleteCorDebugManagedCallbackEventArgs or EvalExceptionCorDebugManagedCallbackEventArgs when IsAbandonedEvaluationsEnd(e): LetGoAbandonedEvaluation(e); break;
@@ -654,7 +666,7 @@ public partial class ManagedDebugger
     {
         (StepCompleteCorDebugManagedCallbackEventArgs ended, (int thread, _)) when ended.Thread.Id == thread => thread,
         (BreakpointCorDebugManagedCallbackEventArgs met, (int thread, _)) when met.Thread.Id == thread => thread,
-        (BreakpointCorDebugManagedCallbackEventArgs met, _) when _asyncStepper?.Steps is true => met.Thread.Id,
+        (BreakpointCorDebugManagedCallbackEventArgs met, _) when _asyncStepper?.Steps is true || _stepFromPlace?.Thread == met.Thread.Id => met.Thread.Id,
         (FunctionRemapOpportunityCorDebugManagedCallbackEventArgs offered, (int thread, _)) when offered.Thread.Id == thread => thread,
         (FunctionRemapCompleteCorDebugManagedCallbackEventArgs remapped, _) when _restepAfterRemap == remapped.Thread.Id => remapped.Thread.Id,
         (EvalCompleteCorDebugManagedCallbackEventArgs or EvalExceptionCorDebugManagedCallbackEventArgs, _)
@@ -780,10 +792,29 @@ public partial class ManagedDebugger
         {
             throw new DebuggerException(DebuggerWords.NoProcessToAttach(processId.ToString(System.Globalization.CultureInfo.InvariantCulture)));
         }
+        bool found = true;
         try
         {
             _exited.Reset();
-            (_corDebug, _process) = await ClrDebugExtensions.Automatic(processId, LetGoAsync, TakeHold, () => !DotnetProcesses.Runs(process), _ending.Token, _logger);
+            RefuseOtherProcessor(OperatingSystem.IsWindows() ? DotnetProcesses.ProcessorOf(processId) : null);
+            found = ProgramTemporary.TakeOf(processId, _logger);
+            if (DotnetProcesses.IsDebugged(processId))
+            {
+                throw new DebuggerException(DebuggerWords.DebuggedAlready);
+            }
+            WatchAttachedEnd(processId);
+            if (OperatingSystem.IsWindows() && await FrameworkDebugging.AttachableAsync(process, _ending.Token) is { } framework)
+            {
+                Runtime = framework;
+                _unrecorded = framework.RecordsNoCalls;
+                ICorDebug corDebug = FrameworkDebugging.Debugging(framework, _callbacks);
+                (_corDebug, _process) = (corDebug, TakeProcess(corDebug));
+                Interlocked.CompareExchange(ref _heldTarget, 0, processId);
+            }
+            else
+            {
+                (_corDebug, _process) = await ClrDebugExtensions.Automatic(processId, LetGoAsync, TakeHold, () => !DotnetProcesses.Runs(process), _ending.Token, _logger);
+            }
         }
         catch (Exception error)
         {
@@ -791,7 +822,8 @@ public partial class ManagedDebugger
             _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Attaching to process {processId} failed: {error}"));
             // A program held at its start, which the attach never let go, runs on undebugged rather than wait there for good.
             await ReleaseHeldTargetAsync().ConfigureAwait(false);
-            throw new DebuggerException(DebuggerWords.CouldNotAttach(processId.ToString(System.Globalization.CultureInfo.InvariantCulture), DebuggerException.Of(error)), error);
+            Words why = found || error is DebuggerException { InnerException: null } ? DebuggerException.Of(error) : DebuggerWords.TemporaryUnread(Path.GetTempPath());
+            throw new DebuggerException(DebuggerWords.CouldNotAttach(processId.ToString(System.Globalization.CultureInfo.InvariantCulture), why), error);
         }
         if (OperatingSystem.IsWindows() && TryHold(process))
         {
@@ -821,6 +853,11 @@ public partial class ManagedDebugger
         {
             corDebug.Initialize();
             corDebug.SetManagedHandler(_callbacks);
+            return TakeProcess(corDebug);
+        }
+
+        ICorDebugProcess TakeProcess(ICorDebug corDebug)
+        {
             _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Taking hold of process {processId}"));
             try
             {
@@ -867,6 +904,16 @@ public partial class ManagedDebugger
         SendAllBreakpointEvents();
     }
 
+    /// <summary>Refuses a program of another processor than the debugger's, whose runtime's debugging library it cannot
+    /// load, at once; one whose processor is not known is tried.</summary>
+    private static void RefuseOtherProcessor(Architecture? runsAs)
+    {
+        if (runsAs is { } program && program != RuntimeInformation.ProcessArchitecture)
+        {
+            throw new DebuggerException(DebuggerWords.OtherProcessor(Words.Named(program), Words.Named(RuntimeInformation.ProcessArchitecture)));
+        }
+    }
+
     private void SendAllBreakpointEvents()
     {
         // Every breakpoint is unverified until it binds again.
@@ -883,6 +930,7 @@ public partial class ManagedDebugger
     private void Continue(bool clearVariables, bool allowSuperfluous = false)
     {
         ArgumentNullException.ThrowIfNull(_process);
+        ForgetLines();
         if (clearVariables)
         {
             if (_stopShown)
@@ -910,6 +958,12 @@ public partial class ManagedDebugger
         {
             return;
         }
+        if (_runsToItsEnd && result is Cor.E_ACCESSDENIED)
+        {
+            // Windows refuses it of a program already ending, which goes on ending held or not.
+            _logger?.Invoke("Not let go: the program is ending");
+            return;
+        }
         Marshal.ThrowExceptionForHR(result);
         _continued++;
     }
@@ -919,7 +973,8 @@ public partial class ManagedDebugger
     private bool _stopShown;
 
     /// <summary>The thread whose own event (a breakpoint, a step's end, an exception) the stop shown is, which stands in the
-    /// managed code its top frame shows; none at a pause, which holds every thread wherever it stood.</summary>
+    /// managed code its top frame shows; none at a pause, which holds every thread wherever it stood. A thread moved there
+    /// (Set Next Statement) has had no event by that.</summary>
     private int? _stoppedByEvent;
 
     private void ReportStop(int threadId, string reason, string? filePath = null, int line = 0, int column = 0, IReadOnlyList<int>? hitBreakpointIds = null, Core.Words? text = null)
@@ -928,11 +983,19 @@ public partial class ManagedDebugger
         EndReturnWatch();
         EndSmartStep();
         _asyncStepper?.EndConsumerWait();
+        LetGoOfPlace();
+        _goesOnInNew = null;
+        if (reason != StopReasons.Goto)
+        {
+            _movedCaught.Clear();
+            _stoppedByEvent = reason is StopReasons.Pause ? null : threadId;
+        }
         _heldYield = null;
         _linelessFrom = null;
         _endTakenIn = null;
         _steppedInFrom = reason == StopReasons.Step ? SteppedInFrom(threadId) : null;
         _stepFrom = null;
+        _readWatch = null;
         if (reason != StopReasons.Step)
         {
             ForgetReturnedValues();
@@ -941,7 +1004,6 @@ public partial class ManagedDebugger
         // A pause holds threads where they stand, and an exception inside its managed dispatch, neither at a patch.
         _stoppedInDispatch = reason is StopReasons.Pause or StopReasons.Exception ? null : threadId;
         _stoppedAt = _stoppedInDispatch is int stopped && _process is { } held ? PlaceOf(held, stopped) : null;
-        _stoppedByEvent = reason is StopReasons.Pause ? null : threadId;
         (TimeSpan Ran, TimeSpan Held)? ran = RanToStop();
         _setGoing = null;
         OnStopped?.Invoke(new StopInfo(threadId, reason, filePath, line, column, hitBreakpointIds, text) { Ran = ran?.Ran, Held = ran?.Held });
@@ -1040,6 +1102,10 @@ public partial class ManagedDebugger
     /// <summary>A test's hold: a let-go waits, the program running, until each evaluation given up still to end has ended,
     /// before it holds the program, so that end lies queued unread as the let-go begins, as one once came.</summary>
     public static bool HoldsLetGo { get; set; }
+
+    /// <summary>A test's hold: a program just asked to end (<see cref="AskToEnd"/>) is let run on only once the runtime's next
+    /// event of it has come and holds it, or it has ended, as either came at times.</summary>
+    public static bool HoldsAsked { get; set; }
 
     /// <summary>A test's hold: each catch the runtime finds of an exception comes as it gives some under load, in no frame
     /// and the thread's exception held by no object, as is a stop's at such a catch.</summary>
@@ -1200,9 +1266,17 @@ public partial class ManagedDebugger
     /// from, if any, until the step stops.</summary>
     private (int ThreadId, StackRange? From, StackRange? Origin)? _stepFrom;
 
-    /// <summary>Keeps where the person's step on a thread goes from, as it begins.</summary>
-    private void BeginPersonsStep(ICorDebugThread thread) =>
-        _stepFrom = (thread.Id, TopFrame(thread) is { } top ? RangeOf(top) : null, _steppedInFrom is (int stopped, StackRange origin) && stopped == thread.Id ? origin : null);
+    /// <summary>Keeps where the person's step on a thread goes from, as it begins, its method's loops from then on in the copy that
+    /// hands over what they read, for a step back there.</summary>
+    private void BeginPersonsStep(ICorDebugThread thread)
+    {
+        ICorDebugFrame? top = TopFrame(thread);
+        if (top is ICorDebugILFrame il && FindModule(il.Function.Module) is { } module)
+        {
+            Pin(module, il.Function.Token);
+        }
+        _stepFrom = (thread.Id, top is null ? null : RangeOf(top), _steppedInFrom is (int stopped, StackRange origin) && stopped == thread.Id ? origin : null);
+    }
 
     /// <summary>The user's frame below a step's stop that the step went into it from: the frame the step began in, where it
     /// stands below the stop, else the one that frame was stepped into from, where that still stands below it.</summary>
@@ -1667,6 +1741,18 @@ public partial class ManagedDebugger
         return (start, start != end ? end : reader.MethodIL(function.Token, version)?.Length ?? function.ILCode.Size);
     }
 
+    /// <summary>Which loaded module has a PDB that could not be read, and why, as a breakpoint no module holds the code of may
+    /// be in it; null for none.</summary>
+    private Words? SymbolsUnread() => _modules.Values.Where(module => !module.MetadataReader.HasSymbols)
+        .Select(module => module.MetadataReader.SymbolsUnread?.Invoke(module.ModuleName)).FirstOrDefault(said => said is not null);
+
+    /// <summary>Why a breakpoint in a library's decompile is not bound where the program has loaded another version of that library;
+    /// null where it hasn't.</summary>
+    private Words? OtherVersionOf(BreakpointManager.BreakpointInfo bp) =>
+        bp.Library is not null && DecompiledDocuments.Of(bp.Document) is { } of
+        && _modules.Values.Where(m => string.Equals(Path.GetFileNameWithoutExtension(m.ModuleName), of.Assembly, StringComparison.OrdinalIgnoreCase)).ToList() is { Count: > 0 } loaded
+        && loaded.TrueForAll(m => m.MetadataReader.Mvid != of.Mvid) ? DebuggerWords.OtherVersionLoaded(of.Assembly) : null;
+
     /// <summary>Binds a line breakpoint in every loaded module (or the one just <paramref name="loaded"/>) whose symbols name
     /// its file as well as the best one it can bind in does: one file compiled into two assemblies, or one assembly loaded
     /// into two load contexts, is code in each. Those it is bound in already are kept. False, with why on the breakpoint,
@@ -1677,19 +1763,19 @@ public partial class ManagedDebugger
         {
             return false;
         }
-        if (DecompiledDocuments.Of(bp.FilePath) is { } decompiled)
+        if (DecompiledDocuments.Of(bp.Document) is { } decompiled)
         {
             DecompiledFor(decompiled.Assembly, decompiled.Mvid, loaded);
         }
 
         // Never just a file of the same name (SourcePaths), nor one named less well than a module it is bound in.
-        int best = bp.Bindings.Count == 0 ? 0 : bp.Bindings.Max(binding => SymbolsOf(bp, binding.Module).DocumentMatch(bp.FilePath));
+        int best = bp.Bindings.Count == 0 ? 0 : bp.Bindings.Max(binding => DocumentIn(bp, binding.Module).Match);
         Words? why = null;
         bool held = false;
         IEnumerable<ModuleInfo> candidates = loaded is null ? _modules.Values : [loaded];
         foreach ((ModuleInfo module, int score) in candidates
             .Where(m => SymbolsOf(bp, m).HasSymbols && !bp.Bindings.Any(binding => ReferenceEquals(binding.Module, m)))
-            .Select(m => (Module: m, Score: SymbolsOf(bp, m).DocumentMatch(bp.FilePath)))
+            .Select(m => (Module: m, Score: DocumentIn(bp, m).Match))
             .Where(m => m.Score > 0 && m.Score >= best)
             .OrderByDescending(m => m.Score)
             .ToList())
@@ -1715,7 +1801,7 @@ public partial class ManagedDebugger
         bp.Verified = false;
         // A module that holds the file's code and bound nothing there will not; any other may yet load.
         bp.Unbindable = held || bp.Unbindable;
-        bp.Message = why ?? (bp.Unbindable ? DebuggerWords.NoCode : DebuggerWords.NoModuleYet);
+        bp.Message = why ?? (bp.Unbindable ? DebuggerWords.NoCode : OtherVersionOf(bp) ?? SymbolsUnread() ?? DebuggerWords.NoModuleYet);
         if (!held)
         {
             _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Breakpoint at {bp.FilePath}:{bp.Line} - no symbols found"));
@@ -1730,7 +1816,13 @@ public partial class ManagedDebugger
         (int line, int? column) = bp.Request is { } asked ? (asked.Line, asked.Column) : (bp.Line, bp.Column);
         try
         {
-            if (SymbolsOf(bp, module).ResolveBreakpoint(bp.FilePath, line, column) is not { } resolved)
+            string document = DocumentIn(bp, module).Document;
+            int? decompiled = null;
+            if (bp.Library is { Decompiled: not null } library && (decompiled = LineDecompiled(library, SymbolsOf(bp, module), document, line)) is null)
+            {
+                return (false, DebuggerWords.NotInDecompiled);
+            }
+            if (SymbolsOf(bp, module).ResolveBreakpoint(document, decompiled ?? line, decompiled is null ? column : null) is not { } resolved)
             {
                 return (false, null);
             }
@@ -1750,7 +1842,14 @@ public partial class ManagedDebugger
             }
 
             bp.Bindings.Add(new BreakpointManager.BreakpointBinding(corBreakpoint, resolved.MethodToken, resolved, module));
-            if (bp.Bindings.Count == 1)
+            bool first = bp.Bindings.Count == 1;
+            FollowIntoCopies(bp, module, resolved.MethodToken, resolved.BindOffset, resolved);
+            if (decompiled is not null)
+            {
+                // A place in the debugger's own decompile is none of the file's the client shows: there it stays at the line asked for.
+                bp.EndLine = line;
+            }
+            else if (first)
             {
                 bp.Line = resolved.StartLine;
                 bp.Column = resolved.StartColumn;
@@ -1821,6 +1920,7 @@ public partial class ManagedDebugger
                 }
 
                 bp.Bindings.Add(new BreakpointManager.BreakpointBinding(corBreakpoint, resolved.MethodToken, resolved.Source, module));
+                FollowIntoCopies(bp, module, resolved.MethodToken, resolved.Source.ILOffset, resolved.Source);
                 bp.Verified = true;
                 bp.Message = null;
             }
@@ -1950,8 +2050,8 @@ public partial class ManagedDebugger
     /// loaded it, before any of the program's own code runs.</summary>
     internal ModuleInfo? CoreLib => _modules.Values.FirstOrDefault(IsCoreLib);
 
-    /// <summary>Whether a module is the program's CoreLib, System.Private.CoreLib.</summary>
-    internal static bool IsCoreLib(ModuleInfo module) => module.ModuleName == "System.Private.CoreLib.dll";
+    /// <summary>Whether a module is the program's CoreLib, its runtime's own.</summary>
+    internal bool IsCoreLib(ModuleInfo module) => module.ModuleName == Runtime.CoreLibrary;
 
     /// <summary>Why what <see cref="CoreLib"/> holds cannot be read yet.</summary>
     internal static Core.Words CoreLibNotLoaded => DebuggerWords.CoreLibNotLoaded;
@@ -2133,6 +2233,13 @@ public partial class ManagedDebugger
         _unwinding = null;
         _stepping = null;
         _stepAfterEvaluation = null;
+        if (!exited)
+        {
+            LetGoOfPlace();
+        }
+        _stepFromPlace = null;
+        _goesOnInNew = null;
+        _movedCaught.Clear();
         _unhandledByUser = null;
         _stopShown = false;
         if (!exited && letGo && _process is { } held)
@@ -2151,11 +2258,13 @@ public partial class ManagedDebugger
         _leftRunning.Clear();
         _deferredEvents.Clear();
         _behindStep.Clear();
+        _hitAtStepEnd = null;
         _mainThreadId = null;
         _initialThreadId = null;
         _exceptionStates.Clear();
         _passedOn.Clear();
         _caughtKept.Clear();
+        _events.Clear();
         _exceptionBreakModes.Clear();
         _initializedStaticTypes.Clear();
         _suppressFinalizeFunction = null;
@@ -2199,8 +2308,9 @@ public partial class ManagedDebugger
                 _logger?.Invoke($"Detach: 0x{detached:X8}; the program is let go");
                 _process.TryContinue(false);
             }
+            LetGoOfRuntimePipe();
         }
-        else if (_corDebug is not null && (!failed || _exited.IsSet))
+        else if (_corDebug is not null && !KeepsRuntimeExit && !_exitUnheard && (!failed || _exited.IsSet))
         {
             // One whose debugging failed is never neutered while its process lives, so it goes with the adapter.
             ShutDown(_corDebug);
@@ -2272,6 +2382,9 @@ internal sealed class EvalStatus
 
     internal bool IsRunning => ThreadId is not null;
 
+    /// <summary>Asked as a method is given values, what to do as it ends where it changed one of them (<see cref="ManagedDebugger.PlacesGiven"/>).</summary>
+    internal Func<ICorDebugFunction, IReadOnlyList<ICorDebugValue>, Action?>? PlacesGiven { get; init; }
+
     /// <summary>When each evaluation's end came from the runtime (a <see cref="System.Diagnostics.Stopwatch"/> timestamp), taken
     /// on its callback thread, so the time the program took is told from the time the debugger took to hear it.</summary>
     private readonly ConditionalWeakTable<CorDebugManagedCallbackEventArgs, StrongBox<long>> came = [];
@@ -2319,6 +2432,10 @@ internal sealed class EvalStatus
     /// <summary>Why an abort asked of an evaluation's thread, the program held, would not take as the thread goes on; null
     /// when it would (<see cref="ManagedDebugger.WhyNoAbortTakes"/>).</summary>
     internal required Func<ICorDebugThread, Words?> WhyNoAbortTakes { get; init; }
+
+    /// <summary>Why no evaluation may be asked of the runtime on a thread, as it would end the program; null where one may
+    /// (<see cref="ManagedDebugger.WhyNoneRuns"/>).</summary>
+    internal required Func<ICorDebugThread, Words?> WhyNoneRuns { get; init; }
 
     /// <summary>The method an evaluation on the thread runs, the program held, as the call stack names it; null where none
     /// of its own runs there (<see cref="ManagedDebugger.EvaluationRunning"/>).</summary>

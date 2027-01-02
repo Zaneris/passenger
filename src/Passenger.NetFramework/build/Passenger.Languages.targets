@@ -1,0 +1,35 @@
+<Project>
+  <!-- In place of MSBuild's own, which needs a program of the Windows SDK's (al.exe) and doesn't run on .NET: the library of each
+       language a project has resources in, compiled from them alone. It takes the program's version and its key, by which the
+       program looks for it. -->
+  <Target Name="GenerateSatelliteAssemblies" Condition="'@(_SatelliteAssemblyResourceInputs)' != ''" DependsOnTargets="ResolveKeySource;ResolveAssemblyReferences"
+          Inputs="$(MSBuildAllProjects);@(_SatelliteAssemblyResourceInputs);$(IntermediateOutputPath)$(TargetName)$(TargetExt)" Outputs="$(IntermediateOutputPath)%(Culture)\$(TargetName).resources.dll">
+    <PropertyGroup>
+      <_PassengerLanguage>%(_SatelliteAssemblyResourceInputs.Culture)</_PassengerLanguage>
+      <_PassengerLanguageCode>$(IntermediateOutputPath)$(_PassengerLanguage)\$(TargetName).resources.cs</_PassengerLanguageCode>
+    </PropertyGroup>
+    <GetAssemblyIdentity AssemblyFiles="$(IntermediateOutputPath)$(TargetName)$(TargetExt)">
+      <Output TaskParameter="Assemblies" ItemName="_PassengerProgram" />
+    </GetAssemblyIdentity>
+    <ItemGroup>
+      <_PassengerLanguageSays Remove="@(_PassengerLanguageSays)" />
+      <_PassengerLanguageSays Include="System.Reflection.AssemblyCulture">
+        <_Parameter1>$(_PassengerLanguage)</_Parameter1>
+      </_PassengerLanguageSays>
+      <_PassengerLanguageSays Include="System.Reflection.AssemblyVersion">
+        <_Parameter1>@(_PassengerProgram->'%(Version)')</_Parameter1>
+      </_PassengerLanguageSays>
+      <_PassengerProgram Remove="@(_PassengerProgram)" />
+      <_PassengerLanguageCore Remove="@(_PassengerLanguageCore)" />
+      <_PassengerLanguageCore Include="@(ReferencePath)" Condition="'%(Filename)' == 'mscorlib'" />
+    </ItemGroup>
+    <MakeDir Directories="$(IntermediateOutputPath)$(_PassengerLanguage)" />
+    <WriteCodeFragment Language="C#" AssemblyAttributes="@(_PassengerLanguageSays)" OutputFile="$(_PassengerLanguageCode)" />
+    <Csc Sources="$(_PassengerLanguageCode)" Resources="@(_SatelliteAssemblyResourceInputs)" References="@(_PassengerLanguageCore)" NoStandardLib="true" NoConfig="true" NoLogo="true" TargetType="Library"
+         OutputAssembly="$(IntermediateOutputPath)$(_PassengerLanguage)\$(TargetName).resources.dll" KeyFile="$(KeyOriginatorFile)" KeyContainer="$(KeyContainerName)" DelaySign="$(DelaySign)"
+         Deterministic="$(Deterministic)" UseSharedCompilation="$(UseSharedCompilation)" ToolExe="$(CscToolExe)" ToolPath="$(CscToolPath)" />
+    <ItemGroup>
+      <FileWrites Include="$(_PassengerLanguageCode);$(IntermediateOutputPath)$(_PassengerLanguage)\$(TargetName).resources.dll" />
+    </ItemGroup>
+  </Target>
+</Project>

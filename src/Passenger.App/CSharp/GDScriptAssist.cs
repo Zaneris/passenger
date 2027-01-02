@@ -168,7 +168,7 @@ internal sealed partial class GDScriptAssist(AssistContext context, CodeCompleti
         if (back > 0)
         {
             // The call's parentheses put in hold the caret: its signature over them.
-            IdeErrors.Observe(parameters.Show());
+            IdeErrors.Observe(parameters.Show(asked: false));
         }
     }
 
@@ -241,8 +241,8 @@ internal sealed partial class GDScriptAssist(AssistContext context, CodeCompleti
     /// off the window's thread, only the lines <paramref name="within"/> takes when given, as one undoable edit fitted to the
     /// file's line endings and indentation: its .editorconfig's (or the person's choice), else Godot's tabs, a selection
     /// the file's own. Refused, said, where laying it out would change what it says or it does not parse.</summary>
-    public override Task<CodeActions.Reformatted?> FormatAsync(OpenDocument document, TextRange? within) =>
-        GodotScriptTypes.IsScript(document.Path) ? ReformatAsync(document, within, ActionTitles.Reformat) : Task.FromResult<CodeActions.Reformatted?>(null);
+    public override Task<CodeActions.Reformatted?> FormatAsync(OpenDocument document, TextRange? within, Words what) =>
+        GodotScriptTypes.IsScript(document.Path) ? ReformatAsync(document, within, what) : Task.FromResult<CodeActions.Reformatted?>(null);
 
     /// <summary>What a save does first to a changed script, as Settings ask: Reformat Code's layout, one undoable edit,
     /// saying only why it was not applied. Whether the file was a script this took.</summary>
@@ -369,28 +369,22 @@ internal sealed partial class GDScriptAssist(AssistContext context, CodeCompleti
         return [.. fixes.DistinctBy(f => f.Title)];
     }
 
-    public override async Task<bool> DefinitionAsync(int offset)
+    public override async Task<Action?> DefinitionAsync(int offset)
     {
         if (context.Editors.Active is not { } shown || !Answers(shown))
         {
-            return false;
+            return null;
         }
-        Declared? declared = await DeclaredAsync(shown, offset);
-        if (declared is null && Served(shown))
+        if (await DeclaredAsync(shown, offset) is { } declared)
         {
-            // Godot's server, for what Passenger's reading finds no declaration of.
-            return false;
+            return () => navigation.Go(declared, offset, onItself: true);
         }
-        if (declared is null)
+        // Godot's server, for what Passenger's reading finds no declaration of.
+        return Served(shown) ? null : () =>
         {
             AskGodot(shown);
             context.Say(Refusals.NoDeclaration);
-        }
-        else if (context.Editors.Active == shown)
-        {
-            navigation.Go(declared, offset);
-        }
-        return true;
+        };
     }
 
     /// <summary>Find Usages of a script's member or local by Passenger's reading, the places that may use it unseen said
@@ -401,7 +395,7 @@ internal sealed partial class GDScriptAssist(AssistContext context, CodeCompleti
         {
             return false;
         }
-        using ChangeTracker asked = new(shown.Text);
+        using AskedPlace asked = context.Asked(shown, offset);
         (IReadOnlyList<LspLocation> places, IReadOnlyList<GDScriptPlace> unsure)? found = await actions.GDScriptUsesAsync(shown, offset);
         if (found is not ({ } places, { } unsure))
         {
@@ -414,11 +408,11 @@ internal sealed partial class GDScriptAssist(AssistContext context, CodeCompleti
             return true;
         }
         TextSnapshot text = shown.Text.Snapshot;
-        int at = Math.Min(asked.MapOffset(offset), text.Length);
+        int at = asked.Offset;
         int start = NameStart(text, at);
         string name = text.GetText(start, NameEnd(text, at) - start);
         Words? note = unsure.Count == 0 ? null : AssistWords.MayUseUnseen(unsure.Count, GDScriptRefactorings.Places(unsure));
-        context.ShowUsages(name.Length > 0 ? AssistWords.UsagesOf(Words.Verbatim(name)) : AssistWords.UsagesOfSymbol, places, inPopup ? asked.MapOffset(offset) : null, note);
+        context.ShowUsages(asked, name.Length > 0 ? AssistWords.UsagesOf(Words.Verbatim(name)) : AssistWords.UsagesOfSymbol, places, inPopup, note);
         return true;
     }
 

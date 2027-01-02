@@ -154,6 +154,15 @@ public sealed class LiveTemplatesTests : IClassFixture<LiveTemplatesTests.Projec
         Assert.Equal([new TemplateVariable("TYPE", "typeName", string.Empty, Editable: false), new TemplateVariable("WHO", "constant", "world")],
             page.Chosen?.Variables ?? []);
 
+        // XAML's Surround With templates are among them, offered around more elements as their availability says.
+        Assert.True(page.Choose("Border"), "The Live Templates page does not list XAML's Border");
+        Assert.True(page.AvailabilityText.Text == SettingsWords.PlaceXamlOneElement.Shown && page.SurroundButton.IsChecked == true, $"Border is offered in '{page.AvailabilityText.Text}'");
+        Ui.Click(page.AvailabilityButton);
+        AvailabilityDialog places = DialogButtonsTests.Check(Assert.Single(dialog.OwnedWindows.OfType<AvailabilityDialog>()));
+        Ui.Click(places.Box(TemplateAvailability.XamlElements));
+        Ui.Click(places.OkButton);
+        Assert.Equal(SurroundScope.Elements | SurroundScope.OneElement, page.Chosen?.Surround);
+
         // A template chosen by a click keeps the keys in the list, so Down chooses the one listed after it.
         int at = page.Rows.ToList().FindIndex(t => t.Abbreviation == "while");
         Assert.True(page.Choose("while"));
@@ -208,6 +217,8 @@ public sealed class LiveTemplatesTests : IClassFixture<LiveTemplatesTests.Projec
         Assert.Equal("Says hello", dialog.Templates.DescriptionBox.Text);
         Assert.True(dialog.Templates.Choose("while"));
         Assert.False(dialog.Templates.Chosen?.Enabled, "while, turned off, is on again after a restart");
+        Assert.True(dialog.Templates.Choose("Border"));
+        Assert.Equal(SurroundScope.Elements | SurroundScope.OneElement, dialog.Templates.Chosen?.Surround);
         dialog.Close();
         window.Close();
     }

@@ -2,7 +2,7 @@
 //! thread or the debugger changes the same field, every access checked against the region's size.
 
 use crate::layout::{self, header};
-use core::sync::atomic::{AtomicU32, AtomicU64, Ordering};
+use core::sync::atomic::{AtomicU8, AtomicU32, AtomicU64, Ordering};
 
 /// A value read and written whole, as its bytes: a C struct of integers, every bit pattern of which is one.
 ///
@@ -92,6 +92,11 @@ impl Region {
     /// The 4-byte aligned field at `offset` as an atomic; None where it is not inside or not aligned.
     pub fn atomic32(&self, offset: usize) -> Option<&AtomicU32> {
         if self.holds(offset, 4) && offset % 4 == 0 { Some(unsafe { &*(self.at(offset) as *const AtomicU32) }) } else { None }
+    }
+
+    /// The byte at `offset` as an atomic; None where it is not inside.
+    pub fn atomic8(&self, offset: usize) -> Option<&AtomicU8> {
+        self.holds(offset, 1).then(|| unsafe { &*(self.at(offset) as *const AtomicU8) })
     }
 
     /// The 8-byte aligned field at `offset` as an atomic; None where it is not inside or not aligned.

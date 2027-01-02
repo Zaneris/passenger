@@ -58,6 +58,15 @@ public static class CompanionFiles
     /// <summary>The line of a Unity .meta naming the id of the asset it stands beside.</summary>
     private const string UnityId = "guid:";
 
+    /// <summary>A Unity .meta's text for a script just made, as Unity 7's editor writes one: its format and an id of its own
+    /// (32 hex digits), with no line break after it.</summary>
+    public static string UnityMade(Random random)
+    {
+        byte[] id = new byte[16];
+        random.NextBytes(id);
+        return $"fileFormatVersion: 2\n{UnityId} {Convert.ToHexStringLower(id)}";
+    }
+
     /// <summary>A Unity .meta's text for a copy of the asset it stands beside: the same import settings under an id of its own
     /// (32 hex digits), as Unity's own copy of an asset gives one; null for a text naming no id.</summary>
     public static string? UnityCopied(string meta, Random random)

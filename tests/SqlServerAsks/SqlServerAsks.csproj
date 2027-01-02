@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The same questions asked of SQL Server and of Passenger's own answers (src/Passenger.WindowsForms.SqlServer): what a server
+       told is kept in Told/, which SqlServerAnswersTests holds the answers to, with no server there. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseAppHost>false</UseAppHost>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.SqlClient" />
+    <!-- The release that mends the one it asks for (Directory.Packages.props). -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
+  </ItemGroup>
+</Project>

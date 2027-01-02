@@ -70,7 +70,7 @@ public sealed class McpAvaloniaAppTests : McpRig, IClassFixture<AgentAppFolder>
         await Flow.StepApartAsync("avalonia app run drive debug and step on one session", () => new McpAvaloniaAppTests(fixture), async t =>
         {
             await using McpClient client = await t.Start(["--mcp", t.appFolder], languageServer: false);
-            JsonElement built = await t.Call(client, McpTools.Build);
+            JsonElement built = await t.Call(client, McpTools.ProjectBuild);
             Assert.True(built.GetProperty("succeeded").GetBoolean(), $"The app did not build: {built}");
             Assert.False(built.TryGetProperty("outputTail", out _), $"A build that succeeded was answered with MSBuild's output: {built}");
 
@@ -101,17 +101,23 @@ public sealed class McpAvaloniaAppTests : McpRig, IClassFixture<AgentAppFolder>
     private async Task An_agent_runs_an_avalonia_app_sees_it_clicks_its_button_types_into_it_scrolls_it_reads_its_failed_bindings_and_profiles_its_frames(McpClient client)
     {
         // The app never ends by itself, so run must come back once its UI is up: an hour's wait would outlast the call's limit.
-        JsonElement ran = await Call(client, McpTools.Run, new() { ["waitSeconds"] = 3600 });
+        JsonElement ran = await Call(client, McpTools.RunStart, new() { ["waitSeconds"] = 3600 });
         Assert.True(ran.GetProperty("stillRunning").GetBoolean(), $"The app ended as it started: {ran}");
         Assert.True(ran.GetProperty("status").GetString()!.Contains("its UI up", StringComparison.Ordinal), $"run came back from an app that never ends saying: {ran}");
 
-        // The app's windows are app_tree's at depth 0, each saying what it is as one.
-        string windows = Text(await Call(client, McpTools.AppTree, new() { ["depth"] = 0 }));
+        // The app's windows are ui_tree's at depth 0, each saying what it is as one.
+        string windows = string.Empty;
+        // Its UI is up a moment before its window is the active one.
+        await Until(async () =>
+        {
+            windows = Text(await Call(client, McpTools.UiTree, new() { ["depth"] = 0 }));
+            return AppTreeWindows.Of(windows).Any(window => window.Active);
+        }, "ui_tree at depth 0 to say the app's window is active");
         AppTreeWindows.Window main = Assert.Single(AppTreeWindows.Of(windows));
-        Assert.True((main.Title, main.Width, main.Height, main.Active) == ("Agent App", 480d, 360d, true), $"app_tree at depth 0 lists the app's window as {main}: {windows}");
+        Assert.True((main.Title, main.Width, main.Height, main.Active) == ("Agent App", 480d, 360d, true), $"ui_tree at depth 0 lists the app's window as {main}: {windows}");
         Assert.StartsWith("Avalonia ", AppTreeWindows.App(windows).Framework, StringComparison.Ordinal);
 
-        CallToolResult picture = await Result(client, McpTools.AppScreenshot);
+        CallToolResult picture = await Result(client, McpTools.UiShow);
         ImageContentBlock image = Assert.Single(picture.Content.OfType<ImageContentBlock>());
         double scaling = main.Scaling;
         Assert.Equal(((int)(480 * scaling), (int)(360 * scaling)), PngSize(image.DecodedData.ToArray()));
@@ -119,61 +125,62 @@ public sealed class McpAvaloniaAppTests : McpRig, IClassFixture<AgentAppFolder>
         Assert.True(image.DecodedData.Length > 4000, $"The app's picture is {image.DecodedData.Length} bytes, as a blank one would be");
         Assert.Contains("pixels a unit", Assert.Single(picture.Content.OfType<TextContentBlock>()).Text, StringComparison.Ordinal);
 
-        string buttons = Text(await Call(client, McpTools.AppTree, new() { ["filter"] = "Button" }));
+        string buttons = Text(await Call(client, McpTools.UiTree, new() { ["filter"] = "Button" }));
         Assert.Contains("Button#Count \"Count\"", buttons, StringComparison.Ordinal);
-        Assert.Contains("\"Not clicked yet\"", Text(await Call(client, McpTools.AppTree, new() { ["control"] = "#Counter" })), StringComparison.Ordinal);
-        string clicked = Text(await Call(client, McpTools.AppClick, new() { ["control"] = "#Count" }));
+        Assert.Contains("\"Not clicked yet\"", Text(await Call(client, McpTools.UiTree, new() { ["control"] = "#Counter" })), StringComparison.Ordinal);
+        string clicked = Text(await Call(client, McpTools.UiUse, new() { ["action"] = "click", ["control"] = "#Count" }));
         Assert.StartsWith("Clicked Button#Count @", clicked, StringComparison.Ordinal);
-        Assert.Contains("\"Clicked once\"", Text(await Call(client, McpTools.AppTree, new() { ["control"] = "#Counter" })), StringComparison.Ordinal);
+        Assert.Contains("\"Clicked once\"", Text(await Call(client, McpTools.UiTree, new() { ["control"] = "#Counter" })), StringComparison.Ordinal);
         // By what it says: the button is clicked, not the text inside it.
-        await Call(client, McpTools.AppClick, new() { ["control"] = "\"Count\"" });
-        Assert.Contains("\"Clicked 2 times\"", Text(await Call(client, McpTools.AppTree, new() { ["control"] = "#Counter" })), StringComparison.Ordinal);
+        await Call(client, McpTools.UiUse, new() { ["action"] = "click", ["control"] = "\"Count\"" });
+        Assert.Contains("\"Clicked 2 times\"", Text(await Call(client, McpTools.UiTree, new() { ["control"] = "#Counter" })), StringComparison.Ordinal);
 
-        Assert.Contains("it shows \"Ada\"", Text(await Call(client, McpTools.AppType, new() { ["control"] = "#NameBox", ["text"] = "Ada" })), StringComparison.Ordinal);
-        await Call(client, McpTools.AppKey, new() { ["keys"] = "Enter" });
-        Assert.Contains("\"Hello, Ada\"", Text(await Call(client, McpTools.AppTree, new() { ["control"] = "#Greeting" })), StringComparison.Ordinal);
-        Assert.Contains("it shows \"Grace\"", Text(await Call(client, McpTools.AppType, new() { ["control"] = "#NameBox", ["text"] = "Grace", ["replace"] = true })), StringComparison.Ordinal);
+        Assert.Contains("it shows \"Ada\"", Text(await Call(client, McpTools.UiUse, new() { ["action"] = "type", ["control"] = "#NameBox", ["text"] = "Ada" })), StringComparison.Ordinal);
+        await Call(client, McpTools.UiUse, new() { ["action"] = "key", ["keys"] = "Enter" });
+        Assert.Contains("\"Hello, Ada\"", Text(await Call(client, McpTools.UiTree, new() { ["control"] = "#Greeting" })), StringComparison.Ordinal);
+        await A_connection_string_the_app_shows_is_masked_in_its_words_and_painted_over_in_its_picture(client);
+        Assert.Contains("it shows \"Grace\"", Text(await Call(client, McpTools.UiUse, new() { ["action"] = "type", ["control"] = "#NameBox", ["text"] = "Grace", ["replace"] = true })), StringComparison.Ordinal);
         // A password box's text, as the box shows it, wherever an agent reads it.
-        Assert.DoesNotContain("hunter2", Text(await Call(client, McpTools.AppType, new() { ["control"] = "#Pin", ["text"] = "hunter2" })), StringComparison.Ordinal);
-        JsonElement pin = await Call(client, McpTools.AppDetails, new() { ["control"] = "#Pin", ["properties"] = "Text" });
+        Assert.DoesNotContain("hunter2", Text(await Call(client, McpTools.UiUse, new() { ["action"] = "type", ["control"] = "#Pin", ["text"] = "hunter2" })), StringComparison.Ordinal);
+        JsonElement pin = await Call(client, McpTools.UiElement, new() { ["control"] = "#Pin", ["properties"] = "Text" });
         JsonElement typed = Assert.Single(pin.GetProperty("properties").EnumerateArray(), p => p.GetProperty("name").GetString() == "Text");
         Assert.Equal("\"•••••••\"", typed.GetProperty("value").GetString());
         Assert.DoesNotContain("hunter2", pin.ToString(), StringComparison.Ordinal);
-        Assert.DoesNotContain("hunter2", Text(await Call(client, McpTools.AppTree, new() { ["control"] = "#Pin", ["properties"] = new[] { "Text", "SelectedText" } })), StringComparison.Ordinal);
+        Assert.DoesNotContain("hunter2", Text(await Call(client, McpTools.UiTree, new() { ["control"] = "#Pin", ["properties"] = new[] { "Text", "SelectedText" } })), StringComparison.Ordinal);
 
-        await Call(client, McpTools.AppClick, new() { ["control"] = "#Colour" });
-        AppTreeWindows.Window popup = Assert.Single(AppTreeWindows.Of(Text(await Call(client, McpTools.AppTree, new() { ["depth"] = 0 }))), w => w.Owner is not null);
+        await Call(client, McpTools.UiUse, new() { ["action"] = "click", ["control"] = "#Colour" });
+        AppTreeWindows.Window popup = Assert.Single(AppTreeWindows.Of(Text(await Call(client, McpTools.UiTree, new() { ["depth"] = 0 }))), w => w.Owner is not null);
         Assert.Equal(("PopupRoot", main.Id), (popup.Type, popup.Owner));
-        string picked = Text(await Call(client, McpTools.AppClick, new() { ["control"] = "ComboBoxItem \"Blue\"" }));
-        string colour = Text(await Call(client, McpTools.AppTree, new() { ["filter"] = "#Colour" }));
+        string picked = Text(await Call(client, McpTools.UiUse, new() { ["action"] = "click", ["control"] = "ComboBoxItem \"Blue\"" }));
+        string colour = Text(await Call(client, McpTools.UiTree, new() { ["filter"] = "#Colour" }));
         Assert.True(colour.Contains("ComboBox#Colour \"Blue\"", StringComparison.Ordinal), $"Blue, clicked in the drop-down ({picked}), is not chosen: {colour}");
 
-        CallToolResult hidden = await Result(client, McpTools.AppClick, new() { ["control"] = "\"Item 30\"" });
+        CallToolResult hidden = await Result(client, McpTools.UiUse, new() { ["action"] = "click", ["control"] = "\"Item 30\"" });
         Assert.True(hidden.IsError, "A click on an item out of view was sent to whatever is there");
         Assert.Contains("scrolled out of view inside ScrollViewer#List", Text(hidden), StringComparison.Ordinal);
-        Assert.Contains("ScrollViewer#List at 0,", Text(await Call(client, McpTools.AppScroll, new() { ["control"] = "#List", ["dy"] = 3 })), StringComparison.Ordinal);
-        string list = Text(await Call(client, McpTools.AppTree, new() { ["control"] = "#List", ["properties"] = new[] { "Offset" } }));
+        Assert.Contains("ScrollViewer#List at 0,", Text(await Call(client, McpTools.UiUse, new() { ["action"] = "scroll", ["control"] = "#List", ["dy"] = 3 })), StringComparison.Ordinal);
+        string list = Text(await Call(client, McpTools.UiTree, new() { ["control"] = "#List", ["properties"] = new[] { "Offset" } }));
         Assert.DoesNotContain("Offset=0, 0", list, StringComparison.Ordinal);
         Assert.EndsWith("[out of view]", list.Split('\n').Single(l => l.Contains("\"Item 1\"", StringComparison.Ordinal)), StringComparison.Ordinal);
 
-        JsonElement failed = Assert.Single((await Call(client, McpTools.AppBindingErrors)).EnumerateArray());
+        JsonElement failed = Assert.Single((await Call(client, McpTools.CodeProblems, new() { ["bindings"] = true })).EnumerateArray());
         Assert.Equal(("TextBlock#Caption", "Nmae", "Name"), (failed.GetProperty("control").GetString(), failed.GetProperty("path").GetString(),
             failed.GetProperty("nearest").EnumerateArray().Single().GetString()));
         Assert.Equal(AppXamlPlace("Nmae"), failed.GetProperty("place").GetString());
 
-        Assert.Contains("TextBlock#ProjectName", Text(await Call(client, McpTools.AppTree, new() { ["app"] = "ide", ["filter"] = "#ProjectName" })), StringComparison.Ordinal);
+        Assert.Contains("TextBlock#ProjectName", Text(await Call(client, McpTools.UiTree, new() { ["app"] = "ide", ["filter"] = "#ProjectName" })), StringComparison.Ordinal);
 
         // The tools say so once the app has ended, a moment after Stop.
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
         CallToolResult gone = null!;
-        await Waiting.UntilAsync(async () => (gone = await Result(client, McpTools.AppTree)).IsError == true, TimeSpan.FromSeconds(10), Cancel, TimeSpan.FromMilliseconds(200));
+        await Waiting.UntilAsync(async () => (gone = await Result(client, McpTools.UiTree)).IsError == true, TimeSpan.FromSeconds(10), Cancel, TimeSpan.FromMilliseconds(200));
         Assert.True(gone.IsError, "The tree of an app that has ended was answered");
         Assert.Contains("AgentApp has ended", Text(gone), StringComparison.Ordinal);
 
-        JsonElement undrawn = (await Call(client, McpTools.Profile, new() { ["arguments"] = "--quit-at-once" })).GetProperty("frames");
+        JsonElement undrawn = (await Call(client, McpTools.RunProfile, new() { ["arguments"] = "--quit-at-once" })).GetProperty("frames");
         Assert.True(undrawn.GetProperty("count").GetInt32() == 0 && undrawn.GetProperty("why").GetString() is { Length: > 0 },
             $"The profile of an Avalonia app that drew nothing did not say why it has no frames: {undrawn}");
-        JsonElement profiled = await Call(client, McpTools.Profile, new() { ["arguments"] = "--quit-once-drawn" });
+        JsonElement profiled = await Call(client, McpTools.RunProfile, new() { ["arguments"] = "--quit-once-drawn" });
         JsonElement frames = profiled.GetProperty("frames");
         Assert.True(frames.GetProperty("count").GetInt32() > 0, $"The profile of an Avalonia app has no frames: {frames}");
         string[] places = [.. frames.GetProperty("heaviest").EnumerateArray().Select(c => c.TryGetProperty("xaml", out JsonElement at) ? at.GetString() : null).OfType<string>()];
@@ -197,25 +204,51 @@ public sealed class McpAvaloniaAppTests : McpRig, IClassFixture<AgentAppFolder>
             $"The longest frame is not the one the frames say: {frames}");
     }
 
+    /// <summary>A secret in a field of the app reaches the agent by none of its tools: not where it is typed, in the tree, in
+    /// the field's properties, nor in a picture, where its place is one plain colour; and the picture is whole again without it.</summary>
+    private async Task A_connection_string_the_app_shows_is_masked_in_its_words_and_painted_over_in_its_picture(McpClient client)
+    {
+        const string Kept = "hunter2secret";
+        Assert.True(await Colours() > 1, "The name box is drawn as one plain colour before it shows a secret, so its picture can't show it painted over");
+        string typed = Text(await Call(client, McpTools.UiUse, new() { ["action"] = "type", ["control"] = "#NameBox", ["text"] = $"Server=db;Password={Kept}", ["replace"] = true }));
+        string tree = Text(await Call(client, McpTools.UiTree, new() { ["templates"] = true, ["properties"] = new[] { "Text" } }));
+        string details = Text(await Call(client, McpTools.UiElement, new() { ["control"] = "#NameBox" }));
+        Assert.All([typed, tree, details], said =>
+        {
+            Assert.Contains("Server=db", said, StringComparison.Ordinal);
+            Assert.DoesNotContain(Kept, said, StringComparison.Ordinal);
+        });
+        Assert.Equal(1, await Colours());
+        await Call(client, McpTools.UiUse, new() { ["action"] = "type", ["control"] = "#NameBox", ["text"] = "Ada", ["replace"] = true });
+        Assert.True(await Colours() > 1, "The name box is still painted over once it shows no secret");
+
+        async Task<int> Colours()
+        {
+            CallToolResult picture = await Result(client, McpTools.UiShow, new() { ["element"] = "#NameBox" });
+            using SkiaSharp.SKBitmap drawn = SkiaSharp.SKBitmap.Decode(Assert.Single(picture.Content.OfType<ImageContentBlock>()).DecodedData.ToArray());
+            return drawn.Pixels.Distinct().Count();
+        }
+    }
+
     /// <summary>An agent presses each key a US keyboard types other than a letter or digit by the character it types, as the
     /// keymap and a screenshot's --key read one: into the app's text box each types its character, a shifted one Shift's, and
     /// held with Ctrl the app hears Ctrl with the key that character is on, ctrl+/ the slash key.</summary>
     private async Task An_agent_presses_each_punctuation_key_by_its_character_typing_it_and_held_with_ctrl_the_app_hears_ctrl_with_that_key(McpClient client)
     {
-        JsonElement ran = await Call(client, McpTools.Run, new() { ["waitSeconds"] = 3600 });
+        JsonElement ran = await Call(client, McpTools.RunStart, new() { ["waitSeconds"] = 3600 });
         Assert.True(ran.GetProperty("stillRunning").GetBoolean(), $"The app ended as it started: {ran}");
 
         const string Typed = "/;'[]\\=`,.-?:\"{}|+~<>_";
-        string pressed = Text(await Call(client, McpTools.AppKey, new() { ["control"] = "#NameBox", ["keys"] = string.Join(' ', Typed.Select(c => c.ToString())) }));
+        string pressed = Text(await Call(client, McpTools.UiUse, new() { ["action"] = "key", ["control"] = "#NameBox", ["keys"] = string.Join(' ', Typed.Select(c => c.ToString())) }));
         Assert.True(pressed.Contains($"it shows \"{Typed}\"", StringComparison.Ordinal), $"The punctuation keys pressed by their characters typed something else: {pressed}");
 
         (string Key, string Physical)[] keys = [("/", "Slash"), (";", "Semicolon"), ("'", "Quote"), ("[", "BracketLeft"), ("]", "BracketRight"),
             ("\\", "Backslash"), ("=", "Equal"), ("`", "Backquote"), (",", "Comma"), (".", "Period"), ("-", "Minus")];
-        string held = Text(await Call(client, McpTools.AppKey, new() { ["control"] = "#NameBox", ["keys"] = string.Join(' ', keys.Select(k => "ctrl+" + k.Key)) }));
-        string heard = Text(await Call(client, McpTools.AppTree, new() { ["control"] = "#Greeting" }));
+        string held = Text(await Call(client, McpTools.UiUse, new() { ["action"] = "key", ["control"] = "#NameBox", ["keys"] = string.Join(' ', keys.Select(k => "ctrl+" + k.Key)) }));
+        string heard = Text(await Call(client, McpTools.UiTree, new() { ["control"] = "#Greeting" }));
         string expected = "Pressed " + string.Join(' ', keys.Select(k => "Control+" + k.Physical));
         Assert.True(heard.Contains($"\"{expected}\"", StringComparison.Ordinal), $"Ctrl with each punctuation key ({held}) reached the app as other keys: {heard}");
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
     }
 
     /// <summary>What the Live Visual Tree and the editor give a person debugging the app, given an agent: debug_start back
@@ -228,12 +261,12 @@ public sealed class McpAvaloniaAppTests : McpRig, IClassFixture<AgentAppFolder>
         // The app never stops by itself, so debug_start must come back once its UI is up: an hour's wait would outlast the call's limit.
         JsonElement started = await Call(client, McpTools.DebugStart, new() { ["waitSeconds"] = 3600 });
         Assert.True(started.GetProperty("status").GetString()!.Contains("its UI up", StringComparison.Ordinal), $"debug_start came back from an app that never stops saying: {started}");
-        Assert.Single(AppTreeWindows.Of(Text(await Call(client, McpTools.AppTree, new() { ["depth"] = 0 }))));
+        Assert.Single(AppTreeWindows.Of(Text(await Call(client, McpTools.UiTree, new() { ["depth"] = 0 }))));
 
         // Set while the app runs; the click must say where it stopped, as the paused app cannot say what the click did.
         int counted = Debuggees.Line("AgentApp", "MainWindow.axaml.cs", "clicks++;");
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "MainWindow.axaml.cs", ["line"] = counted });
-        string clicked = Text(await Call(client, McpTools.AppClick, new() { ["control"] = "#Count" }));
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "MainWindow.axaml.cs", ["line"] = counted });
+        string clicked = Text(await Call(client, McpTools.UiUse, new() { ["action"] = "click", ["control"] = "#Count" }));
         Assert.Contains($"and that paused the program (breakpoint) at MainWindow.axaml.cs:{counted}:", clicked, StringComparison.Ordinal);
         JsonElement stopped = await Call(client, McpTools.DebugState);
         Assert.Equal("paused", stopped.GetProperty("state").GetString());
@@ -241,11 +274,11 @@ public sealed class McpAvaloniaAppTests : McpRig, IClassFixture<AgentAppFolder>
         Assert.True(frames[0].Contains($"MainWindow.axaml.cs:{counted}", StringComparison.Ordinal) && frames.Length < 8
             && frames.Any(f => f.Contains(" frames of ", StringComparison.Ordinal) && f.Contains("Avalonia.", StringComparison.Ordinal)),
             $"The stop's frames, for an agent:\n{string.Join('\n', frames)}");
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "MainWindow.axaml.cs", ["line"] = counted, ["remove"] = true });
-        await Call(client, McpTools.DebugContinue, new() { ["waitSeconds"] = 1 });
-        Assert.Contains("\"Clicked once\"", Text(await Call(client, McpTools.AppTree, new() { ["control"] = "#Counter" })), StringComparison.Ordinal);
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "MainWindow.axaml.cs", ["line"] = counted, ["remove"] = true });
+        await Call(client, McpTools.DebugStep, new() { ["kind"] = "continue", ["waitSeconds"] = 1 });
+        Assert.Contains("\"Clicked once\"", Text(await Call(client, McpTools.UiTree, new() { ["control"] = "#Counter" })), StringComparison.Ordinal);
 
-        JsonElement button = await Call(client, McpTools.AppDetails, new() { ["control"] = "#Count" });
+        JsonElement button = await Call(client, McpTools.UiElement, new() { ["control"] = "#Count" });
         Assert.Equal("Button", button.GetProperty("type").GetString());
         Assert.Equal(AppXamlPlace("Button x:Name=\"Count\""), button.GetProperty("xaml").GetString());
         JsonElement content = Assert.Single(button.GetProperty("properties").EnumerateArray(), p => p.GetProperty("name").GetString() == "Content");
@@ -255,16 +288,25 @@ public sealed class McpAvaloniaAppTests : McpRig, IClassFixture<AgentAppFolder>
             && s.GetProperty("whyNot").GetString() == "`:pressed` is not active on it"), $"The button's styles do not say which apply and why not: {button.GetProperty("styles")}");
         Assert.DoesNotContain(button.GetProperty("properties").EnumerateArray(), p => p.GetProperty("source").GetString() == "Default");
 
-        JsonElement watched = Assert.Single((await Call(client, McpTools.BreakpointSet, new() { ["control"] = "#Counter", ["property"] = "Text" })).EnumerateArray());
+        JsonElement watched = Assert.Single((await Call(client, McpTools.DebugBreakpoint, new() { ["control"] = "#Counter", ["property"] = "Text" })).EnumerateArray());
         Assert.Equal("Text on TextBlock#Counter", watched.GetProperty("property").GetString());
-        Assert.True((await Call(client, McpTools.AppDetails, new() { ["control"] = "#Counter", ["properties"] = "Text" })).GetProperty("properties").EnumerateArray()
+        Assert.True((await Call(client, McpTools.UiElement, new() { ["control"] = "#Counter", ["properties"] = "Text" })).GetProperty("properties").EnumerateArray()
             .Any(p => p.GetProperty("name").GetString() == "Text" && p.TryGetProperty("breakpoint", out JsonElement marked) && marked.GetBoolean()),
             "The counter's details do not mark its watched text");
-        clicked = Text(await Call(client, McpTools.AppClick, new() { ["control"] = "#Count" }));
+        // What a call doesn't name of it stays as it was (#4178).
+        Dictionary<string, object?> counter = new() { ["control"] = watched.GetProperty("control").GetString(), ["property"] = "Text" };
+        await Call(client, McpTools.DebugBreakpoint, new(counter) { ["hitCondition"] = ">=50", ["logMessage"] = "traced", ["suspend"] = false });
+        foreach (bool enabled in (bool[])[false, true])
+        {
+            JsonElement turned = Assert.Single((await Call(client, McpTools.DebugBreakpoint, new(counter) { ["enabled"] = enabled })).EnumerateArray());
+            Assert.Equal((enabled, ">=50", "traced", false), (turned.GetProperty("enabled").GetBoolean(), turned.GetProperty("hitCondition").GetString(), turned.GetProperty("logMessage").GetString(), turned.GetProperty("suspend").GetBoolean()));
+        }
+        await Call(client, McpTools.DebugBreakpoint, new(counter) { ["hitCondition"] = string.Empty, ["logMessage"] = string.Empty, ["suspend"] = true });
+        clicked = Text(await Call(client, McpTools.UiUse, new() { ["action"] = "click", ["control"] = "#Count" }));
         Assert.True(clicked.Contains("and that paused the program", StringComparison.Ordinal) && clicked.Contains($"at MainWindow.axaml.cs:{counted + 1}:", StringComparison.Ordinal),
             $"The click did not stop where the code-behind sets the watched text: {clicked}");
 
-        await Call(client, McpTools.Open, new() { ["path"] = "MainWindow.axaml" });
+        await Call(client, McpTools.IdeOpen, new() { ["path"] = "MainWindow.axaml" });
         JsonElement stop = await Call(client, McpTools.DebugState);
         string[] values = stop.TryGetProperty("bindingValues", out JsonElement shown) ? [.. shown.EnumerateArray().Select(v => v.GetString()!)] : [];
         string caption = string.Join(':', AppXamlPlace("x:Name=\"Caption\"").Split(':')[..2]);
@@ -273,13 +315,13 @@ public sealed class McpAvaloniaAppTests : McpRig, IClassFixture<AgentAppFolder>
             $"The binding values at the stop are not those the editor shows: {stop}");
 
         // By the breakpoint's own id for its element, since the paused app answers no query.
-        await Call(client, McpTools.BreakpointSet, new() { ["control"] = watched.GetProperty("control").GetString(), ["property"] = "Text", ["remove"] = true });
+        await Call(client, McpTools.DebugBreakpoint, new(counter) { ["remove"] = true });
         Assert.DoesNotContain((await Call(client, McpTools.DebugState, new() { ["of"] = "breakpoints" })).EnumerateArray(), b => b.TryGetProperty("property", out _));
-        await Call(client, McpTools.DebugContinue, new() { ["waitSeconds"] = 1 });
-        Assert.Contains("\"Clicked 2 times\"", Text(await Call(client, McpTools.AppTree, new() { ["control"] = "#Counter" })), StringComparison.Ordinal);
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.DebugStep, new() { ["kind"] = "continue", ["waitSeconds"] = 1 });
+        Assert.Contains("\"Clicked 2 times\"", Text(await Call(client, McpTools.UiTree, new() { ["control"] = "#Counter" })), StringComparison.Ordinal);
+        await Call(client, McpTools.RunStop);
 
-        JsonElement on = Assert.Single((await Call(client, McpTools.BreakpointSet, new() { ["bindingErrors"] = true })).EnumerateArray(), b => b.TryGetProperty("bindingErrors", out _));
+        JsonElement on = Assert.Single((await Call(client, McpTools.DebugBreakpoint, new() { ["bindingErrors"] = true })).EnumerateArray(), b => b.TryGetProperty("bindingErrors", out _));
         Assert.True(on.GetProperty("enabled").GetBoolean(), $"XAML Binding Errors is not on: {on}");
         JsonElement failed = await Call(client, McpTools.DebugStart);
         Assert.True(failed.GetProperty("state").GetString() == "paused"
@@ -289,10 +331,10 @@ public sealed class McpAvaloniaAppTests : McpRig, IClassFixture<AgentAppFolder>
         int reference = failed.GetProperty("locals").EnumerateArray().First(l => l.GetProperty("name").GetString() == "$bindingError").GetProperty("reference").GetInt32();
         JsonElement xaml = Assert.Single((await Call(client, McpTools.DebugState, new() { ["reference"] = reference })).EnumerateArray(), m => m.GetProperty("name").GetString() == "Xaml");
         Assert.Equal($"\"{AppXamlPlace("TextBlock x:Name=\"Caption\"")}\"", xaml.GetProperty("value").GetString());
-        JsonElement off = Assert.Single((await Call(client, McpTools.BreakpointSet, new() { ["bindingErrors"] = true, ["remove"] = true })).EnumerateArray(), b => b.TryGetProperty("bindingErrors", out _));
+        JsonElement off = Assert.Single((await Call(client, McpTools.DebugBreakpoint, new() { ["bindingErrors"] = true, ["remove"] = true })).EnumerateArray(), b => b.TryGetProperty("bindingErrors", out _));
         Assert.False(off.GetProperty("enabled").GetBoolean(), $"XAML Binding Errors is still on: {off}");
-        Assert.Equal("running", (await Call(client, McpTools.DebugContinue, new() { ["waitSeconds"] = 2 })).GetProperty("state").GetString());
-        await Call(client, McpTools.Stop);
+        Assert.Equal("running", (await Call(client, McpTools.DebugStep, new() { ["kind"] = "continue", ["waitSeconds"] = 2 })).GetProperty("state").GetString());
+        await Call(client, McpTools.RunStop);
     }
 
     /// <summary>An agent stopped in the app's click handler by its breakpoint steps over, deletes the breakpoint and steps on
@@ -304,23 +346,23 @@ public sealed class McpAvaloniaAppTests : McpRig, IClassFixture<AgentAppFolder>
         JsonElement started = await Call(client, McpTools.DebugStart, new() { ["waitSeconds"] = 3600 });
         Assert.True(started.GetProperty("status").GetString()!.Contains("its UI up", StringComparison.Ordinal), $"debug_start came back from an app that never stops saying: {started}");
         int counted = Debuggees.Line("AgentApp", "MainWindow.axaml.cs", "clicks++;");
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "MainWindow.axaml.cs", ["line"] = counted });
-        string clicked = Text(await Call(client, McpTools.AppClick, new() { ["control"] = "#Count" }));
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "MainWindow.axaml.cs", ["line"] = counted });
+        string clicked = Text(await Call(client, McpTools.UiUse, new() { ["action"] = "click", ["control"] = "#Count" }));
         Assert.Contains($"and that paused the program (breakpoint) at MainWindow.axaml.cs:{counted}:", clicked, StringComparison.Ordinal);
         JsonElement stepped = await Call(client, McpTools.DebugStep);
         Assert.StartsWith($"MainWindow.axaml.cs:{counted + 1}:", stepped.GetProperty("location").GetString(), StringComparison.Ordinal);
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "MainWindow.axaml.cs", ["line"] = counted, ["remove"] = true });
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "MainWindow.axaml.cs", ["line"] = counted, ["remove"] = true });
 
         // To the handler's closing brace, then out of it.
         stepped = await Call(client, McpTools.DebugStep);
         Assert.StartsWith($"MainWindow.axaml.cs:{counted + 2}:", stepped.GetProperty("location").GetString(), StringComparison.Ordinal);
         stepped = await Call(client, McpTools.DebugStep, new() { ["waitSeconds"] = 2 });
         Assert.True(stepped.GetProperty("state").GetString() == "running", $"The step out of the click handler stopped the app again: {stepped}\n{StepsLogged()}");
-        Assert.Contains("\"Clicked once\"", Text(await Call(client, McpTools.AppTree, new() { ["control"] = "#Counter" })), StringComparison.Ordinal);
-        string again = Text(await Call(client, McpTools.AppClick, new() { ["control"] = "#Count" }));
+        Assert.Contains("\"Clicked once\"", Text(await Call(client, McpTools.UiTree, new() { ["control"] = "#Counter" })), StringComparison.Ordinal);
+        string again = Text(await Call(client, McpTools.UiUse, new() { ["action"] = "click", ["control"] = "#Count" }));
         Assert.True(!again.Contains("paused", StringComparison.Ordinal), $"The next click paused the app in the handler stepped off before: {again}\n{StepsLogged()}");
-        Assert.Contains("\"Clicked 2 times\"", Text(await Call(client, McpTools.AppTree, new() { ["control"] = "#Counter" })), StringComparison.Ordinal);
-        await Call(client, McpTools.Stop);
+        Assert.Contains("\"Clicked 2 times\"", Text(await Call(client, McpTools.UiTree, new() { ["control"] = "#Counter" })), StringComparison.Ordinal);
+        await Call(client, McpTools.RunStop);
     }
 
     /// <summary>The engine's log from the last step it was asked for on: what its steppers did.</summary>
@@ -361,53 +403,56 @@ public sealed class McpAvaloniaAppTests : McpRig, IClassFixture<AgentAppFolder>
             client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId])), "the agent attaching");
             McpClient agent = client;
 
-            Assert.Contains("Button#Count", Text(Await(Waiting.Apart(() => Call(agent, McpTools.AppTree, new() { ["filter"] = "#Count" })), "the app's tree")), StringComparison.Ordinal);
+            Assert.Contains("Button#Count", Text(Await(Waiting.Apart(() => Call(agent, McpTools.UiTree, new() { ["filter"] = "#Count" })), "the app's tree")), StringComparison.Ordinal);
             Assert.Empty(Questions(window));
 
-            Task<JsonElement> clicking = Waiting.Apart(() => Call(agent, McpTools.AppClick, new() { ["control"] = "#Count" }));
+            Task<JsonElement> clicking = Waiting.Apart(() => Call(agent, McpTools.UiUse, new() { ["action"] = "click", ["control"] = "#Count" }));
             Window asked = Question(window, "the question for the agent's click");
-            Assert.Equal(WantsTo(McpTools.AppClick), asked.Title);
+            Assert.Equal(WantsTo(McpTools.UiUse, "click"), asked.Title);
             Press(asked, McpWords.AllowUntilClose.English);
             Assert.StartsWith("Clicked Button#Count", Text(Await(clicking, "the click")), StringComparison.Ordinal);
-            Assert.Contains("\"Clicked once\"", Text(Await(Waiting.Apart(() => Call(agent, McpTools.AppTree, new() { ["control"] = "#Counter" })), "the counter")), StringComparison.Ordinal);
+            Assert.Contains("\"Clicked once\"", Text(Await(Waiting.Apart(() => Call(agent, McpTools.UiTree, new() { ["control"] = "#Counter" })), "the counter")), StringComparison.Ordinal);
 
             TextBlock project = window.FindControl<TextBlock>("ProjectName")!;
             // The tree names an element by its type, #name, any .classes, then its text.
             Assert.Matches($"TextBlock#ProjectName(\\.[\\w-]+)* \"{System.Text.RegularExpressions.Regex.Escape(project.Text!)}\"",
-                Text(Await(Waiting.Apart(() => Call(agent, McpTools.AppTree, new() { ["app"] = "ide", ["filter"] = "#ProjectName" })), "Passenger's tree")));
+                Text(Await(Waiting.Apart(() => Call(agent, McpTools.UiTree, new() { ["app"] = "ide", ["filter"] = "#ProjectName" })), "Passenger's tree")));
             // Input to Passenger's own windows is asked apart from the app's, which the session allows.
-            Task<JsonElement> clickingOwn = Waiting.Apart(() => Call(agent, McpTools.AppClick, new() { ["app"] = "ide", ["control"] = "#RunConfigButton" }));
+            Task<JsonElement> clickingOwn = Waiting.Apart(() => Call(agent, McpTools.UiUse, new() { ["action"] = "click", ["app"] = "ide", ["control"] = "#RunConfigButton" }));
             Window own = Question(window, "the question for the agent's click in Passenger's windows");
-            Assert.True(own.Title == WantsTo(McpTools.AppClick) && Texts(own).Contains(McpWords.InOwnWindows.English),
+            Assert.True(own.Title == WantsTo(McpTools.UiUse, "click") && Texts(own).Contains(McpWords.InOwnWindows.English),
                 $"The question for the agent's click in Passenger's windows said: {string.Join(" | ", Texts(own))}");
             Press(own, McpWords.AllowUntilClose.English);
             Await(clickingOwn, "the click on Passenger's run configurations");
             Dictionary<string, object?> menu = new() { ["app"] = "ide", ["filter"] = "MenuItem \"AgentApp\"" };
-            Assert.Contains("MenuItem \"AgentApp\"", Text(Await(Waiting.Apart(() => Call(agent, McpTools.AppTree, menu)), "the run configurations' menu")), StringComparison.Ordinal);
-            Task<JsonElement> escaping = Waiting.Apart(() => Call(agent, McpTools.AppKey, new() { ["app"] = "ide", ["keys"] = "Escape" }));
-            Press(Question(window, "the question for the agent's keys"), McpWords.AllowUntilClose.English);
-            string escaped = Text(Await(escaping, "the Escape"));
-            string after = Text(Await(Waiting.Apart(() => Call(agent, McpTools.AppTree, menu)), "the menu closed"));
+            Assert.Contains("MenuItem \"AgentApp\"", Text(Await(Waiting.Apart(() => Call(agent, McpTools.UiTree, menu)), "the run configurations' menu")), StringComparison.Ordinal);
+            // Its keys are another kind of the tool's work, asked about by themselves.
+            Task<CallToolResult> escaping = Waiting.Apart(() => Result(agent, McpTools.UiUse, new() { ["action"] = "key", ["app"] = "ide", ["keys"] = "Escape" }));
+            Window keys = Question(window, "the question for the agent's keys");
+            Assert.Equal(WantsTo(McpTools.UiUse, "key"), keys.Title);
+            Press(keys, McpWords.AllowUntilClose.English);
+            string escaped = Text(Await(escaping, "Escape in the menu"));
+            string after = Text(Await(Waiting.Apart(() => Call(agent, McpTools.UiTree, menu)), "the menu closed"));
             Assert.True(after.StartsWith("Nothing in Passenger matches", StringComparison.Ordinal), $"Escape ({escaped}) left the menu open: {after}");
 
-            Task<CallToolResult> building = Waiting.Apart(() => Result(agent, McpTools.Build));
+            Task<CallToolResult> building = Waiting.Apart(() => Result(agent, McpTools.ProjectBuild));
             Window question = Question(window, "the question for the agent's build");
-            CallToolResult clicked = Await(Waiting.Apart(() => Result(agent, McpTools.AppClick,
-                new() { ["app"] = "ide", ["window"] = nameof(AgentToolDialog), ["control"] = $"Button \"{McpWords.AllowOnce.English}\"" })),
+            CallToolResult clicked = Await(Waiting.Apart(() => Result(agent, McpTools.UiUse,
+                new() { ["action"] = "click", ["app"] = "ide", ["window"] = nameof(AgentToolDialog), ["control"] = $"Button \"{McpWords.AllowOnce.English}\"" })),
                 "the agent's click on the question's Allow Once");
             Assert.True(clicked.IsError == true && Text(clicked).Contains("only they answer it", StringComparison.Ordinal),
                 $"The agent's click on the question its own build waits on was answered: {Text(clicked)}");
-            CallToolResult entered = Await(Waiting.Apart(() => Result(agent, McpTools.AppKey, new() { ["app"] = "ide", ["window"] = nameof(AgentToolDialog), ["keys"] = "Enter" })),
+            CallToolResult entered = Await(Waiting.Apart(() => Result(agent, McpTools.UiUse, new() { ["action"] = "key", ["app"] = "ide", ["window"] = nameof(AgentToolDialog), ["keys"] = "Enter" })),
                 "the agent's Enter in the question");
             Assert.True(entered.IsError == true && Text(entered).Contains("only they answer it", StringComparison.Ordinal),
                 $"The agent's Enter in the question its own build waits on was answered: {Text(entered)}");
             Assert.True(question.IsVisible && !building.IsCompleted, "The question the agent's build waits on was answered by the agent's own input");
             Press(question, "Deny");
-            Assert.Contains("did not allow build", Text(Await(building, "the build the person denied")), StringComparison.Ordinal);
+            Assert.Contains($"did not allow {McpTools.ProjectBuild}", Text(Await(building, "the build the person denied")), StringComparison.Ordinal);
 
             shown = window.ShowSettings();
             Ui.Settle();
-            CallToolResult set = Await(Waiting.Apart(() => Result(agent, McpTools.AppClick, new() { ["app"] = "ide", ["window"] = "SettingsDialog", ["x"] = 20, ["y"] = 20 })),
+            CallToolResult set = Await(Waiting.Apart(() => Result(agent, McpTools.UiUse, new() { ["action"] = "click", ["app"] = "ide", ["window"] = "SettingsDialog", ["x"] = 20, ["y"] = 20 })),
                 "the agent's click in Settings");
             Assert.True(set.IsError == true && Text(set).Contains("Settings is the person's alone", StringComparison.Ordinal),
                 $"The agent's click in Settings was answered: {Text(set)}");
@@ -450,16 +495,16 @@ public sealed class McpAvaloniaAppTests : McpRig, IClassFixture<AgentAppFolder>
         McpClient client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId])), "the agent attaching");
         try
         {
-            string chosen = Text(Unasked(window, client, McpTools.AppTree));
+            string chosen = Text(Unasked(window, client, McpTools.UiTree));
             Assert.True(chosen.Contains("Delete", StringComparison.Ordinal) && !chosen.Contains("Caption", StringComparison.Ordinal),
-                $"The agent's app_tree naming no app was not the chosen tab's, LiveTreeApp's: {chosen}");
-            string named = Text(Unasked(window, client, McpTools.AppTree, new() { ["app"] = "BindingErrorsApp" }));
+                $"The agent's ui_tree naming no app was not the chosen tab's, LiveTreeApp's: {chosen}");
+            string named = Text(Unasked(window, client, McpTools.UiTree, new() { ["app"] = "BindingErrorsApp" }));
             Assert.True(named.Contains("Caption", StringComparison.Ordinal) && !named.Contains("Delete", StringComparison.Ordinal),
-                $"The agent's app_tree naming BindingErrorsApp was not that app's: {named}");
-            JsonElement failures = Unasked(window, client, McpTools.AppBindingErrors);
+                $"The agent's ui_tree naming BindingErrorsApp was not that app's: {named}");
+            JsonElement failures = Unasked(window, client, McpTools.CodeProblems, new() { ["bindings"] = true });
             Assert.True(failures.EnumerateArray().Any(f => f.GetProperty("app").GetString() == "BindingErrorsApp" && f.GetProperty("path").GetString() == "Nmae"),
                 $"The first app's failed binding was not listed under its name: {failures}");
-            Assert.StartsWith("Stopped", Unasked(window, client, McpTools.Stop).GetString());
+            Assert.StartsWith("Stopped", Unasked(window, client, McpTools.RunStop).GetString());
             WaitFor(() => !window.Debugger.IsDebugging, "both apps to end");
         }
         finally

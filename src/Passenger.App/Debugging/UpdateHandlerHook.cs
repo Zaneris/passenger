@@ -25,10 +25,20 @@ public sealed class UpdateHandlerHook : IDisposable
     private readonly CancellationTokenSource closing = new();
     private readonly SemaphoreSlim writing = new(1, 1);
     private NetworkStream? stream;
+    private readonly string name;
 
-    private UpdateHandlerHook(string? socket, Socket listener, DeviceReach? device = null)
+    /// <summary>What the hook says first, which only this start's environment holds.</summary>
+    private readonly string token;
+
+    /// <summary>Ended once the hook has come: nothing else may connect from then on.</summary>
+    private readonly CancellationTokenSource found;
+
+    private UpdateHandlerHook(string name, string? socket, Socket listener, DeviceReach? device = null)
     {
+        this.name = name;
         this.listener = listener;
+        token = device?.Token ?? LaunchDoor.Token();
+        found = CancellationTokenSource.CreateLinkedTokenSource(closing.Token);
         SocketPath = socket;
         Device = device;
         // Not held: it waits as long as the program runs, which nothing drawn waits for.
@@ -66,10 +76,11 @@ public sealed class UpdateHandlerHook : IDisposable
     public bool Connected => stream is not null;
 
     /// <summary>The hook for a plan's program and the plan that loads it, or null where it cannot be loaded: its program on
-    /// a .NET older than the hook's (8), its build without the hook, or no socket of its own to be made.</summary>
+    /// a .NET older than the hook's (8) or built to call no startup hook, Passenger's build without the hook, or no socket of
+    /// its own to be made.</summary>
     public static (UpdateHandlerHook Hook, Run.LaunchPlan Plan)? For(Run.LaunchPlan plan)
     {
-        if (plan.RunsOn is not { } framework || Listen(framework, plan.Name, plan.Environment) is not ({ } hook, { } variables))
+        if (plan.RunsOn is not { } framework || !plan.TakesHooks() || Listen(framework, plan.Name, plan.Environment) is not ({ } hook, { } variables))
         {
             return null;
         }
@@ -95,6 +106,16 @@ public sealed class UpdateHandlerHook : IDisposable
         return new Dictionary<string, string>(environment) { [RuntimeVariables.StartupHooks] = StartupHooks.First(environment, HookPath) };
     }
 
+    /// <summary><see cref="Placing(string?, IReadOnlyDictionary{string, string})"/> for a plan's program started with
+    /// <paramref name="environment"/>; as given for one built to call no startup hook, where <see cref="PlacingIn"/> does it.</summary>
+    public static IReadOnlyDictionary<string, string> Placing(Run.LaunchPlan plan, IReadOnlyDictionary<string, string> environment) =>
+        plan.TakesHooks() ? Placing(plan.RunsOn, environment) : environment;
+
+    /// <summary><see cref="PlacingAt"/> the Main of a plan's program built to call no startup hook, so recorded it starts its
+    /// threads as one that <see cref="Placing(string?, IReadOnlyDictionary{string, string})"/> does; null for any other.</summary>
+    public static DapFirstCall? PlacingIn(Run.LaunchPlan plan) =>
+        !plan.TakesHooks() && plan.Built is { } built && AssemblyFacts.EntryOf(built) is { } entry ? PlacingAt(Path.GetFileNameWithoutExtension(built), entry.Type, entry.Method) : null;
+
     /// <summary>What a debugger evaluates in a program that runs no startup hook, at the first call of <paramref name="type"/>'s
     /// <paramref name="method"/> in <paramref name="assembly"/>, before any code of the program's own: the hook loaded and its
     /// way of making the entry each thread starts through run there, as <see cref="Placing"/>'s hook runs it before Main, on
@@ -105,14 +126,15 @@ public sealed class UpdateHandlerHook : IDisposable
 
     /// <summary><see cref="Placing"/> for the test host a test assembly runs in, on the .NET its runtimeconfig.json names.</summary>
     public static IReadOnlyDictionary<string, string> PlacingInTestHost(string assembly, IReadOnlyDictionary<string, string> environment) =>
-        Placing(RuntimeConfig.Read(assembly)?.TargetFramework, environment);
+        RuntimeConfig.Read(assembly) is { } config && config.Switch(RuntimeSwitches.StartupHooks) != false ? Placing(config.TargetFramework, environment) : environment;
 
     /// <summary>The hook for the test host a test assembly runs in, debugged with Hot Reload, and the variables its host is
     /// started with for both (its runtime's modifiable assemblies, the hook and its socket), over <paramref name="environment"/>;
-    /// null where it cannot be loaded: the assembly on a .NET older than the hook's, as its runtimeconfig.json says.</summary>
+    /// null where it cannot be loaded: the assembly on a .NET older than the hook's or built to call no startup hook, as its
+    /// runtimeconfig.json says.</summary>
     public static (UpdateHandlerHook Hook, IReadOnlyDictionary<string, string> Variables)? ForTestHost(string assembly, IReadOnlyDictionary<string, string> environment)
     {
-        if (RuntimeConfig.Read(assembly)?.TargetFramework is not { } framework || Listen(framework, Path.GetFileNameWithoutExtension(assembly), environment) is not ({ } hook, { } variables))
+        if (RuntimeConfig.Read(assembly) is not { TargetFramework: { } framework } config || config.Switch(RuntimeSwitches.StartupHooks) == false || Listen(framework, Path.GetFileNameWithoutExtension(assembly), environment) is not ({ } hook, { } variables))
         {
             return null;
         }
@@ -132,7 +154,7 @@ public sealed class UpdateHandlerHook : IDisposable
         try
         {
             listener.Bind(new IPEndPoint(IPAddress.Loopback, 0));
-            listener.Listen(4);
+            listener.Listen(LaunchDoor.Waiting);
         }
         catch (SocketException error)
         {
@@ -141,8 +163,8 @@ public sealed class UpdateHandlerHook : IDisposable
             return null;
         }
         string socket = Run.Devices.DeviceSockets.Named("handlers");
-        DeviceReach reach = new(socket, ((IPEndPoint)listener.LocalEndPoint!).Port, Convert.ToHexString(RandomNumberGenerator.GetBytes(16)));
-        return new UpdateHandlerHook(null, listener, reach);
+        DeviceReach reach = new(socket, ((IPEndPoint)listener.LocalEndPoint!).Port, LaunchDoor.Token());
+        return new UpdateHandlerHook(name, null, listener, reach);
     }
 
     /// <summary>The hook for a plan's app on an iOS simulator, a program of this Mac that connects to its socket here as any
@@ -161,6 +183,7 @@ public sealed class UpdateHandlerHook : IDisposable
     public IReadOnlyDictionary<string, string> Over(IReadOnlyDictionary<string, string> environment, string hook) => new Dictionary<string, string>
     {
         [Wire.SocketVariable] = SocketPath ?? string.Empty,
+        [Wire.TokenVariable] = token,
         [RuntimeVariables.StartupHooks] = StartupHooks.First(environment, hook),
     };
 
@@ -185,7 +208,7 @@ public sealed class UpdateHandlerHook : IDisposable
             // Only a dead Passenger that had this process's number, or a dead start of the app, leaves one by this name.
             File.Delete(socket);
             listener.Bind(new UnixDomainSocketEndPoint(socket));
-            listener.Listen(1);
+            listener.Listen(LaunchDoor.Waiting);
         }
         // ArgumentException: a path past what a Unix socket's address holds (104 bytes on macOS).
         catch (Exception error) when (error is SocketException or IOException or UnauthorizedAccessException or ArgumentException)
@@ -194,12 +217,8 @@ public sealed class UpdateHandlerHook : IDisposable
             IdeErrors.Write($"Hot Reload could not listen for {name}'s update handlers at {socket}, so they are not called: {error.Message}");
             return null;
         }
-        Dictionary<string, string> variables = new()
-        {
-            [Wire.SocketVariable] = socket,
-            [RuntimeVariables.StartupHooks] = StartupHooks.First(environment, HookPath),
-        };
-        return (new UpdateHandlerHook(socket, listener), variables);
+        UpdateHandlerHook hook = new(name, socket, listener);
+        return (hook, hook.Over(environment, HookPath));
     }
 
     /// <summary>Tells the hook the debugger applied an update, so the program runs its handlers as it next runs; nothing when
@@ -239,35 +258,22 @@ public sealed class UpdateHandlerHook : IDisposable
         }
     }
 
-    /// <summary>Takes the hook's one connection (on a device, the first to say its token), then says each handler's failure
-    /// it answers until the program goes.</summary>
+    /// <summary>Takes who connects until the hook has come, the first to say the start's token (<see cref="LaunchDoor"/>).</summary>
     private async Task ServeAsync()
     {
-        NetworkStream network;
-        try
+        await LaunchDoor.OpenAsync(listener, token, $"{name}'s update handlers' hook", client => IdeErrors.Observe(HearAsync(new NetworkStream(client, ownsSocket: true))), found.Token);
+        Forget(SocketPath);
+    }
+
+    /// <summary>The hook's connection, the first there is: each handler's failure it answers said, until the program goes.</summary>
+    private async Task HearAsync(NetworkStream network)
+    {
+        if (Interlocked.CompareExchange(ref stream, network, null) is not null)
         {
-            while (true)
-            {
-                NetworkStream client = new(await listener.AcceptAsync(closing.Token), ownsSocket: true);
-                if (Device is not { } device || await SaysAsync(client, device.Token))
-                {
-                    network = client;
-                    break;
-                }
-                await client.DisposeAsync();
-            }
-        }
-        catch (Exception error) when (error is OperationCanceledException or SocketException or ObjectDisposedException)
-        {
+            await network.DisposeAsync();
             return;
         }
-        finally
-        {
-            // The one program it was made for has come (or will not): nothing else may connect.
-            listener.Dispose();
-            Forget(SocketPath);
-        }
-        stream = network;
+        found.Cancel();
         try
         {
             using StreamReader reader = new(network, new UTF8Encoding(false));
@@ -283,28 +289,6 @@ public sealed class UpdateHandlerHook : IDisposable
         catch (Exception error) when (error is IOException or ObjectDisposedException or OperationCanceledException or SocketException)
         {
             // The program ended, or the session did.
-        }
-    }
-
-    /// <summary>How long a connection to a device's hook has to say its token before the next is taken.</summary>
-    private static readonly TimeSpan TokenLimit = TimeSpan.FromSeconds(10);
-
-    /// <summary>Whether a connection's first line is <paramref name="token"/>; false for any other, one that ends first, or
-    /// one that says nothing in time.</summary>
-    private async Task<bool> SaysAsync(NetworkStream client, string token)
-    {
-        byte[] expected = Encoding.ASCII.GetBytes(token + "\n");
-        byte[] said = new byte[expected.Length];
-        using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(closing.Token);
-        limit.CancelAfter(TokenLimit);
-        try
-        {
-            await client.ReadExactlyAsync(said, limit.Token);
-            return said.AsSpan().SequenceEqual(expected);
-        }
-        catch (Exception error) when (error is IOException or SocketException || error is OperationCanceledException && !closing.IsCancellationRequested)
-        {
-            return false;
         }
     }
 

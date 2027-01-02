@@ -16,6 +16,7 @@ public static partial class ItemKinds
     [
         new("Windows Forms", Words.Verbatim("Windows Forms"), c => c.Contains("WinForms"), []),
         new("WPF", Words.Verbatim("WPF"), c => c.Contains("WPF"), []),
+        new("Unity", Words.Verbatim("Unity"), c => c.Contains("Unity"), []),
         new("MAUI", Words.Verbatim(".NET MAUI"), c => c.Contains("MAUI"), [".NET MAUI "]),
         new("Avalonia", Words.Verbatim("Avalonia"), c => c.Contains("Avalonia"), ["Avalonia "]),
         new("Web", TemplateWords.FamilyWeb, c => c.Contains("Web"), []),
@@ -68,9 +69,9 @@ public static partial class ItemKinds
         return groups;
     }
 
-    /// <summary>dotnet new's template of the same item as one of Passenger's own C# types, by its short name (its class of
-    /// Class); null for any other.</summary>
-    private static ProjectTemplate? TwinOf(ProjectTemplate own, List<ProjectTemplate> theirs) => IsOwnType(own)
+    /// <summary>dotnet new's template of the same item as one of Passenger's own C# types, or its Razor component, by its short
+    /// name (its class of Class); null for any other.</summary>
+    private static ProjectTemplate? TwinOf(ProjectTemplate own, List<ProjectTemplate> theirs) => IsOwnType(own) || own.ShortNames.Contains(OwnTemplates.RazorComponentName)
         ? theirs.FirstOrDefault(t => t.ShortNames.Intersect(own.ShortNames, StringComparer.OrdinalIgnoreCase).Any())
         : null;
 
@@ -114,7 +115,8 @@ public static partial class ItemKinds
     {
         if (forms[0].Own is not null)
         {
-            return new TemplateFamily(forms[0].Name, [.. forms.Select(t => t with { Family = forms[0].Name, TypeName = t.Titled.Shown })]) { Said = forms[0].Titled };
+            ProjectTemplate[] types = [.. forms.Select(t => t with { Family = forms[0].Name, TypeName = t.Titled.Shown })];
+            return new TemplateFamily(forms[0].Name, types) { Said = forms[0].Titled, NamedFor = types[0] };
         }
         string name = Stem(Named(forms[0], kind))!.Value.Stem;
         return new TemplateFamily(name, [.. forms.Select(t => t with { Family = name, TypeName = Stem(Named(t, kind))!.Value.Form })

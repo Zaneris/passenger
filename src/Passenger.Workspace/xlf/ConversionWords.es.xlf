@@ -1,0 +1,427 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="es" original="../ConversionWords.resx">
+    <body>
+      <trans-unit id="ProjectRewritten">
+        <source>{file} in the .NET SDK''s format, {before, plural, one {# line} other {# lines}} become {after, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} en el formato del SDK de .NET, de {before, plural, one {# línea} many {# de líneas} other {# líneas}} a {after, number}</target>
+        <note>A change listed before a project is converted: its project file in the new format, with its lines before and after. No ending period.</note>
+      </trans-unit>
+      <trans-unit id="PackagesMoved">
+        <source>{count, plural, one {# package} other {# packages}} of packages.config moved into the project file, at the same {count, plural, one {version} other {versions}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# paquete} many {# de paquetes} other {# paquetes}} de packages.config al archivo de proyecto, con {count, plural, one {la misma versión} many {las mismas versiones} other {las mismas versiones}}</target>
+        <note>A change listed before a project is converted: what packages.config lists moves into the project file, and packages.config is deleted.</note>
+      </trans-unit>
+      <trans-unit id="PicturesPackage">
+        <source>{package} {version} added</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} {version} agregado</target>
+        <note>A change listed before a project is converted: a NuGet package the project needs from then on.</note>
+      </trans-unit>
+      <trans-unit id="PicturesPackageWhy">
+        <source>The .NET SDK needs it to build the pictures in {count, plural, one {# .resx file} other {# .resx files}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">El SDK de .NET lo necesita para compilar las imágenes de {count, plural, one {# archivo .resx} many {# de archivos .resx} other {# archivos .resx}}</target>
+        <note>Why a package is added.</note>
+      </trans-unit>
+      <trans-unit id="PicturesPackageFiles">
+        <source>its .dll files, built beside the program, go with it wherever you copy it</source>
+        <target state="translated" state-qualifier="leveraged-mt">sus archivos .dll quedan junto al programa al compilar y deben ir con él a donde lo copies</target>
+        <note>After why the package that builds pictures is added, joined to it: what it means for a person who gives the program to others. Begins in lower case.</note>
+      </trans-unit>
+      <trans-unit id="PackageRaised">
+        <source>{package} {to} instead of {from}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} {to} en lugar de {from}</target>
+        <note>A change listed before a project is converted: a NuGet package the project has, at a newer version.</note>
+      </trans-unit>
+      <trans-unit id="PackageRaisedWhy">
+        <source>{package} needs it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} lo necesita</target>
+        <note>Why a package's version is raised: another package's name.</note>
+      </trans-unit>
+      <trans-unit id="FrameworkRaised">
+        <source>.NET Framework {to} instead of {from}</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET Framework {to} en lugar de {from}</target>
+        <note>A change listed before a project is converted: the .NET Framework version it targets. The versions are numbers such as 4.0.</note>
+      </trans-unit>
+      <trans-unit id="NeededToRun">
+        <source>whoever runs it then needs .NET Framework {version} or later</source>
+        <target state="translated" state-qualifier="leveraged-mt">quien lo ejecute necesitará entonces .NET Framework {version} o posterior</target>
+        <note>After why a program's .NET Framework version is raised, joined to it: what that means for the people who run the program. Begins in lower case.</note>
+      </trans-unit>
+      <trans-unit id="FrameworkForPictures">
+        <source>Without Visual Studio, pictures in .resx files build only for 4.6.1 or later</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sin Visual Studio, las imágenes de los archivos .resx solo se compilan a partir de 4.6.1</target>
+        <note>Why a project's .NET Framework version is raised.</note>
+      </trans-unit>
+      <trans-unit id="FrameworkForResources">
+        <source>Without Visual Studio, .resx files build only for 4.0 or later</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sin Visual Studio, los archivos .resx solo se compilan a partir de 4.0</target>
+        <note>Why a project's .NET Framework version is raised.</note>
+      </trans-unit>
+      <trans-unit id="FrameworkForWpf">
+        <source>WPF projects are converted for .NET Framework {version} or later</source>
+        <target state="translated" state-qualifier="leveraged-mt">Los proyectos de WPF se convierten para .NET Framework {version} o posterior</target>
+        <note>Why a project's .NET Framework version is raised; {version} is a number such as 4.5.</note>
+      </trans-unit>
+      <trans-unit id="FrameworkForReference">
+        <source>{project}, which it references, moves to {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project}, al que hace referencia, pasa a {version}</target>
+        <note>Why a project's .NET Framework version is raised: a project it uses is raised too.</note>
+      </trans-unit>
+      <trans-unit id="FrameworkWithout">
+        <source>{version} can''t be built without Visual Studio</source>
+        <target state="translated" state-qualifier="leveraged-mt">{version} no se puede compilar sin Visual Studio</target>
+        <note>Why a project's .NET Framework version is raised: nothing carries version 3.0's reference assemblies.</note>
+      </trans-unit>
+      <trans-unit id="RuntimeWritten">
+        <source>{file} starts the program on .NET Framework {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} inicia el programa en .NET Framework {version}</target>
+        <note>A change listed before a project is converted: its app.config names the .NET Framework version it moves to.</note>
+      </trans-unit>
+      <trans-unit id="FilesLeftOut">
+        <source>{count, plural, one {# file in its folder stays} other {# files in its folder stay}} out of it, as now</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# archivo de su carpeta sigue} many {# de archivos de su carpeta siguen} other {# archivos de su carpeta siguen}} fuera del proyecto, como ahora</target>
+        <note>A change listed before a project is converted: code and resource files on disk the project never listed, which the new format would otherwise take in.</note>
+      </trans-unit>
+      <trans-unit id="PublishSettings">
+        <source>ClickOnce''s settings go, all as Visual Studio first wrote them</source>
+        <target state="translated" state-qualifier="leveraged-mt">Se quita la configuración de ClickOnce, tal como Visual Studio la escribió al principio</target>
+        <note>A change listed before a project is converted: publish settings nobody changed are removed. ClickOnce is Visual Studio's way of publishing.</note>
+      </trans-unit>
+      <trans-unit id="ManifestsOff">
+        <source>The build no longer makes ClickOnce manifests</source>
+        <target state="translated" state-qualifier="leveraged-mt">La compilación ya no crea manifiestos de ClickOnce</target>
+        <note>A change listed before a project is converted, which may be left out. ClickOnce is Visual Studio's way of publishing.</note>
+      </trans-unit>
+      <trans-unit id="ManifestsOffWhy">
+        <source>They need Windows and the signing certificate Visual Studio made</source>
+        <target state="translated" state-qualifier="leveraged-mt">Necesitan Windows y el certificado de firma que creó Visual Studio</target>
+        <note>Why the build no longer makes ClickOnce manifests.</note>
+      </trans-unit>
+      <trans-unit id="ModernTarget">
+        <source>{framework} instead of {from}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{framework} en lugar de {from}</target>
+        <note>A change listed before a project is upgraded, which may be left out: the project moves to modern .NET. {framework} is such as .NET 10, {from} such as .NET Framework or .NET 8.</note>
+      </trans-unit>
+      <trans-unit id="ModernBreaks">
+        <source>Left out for now: {count, plural, one {# place} other {# places}} in its code won''t work there, listed below</source>
+        <target state="translated" state-qualifier="leveraged-mt">Se deja fuera por ahora: {count, plural, one {# lugar de su código no funcionará} many {# de lugares de su código no funcionarán} other {# lugares de su código no funcionarán}} ahí; se indican abajo</target>
+        <note>Why a project's move to modern .NET isn't ticked.</note>
+      </trans-unit>
+      <trans-unit id="ModernTogether">
+        <source>Together with the {count, plural, one {project it uses or is used by} other {# projects it uses or is used by}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Junto con {count, plural, one {el proyecto que usa o que lo usa} many {los # de proyectos que usa o que lo usan} other {los # proyectos que usa o que lo usan}}</target>
+        <note>Why a project's move to modern .NET is one choice with other projects'.</note>
+      </trans-unit>
+      <trans-unit id="ModernStays">
+        <source>It stays on {from}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Se queda en {from}: {why}</target>
+        <note>Something to look at in a project being upgraded: why it can't move to modern .NET. {why} is a clause or a sentence.</note>
+      </trans-unit>
+      <trans-unit id="ModernUsedBy">
+        <source>{project} uses it, and {project} isn''t moving</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} lo usa y no se mueve</target>
+        <note>Why a project can't move to modern .NET, after It stays on .NET Framework.</note>
+      </trans-unit>
+      <trans-unit id="ModernUses">
+        <source>it uses {project}, which isn''t moving</source>
+        <target state="translated" state-qualifier="leveraged-mt">usa {project}, que no se mueve</target>
+        <note>Why a project can't move to modern .NET, after It stays on .NET Framework.</note>
+      </trans-unit>
+      <trans-unit id="ModernShares">
+        <source>{project} isn''t moving, and shares {library} with it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} no se mueve y comparte {library} con él</target>
+        <note>Why a project can't move to modern .NET, after It stays on .NET Framework: both it and {project} use {library}.</note>
+      </trans-unit>
+      <trans-unit id="ModernJoined">
+        <source>it can only move together with {library}, which {project} uses, and {project} isn''t moving</source>
+        <target state="translated" state-qualifier="leveraged-mt">solo puede moverse junto con {library}, que {project} usa, y {project} no se mueve</target>
+        <note>Why a project can't move to modern .NET, after It stays on .NET Framework: it is joined to {library} through other projects.</note>
+      </trans-unit>
+      <trans-unit id="ModernJoinedUser">
+        <source>it can only move together with {library}, which uses {project}, and {project} isn''t moving</source>
+        <target state="translated" state-qualifier="leveraged-mt">solo puede moverse junto con {library}, que usa {project}, y {project} no se mueve</target>
+        <note>Why a project can't move to modern .NET, after It stays on .NET Framework: it is joined to {library} through other projects.</note>
+      </trans-unit>
+      <trans-unit id="ModernNamedAgain">
+        <source>line {line, number} of {file} names the framework too, and only you know what it should say</source>
+        <target state="translated" state-qualifier="leveraged-mt">la línea {line, number} de {file} también nombra el framework, y solo tú sabes qué debe decir</target>
+        <note>Why a project can't move to modern .NET, after It stays on .NET Framework.</note>
+      </trans-unit>
+      <trans-unit id="PackageGoes">
+        <source>{package} goes</source>
+        <target state="translated" state-qualifier="leveraged-mt">Se quita {package}</target>
+        <note>A change listed before a project is upgraded: a NuGet package reference is removed.</note>
+      </trans-unit>
+      <trans-unit id="PackageGoesWhy">
+        <source>{framework} has it already</source>
+        <target state="translated" state-qualifier="leveraged-mt">{framework} ya lo incluye</target>
+        <note>Why a package reference is removed. {framework} is such as .NET 10.</note>
+      </trans-unit>
+      <trans-unit id="PackageAddedWhy">
+        <source>The code uses it, and {framework} has it only as a package</source>
+        <target state="translated" state-qualifier="leveraged-mt">El código lo usa, y {framework} solo lo tiene como paquete</target>
+        <note>Why a package is added. {framework} is such as .NET 10.</note>
+      </trans-unit>
+      <trans-unit id="PackageNotLookedUp">
+        <source>The versions of {package} couldn''t be looked up: {version} is the newest Passenger knows of</source>
+        <target state="translated" state-qualifier="leveraged-mt">No se pudieron consultar las versiones de {package}: {version} es la más reciente que conoce Passenger</target>
+        <note>Something to look at in a project being upgraded, of a NuGet package added to it while no feed answered.</note>
+      </trans-unit>
+      <trans-unit id="PackageServesNone">
+        <source>{package} has no version for {framework}: look for another package, or try it as it is</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} no tiene versión para {framework}: busca otro paquete o pruébalo tal como está</target>
+        <note>Something to look at in a project being upgraded, at a package reference's line.</note>
+      </trans-unit>
+      <trans-unit id="PackageUnread">
+        <source>Passenger couldn''t tell whether {package} works on modern .NET</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger no pudo saber si {package} funciona en .NET moderno</target>
+        <note>Something to look at in a project being upgraded, at a package reference's line.</note>
+      </trans-unit>
+      <trans-unit id="ImageBefore">
+        <source>{image} is older than {framework}, which the program then needs</source>
+        <target state="translated" state-qualifier="leveraged-mt">{image} es anterior a {framework}, que el programa necesitará entonces</target>
+        <note>Something to look at in a project being upgraded, at the line of its Dockerfile that names a container image, such as mcr.microsoft.com/dotnet/aspnet:8.0. {framework} is such as .NET 10.</note>
+      </trans-unit>
+      <trans-unit id="TypeGone">
+        <source>{type} isn''t in modern .NET</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} no está en .NET moderno</target>
+        <note>Something to look at in code being upgraded, at the line that uses a type of .NET Framework's.</note>
+      </trans-unit>
+      <trans-unit id="TypeReplaced">
+        <source>{type} doesn''t work on modern .NET; {by} takes its place</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} no funciona en .NET moderno; {by} ocupa su lugar</target>
+        <note>Something to look at in code being upgraded, at the line that uses an old control.</note>
+      </trans-unit>
+      <trans-unit id="NameShared">
+        <source>On modern .NET {type} could mean {first} or {second}: write its whole name</source>
+        <target state="translated" state-qualifier="leveraged-mt">En .NET moderno, {type} podría ser {first} o {second}: escriba su nombre completo</target>
+        <note>Something to look at in code being upgraded: a class's name without its namespace, which Windows Forms and WPF both have. The two are the class's whole names.</note>
+      </trans-unit>
+      <trans-unit id="NamespaceGone">
+        <source>{namespace} isn''t in modern .NET</source>
+        <target state="translated" state-qualifier="leveraged-mt">{namespace} no está en .NET moderno</target>
+        <note>Something to look at in code being upgraded, at its using line.</note>
+      </trans-unit>
+      <trans-unit id="CodeThrows">
+        <source>{call} always fails on modern .NET</source>
+        <target state="translated" state-qualifier="leveraged-mt">{call} siempre falla en .NET moderno</target>
+        <note>Something to look at in code being upgraded: a method or a class whose use throws an exception.</note>
+      </trans-unit>
+      <trans-unit id="CodeProcessStart">
+        <source>On modern .NET this opens a page or a document only with UseShellExecute set to true</source>
+        <target state="translated" state-qualifier="leveraged-mt">En .NET moderno esto solo abre una página o un documento con UseShellExecute en true</target>
+        <note>Something to look at in code being upgraded, where a program is started.</note>
+      </trans-unit>
+      <trans-unit id="CodeEncodingDefault">
+        <source>Encoding.Default is UTF-8 on modern .NET, and was Windows'' own code page</source>
+        <target state="translated" state-qualifier="leveraged-mt">Encoding.Default es UTF-8 en .NET moderno; antes era la página de códigos de Windows</target>
+        <note>Something to look at in code being upgraded.</note>
+      </trans-unit>
+      <trans-unit id="FixProcessStart">
+        <source>{count, plural, one {# start} other {# starts}} of a program, page or document set to go through Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# inicio} many {# de inicios} other {# inicios}} de programas, páginas o documentos {count, plural, one {configurado} many {configurados} other {configurados}} para pasar por Windows</target>
+        <note>A change of code listed before a project is upgraded, which may be left out.</note>
+      </trans-unit>
+      <trans-unit id="FixProcessStartWhy">
+        <source>As .NET Framework did by itself; modern .NET would open no page or document</source>
+        <target state="translated" state-qualifier="leveraged-mt">Como hacía .NET Framework por sí solo; .NET moderno no abriría páginas ni documentos</target>
+        <note>Why the starts of programs are changed.</note>
+      </trans-unit>
+      <trans-unit id="FixUsings">
+        <source>{count, plural, one {# using} other {# usings}} of what modern .NET hasn''t, and the code doesn''t use, removed</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# using} many {# de usings} other {# usings}} de lo que .NET moderno no tiene y el código no usa, {count, plural, one {quitado} many {quitados} other {quitados}}</target>
+        <note>A change of code listed before a project is upgraded, which may be left out.</note>
+      </trans-unit>
+      <trans-unit id="FixDesignerSaves">
+        <source>{count, plural, one {# property} other {# properties}} of its forms and controls marked as saved by the designer</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# propiedad} many {# de propiedades} other {# propiedades}} de sus formularios y controles, {count, plural, one {marcada como guardada} many {marcadas como guardadas} other {marcadas como guardadas}} por el diseñador</target>
+        <note>A change of code listed before a project is upgraded, which may be left out: an attribute is written on properties of the project's own controls. The designer is the Windows Forms designer, where forms are laid out.</note>
+      </trans-unit>
+      <trans-unit id="FixDesignerSavesWhy">
+        <source>As {from} took for granted; Windows Forms on {framework} won''t build without it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Como {from} daba por hecho; Windows Forms en {framework} no compila sin ello</target>
+        <note>Why properties are marked as saved by the designer. {framework} is such as .NET 10.</note>
+      </trans-unit>
+      <trans-unit id="DesignerSavesDone">
+        <source>{count, plural, one {# property} other {# properties}} here marked as saved by the designer, as {from} took for granted and Windows Forms on {framework} asks: change any it shouldn''t save</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# propiedad marcada aquí como guardada} many {# de propiedades marcadas aquí como guardadas} other {# propiedades marcadas aquí como guardadas}} por el diseñador, como {from} daba por hecho y Windows Forms en {framework} pide: cambia las que no deba guardar</target>
+        <note>Listed after an upgrade at a file whose controls' properties got an attribute, for a person to look over. The designer is the Windows Forms designer.</note>
+      </trans-unit>
+      <trans-unit id="FixDefaultFont">
+        <source>Forms keep their font, Microsoft Sans Serif</source>
+        <target state="translated" state-qualifier="leveraged-mt">Los formularios conservan su fuente, Microsoft Sans Serif</target>
+        <note>A change of code listed before a project is upgraded, which may be left out.</note>
+      </trans-unit>
+      <trans-unit id="FixDefaultFontWhy">
+        <source>Modern .NET''s is Segoe UI, wider, which would move what was laid out</source>
+        <target state="translated" state-qualifier="leveraged-mt">La de .NET moderno es Segoe UI, más ancha, y movería lo ya colocado</target>
+        <note>Why the program sets its default font.</note>
+      </trans-unit>
+      <trans-unit id="NoStartFont">
+        <source>Its forms will be laid out in Segoe UI, wider than before: Passenger found no one place where the program starts, to keep Microsoft Sans Serif</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sus formularios se mostrarán en Segoe UI, más ancha que antes: Passenger no encontró un único lugar donde empiece el programa para conservar Microsoft Sans Serif</target>
+        <note>Something to look at in a project being upgraded, where the change FixDefaultFont can't be made.</note>
+      </trans-unit>
+      <trans-unit id="NoStartCodePages">
+        <source>It asks for Windows'' code pages: register CodePagesEncodingProvider where the program starts, a place Passenger couldn''t tell</source>
+        <target state="translated" state-qualifier="leveraged-mt">Pide páginas de códigos de Windows: registra CodePagesEncodingProvider donde empieza el programa, un lugar que Passenger no pudo determinar</target>
+        <note>Something to look at in a project being upgraded, where the change FixCodePages can't be made.</note>
+      </trans-unit>
+      <trans-unit id="FixCodePages">
+        <source>Windows'' code pages registered as the program begins</source>
+        <target state="translated" state-qualifier="leveraged-mt">Las páginas de códigos de Windows se registran al iniciar el programa</target>
+        <note>A change of code listed before a project is upgraded, which may be left out.</note>
+      </trans-unit>
+      <trans-unit id="FixCodePagesWhy">
+        <source>The code asks for an encoding modern .NET has only once they are</source>
+        <target state="translated" state-qualifier="leveraged-mt">El código pide una codificación que .NET moderno solo tiene una vez registradas</target>
+        <note>Why the program registers the code pages.</note>
+      </trans-unit>
+      <trans-unit id="SerialPortName">
+        <source>{port} is what Windows calls a serial port; macOS and Linux call it otherwise, such as /dev/ttyUSB0: offer what SerialPort.GetPortNames() lists</source>
+        <target state="translated" state-qualifier="leveraged-mt">{port} es como Windows llama a un puerto serie; macOS y Linux lo llaman de otro modo, como /dev/ttyUSB0: ofrece lo que enumera SerialPort.GetPortNames()</target>
+        <note>Something to look at in an app that is made to run on macOS and Linux, at the line that names a serial port. {port} is such as COM3.</note>
+      </trans-unit>
+      <trans-unit id="SignsInByWindows">
+        <source>{server} knows the person by their Windows account, which on macOS and Linux takes a Kerberos ticket of its domain (kinit). A SQL Server user and password work everywhere</source>
+        <target state="translated" state-qualifier="leveraged-mt">{server} reconoce a la persona por su cuenta de Windows, lo que en macOS y Linux requiere un vale de Kerberos de su dominio (kinit). Un usuario y una contraseña de SQL Server funcionan en todas partes</target>
+        <note>Something to look at in an app that is made to run on macOS and Linux, at the line of a connection string. {server} is a SQL Server on another machine; kinit is a command.</note>
+      </trans-unit>
+      <trans-unit id="FileMissing">
+        <source>{file} is in the project but not on disk</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} está en el proyecto, pero no en el disco</target>
+        <note>Something to look at in a project being converted, at its line.</note>
+      </trans-unit>
+      <trans-unit id="AssemblyMissing">
+        <source>{assembly} isn''t at {path}: the project can''t build until it is</source>
+        <target state="translated" state-qualifier="leveraged-mt">{assembly} no está en {path}: el proyecto no se puede compilar hasta que esté</target>
+        <note>Something to look at in a project being converted, at its line.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceKept">
+        <source>Once converted, Passenger can't publish it by ClickOnce, as it can now: its settings stay, unused here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Una vez convertido, Passenger no puede publicarlo con ClickOnce como ahora: su configuración se queda, aquí sin uso</target>
+        <note>Something to look at in a project being converted, at its line.</note>
+      </trans-unit>
+      <trans-unit id="EventForWindows">
+        <source>This build event is written for Windows, so the project builds only there</source>
+        <target state="translated" state-qualifier="leveraged-mt">Este evento de compilación está escrito para Windows, así que el proyecto solo se compila allí</target>
+        <note>Something to look at in a project being converted, at the line of its pre-build or post-build event.</note>
+      </trans-unit>
+      <trans-unit id="LeftLanguage">
+        <source>It isn''t a C# project, and Passenger upgrades those alone. It builds here as it is</source>
+        <target state="translated" state-qualifier="leveraged-mt">No es un proyecto de C#, y Passenger solo actualiza esos. Aquí se compila tal como está</target>
+        <note>Why a project in Visual Basic or F# isn't converted or moved to a newer .NET.</note>
+      </trans-unit>
+      <trans-unit id="LeftWeb">
+        <source>It''s a web project for IIS, which .NET''s SDK has no format for</source>
+        <target state="translated" state-qualifier="leveraged-mt">Es un proyecto web para IIS, para el que el SDK de .NET no tiene formato</target>
+        <note>Why a project isn't converted.</note>
+      </trans-unit>
+      <trans-unit id="LeftImport">
+        <source>{import} builds it, which comes only with Visual Studio</source>
+        <target state="translated" state-qualifier="leveraged-mt">Lo compila {import}, que solo viene con Visual Studio</target>
+        <note>Why a project isn't converted: the MSBuild file it depends on.</note>
+      </trans-unit>
+      <trans-unit id="LeftKind">
+        <source>It''s a kind of project only Visual Studio builds</source>
+        <target state="translated" state-qualifier="leveraged-mt">Es un tipo de proyecto que solo compila Visual Studio</target>
+        <note>Why a project isn't converted: its project type is another tool's.</note>
+      </trans-unit>
+      <trans-unit id="LeftCom">
+        <source>It uses the COM component {name}, which is there on Windows alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">Usa el componente COM {name}, que solo existe en Windows</target>
+        <note>Why an app isn't made to run on macOS and Linux too; {name} the component's.</note>
+      </trans-unit>
+      <trans-unit id="ComCarried">
+        <source>{component} is a COM component: Passenger builds the project on Windows, which dotnet build by itself, or a CI server without Visual Studio, can't do</source>
+        <target state="translated" state-qualifier="leveraged-mt">{component} es un componente COM: Passenger compila el proyecto en Windows, cosa que dotnet build por sí solo o un servidor de CI sin Visual Studio no pueden hacer</target>
+        <note>Something to look at in a project being converted to the SDK's format or moved to a newer .NET, at its line.</note>
+      </trans-unit>
+      <trans-unit id="LeftComRegistration">
+        <source>It registers itself for COM as it builds, which only Visual Studio''s build does</source>
+        <target state="translated" state-qualifier="leveraged-mt">Se registra para COM al compilarse, algo que solo hace la compilación de Visual Studio</target>
+        <note>Why a project isn't converted.</note>
+      </trans-unit>
+      <trans-unit id="LeftLicenses">
+        <source>{file} lists licensed controls, which only Visual Studio''s build can compile</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} enumera controles con licencia, que solo puede compilar la compilación de Visual Studio</target>
+        <note>Why a project isn't converted: its licenses.licx.</note>
+      </trans-unit>
+      <trans-unit id="LeftModel">
+        <source>{file} is an Entity Framework model, which only Visual Studio''s build can compile</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} es un modelo de Entity Framework, que solo puede compilar la compilación de Visual Studio</target>
+        <note>Why a project isn't converted: its .edmx file.</note>
+      </trans-unit>
+      <trans-unit id="LeftKey">
+        <source>It is signed with {file}, and the .NET SDK can''t sign with a .pfx</source>
+        <target state="translated" state-qualifier="leveraged-mt">Está firmado con {file}, y el SDK de .NET no puede firmar con un .pfx</target>
+        <note>Why a project isn't converted: its signing key's file.</note>
+      </trans-unit>
+      <trans-unit id="LeftAssembly">
+        <source>It references {name}, which isn''t part of .NET Framework, and doesn''t say which file it is</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hace referencia a {name}, que no forma parte de .NET Framework, y no dice qué archivo es</target>
+        <note>Why a project isn't converted: an assembly Visual Studio finds elsewhere on the machine.</note>
+      </trans-unit>
+      <trans-unit id="LeftPackagePath">
+        <source>It uses the packages folder itself ({path}), which goes with packages.config</source>
+        <target state="translated" state-qualifier="leveraged-mt">Usa la propia carpeta de paquetes ({path}), que desaparece con packages.config</target>
+        <note>Why a project isn't converted: a build step or import names a path in the packages folder.</note>
+      </trans-unit>
+      <trans-unit id="LeftShares">
+        <source>{project} is in the same folder, and two projects of the .NET SDK can''t share one</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} está en la misma carpeta, y dos proyectos del SDK de .NET no pueden compartirla</target>
+        <note>Why a project isn't converted.</note>
+      </trans-unit>
+      <trans-unit id="LeftGone">
+        <source>The solution names this project, and there is no file at {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">La solución incluye este proyecto, pero no hay ningún archivo en {path}</target>
+        <note>Why a project isn't converted; {path} is where the solution says it is.</note>
+      </trans-unit>
+      <trans-unit id="LeftReferences">
+        <source>It references {project}, which stays as it is</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hace referencia a {project}, que se queda como está</target>
+        <note>Why a project isn't converted: one it uses isn't either.</note>
+      </trans-unit>
+      <trans-unit id="LeftFramework">
+        <source>It needs .NET Framework {version}, which is left out</source>
+        <target state="translated" state-qualifier="leveraged-mt">Necesita .NET Framework {version}, que se ha dejado fuera</target>
+        <note>Why a project isn't converted: it is of an older .NET Framework, and the box that moves it to this one, just below, isn't ticked.</note>
+      </trans-unit>
+      <trans-unit id="LeftEither">
+        <source>It needs .NET Framework {version} or {framework}, and both are left out</source>
+        <target state="translated" state-qualifier="leveraged-mt">Necesita .NET Framework {version} o {framework}, y ambos se han dejado fuera</target>
+        <note>Why a project isn't converted: it is of an older .NET Framework, and neither of the two boxes that move it on, just below, is ticked. {framework} is such as .NET 10.</note>
+      </trans-unit>
+      <trans-unit id="LeftVersion">
+        <source>It doesn''t say plainly which .NET Framework it targets</source>
+        <target state="translated" state-qualifier="leveraged-mt">No dice con claridad a qué .NET Framework se destina</target>
+        <note>Why a project isn't converted.</note>
+      </trans-unit>
+      <trans-unit id="LeftFrameworkElsewhere">
+        <source>Its own file doesn''t name one target framework: change it where it is set, such as in Directory.Build.props</source>
+        <target state="translated" state-qualifier="leveraged-mt">Su propio archivo no indica una única plataforma de destino: cámbiala donde esté definida, por ejemplo en Directory.Build.props</target>
+        <note>Why a project isn't upgraded.</note>
+      </trans-unit>
+      <trans-unit id="LeftSdk">
+        <source>Moving it takes the SDK of {first} or later, and this folder uses {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">El cambio requiere el SDK de {first} o posterior, y esta carpeta usa {version}</target>
+        <note>Why a project isn't upgraded. {first} is such as .NET 10, {version} an SDK's version such as 8.0.404.</note>
+      </trans-unit>
+      <trans-unit id="LeftTarget">
+        <source>Its own build step {target} takes the place of one of the .NET SDK''s</source>
+        <target state="translated" state-qualifier="leveraged-mt">Su propio paso de compilación {target} ocupa el lugar de uno del SDK de .NET</target>
+        <note>Why a project isn't converted: an MSBuild target's name.</note>
+      </trans-unit>
+      <trans-unit id="LeftDiffers">
+        <source>Converted, it would build with another {name} than now</source>
+        <target state="translated" state-qualifier="leveraged-mt">Convertido, se compilaría con otro {name} que ahora</target>
+        <note>Why a project isn't converted: the MSBuild property or item that would change, such as OutputPath.</note>
+      </trans-unit>
+      <trans-unit id="LeftUnread">
+        <source>MSBuild can''t read it: {problem}</source>
+        <target state="translated" state-qualifier="leveraged-mt">MSBuild no puede leerlo: {problem}</target>
+        <note>Why a project isn't converted: MSBuild's own words follow.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

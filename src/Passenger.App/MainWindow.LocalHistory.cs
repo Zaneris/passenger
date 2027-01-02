@@ -1,9 +1,12 @@
+using Avalonia.Controls;
 using Passenger.App.Editors;
 using Passenger.App.History;
+using Passenger.App.Settings;
 using Passenger.App.Vcs;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Text;
+using Passenger.Vcs;
 
 namespace Passenger.App;
 
@@ -33,16 +36,38 @@ public partial class MainWindow
     /// <summary>The Local History tool window, built as it is first shown or asked for.</summary>
     public LocalHistoryView LocalHistoryWindow => localHistoryView ?? (LocalHistoryView)Dock[ToolWindowIds.LocalHistory].Content;
 
+    /// <summary>Why Local History keeps nothing new while Keep Local History is off, naming the row that turns it on: the
+    /// Local History window's banner, Put Label's refusal and an agent's answer.</summary>
+    public static Words LocalHistoryOff =>
+        Refusals.LocalHistoryOff(SettingsDialog.PlaceOf(SettingsDialog.VersionControlPage, SettingsWords.KeepLocalHistoryLabel));
+
+    /// <summary>Local History keeping, or not, what happens from now on, as Keep Local History says, its window saying so.</summary>
+    private void FollowLocalHistory(bool keeps)
+    {
+        session.LocalHistory?.KeepsNew = keeps;
+        if (!keeps)
+        {
+            unsavedTexts!.Forget();
+        }
+        localHistoryView?.SayOff(keeps ? null : LocalHistoryOff);
+    }
+
     private void AddLocalHistory()
     {
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.LocalHistory, ToolWindowTitles.LocalHistory, IconKeys.History, () =>
         {
             localHistoryView = new LocalHistoryView();
             localHistoryView.ActionRequested += (_, action) => Request(action);
+            localHistoryView.SayOff(settings.KeepLocalHistory ? null : LocalHistoryOff);
+            localHistoryView.CameEmpty += (_, _) => ShowLatestHistory();
             return localHistoryView;
         }, Docking.ToolAnchor.BottomLeft)
         {
+            Purpose = ToolWindowPurposes.LocalHistory,
             Serves = ToolWindowServes.EveryFolder,
+            Comes = Docking.ToolWindowComes.WhenShown,
+            Action = AppActions.ShowLocalHistoryWindow,
+            Leaves = Docking.ToolWindowLeaves.Emptied(() => localHistoryView?.CloseAll()),
             Tools = () => localHistoryView?.Tabs,
         });
         // The menus' names, and Find Action's (Show Local History...) beside the Git window's Show History.
@@ -65,12 +90,22 @@ public partial class MainWindow
         });
         actions.Add(new IdeAction(AppActions.PutLabel, ActionTitles.PutLabel, ActionGroups.LocalHistory, _ => ShowPutLabel())
         {
-            WhyNot = NeedsFolder,
+            WhyNot = context => NeedsFolder(context) ?? (settings.KeepLocalHistory ? null : LocalHistoryOff),
             Menus = [new MenuPlace(LocalHistoryMenu, 1, 2)],
         });
         Editors.Opened += (_, document) => LookAt(document);
+        Editors.Moved += (_, move) => localHistoryView?.Move(move.From, move.To);
+        Editors.Followed += (_, move) => localHistoryView?.Move(move.From, move.To);
+        // A file shown to the person keeps its history from then on, though Git ignore it: an agent's own Passenger shows none to anybody.
+        Editors.ActiveChanged += (_, _) =>
+        {
+            if (!AgentsOwn && Editors.ActiveFile is { OfNoFile: false, HoldsText: true } shown)
+            {
+                session.LocalHistory?.ShownToPerson(shown.Path);
+            }
+        };
         // What an agent's Passenger on the same state kept while the person was away is listed as they come back.
-        Activated += (_, _) => session.LocalHistory?.LookAgain();
+        Activated += (_, _) => IdeErrors.Observe(session.LocalHistory?.LookAgainAsync() ?? Task.CompletedTask);
         // A refactoring's activity; another action since (a quick fix) is not the refactoring.
         actions.Running += (_, running) => refactoring = running.Action.Menus.Any(m => m.Path == "Refactor") ? running.Action.Title.Shown.TrimEnd('…') : null;
         // What a refactoring writes to files not open is one change set under its name; a quick fix's is not named.
@@ -119,25 +154,72 @@ public partial class MainWindow
     }
 
     /// <summary>Show History: a file's or folder's versions in a tab of the Local History window (the one open for it, if
-    /// any); null, with why in the status bar, for one outside the open folder.</summary>
-    public HistoryTab? ShowLocalHistory(string path)
+    /// any); null, with why in the status bar, for one outside the open folder that is no DB Deck console of it.</summary>
+    public HistoryTab? ShowLocalHistory(string path) => ShowLocalHistory(path, () => ShowToolWindow(ToolWindowIds.LocalHistory));
+
+    /// <summary>The open folder's latest changes, where the window came by itself with nothing to show; it takes no keys.</summary>
+    private void ShowLatestHistory()
+    {
+        if (session.LocalHistory is not null && Folder is { } folder)
+        {
+            ShowLocalHistory(folder, () => { });
+        }
+    }
+
+    private HistoryTab? ShowLocalHistory(string path, Action show)
     {
         if (session.LocalHistory is not { } history || Folder is not { } folder)
         {
             Refuse(Refusals.NoFolder);
             return null;
         }
-        string full = PathNames.Canonical(path);
-        if (!PathNames.Within(full, folder))
+        bool remote = ShareFiles.Is(path);
+        string full = remote ? path : PathNames.Canonical(path);
+        // A share's may lie on a drive or a mount that is gone since, its text kept all the same.
+        if (!PathNames.Within(full, folder) && !history.KeepsUnsaved(full) && !leftTexts.Any(l => PathNames.Same(l.Path, full)))
         {
             status.Text = WindowWords.NotInOpenFolder(Path.GetFileName(full));
             return null;
         }
-        bool isFolder = Directory.Exists(full);
-        ShowToolWindow(ToolWindowIds.LocalHistory);
-        return LocalHistoryWindow.Show(full, Path.GetFileName(Path.TrimEndingDirectorySeparator(full)),
-            () => new HistoryTab(history, new HistoryHost(Editors, RevertAsync, Diffs), full, isFolder));
+        bool isFolder = !remote && Directory.Exists(full);
+        // The tab lists what this takes in as it is kept.
+        IdeErrors.Observe(history.LookAgainAsync());
+        show();
+        HistoryHost host = new(Editors, RevertAsync, Diffs, (view, file) => WireDiff(view, file, () => { }, () => TopLevel.GetTopLevel(view) == this, null))
+        {
+            Vcs = () => session.Vcs,
+            Open = file => OpenFile(file),
+            ShowDiff = (file, then) => ObserveGit(ShowHistoryDiffAsync(history, file, then)),
+            Request = action => Request(action),
+        };
+        return LocalHistoryWindow.Show(full, () => new HistoryTab(history, host, full, isFolder));
     }
+
+    /// <summary>A file as Local History has it before a change set, named <paramref name="then"/>, beside the file now, the right side
+    /// the open file's own text; an empty side where there was, or is, no file.</summary>
+    private async Task<IDiffHost?> ShowHistoryDiffAsync(LocalHistory history, HistoryDifference file, Words then)
+    {
+        string path = file.Path;
+        string name = Path.GetFileName(path);
+        Func<Task<IDiffHost?>> again = () => ShowHistoryDiffAsync(history, file, then);
+        DiffContent waiting = DiffContent.Waiting(VcsWords.VersionAndYours(name, then), DiffKey(file.Then ?? "none", path, path), path, again);
+        return await ReadDiffAsync(waiting, follows: false, async show =>
+        {
+            FileEncoding? now = Editors.EncodingOf(path);
+            string before = await BackgroundWork.Run(() => file.Then is { } hash && history.Content(hash) is { } bytes ? FileVersion.Kept(bytes, now, path).Text ?? string.Empty : string.Empty);
+            (OpenDocument? open, IDisposable? lent) = WorkingFile(path);
+            using IDisposable? lending = lent;
+            TextDocument mine = open?.Text ?? new TextDocument(EditorArea.ReadText(path) ?? string.Empty);
+            FileDiff diff = await ComparedAsync(before, mine.Snapshot);
+            MergeSide? noFile = file.Then is null ? MergeSide.Left : open is null && !File.Exists(path) ? MergeSide.Right : null;
+            show(new DiffContent(waiting.Title, waiting.Key, path, open, () => Diffs.ForFile(name, diff, mine, open,
+                (file.Then is null ? HistoryWords.FileGone : then, noFile == MergeSide.Right ? HistoryWords.FileGone : HistoryWords.Current), path, path,
+                (null, noFile == MergeSide.Right ? null : FilePlace(path)), noFile)) { Again = again });
+        });
+    }
+
+    /// <summary>The longest Recent Changes waits for the changes made elsewhere it has yet to read.</summary>
+    private static readonly TimeSpan LooksWithin = TimeSpan.FromSeconds(3);
 
     /// <summary>Recent Changes: the folder's change sets, newest first; the one chosen opens in the project's
     /// history.</summary>
@@ -153,6 +235,8 @@ public partial class MainWindow
         {
             return null;
         }
+        // Another Passenger may hold the history for longer: the list then has what was kept before.
+        await Task.WhenAny(history.LookAgainAsync(), Task.Delay(Waits.Of(LooksWithin)));
         IReadOnlyList<HistoryEvent> events = history.Snapshot().Events;
         IReadOnlyList<HistoryRow> rows = await BackgroundWork.Run(() => HistoryRows.OfFolder(events, open));
         ChoicePopup popup = new(History.HistoryWords.RecentChanges, History.HistoryWords.SearchByName,
@@ -173,6 +257,11 @@ public partial class MainWindow
         if (session.LocalHistory is not { } history)
         {
             Refuse(Refusals.NoFolder);
+            return null;
+        }
+        if (!history.KeepsNew)
+        {
+            Refuse(LocalHistoryOff);
             return null;
         }
         NamePopup popup = new(History.HistoryWords.PutLabelTitle, string.Empty, name =>
@@ -222,6 +311,14 @@ public partial class MainWindow
         if (session.LocalHistory is not { } history)
         {
             return Refusals.NoFolder;
+        }
+        foreach ((string path, _) in files.Where(f => ShareFiles.Is(f.Path)))
+        {
+            if (await BackgroundWork.UnheldThread(() => ShareFiles.Look(path)) == ShareAnswer.Unreached)
+            {
+                status.Text = EditorWords.ShareAway(ShareFiles.ShareOf(path));
+                return EditorWords.ShareAway(ShareFiles.ShareOf(path));
+            }
         }
         List<Words> refused = [];
         // A file deleted then is followed as its delete goes; one written may come back, with the folders it was in.
@@ -276,10 +373,11 @@ public partial class MainWindow
             recording.TakeOpen();
             // From here the history names only the revert's own writes, not what is saved meanwhile.
             named.Dispose();
+            LandedFiles? whole = closed.Count == 0 ? null : recording.Bytes;
             IReadOnlyList<Restored> restored = closed.Count == 0 ? [] : await Editors.Commands.InTurnAsync(activity, [.. closed.Select(c => c.Path)], wrote =>
             {
                 using IDisposable own = named.Own();
-                return closed.Select(c => Restore(history, c.Path, c.Version, wrote)).ToList();
+                return closed.Select(c => Restore(history, c.Path, c.Version, whole, wrote)).ToList();
             });
             foreach ((Restored done, OpenDocument? tab) in restored.Zip(closed.Select(c => c.Tab)))
             {
@@ -287,6 +385,10 @@ public partial class MainWindow
                 {
                     refused.Add(why);
                     continue;
+                }
+                if (done.Bytes)
+                {
+                    recording.Held(done.Path, done.Unkept);
                 }
                 if (done.After is { } after && (done.Before is not null || done.Made))
                 {
@@ -309,9 +411,10 @@ public partial class MainWindow
         return problem;
     }
 
-    /// <summary>A closed file put back to a version's bytes on the calling thread, <paramref name="wrote"/> told: its texts
-    /// before (none where it was made anew) and after, either null where it is no text the editor takes, or why it could not be.</summary>
-    private static Restored Restore(LocalHistory history, string path, string version, Action<string> wrote)
+    /// <summary>A closed file put back to a version's bytes on the calling thread, <paramref name="wrote"/> told: its own bytes
+    /// kept first (<paramref name="kept"/>), its texts before (none where it was made anew) and after, either null where it is no
+    /// text the editor takes, or why it could not be.</summary>
+    private static Restored Restore(LocalHistory history, string path, string version, LandedFiles? kept, Action<string> wrote)
     {
         string name = Path.GetFileName(path);
         if (history.Content(version) is not { } bytes)
@@ -322,10 +425,16 @@ public partial class MainWindow
         {
             bool made = !File.Exists(path);
             FileText? before = made ? null : FileText.Load(path);
+            // By its bytes, as the version may be in another encoding than the file is now.
+            Words? unkept = made ? null : kept?.Hold([path], throughLinks: true);
             FileText.Restore(path, bytes);
             wrote(path);
-            FileText? after = FileText.FromBytes(bytes, null, () => EditorConfig.For(path).Charset);
-            return new Restored(path, before is null ? null : TextSnapshot.From(before.Text), after is null ? null : TextSnapshot.From(after.Text), made, null);
+            FileText? after = FileVersion.Kept(bytes, null, path).Stored;
+            return new Restored(path, before is null ? null : TextSnapshot.From(before.Text), after is null ? null : TextSnapshot.From(after.Text), made, null)
+            {
+                Bytes = !made && (before is null || (kept is not null && unkept is null)),
+                Unkept = unkept,
+            };
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -334,7 +443,13 @@ public partial class MainWindow
     }
 
     /// <summary>A closed file a revert wrote: its texts before and after, whether it made it, or why it could not.</summary>
-    private sealed record Restored(string Path, TextSnapshot? Before, TextSnapshot? After, bool Made, Words? Refused);
+    private sealed record Restored(string Path, TextSnapshot? Before, TextSnapshot? After, bool Made, Words? Refused)
+    {
+        /// <summary>Whether its bytes are what Undo puts back, its texts left out, and why they could not be kept.</summary>
+        public bool Bytes { get; init; }
+
+        public Words? Unkept { get; init; }
+    }
 }
 
 /// <summary>The change set of an agent's call (<see cref="MainWindow.NameAgentsChange"/>): begun by the first change the call

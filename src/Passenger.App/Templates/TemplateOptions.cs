@@ -30,6 +30,38 @@ public sealed class TemplateOptions
 
     public TemplateOptions() => Folded = new StackPanel { Spacing = FormRows.Between, IsVisible = false, Children = { more.Opener, more.Rows } };
 
+    /// <summary>The name of the project the options are for, which a choice's words may use.</summary>
+    public string ProjectName
+    {
+        get;
+        set
+        {
+            field = value;
+            SayChoices();
+        }
+    } = string.Empty;
+
+    /// <summary>Why an option can't be had, as the dialog says; null for none.</summary>
+    private Func<TemplateOption, Words?>? refused;
+
+    /// <summary>Under each list of choices, what the one chosen comes to.</summary>
+    private readonly List<(TemplateOption Option, TextBlock Note)> chosen = [];
+
+    /// <summary>What is said under a list of the choice it stands on, by the option's label; null for none.</summary>
+    public string? Said(string label) => chosen.FirstOrDefault(c => c.Option.Label == label).Note is { IsVisible: true } note ? note.Text : null;
+
+    private void SayChoices()
+    {
+        foreach ((TemplateOption option, TextBlock note) in chosen)
+        {
+            string value = values.GetValueOrDefault(option.Name, option.Default);
+            Words? said = BlazorChoices.Of(option, value, ProjectName)
+                ?? (option.Choices.FirstOrDefault(c => c.Value.Equals(value, StringComparison.OrdinalIgnoreCase))?.Description is { Length: > 0 } own ? Words.Verbatim(own) : null);
+            ShownWords.Set(note, TextBlock.TextProperty, said);
+            note.IsVisible = said is not null;
+        }
+    }
+
     /// <summary>A value changed, or what is enabled with it: what the options come to has changed.</summary>
     public event Action? Changed;
 
@@ -41,34 +73,36 @@ public sealed class TemplateOptions
 
     /// <summary>A template variant's options, but those named in <paramref name="asked"/>, which the dialog asks itself; and
     /// under More options, last, a row of the dialog's own (<paramref name="also"/>), held open while <paramref name="set"/>
-    /// says the person changed it.</summary>
-    public void Show(TemplateVariant variant, IReadOnlySet<string>? asked = null, Control? also = null, bool set = false)
+    /// says the person changed it; one <paramref name="refuses"/> says why it can't be had greyed with that, and off.</summary>
+    public void Show(TemplateVariant variant, IReadOnlySet<string>? asked = null, Control? also = null, bool set = false, Func<TemplateOption, Words?>? refuses = null)
     {
+        refused = refuses;
         Panel.Children.Clear();
         more.Rows.Children.Clear();
         shown.Clear();
+        chosen.Clear();
         values.Clear();
         foreach (TemplateOption option in variant.Options.Where(o => asked?.Contains(o.Name) != true))
         {
-            string value = byPerson.TryGetValue(option.Name, out string? kept) && (option.Kind != TemplateOptionKind.Choice || option.Choices.Any(c => c.Value == kept))
+            string value = refuses?.Invoke(option) is not null ? "false" : byPerson.TryGetValue(option.Name, out string? kept) && (option.Kind != TemplateOptionKind.Choice || option.Choices.Any(c => c.Value == kept))
                 ? kept : option.Default;
             values[option.Name] = value;
             // One of the rest says what it is under its field, where its switch or name alone may not.
-            TextBlock[] said = !option.Picked && option.Description is { IsEmpty: false } description ? [FormRows.Note(description)] : [];
-            // A template's option says what its template says of it, in every language.
-            Words label = Words.Verbatim(option.Label);
+            TextBlock[] said = refuses?.Invoke(option) is { } whyNot ? [FormRows.Note(whyNot)] : !option.Picked && option.Description is { IsEmpty: false } description ? [FormRows.Note(description)] : [];
+            // A template's option says what its template says of it, in every language; Passenger's own templates word theirs.
+            Words label = option.Shown;
             Control editor;
             Control row;
             switch (option.Kind)
             {
                 case TemplateOptionKind.Bool:
-                    CheckBox box = new() { Content = option.Label, IsChecked = IsTrue(value) != option.Inverted };
+                    CheckBox box = new() { [ShownWords.ContentProperty] = label, IsChecked = IsTrue(value) != option.Inverted };
                     box.IsCheckedChanged += (_, _) => Set(option, (box.IsChecked == true) != option.Inverted ? "true" : "false");
                     editor = box;
                     row = Row(null, box, said);
                     break;
                 case TemplateOptionKind.Choice:
-                    FormDropDown choices = new() { ItemsSource = option.Choices.Select(c => c.Label).ToList() };
+                    FormDropDown choices = new() { ItemsSource = DropDown.Choices(option.Choices.Select(c => c.Shown)) };
                     choices.SelectedIndex = Math.Max(0, option.Choices.ToList().FindIndex(c => c.Value.Equals(value, StringComparison.OrdinalIgnoreCase)));
                     choices.SelectionChanged += (_, _) =>
                     {
@@ -78,6 +112,12 @@ public sealed class TemplateOptions
                         }
                     };
                     editor = choices;
+                    if (option.Picked && option.Choices.Any(c => c.Description is { Length: > 0 } || BlazorChoices.Of(option, c.Value, ProjectName) is not null))
+                    {
+                        TextBlock note = FormRows.Note();
+                        chosen.Add((option, note));
+                        said = [.. said, note];
+                    }
                     row = Row(label, choices, said);
                     break;
                 default:
@@ -87,7 +127,7 @@ public sealed class TemplateOptions
                     row = Row(label, text, said);
                     break;
             }
-            if (said.Length == 0 && option.Description is { IsEmpty: false } tip)
+            if (option.Picked && option.Description is { IsEmpty: false } tip)
             {
                 ShownWords.Set(row, ToolTip.TipProperty, tip);
             }
@@ -115,6 +155,7 @@ public sealed class TemplateOptions
         more.Rows.Children.Clear();
         Folded.IsVisible = false;
         shown.Clear();
+        chosen.Clear();
         values.Clear();
     }
 
@@ -122,7 +163,7 @@ public sealed class TemplateOptions
     /// name for it (or the one it takes it through, <see cref="TemplateOption.Through"/>).</summary>
     public IEnumerable<string> Arguments()
     {
-        foreach ((TemplateOption each, _, Control editor) in shown)
+        foreach ((TemplateOption each, _, Control editor) in shown.Where(s => !s.Option.Passengers))
         {
             if (editor.IsEnabled && values.TryGetValue(each.Name, out string? value) && !string.Equals(value, each.Default, StringComparison.OrdinalIgnoreCase))
             {
@@ -139,6 +180,9 @@ public sealed class TemplateOptions
             }
         }
     }
+
+    /// <summary>The value of an option shown, by its name; empty for one that is not.</summary>
+    public string Value(string name) => values.GetValueOrDefault(name, string.Empty);
 
     /// <summary>An option's value as it stands: what the person chose, else its default.</summary>
     public string ValueOf(TemplateOption option) => values.GetValueOrDefault(option.Name, option.Default);
@@ -195,7 +239,7 @@ public sealed class TemplateOptions
     {
         foreach ((TemplateOption option, Control row, Control editor) in shown)
         {
-            editor.IsEnabled = TemplateConditions.IsEnabled(option.EnabledWhen, values);
+            editor.IsEnabled = refused?.Invoke(option) is null && TemplateConditions.IsEnabled(option.EnabledWhen, values);
             ListRow.Dim(row, !editor.IsEnabled);
             if (editor is ComboBox choices)
             {
@@ -207,6 +251,7 @@ public sealed class TemplateOptions
                 setting = was;
             }
         }
+        SayChoices();
         Changed?.Invoke();
     }
 

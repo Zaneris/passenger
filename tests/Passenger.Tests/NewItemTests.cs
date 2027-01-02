@@ -4,6 +4,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Explorer;
+using Passenger.App.Settings;
 using Passenger.App.Templates;
 using Passenger.App.Vcs;
 using Passenger.App.Workspace;
@@ -39,7 +40,7 @@ public sealed class NewItemTests : IDisposable
         Flow.StepApart<NewItemTests>("an Avalonia item stays listed in a console apps New Item greyed saying why dotnet new refuses it there with no Create", t => t.An_Avalonia_item_stays_listed_in_a_console_apps_New_Item_greyed_saying_why_dotnet_new_refuses_it_there_with_no_Create());
         Flow.StepApart<NewItemTests>("a Windows Forms projects New Item lists its own kind first then Code Files and MSBuild then every other kind under its heading", t => t.A_Windows_Forms_projects_New_Item_lists_its_own_kind_first_then_Code_Files_and_MSBuild_then_every_other_kind_under_its_heading());
         Flow.StepApart<NewItemTests>("one row holds Passengers C# types its end naming its forms a search for one choosing it and dotnet news twin under More options", t => t.One_row_holds_Passengers_C_sharp_types_its_end_naming_its_forms_a_search_for_one_choosing_it_and_dotnet_news_twin_under_More_options());
-        Flow.StepApart<NewItemTests>("Enter in New Items search goes on to the name chosen whole and Enter there makes the item", t => t.Enter_in_New_Items_search_goes_on_to_the_name_chosen_whole_and_Enter_there_makes_the_item());
+        Flow.StepApart<NewItemTests>("a name typed as New Item opens and Enter make a class and its search goes on to the name chosen whole", t => t.A_name_typed_as_New_Item_opens_and_Enter_make_a_class_and_its_search_goes_on_to_the_name_chosen_whole());
         Flow.StepApart<NewItemTests>("New Item says the files Create makes by path before it is pressed and the code of Passengers own", t => t.New_Item_says_the_files_Create_makes_by_path_before_it_is_pressed_and_the_code_of_Passengers_own());
         Flow.StepApart<NewItemTests>("a row of one template gives its name the whole row its short name in its tip", t => t.A_row_of_one_template_gives_its_name_the_whole_row_its_short_name_in_its_tip());
         Flow.StepApart<NewItemTests>("New Item opens on the template made last in the project its form chosen", t => t.New_Item_opens_on_the_template_made_last_in_the_project_its_form_chosen());
@@ -75,7 +76,7 @@ public sealed class NewItemTests : IDisposable
         try
         {
             Ui.WaitFor(() => window.AskingTrust is { IsVisible: true }, "the trust question");
-            Ui.ClickButton(window.AskingTrust!, WorkspaceTrustDialog.Untrusted);
+            Ui.ClickButton(window.AskingTrust!, WindowWords.OpenWithoutTrusting.English);
             Ui.Run(window, AppActions.NewItem);
             NewItemDialog dialog = Opened(window);
             (bool greyed, string tip) = Listed(dialog, "mstest-class");
@@ -199,9 +200,10 @@ public sealed class NewItemTests : IDisposable
                 $"New Item's API Controller named PingController says '{dialog.Makes}' under '{dialog.Command}', not '{said}' from dotnet new's dry run");
         });
 
-    /// <summary>New Item opens with the keys in its search: rec, then Enter, chooses Record and goes on to the name, chosen whole,
-    /// making nothing; Order typed over it, then Enter, makes the record Order.</summary>
-    private void Enter_in_New_Items_search_goes_on_to_the_name_chosen_whole_and_Enter_there_makes_the_item()
+    /// <summary>New Item opens with the keys in its name, the one offered chosen whole: Weekday typed, then Enter, makes the class
+    /// Weekday (#3608). Down there moves to the next template and Up back; Shift+Tab goes to the search, where rec, then Enter,
+    /// chooses Record and goes on to the name, making nothing; Order typed over it, then Enter, makes the record Order.</summary>
+    private void A_name_typed_as_New_Item_opens_and_Enter_make_a_class_and_its_search_goes_on_to_the_name_chosen_whole()
     {
         string project = TestFolders.Write(PathNames.Canonical(place), "Shop.Tool/Shop.Tool.csproj", TestProjects.Console());
         TestFolders.Write(place, "Shop.Tool/Program.cs", "System.Console.WriteLine();\n");
@@ -212,7 +214,26 @@ public sealed class NewItemTests : IDisposable
             Ui.ClickRow(window, Row(window, NodeKind.Project, "Shop.Tool"));
             Ui.Run(window, AppActions.NewItem);
             NewItemDialog dialog = Opened(window);
+            Assert.True(dialog.Chosen is { Own: not null, Name: "Class" } && dialog.FocusManager?.GetFocusedElement() is TextBox { Text: { } offered } first && offered == dialog.ItemName && first.SelectedText == offered,
+                $"New Item opened on {dialog.Chosen?.Name} with the keys in {dialog.FocusManager?.GetFocusedElement()}, not on Class with its name chosen whole");
+            dialog.KeyTextInput("Weekday");
+            Ui.Press(dialog, "ENTER");
+            string weekday = Path.Combine(Path.GetDirectoryName(project)!, "Weekday.cs");
+            Ui.WaitFor(() => File.Exists(weekday) && window.ItemAdded is { IsCompleted: true }, () => $"a name and Enter to make Weekday.cs: {window.Status}");
+
+            Ui.ClickRow(window, Row(window, NodeKind.Project, "Shop.Tool"));
+            Ui.Run(window, AppActions.NewItem);
+            dialog = Opened(window);
+            string opened = dialog.Chosen!.Name;
+            Ui.Press(dialog, "DOWN");
+            Assert.True(dialog.Chosen!.Name != opened, $"Down in New Item's name left {opened} chosen");
+            Ui.Press(dialog, "UP");
+            Assert.Equal(opened, dialog.Chosen!.Name);
+            // Past the Type, which comes before the name.
+            Ui.Press(dialog, "shift TAB");
+            Ui.Press(dialog, "shift TAB");
             dialog.KeyTextInput("rec");
+            Assert.Equal("rec", dialog.Query);
             Ui.Press(dialog, "ENTER");
             Assert.True(dialog.IsVisible && dialog.Chosen is { Own: not null, Name: "Record" }
                 && dialog.FocusManager?.GetFocusedElement() is TextBox { Text: { } named } box && named == dialog.ItemName && box.SelectedText == named,
@@ -247,7 +268,8 @@ public sealed class NewItemTests : IDisposable
 
     /// <summary>A Windows Forms project's New Item has one row for Passenger's five C# types, Class, its end naming the
     /// others, and none of dotnet new's own five, which More options offers to make each instead; a search for interface
-    /// lists that row with Interface chosen, its end naming Interface alone; the Type row chooses another form.</summary>
+    /// lists that row with Interface chosen, its end naming Interface alone; the Type row chooses another form. So it does in
+    /// every language, the row never naming itself.</summary>
     private void One_row_holds_Passengers_C_sharp_types_its_end_naming_its_forms_a_search_for_one_choosing_it_and_dotnet_news_twin_under_More_options() =>
         InFormsNewItem((_, dialog) =>
         {
@@ -259,6 +281,11 @@ public sealed class NewItemTests : IDisposable
             Ui.Settle();
             Assert.True(dialog.Chosen is { Own: not null, Name: "Interface" } && RowEnd(dialog, "class") == types[1],
                 $"A search for interface chose {dialog.Chosen?.Name} ({(dialog.Chosen?.Own is null ? "dotnet new's" : "Passenger's")}), the row's end saying '{RowEnd(dialog, "class")}', not Passenger's Interface named alone");
+            dialog.Query = "class";
+            Ui.Settle();
+            Assert.True(!RowEnd(dialog, "class").Split(", ").Contains(types[0]), $"A search for class lists {types[0]}'s row naming itself at its end: '{RowEnd(dialog, "class")}'");
+            dialog.Query = "interface";
+            Ui.Settle();
             dialog.TypeChooser.SelectedItem = dialog.Listed.First(t => t is { Own: not null, Name: "Struct" });
             Ui.Settle();
             Assert.Equal("Struct", dialog.Chosen?.Name);
@@ -267,10 +294,11 @@ public sealed class NewItemTests : IDisposable
             Ui.Settle();
             Assert.True(dialog.Chosen is { Own: null, ShortName: "struct" } && dialog.Command.StartsWith("dotnet new struct ", StringComparison.Ordinal),
                 $"Made by dotnet new left {dialog.Chosen?.ShortName} chosen, running '{dialog.Command}', not dotnet new's struct");
-        });
+        }, [UiLanguage.English, .. ((string[])["de", "fr"]).Select(tag => UiLanguage.Of(tag, LanguageSetting.Carried)!)]);
 
-    /// <summary>A Windows Forms project of its own, restored, its New Item open on it for <paramref name="check"/>, then closed.</summary>
-    private void InFormsNewItem(Action<MainWindow, NewItemDialog> check)
+    /// <summary>A Windows Forms project of its own, restored, its New Item open on it for <paramref name="check"/>, then closed, in
+    /// each of these <paramref name="languages"/> in turn, or in English alone.</summary>
+    private void InFormsNewItem(Action<MainWindow, NewItemDialog> check, params UiLanguage[] languages)
     {
         string forms = Path.Combine(PathNames.Canonical(place), "Shop.Forms");
         Directory.CreateDirectory(forms);
@@ -281,21 +309,26 @@ public sealed class NewItemTests : IDisposable
         try
         {
             Ui.WaitFor(() => window.Projects is [{ Evaluated: not null }], "the project evaluated", TimeSpan.FromMinutes(3));
-            Ui.ClickRow(window, Row(window, NodeKind.Project, "Shop.Forms"));
-            Ui.Run(window, AppActions.NewItem);
-            NewItemDialog dialog = Opened(window);
-            try
+            foreach (UiLanguage language in languages.DefaultIfEmpty(UiLanguage.English))
             {
-                check(window, dialog);
-            }
-            finally
-            {
-                dialog.Cancel();
-                Ui.Settle();
+                UiLanguage.Put(language);
+                Ui.ClickRow(window, Row(window, NodeKind.Project, "Shop.Forms"));
+                Ui.Run(window, AppActions.NewItem);
+                NewItemDialog dialog = Opened(window);
+                try
+                {
+                    check(window, dialog);
+                }
+                finally
+                {
+                    dialog.Cancel();
+                    Ui.Settle();
+                }
             }
         }
         finally
         {
+            UiLanguage.Put(LanguageSetting.InForce(null));
             window.Close();
         }
     }
@@ -393,9 +426,9 @@ public sealed class NewItemTests : IDisposable
     }
 
     /// <summary>A project naming each of its C# files (<c>EnableDefaultCompileItems</c> off) is given an item, after those
-    /// it has, for a record New Item makes, an interface Add's New makes, and a form and its designer file pasted in as copies,
+    /// it has, for a record New Item makes, an interface Add makes, and a form and its designer file pasted in as copies,
     /// the designer file depending on its form as Visual Studio writes it; it compiles each, and one Undo takes back the file
-    /// and its item together. A project taking its files by wildcard is given none.</summary>
+    /// and its item together; deleted, they go from its items. A project taking its files by wildcard is given none.</summary>
     private void A_project_listing_its_files_one_by_one_is_given_an_item_for_what_New_Item_Adds_New_and_a_pasted_copy_make_one_Undo_taking_both_back_and_a_project_taking_its_files_by_wildcard_none()
     {
         string listing = TestProjects.Library("<EnableDefaultCompileItems>false</EnableDefaultCompileItems>").With("  <ItemGroup>\n    <Compile Include=\"Program.cs\" />\n  </ItemGroup>\n");
@@ -428,11 +461,11 @@ public sealed class NewItemTests : IDisposable
             Undone(window, order);
             Assert.Equal(listing, File.ReadAllText(old));
 
-            Ui.ChooseFromRowMenu(window, Row(window, NodeKind.Project, "Old"), "Add", "New", "Interface");
+            Ui.ChooseFromRowMenu(window, Row(window, NodeKind.Project, "Old"), "Add", WindowWords.KindInMenu("Interface").Shown);
             window.KeyTextInput("IShipping");
             Ui.Press(window, "ENTER");
             string shipping = Path.Combine(into, "IShipping.cs");
-            Listed(window, old, listing, [shipping], "<Compile Include=\"IShipping.cs\" />", "Add's New interface");
+            Listed(window, old, listing, [shipping], "<Compile Include=\"IShipping.cs\" />", "Add's interface");
             Undone(window, shipping);
             Assert.Equal(listing, File.ReadAllText(old));
 
@@ -440,10 +473,16 @@ public sealed class NewItemTests : IDisposable
             string copied = Path.Combine(into, "Form1.cs");
             Listed(window, old, listing, [copied, Path.Combine(into, "Form1.Designer.cs")],
                 "<Compile Include=\"Form1.cs\" />\n    <Compile Include=\"Form1.Designer.cs\" DependentUpon=\"Form1.cs\" />", "the form pasted with its designer file");
+            string pasted = File.ReadAllText(old);
+            Assert.True(Ui.Await(window.DeleteAsync([copied, Path.Combine(into, "Form1.Designer.cs")]), "the form's delete"), $"The form was not deleted: {window.Status}");
+            Assert.Equal(listing, File.ReadAllText(old));
+            Ui.ClickRow(window, window.ExplorerView.Tree.Rows.First(r => r.Kind == NodeKind.Solution));
+            Ui.Run(window, EditorActions.Undo);
+            Ui.WaitFor(() => File.Exists(copied) && File.ReadAllText(old) == pasted, () => $"one Undo to bring the form deleted back with its items: {window.Status}");
             Undone(window, copied);
             Assert.Equal(listing, File.ReadAllText(old));
 
-            Ui.ChooseFromRowMenu(window, Row(window, NodeKind.Project, "Lib"), "Add", "New", "Interface");
+            Ui.ChooseFromRowMenu(window, Row(window, NodeKind.Project, "Lib"), "Add", WindowWords.KindInMenu("Interface").Shown);
             window.KeyTextInput("IStock");
             Ui.Press(window, "ENTER");
             string stock = Path.Combine(Path.GetDirectoryName(lib)!, "IStock.cs");
@@ -469,7 +508,7 @@ public sealed class NewItemTests : IDisposable
 
     /// <summary>An API Controller added to a web project's Controllers folder from the folder's Add menu: the web project's
     /// controllers lead the list, the namespace offered is the folder's, the file made is an [ApiController] in it, opened,
-    /// and the project builds; one Undo in the Solution view takes the file away. Add's New offers the same controllers after
+    /// and the project builds; one Undo in the Solution view takes the file away. Add offers the same controllers after
     /// the C# kinds and the text file, and makes one from its name alone, in the folder's namespace, one Undo taking it away.</summary>
     private void An_API_Controller_goes_into_a_web_projects_Controllers_folder_in_its_namespace_builds_and_one_Undo_takes_it_away_from_New_Item_and_Adds_New()
     {
@@ -506,24 +545,48 @@ public sealed class NewItemTests : IDisposable
             Ui.RightClick(Ui.Row(window.ExplorerView, Row(window, NodeKind.Folder, "Controllers")));
             ContextMenu menu = window.ExplorerView.OpenMenu ?? throw new Xunit.Sdk.XunitException("A right-click on Controllers opened no menu");
             MenuItem add = menu.Items.OfType<MenuItem>().Single(i => (string?)i.Header == "Add");
-            string[] kinds = [.. add.Items.OfType<MenuItem>().First().Items.OfType<Control>().Select(i => i is MenuItem named ? (string)named.Header! : "—")];
+            string[] kinds = [.. add.Items.OfType<Control>().Select(i => i is MenuItem named ? (string)named.Header! : "—").Take(9)];
             menu.Close();
             Ui.Settle();
-            Assert.True(kinds.SequenceEqual(["API Controller", "MVC Controller", "—", "Class", "Interface", "Record", "Struct", "Enum", "—", "Text File"]),
-                $"A web project's folder's Add | New offers [{string.Join(", ", kinds)}], not its controllers, then the C# kinds, then a text file");
-            Ui.ChooseFromRowMenu(window, Row(window, NodeKind.Folder, "Controllers"), "Add", "New", "API Controller");
-            NamePopup popup = Assert.IsType<NamePopup>(window.Popup);
-            window.KeyTextInput("InvoicesController");
-            Ui.Press(window, "ENTER");
-            string invoices = Path.Combine(controllers, "InvoicesController.cs");
-            Ui.WaitFor(() => !window.IsPopupOpen || popup.Problem is not null, "dotnet new to make the API controller from Add's New", TimeSpan.FromMinutes(3));
-            Assert.True(popup.Problem is null, $"Add | New | API Controller refused InvoicesController: {popup.Problem}");
-            Assert.Null(Ui.Await(window.ItemAdded!, "the API controller to be added"));
-            string invoiced = File.ReadAllText(invoices);
-            Assert.True(invoiced.Contains("namespace Shop.Api.Controllers", StringComparison.Ordinal) && invoiced.Contains("class InvoicesController", StringComparison.Ordinal),
-                $"Add | New | API Controller did not make the folder's controller:\n{invoiced}");
-            Assert.Equal(invoices, window.EditorArea.Active?.Path);
-            Undone(window, invoices);
+            Assert.True(kinds.SequenceEqual([.. MainWindow.TypeKinds.Select(k => WindowWords.KindInMenu(k).Shown), "—", "API Controller…", "MVC Controller…", "—"]),
+                $"A web project's folder's Add begins [{string.Join(", ", kinds)}], not with the C# kinds, then its controllers");
+            // Each kind's name may hold folders, made with it where they are not there and gone with it (#4058).
+            foreach ((string kind, string typed) in new[] { ("API Controller…", "InvoicesController"), ("API Controller…", "Admin/UsersController"),
+                ("MVC Controller…", "Admin/Pages/HomeController"), (WindowWords.KindInMenu(MainWindow.TypeKinds[0]).Shown, "Admin/Ledger") })
+            {
+                NamePopup popup = Add(kind, typed);
+                Assert.True(popup.Problem is null, $"Add | {kind} refused {typed}: {popup.Problem}");
+                string file = Path.Combine([controllers, .. typed.Split('/')]) + ".cs";
+                Ui.WaitFor(() => window.EditorArea.Active?.Path == file, () => $"{typed} made and opened: {window.Status}");
+                string space = string.Join('.', ["Shop.Api.Controllers", .. typed.Split('/')[..^1]]);
+                string written = File.ReadAllText(file);
+                Assert.True(written.Contains($"namespace {space}", StringComparison.Ordinal) && written.Contains($"class {Path.GetFileNameWithoutExtension(file)}", StringComparison.Ordinal),
+                    $"Add | {kind} did not make {typed} in {space}:\n{written}");
+                Undone(window, file);
+                Assert.False(Directory.Exists(Path.Combine(controllers, "Admin")), $"One Undo took {typed} away and left the folder made for it");
+            }
+
+            // A folder that can't be made is said in the popup, and nothing there before is touched.
+            string notes = TestFolders.Write(controllers, "Notes", "a file where the folder would be");
+            NamePopup refused = Add("API Controller…", "Notes/UsersController");
+            Assert.True(window.IsPopupOpen && refused.Problem is not null, $"A controller in a folder that can't be made closed its popup: {window.Status}");
+            Assert.Empty(IdeErrors.Errors);
+            Assert.True(File.Exists(notes) && File.Exists(Path.Combine(controllers, "PingController.cs")), "A controller that could not be made took files away that were there before");
+            Ui.Press(window, "ESCAPE");
+
+            NamePopup Add(string kind, string typed)
+            {
+                Ui.ChooseFromRowMenu(window, Row(window, NodeKind.Folder, "Controllers"), "Add", kind);
+                NamePopup popup = Assert.IsType<NamePopup>(window.Popup);
+                window.KeyTextInput(typed);
+                Ui.Press(window, "ENTER");
+                Ui.WaitFor(() => !window.IsPopupOpen || popup.Problem is not null, $"Add | {kind} to make {typed}", TimeSpan.FromMinutes(3));
+                if (!window.IsPopupOpen && window.ItemAdded is { } adding)
+                {
+                    Assert.Null(Ui.Await(adding, $"{typed} to be added"));
+                }
+                return popup;
+            }
         }
         finally
         {
@@ -538,6 +601,7 @@ public sealed class NewItemTests : IDisposable
         string web = WebProject(controllers: false);
         string pages = PathNames.Canonical(Path.Combine(web, "Components", "Pages"));
         TestFolders.Write(pages, "Home.razor", "@page \"/\"\n\n<h1>Home</h1>\n");
+        TestFolders.Write(web, "Program.cs", "WebApplicationBuilder builder = WebApplication.CreateBuilder(args);\nbuilder.Services.AddRazorComponents().AddInteractiveServerComponents();\nbuilder.Build().Run();\n");
         MainWindow window = Ui.OpenFolder(place, languageServer: false);
         try
         {
@@ -550,13 +614,22 @@ public sealed class NewItemTests : IDisposable
                 $"A Blazor project's New Item does not lead with Razor's templates: [{string.Join(", ", dialog.Listed.Take(6).Select(t => t.ShortName))}]");
             dialog.ItemName = "Counter";
             Ui.Settle();
+            // The one mode its program registers, a route, and styles beside it.
+            ComboBox modes = (ComboBox)dialog.Options.Editor("rendermode")!;
+            Assert.Equal(2, modes.ItemCount);
+            modes.SelectedIndex = 1;
+            ((TextBox)dialog.Options.Editor("route")!).Text = "counter";
+            ((CheckBox)dialog.Options.Editor("styles")!).IsChecked = true;
+            Ui.Settle();
             Created(window, dialog, "the Razor component");
 
             string made = Path.Combine(pages, "Counter.razor");
-            Assert.Contains("<h3>Counter</h3>", File.ReadAllText(made), StringComparison.Ordinal);
+            Assert.Equal("@page \"/counter\"\n@rendermode InteractiveServer\n\n<h3>Counter</h3>\n\n@code {\n\n}\n", File.ReadAllText(made).ReplaceLineEndings("\n"));
+            Assert.True(File.Exists(made + ".css") && !File.Exists(made + ".cs"), "The files beside the component are not those asked for");
             Assert.Equal(made, window.EditorArea.Active?.Path);
 
             Undone(window, made);
+            Assert.False(File.Exists(made + ".css"), "Undo left the component's styles behind");
         }
         finally
         {
@@ -654,11 +727,11 @@ public sealed class NewItemTests : IDisposable
         }
     }
 
-    /// <summary>New Item and Add | New lead a Windows Forms project's with its form and user control, a WPF project's with
+    /// <summary>New Item and Add lead a Windows Forms project's with its form and user control, a WPF project's with
     /// its window, page, user control and resource dictionary, each with none of the other's, a console app's and its
     /// Class/Interface (the C# types alone) with none. A form made by either writes its code and designer file in the folder's
     /// namespace, builds, and one Undo takes both away; a WPF window (braces asked, implicit usings and nullable off) is braced
-    /// with its usings, and builds. The solution's Add | New ends greyed, saying a project's items come from its row.</summary>
+    /// with its usings, and builds. The solution's Add ends greyed, saying a project's items come from its row.</summary>
     private void A_Windows_Forms_projects_form_and_a_WPF_projects_window_come_first_in_their_own_projects_alone_every_way_of_making_a_form_writes_its_designer_file_and_one_Undo_takes_each_away()
     {
         string root = PathNames.Canonical(place);
@@ -689,7 +762,7 @@ public sealed class NewItemTests : IDisposable
             Ui.Press(window, "ESCAPE");
             Ui.RightClick(Ui.Row(window.ExplorerView, Row(window, NodeKind.Project, "Shop.Tool")));
             string[] tools = [.. NewKinds(window)];
-            Assert.True(!tools.Intersect(desktop).Any(), $"A console app's Add | New offers [{string.Join(", ", tools)}], a desktop project's items among them");
+            Assert.True(!tools.Intersect(desktop).Any(), $"A console app's Add offers [{string.Join(", ", tools)}], a desktop project's items among them");
 
             Ui.ClickRow(window, Row(window, NodeKind.Project, "Shop.Forms"));
             Ui.Run(window, AppActions.NewItem);
@@ -712,19 +785,20 @@ public sealed class NewItemTests : IDisposable
 
             Ui.RightClick(Ui.Row(window.ExplorerView, Row(window, NodeKind.Project, "Shop.Forms")));
             string[] kinds = [.. NewKinds(window)];
-            Assert.True(kinds.Take(2).SequenceEqual([TemplateWords.DesktopItemName("Form").Shown, TemplateWords.DesktopItemName("FormsUserControl").Shown]),
-                $"A Windows Forms project's Add | New offers [{string.Join(", ", kinds)}], not its form and user control first");
-            string invoice = Path.Combine(forms, "InvoiceForm.cs");
-            string invoiceDesign = Path.Combine(forms, "InvoiceForm.Designer.cs");
-            Ui.ChooseFromRowMenu(window, Row(window, NodeKind.Project, "Shop.Forms"), "Add", "New", TemplateWords.DesktopItemName("Form").Shown);
-            window.KeyTextInput("InvoiceForm");
+            Assert.True(kinds.SequenceEqual([.. MainWindow.TypeKinds, TemplateWords.DesktopItemName("Form").Shown, TemplateWords.DesktopItemName("FormsUserControl").Shown]),
+                $"A Windows Forms project's Add offers [{string.Join(", ", kinds)}], not the C# types, then its form and user control");
+            // Named with the folder it goes in, as a class is.
+            string invoice = Path.Combine(forms, "Sales", "InvoiceForm.cs");
+            string invoiceDesign = Path.Combine(forms, "Sales", "InvoiceForm.Designer.cs");
+            Ui.ChooseFromRowMenu(window, Row(window, NodeKind.Project, "Shop.Forms"), "Add", WindowWords.KindInMenu(TemplateWords.DesktopItemName("Form")).Shown);
+            window.KeyTextInput("Sales/InvoiceForm");
             Ui.Press(window, "ENTER");
-            Ui.WaitFor(() => File.Exists(invoice) && window.ItemAdded is { IsCompleted: true }, () => $"Add | New's form to be added: {window.Status}");
-            Assert.Null(Ui.Await(window.ItemAdded!, "Add | New's form to be added"));
+            Ui.WaitFor(() => File.Exists(invoice) && window.ItemAdded is { IsCompleted: true }, () => $"Add's form to be added: {window.Status}");
+            Assert.Null(Ui.Await(window.ItemAdded!, "Add's form to be added"));
             Assert.True(File.Exists(invoice) && File.Exists(invoiceDesign) && File.ReadAllText(invoiceDesign).Contains("partial class InvoiceForm", StringComparison.Ordinal),
-                $"Add | New's form is not its code with its designer file: [{string.Join(", ", Directory.EnumerateFiles(forms, "Invoice*").Select(Path.GetFileName))}]");
+                $"Add's form is not its code with its designer file: [{string.Join(", ", Directory.EnumerateFiles(forms, "Invoice*", SearchOption.AllDirectories).Select(Path.GetFileName))}]");
             Undone(window, invoice);
-            Assert.False(File.Exists(invoiceDesign), "One Undo left Add | New's form's designer file behind");
+            Assert.False(File.Exists(invoiceDesign), "One Undo left Add's form's designer file behind");
 
             Ui.ClickRow(window, Row(window, NodeKind.Project, "Shop.Wpf"));
             Ui.Run(window, AppActions.NewItem);
@@ -745,7 +819,7 @@ public sealed class NewItemTests : IDisposable
             Ui.RightClick(Ui.Row(window.ExplorerView, Row(window, NodeKind.Solution, "Shop")));
             MenuItem? last = NewKindItems(window).LastOrDefault();
             Assert.True(last is { IsEnabled: false } && (string?)last.Header == WindowWords.ProjectItemsInMenu.Shown && Ui.WordsOf(last, ToolTip.TipProperty) == WindowWords.ProjectItemsFromRow.Shown,
-                $"The solution's Add | New ends with {last?.Header} ({(last?.IsEnabled == false ? "greyed" : "offered")}), not greyed Project Items saying a project's items come from its row");
+                $"The solution's Add ends with {last?.Header} ({(last?.IsEnabled == false ? "greyed" : "offered")}), not greyed Project Items saying a project's items come from its row");
         }
         finally
         {
@@ -753,15 +827,17 @@ public sealed class NewItemTests : IDisposable
         }
     }
 
-    /// <summary>The words of Add | New's items on the row whose menu is open, its menu closed after.</summary>
-    private static IEnumerable<string> NewKinds(MainWindow window) => NewKindItems(window).Select(i => (string)i.Header!);
+    /// <summary>The kinds of file Add begins with on the row whose menu is open, each without the "…" it ends in, its menu closed
+    /// after.</summary>
+    private static IEnumerable<string> NewKinds(MainWindow window) => NewKindItems(window).Select(i => ((string)i.Header!).TrimEnd('…'));
 
-    /// <summary>The menu items of Add | New on the row whose menu is open, its menu closed after.</summary>
+    /// <summary>The items of those kinds: what stands in Add before New Item, a solution's own aside.</summary>
     private static List<MenuItem> NewKindItems(MainWindow window)
     {
         ContextMenu menu = window.ExplorerView.OpenMenu ?? throw new Xunit.Sdk.XunitException("A right-click opened no menu");
         MenuItem add = menu.Items.OfType<MenuItem>().Single(i => (string?)i.Header == "Add");
-        List<MenuItem> kinds = [.. add.Items.OfType<MenuItem>().First(i => (string?)i.Header == "New").Items.OfType<MenuItem>()];
+        string[] others = [.. ((string[])[AppActions.NewProject, AppActions.AddAspireOrchestration, AppActions.NewSolutionFolder, AppActions.AddExistingProject, AppActions.AddDockerCompose]).Select(a => window.Actions[a]!.Title.Shown)];
+        List<MenuItem> kinds = [.. add.Items.OfType<MenuItem>().TakeWhile(i => (string?)i.Header != window.Actions[AppActions.NewItem]!.Title.Shown).Where(i => !others.Contains((string?)i.Header))];
         menu.Close();
         Ui.Settle();
         return kinds;

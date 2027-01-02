@@ -27,6 +27,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Falta o nome de um elemento</target>
         <note>A XAML file's markup problem, marked in the editor and listed in Problems; a &lt; with no name after it.</note>
       </trans-unit>
+      <trans-unit id="NoRoot">
+        <source>The file has no element: it needs one root element</source>
+        <target state="translated" state-qualifier="leveraged-mt">O arquivo não tem nenhum elemento: ele precisa de um elemento raiz</target>
+        <note>A XAML file's markup problem, marked in the editor and listed in Problems, and why Reformat Code left a XAML or XML file as it is; text alone, or comments alone, with no element.</note>
+      </trans-unit>
       <trans-unit id="OneRoot">
         <source>A file has one root element</source>
         <target state="translated" state-qualifier="leveraged-mt">Um arquivo tem um único elemento raiz</target>

@@ -45,13 +45,17 @@ public static class ReusedRows
     /// <summary>A list's rows, a drop-down's closed one too, show their items again as the language in force changes: what a
     /// row writes of its item's words is a string of its own. Heard by the list alone, so a row scrolled into it hears of
     /// nothing.</summary>
-    private static void FollowLanguage(ItemsControl list) => ShownWords.Follow(list, () =>
+    private static void FollowLanguage(ItemsControl list) => ShownWords.Follow(list, () => ShowAgain(list));
+
+    /// <summary>Has a list's rows in view show their items again, after what they say of them beside the items came or
+    /// changed (a changed file's lines, counted after its name shows).</summary>
+    public static void ShowAgain(ItemsControl list)
     {
         foreach (Control row in list.GetVisualDescendants().OfType<Control>().ToList())
         {
             row.GetValue(ShowsAgainProperty)?.Invoke();
         }
-    });
+    }
 
     /// <summary>A list's containers given a template of the list's own whose presenter holds a row made once (<see
     /// cref="Holder"/>), the theme's template with its chosen mark (<see cref="ChosenMark.Template"/>; the drop-down's binding

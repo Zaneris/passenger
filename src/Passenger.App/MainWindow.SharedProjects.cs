@@ -37,26 +37,36 @@ public partial class MainWindow
         foreach (IGrouping<string, string> held in paths.Select(p => (Path: p, Items: SharedItemsOf(p))).Where(p => p.Items is not null && File.Exists(p.Items))
             .GroupBy(p => p.Items!, p => p.Path, PathNames.Comparer))
         {
-            string items = held.Key;
-            try
+            if (KeepItems(held.Key, [.. held], recording, change) is { } refused)
             {
-                recording.Watch(items);
-                if (SaveBeforeWriting([items]) is { } unsaved)
-                {
-                    return WindowWords.FilesNotFollowed(Path.GetFileName(items), unsaved);
-                }
-                if (change(items, [.. held]))
-                {
-                    // Open, it takes the text now, inside the command, so the command's undo takes it back too.
-                    FollowWritten([items]);
-                }
-            }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-            {
-                return WindowWords.FilesNotFollowed(Path.GetFileName(items), RefusedException.Of(error));
+                return refused;
             }
         }
         return null;
+    }
+
+    /// <summary>An items file or a project whose items follow files made or gone, by a change of its text, as part of the
+    /// command recording it: null once written, else why not.</summary>
+    private Words? KeepItems(string items, IReadOnlyCollection<string> paths, CommandHistory.Recording recording, Func<string, IReadOnlyCollection<string>, bool> change)
+    {
+        try
+        {
+            recording.Watch(items);
+            if (SaveBeforeWriting([items]) is { } unsaved)
+            {
+                return WindowWords.FilesNotFollowed(Path.GetFileName(items), unsaved);
+            }
+            if (change(items, paths))
+            {
+                // Open, it takes the text now, inside the command, so the command's undo takes it back too.
+                FollowWritten([items]);
+            }
+            return null;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return WindowWords.FilesNotFollowed(Path.GetFileName(items), RefusedException.Of(error));
+        }
     }
 
     /// <summary>The rows Include in Project (<paramref name="unlisted"/>) or Exclude from Project takes: the row, or every
@@ -97,7 +107,7 @@ public partial class MainWindow
     /// items file (<see cref="ProjectEdits.RemoveSharedImport"/>), as one command Undo takes back.</summary>
     public async Task<bool> RemoveSharedImportAsync(string project, string shared)
     {
-        string name = Path.GetFileNameWithoutExtension(project);
+        string name = session.ProjectShown(project);
         string other = Path.GetFileNameWithoutExtension(shared);
         if (!await ConfirmAsync(WindowWords.RemoveSharedProjectTitle, WindowWords.RemoveSharedProjectAsked(name, other), Passenger.App.Vcs.VcsWords.RemoveAnswer, null, lasting: false))
         {

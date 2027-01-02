@@ -56,6 +56,9 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Fixtures>, IDisp
                 () => A_profiled_program_needing_a_terminal_is_offered_one_and_Profile_in_the_Terminal_profiles_it_reading_the_key_typed_there(appsWindow));
             Flow.Step("go to Source opens each profiled method where its PDB says async nested generic and lambda alike",
                 () => Go_to_Source_opens_each_profiled_method_where_its_PDB_says_async_nested_generic_and_lambda_alike(appsWindow));
+            Flow.Step("two recordings chosen on the Snapshots page are compared the earlier first and one renamed keeps its name",
+                () => Two_recordings_chosen_are_compared_the_earlier_first_and_one_renamed_keeps_its_name(appsWindow));
+            Flow.Step("the names given to recordings are kept in the folder's state and outlast the rest past the most kept", Names_outlast_the_rest);
             Flow.Step("the Async page reads a slow request down its awaits to the slow call marks it on the timeline narrows with a drag and opens its code",
                 () => The_Async_page_reads_a_slow_request_down_its_awaits_to_the_slow_call_marks_it_on_the_timeline_narrows_with_a_drag_and_opens_its_code(appsWindow));
             appsWindow.ProfilerView.ShowPage(Passenger.App.Profiling.ProfilerPage.CallTree);
@@ -85,6 +88,9 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Fixtures>, IDisp
                 () => Profile_and_Run_each_wait_for_the_Run_console_while_the_other_s_program_has_it(waitsWindow));
             Flow.Step("a profiled program goes on after its snapshot until stop ends it",
                 () => A_profiled_program_goes_on_after_its_snapshot_until_stop_ends_it(waitsWindow));
+            Ui.SwitchFolder(waitsWindow, waits.Folder);
+            Flow.Step("two recordings of programs a person stopped are compared by their shares and told apart by when each ran",
+                () => Two_recordings_of_programs_a_person_stopped_are_compared_by_their_shares_and_told_apart_by_when_each_ran(waitsWindow));
         }
         finally
         {
@@ -169,6 +175,14 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Fixtures>, IDisp
         Ui.WaitFor(() => window.ProfilerView.Snapshot is not null, "the program's end to show its snapshot", TimeSpan.FromMinutes(2));
         Ui.Settle();
 
+        // Profile is ready again as soon as the recording is in, with nothing clicked, and the Memory page says what it lacks (#3627).
+        Button profile = window.GetVisualDescendants().OfType<Button>().First(b => b.Name == "ProfileButton");
+        Assert.True(profile.IsEnabled, $"With the recording read, the toolbar's Profile is greyed: {ToolTip.GetTip(profile)}");
+        window.ProfilerView.ShowPage(Passenger.App.Profiling.ProfilerPage.Memory);
+        Assert.Equal(Passenger.App.Profiling.ProfilingWords.RecordingHoldsNoMemory.Shown, window.ProfilerView.Placeholder);
+        window.ProfilerView.ShowPage(Passenger.App.Profiling.ProfilerPage.CallTree);
+        Ui.Settle();
+
         Passenger.App.Profiling.ProfilerView view = window.ProfilerView;
         Snapshot snapshot = view.Snapshot!;
         Assert.True(snapshot.CutShort is null, $"The trace of a program that ended by itself was read as cut short: {snapshot.CutShort}");
@@ -195,6 +209,8 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Fixtures>, IDisp
         }
         Assert.Equal(snapshot.Samples, view.Flame.Root!.Total);
         Assert.Contains(view.Rows, r => r.Node.Name.StartsWith("Work.Spin", StringComparison.Ordinal));
+        // Read before anything is copied, which the status bar says in its place.
+        string? said = window.Status;
         // Copy writes a call's cells between tabs; the window's Collapse All and Expand All close and open the whole tree.
         MeasuredRow<CallNode> spun = view.Rows.First(r => r.Node.Name.StartsWith("Work.Spin", StringComparison.Ordinal));
         // The window's bottom pane leaves the tree too short to click a row in, so the row is chosen and the tree given the keys.
@@ -256,8 +272,8 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Fixtures>, IDisp
         Assert.False(File.Exists(Path.Combine(kept, "Spinner-earlier-0.nettrace")), "the oldest snapshot was kept past the cap");
         Assert.True(File.Exists(Path.Combine(kept, "Spinner-earlier-1.nettrace")), "a snapshot within the cap was removed");
         // The status names where the snapshot is kept as a person finds it, never by its folder deep in Passenger's state.
-        Assert.True(window.Status?.EndsWith("kept on the Performance Profiler's Snapshots page", StringComparison.Ordinal) == true
-            && !window.Status.Contains(kept, StringComparison.Ordinal), $"The snapshot's status said \"{window.Status}\", naming its folder {kept}");
+        Assert.True(said?.EndsWith("kept on the Performance Profiler's Snapshots page", StringComparison.Ordinal) == true
+            && !said.Contains(kept, StringComparison.Ordinal), $"The snapshot's status said \"{said}\", naming its folder {kept}");
         Assert.Equal(snapshot.TracePath, view.Kept[0].Path);
         Assert.Equal(Snapshots.Kept, view.Kept.Count);
         Assert.Contains(kept, view.KeptSummary, StringComparison.Ordinal);
@@ -288,6 +304,36 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Fixtures>, IDisp
         Ui.Settle();
         Assert.Same(snapshot, view.Snapshot);
         The_timeline_takes_keys_zooms_names_the_pointers_lane_and_is_heard(window, view, snapshot);
+        A_snapshot_deleted_goes_to_the_Trash_and_leaves_the_list(window, view, kept);
+    }
+
+    /// <summary>Delete on a recording of the Snapshots page takes it to the Trash, off the list, the others kept.</summary>
+    private static void A_snapshot_deleted_goes_to_the_Trash_and_leaves_the_list(MainWindow window, Passenger.App.Profiling.ProfilerView view, string kept)
+    {
+        string trash = TestFolders.Create("profile-trash-");
+        Trash.Folder = trash;
+        Passenger.App.Profiling.ProfilerPage shown = view.Page;
+        try
+        {
+            view.ShowPage(Passenger.App.Profiling.ProfilerPage.Snapshots);
+            Ui.Settle();
+            int listed = view.Kept.Count;
+            string last = view.Kept[^1].Path;
+            Passenger.App.Tables.CellGrid grid = view.GetVisualDescendants().OfType<Passenger.App.Tables.CellGrid>().First(g => g.IsEffectivelyVisible);
+            grid.Focus();
+            grid.Choose((listed - 1, 0), (listed - 1, 0));
+            Ui.Press(window, Ui.Shortcut(Passenger.Editor.EditorActions.Delete));
+            Ui.WaitFor(() => !File.Exists(last) && view.Kept.Count == listed - 1, () => $"{Path.GetFileName(last)} to be deleted: {window.Status}");
+            Assert.True(File.Exists(Path.Combine(trash, Path.GetFileName(last))), "A recording deleted did not go to the Trash");
+            Assert.DoesNotContain(view.Kept, k => k.Path == last);
+            Assert.Equal(listed - 1, Directory.GetFiles(kept, "*.nettrace").Length);
+        }
+        finally
+        {
+            view.ShowPage(shown);
+            Trash.Folder = null;
+            TestFolders.Delete(trash);
+        }
     }
 
     /// <summary>The profiler's timeline by its keys, its zoom, its tip and a screen reader (#3363): Right moves where the keys
@@ -349,7 +395,7 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Fixtures>, IDisp
         Assert.Equal(line.Lanes.NameOf(1).Shown, line.Tip);
     }
 
-    /// <summary>Go to Source on a hot spot opens its method where its PDB says it is, at its first statement's line, in a
+    /// <summary>Go to Source on a hot spot opens its method where its PDB says it is, at the line its time went to, in a
     /// folder with no language server to look a name up in: an async method's (its state machine's MoveNext), a nested
     /// type's, a generic type's (shared code, its type argument __Canon) and a lambda's, which its row names as the Call
     /// Stack does; and Enter on the call tree's row of the nested type's method opens it too.</summary>
@@ -357,9 +403,9 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Fixtures>, IDisp
     {
         string program = apps.ProgramPath;
         string[] lines = File.ReadAllLines(program);
-        // The line (from zero) of a method's opening brace, its first statement in its PDB; a lambda's is on its own line.
-        int Brace(string signature) => Array.FindIndex(lines, l => l.Contains(signature, StringComparison.Ordinal)) + 1;
-        int lambda = Array.FindIndex(lines, l => l.Contains("Func<int, long> spin", StringComparison.Ordinal));
+        // The line (from zero) each method spends its time in, its loop's.
+        int LineOf(string code) => Array.FindIndex(lines, l => l.Contains(code, StringComparison.Ordinal));
+        int lambda = LineOf("Func<int, long> spin");
         ConfigureApps(window, "Shapes", "shapes");
         Snapshot? before = window.ProfilerView.Snapshot;
         Ui.Launched(window, window.ProfileAsync(), "the build and the start", TimeSpan.FromMinutes(3));
@@ -367,18 +413,21 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Fixtures>, IDisp
         Passenger.App.Profiling.ProfilerView view = window.ProfilerView;
         view.ShowPage(Passenger.App.Profiling.ProfilerPage.HotSpots);
         Ui.Settle();
+        Its_own_lines_hold_the_time_of_what_they_call(window, program, LineOf("sum += i % 11"));
+        view.MyCodeOnly = false;
+        Ui.Settle();
         Passenger.App.Tables.CellGrid spots = view.HotSpotsGrid;
         bool sourced = false;
-        foreach ((string frame, int line) in (ReadOnlySpan<(string, int)>)[("Worker+<CrunchAsync>d__0.MoveNext(", Brace("static async Task CrunchAsync()")),
-            ("Outer+Inner.Spin(", Brace("static void Spin()")), ("Box`1[System.__Canon].Churn(", Brace("static void Churn()")), ("Program+<>c.<Main>b__", lambda)])
+        foreach ((string frame, string written, int line) in (ReadOnlySpan<(string, string, int)>)[
+            ("Worker+<CrunchAsync>d__0.MoveNext(", "Worker.CrunchAsync", LineOf("sum += i % 13")), ("Outer+Inner.Spin(", "Outer.Inner.Spin()", LineOf("sum += i % 11")),
+            ("Box`1[System.__Canon].Churn(", "Box<T>.Churn()", LineOf("sum += i % 5")), ("Program+<>c.<Main>b__", "Program.Main.lambda(", lambda)])
         {
             int row = view.HotSpots.ToList().FindIndex(h => h.Name.StartsWith(frame, StringComparison.Ordinal));
             HotSpot spot = row >= 0 ? view.HotSpots[row]
                 : throw new Xunit.Sdk.XunitException($"No hot spot is {frame}…: {string.Join(", ", view.HotSpots.Take(12).Select(h => h.Name))}");
             window.OpenFile(apps.ProjectPath);
             string shown = spots.Table!.Cell(row, 0);
-            Assert.True(!frame.EndsWith("b__", StringComparison.Ordinal) || shown.Contains("Program.Main.lambda(", StringComparison.Ordinal),
-                $"The lambda's hot spot, {spot.Name}, reads {shown}, where the Call Stack names it Program.Main.lambda");
+            Assert.True(shown.StartsWith(written, StringComparison.Ordinal), $"The hot spot {spot.Name} reads {shown}, where its code names it {written}");
             // A row's source opens by a double click, or by F4 on the row chosen, each in turn.
             spots.Choose((row, 0), (row, 0));
             Ui.Settle();
@@ -396,7 +445,7 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Fixtures>, IDisp
             Ui.WaitFor(() => window.EditorArea.Active?.Path is { } open && PathNames.Same(open, program),
                 () => $"Go to Source on {spot.Name} to open Program.cs, where {window.EditorArea.Active?.Path} is open ({window.Status})");
             Assert.True(window.EditorArea.CodeEditor.CaretPosition.Line == line,
-                $"Go to Source on {spot.Name} opened line {window.EditorArea.CodeEditor.CaretPosition.Line + 1}, not its method's first line, {line + 1}");
+                $"Go to Source on {spot.Name} opened line {window.EditorArea.CodeEditor.CaretPosition.Line + 1}, not the line its time went to, {line + 1}");
         }
 
         view.ShowPage(Passenger.App.Profiling.ProfilerPage.CallTree);
@@ -410,7 +459,125 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Fixtures>, IDisp
         Ui.Press(window, "ENTER");
         Ui.WaitFor(() => window.EditorArea.Active?.Path is { } open && PathNames.Same(open, program),
             () => $"Enter on the call tree's {spin.Node.Name} to open Program.cs, where {window.EditorArea.Active?.Path} is open ({window.Status})");
-        Assert.Equal(Brace("static void Spin()"), window.EditorArea.CodeEditor.CaretPosition.Line);
+        Assert.Equal(LineOf("sum += i % 11"), window.EditorArea.CodeEditor.CaretPosition.Line);
+    }
+
+    /// <summary>What is kept of recordings is in the folder's state as it is read again, and past the most kept those the
+    /// person named stay.</summary>
+    private void Names_outlast_the_rest()
+    {
+        Passenger.App.Profiling.SnapshotsState kept = new Passenger.App.Profiling.SnapshotsState
+        {
+            Runs = Enumerable.Range(0, Passenger.App.Profiling.SnapshotsState.Most + 5).ToDictionary(i => $"Shop-{i:D4}", i => new SnapshotFacts { LengthMs = i, Name = i == 0 ? " before the fix " : i == 1 ? " " : null }),
+        }.Clamped();
+        Assert.Equal(Passenger.App.Profiling.SnapshotsState.Most, kept.Runs.Count);
+        Assert.Equal("before the fix", kept.Runs["Shop-0000"].Name);
+        Assert.False(kept.Runs.ContainsKey("Shop-0001"), "A recording given blanks for a name outlasted newer ones");
+        Passenger.App.State.StateStore store = Passenger.App.State.StateStore.Open(Path.Combine(folder, "state"));
+        try
+        {
+            Passenger.App.State.StateDocument<Passenger.App.Profiling.SnapshotsState> snapshots = store.Hold(folder).Snapshots;
+            snapshots.Set(kept);
+            snapshots.Flush();
+            Assert.Equal(kept.Runs["Shop-0000"], snapshots.KeptNow()?.Runs["Shop-0000"]);
+            snapshots.Set(kept.With("Shop-0000", null));
+            snapshots.Flush();
+            Assert.False(snapshots.KeptNow()?.Runs.ContainsKey("Shop-0000"), "What was kept of a recording removed for good is still in the file");
+        }
+        finally
+        {
+            store.Release();
+        }
+    }
+
+    /// <summary>The Snapshots page says how long each recording ran and as what build; one is renamed by F2, and two chosen
+    /// by the keys are compared, the earlier before the later whichever was chosen first, by time where both programs ran to
+    /// their own end and by share where the person asks, the biggest change first.</summary>
+    private static void Two_recordings_chosen_are_compared_the_earlier_first_and_one_renamed_keeps_its_name(MainWindow window)
+    {
+        Passenger.App.Profiling.ProfilerView view = window.ProfilerView;
+        view.MyCodeOnly = true;
+        view.ShowPage(Passenger.App.Profiling.ProfilerPage.Snapshots);
+        Ui.Settle();
+        SnapshotFile later = view.Kept[0];
+        SnapshotFile earlier = view.Kept[1];
+        Assert.Equal(["Debug", "Debug"], Enumerable.Range(0, 2).Select(row => view.KeptGrid.Table!.Cell(row, 3)));
+        view.KeptGrid.Choose((1, 0), (1, 0));
+        view.KeptGrid.Focus();
+        Ui.Press(window, "F2");
+        Passenger.App.Vcs.NamePopup popup = Assert.IsType<Passenger.App.Vcs.NamePopup>(window.Popup);
+        popup.Text = "before the fix";
+        Task named = popup.SubmitAsync();
+        Ui.Landed(() => named.IsCompleted, "the recording's new name");
+        Assert.Equal("before the fix", view.NameOf(earlier));
+
+        Assert.False(view.CompareButton.IsVisible, "One recording alone offers to be compared");
+        view.KeptGrid.Focus();
+        Ui.Press(window, "shift UP");
+        Assert.True(view.CompareButton.IsEffectivelyVisible, "Two recordings chosen by the keys do not offer to be compared");
+        Ui.Click(view.CompareButton);
+        Ui.WaitFor(() => view.Page == Passenger.App.Profiling.ProfilerPage.Comparison, () => $"the two recordings to be compared; the status bar says \"{window.Status}\"", TimeSpan.FromMinutes(1));
+        Passenger.App.Profiling.ComparisonView page = view.ComparisonPage;
+        Ui.Settle();
+        Assert.True(page.Grid.IsKeyboardFocusWithin, "The keys were in the page that went and are nowhere now");
+        RunComparison compared = page.Comparison!;
+        Assert.Equal((earlier.Path, later.Path), (compared.Before.TracePath, compared.After.TracePath));
+        Assert.True(compared.ByTime && !page.ByShare, "Two programs that ran to their own end are not compared by their times");
+        Assert.True(compared.HoldsOwn && page.OwnAlone, "The comparison does not open on the folder's own code");
+        Assert.NotEmpty(page.Rows);
+        Ui.Click(page.Measures[true]);
+        Assert.True(page.ByShare && page.Rows.SequenceEqual(compared.Changes(ownAlone: true, byShare: true)), "Share does not list the methods by the change of their shares");
+        view.MyCodeOnly = false;
+        Ui.Settle();
+        Assert.True(page.Rows.Count > compared.Changes(ownAlone: true, byShare: true).Count, "With My Code Only off the comparison lists no library's method");
+        view.MyCodeOnly = true;
+    }
+
+    /// <summary>Hot Spots opens on the lines of the folder's own code, a double click on one opening it, and its open file
+    /// says each line's share beside it while the profiler window shows.</summary>
+    private static void Its_own_lines_hold_the_time_of_what_they_call(MainWindow window, string program, int spinning)
+    {
+        Passenger.App.Profiling.ProfilerView view = window.ProfilerView;
+        Passenger.App.Tables.CellGrid mine = view.OwnLinesGrid;
+        Assert.True(mine.IsEffectivelyVisible && !view.HotSpotsGrid.IsEffectivelyVisible, "Hot Spots does not open on the folder's own lines");
+        Assert.All(view.OwnLines, line => Assert.True(PathNames.Same(line.File, program), $"{line.Spot.Name} at {line.File}:{line.Line} is listed as the folder's own"));
+        int row = view.OwnLines.ToList().FindIndex(l => l.Line == spinning + 1);
+        Assert.True(row >= 0, $"No line listed is {spinning + 1}, where Spin loops: {string.Join(", ", view.OwnLines.Select(l => $"{l.Spot.Name}:{l.Line}"))}");
+        Ui.DoubleClick(mine, new Point(40, (row * ListRow.Height) - mine.ScrollOffset.Y + (ListRow.Height / 2)));
+        Ui.WaitFor(() => window.EditorArea.Active?.Path is { } open && PathNames.Same(open, program) && window.EditorArea.CodeEditor.CaretPosition.Line == spinning,
+            () => $"the line's double click to open it, where line {window.EditorArea.CodeEditor.CaretPosition.Line + 1} of {window.EditorArea.Active?.Path} is ({window.Status})");
+        OwnLine shown = view.OwnLines[row];
+        double share = (double)shown.Spot.Total / view.Snapshot!.Samples;
+        Ui.WaitFor(() => window.EditorArea.Active!.Times?.At(spinning)?.Share == share, () => $"the line's share of {share} beside it, not {window.EditorArea.Active!.Times?.At(spinning)?.Share}");
+        window.DockHost.Hide(ToolWindowIds.Profiler);
+        Ui.Settle();
+        Assert.Null(window.EditorArea.Active!.Times);
+        window.DockHost.Show(ToolWindowIds.Profiler);
+        Ui.Settle();
+        Ui.WaitFor(() => window.EditorArea.Active!.Times is not null, "the shares to stand beside the lines again");
+
+        // Edited while the window is away, each share goes with its code (#4018), the file closed and opened again too.
+        window.DockHost.Hide(ToolWindowIds.Profiler);
+        string before = File.ReadAllText(program);
+        try
+        {
+            window.EditorArea.CodeEditor.GoTo(new Passenger.Text.TextPosition(0, 0));
+            window.EditorArea.CodeEditor.Focus();
+            Ui.Press(window, "ENTER");
+            Ui.Press(window, "ENTER");
+            window.DockHost.Show(ToolWindowIds.Profiler);
+            Ui.WaitFor(() => window.EditorArea.Active!.Times?.At(spinning + 2)?.Share == share, "the share to stand by its code, two lines further down");
+            Assert.Null(window.EditorArea.Active!.Times!.At(0));
+            Assert.True(window.Perform(AppActions.Save), $"Save could not run: {window.Status}");
+            Assert.True(window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, window.EditorArea.Active!), "The file's tab did not close");
+            window.OpenFile(program);
+            Ui.WaitFor(() => window.EditorArea.Active?.Times?.At(spinning + 2)?.Share == share, "the share to stand by its code in the file opened again");
+        }
+        finally
+        {
+            File.WriteAllText(program, before);
+            Ui.Settle();
+        }
     }
 
     /// <summary>The Async page of a run whose request awaits a slow call through two async methods: a run begun with Profile
@@ -549,6 +716,10 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Fixtures>, IDisp
         view.ShowPage(Passenger.App.Profiling.ProfilerPage.FlameGraph);
         Passenger.App.Profiling.FlameGraph flame = view.Flame;
         (long Bytes, int Bars) whole = Frame();
+        // Told by its bars, each where it is drawn, to who reads the picture's words alone.
+        (Words Name, Rect Box)[] told = [.. ((ITellsNodes)flame).Told];
+        Assert.True(told.Length == flame.BarsDrawn && told.All(b => new Rect(flame.Bounds.Size).Inflate(1).Contains(b.Box.Center)) && told[0].Name.English == flame.WordsOf(flame.Root!).English,
+            $"The flame graph draws {flame.BarsDrawn} bars and tells of {told.Length}");
         (CallNode? Node, int Bars) narrow = Narrowest(flame.Root!, 0, (int)(flame.Bounds.Width / 25));
         CallNode leaf = flame.Root!;
         while (leaf.Ordered.Count > 0)
@@ -952,9 +1123,17 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Fixtures>, IDisp
             Passenger.App.ToolWindows.OutputView run = window.BottomPanel.Run;
             Ui.WaitFor(() => Shows(run, "waiting"), "the program to wait on its input");
 
+            // An older snapshot looked at meanwhile leaves the run as it was (#4193).
+            Passenger.App.Profiling.ProfilerView view = window.ProfilerView;
+            string older = Path.Combine(pids, "older.nettrace");
+            Ui.Await(Waiting.Apart(() => RecordMemory(older)), "a snapshot of another program");
+            Snapshot? opened = Ui.Await(window.OpenSnapshotAsync(older), "the older snapshot to open");
+            Assert.True(opened is not null && view.Snapshot == opened, $"The older snapshot is not shown while a program is profiled: {window.Status}");
+            Assert.True(view is { IsFollowing: true, CanKill: true }, $"An older snapshot opened took the run from the profiler window: Get Snapshot {view.IsFollowing}, Kill {view.CanKill}");
+
             Passenger.App.Profiling.SnapshotRead read = Ui.Await(window.SnapshotAsync(), "the snapshot", TimeSpan.FromMinutes(2));
             Assert.True(read.Snapshot is not null, read.Message.English);
-            Passenger.App.Profiling.ProfilerView view = window.ProfilerView;
+            Assert.True(view.Snapshot == read.Snapshot && !view.IsFollowing, "Get Snapshot did not show the run's own snapshot over the older one, or left the window following the run");
             Assert.True(Processes.IsRunning(program), "The program Profile started ended with its snapshot");
             Assert.True(view.CanKill, "Kill went with the snapshot, though the program Profile started goes on");
             Assert.Null(window.Actions.WhyNot(AppActions.Stop, window.Actions.Context())?.Shown);
@@ -983,11 +1162,50 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Fixtures>, IDisp
             Assert.True(Processes.IsRunning(program), "The program profiled again ended with its snapshot");
             Assert.Null(window.CloseSolution());
             Assert.True(Processes.Gone(program), $"Closing the folder left the program Profile started running after its snapshot: {Processes.Describe(program)}");
+            Assert.True(window.ProfilerView.Snapshot is null, "The profiler window still shows the recording of the folder left, whose methods lead to its files");
         }
         finally
         {
             own.ForEach(left => left.Kill());
         }
+    }
+
+    /// <summary>Two recordings of a program that ran until a person ended it, kept from before the folder opened again, are
+    /// compared by their shares, as neither's length is the program's own; of one name and one build, each is said with
+    /// when it ran, on the page and in the status bar.</summary>
+    private void Two_recordings_of_programs_a_person_stopped_are_compared_by_their_shares_and_told_apart_by_when_each_ran(MainWindow window)
+    {
+        window.DockHost.Show(ToolWindowIds.Profiler);
+        Passenger.App.Profiling.ProfilerView view = window.ProfilerView;
+        view.ShowPage(Passenger.App.Profiling.ProfilerPage.Snapshots);
+        Ui.WaitFor(() => view.Kept.Count > 1, () => $"the folder's two recordings to be listed again, where {view.Kept.Count} are");
+        // A test's runs may end within the second a moment is told by, where a person's are minutes apart.
+        IReadOnlyList<SnapshotFile> recorded = view.Kept;
+        for (int i = 0; i < recorded.Count; i++)
+        {
+            File.SetLastWriteTime(recorded[i].Path, recorded[i].Written - TimeSpan.FromMinutes(i));
+        }
+        Assert.Null(window.CloseSolution());
+        Ui.SwitchFolder(window, waits.Folder);
+        window.DockHost.Show(ToolWindowIds.Profiler);
+        view.ShowPage(Passenger.App.Profiling.ProfilerPage.Snapshots);
+        Ui.WaitFor(() => view.Kept.Count == recorded.Count && view.Kept[0].Written - view.Kept[1].Written > TimeSpan.FromSeconds(50), "the recordings to be listed by their new times");
+        SnapshotFile later = view.Kept[0];
+        SnapshotFile earlier = view.Kept[1];
+        Assert.Equal(view.NameOf(earlier), view.NameOf(later));
+        view.KeptGrid.Choose((0, 0), (0, 0));
+        view.KeptGrid.Focus();
+        Ui.Press(window, "shift DOWN");
+        Ui.Click(view.CompareButton);
+        Ui.WaitFor(() => view.Page == Passenger.App.Profiling.ProfilerPage.Comparison, () => $"the two recordings to be compared; the status bar says \"{window.Status}\"", TimeSpan.FromMinutes(1));
+        RunComparison compared = view.ComparisonPage.Comparison!;
+        Assert.True(!compared.ByTime && view.ComparisonPage.ByShare, "Two programs a person stopped are compared by times, which say only how long each was let run");
+        (Words was, Words now) = view.NamedApart(earlier, later, compared);
+        Assert.NotEqual(was.Shown, now.Shown);
+        Assert.All([was, now], name => Assert.Contains(name.Shown, view.ComparisonPage.Said!.Shown, StringComparison.Ordinal));
+        (was, now) = view.NamedApart(earlier, later);
+        Assert.NotEqual(was.Shown, now.Shown);
+        Assert.All([was, now], name => Assert.Contains(name.Shown, window.Status, StringComparison.Ordinal));
     }
 
     /// <summary>The Run console is one program's at a time: Profile of another configuration is refused while Run's program
@@ -1260,6 +1478,7 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Fixtures>, IDisp
             Snapshot? one = Ui.Await(first, "the first of two reads at once");
             Snapshot? other = Ui.Await(second, "the second of two reads at once");
             Assert.True(one is not null && other is not null, $"Of two reads of one snapshot at once, one did not open it: {window.Status}");
+            Assert.True(window.ProfilerView.Snapshot == other, "Of two snapshots opened at once, the profiler window shows the one asked for first");
             Assert.Equal([trace], Directory.GetFiles(kept));
         }
         finally

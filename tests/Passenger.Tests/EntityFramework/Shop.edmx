@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="3.0" xmlns:edmx="http://schemas.microsoft.com/ado/2009/11/edmx">
+  <edmx:Runtime>
+    <edmx:ConceptualModels>
+      <Schema Namespace="ShopModel" Alias="Self" annotation:UseStrongSpatialTypes="false" xmlns="http://schemas.microsoft.com/ado/2009/11/edm" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation">
+        <EntityContainer Name="ShopEntities" annotation:LazyLoadingEnabled="true">
+          <EntitySet Name="Orders" EntityType="Self.Order" />
+          <EntitySet Name="Lines" EntityType="Self.Line" />
+          <EntitySet Name="Notes" EntityType="Self.Note" />
+          <AssociationSet Name="OrderLine" Association="Self.OrderLine">
+            <End Role="Order" EntitySet="Orders" />
+            <End Role="Line" EntitySet="Lines" />
+          </AssociationSet>
+        </EntityContainer>
+        <EntityType Name="Order">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="Int32" Nullable="false" />
+          <Property Name="Title" Type="String" MaxLength="50" Unicode="true" FixedLength="false" />
+          <Property Name="Rows" Type="Int32" Nullable="false" DefaultValue="3" />
+          <Property Name="Placed" Type="DateTime" />
+          <NavigationProperty Name="Lines" Relationship="Self.OrderLine" FromRole="Order" ToRole="Line" />
+        </EntityType>
+        <EntityType Name="Line">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="Int32" Nullable="false" />
+          <Property Name="Amount" Type="Decimal" Nullable="false" Precision="18" Scale="2" />
+          <NavigationProperty Name="Order" Relationship="Self.OrderLine" FromRole="Line" ToRole="Order" />
+        </EntityType>
+        <EntityType Name="Note">
+          <Key><PropertyRef Name="Id" /></Key>
+          <Property Name="Id" Type="Int32" Nullable="false" />
+        </EntityType>
+        <Association Name="OrderLine">
+          <End Role="Order" Type="Self.Order" Multiplicity="1" />
+          <End Role="Line" Type="Self.Line" Multiplicity="*" />
+        </Association>
+      </Schema>
+    </edmx:ConceptualModels>
+  </edmx:Runtime>
+</edmx:Edmx>

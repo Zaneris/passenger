@@ -13,6 +13,10 @@ public sealed partial class CassandraEngine
         ((DatabaseKinds.Value(connection, "Contact Points", "ContactPoints", "Host") ?? "localhost").Split(',')[0].Trim(),
             int.TryParse(DatabaseKinds.Value(connection, "Port"), CultureInfo.InvariantCulture, out int cassandraPort) ? cassandraPort : Port);
 
+    public override IReadOnlyList<string>? ServersNamed(string connection) =>
+        [.. (DatabaseKinds.Value(connection, "Contact Points", "ContactPoints", "Host") ?? "localhost").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Select(point => point.Contains(':') ? point : string.Create(CultureInfo.InvariantCulture, $"{point}:{Endpoint(connection).Port}"))];
+
     public override string DatabaseOf(string connection) => DatabaseKinds.Value(connection, "Default Keyspace", "Keyspace") ?? string.Empty;
 
     public override string InDatabase(string connection, string database) => DatabaseKinds.With(connection, "Default Keyspace", database);

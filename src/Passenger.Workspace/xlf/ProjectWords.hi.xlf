@@ -2,10 +2,25 @@
 <xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
   <file datatype="xml" source-language="en" target-language="hi" original="../ProjectWords.resx">
     <body>
+      <trans-unit id="NetFrameworkOnWindowsAlone">
+        <source>.NET Framework ({framework}) runs only on Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET Framework ({framework}) केवल Windows पर चलता है</target>
+        <note>Why a project's program or tests cannot run here, off Windows: its target framework ({framework}, as net48) is .NET Framework's, after its name and "cannot run here:".</note>
+      </trans-unit>
       <trans-unit id="RunsOnlyOnWindows">
-        <source>{desktop, select, wpf {WPF runs} forms {Windows Forms runs} other {WPF and Windows Forms run}} only on Windows</source>
-        <target state="translated" state-qualifier="leveraged-mt">{desktop, select, wpf {WPF केवल Windows पर चलता है} forms {Windows Forms केवल Windows पर चलता है} other {WPF और Windows Forms केवल Windows पर चलते हैं}}</target>
-        <note>Why a project's program cannot run here: the Windows desktop UI it uses (wpf: WPF, forms: Windows Forms, other: both), after its name and "cannot run here:".</note>
+        <source>{desktop, select, wpf {WPF runs} other {WPF and Windows Forms run}} only on Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">{desktop, select, wpf {WPF} other {WPF और Windows Forms}} केवल Windows पर चलता है</target>
+        <note>Why a project's program cannot run here: the Windows desktop UI it uses (wpf: WPF, other: both), after its name and "cannot run here:".</note>
+      </trans-unit>
+      <trans-unit id="FormsForDotnet">
+        <source>on macOS and Linux Windows Forms runs for .NET {oldest} and {newest} alone, with the package {package}</source>
+        <target state="translated" state-qualifier="leveraged-mt">macOS और Linux पर Windows Forms केवल .NET {oldest} और {newest} के लिए चलता है, {package} पैकेज के साथ</target>
+        <note>Why a Windows Forms app cannot run here, on macOS or Linux: it targets another .NET than those the package runs apps of ({oldest} and {newest}, as 10 and 11); after its name and "cannot run here:".</note>
+      </trans-unit>
+      <trans-unit id="FormsLacksPackage">
+        <source>on macOS and Linux Windows Forms runs with the package {package}, which the project doesn't have yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">macOS और Linux पर Windows Forms {package} पैकेज के साथ चलता है, जो प्रोजेक्ट में अभी नहीं है</target>
+        <note>Why a Windows Forms app was not started or published on macOS or Linux: its project doesn't reference the package, which Passenger offered to add; after its name and "cannot run here:".</note>
       </trans-unit>
       <trans-unit id="FilterCannotKeep">
         <source>{filter} cannot keep {project}: {why}</source>
@@ -56,6 +71,16 @@
         <source>{file} is already in {folder}</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} पहले से {folder} में है</target>
         <note>Why a file was not put in a solution folder: it is in it.</note>
+      </trans-unit>
+      <trans-unit id="FileNeedsFolder">
+        <source>{file} needs a solution folder: a solution lists no file at its top</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} को सॉल्यूशन फ़ोल्डर चाहिए: सॉल्यूशन अपने शीर्ष स्तर पर कोई फ़ाइल नहीं रखता</target>
+        <note>Why a file of a solution folder was not moved out of every folder.</note>
+      </trans-unit>
+      <trans-unit id="FolderIntoItself">
+        <source>{folder} cannot go into itself</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} खुद के अंदर नहीं जा सकता</target>
+        <note>Why a solution folder was not moved: it would go into itself or a folder it holds.</note>
       </trans-unit>
       <trans-unit id="NotInFolder">
         <source>{file} is not in {folder}</source>
@@ -132,6 +157,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} XML के रूप में नहीं पढ़ी जा सकती</target>
         <note>Why a project file was not changed: it does not read.</note>
       </trans-unit>
+      <trans-unit id="ChangedMeanwhile">
+        <source>{file} changed meanwhile</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} इस बीच बदल गया</target>
+        <note>Why a project file was not changed: its text on disk is no longer the one the change was made for.</note>
+      </trans-unit>
       <trans-unit id="NotProjectFile">
         <source>{file} is not a project file</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} प्रोजेक्ट फ़ाइल नहीं है</target>
@@ -146,6 +176,11 @@
         <source>shared project</source>
         <target state="translated" state-qualifier="leveraged-mt">साझा प्रोजेक्ट</target>
         <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, shared project"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="KindDatabase">
+        <source>database project</source>
+        <target state="translated" state-qualifier="leveraged-mt">डेटाबेस प्रोजेक्ट</target>
+        <note>A project's kind, as a clause: a project of SQL files built into a database's schema (.sqlproj). Said after its name to a screen reader ("Shop, database project"), and made a sentence in its row's tip.</note>
       </trans-unit>
       <trans-unit id="KindAspireHost">
         <source>Aspire AppHost</source>
@@ -176,6 +211,11 @@
         <source>mobile app</source>
         <target state="translated" state-qualifier="leveraged-mt">मोबाइल ऐप</target>
         <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, mobile app"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="KindBlazorClient">
+        <source>Blazor client, run in the browser</source>
+        <target state="translated" state-qualifier="leveraged-mt">Blazor क्लाइंट, ब्राउज़र में चलता है</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop.Client, Blazor client, run in the browser"), and made a sentence in its row's tip. The project of a Blazor Web App whose code runs in the browser.</note>
       </trans-unit>
       <trans-unit id="KindBlazor">
         <source>Blazor app</source>
@@ -241,6 +281,56 @@
         <source>{projitems} does not read as XML: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">{projitems} XML के रूप में पढ़ा नहीं जा सकता: {why}</target>
         <note>Why a shared project's items could not be changed, said as a sentence of its own or after a colon; {projitems} the .projitems file's name. {why} why, a sentence.</note>
+      </trans-unit>
+      <trans-unit id="NetFrameworkUnsupported">
+        <source>{project} is built for .NET Framework {version}, which is no longer supported. Passenger supports {least} and later</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} .NET Framework {version} के लिए बिल्ड होता है, जिसका सपोर्ट खत्म हो चुका है। Passenger {least} और उसके बाद के वर्शन सपोर्ट करता है</target>
+        <note>A row of Problems, for information alone: the project still builds and runs. {version} and {least} are .NET Framework versions (4.5.2, 4.7).</note>
+      </trans-unit>
+      <trans-unit id="TestsOfVisualStudio">
+        <source>{project}'s tests need {library}, which comes only with Visual Studio. The packages {framework} and {adapter} hold the same types, and run its tests</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} के टेस्ट को {library} चाहिए, जो केवल Visual Studio के साथ आता है। पैकेज {framework} और {adapter} में वही टाइप हैं और वे इसके टेस्ट चलाते हैं</target>
+        <note>A row of Problems, an error, for an old MSTest project: {library} is an assembly's name, {framework} and {adapter} NuGet packages' names.</note>
+      </trans-unit>
+      <trans-unit id="DataToolsUnbuilt">
+        <source>{project} is a database project of the format from before the SDK Microsoft.Build.Sql, and lacks the import of Microsoft.Common.props that such a project begins with, which Passenger builds it by. With that import first in the project, as Visual Studio writes it, it is built</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} SDK Microsoft.Build.Sql से पहले के फ़ॉर्मेट का डेटाबेस प्रोजेक्ट है, और इसमें Microsoft.Common.props का वह इंपोर्ट नहीं है जिससे ऐसा प्रोजेक्ट शुरू होता है और जिसके ज़रिए Passenger इसे बिल्ड करता है। प्रोजेक्ट की शुरुआत में वह इंपोर्ट होने पर, जैसा Visual Studio उसे लिखता है, यह बिल्ड होता है</target>
+        <note>A row of Problems, an error, what a build says, and what its row in the Explorer says under the pointer, for an old database project (.sqlproj); {project} is its name. Microsoft.Common.props is a file every MSBuild project imports, Microsoft.Build.Sql the name of an MSBuild SDK.</note>
+      </trans-unit>
+      <trans-unit id="WorkflowsUnbuilt">
+        <source>{project} holds workflows of Workflow 3 (.xoml), which .NET Framework builds only with its own compiler of 2012, all of the project's code with them, so Passenger doesn't build it. Workflows of Workflow 4 (.xaml) are built</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} में Workflow 3 के वर्कफ़्लो (.xoml) हैं, जिन्हें .NET Framework केवल 2012 के अपने कंपाइलर से, प्रोजेक्ट के सारे कोड के साथ बिल्ड करता है, इसलिए Passenger इसे बिल्ड नहीं करता। Workflow 4 के वर्कफ़्लो (.xaml) बिल्ड होते हैं</target>
+        <note>A row of Problems, an error, and what a build says, for an old project of Windows Workflow Foundation 3; {project} is its name. Workflow 3 and Workflow 4 are versions of Windows Workflow Foundation; .xoml and .xaml are their files' extensions.</note>
+      </trans-unit>
+      <trans-unit id="OfficeAddInUnmade">
+        <source>{project} is an Office add-in (VSTO), which Passenger doesn't make: the manifests Office loads it by, and libraries its code is built on, come only with Visual Studio</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} एक Office ऐड-इन (VSTO) है, जिसे Passenger नहीं बनाता: वे मैनिफ़ेस्ट जिनसे Office इसे लोड करता है, और वे लाइब्रेरी जिन पर इसका कोड बनता है, केवल Visual Studio के साथ आते हैं</target>
+        <note>A row of Problems, a warning, what a build says, and what its row in the Explorer says under the pointer; {project} is its name. VSTO is the name such projects go by (Visual Studio Tools for Office).</note>
+      </trans-unit>
+      <trans-unit id="ExtensionUnmade">
+        <source>{project} is an extension for Visual Studio. Its code is built, but not the .vsix it is installed from: the license of the tools that make one allows them only with Microsoft's own editors</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} Visual Studio का एक एक्सटेंशन है। इसका कोड बिल्ड होता है, लेकिन वह .vsix नहीं जिससे यह इंस्टॉल होता है: उसे बनाने वाले टूल का लाइसेंस उन्हें केवल Microsoft के अपने एडिटर के साथ इस्तेमाल करने देता है</target>
+        <note>A row of Problems, a warning, what a build says, and what its row in the Explorer says under the pointer; {project} is its name, .vsix the extension of the file it is installed from.</note>
+      </trans-unit>
+      <trans-unit id="SharePointUnmade">
+        <source>{project} is a SharePoint project. Its code is built, but not the package it is deployed by (.wsp), which is left to Visual Studio's own tools</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} एक SharePoint प्रोजेक्ट है। इसका कोड बिल्ड होता है, लेकिन वह पैकेज नहीं जिससे इसे डिप्लॉय किया जाता है (.wsp): वह Visual Studio के अपने टूल पर छोड़ा गया है</target>
+        <note>A row of Problems, a warning, what a build says, and what its row in the Explorer says under the pointer; {project} is its name, .wsp the package's extension.</note>
+      </trans-unit>
+      <trans-unit id="FileGone">
+        <source>{project} is in the solution, but its file {file} isn''t there. Passenger passes over it and builds the rest</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} सॉल्यूशन में है, लेकिन उसकी फ़ाइल {file} वहाँ नहीं है। Passenger इसे छोड़ देता है और बाकी को बिल्ड करता है</target>
+        <note>A row of Problems, a warning; {project} is the project's name, {file} its file's path. The rest is the solution's other projects.</note>
+      </trans-unit>
+      <trans-unit id="NotBuiltWithSolution">
+        <source>{project} isn''t built with the solution. MSBuild builds a project of its kind only where {solution} says so</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} समाधान के साथ बिल्ड नहीं होता। MSBuild इस तरह के प्रोजेक्ट को तभी बिल्ड करता है जब {solution} ऐसा कहे</target>
+        <note>A row of Problems, a warning; {project} is the project's name, {solution} the solution's file name. Its kind is such as a database project.</note>
+      </trans-unit>
+      <trans-unit id="SetupUnbuilt">
+        <source>{project} is a setup project (.vdproj), which only an extension of Visual Studio's builds. Passenger passes over it and builds the rest</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} एक सेटअप प्रोजेक्ट (.vdproj) है, जिसे केवल Visual Studio का एक एक्सटेंशन बिल्ड करता है। Passenger इसे छोड़कर बाकी को बिल्ड करता है</target>
+        <note>A row of Problems, a warning, what a build says, and what its row in the Explorer says under the pointer; {project} is its name, .vdproj its file's extension. The rest is the solution's other projects.</note>
       </trans-unit>
     </body>
   </file>

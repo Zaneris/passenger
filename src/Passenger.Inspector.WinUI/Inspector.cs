@@ -112,6 +112,16 @@ internal sealed partial class Inspector : Inspecting<Visual>
 
     protected override List<AppWindow> Windows() => [.. TopLevels().Select(Shown.Window(this))];
 
+    /// <summary>A window's title, which WinUI's tree gives it no element to say, else the element's own text.</summary>
+    protected override string? TextOf(Visual element) => IsWindow(element) ? Shown.Window(this)(element).Title
+        : ObjectOf(element) is { } shown ? Shown.TextOf(shown) : null;
+
+    protected override bool HidesText(Visual element) => element.FullType.EndsWith(".PasswordBox", StringComparison.Ordinal);
+
+    protected override bool Captioned(Visual element) => ObjectOf(element) is { } shown && Shown.Captioned(shown);
+
+    protected override IEnumerable<Visual> Held(Visual element) => tree.ChildrenOf(element);
+
     protected override ElementDetails DetailsOf(Visual element) => Details.Of(this, element);
 
     protected override void Pick(bool on) => throw new Refusal("Select Element is not available for a WinUI app: choose the element in the tree");

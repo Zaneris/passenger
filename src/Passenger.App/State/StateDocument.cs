@@ -36,6 +36,10 @@ public interface IStateDocument<TSelf> where TSelf : class, IStateDocument<TSelf
     {
     }
 
+    /// <summary>What the person arranged in the state folder (<paramref name="own"/>) joined with what the folder's .passenger
+    /// holds (<paramref name="shared"/>), <paramref name="last"/> the person's as it last moved in (<see cref="Joining"/>).</summary>
+    static virtual TSelf Joined(TSelf own, TSelf shared, TSelf last, Joining joining) => Joining.Whole(own, shared, last);
+
     /// <summary>The value with whatever this build cannot use brought into range, or back to its default.</summary>
     TSelf Clamped();
 }
@@ -59,6 +63,18 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
     private static readonly TimeSpan[] Again = [.. new[] { 250, 500, 1000, 2000, 4000, 8000 }.Select(ms => TimeSpan.FromMilliseconds(ms))];
 
     private readonly string? formerly;
+
+    /// <summary>How the file keeps the paths the value holds: from the folder's top in a folder's .passenger, whole elsewhere.</summary>
+    private readonly KeptPaths? paths;
+
+    /// <summary>Whether the folder the file is kept in the .passenger of is gone, null for a file kept elsewhere: a change
+    /// then has nowhere to go and is let go.</summary>
+    private readonly Func<bool>? gone;
+
+    /// <summary>Whether the file is read as <see cref="KeptUnwritten"/> reads it and never written, for a window keeping no
+    /// state: what it sets is held in memory alone.</summary>
+    private readonly bool unwritten;
+    private readonly bool repositorys;
     private readonly object writing;
     private readonly object gate = new();
     private T? value;
@@ -88,11 +104,18 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
     private bool landsAtEnd;
 
     /// <summary>A document at a path; <paramref name="formerly"/> is the file an older build kept the same value in, read
-    /// while this one does not exist yet and left where it is.</summary>
-    internal StateDocument(string path, string? formerly = null)
+    /// while this one does not exist yet and left where it is; <paramref name="paths"/>, how the file keeps paths;
+    /// <paramref name="gone"/>, whether its folder is gone, asked of <paramref name="paths"/> where they are given;
+    /// <paramref name="unwritten"/>, to write nothing where it is; <paramref name="repositorys"/>, a repository's own file (<see cref="Leaves"/>).</summary>
+    internal StateDocument(string path, string? formerly = null, KeptPaths? paths = null, Func<bool>? gone = null, bool unwritten = false, bool repositorys = false)
     {
+        this.repositorys = repositorys;
+        this.unwritten = unwritten;
+        readOnly = unwritten;
         Path = path;
         this.formerly = formerly;
+        this.paths = paths;
+        this.gone = gone ?? (paths is null ? null : () => paths.Gone);
         writing = StateFile.Lock(path);
         landing = left => Write(heldFor: left);
     }
@@ -130,7 +153,7 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
     /// <summary>The value the file at a path keeps, read and clamped now on any thread by a reader that writes nothing where
     /// the file is (a state another Passenger keeps): held by the file's lock only where one was made, for the read alone,
     /// and a file that does not read left where it is, said in the log alone. Null where none is kept.</summary>
-    public static T? KeptUnwritten(string path)
+    public static T? KeptUnwritten(string path, KeptPaths? paths = null)
     {
         if (!File.Exists(path))
         {
@@ -138,7 +161,7 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
         }
         try
         {
-            return ReadHeld(path, makesLock: false).Clamped();
+            return ReadHeld(path, paths, makesLock: false).Clamped();
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException || StateFile.DoesNotRead(error))
         {
@@ -192,9 +215,15 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
 
     /// <summary>Reads the file again, once a change still waiting is written: what another Passenger wrote since comes
     /// in. A change that could not be written, a file gone or one not reading leaves the value as it is (this is no first
-    /// read, which sets a bad one aside), one not reading said so. Whether the value changed.</summary>
+    /// read, which sets a bad one aside), one not reading said so. Whether the value changed; where not,
+    /// <see cref="RereadRefused"/> says whether the file is to be read again.</summary>
     public bool Reread()
     {
+        RereadRefused = false;
+        if (!RemoteVolume.Reaches(Path))
+        {
+            return false;
+        }
         Load();
         if (!Write())
         {
@@ -203,17 +232,18 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
         }
         lock (writing)
         {
-            if (readOnly || !File.Exists(Path))
+            if ((readOnly && !unwritten) || !File.Exists(Path))
             {
                 return false;
             }
             T read;
             try
             {
-                read = ReadHeld(Path).Clamped();
+                read = ReadHeld(Path, paths, makesLock: !unwritten).Clamped();
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
+                RereadRefused = true;
                 return false;
             }
             catch (Exception error) when (StateFile.DoesNotRead(error))
@@ -235,13 +265,18 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
         }
     }
 
+    /// <summary>Whether the last <see cref="Reread"/> was refused the file (another program holds it, as Windows lets it), so
+    /// what it holds now is known to no one here until it is read again.</summary>
+    public bool RereadRefused { get; private set; }
+
     /// <summary>The file's value as read and clamped now, on any thread, without taking it in.</summary>
     public T Peek() => ReadClamped().Value;
 
     /// <summary>Changes the value as the file holds it now, with this side's change still waiting (one whose write was
     /// refused) over it, and writes the change at once, merged over the file as a <see cref="Set"/>'s is, on any thread:
-    /// for a document no window keeps. A document a window keeps is changed through <see cref="Set"/>.</summary>
-    public void ChangeNow(Func<T, T> change)
+    /// for a document no window keeps. A document a window keeps is changed through <see cref="Set"/>. Whether the file holds
+    /// it now.</summary>
+    public bool ChangeNow(Func<T, T> change)
     {
         lock (writing)
         {
@@ -272,10 +307,7 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
                 pending = mine == text ? null : new Lazy<string>(mine);
                 failed = 0;
             }
-            if (mine != text)
-            {
-                Write();
-            }
+            return mine == text || (!readOnly && Write());
         }
     }
 
@@ -338,9 +370,13 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
     /// not written over this run.</summary>
     private T? Read(string file)
     {
+        if (unwritten)
+        {
+            return KeptUnwritten(file, file == Path ? paths : null);
+        }
         try
         {
-            return file == Path ? ReadHeld(file) : StateFile.Read<T>(file, Upgraded(File.ReadAllText(file)).Document);
+            return file == Path ? ReadHeld(file, paths) : StateFile.Read<T>(file, Upgraded(File.ReadAllText(file), null).Document);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -350,20 +386,33 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
         }
         catch (Exception error) when (StateFile.DoesNotRead(error))
         {
+            if (file == Path && Leaves())
+            {
+                StateFile.Unread(file, error);
+                return null;
+            }
             readOnly |= !StateFile.SetAside(file, error, StateWords.DefaultsStand) && file == Path;
             return null;
         }
     }
 
-    /// <summary>Read a current snapshot straight from UTF-8. Upgrades, other encodings and values needing
-    /// recovery go through the ordinary reader, from the same bytes taken under the file lock.</summary>
-    private static T ReadHeld(string path, bool makesLock = true)
+    /// <summary>Whether the file, which does not read, is left where it is and nothing written over it until it reads: a repository's own,
+    /// or one in a folder's .passenger Git left a merge conflict in, which is resolved there.</summary>
+    private bool Leaves() => repositorys || (gone is not null && StateFile.InConflict(Path));
+
+    /// <summary>A write refused by a file that is left as it is (<see cref="Leaves"/>), its change waiting until the file reads.</summary>
+    private sealed class LeftUnread() : IOException("it does not read, and is left as it is");
+
+    /// <summary>Read a current snapshot straight from UTF-8. Upgrades, other encodings, values needing recovery and a file
+    /// keeping its paths from a folder's top (<paramref name="paths"/>) go through the ordinary reader, from the same bytes
+    /// taken under the file lock.</summary>
+    private static T ReadHeld(string path, KeptPaths? paths, bool makesLock = true)
     {
         string? report = makesLock ? path : null;
-        if (!T.IsSnapshot)
+        if (!T.IsSnapshot || paths is not null)
         {
             string text = StateFile.ReadHeld(path, File.ReadAllText, makesLock);
-            return StateFile.Read<T>(report, Upgraded(text).Document);
+            return StateFile.Read<T>(report, Upgraded(text, paths).Document);
         }
 
         byte[] bytes = StateFile.ReadHeld(path, File.ReadAllBytes, makesLock);
@@ -373,7 +422,7 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
         }
 
         using StreamReader reader = new(new MemoryStream(bytes));
-        return StateFile.Read<T>(report, Upgraded(reader.ReadToEnd()).Document);
+        return StateFile.Read<T>(report, Upgraded(reader.ReadToEnd(), null).Document);
     }
 
     private void WriteAfter(TimeSpan wait) => IdeErrors.Observe(Task.Delay(wait).ContinueWith(_ => Write(), TaskScheduler.Default));
@@ -404,6 +453,16 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
                 Landed();
                 return true;
             }
+            if (gone?.Invoke() == true)
+            {
+                lock (gate)
+                {
+                    // Should the folder come back, what is set next is written, the same value too.
+                    latest = null;
+                }
+                Landed();
+                return true;
+            }
             // A snapshot skipped the comparison in Set. Only a write needs its previous value as JSON.
             string mine;
             string? before;
@@ -426,13 +485,22 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
             try
             {
                 using FileStream held = StateFile.Hold(Path, heldFor ?? StateFile.HeldFor);
-                if (OnDisk() is not { } disk)
+                for (int left = Merges; ; left--)
                 {
-                    Landed();
-                    return true;
+                    FileStamp? read = FileStamp.Of(Path);
+                    if (OnDisk() is not { } disk)
+                    {
+                        Landed();
+                        return true;
+                    }
+                    JsonObject merged = StateFile.Merged(disk.Document, Math.Max(disk.Version, T.Upgrades.Count), before, mine, T.Sets);
+                    Action<FileStamp>? placing = Wrote is { } told && Holds(merged, mine) ? told : null;
+                    // A program that takes no lock (a pull) may have put another in its place since the read, which this one would write over.
+                    if (StateFile.Replace(Path, paths?.ToDisk(merged, typeof(T), StateFile.Options) ?? merged, placing, unless: () => left > 0 && FileStamp.Of(Path) != read))
+                    {
+                        break;
+                    }
                 }
-                JsonObject merged = StateFile.Merged(disk.Document, Math.Max(disk.Version, T.Upgrades.Count), before, mine, T.Sets);
-                StateFile.Replace(Path, merged, Wrote is { } told && Holds(merged, mine) ? told : null);
                 known = change;
                 Landed();
                 if (tries > 0)
@@ -443,6 +511,12 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
                     }
                     StateFile.Log($"{Path} was written after {Numbers.Said(tries)} tries failed");
                 }
+                return true;
+            }
+            catch (LeftUnread) when (heldFor is not null)
+            {
+                StateFile.Log($"{Path} did not read as Passenger ended, and is left as it is: a change of this side's is lost");
+                Landed();
                 return true;
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
@@ -456,6 +530,9 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
             Monitor.Exit(writing);
         }
     }
+
+    /// <summary>How often a write is merged anew as the file changed since it was read, before it is put over it anyway.</summary>
+    private const int Merges = 5;
 
     /// <summary>Has Passenger's end write this side's change waiting, if it ends first. Under <see cref="gate"/>.</summary>
     private void LandsAtEnd()
@@ -531,7 +608,7 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
     }
 
     /// <summary>The file as it is now, brought up to this build's version, with the version it was written at: an empty
-    /// one when there is none, and null when it did not read and could not be set aside.</summary>
+    /// one when there is none, and null when it did not read and could not be set aside; <see cref="LeftUnread"/> where it is left as it is.</summary>
     private (JsonObject Document, int Version)? OnDisk()
     {
         if (!File.Exists(Path))
@@ -541,10 +618,15 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
         string text = File.ReadAllText(Path);
         try
         {
-            return Upgraded(text);
+            return Upgraded(text, paths);
         }
         catch (Exception error) when (StateFile.DoesNotRead(error))
         {
+            if (Leaves())
+            {
+                StateFile.Unread(Path, error);
+                throw new LeftUnread();
+            }
             if (StateFile.SetAside(Path, error, StateWords.InForceWritten))
             {
                 return ([], 0);
@@ -554,9 +636,10 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
         }
     }
 
-    /// <summary>A file's text as a document of this build's version and names, with the version it was written at.</summary>
+    /// <summary>A file's text as a document of this build's version and names, its paths whole (<paramref name="paths"/>),
+    /// with the version it was written at.</summary>
     [VerbatimWords("a state file read wrongly, set aside as .bad and named in the log")]
-    private static (JsonObject Document, int Version) Upgraded(string text)
+    private static (JsonObject Document, int Version) Upgraded(string text, KeptPaths? paths)
     {
         if (JsonNode.Parse(text, documentOptions: LenientJson.Document) is not JsonObject document)
         {
@@ -573,7 +656,7 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
             T.Upgrades[step](document);
         }
         T.Renamed(document);
-        return (document, version);
+        return (paths?.FromDisk(document) ?? document, version);
     }
 }
 
@@ -587,10 +670,22 @@ internal static class StateFile
         WriteIndented = true,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        Converters = { new EnumNames() },
+        Converters = { new EnumNames(strict: false) },
+        TypeInfoResolver = new System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver(),
     };
 
+    /// <summary><see cref="Options"/> for what stands over a person's own: a choice this build does not have reads as none at all.</summary>
+    private static readonly JsonSerializerOptions Strict = StrictOptions();
+
     private static readonly ConcurrentDictionary<string, object> Locks = new(StringComparer.Ordinal);
+
+    private static JsonSerializerOptions StrictOptions()
+    {
+        JsonSerializerOptions strict = new(Options);
+        // The first converter that takes a type is the one used.
+        strict.Converters.Insert(0, new EnumNames(strict: true));
+        return strict;
+    }
 
     /// <summary>The one lock for a file in this process, however many documents (windows) keep it.</summary>
     public static object Lock(string path) => Locks.GetOrAdd(path, _ => new object());
@@ -754,11 +849,12 @@ internal static class StateFile
         }
     }
 
-    /// <summary>A file read again that does not read, logged and said, once for each way it does not: the values in
+    /// <summary>A file that does not read and stays where it is, logged and said, once for each way it does not: the values in
     /// force stand until it reads.</summary>
     public static void Unread(string file, Exception reason)
     {
-        Words said = StateWords.Unread(Words.Verbatim(Path.GetFileName(file)), Why(reason));
+        Words why = InConflict(file) ? StateWords.InConflict : Why(reason);
+        Words said = StateWords.Unread(Words.Verbatim(Path.GetFileName(file)), why);
         lock (Unsaid)
         {
             (Words? Passed, Words? Unread) last = LastSaid.GetValueOrDefault(file);
@@ -768,8 +864,21 @@ internal static class StateFile
             }
             LastSaid[file] = (last.Passed, said);
         }
-        Log($"{file} does not read as it is read again ({Why(reason).English}): the values in force stand");
+        Log($"{file} does not read ({why.English}): the values in force stand");
         Tell(file, said, file);
+    }
+
+    /// <summary>Whether a file holds a merge conflict as Git leaves one, its markers among its lines; false where it can't be read.</summary>
+    public static bool InConflict(string file)
+    {
+        try
+        {
+            return File.ReadLines(file).Any(line => line.StartsWith("<<<<<<< ", StringComparison.Ordinal));
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     /// <summary>A file read whole: what is said next of its not reading is news again.</summary>
@@ -851,11 +960,72 @@ internal static class StateFile
         return read;
     }
 
-    /// <summary>A file's values passed over, logged and said when they differ from those said last.</summary>
-    private static void Passed(string file, List<Words> passed)
+    /// <summary>A person's document with what another file gives of it over it, member by member, an object's entry by entry: one
+    /// that does not read, or names a choice this build does not have, leaves the person's own of exactly that member or
+    /// entry, said once for the file at <paramref name="path"/>.</summary>
+    public static T Over<T>(string path, T persons, IEnumerable<KeyValuePair<string, JsonNode?>> given) where T : class, new()
     {
-        Words? said = passed.Count == 0 ? null
-            : StateWords.Passed(Words.Verbatim(Path.GetFileName(file)), passed.Skip(1).Aggregate(passed[0], Clauses.Then), passed.Count);
+        JsonObject whole = (JsonObject)JsonSerializer.SerializeToNode(persons, Options)!;
+        JsonTypeInfo shape = Options.GetTypeInfo(typeof(T));
+        List<Words> passed = [];
+        foreach ((string member, JsonNode? value) in given)
+        {
+            if (whole[member] is not JsonObject own || value is not JsonObject entries)
+            {
+                JsonPropertyInfo? property = shape.Properties.FirstOrDefault(p => p.Name == member);
+                if (value is null ? property is not { IsSetNullable: false } : Reads(new JsonObject { [member] = value.DeepClone() }))
+                {
+                    whole[member] = value?.DeepClone();
+                }
+                else
+                {
+                    Passes(member, value, property?.PropertyType);
+                }
+                continue;
+            }
+            foreach ((string entry, JsonNode? set) in entries)
+            {
+                if (Reads(new JsonObject { [member] = new JsonObject { [entry] = set?.DeepClone() } }))
+                {
+                    own[entry] = set?.DeepClone();
+                }
+                else
+                {
+                    Type holder = shape.Properties.First(p => p.Name == member).PropertyType;
+                    Passes($"{member}.{entry}", set, Options.GetTypeInfo(holder) is { Kind: JsonTypeInfoKind.Dictionary, ElementType: { } each } ? each
+                        : Options.GetTypeInfo(holder).Properties.FirstOrDefault(p => p.Name == entry)?.PropertyType);
+                }
+            }
+        }
+        Passed(path, passed, overPersons: true);
+        return Read<T>(null, whole);
+
+        static bool Reads(JsonObject one)
+        {
+            try
+            {
+                return one.Deserialize<T>(Strict) is not null;
+            }
+            catch (Exception wrong) when (DoesNotRead(wrong))
+            {
+                return false;
+            }
+        }
+
+        void Passes(string name, JsonNode? value, Type? type) => passed.Add(StateWords.PassedValue(Words.Verbatim(name), Words.Verbatim(Shown(value)),
+            type is null ? StateWords.AnotherKind : (Nullable.GetUnderlyingType(type) ?? type).IsEnum ? StateWords.KnownChoice : KindOf(type)));
+    }
+
+    /// <summary>A file's values passed over, logged and said when they differ from those said last: the defaults stand in their place, or
+    /// where the file's lie <paramref name="overPersons"/>, the person's own.</summary>
+    private static void Passed(string file, List<Words> passed, bool overPersons = false)
+    {
+        Words? said = null;
+        if (passed.Count > 0)
+        {
+            (Words name, Words values) = (Words.Verbatim(Path.GetFileName(file)), passed.Skip(1).Aggregate(passed[0], Clauses.Then));
+            said = overPersons ? StateWords.PassedOwnStands(name, values, passed.Count) : StateWords.Passed(name, values, passed.Count);
+        }
         lock (Unsaid)
         {
             (Words? Passed, Words? Unread) last = LastSaid.GetValueOrDefault(file);
@@ -872,8 +1042,33 @@ internal static class StateFile
         }
     }
 
+    /// <summary>What was last said of each file's members a reader passed over as not its to set, by its path, under
+    /// <see cref="Unsaid"/>: each said once, and again only once it changed.</summary>
+    private static readonly Dictionary<string, Words?> RefusedSaid = new(StringComparer.Ordinal);
+
+    /// <summary>A file's members a reader passed over as not the file's to set (a repository's setting only the person
+    /// sets), each in its refusal's words, logged and said when they differ from those said last.</summary>
+    public static void Refused(string file, IReadOnlyList<Words> refused)
+    {
+        Words? said = refused.Count == 0 ? null
+            : StateWords.NotTheFiles(file: Words.Verbatim(Path.GetFileName(file)), refused: refused.Skip(1).Aggregate(refused[0], Clauses.Then));
+        lock (Unsaid)
+        {
+            if (RefusedSaid.GetValueOrDefault(file) == said)
+            {
+                return;
+            }
+            RefusedSaid[file] = said;
+        }
+        if (said is not null)
+        {
+            Log($"{file}: {said.English}");
+            Tell(file, said, file);
+        }
+    }
+
     /// <summary>Something for a window keeping its state where a file is to say, a click there showing <paramref name="kept"/>.</summary>
-    private static void Tell(string file, Words said, string kept)
+    public static void Tell(string file, Words said, string kept)
     {
         lock (Unsaid)
         {
@@ -919,8 +1114,9 @@ internal static class StateFile
     /// <summary>Writes a document through a temporary file beside it, flushed to disk and moved over it, so a crash or
     /// a full disk leaves the old file whole; a symlink (settings.json kept in a dotfiles folder) is written through to
     /// its target, which keeps its permissions, rather than replaced by a file of its own. <paramref name="placing"/> is
-    /// told the written file's stamp just before it is moved over the old one.</summary>
-    public static void Replace(string path, JsonObject document, Action<FileStamp>? placing = null)
+    /// told the written file's stamp just before it is moved over the old one; <paramref name="unless"/>, asked last, leaves
+    /// the old one as it is. Whether the file is written.</summary>
+    public static bool Replace(string path, JsonObject document, Action<FileStamp>? placing = null, Func<bool>? unless = null)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         string target = AtomicFile.Target(path);
@@ -930,15 +1126,30 @@ internal static class StateFile
             throw new ReadOnlyFileException(path);
         }
         UnixFileMode? mode = !OperatingSystem.IsWindows() && File.Exists(target) ? File.GetUnixFileMode(target) : null;
-        AtomicFile.Write(target, Encoding.UTF8.GetBytes(document.ToJsonString(Options) + "\n"), mode, AtomicFile.Temporary, (temporary, at) =>
+        try
         {
-            if (placing is not null && FileStamp.Of(temporary) is { } written)
+            AtomicFile.Write(target, Encoding.UTF8.GetBytes(document.ToJsonString(Options) + "\n"), mode, AtomicFile.Temporary, (temporary, at) =>
             {
-                placing(written);
-            }
-            AtomicFile.Move(temporary, at);
-        });
+                if (placing is not null && FileStamp.Of(temporary) is { } written)
+                {
+                    placing(written);
+                }
+                if (unless?.Invoke() == true)
+                {
+                    throw new LeftAsItIs();
+                }
+                AtomicFile.Move(temporary, at);
+            });
+            return true;
+        }
+        catch (LeftAsItIs)
+        {
+            return false;
+        }
     }
+
+    /// <summary>A write given up at its last moment, its temporary file deleted as a failed one's is.</summary>
+    private sealed class LeftAsItIs : Exception;
 
     /// <summary>The file's document, its version first, with each value this side changed since it last read or wrote
     /// the file (<paramref name="known"/>) taken from <paramref name="mine"/>, and every other as the file has it; a list
@@ -1029,21 +1240,26 @@ internal static class StateFile
 
     /// <summary>Enums by name; a name this build does not have (a later build's) reads as no value of the enum, which
     /// the document's Clamped puts back to its default, rather than failing the whole file.</summary>
-    private sealed class EnumNames : JsonConverterFactory
+    /// <param name="strict">Whether such a name fails the value instead, which another's then stands in for.</param>
+    private sealed class EnumNames(bool strict) : JsonConverterFactory
     {
         public override bool CanConvert(Type typeToConvert) => typeToConvert.IsEnum;
 
         public override JsonConverter CreateConverter(Type typeToConvert, JsonSerializerOptions options) =>
-            (JsonConverter)Activator.CreateInstance(typeof(EnumName<>).MakeGenericType(typeToConvert))!;
+            (JsonConverter)Activator.CreateInstance(typeof(EnumName<>).MakeGenericType(typeToConvert), [strict])!;
     }
 
-    private sealed class EnumName<TEnum> : JsonConverter<TEnum> where TEnum : struct, Enum
+    private sealed class EnumName<TEnum>(bool strict) : JsonConverter<TEnum> where TEnum : struct, Enum
     {
         public override TEnum Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
             if (reader.TokenType == JsonTokenType.String && Enum.TryParse(reader.GetString(), ignoreCase: true, out TEnum named) && Enum.IsDefined(named))
             {
                 return named;
+            }
+            if (strict)
+            {
+                throw new JsonException();
             }
             reader.Skip();
             return (TEnum)Enum.ToObject(typeof(TEnum), -1);

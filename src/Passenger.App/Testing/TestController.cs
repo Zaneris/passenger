@@ -40,6 +40,10 @@ public sealed class TestController : IAsyncDisposable
     /// be found: an assembly not built again since whose tests were found is not asked again.</summary>
     private readonly Dictionary<string, (FileStamp? Stamp, IReadOnlyList<TestItem> Tests, UnfoundTests? Unfound)> discovered = new(StringComparer.Ordinal);
 
+    /// <summary>Those of them whose tests an earlier session's runner found: this one's, which runs only what it found itself, looks
+    /// through them as it first runs tests.</summary>
+    private readonly HashSet<string> unlooked = new(StringComparer.Ordinal);
+
     /// <summary>The tests a runner found in the assemblies of the projects it alone finds tests in, by assembly, as the
     /// folder's state keeps them (<see cref="RunnerFoundState"/>): listed at once while an assembly stands as built then.</summary>
     private IReadOnlyDictionary<string, RunnerFound> kept = new Dictionary<string, RunnerFound>(StringComparer.Ordinal);
@@ -50,6 +54,9 @@ public sealed class TestController : IAsyncDisposable
 
     /// <summary>The built assemblies whose tests could not be found when they were last looked for, with why.</summary>
     private IReadOnlyList<UnfoundTests> unfound = [];
+
+    /// <summary>What the runner said of each assembly as it last looked through it, by the assembly's path (<see cref="FoundTests.Said"/>).</summary>
+    private readonly Dictionary<string, LookSaid> looks = new(StringComparer.Ordinal);
 
     /// <summary>Each project's assemblies' tests as last discovered, by project path; a project's list is the same object
     /// until what was found in it changes, so the tree keeps the project as it was.</summary>
@@ -179,6 +186,11 @@ public sealed class TestController : IAsyncDisposable
     /// <summary>The methods the last run ran, or the run under way runs, each holding that run's results alone.</summary>
     public IReadOnlyList<TestNode> RunMethods { get; private set; } = [];
 
+    /// <summary>The test the last run was of, where it ran no other: the row it was asked for (an example of an outline, a data
+    /// row), else its one method, the first of those it is in several target frameworks; null for a run of several.</summary>
+    public TestNode? RanAlone => lastRun is [{ Kind: TestNodeKind.Row } row] ? row
+        : RunMethods is [{ } first, ..] && (RunMethods.Count == 1 || (first.FullName is not null && RunMethods.All(m => m.FullName == first.FullName))) ? first : null;
+
     /// <summary>Every outcome the last run told, which its tally counts whatever the tree shows meanwhile (a test renamed
     /// as it ran leaves the tree, its result with it); none while a run is under way.</summary>
     public IReadOnlyList<TestOutcome> RunOutcomes { get; private set; } = [];
@@ -232,6 +244,7 @@ public sealed class TestController : IAsyncDisposable
             if (alone.Contains(found.Project) && !discovered.ContainsKey(path) && FileStamp.Of(path) == found.Stamp)
             {
                 discovered[path] = (found.Stamp, found.Tests, null);
+                unlooked.Add(path);
                 taken.Add(found);
             }
         }
@@ -477,6 +490,10 @@ public sealed class TestController : IAsyncDisposable
     public Task<Words?> RunUntilFailureAsync(string workspace, Func<TestNode, bool> match, Func<Words?, Words> none, Func<TestNode, bool>? named = null) =>
         UntilFailureAsync(workspace, new Choice(null, Methods(match), none, named ?? NamesNone));
 
+    /// <summary>Run Until Failure of the rows a pick takes (<see cref="RunPickedAsync"/>), each naming its tests.</summary>
+    public Task<Words?> RunPickedUntilFailureAsync(string workspace, Func<IReadOnlyList<TestNode>, List<TestNode>> pick, Func<Words?, Words> none) =>
+        UntilFailureAsync(workspace, new Choice(null, pick, none, NamesItsTests));
+
     private async Task<Words?> UntilFailureAsync(string workspace, Choice choice)
     {
         stopRequested = false;
@@ -486,7 +503,8 @@ public sealed class TestController : IAsyncDisposable
             {
                 return problem;
             }
-            List<TestNode> chosen = [.. lastRun];
+            // As the tree has them since the build, a row it lost taking no result.
+            List<TestNode> chosen = [.. lastRun.SelectMany(Now).Distinct()];
             choice = new Choice(chosen, null, null, lastNamed);
             Runs = run;
             if (FirstFailed(chosen) is { } failed)
@@ -573,6 +591,7 @@ public sealed class TestController : IAsyncDisposable
         try
         {
             await ListedAsync(stop.Token);
+            ReadNow();
             if ((build || runner is null) && await DiscoverCore(workspace, build, stop.Token, ProjectsOf(choice)) is { } problem)
             {
                 return Came(problem);
@@ -582,7 +601,7 @@ public sealed class TestController : IAsyncDisposable
             List<TestItem> tests = Chosen(chosen ?? Tree.Methods);
             if (tests.Count == 0)
             {
-                Words? missed = UnfoundIn(chosen);
+                Words? missed = MissedIn(chosen, build);
                 return Came(choice.None?.Invoke(missed) ?? (chosen is null ? (missed is null ? TestingWords.NoTestsToRun : TestingWords.NoTestsToRunWhy(missed))
                     : missed is null ? TestingWords.NoneOfTheseFound : TestingWords.NoneOfTheseFoundWhy(missed)));
             }
@@ -655,6 +674,10 @@ public sealed class TestController : IAsyncDisposable
                 // Each test project's tests run with its launch profile's environment, so projects whose differ run apart.
                 Dictionary<string, IReadOnlyDictionary<string, string>> environments = tests.Select(t => t.Project).Distinct(StringComparer.Ordinal)
                     .ToDictionary(p => p, p => containerized.Contains(p) ? WithDockerHost(EnvironmentOf(p), dockerHost) : EnvironmentOf(p), StringComparer.Ordinal);
+                foreach (TestAssembly undrawn in environments.Keys.SelectMany(ResolvedOf).Where(a => TestFrames.Draws(a.Path) && !TestFrames.GoesInto(a.Path)))
+                {
+                    log(Run.LaunchWords.BuiltWithoutHooks(without: "frames", program: undrawn.Project.Name));
+                }
                 foreach (string game in games)
                 {
                     environments[game] = GodotTestRuns.With(environments[game], godot);
@@ -722,11 +745,17 @@ public sealed class TestController : IAsyncDisposable
             {
                 working?.Say(Counted(TestingWords.ReadingCoverage));
                 Action<Words> said = UiThread.Marshal(log);
-                CoverageReport report = await BackgroundWork.Run(() => coverage.Read(said));
+                (Editors.OpenTexts texts, DateTime at) = read;
+                CoverageReport report = await BackgroundWork.Run(() =>
+                {
+                    CoverageReport measured = coverage.Read(said);
+                    measured.Measured = AsRead(measured, texts, at);
+                    return measured;
+                });
                 Measured(report, coverage.Unmeasured);
                 tally = Clauses.Then(tally, report.Said);
             }
-            Summary = Counted(UnfoundIn(chosen) is { } unseen ? Clauses.Then(tally, unseen) : tally);
+            Summary = Counted(MissedIn(chosen, build) is { } unseen ? Clauses.Then(tally, unseen) : tally);
             Message?.Invoke(this, Summary);
             if (!summary.Canceled)
             {
@@ -886,6 +915,37 @@ public sealed class TestController : IAsyncDisposable
     /// <summary>The coverage measured changed: a run with coverage ended, or it was cleared.</summary>
     public event EventHandler? CoverageChanged;
 
+    /// <summary>The open files' texts as the editor has them; none without a window.</summary>
+    public Func<Editors.OpenTexts> OpenTexts { get; init; } = () => Editors.OpenTexts.None;
+
+    /// <summary>The open files' texts as the tests' build read them, or as the run began where nothing was built, and when.</summary>
+    private (Editors.OpenTexts Texts, DateTime At) read = (Editors.OpenTexts.None, DateTime.MinValue);
+
+    private void ReadNow()
+    {
+        read = (OpenTexts(), DateTime.UtcNow);
+        codeRead = code;
+    }
+
+    /// <summary>The tests each project's code declared as the last run began, which its build is made of.</summary>
+    private IReadOnlyDictionary<string, CodeTests> codeRead = new Dictionary<string, CodeTests>();
+
+    /// <summary>The files a report names as they were measured: an open one's text as it was read, any other's the disk's where nothing wrote it
+    /// since. A worker's.</summary>
+    private static Dictionary<string, MeasuredFile> AsRead(CoverageReport report, Editors.OpenTexts texts, DateTime at)
+    {
+        Dictionary<string, MeasuredFile> files = new(PathNames.Comparer);
+        foreach ((string path, IReadOnlyList<CoveredLine> lines) in report.Files)
+        {
+            if ((texts.Open(path) ?? (FileStamp.WrittenAt(path) <= at ? texts.TextOf(path) : null)) is { } text)
+            {
+                Lsp.ServerLines? compiled = CSharp.ServerPlaces.Compiled(path, text);
+                files[path] = new MeasuredFile(CoverageReport.Placed(lines, compiled), TestReachState.LinesOf(text.ToString()), compiled);
+            }
+        }
+        return files;
+    }
+
     /// <summary>Takes a run's coverage in, what it left out said in the run's output.</summary>
     private void Measured(CoverageReport report, IReadOnlyList<Words> unmeasured)
     {
@@ -995,12 +1055,12 @@ public sealed class TestController : IAsyncDisposable
         {
             return [row];
         }
-        TestNode? method = row.Kind switch
+        if (row.Kind is not (TestNodeKind.Method or TestNodeKind.Row))
         {
-            TestNodeKind.Method => row,
-            TestNodeKind.Row => row.Parent,
-            _ => null,
-        };
+            // A group keeps the methods it held as it left the tree.
+            return row.Methods.SelectMany(Now).Distinct();
+        }
+        TestNode? method = row.Kind == TestNodeKind.Method ? row : row.Parent;
         if (method is not { FullName: { } name, ProjectPath: { } project })
         {
             return [];
@@ -1052,6 +1112,7 @@ public sealed class TestController : IAsyncDisposable
         runner?.Dispose();
         runner = null;
         discovered.Clear();
+        unlooked.Clear();
         unfound = [];
         sources = new(StringComparer.Ordinal);
         resolved.Clear();
@@ -1081,6 +1142,7 @@ public sealed class TestController : IAsyncDisposable
         {
             runner = null;
             discovered.Clear();
+            unlooked.Clear();
             IdeErrors.Observe(BackgroundWork.Unheld(stuck.Dispose));
         }
     }
@@ -1092,10 +1154,17 @@ public sealed class TestController : IAsyncDisposable
     {
         Action<Words> said = quiet ? _ => { } : log;
         bool Within(ProjectModel project) => scope is null || scope.Contains(project.Path);
+        Task<Run.BuildOutcome> BuiltAsync(IReadOnlyList<string> building)
+        {
+            Task<Run.BuildOutcome> built = this.build(building, cancel);
+            // Begun, the build has saved every file, which it reads as it is now.
+            ReadNow();
+            return built;
+        }
         (IReadOnlyList<ProjectModel> every, List<(ProjectModel Project, string Framework)> declaring) = Testing();
         // A game of GDScript alone has nothing to build for GUT's tests.
         if (build && Building([.. every.Where(Within), .. declaring.Select(d => d.Project).Where(Within)]) is { Count: > 0 } building
-            && await this.build(building, cancel) is { Succeeded: false } unbuilt)
+            && await BuiltAsync(building) is { Succeeded: false } unbuilt)
         {
             return unbuilt.Message;
         }
@@ -1120,9 +1189,15 @@ public sealed class TestController : IAsyncDisposable
         declaring = [.. declaring.Where(d => Within(d.Project))];
         IReadOnlyList<TestAssembly> assemblies = tests.Count == 0 ? [] : await Assemblies(tests, workspace, said, cancel);
         List<TestAssembly> built = [];
+        List<UnfoundTests> elsewhere = [];
         foreach (TestAssembly assembly in assemblies)
         {
-            if (File.Exists(assembly.Path))
+            // .NET Framework's test hosts run only on Windows: elsewhere its tests are missed, saying why.
+            if (!OperatingSystem.IsWindows() && FrameworkNames.IsNetFramework(assembly.Framework))
+            {
+                elsewhere.Add(new UnfoundTests(assembly, ProjectWords.NetFrameworkOnWindowsAlone(assembly.Framework)));
+            }
+            else if (File.Exists(assembly.Path))
             {
                 built.Add(assembly);
             }
@@ -1141,7 +1216,7 @@ public sealed class TestController : IAsyncDisposable
         // Only what was built again since it was last looked through, or could not be, is looked through again.
         Dictionary<string, FileStamp?> stamps = built.ToDictionary(a => a.Path, a => FileStamp.Of(a.Path), StringComparer.Ordinal);
         List<TestAssembly> stale = [.. built.Where(a => !discovered.TryGetValue(a.Path, out (FileStamp? Stamp, IReadOnlyList<TestItem> Tests, UnfoundTests? Unfound) known)
-            || known.Stamp != stamps[a.Path] || known.Unfound is not null)];
+            || known.Stamp != stamps[a.Path] || known.Unfound is not null || !quiet && unlooked.Contains(a.Path))];
         // A run takes the runner whatever it finds stale; a quiet look starts it only to look.
         if (stale.Count > 0 || !quiet)
         {
@@ -1164,11 +1239,17 @@ public sealed class TestController : IAsyncDisposable
             }
             foreach (TestAssembly assembly in stale)
             {
+                unlooked.Remove(assembly.Path);
                 discovered[assembly.Path] = (stamps[assembly.Path], byAssembly.GetValueOrDefault((assembly.Project.Path, assembly.Framework)) ?? [],
                     notFound.GetValueOrDefault(assembly.Path));
+                looks.Remove(assembly.Path);
+                if (found.Said.TryGetValue(assembly.Path, out LookSaid? heard))
+                {
+                    looks[assembly.Path] = heard;
+                }
             }
         }
-        unfound = [.. unfound.Where(u => !Within(u.Assembly.Project)), .. built.Select(a => discovered[a.Path].Unfound).OfType<UnfoundTests>()];
+        unfound = [.. unfound.Where(u => !Within(u.Assembly.Project)), .. built.Select(a => discovered[a.Path].Unfound).OfType<UnfoundTests>(), .. elsewhere];
         cancel.ThrowIfCancellationRequested();
         // The tests of projects this run neither built nor looked through stay as last found.
         Dictionary<string, IReadOnlyList<TestSource>> next = scope is null ? new(StringComparer.Ordinal)
@@ -1208,6 +1289,41 @@ public sealed class TestController : IAsyncDisposable
         return said.Count == 0 ? null : Joined(said.Select(u => Refusals.TestsNotFound(Path.GetFileName(u.Assembly.Path), u.Assembly.Framework, u.Why)));
     }
 
+
+    /// <summary>What a run of these rows (every test for none) went without: the assemblies whose tests could not be found
+    /// (<see cref="UnfoundIn"/>), and the tests the code declares that a runner looking through what was just
+    /// <paramref name="built"/> of it did not find.</summary>
+    private Words? MissedIn(IReadOnlyList<TestNode>? rows, bool built) =>
+        Joined(((Words?[])[UnfoundIn(rows), .. built ? Undiscovered(rows ?? Tree.Methods) : []]).OfType<Words>());
+
+    /// <summary>The tests of these rows a project's code declares and its runner found in none of its assemblies, how many of
+    /// each project, with what the runner said of it. Nothing of a project a target of which was not looked through, as they may
+    /// be that one's; of one whose run settings leave tests out; nor of an explicit test, or one written since the run began.</summary>
+    private IEnumerable<Words> Undiscovered(IReadOnlyList<TestNode> rows)
+    {
+        ILookup<string, TestNode> declared = rows.SelectMany(Now).SelectMany(r => r.Kind == TestNodeKind.Row ? [r.Parent!] : r.Methods)
+            .Where(m => m is { Items.Count: 0, FromCode.Explicit: false }).Distinct().ToLookup(m => m.FromCode!.Project, StringComparer.Ordinal);
+        foreach (IGrouping<string, TestNode> its in declared)
+        {
+            List<TestAssembly> assemblies = [.. ResolvedOf(its.Key).DistinctBy(a => a.Path)];
+            if (assemblies.Count == 0 || projects().FirstOrDefault(p => p.Path == its.Key) is not { } project || assemblies.Count < project.TargetFrameworks.Count
+                || assemblies.Any(a => !discovered.TryGetValue(a.Path, out (FileStamp? Stamp, IReadOnlyList<TestItem> Tests, UnfoundTests? Unfound) known) || known.Unfound is not null
+                    || looks.GetValueOrDefault(a.Path)?.Filtered == true))
+            {
+                continue;
+            }
+            HashSet<string> found = [.. Tree.Methods.Where(m => m.Items.Count > 0 && m.ProjectPath == its.Key).Select(m => m.FullName!)];
+            HashSet<string> written = [.. (codeRead.GetValueOrDefault(its.Key) ?? CodeTests.None).Tests.Select(t => t.Method)];
+            int missed = its.Select(m => m.FullName!).Distinct(StringComparer.Ordinal).Count(name => written.Contains(name) && !found.Contains(name));
+            if (missed == 0)
+            {
+                continue;
+            }
+            string named = Path.GetFileNameWithoutExtension(its.Key);
+            yield return assemblies.Select(a => looks.GetValueOrDefault(a.Path)?.Complaint is { } said ? UnfoundTests.Of(a, said).Why : null).FirstOrDefault(why => why is not null) is { } because
+                ? TestingWords.RunnerMissedWhy(tests: missed, project: named, why: because) : TestingWords.RunnerMissed(tests: missed, project: named);
+        }
+    }
 
     /// <summary>Clauses said one after the other, apart by semicolons; null for none.</summary>
     private static Words? Joined(IEnumerable<Words> clauses) => clauses.Aggregate((Words?)null, (said, next) => said is null ? next : Clauses.Then(said, next));
@@ -1290,7 +1406,7 @@ public sealed class TestController : IAsyncDisposable
             && Run.LaunchProfile.Read(built).FirstOrDefault(p => p.RunsProject) is { } profile
             ? profile.EnvironmentVariables
             : new Dictionary<string, string>();
-        return its.Any(a => TestFrames.Draws(a.Path)) ? TestFrames.With(environment) : environment;
+        return its.Any(a => TestFrames.Draws(a.Path) && TestFrames.GoesInto(a.Path)) ? TestFrames.With(environment) : environment;
     }
 
     /// <summary>A Testcontainers project's environment with the engine's context's endpoint as <see cref="EngineVariables.DockerHost"/>, in

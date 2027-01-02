@@ -154,10 +154,11 @@ public class DetailsTables : DockPanel
             part is Control shown ? ToolTip.GetTip(shown) as string : null, (part as Control)?.Name])
         .OfType<string>());
 
-    /// <summary>A value to read and copy, wrapped rather than cut; a program's words in the editor's font.</summary>
-    public static SelectableWords Words(Words text, bool code = false, string? brush = null)
+    /// <summary>A value to read and copy, wrapped rather than cut, a long name at its parts where it
+    /// <paramref name="breaksAtParts"/>; a program's words in the editor's font.</summary>
+    public static SelectableWords Words(Words text, bool code = false, string? brush = null, bool breaksAtParts = false)
     {
-        SelectableWords words = new()
+        SelectableWords words = new(breaksAtParts)
         {
             [ShownWords.TextProperty] = text, TextWrapping = TextWrapping.Wrap, MinHeight = ListRow.Height, Padding = new Thickness(0, Gaps.Tight), VerticalAlignment = VerticalAlignment.Top,
         };

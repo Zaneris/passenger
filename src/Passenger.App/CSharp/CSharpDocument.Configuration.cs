@@ -10,8 +10,10 @@ using static Microsoft.CodeAnalysis.CSharpExtensions;
 
 namespace Passenger.App.CSharp;
 
-/// <summary>What a warning of a configuration key nothing gives carries for its fix: the key and whether it is a secret's.</summary>
-internal sealed record ConfigurationKeyMark(string Key, bool Secret);
+/// <summary>What a warning of a configuration key nothing gives carries for its fix: the key and whether it is a secret's; for
+/// a section, <paramref name="Names"/> is the object its fix adds, as JSON (<see cref="SettingsAssist.SectionOf"/>), none
+/// where the code names nothing under it.</summary>
+internal sealed record ConfigurationKeyMark(string Key, bool Secret, bool Section = false, string? Names = null);
 
 public sealed partial class CSharpDocument
 {
@@ -67,9 +69,9 @@ public sealed partial class CSharpDocument
     }
 
     /// <summary>The keys the file's warnings say nothing gives, on a server's line of the text as it stands (any line for
-    /// null): each with where it is read, the key, and whether its name is a secret's, which its fix keeps in user secrets.</summary>
-    internal IReadOnlyList<(TextRange Range, string Key, bool Secret)> ConfigurationMissingOn(int? line) =>
-        [.. OwnOn<ConfigurationKeyMark>(ConfigurationDiagnosticSource, line).Select(m => (m.Range, m.Data.Key, m.Data.Secret))];
+    /// null): each with where it is read and what its fix is made from.</summary>
+    internal IReadOnlyList<(TextRange Range, ConfigurationKeyMark Mark)> ConfigurationMissingOn(int? line) =>
+        [.. OwnOn<ConfigurationKeyMark>(ConfigurationDiagnosticSource, line).Select(m => (m.Range, m.Data))];
 
     /// <summary>Whether a configuration key is a secret's by Passenger's one rule (<see cref="Containers.ContainerSecrets.Secret(string)"/>),
     /// its sections read as the words of one name (Payments:ApiKey as Payments_ApiKey).</summary>
@@ -78,8 +80,8 @@ public sealed partial class CSharpDocument
     /// <summary>The file's reads of keys nothing the programs running its code run with gives (<see cref="ConfiguredCode"/>),
     /// each a warning on its key: a value read (an indexer, GetValue, GetConnectionString, a section's Value) with no
     /// default and its result never checked for null, or a section GetRequiredSection wants; but those
-    /// <paramref name="beside"/> warns of and an Aspire service's connection strings. The reads are asked of the
-    /// extension by the project; the files read off the UI thread.</summary>
+    /// <paramref name="beside"/> warns of and an Aspire service's connection strings. None where that code gives configuration
+    /// its files do not show (<see cref="ConnectionReadsFound.Unseen"/>), which is asked only once a key is missing.</summary>
     internal async Task<IReadOnlyList<Diagnostic>> ConfigurationFindingsAsync(IReadOnlyList<Diagnostic> beside, CancellationToken cancel)
     {
         // Its types are read below, as soon as the file opens: its first parse is awaited, never waited for on the window's thread.
@@ -115,13 +117,21 @@ public sealed partial class CSharpDocument
         Func<string, string?> text = service.OpenTexts().Text;
         (IReadOnlyList<GivenKey> given, IReadOnlyList<string> environments) = await BackgroundWork.Run(() =>
             ((IReadOnlyList<GivenKey>)[.. code.Given(text).Select(g => g.Given)], code.Environments(text)));
-        Words sources = Plural.Either([.. Words.Names(AppSettingsFiles.Read(environments)), AssistWords.ALaunchProfile, AssistWords.UserSecretsOf(code.Programs.Count),
-            AssistWords.AComposeFile, AssistWords.AnAppHost]);
-        return [.. reads.Where(r => !ConfigurationFiles.Gives(given, r.Key, r.Kind == ConfigurationKinds.Section)).Select(r =>
+        ConfigurationKey[] missing = [.. reads.Where(r => !ConfigurationFiles.Gives(given, r.Key, r.Kind == ConfigurationKinds.Section))];
+        if (missing.Length == 0 || await SettingsAssist.WholeOfAsync(service, code, cancel) is not { Unseen: null or [] } whole)
         {
-            Words said = AssistWords.ConfigurationKeyUngiven(code.Names, Words.Verbatim(r.Key), sources);
+            return [];
+        }
+        Words sources = Plural.Either([.. Words.Names(AppSettingsFiles.Read(environments)), AssistWords.ALaunchProfile, AssistWords.UserSecretsOf(code.Programs.Count),
+            AssistWords.ADotEnvFile, AssistWords.AComposeFile, AssistWords.AnAppHost]);
+        return [.. missing.Select(r =>
+        {
+            bool section = r.Kind == ConfigurationKinds.Section;
+            Words said = section ? AssistWords.ConfigurationSectionUngiven(code.Names, Words.Verbatim(r.Key), sources)
+                : AssistWords.ConfigurationKeyUngiven(code.Names, Words.Verbatim(r.Key), sources);
             return Own(ConfigurationDiagnosticSource, said, new LspRange(new LspPosition(r.At!.Line, r.At.Character), new LspPosition(r.End!.Line, r.End.Character)),
-                new ConfigurationKeyMark(r.Key, SecretKey(r.Key)));
+                section ? new ConfigurationKeyMark(r.Key, false, Section: true, SettingsAssist.SectionOf(whole.Keys ?? [], r.Key)?.ToJsonString())
+                    : new ConfigurationKeyMark(r.Key, SecretKey(r.Key)));
         })];
     }
 }

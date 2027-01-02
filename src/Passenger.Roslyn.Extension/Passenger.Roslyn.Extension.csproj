@@ -7,8 +7,9 @@
     <!-- The server's: the extension runs in its process, on whichever runtime runs it. -->
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>Passenger.Roslyn.Extension</RootNamespace>
-    <!-- Roslyn marks its extension message handlers experimental. -->
-    <NoWarn>$(NoWarn);RSEXPERIMENTAL008</NoWarn>
+    <!-- Roslyn marks its extension message handlers experimental, and what a generator gives its host alone (004: Razor's reading
+         of each file, RazorFindings). -->
+    <NoWarn>$(NoWarn);RSEXPERIMENTAL008;RSEXPERIMENTAL004</NoWarn>
     <!-- PathNames asks Windows for a file's own name into a buffer it fixes. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
@@ -33,11 +34,14 @@
     <Compile Include="../Passenger.Core/UnixFileMetadata.cs" Link="UnixFileMetadata.cs" />
     <Compile Include="../Passenger.Core/PassengerLog.cs" Link="PassengerLog.cs" />
     <Compile Include="../Passenger.Core/Plural.cs" Link="Plural.cs" />
+    <!-- Word to Passenger that nothing here waits for (a restore's end). -->
+    <Compile Include="../Passenger.Core/UnawaitedWork.cs" Link="UnawaitedWork.cs" />
     <Compile Include="../Passenger.Core/Numbers.cs" Link="Numbers.cs" />
     <!-- A file nested past what a parser is given, left out of its project, read as the rest of Passenger reads it. -->
     <Compile Include="../Passenger.Core/DeepText.cs" Link="DeepText.cs" />
     <Compile Include="../Passenger.Core/Brackets.Code.cs" Link="Brackets.Code.cs" />
     <Compile Include="../Passenger.Core/CSharpNames.cs" Link="CSharpNames.cs" />
+    <Compile Include="../Passenger.Core/FileNames.cs" Link="FileNames.cs" />
     <!-- A type's name as a person reads it, written as the rest of Passenger writes it. -->
     <Compile Include="../Passenger.Core/TypeNames.cs" Link="TypeNames.cs" />
     <Compile Include="../Passenger.Core/PrimitiveTypes.cs" Link="PrimitiveTypes.cs" />
@@ -59,6 +63,14 @@
     <Compile Include="../Passenger.Core/Sorted.cs" Link="Sorted.cs" />
     <Compile Include="../Passenger.Text/XmlEntities.cs" Link="XmlEntities.cs" />
     <Compile Include="../Passenger.Lsp/EmbeddedText.cs" Link="EmbeddedText.cs" />
+    <!-- How a Windows Forms app's build changes its calls so that they work off Windows, which an edit's go through too. -->
+    <Compile Include="../../tools/Passenger.WindowsForms.Build/ChangedAssemblies.cs" Link="OffWindows/ChangedAssemblies.cs" />
+    <Compile Include="../../tools/Passenger.WindowsForms.Build/ChangedAssembly.cs" Link="OffWindows/ChangedAssembly.cs" />
+    <Compile Include="../../tools/Passenger.WindowsForms.Build/Helpers.cs" Link="OffWindows/Helpers.cs" />
+    <Compile Include="../../tools/Passenger.WindowsForms.Build/Members.cs" Link="OffWindows/Members.cs" />
+    <Compile Include="../../tools/Passenger.WindowsForms.Build/Swaps.cs" Link="OffWindows/Swaps.cs" />
+    <Compile Include="../../tools/Passenger.WindowsForms.Build/Instructions.cs" Link="OffWindows/Instructions.cs" />
+    <Compile Include="../../tools/Passenger.WindowsForms.Build/EditException.cs" Link="OffWindows/EditException.cs" />
     <!-- Unity's messages, one list for the suppressor Passenger gives a Unity project and the completion that writes them. -->
     <Compile Include="../Passenger.Unity.Analyzers/UnityScriptMessages.cs" Link="UnityScriptMessages.cs" />
   </ItemGroup>
@@ -70,17 +82,16 @@
   </PropertyGroup>
   <Import Project="../Passenger.Lsp/RoslynServer.targets" />
 
-  <Target Name="ReferenceRoslynServer" BeforeTargets="ResolveAssemblyReferences" DependsOnTargets="FindRoslynServer">
-    <ItemGroup>
-      <RoslynServerAssembly Include="Microsoft.CodeAnalysis;Microsoft.CodeAnalysis.CSharp;Microsoft.CodeAnalysis.Workspaces;Microsoft.CodeAnalysis.CSharp.Workspaces;Microsoft.CodeAnalysis.ExternalAccess.Extensions" />
-      <!-- Edit and Continue (HotReload.cs): the server's own EnC service, kept internal, made public to compile against below. -->
-      <RoslynServerAssembly Include="Microsoft.CodeAnalysis.Features" />
-      <RoslynServerAssembly Include="Humanizer" />
-      <!-- The project system the loader joins: the server's own, kept internal, made public to compile against below. -->
-      <RoslynServerAssembly Include="Microsoft.CodeAnalysis.LanguageServer;Microsoft.CodeAnalysis.LanguageServer.Protocol;Microsoft.CodeAnalysis.Workspaces.MSBuild;Microsoft.CodeAnalysis.Workspaces.MSBuild.Contracts;Microsoft.Extensions.Logging.Abstractions;System.Composition.AttributedModel" />
-      <Reference Include="@(RoslynServerAssembly->'$(RoslynServerFolder)%(Identity).dll')" Private="false" />
-    </ItemGroup>
-  </Target>
+  <ItemGroup>
+    <RoslynServerAssembly Include="Microsoft.CodeAnalysis;Microsoft.CodeAnalysis.CSharp;Microsoft.CodeAnalysis.Workspaces;Microsoft.CodeAnalysis.CSharp.Workspaces;Microsoft.CodeAnalysis.ExternalAccess.Extensions" />
+    <!-- Edit and Continue (HotReload.cs): the server's own EnC service, kept internal, made public to compile against below. -->
+    <RoslynServerAssembly Include="Microsoft.CodeAnalysis.Features" />
+    <RoslynServerAssembly Include="Humanizer" />
+    <!-- Razor's own parser (RazorOutlines.cs), which the server carries for its Razor. -->
+    <RoslynServerAssembly Include="Microsoft.CodeAnalysis.Razor.Compiler;Microsoft.AspNetCore.Razor.Utilities.Shared" />
+    <!-- The project system the loader joins: the server's own, kept internal, made public to compile against below. -->
+    <RoslynServerAssembly Include="Microsoft.CodeAnalysis.LanguageServer;Microsoft.CodeAnalysis.LanguageServer.Protocol;Microsoft.CodeAnalysis.Workspaces.MSBuild;Microsoft.CodeAnalysis.Workspaces.MSBuild.Contracts;Microsoft.Extensions.Logging.Abstractions;System.Composition.AttributedModel" />
+  </ItemGroup>
 
   <!-- The server's project loader, its LSP services and handlers, and the build host's contracts are internal to it. -->
   <ItemGroup>
@@ -94,6 +105,8 @@
          compiler's other internals share names with the server's. -->
     <Publicize Include="Microsoft.CodeAnalysis" IncludeCompilerGeneratedMembers="false"
                MemberPattern="^Microsoft\.CodeAnalysis\.(Diagnostics\.(SeverityFilter|AnalyzerDriver|AnalyzerDriver\+CompilationData|AnalyzerManager|AnalysisScope|AsyncQueue`1|CompilationEvent|CachingSemanticModelProvider|Telemetry\.AnalyzerActionCounts)(\..*)?|SemanticModelProvider|Compilation\.(CreateAnalyzerDriver|WithEventQueue|WithSemanticModelProvider))$" />
+    <!-- The nodes of Razor's syntax tree and what its generator read of each file, and nothing else of its compiler's, whose own copies of .NET's types would stand beside .NET's. -->
+    <Publicize Include="Microsoft.CodeAnalysis.Razor.Compiler" IncludeCompilerGeneratedMembers="false" MemberPattern="^Microsoft\.(AspNetCore\.(Razor\.Language|Mvc\.Razor\.Extensions)\.|NET\.Sdk\.Razor\.SourceGenerators\.RazorGeneratorResult)" />
   </ItemGroup>
 
   <Import Project="../Publicize.targets" />

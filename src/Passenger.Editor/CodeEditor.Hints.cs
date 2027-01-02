@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Avalonia;
+using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Avalonia.Media.TextFormatting;
@@ -171,8 +172,12 @@ public sealed partial class CodeEditor
             return SwatchChipWidth + pad;
         }
         label = labels.TryGet((hint.Label, -6), out TextLine? known) ? known : labels.Add((hint.Label, -6), Format(hint.Label, [], hintRun ??= HintRun()));
-        return label.WidthIncludingTrailingWhitespace + pad + (hint.PadLeft ? pad : 0) + (hint.PadRight ? pad : 0);
+        double inner = hint.Icon is null ? label.WidthIncludingTrailingWhitespace : IconSide;
+        return inner + pad + (hint.PadLeft ? pad : 0) + (hint.PadRight ? pad : 0);
     }
+
+    /// <summary>How wide and high a hint's icon is drawn: the chip's height less a little room above and below.</summary>
+    private double IconSide => Math.Max(1, metrics.LineHeight - (2 * ChipInset) - 2);
 
     /// <summary>A swatch's label, which says nothing: its colour is drawn from the hint's own.</summary>
     private TextLine? swatchLabel;
@@ -411,6 +416,15 @@ public sealed partial class CodeEditor
             nextLeaning = [offset];
         }
     }
+
+    /// <summary>A hint's <see cref="InlayHint.ClickAction"/> gesture pressed on it, which the host runs in place of the
+    /// action at the text.</summary>
+    public event EventHandler<InlayHint>? HintClicked;
+
+    /// <summary>The hint under a point whose click the gesture of <paramref name="action"/> is, if any.</summary>
+    private InlayHint? ClickedHint(Point point, string? action) =>
+        action is not null && HintClicked is not null && point.X >= GutterWidth && decorations.InlayHints.Count > 0
+        && HintUnder(point) is { ClickAction: { } taken } hint && taken == action ? hint : null;
 
     /// <summary>The hint drawn under a point, if any: what a hover card over it describes.</summary>
     private InlayHint? HintUnder(Point point) => GapUnder(point)?.Hint;
@@ -691,6 +705,13 @@ public sealed partial class CodeEditor
         }
         double pad = metrics.CharWidth / 2;
         double start = x + (gap.PadLeft ? pad : 0);
+        if (gap.Hint.Icon is { } icon)
+        {
+            double side = IconSide;
+            DrawChip(context, start, side + pad, y);
+            icon.Draw(context, new Rect(start + pad / 2, y + (metrics.LineHeight - side) / 2, side, side), palette.InlayHint, LayoutHelper.GetLayoutScale(this));
+            return;
+        }
         DrawChip(context, start, gap.Label.WidthIncludingTrailingWhitespace + pad, y);
         gap.Label.Draw(context, new Point(start + pad / 2, y + (metrics.LineHeight - gap.Label.Height) / 2));
     }

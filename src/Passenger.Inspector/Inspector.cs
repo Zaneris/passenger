@@ -4,8 +4,10 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Passenger.Core;
 
 namespace Passenger.Inspector;
 
@@ -78,6 +80,14 @@ internal sealed class Inspector : Inspecting<Visual>
 
     protected override ElementDetails DetailsOf(Visual element) => new Details(this).Of(element);
 
+    protected override string? TextOf(Visual element) => Shown.TextOf(element);
+
+    protected override bool HidesText(Visual element) => element is TextBox { PasswordChar: not '\0' };
+
+    protected override bool Captioned(Visual element) => element is Button or SplitButton or ListBoxItem or TabItem or MenuItem or TreeViewItem or Label or ToolTip;
+
+    protected override IEnumerable<Visual> Held(Visual element) => element.GetVisualChildren().Where(child => !LeftOut(child));
+
     protected override void Pick(bool on) => picker.Choose(on);
 
     protected override void Outline(Visual? element) => picker.Outline(element);
@@ -110,17 +120,38 @@ internal sealed class Inspector : Inspecting<Visual>
         return answer;
     }
 
+    /// <summary>The theme the previewed app asks for itself, as it stood before the first theme set here.</summary>
+    private (Application App, ThemeVariant? Asked)? own;
+
+    /// <summary>Avalonia's designer tells its app no system's theme, so that one is given as if the app had asked for it.</summary>
+    protected override void Dress(bool? dark, bool systemDark, string? language)
+    {
+        Passenger.Core.PreviewLanguage.Speak(language);
+        Application app = Application.Current ?? throw new Refusal("The app has not started");
+        if (own?.App != app)
+        {
+            own = (app, app.RequestedThemeVariant);
+        }
+        ThemeVariant? asked = own.Value.Asked;
+        app.RequestedThemeVariant = dark is null && asked is not null && asked != ThemeVariant.Default ? asked
+            : dark ?? systemDark ? ThemeVariant.Dark : ThemeVariant.Light;
+    }
+
     protected override XamlValues MadeAt(XamlRead read) => BindingReader.Made(this, read);
 
     /// <summary>Each shown element Avalonia recorded a place of in this XAML file (<see cref="XamlPlaces.FileOf"/>), with its box
     /// in its window (transforms aside): in a designer's design view, else in the newest window of the app's that shows any.</summary>
-    protected override List<PlacedBox> PlacedIn(string file)
+    protected override (List<PlacedBox> Placed, Picture? Drawn) PlacedIn(string file, double? looks)
     {
         // A designer's last load is what its frame shows, whatever earlier ones it keeps.
         IEnumerable<TopLevel> tops = DesignLoads.Last is Visual designed && (designed as TopLevel ?? TopLevel.GetTopLevel(designed)) is { } shown
             ? [shown] : TopLevels().Reverse();
         foreach (TopLevel top in tops)
         {
+            if (looks is not null)
+            {
+                top.UpdateLayout();
+            }
             List<(Visual Visual, SourcePlace Place)> recorded = [];
             foreach (Visual visual in Below(top).Prepend(top))
             {
@@ -131,20 +162,59 @@ internal sealed class Inspector : Inspecting<Visual>
             }
             string? inFile = XamlPlaces.FileOf(recorded.Select(r => r.Place.File), file);
             List<PlacedBox> placed = [];
+            HashSet<Visual> ours = [.. recorded.Where(r => r.Place.File == inFile).Select(r => r.Visual)];
             foreach ((Visual visual, SourcePlace place) in recorded.Where(r => r.Place.File == inFile))
             {
                 if (visual.TranslatePoint(default, top) is { } at)
                 {
-                    placed.Add(new PlacedBox(place.Line, place.Column, new Box(at.X, at.Y, visual.Bounds.Width, visual.Bounds.Height)));
+                    placed.Add(new PlacedBox(place.Line, place.Column, new Box(at.X, at.Y, visual.Bounds.Width, visual.Bounds.Height))
+                    {
+                        Look = looks is null ? null : Looks.Of(visual, top, ours.Contains),
+                    });
                 }
             }
             if (placed.Count > 0)
             {
-                return placed;
+                return (placed, looks is { } scale && top.ClientSize is { Width: >= 1, Height: >= 1 } ? Pictures.Take(top, new Request(0, Wire.Capture) { Scale = scale }) : null);
             }
         }
         InspectorTrace.Step($"no element shown was made from {Path.GetFileName(file)}, among {TopLevels().Count} top levels");
-        return [];
+        return ([], null);
+    }
+
+    protected override PreviewShown Show(string file, IReadOnlyList<PreviewChoice> choices, PreviewPoint? pressed)
+    {
+        if (DesignLoads.Last is not Visual designed || (designed as TopLevel ?? TopLevel.GetTopLevel(designed)) is not { } top)
+        {
+            return new PreviewShown([], []);
+        }
+        // The designer's loads are recorded as made from the one file it previews.
+        IReadOnlyList<PreviewSwitch> Read() => Switches.In(BindingReader.Everything([top]), made => Details.Place(made) is { } place
+            && string.Equals(Path.GetFileName(place.File), Path.GetFileName(file), StringComparison.OrdinalIgnoreCase) ? new PreviewPlace(place.Line, place.Column, place.Column) : null);
+        return PreviewSwitches.Put(choices, Read, () => Refit(top, designed), pressed, at => Switches.At(top, new Point(at.X, at.Y), Read()),
+            error => InspectorTrace.Step($"a part of the page was not shown: {error}"));
+    }
+
+    /// <summary>A designed page laid out again as a part of it shows: in the way its design leaves it to its content, its window
+    /// takes the size it now asks for, as the designer lets go of that once it first sized the window.</summary>
+    private static void Refit(TopLevel top, Visual designed)
+    {
+        if (top is Window window && window.Content == designed)
+        {
+            SizeToContent free = SizeToContent.Manual;
+            if (!designed.IsSet(Design.WidthProperty))
+            {
+                free |= SizeToContent.Width;
+                window.Width = double.NaN;
+            }
+            if (!designed.IsSet(Design.HeightProperty))
+            {
+                free |= SizeToContent.Height;
+                window.Height = double.NaN;
+            }
+            window.SizeToContent = free;
+        }
+        top.UpdateLayout();
     }
 
     /// <summary>The overlays asked for set on every window, those opened later too, and the windows as they are now.</summary>
@@ -221,7 +291,7 @@ internal sealed class Inspector : Inspecting<Visual>
     {
         Rect client = new(top.ClientSize);
         return ElementTrees.Made<Visual, Clipped>(top, new Clipped(client, null, client),
-            visual => [.. visual.GetVisualChildren().Where(child => !LeftOut(child))],
+            visual => [.. Held(visual)],
             (visual, holder) =>
             {
                 Rect? box = look is { Layout: true } ? Shown.RectIn(visual, top) : null;
@@ -265,7 +335,7 @@ internal sealed class Inspector : Inspecting<Visual>
                 OutOfView = box is { Width: > 0, Height: > 0 } && (shown.Width <= 0 || shown.Height <= 0) ? true : null,
             };
         }
-        return look.Properties.Count == 0 ? node : node with { Values = Shown.Values(visual, look.Properties) };
+        return look.Properties.Count == 0 ? node : node with { Values = Guarded(visual, Shown.Values(visual, look.Properties)) };
     }
 
     /// <summary>What a visual holds, each before what it holds in turn, in Avalonia's order (<see cref="ElementTrees.Below"/>).</summary>

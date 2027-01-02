@@ -31,7 +31,7 @@ public class SmartStepIntoTests(ITestOutputHelper testOutputHelper)
         StoppedEvent stop = await host.WaitForStoppedEvent();
         int thread = stop.ThreadId!.Value;
 
-        IReadOnlyList<StepInTarget> targets = await Targets(host, thread);
+        IReadOnlyList<StepInTarget> targets = await host.StepInTargetsAsync(thread);
         Assert.Equal(["Inner()", "Outer(int)"], targets.Select(t => t.Label));
         string text = File.ReadAllLines(Debuggees.Source(Stepping, "Program.cs"))[line - 1];
         Assert.Equal((line, text.IndexOf("Inner", StringComparison.Ordinal) + 1, line, text.IndexOf("Inner", StringComparison.Ordinal) + 6),
@@ -52,7 +52,7 @@ public class SmartStepIntoTests(ITestOutputHelper testOutputHelper)
         StoppedEvent stop = await host.WaitForStoppedEvent();
         int thread = stop.ThreadId!.Value;
 
-        IReadOnlyList<StepInTarget> targets = await Targets(host, thread);
+        IReadOnlyList<StepInTarget> targets = await host.StepInTargetsAsync(thread);
         Assert.Equal(["Add(int, int)", "Add(int, int)"], targets.Select(t => t.Label));
         Assert.True(targets[0].Column > targets[1].Column, "The inner call, which runs first, was not listed first");
         stop = await host.Step(thread, targets[1]);
@@ -71,7 +71,7 @@ public class SmartStepIntoTests(ITestOutputHelper testOutputHelper)
         int thread = stop.ThreadId!.Value;
 
         // Select is the framework's, so only the lambda's body is offered.
-        IReadOnlyList<StepInTarget> targets = await Targets(host, thread);
+        IReadOnlyList<StepInTarget> targets = await host.StepInTargetsAsync(thread);
         Assert.Equal(["Numbers()", "n => Twice(n)"], targets.Select(t => t.Label));
         stop = await host.Step(thread, targets[1]);
         Assert.Equal((StopReasons.Step, line), (stop.Reason, stop.ReadStopInfo().line));
@@ -86,7 +86,7 @@ public class SmartStepIntoTests(ITestOutputHelper testOutputHelper)
         StoppedEvent stop = await host.WaitForStoppedEvent();
         int thread = stop.ThreadId!.Value;
 
-        IReadOnlyList<StepInTarget> targets = await Targets(host, thread);
+        IReadOnlyList<StepInTarget> targets = await host.StepInTargetsAsync(thread);
         Assert.Equal(["Seed()", "ComputeAsync(int)"], targets.Select(t => t.Label));
         stop = await host.Step(thread, targets[1]);
         Assert.Equal((StopReasons.Step, Line("static async Task<int> ComputeAsync(int value)") + 1), (stop.Reason, stop.ReadStopInfo().line));
@@ -112,19 +112,20 @@ public class SmartStepIntoTests(ITestOutputHelper testOutputHelper)
         // The line's second round, its breakpoint hit again.
         stop = await host.ContinueAsync().WaitForStoppedEvent();
         Assert.Equal((StopReasons.Breakpoint, line), (stop.Reason, stop.ReadStopInfo().line));
-        IReadOnlyList<StepInTarget> targets = await Targets(host, thread);
+        IReadOnlyList<StepInTarget> targets = await host.StepInTargetsAsync(thread);
         Assert.Equal(["Counted(int)", "n => n * n"], targets.Select(t => t.Label));
         stop = await host.Step(thread, targets[0]);
         Assert.True((stop.Reason, stop.ReadStopInfo().line) == (StopReasons.Step, body),
             $"Smart Step Into of the iterator stopped for {stop.Reason} at line {stop.ReadStopInfo().line}, not at its first line {body}: the call chosen was stepped over");
     }
-
-    private static async Task<IReadOnlyList<StepInTarget>> Targets(DebugSession host, int thread) =>
-        (await host.RequestAsync<StepInTargetsResponse>(DapCommands.StepInTargets, new StepInTargetsArguments((await host.TopFrameAsync(thread)).Id))).Targets;
 }
 
 internal static class SmartStepIntoRequests
 {
+    /// <summary>The calls of the line a thread stands on that it can step into, in the order they run.</summary>
+    public static async Task<IReadOnlyList<StepInTarget>> StepInTargetsAsync(this DebugSession host, int thread) =>
+        (await host.RequestAsync<StepInTargetsResponse>(DapCommands.StepInTargets, new StepInTargetsArguments((await host.TopFrameAsync(thread)).Id))).Targets;
+
     /// <summary>Smart Step Into's step: straight into a target, and the stop it comes to.</summary>
     public static async Task<StoppedEvent> Step(this DebugSession host, int thread, StepInTarget target)
     {

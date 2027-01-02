@@ -2,6 +2,8 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Passenger.Core;
 using Passenger.Editor;
@@ -21,7 +23,8 @@ public abstract class DropDown : ComboBox
     /// <summary>Every drop-down, Passenger's own or not, keeps what its open list asks to be brought into view to that list:
     /// an item of the list (in the window's overlay) asks as it takes the keys while the list opens, and carried on to the
     /// list or page the box stands in, that request scrolled it toward the item, handing a row's box to another row and
-    /// closing it. The field of one that is typed in, which has the keys, is heard by the box's name.</summary>
+    /// closing it. One that is typed in keeps the keys in its field as its list opens: the arrows choose from the
+    /// list (<see cref="ChooseByKeys"/>), and the field is heard by the box's name.</summary>
     public static void Install()
     {
         RequestBringIntoViewEvent.AddClassHandler<ComboBox>((box, e) =>
@@ -31,6 +34,8 @@ public abstract class DropDown : ComboBox
                 e.Handled = true;
             }
         });
+        KeyDownEvent.AddClassHandler<ComboBox>(ChooseByKeys, RoutingStrategies.Tunnel);
+        IsDropDownOpenProperty.Changed.AddClassHandler<ComboBox>((box, _) => box.ClearValue(HeldProperty));
         TemplateAppliedEvent.AddClassHandler<ComboBox>((box, e) =>
         {
             if (e.NameScope.Find<TextBox>("PART_EditableTextBox") is { } typed)
@@ -38,6 +43,42 @@ public abstract class DropDown : ComboBox
                 AutomationProperties.SetLabeledBy(typed, box);
             }
         });
+    }
+
+    /// <summary>What an open drop-down that is typed in held before the arrows moved its choice: its choice and its words.</summary>
+    private static readonly AttachedProperty<(int Index, string? Text)?> HeldProperty = AvaloniaProperty.RegisterAttached<ComboBox, (int, string?)?>("Held", typeof(DropDown));
+
+    /// <summary>The keys in the field of an open drop-down that is typed in: Down and Up choose the one after or before the
+    /// choice it holds, the first with none, the field following; Enter closes the list on what the field holds; Escape
+    /// closes it on what it held before.</summary>
+    private static void ChooseByKeys(ComboBox box, KeyEventArgs e)
+    {
+        if (box is not { IsEditable: true, IsDropDownOpen: true } || e.KeyModifiers != KeyModifiers.None)
+        {
+            return;
+        }
+        switch (e.Key)
+        {
+            case Key.Down or Key.Up when box.ItemCount > 0:
+                if (box.GetValue(HeldProperty) is null)
+                {
+                    box.SetValue(HeldProperty, (box.SelectedIndex, box.Text));
+                }
+                box.SelectedIndex = box.SelectedIndex < 0 ? 0 : Math.Clamp(box.SelectedIndex + (e.Key == Key.Down ? 1 : -1), 0, box.ItemCount - 1);
+                box.ScrollIntoView(box.SelectedIndex);
+                break;
+            case Key.Enter:
+                box.IsDropDownOpen = false;
+                break;
+            case Key.Escape when box.GetValue(HeldProperty) is { } held:
+                box.SelectedIndex = held.Index;
+                box.Text = held.Text;
+                box.IsDropDownOpen = false;
+                break;
+            default:
+                return;
+        }
+        e.Handled = true;
     }
 
     /// <summary>Styled as the drop-down it is.</summary>

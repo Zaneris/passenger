@@ -64,13 +64,14 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
         documentationPage = new MarkdownPage(link => Follow(link, browse)) { SymbolLinks = () => OpenDeclaration is not null, WrapsAtEverySpace = true };
         Classes.Add(StyleClasses.Popup);
         Padding = PopupFrame.CardInset;
-        MaxWidth = PopupFrame.Medium;
+        MaxWidth = PopupFrame.ForCode(PopupFrame.Medium);
         Child = parts;
         Into = parts;
     }
 
-    /// <summary>The most the card is wide: a value's rows the widest of the popups, words and code a width they read at.</summary>
-    private double Widest => Values is null ? PopupFrame.Medium : PopupFrame.Wide;
+    /// <summary>The most the card is wide: a value's rows the widest of the popups, code a width it reads at in its size
+    /// (<see cref="PopupFrame.ForCode"/>), its words held to theirs (<see cref="AddWords"/>).</summary>
+    private double Widest => Values is null ? PopupFrame.ForCode(PopupFrame.Medium) : PopupFrame.Wide;
 
     public AutomationControlType Role => AutomationControlType.ToolTip;
 
@@ -78,7 +79,7 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
 
     public bool IsEmpty => parts.Children.Count == 0;
 
-    /// <summary>How many more lines its code shows, as last laid out, than it lays out (<see cref="ColouredCode.LinesBroken"/>).</summary>
+    /// <summary>How often its width, as last laid out, broke its code inside a part (<see cref="ColouredCode.LinesBroken"/>).</summary>
     public int CodeLinesBroken => parts.GetVisualDescendants().OfType<ColouredCode>().Where(code => code.IsEffectivelyVisible).Sum(code => code.LinesBroken);
 
     /// <summary>Plays a sound a preview offers; nothing without it.</summary>
@@ -153,6 +154,8 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
         Whole = false;
         hoverContent = null;
         fixes = null;
+        shortened.Clear();
+        fullNames = null;
         problems = 0;
         Coming = 0;
         stepped = null;
@@ -165,7 +168,7 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
         pictures.Clear();
         Values = null;
         fitted = 0;
-        MaxWidth = PopupFrame.Medium;
+        MaxWidth = PopupFrame.ForCode(PopupFrame.Medium);
         lowered?.MaxHeight = double.PositiveInfinity;
     }
 
@@ -432,6 +435,14 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
         return code;
     }
 
+    /// <summary>A part of words, as wide as words read well beside code of any size.</summary>
+    private void AddWords(Control words)
+    {
+        words.MaxWidth = PopupFrame.CardWords;
+        words.HorizontalAlignment = HorizontalAlignment.Left;
+        Into.Children.Add(words);
+    }
+
     /// <summary>Words at the caption's step, muted, or in a problem's colour where they say one (an error's, a warning's).</summary>
     public void AddText(string text, MarkerKind? problem = null) => AddText(Words.Verbatim(text), problem);
 
@@ -439,7 +450,7 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
     public void AddText(Words text, MarkerKind? problem = null)
     {
         problems += problem is null ? 0 : 1;
-        Into.Children.Add(new SelectableWords
+        AddWords(new SelectableWords
         {
             [ShownWords.TextProperty] = text,
             TextWrapping = TextWrapping.Wrap,
@@ -447,11 +458,69 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
         });
     }
 
+    /// <summary>What a mark on the code says, in its kind's colour. One shown short (<see cref="Marker.IsShort"/>) is copied whole, and a
+    /// link under the card's last problem writes each whole in place.</summary>
+    public void AddProblem(Marker marker)
+    {
+        AddText(marker.Told, marker.Kind);
+        if (!marker.IsShort || Into.Children[^1] is not SelectableWords words)
+        {
+            return;
+        }
+        words.AddHandler(SelectableTextBlock.CopyingToClipboardEvent, (_, copying) =>
+        {
+            if (words.SelectedText == words.Text)
+            {
+                copying.Handled = true;
+                IdeErrors.Observe(ClipboardText.CopyAsync(words, marker.Message));
+            }
+        });
+        shortened.Add((words, marker.Message));
+        if (fullNames is { } link)
+        {
+            Into.Children.Remove(link);
+        }
+        else
+        {
+            fullNames = PopupFrame.Action(AssistWords.ShowFullNames, ShowFullNames);
+            problems++;
+        }
+        Into.Children.Add(fullNames);
+    }
+
+    /// <summary>The problems shown short, each with what its checker wrote, and the link that writes them so.</summary>
+    private readonly List<(SelectableWords Words, string Whole)> shortened = [];
+    private Button? fullNames;
+
+    /// <summary>Places the card again where it was placed, once it grew by itself.</summary>
+    public Action? Grown { get; set; }
+
+    private void ShowFullNames()
+    {
+        bool held = fullNames?.IsKeyboardFocusWithin == true;
+        if (fullNames is { Parent: Panel panel } link)
+        {
+            panel.Children.Remove(link);
+            problems--;
+        }
+        fullNames = null;
+        foreach ((SelectableWords words, string whole) in shortened)
+        {
+            ShownWords.Set(words, TextBlock.TextProperty, Words.Verbatim(whole));
+        }
+        shortened.Clear();
+        if (held)
+        {
+            TakeKeys();
+        }
+        Grown?.Invoke();
+    }
+
     void IHoverCard.AddText(Words text) => AddText(text);
 
     void IHoverCard.AddCode(Words code, Languages.Language? language) => AddCode(code.Shown, language);
 
-    public void AddChart(Control chart) => Into.Children.Add(chart);
+    public void AddChart(Control chart) => AddWords(chart);
 
     /// <summary>A file's preview: a picture drawn small (decoded off the window's thread), a sound with a button that plays
     /// it, a scene's top nodes in the code's font, each over its words.</summary>
@@ -594,15 +663,29 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
         AddDocumentation(HoverWords.Markdown(hover, heading => heading.Shown), HoverMarkdown.IsPlain(hover.Contents), csharp, hover.Code);
         foreach ((Words heading, IReadOnlyList<string> said) in HoverWords.PartsOf(hover))
         {
-            SelectableWords headed = new() { TextWrapping = TextWrapping.Wrap, Classes = { StyleClasses.Caption, StyleClasses.Strong, StyleClasses.Muted } };
-            ShownWords.Set(headed, TextBlock.TextProperty, heading);
-            Into.Children.Add(headed);
+            AddHeading(heading);
             foreach (string markdown in said)
             {
                 AddMarkdown(markdown, rich: true);
             }
         }
         Into = previous;
+    }
+
+    /// <summary>The interceptor a source generator writes in a call's place, under its heading: its name as code, each part
+    /// leading to its declaration.</summary>
+    public void AddInterceptor(Roslyn.Extension.Interceptor interceptor)
+    {
+        AddHeading(AssistWords.InterceptedBy);
+        AddServed(string.Concat(interceptor.Parts.Select(p => p.Text)), interceptor.Parts, Languages.Language.CSharp);
+    }
+
+    /// <summary>A heading over a part of the card, as Quick Documentation heads each part of a symbol's documentation.</summary>
+    private void AddHeading(Words heading)
+    {
+        SelectableWords headed = new() { TextWrapping = TextWrapping.Wrap, Classes = { StyleClasses.Caption, StyleClasses.Strong, StyleClasses.Muted } };
+        ShownWords.Set(headed, TextBlock.TextProperty, heading);
+        AddWords(headed);
     }
 
     /// <summary>What a language server documents, a hover's, a completion item's, a signature's or an inlay hint's alike,
@@ -674,7 +757,7 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
                 if (words.Shown.Length > 0)
                 {
                     words.Classes.Add(StyleClasses.Muted);
-                    Into.Children.Add(words);
+                    AddWords(words);
                 }
             }
             else
@@ -915,6 +998,9 @@ internal sealed class CompletionPopup : Border, IHeardPopup, IGivesWayInHeight
     /// <summary>The row chosen, shown or scrolled away; -1 with none.</summary>
     private int chosen = -1;
 
+    /// <summary>Whether the person has moved the choice or scrolled the list since the name shown was typed.</summary>
+    private bool moved;
+
     /// <summary>Whether the list is handing its places their rows, its selection then its own rather than the person's.</summary>
     private bool placing;
 
@@ -931,7 +1017,7 @@ internal sealed class CompletionPopup : Border, IHeardPopup, IGivesWayInHeight
     {
         Classes.Add(StyleClasses.Popup);
         MinWidth = PopupFrame.Narrow;
-        MaxWidth = PopupFrame.Wide;
+        MaxWidth = PopupFrame.ForCode(PopupFrame.Wide);
         Padding = ListRow.PopupList;
         // Its places stand in a plain panel, which lets go of none it hides; its own scrolling never moves them.
         List = new ListBox
@@ -951,6 +1037,7 @@ internal sealed class CompletionPopup : Border, IHeardPopup, IGivesWayInHeight
             if (!placing && List.SelectedIndex >= 0)
             {
                 // The person's click on a row.
+                moved = true;
                 chosen = top + List.SelectedIndex;
                 FollowSelected();
             }
@@ -969,6 +1056,7 @@ internal sealed class CompletionPopup : Border, IHeardPopup, IGivesWayInHeight
         {
             if (!placing)
             {
+                moved = true;
                 ScrollTo((int)Math.Round(e.NewValue), fromBar: true);
             }
         };
@@ -990,14 +1078,14 @@ internal sealed class CompletionPopup : Border, IHeardPopup, IGivesWayInHeight
     public Words Called => AssistWords.Completion;
 
     /// <summary>Held to a room narrower than it would be, even than its least width, its names and details ending in an
-    /// ellipsis rather than past the editor's edge; as wide as its rows make it, from the popups' Narrow to their Wide
-    /// (<see cref="PopupFrame"/>), in a wider one: it hugs its rows rather than taking a width of the scale, measured once
+    /// ellipsis rather than past the editor's edge; as wide as its rows make it, from the popups' Narrow to their Wide, grown
+    /// as its names are (<see cref="PopupFrame.ForCode"/>), in a wider one: it hugs its rows rather than taking a width of the scale, measured once
     /// as a key changes them. Its least gives way in a room too narrow for it and a card beside it, so the list against
     /// either edge of the editor leaves its item's card room on the other side (<see cref="PopupPlacement.BesideRoom"/>).</summary>
     public void Within(double room)
     {
         MinWidth = Math.Clamp(room - PopupPlacement.BesideRoom, 0, PopupFrame.Narrow);
-        MaxWidth = Math.Min(PopupFrame.Wide, Math.Max(0, room));
+        MaxWidth = Math.Min(PopupFrame.ForCode(PopupFrame.Wide), Math.Max(0, room));
     }
 
     /// <summary>How many rows the list shows at once, as it is held.</summary>
@@ -1054,10 +1142,13 @@ internal sealed class CompletionPopup : Border, IHeardPopup, IGivesWayInHeight
     public IReadOnlyList<CompletionRow> Rows => rows;
 
     /// <summary>The list's rows, the first chosen, scrolled only as far as shows the one chosen. Rows of the name already
-    /// shown (<paramref name="sameName"/>: a list grown by items as they came, or answered again) keep the item chosen where
-    /// it is among them, and, where the person had scrolled away from it, the rows scrolled to, wherever they now stand.</summary>
+    /// shown (<paramref name="sameName"/>: a list grown by items as they came, or answered again) keep the item the person
+    /// moved to where it is among them, and, where they had scrolled away from it, the rows scrolled to, wherever they now
+    /// stand; until the person moves, the first row stays the one chosen, at the top.</summary>
     public void Show(IReadOnlyList<CompletionRow> rows, bool sameName = false)
     {
+        sameName &= moved;
+        moved = sameName;
         Lsp.CompletionItem? stays = sameName ? Selected?.Item : null;
         Lsp.CompletionItem? first = sameName && chosen >= 0 && (chosen < top || chosen >= top + shown) && top < this.rows.Count ? this.rows[top].Item : null;
         this.rows = rows;
@@ -1120,6 +1211,7 @@ internal sealed class CompletionPopup : Border, IHeardPopup, IGivesWayInHeight
         {
             return;
         }
+        moved = true;
         chosen = Math.Clamp(chosen + step, 0, rows.Count - 1);
         Place();
     }
@@ -1188,6 +1280,7 @@ internal sealed class CompletionPopup : Border, IHeardPopup, IGivesWayInHeight
         turned -= step;
         if (step != 0)
         {
+            moved = true;
             ScrollTo(top + step, fromBar: false);
         }
     }
@@ -1258,21 +1351,31 @@ internal sealed class CompletionRowView : Decorator
 }
 
 /// <summary>A titled list to choose from (fixes, definitions, usages, surround templates): Up and Down, Enter or a double
-/// click to choose, a choice's digit to choose it at once. Choices found after it opened join at its end
-/// (<see cref="Add"/>).</summary>
+/// click to choose, a choice's digit to choose it at once; letters typed narrow it to the choices whose words hold them,
+/// said beside its title (<see cref="LettersTyped"/>). Choices found after it opened join at its end (<see cref="Add"/>).</summary>
 public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
 {
     private readonly ListBox list;
 
+    /// <summary>Every choice, in its order, and those shown: all of them, or those that hold the letters typed.</summary>
+    private readonly List<Choice> all;
     private readonly Avalonia.Collections.AvaloniaList<Choice> choices;
+
+    private readonly LettersTyped letters;
+
+    /// <summary>What is typed and how many choices hold it, beside the title while anything is.</summary>
+    private readonly TextBlock found = ListRow.BesideText();
 
     /// <summary>What the list says under its rows is still to come (<see cref="Coming"/>).</summary>
     private readonly TextBlock comes = MutedText.CaptionWrapped(Words.Verbatim(string.Empty));
 
     private Words? coming;
 
-    /// <summary>What is offered, by its words in the language in force.</summary>
+    /// <summary>What is offered, or left of it by the letters typed, by its words in the language in force.</summary>
     public IReadOnlyList<string> Titles => [.. choices.Select(c => c.Text.Shown)];
+
+    /// <summary>Whether it has no choice at all, whatever the letters typed leave.</summary>
+    public bool IsEmpty => all.Count == 0;
 
     /// <summary>What each choice says beside its words.</summary>
     public IReadOnlyList<string> Details => [.. choices.Select(c => c.Detail.Shown)];
@@ -1284,11 +1387,12 @@ public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
     public Words Title { get; }
 
     /// <summary>The choices that stay at the list's end as more join it (<see cref="Add"/>): what joins stands before them.</summary>
-    public IReadOnlyCollection<Choice> Last { get; init; } = [];
+    public IReadOnlyCollection<Choice> Last { get; set; } = [];
 
     public ChoicePopup(Words title, IReadOnlyList<Choice> choices)
     {
         Title = title;
+        all = [.. choices];
         this.choices = [.. choices];
         bool numbered = choices.Any(c => c.Mnemonic is not null);
         Padding = ListRow.PopupList;
@@ -1307,7 +1411,11 @@ public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
             Spacing = Gaps.Tight,
             Children =
             {
-                new TextBlock { [ShownWords.TextProperty] = title, Classes = { StyleClasses.PaneTitle }, Margin = new Thickness(Gaps.Wide, Gaps.Hair) },
+                new ShrinkingRow
+                {
+                    Margin = new Thickness(Gaps.Wide, Gaps.Hair),
+                    Children = { new TextBlock { [ShownWords.TextProperty] = title, Classes = { StyleClasses.PaneTitle } }, found },
+                },
                 list,
                 comes,
             },
@@ -1316,6 +1424,8 @@ public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
         comes.IsVisible = false;
         ListKeys.Act(list, new ListActs { Open = Choose, Keys = TakeDigit });
         list.SelectionChanged += (_, _) => Moved?.Invoke(this, list.SelectedItem as Choice);
+        letters = new LettersTyped(this, Narrow);
+        found.IsVisible = false;
         Dispatcher.UIThread.Post(() => ListKeys.Hold(list, chooseFirst: true), DispatcherPriority.Loaded);
     }
 
@@ -1356,29 +1466,97 @@ public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
     /// stands, the rest scrolled to; the choice selected stays the one selected, but a last one the list opened on alone.</summary>
     public void Add(IReadOnlyList<Choice> more, double high)
     {
+        KeepWidth();
         if (Bounds.Width > 0)
         {
-            Width = Bounds.Width;
             list.MaxHeight = Math.Min(list.MaxHeight, Math.Max(list.Bounds.Height, high - (Bounds.Height - list.Bounds.Height)));
         }
-        int at = choices.Count;
-        while (at > 0 && Last.Contains(choices[at - 1]))
-        {
-            at--;
-        }
+        all.InsertRange(EndOf(all), more);
+        Choice[] shown = [.. more.Where(Holds)];
+        int at = EndOf(choices);
         bool onLast = at == 0 && list.SelectedIndex == 0;
-        choices.InsertRange(at, more);
-        if (onLast && more.Count > 0)
+        if (list.IsFocused)
+        {
+            // None held the letters typed until now.
+            ListKeys.Change(list, () => choices.InsertRange(at, shown));
+        }
+        else
+        {
+            choices.InsertRange(at, shown);
+        }
+        if (onLast && shown.Length > 0)
         {
             list.SelectedIndex = 0;
         }
+        Found();
+
+        int EndOf(IReadOnlyList<Choice> listed)
+        {
+            int end = listed.Count;
+            while (end > 0 && Last.Contains(listed[end - 1]))
+            {
+                end--;
+            }
+            return end;
+        }
     }
+
+    /// <summary>As wide as it stands from now on, whatever its rows come to be.</summary>
+    private void KeepWidth()
+    {
+        if (Bounds.Width > 0)
+        {
+            Width = Bounds.Width;
+        }
+    }
+
+    /// <summary>Whether a choice's words or its detail hold the letters typed, in the language shown or in English.</summary>
+    private bool Holds(Choice choice) => TypedWords.Of(letters.Typed).Fit(choice.Text.Shown, choice.Detail.Shown, choice.Text.English);
+
+    /// <summary>The list narrowed to the choices that hold the letters typed, the first of them selected with the keys, the list
+    /// itself holding the keys while there are none.</summary>
+    private void Narrow(string typed)
+    {
+        Narrowing?.Invoke(this, EventArgs.Empty);
+        KeepWidth();
+        ListKeys.Change(list, () =>
+        {
+            choices.Clear();
+            choices.AddRange(all.Where(Holds));
+        });
+        Found();
+        Narrowed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>What was typed and how many choices hold it, said beside the title.</summary>
+    private void Found()
+    {
+        found.IsVisible = letters.Typed.Length > 0;
+        ShownWords.Set(found, TextBlock.TextProperty, FoundSaid);
+    }
+
+    /// <summary>What the letters typed find; empty with none typed.</summary>
+    public Words FoundSaid => letters.Typed.Length == 0 ? Words.Verbatim(string.Empty) : DropDownSearch.Said(letters.Typed, choices.Count);
+
+    /// <summary>Takes back the letters typed, every choice shown again; false with none typed.</summary>
+    public bool Widen() => letters.Clear();
+
+    /// <summary>The list is about to be narrowed, or widened, by what is typed.</summary>
+    public event EventHandler? Narrowing;
+
+    /// <summary>The list was narrowed, or widened, by what is typed.</summary>
+    public event EventHandler? Narrowed;
+
+    /// <summary>Its list as tall as it is now, or taller, from now on: for one standing over its line, whose foot stays at it.</summary>
+    public void KeepHeight() => list.MinHeight = Math.Max(list.MinHeight, list.Bounds.Height);
 
     /// <summary>Takes out the choices that stand for what is <paramref name="gone"/>, the choice selected kept where it stays.</summary>
     public void Remove(IReadOnlyCollection<object> gone)
     {
         Choice? chosen = list.SelectedItem as Choice;
+        all.RemoveAll(c => gone.Contains(c.Value));
         choices.RemoveAll([.. choices.Where(c => gone.Contains(c.Value))]);
+        Found();
         list.SelectedIndex = chosen is not null && choices.IndexOf(chosen) is >= 0 and int at ? at : choices.Count > 0 ? 0 : -1;
     }
 
@@ -1394,10 +1572,10 @@ public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
     /// <summary>The choice the list has selected now, as Up and Down move it.</summary>
     public event EventHandler<Choice?>? Moved;
 
-    /// <summary>A choice's digit chooses it at once.</summary>
+    /// <summary>A choice's digit chooses it at once, until letters are typed, which it then goes on.</summary>
     private bool TakeDigit(KeyEventArgs e)
     {
-        if (Digit(e.Key) is not { } digit || list.ItemsSource is not IEnumerable<Choice> choices || choices.FirstOrDefault(c => c.Mnemonic == digit) is not { } marked)
+        if (letters.Typed.Length > 0 || Digit(e.Key) is not { } digit || list.ItemsSource is not IEnumerable<Choice> choices || choices.FirstOrDefault(c => c.Mnemonic == digit) is not { } marked)
         {
             return false;
         }
@@ -1454,6 +1632,7 @@ public sealed class RenameBox : Border, IHeardPopup, IGivesWayInHeight
     private readonly TextBox name;
     private readonly StackPanel body;
     private CheckBox? renameFiles;
+    private CheckBox? keepStored;
     private ListBox? suggestionList;
 
     public RenameBox(string current, Words? caption = null)
@@ -1522,6 +1701,22 @@ public sealed class RenameBox : Border, IHeardPopup, IGivesWayInHeight
 
     /// <summary>Also rename files to reflect this change, checked or cleared.</summary>
     public event EventHandler<bool>? RenamesFilesChanged;
+
+    /// <summary>Whether a Unity field's stored values are kept under its old name, once offered (<see cref="OfferKeepStored"/>).</summary>
+    public bool KeepsStored => keepStored?.IsChecked == true;
+
+    /// <summary>Keep the stored values under the old name, checked or cleared.</summary>
+    public event EventHandler<bool>? KeepsStoredChanged;
+
+    /// <summary>A Unity field's choice offered under the name, for a field the project's assets store: keep their values
+    /// under the old name (<c>[FormerlySerializedAs]</c>), or, cleared, write the assets anew under the new one.</summary>
+    public void OfferKeepStored(bool on)
+    {
+        keepStored = PopupFrame.Option(AssistWords.KeepStoredValues, on);
+        keepStored.IsCheckedChanged += (_, _) => KeepsStoredChanged?.Invoke(this, KeepsStored);
+        body.Children.Add(keepStored);
+        InvalidateMeasure();
+    }
 
     /// <summary>Names offered in place of the one renamed, best first: shown under the name, at most six at a time, those the
     /// name as typed matches as completion matches its names (<see cref="FuzzyMatch.Label"/>), best way first and the

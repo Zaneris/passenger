@@ -171,6 +171,7 @@ public sealed class FileColoursTests : FileColoursFolder
         Flow.StepApart<FileColoursTests>("a GDScript file a scene and a shader show their tokens as their kinds", t => t.A_GDScript_file_a_scene_and_a_shader_show_their_tokens_as_their_kinds());
         Flow.StepApart<FileColoursTests>("a Protocol Buffers schema shows its keywords strings comments types and numbers as their kinds", t => t.A_protocol_buffers_schema_shows_its_keywords_strings_comments_types_and_numbers_as_their_kinds());
         Flow.StepApart<FileColoursTests>("a GraphQL schema and operation show their tokens as their kinds and GraphQL Config's files and an HTTP request's GraphQL body are coloured as their languages", t => t.A_graphql_schema_and_operation_show_their_tokens_as_their_kinds_and_graphql_configs_files_and_an_http_requests_graphql_body_are_coloured_as_their_languages());
+        Flow.StepApart<FileColoursTests>("a Mermaid diagram in a standalone file and a Markdown fenced block shows its keywords arrows labels comments and directives as their kinds", t => t.A_mermaid_diagram_in_a_standalone_file_and_a_markdown_fenced_block_shows_its_keywords_arrows_labels_comments_and_directives_as_their_kinds());
         Flow.StepApart<FileColoursTests>("a C# string marked as another language takes its files' colours and one unmarked or joined stays a string", t => t.A_csharp_string_marked_as_another_language_takes_its_files_colours_and_one_unmarked_or_joined_stays_a_string());
         Flow.StepApart<FileColoursTests>("each kind is drawn in its own colour in the dark theme and the light", t => t.Each_kind_is_drawn_in_its_own_colour_in_the_dark_theme_and_the_light());
         Flow.StepApart<FileColoursTests>("a code colour scheme from the repository draws the code in its colours on the theme's ground under either theme", t => t.A_code_colour_scheme_from_the_repository_draws_the_code_in_its_colours_on_the_themes_ground_under_either_theme());
@@ -186,6 +187,7 @@ public sealed class FileColoursTests : FileColoursFolder
     public void Colours_follow_typing_and_a_line_too_long_or_slow_to_colour_never_holds_the_window()
     {
         Flow.StepApart<FileColoursTests>("typing keeps colours right after an XML comment and a Markdown code fence open and close", t => t.Typing_keeps_colours_right_after_an_XML_comment_and_a_Markdown_code_fence_open_and_close());
+        Flow.StepApart<FileColoursTests>("a Unity asset's quote left open colours the same drawn whole line by line or after typing and never past its property", t => t.A_unity_assets_quote_left_open_colours_the_same_drawn_whole_line_by_line_or_after_typing_and_never_past_its_property());
         Flow.StepApart<FileColoursTests>("a comment line the grammar runs out of time on leaves the next line's keyword a keyword", t => t.A_comment_line_the_grammar_runs_out_of_time_on_leaves_the_next_lines_keyword_a_keyword());
         Flow.StepApart<FileColoursTests>("a line too long to colour that opens a comment leaves the next line in the comment", t => t.A_line_too_long_to_colour_that_opens_a_comment_leaves_the_next_line_in_the_comment());
         Flow.StepApart<FileColoursTests>("a line too long to colour is read once a pass and not for a key that leaves its state as it was", t => t.A_line_too_long_to_colour_is_read_once_a_pass_and_not_for_a_key_that_leaves_its_state_as_it_was());
@@ -474,6 +476,33 @@ public sealed class FileColoursTests : FileColoursFolder
         }
     }
 
+    /// <summary>A Unity asset whose wrapped quoted value is left open by a key: the next property stays a key, drawn so after
+    /// the key as the text drawn whole, a line at a time, or freshly opened has it.</summary>
+    private void A_unity_assets_quote_left_open_colours_the_same_drawn_whole_line_by_line_or_after_typing_and_never_past_its_property()
+    {
+        const string asset = "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 &11400000\nMonoBehaviour:\n  m_Name: Notes\n"
+            + "  text: 'A long line Unity wraps\n    word: goes on here'\n  next: 1\n  enabled: true\n";
+        MainWindow window = Window();
+        CodeEditor editor = Open(window, "Notes.asset", asset);
+        editor.Focus();
+        editor.Selections = SelectionSet.Single(asset.IndexOf("here'", StringComparison.Ordinal) + "here'".Length);
+        Ui.Press(window, "BACK_SPACE");
+        Ui.Settle();
+        TextSnapshot text = editor.Document.Snapshot;
+        string Said(IEnumerable<SyntaxSpan> spans) => string.Join(", ", spans.Select(s => $"{s.Kind} {text.GetText(s.Start, s.Length)}"));
+        string whole = Said(editor.Highlighter!.GetSpans(text, 0, text.Length));
+        string lines = Said(Enumerable.Range(0, text.LineCount).SelectMany(l => editor.Highlighter.GetSpans(text, text.GetLine(l).Start, text.GetLine(l).Length)));
+        Assert.True(whole == lines, $"The asset's colours drawn a line at a time differ from those drawn whole:\n{lines}\n{whole}");
+        Assert.Equal(TokenKind.YamlKey, KindOf(editor, "next"));
+        Assert.Equal(TokenKind.String, KindOf(editor, "word: goes"));
+        Assert.Equal(TokenKind.Text, KindOf(editor, "true"));
+        int next = text.ToString().IndexOf("next", StringComparison.Ordinal);
+        Color key = Token(window.ActualThemeVariant, $"Passenger.Syntax.{TokenKind.YamlKey}");
+        Assert.True(Distance(Ink(window, editor, next, 4), key) < 90, $"After the quote was left open the next property's key is drawn {Ink(window, editor, next, 4)}, not as a key's {key}");
+        Assert.True(whole == Colours(Open(window, "Fresh.asset", text.ToString())), "The asset's colours after the key differ from those of the same text opened afresh");
+        window.Close();
+    }
+
     private void Typing_keeps_colours_right_after_an_XML_comment_and_a_Markdown_code_fence_open_and_close()
     {
         MainWindow window = Window();
@@ -691,6 +720,97 @@ public sealed class FileColoursTests : FileColoursFolder
         Assert.Equal(TokenKind.Field, KindOf(editor, "products"));
         Assert.Equal(TokenKind.Parameter, KindOf(editor, "first"));
         window.Close();
+    }
+
+    private void A_mermaid_diagram_in_a_standalone_file_and_a_markdown_fenced_block_shows_its_keywords_arrows_labels_comments_and_directives_as_their_kinds()
+    {
+        MainWindow window = Window();
+        try
+        {
+            void Expect(CodeEditor editor, params (string Token, TokenKind Kind)[] expected)
+            {
+                Assert.Null(((TextMateHighlighter)editor.Highlighter!).Failure);
+                foreach ((string token, TokenKind kind) in expected)
+                {
+                    Assert.Equal(kind, KindOf(editor, token));
+                }
+            }
+
+            const string Flowchart = """
+                %%{init: {'theme': 'dark'}}%%
+                %% Flow overview.
+                flowchart LR
+                  %% Request path.
+                  subgraph API [API Layer]
+                    A["Start"] -->|ok| B(Done)
+                  end
+
+                """;
+            CodeEditor editor = Open(window, "flow.mmd", Flowchart);
+            editor.Focus();
+            Assert.Same(Passenger.Languages.Language.Mermaid, window.EditorArea.Active!.Language);
+            Assert.Equal("Mermaid", window.LanguageShown);
+            Expect(editor, ("%%{", TokenKind.Preprocessor), ("init", TokenKind.Keyword), ("'dark'", TokenKind.String),
+                ("%% Flow overview.", TokenKind.Comment), ("flowchart", TokenKind.Keyword), ("LR", TokenKind.Method),
+                ("%% Request path.", TokenKind.Comment), ("subgraph", TokenKind.Keyword), ("\"Start\"", TokenKind.String),
+                ("-->|", TokenKind.Keyword), ("ok", TokenKind.String), ("end", TokenKind.Keyword));
+            editor.Selections = SelectionSet.Single(Flowchart.IndexOf("  subgraph", StringComparison.Ordinal));
+            Ui.Run(window, EditorActions.ToggleLineComment);
+            Assert.Contains("\n  %% subgraph API [API Layer]\n", editor.Document.Snapshot.ToString(), StringComparison.Ordinal);
+
+            editor = Open(window, "sequence.mermaid", "sequenceDiagram\n  participant Alice as A\n  Alice->>Bob: Hello\n  Bob-->>Alice: Hi\n");
+            Assert.Same(Passenger.Languages.Language.Mermaid, window.EditorArea.Active!.Language);
+            Expect(editor, ("sequenceDiagram", TokenKind.Keyword), ("participant", TokenKind.Keyword),
+                ("->>", TokenKind.Keyword), ("-->>", TokenKind.Keyword), ("Hello", TokenKind.String));
+
+            editor = Open(window, "classes.mermaid", "classDiagram\n  class Animal {\n    +int age\n    +eat() void\n  }\n  Animal <|-- Duck\n");
+            Assert.Same(Passenger.Languages.Language.Mermaid, window.EditorArea.Active!.Language);
+            Expect(editor, ("classDiagram", TokenKind.Keyword), ("Animal", TokenKind.Class), ("int", TokenKind.Keyword),
+                ("age", TokenKind.Field), ("eat", TokenKind.Method), ("void", TokenKind.Keyword), ("<|--", TokenKind.Keyword),
+                ("Duck", TokenKind.Class));
+
+            // Kinds the carried grammar has no rules of its own for, one after front matter.
+            editor = Open(window, "context.mmd", "---\ntitle: The shop\n---\nC4Context\n  Person(buyer, \"Buyer\")\n");
+            Expect(editor, ("title", TokenKind.YamlKey), ("C4Context", TokenKind.Keyword), ("Person", TokenKind.Keyword), ("\"Buyer\"", TokenKind.String));
+            editor = Open(window, "history.mmd", "timeline\n  title Releases\n  %% The first.\n  2025 : Preview\n");
+            Expect(editor, ("timeline", TokenKind.Keyword), ("title", TokenKind.Keyword), ("Releases", TokenKind.String),
+                ("%% The first.", TokenKind.Comment), ("2025", TokenKind.Number));
+            editor = Open(window, "blocks.mmd", "block-beta\n  columns 2\n  a[\"Front\"] --> b\n");
+            Expect(editor, ("block-beta", TokenKind.Keyword), ("columns", TokenKind.Keyword), ("\"Front\"", TokenKind.String), ("-->", TokenKind.Keyword));
+
+            const string MarkdownDoc = """
+                # Architecture
+
+                ```mermaid
+                %%{init: {'theme': 'dark'}}%%
+                %% Diagram comment.
+                flowchart LR
+                  A["Start"] -->|ok| B(Done)
+                ```
+
+                ```mmd
+                sequenceDiagram
+                  participant Alice as A
+                  Alice->>Bob: Hello
+                ```
+
+                # After
+
+                """;
+            editor = Open(window, "ARCHITECTURE.md", MarkdownDoc);
+            Expect(editor, ("%%{", TokenKind.Preprocessor), ("%% Diagram comment.", TokenKind.Comment),
+                ("flowchart", TokenKind.Keyword), ("LR", TokenKind.Method), ("\"Start\"", TokenKind.String),
+                ("sequenceDiagram", TokenKind.Keyword), ("participant", TokenKind.Keyword),
+                ("->>", TokenKind.Keyword), ("Hello", TokenKind.String), ("After", TokenKind.Heading));
+
+            Assert.Same(Passenger.Languages.Language.Mermaid, ColouredCode.LanguageOf("mermaid"));
+            Assert.Same(Passenger.Languages.Language.Mermaid, ColouredCode.LanguageOf("mmd"));
+            Assert.Same(Passenger.Languages.Language.Mermaid, ColouredCode.LanguageOf("MERMAID"));
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     private void A_GDScript_file_a_scene_and_a_shader_show_their_tokens_as_their_kinds()

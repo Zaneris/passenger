@@ -4,7 +4,7 @@
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>スクリーン リーダーで使う Passenger: 無料の C# IDE のアクセシビリティ</title>
-    <meta name="description" content="無料の C# と .NET の IDE、Passenger が VoiceOver、ナレーター、NVDA、JAWS で、キーボードから、読みやすいコントラストで提供するもの: システムごとに。"/>
+    <meta name="description" content="無料の C# と .NET の IDE、Passenger が VoiceOver、ナレーター、NVDA、JAWS、Orca で、キーボードから、読みやすいコントラストで提供するもの: システムごとに。"/>
     <link rel="canonical" href="https://passenger-ide.net/ja/accessibility"/>
     <link rel="alternate" hreflang="en" href="https://passenger-ide.net/accessibility"/>
     <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/accessibility"/>
@@ -36,7 +36,7 @@
     <meta property="og:locale:alternate" content="pa_IN"/>
     <meta property="og:url" content="https://passenger-ide.net/ja/accessibility"/>
     <meta property="og:title" content="スクリーン リーダーで使う Passenger: 無料の C# IDE のアクセシビリティ"/>
-    <meta property="og:description" content="無料の C# と .NET の IDE、Passenger が VoiceOver、ナレーター、NVDA、JAWS で、キーボードから、読みやすいコントラストで提供するもの: システムごとに。"/>
+    <meta property="og:description" content="無料の C# と .NET の IDE、Passenger が VoiceOver、ナレーター、NVDA、JAWS、Orca で、キーボードから、読みやすいコントラストで提供するもの: システムごとに。"/>
     <meta property="og:image" content="https://passenger-ide.net/images/ja/social-8a85bb19.png"/>
     <meta property="og:image:type" content="image/png"/>
     <meta property="og:image:width" content="1200"/>
@@ -46,7 +46,7 @@
     <meta name="twitter:site" content="@Zaneris"/>
     <meta name="twitter:creator" content="@Zaneris"/>
     <meta name="twitter:title" content="スクリーン リーダーで使う Passenger: 無料の C# IDE のアクセシビリティ"/>
-    <meta name="twitter:description" content="無料の C# と .NET の IDE、Passenger が VoiceOver、ナレーター、NVDA、JAWS で、キーボードから、読みやすいコントラストで提供するもの: システムごとに。"/>
+    <meta name="twitter:description" content="無料の C# と .NET の IDE、Passenger が VoiceOver、ナレーター、NVDA、JAWS、Orca で、キーボードから、読みやすいコントラストで提供するもの: システムごとに。"/>
     <meta name="twitter:image" content="https://passenger-ide.net/images/ja/social-8a85bb19.png"/>
     <meta name="twitter:image:alt" content="Passenger のデバッガーでブレークポイントに停止した C# コード。値から実行されないとわかるコードが灰色表示され、この先の値が横に表示されています。その隣に「ステップ バック デバッグ。C# と .NET のための無料の IDE。」の文字"/>
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
@@ -125,7 +125,7 @@
         <div class="wrap">
             <p class="kicker">アクセシビリティ</p>
             <h1>スクリーン リーダーで読める C# IDE</h1>
-            <p class="lede">Windows と macOS では、スクリーン リーダーは Passenger のコード エディターとターミナルをテキスト フィールドと同じように読み上げ、Passenger が伝えることを読み上げ、キーボードでウィンドウ内を移動できます。このページでは、各システムで現在使えるものと、まだ対応していないものを説明します。</p>
+            <p class="lede">スクリーン リーダーは Passenger のコード エディターとターミナルをテキスト フィールドと同じように読み上げ、Passenger が伝えることを読み上げ、キーボードでウィンドウ内を移動できます。このページでは、各システムで現在使えるものと、まだ対応していないものを説明します。</p>
             <div class="actions">
                 <a class="button primary" href="/ja/#download">Passenger をダウンロード</a>
                 <a class="button" href="https://github.com/Zaneris/passenger/issues">困っていることをお知らせください</a>
@@ -136,7 +136,7 @@
     <div class="wrap page-body">
         <section id="systems">
             <h2>システムごとのスクリーン リーダー</h2>
-            <p class="intro">Passenger は独自のエディターとターミナルを描画するため、Windows と macOS では、システム自身のアクセシビリティ インターフェイスを通じて、そのテキストをスクリーン リーダーに自ら提供します。</p>
+            <p class="intro">Passenger は独自のエディターとターミナルを描画するため、各システム自身のアクセシビリティ インターフェイスを通じて、そのテキストを各システムのスクリーン リーダーに自ら提供します。</p>
             <div class="grid">
                 <div class="card">
     <h3>Windows: ナレーター、NVDA、JAWS</h3>
@@ -153,9 +153,9 @@
 </div>
 
                 <div class="card">
-    <h3>Linux: Orca (今のところごくわずか)</h3>
-                    <p>Ubuntu 26.04 の Orca 50.2 で試したところ、Orca はエクスプローラーのツリーを、各行のレベルと開いているかどうかとともに読み上げます。コード エディターでは、キャレットのある行を、その行に移ったときと入力したときに読み上げます。</p>
-                    <p>キャレットを動かしても読み上げはなく、メニュー、補完リスト、ダイアログのコントロール、ターミナルの出力も読み上げられません。Linux でスクリーン リーダーを使う場合、Passenger はまだ実用になりません。<a href="https://github.com/Zaneris/passenger/issues/3764">対応を進めています</a>。</p>
+    <h3>Linux: Orca (メニューと補完を除くすべて)</h3>
+                    <p>Ubuntu 26.04 の Orca 50.2 で確認した読み上げ: コード エディターは文字、単語、行単位で、選択、入力、削除した内容も。ターミナルは入力した内容と出力。エクスプローラーのツリー。ダイアログのフィールドとボタンは、Tab で移動するときに。</p>
+                    <p>メニューと補完リストはまだ読み上げられません。</p>
                 
 </div>
 
@@ -265,9 +265,9 @@
 
         <section id="limits">
             <h2>まだ対応していないもの</h2>
-            <p class="intro">スクリーン リーダーのユーザーが 0.5.14 でまだ直面するもの。ほかに妨げになっているものがあれば、システムとスクリーン リーダーを明記して <a href="https://github.com/Zaneris/passenger/issues">Issue を作成</a>してください。</p>
+            <p class="intro">スクリーン リーダーのユーザーが 0.5.10 でまだ直面するもの。ほかに妨げになっているものがあれば、システムとスクリーン リーダーを明記して <a href="https://github.com/Zaneris/passenger/issues">Issue を作成</a>してください。</p>
             <ul class="limits">
-                <li><strong>Linux では</strong>、Windows と macOS で読み上げられることのほぼすべて。キャレットの移動、メニュー、補完、ダイアログ、ターミナルは読み上げられません。</li>
+                <li><strong>Linux では</strong>、メニューと補完リスト、および Passenger が伝えることの確実な読み上げ。</li>
             </ul>
         </section>
     </div>

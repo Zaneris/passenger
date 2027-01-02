@@ -904,6 +904,23 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             Ui.WaitFor(() => telemetry.Logs.Any(log => log.Message == "order failed"), "the log to land in the Telemetry tab");
             telemetry.StructuredLogs.SelectedItem = telemetry.ItemOf(telemetry.Logs.Single(log => log.Message == "order failed"));
             Ui.Settle();
+            // The filter finds each word typed on its own, and F4 on the row goes to the line its record names.
+            telemetry.LogFilter.Text = "FAILED apiservice";
+            Ui.Settle();
+            Assert.Single(telemetry.Logs);
+            telemetry.LogFilter.Text = "failed elsewhere";
+            Ui.Settle();
+            Assert.True(telemetry.Logs.Count == 0 && telemetry.LogsStatus == SharedWords.NothingMatches.Shown, $"A filter nothing fits lists {telemetry.Logs.Count} logs, saying {telemetry.LogsStatus}");
+            telemetry.LogFilter.Text = string.Empty;
+            Ui.Settle();
+            telemetry.StructuredLogs.SelectedItem = telemetry.ItemOf(telemetry.Logs.Single());
+            ListKeys.Hold(telemetry.StructuredLogs);
+            Assert.Equal("order failed", ListKeys.Copied(telemetry.StructuredLogs));
+            Ui.Press(window, "F4");
+            Ui.WaitFor(() => window.EditorArea.ActiveFile?.Path is { } shown && PathNames.Same(shown, project.Program) && window.EditorArea.CodeEditor.CaretPosition.Line == 2,
+                () => $"F4 on the log to go to the line its record names ({window.Status})");
+            window.ShowToolWindow(ToolWindowIds.Aspire);
+            Ui.Settle();
             Assert.Empty(telemetry.LogsPage.GetVisualDescendants().OfType<OutputView>());
             Assert.Contains(TelemetryWords.MessageField.Shown, Shown(telemetry.LogDetails));
             Assert.Contains("order failed", Shown(telemetry.LogDetails));
@@ -942,6 +959,18 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             Assert.Contains(TelemetryWords.ExceptionTitle.Shown, span);
             StackLines thrown = telemetry.SpanDetails.GetVisualDescendants().OfType<StackLines>().Single();
             Ui.WaitFor(() => thrown.FrameLinks.Count == 1, () => $"the span's exception's frame a link to its file ({thrown.Text})");
+
+            // A trace past what is kept of one, its root sent last as an app does, keeps the root and its first spans and says what it lacks (#4164).
+            dashboard.Send("spans", "{\"resourceSpans\":[" + Service + "\"scopeSpans\":[{\"spans\":[" + StandInAppHost.LargeTrace(1, AspireClient.SpanLimit + 1, root: true) + "]}]}]}");
+            KeepsItsStart(left: AspireClient.SpanLimit + 2 - AspireClient.TraceSpanLimit);
+            // Another request's trace comes beside it, the large one as it was; then more of the large one, its later spans only counted.
+            dashboard.Send("spans", "{\"resourceSpans\":[" + Service + "\"scopeSpans\":[{\"spans\":[{\"traceId\":\"2cf7651916cd43dd8448eb211c80319e\",\"spanId\":\"00000000000a0001\","
+                + "\"name\":\"GET /health\",\"startTimeUnixNano\":\"1760000005000000000\",\"endTimeUnixNano\":\"1760000005100000000\"}]}]}]}");
+            Ui.WaitFor(() => telemetry.Traces.Any(t => t.Data.GetProperty("title").GetString() == "GET /health"), "the small trace to land");
+            KeepsItsStart(left: AspireClient.SpanLimit + 2 - AspireClient.TraceSpanLimit);
+            dashboard.Send("spans", "{\"resourceSpans\":[" + Service + "\"scopeSpans\":[{\"spans\":[" + StandInAppHost.LargeTrace(AspireClient.SpanLimit + 2, 10, root: false) + "]}]}]}");
+            KeepsItsStart(left: AspireClient.SpanLimit + 12 - AspireClient.TraceSpanLimit);
+            Assert.Contains(telemetry.Traces, t => t.Data.GetProperty("title").GetString() == "GET /health");
             Assert.Empty(backend.Errors);
         }
         finally
@@ -952,6 +981,18 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
         }
 
         static string Shown(Control details) => string.Join('\n', details.GetVisualDescendants().OfType<TextBlock>().Select(words => words.Text).OfType<string>());
+
+        void KeepsItsStart(int left)
+        {
+            TelemetryView telemetry = window.AspireWindow.Telemetry;
+            Ui.WaitFor(() => telemetry.Traces.Any(t => t.TraceId == StandInAppHost.LargeTraceId && t.LeftOut == left),
+                () => $"the large trace to say {left} of its spans are left out ({string.Join("; ", telemetry.Traces.Select(t => $"{t.Spans.Count} of {t} and {t.LeftOut} left out"))})", TimeSpan.FromMinutes(1));
+            AspireTrace large = telemetry.Traces.Single(t => t.TraceId == StandInAppHost.LargeTraceId);
+            Assert.True(large.Spans.Count == AspireClient.TraceSpanLimit && large.Spans[0].Name == "GET /report" && large.Spans[1].Name == "SELECT 1" && large.Data.GetProperty("title").GetString() == "GET /report",
+                $"A large trace, {left} of its spans left out, is listed with {large.Spans.Count}, from {large.Spans[0].Name}, as {large.Data}");
+            Ui.Settle();
+            Assert.Contains(TelemetryWords.TraceRowCut(trace: Passenger.Core.Words.Verbatim(string.Empty), count: left).Shown.Trim(), Shown(telemetry.TraceList), StringComparison.Ordinal);
+        }
     }
 
     /// <summary>The apiservice's logs after the first <paramref name="sent"/>, as many as <paramref name="count"/>, sent by
@@ -1107,6 +1148,23 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
         cacheLines.Push(new ConsoleLogLine { Text = "cache warms", LineNumber = 1 });
         Ui.WaitFor(() => Console(window).Contains("[apiservice] api says hello", StringComparison.Ordinal)
             && Console(window).Contains("[cache] cache warms", StringComparison.Ordinal), "both resources' lines merged");
+        // One over while the other streams on leaves the line live; both over end it, and the one started again has it live again (#4250).
+        bool Says(Words words) => window.AspireWindow.Log.GetVisualDescendants().OfType<TextBlock>().Any(text => text.IsEffectivelyVisible && text.Text == words.Shown);
+        cacheLines.Updates.Writer.Complete();
+        Ui.WaitFor(() => cacheLines.Closed.Task.IsCompleted, "the cache's stream to end");
+        Ui.Settle();
+        Assert.True(Says(AspireWords.LiveBounded) && !Says(AspireWords.ConsoleEnded), "One resource's stream over, the console is said to have ended while the other's goes on");
+        apiLines.Updates.Writer.Complete();
+        Ui.WaitFor(() => Says(AspireWords.ConsoleEnded), "the console said to have ended once every stream is over");
+        Resource restarted = backend.ResourceNamed("cache");
+        restarted.StartedAt = Google.Protobuf.WellKnownTypes.Timestamp.FromDateTime(DateTime.UtcNow);
+        backend.PushResource(restarted);
+        Ui.WaitFor(() => Open().Any(console => console.ResourceName == "cache") && Says(AspireWords.LiveBounded), "the console live again with the cache started again");
+        Ui.Click(window.AspireWindow.Log.Toggles.Single(toggle => Equals(toggle.Content, "cache")));
+        Ui.Click(window.AspireWindow.Log.Toggles.Single(toggle => Equals(toggle.Content, "cache")));
+        Ui.WaitFor(() => Open().Length == 2, "both streams read again");
+        cacheLines = Open().Single(console => console.ResourceName == "cache");
+        apiRead = backend.Consoles.Count(console => console.ResourceName == "apiservice");
         Assert.Equal(["apiservice", "cache"], window.AspireWindow.Log.Toggles.Select(toggle => (string)toggle.Content!));
         Ui.Click(window.AspireWindow.Log.Toggles.Single(toggle => Equals(toggle.Content, "cache")));
         Ui.WaitFor(() => cacheLines.Closed.Task.IsCompleted, "the cache's toggle turned off to end its stream");
@@ -1434,7 +1492,7 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             RunConfiguration api = window.Configurations.First(configuration => !configuration.Aspire && PathNames.Same(configuration.Project, PathNames.Canonical(project.ApiProject)));
             Assert.True(window.SelectConfiguration(api.Name));
             Ui.Launched(window, window.RunAsync(), "the API to run", TimeSpan.FromMinutes(3));
-            Assert.Equal($"{api.Name} (running)", window.Shown(api).English);
+            Assert.Equal($"{api.Name} (running)", window.Listed(api).Shown.English);
             Assert.True(window.Perform(AppActions.Stop), "Stop could not run");
             Ui.WaitFor(() => !window.IsRunning, "Stop to end the API");
 
@@ -1442,11 +1500,11 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             Ui.Run(window, AppActions.RunProgram);
             Ui.WaitFor(() => backend.Connected.Task.IsCompleted && window.AspireRuntime.Apps.Count == 1, $"the stand-in AppHost's start ({window.Status})");
             int host = Assert.Single(window.AspireRuntime.Apps).ProcessId!.Value;
-            Assert.Equal(api.Name, window.Shown(api).English);
+            Assert.Equal(api.Name, window.Listed(api).Shown.English);
 
             Assert.True(window.SelectConfiguration(api.Name));
             Ui.Run(window, AppActions.Rerun);
-            Ui.WaitFor(() => window.Shown(api).English == $"{api.Name} (running)" && window.Session.Runner.ProcessId is not null,
+            Ui.WaitFor(() => window.Listed(api).Shown.English == $"{api.Name} (running)" && window.Session.Runner.ProcessId is not null,
                 $"Rerun to run the API chosen while the AppHost runs ({window.Status})", TimeSpan.FromMinutes(3));
             int first = window.Session.Runner.ProcessId!.Value;
             Ui.Run(window, AppActions.Rerun);
@@ -1454,8 +1512,8 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
                 $"Rerun to run the API again ({window.Status})", TimeSpan.FromMinutes(3));
             Assert.False(Processes.IsRunning(first), "The API that ran before Rerun still runs");
             Assert.True(Processes.IsRunning(host) && window.AspireRuntime.Apps.Count == 1, "Rerun of the API stopped the AppHost, another configuration's run");
-            Assert.Equal($"{api.Name} (running)", window.Shown(api).English);
-            Assert.Equal(StandInAppHost.Configuration + " (running)", window.Shown(window.Configurations.First(c => c.Name == StandInAppHost.Configuration)).English);
+            Assert.Equal($"{api.Name} (running)", window.Listed(api).Shown.English);
+            Assert.Equal(StandInAppHost.Configuration + " (running)", window.Listed(window.Configurations.First(c => c.Name == StandInAppHost.Configuration)).Shown.English);
         }
         finally
         {
@@ -1914,6 +1972,8 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
 
             replicas.Show(unheld);
             replicas.Choose(second);
+            // Its session ends after its next start has landed, and must not have the last word of the restart.
+            replicas.Late[second] = OwnProcess.Of(debugged.DebugTab!.Session!.AdapterProcessId);
             FindAction(window, "Run Service without Debugger");
             Ui.WaitFor(() => window.Status is { } status && status.StartsWith($"apiservice-{second} of {config}", StringComparison.Ordinal),
                 () => $"Run without Debugger of the second replica to say what it did ({window.Status})", TimeSpan.FromMinutes(2));
@@ -2074,6 +2134,8 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             backend.OnCommand = command =>
             {
                 string instance = command.ResourceName["apiservice-".Length..];
+                OwnProcess? debugger = Late.TryRemove(instance, out OwnProcess late) ? late : null;
+                debugger?.Suspend("the replica's debugger");
                 if (command.CommandName is "resource-stop" or "resource-restart")
                 {
                     running[instance].Kill();
@@ -2081,7 +2143,17 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
                 if (command.CommandName is "resource-start" or "resource-restart")
                 {
                     string[]? given = Arguments.GetValueOrDefault(instance);
-                    starts.Enqueue(Waiting.Apart(() => project.StartApiAsync("apiservice", environment: Told(instance), subscribe: false, arguments: given)));
+                    starts.Enqueue(Waiting.Apart(async () =>
+                    {
+                        try
+                        {
+                            return await project.StartApiAsync("apiservice", environment: Told(instance), subscribe: false, arguments: given);
+                        }
+                        finally
+                        {
+                            debugger?.Resume("the replica's debugger");
+                        }
+                    }));
                 }
             };
             return programs;
@@ -2089,6 +2161,10 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
 
         /// <summary>The arguments a replica's next starts are given, by its instance (none where it has none).</summary>
         public System.Collections.Concurrent.ConcurrentDictionary<string, string[]> Arguments { get; } = new(StringComparer.Ordinal);
+
+        /// <summary>The debugger of a replica, by its instance, that hears of its program's end only once the start after it has
+        /// been answered: suspended for the replica's next command until then.</summary>
+        public System.Collections.Concurrent.ConcurrentDictionary<string, OwnProcess> Late { get; } = new(StringComparer.Ordinal);
 
         /// <summary>What DCP tells a replica's start of its instance.</summary>
         private static Dictionary<string, string> Told(string instance) => new() { [OtelVariables.ResourceAttributes] = $"service.instance.id={instance}" };
@@ -2293,6 +2369,27 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
                 $"the API restarted through its run and attached to again ({window.Status})", TimeSpan.FromMinutes(2));
             Assert.Equal(["resource-restart"], backend.Commands.Select(command => command.CommandName));
             Assert.Equal($"{config}: restarted apiservice", window.Status);
+
+            // Its next start fails, its profile naming a folder that isn't there: why is said in the person's language too (#4165).
+            Ui.Await(again!, "the restart's start request").Notified.Dispose();
+            TestFolders.Write(project.Folder, $"{StandInAppHost.Api}/Properties/launchSettings.json", """{ "profiles": { "gone": { "commandName": "Project", "workingDirectory": "no-such-folder" } } }""");
+            OwnProcess second = OwnProcess.Of(Api(window));
+            backend.OnCommand = command =>
+            {
+                if (command.CommandName == "resource-restart")
+                {
+                    second.Kill();
+                    again = Waiting.Apart(() => project.StartApiAsync("apiservice", subscribe: false, launchProfile: "gone"));
+                }
+            };
+            window.ApplySettings(window.Settings with { DisplayLanguage = "de" });
+            Ui.Settle();
+            IRunService api = window.AspireRuntime.Apps.Single().Services.Single();
+            Task<Passenger.Core.Words?> restarting = window.AspireRuntime.Apps.Single().RestartAsync([api], TestContext.Current.CancellationToken);
+            Passenger.Core.Words? failed = Ui.Await(restarting, "the restart to say its service did not start", TimeSpan.FromMinutes(4));
+            Assert.NotNull(failed);
+            string why = failed.English[LaunchWords.DidNotStartAgain(name: "apiservice", why: Passenger.Core.Words.Verbatim(string.Empty)).English.Length..];
+            Assert.True(why.Length > 0 && !failed.Shown.Contains(why, StringComparison.Ordinal), $"Why the service did not start again is said in English to a person reading German: {failed.Shown}");
             Assert.Empty(backend.Errors);
         }
         finally
@@ -2302,6 +2399,7 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             {
                 Ui.Await(again, "the restart's start request").Notified.Dispose();
             }
+            File.Delete(project.PathOf($"{StandInAppHost.Api}/Properties/launchSettings.json"));
             Ui.Await(Complete(backend.DisposeAsync().AsTask()), "the stand-in resource service to stop");
         }
     }
@@ -2650,6 +2748,17 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             string[] services = ["Debug Service", "Attach to Service", "Run Service without Debugger", "Profile Service"];
             Assert.Equal(services, window.AspireWindow.Tools.Keys.Skip(2).Take(4).Select(id => window.Actions[id]!.Title.English));
 
+            // The toolbar greys as its actions do on the resource chosen: a container is no .NET service and gives no address here.
+            window.Aspire.ChooseNamed("cache");
+            Ui.Settle();
+            foreach ((Button button, string action) in window.AspireWindow.ToolbarActions)
+            {
+                Passenger.Core.Words? why = window.Actions.WhyNot(action, window.Actions.Context());
+                Assert.True(button.IsEnabled == why is null && Equals(ToolButtons.WhyGreyed(button), why), $"{action}'s button is {(button.IsEnabled ? "offered" : "greyed")}, where its action {(why is null ? "can run" : $"says {why.English}")}");
+            }
+            string[] none = [.. RunWindows.ServiceActions.Select(service => service.Action), AppActions.AspireOpenLink];
+            Assert.All(none, action => Assert.False(window.AspireWindow.Tools[action].IsEnabled, $"{action} is offered on a container with no address"));
+
             ContextMenu menu = RowMenu(window, "cache");
             MenuItem[] first = [.. menu.Items.OfType<Control>().TakeWhile(item => item is MenuItem).Cast<MenuItem>()];
             Assert.Equal(services, first.Select(item => (string?)item.Header));
@@ -2845,7 +2954,7 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
         Ui.WaitFor(() => window.Aspire.Rows.Count == 1, "the JavaScript app's row");
         Ui.Click(Words(Row(window, "frontend"), "frontend"));
         Assert.Equal(app, window.Aspire.SelectedResource?.Source);
-        FindAction(window, "Open Aspire Resource Source");
+        Ui.Press(window, "F4");
         Ui.WaitFor(() => window.ExplorerView.SelectedNodes.Any(node => node.Path is { } path && PathNames.Same(path, app)),
             () => $"the Explorer to choose the app's folder (it chose {string.Join(", ", window.ExplorerView.SelectedNodes.Select(node => node.Path))})");
 
@@ -4255,6 +4364,19 @@ public sealed class StandInAppHost : SharedProject
     /// <see cref="ApiLoop"/>, its id a local.</summary>
     public const string Api = "StandIn.Api";
 
+    public const string LargeTraceId = "1bf7651916cd43dd8448eb211c80319d";
+
+    /// <summary>Spans of one large trace as a dashboard sends them: a query for each of <paramref name="count"/> rows from
+    /// <paramref name="first"/>, one after another, that of row <paramref name="failed"/> failing, then the request they are of, which
+    /// an app sends last.</summary>
+    public static string LargeTrace(int first, int count, bool root, int? failed = null)
+    {
+        const string Root = "00000000000f0000";
+        return string.Join(",", Enumerable.Range(first, count)
+            .Select(i => $"{{\"traceId\":\"{LargeTraceId}\",\"spanId\":\"{i:x16}\",\"parentSpanId\":\"{Root}\",\"name\":\"SELECT {i}\",\"startTimeUnixNano\":\"17600000010{i:D8}\",\"endTimeUnixNano\":\"17600000020{i:D8}\"{(i == failed ? ",\"status\":{\"code\":2}" : string.Empty)}}}")
+            .Concat(root ? [$"{{\"traceId\":\"{LargeTraceId}\",\"spanId\":\"{Root}\",\"name\":\"GET /report\",\"startTimeUnixNano\":\"1760000001000000000\",\"endTimeUnixNano\":\"1760000003000000000\"}}"] : []));
+    }
+
     /// <summary>What the service says as it starts, a line in two writes and one in one.</summary>
     public static readonly string[] ApiSays = ["A line of two writes", "The stand-in API is up"];
 
@@ -4403,7 +4525,7 @@ public sealed class StandInAppHost : SharedProject
     /// second refuses), and reading them as DCP does until the socket closes. The IDE's answer is no status at all when it
     /// closed its endpoint as it stopped the AppHost.</summary>
     internal async Task<(System.Net.WebSockets.ClientWebSocket Notified, System.Net.HttpStatusCode Answer)> StartApiAsync(string resource, string mode = "NoDebug",
-        IReadOnlyDictionary<string, string>? environment = null, bool subscribe = true, string? projectPath = null, string[]? arguments = null)
+        IReadOnlyDictionary<string, string>? environment = null, bool subscribe = true, string? projectPath = null, string[]? arguments = null, string? launchProfile = null)
     {
         string[] session = (await File.ReadAllTextAsync(SessionFile)).Split('\n', 3);
         using JsonDocument info = JsonDocument.Parse(session[2]);
@@ -4424,7 +4546,7 @@ public sealed class StandInAppHost : SharedProject
         {
             Content = new StringContent(JsonSerializer.Serialize(new
             {
-                launch_configurations = new[] { new { type = "project", project_path = projectPath ?? ApiProject, mode } },
+                launch_configurations = new[] { new { type = "project", project_path = projectPath ?? ApiProject, mode, launch_profile = launchProfile } },
                 env = new[] { new { name = OtelVariables.ServiceName, value = resource } }
                     .Concat((environment ?? new Dictionary<string, string>()).Select(variable => new { name = variable.Key, value = variable.Value })).ToArray(),
                 args = arguments ?? [],

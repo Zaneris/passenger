@@ -1,0 +1,676 @@
+CREATE TABLE goods (id int CONSTRAINT pk_goods PRIMARY KEY, name nvarchar(20) NOT NULL)
+INSERT INTO goods VALUES (1, N'ours')
+  count 1
+CREATE TABLE Sales.Orders (id int)
+  error 2760, 16: The specified schema name "Sales" either does not exist or you do not have permission to use it.
+SELECT * FROM Sales.Orders
+  error 208, 16: Invalid object name 'Sales.Orders'.
+CREATE SCHEMA Sales
+CREATE SCHEMA sales
+  error 2714, 16: There is already an object named 'sales' in the database.
+  error 2759, 16: CREATE SCHEMA failed due to previous errors.
+CREATE SCHEMA dbo
+  error 2760, 16: The specified schema name "dbo" either does not exist or you do not have permission to use it.
+  error 2759, 16: CREATE SCHEMA failed due to previous errors.
+CREATE SCHEMA sys
+  error 2760, 16: The specified schema name "sys" either does not exist or you do not have permission to use it.
+  error 2759, 16: CREATE SCHEMA failed due to previous errors.
+CREATE SCHEMA [Human Resources] AUTHORIZATION dbo
+SELECT name, principal_id FROM sys.schemas WHERE name IN ('dbo', 'Sales', 'Human Resources', 'INFORMATION_SCHEMA', 'sys') ORDER BY name
+  name nvarchar(128) not null, principal_id int
+  | 'dbo' | 1
+  | 'Human Resources' | 1
+  | 'INFORMATION_SCHEMA' | 3
+  | 'Sales' | 1
+  | 'sys' | 4
+  count 5
+SELECT SCHEMA_ID('dbo'), SCHEMA_ID(), SCHEMA_ID('nobody'), SCHEMA_ID(NULL), CASE WHEN SCHEMA_ID(N'sales') > 4 THEN 1 END, SCHEMA_NAME(SCHEMA_ID('SALES')), SCHEMA_NAME(99), SCHEMA_NAME(4)
+  ? int, ? int, ? int, ? int, ? int, ? nvarchar(128), ? nvarchar(128), ? nvarchar(128)
+  | 1 | 1 | NULL | NULL | 1 | 'Sales' | NULL | 'sys'
+  count 1
+IF SCHEMA_ID(N'Sales') IS NULL EXEC(N'CREATE SCHEMA [Sales];')
+IF SCHEMA_ID(N'Stock') IS NULL EXEC(N'CREATE SCHEMA [Stock];')
+IF NOT EXISTS (SELECT * FROM sys.schemas WHERE name = N'Sales') EXEC(N'CREATE SCHEMA [Sales]')
+SELECT 1; CREATE SCHEMA Late
+  error 111, 15: 'CREATE SCHEMA' must be the first statement in a query batch.
+CREATE TABLE Sales.goods (id int IDENTITY CONSTRAINT pk_sales PRIMARY KEY, name nvarchar(20) NOT NULL CONSTRAINT df_name DEFAULT N'none', n int NULL CONSTRAINT ck_n CHECK (n > 0))
+CREATE TABLE sales.GOODS (id int)
+  error 2714, 16: There is already an object named 'GOODS' in the database.
+INSERT INTO Sales.goods(name, n) VALUES (N'theirs', 1), (N'more', 2); SELECT SCOPE_IDENTITY(), IDENT_CURRENT('Sales.goods')
+  count 2
+  ? decimal(38,0), ? decimal(38,0)
+  | 2 | 2
+  count 1
+SELECT * FROM goods
+  id int not null, name nvarchar(20) not null
+  | 1 | 'ours'
+  count 1
+SELECT * FROM dbo.goods
+  id int not null, name nvarchar(20) not null
+  | 1 | 'ours'
+  count 1
+SELECT * FROM Sales.goods
+  id int not null identity, name nvarchar(20) not null, n int
+  | 1 | 'theirs' | 1
+  | 2 | 'more' | 2
+  count 2
+SELECT goods.id, goods.name FROM [Sales].[Goods]
+  id int not null identity, name nvarchar(20) not null
+  | 1 | 'theirs'
+  | 2 | 'more'
+  count 2
+SELECT Sales.goods.name FROM Sales.goods
+  name nvarchar(20) not null
+  | 'theirs'
+  | 'more'
+  count 2
+SELECT a.name, b.name FROM goods a JOIN Sales.goods b ON a.id = b.id
+  name nvarchar(20) not null, name nvarchar(20) not null
+  | 'ours' | 'theirs'
+  count 1
+SELECT dbo.goods.name, Sales.goods.name FROM dbo.goods JOIN Sales.goods ON dbo.goods.id = Sales.goods.id
+  error 1013, 16: The objects "Sales.goods" and "dbo.goods" in the FROM clause have the same exposed names. Use correlation names to distinguish them.
+SELECT Cases.Sales.goods.name FROM Cases.Sales.goods
+  name nvarchar(20) not null
+  | 'theirs'
+  | 'more'
+  count 2
+SELECT id FROM dbo.goods, Sales.goods
+  error 1013, 16: The objects "Sales.goods" and "dbo.goods" in the FROM clause have the same exposed names. Use correlation names to distinguish them.
+SELECT Sales.goods.name FROM goods
+  error 4104, 16: The multi-part identifier "Sales.goods.name" could not be bound.
+SELECT * FROM Stock.goods
+  error 208, 16: Invalid object name 'Stock.goods'.
+SELECT * FROM nobody.goods
+  error 208, 16: Invalid object name 'nobody.goods'.
+UPDATE Sales.goods SET name = N'changed' WHERE id = 1; SELECT name FROM goods
+  count 1
+  name nvarchar(20) not null
+  | 'ours'
+  count 1
+UPDATE Sales.goods SET Sales.goods.name = N'again' WHERE Sales.goods.id = 1; SELECT name FROM Sales.goods
+  count 1
+  name nvarchar(20) not null
+  | 'again'
+  | 'more'
+  count 2
+SELECT dbo.goods.name FROM Sales.goods
+  error 4104, 16: The multi-part identifier "dbo.goods.name" could not be bound.
+SELECT Sales.goods.* FROM Sales.goods
+  id int not null identity, name nvarchar(20) not null, n int
+  | 1 | 'again' | 1
+  | 2 | 'more' | 2
+  count 2
+SELECT dbo.goods.* FROM Sales.goods
+  error 107, 15: The column prefix 'dbo.goods' does not match with a table name or alias name used in the query.
+SELECT (SELECT COUNT(*) FROM Sales.goods WHERE Sales.goods.id = dbo.goods.id) FROM dbo.goods
+  ? int
+  | 1
+  count 1
+SELECT COUNT(*) FROM goods, goods
+  error 1013, 16: The objects "goods" and "goods" in the FROM clause have the same exposed names. Use correlation names to distinguish them.
+SELECT COUNT(*) FROM goods a, Sales.goods a
+  error 1011, 16: The correlation name 'a' is specified multiple times in a FROM clause.
+SELECT COUNT(*) FROM goods, Sales.goods goods
+  error 1012, 16: The correlation name 'goods' has the same exposed name as table 'goods'.
+UPDATE goods SET name = N'which' FROM Sales.goods WHERE goods.id = 1; SELECT name FROM goods; SELECT name FROM Sales.goods
+  count 1
+  name nvarchar(20) not null
+  | 'ours'
+  count 1
+  name nvarchar(20) not null
+  | 'which'
+  | 'more'
+  count 2
+UPDATE goods SET name = N'ours'; UPDATE Sales.goods SET name = N'again' WHERE id = 1
+  count 1
+  count 1
+SELECT name FROM goods UNION ALL SELECT name FROM Sales.goods
+  name nvarchar(20) not null
+  | 'ours'
+  | 'again'
+  | 'more'
+  count 3
+UPDATE g SET name = N'by its other name' FROM Sales.goods g WHERE g.id = 2; SELECT name FROM Sales.goods
+  count 1
+  name nvarchar(20) not null
+  | 'again'
+  | 'by its other name'
+  count 2
+DELETE FROM Sales.goods WHERE id = 2; SELECT (SELECT COUNT(*) FROM goods), (SELECT COUNT(*) FROM Sales.goods)
+  count 1
+  ? int, ? int
+  | 1 | 1
+  count 1
+SET IDENTITY_INSERT Sales.goods ON; INSERT INTO Sales.goods(id, name) VALUES (7, N'seven'); SET IDENTITY_INSERT Sales.goods OFF; SELECT MAX(id) FROM Sales.goods
+  count 1
+  ? int
+  | 7
+  count 1
+INSERT INTO Sales.goods(id, name) VALUES (8, N'eight')
+  error 544, 16: Cannot insert explicit value for identity column in table 'goods' when IDENTITY_INSERT is set to OFF.
+MERGE Sales.goods AS t USING goods AS s ON t.id = s.id WHEN MATCHED THEN UPDATE SET name = s.name; SELECT id, name FROM Sales.goods
+  count 1
+  id int not null identity, name nvarchar(20) not null
+  | 1 | 'ours'
+  | 7 | 'seven'
+  count 2
+INSERT INTO Sales.goods(name, n) VALUES (N'x', 0)
+  error 547, 16: The INSERT statement conflicted with the CHECK constraint "ck_n". The conflict occurred in database "Cases", table "Sales.goods", column 'n'.
+  error 3621, 0: The statement has been terminated.
+INSERT INTO Sales.goods(name) VALUES (NULL)
+  error 515, 16: Cannot insert the value NULL into column 'name', table 'Cases.Sales.goods'; column does not allow nulls. INSERT fails.
+  error 3621, 0: The statement has been terminated.
+INSERT INTO Sales.goods(name) VALUES (N'much too long a name for that column')
+  error 2628, 16: String or binary data would be truncated in table 'Cases.Sales.goods', column 'name'. Truncated value: 'much too long a name'.
+  error 3621, 0: The statement has been terminated.
+SET IDENTITY_INSERT Sales.goods ON; INSERT INTO Sales.goods(id, name) VALUES (1, N'twice')
+  error 2627, 14: Violation of PRIMARY KEY constraint 'pk_sales'. Cannot insert duplicate key in object 'Sales.goods'. The duplicate key value is (1).
+  error 3621, 0: The statement has been terminated.
+SET IDENTITY_INSERT Sales.goods OFF
+CREATE UNIQUE INDEX ix_name ON Sales.goods(name)
+CREATE UNIQUE INDEX ix_name ON goods(name)
+INSERT INTO Sales.goods(name) VALUES (N'seven')
+  error 2601, 14: Cannot insert duplicate key row in object 'Sales.goods' with unique index 'ix_name'. The duplicate key value is (seven).
+  error 3621, 0: The statement has been terminated.
+CREATE INDEX ix_name ON Sales.goods(n)
+  error 1913, 16: The operation failed because an index or statistics with name 'ix_name' already exists on table 'Sales.goods'.
+CREATE INDEX ix_other ON Stock.goods(n)
+  error 1088, 16: Cannot find the object "Stock.goods" because it does not exist or you do not have permissions.
+INSERT INTO Sales.goods VALUES (N'one')
+  error 213, 16: Column name or number of supplied values does not match table definition.
+SELECT nothing FROM Sales.goods
+  error 207, 16: Invalid column name 'nothing'.
+CREATE TABLE Stock.goods (id int CONSTRAINT pk_goods PRIMARY KEY, name nvarchar(20))
+CREATE TABLE Stock.two (id int CONSTRAINT pk_goods PRIMARY KEY)
+  error 2714, 16: There is already an object named 'pk_goods' in the database.
+  error 1750, 16: Could not create constraint or index. See previous errors.
+CREATE TABLE Stock.three (id int, CONSTRAINT goods UNIQUE (id))
+  error 2714, 16: There is already an object named 'goods' in the database.
+  error 1750, 16: Could not create constraint or index. See previous errors.
+CREATE TABLE Sales.lines (id int PRIMARY KEY, good int NOT NULL CONSTRAINT fk_good FOREIGN KEY REFERENCES Sales.goods(id) ON DELETE CASCADE, ours int NULL CONSTRAINT fk_ours REFERENCES dbo.goods(id))
+CREATE TABLE Sales.wrong (id int CONSTRAINT fk_none REFERENCES Sales.nothing(id))
+  error 1767, 16: Foreign key 'fk_none' references invalid table 'Sales.nothing'.
+  error 1750, 16: Could not create constraint or index. See previous errors.
+CREATE TABLE Sales.plain (id int CONSTRAINT fk_plain REFERENCES lines(id))
+  error 1767, 16: Foreign key 'fk_plain' references invalid table 'lines'.
+  error 1750, 16: Could not create constraint or index. See previous errors.
+CREATE TABLE Sales.plain (id int CONSTRAINT fk_plain REFERENCES goods(id)); SELECT OBJECT_SCHEMA_NAME(referenced_object_id), OBJECT_NAME(referenced_object_id) FROM sys.foreign_keys WHERE name = 'fk_plain'
+  ? nvarchar(128), ? nvarchar(128)
+  | 'dbo' | 'goods'
+  count 1
+INSERT INTO Sales.lines VALUES (1, 7, 1), (2, 7, NULL)
+  count 2
+INSERT INTO Sales.lines VALUES (3, 99, NULL)
+  error 547, 16: The INSERT statement conflicted with the FOREIGN KEY constraint "fk_good". The conflict occurred in database "Cases", table "Sales.goods", column 'id'.
+  error 3621, 0: The statement has been terminated.
+INSERT INTO Sales.lines VALUES (3, 7, 99)
+  error 547, 16: The INSERT statement conflicted with the FOREIGN KEY constraint "fk_ours". The conflict occurred in database "Cases", table "dbo.goods", column 'id'.
+  error 3621, 0: The statement has been terminated.
+DELETE FROM goods WHERE id = 1
+  error 547, 16: The DELETE statement conflicted with the REFERENCE constraint "fk_ours". The conflict occurred in database "Cases", table "Sales.lines", column 'ours'.
+  error 3621, 0: The statement has been terminated.
+DELETE FROM Sales.goods WHERE id = 7; SELECT COUNT(*) FROM Sales.lines
+  count 1
+  ? int
+  | 0
+  count 1
+DROP TABLE Sales.goods
+  error 3726, 16: Could not drop object 'Sales.goods' because it is referenced by a FOREIGN KEY constraint.
+TRUNCATE TABLE Sales.goods
+  error 4712, 16: Cannot truncate table 'Sales.goods' because it is being referenced by a FOREIGN KEY constraint.
+DROP TABLE Sales.nothing
+  error 3701, 11: Cannot drop the table 'Sales.nothing', because it does not exist or you do not have permission.
+DROP TABLE IF EXISTS Sales.nothing
+DROP TABLE nobody.goods
+  error 3701, 11: Cannot drop the table 'nobody.goods', because it does not exist or you do not have permission.
+ALTER TABLE Sales.goods ADD more int NULL
+SELECT more FROM Sales.goods WHERE id = 1
+  more int
+  | NULL
+  count 1
+ALTER TABLE Sales.nothing ADD more int NULL
+  error 4902, 16: Cannot find the object "Sales.nothing" because it does not exist or you do not have permissions.
+ALTER TABLE Sales.goods ADD CONSTRAINT uq_more UNIQUE (n, more)
+ALTER TABLE Sales.goods DROP CONSTRAINT uq_more
+ALTER TABLE Sales.goods DROP COLUMN more
+DROP INDEX ix_name ON Sales.goods
+DROP INDEX ix_name ON Sales.goods
+  error 3701, 11: Cannot drop the index 'Sales.goods.ix_name', because it does not exist or you do not have permission.
+DROP INDEX ix_name ON dbo.goods
+SELECT CASE WHEN OBJECT_ID('Sales.goods') IS NULL THEN 0 ELSE 1 END, CASE WHEN OBJECT_ID('Sales.goods') = OBJECT_ID('goods') THEN 1 ELSE 0 END, OBJECT_ID('Stock.lines'), CASE WHEN OBJECT_ID(N'[Sales].[lines]', N'U') IS NULL THEN 0 ELSE 1 END, OBJECT_ID('lines')
+  ? int not null, ? int not null, ? int, ? int not null, ? int
+  | 1 | 0 | NULL | 1 | NULL
+  count 1
+SELECT OBJECT_NAME(OBJECT_ID('Sales.lines')), OBJECT_SCHEMA_NAME(OBJECT_ID('Sales.lines')), OBJECT_SCHEMA_NAME(OBJECT_ID('goods')), OBJECT_SCHEMA_NAME(0)
+  ? nvarchar(128), ? nvarchar(128), ? nvarchar(128), ? nvarchar(128)
+  | 'lines' | 'Sales' | 'dbo' | NULL
+  count 1
+SELECT s.name, t.name FROM sys.tables t JOIN sys.schemas s ON s.schema_id = t.schema_id ORDER BY s.name, t.name
+  name nvarchar(128) not null, name nvarchar(128) not null
+  | 'dbo' | 'goods'
+  | 'Sales' | 'goods'
+  | 'Sales' | 'lines'
+  | 'Sales' | 'plain'
+  | 'Stock' | 'goods'
+  count 5
+SELECT s.name, o.name, o.type FROM sys.objects o JOIN sys.schemas s ON s.schema_id = o.schema_id WHERE o.name IN ('pk_goods', 'pk_sales', 'df_name', 'ck_n', 'fk_good') ORDER BY s.name, o.name
+  name nvarchar(128) not null, name nvarchar(128) not null, type char(2)
+  | 'dbo' | 'pk_goods' | 'PK'
+  | 'Sales' | 'ck_n' | 'C '
+  | 'Sales' | 'df_name' | 'D '
+  | 'Sales' | 'fk_good' | 'F '
+  | 'Sales' | 'pk_sales' | 'PK'
+  | 'Stock' | 'pk_goods' | 'PK'
+  count 6
+SELECT SCHEMA_NAME(schema_id), name FROM sys.tables WHERE schema_id = SCHEMA_ID('Sales') ORDER BY name
+  ? nvarchar(128), name nvarchar(128) not null
+  | 'Sales' | 'goods'
+  | 'Sales' | 'lines'
+  | 'Sales' | 'plain'
+  count 3
+SELECT c.name FROM sys.columns c WHERE c.object_id = OBJECT_ID('Sales.goods') ORDER BY c.column_id
+  name nvarchar(128)
+  | 'id'
+  | 'name'
+  | 'n'
+  count 3
+SELECT TABLE_SCHEMA, TABLE_NAME FROM INFORMATION_SCHEMA.TABLES ORDER BY TABLE_SCHEMA, TABLE_NAME
+  TABLE_SCHEMA nvarchar(128), TABLE_NAME nvarchar(128) not null
+  | 'dbo' | 'goods'
+  | 'Sales' | 'goods'
+  | 'Sales' | 'lines'
+  | 'Sales' | 'plain'
+  | 'Stock' | 'goods'
+  count 5
+SELECT TABLE_SCHEMA, COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'goods' ORDER BY TABLE_SCHEMA, ORDINAL_POSITION
+  TABLE_SCHEMA nvarchar(128), COLUMN_NAME nvarchar(128)
+  | 'dbo' | 'id'
+  | 'dbo' | 'name'
+  | 'Sales' | 'id'
+  | 'Sales' | 'name'
+  | 'Sales' | 'n'
+  | 'Stock' | 'id'
+  | 'Stock' | 'name'
+  count 7
+SELECT COL_LENGTH('Sales.goods', 'name'), COL_LENGTH('Stock.lines', 'id')
+  ? smallint, ? smallint
+  | 40 | NULL
+  count 1
+SELECT OBJECT_NAME(f.parent_object_id), SCHEMA_NAME(f.schema_id), OBJECT_NAME(f.referenced_object_id) FROM sys.foreign_keys f WHERE f.name = 'fk_ours'
+  ? nvarchar(128), ? nvarchar(128), ? nvarchar(128)
+  | 'lines' | 'Sales' | 'goods'
+  count 1
+CREATE PROCEDURE Sales.told @n int = 1 AS SELECT N'theirs', @n, (SELECT COUNT(*) FROM goods)
+CREATE PROCEDURE told AS SELECT N'ours', (SELECT COUNT(*) FROM goods)
+CREATE PROCEDURE Sales.told AS SELECT 1
+  error 2714, 16: There is already an object named 'told' in the database.
+CREATE PROCEDURE Nobody.told AS SELECT 1
+  error 2760, 16: The specified schema name "Nobody" either does not exist or you do not have permission to use it.
+EXEC Sales.told
+  ? nvarchar(6) not null, ? int, ? int
+  | 'theirs' | 1 | 1
+  count 1
+EXEC [Sales].[told] 5
+  ? nvarchar(6) not null, ? int, ? int
+  | 'theirs' | 5 | 1
+  count 1
+EXEC told
+  ? nvarchar(4) not null, ? int
+  | 'ours' | 1
+  count 1
+EXEC dbo.told
+  ? nvarchar(4) not null, ? int
+  | 'ours' | 1
+  count 1
+EXEC Stock.told
+  error 2812, 16: Could not find stored procedure 'Stock.told'.
+EXEC Sales.told 1, 2
+  error 8144, 16: Procedure or function told has too many arguments specified.
+EXEC Sales.told @m = 2
+  error 8145, 16: @m is not a parameter for procedure told.
+SELECT ROUTINE_SCHEMA, ROUTINE_NAME FROM INFORMATION_SCHEMA.ROUTINES ORDER BY ROUTINE_SCHEMA
+  ROUTINE_SCHEMA nvarchar(128), ROUTINE_NAME nvarchar(128) not null
+  | 'dbo' | 'told'
+  | 'Sales' | 'told'
+  count 2
+CREATE PROCEDURE Sales.own AS SELECT COUNT(*) FROM lines
+EXEC Sales.own
+  ? int
+  | 0
+  count 1
+CREATE PROCEDURE Sales.outer_one AS EXEC own; EXEC told
+EXEC Sales.outer_one
+  count 1
+  error 2812, 16: Could not find stored procedure 'own'.
+CREATE PROCEDURE Sales.by_text AS EXEC('SELECT COUNT(*) FROM goods'); EXEC sp_executesql N'SELECT COUNT(*) FROM lines'
+EXEC Sales.by_text
+  ? int
+  | 1
+  count 1
+  error 208, 16: Invalid object name 'lines'.
+CREATE PROCEDURE Sales.makes AS CREATE TABLE made (id int); INSERT INTO made VALUES (1); SELECT OBJECT_SCHEMA_NAME(OBJECT_ID('Sales.made')), OBJECT_SCHEMA_NAME(OBJECT_ID('dbo.made')), OBJECT_ID('lines'), OBJECT_SCHEMA_NAME(@@PROCID)
+EXEC Sales.makes
+  count 1
+  ? nvarchar(128), ? nvarchar(128), ? int, ? nvarchar(128)
+  | NULL | 'dbo' | NULL | 'Sales'
+  count 1
+SELECT SCHEMA_NAME(schema_id) FROM sys.tables WHERE name = 'made'
+  ? nvarchar(128)
+  | 'dbo'
+  count 1
+CREATE PROCEDURE Sales.alters AS ALTER TABLE lines ADD more int NULL
+EXEC Sales.alters
+  error 4902, 16: Cannot find the object "lines" because it does not exist or you do not have permissions.
+CREATE PROCEDURE Sales.empties AS TRUNCATE TABLE lines; SELECT 'emptied'
+EXEC Sales.empties
+  error 4701, 16: Cannot find the object "lines" because it does not exist or you do not have permissions.
+CREATE PROCEDURE Sales.drops AS DROP TABLE lines
+EXEC Sales.drops
+  error 3701, 11: Cannot drop the table 'lines', because it does not exist or you do not have permission.
+CREATE PROCEDURE Sales.nowhere AS SELECT * FROM nothing
+EXEC Sales.nowhere
+  error 208, 16: Invalid object name 'nothing'.
+CREATE PROCEDURE Sales.fails AS RAISERROR('it fails', 16, 1)
+EXEC Sales.fails
+  error 50000, 16: it fails
+BEGIN TRY EXEC Sales.fails END TRY BEGIN CATCH SELECT ERROR_PROCEDURE() END CATCH
+  ? nvarchar(128)
+  | 'Sales.fails'
+  count 1
+ALTER PROCEDURE Sales.told AS SELECT N'altered'
+EXEC Sales.told
+  ? nvarchar(7) not null
+  | 'altered'
+  count 1
+DROP PROCEDURE Sales.told; EXEC told
+  ? nvarchar(4) not null, ? int
+  | 'ours' | 1
+  count 1
+DROP PROCEDURE Sales.told
+  error 3701, 11: Cannot drop the procedure 'Sales.told', because it does not exist or you do not have permission.
+CREATE TRIGGER Sales.added ON Sales.lines AFTER INSERT AS SELECT COUNT(*) FROM inserted
+CREATE TRIGGER added ON Sales.goods AFTER INSERT AS SELECT N'a good', COUNT(*) FROM inserted
+  error 2714, 16: There is already an object named 'added' in the database.
+CREATE TRIGGER Sales.tells ON Sales.plain AFTER INSERT AS SELECT COUNT(*) FROM lines; SELECT OBJECT_NAME(@@PROCID); BEGIN TRY RAISERROR('it', 16, 1) END TRY BEGIN CATCH SELECT ERROR_PROCEDURE() END CATCH
+INSERT INTO Sales.plain VALUES (1)
+  ? int
+  | 0
+  count 1
+  ? nvarchar(128)
+  | 'tells'
+  count 1
+  ? nvarchar(128)
+  | 'tells'
+  count 1
+  error 3616, 16: An error was raised during trigger execution. The batch has been aborted and the user transaction, if any, has been rolled back.
+SELECT SCHEMA_NAME(o.schema_id), o.name FROM sys.objects o WHERE o.type = 'TR' ORDER BY o.name
+  ? nvarchar(128), name nvarchar(128) not null
+  | 'Sales' | 'added'
+  | 'Sales' | 'tells'
+  count 2
+CREATE TRIGGER Sales.wrong ON goods AFTER INSERT AS SELECT 1
+  error 2103, 15: Cannot create trigger 'Sales.wrong' because its schema is different from the schema of the target table or view.
+CREATE TRIGGER also ON Sales.goods AFTER INSERT AS SELECT N'also'
+INSERT INTO Sales.goods(name) VALUES (N'told of')
+  ? nvarchar(4) not null
+  | 'also'
+  count 1
+  count 1
+DISABLE TRIGGER Sales.also ON Sales.goods
+INSERT INTO Sales.goods(name) VALUES (N'told of once')
+  count 1
+DROP TRIGGER also
+  error 3701, 11: Cannot drop the trigger 'also', because it does not exist or you do not have permission.
+DROP TRIGGER Sales.also
+EXEC sp_rename 'Sales.lines', 'parts'
+  said 15477, 0: Caution: Changing any part of an object name could break scripts and stored procedures.
+SELECT COUNT(*) FROM Sales.parts
+  ? int
+  | 0
+  count 1
+EXEC sp_rename 'Sales.goods.n', 'number', 'COLUMN'
+  error 15336, 16: Object 'Sales.goods.n' cannot be renamed because the object participates in enforced dependencies.
+SELECT number FROM Sales.goods WHERE id = 1
+  error 207, 16: Invalid column name 'number'.
+EXEC sp_rename 'Sales.parts', 'goods'
+  error 15335, 11: Error: The new name 'goods' is already in use as a object name and would cause a duplicate that is not permitted.
+EXEC sp_rename 'Nobody.parts', 'pieces'
+  error 15225, 11: No item by the name of 'Nobody.parts' could be found in the current database 'Cases', given that @itemtype was input as '(null)'.
+ALTER SCHEMA Stock TRANSFER Sales.parts
+SELECT COUNT(*) FROM Stock.parts
+  ? int
+  | 0
+  count 1
+SELECT COUNT(*) FROM Sales.parts
+  error 208, 16: Invalid object name 'Sales.parts'.
+ALTER SCHEMA Stock TRANSFER Sales.goods
+  error 15530, 16: The object with name "goods" already exists.
+ALTER SCHEMA Stock TRANSFER Sales.nothing
+  error 15151, 16: Cannot find the object 'nothing', because it does not exist or you do not have permission.
+ALTER SCHEMA Nobody TRANSFER Sales.goods
+  error 15151, 16: Cannot alter the schema 'Nobody', because it does not exist or you do not have permission.
+ALTER SCHEMA dbo TRANSFER Stock.parts
+SELECT COUNT(*) FROM parts
+  ? int
+  | 0
+  count 1
+CREATE SCHEMA One
+CREATE PROCEDURE One.only AS SELECT 1
+DROP SCHEMA One
+  error 3729, 16: Cannot drop schema 'One' because it is being referenced by object 'only'.
+DROP PROCEDURE One.only; DROP SCHEMA one; SELECT SCHEMA_ID('One')
+  ? int
+  | NULL
+  count 1
+DROP SCHEMA sys
+  error 15150, 16: Cannot drop the schema 'sys'.
+DROP SCHEMA guest
+  error 15150, 16: Cannot drop the schema 'guest'.
+CREATE TABLE sys.t (id int)
+  error 2760, 16: The specified schema name "sys" either does not exist or you do not have permission to use it.
+ALTER SCHEMA Sales TRANSFER dbo.told
+EXEC Sales.told
+  ? nvarchar(4) not null, ? int
+  | 'ours' | 3
+  count 1
+ALTER SCHEMA Stock TRANSFER goods
+  error 15530, 16: The object with name "goods" already exists.
+ALTER TABLE Stock.goods DROP CONSTRAINT pk_goods; EXEC sp_rename 'Stock.goods', 'other'
+  said 15477, 0: Caution: Changing any part of an object name could break scripts and stored procedures.
+ALTER SCHEMA Stock TRANSFER goods
+SELECT SCHEMA_NAME(schema_id), name FROM sys.objects WHERE type IN ('U ', 'PK', 'P ') AND name NOT LIKE 'PK[_][_]%' ORDER BY SCHEMA_NAME(schema_id), name
+  ? nvarchar(128), name nvarchar(128) not null
+  | 'dbo' | 'made'
+  | 'dbo' | 'parts'
+  | 'Sales' | 'alters'
+  | 'Sales' | 'by_text'
+  | 'Sales' | 'drops'
+  | 'Sales' | 'empties'
+  | 'Sales' | 'fails'
+  | 'Sales' | 'goods'
+  | 'Sales' | 'makes'
+  | 'Sales' | 'nowhere'
+  | 'Sales' | 'outer_one'
+  | 'Sales' | 'own'
+  | 'Sales' | 'pk_sales'
+  | 'Sales' | 'plain'
+  | 'Sales' | 'told'
+  | 'Stock' | 'goods'
+  | 'Stock' | 'other'
+  | 'Stock' | 'pk_goods'
+  count 18
+INSERT INTO Stock.goods VALUES (1, N'twice')
+  error 2627, 14: Violation of PRIMARY KEY constraint 'pk_goods'. Cannot insert duplicate key in object 'Stock.goods'. The duplicate key value is (1).
+  error 3621, 0: The statement has been terminated.
+INSERT INTO parts VALUES (1, 1, 99)
+  error 547, 16: The INSERT statement conflicted with the FOREIGN KEY constraint "fk_ours". The conflict occurred in database "Cases", table "Stock.goods", column 'id'.
+  error 3621, 0: The statement has been terminated.
+SELECT name, schema_id, principal_id FROM sys.schemas WHERE schema_id < 5 OR schema_id > 16383 ORDER BY schema_id
+  name nvarchar(128) not null, schema_id int not null, principal_id int
+  | 'dbo' | 1 | 1
+  | 'guest' | 2 | 2
+  | 'INFORMATION_SCHEMA' | 3 | 3
+  | 'sys' | 4 | 4
+  | 'db_owner' | 16384 | 16384
+  | 'db_accessadmin' | 16385 | 16385
+  | 'db_securityadmin' | 16386 | 16386
+  | 'db_ddladmin' | 16387 | 16387
+  | 'db_backupoperator' | 16389 | 16389
+  | 'db_datareader' | 16390 | 16390
+  | 'db_datawriter' | 16391 | 16391
+  | 'db_denydatareader' | 16392 | 16392
+  | 'db_denydatawriter' | 16393 | 16393
+  count 13
+DROP SCHEMA Nobody
+  error 15151, 16: Cannot drop the schema 'Nobody', because it does not exist or you do not have permission.
+DROP SCHEMA IF EXISTS Nobody
+DROP SCHEMA dbo
+  error 15150, 16: Cannot drop the schema 'dbo'.
+DROP SCHEMA [Human Resources]; SELECT SCHEMA_ID('Human Resources')
+  ? int
+  | NULL
+  count 1
+BEGIN TRAN; EXEC('CREATE SCHEMA Undone'); CREATE TABLE Undone.t (id int); ROLLBACK; SELECT SCHEMA_ID('Undone'), OBJECT_ID('Undone.t')
+  ? int, ? int
+  | NULL | NULL
+  count 1
+CREATE TABLE [Sales.dotted] (id int); INSERT INTO [Sales.dotted] VALUES (5); SELECT * FROM [Sales.dotted]
+  count 1
+  id int
+  | 5
+  count 1
+SELECT * FROM Sales.dotted
+  error 208, 16: Invalid object name 'Sales.dotted'.
+CREATE TABLE Sales.kinds (id int, id int)
+  error 2705, 16: Column names in each table must be unique. Column name 'id' in table 'kinds' is specified more than once.
+CREATE TABLE Sales.stamps (a timestamp, b timestamp)
+  error 2738, 16: A table can only have one timestamp column. Because table 'stamps' already has one, the column 'b' cannot be added.
+CREATE TABLE Sales.keys (id int PRIMARY KEY, other int PRIMARY KEY)
+  error 8110, 16: Cannot add multiple PRIMARY KEY constraints to table 'Sales.keys'.
+CREATE TABLE Sales.codes (code varchar(9), id int NOT NULL PRIMARY KEY)
+CREATE TABLE Sales.refers (id int, CONSTRAINT fk_type FOREIGN KEY (id) REFERENCES Sales.codes(code))
+  error 1776, 16: There are no primary or candidate keys in the referenced table 'Sales.codes' that match the referencing column list in the foreign key 'fk_type'.
+  error 1750, 16: Could not create constraint or index. See previous errors.
+CREATE TABLE Sales.refers (id varchar(9), CONSTRAINT fk_key FOREIGN KEY (id) REFERENCES Sales.codes(code))
+  error 1776, 16: There are no primary or candidate keys in the referenced table 'Sales.codes' that match the referencing column list in the foreign key 'fk_key'.
+  error 1750, 16: Could not create constraint or index. See previous errors.
+CREATE TABLE Sales.refers (id int, CONSTRAINT fk_column FOREIGN KEY (id) REFERENCES Sales.codes(nothing))
+  error 1770, 16: Foreign key 'fk_column' references invalid column 'nothing' in referenced table 'Sales.codes'.
+  error 1750, 16: Could not create constraint or index. See previous errors.
+CREATE TABLE Sales.refers (id int, CONSTRAINT fk_mine FOREIGN KEY (nothing) REFERENCES Sales.codes(id))
+  error 1769, 16: Foreign key 'fk_mine' references invalid column 'nothing' in referencing table 'refers'.
+  error 1750, 16: Could not create constraint or index. See previous errors.
+CREATE TABLE Sales.refers (id int, CONSTRAINT fk_count FOREIGN KEY (id) REFERENCES Sales.codes(id, code))
+  error 8139, 16: Number of referencing columns in foreign key differs from number of referenced columns, table 'Sales.refers'.
+CREATE TABLE Sales.refers (id int CONSTRAINT fk_heap REFERENCES Sales.stock)
+  error 1767, 16: Foreign key 'fk_heap' references invalid table 'Sales.stock'.
+  error 1750, 16: Could not create constraint or index. See previous errors.
+CREATE TABLE Sales.refers (id int CONSTRAINT ck_wrong CHECK (other > 1), other int)
+  error 8141, 16: Column CHECK constraint for column 'id' references another column, table 'refers'.
+  error 1750, 16: Could not create constraint or index. See previous errors.
+CREATE TABLE Sales.self (id int PRIMARY KEY, up int CONSTRAINT fk_self REFERENCES Sales.self(id) ON DELETE CASCADE)
+  error 1785, 16: Introducing FOREIGN KEY constraint 'fk_self' on table 'self' may cause cycles or multiple cascade paths. Specify ON DELETE NO ACTION or ON UPDATE NO ACTION, or modify other FOREIGN KEY constraints.
+  error 1750, 16: Could not create constraint or index. See previous errors.
+CREATE TABLE Sales.self (id int PRIMARY KEY, up int CONSTRAINT fk_self REFERENCES Sales.self(id))
+INSERT INTO Sales.self VALUES (1, 5)
+  error 547, 16: The INSERT statement conflicted with the FOREIGN KEY SAME TABLE constraint "fk_self". The conflict occurred in database "Cases", table "Sales.self", column 'id'.
+  error 3621, 0: The statement has been terminated.
+INSERT INTO Sales.codes VALUES ('a', 1); INSERT INTO Sales.codes VALUES ('a', 2)
+  count 1
+  count 1
+ALTER TABLE Sales.codes ADD more int NOT NULL
+  error 4901, 16: ALTER TABLE only allows columns to be added that can contain nulls, or have a DEFAULT definition specified, or the column being added is an identity or timestamp column, or alternatively if none of the previous conditions are satisfied the table must be empty to allow addition of this column. Column 'more' cannot be added to non-empty table 'codes' because it does not satisfy these conditions.
+ALTER TABLE Sales.codes ALTER COLUMN nothing int
+  error 4924, 16: ALTER TABLE ALTER COLUMN failed because column 'nothing' does not exist in table 'codes'.
+ALTER TABLE Sales.codes ALTER COLUMN code int
+  error 245, 16: Conversion failed when converting the varchar value 'a' to data type int.
+  error 3621, 0: The statement has been terminated.
+ALTER TABLE Sales.codes ADD CONSTRAINT uq_code UNIQUE (code)
+  error 1505, 16: The CREATE UNIQUE INDEX statement terminated because a duplicate key was found for the object name 'Sales.codes' and the index name 'uq_code'. The duplicate key value is (a).
+  error 1750, 16: Could not create constraint or index. See previous errors.
+  error 3621, 0: The statement has been terminated.
+CREATE UNIQUE INDEX ix_code ON Sales.codes(code)
+  error 1505, 16: The CREATE UNIQUE INDEX statement terminated because a duplicate key was found for the object name 'Sales.codes' and the index name 'ix_code'. The duplicate key value is (a).
+  error 3621, 0: The statement has been terminated.
+ALTER TABLE Sales.codes ADD CONSTRAINT ck_id CHECK (id > 1)
+  error 547, 16: The ALTER TABLE statement conflicted with the CHECK constraint "ck_id". The conflict occurred in database "Cases", table "Sales.codes", column 'id'.
+ALTER TABLE Sales.codes ADD CONSTRAINT fk_code FOREIGN KEY (id) REFERENCES Sales.self(id)
+  error 547, 16: The ALTER TABLE statement conflicted with the FOREIGN KEY constraint "fk_code". The conflict occurred in database "Cases", table "Sales.self", column 'id'.
+ALTER TABLE Sales.codes ADD CONSTRAINT pk_two PRIMARY KEY (code)
+  error 1779, 16: Table 'codes' already has a primary key defined on it.
+  error 1750, 16: Could not create constraint or index. See previous errors.
+SELECT code FROM Sales.codes GROUP BY id
+  error 8120, 16: Column 'Sales.codes.code' is invalid in the select list because it is not contained in either an aggregate function or the GROUP BY clause.
+INSERT INTO Sales.codes(nothing) VALUES (1)
+  error 207, 16: Invalid column name 'nothing'.
+INSERT INTO Sales.goods VALUES (1, N'x', 1)
+  error 8101, 16: An explicit value for the identity column in table 'Sales.goods' can only be specified when a column list is used and IDENTITY_INSERT is ON.
+CREATE TRIGGER Sales.of_codes ON Sales.codes AFTER INSERT AS SELECT 1
+INSERT INTO Sales.codes OUTPUT inserted.id VALUES ('b', 3)
+  error 334, 16: The target table 'Sales.codes' of the DML statement cannot have any enabled triggers if the statement contains an OUTPUT clause without INTO clause.
+CREATE TRIGGER Sales.instead_one ON Sales.codes INSTEAD OF DELETE AS SELECT 1
+CREATE TRIGGER Sales.instead_two ON Sales.codes INSTEAD OF DELETE AS SELECT 1
+  error 2111, 16: Cannot create trigger 'instead_two' on table 'Sales.codes' because an INSTEAD OF DELETE trigger already exists on this object.
+ALTER TRIGGER Sales.of_codes ON Sales.goods AFTER INSERT AS SELECT 1
+  error 2110, 15: Cannot alter trigger 'Sales.of_codes' on 'Sales.goods' because this trigger does not belong to this object. Specify the correct trigger name or the correct target object name.
+ALTER TRIGGER Sales.nothing ON Sales.codes AFTER INSERT AS SELECT 1
+  error 208, 16: Invalid object name 'Sales.nothing'.
+ALTER TABLE Sales.codes DISABLE TRIGGER nothing
+  error 4920, 16: ALTER TABLE failed because trigger 'nothing' on table 'codes' does not exist.
+ALTER TABLE Sales.codes DISABLE TRIGGER ALL
+DROP TABLE Sales.told
+  error 3705, 16: Cannot use DROP TABLE with 'Sales.told' because 'Sales.told' is a procedure. Use DROP PROCEDURE.
+DROP PROCEDURE Sales.codes
+  error 3705, 16: Cannot use DROP PROCEDURE with 'Sales.codes' because 'Sales.codes' is a table. Use DROP TABLE.
+DROP TABLE dbo.parts, Sales.nothing
+  error 3701, 11: Cannot drop the table 'Sales.nothing', because it does not exist or you do not have permission.
+UPDATE Sales.codes SET id = c.id FROM Sales.codes c, Sales.codes d
+  error 8154, 16: The table 'Sales.codes' is ambiguous.
+SELECT (SELECT MAX(id) FROM goods WHERE dbo.goods.id < Sales.goods.id) FROM Sales.goods
+  error 208, 16: Invalid object name 'goods'.
+SELECT id FROM Sales.goods WHERE EXISTS (SELECT 1 FROM Stock.goods WHERE goods.id = Sales.goods.id)
+  id int not null identity
+  | 1
+  count 1
+ALTER PROCEDURE Sales.nothing AS SELECT 1
+  error 208, 16: Invalid object name 'Sales.nothing'.
+CREATE TRIGGER nowhere ON Sales.nothing AFTER INSERT AS SELECT 1
+  error 8197, 16: The object 'Sales.nothing' does not exist or is invalid for this operation.
+CREATE PROCEDURE Sales.returns AS RETURN NULL
+EXEC Sales.returns
+  said 282, 0: The 'returns' procedure attempted to return a status of NULL, which is not allowed. A status of 0 will be returned instead.
+CREATE PROCEDURE Sales.again @n int AS IF @n > 0 BEGIN SET @n = @n - 1; EXEC Sales.again @n END ELSE SELECT @@NESTLEVEL
+EXEC Sales.again 3
+  ? int not null
+  | 4
+  count 1
+EXEC Sales.again
+  error 201, 16: Procedure or function 'again' expects parameter '@n', which was not supplied.
+CREATE TABLE Sales.refers (id varchar(9) CONSTRAINT fk_type REFERENCES Sales.codes(id))
+  error 1778, 16: Column 'Sales.codes.id' is not the same data type as referencing column 'refers.id' in foreign key 'fk_type'.
+  error 1750, 16: Could not create constraint or index. See previous errors.
+CREATE TABLE Sales.tree (id int PRIMARY KEY, a int CONSTRAINT fk_a REFERENCES Sales.codes(id) ON DELETE CASCADE, b int CONSTRAINT fk_b REFERENCES Sales.codes(id) ON DELETE CASCADE)
+  error 1785, 16: Introducing FOREIGN KEY constraint 'fk_b' on table 'tree' may cause cycles or multiple cascade paths. Specify ON DELETE NO ACTION or ON UPDATE NO ACTION, or modify other FOREIGN KEY constraints.
+  error 1750, 16: Could not create constraint or index. See previous errors.
+CREATE TABLE Sales.free (id int NULL)
+ALTER TABLE Sales.free ADD CONSTRAINT pk_free PRIMARY KEY (id)
+  error 8111, 16: Cannot define PRIMARY KEY constraint on nullable column in table 'free'.
+  error 1750, 16: Could not create constraint or index. See previous errors.
+ALTER TABLE Sales.free ADD id int
+  error 2705, 16: Column names in each table must be unique. Column name 'id' in table 'Sales.free' is specified more than once.
+DROP TABLE dbo.goods
+  error 3701, 11: Cannot drop the table 'dbo.goods', because it does not exist or you do not have permission.
+DROP TABLE dbo.nothing
+  error 3701, 11: Cannot drop the table 'dbo.nothing', because it does not exist or you do not have permission.
+CREATE TABLE dbo.goods (id int NOT NULL PRIMARY KEY, code int)
+SELECT code FROM dbo.goods GROUP BY id
+  error 8120, 16: Column 'dbo.goods.code' is invalid in the select list because it is not contained in either an aggregate function or the GROUP BY clause.
+CREATE INDEX ix_g ON dbo.goods(code)
+CREATE INDEX ix_g ON dbo.goods(code)
+  error 1913, 16: The operation failed because an index or statistics with name 'ix_g' already exists on table 'dbo.goods'.
+UPDATE dbo.goods SET id = c.id FROM dbo.goods c, dbo.goods d
+  error 8154, 16: The table 'dbo.goods' is ambiguous.
+CREATE TABLE dbo.refers (id int, CONSTRAINT fk_dbo FOREIGN KEY (id) REFERENCES dbo.goods(code))
+  error 1776, 16: There are no primary or candidate keys in the referenced table 'dbo.goods' that match the referencing column list in the foreign key 'fk_dbo'.
+  error 1750, 16: Could not create constraint or index. See previous errors.

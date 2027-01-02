@@ -40,6 +40,10 @@
     <value>Go to Symbol</value>
     <comment>Go to Symbol's popup title.</comment>
   </data>
+  <data name="TypeAName" xml:space="preserve">
+    <value>Type a name to find it</value>
+    <comment>Go to Symbol's list before anything is typed.</comment>
+  </data>
   <data name="SymbolPlaceholder" xml:space="preserve">
     <value>A type or member, by name or CamelHumps</value>
     <comment>Go to Symbol's search field.</comment>
@@ -49,8 +53,16 @@
     <comment>Search Everywhere's popup title.</comment>
   </data>
   <data name="EverythingPlaceholder" xml:space="preserve">
-    <value>A type, member or file</value>
+    <value>A type, member, file or text</value>
     <comment>Search Everywhere's search field.</comment>
+  </data>
+  <data name="TextGroup" xml:space="preserve">
+    <value>Text</value>
+    <comment>The heading over Search Everywhere's lines of the folder's files that hold what was typed.</comment>
+  </data>
+  <data name="ShowAllInFindInFiles" xml:space="preserve">
+    <value>Show All in Find in Files</value>
+    <comment>The row after Search Everywhere's lines of text that opens Find in Files on what was typed.</comment>
   </data>
   <data name="FileStructure" xml:space="preserve">
     <value>File Structure: {file}</value>
@@ -63,6 +75,10 @@
   <data name="NotReadFromServer" xml:space="preserve">
     <value>{name} could not be read from the C# language server</value>
     <comment>A source generator's document the C# language server did not give; {name} is its name.</comment>
+  </data>
+  <data name="FilesStillListed" xml:space="preserve">
+    <value>The folder's files are still being listed</value>
+    <comment>In Go to File, Go to Everything and Find in Files in the first moments after a large folder opens, in place of their results or under them: the results come once the list is made.</comment>
   </data>
   <data name="ServerNotReady" xml:space="preserve">
     <value>the C# language server is not ready: {state}</value>
@@ -104,13 +120,17 @@
     <value>tool window</value>
     <comment>What a screen reader is told a Switcher's row is, after a tool window's name.</comment>
   </data>
+  <data name="UnsavedSaid" xml:space="preserve">
+    <value>unsaved changes</value>
+    <comment>What a screen reader is told of a tab in the Switcher after its folder, where its file has changes not saved.</comment>
+  </data>
   <data name="Usages" xml:space="preserve">
     <value>{title}  {count, plural, one {# usage} other {# usages}}</value>
     <comment>Show Usages' popup title; {title} names the symbol.</comment>
   </data>
   <data name="UsagesGenerated" xml:space="preserve">
-    <value>{title}  {count, plural, one {# usage} other {# usages}}, {generated, number} in generated code</value>
-    <comment>Show Usages' popup title where some are in a source generator's code.</comment>
+    <value>{title}  {count, plural, =0 {no usages} one {# usage} other {# usages}}, {generated, number} more in generated code</value>
+    <comment>Show Usages' popup title where generated code uses the symbol too: {count} usages in the person's own code, and {generated} more, not among them, in generated code.</comment>
   </data>
   <data name="UsagesPlaceholder" xml:space="preserve">
     <value>A file's name or code</value>
@@ -203,10 +223,6 @@
   <data name="ScopeChosenRows" xml:space="preserve">
     <value>{name} and {more, plural, one {# more item} other {# more items}}</value>
     <comment>Find in Files' named scope, a choice in its Scope drop-down: the rows chosen in the Solution view as Find opened on them, the first by its name (a file, folder or project), the rest counted.</comment>
-  </data>
-  <data name="GoTo" xml:space="preserve">
-    <value>Go to</value>
-    <comment>A match's row menu item going to it.</comment>
   </data>
   <data name="CopyLine" xml:space="preserve">
     <value>Copy Line</value>

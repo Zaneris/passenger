@@ -33,6 +33,11 @@ public sealed record OfferedVersions(IReadOnlyList<string> NewestFirst, bool Pre
     /// none is.</summary>
     public string? Newest(IReadOnlyList<InstalledVersion> at) => For(at).FirstOrDefault(v => at.All(r => r.Takes(v)));
 
+    /// <summary>The version a project's references are moved to unasked: the one to choose (<see cref="Newest"/>) where that raises
+    /// one of them; null where none does.</summary>
+    public string? Update(IReadOnlyList<InstalledVersion> at) =>
+        Newest(at) is { } taken && at.Any(v => v.Version is { } now && VersionOrder.Instance.Compare(taken, now) > 0) ? taken : null;
+
     /// <summary>The versions listed to pick from, newest first, where the projects have these: stable ones, and prereleases
     /// where one of them is a prerelease.</summary>
     public IReadOnlyList<string> Listed(IEnumerable<InstalledVersion> had) => Prereleases || had.Any(v => v.IsPrerelease) ? NewestFirst : Stable;

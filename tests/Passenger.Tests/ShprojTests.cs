@@ -174,7 +174,7 @@ public sealed class ShprojTests : IDisposable
             string models = Path.Combine(Shared, "Models");
             Assert.Null(window.CreateClass(models, "Customer"));
             string customer = Path.Combine(models, "Customer.cs");
-            Assert.Equal("namespace Shop.Shared.Models;\n\npublic class Customer\n{\n}\n", File.ReadAllText(customer));
+            Assert.Equal("namespace Shop.Shared.Models;\n\npublic class Customer\n{\n    \n}\n", File.ReadAllText(customer));
             Assert.Equal(Items.Replace("Models\\Order.cs\" />", "Models\\Order.cs\" />\n    <Compile Include=\"$(MSBuildThisFileDirectory)Models\\Customer.cs\" />", StringComparison.Ordinal),
                 File.ReadAllText(ItemsFile));
             Ui.WaitFor(() => Names(Row(window, "Shop.Shared").Children![0]).SequenceEqual(["Customer.cs", "Order.cs"]),

@@ -13,8 +13,8 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="DesignerMissing" xml:space="preserve">
-    <value>Windows Forms' designer is missing from Passenger's folder (winformsdesigner/)</value>
-    <comment>A form's design where Passenger's copy lacks the designer.</comment>
+    <value>Windows Forms' designer is missing from Passenger's folder ({folder})</value>
+    <comment>A form's design asked for where Passenger's folder lacks its designer; folder is the designer's folder in it, as written (winformsdesigner/).</comment>
   </data>
   <data name="CouldNotStart" xml:space="preserve">
     <value>The designer could not start: {why}</value>
@@ -36,6 +36,14 @@
     <value>The designer ended with {how}: {last}</value>
     <comment>A form's design whose designer ended; {how} is its exit code in words, {last} the last it said.</comment>
   </data>
+  <data name="DesignerSilent" xml:space="preserve">
+    <value>The designer hasn't answered for a minute</value>
+    <comment>A form's design whose designer, still running, has answered nothing for a minute, as where a control's own code waits for something; under it a link starts it again.</comment>
+  </data>
+  <data name="StartItAgain" xml:space="preserve">
+    <value>Start it again</value>
+    <comment>The link under the words that a form's design hasn't been answered for a minute: its designer is ended and another started.</comment>
+  </data>
   <data name="CannotRead" xml:space="preserve">
     <value>{designer} or {code} can no longer be read</value>
     <comment>A form's design whose files can no longer be read; both are file names.</comment>
@@ -56,6 +64,14 @@
     <value>Live. {count, plural, one {# statement} other {# statements}} not drawn</value>
     <comment>A form's design while its designer draws it but for some of its statements.</comment>
   </data>
+  <data name="LiveControlsNotDrawn" xml:space="preserve">
+    <value>Live. {count, plural, one {# control} other {# controls}} not drawn</value>
+    <comment>A form's design while its designer draws it but for some of its controls, each saying why in its place.</comment>
+  </data>
+  <data name="LiveNeitherDrawn" xml:space="preserve">
+    <value>Live. {controls, plural, one {# control} other {# controls}} and {statements, plural, one {# statement} other {# statements}} not drawn</value>
+    <comment>A form's design while its designer draws it but for some of its controls, each saying why in its place, and some of its code's statements.</comment>
+  </data>
   <data name="DidNotLoad" xml:space="preserve">
     <value>The form did not load</value>
     <comment>A form's design whose designer could not load it.</comment>
@@ -63,6 +79,78 @@
   <data name="AtLine" xml:space="preserve">
     <value>Line {line}: {note}</value>
     <comment>A statement of a form's code its designer did not draw, at its line; {note} is the designer's words.</comment>
+  </data>
+  <data name="OpenAtLine" xml:space="preserve">
+    <value>open {file} at line {line}</value>
+    <comment>What a click on the status bar does where it says why a design's change was not made, after "Click to"; {file} the form's designer file, {line} the line that keeps it from being made.</comment>
+  </data>
+  <data name="DoubleClickFor" xml:space="preserve">
+    <value>Double-click for {handler}</value>
+    <comment>Shown muted under an event's name in the Properties window, for an event with no handler: what a double click on the row makes; {handler} the name the handler is given, as button2_Click.</comment>
+  </data>
+  <data name="TypeHere" xml:space="preserve">
+    <value>Type here</value>
+    <comment>Shown muted in the empty field after a menu's, tool bar's or status bar's last item on a form's design, where the next item's text is typed.</comment>
+  </data>
+  <data name="NewItemOf" xml:space="preserve">
+    <value>New item of {owner}</value>
+    <comment>What a screen reader says the field after a strip's last item on a form's design is; {owner} the strip or menu, as menuStrip1.</comment>
+  </data>
+  <data name="OtherKinds" xml:space="preserve">
+    <value>Another kind of item</value>
+    <comment>The tip of the arrow at the end of the field a strip's next item is typed in, which lists what else the strip takes: a text box, a separator.</comment>
+  </data>
+  <data name="AddItemMenu" xml:space="preserve">
+    <value>Add Item</value>
+    <comment>A design's right-click menu on a strip or a menu: opens to the kinds of item it takes, each adding one.</comment>
+  </data>
+  <data name="BuildToUse" xml:space="preserve">
+    <value>Build to use {control}</value>
+    <comment>The tip of a control of the project's own in the Toolbox that its last build doesn't hold yet, and the status bar's words as it is added; {control} is its class's name.</comment>
+  </data>
+  <data name="AlignMenu" xml:space="preserve">
+    <value>Align</value>
+    <comment>A design's right-click menu with several controls chosen: opens to Align Left Edges and the like.</comment>
+  </data>
+  <data name="SameSizeMenu" xml:space="preserve">
+    <value>Make Same Size</value>
+    <comment>A design's right-click menu with several controls chosen: opens to Make Same Width, Make Same Height and Make Same Width and Height.</comment>
+  </data>
+  <data name="SpaceMenu" xml:space="preserve">
+    <value>Space Evenly</value>
+    <comment>A design's right-click menu with several controls chosen: opens to Space Evenly Across and Space Evenly Down.</comment>
+  </data>
+  <data name="ChosenTogether" xml:space="preserve">
+    <value>{count, plural, one {# control} other {# controls}} chosen, {last} last</value>
+    <comment>Told to a screen reader as several controls are chosen on a form's design; {last} is the name of the one the others are lined up with.</comment>
+  </data>
+  <data name="ControlsCounted" xml:space="preserve">
+    <value>{count, plural, one {# control} other {# controls}}</value>
+    <comment>Stands for the names of the components in an Undo name where they are many: Move 7 controls.</comment>
+  </data>
+  <data name="ControlsOfKind" xml:space="preserve">
+    <value>{count, plural, one {# {kind} control} other {# {kind} controls}}</value>
+    <comment>Over the Properties window's rows while several controls of one kind are chosen on a form's design, what they share listed under it: 6 Button controls; {kind} is their type's name as code writes it. Of several kinds, ControlsCounted stands there.</comment>
+  </data>
+  <data name="Differs" xml:space="preserve">
+    <value>Differs</value>
+    <comment>In the Properties window, in a value's place, muted: the controls chosen together on a form hold different values of that property (Font: Differs), or different handlers of that event. One word where the language has one.</comment>
+  </data>
+  <data name="DiffersTip" xml:space="preserve">
+    <value>The controls chosen differ in this. What you give here is given to all of them.</value>
+    <comment>A tip over a row of the Properties window whose value reads Differs, also said by a screen reader after the property's name.</comment>
+  </data>
+  <data name="TabOrderHow" xml:space="preserve">
+    <value>Click each control in turn, Escape to end</value>
+    <comment>Said over a form's design while its controls are being numbered for the Tab key: each clicked takes the next number. Short, as the bar cuts it where it has no room.</comment>
+  </data>
+  <data name="TabPlaceOf" xml:space="preserve">
+    <value>{control}, number {place} in the Tab order</value>
+    <comment>Told to a screen reader as a control is given its number, or gone to, while the controls are being numbered; {place} is a number, or several with dots between ("2.0", the first control in the third).</comment>
+  </data>
+  <data name="EditAddTyped" xml:space="preserve">
+    <value>Add ''{text}'' to {owner}</value>
+    <comment>The name in Undo of an item typed onto a menu or tool bar of a form's design; {text} what was typed, as File, {owner} the strip or menu it went into, as menuStrip1.</comment>
   </data>
   <data name="NotesMore" xml:space="preserve">
     <value>{notes}
@@ -173,6 +261,10 @@
     <value>the Form</value>
     <comment>The form itself as an edit of its design names it (Move button1 into the Form).</comment>
   </data>
+  <data name="EditForm" xml:space="preserve">
+    <value>Change {form}</value>
+    <comment>The Undo name of several changes an agent made to a form's design at once; {form} its name, as OrderForm.</comment>
+  </data>
   <data name="EditAdd" xml:space="preserve">
     <value>Add {type}</value>
     <comment>The Undo name of a component added to a form's design; {type} is its type's short name.</comment>
@@ -240,6 +332,18 @@
   <data name="ComponentAt" xml:space="preserve">
     <value>{component}, {type}, at {x}, {y}, {width} by {height}</value>
     <comment>A component chosen on a form's design as a screen reader is told of it: its field, its type and its box in units.</comment>
+  </data>
+  <data name="DrawnAt" xml:space="preserve">
+    <value>Drawn: {value}</value>
+    <comment>Beside a place or a size in the Properties window, which lists what the form's code writes: what it is drawn at where that is another, {value} its numbers (76, 24), as the form is scaled or its holder lays it out.</comment>
+  </data>
+  <data name="DrawnByScale" xml:space="preserve">
+    <value>The form is scaled as it opens, from the font or screen its code was written at, as the running app scales it</value>
+    <comment>The tip of DrawnAt, where the form's scale alone makes the number drawn another than the code's.</comment>
+  </data>
+  <data name="DrawnByLayout" xml:space="preserve">
+    <value>Its Dock, Anchor or AutoSize, or the panel that holds it, gives it other numbers than the code</value>
+    <comment>The tip of DrawnAt, where the control's layout makes the number drawn another than the code's; Dock, Anchor and AutoSize are the properties' names.</comment>
   </data>
   <data name="ToolboxTip" xml:space="preserve">
     <value>{name}: {description}</value>

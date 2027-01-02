@@ -18,6 +18,10 @@ public static class AdapterProgram
         // Every value shown reads as C# reads it, whatever the machine's culture, so Set Value takes it back.
         System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
         System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+        if (args is [var only] && only.StartsWith(AdapterFlags.KeepTerminal, StringComparison.Ordinal) && OperatingSystem.IsWindows())
+        {
+            return await Passenger.Debugger.TerminalStandIn.KeepAsync(only[AdapterFlags.KeepTerminal.Length..]);
+        }
         string? logPath = null;
         string? symbolCache = null;
         bool remote = false;
@@ -77,6 +81,7 @@ public static class AdapterProgram
             Passenger.Debugger.ManagedDebugger.HoldsAsyncSteps = AdapterEnvironment.HoldAsyncStep;
             Passenger.Debugger.ManagedDebugger.HoldsFirstLambda = AdapterEnvironment.HoldLambda;
             Passenger.Debugger.ManagedDebugger.HoldsLetGo = AdapterEnvironment.HoldLetGo;
+            Passenger.Debugger.ManagedDebugger.HoldsAsked = AdapterEnvironment.HoldAsked;
             Passenger.Debugger.ManagedDebugger.FailsHandling = AdapterEnvironment.FailHandling;
             Passenger.Debugger.ManagedDebugger.UnplacesCatches = AdapterEnvironment.UnplaceCatches;
             Passenger.Debugger.ManagedDebugger.RecordedMethods = AdapterEnvironment.RecordedMethods ?? RecorderLayout.DefaultFunctions;
@@ -134,6 +139,7 @@ public static class AdapterProgram
             StandardOutput.Log.WriteLine($"The program was not let go within {Durations.Said(limit)} of the client's end: the adapter exits without it");
             Log("Abort: not done in time; exiting without it");
         }
+        Passenger.Core.RecorderRegion.LetGoOfHeld();
         Log("Exiting");
         logWriter?.Dispose();
         // A read of standard input cannot be cancelled, and the client may hold its end open: exit rather than wait.

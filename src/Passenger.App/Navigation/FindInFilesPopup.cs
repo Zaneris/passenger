@@ -18,25 +18,26 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace Passenger.App.Navigation;
 
 /// <summary>What Find in Files' scope offers and where it starts: the scope kept (or asked for from the Solution view),
-/// the solution's projects, the directories and file masks used lately, the latest first, and the named scopes by their
-/// keys, each shown by its words (<paramref name="ScopeWords"/>); a directory inside the open folder
-/// (<paramref name="Folder"/>) is shown from it.</summary>
-public sealed record FindChoices(SearchScope Start, IReadOnlyList<ProjectModel> Projects, IReadOnlyList<string> Directories,
-    IReadOnlyList<string> Scopes, IReadOnlyList<string> Masks, Func<string, Words> ScopeWords, string? Folder);
+/// the open folder's projects, unloaded ones too, the directories and file masks used lately, the latest first, and the
+/// named scopes by their keys, each shown by its words (<paramref name="ScopeWords"/>); a directory inside the open
+/// folder (<paramref name="Folder"/>) is shown from it.</summary>
+public sealed record FindChoices(SearchScope Start, IReadOnlyList<SearchedProject> Projects, IReadOnlyList<string> Directories,
+    IReadOnlyList<string> Scopes, IReadOnlyList<string> Masks, Func<string, Words> ScopeWords, string? Folder)
+{
+    /// <summary>What a search waits for before it begins (the folder's files being listed); null for nothing.</summary>
+    public Func<Words?>? Waits { get; init; }
+}
 
 /// <summary>Find in Files (and Replace in Files): the query with Match case, Words and Regex (Alt+C, Alt+O, Alt+X), the
 /// scope (Solution, Project, Directory with Recursively, or a named Scope: Alt+U, Alt+P, Alt+D, Alt+S, Alt+Y) and the
 /// file mask (Alt+K), the lines with matches as they are found, each once with its file and line and every match on it
 /// bold, the chosen one's file previewed below; Enter or a double-click goes to its first match, Escape closes. Replace
 /// in Files has a replacement and Replace All under the query, a row the open popup takes or gives up in place
-/// (<see cref="Replacing"/>).</summary>
+/// (<see cref="Replacing"/>), Enter in the replacement being Replace All.</summary>
 public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
 {
-    private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(250);
-
     /// <summary>How often, at most, the count of what a search under way has listed is said anew.</summary>
     private static readonly TimeSpan CountEvery = TimeSpan.FromMilliseconds(250);
-
     /// <summary>The scopes for a solution, with the letter of each one's Alt key.</summary>
     private static readonly (SearchScopeKind Kind, Words Name, Key Key)[] Kinds =
     [
@@ -58,6 +59,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
     private readonly Func<SearchQuery, SearchScope, Action<IReadOnlyList<SearchMatch>>, CancellationToken, Task<FilesFound>> search;
     private readonly Func<string, TextSnapshot?> textOf;
     private readonly Func<string, CSharpParseOptions> parseOptions;
+    private readonly Func<Words?>? waits;
     private readonly TextBox query;
     private readonly TextBlock title;
     private readonly TextBox replacement;
@@ -69,7 +71,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
     private readonly ToggleButton regex;
     private readonly Segments<SearchScopeKind> kinds = new() { Margin = new Thickness(0, 0, Gaps.Normal, 0) };
     private readonly Dictionary<SearchScopeKind, Control> details = [];
-    private readonly IReadOnlyList<ProjectModel> projects;
+    private readonly IReadOnlyList<SearchedProject> projects;
     private readonly ComboBox projectBox;
 
     /// <summary>The open folder, from which a directory inside it is shown and a directory typed is read.</summary>
@@ -116,7 +118,11 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         this.search = search;
         this.textOf = textOf;
         this.parseOptions = parseOptions;
-        projects = choices.Projects;
+        waits = choices.Waits;
+        // The project the scope names is the one shown, though the folder has it no more, never another in its place.
+        SearchedProject[] offered = choices.Start is { Kind: SearchScopeKind.Project, Project: { Length: > 0 } kept } && !choices.Projects.Any(p => p.Path == kept)
+            ? [.. choices.Projects, new SearchedProject(ProjectModel.Unevaluated(kept), ProjectCover.Gone)] : [.. choices.Projects];
+        projects = [.. ListedProject.Of(offered.Select(p => p.Model)).Select(listed => offered.First(p => p.Path == listed.Path) with { Listed = listed })];
         Width = PopupFrame.Widest;
         query = SearchBox.InPopup(NameOf(replace), NavigationWords.TextToFind);
         query.Text = opensOn.Text;
@@ -152,13 +158,13 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         replaceRow.Children.Add(replacement);
         StackPanel top = new() { Children = { header, find, replaceRow } };
 
-        projectBox = Field(choices.Projects, editable: false);
+        projectBox = Field(projects, editable: false);
         ReusedRows.Use(projectBox, () =>
         {
-            ProjectLabel named = new();
-            return named.Showing<ProjectModel>(named.Show);
+            ProjectLabel named = new() { HorizontalAlignment = HorizontalAlignment.Left };
+            return named.Showing<SearchedProject>(project => named.Show(project.Listed!, project.Detail));
         });
-        projectBox.SelectedItem = choices.Projects.FirstOrDefault(p => p.Path == choices.Start.Project) ?? choices.Projects.FirstOrDefault();
+        projectBox.SelectedItem = projects.FirstOrDefault(p => p.Path == choices.Start.Project) ?? projects.FirstOrDefault();
         folder = choices.Folder;
         directoryBox = Field(choices.Directories.Select(Shown).ToList(), editable: true);
         directoryBox.Text = choices.Start.Directory is { } start ? Shown(start) : string.Empty;
@@ -208,13 +214,8 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         };
         ReusedRows.Use(results, () => Row(ligatures));
         results.SelectionChanged += (_, _) => ShowPreview();
-        ListKeys.Act(results, new ListActs { Open = Choose });
-        ToolWindows.ListMenus.Attach(results, () => results.SelectedItem is not SearchLine chosen ? [] :
-        [
-            ToolWindows.ListMenus.Open(NavigationWords.GoTo, Choose),
-            ToolWindows.ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Path))),
-            ToolWindows.ListMenus.Item(NavigationWords.CopyLine, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.LineText.Trim()))),
-        ]);
+        ListKeys.Act(results, new ListActs { Open = Choose, Source = Choose, Files = row => (row as SearchLine)?.Path, Copied = row => (row as SearchLine)?.LineText.Trim(), CopyTitle = NavigationWords.CopyLine });
+        ToolWindows.ListMenus.Attach(results, () => results.SelectedItem is not SearchLine ? [] : [ToolWindows.ListMenus.Source(Choose)]);
         preview = new CodeEditor { IsReadOnly = true, ReadOnlyWhy = Refusals.PreviewReadOnly, ShowErrorStripe = false, Focusable = false, Ligatures = ligatures, IsVisible = false };
         previewPane = new Panel { Height = PreviewHeight, Children = { preview } };
         previewPane.Bind(Panel.BackgroundProperty, previewPane.GetResourceObservable(TokenKeys.Editor_Background));
@@ -226,7 +227,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
             Classes = { StyleClasses.Popup },
             Child = new StackPanel { Children = { top, results, previewFrame } },
         };
-        typing = new Debounce(Pause, () => searching = Refresh());
+        typing = new Debounce(Editors.TypingPauses.TextSearch, () => searching = Refresh());
         counting = new Debounce(CountEvery, () =>
         {
             ShowCount();
@@ -248,6 +249,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         directoryBox.PropertyChanged += (_, e) => Retyped(e, ComboBox.TextProperty);
         maskBox.PropertyChanged += (_, e) => Retyped(e, ComboBox.TextProperty);
         AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
+        Editors.ReplaceBoxes.Lead(this, query, replacement, all);
         Dispatcher.UIThread.Post(TakeKeys, DispatcherPriority.Loaded);
         if (query.Text is { Length: > 0 })
         {
@@ -317,7 +319,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
     public SearchQuery Query => new(query.Text ?? string.Empty, matchCase.IsChecked == true, words.IsChecked == true, regex.IsChecked == true);
 
     /// <summary>Where the popup looks as it stands: the scope chosen, what each scope names, and the mask while it is on.</summary>
-    public SearchScope Scope => new(kind, (projectBox.SelectedItem as ProjectModel)?.Path, Directory, recursive.IsChecked == true,
+    public SearchScope Scope => new(kind, Project, Directory, recursive.IsChecked == true,
         scopeBox.SelectedItem as string, maskOn.IsChecked == true ? maskBox.Text ?? string.Empty : null);
 
     /// <summary>The scope chosen, as its tab (or its Alt key) chooses it.</summary>
@@ -338,7 +340,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
     /// <summary>The project the Project scope searches, by its file.</summary>
     public string? Project
     {
-        get => (projectBox.SelectedItem as ProjectModel)?.Path;
+        get => (projectBox.SelectedItem as SearchedProject)?.Path;
         set => projectBox.SelectedItem = projects.FirstOrDefault(p => p.Path == value);
     }
 
@@ -475,15 +477,22 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         asking?.Cancel();
     }
 
+    /// <summary>What it says while a search is under way with nothing found yet.</summary>
+    private Words Searches => waits?.Invoke() ?? NavigationWords.Searching;
+
     /// <summary>A change to what is asked: the older query's matches go at once, so none is replaced for what is no longer
     /// asked, and a query that finds nothing says why now (an empty one nothing) rather than that it searches.</summary>
     private void Retype()
     {
         asking?.Cancel();
         SearchQuery asked = Query;
-        Show(FilesFound.None, asked.Text.Length == 0 ? string.Empty : FileSearch.Problem(asked) ?? Scope.Problem() ?? NavigationWords.Searching, null);
+        Show(FilesFound.None, asked.Text.Length == 0 ? string.Empty : FileSearch.Problem(asked) ?? Problem(Scope) ?? Searches, null);
         typing.Restart();
     }
+
+    /// <summary>Why a scope cannot be searched, a project it names that the folder has no more too; null where it can.</summary>
+    private Words? Problem(SearchScope scope) =>
+        scope.Problem() ?? (scope.Kind == SearchScopeKind.Project ? projects.FirstOrDefault(p => p.Path == scope.Project)?.Problem : null);
 
     private void Retyped(AvaloniaPropertyChangedEventArgs change, AvaloniaProperty text)
     {
@@ -529,12 +538,12 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
             Show(FilesFound.None, string.Empty, (asked, where));
             return;
         }
-        if ((FileSearch.Problem(asked) ?? where.Problem()) is { } problem)
+        if ((FileSearch.Problem(asked) ?? Problem(where)) is { } problem)
         {
             Show(FilesFound.None, problem, (asked, where));
             return;
         }
-        Show(FilesFound.None, NavigationWords.Searching, null);
+        Show(FilesFound.None, Searches, null);
         counting.Stop();
         countedAt = 0;
         Arrivals arrivals = new(this, cancel);
@@ -620,7 +629,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         {
             return;
         }
-        IReadOnlyDictionary<string, string> told = Workspace.NamesApart.OfEach(lines.Select(line => line.Path), ProjectNameOf);
+        IReadOnlyDictionary<string, string> told = NamesApart.OfEach(lines.Select(line => line.Path), ProjectNameOf);
         bool retold = lines.Take(before).Any(line => told.GetValueOrDefault(line.Path) != apart.GetValueOrDefault(line.Path));
         apart = told;
         if (retold)
@@ -746,7 +755,15 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
                 Done?.Invoke(this, null);
                 e.Handled = true;
                 break;
-            case Key.Enter when !replacement.IsFocused && !InField():
+            case Key.Enter when replacement.IsFocused:
+                if (!Editors.ReplaceBoxes.Breaks(e))
+                {
+                    RequestReplace();
+                    e.Handled = true;
+                }
+                break;
+            // A button's own Enter presses it; an option's is the popup's, as its field's is.
+            case Key.Enter when !InField() && e.Source is not Button or ToggleButton:
                 Choose();
                 e.Handled = true;
                 break;
@@ -772,7 +789,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
 
     /// <summary>A line's row for whichever line the list hands its container: its code around its first match, every match
     /// on it in bold (<see cref="MarkedCode"/>), and where it is, its file told apart from another of its name
-    /// (<see cref="Workspace.NamesApart"/>).</summary>
+    /// (<see cref="NamesApart"/>).</summary>
     private Control Row(bool ligatures)
     {
         MarkedCode code = new(ligatures);

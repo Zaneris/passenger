@@ -202,17 +202,16 @@ internal sealed class PopupPlacement
     }
 
     /// <summary>Scrolls the active editor up so a popup about to be placed under the line starting at <paramref name="start"/>
-    /// fits there whole, the line rising at most to the editor's top, rather than standing over the code above it.</summary>
+    /// fits there whole, the line rising at most to the top of what is in sight, rather than standing over the code above it.</summary>
     public void RoomUnder(Control popup, int start)
     {
         Passenger.Editor.CodeEditor editor = Editor;
         (popup as IHeldToEditor)?.Within(Math.Max(0, HeldIn(editor, layer).Width - RightEdge));
         (popup as IGivesWayInHeight)?.WithinHeight(double.PositiveInfinity);
-        double top = editor.PointOf(start).Y;
-        double lacking = top + editor.LineHeight + LineGap + Measured(popup).Height - editor.Bounds.Height;
-        if (lacking > 0 && top > 0)
+        double lacking = editor.PointOf(start).Y + editor.LineHeight + LineGap + Measured(popup).Height - editor.Bounds.Height;
+        if (lacking > 0)
         {
-            editor.ScrollTo(new Vector(editor.ScrollOffset.X, editor.ScrollOffset.Y + Math.Min(lacking, top)));
+            editor.ScrollDownKeeping(start, lacking);
         }
     }
 
@@ -569,8 +568,8 @@ internal sealed class PopupPlacement
         // Its edge kept from the editor's sides; above and below, the rows whole, as a popup placed at a line has.
         Rect rows = HeldIn(Editor, layer).Deflate(new Thickness(Edge, 0));
         Spot? inEditor = beside.Parent != window?.LineOverflow ? SpotOn(card, beside, layer, rows) : null;
-        Spot? overWindow = inEditor is not { Shown: >= 1 } && window is not null ? SpotOn(card, beside, window.LineOverflow, OverWindow(window)) : null;
-        Spot? spot = overWindow is not null && !(inEditor?.Shown >= overWindow.Shown) ? overWindow : inEditor;
+        Spot? overWindow = inEditor is not { ReadsWhole: true } && window is not null ? SpotOn(card, beside, window.LineOverflow, OverWindow(window)) : null;
+        Spot? spot = Spot.Better(inEditor, overWindow);
         bool placed = spot is not null;
         if (spot is not null)
         {
@@ -630,8 +629,18 @@ internal sealed class PopupPlacement
     }
 
     /// <summary>Where a card would stand beside a popup: on which canvas, held to what width and height, how much of itself
-    /// it shows there (<see cref="Tried"/>), and its place there by the size it is laid out at.</summary>
-    private sealed record Spot(Canvas Onto, double Wide, double High, double Shown, Func<Size, Point> At);
+    /// it shows there (<see cref="Tried"/>), how many more parts of its code it breaks there than at its own width
+    /// (<see cref="InfoCard.CodeLinesBroken"/>), and its place there by the size it is laid out at.</summary>
+    private sealed record Spot(Canvas Onto, double Wide, double High, double Shown, int Cut, Func<Size, Point> At)
+    {
+        /// <summary>Whether the card shows all of itself there, its code as it reads at its own width.</summary>
+        public bool ReadsWhole => Shown >= 1 && Cut <= 0;
+
+        /// <summary>The better of two places, the first where they are alike: one the card reads whole at, else the one that
+        /// shows more of it, else the one that breaks fewer parts of its code.</summary>
+        public static Spot? Better(Spot? first, Spot? second) => first is null ? second
+            : second is not null && (second.ReadsWhole, second.Shown, -second.Cut).CompareTo((first.ReadsWhole, first.Shown, -first.Cut)) > 0 ? second : first;
+    }
 
     /// <summary>A card put where <paramref name="spot"/> says, laid out there once.</summary>
     private void Put(InfoCard card, Spot spot)
@@ -644,16 +653,15 @@ internal sealed class PopupPlacement
     }
 
     /// <summary>Where a card would stand beside a popup on <paramref name="onto"/>, held to <paramref name="held"/>: to the
-    /// popup's right where it fits whole, else to the side with more room, narrowed so its words wrap but never its code
-    /// (<see cref="InfoCard.CodeLinesBroken"/>); else over or under the popup and its line, as wide as the room allows, where
-    /// that shows more of it; lowered where taller than its room, its words scrolling. Tried by measure alone, so the card
+    /// popup's right where it fits whole, else to the side with more room, narrowed so its words wrap and its code breaks; or
+    /// over or under the popup and its line, as wide as the room allows, where that is the better of the two
+    /// (<see cref="Spot.Better"/>); lowered where taller than its room, its words scrolling. Tried by measure alone, so the card
     /// is laid out only where it is put; null where it has no room.</summary>
     private Spot? SpotOn(InfoCard card, Control beside, Canvas onto, Rect held)
     {
         card.Within(double.PositiveInfinity);
         card.WithinHeight(double.PositiveInfinity);
         double width = Remeasured(card).Width;
-        // What its code breaks into at its own width; beside the popup it is never narrowed to break it more.
         int broken = card.CodeLinesBroken;
         Rect room = held;
         (Rect popup, double lineTop, double lineBottom) = StandsAt(beside, onto);
@@ -677,18 +685,15 @@ internal sealed class PopupPlacement
         under = Open(room.X, room.Bottom - under, room.Width, under) ? under : 0;
         over = Open(room.X, room.Y, room.Width, over) ? over : 0;
         bool besideOpen = Open(right ? left + popup.Width + Gap : room.X, fromTop, side, toBottom - fromTop);
-        double? besideShown = besideOpen && (width <= side || side >= LeastBeside) && Tried(card, side, toBottom - fromTop) is { } tried
-            && card.CodeLinesBroken <= broken ? tried : null;
-        double? bandShown = besideShown is not >= 1 && Math.Max(under, over) > 0 ? Tried(card, room.Width, Math.Max(under, over)) : null;
-        if (besideShown is { } shown && !(bandShown > shown))
-        {
-            return new Spot(onto, side, toBottom - fromTop, shown, size =>
-                new Point(right ? left + popup.Width + Gap : left - Gap - size.Width, Math.Max(fromTop, Math.Min(top, toBottom - size.Height))));
-        }
-        return bandShown is { } banded
-            ? new Spot(onto, room.Width, Math.Max(under, over), banded, size => new Point(Math.Clamp(left, room.X, Math.Max(room.X, room.Right - size.Width)),
-                size.Height <= under ? room.Bottom - under : room.Y + over - size.Height))
+        Spot? atSide = besideOpen && (width <= side || side >= LeastBeside) && Tried(card, side, toBottom - fromTop) is { } shown
+            ? new Spot(onto, side, toBottom - fromTop, shown, card.CodeLinesBroken - broken, size =>
+                new Point(right ? left + popup.Width + Gap : left - Gap - size.Width, Math.Max(fromTop, Math.Min(top, toBottom - size.Height))))
             : null;
+        Spot? band = atSide is not { ReadsWhole: true } && Math.Max(under, over) > 0 && Tried(card, room.Width, Math.Max(under, over)) is { } banded
+            ? new Spot(onto, room.Width, Math.Max(under, over), banded, card.CodeLinesBroken - broken, size =>
+                new Point(Math.Clamp(left, room.X, Math.Max(room.X, room.Right - size.Width)), size.Height <= under ? room.Bottom - under : room.Y + over - size.Height))
+            : null;
+        return Spot.Better(atSide, band);
     }
 
     /// <summary>How much of itself a card held to <paramref name="wide"/> would show in <paramref name="high"/>, lowered to it
@@ -885,6 +890,21 @@ internal sealed class PopupPlacement
                 own.Tell(() => ChoiceSaid(popup), Urgency.Assertive);
             }
         };
+        popup.Narrowing += (_, _) =>
+        {
+            if (popup.Parent is Visual onto && StandsAt(popup, onto) is var (stands, lineTop, _) && stands.Y < lineTop)
+            {
+                popup.KeepHeight();
+            }
+        };
+        popup.Narrowed += (_, _) =>
+        {
+            own.Typed();
+            if (popup.ChosenAt < 0)
+            {
+                Tell(popup.FoundSaid, Urgency.Assertive, popup);
+            }
+        };
     }
 
     /// <summary>What a screen reader hears of the list of choices last opened.</summary>
@@ -1003,13 +1023,17 @@ internal sealed class PopupPlacement
         presses = TopLevel.GetTopLevel(layer)?.AddDisposableHandler(InputElement.PointerPressedEvent, OnPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
     }
 
-    /// <summary>Answers the modal open in a window as dismissed, as Escape there does, wherever the keys are in it; false
-    /// with none open there.</summary>
+    /// <summary>Answers the modal open in a window as dismissed, as Escape there does, wherever the keys are in it, the letters
+    /// typed on a list of choices taken back first; false with none open there.</summary>
     public bool Dismiss(TopLevel window)
     {
         if (modal is null || dismissed is not { } dismiss || TopLevel.GetTopLevel(modal) != window)
         {
             return false;
+        }
+        if (modal is ChoicePopup { } list && list.Widen())
+        {
+            return true;
         }
         dismiss();
         return true;

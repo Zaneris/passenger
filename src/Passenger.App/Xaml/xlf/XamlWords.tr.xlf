@@ -52,6 +52,26 @@
         <target state="translated" state-qualifier="leveraged-mt">Canlı. {notes}</target>
         <note>A preview while its previewer draws the XAML but for what it notes; {notes} are its notes.</note>
       </trans-unit>
+      <trans-unit id="BlankData">
+        <source>Bound texts are blank: {type} can't be made without arguments</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bağlı metinler boş: {type} bağımsız değişkenler olmadan oluşturulamaz</target>
+        <note>A preview that draws a page whose bindings have no data: {type} is the class they read, whose constructor takes arguments.</note>
+      </trans-unit>
+      <trans-unit id="AddDataTip">
+        <source>Bound texts are blank: add a {type} for the preview to draw them from</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bağlı metinler boş: önizlemenin onları çizeceği bir {type} ekleyin</target>
+        <note>The tip of the preview's Add Design-Time Data: {type} is the class the page's bindings read.</note>
+      </trans-unit>
+      <trans-unit id="DataFailed">
+        <source>Drawn without data: making {type} failed: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Verisiz çizildi: {type} oluşturulamadı: {why}</target>
+        <note>A preview whose page's design-time data, a {type}, threw as it was made; {why} is the exception's message.</note>
+      </trans-unit>
+      <trans-unit id="DataHung">
+        <source>Drawn without data: making {type} took longer than {limit}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Verisiz çizildi: {type} oluşturmak {limit} süresinden uzun sürdü</target>
+        <note>A preview whose page's design-time data, a {type}, was not made in time; {limit} is a time ("20 s").</note>
+      </trans-unit>
       <trans-unit id="NotLoaded">
         <source>The XAML did not load</source>
         <target state="translated" state-qualifier="leveraged-mt">XAML yüklenmedi</target>
@@ -116,6 +136,16 @@
         <source>Build {project} to preview its XAML for {framework}: the previewer draws that framework's last build, and it has none</source>
         <target state="translated" state-qualifier="leveraged-mt">XAML’ini {framework} için önizlemek üzere {project} projesini derleyin: önizleyici o çerçevenin son derlemesini çizer ve hiç yok</target>
         <note>A multi-targeted project's preview while the framework chosen has no build.</note>
+      </trans-unit>
+      <trans-unit id="PreviewedForAnother">
+        <source>Shows {framework}: .NET Framework ({chosen}) can't be previewed</source>
+        <target state="translated" state-qualifier="leveraged-mt">{framework} gösteriliyor: .NET Framework ({chosen}) önizlenemez</target>
+        <note>Over a XAML file's preview while the target framework chosen for its project ({chosen}, as net48) is .NET Framework's: the preview draws the build of another of its targets ({framework}, as net10.0-windows).</note>
+      </trans-unit>
+      <trans-unit id="NetFrameworkNotPreviewed">
+        <source>{project} targets only .NET Framework, which can't be previewed. Its XAML can still be read and edited</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} yalnızca .NET Framework’ü hedefler ve bu önizlenemez. XAML’i yine de okunup düzenlenebilir</target>
+        <note>In a XAML file's preview, where a project has no target but .NET Framework's.</note>
       </trans-unit>
       <trans-unit id="BuildToPreview">
         <source>Build {project} to preview its XAML: the previewer draws its last build</source>
@@ -213,9 +243,9 @@
         <note>The tip of a MAUI preview's platform chooser.</note>
       </trans-unit>
       <trans-unit id="ThemeTip">
-        <source>The theme AppThemeBinding reads</source>
-        <target state="translated" state-qualifier="leveraged-mt">AppThemeBinding’in okuduğu tema</target>
-        <note>The tip of a MAUI preview's theme chooser.</note>
+        <source>The theme the preview is drawn in</source>
+        <target state="translated" state-qualifier="leveraged-mt">Önizlemenin çizildiği tema</target>
+        <note>The tip of a XAML preview's theme chooser: the app's own, light or dark.</note>
       </trans-unit>
       <trans-unit id="Preview">
         <source>Preview</source>
@@ -225,17 +255,22 @@
       <trans-unit id="FromElsewhere">
         <source>What a style, theme or template gives it, what it inherits and its defaults show in the Live Visual Tree once its app runs.</source>
         <target state="translated" state-qualifier="leveraged-mt">Bir stilin, temanın veya şablonun ona verdikleri, devraldıkları ve varsayılanları, uygulaması çalıştığında Canlı Görsel Ağaç’ta görünür.</target>
-        <note>Under a XAML element's own values in the Properties window: where the rest of its values show.</note>
+        <note>Under a XAML element's properties in the Properties window, where those its XAML does not set show no value: where their values show.</note>
       </trans-unit>
       <trans-unit id="MarkupExtension">
         <source>Markup extension</source>
         <target state="translated" state-qualifier="leveraged-mt">İşaretleme uzantısı</target>
         <note>In the Properties window, under a XAML element's value: it comes from a markup extension, {…} in its XAML.</note>
       </trans-unit>
-      <trans-unit id="PropertyElement">
-        <source>Property element</source>
-        <target state="translated" state-qualifier="leveraged-mt">Özellik öğesi</target>
-        <note>In the Properties window, under a XAML element's value: it is written as a property element, &lt;Button.Content&gt; in its XAML.</note>
+      <trans-unit id="ElementGone">
+        <source>The element is no longer in the XAML, so nothing was written</source>
+        <target state="translated" state-qualifier="leveraged-mt">Öğe artık XAML'de yok, bu yüzden hiçbir şey yazılmadı</target>
+        <note>In the Properties window, under a value typed for a XAML element that was taken out of its file, or renamed, before the value was written.</note>
+      </trans-unit>
+      <trans-unit id="NotWritten">
+        <source>"{text}" was not written: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{text}” yazılmadı: {why}</target>
+        <note>In the Properties window, under the values of a XAML element: what became of a value typed for a property the element has no more, as its type changed meanwhile. {text} is what was typed; {why} a sentence such as "Cannot resolve property 'Width' on Button".</note>
       </trans-unit>
       <trans-unit id="SetsNothing">
         <source>Its XAML sets nothing itself</source>
@@ -262,15 +297,35 @@
         <target state="translated" state-qualifier="leveraged-mt">Masaüstü</target>
         <note>A MAUI preview's screen: a desktop's.</note>
       </trans-unit>
+      <trans-unit id="OwnTheme">
+        <source>App's theme</source>
+        <target state="translated" state-qualifier="leveraged-mt">Uygulamanın teması</target>
+        <note>A XAML preview's theme: the one the previewed app asks for itself, else the system's. In a narrow drop-down, beside Light and Dark: keep it short.</note>
+      </trans-unit>
+      <trans-unit id="ThemeUnasked">
+        <source>The app asks for no ThemeMode, so it has only one look</source>
+        <target state="translated" state-qualifier="leveraged-mt">Uygulama bir ThemeMode istemiyor, bu yüzden tek bir görünümü var</target>
+        <note>Why a WPF preview's theme can't be chosen, after the chooser's tip and a colon. ThemeMode is WPF's property, never translated.</note>
+      </trans-unit>
+      <trans-unit id="ThemeMissing">
+        <source>The app's .NET has no ThemeMode, which WPF has from .NET 9</source>
+        <target state="translated" state-qualifier="leveraged-mt">Uygulamanın .NET sürümünde ThemeMode yok; WPF'te .NET 9'dan itibaren var</target>
+        <note>Why a WPF preview's theme can't be chosen, after the chooser's tip and a colon: the app runs on an older .NET. ThemeMode is WPF's property, never translated.</note>
+      </trans-unit>
+      <trans-unit id="ThemeOfPage">
+        <source>This window sets its own ThemeMode, which wins over the app's</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bu pencere kendi ThemeMode değerini belirliyor; bu, uygulamanınkinden önceliklidir</target>
+        <note>Why a WPF preview's theme can't be chosen, after the chooser's tip and a colon. ThemeMode is WPF's property, never translated.</note>
+      </trans-unit>
       <trans-unit id="Light">
         <source>Light</source>
         <target state="translated" state-qualifier="leveraged-mt">Açık</target>
-        <note>A MAUI preview's theme: light.</note>
+        <note>A XAML preview's theme: light.</note>
       </trans-unit>
       <trans-unit id="Dark">
         <source>Dark</source>
         <target state="translated" state-qualifier="leveraged-mt">Koyu</target>
-        <note>A MAUI preview's theme: dark.</note>
+        <note>A XAML preview's theme: dark.</note>
       </trans-unit>
       <trans-unit id="Hex">
         <source>Hex</source>
@@ -322,11 +377,6 @@
         <target state="translated" state-qualifier="leveraged-mt">XAML Kaynağını Ayıkla</target>
         <note>The title bar of the dialog that extracts a XAML property's value to a resource.</note>
       </trans-unit>
-      <trans-unit id="ExtractResourcePage">
-        <source>Extract resource</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kaynağı ayıkla</target>
-        <note>The heading over Extract XAML Resource's options.</note>
-      </trans-unit>
       <trans-unit id="ExtractResourceAbout">
         <source>Extract the {property} value ''{value}'' to a resource and use it through StaticResource</source>
         <target state="translated" state-qualifier="leveraged-mt">{property} değerini (“{value}”) bir kaynağa ayıklayın ve StaticResource üzerinden kullanın</target>
@@ -351,11 +401,6 @@
         <source>Extract XAML Style</source>
         <target state="translated" state-qualifier="leveraged-mt">XAML Stilini Ayıkla</target>
         <note>The title bar of the dialog that extracts an element's properties to a style.</note>
-      </trans-unit>
-      <trans-unit id="ExtractStylePage">
-        <source>Extract style</source>
-        <target state="translated" state-qualifier="leveraged-mt">Stili ayıkla</target>
-        <note>The heading over Extract XAML Style's options.</note>
       </trans-unit>
       <trans-unit id="ExtractStyleByClassAbout">
         <source>Extract properties of ''{element}'' to a style that selects it by a class it takes</source>

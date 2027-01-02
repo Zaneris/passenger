@@ -158,7 +158,7 @@ internal static class MauiApp
             () => $"the stop in Kept.Of's new code at its return, line {returned + 1}, shown at {Top(window)}: {Ui.Said(window)}", limit);
         Ui.WaitFor(() => Shown(window, "item") is { } item && int.TryParse(item, out _) && Shown(window, "first") == item && Shown(window, "items") is { } items && items.Contains("Count = 1", StringComparison.Ordinal),
             () => $"the stop's Variables to show the locals Kept.Of's edit added, typed by its type parameter, as its int instantiation has them; they show {Rows(window)}", limit);
-        Dap.EvaluateResponse instantiated = Ui.Await(window.Debugger.Session!.EvaluateAsync("items.Count == 1 && items.Contains(first) && first.Equals(item)", window.BottomPanel.Debug.Frames[0].Id, Dap.EvaluateContexts.Watch),
+        Dap.EvaluateResponse instantiated = Ui.Await(window.Debugger.Session!.EvaluateAsync("items.Count == 1 && items.Contains(first) && first.Equals(item)", (LiveFrame)window.BottomPanel.Debug.Frames[0], Dap.EvaluateContexts.Watch),
             "Kept.Of's locals, evaluated in its new code", limit);
         Assert.True(instantiated.Result == "true", $"Kept.Of's locals evaluated in its new code came to {instantiated.Result}, not true");
         window.Debugger.Breakpoints.Remove(window.Debugger.Breakpoints.In(kept).Single(b => b.Line == returned));
@@ -167,7 +167,7 @@ internal static class MauiApp
                 && PathNames.Same(path, page) && line == announce + 1,
             () => $"the stop in the click handler's new code at its last statement, line {announce + 1}, shown at {Top(window)}: {Ui.Said(window)}", limit);
         Ui.WaitFor(() => Shown(window, "edited") == "\" (edited)\"", () => $"the stop's Variables to show the local the edit added; they show {Rows(window)}", limit);
-        Dap.EvaluateResponse counted = Ui.Await(window.Debugger.Session!.EvaluateAsync("count > 0 && edited.Length == 9", window.BottomPanel.Debug.Frames[0].Id, Dap.EvaluateContexts.Watch),
+        Dap.EvaluateResponse counted = Ui.Await(window.Debugger.Session!.EvaluateAsync("count > 0 && edited.Length == 9", (LiveFrame)window.BottomPanel.Debug.Frames[0], Dap.EvaluateContexts.Watch),
             "the page's count and the added local, evaluated in the handler's new code", limit);
         Assert.Equal("true", counted.Result);
         Ui.Run(window, AppActions.StepOver);

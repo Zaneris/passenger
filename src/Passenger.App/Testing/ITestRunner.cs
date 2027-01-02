@@ -82,9 +82,16 @@ public sealed record UnfoundTests(TestAssembly Assembly, Words Why)
     }
 }
 
+/// <summary>What a runner said as it looked through one assembly: whether its run settings leave tests out (a TestCaseFilter),
+/// and the first warning or error of its adapter's that names the assembly, null for none.</summary>
+public sealed record LookSaid(bool Filtered, string? Complaint);
+
 /// <summary>What a look through built test assemblies found: their tests, and each assembly whose tests it could not find.</summary>
 public sealed record FoundTests(IReadOnlyList<TestItem> Tests, IReadOnlyList<UnfoundTests> Unfound)
 {
+    /// <summary>What was said of an assembly looked through, by its path; none where there is nothing to say.</summary>
+    public IReadOnlyDictionary<string, LookSaid> Said { get; init; } = new Dictionary<string, LookSaid>(StringComparer.Ordinal);
+
     /// <summary>Tests found where every assembly was looked through.</summary>
     public static FoundTests All(IReadOnlyList<TestItem> tests) => new(tests, []);
 }

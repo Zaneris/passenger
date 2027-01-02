@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Reflection;
 using System.Xml;
@@ -7,6 +8,7 @@ using Microsoft.VisualStudio.TestPlatform.ObjectModel;
 using Microsoft.VisualStudio.TestPlatform.ObjectModel.Client;
 using Microsoft.VisualStudio.TestPlatform.ObjectModel.Client.Interfaces;
 using Microsoft.VisualStudio.TestPlatform.ObjectModel.Logging;
+using Passenger.App.Run;
 using Passenger.Core;
 using Passenger.Workspace;
 using VsOutcome = Microsoft.VisualStudio.TestPlatform.ObjectModel.TestOutcome;
@@ -42,11 +44,22 @@ public sealed class VsTestRunner : ITestRunner
     /// <summary>How long a run aborted has to end, before vstest.console is taken for stuck and ended, its test hosts with it.</summary>
     private static readonly TimeSpan AbortLimit = TimeSpan.FromSeconds(3);
 
+    /// <summary>The run settings' name for the dotnet that runs a test host.</summary>
+    private const string DotnetHostPath = "DotNetHostPath";
+
+    /// <summary>The run settings' name for the folders adapters are looked for in beside the tests' own.</summary>
+    private const string AdaptersPaths = "TestAdaptersPaths";
+
     private readonly string consolePath;
     private readonly string host;
+    private readonly string folder;
 
-    /// <summary>The session of vstest.console the runner asks, another taken once a stopped run left one stuck.</summary>
-    private VsTestConsoleWrapper console;
+    /// <summary>The sessions of vstest.console the runner asks, one for each set of adapters' folders given (none for the empty),
+    /// another taken once a stopped run left one stuck. A session keeps every adapter it was ever given and runs all tests with
+    /// the highest version of a name, so an older one, as MSTest 1.4's beside 2.2's, needs one of its own.</summary>
+    private readonly ConcurrentDictionary<string, VsTestConsoleWrapper> sessions = new(StringComparer.Ordinal);
+
+    private volatile bool ended;
 
     /// <summary>The test cases discovered, by the id of the test each was told as.</summary>
     private readonly TestCatalog<TestCase> cases = new();
@@ -54,14 +67,22 @@ public sealed class VsTestRunner : ITestRunner
     /// <summary>The run settings file each assembly looked at runs with, by its path; null for none.</summary>
     private readonly Dictionary<string, string?> settingsOf = new(StringComparer.Ordinal);
 
+    /// <summary>The .NET each assembly looked at runs on where the one running vstest.console lacks its runtime, or the person's
+    /// own has it (<see cref="ProgramRuntimes"/>), by its path; null for none.</summary>
+    private readonly Dictionary<string, DotnetFound?> runsOn = new(StringComparer.Ordinal);
+
+    /// <summary>The folders of the adapters each assembly's packages.config brings, apart by semicolons, by its path.</summary>
+    private readonly Dictionary<string, string> adaptersOf = new(StringComparer.Ordinal);
+
     /// <summary>The assemblies looked at that are a Godot game's, whose GdUnit4 tests run on Godot, by their paths.</summary>
     private readonly HashSet<string> games = new(StringComparer.Ordinal);
 
-    private VsTestRunner(string consolePath, string host, VsTestConsoleWrapper console)
+    private VsTestRunner(string consolePath, string host, string folder, VsTestConsoleWrapper console)
     {
         this.consolePath = consolePath;
         this.host = host;
-        this.console = console;
+        this.folder = folder;
+        sessions[string.Empty] = console;
     }
 
     /// <summary>A runner for a folder: vstest.console from the SDK `dotnet --version` names there (<see cref="Dotnet.SdkAsync"/>),
@@ -83,7 +104,7 @@ public sealed class VsTestRunner : ITestRunner
         {
             throw new HelperMissingException(TestingWords.VsTestMissing(Words.Verbatim(sdk)), console);
         }
-        VsTestRunner runner = new(console, host, await SessionAsync(console, host));
+        VsTestRunner runner = new(console, host, folder, await SessionAsync(console, host, folder));
         IdeLog.Write(IdeLog.Tests, $"vstest.console of the SDK {sdk} started for {folder}");
         if (cancellation.IsCancellationRequested)
         {
@@ -94,15 +115,15 @@ public sealed class VsTestRunner : ITestRunner
         return runner;
     }
 
-    /// <summary>vstest.console started, run by the dotnet given, its session begun.</summary>
+    /// <summary>vstest.console started for a folder, run by the dotnet given, its session begun.</summary>
     [VerbatimWords("VSTest's own conversation answered wrongly, which only a change of VSTest's reaches and the log names")]
-    private static async Task<VsTestConsoleWrapper> SessionAsync(string console, string host)
+    private static async Task<VsTestConsoleWrapper> SessionAsync(string console, string host, string folder)
     {
         ConsoleParameters parameters = new()
         {
             InheritEnvironmentVariables = true,
-            // Inherited by every test host it starts, so neither it nor what it runs sends telemetry the person has not asked for.
-            EnvironmentVariables = ChildProcesses.SendingNoTelemetry(variables: null).ToDictionary(v => v.Key, string? (v) => v.Value),
+            // Inherited by every test host it starts: no telemetry sent that the person has not asked for, and the folder's .NET found by what a test starts.
+            EnvironmentVariables = ChildProcesses.NamingRuntime(ChildProcesses.SendingNoTelemetry(variables: null), folder).ToDictionary(v => v.Key, string? (v) => v.Value),
         };
         if (Environment.GetEnvironmentVariable(LogVariable) is { Length: > 0 } logFile)
         {
@@ -117,6 +138,23 @@ public sealed class VsTestRunner : ITestRunner
         return wrapper;
     }
 
+    /// <summary>The session that knows no adapters' folders but these, started the first time they are asked for.</summary>
+    private async Task<VsTestConsoleWrapper> SessionWithAsync(string adapters)
+    {
+        if (sessions.TryGetValue(adapters, out VsTestConsoleWrapper? known))
+        {
+            return known;
+        }
+        VsTestConsoleWrapper session = await SessionAsync(consolePath, host, folder);
+        sessions[adapters] = session;
+        if (ended)
+        {
+            // The runner ended while it started.
+            await BackgroundWork.Unheld(() => End(session));
+        }
+        return session;
+    }
+
     public bool IsUsable { get; private set; } = true;
 
     /// <summary>The tests in built test assemblies, as their adapters find them, each with its project's run settings, and
@@ -126,11 +164,17 @@ public sealed class VsTestRunner : ITestRunner
     {
         List<TestCase> found = [];
         List<UnfoundTests> unfound = [];
-        foreach (IGrouping<string?, TestAssembly> group in assemblies.GroupBy(a => a.RunSettings, StringComparer.Ordinal))
+        Dictionary<string, LookSaid> said = new(StringComparer.Ordinal);
+        List<(TestAssembly Assembly, DotnetFound? Runs, Words? Without)> started = await BackgroundWork.Run(() => assemblies.Select(a => (a, RunsOn(a, out Words? without), without ?? TestAssemblies.WithoutRunner(a))).ToList(), cancel);
+        unfound.AddRange(started.Where(s => s.Without is not null).Select(s => new UnfoundTests(s.Assembly, s.Without!)));
+        foreach (IGrouping<(string? File, DotnetFound? Runs, string Adapters), TestAssembly> group in started.Where(s => s.Without is null)
+            .GroupBy(s => (s.Assembly.RunSettings, s.Runs, string.Join(';', s.Assembly.Adapters)), s => s.Assembly))
         {
             foreach (TestAssembly assembly in group)
             {
-                settingsOf[assembly.Path] = group.Key;
+                settingsOf[assembly.Path] = group.Key.File;
+                runsOn[assembly.Path] = group.Key.Runs;
+                adaptersOf[assembly.Path] = group.Key.Adapters;
                 if (assembly.Project.GodotFolder is not null)
                 {
                     games.Add(assembly.Path);
@@ -140,29 +184,38 @@ public sealed class VsTestRunner : ITestRunner
                     games.Remove(assembly.Path);
                 }
             }
-            string settings = await BackgroundWork.Run(() => Settings(null, log, group.Key, [], false), cancel);
-            (List<TestCase> cases, List<UnfoundTests> missed) = await DiscoverWith([.. group.DistinctBy(a => a.Path, PathNames.Comparer)], settings, log, cancel);
+            string settings = await BackgroundWork.Run(() => Settings(null, log, group.Key.File, [], false, runs: group.Key.Runs, adapters: group.Key.Adapters), cancel);
+            (List<TestCase> cases, List<UnfoundTests> missed, IReadOnlyList<string> notable) = await DiscoverWith(await SessionWithAsync(group.Key.Adapters), [.. group.DistinctBy(a => a.Path, PathNames.Comparer)], settings, log, cancel);
             found.AddRange(cases);
             unfound.AddRange(missed);
+            bool filtered = settings.Contains("<TestCaseFilter>", StringComparison.Ordinal);
+            foreach (TestAssembly assembly in group)
+            {
+                string? complaint = notable.FirstOrDefault(line => line.Contains(assembly.Path, StringComparison.OrdinalIgnoreCase));
+                if (filtered || complaint is not null)
+                {
+                    said[assembly.Path] = new LookSaid(filtered, complaint);
+                }
+            }
         }
-        return new FoundTests(await BackgroundWork.Run(() => Tell(assemblies, found)), unfound);
+        return new FoundTests(await BackgroundWork.Run(() => Tell(assemblies, found)), unfound) { Said = said };
     }
 
     /// <summary>The test cases in assemblies, found with these settings in one discovery, and the assemblies whose tests could
     /// not be found. A discovery aborted (a test host that cannot start) ends VSTest's look at every assembly it has yet to
     /// look through, so each it did not look through whole is looked through again alone: one aborted alone is one whose
-    /// tests cannot be found, said with VSTest's words; what the first look said is not said again.</summary>
-    private async Task<(List<TestCase> Found, List<UnfoundTests> Unfound)> DiscoverWith(IReadOnlyList<TestAssembly> assemblies, string settings,
-        Action<Words>? log, CancellationToken cancel)
+    /// tests cannot be found, said with VSTest's words; what the first look said is not said again. With every warning and error said.</summary>
+    private async Task<(List<TestCase> Found, List<UnfoundTests> Unfound, IReadOnlyList<string> Notable)> DiscoverWith(VsTestConsoleWrapper session, IReadOnlyList<TestAssembly> assemblies,
+        string settings, Action<Words>? log, CancellationToken cancel)
     {
-        Looked all = await LookAsync([.. assemblies.Select(a => a.Path)], settings, log, cancel);
+        Looked all = await LookAsync(session, [.. assemblies.Select(a => a.Path)], settings, log, cancel);
         if (!all.Aborted)
         {
-            return ([.. all.Found], []);
+            return ([.. all.Found], [], all.Notable);
         }
         if (assemblies is [{ } only])
         {
-            return ([.. all.Found], [UnfoundTests.Of(only, all.Said)]);
+            return ([.. all.Found], [UnfoundTests.Of(only, all.Said)], all.Notable);
         }
         HashSet<string> whole = new(all.Whole, PathNames.Comparer);
         HashSet<string> saidOnce = new(all.Notable, StringComparer.Ordinal);
@@ -175,25 +228,26 @@ public sealed class VsTestRunner : ITestRunner
         };
         List<TestCase> found = [.. all.Found.Where(test => whole.Contains(test.Source))];
         List<UnfoundTests> unfound = [];
+        List<string> notable = [.. all.Notable];
         List<TestAssembly> again = [.. assemblies.Where(a => !whole.Contains(a.Path))];
         IdeLog.Write(IdeLog.Tests, $"Discovery aborted: {Plural.Of(again.Count, "assembly", "assemblies")} looked through again, each alone");
         foreach (TestAssembly assembly in again)
         {
-            Looked alone = await LookAsync([assembly.Path], settings, saidAgain, cancel);
+            Looked alone = await LookAsync(session, [assembly.Path], settings, saidAgain, cancel);
             found.AddRange(alone.Found);
+            notable.AddRange(alone.Notable);
             if (alone.Aborted)
             {
                 unfound.Add(UnfoundTests.Of(assembly, alone.Said));
             }
         }
-        return (found, unfound);
+        return (found, unfound, notable);
     }
 
     /// <summary>One discovery of assemblies with these settings: what VSTest found and said.</summary>
-    private async Task<Looked> LookAsync(List<string> assemblies, string settings, Action<Words>? log, CancellationToken cancel)
+    private async Task<Looked> LookAsync(VsTestConsoleWrapper session, List<string> assemblies, string settings, Action<Words>? log, CancellationToken cancel)
     {
         Discovery handler = new(log);
-        VsTestConsoleWrapper session = console;
         // The blocking call returns once VSTest has told the handler discovery is complete, stopped or not.
         Task discovering = BackgroundWork.Run(() => session.DiscoverTests(assemblies, settings, new TestPlatformOptions(), handler));
         // Not held, off the canceller's thread: the stop is said by discovery's own end.
@@ -242,7 +296,8 @@ public sealed class VsTestRunner : ITestRunner
         }
         RunSummary? summary = null;
         // A Godot game's tests run apart, its GdUnit4's Godot given Settings' arguments, and headless where nobody sees Passenger.
-        foreach (IGrouping<(string? File, bool Game), TestCase> group in chosen.GroupBy(c => (settingsOf.GetValueOrDefault(cases.Canonical(c.Source)), games.Contains(cases.Canonical(c.Source)))))
+        foreach (IGrouping<(string? File, bool Game, DotnetFound? Runs, string Adapters), TestCase> group in chosen.GroupBy(c => (settingsOf.GetValueOrDefault(cases.Canonical(c.Source)),
+            games.Contains(cases.Canonical(c.Source)), runsOn.GetValueOrDefault(cases.Canonical(c.Source)), adaptersOf.GetValueOrDefault(cases.Canonical(c.Source)) ?? string.Empty)))
         {
             bool headless = group.Key.Game && PassengerApp.ShowsNoWindow;
             IReadOnlyList<string> arguments = group.Key.Game ? godot?.Arguments ?? [] : [];
@@ -273,8 +328,8 @@ public sealed class VsTestRunner : ITestRunner
                 {
                     given = new(Debugging.UpdateHandlerHook.PlacingInTestHost(cases[0].Source, given!));
                 }
-                string settings = await BackgroundWork.Run(() => Settings(given, log, group.Key.File, arguments, headless, measured), cancel);
-                RunSummary part = await RunWith(cases, settings, running, outcomes, log, debugger, environment, measured, cancel, reload, recorded?.Region);
+                string settings = await BackgroundWork.Run(() => Settings(given, log, group.Key.File, arguments, headless, measured, group.Key.Runs, group.Key.Adapters), cancel);
+                RunSummary part = await RunWith(group.Key.Adapters, cases, settings, running, outcomes, log, debugger, environment, measured, cancel, reload, recorded?.Region);
                 summary = summary is null ? part : summary.And(part);
                 if (stopped = part.Canceled)
                 {
@@ -290,14 +345,14 @@ public sealed class VsTestRunner : ITestRunner
     }
 
     /// <summary>Runs test cases with these settings (<see cref="RunAsync"/>).</summary>
-    private async Task<RunSummary> RunWith(List<TestCase> chosen, string settings, Dictionary<(Guid, string), TestItem> running, Action<IReadOnlyList<TestOutcome>> outcomes,
+    private async Task<RunSummary> RunWith(string adapters, List<TestCase> chosen, string settings, Dictionary<(Guid, string), TestItem> running, Action<IReadOnlyList<TestOutcome>> outcomes,
         Action<Words>? log, ITestDebugLauncher? debugger, IReadOnlyDictionary<string, string>? environment, CoverageRun? coverage, CancellationToken cancel, TestHostReload? reload = null,
         RecorderRegion? recorder = null)
     {
         DebugLauncher? launcher = debugger is null ? null : new DebugLauncher(debugger, environment, reload, recorder);
         try
         {
-            return await RunWith(chosen, settings, running, outcomes, log, launcher, coverage, cancel);
+            return await RunWith(adapters, chosen, settings, running, outcomes, log, launcher, coverage, cancel);
         }
         finally
         {
@@ -310,11 +365,11 @@ public sealed class VsTestRunner : ITestRunner
         }
     }
 
-    private async Task<RunSummary> RunWith(List<TestCase> chosen, string settings, Dictionary<(Guid, string), TestItem> running, Action<IReadOnlyList<TestOutcome>> outcomes,
+    private async Task<RunSummary> RunWith(string adapters, List<TestCase> chosen, string settings, Dictionary<(Guid, string), TestItem> running, Action<IReadOnlyList<TestOutcome>> outcomes,
         Action<Words>? log, DebugLauncher? debugger, CoverageRun? coverage, CancellationToken cancel)
     {
         Run handler = new(running, outcomes, log, coverage);
-        VsTestConsoleWrapper session = console;
+        VsTestConsoleWrapper session = await SessionWithAsync(adapters);
         long began = Stopwatch.GetTimestamp();
         // Not held: a debugged run waits here while stopped at a breakpoint.
         Task run = BackgroundWork.Unheld(() =>
@@ -337,7 +392,7 @@ public sealed class VsTestRunner : ITestRunner
             }
             catch (OperationCanceledException) when (cancel.IsCancellationRequested)
             {
-                return await StoppedAsync(session, run, handler, began);
+                return await StoppedAsync(adapters, session, run, handler, began);
             }
             return await handler.Done.Task;
         }
@@ -345,7 +400,7 @@ public sealed class VsTestRunner : ITestRunner
 
     /// <summary>A run told to stop, ended: as canceled once the test under way ends, else aborted, its test hosts ended, else
     /// with vstest.console ended, its test hosts with it, and another session taken; what had run kept either way.</summary>
-    private async Task<RunSummary> StoppedAsync(VsTestConsoleWrapper session, Task run, Run handler, long began)
+    private async Task<RunSummary> StoppedAsync(string adapters, VsTestConsoleWrapper session, Task run, Run handler, long began)
     {
         if (!await EndsWithin(run, CancelLimit))
         {
@@ -358,7 +413,8 @@ public sealed class VsTestRunner : ITestRunner
                 await BackgroundWork.Unheld(() => End(session));
                 try
                 {
-                    console = await SessionAsync(consolePath, host);
+                    sessions.TryRemove(adapters, out _);
+                    await SessionWithAsync(adapters);
                 }
                 catch (Exception failed) when (failed is InvalidOperationException or IOException)
                 {
@@ -403,13 +459,26 @@ public sealed class VsTestRunner : ITestRunner
         return true;
     }
 
+    /// <summary>The .NET an assembly's test host starts on, where it is another than runs vstest.console; null where that one
+    /// does, or for a Godot game's, which Godot runs; <paramref name="without"/> why none has its runtime.</summary>
+    private DotnetFound? RunsOn(TestAssembly assembly, out Words? without)
+    {
+        without = null;
+        if (assembly.Project.GodotFolder is not null)
+        {
+            return null;
+        }
+        (DotnetFound? found, without) = ProgramRuntimes.Of(folder, RuntimeConfig.Read(assembly.Path), new Dictionary<string, string>());
+        return found is null || PathNames.Same(found.Host, host) ? null : found;
+    }
+
     /// <summary>A run's settings: the project's run settings file's, if it names one, with VSTest's design mode, as an IDE
     /// runs it, and each framework's part (<see cref="TestFrameworks.Give"/>), and the environment, each variable an element as VSTest reads
     /// them, over the file's of the same name; a name XML cannot hold is left out and said, as is a file that cannot be read;
     /// GdUnit4's Godot given <paramref name="godot"/> ahead of the settings' own parameters, and run headless where
-    /// <paramref name="headless"/> says; with Coverlet's collector where a run's coverage is measured. A worker's: it reads the file.</summary>
+    /// <paramref name="headless"/> says; with Coverlet's collector where a run's coverage is measured; the test host on <paramref name="runs"/> where given and the file names no dotnet; the adapters in <paramref name="adapters"/>, folders apart by semicolons, found beside the tests' own. A worker's: it reads the file.</summary>
     private static string Settings(IReadOnlyDictionary<string, string>? environment, Action<Words>? log, string? file, IReadOnlyList<string> godot, bool headless,
-        CoverageRun? coverage = null)
+        CoverageRun? coverage = null, DotnetFound? runs = null, string adapters = "")
     {
         XElement root = new("RunSettings");
         if (file is not null)
@@ -419,6 +488,11 @@ public sealed class VsTestRunner : ITestRunner
         XElement configuration = Child(root, "RunConfiguration");
         configuration.SetElementValue("DesignMode", "true");
         TestFrameworks.Give(root);
+        if (adapters.Length > 0)
+        {
+            // After the person's own, which VSTest reads from the settings file's folder as they are written.
+            configuration.SetElementValue(AdaptersPaths, configuration.Element(AdaptersPaths) is { Value.Length: > 0 } own ? $"{own.Value};{adapters}" : adapters);
+        }
         if (environment is { Count: > 0 })
         {
             XElement variables = Child(configuration, "EnvironmentVariables");
@@ -437,6 +511,15 @@ public sealed class VsTestRunner : ITestRunner
                 {
                     log?.Invoke(TestingWords.VariableUnnamable(Words.Verbatim(name)));
                 }
+            }
+        }
+        if (runs is not null && configuration.Element(DotnetHostPath) is null)
+        {
+            configuration.SetElementValue(DotnetHostPath, runs.Host);
+            XElement variables = Child(configuration, "EnvironmentVariables");
+            if (variables.Element(ChildProcesses.OwnRootVariable) is null && variables.Element(RuntimeVariables.Root) is null)
+            {
+                variables.SetElementValue(ChildProcesses.OwnRootVariable, runs.Root);
             }
         }
         if (headless || godot.Count > 0)
@@ -469,7 +552,14 @@ public sealed class VsTestRunner : ITestRunner
         }
     }
 
-    public void Dispose() => End(console);
+    public void Dispose()
+    {
+        ended = true;
+        foreach (VsTestConsoleWrapper session in sessions.Values)
+        {
+            End(session);
+        }
+    }
 
     /// <summary>Ends a session: vstest.console told to end, and ended a moment later if it has not, its test hosts with it.</summary>
     private static void End(VsTestConsoleWrapper session)

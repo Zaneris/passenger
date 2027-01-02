@@ -15,7 +15,7 @@ namespace Passenger.Tests;
 /// .resx and a satellite) and one whose translations are XLIFF files in xlf/ as Arcade's XliffTasks keeps them. A key a
 /// language lacks is warned of with a fix that asks the value and adds it as the file writes its entries, one undo
 /// step; a key's card says each language's value, Go to Declaration goes to each file's entry, completion in a
-/// localizer's string offers the keys, and an agent's diagnostics, code_actions, apply_code_action and definition give
+/// localizer's string offers the keys, and an agent's diagnostics, code_fixes, code_apply_fix and definition give
 /// the same. A component whose files are named for its file rather than its type, which its localizer never reads, is
 /// warned of.</summary>
 public sealed class LocalizationTests : IClassFixture<LocalizationTests.Project>
@@ -96,8 +96,8 @@ public sealed class LocalizationTests : IClassFixture<LocalizationTests.Project>
 
     /// <summary>In a Razor component, the key read through its <c>@inject</c>ed localizer: its card says each language's value and
     /// that Spanish has none of Goodbye, which is warned of; Go to Declaration lists each language's entry of Welcome, and
-    /// completion after <c>@L["</c> offers the component's keys. An agent's diagnostics lists the warning, its code_actions
-    /// the fix first, and apply_code_action adds the value it names; its definition goes to both entries. A component whose
+    /// completion after <c>@L["</c> offers the component's keys. An agent's diagnostics lists the warning, its code_fixes
+    /// the fix first, and code_apply_fix adds the value it names; its definition goes to both entries. A component whose
     /// .resx files are named for its file (Sign-In) rather than its type (Sign_In) is told its localizer reads none of them.</summary>
     private void A_razor_component_s_keys_have_their_languages_on_the_card_go_to_their_entries_and_an_agent_adds_one()
     {

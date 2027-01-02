@@ -887,6 +887,11 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
         ICorDebugValue[] callArguments = new ICorDebugValue[method.Signature.ParameterTypes.Length + (method.IsStatic ? 0 : 1)];
         List<(ICilLocation Location, ICilLocation Lent)> temporaryByRefArguments = [];
         (ICilLocation Home, ICorDebugValue Box)? constrainedCopyBack = null;
+        if (argumentValues.Index().Any(given => method.Signature.ParameterTypes[given.Index].EndsWith('&') && given.Item.Location is IDebuggeeLocation place && place.Read().Struct is null))
+        {
+            // Where a call stands is told by its numbers, so before the method may write one it is given a ref to, as an extension's this with no word for it.
+            debugger.SettleLines();
+        }
         for (int argument = 0; argument < argumentValues.Length; argument++)
         {
             callArguments[argument + (method.IsStatic ? 0 : 1)] = method.Signature.ParameterTypes[argument].EndsWith('&')
@@ -953,6 +958,11 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
             SynchronizeEvaluationClosures(run.Closures.Select(CilValue.FromVirtual), handles);
             if (constrainedCopyBack is { } copy)
             {
+                if (copy.Home is IDebuggeeLocation { Value: var home } && home.UnwrapDebugValue() is ICorDebugGenericValue was && copy.Box.UnwrapDebugValue() is ICorDebugGenericValue now
+                    && !was.GetValueAsBytes().AsSpan().SequenceEqual(now.GetValueAsBytes()))
+                {
+                    debugger.SettleLines();
+                }
                 copy.Home.Write(CilValue.FromDebuggeeValue(copy.Box.UnwrapDebugValue()));
             }
         }
@@ -1982,6 +1992,31 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
     private static PrimitiveTypeCode? PrimitiveOf(object? value) =>
         value is not null && PrimitiveTypes.Of(value.GetType()) is { IsPrimitiveValue: true, Code: { } code } ? code : null;
 
+    /// <summary>A number the interpreter holds itself as the type the expression gives it, which the evaluation stack forgets: a bool, a
+    /// char, a small or an unsigned integer and an enum are each an int or a long there. Any other value as it is.</summary>
+    private async Task<CilValue> AsTypeAsync(CilValue value, ResolvedCilType type, EvaluationMetadataResolver resolver, CompiledExpressionEvaluationContext context, EvaluationHandleScope handles)
+    {
+        if (PrimitiveOf(value.Value) is null)
+        {
+            return value;
+        }
+        object? typed = type.Primitive switch
+        {
+            PrimitiveTypeCode.Boolean => value.IsTrue(),
+            PrimitiveTypeCode.Char => unchecked((char)value.AsInt32()),
+            PrimitiveTypeCode.SByte => unchecked((sbyte)value.AsInt32()),
+            PrimitiveTypeCode.Byte => unchecked((byte)value.AsInt32()),
+            PrimitiveTypeCode.Int16 => unchecked((short)value.AsInt32()),
+            PrimitiveTypeCode.UInt16 => unchecked((ushort)value.AsInt32()),
+            PrimitiveTypeCode.UInt32 => unchecked((uint)value.AsInt32()),
+            PrimitiveTypeCode.UInt64 => value.AsUInt64(),
+            PrimitiveTypeCode.Single when value.Value is double wide => (float)wide,
+            _ => null,
+        };
+        return typed is not null ? CilValue.FromPrimitive(typed)
+            : type.RuntimeType is { } named && EvaluationMetadataResolver.IsValueType(named) ? await BoxAsync(value, resolver.GetCorDebugType(type), context, handles) : value;
+    }
+
     private async Task<ICorDebugValue> MaterializeReceiverAsync(
         CilValue value,
         CompiledExpressionEvaluationContext context,
@@ -1990,6 +2025,10 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
         EvaluationHandleScope handles)
     {
         ICorDebugThread thread = context.Thread;
+        if (constrainedType is not null)
+        {
+            value = await AsTypeAsync(value, constrainedType, resolver, context, handles);
+        }
         // A reference is the receiver itself: an object's, or a box the evaluation holds a struct in.
         if (constrainedType is not null && value.CorValue is not ICorDebugReferenceValue && value.CorValue?.UnwrapDebugValue() is ICorDebugGenericValue sourceGeneric)
         {
@@ -2095,10 +2134,10 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
         }
         if (method.Name == "AppendFormatted")
         {
-            CilValue value = arguments[0];
-            int alignment = arguments.Select(a => a.Value).OfType<int>().Skip(value.Value is int ? 1 : 0).FirstOrDefault();
-            string? format = arguments.Select(a => a.Value).OfType<string>().FirstOrDefault();
-            string text = await FormatInterpolatedValueAsync(value, format, resolver, context, handles);
+            int alignment = arguments.Skip(1).Select(a => a.Value).OfType<int>().FirstOrDefault();
+            string? format = arguments.Skip(1).Select(a => a.Value).OfType<string>().FirstOrDefault();
+            ResolvedCilType? type = method.MethodTypeArguments.IsDefaultOrEmpty ? null : method.MethodTypeArguments[0];
+            string text = await FormatInterpolatedValueAsync(arguments[0], type, format, resolver, context, handles);
             if (alignment != 0)
             {
                 text = alignment > 0 ? text.PadLeft(alignment) : text.PadRight(-alignment);
@@ -2114,8 +2153,10 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
         return (false, null);
     }
 
+    /// <summary>A hole of an interpolated string written as its value's type writes it, <paramref name="type"/> where the hole's is known.</summary>
     private async Task<string> FormatInterpolatedValueAsync(
         CilValue value,
+        ResolvedCilType? type,
         string? format,
         EvaluationMetadataResolver resolver,
         CompiledExpressionEvaluationContext context,
@@ -2129,6 +2170,10 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
         if (value.IsNull)
         {
             return string.Empty;
+        }
+        if (type is not null)
+        {
+            value = await AsTypeAsync(value, type, resolver, context, handles);
         }
 
         // The program's culture decides a number's separators, signs and symbols, so the program writes it.

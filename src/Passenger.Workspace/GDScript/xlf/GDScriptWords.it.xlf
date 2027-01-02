@@ -12,6 +12,21 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} è annidato troppo in profondità perché Passenger lo legga per intero, quindi un utilizzo di ciò che questo modifica potrebbe passare inosservato</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {file} the script's file name.</note>
       </trans-unit>
+      <trans-unit id="TooDeep">
+        <source>Passenger read no deeper than this, so the rest of the script is unread and unmarked and the script's types and warnings aren't checked.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger non ha letto oltre questo punto, quindi il resto dello script non è letto né segnato e i tipi e gli avvisi dello script non sono controllati.</target>
+        <note>A note in a GDScript nested too deeply, where reading stopped.</note>
+      </trans-unit>
+      <trans-unit id="ShaderTooDeep">
+        <source>Passenger read no deeper than this, so the rest of the shader is unread and unmarked and its warnings aren't checked.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger non ha letto oltre questo punto, quindi il resto dello shader non è letto né segnato e i suoi avvisi non sono controllati.</target>
+        <note>A note in a Godot shader nested too deeply, where reading stopped.</note>
+      </trans-unit>
+      <trans-unit id="ShaderTooDeepAt">
+        <source>{place}: Passenger read no deeper than this, so the rest of the shader is unread and unmarked and its warnings aren't checked.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place}: Passenger non ha letto oltre questo punto, quindi il resto dello shader non è letto né segnato e i suoi avvisi non sono controllati.</target>
+        <note>As ShaderTooDeep, on the #include of the file it is said of; {place} that file and its line, as Godot writes them.</note>
+      </trans-unit>
       <trans-unit id="NotAName">
         <source>''{name}'' is not a GDScript name</source>
         <target state="translated" state-qualifier="leveraged-mt">«{name}» non è un nome GDScript</target>

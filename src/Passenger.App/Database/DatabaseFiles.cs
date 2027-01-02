@@ -44,7 +44,7 @@ public static class DatabaseFiles
         }
         try
         {
-            using FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using Stream stream = HeldFiles.OpenRead(path);
             Span<byte> start = stackalloc byte[SqliteHeader.Length];
             int read = stream.ReadAtLeast(start, start.Length, throwOnEndOfStream: false);
             return read == start.Length && start.SequenceEqual(SqliteHeader) ? DatabaseKind.Sqlite

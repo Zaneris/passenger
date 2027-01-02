@@ -4,9 +4,10 @@ using Passenger.Core;
 
 namespace Passenger.Tests;
 
-/// <summary>Passenger started on a folder with <c>--run</c>, as from a shell: once the folder's projects are read, the
-/// configuration is run as Run runs it, its build first and its output in the Run window; a name no configuration of the
-/// folder has is refused naming those it has, and nothing runs in its place.</summary>
+/// <summary>Passenger started on a folder with <c>--run</c>, as from a shell: once the folder's projects are read, however
+/// new the folder is to it, the configuration is run as Run runs it, its build first and its output in the Run window; a
+/// name no configuration of the folder has is refused naming those it has, a folder not trusted for that, and nothing runs
+/// in its place.</summary>
 public sealed class CommandLineRunTests : IClassFixture<RestoredFolders>, IDisposable
 {
     private readonly RestoredFolders folders;
@@ -33,6 +34,10 @@ public sealed class CommandLineRunTests : IClassFixture<RestoredFolders>, IDispo
         Flow.StepApart("a folder opened with run builds its configuration and runs it in the Run window", () => new CommandLineRunTests(folders), t => t.A_folder_opened_with_run_builds_its_configuration_and_runs_it_in_the_Run_window());
         Flow.StepApart("Run naming a configuration the folder lacks is refused naming those it has and runs nothing", () => new CommandLineRunTests(folders), t => t.Run_naming_a_configuration_the_folder_lacks_is_refused_naming_those_it_has_and_runs_nothing());
         Flow.StepApart("Run of a configuration that cannot build says why in the log and the window and runs nothing", () => new CommandLineRunTests(folders), t => t.Run_of_a_configuration_that_cannot_build_says_why_in_the_log_and_the_window_and_runs_nothing());
+        Flow.StepApart("Run of a solution never opened before waits for its projects, the first start's question over it", () => new CommandLineRunTests(folders), t => t.Run_of_a_solution_never_opened_before_waits_for_its_projects_the_first_starts_question_over_it());
+        Flow.StepApart("Debug naming a configuration a solution never opened before lacks is refused naming those it has", () => new CommandLineRunTests(folders), t => t.Debug_naming_a_configuration_a_solution_never_opened_before_lacks_is_refused_naming_those_it_has());
+        Flow.StepApart("Run in a folder not trusted waits for the answer and runs once trusted, or stays open saying why not", () => new CommandLineRunTests(folders), t => t.Run_in_a_folder_not_trusted_waits_for_the_answer_and_runs_once_trusted_or_stays_open_saying_why_not());
+        Flow.StepApart("Run in a folder not trusted that nobody sees is refused for it", () => new CommandLineRunTests(folders), t => t.Run_in_a_folder_not_trusted_that_nobody_sees_is_refused_for_it());
     }
 
     private void A_folder_opened_with_run_builds_its_configuration_and_runs_it_in_the_Run_window()
@@ -106,11 +111,106 @@ public sealed class CommandLineRunTests : IClassFixture<RestoredFolders>, IDispo
         }
     }
 
-    /// <summary>A person's window started as Passenger's command line starts it, with no language server, which Run needs none of.</summary>
-    private static MainWindow Start(IReadOnlyList<string> args)
+    /// <summary>A solution's own configurations are read, through its project host, before its projects are, so with nothing
+    /// kept of the folder its run configurations come later than one's with no solution; and the first start's question of
+    /// the theme, over the window meanwhile, holds back no run.</summary>
+    private void Run_of_a_solution_never_opened_before_waits_for_its_projects_the_first_starts_question_over_it()
     {
-        MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false };
+        WriteSolution();
+        MainWindow window = Start([folder, "--run", "hello"], firstStart: true);
+        try
+        {
+            Ui.Launched(window, window.StartedRun, "the run --run started in a solution never opened before", TimeSpan.FromMinutes(2));
+            Ui.WaitFor(() => Output(window).Contains("Hello from --run", StringComparison.Ordinal), () => $"Hello's run to write its line: {Ui.Said(window)}\n{Output(window)}", TimeSpan.FromMinutes(1));
+            Assert.True(window.FirstStart is not null, "The first start's question went with no answer as --run ran");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private void Debug_naming_a_configuration_a_solution_never_opened_before_lacks_is_refused_naming_those_it_has()
+    {
+        WriteSolution();
+        MainWindow window = Start([folder, "--debug", "Nope"]);
+        try
+        {
+            Words? refused = Ui.Await(window.StartedRun, "--debug Nope's answer, once the solution's projects were read", TimeSpan.FromMinutes(1));
+            Words expected = CommandLineWords.RunNamesNone(Words.Verbatim("--debug"), "Nope", Path.GetFileName(PathNames.Canonical(folder)), Plural.Listed([CommandLineWords.Quoted("Hello")]));
+            Assert.True(refused?.English == expected.English, $"--debug Nope was to be refused naming Hello, the solution's one configuration; it came to: {refused?.English ?? "a run"}");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>Asked whether the folder is trusted, a person has not yet said what --run waits for: a yes reads the projects
+    /// and runs; a no leaves the window they gave it in open, its status bar saying why nothing ran, where a refusal would
+    /// end Passenger.</summary>
+    private void Run_in_a_folder_not_trusted_waits_for_the_answer_and_runs_once_trusted_or_stays_open_saying_why_not()
+    {
+        WriteSolution();
+        foreach (bool trusted in (bool[])[false, true])
+        {
+            using IDisposable asked = WorkspaceTrust.Ask(folder);
+            MainWindow window = Start([folder, "--run", "Hello"], seen: true);
+            try
+            {
+                Ui.WaitFor(() => window.AskingTrust is { IsVisible: true }, "the trust question");
+                Assert.True(!window.StartedRun.IsCompleted, "--run gave its answer while the person was still asked whether the folder is trusted");
+                Ui.ClickButton(window.AskingTrust!, trusted ? WindowWords.Trust.English : WindowWords.OpenWithoutTrusting.English);
+                Words? refused = Ui.Await(window.StartedRun, "--run's answer, once the folder's trust was answered", TimeSpan.FromMinutes(2));
+                Assert.True(refused is null, $"--run ended Passenger on the person who had just answered whether the folder is trusted: {refused?.English}");
+                if (trusted)
+                {
+                    Ui.WaitFor(() => Output(window).Contains("Process finished with exit code 0.", StringComparison.Ordinal), () => $"Hello's run to end: {Ui.Said(window)}\n{Output(window)}", TimeSpan.FromMinutes(1));
+                    continue;
+                }
+                Assert.True(window.Status == Refusals.Untrusted.Shown && window.NotStarted?.English == NotTrusted.English && window.IsVisible && Output(window).Length == 0,
+                    $"After a no the window was to stay, saying \"{Refusals.Untrusted.Shown}\"; it is {(window.IsVisible ? "open" : "closed")}, saying \"{window.Status}\", its Run window:\n{Output(window)}");
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+    }
+
+    /// <summary>In a window nobody sees nobody answers whether the folder is trusted: --run is refused for that at once, never
+    /// as in a folder of no run configuration.</summary>
+    private void Run_in_a_folder_not_trusted_that_nobody_sees_is_refused_for_it()
+    {
+        WriteSolution();
+        using IDisposable asked = WorkspaceTrust.Ask(folder);
+        MainWindow window = Start([folder, "--run", "Hello"]);
+        try
+        {
+            Words? refused = Ui.Await(window.StartedRun, "--run's answer in a folder not trusted that nobody sees", TimeSpan.FromMinutes(1));
+            Assert.True(refused?.English == NotTrusted.English, $"--run was to come to \"{NotTrusted.English}\"; it came to: {refused?.English ?? "a run"}");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>Why --run Hello runs nothing in a folder not trusted.</summary>
+    private static Words NotTrusted => new ConfigurationStart("Hello", Debug: false).Cannot("Hello", Refusals.Untrusted);
+
+    private void WriteSolution() => TestFolders.Write(folder, "Hello.slnx", "<Solution>\n  <Project Path=\"Hello.csproj\" />\n</Solution>\n");
+
+    /// <summary>A person's window started as Passenger's command line starts it, with no language server, which Run needs none of;
+    /// the first start's question over it where asked, and <paramref name="seen"/> where the person is to answer one.</summary>
+    private static MainWindow Start(IReadOnlyList<string> args, bool firstStart = false, bool seen = false)
+    {
+        MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false, Unseen = !seen };
         window.Show();
+        if (firstStart)
+        {
+            window.ShowFirstStart();
+        }
         window.Start(LaunchOptions.Parse(args));
         return window;
     }

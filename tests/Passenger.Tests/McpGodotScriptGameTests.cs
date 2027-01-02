@@ -7,9 +7,9 @@ using Passenger.Dap;
 
 namespace Passenger.Tests;
 
-/// <summary>An agent debugging a Godot game of GDScript alone: app_tree, refused before it runs, names such a game among
+/// <summary>An agent debugging a Godot game of GDScript alone: ui_tree, refused before it runs, names such a game among
 /// those it reaches, and reaches it once it does; a script it edits (and so saves) reloads in the game, which then says the
-/// edit's words, and hot_reload answers that Godot reloads each script as it is saved, with nothing else to apply, not that
+/// edit's words, and run_hot_reload answers that Godot reloads each script as it is saved, with nothing else to apply, not that
 /// Hot Reload is off; a click stopping at a breakpoint is said so at once; a condition holds as the game's own if reads it,
 /// and a hit count counts the hits it held on, as every debugger's does. Godot runs headless, its user folders the test's; without a Godot 4 it skips saying why. Debugged, so run alone.</summary>
 [Collection(ProcessAlone.Name)]
@@ -53,7 +53,7 @@ public sealed class McpGodotScriptGameTests : McpRig
     /// <summary>An agent's input into a GDScript game as one flow, every step needing Godot 4, each in an instance of
     /// its own: input aimed at a second window going to it, keys reaching the main window past a second one holding the
     /// focus, keys aimed past an exclusive window said to have gone to it, punctuation typed by its characters and
-    /// heard with Ctrl, and app_tree running no script's getter.</summary>
+    /// heard with Ctrl, and ui_tree running no script's getter.</summary>
     [Fact]
     public async Task An_agents_input_reaches_the_GDScript_games_window_it_aims_at_and_its_tree_runs_no_script_getter()
     {
@@ -68,22 +68,40 @@ public sealed class McpGodotScriptGameTests : McpRig
     {
         await using McpClient client = await Start(["--mcp", folder], languageServer: false,
             environment: new() { [Passenger.App.Godot.GodotUserFolders.HomeVariable] = folder + "-home" });
-        CallToolResult none = await Result(client, McpTools.AppTree);
+        CallToolResult none = await Result(client, McpTools.UiTree);
         Assert.True(none.IsError == true && Text(none).Contains("a Godot 4 game in C# or GDScript", StringComparison.Ordinal),
-            $"app_tree with no game running did not name a game of GDScript among those it reaches: {Text(none)}");
+            $"ui_tree with no game running did not name a game of GDScript among those it reaches: {Text(none)}");
         await Call(client, McpTools.DebugStart, new() { ["configuration"] = "Ticker", ["waitSeconds"] = 60 });
-        await Until(async () => Text(await Call(client, McpTools.Output)).Contains("tick 20", StringComparison.Ordinal), "the game to say its word");
-        Assert.Contains("#Main", Text(await Call(client, McpTools.AppTree, new() { ["depth"] = 1 })), StringComparison.Ordinal);
+        await Until(async () => Text(await Call(client, McpTools.RunOutput)).Contains("tick 20", StringComparison.Ordinal), "the game to say its word");
+        Assert.Contains("#Main", Text(await Call(client, McpTools.UiTree, new() { ["depth"] = 1 })), StringComparison.Ordinal);
 
-        await Call(client, McpTools.Edit, new() { ["path"] = "ticker.gd", ["oldText"] = "print(\"tick \", counter)", ["newText"] = "print(\"edited \", counter)" });
-        await Until(async () => Text(await Call(client, McpTools.Output)).Contains("edited ", StringComparison.Ordinal), "the game to say the saved edit's words");
+        await Call(client, McpTools.CodeEdit, new() { ["path"] = "ticker.gd", ["oldText"] = "print(\"tick \", counter)", ["newText"] = "print(\"edited \", counter)" });
+        await Until(async () => Text(await Call(client, McpTools.RunOutput)).Contains("edited ", StringComparison.Ordinal), "the game to say the saved edit's words");
 
-        JsonElement reload = await Call(client, McpTools.HotReload);
+        JsonElement reload = await Call(client, McpTools.RunHotReload);
         string said = reload.GetProperty("said").GetString()!;
         Assert.True(reload.GetProperty("result").GetString() == "nothingToApply" && said.Contains("as it is saved", StringComparison.Ordinal)
             && !said.Contains("Hot Reload when debugging off", StringComparison.Ordinal),
-            $"hot_reload on a game whose saved script had reloaded did not say that saved scripts reload: {reload}");
-        await Call(client, McpTools.Stop);
+            $"run_hot_reload on a game whose saved script had reloaded did not say that saved scripts reload: {reload}");
+        await Call(client, McpTools.RunStop);
+    }
+
+    /// <summary>Waits until the game's scene tree holds a node (<paramref name="node"/>, its id's end), <paramref name="what"/>
+    /// saying what it is; a game that ended first never shows it, and fails the test at once with what it wrote.</summary>
+    private async Task ShowsAsync(McpClient client, string node, string what)
+    {
+        await Until(async () =>
+        {
+            if (await Result(client, McpTools.UiTree) is { IsError: not true } tree)
+            {
+                return Text(tree).Contains(node, StringComparison.Ordinal);
+            }
+            JsonElement debugged = await Call(client, McpTools.DebugState);
+            // No state is given once the session is over.
+            Assert.True(debugged.TryGetProperty("state", out JsonElement state) && state.ValueKind == JsonValueKind.String,
+                $"The game ended before it showed {what}: {debugged}. It wrote: {Text(await Result(client, McpTools.RunOutput))}");
+            return false;
+        }, what);
     }
 
     /// <summary>A scene of a button whose script counts each press.</summary>
@@ -102,22 +120,22 @@ public sealed class McpGodotScriptGameTests : McpRig
         File.WriteAllText(Path.Combine(folder, "press.gd"), Presses);
         await using McpClient client = await Start(["--mcp", folder], languageServer: false,
             environment: new() { [Passenger.App.Godot.GodotUserFolders.HomeVariable] = folder + "-home" });
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "press.gd", ["line"] = 9 });
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "press.gd", ["line"] = 9 });
         await Call(client, McpTools.DebugStart, new() { ["configuration"] = "Ticker", ["waitSeconds"] = 10 });
-        await Until(async () => await Result(client, McpTools.AppTree) is { IsError: not true } tree && Text(tree).Contains("#Button", StringComparison.Ordinal), "the game's button");
+        await ShowsAsync(client, "#Button", "the game's button");
 
-        CallToolResult unfocused = await Result(client, McpTools.AppType, new() { ["control"] = "#Label", ["text"] = "typed" });
+        CallToolResult unfocused = await Result(client, McpTools.UiUse, new() { ["action"] = "type", ["control"] = "#Label", ["text"] = "typed" });
         Assert.True(unfocused.IsError == true && Text(unfocused).Contains("Label Label takes no focus, so nothing typed would reach it", StringComparison.Ordinal),
             $"Typing into a label, which takes no focus, answered: {Text(unfocused)}");
 
-        CallToolResult clicked = await Result(client, McpTools.AppClick, new() { ["control"] = "#Button" });
+        CallToolResult clicked = await Result(client, McpTools.UiUse, new() { ["action"] = "click", ["control"] = "#Button" });
         Assert.True(clicked.IsError == true && Text(clicked).Contains("stopped under the debugger before it answered", StringComparison.Ordinal),
             $"A click whose handler stopped at a breakpoint answered: {Text(clicked)}");
         Assert.Equal("press.gd:9:1", (await Call(client, McpTools.DebugState)).GetProperty("location").GetString());
-        CallToolResult next = await Result(client, McpTools.DebugSetNextStatement, new() { ["path"] = "press.gd", ["line"] = 10 });
+        CallToolResult next = await Result(client, McpTools.DebugStep, new() { ["kind"] = "jump", ["path"] = "press.gd", ["line"] = 10 });
         Assert.True(next.IsError == true && Text(next).Contains(Passenger.App.Refusals.NoNextStatement.English, StringComparison.Ordinal),
             $"Set Next Statement in a game's GDScript answered: {Text(next)}");
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
     }
 
     /// <summary>A text box in the main window, and at the same place in a second window, in which a button says its press.</summary>
@@ -129,35 +147,43 @@ public sealed class McpGodotScriptGameTests : McpRig
         + "[node name=\"Press\" type=\"Button\" parent=\"Second\"]\noffset_left = 10.0\noffset_top = 100.0\noffset_right = 110.0\noffset_bottom = 130.0\ntext = \"Press\"\n";
 
     /// <summary>Input aimed at a second window goes to it: a click on its text box, which sits where the main window's does, and
-    /// typing land there, a click at a point of the window named presses what is there, and the main window takes input again
+    /// typing land there, the pointer rests on its button pressing nothing, a click at a point of the window named presses what is there, and the main window takes input again
     /// once aimed at. Godot runs headless, whose windows are embedded in the main one.</summary>
     private async Task Input_aimed_at_a_second_window_goes_to_it_by_control_and_by_a_point_of_the_window_named()
     {
         File.WriteAllText(Path.Combine(folder, "main.tscn"), TwoWindows);
-        File.WriteAllText(Path.Combine(folder, "second.gd"), "extends Control\n\nfunc _ready() -> void:\n\t$Second/Press.pressed.connect(func() -> void: print(\"pressed in second\"))\n");
+        File.WriteAllText(Path.Combine(folder, "second.gd"), "extends Control\n\nfunc _ready() -> void:\n\t$Second/Press.pressed.connect(func() -> void: print(\"pressed in second\"))\n"
+            + "\t$Second/Press.gui_input.connect(_over)\n\n"
+            + "func _over(event: InputEvent) -> void:\n\tif event is InputEventMouseMotion:\n\t\tprint(\"moved in second\")\n");
         await using McpClient client = await Start(["--mcp", folder], languageServer: false,
             environment: new() { [Passenger.App.Godot.GodotUserFolders.HomeVariable] = folder + "-home" });
         await Call(client, McpTools.DebugStart, new() { ["configuration"] = "Ticker", ["waitSeconds"] = 10 });
-        await Until(async () => await Result(client, McpTools.AppTree) is { IsError: not true } tree && Text(tree).Contains("#Inner", StringComparison.Ordinal), "the game's second window");
+        await ShowsAsync(client, "#Inner", "the game's second window");
 
-        string clicked = Text(await Call(client, McpTools.AppClick, new() { ["control"] = "#Inner" }));
+        string clicked = Text(await Call(client, McpTools.UiUse, new() { ["action"] = "click", ["control"] = "#Inner" }));
         Assert.True(clicked.Contains("LineEdit#Inner @", StringComparison.Ordinal) && clicked.Contains("has the focus", StringComparison.Ordinal) && !clicked.Contains("#Field", StringComparison.Ordinal),
             $"A click on the second window's text box answered: {clicked}");
-        Assert.Contains("it shows \"Ada\"", Text(await Call(client, McpTools.AppType, new() { ["control"] = "#Inner", ["text"] = "Ada" })), StringComparison.Ordinal);
+        Assert.Contains("it shows \"Ada\"", Text(await Call(client, McpTools.UiUse, new() { ["action"] = "type", ["control"] = "#Inner", ["text"] = "Ada" })), StringComparison.Ordinal);
 
-        string pressed = Text(await Call(client, McpTools.AppClick, new() { ["window"] = "#Second", ["x"] = 50, ["y"] = 115 }));
+        // With no click the pointer alone goes there: the game hears it move and no press.
+        string rested = Text(await Call(client, McpTools.UiUse, new() { ["action"] = "click", ["control"] = "#Press", ["count"] = 0 }));
+        Assert.Contains("Button#Press @", rested, StringComparison.Ordinal);
+        await Until(async () => Text(await Call(client, McpTools.RunOutput)).Contains("moved in second", StringComparison.Ordinal), $"the game to hear the pointer over the button ({rested})");
+        Assert.DoesNotContain("pressed in second", Text(await Call(client, McpTools.RunOutput)), StringComparison.Ordinal);
+
+        string pressed = Text(await Call(client, McpTools.UiUse, new() { ["action"] = "click", ["window"] = "#Second", ["x"] = 50, ["y"] = 115 }));
         Assert.Contains("Button#Press @", pressed, StringComparison.Ordinal);
-        await Until(async () => Text(await Call(client, McpTools.Output)).Contains("pressed in second", StringComparison.Ordinal), $"the game to hear the button pressed ({pressed})");
+        await Until(async () => Text(await Call(client, McpTools.RunOutput)).Contains("pressed in second", StringComparison.Ordinal), $"the game to hear the button pressed ({pressed})");
 
-        string back = Text(await Call(client, McpTools.AppClick, new() { ["control"] = "#Field" }));
+        string back = Text(await Call(client, McpTools.UiUse, new() { ["action"] = "click", ["control"] = "#Field" }));
         Assert.Contains("LineEdit#Field @", back, StringComparison.Ordinal);
-        Assert.Contains("it shows \"Grace\"", Text(await Call(client, McpTools.AppType, new() { ["control"] = "#Field", ["text"] = "Grace" })), StringComparison.Ordinal);
-        string shown = Text(await Call(client, McpTools.AppTree, new() { ["window"] = "#Second" }));
+        Assert.Contains("it shows \"Grace\"", Text(await Call(client, McpTools.UiUse, new() { ["action"] = "type", ["control"] = "#Field", ["text"] = "Grace" })), StringComparison.Ordinal);
+        string shown = Text(await Call(client, McpTools.UiTree, new() { ["window"] = "#Second" }));
         Assert.True(shown.Contains("LineEdit#Inner \"Ada\"", StringComparison.Ordinal) && !shown.Contains("#Field", StringComparison.Ordinal), $"The second window's tree, named, reads:\n{shown}");
 
-        CallToolResult none = await Result(client, McpTools.AppClick, new() { ["window"] = "#Nowhere", ["x"] = 1, ["y"] = 1 });
+        CallToolResult none = await Result(client, McpTools.UiUse, new() { ["action"] = "click", ["window"] = "#Nowhere", ["x"] = 1, ["y"] = 1 });
         Assert.True(none.IsError == true && Text(none).Contains("No window of", StringComparison.Ordinal), $"A window no one named answered: {Text(none)}");
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
     }
 
     /// <summary>Keys aimed at the main window's text box reach it though a second window holds the focus, which they take from it
@@ -171,16 +197,16 @@ public sealed class McpGodotScriptGameTests : McpRig
         await using McpClient client = await Start(["--mcp", folder], languageServer: false,
             environment: new() { [Passenger.App.Godot.GodotUserFolders.HomeVariable] = folder + "-home" });
         await Call(client, McpTools.DebugStart, new() { ["configuration"] = "Ticker", ["waitSeconds"] = 10 });
-        await Until(async () => await Result(client, McpTools.AppTree) is { IsError: not true } tree && Text(tree).Contains("#Inner", StringComparison.Ordinal), "the game's second window");
+        await ShowsAsync(client, "#Inner", "the game's second window");
 
-        await Call(client, McpTools.AppClick, new() { ["control"] = "#Inner" });
-        Assert.Contains("it shows \"Ada\"", Text(await Call(client, McpTools.AppType, new() { ["text"] = "Ada" })), StringComparison.Ordinal);
-        string typed = Text(await Call(client, McpTools.AppType, new() { ["control"] = "#Field", ["text"] = "Grace" }));
+        await Call(client, McpTools.UiUse, new() { ["action"] = "click", ["control"] = "#Inner" });
+        Assert.Contains("it shows \"Ada\"", Text(await Call(client, McpTools.UiUse, new() { ["action"] = "type", ["text"] = "Ada" })), StringComparison.Ordinal);
+        string typed = Text(await Call(client, McpTools.UiUse, new() { ["action"] = "type", ["control"] = "#Field", ["text"] = "Grace" }));
         Assert.True(typed.Contains("into LineEdit#Field @", StringComparison.Ordinal) && typed.Contains("it shows \"Grace\"", StringComparison.Ordinal), $"Typing aimed at the main window answered: {typed}");
-        string shown = Text(await Call(client, McpTools.AppTree, new() { ["window"] = "#Second" }));
+        string shown = Text(await Call(client, McpTools.UiTree, new() { ["window"] = "#Second" }));
         Assert.True(shown.Contains("LineEdit#Inner \"Ada\"", StringComparison.Ordinal), $"The keys reached the second window as well, whose tree reads:\n{shown}");
-        Assert.DoesNotContain("the game heard a press", Text(await Call(client, McpTools.Output)), StringComparison.Ordinal);
-        await Call(client, McpTools.Stop);
+        Assert.DoesNotContain("the game heard a press", Text(await Call(client, McpTools.RunOutput)), StringComparison.Ordinal);
+        await Call(client, McpTools.RunStop);
     }
 
     /// <summary>An exclusive window keeps every key until it closes, for a person as for an agent: keys aimed at the main window go
@@ -192,12 +218,12 @@ public sealed class McpGodotScriptGameTests : McpRig
         await using McpClient client = await Start(["--mcp", folder], languageServer: false,
             environment: new() { [Passenger.App.Godot.GodotUserFolders.HomeVariable] = folder + "-home" });
         await Call(client, McpTools.DebugStart, new() { ["configuration"] = "Ticker", ["waitSeconds"] = 10 });
-        await Until(async () => await Result(client, McpTools.AppTree) is { IsError: not true } tree && Text(tree).Contains("#Inner", StringComparison.Ordinal), "the game's dialog");
+        await ShowsAsync(client, "#Inner", "the game's dialog");
 
-        string typed = Text(await Call(client, McpTools.AppType, new() { ["control"] = "#Field", ["text"] = "Grace" }));
+        string typed = Text(await Call(client, McpTools.UiUse, new() { ["action"] = "type", ["control"] = "#Field", ["text"] = "Grace" }));
         Assert.True(typed.Contains(", not LineEdit#Field @", StringComparison.Ordinal) && typed.Contains("is exclusive, so it takes every key until it closes", StringComparison.Ordinal),
             $"Typing aimed past the dialog answered: {typed}");
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
     }
 
     /// <summary>Punctuation keys an agent presses by the characters they type reach the game as a US keyboard gives them to
@@ -213,15 +239,15 @@ public sealed class McpGodotScriptGameTests : McpRig
         await using McpClient client = await Start(["--mcp", folder], languageServer: false,
             environment: new() { [Passenger.App.Godot.GodotUserFolders.HomeVariable] = folder + "-home" });
         await Call(client, McpTools.DebugStart, new() { ["configuration"] = "Ticker", ["waitSeconds"] = 10 });
-        await Until(async () => await Result(client, McpTools.AppTree) is { IsError: not true } tree && Text(tree).Contains("#Field", StringComparison.Ordinal), "the game's text box");
+        await ShowsAsync(client, "#Field", "the game's text box");
 
         const string Typed = "/?+=[}`~\\|";
-        string pressed = Text(await Call(client, McpTools.AppKey, new() { ["control"] = "#Field", ["keys"] = string.Join(' ', Typed.Select(c => c.ToString())) }));
+        string pressed = Text(await Call(client, McpTools.UiUse, new() { ["action"] = "key", ["control"] = "#Field", ["keys"] = string.Join(' ', Typed.Select(c => c.ToString())) }));
         Assert.True(pressed.Contains($"it shows \"{Typed}\"", StringComparison.Ordinal), $"The punctuation keys pressed by their characters typed something else: {pressed}");
-        string held = Text(await Call(client, McpTools.AppKey, new() { ["control"] = "#Field", ["keys"] = "ctrl+/ ctrl+plus" }));
-        await Until(async () => Text(await Call(client, McpTools.Output)) is var said && said.Contains("heard ctrl+Slash typing 0", StringComparison.Ordinal)
+        string held = Text(await Call(client, McpTools.UiUse, new() { ["action"] = "key", ["control"] = "#Field", ["keys"] = "ctrl+/ ctrl+plus" }));
+        await Until(async () => Text(await Call(client, McpTools.RunOutput)) is var said && said.Contains("heard ctrl+Slash typing 0", StringComparison.Ordinal)
             && said.Contains("heard ctrl+shift+Equal typing 0", StringComparison.Ordinal), $"the game to hear ctrl+/ and ctrl+plus by their keys ({held})");
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
     }
 
     /// <summary>A control whose script names a <c>text</c>, <c>disabled</c> and <c>editable</c> of its own, each read counted:
@@ -229,8 +255,8 @@ public sealed class McpGodotScriptGameTests : McpRig
     private const string Counting = "extends Control\n\nvar getter_reads := 0\nvar get_reads := 0\nvar text := \"stored\":\n\tget:\n\t\tgetter_reads += 1\n\t\treturn \"by getter\"\n"
         + "var disabled := true\nvar editable := \"not a flag\"\nvar note := \"plain note\"\n\n\nfunc _get(_property: StringName) -> Variant:\n\tget_reads += 1\n\treturn null\n";
 
-    /// <summary>app_tree reads what a node's class holds past its script, and a GDScript's own text as stored: looking at
-    /// the tree, named properties among it, runs no getter and no <c>_get</c>, which app_details, reading through Godot's
+    /// <summary>ui_tree reads what a node's class holds past its script, and a GDScript's own text as stored: looking at
+    /// the tree, named properties among it, runs no getter and no <c>_get</c>, which ui_element, reading through Godot's
     /// own inspection, runs and says it did.</summary>
     private async Task App_tree_runs_no_getter_of_a_script_and_keeps_its_text_and_app_details_says_what_it_ran()
     {
@@ -240,23 +266,23 @@ public sealed class McpGodotScriptGameTests : McpRig
         File.WriteAllText(Path.Combine(folder, "counting.gd"), Counting);
         await using McpClient client = await Start(["--mcp", folder], languageServer: false,
             environment: new() { [Passenger.App.Godot.GodotUserFolders.HomeVariable] = folder + "-home" });
-        await Call(client, McpTools.Run, new() { ["configuration"] = "Ticker", ["arguments"] = "--headless", ["waitSeconds"] = 10 });
-        await Until(async () => await Result(client, McpTools.AppTree) is { IsError: not true } tree && Text(tree).Contains("#Press", StringComparison.Ordinal), "the game's button");
+        await Call(client, McpTools.RunStart, new() { ["configuration"] = "Ticker", ["arguments"] = "--headless", ["waitSeconds"] = 10 });
+        await ShowsAsync(client, "#Press", "the game's button");
 
-        string looked = Text(await Call(client, McpTools.AppTree, new() { ["properties"] = new[] { "note", "text", "custom_minimum_size" } }));
+        string looked = Text(await Call(client, McpTools.UiTree, new() { ["properties"] = new[] { "note", "text", "custom_minimum_size" } }));
         Assert.Contains("#Main \"stored\"", looked, StringComparison.Ordinal);
         Assert.Contains("[disabled]", looked.Split('\n').First(l => l.Contains("#Main", StringComparison.Ordinal)), StringComparison.Ordinal);
         Assert.Contains("note=plain note", looked, StringComparison.Ordinal);
         Assert.Contains("custom_minimum_size=(0, 0)", looked, StringComparison.Ordinal);
         Assert.Contains("#Press \"Press\"", looked, StringComparison.Ordinal);
-        string members = Text(await Call(client, McpTools.AppDetails, new() { ["control"] = "#Main", ["members"] = true }));
+        string members = Text(await Call(client, McpTools.UiElement, new() { ["control"] = "#Main", ["members"] = true }));
         Assert.True(members.Contains("\"name\":\"getter_reads\",\"line\":3,\"value\":\"0\"", StringComparison.Ordinal)
             && members.Contains("\"name\":\"get_reads\",\"line\":4,\"value\":\"0\"", StringComparison.Ordinal),
             $"Looking at the tree ran the game's code, so that looking changed it: {members}");
 
-        JsonElement details = await Call(client, McpTools.AppDetails, new() { ["control"] = "#Main" });
+        JsonElement details = await Call(client, McpTools.UiElement, new() { ["control"] = "#Main" });
         Assert.Contains("text and _get ran as this was read", details.GetProperty("ran").GetString(), StringComparison.Ordinal);
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
     }
 
     /// <summary>Members false to a game's <c>if</c> though no plain reading of the value says so, each a line's condition, then
@@ -278,14 +304,14 @@ public sealed class McpGodotScriptGameTests : McpRig
         foreach ((string condition, string statement) in conditions.Zip(statements))
         {
             int line = Array.FindIndex(lines, l => l.Contains(statement, StringComparison.Ordinal)) + 1;
-            await Call(client, McpTools.BreakpointSet, new() { ["path"] = "ticker.gd", ["line"] = line, ["condition"] = condition });
+            await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "ticker.gd", ["line"] = line, ["condition"] = condition });
         }
         await Call(client, McpTools.DebugStart, new() { ["configuration"] = "Ticker", ["arguments"] = "--headless", ["waitSeconds"] = 60 });
         int stopped = Array.FindIndex(lines, l => l.Contains("var last", StringComparison.Ordinal)) + 1;
         JsonElement state = await Call(client, McpTools.DebugState);
         Assert.True(state.GetProperty("location").GetString() == $"ticker.gd:{stopped}:1",
             $"The game stopped at {state.GetProperty("location")}, where every condition before line {stopped} is false to the game's own if: {state}");
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
     }
 
     /// <summary>A loop run once, in the first frame (in _ready the game's tree is still being set up), whose every turn adds
@@ -307,34 +333,34 @@ public sealed class McpGodotScriptGameTests : McpRig
         int paused = Array.FindIndex(lines, l => l.Contains("total += 0", StringComparison.Ordinal)) + 1;
         int done = Array.FindIndex(lines, l => l.Contains("print(\"done", StringComparison.Ordinal)) + 1;
         Dictionary<string, object?> counting = new() { ["path"] = "ticker.gd", ["line"] = counted, ["condition"] = "i > 10", ["hitCondition"] = "==4", ["logMessage"] = "first {i}" };
-        await Call(client, McpTools.BreakpointSet, counting);
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "ticker.gd", ["line"] = paused });
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "ticker.gd", ["line"] = done, ["suspend"] = false });
+        await Call(client, McpTools.DebugBreakpoint, counting);
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "ticker.gd", ["line"] = paused });
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "ticker.gd", ["line"] = done, ["suspend"] = false });
         await Call(client, McpTools.DebugStart, new() { ["configuration"] = "Ticker", ["arguments"] = "--headless", ["waitSeconds"] = 60 });
         Assert.Equal($"ticker.gd:{paused}:1", (await Call(client, McpTools.DebugState)).GetProperty("location").GetString());
 
-        await Call(client, McpTools.BreakpointSet, new(counting) { ["logMessage"] = "second \\{{i}\\} {who} {who,nq} {i,h}" });
-        JsonElement doubled = (await Call(client, McpTools.BreakpointSet, new() { ["path"] = "ticker.gd", ["line"] = paused, ["logMessage"] = "{{i}}" }))
+        await Call(client, McpTools.DebugBreakpoint, new(counting) { ["logMessage"] = "second \\{{i}\\} {who} {who,nq} {i,h}" });
+        JsonElement doubled = (await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "ticker.gd", ["line"] = paused, ["logMessage"] = "{{i}}" }))
             .EnumerateArray().Single(b => b.GetProperty("line").GetInt32() == paused);
         string? refused = doubled.TryGetProperty("message", out JsonElement message) ? message.GetString() : null;
         Assert.True(refused == DisplayFormat.Misread("{{i}}")?.English, $"The tracepoint writing a brace as {{{{ was taken, to log what it was not meant to, or refused saying something else: {doubled}");
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "ticker.gd", ["line"] = paused, ["remove"] = true });
-        await Call(client, McpTools.DebugContinue, new() { ["waitSeconds"] = 30 });
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "ticker.gd", ["line"] = paused, ["remove"] = true });
+        await Call(client, McpTools.DebugStep, new() { ["kind"] = "continue", ["waitSeconds"] = 30 });
         string location = (await Call(client, McpTools.DebugState)).GetProperty("location").GetString()!;
         string i = (await Call(client, McpTools.DebugEvaluate, new() { ["expression"] = "i" })).GetProperty("value").GetString()!;
         Assert.True((location, i) == ($"ticker.gd:{counted}:1", "14"),
             $"The breakpoint counting where i > 10 stopped at {location} with i {i}, not on its fourth such hit at line {counted} with i 14");
-        await Call(client, McpTools.DebugContinue, new() { ["waitSeconds"] = 5 });
+        await Call(client, McpTools.DebugStep, new() { ["kind"] = "continue", ["waitSeconds"] = 5 });
         string said = string.Empty;
-        await Until(async () => (said = Text(await Call(client, McpTools.Output, new() { ["of"] = "debug" }))).Contains("done ", StringComparison.Ordinal), "the game to say the loop's end");
+        await Until(async () => (said = Text(await Call(client, McpTools.RunOutput, new() { ["of"] = "debug" }))).Contains("done ", StringComparison.Ordinal), "the game to say the loop's end");
         // The logged line is said with its tracepoint's place after it, as every debugger's is.
         Assert.True(said.Contains("second {14} \"Ada\" Ada 0x000000000000000e" + Passenger.App.ToolWindows.ConsoleSink.PlaceApart + $"ticker.gd:{counted}\n", StringComparison.Ordinal) && !said.Contains("first 1", StringComparison.Ordinal)
             && said.Contains($"Breakpoint reached at ticker.gd:{done}", StringComparison.Ordinal),
             $"The game's console did not say the edited message at the stop, then where the breakpoint that neither stops nor logs was reached: {said}");
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
     }
 
-    /// <summary>tests_run asked as the folder opens waits for the tests its code declares: a GUT test in a script extending the
+    /// <summary>test_run asked as the folder opens waits for the tests its code declares: a GUT test in a script extending the
     /// project's own test class, known only once that class has been read, runs and passes (GUT the stand-in of
     /// <see cref="GodotGutTests"/>).</summary>
     private async Task Tests_run_as_the_folder_opens_runs_a_gut_test_extending_the_projects_own_test_class()
@@ -347,8 +373,8 @@ public sealed class McpGodotScriptGameTests : McpRig
         TestFolders.Write(gut, "test/test_named.gd", "extends SpinTester\n\n\nfunc test_by_name():\n\tassert_eq(spun(), 2, \"spun twice\")\n");
         await using McpClient client = await Start(["--mcp", gut], languageServer: false,
             environment: new() { [Passenger.App.Godot.GodotUserFolders.HomeVariable] = folder + "-home" });
-        JsonElement ran = await Call(client, McpTools.TestsRun, new() { ["filter"] = "test_by_name" });
+        JsonElement ran = await Call(client, McpTools.TestRun, new() { ["filter"] = "test_by_name" });
         Assert.True(ran.GetProperty("summary").GetString()?.StartsWith("Tests passed: 1, failed: 0 of 1", StringComparison.Ordinal) == true,
-            $"tests_run as the folder opened did not run the GUT test extending the project's own test class: {ran}");
+            $"test_run as the folder opened did not run the GUT test extending the project's own test class: {ran}");
     }
 }

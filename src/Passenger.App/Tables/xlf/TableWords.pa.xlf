@@ -52,6 +52,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਫ਼ਾਈਲ ਦਾ ਕ੍ਰਮ</target>
         <note>A table's menu choice showing its rows in the file's own order.</note>
       </trans-unit>
+      <trans-unit id="TableOrder">
+        <source>Table's Own Order</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਟੇਬਲ ਦਾ ਆਪਣਾ ਕ੍ਰਮ</target>
+        <note>A database table's or a query result's menu choice, beside Sort Ascending and Sort Descending: its rows in the order the database gives them.</note>
+      </trans-unit>
       <trans-unit id="DeleteKeys">
         <source>{count, plural, one {Delete Key} other {Delete Keys}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {ਕੁੰਜੀ ਮਿਟਾਓ} other {ਕੁੰਜੀਆਂ ਮਿਟਾਓ}}</target>

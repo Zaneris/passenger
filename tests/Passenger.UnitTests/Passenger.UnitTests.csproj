@@ -17,11 +17,30 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
+  <!-- Roslyn's compiler and workspaces, the server's own as the app and the extension take them (RoslynServer.targets),
+       copied beside the tests, whose process runs on them: what the extension inside the server keeps by a solution's
+       documents, held to each workspace apart. -->
+  <PropertyGroup>
+    <RoslynServerFor>$(NETCoreSdkRuntimeIdentifier)</RoslynServerFor>
+  </PropertyGroup>
+  <Import Project="../../src/Passenger.Lsp/RoslynServer.targets" />
+  <ItemGroup>
+    <RoslynServerAssembly Include="Microsoft.CodeAnalysis;Microsoft.CodeAnalysis.CSharp;Microsoft.CodeAnalysis.Workspaces;Microsoft.CodeAnalysis.CSharp.Workspaces;Humanizer"
+                          Private="true" />
+    <RoslynServerAssembly Include="System.Composition.AttributedModel;System.Composition.Convention;System.Composition.Hosting;System.Composition.Runtime;System.Composition.TypedParts"
+                          Private="true" />
+  </ItemGroup>
+  <!-- Visual Basic's compiler as it is carried beside the server, for what reads both languages. -->
+  <Target Name="ReferenceRoslynVisualBasic" AfterTargets="ReferenceRoslynServer">
+    <ItemGroup>
+      <Reference Include="@(RoslynVisualBasicAssembly)" Condition="'%(Filename)' == 'Microsoft.CodeAnalysis.VisualBasic' Or '%(Filename)' == 'Microsoft.CodeAnalysis.VisualBasic.Workspaces'" Private="true" />
+    </ItemGroup>
+  </Target>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit.runner.visualstudio" />
     <PackageReference Include="xunit.v3" />
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
     <!-- The JSON-RPC conversations Passenger.Lsp's formatter is held to, played in memory. -->
     <PackageReference Include="StreamJsonRpc" />
     <!-- Reqnroll's argument converter, run in-process as the reference StepConversions is held to. -->
@@ -30,6 +49,9 @@
     <PackageReference Include="JustyBase.NetezzaDriver" />
     <!-- MongoDB's values, as a console's statements are read into (DocumentShell.Parse.cs). -->
     <PackageReference Include="MongoDB.Driver" />
+    <!-- What Passenger.Win32 draws with on Linux, as each program over it carries it (Passenger.FormsWindows). -->
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" />
+    <PackageReference Include="HarfBuzzSharp.NativeAssets.Linux" />
     <ProjectReference Include="../../src/Passenger.Core/Passenger.Core.csproj" />
     <ProjectReference Include="../../src/Passenger.Dap/Passenger.Dap.csproj" />
     <ProjectReference Include="../../src/Passenger.Debugger/Passenger.Debugger.csproj" />
@@ -38,8 +60,12 @@
     <ProjectReference Include="../../src/Passenger.Terminal/Passenger.Terminal.csproj" />
     <ProjectReference Include="../../src/Passenger.Text/Passenger.Text.csproj" />
     <ProjectReference Include="../../src/Passenger.Vcs/Passenger.Vcs.csproj" />
+    <ProjectReference Include="../../src/Passenger.Win32/Passenger.Win32.csproj" />
+    <ProjectReference Include="../../src/Passenger.WindowsForms/Passenger.WindowsForms.csproj" />
     <ProjectReference Include="../../src/Passenger.Workspace/Passenger.Workspace.csproj" />
     <ProjectReference Include="../../src/Passenger.Xaml/Passenger.Xaml.csproj" />
+    <!-- What Visual Studio's custom tools wrote of a file, which Passenger's are held to (CustomToolTests). -->
+    <None Update="Workspace/CustomTools/*.txt" Link="CustomTools/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- The compiler's arguments Unity's editor gives a project it generated, read from its response files as Passenger's
          project host reads them, compiled in since their project is the host's. -->
     <Compile Include="../../src/Passenger.Host/UnityArguments.cs" Link="Host/UnityArguments.cs" />
@@ -47,22 +73,45 @@
     <Compile Include="../../src/Passenger.Host/UnityAssemblyDefinitions.cs" Link="Host/UnityAssemblyDefinitions.cs" />
     <!-- The project host's kept answers, given again while what each read holds. -->
     <Compile Include="../../src/Passenger.Host/KeptAnswers.cs" Link="Host/KeptAnswers.cs" />
+    <!-- A Visual Basic project's compiler arguments, read back as Vbc wrote them. -->
+    <Compile Include="../../src/Passenger.Host/VisualBasicArguments.cs" Link="Host/VisualBasicArguments.cs" />
     <!-- What a Unity editor's Visual Studio Editor package takes and answers, compiled in since its project is the app's. -->
+    <Compile Include="../../src/Passenger.Inspector.NetFramework/Json.cs" Link="LiveTree/Json.cs" />
+    <Compile Include="../../src/Passenger.App/Showing/DraftTexts.cs" Link="App/DraftTexts.cs" />
     <Compile Include="../../src/Passenger.App/Unity/UnityEditorMessages.cs" Link="App/UnityEditorMessages.cs" />
     <!-- How a value typed for a GameObject's property in Play mode is read, as the Live Visual Tree's are, from its text alone. -->
     <Compile Include="../../src/Passenger.App/Unity/UnityValues.cs" Link="App/UnityValues.cs" />
+    <Compile Include="../../src/Passenger.App/Unity/UnityStoredNames.cs" Link="App/UnityStoredNames.cs" />
+    <!-- Play mode's frames as Passenger's package packs them. -->
+    <Compile Include="../../src/Passenger.App/Unity/UnityFrames.cs" Link="App/UnityFrames.cs" />
+    <!-- The logins Unity keeps for registries, as they are read and which request each is given to. -->
+    <Compile Include="../../src/Passenger.App/Packages/UnityLogins.cs" Link="App/UnityLogins.cs" />
+    <!-- What still names a package whose central version nothing open uses, by the files' text alone. -->
+    <Compile Include="../../src/Passenger.App/Packages/PackageNamings.cs" Link="App/PackageNamings.cs" />
     <!-- Open Worktree's rows, their order and each worktree's last opening, compiled in since their project is the app's. -->
     <Compile Include="../../src/Passenger.App/Vcs/WorktreeRow.cs" Link="App/WorktreeRow.cs" />
+    <!-- How a document in a folder's .passenger writes the paths it holds from the folder's top and reads them back whole. -->
+    <Compile Include="../../src/Passenger.App/State/KeptPaths.cs" Link="App/KeptPaths.cs" />
     <!-- Where a recent solution stands on disk, its worktree let go of by Git or its drive away, compiled in as those are. -->
     <Compile Include="../../src/Passenger.App/Welcome/RecentPlaces.cs" Link="App/RecentPlaces.cs" />
     <!-- The suppressors Passenger's extension gives a Unity project, held to what they suppress in code compiled in memory. -->
     <ProjectReference Include="../../src/Passenger.Unity.Analyzers/Passenger.Unity.Analyzers.csproj" />
+    <ProjectReference Include="../../src/Passenger.WindowsForms.Analyzers/Passenger.WindowsForms.Analyzers.csproj" />
+    <ProjectReference Include="../../src/Passenger.WindowsForms.Fixes/Passenger.WindowsForms.Fixes.csproj" />
     <!-- Where completion offers Unity's messages in a script and how it writes one, from the extension's own reading. -->
     <Compile Include="../../src/Passenger.Roslyn.Extension/UnityMessagePlaces.cs" Link="Roslyn/UnityMessagePlaces.cs" />
     <!-- How a title or message of Roslyn's server is matched against its wording in a language and said in English. -->
     <Compile Include="../../src/Passenger.Roslyn.Extension/WordingFormat.cs" Link="Roslyn/WordingFormat.cs" />
     <!-- Under an alias, since the tool compiles in Core's JsonMembers, which the tests take from Core. -->
     <ProjectReference Include="../../tools/Passenger.NodePackages/Passenger.NodePackages.csproj" Aliases="NodePackages" />
+    <!-- The step a Windows Forms app's build takes to run off Windows, over programs compiled in memory; under an alias, since it compiles in Core's PngFiles and MachOFile. -->
+    <ProjectReference Include="../../tools/Passenger.AotLinker.Build/Passenger.AotLinker.Build.csproj" Aliases="AotLinkerBuild" />
+    <ProjectReference Include="../../tools/Passenger.WindowsForms.Build/Passenger.WindowsForms.Build.csproj" Aliases="FormsBuild" />
+    <!-- Windows Forms as the host carries it, whose calls PathCallsTests holds. -->
+    <Content Include="Forms/webview2-members.txt" Link="webview2-members.txt" CopyToOutputDirectory="PreserveNewest" />
+    <ProjectReference Include="../../src/Passenger.WebView2/Passenger.WebView2.csproj" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="../../src/Passenger.Identity/Passenger.Identity.csproj" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="../../src/Passenger.FormsHost/Passenger.FormsHost.csproj" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" />
     <!-- Passenger's own rules, referenced as well as run over these tests (Directory.Build.props), so each is held to what
          it flags in code compiled in memory; under an alias, since the analyzer compiles in Core's Plural. -->
     <ProjectReference Update="$(MSBuildThisFileDirectory)../../src/Passenger.Analyzers/Passenger.Analyzers.csproj" ReferenceOutputAssembly="true" Aliases="Analyzers" />
@@ -74,6 +123,8 @@
   <ItemGroup>
     <!-- Which tabs of a row short of room stand whole, as every overflowing row of tabs lays them. -->
     <Compile Include="../../src/Passenger.App/TabsInSight.cs" Link="App/TabsInSight.cs" />
+    <!-- How the dock's places share the frame's room, by their leasts and what each has to show. -->
+    <Compile Include="../../src/Passenger.App/Docking/DockShares.cs" Link="App/DockShares.cs" />
     <Compile Include="../../src/Passenger.App/CSharp/ImportableNames.cs" Link="App/ImportableNames.cs" />
     <!-- How a Linux install for everyone is put in place as root, from what an update's readying found. -->
     <Compile Include="../../src/Passenger.App/Updates/RootInstalls.cs" Link="App/RootInstalls.cs" />
@@ -100,6 +151,9 @@
     <Compile Include="../../src/Passenger.App/Database/DatabaseVector.cs" Link="App/DatabaseVector.cs" />
     <Compile Include="../../src/Passenger.App/Database/DatabaseComposite.cs" Link="App/DatabaseComposite.cs" />
     <Compile Include="../../src/Passenger.App/Database/ImportTypes.cs" Link="App/ImportTypes.cs" />
+    <Compile Include="../../src/Passenger.App/Database/DatedText.cs" Link="App/DatedText.cs" />
+    <Compile Include="../../src/Passenger.App/Database/ColumnFit.cs" Link="App/ColumnFit.cs" />
+    <Compile Include="../../src/Passenger.App/Database/SqlWholeTables.cs" Link="App/SqlWholeTables.cs" />
     <Compile Include="../../src/Passenger.App/Database/SshConfig.cs" Link="App/SshConfig.cs" />
     <Compile Include="../../src/Passenger.App/Database/KnownHosts.cs" Link="App/KnownHosts.cs" />
     <Compile Include="../../src/Passenger.App/Database/SchemaCompare.cs" Link="App/SchemaCompare.cs" />
@@ -153,6 +207,7 @@
   <!-- What a method breakpoint set in the editor names, from a C# file's parse alone, compiled in since its project is the app's. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Debugging/MethodBreakpoints.cs" Link="App/MethodBreakpoints.cs" />
+    <Compile Include="../../src/Passenger.Languages/CSharp/DeclarationReach.cs" Link="Languages/DeclarationReach.cs" />
     <Compile Include="../../src/Passenger.Languages/CSharp/DeclaredNames.cs" Link="Languages/DeclaredNames.cs" />
   </ItemGroup>
 
@@ -176,6 +231,18 @@
        offers another maker's provider, compiled in since their project is the app's. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Migrations/EfTargets.cs" Link="App/EfTargets.cs" />
+    <Compile Include="../../src/Passenger.App/Migrations/Ef6.cs" Link="App/Ef6.cs" />
+    <Compile Include="../../src/Passenger.App/Migrations/Ef6Steps.cs" Link="App/Ef6Steps.cs" />
+    <Compile Include="../../src/Passenger.App/Migrations/Ef6VisualBasic.cs" Link="App/Ef6VisualBasic.cs" />
+    <Compile Include="../../src/Passenger.App/Migrations/EfColumnTypes.cs" Link="App/EfColumnTypes.cs" />
+    <Compile Include="../../src/Passenger.App/Migrations/EfLosses.cs" Link="App/EfLosses.cs" />
+    <Compile Include="../../src/Passenger.App/Migrations/MigrationFile.cs" Link="App/MigrationFile.cs" />
+    <Compile Include="../../src/Passenger.App/Migrations/EfStep.cs" Link="App/EfStep.cs" />
+    <Compile Include="../../src/Passenger.App/Migrations/EfEntities.cs" Link="App/EfEntities.cs" />
+    <Compile Include="../../src/Passenger.App/Migrations/EfScript.cs" Link="App/EfScript.cs" />
+    <Compile Include="../../src/Passenger.App/Migrations/EfCarry.cs" Link="App/EfCarry.cs" />
+    <Compile Include="../../src/Passenger.App/Migrations/EfMigrationSet.cs" Link="App/EfMigrationSet.cs" />
+    <Compile Include="../../src/Passenger.App/Migrations/MigrationRow.cs" Link="App/MigrationRow.cs" />
     <Compile Include="../../src/Passenger.App/Migrations/EfOutputFolders.cs" Link="App/EfOutputFolders.cs" />
     <Compile Include="../../src/Passenger.App/Migrations/EfRestore.cs" Link="App/EfRestore.cs" />
     <Compile Include="../../src/Passenger.App/Migrations/EfTools.cs" Link="App/EfTools.cs" />
@@ -228,10 +295,8 @@
     <EmbeddedResource Include="../../src/Passenger.App/CrashText.resx" LogicalName="Passenger.App.CrashText.resources" WordsNamespace="Passenger.App" />
   </ItemGroup>
 
-  <!-- What tells the entries of a list apart that share a name, from names and paths alone, and freedesktop's recently used
-       list as Passenger changes it, as XML. -->
+  <!-- freedesktop's recently used list as Passenger changes it, as XML. -->
   <ItemGroup>
-    <Compile Include="../../src/Passenger.App/Workspace/NamesApart.cs" Link="App/NamesApart.cs" />
     <Compile Include="../../src/Passenger.App/Welcome/RecentlyUsed.cs" Link="App/RecentlyUsed.cs" />
   </ItemGroup>
 
@@ -248,6 +313,8 @@
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Debugging/WebAssemblyValues.cs" Link="App/WebAssemblyValues.cs" />
     <Compile Include="../../src/Passenger.App/Debugging/WebAssemblyModules.cs" Link="App/WebAssemblyModules.cs" />
+    <Compile Include="../../src/Passenger.App/Debugging/PageBreakpoints.cs" Link="App/PageBreakpoints.cs" />
+    <Compile Include="../../src/Passenger.App/Debugging/HotReloadRace.cs" Link="App/HotReloadRace.cs" />
     <Compile Include="../../src/Passenger.App/Debugging/OwnCode.cs" Link="App/OwnCode.cs" />
   </ItemGroup>
 
@@ -278,6 +345,7 @@
     <Compile Include="../../src/Passenger.Inspector/Protocol.cs" Link="Inspector/Protocol.cs" />
     <Compile Include="../../src/Passenger.Inspector/InspectorSays.cs" Link="Inspector/InspectorSays.cs" />
     <Compile Include="../../src/Passenger.Inspector/ElementTrees.cs" Link="Inspector/ElementTrees.cs" />
+    <Compile Include="../../src/Passenger.Inspector/FrameworkTypes.cs" Link="Inspector/FrameworkTypes.cs" />
     <Compile Include="../../src/Passenger.App/LiveTree/AppQuery.cs" Link="App/AppQuery.cs" />
     <Compile Include="../../src/Passenger.App/LiveTree/AwaitedElement.cs" Link="App/AwaitedElement.cs" />
     <Compile Include="../../src/Passenger.App/LiveTree/InspectorSaid.cs" Link="App/InspectorSaid.cs" />
@@ -321,9 +389,11 @@
     <Compile Include="../../src/Passenger.App/Godot/GodotPictures.cs" Link="App/GodotPictures.cs" />
   </ItemGroup>
 
-  <!-- What godot_editor tells an agent of the scene Godot's editor edits, compiled in since its project is the app's. -->
+  <!-- What engine_editor tells an agent of the scene an engine's editor edits, compiled in since its project is the app's. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Mcp/GodotEditedScenes.cs" Link="App/GodotEditedScenes.cs" />
+    <Compile Include="../../src/Passenger.App/Mcp/EngineEditorAnswer.cs" Link="App/EngineEditorAnswer.cs" />
+    <Compile Include="../../src/Passenger.App/Mcp/UnityEditedScenes.cs" Link="App/UnityEditedScenes.cs" />
   </ItemGroup>
 
   <!-- Files a command writes byte for byte, what its Undo puts back and asks first, compiled in since their project is the
@@ -345,10 +415,12 @@
        alone, compiled in since its project's editor brings Avalonia. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.Languages/CSharp/ParsedText.cs" Link="Languages/ParsedText.cs" />
+    <Compile Include="../../src/Passenger.Languages/CSharp/RenamedNames.cs" Link="Languages/RenamedNames.cs" />
     <Compile Include="../../src/Passenger.Languages/CSharp/SafeDeletion.cs" Link="Languages/SafeDeletion.cs" />
     <AdditionalFiles Include="../../src/Passenger.Languages/CSharp/SafeDeletion.resx" WordsNamespace="Passenger.Languages.CSharp" />
     <EmbeddedResource Include="../../src/Passenger.Languages/CSharp/SafeDeletion.resx" LogicalName="Passenger.Languages.CSharp.SafeDeletion.resources" WordsNamespace="Passenger.Languages.CSharp" />
     <Compile Include="../../src/Passenger.Languages/CSharp/RunningLines.cs" Link="Languages/RunningLines.cs" />
+    <Compile Include="../../src/Passenger.Languages/CSharp/ThemesSet.cs" Link="Languages/ThemesSet.cs" />
     <Compile Include="../../src/Passenger.Languages/CSharp/MethodBounds.cs" Link="Languages/MethodBounds.cs" />
     <Compile Include="../../src/Passenger.Languages/CSharp/SelectionRanges.cs" Link="Languages/SelectionRanges.cs" />
     <Compile Include="../../src/Passenger.Languages/CSharp/SurroundScopes.cs" Link="Languages/SurroundScopes.cs" />
@@ -366,6 +438,7 @@
   <!-- Where a type name hint shows, read from Roslyn's syntax alone, compiled in since its project's editor brings
        Avalonia. -->
   <ItemGroup>
+    <Compile Include="../../src/Passenger.Languages/CSharp/UsageKinds.cs" Link="Languages/UsageKinds.cs" />
     <Compile Include="../../src/Passenger.Languages/CSharp/TypeHints.cs" Link="Languages/TypeHints.cs" />
   </ItemGroup>
 
@@ -400,6 +473,7 @@
        project is the app's. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Debugging/Signatures.cs" Link="App/Signatures.cs" />
+    <Compile Include="../../src/Passenger.App/Debugging/HeldRows.cs" Link="App/HeldRows.cs" />
   </ItemGroup>
 
   <!-- How an in-process debug adapter's events reach its session over pipes in memory, and are let go once it ended,
@@ -433,12 +507,14 @@
        schema and sends a request to a running app, from their text alone, compiled in since their project is the app's. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Endpoints/HttpFile.cs" Link="App/HttpFile.cs" />
+    <Compile Include="../../src/Passenger.App/Endpoints/HttpFileEdit.cs" Link="App/HttpFileEdit.cs" />
     <Compile Include="../../src/Passenger.App/Endpoints/Expectation.cs" Link="App/Expectation.cs" />
     <Compile Include="../../src/Passenger.App/Endpoints/EndpointClient.cs" Link="App/EndpointClient.cs" />
     <Compile Include="../../src/Passenger.App/Endpoints/HttpVariables.cs" Link="App/HttpVariables.cs" />
     <Compile Include="../../src/Passenger.App/Endpoints/RequestVariables.cs" Link="App/RequestVariables.cs" />
     <Compile Include="../../src/Passenger.App/Endpoints/MultipartBody.cs" Link="App/MultipartBody.cs" />
     <Compile Include="../../src/Passenger.App/Endpoints/RouteRequests.cs" Link="App/RouteRequests.cs" />
+    <Compile Include="../../src/Passenger.App/Endpoints/RequestDraft.cs" Link="App/RequestDraft.cs" />
     <Compile Include="../../src/Passenger.App/Endpoints/OpenApiAddresses.cs" Link="App/OpenApiAddresses.cs" />
     <Compile Include="../../src/Passenger.App/Endpoints/OpenApiDocument.cs" Link="App/OpenApiDocument.cs" />
     <Compile Include="../../src/Passenger.App/Endpoints/OpenApiSchemas.cs" Link="App/OpenApiSchemas.cs" />
@@ -478,6 +554,8 @@
     <Compile Include="../../src/Passenger.Lsp/Protocol.cs" Link="Lsp/Protocol.cs" />
     <Compile Include="../../src/Passenger.Lsp/EmbeddedText.cs" Link="Lsp/EmbeddedText.cs" />
     <Compile Include="../../src/Passenger.Lsp/ServerLines.cs" Link="Lsp/ServerLines.cs" />
+    <!-- The languages Roslyn's server speaks for Passenger's, by which the build leaves the others out of roslyn/. -->
+    <Compile Include="../../src/Passenger.Lsp/ServerLocales.Speaking.cs" Link="Lsp/ServerLocales.Speaking.cs" />
     <Compile Include="../../src/Passenger.Lsp/Registrations.cs" Link="Lsp/Registrations.cs" />
     <Compile Include="../../src/Passenger.Roslyn.Extension/CompletionPriorities.cs" Link="Lsp/CompletionPriorities.cs" />
     <Compile Include="../../src/Passenger.Roslyn.Extension/CompletionKinds.cs" Link="Lsp/CompletionKinds.cs" />
@@ -506,6 +584,7 @@
        compiled in since its project is built against Roslyn's server. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.Roslyn.Extension/SolutionKept.cs" Link="Roslyn/SolutionKept.cs" />
+    <Compile Include="../../src/Passenger.Roslyn.Extension/DeclaredWords.cs" Link="Roslyn/DeclaredWords.cs" />
     <Compile Include="../../src/Passenger.Roslyn.Extension/DocumentReadsKept.cs" Link="Roslyn/DocumentReadsKept.cs" />
     <Compile Include="../../src/Passenger.Roslyn.Extension/AskedFirst.cs" Link="Roslyn/AskedFirst.cs" />
   </ItemGroup>
@@ -517,6 +596,7 @@
     <Compile Include="../../src/Passenger.Roslyn.Extension/DependencyMessages.cs" Link="Roslyn/DependencyMessages.cs" />
     <Compile Include="../../src/Passenger.Roslyn.Extension/LayerRules.cs" Link="Roslyn/LayerRules.cs" />
     <Compile Include="../../src/Passenger.Roslyn.Extension/DependencyReads.cs" Link="Roslyn/DependencyReads.cs" />
+    <Compile Include="../../src/Passenger.Roslyn.Extension/DependencyReach.cs" Link="Roslyn/DependencyReach.cs" />
     <Compile Include="../../src/Passenger.Roslyn.Extension/CSharpProjects.cs" Link="Roslyn/CSharpProjects.cs" />
     <Compile Include="../../src/Passenger.Roslyn.Extension/SymbolKinds.cs" Link="Roslyn/SymbolKinds.cs" />
     <Compile Include="../../src/Passenger.Roslyn.Extension/ListedNames.cs" Link="Roslyn/ListedNames.cs" />
@@ -538,6 +618,15 @@
     <Compile Include="../../src/Passenger.Roslyn.Extension/Changes.cs" Link="Roslyn/Changes.cs" />
   </ItemGroup>
 
+  <!-- What the C# of a Blazor app's programs registers and shows, by the compiler's binding over Roslyn's own workspaces. -->
+  <ItemGroup>
+    <Compile Include="../../src/Passenger.Roslyn.Extension/BlazorMessages.cs" Link="Roslyn/BlazorMessages.cs" />
+    <Compile Include="../../src/Passenger.Roslyn.Extension/BlazorHosts.cs" Link="Roslyn/BlazorHosts.cs" />
+    <Compile Include="../../src/Passenger.Roslyn.Extension/ComponentReading.cs" Link="Roslyn/ComponentReading.cs" />
+    <Compile Include="../../src/Passenger.Roslyn.Extension/RazorTags.cs" Link="Roslyn/RazorTags.cs" />
+    <Compile Include="../../src/Passenger.Roslyn.Extension/MemberBlocks.cs" Link="Roslyn/MemberBlocks.cs" />
+  </ItemGroup>
+
   <!-- What C#'s refactorings refuse in the words they are asked, compiled in as Passenger.Languages compiles it, reading
        through the debugger's CodeBrackets; and the words the extension answers, with the window's resources that say them. -->
   <ItemGroup>
@@ -546,6 +635,14 @@
     <Compile Include="../../src/Passenger.Lsp/Wording.cs" Link="Roslyn/Wording.cs" />
     <AdditionalFiles Include="../../src/Passenger.Lsp/ExtensionWords.resx" WordsNamespace="Passenger.Lsp" />
     <EmbeddedResource Include="../../src/Passenger.Lsp/ExtensionWords.resx" LogicalName="Passenger.Lsp.ExtensionWords.resources" WordsNamespace="Passenger.Lsp" />
+  </ItemGroup>
+
+  <!-- What is offered where a project is to run trimmed or as native AOT, over Roslyn's own workspace. -->
+  <ItemGroup>
+    <Compile Include="../../src/Passenger.Roslyn.Extension/JsonCalls.cs" Link="Roslyn/JsonCalls.cs" />
+    <Compile Include="../../src/Passenger.Roslyn.Extension/JsonContexts.cs" Link="Roslyn/JsonContexts.cs" />
+    <Compile Include="../../src/Passenger.Roslyn.Extension/JsonFixes.cs" Link="Roslyn/JsonFixes.cs" />
+    <Compile Include="../../src/Passenger.Roslyn.Extension/AotFixes.cs" Link="Roslyn/AotFixes.cs" />
   </ItemGroup>
 
   <!-- A documentation comment's escaped tags read as tags before Roslyn's formatting, as its server reads them. -->
@@ -656,12 +753,16 @@
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Run/AppHosts.cs" Link="App/AppHosts.cs" />
     <Compile Include="../../src/Passenger.App/Run/X86Programs.cs" Link="App/X86Programs.cs" />
+    <Compile Include="../../src/Passenger.App/Run/X64Programs.cs" Link="App/X64Programs.cs" />
   </ItemGroup>
 
   <!-- What a publish profile is written with for the Publish dialog's options, from their values alone, compiled in since
        its project is the app's. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Run/PublishOptions.cs" Link="App/PublishOptions.cs" />
+    <!-- The GitHub workflow Passenger writes for a Windows Forms app, which its guide shows. -->
+    <Compile Include="../../src/Passenger.App/Conversion/FormsWorkflow.cs" Link="App/FormsWorkflow.cs" />
+    <Compile Include="../../src/Passenger.App/Run/PublishedFolder.cs" Link="App/PublishedFolder.cs" />
   </ItemGroup>
 
   <!-- Whether a new solution's or project's name can be one, from the name alone, compiled in since its project is the
@@ -714,9 +815,19 @@
     <Compile Include="../../src/Passenger.App/Godot/GodotKeep.cs" Link="App/GodotKeep.cs" />
     <Compile Include="../../src/Passenger.App/Godot/GodotConsoleFold.cs" Link="App/GodotConsoleFold.cs" />
     <Compile Include="../../src/Passenger.Languages/CSharp/CSharpParsing.cs" Link="Languages/CSharpParsing.cs" />
+    <Compile Include="../../src/Passenger.Languages/CSharp/FrameworkUses.cs" Link="Languages/FrameworkUses.cs" />
     <Compile Include="../../src/Passenger.Languages/WinForms/DesignerCode.cs" Link="Languages/DesignerCode.cs" />
     <AdditionalFiles Include="../../src/Passenger.Languages/WinForms/DesignerCode.resx" WordsNamespace="Passenger.Languages.WinForms" />
     <EmbeddedResource Include="../../src/Passenger.Languages/WinForms/DesignerCode.resx" LogicalName="Passenger.Languages.WinForms.DesignerCode.resources" WordsNamespace="Passenger.Languages.WinForms" />
+    <Compile Include="../../src/Passenger.Languages/WinForms/DeclaredComponents.cs" Link="Languages/DeclaredComponents.cs" />
+    <Compile Include="../../src/Passenger.Languages/WinForms/BasicDesignerCode.cs" Link="Languages/BasicDesignerCode.cs" />
+    <Compile Include="../../src/Passenger.Languages/WinForms/DesignerLanguage.cs" Link="Languages/DesignerLanguage.cs" />
+    <Compile Include="../../src/Passenger.Languages/WinForms/LinesOfCode.cs" Link="Languages/LinesOfCode.cs" />
+    <!-- Which files are a form's, by their names and texts alone. -->
+    <Compile Include="../../src/Passenger.App/WinForms/FormFiles.cs" Link="App/FormFiles.cs" />
+    <Compile Include="../../src/Passenger.App/WinForms/FormParts.cs" Link="App/FormParts.cs" />
+    <Compile Include="../../src/Passenger.FormsWindows/KeyPlaces.cs" Link="FormsWindows/KeyPlaces.cs" />
+    <Compile Include="../../src/Passenger.WebView2/OwnCookies.cs" Link="WebView2/OwnCookies.cs" />
     <Compile Include="../../src/Passenger.Languages/WinForms/DesignerWriter.cs" Link="Languages/DesignerWriter.cs" />
     <Compile Include="../../src/Passenger.Languages/CSharp/SnapshotText.cs" Link="Languages/SnapshotText.cs" />
     <Compile Include="../../src/Passenger.Languages/CSharp/ParameterTypes.cs" Link="Languages/ParameterTypes.cs" />
@@ -782,9 +893,11 @@
     <Compile Include="../../src/Passenger.App/Agents/AgentMachine.cs" Link="App/AgentMachine.cs" />
     <Compile Include="../../src/Passenger.App/Agents/AgentSurface.cs" Link="App/AgentSurface.cs" />
     <Compile Include="../../src/Passenger.App/Agents/AgentStates.cs" Link="App/AgentStates.cs" />
+    <Compile Include="../../src/Passenger.App/Agents/AgentRules.cs" Link="App/AgentRules.cs" />
     <Compile Include="../../src/Passenger.App/Agents/TomlTables.cs" Link="App/TomlTables.cs" />
     <Compile Include="../../src/Passenger.App/Agents/AgentConfigs.cs" Link="App/AgentConfigs.cs" />
     <Compile Include="../../src/Passenger.App/Agents/AgentPlans.cs" Link="App/AgentPlans.cs" />
+    <Compile Include="../../src/Passenger.App/Agents/AgentOffers.cs" Link="App/AgentOffers.cs" />
     <AdditionalFiles Include="../../src/Passenger.App/Agents/AgentWords.resx" WordsNamespace="Passenger.App.Agents" />
     <EmbeddedResource Include="../../src/Passenger.App/Agents/AgentWords.resx" LogicalName="Passenger.App.Agents.AgentWords.resources" WordsNamespace="Passenger.App.Agents" />
     <!-- Each agent's entry names its Settings › Agents setup's note and search words. -->

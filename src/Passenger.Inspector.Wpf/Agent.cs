@@ -48,7 +48,7 @@ public static class Agent
             {
                 // Asked at Background, after the startup work queued before it; a paused or busy app is looked at until it answers.
                 Task<int> shown = asked ??= dispatcher.InvokeAsync(() => inspector.TopLevels().Count, DispatcherPriority.Background).Task;
-                if (shown.IsCompletedSuccessfully && shown.Result > 0)
+                if (shown.IsCompleted && !shown.IsFaulted && !shown.IsCanceled && shown.Result > 0)
                 {
                     InspectorTrace.Step($"the app shows {shown.Result} top level(s)");
                     return true;

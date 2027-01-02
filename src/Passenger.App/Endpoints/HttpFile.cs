@@ -15,13 +15,32 @@ public sealed record EndpointRequest(
     string Body,
     IReadOnlyList<Expectation> Expectations)
 {
+    /// <summary>Where its parts are written, which <see cref="HttpFileEdit"/> changes.</summary>
+    internal HttpLines Lines { get; init; } = new(Line, Line, [], Line, [], []);
+
     /// <summary>What a row shows: the request's name, else its URL.</summary>
     public string Title => Name.Length > 0 ? Name : Url;
 
     /// <summary>What a row shows first and, muted, after it: a named request's name and its URL; else its URL from its path on
-    /// and the host before it (<c>/items?page=2</c> and <c>{{base}}</c>), so requests to one host read apart; a URL of no
-    /// host, or of nothing after it, whole.</summary>
-    public (string Lead, string After) Shown => Name.Length > 0 ? (Name, Url) : PathAt(Url) is > 0 and var at ? (Url[at..], Url[..at]) : (Url, string.Empty);
+    /// and the address before it (<c>/items?page=2</c> and <c>localhost:5000</c>), so requests to one host read apart; a URL of
+    /// no host, or of nothing after it, whole. An address in a variable is the one its file gives it; one the file alone
+    /// doesn't say (an environment's) is left out, as a variable's name tells no address.</summary>
+    public (string Lead, string After) ShownIn(HttpFile file)
+    {
+        if (PathAt(Url) is not (> 0 and var at))
+        {
+            return Name.Length > 0 ? (Name, Url) : (Url, string.Empty);
+        }
+        string host = AddressIn(file, Url[..at]);
+        return Name.Length > 0 ? (Name, host + Url[at..]) : (Url[at..], host);
+    }
+
+    private static string AddressIn(HttpFile file, string host)
+    {
+        HttpVariables.Filling filling = new();
+        string filled = HttpVariables.Resolve(host, file.Variables, filling);
+        return filling.Environment.Count == 0 && !filled.Contains("{{", StringComparison.Ordinal) && Uri.TryCreate(filled, UriKind.Absolute, out Uri? address) ? address.Authority : string.Empty;
+    }
 
     /// <summary>Where a URL's path or query begins after its host, a variable's braces read whole (a slash in one is no
     /// path's); -1 where nothing follows it.</summary>
@@ -50,6 +69,10 @@ public sealed record EndpointRequest(
     }
 }
 
+/// <summary>The lines a request's parts are on, from 0: its request line and the last its URL goes on over, each header's,
+/// the last of its headers' (a comment's too), each of its body's, and each criterion's.</summary>
+internal sealed record HttpLines(int Request, int UrlEnd, IReadOnlyList<int> Headers, int HeadEnd, IReadOnlyList<int> Body, IReadOnlyList<int> Criteria);
+
 /// <summary>A line of an .http or .rest file that does not read as what it says (an <c># @expect</c> that is no criterion):
 /// its line and the columns of what does not read, from 0, and why.</summary>
 public sealed record HttpFileProblem(int Line, int Column, int Length, Words Why);
@@ -77,6 +100,9 @@ public sealed record HttpFile(string Path, IReadOnlyDictionary<string, string> V
 
     public static HttpFile Read(string path) => Parse(path, File.ReadAllText(path));
 
+    /// <summary>Where an ASP.NET Core app answers when nothing says otherwise.</summary>
+    public const string DefaultAddress = "http://localhost:5000";
+
     /// <summary>What goes before requests added to a file whose text is <paramref name="existing"/>: a separator after its own,
     /// and the address variable <paramref name="host"/> where it sets none, at <paramref name="address"/>, then a blank line.
     /// The variables the file sets, the address's among them, for the requests to add to.</summary>
@@ -89,7 +115,7 @@ public sealed record HttpFile(string Path, IReadOnlyDictionary<string, string> V
         }
         if (set.Add(host))
         {
-            written.Append('@').Append(host).Append(" = ").Append(address ?? "http://localhost:5000").Append("\n\n");
+            written.Append('@').Append(host).Append(" = ").Append(address ?? DefaultAddress).Append("\n\n");
         }
         return set;
     }
@@ -126,6 +152,7 @@ public sealed record HttpFile(string Path, IReadOnlyDictionary<string, string> V
         List<HttpFileProblem> problems)
     {
         List<Expectation> expectations = [];
+        List<int> criteria = [];
         int i = from;
         for (; i < to; i++)
         {
@@ -144,6 +171,7 @@ public sealed record HttpFile(string Path, IReadOnlyDictionary<string, string> V
                 {
                     Expectation expectation = Expectation.Read(expected);
                     expectations.Add(expectation);
+                    criteria.Add(i);
                     if (expectation.Malformed is { } why)
                     {
                         problems.Add(new HttpFileProblem(i, lines[i].TrimEnd().Length - expected.Length, expected.Length, EndpointWords.NoCriterionInFile(why)));
@@ -170,7 +198,9 @@ public sealed record HttpFile(string Path, IReadOnlyDictionary<string, string> V
         {
             url += more.Trim();
         }
+        int urlEnd = i - 1;
         List<KeyValuePair<string, string>> headers = [];
+        List<int> headerLines = [];
         for (; i < to && lines[i].Trim().Length > 0; i++)
         {
             string line = lines[i].Trim();
@@ -182,9 +212,12 @@ public sealed record HttpFile(string Path, IReadOnlyDictionary<string, string> V
             if (colon > 0)
             {
                 headers.Add(new(line[..colon].Trim(), line[(colon + 1)..].Trim()));
+                headerLines.Add(i);
             }
         }
+        int headEnd = i - 1;
         List<string> body = [];
+        List<int> bodyLines = [];
         bool script = false;
         for (i++; i < to; i++)
         {
@@ -202,12 +235,17 @@ public sealed record HttpFile(string Path, IReadOnlyDictionary<string, string> V
                 continue;
             }
             body.Add(line);
+            bodyLines.Add(i);
         }
         while (body.Count > 0 && body[^1].Trim().Length == 0)
         {
             body.RemoveAt(body.Count - 1);
+            bodyLines.RemoveAt(bodyLines.Count - 1);
         }
-        return new EndpointRequest(path, requestLine, name, method, url, headers, string.Join("\n", body), expectations);
+        return new EndpointRequest(path, requestLine, name, method, url, headers, string.Join("\n", body), expectations)
+        {
+            Lines = new HttpLines(requestLine, urlEnd, headerLines, headEnd, bodyLines, criteria),
+        };
     }
 
     /// <summary>"POST https://x/y HTTP/1.1", or a URL alone, which is a GET.</summary>

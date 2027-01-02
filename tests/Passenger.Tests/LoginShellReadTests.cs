@@ -5,7 +5,7 @@ using Passenger.Core;
 namespace Passenger.Tests;
 
 /// <summary>The environment a person's login shell gives (<see cref="ShellEnvironment.OfAsync"/>), read with no terminal
-/// from each shell here (zsh, bash, fish) over startup files that do what a person's may: start tmux in the shell's place
+/// from each shell here (zsh, bash, fish, and those whose words are their own) over startup files that do what a person's may: start tmux in the shell's place
 /// or run it and go on, set the PATH only outside tmux, end early, run another shell, ask for a line, leave a job running,
 /// or never end. tmux is a stand-in that refuses, and starts its server, as the real one does.</summary>
 [Collection(Beside.Name)]
@@ -41,6 +41,51 @@ public sealed class LoginShellReadTests : IDisposable
         string[] shells = [.. ((string[])["zsh", "bash", "fish"]).Select(Programs.Command).OfType<string>()];
         Assert.SkipWhen(shells.Length == 0, "No zsh, bash or fish is on the PATH");
         await Cases.EachAsync(shells.SelectMany(Rows), CheckAsync, row => $"{Path.GetFileName(row.Shell)} whose startup file {row.Does}");
+    }
+
+    /// <summary>A shell whose words are its own, with the startup files that export AFTER in them.</summary>
+    private sealed record Other(string Shell, params (string File, string Lines)[] Startup);
+
+    /// <summary>The environment of shells that read a line otherwise than sh: PowerShell, Nushell and tcsh where they are on
+    /// the PATH, and a stand-in for the first two, whose $NAME is a variable of the shell's own, not the environment's.</summary>
+    [Fact]
+    public async Task A_login_shell_that_reads_names_its_own_way_gives_its_environment_too()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Skip("Windows gives a program the person's whole environment, so no login shell is read there");
+            return;
+        }
+        // What stands outside single quotes is read as those shells do, and a double quote goes, as PowerShell before 7.3 loses one.
+        string standIn = StandInProgram.Write(Path.Combine(folder, "own-names"), """
+            #!/bin/sh
+            export AFTER=1
+            while [ "$1" != -c ]; do shift; done
+            exec /bin/sh -c "$(printf '%s\n' "$2" | awk -F"'" -v OFS="'" '{ for (i = 1; i <= NF; i += 2) gsub(/[$][A-Za-z_]+/, "", $i); gsub(/"/, ""); print }')"
+            """);
+        await Cases.EachAsync((Other[])
+        [
+            new Other(standIn),
+            .. new Other[]
+            {
+                new("pwsh", (".config/powershell/profile.ps1", "Write-Host 'a profile that prints'\n$env:AFTER = '1'\n")),
+                new("nu", (".config/nushell/env.nu", "$env.AFTER = '1'\n"), (".config/nushell/config.nu", string.Empty)),
+                new("tcsh", (".tcshrc", "setenv BEFORE 1\n"), (".login", "setenv AFTER 1\n")),
+            }.Select(o => Programs.Command(o.Shell) is { } found ? o with { Shell = found } : null).OfType<Other>(),
+        ], async other =>
+        {
+            string home = Directory.CreateDirectory(Path.Combine(folder, $"home of {Path.GetFileName(other.Shell)}")).FullName;
+            foreach ((string file, string lines) in other.Startup)
+            {
+                TestFolders.Write(home, file, lines);
+            }
+            ShellRead read = await ShellEnvironment.OfAsync(other.Shell, TimeSpan.FromSeconds(20 * TestRun.TimeScale), new Dictionary<string, string>
+            {
+                ["HOME"] = home, ["XDG_CONFIG_HOME"] = Path.Combine(home, ".config"), ["PATH"] = "/usr/bin:/bin",
+            });
+            Assert.True(read.Variables?.ContainsKey("AFTER") == true && read.Why is null,
+                $"What {other.Shell}'s startup files export is not had, so .NET, git and Node.js are not the ones its terminal finds: {read.Why ?? "read, without it"}; {read.Errors}");
+        }, other => Path.GetFileName(other.Shell));
     }
 
     private static IEnumerable<Row> Rows(string shell)

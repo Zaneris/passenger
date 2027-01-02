@@ -85,7 +85,7 @@ public sealed partial class Git
         {
             try
             {
-                return Directory.EnumerateDirectories(System.IO.Path.Combine(CommonDir, "worktrees")).Any();
+                return RemoteVolume.Near(CommonDir, () => Directory.EnumerateDirectories(System.IO.Path.Combine(CommonDir, "worktrees")).Any(), true);
             }
             catch (DirectoryNotFoundException)
             {
@@ -103,35 +103,34 @@ public sealed partial class Git
     /// gone too), read without git: each one's name, where its folder is, what it has checked out and whether it is locked, in
     /// ordinal order. A worktree made (whole only once git unlocks it), removed, locked or checked out anew, by Passenger or
     /// another program, changes it though no ref moves; empty with none, or where they cannot be read.</summary>
-    public string LinkedWorktreesStamp
+    public string LinkedWorktreesStamp => RemoteVolume.Near(CommonDir, StampWorktrees, string.Empty);
+
+    private string StampWorktrees()
     {
-        get
+        try
+        {
+            StringBuilder stamp = new();
+            foreach (string kept in Directory.EnumerateDirectories(System.IO.Path.Combine(CommonDir, "worktrees")).Order(StringComparer.Ordinal))
+            {
+                stamp.Append(System.IO.Path.GetFileName(kept)).Append('\0').Append(Of(kept, "gitdir")).Append('\0').Append(Of(kept, "HEAD"))
+                    .Append('\0').Append(File.Exists(System.IO.Path.Combine(kept, "locked")) ? '1' : '0').Append('\n');
+            }
+            return stamp.ToString();
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+        {
+            return string.Empty;
+        }
+
+        static string Of(string kept, string name)
         {
             try
             {
-                StringBuilder stamp = new();
-                foreach (string kept in Directory.EnumerateDirectories(System.IO.Path.Combine(CommonDir, "worktrees")).Order(StringComparer.Ordinal))
-                {
-                    stamp.Append(System.IO.Path.GetFileName(kept)).Append('\0').Append(Of(kept, "gitdir")).Append('\0').Append(Of(kept, "HEAD"))
-                        .Append('\0').Append(File.Exists(System.IO.Path.Combine(kept, "locked")) ? '1' : '0').Append('\n');
-                }
-                return stamp.ToString();
+                return File.ReadAllText(System.IO.Path.Combine(kept, name));
             }
             catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
             {
                 return string.Empty;
-            }
-
-            static string Of(string kept, string name)
-            {
-                try
-                {
-                    return File.ReadAllText(System.IO.Path.Combine(kept, name));
-                }
-                catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
-                {
-                    return string.Empty;
-                }
             }
         }
     }
@@ -142,14 +141,14 @@ public sealed partial class Git
         ? RunAsync(Root, ["worktree", "add", "-b", plan.Branch, "--end-of-options", plan.Folder, from])
         : RunAsync(Root, ["worktree", "add", "--end-of-options", plan.Folder, plan.Branch]);
 
-    /// <summary>How many files a working tree has changed or new, as git status lists them (a rename once); null where git
-    /// could not say.</summary>
-    public async Task<int?> WorktreeChangesAsync(string folder)
+    /// <summary>How many files a working tree has changed or new, as git status lists them (a rename once); null with git's
+    /// reason where it could not say.</summary>
+    public async Task<(int? Count, Words? Unsaid)> WorktreeChangesAsync(string folder)
     {
         GitResult status = await RunAsync(folder, ["status", "--porcelain", "-z", "--untracked-files=normal"]);
         if (!status.Succeeded)
         {
-            return null;
+            return (null, status.SaidInLine);
         }
         string[] entries = status.Output.Split('\0', StringSplitOptions.RemoveEmptyEntries);
         int count = 0;
@@ -161,7 +160,7 @@ public sealed partial class Git
                 i++;
             }
         }
-        return count;
+        return (count, null);
     }
 
     /// <summary>A working tree whose folder is gone forgotten by git: that one alone, where its git removes one gone, else
@@ -284,7 +283,7 @@ public static class Worktrees
             switch (key)
             {
                 case "worktree":
-                    folder = value;
+                    folder = PathNames.Unslashed(value);
                     break;
                 case "HEAD":
                     head = value;

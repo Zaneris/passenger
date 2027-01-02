@@ -1,0 +1,2 @@
+timers, the busy one started first = it ticks True, the slower True, the slowest True
+timers, the busy one started last = it ticks True, the slower True, the slowest True

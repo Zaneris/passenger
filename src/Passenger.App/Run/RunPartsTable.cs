@@ -99,14 +99,15 @@ public sealed class RunPartsTable : EditableTable
         nameOf = named ?? (part => RunsFile.NameOf(part));
         rows.Clear();
         Table.Children.Clear();
+        IReadOnlyList<ListedProject> listed = ListedProject.Of(projects);
         foreach (RunPart part in parts)
         {
-            ProjectModel? project = part.Kind == RunPartKind.Project ? projects.FirstOrDefault(p => Core.PathNames.Same(p.Path, part.Project)) : null;
-            Add(part, part.Kind == RunPartKind.Project ? project?.Name : nameOf(part), project is null ? [] : profilesOf(project), part);
+            ListedProject? project = part.Kind == RunPartKind.Project ? listed.FirstOrDefault(p => Core.PathNames.Same(p.Path, part.Project)) : null;
+            Add(part, part.Kind == RunPartKind.Project ? project?.Named.Shown : nameOf(part), project is null ? [] : profilesOf(project.Project), part);
         }
-        foreach (ProjectModel project in projects.Where(p => !parts.Any(s => s.Kind == RunPartKind.Project && Core.PathNames.Same(s.Project, p.Path))))
+        foreach (ListedProject project in listed.Where(p => !parts.Any(s => s.Kind == RunPartKind.Project && Core.PathNames.Same(s.Project, p.Path))))
         {
-            Add(new RunPart(project.Path, ProjectLaunchAction.None, string.Empty), project.Name, profilesOf(project), null);
+            Add(new RunPart(project.Path, ProjectLaunchAction.None, string.Empty), project.Named.Shown, profilesOf(project.Project), null);
         }
         Ends();
         SayInstead(rows.Count == 0 ? LaunchWords.NoExecutableProject : null);

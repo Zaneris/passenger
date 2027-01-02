@@ -19,123 +19,18 @@ using Passenger.Text;
 namespace Passenger.Tests;
 
 /// <summary>The Explorer's file operations: New Class writes a class in its folder's namespace and opens it; a rename
-/// moves the file or folder and its open tabs with it, its project including and removing what it did; a delete goes to
-/// the Trash and closes its tab, and a project's leaves the solution; a name already there is refused with
-/// why.</summary>
+/// moves the file or folder and its open tabs with it; a delete goes to the Trash, another drive's own on Linux, and
+/// closes its tab; each is one command of Undo; a name already there is refused with why.</summary>
 [AboutMacOS]
-public sealed class ExplorerFilesTests : IDisposable
+public sealed class ExplorerFilesTests : ExplorerRig
 {
-    private readonly string folder;
-    private readonly string trash = TestFolders.Create("trash-");
-    private readonly List<string> extraFolders = [];
-
     public ExplorerFilesTests() : this(TestFolders.Create("files-"), initialized: false)
     {
     }
 
     private ExplorerFilesTests(string folder, bool initialized = false)
+        : base(folder, initialized)
     {
-        this.folder = folder;
-        if (!initialized)
-        {
-            File.WriteAllText(Path.Combine(folder, "Shop.csproj"), TestProjects.Library());
-            Directory.CreateDirectory(Path.Combine(folder, "Models"));
-        }
-        Trash.Folder = trash;
-    }
-
-    private static string WritePreRestoredLibFolder()
-    {
-        string made = TestFolders.Create("files-");
-        File.WriteAllText(Path.Combine(made, "Shop.csproj"), TestProjects.Library());
-        Directory.CreateDirectory(Path.Combine(made, "Models"));
-        string library = Directory.CreateDirectory(Path.Combine(made, "Lib")).FullName;
-        File.WriteAllText(Path.Combine(library, "Lib.csproj"), TestProjects.Library());
-        File.WriteAllText(Path.Combine(library, "Code.cs"), "class Code\n{\n}\n");
-        return made;
-    }
-
-    private static void RestoreParallel(params string[] targets)
-    {
-        if (targets.Length == 0)
-        {
-            return;
-        }
-        CancellationToken cancel = TestContext.Current.CancellationToken;
-        Ui.AwaitPumped(Waiting.Apart(async () =>
-        {
-            using SemaphoreSlim limit = new(4, 4);
-            await Task.WhenAll(targets.Select(async target =>
-            {
-                await limit.WaitAsync(cancel);
-                try
-                {
-                    await Restore.RunAsync(target);
-                }
-                finally
-                {
-                    limit.Release();
-                }
-            }));
-        }, cancel), "restoring the Explorer test projects", Restore.Limit * Math.Max(1, (targets.Length + 3) / 4) + TestFolders.Spare);
-    }
-
-    private MainWindow OpenOrSwitch(ref MainWindow? shared, string? targetFolder = null, bool setTrash = true)
-    {
-        string target = targetFolder ?? folder;
-        if (setTrash)
-        {
-            Trash.Folder = trash;
-        }
-        if (shared is null)
-        {
-            shared = Ui.OpenFolder(target, languageServer: false);
-            if (shared.WorkspaceModel?.ProjectFile is not null)
-            {
-                shared.ExplorerView.ShowView(ExplorerViewKind.Files);
-                Ui.Settle();
-            }
-            return shared;
-        }
-        MainWindow window = shared;
-        window.Autosaves = true;
-        Ui.ResetPrompts(window);
-        foreach (OpenDocument open in window.EditorArea.Documents.ToList())
-        {
-            window.EditorArea.CloseDeleted(open);
-        }
-        window.EditorArea.CloseAll();
-        Ui.SwitchFolder(window, target, "the next Explorer folder to open");
-        if (window.WorkspaceModel?.ProjectFile is not null)
-        {
-            window.ExplorerView.ShowView(ExplorerViewKind.Files);
-        }
-        Ui.Settle();
-        return window;
-    }
-
-    private static void DisposeAll(List<ExplorerFilesTests> created)
-    {
-        foreach (ExplorerFilesTests instance in created)
-        {
-            instance.Dispose();
-        }
-    }
-
-    public void Dispose()
-    {
-        Trash.Folder = null;
-        if (OperatingSystem.IsLinux())
-        {
-            FreedesktopTrash.Home = null;
-            OtherDrive.Forget(folder);
-        }
-        TestFolders.Delete(folder);
-        TestFolders.Delete(trash);
-        foreach (string extra in extraFolders)
-        {
-            TestFolders.Delete(extra);
-        }
     }
 
     /// <summary>The Explorer's New, Rename, Delete, Paste and keys change the disk, the tabs and the tree as one
@@ -163,13 +58,17 @@ public sealed class ExplorerFilesTests : IDisposable
             Flow.Step("Delete greys on a project chosen with a file saying the project is removed chosen alone", () => Make().Delete_greys_on_a_project_chosen_with_a_file_saying_the_project_is_removed_chosen_alone(ref shared));
             Flow.Step("Delete on a file a project links from elsewhere removes only the link one command of Undo and leaves the file", () => Make().Delete_on_a_file_a_project_links_from_elsewhere_removes_only_the_link_one_command_of_Undo_and_leaves_the_file(ref shared));
             Flow.Step("a file or folder pasted where its name is the folder holding it is refused before any question and nothing moves", () => Make().A_file_or_folder_pasted_where_its_name_is_the_folder_holding_it_is_refused_before_any_question_and_nothing_moves(ref shared));
+            Flow.Step("a folder is copied off the windows thread and Stop takes the copy away", () => Make().A_folder_is_copied_off_the_windows_thread_and_Stop_takes_the_copy_away(ref shared));
+            Flow.Step("a move that fails once Replace was answered puts the file it replaced back", () => Make().A_move_that_fails_once_Replace_was_answered_puts_the_file_it_replaced_back(ref shared));
             Flow.Step("the explorers keys open and close a folder go up from its file and open a file on enter", () => Make().The_explorers_keys_open_and_close_a_folder_go_up_from_its_file_and_open_a_file_on_enter(ref shared));
             Flow.Step("a folder with nothing in it shows no chevron and gets one as a file comes and loses it as the file goes", () => Make().A_folder_with_nothing_in_it_shows_no_chevron_and_gets_one_as_a_file_comes_and_loses_it_as_the_file_goes(ref shared));
+            Flow.Step("files dropped from outside on a folders row are copied into it as one command and elsewhere they open", () => Make().Files_dropped_from_outside_on_a_folders_row_are_copied_into_it_as_one_command_and_elsewhere_they_open(ref shared));
             Flow.Step("an HTML page opens in the browser from the explorer its editors menu and the keys", () => Make().An_HTML_page_opens_in_the_browser_from_the_explorer_its_editors_menu_and_the_keys(ref shared));
             Flow.Step("a file renamed in the explorer keeps its tab in both splits its undo its bookmark and its breakpoint", () => Make().A_file_renamed_in_the_explorer_keeps_its_tab_in_both_splits_its_undo_its_bookmark_and_its_breakpoint(ref shared));
             Flow.Step("Delete of a file a folder or several is one command Undo brings back from the Trash and Redo sends again", () => Make().Delete_of_a_file_a_folder_or_several_is_one_command_Undo_brings_back_from_the_Trash_and_Redo_sends_again(ref shared));
             Flow.Step("a delete the Trash refuses keeps the open file and its unsaved edit and one it takes goes with them kept in Local History", () => Make().A_delete_the_Trash_refuses_keeps_the_open_file_and_its_unsaved_edit_and_one_it_takes_goes_with_them_kept_in_Local_History(ref shared));
             Flow.Step("a game engines companion files follow their file renamed moved copied and deleted each one command of Undo", () => Make().A_game_engines_companion_files_follow_their_file_renamed_moved_copied_and_deleted_each_one_command_of_Undo(ref shared));
+            Flow.Step("XAML names a file renamed or moved by its new path in the same command of Undo", () => Make().XAML_names_a_file_renamed_or_moved_by_its_new_path_in_the_same_command_of_Undo(ref shared));
             Flow.Step("the explorers rename delete and reveal run from its menu and from each keymaps keys", () => Make().The_explorers_rename_delete_and_reveal_run_from_its_menu_and_from_each_keymaps_keys(ref shared));
         }
         finally
@@ -177,45 +76,6 @@ public sealed class ExplorerFilesTests : IDisposable
             shared?.Close();
             DisposeAll(toDispose);
         }
-    }
-
-    /// <summary>A project deleted, moved or renamed in the Explorer takes its folder, its imports, its directives and
-    /// what its build leaves out along, one Undo putting each back, and on Windows a folder a program holds is refused
-    /// naming it, as one flow.</summary>
-    [AvaloniaFact]
-    public void Projects_moved_renamed_or_deleted_in_the_Explorer_take_their_paths_and_builds_along()
-    {
-        List<ExplorerFilesTests> toDispose = [];
-        ExplorerFilesTests Make()
-        {
-            ExplorerFilesTests instance = new();
-            toDispose.Add(instance);
-            return instance;
-        }
-        MainWindow? shared = null;
-        try
-        {
-            Flow.Step("Delete on a project in its own folder moves that folder to the Trash only once asked again and one beside its solution leaves the folder", () => Make().Delete_on_a_project_in_its_own_folder_moves_that_folder_to_the_Trash_only_once_asked_again_and_one_beside_its_solution_leaves_the_folder(ref shared));
-            Flow.Step("Undo of a project removed with its folder brings back both and redo takes both again", () => Make().Undo_of_a_project_removed_with_its_folder_brings_back_both_and_redo_takes_both_again(ref shared));
-            Flow.Step("a folder renamed keeps out of the build the files its project removed by name or by glob and undo puts the project back", () => Make().A_folder_renamed_keeps_out_of_the_build_the_files_its_project_removed_by_name_or_by_glob_and_undo_puts_the_project_back(ref shared));
-            Flow.Step("a programs directives follow the project it names and the program itself moved and one undo puts each back", () => Make().A_programs_directives_follow_the_project_it_names_and_the_program_itself_moved_and_one_undo_puts_each_back(ref shared));
-            Flow.Step("a project moved deeper follows its import and hint path and another projects import into it and still builds", () => Make().A_project_moved_deeper_follows_its_import_and_hint_path_and_another_projects_import_into_it_and_still_builds(ref shared));
-            Flow.Step("a web projects Properties and wwwroot list first in the file system view once evaluated and refuse delete and rename", () => Make().A_web_projects_Properties_and_wwwroot_list_first_in_the_file_system_view_once_evaluated_and_refuse_delete_and_rename(ref shared));
-        }
-        finally
-        {
-            shared?.Close();
-            DisposeAll(toDispose);
-        }
-    }
-
-    /// <summary>On Windows a folder a program works in, or one under which a program holds a file, is refused a move
-    /// naming the program and the file, as one flow of Windows's steps, each in an instance of its own.</summary>
-    [AvaloniaFact]
-    public void On_Windows_a_folder_a_program_works_in_or_holds_a_file_of_is_refused_naming_it()
-    {
-        Flow.StepApart<ExplorerFilesTests>("a folder a program works in is refused on Windows naming the program", t => t.A_folder_a_program_works_in_is_refused_on_Windows_naming_the_program());
-        Flow.StepApart<ExplorerFilesTests>("a folder whose file a program holds is refused on Windows naming the program and the file (\"rename\")", t => t.A_folder_whose_file_a_program_holds_is_refused_on_Windows_naming_the_program_and_the_file("rename"));
     }
 
     /// <summary>On Linux what the Explorer deletes on another drive than home's goes to that drive's own Trash, and Undo and
@@ -242,76 +102,6 @@ public sealed class ExplorerFilesTests : IDisposable
             () => new ExplorerFilesTests(OtherDrive.Create("files-")), t => t.A_folder_carried_to_the_home_Trash_goes_off_the_windows_thread_Stop_leaving_it_whole_and_Undo_and_Redo_carry_it_the_same_way());
     }
 
-    private static void WithPreRestoredLibs(int count, Action<string[]> run)
-    {
-        string[] preRestored = [.. Enumerable.Range(0, count).Select(_ => WritePreRestoredLibFolder())];
-        try
-        {
-            RestoreParallel([.. preRestored.Select(root => Path.Combine(root, "Lib", "Lib.csproj"))]);
-            run(preRestored);
-        }
-        finally
-        {
-            foreach (string root in preRestored)
-            {
-                TestFolders.Delete(root);
-            }
-        }
-    }
-
-    /// <summary>Deleting or moving a folder waits for in-flight design-time builds and language server watches working in it.</summary>
-    [AvaloniaFact]
-    public void A_folder_moved_or_deleted_waits_for_the_builds_and_the_server_working_in_it() => WithPreRestoredLibs(3, preRestored =>
-    {
-        Flow.StepApart("typing in a file while its folders delete waits for a design time build goes to the Trash with it", () => new ExplorerFilesTests(preRestored[0], initialized: true), t => t.Typing_in_a_file_while_its_folders_delete_waits_for_a_design_time_build_goes_to_the_Trash_with_it(preRestored: true));
-        Flow.StepApart("a loaded projects folder watched for the language server goes renames and moves (\"delete\")", () => new ExplorerFilesTests(preRestored[1], initialized: true), t => t.A_loaded_projects_folder_watched_for_the_language_server_goes_renames_and_moves("delete", preRestored: true));
-        Flow.StepApart("a loaded projects folder watched for the language server goes renames and moves (\"move\")", () => new ExplorerFilesTests(preRestored[2], initialized: true), t => t.A_loaded_projects_folder_watched_for_the_language_server_goes_renames_and_moves("move", preRestored: true));
-    });
-
-    /// <summary>Renaming a loaded project's folder waits for generator queries and server reloads already in flight.</summary>
-    [AvaloniaFact]
-    public void A_loaded_projects_folder_renamed_waits_for_generator_and_reload() => WithPreRestoredLibs(2, preRestored =>
-    {
-        Flow.StepApart("a loaded projects folder renamed as the generators question is answered waits for the answer and one asked meanwhile reads nothing there", () => new ExplorerFilesTests(preRestored[0], initialized: true), t => t.A_loaded_projects_folder_renamed_as_the_generators_question_is_answered_waits_for_the_answer_and_one_asked_meanwhile_reads_nothing_there(preRestored: true));
-        Flow.StepApart("a loaded projects folder renamed as the language server loads it again waits for that load to end", () => new ExplorerFilesTests(preRestored[1], initialized: true), t => t.A_loaded_projects_folder_renamed_as_the_language_server_loads_it_again_waits_for_that_load_to_end(preRestored: true));
-    });
-
-    /// <summary>Renaming, moving or letting go of a folder waits for design-time builds and holds off wildcard evaluation.</summary>
-    [AvaloniaFact]
-    public void A_folders_rename_move_or_release_waits_for_design_time_builds_and_holds_wildcards() => WithPreRestoredLibs(2, preRestored =>
-    {
-        Flow.StepApart("a folders rename or move waits for the design time build of its project to end (true)", () => new ExplorerFilesTests(preRestored[0], initialized: true), t => t.A_folders_rename_or_move_waits_for_the_design_time_build_of_its_project_to_end(true, preRestored: true));
-        Flow.StepApart("a projects folder renamed or deleted as its design time build lands goes before the language server is told the project (true)", () => new ExplorerFilesTests(preRestored[1], initialized: true), t => t.A_projects_folder_renamed_or_deleted_as_its_design_time_build_lands_goes_before_the_language_server_is_told_the_project(true, preRestored: true));
-        Flow.StepApart<ExplorerFilesTests>("a folder let go of holds off evaluating the projects whose wildcards walk it until let go", t => t.A_folder_let_go_of_holds_off_evaluating_the_projects_whose_wildcards_walk_it_until_let_go());
-    });
-
-    /// <summary>Add Existing Item on a project or a folder of one copies files in, links them from where they are or adds
-    /// them in place, each add one command of Undo, a project listing its files one by one given an item for its copy, and
-    /// greys on a read-only or shared project saying why, as one flow.</summary>
-    [AvaloniaFact]
-    public void Add_Existing_Item_takes_files_into_a_project_copied_linked_or_in_place()
-    {
-        List<ExplorerFilesTests> toDispose = [];
-        ExplorerFilesTests Make()
-        {
-            ExplorerFilesTests instance = new();
-            toDispose.Add(instance);
-            return instance;
-        }
-        MainWindow? shared = null;
-        try
-        {
-            Flow.Step("Add Existing Item copies a file in links one where it is and adds one in place each one command of Undo", () => Make().Add_Existing_Item_copies_a_file_in_links_one_where_it_is_and_adds_one_in_place_each_one_command_of_Undo(ref shared));
-            Flow.Step("Add Existing Item gives a project listing its files an item for its copy and greys on a read only or shared project", () => Make().Add_Existing_Item_gives_a_project_listing_its_files_an_item_for_its_copy_and_greys_on_a_read_only_or_shared_project(ref shared));
-            Flow.Step("a file made pasted or dropped in a project that names its files is given its item as one step of Undo", () => Make().A_file_made_pasted_or_dropped_in_a_project_that_names_its_files_is_given_its_item_as_one_step_of_undo(ref shared));
-        }
-        finally
-        {
-            shared?.Close();
-            DisposeAll(toDispose);
-        }
-    }
-
     private void New_class_rename_and_delete_change_the_disk_the_tabs_and_the_explorer(ref MainWindow? shared)
     {
         MainWindow window = OpenOrSwitch(ref shared);
@@ -319,10 +109,17 @@ public sealed class ExplorerFilesTests : IDisposable
 
         Assert.Null(window.CreateClass(models, "Order"));
         string order = Path.Combine(models, "Order.cs");
-        Assert.Equal("namespace Shop.Models;\n\npublic class Order\n{\n}\n", File.ReadAllText(order));
+        Assert.Equal("namespace Shop.Models;\n\npublic class Order\n{\n    \n}\n", File.ReadAllText(order));
         Assert.Equal("Order.cs", window.EditorArea.Active?.Name);
         Assert.Contains(window.ExplorerView.Tree.Rows, r => r.Name == "Order.cs");
         Assert.Equal("Order.cs is already there", window.CreateFile(models, "Order.cs", string.Empty)?.English);
+
+        // Made by Add as by New Item, it is taken back by Undo, and never what was done before it.
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        window.ExplorerView.FocusRows();
+        Ui.Run(window, EditorActions.Undo);
+        Ui.WaitFor(() => !File.Exists(order), () => $"Undo to take back the class Add made: {window.Status}");
+        Assert.Null(window.CreateClass(models, "Order"));
 
         Assert.Null(Ui.Await(window.RenameAsync(order, "Purchase.cs"), "the rename"));
         string purchase = Path.Combine(models, "Purchase.cs");
@@ -358,7 +155,7 @@ public sealed class ExplorerFilesTests : IDisposable
         Assert.Null(window.CreateType(project, "Shapes/Circle.cs", "Class"));
         string circle = Path.Combine(project, "Shapes", "Circle.cs");
         Assert.True(File.Exists(circle), $"Shapes/Circle.cs made no Shapes/Circle.cs, but {string.Join(", ", Directory.EnumerateFiles(project, "*.cs", SearchOption.AllDirectories).Select(f => Path.GetRelativePath(project, f)))}");
-        Assert.Equal("namespace Shop.Shapes;\n\npublic class Circle\n{\n}\n", File.ReadAllText(circle));
+        Assert.Equal("namespace Shop.Shapes;\n\npublic class Circle\n{\n    \n}\n", File.ReadAllText(circle));
         Assert.Equal(PathNames.Canonical(circle), window.EditorArea.Active?.Path);
 
         Assert.Equal("Circle.Shape is not a C# name", window.CreateType(project, "Circle.Shape", "Class")?.English);
@@ -376,7 +173,7 @@ public sealed class ExplorerFilesTests : IDisposable
 
         Assert.Null(window.CreateClass(models, "Order"));
         string written = File.ReadAllText(Path.Combine(models, "Order.cs"));
-        Assert.True(written == "namespace Shop.Core.Models;\n\npublic class Order\n{\n}\n",
+        Assert.True(written == "namespace Shop.Core.Models;\n\npublic class Order\n{\n    \n}\n",
             $"New Class took a namespace other than the project's RootNamespace and the folder's:\n{written}");
     }
 
@@ -452,543 +249,6 @@ public sealed class ExplorerFilesTests : IDisposable
         }
     }
 
-    /// <summary>A project's folder deleted while its design-time build runs waits for the build to end; what is typed into
-    /// the project's open file meanwhile goes to the Trash with it, the file saved again just before it goes.</summary>
-    private void Typing_in_a_file_while_its_folders_delete_waits_for_a_design_time_build_goes_to_the_Trash_with_it(bool preRestored = false)
-    {
-        string library = Directory.CreateDirectory(Path.Combine(folder, "Lib")).FullName;
-        string release = Path.Combine(folder, "release");
-        if (!preRestored)
-        {
-            File.WriteAllText(Path.Combine(library, "Lib.csproj"), TestProjects.Library());
-            File.WriteAllText(Path.Combine(library, "Code.cs"), "class Code\n{\n}\n");
-            Restore.Run(Path.Combine(library, "Lib.csproj"));
-        }
-        File.WriteAllText(Path.Combine(library, "Directory.Build.targets"), Holding(release));
-        MainWindow window = new() { Width = 1200, Height = 800 };
-        window.Show();
-        window.OpenFolder(folder);
-        try
-        {
-            // Pumped, not settled: the language server's load waits for the design-time build.
-            Ui.PumpUntil(() => File.Exists(Path.Combine(library, "held")), "Lib's design-time build to be held", TimeSpan.FromMinutes(2));
-            string code = PathNames.Canonical(Path.Combine(library, "Code.cs"));
-            window.OpenFile(code);
-            window.Confirm = (_, _, _) => Task.FromResult(true);
-            Task<bool> deleting = window.DeleteAsync(PathNames.Canonical(library));
-            Ui.PumpUntil(() => deleting.IsCompleted || window.Status?.StartsWith("Waiting for the design-time build of Lib", StringComparison.Ordinal) == true,
-                "the delete to wait for Lib's design-time build");
-            Assert.False(deleting.IsCompleted, $"The delete of Lib did not wait for its design-time build: {window.Status}");
-            window.EditorArea.CodeEditor.Focus();
-            window.KeyTextInput("// typed while it waited ");
-            Assert.True(window.EditorArea.Active is { IsModified: true }, "Code.cs took no typing while its folder's delete waited");
-            File.WriteAllText(release, "go");
-            Assert.True(Ui.AwaitPumped(deleting, "the delete of Lib", TimeSpan.FromMinutes(2)), $"Lib was not deleted: {window.Status}{Holders(window, library)}");
-            Assert.Equal("// typed while it waited class Code\n{\n}\n", File.ReadAllText(Path.Combine(trash, "Lib", "Code.cs")));
-            Assert.Empty(window.EditorArea.Documents);
-        }
-        finally
-        {
-            File.WriteAllText(release, "go");
-            window.Close();
-        }
-    }
-
-    /// <summary>A loaded project's folder, whose build output is watched for the C# language server, goes to the Trash, takes a
-    /// new name or moves into another folder: what watches inside it lets go first, as Windows moves and deletes no folder
-    /// with one inside it watched, and nothing under it is watched once it is gone.</summary>
-    private void A_loaded_projects_folder_watched_for_the_language_server_goes_renames_and_moves(string change, bool preRestored = false)
-    {
-        string library = Directory.CreateDirectory(Path.Combine(folder, "Lib")).FullName;
-        if (!preRestored)
-        {
-            File.WriteAllText(Path.Combine(library, "Lib.csproj"), TestProjects.Library());
-            File.WriteAllText(Path.Combine(library, "Code.cs"), "class Code\n{\n}\n");
-            Restore.Run(Path.Combine(library, "Lib.csproj"));
-        }
-        MainWindow window = Ui.OpenFolder(folder);
-        string lib = PathNames.Canonical(library);
-        Ui.WaitFor(() => window.CSharpService?.Watching?.Watching.Any(w => PathNames.Within(w.Folder, lib)) == true,
-            () => $"Lib's build output to be watched for the C# language server, where {string.Join(", ", (window.CSharpService?.Watching?.Watching ?? []).Select(w => w.Folder))} are",
-            TimeSpan.FromMinutes(2));
-        window.Confirm = (_, _, _) => Task.FromResult(true);
-        string models = PathNames.Canonical(Path.Combine(folder, "Models"));
-        string? refused = change switch
-        {
-            "delete" => Ui.Await(window.DeleteAsync(lib), "the delete") ? null : "it was not deleted",
-            "rename" => Ui.Await(window.RenameAsync(lib, "Core"), "the rename")?.English,
-            _ => Ui.Await(window.PutAsync([lib], models, copy: false), "the move").Count > 0 ? null : "nothing was moved",
-        };
-
-        Assert.True(refused is null && !Directory.Exists(lib), $"Lib's {change} was refused: {refused}, the status bar saying {window.Status}{Holders(window, lib)}");
-        string went = change switch
-        {
-            "delete" => Path.Combine(trash, "Lib"),
-            "rename" => Path.Combine(folder, "Core"),
-            _ => Path.Combine(models, "Lib"),
-        };
-        Assert.True(File.Exists(Path.Combine(went, "Lib.csproj")), $"Lib's {change} did not take it to {went}: {window.Status}");
-        Ui.Settle();
-        Assert.DoesNotContain(window.CSharpService?.Watching?.Watching ?? [], w => PathNames.Within(w.Folder, lib));
-        window.Close();
-    }
-
-    /// <summary>A loaded project's folder renamed as the C# language server answers the window's question of whether its
-    /// generators ran, which reads each document the projects' builds wrote, waits for the answer, and the question asked
-    /// meanwhile reads nothing under the folder: on Windows a folder with a file under it open does not move. The answer is
-    /// held, as a busy machine holds it.</summary>
-    private void A_loaded_projects_folder_renamed_as_the_generators_question_is_answered_waits_for_the_answer_and_one_asked_meanwhile_reads_nothing_there(bool preRestored = false)
-    {
-        string library = Directory.CreateDirectory(Path.Combine(folder, "Lib")).FullName;
-        if (!preRestored)
-        {
-            File.WriteAllText(Path.Combine(library, "Lib.csproj"), TestProjects.Library());
-            File.WriteAllText(Path.Combine(library, "Code.cs"), "class Code\n{\n}\n");
-            Restore.Run(Path.Combine(library, "Lib.csproj"));
-        }
-        MainWindow window = Ui.OpenFolder(folder);
-        string lib = PathNames.Canonical(library);
-        Ui.WaitFor(() => window.CSharpService?.Watching?.Watching.Any(w => PathNames.Within(w.Folder, lib)) == true,
-            () => $"Lib's build output to be watched for the C# language server, where {string.Join(", ", (window.CSharpService?.Watching?.Watching ?? []).Select(w => w.Folder))} are",
-            TimeSpan.FromMinutes(2));
-        Passenger.Lsp.RoslynSession server = window.CSharpService!.Session!;
-        TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        Task held = server.Server.HoldNextAnswer(Passenger.Lsp.LspMethods.DispatchExtensionMessage, p => AsksGenerators(p) is not null, released.Task);
-        Task<Passenger.Roslyn.Extension.GeneratorsRan> asked = server.GeneratorsRunAsync();
-        window.Confirm = (_, _, _) => Task.FromResult(true);
-        Task<string?> renaming;
-        string? passed = null;
-        try
-        {
-            // Pumped, not settled: the answer held holds the IDE's quiet.
-            Ui.PumpUntil(() => held.IsCompleted, "the generators' question to be answered and its answer held", TimeSpan.FromMinutes(1));
-            renaming = EnglishOf(window.RenameAsync(lib, "Core"));
-            Ui.PumpUntil(() => renaming.IsCompleted || window.Status?.StartsWith("Waiting for the design-time build of Lib", StringComparison.Ordinal) == true,
-                "the rename to wait for the generators' answer");
-            Assert.False(renaming.IsCompleted, $"Lib was renamed while the generators' question, which reads its builds' documents, was still to be answered: {window.Status}");
-            Task told = server.Server.HoldNext(Passenger.Lsp.LspMethods.DispatchExtensionMessage, p => (passed ??= AsksGenerators(p)) is not null, Task.CompletedTask);
-            Ui.AwaitPumped(server.GeneratorsRunAsync(), "the generators' question asked as the rename waits", TimeSpan.FromMinutes(1));
-            Assert.True(told.IsCompleted, "The generators' question asked as the rename waits was never sent");
-        }
-        finally
-        {
-            released.TrySetResult();
-        }
-        Assert.True(passed is not null && System.Text.Json.JsonSerializer.Deserialize<Passenger.Roslyn.Extension.GeneratorsAsked>(passed)?.Passing.Any(f => PathNames.Same(f, lib)) == true,
-            $"The generators' question asked as Lib's rename waited did not pass over Lib, so it may read there as Lib moves: {passed}");
-        Ui.AwaitPumped(asked, "the generators' question held");
-        string? refused = Ui.AwaitPumped(renaming, "the rename", TimeSpan.FromMinutes(1));
-        Assert.True(refused is null && File.Exists(Path.Combine(folder, "Core", "Lib.csproj")), $"Lib's rename did not take it to Core: {refused ?? window.Status}{Holders(window, lib)}");
-        window.Close();
-    }
-
-    /// <summary>A loaded project's folder renamed as the C# language server loads the project again, which reads each of its
-    /// C# files and its assets file, waits for that load to end, then goes: on Windows a folder with a file under it open
-    /// does not move. The load's end is held, as a busy machine holds it.</summary>
-    private void A_loaded_projects_folder_renamed_as_the_language_server_loads_it_again_waits_for_that_load_to_end(bool preRestored = false)
-    {
-        string library = Directory.CreateDirectory(Path.Combine(folder, "Lib")).FullName;
-        if (!preRestored)
-        {
-            File.WriteAllText(Path.Combine(library, "Lib.csproj"), TestProjects.Library());
-            File.WriteAllText(Path.Combine(library, "Code.cs"), "class Code\n{\n}\n");
-            Restore.Run(Path.Combine(library, "Lib.csproj"));
-        }
-        MainWindow window = Ui.OpenFolder(folder);
-        string lib = PathNames.Canonical(library);
-        string project = Path.Combine(lib, "Lib.csproj");
-        Ui.WaitFor(() => window.CSharpService?.Session is { IsLoaded: true, Fed: true }, () => $"Lib to load ({window.CSharpService?.State})", TimeSpan.FromMinutes(2));
-        Passenger.Lsp.RoslynSession server = window.CSharpService!.Session!;
-        TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        Task held = server.HoldLoadEnd(project, released.Task);
-        window.CSharpService.Reload([project]);
-        window.Confirm = (_, _, _) => Task.FromResult(true);
-        Task<string?> renaming;
-        try
-        {
-            Ui.PumpUntil(() => held.IsCompleted, "Lib's load again to end and its end held", TimeSpan.FromMinutes(1));
-            // What the window does as the load ends (its generators asked again) is over first: only the load is left to wait for.
-            Ui.Settle();
-            renaming = EnglishOf(window.RenameAsync(lib, "Core"));
-            Ui.PumpUntil(() => renaming.IsCompleted || window.Status?.StartsWith("Waiting for the design-time build of Lib", StringComparison.Ordinal) == true,
-                "the rename to wait for Lib's load");
-            Assert.False(renaming.IsCompleted, $"Lib was renamed while the language server's load of it, which reads its files, was still under way: {window.Status}");
-        }
-        finally
-        {
-            released.TrySetResult();
-        }
-        string? refused = Ui.AwaitPumped(renaming, "the rename", TimeSpan.FromMinutes(1));
-        Assert.True(refused is null && File.Exists(Path.Combine(folder, "Core", "Lib.csproj")), $"Lib's rename did not take it to Core: {refused ?? window.Status}{Holders(window, lib)}");
-        window.Close();
-    }
-
-    /// <summary>The message of a request to the extension asking whether the generators ran, or null for another request.</summary>
-    private static string? AsksGenerators(object parameters) =>
-        parameters is Passenger.Lsp.RoslynExtension.DispatchWorkspaceMessageParams { MessageName: Passenger.Roslyn.Extension.Handlers.GeneratorsRun } ask ? ask.Message : null;
-
-    /// <summary>A project's folder renamed, or moved into another folder, while its design-time build runs waits for the build
-    /// to end, as a delete does: the build, still writing its obj/, would make the folder again where it was, and on Windows
-    /// the folder it works in would not move.</summary>
-    private void A_folders_rename_or_move_waits_for_the_design_time_build_of_its_project_to_end(bool move, bool preRestored = false)
-    {
-        string library = Directory.CreateDirectory(Path.Combine(folder, "Lib")).FullName;
-        string release = Path.Combine(folder, "release");
-        if (!preRestored)
-        {
-            File.WriteAllText(Path.Combine(library, "Lib.csproj"), TestProjects.Library());
-            File.WriteAllText(Path.Combine(library, "Code.cs"), "class Code\n{\n}\n");
-            Restore.Run(Path.Combine(library, "Lib.csproj"));
-        }
-        File.WriteAllText(Path.Combine(library, "Directory.Build.targets"), Holding(release));
-        MainWindow window = new() { Width = 1200, Height = 800 };
-        window.Show();
-        window.OpenFolder(folder);
-        string change = move ? "move" : "rename";
-        try
-        {
-            // Pumped, not settled: the language server's load waits for the design-time build.
-            Ui.PumpUntil(() => File.Exists(Path.Combine(library, "held")), "Lib's design-time build to be held", TimeSpan.FromMinutes(2));
-            string lib = PathNames.Canonical(library);
-            string models = PathNames.Canonical(Path.Combine(folder, "Models"));
-            Task<string?> changing = move ? Moved(window.PutAsync([lib], models, copy: false)) : EnglishOf(window.RenameAsync(lib, "Core"));
-            string went = move ? Path.Combine(models, "Lib") : Path.Combine(folder, "Core");
-            Ui.PumpUntil(() => changing.IsCompleted || window.Status?.StartsWith("Waiting for the design-time build of Lib", StringComparison.Ordinal) == true,
-                $"the {change} to wait for Lib's design-time build");
-            Assert.False(changing.IsCompleted, $"The {change} of Lib did not wait for its design-time build, which still writes its obj/: {window.Status}");
-
-            File.WriteAllText(release, "go");
-            string? refused = Ui.AwaitPumped(changing, $"the {change} of Lib", TimeSpan.FromMinutes(2));
-            Assert.True(refused is null && File.Exists(Path.Combine(went, "Lib.csproj")),
-                $"Lib's {change} did not take it to {went}: {refused ?? "it said it did"}, the status bar saying {window.Status}{Holders(window, library)}");
-            Assert.False(Directory.Exists(library), $"Lib is there again after its {change}, holding [{string.Join(", ", Left(library))}]: its design-time build wrote where it had been");
-        }
-        finally
-        {
-            File.WriteAllText(release, "go");
-            window.Close();
-        }
-    }
-
-    /// <summary>A project's folder renamed or deleted while its design-time build runs, the C# language server waiting for
-    /// that build, goes before the server is told the project: telling it looks at the project's files, and the server then
-    /// reads them, as the build lands, and on Windows a folder with a file under it open does not move. The project's file
-    /// is shown, so the server asks for it first.</summary>
-    private void A_projects_folder_renamed_or_deleted_as_its_design_time_build_lands_goes_before_the_language_server_is_told_the_project(bool delete, bool preRestored = false)
-    {
-        string library = Directory.CreateDirectory(Path.Combine(folder, "Lib")).FullName;
-        string release = Path.Combine(folder, "release");
-        if (!preRestored)
-        {
-            File.WriteAllText(Path.Combine(library, "Lib.csproj"), TestProjects.Library());
-            File.WriteAllText(Path.Combine(library, "Code.cs"), "class Code\n{\n}\n");
-            Restore.Run(Path.Combine(library, "Lib.csproj"));
-        }
-        File.WriteAllText(Path.Combine(library, "Directory.Build.targets"), Holding(release));
-        string lib = PathNames.Canonical(library);
-        string change = delete ? "delete" : "rename";
-        MainWindow window = new() { Width = 1200, Height = 800 };
-        window.Show();
-        window.OpenFolder(folder);
-        window.OpenFile(Path.Combine(lib, "Code.cs"));
-        ProjectBuilds builds = window.Session.DesignTimeBuilds;
-        string project = Path.Combine(lib, "Lib.csproj");
-        Task asked = builds.HoldNextAsked(project, Task.CompletedTask);
-        try
-        {
-            // Pumped, not settled: the language server's load waits for the design-time build.
-            Ui.PumpUntil(() => File.Exists(Path.Combine(library, "held")), "Lib's design-time build to be held", TimeSpan.FromMinutes(2));
-            Assert.True(Ui.Pumped(() => asked.IsCompleted, TimeSpan.FromMinutes(2)),
-                $"The language server never asked for Lib's design-time build, {builds.Awaited} awaited{Ui.IdeLogTail()}{Ui.ServerLogTail()}");
-            Task<string?>? changing = null;
-            bool? toldAfter = null;
-            builds.WhileNextLook(project, () => toldAfter = changing?.IsCompleted);
-            window.Confirm = (_, _, _) => Task.FromResult(true);
-            changing = delete ? Deleted(window, lib) : EnglishOf(window.RenameAsync(lib, "Core"));
-            Ui.PumpUntil(() => changing.IsCompleted || window.Status?.StartsWith("Waiting for the design-time build of Lib", StringComparison.Ordinal) == true,
-                $"the {change} to wait for Lib's design-time build");
-            Assert.False(changing.IsCompleted, $"The {change} of Lib did not wait for its design-time build: {window.Status}");
-
-            File.WriteAllText(release, "go");
-            string? refused = Ui.AwaitPumped(changing, $"the {change} of Lib", TimeSpan.FromMinutes(2));
-            Assert.True(refused is null && !Directory.Exists(library), $"Lib's {change} was refused: {refused}, the status bar saying {window.Status}{Holders(window, library)}");
-            Ui.PumpUntil(() => toldAfter is not null, "the language server to be told Lib", TimeSpan.FromMinutes(1));
-            Assert.True(toldAfter, $"The language server was told Lib, its files looked at, as its folder's {change} waited to go: the server then reads them, and on Windows a folder with a file under it open does not move");
-        }
-        finally
-        {
-            File.WriteAllText(release, "go");
-            window.Close();
-        }
-
-        static async Task<string?> Deleted(MainWindow window, string lib) => await window.DeleteAsync(lib) ? null : window.Status;
-    }
-
-    /// <summary>On Windows a round of design-time builds is over only once the processes its build session started, MSBuild's
-    /// nodes, are gone: a node goes on working in the folder of the project it built last until its process is gone, and a
-    /// folder going, which waits for the round that built its project, would not move while one does. Shop's and Lib's builds
-    /// are held at once, so one of them runs in a node.</summary>
-    [AvaloniaFact]
-    public void A_round_of_design_time_builds_is_over_only_once_the_msbuild_nodes_its_session_started_are_gone()
-    {
-        if (!OperatingSystem.IsWindows())
-        {
-            Assert.Skip("Only Windows keeps a folder a process works in from moving, which the round's end is waited for");
-            return;
-        }
-        SkipUnlessTwoBuildsAtOnce();
-        string library = Directory.CreateDirectory(Path.Combine(folder, "Lib")).FullName;
-        string releaseLib = Path.Combine(folder, "release-lib");
-        string releaseShop = Path.Combine(folder, "release-shop");
-        File.WriteAllText(Path.Combine(library, "Lib.csproj"), TestProjects.Library());
-        File.WriteAllText(Path.Combine(library, "Code.cs"), "class Code\n{\n}\n");
-        File.WriteAllText(Path.Combine(library, "Directory.Build.targets"), Holding(releaseLib));
-        File.WriteAllText(Path.Combine(folder, "Directory.Build.targets"), Holding(releaseShop));
-        RestoreParallel(Path.Combine(library, "Lib.csproj"), Path.Combine(folder, "Shop.csproj"));
-        MainWindow window = new() { Width = 1200, Height = 800 };
-        window.Show();
-        window.OpenFolder(folder);
-        try
-        {
-            // Pumped, not settled: the language server's load waits for the design-time builds.
-            Ui.PumpUntil(() => File.Exists(Path.Combine(library, "held")) && File.Exists(Path.Combine(folder, "held")),
-                "Shop's and Lib's design-time builds to be held at once, in one round", TimeSpan.FromMinutes(2));
-            int host = Ui.AwaitPumped(Waiting.Apart(() => Passenger.Workspace.ProjectHosts.ForAsync(folder)), "the folder's project host").ProcessId;
-            // The round's nodes, held by handles of the test's own so no id is another process's by the time it is asked.
-            List<(SafeProcessHandle Process, string Line)> nodes = [];
-            foreach ((int child, int parent) in Kernel32.Processes())
-            {
-                SafeProcessHandle process = Kernel32.OpenProcess(Kernel32.Synchronize | Kernel32.ProcessQueryLimitedInformation, false, (uint)child);
-                if (parent == host && !process.IsInvalid)
-                {
-                    nodes.Add((process, $"{DotnetProcesses.Describe(child)?.CommandLine ?? "a process"} ({child})"));
-                }
-                else
-                {
-                    process.Dispose();
-                }
-            }
-            try
-            {
-                Assert.True(nodes.Count > 0, $"The project host (process {host}) started no process of its own to build Shop and Lib at once, so no node is there to be waited for");
-                (IDisposable held, Task over) = window.Session.DesignTimeBuilds.HoldOff([PathNames.Canonical(library)]);
-                using (held)
-                {
-                    File.WriteAllText(releaseLib, "go");
-                    File.WriteAllText(releaseShop, "go");
-                    Ui.AwaitPumped(over, "the round that builds Lib to be over", TimeSpan.FromMinutes(2));
-                    List<string> left = [];
-                    foreach ((SafeProcessHandle process, string line) in nodes)
-                    {
-                        if (Kernel32.WaitForSingleObject(process, 0) != 0)
-                        {
-                            left.Add(line);
-                        }
-                    }
-                    Assert.True(left.Count == 0, $"The round that built Lib was over while processes its session started still ran, which work in the folder of the project each built last: {string.Join("; ", left)}");
-                }
-            }
-            finally
-            {
-                nodes.ForEach(n => n.Process.Dispose());
-            }
-        }
-        finally
-        {
-            File.WriteAllText(releaseLib, "go");
-            File.WriteAllText(releaseShop, "go");
-            window.Close();
-        }
-    }
-
-    /// <summary>A folder let go of for a move or a delete holds off evaluating the projects that reach it, here Shop, whose
-    /// wildcards walk Models though no project lies there, until let go, the round under way waited for: a round reads
-    /// what each project's evaluation read and evaluates in the project host, and on Windows a folder with a file or folder
-    /// under it open does not move.</summary>
-    private void A_folder_let_go_of_holds_off_evaluating_the_projects_whose_wildcards_walk_it_until_let_go()
-    {
-        File.WriteAllText(Path.Combine(folder, "Models", "Order.cs"), "class Order { }\n");
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
-        ProjectModels evaluations = window.Session.Models;
-        string models = PathNames.Canonical(Path.Combine(folder, "Models"));
-        string shop = PathNames.Canonical(Path.Combine(folder, "Shop.csproj"));
-        TaskCompletionSource evaluating = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        Task reached = evaluations.HoldEvaluation(shop, evaluating.Task);
-        File.WriteAllText(Path.Combine(folder, "Extra.cs"), "class Extra { }\n");
-        window.Session.Evaluate();
-        Ui.PumpUntil(() => reached.IsCompleted, "Shop's evaluation, its wildcards taking in Extra.cs, to begin");
-        (IDisposable held, Task evaluated) = evaluations.HoldOff([models]);
-        int before;
-        try
-        {
-            Assert.False(evaluated.IsCompleted, "Models was let go of while Shop's evaluation, whose wildcards walk Models, was still under way");
-            evaluating.SetResult();
-            Ui.AwaitPumped(evaluated, "the round evaluating Shop to end");
-            before = evaluations.Rounds;
-            File.WriteAllText(Path.Combine(folder, "More.cs"), "class More { }\n");
-            window.Session.Evaluate();
-            Ui.Settle();
-            Assert.True(evaluations.Rounds == before, $"A round began, looking at Shop, whose wildcards walk Models, while Models was let go of ({evaluations.Rounds - before} begun)");
-        }
-        finally
-        {
-            evaluating.TrySetResult();
-            held.Dispose();
-        }
-        Ui.WaitFor(() => evaluations.Rounds > before, "the round held off to begin once Models was let go of");
-        window.Close();
-    }
-
-    /// <summary>On Windows a folder some program works in will not go to the Trash, and the refusal names that program, so
-    /// the person knows what holds it.</summary>
-    private void A_folder_a_program_works_in_is_refused_on_Windows_naming_the_program()
-    {
-        Assert.SkipUnless(OperatingSystem.IsWindows(), "Only Windows keeps a folder a program works in from going");
-        string library = PathNames.Canonical(Directory.CreateDirectory(Path.Combine(folder, "Lib")).FullName);
-        File.WriteAllText(Path.Combine(library, "Notes.txt"), "kept\n");
-        string shell = Programs.OnPath("powershell.exe") ?? throw new InvalidOperationException("Windows has no powershell.exe on its PATH");
-        MainWindow window = Open();
-        window.Confirm = (_, _, _) => Task.FromResult(true);
-        string started = Path.Combine(folder, "started");
-        using System.Diagnostics.Process working = ChildProcesses.Start(ChildProcesses.Command(shell,
-            ["-NoProfile", "-Command", $"Set-Content -Path '{started}' -Value started; Start-Sleep -Seconds 120"], library));
-        try
-        {
-            Ui.WaitFor(() => File.Exists(started), "powershell to start, working in Lib");
-            Assert.False(Ui.Await(window.DeleteAsync(library), "the delete"), $"Lib went to the Trash while powershell worked in it: {window.Status}");
-            Assert.True(window.Status?.Contains($"Held by powershell (process {working.Id})", StringComparison.Ordinal) == true,
-                $"The refusal does not name powershell, which works in Lib, so the person cannot tell what to close: {window.Status}");
-            Assert.True(File.Exists(Path.Combine(library, "Notes.txt")), "Lib lost its file although the delete was refused");
-        }
-        finally
-        {
-            ChildProcesses.Kill(working);
-        }
-        window.Close();
-    }
-
-    /// <summary>On Windows a folder with a file under it some program holds open will not take a new name or move, and the
-    /// refusal names that program and the file, so the person knows what to close.</summary>
-    private void A_folder_whose_file_a_program_holds_is_refused_on_Windows_naming_the_program_and_the_file(string change)
-    {
-        Assert.SkipUnless(OperatingSystem.IsWindows(), "Only Windows keeps a folder with a file under it held open from moving");
-        string library = PathNames.Canonical(Directory.CreateDirectory(Path.Combine(folder, "Lib")).FullName);
-        string held = Path.Combine(Directory.CreateDirectory(Path.Combine(library, "obj")).FullName, "held.txt");
-        File.WriteAllText(held, "held\n");
-        string shell = Programs.OnPath("powershell.exe") ?? throw new InvalidOperationException("Windows has no powershell.exe on its PATH");
-        MainWindow window = Open();
-        string started = Path.Combine(folder, "started");
-        using System.Diagnostics.Process holding = ChildProcesses.Start(ChildProcesses.Command(shell,
-            ["-NoProfile", "-Command", $"$held = [IO.File]::Open('{held}', 'Open', 'Read', 'ReadWrite, Delete'); Set-Content -Path '{started}' -Value started; Start-Sleep -Seconds 120"], folder));
-        try
-        {
-            Ui.WaitFor(() => File.Exists(started), "powershell to start, holding Lib/obj/held.txt open");
-            string models = PathNames.Canonical(Path.Combine(folder, "Models"));
-            string? refused = change == "rename" ? Ui.Await(window.RenameAsync(library, "Core"), "the rename")?.English
-                : Ui.Await(window.PutAsync([library], models, copy: false), "the move").Count > 0 ? null : window.Status;
-            Assert.True(refused?.Contains($"Held by powershell (process {holding.Id}: {Path.Join("obj", "held.txt")})", StringComparison.Ordinal) == true,
-                $"The {change}'s refusal does not name powershell and the file it holds under Lib, so the person cannot tell what to close: {refused ?? "it went"}");
-            Assert.True(File.Exists(Path.Combine(library, "obj", "held.txt")), $"Lib is not where it was although its {change} was refused");
-        }
-        finally
-        {
-            ChildProcesses.Kill(holding);
-        }
-        window.Close();
-    }
-
-    /// <summary>Skips a test that holds Shop's and Lib's design-time builds at once: the project host gives MSBuild half the
-    /// processors, and builds two projects at once only on two nodes; on fewer, one's hold keeps the other from starting
-    /// until its Exec runs out.</summary>
-    private static void SkipUnlessTwoBuildsAtOnce() => Assert.SkipWhen(Environment.ProcessorCount / 2 < 2,
-        $"The project host builds two projects at once only on two MSBuild nodes, half of four processors, and this machine has {Environment.ProcessorCount}");
-
-    /// <summary>A Directory.Build.targets holding the design-time builds of the projects below it before CoreCompile, each
-    /// writing held into its project's folder, until <paramref name="release"/> is there.</summary>
-    private static string Holding(string release) => $$"""
-        <Project>
-          <Target Name="Hold" BeforeTargets="CoreCompile" Condition="'$(DesignTimeBuild)' == 'true' And !Exists('{{release}}')">
-            <Exec Condition="'$(OS)' == 'Windows_NT'" Timeout="120000" Command="powershell -NoProfile -Command &quot;Set-Content -Path held -Value held; while (-not (Test-Path '{{release}}')) { Start-Sleep -Milliseconds 100 }&quot;" />
-            <Exec Condition="'$(OS)' != 'Windows_NT'" Timeout="120000" Command="echo held &gt; held; while [ ! -f '{{release}}' ]; do sleep 0.1; done" />
-          </Target>
-        </Project>
-        """;
-
-    private void Delete_on_a_project_in_its_own_folder_moves_that_folder_to_the_Trash_only_once_asked_again_and_one_beside_its_solution_leaves_the_folder(ref MainWindow? shared)
-    {
-        string library = Directory.CreateDirectory(Path.Combine(folder, "Lib")).FullName;
-        File.Copy(Path.Combine(folder, "Shop.csproj"), Path.Combine(library, "Lib.csproj"));
-        string solution = Path.Combine(folder, "Shop.slnx");
-        File.WriteAllText(solution, "<Solution>\n  <Project Path=\"Shop.csproj\" />\n  <Project Path=\"Lib/Lib.csproj\" />\n</Solution>\n");
-        MainWindow window = OpenOrSwitch(ref shared);
-        List<string> asked = Answer(window);
-
-        Ui.ClickRow(window, Assert.Single(window.ExplorerView.Tree.Rows, r => r.Kind == NodeKind.Project && r.Name == "Lib"));
-        Ui.Press(window, "BACK_SPACE");
-        Ui.WaitFor(() => Finished(window, "Moved"), "the project's folder to go");
-        Assert.Equal("Moved Lib to the Trash", window.Status);
-        Assert.Equal(["Remove Project", "Delete Project Files"], asked);
-        Assert.False(Directory.Exists(library), $"The project's own folder stayed after the second question was answered, holding [{string.Join(", ", Left(library))}]");
-        Assert.True(File.Exists(Path.Combine(trash, "Lib", "Lib.csproj")), "The project's folder is not in the Trash");
-        string left = File.ReadAllText(solution);
-        Assert.Contains("Shop.csproj", left, StringComparison.Ordinal);
-        Assert.DoesNotContain("Lib.csproj", left, StringComparison.Ordinal);
-
-        // The project and the solution share the repository's top folder, which Delete must never offer to trash.
-        asked.Clear();
-        Ui.ClickRow(window, Assert.Single(window.ExplorerView.Tree.Rows, r => r.Kind == NodeKind.Project));
-        Ui.Press(window, "BACK_SPACE");
-        Ui.WaitFor(() => Finished(window, "Removed"), "the project's removal");
-        Assert.Equal("Removed Shop from Shop", window.Status);
-        Assert.DoesNotContain("Shop.csproj", File.ReadAllText(solution), StringComparison.Ordinal);
-        Assert.Equal(["Remove Project"], asked);
-        Assert.True(File.Exists(Path.Combine(folder, "Shop.csproj")), "The project's file went with it");
-        Assert.True(Directory.Exists(Path.Combine(folder, "Models")), "The folder beside the solution went to the Trash");
-        Assert.True(Directory.EnumerateFileSystemEntries(trash).Select(Path.GetFileName).SequenceEqual(["Lib"]),
-            $"Removing the project beside its solution put [{string.Join(", ", Directory.EnumerateFileSystemEntries(trash).Select(Path.GetFileName))}] in the Trash, where only Lib was");
-        Assert.DoesNotContain(window.ExplorerView.Tree.Rows, r => r.Kind == NodeKind.Project);
-    }
-
-    /// <summary>A project removed with its folder moved to the Trash, as the second question asks, is one command: one Undo
-    /// puts the project back in the solution and brings its folder back out of the Trash, and Redo takes both away again.</summary>
-    private void Undo_of_a_project_removed_with_its_folder_brings_back_both_and_redo_takes_both_again(ref MainWindow? shared)
-    {
-        string library = Directory.CreateDirectory(Path.Combine(folder, "Lib")).FullName;
-        File.Copy(Path.Combine(folder, "Shop.csproj"), Path.Combine(library, "Lib.csproj"));
-        File.WriteAllText(Path.Combine(library, "Shelf.cs"), "class Shelf { }\n");
-        string solution = Path.Combine(folder, "Shop.slnx");
-        string listed = "<Solution>\n  <Project Path=\"Shop.csproj\" />\n  <Project Path=\"Lib/Lib.csproj\" />\n</Solution>\n";
-        File.WriteAllText(solution, listed);
-        MainWindow window = OpenOrSwitch(ref shared);
-        List<string> asked = Questions(window);
-
-        Ui.ClickRow(window, Assert.Single(window.ExplorerView.Tree.Rows, r => r.Kind == NodeKind.Project && r.Name == "Lib"));
-        Ui.Press(window, "BACK_SPACE");
-        Ui.WaitFor(() => Finished(window, "Moved"), "the project's folder to go");
-        Assert.False(Directory.Exists(library), $"Lib's folder stayed: {window.Status}");
-        Assert.DoesNotContain("Lib.csproj", File.ReadAllText(solution), StringComparison.Ordinal);
-        Assert.Equal("Remove Project Lib", window.EditorArea.Commands.ToUndo(null)?.Name.English);
-
-        asked.Clear();
-        Ui.ClickRow(window, Assert.Single(window.ExplorerView.Tree.Rows, r => r.Kind == NodeKind.Project && r.Name == "Shop"));
-        Ui.Run(window, EditorActions.Undo);
-        Ui.WaitFor(() => window.Status?.StartsWith("Undone", StringComparison.Ordinal) == true || window.Status?.StartsWith("Cannot", StringComparison.Ordinal) == true,
-            () => $"Undo of the removal: {window.Status}");
-        Assert.True(asked.Count == 1 && asked[0].Contains("brings back Lib", StringComparison.Ordinal), $"Undo asked: {string.Join(" | ", asked)}");
-        Assert.True(File.ReadAllText(Path.Combine(library, "Shelf.cs")) == "class Shelf { }\n" && File.Exists(Path.Combine(library, "Lib.csproj")),
-            $"Undo of the removal left Lib's folder in the Trash, holding [{string.Join(", ", Left(trash))}]: {window.Status}");
-        Assert.Equal(listed, File.ReadAllText(solution));
-        Assert.Empty(Directory.EnumerateFileSystemEntries(trash));
-
-        Ui.ClickRow(window, Assert.Single(window.ExplorerView.Tree.Rows, r => r.Kind == NodeKind.Project && r.Name == "Shop"));
-        Ui.Run(window, EditorActions.Redo);
-        Ui.WaitFor(() => window.Status?.StartsWith("Redone", StringComparison.Ordinal) == true || window.Status?.StartsWith("Cannot", StringComparison.Ordinal) == true,
-            () => $"Redo of the removal: {window.Status}");
-        Assert.False(Directory.Exists(library), $"Redo of the removal left Lib's folder: {window.Status}");
-        Assert.True(File.Exists(Path.Combine(trash, "Lib", "Shelf.cs")), "Redo did not move Lib's folder to the Trash again");
-        Assert.DoesNotContain("Lib.csproj", File.ReadAllText(solution), StringComparison.Ordinal);
-    }
-
     private void A_delete_the_Trash_refuses_keeps_the_open_file_and_its_unsaved_edit_and_one_it_takes_goes_with_them_kept_in_Local_History(ref MainWindow? shared)
     {
         string notes = PathNames.Canonical(Path.Combine(folder, "Notes.txt"));
@@ -1040,41 +300,113 @@ public sealed class ExplorerFilesTests : IDisposable
         }
     }
 
-    private void A_folder_renamed_keeps_out_of_the_build_the_files_its_project_removed_by_name_or_by_glob_and_undo_puts_the_project_back(ref MainWindow? shared)
+    /// <summary>A folder pasted as a copy (#4118): the window goes on meanwhile, saying what it copies; stopped, nothing of it stays and nothing
+    /// is kept to undo, and let go, it is one command of Undo.</summary>
+    private void A_folder_is_copied_off_the_windows_thread_and_Stop_takes_the_copy_away(ref MainWindow? shared)
     {
-        // Old.cs and Stale.cs no longer compile, so the project removes them: one by its name, the other by its folder's glob.
-        string project = Path.Combine(folder, "Shop.csproj");
-        string written = $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n  </PropertyGroup>\n"
-            + "  <ItemGroup>\n    <Compile Remove=\"Legacy\\Old.cs\" />\n    <Compile Remove=\"Legacy\\Generated\\**\" />\n    <Folder Include=\"Legacy\\Generated\\\" />\n  </ItemGroup>\n</Project>\n";
-        File.WriteAllText(project, written);
-        string legacy = PathNames.Canonical(Path.Combine(folder, "Legacy"));
-        Directory.CreateDirectory(Path.Combine(legacy, "Generated"));
-        File.WriteAllText(Path.Combine(legacy, "Kept.cs"), "namespace Shop.Legacy;\n\npublic class Kept\n{\n}\n");
-        File.WriteAllText(Path.Combine(legacy, "Old.cs"), "this was C# once\n");
-        File.WriteAllText(Path.Combine(legacy, "Generated", "Stale.cs"), "and so was this\n");
+        string models = PathNames.Canonical(Path.Combine(folder, "Models"));
+        string into = Path.Combine(folder, "Copies");
+        string copy = Path.Combine(into, "Models");
+        TestFolders.Write(models, "deep/Part.txt", "part\n");
+        Directory.CreateDirectory(into);
+        string beside = TestFolders.Write(folder, "Beside.txt", "beside\n");
         MainWindow window = OpenOrSwitch(ref shared);
-        List<string> asked = Answer(window);
-
-        window.ExplorerView.Reveal(legacy);
-        Ui.Settle();
-        Ui.ClickRow(window, window.ExplorerView.Tree.Rows.First(r => r.Path == legacy));
-        Ui.Run(window, AppActions.Rename);
-        NamePopup popup = Assert.IsType<NamePopup>(window.Popup);
-        popup.Text = string.Empty;
-        window.KeyTextInput("Archive");
-        Ui.Press(window, "ENTER");
-        Ui.WaitFor(() => !window.IsPopupOpen, $"the rename to finish: {popup.Problem}");
-        Assert.True(Directory.Exists(Path.Combine(folder, "Archive")), $"Legacy was not renamed: {window.Status}");
-        Assert.Equal(written.Replace("Legacy\\", "Archive\\", StringComparison.Ordinal), File.ReadAllText(project));
-
-        string archive = PathNames.Canonical(Path.Combine(folder, "Archive"));
-        window.ExplorerView.Reveal(archive);
-        Ui.Settle();
-        Ui.ClickRow(window, window.ExplorerView.Tree.Rows.First(r => r.Path == archive));
+        window.OpenFile(beside);
+        foreach (bool stops in new[] { true, false })
+        {
+            TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            try
+            {
+                Task holding = MadeFolders.HoldNextCarry(release.Task);
+                Task<IReadOnlyList<string>> put = window.PutAsync([models], into, copy: true);
+                Ui.PumpUntil(() => holding.IsCompleted || put.IsCompleted, "the copy to be held on its way");
+                Assert.False(put.IsCompleted, $"The folder was copied before the window went on: {window.Status}");
+                Assert.Equal(WindowWords.CopyingTo("Models", "Copies").Shown, window.Status);
+                CodeEditor editor = window.EditorArea.CodeEditor;
+                editor.Focus();
+                int typed = editor.Document.Snapshot.Length;
+                window.KeyTextInput("a");
+                Assert.True(editor.Document.Snapshot.Length == typed + 1, "A key typed while a folder was copied did not reach the editor");
+                if (stops)
+                {
+                    Assert.True(window.Perform(AppActions.StopWork), $"Stop Background Work did not run: {window.Status}");
+                }
+                release.SetResult();
+                Assert.Equal(stops ? 0 : 1, Ui.Await(put, "the paste to end").Count);
+            }
+            finally
+            {
+                release.TrySetResult();
+            }
+            Assert.True(File.Exists(Path.Combine(copy, "deep", "Part.txt")) != stops, $"The copy is {(stops ? "there though it was stopped" : "not there")}: {window.Status}");
+            if (stops)
+            {
+                Assert.Equal(WindowWords.StoppedCopying("Models").Shown, window.Status);
+                Assert.False(Directory.Exists(copy), "A copy stopped left a part of it");
+                Assert.NotEqual(WindowWords.CopyCommand("Models", "Copies"), window.EditorArea.Commands.ToUndo(null)?.Name);
+            }
+        }
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        Ui.ClickRow(window, Row(window, "Shop.csproj"));
         Ui.Run(window, EditorActions.Undo);
-        Assert.Equal(["Undo"], asked);
-        Assert.True(Directory.Exists(legacy), $"Undo did not rename Archive back: {window.Status}");
-        Assert.Equal(written, File.ReadAllText(project));
+        Ui.WaitFor(() => !Directory.Exists(copy), () => $"one Undo to take the copy away: {window.Status}");
+        Assert.True(File.Exists(Path.Combine(models, "deep", "Part.txt")), "Undo of a copy took the folder copied");
+    }
+
+    /// <summary>A file moved over another of its name (#4119): one that can't be moved is refused before any question, and where the move fails
+    /// after Replace was answered, the file there is back in its place.</summary>
+    private void A_move_that_fails_once_Replace_was_answered_puts_the_file_it_replaced_back(ref MainWindow? shared)
+    {
+        string from = Path.Combine(folder, "From");
+        string into = Path.Combine(folder, "Into");
+        string moving = TestFolders.Write(from, "same.txt", "the one moved\n");
+        string there = TestFolders.Write(into, "same.txt", "the one there\n");
+        MainWindow window = OpenOrSwitch(ref shared);
+        int asked = 0;
+        IDisposable? held = null;
+        window.Confirm = (_, _, _) =>
+        {
+            asked++;
+            held = Kept();
+            return Task.FromResult(true);
+        };
+        try
+        {
+            Assert.Empty(Ui.Await(window.PutAsync([moving], into, copy: false), "the move refused once Replace was answered"));
+            Assert.Equal(1, asked);
+            Assert.True(File.Exists(moving) && File.Exists(there) && File.ReadAllText(there) == "the one there\n", $"The file Replace was answered for is not back where it was: {window.Status}");
+
+            Assert.Empty(Ui.Await(window.PutAsync([moving], into, copy: false), "the move refused again"));
+            Assert.True(asked == 1, "A file that can't be moved was asked about first");
+        }
+        finally
+        {
+            held?.Dispose();
+            window.Confirm = (_, _, _) => Task.FromResult(true);
+        }
+
+        // Another program has the file on Windows; elsewhere its folder lets nothing out.
+        IDisposable Kept()
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                return new FileStream(moving, FileMode.Open, FileAccess.Read, FileShare.Read);
+            }
+            UnixFileMode mode = File.GetUnixFileMode(from);
+            File.SetUnixFileMode(from, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+            return new LetGo(() =>
+            {
+                if (!OperatingSystem.IsWindows())
+                {
+                    File.SetUnixFileMode(from, mode);
+                }
+            });
+        }
+    }
+
+    private sealed class LetGo(Action run) : IDisposable
+    {
+        public void Dispose() => run();
     }
 
     /// <summary>A folder or file cut or copied and pasted where its name is the folder holding it (Docs/Docs beside Docs) is
@@ -1214,6 +546,48 @@ public sealed class ExplorerFilesTests : IDisposable
         }
     }
 
+    /// <summary>An include and a StartupUri follow the file they name, in a tab or not, and a XAML file moved still names what it did from its
+    /// new folder (#4288); one moved to another project is told.</summary>
+    private void XAML_names_a_file_renamed_or_moved_by_its_new_path_in_the_same_command_of_Undo(ref MainWindow? shared)
+    {
+        const string App = "<Application StartupUri=\"Main.axaml\">\n  <ResourceInclude Source=\"/Styles/Colors.axaml\" />\n</Application>\n", Main = "<Window>\n  <StyleInclude Source=\"Styles/Colors.axaml\" />\n</Window>\n";
+        string shop = PathNames.Canonical(Path.GetDirectoryName(TestFolders.Write(folder, "Shop/Shop.csproj", TestProjects.Library()))!), other = PathNames.Canonical(Path.GetDirectoryName(TestFolders.Write(folder, "Other/Other.csproj", TestProjects.Library()))!);
+        string app = PathNames.Canonical(TestFolders.Write(folder, "Shop/App.axaml", App)), main = PathNames.Canonical(TestFolders.Write(folder, "Shop/Main.axaml", Main)), colors = PathNames.Canonical(TestFolders.Write(folder, "Shop/Styles/Colors.axaml", "<ResourceDictionary />\n"));
+        File.WriteAllText(Path.Combine(folder, "Shop.slnx"), "<Solution>\n  <Project Path=\"Shop/Shop.csproj\" />\n  <Project Path=\"Other/Other.csproj\" />\n</Solution>\n");
+        MainWindow window = OpenOrSwitch(ref shared);
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        Ui.WaitFor(() => window.Session.Projects.Count == 2, "both projects listed");
+        window.OpenFile(app);
+        Ui.Settle();
+        string Now(string path) => window.EditorArea.TextOf(path)!.ToString();
+
+        Assert.Null(Ui.Await(window.RenameAsync(colors, "Palette.axaml"), "the rename"));
+        Assert.Equal(App.Replace("Colors", "Palette", StringComparison.Ordinal), Now(app));
+        Assert.Equal(Main.Replace("Colors", "Palette", StringComparison.Ordinal), Now(main));
+        Undo();
+        Assert.True(Now(app) == App && Now(main) == Main && File.Exists(colors), $"One Undo did not take back the rename with the names that followed it: {window.Status}");
+
+        string views = Directory.CreateDirectory(Path.Combine(shop, "Views")).FullName, moved = Path.Combine(views, "Main.axaml");
+        Assert.Single(Ui.Await(window.PutAsync([main], views, copy: false), "the move"));
+        Assert.Equal(App.Replace("Main.axaml", "Views/Main.axaml", StringComparison.Ordinal), Now(app));
+        Assert.Equal(Main.Replace("Styles/", "../Styles/", StringComparison.Ordinal), Now(moved));
+        Undo();
+        Assert.True(Now(app) == App && Now(main) == Main, $"One Undo did not take back the move with the names that followed it: {window.Status}");
+
+        Assert.Single(Ui.Await(window.PutAsync([colors], other, copy: false), "the move to another project"));
+        Assert.Equal(App, Now(app));
+        Assert.Contains(Passenger.App.CSharp.AssistWords.XamlSourceLeft(file: Words.Verbatim("App.axaml"), sources: Words.Verbatim("/Styles/Colors.axaml")).Shown, window.Status, StringComparison.Ordinal);
+
+        void Undo()
+        {
+            Ui.ClickRow(window, window.ExplorerView.Tree.Rows[0]);
+            Ui.Run(window, EditorActions.Undo);
+            Ui.WaitFor(() => File.Exists(main) && File.Exists(colors), () => $"Undo to end: {window.Status}");
+            Ui.Await(window.EditorArea.Commands.WrittenAsync(), "Undo's writes");
+            Ui.Settle();
+        }
+    }
+
     /// <summary>Two dots in a row inside a name are the name's own (release..notes.txt): New File, New Folder and Rename take
     /// them, and refuse only ".." as a whole name or one of its folders, which would climb out of the folder.</summary>
     private void A_name_with_two_dots_in_a_row_is_made_and_renamed_to_and_only_a_part_climbing_out_is_refused(ref MainWindow? shared)
@@ -1232,137 +606,6 @@ public sealed class ExplorerFilesTests : IDisposable
             Assert.Equal($"{climbing} is not a file name", window.CreateFile(models, climbing, string.Empty)?.English);
         }
         Assert.False(File.Exists(Path.Combine(root, "out.txt")), "A name climbing out of its folder made a file outside it");
-    }
-
-    /// <summary>A file-based program's directives follow what they name: the project its <c>#:project</c> names renamed in
-    /// the Explorer, its value names the new folder and the program evaluates with the project there; the program cut and
-    /// pasted into a deeper folder, its <c>#:project</c> and <c>#:include</c> name from there what they named before. One
-    /// Undo puts each back whole: the folder or the program where it was, and the program's text as it was.</summary>
-    private void A_programs_directives_follow_the_project_it_names_and_the_program_itself_moved_and_one_undo_puts_each_back(ref MainWindow? shared)
-    {
-        File.Delete(Path.Combine(folder, "Shop.csproj"));
-        string root = PathNames.Canonical(folder);
-        TestFolders.Write(root, "Lib/Lib.csproj", TestProjects.Library());
-        TestFolders.Write(root, "Lib/Shapes.cs", "namespace Lib;\n\npublic static class Shapes\n{\n    public const string Name = \"shapes\";\n}\n");
-        const string Program = "#!/usr/bin/env dotnet\n#:project ../Lib/Lib.csproj\n#:include helper.cs\nSystem.Console.WriteLine(Lib.Shapes.Name + Helper.Name);\n";
-        TestFolders.Write(root, "scripts/tool.cs", Program);
-        TestFolders.Write(root, "scripts/helper.cs", "static class Helper\n{\n    public const string Name = \"helper\";\n}\n");
-        string cli = Directory.CreateDirectory(Path.Combine(root, "tools", "cli")).FullName;
-        string tool = Path.Combine(root, "scripts", "tool.cs");
-        string lib = Path.Combine(root, "Lib");
-        MainWindow window = OpenOrSwitch(ref shared);
-        List<string> asked = Answer(window);
-        Evaluated(tool, Path.Combine(lib, "Lib.csproj"), "as written");
-
-        Choose(lib);
-        Ui.Run(window, AppActions.Rename);
-        NamePopup popup = Assert.IsType<NamePopup>(window.Popup);
-        popup.Text = string.Empty;
-        window.KeyTextInput("Geometry");
-        Ui.Press(window, "ENTER");
-        Ui.WaitFor(() => !window.IsPopupOpen, () => $"the rename to finish: {popup.Problem}");
-        string geometry = Path.Combine(root, "Geometry");
-        Assert.True(Directory.Exists(geometry), $"Lib was not renamed: {window.Status}");
-        Assert.Equal(Program.Replace("../Lib/", "../Geometry/", StringComparison.Ordinal), File.ReadAllText(tool));
-        Evaluated(tool, Path.Combine(geometry, "Lib.csproj"), "once Lib was renamed Geometry");
-
-        Choose(geometry);
-        Ui.Run(window, EditorActions.Undo);
-        Assert.Equal(["Undo"], asked);
-        Assert.True(Directory.Exists(lib) && !Directory.Exists(geometry), $"Undo did not rename Geometry back: {window.Status}");
-        Assert.Equal(Program, File.ReadAllText(tool));
-
-        Choose(tool);
-        Ui.Run(window, EditorActions.Cut);
-        Choose(cli);
-        Ui.Run(window, EditorActions.Paste);
-        Assert.Equal("Moved tool.cs to cli", window.Status);
-        string moved = Path.Combine(cli, "tool.cs");
-        Assert.Equal(Program.Replace("../Lib/", "../../Lib/", StringComparison.Ordinal).Replace("#:include helper.cs", "#:include ../../scripts/helper.cs", StringComparison.Ordinal),
-            File.ReadAllText(moved));
-        Evaluated(moved, Path.Combine(lib, "Lib.csproj"), "once it moved to tools/cli");
-        Assert.True(window.Projects.Single(p => p.Path == moved).Holds(Path.Combine(root, "scripts", "helper.cs")),
-            "The program moved no longer compiles the helper.cs it included, left in scripts");
-
-        Choose(cli);
-        Ui.Run(window, EditorActions.Undo);
-        Assert.Equal(["Undo", "Undo"], asked);
-        Assert.True(File.Exists(tool) && !File.Exists(moved), $"Undo did not move tool.cs back: {window.Status}");
-        Assert.Equal(Program, File.ReadAllText(tool));
-
-        void Choose(string path)
-        {
-            window.ExplorerView.Reveal(path);
-            Ui.Settle();
-            Ui.ClickRow(window, window.ExplorerView.Tree.Rows.First(r => r.Path == path));
-        }
-
-        void Evaluated(string program, string referenced, string when)
-        {
-            string References() => window.Projects.FirstOrDefault(p => p.Path == program) is { } found
-                ? found.IsEvaluated ? string.Join(", ", found.ProjectReferences) : $"not evaluated: {found.Problem ?? "not yet"}"
-                : "not a project";
-            Ui.WaitFor(() => References() == referenced, () => $"{Path.GetFileName(program)}, {when}, to evaluate with its #:project's {referenced} ({References()})", TimeSpan.FromMinutes(1));
-        }
-    }
-
-    /// <summary>A project cut and pasted a folder deeper: its Import and its reference's HintPath name from there the files
-    /// they named, and another project's Import of a file in its folder names it where it went, so both still build with
-    /// the .NET command line; one Undo puts the folder and both project files back.</summary>
-    private void A_project_moved_deeper_follows_its_import_and_hint_path_and_another_projects_import_into_it_and_still_builds(ref MainWindow? shared)
-    {
-        File.Delete(Path.Combine(folder, "Shop.csproj"));
-        string root = PathNames.Canonical(folder);
-        const string Defines = "<Project>\n  <PropertyGroup>\n    <DefineConstants>$(DefineConstants);{0}</DefineConstants>\n  </PropertyGroup>\n</Project>\n";
-        TestFolders.Write(root, "build/common.props", string.Format(System.Globalization.CultureInfo.InvariantCulture, Defines, "COMMON"));
-        TestFolders.Write(root, "native/Native.csproj", TestProjects.Library());
-        TestFolders.Write(root, "native/Greeting.cs", "namespace Native;\n\npublic static class Greeting\n{\n    public const string Text = \"native\";\n}\n");
-        string app = TestProjects.Library().With("  <Import Project=\"..\\..\\build\\common.props\" />\n"
-            + "  <ItemGroup>\n    <Reference Include=\"Native\">\n      <HintPath>..\\..\\lib\\Native.dll</HintPath>\n    </Reference>\n  </ItemGroup>\n");
-        TestFolders.Write(root, "src/App/App.csproj", app);
-        TestFolders.Write(root, "src/App/App.props", string.Format(System.Globalization.CultureInfo.InvariantCulture, Defines, "APP"));
-        TestFolders.Write(root, "src/App/Greeter.cs",
-            "#if !COMMON\n#error build/common.props is not imported\n#endif\nnamespace App;\n\npublic static class Greeter\n{\n    public const string Text = Native.Greeting.Text;\n}\n");
-        string tool = TestProjects.Library().With("  <Import Project=\"..\\App\\App.props\" />\n  <ItemGroup>\n    <ProjectReference Include=\"..\\App\\App.csproj\" />\n  </ItemGroup>\n");
-        TestFolders.Write(root, "src/Tool/Tool.csproj", tool);
-        TestFolders.Write(root, "src/Tool/Uses.cs", "#if !APP\n#error App.props is not imported\n#endif\nnamespace Tool;\n\npublic static class Uses\n{\n    public const string Text = App.Greeter.Text;\n}\n");
-        string apps = Directory.CreateDirectory(Path.Combine(root, "src", "apps")).FullName;
-        Built(Path.Combine(root, "native", "Native.csproj"), "before the test, so App has no Native.dll to reference", "-o", Path.Combine(root, "lib"));
-        MainWindow window = OpenOrSwitch(ref shared);
-        List<string> asked = Answer(window);
-
-        Choose(Path.Combine(root, "src", "App"));
-        Ui.Run(window, EditorActions.Cut);
-        Choose(apps);
-        Ui.Run(window, EditorActions.Paste);
-        Assert.Equal("Moved App to apps", window.Status);
-        string moved = Path.Combine(apps, "App", "App.csproj");
-        string toolProject = Path.Combine(root, "src", "Tool", "Tool.csproj");
-        Assert.Equal(app.Replace("..\\..\\", "..\\..\\..\\", StringComparison.Ordinal), File.ReadAllText(moved));
-        Assert.Equal(tool.Replace("..\\App\\", "..\\apps\\App\\", StringComparison.Ordinal), File.ReadAllText(toolProject));
-        Built(toolProject, "once App moved, so a path one of them names was left behind");
-
-        Choose(apps);
-        Ui.Run(window, EditorActions.Undo);
-        Assert.Equal(["Undo"], asked);
-        Assert.True(File.Exists(Path.Combine(root, "src", "App", "App.csproj")) && !File.Exists(moved), $"Undo did not move App back: {window.Status}");
-        Assert.Equal(app, File.ReadAllText(Path.Combine(root, "src", "App", "App.csproj")));
-        Assert.Equal(tool, File.ReadAllText(toolProject));
-
-        void Choose(string path)
-        {
-            window.ExplorerView.Reveal(path);
-            Ui.Settle();
-            Ui.ClickRow(window, window.ExplorerView.Tree.Rows.First(r => r.Path == path));
-        }
-    }
-
-    /// <summary>A project built with the .NET command line, as a person would check it, with the options given.</summary>
-    private static void Built(string project, string when, params string[] options)
-    {
-        ChildResult built = Ui.Await(Waiting.Apart(() => ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["build", project, "-nologo", "-v:q", .. options]), limit: Restore.Limit.Scaled())),
-            $"{Path.GetFileName(project)}'s build", Restore.Limit.Scaled() + TestFolders.Spare);
-        Assert.True(built.Succeeded, $"{Path.GetFileName(project)} does not build {when}:\n{built.Output}{built.Error}");
     }
 
     private void A_file_renamed_in_the_explorer_keeps_its_tab_in_both_splits_its_undo_its_bookmark_and_its_breakpoint(ref MainWindow? shared)
@@ -1421,6 +664,67 @@ public sealed class ExplorerFilesTests : IDisposable
         }
     }
 
+    /// <summary>Files dragged in from the system's file manager: on a folder's row, lit while they are over it, they are copied into
+    /// it, one command of Undo; on a file's row, as anywhere else, they open where they are.</summary>
+    private void Files_dropped_from_outside_on_a_folders_row_are_copied_into_it_as_one_command_and_elsewhere_they_open(ref MainWindow? shared)
+    {
+        Directory.CreateDirectory(Path.Combine(folder, "into"));
+        string[] own = ["beside.txt", "left.txt", "apart.txt"];
+        Array.ForEach(own, name => File.WriteAllText(Path.Combine(folder, name), name + "\n"));
+        string outside = PathNames.Canonical(TestFolders.Create("dropped-"));
+        string[] dropped = [TestFolders.Write(outside, "one.txt", "one\n"), TestFolders.Write(outside, "two.txt", "two\n")];
+        try
+        {
+            MainWindow window = OpenOrSwitch(ref shared);
+            // Undo of more than one file asks first.
+            window.Confirm = (_, _, _) => Task.FromResult(true);
+            Drop(Row(window, "into"));
+            string[] copies = [Path.Combine(folder, "into", "one.txt"), Path.Combine(folder, "into", "two.txt")];
+            Ui.WaitFor(() => copies.All(File.Exists), () => $"both files copied into the folder they were dropped on: {window.Status}");
+            Assert.True(dropped.All(File.Exists), "A drop from the file manager moved the files rather than copy them");
+            Assert.DoesNotContain(window.EditorArea.Documents, d => dropped.Contains(d.Path));
+            Ui.Press(window, Ui.Shortcut(EditorActions.Undo));
+            Ui.WaitFor(() => !copies.Any(File.Exists), () => $"one Undo to take both copies back: {window.Status}");
+
+            // Dragged out of the Explorer onto the editors, a file opens as one dragged from outside does.
+            Point from = Middle(Ui.Row(window.ExplorerView, Row(window, "beside.txt")));
+            Ui.Drag(window, from, Middle(window.EditorArea));
+            Ui.WaitFor(() => window.EditorArea.Active?.Name == "beside.txt", () => $"the file dragged onto the editors to open, where {window.EditorArea.Active?.Name ?? "nothing"} is shown");
+
+            Drop(Row(window, "beside.txt"));
+            Ui.WaitFor(() => dropped.All(path => window.EditorArea.Documents.Any(d => d.Path == path)), "the files dropped on a file's row to open");
+
+            // In the group under the pointer, which lights, not the one worked in last; from outside too (#4300).
+            Assert.True(window.Perform(AppActions.SplitRight), $"The editors were not split: {window.Status}");
+            Ui.Settle();
+            Passenger.App.Editors.EditorGroup left = window.EditorArea.Groups[0], right = window.EditorArea.Groups[1];
+            Assert.Same(right, window.EditorArea.ActiveGroup);
+            Ui.Drag(window, Middle(Ui.Row(window.ExplorerView, Row(window, "left.txt"))), Middle(left));
+            Ui.WaitFor(() => window.EditorArea.Active?.Name == "left.txt", () => $"the file dragged onto the left group to open: {window.Status}");
+            Assert.True(window.EditorArea.ActiveGroup == left && left.Tabs.Any(t => t.Document.Name == "left.txt") && !right.Tabs.Any(t => t.Document.Name == "left.txt"), "A file dragged onto the left group opened in the other");
+            string third = TestFolders.Write(outside, "three.txt", "three\n");
+            Ui.Drop(window, right, third);
+            Ui.WaitFor(() => right.Tabs.Any(t => t.Document.Path == third), "the file dropped from outside on the right group to open there");
+
+            // An editor window of its own takes what is let go over it, as it stands over the main one.
+            window.EditorArea.OpenInNewWindow(right, window.EditorArea.Active!);
+            Ui.Settle();
+            Passenger.App.Editors.EditorWindow apart = Assert.Single(window.EditorArea.Windows);
+            window.EditorArea.SetActiveGroup(left);
+            PixelPoint over = apart.Groups[0].PointToScreen(new Point(apart.Groups[0].Bounds.Width / 2, apart.Groups[0].Bounds.Height / 2));
+            Ui.Drag(window, Middle(Ui.Row(window.ExplorerView, Row(window, "apart.txt"))), window.PointToClient(over));
+            Ui.WaitFor(() => apart.Groups[0].Tabs.Any(t => t.Document.Name == "apart.txt"), () => $"the file dragged onto the editor window to open in it, where [{string.Join(", ", left.Tabs.Select(t => t.Document.Name))}] are in the main one");
+
+            Point Middle(Control of) => of.TranslatePoint(new Point(of.Bounds.Width / 2, of.Bounds.Height / 2), window)!.Value;
+
+            void Drop(ExplorerNode row) => Ui.Drop(window, Ui.Row(window.ExplorerView, row), dropped);
+        }
+        finally
+        {
+            TestFolders.Delete(outside);
+        }
+    }
+
     /// <summary>An HTML page opens in the person's browser from the Explorer's Open In, from its editor's menu and from the
     /// keys Rider gives Open in Browser, the window handing the browser the file's address (headless, recorded and opened
     /// nowhere); a file that is no page is refused, saying why.</summary>
@@ -1436,7 +740,7 @@ public sealed class ExplorerFilesTests : IDisposable
 
         window.OpenFile(page);
         Ui.Settle();
-        Ui.ChooseFromEditorMenu(window, "Open in Browser");
+        Ui.ChooseFromEditorMenu(window, "Open In", "Browser");
         Assert.Equal([address, address], window.Browsed);
         window.EditorArea.CodeEditor.Focus();
         Ui.Press(window, Ui.Shortcut(AppActions.OpenInBrowser));
@@ -1608,7 +912,7 @@ public sealed class ExplorerFilesTests : IDisposable
             Ui.ClickRow(window, Row(window, "Models"));
             Ui.Press(window, "DELETE", settle: false);
             Carried(holding, "the delete", "Moving Models to the Trash: copying it to another disk…", "a");
-            Ui.Run(window, AppActions.Stop, settle: false);
+            Assert.True(window.Perform(AppActions.StopWork), $"Stop Background Work did not run: {window.Status}");
             release.SetResult();
             Ui.WaitFor(() => window.Status == "Stopped moving Models to the Trash: it stays where it was", () => $"Stop of the delete's carry; the status says '{window.Status}'");
             Assert.True(Contents(models) == held, "Stop of the delete's carry left the folder otherwise than it was");
@@ -1760,191 +1064,6 @@ public sealed class ExplorerFilesTests : IDisposable
         bool Links(MainWindow window) => window.Projects.Any(p => p.Evaluated?.Items.Any(i => PathNames.Same(i.Path, util)) == true);
     }
 
-    /// <summary>Add Existing Item on a project's folder: files from outside the open folder copied in by Copy Here, a name
-    /// there asked of first and kept as it was when the person declines, the SDK's project left as it was; a file from
-    /// elsewhere in the folder linked by Add as Link, the project naming it from its folder with its Link, the Explorer
-    /// showing it there; a file the project left out added in place by the Remove that left it out going, one it holds said
-    /// so. Each is one command of Undo, which puts the project back byte for byte.</summary>
-    private void Add_Existing_Item_copies_a_file_in_links_one_where_it_is_and_adds_one_in_place_each_one_command_of_Undo(ref MainWindow? shared)
-    {
-        File.Delete(Path.Combine(folder, "Shop.csproj"));
-        string elsewhere = TestFolders.Create("elsewhere-");
-        string extra = TestFolders.Write(elsewhere, "Extra.cs", "class Extra { }\n");
-        string clash = TestFolders.Write(elsewhere, "Order.cs", "class Other { }\n");
-        string util = PathNames.Canonical(TestFolders.Write(folder, "Shared/Util.cs", "class Util { }\n"));
-        const string Ordered = "namespace Lib.Models;\n\npublic class Order\n{\n}\n";
-        string order = PathNames.Canonical(TestFolders.Write(folder, "Lib/Models/Order.cs", Ordered));
-        string draft = PathNames.Canonical(TestFolders.Write(folder, "Lib/Models/Draft.cs", "class Draft { }\n"));
-        string leaving = TestProjects.Library().With("  <ItemGroup>\n    <Compile Remove=\"Models/Draft.cs\" />\n  </ItemGroup>\n");
-        string lib = TestFolders.Write(folder, "Lib/Lib.csproj", leaving);
-        File.WriteAllText(Path.Combine(folder, "Shop.slnx"), "<Solution>\n  <Project Path=\"Lib/Lib.csproj\" />\n</Solution>\n");
-        MainWindow window = OpenOrSwitch(ref shared);
-        // Declines to replace what has a name already, and agrees to Undo.
-        List<string> asked = [];
-        window.Confirm = (title, text, _) =>
-        {
-            asked.Add(text);
-            return Task.FromResult(title != "Files Already Exist");
-        };
-        IReadOnlyList<string> pick = [];
-        window.PickFiles = (_, _, _) => Task.FromResult(pick);
-        Ui.WaitFor(() => Holds(window, order), "MSBuild to evaluate Lib");
-        ExplorerNode Models() => Row(window, Path.Combine("Lib", "Models"));
-
-        pick = [extra, clash];
-        Ui.ChooseFromRowMenu(window, Models(), "Add", "Existing Item…");
-        ChoiceDialog question = CopyOrLinkAsked(window);
-        Assert.Equal("Extra.cs and Order.cs are outside 'Models'. Copy them here, or add them to Lib as links to where they are?", Said(question));
-        Ui.ClickButton(question, "Copy Here");
-        string copied = PathNames.Canonical(Path.Combine(folder, "Lib", "Models", "Extra.cs"));
-        Ui.WaitFor(() => Holds(window, copied), () => $"Lib to hold Extra.cs copied into Models: {window.Status}");
-        Assert.True(asked.SequenceEqual(["Order.cs with the same name already exists in 'Models'. Replace?"]), $"Copy Here asked [{string.Join(" | ", asked)}], not whether to replace Order.cs");
-        Assert.True(File.ReadAllText(order) == Ordered, "Copy Here replaced Order.cs though the person declined");
-        Assert.True(File.ReadAllText(lib) == leaving, $"Copying into an SDK's project changed its file to\n{File.ReadAllText(lib)}");
-        Assert.Equal("Added Extra.cs to Lib", window.Status);
-        Assert.Equal("Add Existing Item Extra.cs and Order.cs", window.EditorArea.Commands.ToUndo(null)?.Name.English);
-        Undo(() => !File.Exists(copied), "the copy of Extra.cs to go");
-
-        pick = [util];
-        Ui.ChooseFromRowMenu(window, Models(), "Add", "Existing Item…");
-        Ui.ClickButton(CopyOrLinkAsked(window), "Add as Link");
-        Ui.WaitFor(() => Holds(window, util), () => $"Lib to link Util.cs: {window.Status}");
-        Assert.Equal(leaving.Replace("<Compile Remove=\"Models/Draft.cs\" />", "<Compile Remove=\"Models/Draft.cs\" />\n    <Compile Include=\"..\\Shared\\Util.cs\" Link=\"Models\\Util.cs\" />",
-            StringComparison.Ordinal), File.ReadAllText(lib));
-        ExplorerNode linked = Row(window, Path.Combine("Shared", "Util.cs"));
-        Assert.True(linked.LinkedBy is not null && window.ExplorerView.Tree.Rows.Contains(linked), "Util.cs linked into Lib's Models shows no link there");
-        Assert.True(window.ExplorerView.Selected?.Path is { } chosen && PathNames.Same(chosen, util), $"The Explorer chose {window.ExplorerView.Selected?.Name}, not Util.cs it linked");
-        Assert.Equal("Added Util.cs to Lib", window.Status);
-        Undo(() => !Holds(window, util), "the link to Util.cs to go");
-        Assert.Equal(leaving, File.ReadAllText(lib));
-        Assert.True(File.Exists(util), "Undo of the link took Util.cs itself away");
-
-        pick = [draft, order];
-        Ui.ChooseFromRowMenu(window, Models(), "Add", "Existing Item…");
-        Ui.WaitFor(() => Holds(window, draft), () => $"Lib to take in Draft.cs: {window.Status}");
-        Assert.False(window.OwnedWindows.OfType<ChoiceDialog>().Any(), "Files already in the folder were asked whether to copy or link them");
-        Assert.Equal(TestProjects.Library(), File.ReadAllText(lib));
-        Assert.Equal("Added Draft.cs to Lib; Order.cs is in Lib already", window.Status);
-        Undo(() => !Holds(window, draft), "Draft.cs to leave Lib again");
-        Assert.Equal(leaving, File.ReadAllText(lib));
-
-        void Undo(Func<bool> undone, string what)
-        {
-            Ui.ClickRow(window, Row(window, Path.Combine("Lib", "Lib.csproj")));
-            Ui.Run(window, EditorActions.Undo);
-            Ui.WaitFor(undone, () => $"Undo for {what}: {window.Status}, Lib.csproj\n{File.ReadAllText(lib)}");
-        }
-    }
-
-    /// <summary>Add Existing Item on a project naming each of its C# files gives a copy an item of its own after them, which
-    /// Undo takes back with the copy; on a project whose file is read-only and on a shared project it greys saying why.</summary>
-    private void Add_Existing_Item_gives_a_project_listing_its_files_an_item_for_its_copy_and_greys_on_a_read_only_or_shared_project(ref MainWindow? shared)
-    {
-        File.Delete(Path.Combine(folder, "Shop.csproj"));
-        string util = TestFolders.Write(folder, "Shared/Util.cs", "class Util { }\n");
-        string listing = TestProjects.Library("<EnableDefaultCompileItems>false</EnableDefaultCompileItems>").With("  <ItemGroup>\n    <Compile Include=\"Program.cs\" />\n  </ItemGroup>\n");
-        string old = TestFolders.Write(folder, "Old/Old.csproj", listing);
-        string program = PathNames.Canonical(TestFolders.Write(folder, "Old/Program.cs", "class Program { }\n"));
-        string locked = TestFolders.Write(folder, "Locked/Locked.csproj", TestProjects.Library());
-        TestFolders.Write(folder, "Common/Common.shproj", "<Project>\n  <Import Project=\"Common.projitems\" Label=\"Shared\" />\n</Project>\n");
-        TestFolders.Write(folder, "Common/Common.projitems", "<Project>\n  <ItemGroup>\n    <Compile Include=\"$(MSBuildThisFileDirectory)Helper.cs\" />\n  </ItemGroup>\n</Project>\n");
-        TestFolders.Write(folder, "Common/Helper.cs", "class Helper { }\n");
-        File.WriteAllText(Path.Combine(folder, "Shop.slnx"), "<Solution>\n  <Project Path=\"Old/Old.csproj\" />\n  <Project Path=\"Locked/Locked.csproj\" />\n"
-            + "  <Project Path=\"Common/Common.shproj\" />\n</Solution>\n");
-        File.SetAttributes(locked, FileAttributes.ReadOnly);
-        try
-        {
-            MainWindow window = OpenOrSwitch(ref shared);
-            Questions(window);
-            window.PickFiles = (_, _, _) => Task.FromResult<IReadOnlyList<string>>([util]);
-            Ui.WaitFor(() => Holds(window, program), "MSBuild to evaluate Old");
-
-            Ui.ChooseFromRowMenu(window, Row(window, Path.Combine("Old", "Old.csproj")), "Add", "Existing Item…");
-            Ui.ClickButton(CopyOrLinkAsked(window), "Copy Here");
-            string copied = PathNames.Canonical(Path.Combine(folder, "Old", "Util.cs"));
-            Ui.WaitFor(() => Holds(window, copied), () => $"Old, which names each of its C# files, to compile Util.cs copied into it: {window.Status}\n{File.ReadAllText(old)}");
-            Assert.Equal(listing.Replace("<Compile Include=\"Program.cs\" />", "<Compile Include=\"Program.cs\" />\n    <Compile Include=\"Util.cs\" />", StringComparison.Ordinal), File.ReadAllText(old));
-            Ui.ClickRow(window, Row(window, Path.Combine("Old", "Old.csproj")));
-            Ui.Run(window, EditorActions.Undo);
-            Ui.WaitFor(() => !File.Exists(copied) && File.ReadAllText(old) == listing, () => $"Undo to take Util.cs and its item away: {window.Status}\n{File.ReadAllText(old)}");
-
-            foreach ((string project, string why) in (ReadOnlySpan<(string, string)>)[(Path.Combine("Locked", "Locked.csproj"), "Locked.csproj is read-only"),
-                (Path.Combine("Common", "Common.shproj"), "Common is a shared project: put the file in its folder, then choose Include in Project")])
-            {
-                Ui.RightClick(Ui.Row(window.ExplorerView, Row(window, project)));
-                MenuItem[] items = [.. (window.ExplorerView.OpenMenu ?? throw new InvalidOperationException($"No menu opened on {project}")).Items.OfType<MenuItem>()];
-                MenuItem? shown = items.FirstOrDefault(i => (string?)i.Header == "Add")?.Items.OfType<MenuItem>().FirstOrDefault(i => (string?)i.Header == "Existing Item…");
-                window.ExplorerView.OpenMenu?.Close();
-                Ui.Settle();
-                Assert.True(shown is { IsEnabled: false } && Equals(ToolTip.GetTip(shown), why),
-                    $"{project}'s Add menu shows Existing Item… {(shown is null ? "not at all" : shown.IsEnabled ? "enabled" : $"greyed saying '{ToolTip.GetTip(shown)}'")}, not greyed saying '{why}'");
-            }
-        }
-        finally
-        {
-            File.SetAttributes(locked, FileAttributes.Normal);
-        }
-    }
-
-    /// <summary>A file made, pasted or dropped in a project that names its files one by one is given its item there, with the
-    /// file that goes with it under it, so the build compiles it and the Solution view shows it, the file and the item one
-    /// step of Undo; a project its SDK's wildcards fill is left as it is (#3154).</summary>
-    private void A_file_made_pasted_or_dropped_in_a_project_that_names_its_files_is_given_its_item_as_one_step_of_undo(ref MainWindow? shared)
-    {
-        File.Delete(Path.Combine(folder, "Shop.csproj"));
-        string listing = TestProjects.Library("<EnableDefaultCompileItems>false</EnableDefaultCompileItems>").With("  <ItemGroup>\n    <Compile Include=\"Program.cs\" />\n  </ItemGroup>\n");
-        string old = TestFolders.Write(folder, "Old/Old.csproj", listing);
-        string program = PathNames.Canonical(TestFolders.Write(folder, "Old/Program.cs", "class Program { }\n"));
-        string wild = TestFolders.Write(folder, "Wild/Wild.csproj", TestProjects.Library());
-        string wildText = File.ReadAllText(wild);
-        string form = PathNames.Canonical(TestFolders.Write(folder, "Wild/Form.cs", "partial class Form { }\n"));
-        TestFolders.Write(folder, "Wild/Form.Designer.cs", "partial class Form { int x; }\n");
-        string loose = PathNames.Canonical(TestFolders.Write(folder, "Loose.cs", "class Loose { }\n"));
-        File.WriteAllText(Path.Combine(folder, "Shop.slnx"), "<Solution>\n  <Project Path=\"Old/Old.csproj\" />\n  <Project Path=\"Wild/Wild.csproj\" />\n</Solution>\n");
-        MainWindow window = OpenOrSwitch(ref shared);
-        Questions(window);
-        Ui.WaitFor(() => Holds(window, program) && Holds(window, form), "MSBuild to evaluate Old and Wild");
-        string into = PathNames.Canonical(Path.GetDirectoryName(old)!);
-
-        foreach ((string what, Action make, string[] came, string items) in (IEnumerable<(string, Action, string[], string)>)[
-            ("New Class", () => Assert.Null(window.CreateType(into, "Models/Order.cs", "Class")), ["Models/Order.cs"], "    <Compile Include=\"Models\\Order.cs\" />\n"),
-            ("a paste of a form with its designer's code", () => Ui.Await(window.PutAsync([form], into, copy: true), "the paste"), ["Form.cs", "Form.Designer.cs"],
-                "    <Compile Include=\"Form.cs\" />\n    <Compile Include=\"Form.Designer.cs\" DependentUpon=\"Form.cs\" />\n"),
-            ("a drop of a file from outside it", () => Ui.Await(window.PutAsync([loose], into, copy: false), "the drop"), ["Loose.cs"], "    <Compile Include=\"Loose.cs\" />\n")])
-        {
-            make();
-            string[] files = [.. came.Select(c => Path.Combine(into, c.Replace('/', Path.DirectorySeparatorChar)))];
-            Ui.WaitFor(() => files.All(f => Holds(window, f)), () => $"Old to compile what {what} put in it: {window.Status}\n{File.ReadAllText(old)}");
-            Assert.Equal(listing.Replace("    <Compile Include=\"Program.cs\" />\n", "    <Compile Include=\"Program.cs\" />\n" + items, StringComparison.Ordinal), File.ReadAllText(old));
-            foreach (string file in files)
-            {
-                window.ExplorerView.Reveal(file);
-                Ui.WaitFor(() => window.ExplorerView.Tree.Rows.Any(r => r.Path == file), $"the Solution view to show {Path.GetFileName(file)} after {what}");
-            }
-            Ui.ClickRow(window, Row(window, Path.Combine("Old", "Old.csproj")));
-            Ui.Run(window, EditorActions.Undo);
-            Ui.WaitFor(() => files.All(f => !File.Exists(f)) && File.ReadAllText(old) == listing, () => $"one Undo to take back {what} and its items: {window.Status}\n{File.ReadAllText(old)}");
-        }
-        Assert.Null(window.CreateType(Path.GetDirectoryName(form)!, "Order.cs", "Class"));
-        Ui.WaitFor(() => Holds(window, Path.Combine(Path.GetDirectoryName(form)!, "Order.cs")), "Wild to take the class its wildcard finds");
-        Assert.Equal(wildText, File.ReadAllText(wild));
-    }
-
-    /// <summary>Add Existing Item's one question for the files picked from outside the folder.</summary>
-    private static ChoiceDialog CopyOrLinkAsked(MainWindow window)
-    {
-        Ui.WaitFor(() => window.OwnedWindows.OfType<ChoiceDialog>().Any(d => d.IsVisible), () => $"Add Existing Item to ask whether to copy or link: {window.Status}");
-        ChoiceDialog asked = DialogButtonsTests.Check(window.OwnedWindows.OfType<ChoiceDialog>().Single(d => d.IsVisible));
-        Assert.Equal("Add Existing Item", asked.Title);
-        return asked;
-    }
-
-    /// <summary>The question a dialog asks, as its paragraphs show it and a screen reader says it.</summary>
-    private static string? Said(Window dialog) => Avalonia.Automation.AutomationProperties.GetHelpText(dialog);
-
-    /// <summary>Whether a project's evaluation holds a file.</summary>
-    private static bool Holds(MainWindow window, string file) => window.Projects.Any(p => p.Evaluated?.Items.Any(i => PathNames.Same(i.Path, file)) == true);
-
     /// <summary>The Explorer's menu and keys are the window's actions: a row's Rename and Delete run from its menu and
     /// from the keys of the keymap chosen, Visual Studio's Ctrl+R, R (⌘R, R on macOS) and Delete, VS Code's F2 and
     /// Delete, as Rider's RenameElement and $Delete are bound in each; F2 renames nothing in Visual Studio's, where
@@ -2058,49 +1177,6 @@ public sealed class ExplorerFilesTests : IDisposable
     private static bool Chevron(MainWindow window, ExplorerNode row) =>
         window.ExplorerView.GetVisualDescendants().OfType<ListBoxItem>().FirstOrDefault(i => i.DataContext == row)?.GetVisualDescendants().OfType<RowGlyphs>().FirstOrDefault()?.HasChevron == true;
 
-    /// <summary>In the File System view of a folder holding a web project and no solution, the project's Properties
-    /// and, once MSBuild has evaluated the project as a web one, its wwwroot are listed before its other folders
-    /// and refuse Delete and Rename saying why, Properties' Delete too while it is chosen with another folder.</summary>
-    private void A_web_projects_Properties_and_wwwroot_list_first_in_the_file_system_view_once_evaluated_and_refuse_delete_and_rename(ref MainWindow? shared)
-    {
-        File.WriteAllText(Path.Combine(folder, "Shop.csproj"), TestProjects.Web());
-        TestFolders.Write(folder, "Properties/launchSettings.json", "{ \"profiles\": {} }\n");
-        TestFolders.Write(folder, "wwwroot/site.css", "body { margin: 0; }\n");
-        MainWindow window = OpenOrSwitch(ref shared);
-        List<string> asked = Answer(window);
-        Assert.False(window.ExplorerView.Tree.IsSolutionView, "The Explorer of the folder holding Shop.csproj alone did not switch to the Files view");
-        string webRoot = PathNames.Canonical(Path.Combine(folder, "wwwroot"));
-        IReadOnlyList<ExplorerNode> rows = window.ExplorerView.Tree.Rows;
-        Ui.WaitFor(() => rows.Any(r => r.Path == webRoot && r.SdkFolder == SdkFolder.WebRoot),
-            () => $"wwwroot shown as Shop's web root once MSBuild evaluated it a web project: [{string.Join(", ", rows.Select(r => $"{r.Name} {r.SdkFolder}"))}]");
-        Assert.Equal(["Properties", "wwwroot", "Models"], rows.Where(r => r is { Depth: 1, Kind: NodeKind.Folder }).Select(r => r.Name));
-        Assert.Equal(SdkFolder.Properties, Row(window, "Properties").SdkFolder);
-
-        Ui.ClickRow(window, Row(window, "wwwroot"));
-        Ui.Run(window, AppActions.Rename);
-        Assert.Equal("wwwroot is the project's web root: ASP.NET Core serves its static files from it", window.Status);
-        Ui.ClickRow(window, Row(window, "Properties"));
-        Ui.Press(window, "BACK_SPACE");
-        Assert.Equal("Properties holds the project's launch and publish profiles", window.Status);
-        // Chosen with another folder, Properties keeps Delete from taking either, the keys on the other.
-        ExplorerNode properties = Row(window, "Properties");
-        Ui.ClickRow(window, Row(window, "Models"));
-        AlsoChoose(window, properties);
-        Ui.Press(window, "BACK_SPACE");
-        Assert.Equal("Properties holds the project's launch and publish profiles", window.Status);
-        Assert.True(Directory.Exists(Path.Combine(folder, "Models")), "Delete on a folder chosen with Properties took the folder, leaving Properties");
-        Assert.True(Directory.Exists(webRoot) && Directory.Exists(Path.Combine(folder, "Properties")) && asked.Count == 0, "A folder the SDK reads was renamed or deleted");
-    }
-
-    /// <summary>A file's row, opened to and chosen in the Explorer by its name in the folder.</summary>
-    private ExplorerNode Row(MainWindow window, string name)
-    {
-        string path = PathNames.Canonical(Path.Combine(folder, name));
-        window.ExplorerView.Reveal(path);
-        Ui.Settle();
-        return window.ExplorerView.Tree.Rows.FirstOrDefault(r => r.Path == path) ?? throw new InvalidOperationException($"The Explorer shows no row for {name}");
-    }
-
     /// <summary>Chooses a row with the keys in the Explorer, as Focus Explorer and the arrows would: a click there, on the
     /// place another row was just clicked at, would be a double click, which opens the file.</summary>
     private static void Pick(MainWindow window, ExplorerNode row)
@@ -2110,76 +1186,4 @@ public sealed class ExplorerFilesTests : IDisposable
         Ui.Settle();
         Assert.True(window.Actions.Context().ToolWindow?.Id == ToolWindowIds.Explorer, $"The Explorer did not take the keys on {row.Name}");
     }
-
-    /// <summary>Clicks a row with the system's command key held, the key for choosing another row (Cmd on macOS, Ctrl
-    /// elsewhere), failing unless it is then chosen with those before.</summary>
-    private static void AlsoChoose(MainWindow window, ExplorerNode row)
-    {
-        int before = window.ExplorerView.SelectedNodes.Count;
-        Ui.Click(Ui.Row(window.ExplorerView, row), modifiers: (RawInputModifiers)Keystroke.Command);
-        Assert.True(window.ExplorerView.SelectedNodes.Count == before + 1 && window.ExplorerView.SelectedNodes.Contains(row),
-            $"A click on {row.Name} with the key for choosing another held left [{string.Join(", ", window.ExplorerView.SelectedNodes.Select(n => n.Name))}] chosen");
-    }
-
-    /// <summary>The folder open: in the Files view this class is about where it holds Shop.csproj alone, which opens it as
-    /// Shop, else as it opens, a solution's in the Solution view.</summary>
-    private MainWindow Open()
-    {
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
-        if (window.WorkspaceModel?.ProjectFile is not null)
-        {
-            window.ExplorerView.ShowView(ExplorerViewKind.Files);
-            Ui.Settle();
-        }
-        return window;
-    }
-
-    /// <summary>Agrees to every question the window asks, keeping what each asked in order.</summary>
-    private static List<string> Questions(MainWindow window)
-    {
-        List<string> asked = [];
-        window.Confirm = (_, text, _) =>
-        {
-            asked.Add(text);
-            return Task.FromResult(true);
-        };
-        return asked;
-    }
-
-    /// <summary>Agrees to every question the window asks, keeping their titles in order.</summary>
-    private static List<string> Answer(MainWindow window)
-    {
-        List<string> asked = [];
-        window.Confirm = (title, _, _) =>
-        {
-            asked.Add(title);
-            return Task.FromResult(true);
-        };
-        return asked;
-    }
-
-    /// <summary>A move's refusal, as the status bar says it, or null once it put what it moved.</summary>
-    private static async Task<string?> Moved(Task<IReadOnlyList<string>> moving) => (await moving).Count > 0 ? null : "nothing was moved";
-
-    /// <summary>What a rename or a change came to, in English.</summary>
-    private static async Task<string?> EnglishOf(Task<Words?> said) => (await said)?.English;
-
-    /// <summary>What may hold a folder that would not go or move, for a failure to name: the folders under it watched for the
-    /// C# language server, and on Windows the programs holding it, or a file or folder under it, open as the failure is said
-    /// (<see cref="FileHolders.Within"/>); the refusal itself names those holding it as it was refused.</summary>
-    private static string Holders(MainWindow window, string folder)
-    {
-        string[] watched = [.. (window.CSharpService?.Watching?.Watching ?? []).Select(w => w.Folder).Where(w => PathNames.Within(w, folder))];
-        string[] open = [.. FileHolders.Within(folder).Select(held => $"{(held.Process == Environment.ProcessId ? FileHolders.Itself
-            : DotnetProcesses.Describe(held.Process)?.Program ?? "a program")} (process {held.Process}) holding [{string.Join(", ", held.Paths)}]")];
-        return $". Watched for the C# language server under it: [{string.Join(", ", watched)}]; held open now: [{string.Join("; ", open)}]";
-    }
-
-    /// <summary>What a folder holds, by its paths inside it, for a failure to name.</summary>
-    private static IEnumerable<string> Left(string path) =>
-        Directory.Exists(path) ? Directory.EnumerateFileSystemEntries(path, "*", SearchOption.AllDirectories).Select(p => Path.GetRelativePath(path, p)) : [];
-
-    /// <summary>Whether the status bar says the work ended, as it does or with why it could not.</summary>
-    private static bool Finished(MainWindow window, string done) =>
-        window.Status is { } status && (status.StartsWith(done, StringComparison.Ordinal) || status.Contains("could not", StringComparison.Ordinal));
 }

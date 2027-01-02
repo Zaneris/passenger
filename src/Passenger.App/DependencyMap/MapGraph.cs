@@ -113,6 +113,14 @@ public sealed class MapGraph
         levels[of?.Id ?? string.Empty] = found.Edges;
     }
 
+    /// <summary>Forgets every level: nothing has been asked.</summary>
+    public void Clear()
+    {
+        nodes.Clear();
+        roots.Clear();
+        levels.Clear();
+    }
+
     /// <summary>The nodes kept below a node known again, put under it in place of the one it was.</summary>
     private void Adopt(MapNode node, IReadOnlyList<MapNode>? below)
     {

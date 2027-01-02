@@ -3,12 +3,14 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Passenger.App.CSharp;
 using Passenger.App.Run;
+using Passenger.App.Settings;
 using Passenger.App.ToolWindows;
 using Passenger.App.Workspace;
 using Passenger.Editor;
 using Passenger.Lsp;
 using Passenger.Text;
 using Passenger.Core;
+using Passenger.Workspace;
 
 namespace Passenger.App;
 
@@ -166,6 +168,45 @@ public partial class MainWindow
         : Bottom.Problems.SolutionErrors == 0 && session.CSharp.IsAnalysing ? Refusals.SolutionStillAnalysing
         : Refusals.NoSolutionErrors(Bottom.Problems.SolutionErrors))?.Shown;
 
+    /// <summary>Whether Show Fixes is being asked at a problem gone to, wherever the keys are by then.</summary>
+    private bool fixingProblem;
+
+    /// <summary>Show Fixes and Refactorings with the keys in Problems is its chosen row's, as its menu's Show Fixes: the problem gone
+    /// to, then its fixes; anywhere else, what it was. Added once every action is.</summary>
+    private void AddProblemFixes()
+    {
+        Bottom.Problems.FixRequested += (_, problem) =>
+        {
+            NavigateTo(problem.Path!, problem.Position);
+            fixingProblem = true;
+            try
+            {
+                Request(AppActions.QuickFix);
+            }
+            finally
+            {
+                fixingProblem = false;
+            }
+        };
+        actions!.Over(AppActions.QuickFix, action => action with
+        {
+            Run = context =>
+            {
+                if (!InProblems(context))
+                {
+                    action.Run(context);
+                }
+                else if (Bottom.Problems.Selected is { } problem)
+                {
+                    Bottom.Problems.Fix(problem);
+                }
+            },
+            WhyNot = context => !InProblems(context) ? action.WhyNot(context) : Bottom.Problems.Selected is { } problem ? Bottom.Problems.WhyNotFix(problem) : Refusals.NoRowChosen,
+        });
+
+        bool InProblems(ActionContext context) => !fixingProblem && !context.ByAgent && context.ToolWindow?.Id == ToolWindowIds.Problems;
+    }
+
     /// <summary>The Problems window's view, built as it is asked for; what it lists is <see cref="ToolViews.Problems"/>,
     /// kept while it is not.</summary>
     public ProblemsView ProblemsWindow => (ProblemsView)Dock[ToolWindowIds.Problems].Content;
@@ -176,7 +217,8 @@ public partial class MainWindow
     /// <summary>Problems' Toolset, Environment: each project's load warnings and errors, under the project, the file its
     /// words name (else its project file) the place to go to and the advisory or page its message names the link; what a
     /// project's build lacks to reach its Godot folder, which nothing else says; and the analyzer projects built older than
-    /// their sources (<see cref="StaleAnalyzerProblems"/>).</summary>
+    /// their sources (<see cref="StaleAnalyzerProblems"/>); the packages with no native library for this system; a .NET Framework
+    /// older than is supported; and what packages.config's restore couldn't bring.</summary>
     private void ShowProjectProblems()
     {
         ShowUncheckedProblems();
@@ -189,8 +231,50 @@ public partial class MainWindow
             }),
             .. Projects.Select(p => (p.Path, Message: p.GodotLayoutProblem)).Where(p => p.Message is not null)
                 .Select(p => new Problem(ProblemSeverity.Warning, p.Message!, null, p.Path, new TextPosition(0, 0), Path.GetFileNameWithoutExtension(p.Path)) { Unplaced = true }),
-            .. StaleAnalyzerProblems()]);
+            .. UnsupportedFrameworkProblems(), .. PassedOverProblems(),
+            .. StaleAnalyzerProblems(), .. MissingNativeProblems(), .. PackagesFolderProblems()]);
     }
+
+    /// <summary>Problems' Toolset rows of the projects built for a .NET Framework older than is supported, for information alone,
+    /// and of those that don't build, their tests of a framework only Visual Studio brings, their workflows of
+    /// Workflow 3 or their database's of the format only Visual Studio builds; a warning of what is deployed as something only
+    /// Visual Studio's own build steps make.</summary>
+    private IEnumerable<Problem> UnsupportedFrameworkProblems()
+    {
+        foreach (ProjectModel project in Projects.Concat(session.Workspace?.SetupProjects ?? []))
+        {
+            if (!project.Exists && !project.IsElsewhere && session.Workspace is { Solution: { } solution } && !VisualStudioProjects.IsSetup(project.Path))
+            {
+                Words gone = ProjectWords.FileGone(project: project.Name, file: PathNames.Shown(project.Path, session.Folder));
+                yield return Row(ProblemSeverity.Warning, gone, project) with { Path = solution.Path };
+            }
+            if (project.PackageUnmade is { } unmade)
+            {
+                yield return Row(ProblemSeverity.Warning, unmade, project);
+            }
+            if (project.UnsupportedNetFramework is { } said && session.Workspace?.IsUnitys(project) != true)
+            {
+                yield return Row(ProblemSeverity.Message, said, project);
+            }
+            if ((project.TestsOfVisualStudio ?? project.WorkflowsUnbuilt ?? project.DataToolsUnbuilt) is { } lacking)
+            {
+                yield return Row(ProblemSeverity.Error, lacking, project);
+            }
+        }
+
+        static Problem Row(ProblemSeverity severity, Words said, ProjectModel project) =>
+            new(severity, said.English, null, project.Path, new TextPosition(0, 0), project.Name) { Worded = said, Unplaced = true };
+    }
+
+    /// <summary>Problems' Toolset rows of the projects the solution's build leaves out with nothing said of it, each at its entry, where
+    /// Show Fixes has the solution say that it is built (<see cref="PassedOverFixes"/>). One that doesn't build anyway says so itself.</summary>
+    private IEnumerable<Problem> PassedOverProblems() => Solution is not { } solution ? [] : solution.PassedOver
+        .Where(p => session.Projects.FirstOrDefault(listed => listed.Path == p.Project) is { Exists: true, DataToolsUnbuilt: null })
+        .Select(p =>
+        {
+            Words said = ProjectWords.NotBuiltWithSolution(project: Path.GetFileNameWithoutExtension(p.Project), solution: Path.GetFileName(solution.Path));
+            return new Problem(ProblemSeverity.Warning, said.English, null, solution.Path, p.At, Path.GetFileNameWithoutExtension(p.Project)) { Worded = said, Fixable = true };
+        });
 
     /// <summary>Turns solution-wide analysis on or off, as the status bar's glyph's menu does, and keeps the choice.</summary>
     public void ToggleSolutionAnalysis() => ApplySettings(settings with { SolutionWideAnalysis = !settings.SolutionWideAnalysis });
@@ -232,6 +316,14 @@ public partial class MainWindow
             }
         };
         FollowAnalysedErrors(service, null);
+        service.NamesGrew += (_, _) =>
+        {
+            if (session.CSharp == service)
+            {
+                ShowSolutionProblems(null);
+                buildRun.WordAgain();
+            }
+        };
         service.ProjectProblemsChanged += (_, _) =>
         {
             if (session.CSharp == service)
@@ -290,13 +382,16 @@ public partial class MainWindow
         ShowFileProblemCounts();
     }
 
-    /// <summary>Why the server checked nothing in the C# file shown: none runs, or its project's last load failed, which the
-    /// Toolset tab lists; null where it checks it.</summary>
+    /// <summary>Why no server checked anything in the file shown: a C# or Visual Basic file's has none running, or its
+    /// project's last load failed, which the Toolset tab lists; a web language's (F#'s among them) cannot start, or no
+    /// project compiles an F# file; null where one checks it.</summary>
     private Words? WhyFileUnchecked() =>
-        problemsFile is not { } file || file.Language != Languages.Language.CSharp ? null
+        problemsFile is not { } file ? null
+        : session.Web?.WhyUnchecked(file) is { } web ? web
+        : file.Language != Languages.Language.CSharp && file.Language != Languages.Language.VisualBasic ? null
         : session.CSharp is not { } csharp ? session.WhyNoCSharp
         : file.Path is { } path && session.ProjectOf(path) is { } project && csharp.FailedLoadOf(project.Path) is not null
-            ? ToolWindowWords.FileProjectNotLoaded(Path.GetFileNameWithoutExtension(project.Path), ProblemsModel.TitleOf(ProblemsTab.Toolset))
+            ? ToolWindowWords.FileProjectNotLoaded(project.Shown, ProblemsModel.TitleOf(ProblemsTab.Toolset))
         : null;
 
     private void OnProblemsFileChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -380,7 +475,7 @@ public partial class MainWindow
             for (int k = next; k < before.Length && before[k].Position == at; k++)
             {
                 Problem listed = before[k];
-                if (listed.Severity == severity && marker.Says(listed.Message) && listed.Code == marker.Code && listed.Link == marker.Link
+                if (listed.Severity == severity && marker.Says(listed.Message) && listed.Worded == marker.Worded && listed.Code == marker.Code && listed.Link == marker.Link
                     && listed.LinkText == marker.LinkText && listed.Path == file.Path && listed.Project == project)
                 {
                     kept = listed;
@@ -416,31 +511,35 @@ public partial class MainWindow
             {
                 IReadOnlyList<SolutionProblem> found = service.SolutionProblemsOf(path);
                 string? project = found.Count > 0 ? ProjectNameOf(path) : null;
-                Bottom.Problems.ShowSolutionFile(path, [.. found.Select(p => ProblemOf(p, project!))]);
+                Bottom.Problems.ShowSolutionFile(path, [.. found.Select(p => ProblemOf(service, p, project!))]);
             }
         }
         else
         {
             Dictionary<string, string> projects = new(Passenger.Core.PathNames.Comparer);
-            Bottom.Problems.ShowSolution(session.CSharp?.SolutionProblems?.Select(p => ProblemOf(p,
+            Bottom.Problems.ShowSolution(session.CSharp?.SolutionProblems?.Select(p => ProblemOf(session.CSharp, p,
                 projects.TryGetValue(p.Path, out string? project) ? project : projects[p.Path] = ProjectNameOf(p.Path))).ToList());
         }
         ShowAnalysis();
     }
 
     /// <summary>One of the solution's problems as Problems lists it, under its file's project.</summary>
-    private static Problem ProblemOf(SolutionProblem problem, string project) => new(
-        problem.Diagnostic.Severity switch
-        {
-            DiagnosticSeverity.Error => ProblemSeverity.Error,
-            DiagnosticSeverity.Warning => ProblemSeverity.Warning,
-            _ => ProblemSeverity.Message,
-        },
-        problem.Diagnostic.Message,
-        problem.Diagnostic.Code,
-        problem.Path,
-        problem.At,
-        project);
+    private static Problem ProblemOf(CSharpService service, SolutionProblem problem, string project)
+    {
+        service.LearnNames(problem.Path, problem.Diagnostic.Message);
+        return new Problem(
+            problem.Diagnostic.Severity switch
+            {
+                DiagnosticSeverity.Error => ProblemSeverity.Error,
+                DiagnosticSeverity.Warning => ProblemSeverity.Warning,
+                _ => ProblemSeverity.Message,
+            },
+            problem.Diagnostic.Message,
+            problem.Diagnostic.Code,
+            problem.Path,
+            problem.At,
+            project) { Worded = service.Names.Worded(problem.Diagnostic) };
+    }
 
     /// <summary>The file shown's errors and warnings as the status bar counts them; null while it shows no file of text
     /// (a diff, a tool window's tab).</summary>
@@ -458,7 +557,7 @@ public partial class MainWindow
     private string? fileCountsUnchecked;
 
     /// <summary>The status bar's counts of the file shown: its errors and warnings, each with its icon while there are
-    /// some, or a green tick with none; a C# file nothing checked (<see cref="WhyFileUnchecked"/>) a hollow mark saying
+    /// some, or a green tick with none; a file nothing checked (<see cref="WhyFileUnchecked"/>) a hollow mark saying
     /// why, as Problems' File tab does; nothing with no file of text shown.</summary>
     private void ShowFileProblemCounts()
     {
@@ -495,13 +594,14 @@ public partial class MainWindow
     }
 
     /// <summary>The status bar's counts were clicked: the editor with the keys goes to its file's next error or warning, and
-    /// Problems shows.</summary>
+    /// Problems shows on that file's tab.</summary>
     private void OnFileProblemsClicked(object? sender, RoutedEventArgs e)
     {
         CodeEditor editor = Editors.CodeEditor;
         editor.GoToNextProblem();
         editor.Focus();
         ShowToolWindow(ToolWindowIds.Problems);
+        Bottom.Problems.Shown = ProblemsTab.File;
     }
 
     /// <summary>The status bar's analysis glyph, the solution's, beside the file's counts: muted while off, a turning ring
@@ -509,36 +609,38 @@ public partial class MainWindow
     /// found so far, then green, or red with the solution's error count; Problems' Refresh turns its ring then too.</summary>
     private void ShowAnalysis()
     {
+        Bottom.Problems.LookThroughSolution(settings.SolutionWideAnalysis && session.CSharp is { IsAnalysing: true });
         int errors = Bottom.Problems.ListsSolution ? Bottom.Problems.SolutionErrors : 0;
         bool analysing = settings.SolutionWideAnalysis && (session.CSharp is { IsAnalysing: true } || (checkingShown && session.CSharp is { IsChecking: true }));
         if (Dock.Windows.FirstOrDefault(w => w.Id == ToolWindowIds.Problems) is { IsBuilt: true } && !ActionButtons.IsWorking(ProblemsWindow.Refresh))
         {
             ActionButtons.Ring(ProblemsWindow.Refresh, analysing);
         }
-        (string brush, string text, Words tip) = !settings.SolutionWideAnalysis
-            ? (TokenKeys.StatusBar_Icon, string.Empty, WindowWords.AnalysisOffTip)
+        (string brush, Words? text, Words tip) = !settings.SolutionWideAnalysis
+            ? (TokenKeys.StatusBar_Icon, null, SetByRepository(nameof(AppSettings.SolutionWideAnalysis)) ?? WindowWords.AnalysisOffTip)
             : analysing
-                ? (TokenKeys.StatusBar_Passed, errors > 0 ? Numbers.Said(errors) : string.Empty, errors > 0 ? WindowWords.AnalysisUnderWayErrorsTip(errors) : WindowWords.AnalysisUnderWayTip)
+                ? (TokenKeys.StatusBar_Passed, errors > 0 ? Numbers.Words(errors) : null, errors > 0 ? WindowWords.AnalysisUnderWayErrorsTip(errors) : WindowWords.AnalysisUnderWayTip)
             : errors == 0
-                ? (TokenKeys.StatusBar_Passed, string.Empty, WindowWords.AnalysisNoErrorsTip)
-                : (TokenKeys.StatusBar_Error, Numbers.Said(errors), WindowWords.AnalysisErrorsTip(errors));
+                ? (TokenKeys.StatusBar_Passed, null, WindowWords.AnalysisNoErrorsTip)
+                : (TokenKeys.StatusBar_Error, Numbers.Words(errors), WindowWords.AnalysisErrorsTip(errors));
         AnalysisIcon.Bind(PathIcon.ForegroundProperty, AnalysisIcon.GetResourceObservable(brush));
         AnalysisIcon.IsVisible = !analysing;
         AnalysisWorking.IsVisible = analysing;
-        AnalysisText.Text = text;
-        AnalysisText.IsVisible = text.Length > 0;
+        ShownWords.SetText(AnalysisText, text);
+        AnalysisText.IsVisible = text is not null;
         ToolButtons.Tip(AnalysisButton, tip);
         AnalysisButton.IsVisible = session.CSharp is not null;
         ProblemsWidget.IsVisible = AnalysisButton.IsVisible || FileProblemsButton.IsVisible;
     }
 
     /// <summary>The status bar's analysis glyph was clicked: Problems shows the solution's problems on its Solution tab, the
-    /// analysis turned on first where it was off.</summary>
+    /// analysis turned on first where it was off, or why it can't be said.</summary>
     private void OnAnalysisClicked(object? sender, RoutedEventArgs e)
     {
-        if (!settings.SolutionWideAnalysis)
+        if (!settings.SolutionWideAnalysis && actions!.Run(AppActions.ToggleSolutionAnalysis) is { } why)
         {
-            ToggleSolutionAnalysis();
+            Refuse(why);
+            return;
         }
         ShowToolWindow(ToolWindowIds.Problems);
         Bottom.Problems.Shown = ProblemsTab.Solution;

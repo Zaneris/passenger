@@ -43,9 +43,9 @@
         <note>A table's rows (a collection's documents, DynamoDB's items) added and not yet written; {noun} is row, document or item.</note>
       </trans-unit>
       <trans-unit id="ChangesPending">
-        <source>{changes} pending</source>
-        <target state="translated" state-qualifier="leveraged-mt">Pendente: {changes}</target>
-        <note>A table's changes not yet written: {changes} lists them (2 rows changed, 1 row deleted).</note>
+        <source>Not submitted: {changes}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Não enviado: {changes}</target>
+        <note>A table's changes not yet written: {changes} lists them (2 rows changed, 1 row deleted); Submit writes them.</note>
       </trans-unit>
       <trans-unit id="ChangesWritten">
         <source>{changes} written</source>
@@ -202,6 +202,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{connection} está marcada como produção. Gravar {changes} em {table}?</target>
         <note>The question before a table's changes are written to a connection marked production; {changes} lists them (2 rows changed, 1 row deleted).</note>
       </trans-unit>
+      <trans-unit id="SubmitUnfitAsked">
+        <source>{count, plural, one {{first}} other {# values don't fit their columns. The first: {first}}}. {database} would keep {count, plural, one {it} other {them}} as text, which may break what reads the column.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{first}} many {# de valores não cabem nas colunas. O primeiro: {first}} other {# valores não cabem nas colunas. O primeiro: {first}}}. {database} {count, plural, one {o manteria} many {os manteria} other {os manteria}} como texto, o que pode atrapalhar quem lê a coluna.</target>
+        <note>Asked before a table's changes are submitted to a database that keeps any value in any column (SQLite). {first} is Refusals' UnfitAt: Row 3: Height is a number (REAL), not 'tall'.</note>
+      </trans-unit>
+      <trans-unit id="SubmitAnyway">
+        <source>Submit Anyway</source>
+        <target state="translated" state-qualifier="leveraged-mt">Enviar Mesmo Assim</target>
+        <note>A button: submit a table's changes, their values that don't fit too.</note>
+      </trans-unit>
       <trans-unit id="Submit">
         <source>Submit</source>
         <target state="translated" state-qualifier="leveraged-mt">Enviar</target>
@@ -215,7 +225,7 @@
       <trans-unit id="PartlyWritten">
         <source>{failure} Written before it: {written}; {left}.</source>
         <target state="translated" state-qualifier="leveraged-mt">{failure} Gravado antes disso: {written}; {left}.</target>
-        <note>A submission ended partway, as no transaction held it: {failure} is what ended it, {written} what was written, {left} what still waits (2 rows changed pending).</note>
+        <note>A submission ended partway, as no transaction held it: {failure} is what ended it, {written} what was written, {left} what still waits (Not submitted: 2 rows changed).</note>
       </trans-unit>
       <trans-unit id="Written">
         <source>{written}.</source>
@@ -226,6 +236,21 @@
         <source>{written}; stopped before the table was read again.</source>
         <target state="translated" state-qualifier="leveraged-mt">{written}; interrompido antes de a tabela ser lida novamente.</target>
         <note>A submission's changes written and Stop pressed before the table was read again.</note>
+      </trans-unit>
+      <trans-unit id="WrittenNotRead">
+        <source>{written}, but the table could not be read again, so its rows are shown as they were before: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{written}, mas não foi possível ler a tabela de novo, então as linhas aparecem como estavam antes: {why}</target>
+        <note>A submission's changes written ({written}: 2 rows changed), where reading the table after it failed; {why} is the database's own reason.</note>
+      </trans-unit>
+      <trans-unit id="WriteUnknown">
+        <source>It isn't known whether {several, select, true {the last change was} other {this was}} written, as the connection failed while it was being saved: {why} Read the data again and compare before you write it once more.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Não se sabe se {several, select, true {a última alteração foi gravada} other {isto foi gravado}}, porque a conexão falhou durante a gravação: {why} Leia os dados de novo e compare antes de gravar outra vez.</target>
+        <note>A submission, an import or a commit whose answer never came: it may have been written or not. {several} where others before it were written. {why} is the connection's failure, a sentence of its own.</note>
+      </trans-unit>
+      <trans-unit id="ReadOnlyAsked">
+        <source>{connection} can still be written to through {held}. Commit or roll back before it becomes read-only?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ainda é possível gravar em {connection} por meio de {held}. Confirmar ou reverter antes que ela passe a ser somente leitura?</target>
+        <note>The question as a connection is marked read-only while a console on it holds a transaction open; {held} is TransactionHeld's words, several joined. The choices are Commit and Rollback.</note>
       </trans-unit>
       <trans-unit id="ChangesReverted">
         <source>Changes reverted.</source>
@@ -245,7 +270,32 @@
       <trans-unit id="StatusWithChanges">
         <source>{said} · {changes}</source>
         <target state="translated" state-qualifier="leveraged-mt">{said} · {changes}</target>
-        <note>Over a table tab's rows: the page shown, then its changes not yet written (2 rows changed pending).</note>
+        <note>Over a table tab's rows: the page shown, then its changes not yet written (Not submitted: 2 rows changed).</note>
+      </trans-unit>
+      <trans-unit id="FilterMode">
+        <source>Filter mode</source>
+        <target state="translated" state-qualifier="leveraged-mt">Modo de filtro</target>
+        <note>The table filter's choice of a column and comparison or a SQL condition.</note>
+      </trans-unit>
+      <trans-unit id="FilterSimple">
+        <source>Simple</source>
+        <target state="translated" state-qualifier="leveraged-mt">Simples</target>
+        <note>The mode in which a table filter compares one column to a value.</note>
+      </trans-unit>
+      <trans-unit id="FilterSql">
+        <source>SQL</source>
+        <target state="translated" state-qualifier="leveraged-mt">SQL</target>
+        <note>The mode in which a table filter takes a SQL condition. Keep the language name SQL.</note>
+      </trans-unit>
+      <trans-unit id="FilterCondition">
+        <source>SQL condition without WHERE</source>
+        <target state="translated" state-qualifier="leveraged-mt">Condição SQL sem WHERE</target>
+        <note>The name and placeholder of the SQL filter field on a table. WHERE is a SQL keyword.</note>
+      </trans-unit>
+      <trans-unit id="OneReadCondition">
+        <source>Enter a single read-only SQL condition without WHERE.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Insira uma única condição SQL de somente leitura sem WHERE.</target>
+        <note>The table filter cannot take a statement or a condition that could change data. WHERE is a SQL keyword.</note>
       </trans-unit>
       <trans-unit id="FilterContains">
         <source>Contains</source>
@@ -312,6 +362,36 @@
         <target state="translated" state-qualifier="leveraged-mt">Há uma transação aberta em {console}. Confirmá-la ou revertê-la antes de o console fechar?</target>
         <note>The question as a query console with a transaction open closes.</note>
       </trans-unit>
+      <trans-unit id="CloseRunningHeldAsked">
+        <source>A statement is still running in {console}, where a transaction is open. Stop it, then commit the transaction or roll it back before the console closes?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Uma instrução ainda está em execução em {console}, onde há uma transação aberta. Pará-la e depois confirmar ou reverter a transação antes de o console fechar?</target>
+        <note>The question as a query console closes while a statement runs in it, over a transaction open. The statement is stopped first.</note>
+      </trans-unit>
+      <trans-unit id="CloseRunningAsked">
+        <source>A statement is still running in {console}. Stop it and close the console?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Uma instrução ainda está em execução em {console}. Pará-la e fechar o console?</target>
+        <note>The question as a query console closes while a statement that may change data runs in it, each committed as it runs.</note>
+      </trans-unit>
+      <trans-unit id="StopAndCommit">
+        <source>Stop and Commit</source>
+        <target state="translated" state-qualifier="leveraged-mt">Parar e Confirmar</target>
+        <note>The answer that stops the statement running in a query console and commits what its transaction holds.</note>
+      </trans-unit>
+      <trans-unit id="StopAndRollBack">
+        <source>Stop and Roll Back</source>
+        <target state="translated" state-qualifier="leveraged-mt">Parar e Reverter</target>
+        <note>The answer that stops the statement running in a query console and rolls its transaction back.</note>
+      </trans-unit>
+      <trans-unit id="ConsoleFileGone">
+        <source>{file} is no longer on disk: it was renamed or deleted. Its text, connection and transaction stay in this tab.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} já não está no disco: mudou de nome ou foi eliminado. O texto, a ligação e a transação permanecem neste separador.</target>
+        <note>The line over a query console's results once another program renamed or deleted its file while a transaction is open in it; Save beside it writes the file again. {file} is the file's name.</note>
+      </trans-unit>
+      <trans-unit id="ConsolesCameBack">
+        <source>{count, plural, one {{names} is} other {{names} are}} back from Passenger's own copy: gone from the repository's .passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{names} está de volta} other {{names} estão de volta}}: havia sumido de .passenger e veio da cópia do Passenger</target>
+        <note>The status bar once a repository was cleaned (git clean -xdf) and DB Deck's query consoles, whose files it deleted, were put back; {names} lists their files.</note>
+      </trans-unit>
       <trans-unit id="ChangesNotWritten">
         <source>Database Changes Not Written</source>
         <target state="translated" state-qualifier="leveraged-mt">Alterações no Banco de Dados Não Gravadas</target>
@@ -361,6 +441,31 @@ Gravar e Confirmar envia as alterações das tabelas e confirma as transações;
         <target state="translated" state-qualifier="leveraged-mt">ao abrir {folder} aqui</target>
         <note>When changes would be lost, in the question before another folder opens in the window.</note>
       </trans-unit>
+      <trans-unit id="WorkUnderWay">
+        <source>Database Work Under Way</source>
+        <target state="translated" state-qualifier="leveraged-mt">Trabalho de banco de dados em andamento</target>
+        <note>The title of the question before a window, folder or Passenger closes while an import, an export or a migration's update of the database runs.</note>
+      </trans-unit>
+      <trans-unit id="WorkNamed">
+        <source>{what, select, import {the import} export {the export} other {the database update}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what, select, import {a importação} export {a exportação} other {a atualização do banco de dados}}</target>
+        <note>What is under way, listed in the question before it is stopped: a file's import, an export, a migration's update of the database.</note>
+      </trans-unit>
+      <trans-unit id="StatementRunning">
+        <source>the statement running in {console}</source>
+        <target state="translated" state-qualifier="leveraged-mt">a instrução em execução em {console}</target>
+        <note>What is under way, listed in the question before it is stopped: a statement a query console runs.</note>
+      </trans-unit>
+      <trans-unit id="WorkWouldStop">
+        <source>Still under way: {work}. It stops {leaving}. An import or an export then leaves nothing of itself, and an update may leave the database between two migrations.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ainda em andamento: {work}. Para {leaving}. Uma importação ou exportação então não deixa nada de si, e uma atualização pode deixar o banco de dados entre duas migrações.</target>
+        <note>Asked before the folder is left: {work} lists what is under way (WorkNamed), {leaving} is how it is left (AsWindowCloses and its kin).</note>
+      </trans-unit>
+      <trans-unit id="StopAndGoOn">
+        <source>Stop It</source>
+        <target state="translated" state-qualifier="leveraged-mt">Parar</target>
+        <note>The answer that stops the import, export or update under way and leaves the folder.</note>
+      </trans-unit>
       <trans-unit id="ShownAsDiagram">
         <source>a database schema's diagram</source>
         <target state="translated" state-qualifier="leveraged-mt">o diagrama de um esquema de banco de dados</target>
@@ -399,6 +504,36 @@ Gravar e Confirmar envia as alterações das tabelas e confirma as transações;
 
 {statements}</target>
         <note>The question before statements that change data run on a connection marked production; {statements} are the statements themselves.</note>
+      </trans-unit>
+      <trans-unit id="EveryRowTitle">
+        <source>{deletes, select, true {Delete Every Row} other {Change Every Row}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{deletes, select, true {Excluir Todas as Linhas} other {Alterar Todas as Linhas}}</target>
+        <note>The title of the question before a query console's UPDATE or DELETE with no WHERE runs; {deletes} is true where every such statement of the run deletes.</note>
+      </trans-unit>
+      <trans-unit id="EveryRow">
+        <source>{deletes, select, true {This deletes} other {This changes}} {rows, plural, one {the only row} other {all # rows}} of {table}, as it has no WHERE.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{deletes, select, true {Isto exclui} other {Isto altera}} {rows, plural, one {a única linha} many {todas as linhas (#)} other {todas as # linhas}} de {table}, pois não há WHERE.</target>
+        <note>A statement of a query console that reaches every row of a table, its number of rows known; WHERE is SQL's word.</note>
+      </trans-unit>
+      <trans-unit id="EveryRowUncounted">
+        <source>{deletes, select, true {This deletes} other {This changes}} every row of {table}, as it has no WHERE.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{deletes, select, true {Isto exclui} other {Isto altera}} todas as linhas de {table}, pois não há WHERE.</target>
+        <note>As EveryRow, the number of rows not known: in the question, and the tip of the quiet mark under the statement while it is written.</note>
+      </trans-unit>
+      <trans-unit id="EveryRowWithin">
+        <source>{said} It runs in the database {database}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said} É executado no banco de dados {database}.</target>
+        <note>What a statement reaching every row does ({said}: This deletes all 502 rows of Trees, as it has no WHERE.), then the database of its server the query console had chosen; EveryRowAsked's sentence follows.</note>
+      </trans-unit>
+      <trans-unit id="EveryRowAsked">
+        <source>{said} Once run, it can't be taken back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said} Depois de executada, a instrução não pode ser desfeita.</target>
+        <note>The question before such a statement runs; {said} is EveryRow's or EveryRowUncounted's sentence, or a line of them for each statement.</note>
+      </trans-unit>
+      <trans-unit id="NotAgainInConsole">
+        <source>Don't ask again in this console</source>
+        <target state="translated" state-qualifier="leveraged-mt">Não perguntar novamente neste console</target>
+        <note>A question's check box: the answer holds for this query console alone, until it is closed.</note>
       </trans-unit>
       <trans-unit id="Run">
         <source>Run</source>
@@ -470,6 +605,11 @@ Gravar e Confirmar envia as alterações das tabelas e confirma as transações;
         <target state="translated" state-qualifier="leveraged-mt">{said} · transação aberta: {statements, plural, one {# instrução} many {# de instruções} other {# instruções}}, {rows, plural, one {# linha alterada} many {# de linhas alteradas} other {# linhas alteradas}}</target>
         <note>What a console's run came to, then the transaction it holds open in manual commit: how many statements it holds and rows they changed.</note>
       </trans-unit>
+      <trans-unit id="EndedInRun">
+        <source>{said} · {by, select, commit {{statements, plural, one {# statement} other {# statements}} committed by the script} rollback {{statements, plural, one {# statement} other {# statements}} rolled back by the script} schema {{statements, plural, one {# statement} other {# statements}} committed: {database} commits with a change of schema, which can't be taken back} prepare {{statements, plural, one {# statement} other {# statements}} prepared, waiting for COMMIT PREPARED} undone {{database} rolled back {statements, plural, one {# statement} other {# statements}}} other {{database} ended the transaction of {statements, plural, one {# statement} other {# statements}} by itself}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said} · {by, select, commit {confirmado pelo script: {statements, plural, one {# instrução} many {# de instruções} other {# instruções}}} rollback {revertido pelo script: {statements, plural, one {# instrução} many {# de instruções} other {# instruções}}} schema {confirmado: {statements, plural, one {# instrução} many {# de instruções} other {# instruções}}; o {database} confirma a cada alteração de esquema, que não pode ser desfeita} prepare {preparado, aguardando COMMIT PREPARED: {statements, plural, one {# instrução} many {# de instruções} other {# instruções}}} undone {o {database} reverteu: {statements, plural, one {# instrução} many {# de instruções} other {# instruções}}} other {o {database} encerrou a transação por conta própria, com {statements, plural, one {# instrução} many {# de instruções} other {# instruções}}}}</target>
+        <note>What a console's run in manual commit came to ({said}), then how many of its statements are in no transaction any more, {by} what ended it: a COMMIT or ROLLBACK among the run's statements, a change of schema, PostgreSQL's PREPARE TRANSACTION, the database undoing them all as a statement failed (undone: a deadlock), or the database by itself, not known how. COMMIT PREPARED is SQL's own.</note>
+      </trans-unit>
       <trans-unit id="Stopped">
         <source>Stopped.</source>
         <target state="translated" state-qualifier="leveraged-mt">Interrompido.</target>
@@ -539,6 +679,16 @@ Gravar e Confirmar envia as alterações das tabelas e confirma as transações;
         <source>Imported {rows, plural, one {# row} other {# rows}} of {file} into the new table {table}</source>
         <target state="translated" state-qualifier="leveraged-mt">{rows, plural, one {Importada # linha} many {Importadas # de linhas} other {Importadas # linhas}} de {file} na nova tabela {table}</target>
         <note>What Import Data came to, into a table it made.</note>
+      </trans-unit>
+      <trans-unit id="ImportedLeavingOut">
+        <source>{imported}, {rows, plural, one {# row} other {# rows}} left out</source>
+        <target state="translated" state-qualifier="leveraged-mt">{imported}, {rows, plural, one {# linha deixada de fora} many {# de linhas deixadas de fora} other {# linhas deixadas de fora}}</target>
+        <note>What Import Data came to where it left out the rows holding a value that doesn't fit its column; {imported} is Imported's or ImportedNew's sentence.</note>
+      </trans-unit>
+      <trans-unit id="ImportedMixedDates">
+        <source>{said}. Look over the dates in {columns}: the file writes them both day first and month first, so {database} read each as it could</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said}. Reveja as datas em {columns}: o arquivo escreve-as umas com o dia primeiro e outras com o mês primeiro, por isso {database} leu cada uma como pôde</target>
+        <note>What an import came to, added to its words ({said}: Imported 12 rows of sales.csv into sales) where a column's dates are written in both orders in one file (25.04.2025 and 04.25.2025), so they went to the database as they stand. {columns} names the columns, {database} is the database's product.</note>
       </trans-unit>
       <trans-unit id="ImportStopped">
         <source>Import stopped: nothing of {file} was written</source>
@@ -982,6 +1132,11 @@ Gravar e Confirmar envia as alterações das tabelas e confirma as transações;
 -- {outcome} em {while}</target>
         <note>One statement's place in a console's output: the statement, then as a SQL comment what it came to and how long it took.</note>
       </trans-unit>
+      <trans-unit id="OutputRollsBack">
+        <source>{ran}. Until it is committed, {rollback} takes it back</source>
+        <target state="translated" state-qualifier="leveraged-mt">{ran}. Até a confirmação, {rollback} desfaz isso</target>
+        <note>A statement's place in a console's output (OutputRan's words, {ran}) where it changed rows in manual commit and its transaction is still open; {rollback} is the title of the console's button Roll Back.</note>
+      </trans-unit>
       <trans-unit id="OutputFailed">
         <source>{statement}
 -- {outcome}</source>
@@ -999,6 +1154,36 @@ Gravar e Confirmar envia as alterações das tabelas e confirma as transações;
         <target state="translated" state-qualifier="leveraged-mt">Confirmação manual</target>
         <note>A query console's commit choice: statements wait in a transaction until Commit or Roll Back.</note>
       </trans-unit>
+      <trans-unit id="BeginUnheld">
+        <source>A transaction is begun here and not ended. In automatic commit each run is a session of its own, so the transaction would be rolled back as the run ends. In manual commit it stays open until you commit it or roll it back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Uma transação é iniciada aqui e não é encerrada. Na confirmação automática cada execução é uma sessão própria, então a transação seria revertida ao fim da execução. Na confirmação manual ela fica aberta até você confirmá-la ou revertê-la.</target>
+        <note>The question before a query console in automatic commit runs statements with a BEGIN and no COMMIT or ROLLBACK after it.</note>
+      </trans-unit>
+      <trans-unit id="RollbackUnheld">
+        <source>A ROLLBACK here has nothing to take back. In automatic commit each statement is committed as it runs, so what the ones before it change would stay changed. In manual commit it takes them back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aqui um ROLLBACK não tem nada a reverter. Na confirmação automática cada instrução é confirmada ao ser executada, então o que as anteriores alteram continuaria alterado. Na confirmação manual ele as reverte.</target>
+        <note>The question before a query console in automatic commit runs statements with a ROLLBACK (SQL's word) and no BEGIN before it.</note>
+      </trans-unit>
+      <trans-unit id="ToManualCommit">
+        <source>Go to Manual Commit</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ir para Confirmação Manual</target>
+        <note>The answer that puts a query console in manual commit, where nothing is left to run.</note>
+      </trans-unit>
+      <trans-unit id="RunInManualCommit">
+        <source>Run in Manual Commit</source>
+        <target state="translated" state-qualifier="leveraged-mt">Executar em Confirmação Manual</target>
+        <note>The answer that puts a query console in manual commit and runs its statements there.</note>
+      </trans-unit>
+      <trans-unit id="RunAsItIs">
+        <source>Run as It Is</source>
+        <target state="translated" state-qualifier="leveraged-mt">Executar Como Está</target>
+        <note>The answer that runs a query console's statements in automatic commit all the same.</note>
+      </trans-unit>
+      <trans-unit id="NowInManualCommit">
+        <source>In manual commit: the next statement begins a transaction.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Em confirmação manual: a próxima instrução inicia uma transação.</target>
+        <note>On a query console's bar once BEGIN put it in manual commit.</note>
+      </trans-unit>
       <trans-unit id="ConsoleConnectionName">
         <source>Connection</source>
         <target state="translated" state-qualifier="leveraged-mt">Conexão</target>
@@ -1013,6 +1198,36 @@ Gravar e Confirmar envia as alterações das tabelas e confirma as transações;
         <source>Choose a connection</source>
         <target state="translated" state-qualifier="leveraged-mt">Escolha uma conexão</target>
         <note>A query console's connection drop-down while it holds none, its connection removed or no longer found: Run Statement asks which then.</note>
+      </trans-unit>
+      <trans-unit id="ConsoleDatabaseName">
+        <source>Database</source>
+        <target state="translated" state-qualifier="leveraged-mt">Banco de dados</target>
+        <note>A query console's database drop-down, as a screen reader names it.</note>
+      </trans-unit>
+      <trans-unit id="ConsoleDatabaseTip">
+        <source>The database of the connection's server this file's SQL runs in, and whose tables and columns completion offers</source>
+        <target state="translated" state-qualifier="leveraged-mt">O banco de dados do servidor da conexão em que o SQL deste arquivo é executado e cujas tabelas e colunas o preenchimento oferece</target>
+        <note>The tip of a query console's database drop-down.</note>
+      </trans-unit>
+      <trans-unit id="NoConsoleDatabase">
+        <source>Default database</source>
+        <target state="translated" state-qualifier="leveraged-mt">Banco de dados padrão</target>
+        <note>A query console's database drop-down while no database was chosen: the one its connection opens.</note>
+      </trans-unit>
+      <trans-unit id="ConsoleDatabaseDefault">
+        <source>{database} (default)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{database} (padrão)</target>
+        <note>A query console's database drop-down: its first row, the database its connection opens, named, where the connection's string names one; choosing it returns the console to it.</note>
+      </trans-unit>
+      <trans-unit id="ConnectionInDatabase">
+        <source>{connection} ({database})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} ({database})</target>
+        <note>A connection named with the database of its server a query console chose to run in, wherever a run on it is said: Running on Shop (archive)…; Run on Shop (archive)?</note>
+      </trans-unit>
+      <trans-unit id="RanWithin">
+        <source>{said} · in {database}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said} · em {database}</target>
+        <note>What a console's run came to ({said}), then the database of its server the console had chosen for it.</note>
       </trans-unit>
       <trans-unit id="ConsoleCommitName">
         <source>Commit</source>
@@ -2028,6 +2243,66 @@ Gravar e Confirmar envia as alterações das tabelas e confirma as transações;
         <target state="translated" state-qualifier="leveraged-mt">Um campo vazio de um CSV é NULL e "" é texto vazio; o null do JSON é NULL. Uma coluna binária aceita Base64 ou hexadecimal 0x; datas e horas são lidas como ISO 8601 (2024-05-01 13:45:00). As linhas são gravadas em uma única transação: a primeira que o banco de dados recusar interrompe a importação, e nada é gravado.</target>
         <note>The import dialog's note: how a file's text becomes values.</note>
       </trans-unit>
+      <trans-unit id="ImportDropsOffset">
+        <source>{column} keeps each time as it is written and leaves out its offset from UTC, as {type} holds none.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{column} mantém cada hora como está escrita e deixa de fora a diferença em relação ao UTC, pois {type} não a guarda.</target>
+        <note>Added to the import dialog's note where a file's times are written with an offset (10:00 +02:00) and the column's type has no place for one: 10:00 is stored. {type} is the type as the database names it.</note>
+      </trans-unit>
+      <trans-unit id="DateOrderTitle">
+        <source>Day or Month First</source>
+        <target state="translated" state-qualifier="leveraged-mt">Dia ou mês primeiro</target>
+        <note>The title of the question which of a date's figures is its day, asked before an import (DateOrderAsked).</note>
+      </trans-unit>
+      <trans-unit id="DateOrderAsked">
+        <source>The dates in {columns} can be read two ways, and nothing in the file says which. What is {date}?</source>
+        <target state="translated" state-qualifier="leveraged-mt">As datas em {columns} podem ser lidas de duas formas, e nada no arquivo diz qual. O que é {date}?</target>
+        <note>Asked once before an import where every date of a column is written in figures with its day and month both 12 or less. {columns} names the columns, {date} is the first such date as the file writes it (03.04.2025). The answers are DayFirst and MonthFirst.</note>
+      </trans-unit>
+      <trans-unit id="DayFirst">
+        <source>Day First: {day}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Dia primeiro: {day}</target>
+        <note>An answer to DateOrderAsked, a button: the figures before the year are the day, then the month. {day} is the date so read, in the person's own form.</note>
+      </trans-unit>
+      <trans-unit id="MonthFirst">
+        <source>Month First: {day}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mês primeiro: {day}</target>
+        <note>An answer to DateOrderAsked, a button: the figures before the year are the month, then the day. {day} is the date so read, in the person's own form.</note>
+      </trans-unit>
+      <trans-unit id="CheckingRows">
+        <source>Checking the file's rows…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Verificando as linhas do arquivo…</target>
+        <note>The import dialog's words beside Import while every row of the file is checked against the table's columns.</note>
+      </trans-unit>
+      <trans-unit id="UnfitTitle">
+        <source>Values That Don't Fit</source>
+        <target state="translated" state-qualifier="leveraged-mt">Valores que Não Cabem</target>
+        <note>The title of the question asked before values that don't fit their columns are imported or submitted.</note>
+      </trans-unit>
+      <trans-unit id="ImportUnfitAsked">
+        <source>{rows, plural, one {# row of {file} holds} other {# rows of {file} hold}} a value that doesn't fit its column. {keeps, select, true {{rows, plural, one {Written as it is, {database} keeps such a value} other {Written as they are, {database} keeps such values}} as text, which may break what reads the column.} other {{rows, plural, one {Written as it is, such a value is for {database} to judge: where it refuses it, nothing is written.} other {Written as they are, such values are for {database} to judge: where it refuses one, nothing is written.}}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{rows, plural, one {# linha de {file} contém} many {# de linhas de {file} contêm} other {# linhas de {file} contêm}} um valor que não cabe na coluna. {keeps, select, true {{rows, plural, one {Gravado como está, {database} mantém esse valor} many {Gravados como estão, {database} mantém esses valores} other {Gravados como estão, {database} mantém esses valores}} como texto, o que pode atrapalhar quem lê a coluna.} other {{rows, plural, one {Gravado como está, cabe a {database} julgar esse valor: se for recusado, nada é gravado.} many {Gravados como estão, cabe a {database} julgar esses valores: se um for recusado, nada é gravado.} other {Gravados como estão, cabe a {database} julgar esses valores: se um for recusado, nada é gravado.}}}}</target>
+        <note>Asked before an import, the first of those rows listed under it: leave them out, write them as they are, or Cancel. {keeps} whether the database keeps any value in any column, as SQLite does; {database} its product's name.</note>
+      </trans-unit>
+      <trans-unit id="UnfitFirst">
+        <source>The first of them:</source>
+        <target state="translated" state-qualifier="leveraged-mt">As primeiras:</target>
+        <note>Over the first five rows of a question about more.</note>
+      </trans-unit>
+      <trans-unit id="UnfitRowLabel">
+        <source>Row {row, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Linha {row, number}</target>
+        <note>A row's label in the question about rows holding a value that doesn't fit, before why it doesn't.</note>
+      </trans-unit>
+      <trans-unit id="LeaveRowsOut">
+        <source>{rows, plural, one {Leave This Row Out} other {Leave These Rows Out}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{rows, plural, one {Deixar Essa Linha de Fora} many {Deixar Essas Linhas de Fora} other {Deixar Essas Linhas de Fora}}</target>
+        <note>A button: import every other row.</note>
+      </trans-unit>
+      <trans-unit id="WriteAsTheyAre">
+        <source>{rows, plural, one {Write It as It Is} other {Write Them as They Are}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{rows, plural, one {Gravar como Está} many {Gravar como Estão} other {Gravar como Estão}}</target>
+        <note>A button: import the rows whose values don't fit too, those values given as the file has them.</note>
+      </trans-unit>
       <trans-unit id="ImportButton">
         <source>Import</source>
         <target state="translated" state-qualifier="leveraged-mt">Importar</target>
@@ -2453,46 +2728,6 @@ Gravar e Confirmar envia as alterações das tabelas e confirma as transações;
         <target state="translated" state-qualifier="leveraged-mt">{why} O ProxyCommand disse: {said}</target>
         <note>Why an SSH tunnel could not be opened, with what its ProxyCommand (ssh's setting) wrote; {why} and {said} are the programs' own words.</note>
       </trans-unit>
-      <trans-unit id="KindTrueOrFalse">
-        <source>true or false</source>
-        <target state="translated" state-qualifier="leveraged-mt">true ou false</target>
-        <note>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</note>
-      </trans-unit>
-      <trans-unit id="KindEncodedBytes">
-        <source>Base64 or 0x-hex bytes</source>
-        <target state="translated" state-qualifier="leveraged-mt">bytes em Base64 ou hexadecimal 0x</target>
-        <note>What a value its column takes is, after "'x' is no" where a cell is refused as no such value; Base64 and 0x-hex are the encodings' names.</note>
-      </trans-unit>
-      <trans-unit id="KindDateAndTime">
-        <source>date and time</source>
-        <target state="translated" state-qualifier="leveraged-mt">data e hora</target>
-        <note>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</note>
-      </trans-unit>
-      <trans-unit id="KindDate">
-        <source>date</source>
-        <target state="translated" state-qualifier="leveraged-mt">data</target>
-        <note>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</note>
-      </trans-unit>
-      <trans-unit id="KindTime">
-        <source>time</source>
-        <target state="translated" state-qualifier="leveraged-mt">hora</target>
-        <note>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</note>
-      </trans-unit>
-      <trans-unit id="KindGuid">
-        <source>GUID</source>
-        <target state="translated" state-qualifier="leveraged-mt">GUID</target>
-        <note>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</note>
-      </trans-unit>
-      <trans-unit id="KindNumber">
-        <source>number</source>
-        <target state="translated" state-qualifier="leveraged-mt">número</target>
-        <note>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</note>
-      </trans-unit>
-      <trans-unit id="KindWholeNumber">
-        <source>whole number</source>
-        <target state="translated" state-qualifier="leveraged-mt">número inteiro</target>
-        <note>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</note>
-      </trans-unit>
       <trans-unit id="KindBytes">
         <source>bytes</source>
         <target state="translated" state-qualifier="leveraged-mt">bytes</target>
@@ -2657,6 +2892,11 @@ Gravar e Confirmar envia as alterações das tabelas e confirma as transações;
         <source>{table}, {type}</source>
         <target state="translated" state-qualifier="leveraged-mt">{table}, {type}</target>
         <note>A console's completion item's detail, beside its name: a column of a table the statement reads, with its type as the database names it.</note>
+      </trans-unit>
+      <trans-unit id="CompletionColumnOfMore">
+        <source>{table} and {count, plural, one {# more table} other {# more tables}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{table} e {count, plural, one {mais # tabela} many {mais # de tabelas} other {mais # tabelas}}</target>
+        <note>A console's completion item's detail, beside its name: a column that several tables have, offered before the statement names a table: one of them, and how many more have it.</note>
       </trans-unit>
       <trans-unit id="CompletionOption">
         <source>option</source>
@@ -3052,6 +3292,66 @@ Gravar e Confirmar envia as alterações das tabelas e confirma as transações;
         <source>MySQL or MariaDB</source>
         <target state="translated" state-qualifier="leveraged-mt">MySQL ou MariaDB</target>
         <note>A kind of database, as a connection, a refusal or an export names it: either of the two products, whose connections are alike.</note>
+      </trans-unit>
+      <trans-unit id="LoginChangedTitle">
+        <source>Send Your Sign-In After This Change?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Enviar sua entrada após esta alteração?</target>
+        <note>The title of the question asked as a connection still names its server, but how it signs in there changed (its user, its encryption), what changed listed under it.</note>
+      </trans-unit>
+      <trans-unit id="LoginChangedAsked">
+        <source>{connection} now signs in another way.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} agora entra de outra forma.</target>
+        <note>The question as a connection still names its server, but its shared file was changed otherwise, what changed listed under it: {connection} is its name.</note>
+      </trans-unit>
+      <trans-unit id="ChangedFrom">
+        <source>{now} (was {was})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{now} (antes {was})</target>
+        <note>One thing of a connection that changed, in the question whether its login is still sent: {now} is its value now (Off, a user's name), {was} its value before.</note>
+      </trans-unit>
+      <trans-unit id="NoneBefore">
+        <source>none</source>
+        <target state="translated" state-qualifier="leveraged-mt">nenhum</target>
+        <note>The value of a connection's option that has none, beside the one it has now or had before: none (was /certs/shop.pem).</note>
+      </trans-unit>
+      <trans-unit id="EncryptionLabel">
+        <source>Encryption</source>
+        <target state="translated" state-qualifier="leveraged-mt">Criptografia</target>
+        <note>The label of how a connection is encrypted, in the question whether its login is still sent, before one of the SSL choices (Off; Required, not verified).</note>
+      </trans-unit>
+      <trans-unit id="CertificateLabel">
+        <source>Certificate file</source>
+        <target state="translated" state-qualifier="leveraged-mt">Arquivo de certificado</target>
+        <note>The label of the file a server's certificate is verified by, in the question whether a connection's login is still sent.</note>
+      </trans-unit>
+      <trans-unit id="SignInLabel">
+        <source>Sign-in</source>
+        <target state="translated" state-qualifier="leveraged-mt">Entrada</target>
+        <note>The label of a connection's cloud sign-in, in the question whether it is still sent, before its kind and what it names.</note>
+      </trans-unit>
+      <trans-unit id="NoLongerReadOnly">
+        <source>{connection} is no longer read-only</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} não é mais somente leitura</target>
+        <note>A line over DB Deck, a console or a table as the folder's shared file took a connection's Read-only mark off: {connection} is its name. As short as it can be.</note>
+      </trans-unit>
+      <trans-unit id="NoLongerProduction">
+        <source>{connection} is no longer marked production</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} não está mais marcada como produção</target>
+        <note>A line over DB Deck, a console or a table as the folder's shared file took a connection's Production mark off: {connection} is its name. As short as it can be.</note>
+      </trans-unit>
+      <trans-unit id="MarkGoneWhy">
+        <source>The folder's shared connections no longer mark it</source>
+        <target state="translated" state-qualifier="leveraged-mt">As conexões compartilhadas da pasta não a marcam mais</target>
+        <note>Why a connection is no longer marked read-only or production, after the line that says so: its tip, and told by a screen reader. "it" is the connection.</note>
+      </trans-unit>
+      <trans-unit id="MarkAgain">
+        <source>Mark It Again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Marcar de novo</target>
+        <note>The link that marks a connection read-only or production again, as it was, in the line that says it no longer is.</note>
+      </trans-unit>
+      <trans-unit id="MarkAgainTip">
+        <source>Writes the mark to .passenger, so your team gets it with your next commit if you share that folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">Grava a marca em .passenger, então sua equipe a recebe com seu próximo commit se você compartilhar essa pasta</target>
+        <note>The tip of Mark It Again: .passenger is the folder the shared connections are kept in.</note>
       </trans-unit>
     </body>
   </file>

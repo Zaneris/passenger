@@ -29,7 +29,7 @@ public partial class MainWindow
         });
     }
 
-    private Words? WhyNoDoubles(ActionContext context) => Refusals.NeedsFile(context)
+    private Words? WhyNoDoubles(ActionContext context) => Refusals.NeedsFile(context) ?? context.WhyNotOnCode
         ?? (context.File!.Language != Languages.Language.CSharp ? Refusals.DoublesAreCSharp : session.CSharp is null ? session.WhyNoCSharp : null);
 
     /// <summary>The folder's C# test projects, by their files.</summary>

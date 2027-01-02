@@ -24,6 +24,8 @@ public sealed class VariablesList : TreeList
         Classes.Add(StyleClasses.Tree);
         ItemsSource = tree.Rows;
         ReusedRows.Use(this, Row);
+        // A value's members go on without end.
+        Reach = TreeReach.OneLevel;
         TreeKeys.Attach<VariableNode>(this, node => IdeErrors.Observe(Toggle(node)), node =>
         {
             if (!node.IsQueryText || Editing)
@@ -34,6 +36,8 @@ public sealed class VariablesList : TreeList
             return true;
         }, new ListActs
         {
+            Copied = row => (row as VariableNode)?.Value,
+            CopyTitle = DebuggingWords.CopyValue,
             // A double click and Enter open what has members and set what has none; a query's SQL opens its text.
             Open = () =>
             {
@@ -56,9 +60,9 @@ public sealed class VariablesList : TreeList
             },
             Edit = () =>
             {
-                if (!Editing)
+                if (!Editing && !EditSelectedValue() && SelectedItem is VariableNode { NoSetting: { } why })
                 {
-                    EditSelectedValue();
+                    Refused?.Invoke(this, why);
                 }
             },
             Remove = () =>
@@ -69,15 +73,8 @@ public sealed class VariablesList : TreeList
                 }
             },
         });
-        // The menu is made again as the choice moves: each one made says as it closes.
-        PropertyChanged += (_, e) =>
-        {
-            if (e.Property == ContextMenuProperty && e.NewValue is ContextMenu menu)
-            {
-                menu.Closed += (_, _) => MenuClosed?.Invoke(this, EventArgs.Empty);
-            }
-        };
         ListMenus.Attach(this, Menu);
+        ContextMenu!.Closed += (_, _) => MenuClosed?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>A row's menu closed, chosen from or not.</summary>
@@ -85,6 +82,9 @@ public sealed class VariablesList : TreeList
 
     /// <summary>A query's SQL to open whole in a read-only editor tab (a double-click, Enter or its menu's Open in Editor).</summary>
     public event EventHandler<VariableNode>? TextOpened;
+
+    /// <summary>Set Value's key pressed on a value that can't be set: why, as its menu's item says.</summary>
+    public event EventHandler<Words>? Refused;
 
     /// <summary>The menu's item that opens a query's SQL in a tab.</summary>
     public static Words OpenInEditor => DebuggingWords.OpenInEditor;
@@ -137,6 +137,13 @@ public sealed class VariablesList : TreeList
 
     /// <summary>Why the debugger whose values the rows are reads no memory now; View Memory greys saying so.</summary>
     internal Func<Words?> MemoryWhyNot { get; set; } = () => Refusals.MemoryOfDotnet;
+
+    /// <summary>When Did This Change? on a row: the recording goes back to where its value last changed; offered only where it is
+    /// heard.</summary>
+    public event EventHandler<VariableNode>? ChangeRequested;
+
+    /// <summary>Why the program's recording says of no value when it changed; When Did This Change? greys saying so.</summary>
+    internal Func<Words?> ChangeWhyNot { get; set; } = () => null;
 
     /// <summary>Whether a row's expression is pinned already to the line Pin to Line pins it to, the item then Unpin from Line.</summary>
     public Func<VariableNode, bool> Pinned { get; set; } = _ => false;
@@ -216,7 +223,6 @@ public sealed class VariablesList : TreeList
         items.AddRange(
         [
             ListMenus.Edit(DebuggingWords.SetValue, () => EditSelectedValue(), node.NoSetting),
-            ListMenus.Item(DebuggingWords.CopyValue, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, node.Value))),
             ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, node.NameShown))),
             new Separator(),
             ListMenus.Item(DebuggingWords.AddToWatches, () => EvaluateRequested?.Invoke(this, (node.Expression!, true)), node.Role == VariableRole.Watch ? Refusals.WatchedAlready : node.NoExpression),
@@ -230,6 +236,11 @@ public sealed class VariablesList : TreeList
         {
             items.Add(ListMenus.Item(ViewMemory, () => MemoryRequested?.Invoke(this, (node.MemoryReference!, node.Expression)),
                 MemoryWhyNot() ?? (node.Captured ? Refusals.PastMemory : node.MemoryReference is null ? Refusals.NoMemoryReferred : null)));
+        }
+        if (ChangeRequested is not null)
+        {
+            items.Add(ListMenus.Keyed(ActionTitles.WhenChanged, AppActions.KeysIn(AppActions.WhenChanged), () => ChangeRequested?.Invoke(this, node),
+                ChangeWhyNot() ?? (node.Recorded is null ? DebuggingWords.NoExpressionReaches : null)));
         }
         if (MarkRequested is not null)
         {
@@ -248,7 +259,7 @@ public sealed class VariablesList : TreeList
         if (DataWatch is { } offer)
         {
             // Greyed until the debugger answers what can be done with the row.
-            MenuItem watch = ListMenus.Item(DataWatchOffer.Set, () => DataBreakpointRequested?.Invoke(this, node), Refusals.AskingDebugger);
+            MenuItem watch = ListMenus.Item(DebuggingWords.SetDataBreakpoint, () => DataBreakpointRequested?.Invoke(this, node), Refusals.AskingDebugger);
             items.Add(new Separator());
             items.Add(watch);
             IdeErrors.Observe(Offer(watch, offer(node)));
@@ -277,7 +288,7 @@ public sealed class VariablesList : TreeList
     {
         using IDisposable held = BackgroundWork.Scope();
         DataWatchOffer offered = await asked;
-        item.Header = offered.Title;
+        ShownWords.Set(item, MenuItem.HeaderProperty, offered.Title);
         ListMenus.Grey(item, offered.WhyNot);
     }
 
@@ -407,7 +418,7 @@ public sealed class VariablesList : TreeList
             // Its space after it a margin, as a line cut short drops the space it ends in.
             type.Text = node.TypeLabel.TrimEnd();
             type.Margin = node.TypeLabel.Length > 0 ? new Thickness(0, 0, Gaps.Tight, 0) : default;
-            ShownWords.Set(type, ToolTip.TipProperty, node.TypeLabel.Length > 0 && node.Type is { } full ? Words.Code(full) : null);
+            ShownWords.Set(type, ToolTip.TipProperty, node.TypeLabel.Length > 0 && node.Type is { } full ? Words.Code(node.InVisualBasic ? VisualBasicNames.Type(full) : full) : null);
             value.Text = node.Shown;
             value.Resource(TextBlock.ForegroundProperty, ref valueColour, node.Role == VariableRole.Error ? TokenKeys.Error : node.Changed ? TokenKeys.Debug_Changed : null);
             // A reader hears a value a step changed said so; any other row by its name, as the row's first words.

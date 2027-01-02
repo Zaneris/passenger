@@ -20,6 +20,7 @@ public sealed class ArchiveRulesTests
         ("src/Passenger.Core/ZipEntries.cs", "the held way for a zip's entries"),
         ("src/Passenger.Core/PortablePdbs.cs", "inflates an embedded text into the length its blob says, at most MostEmbedded, and opens a module's "
             + "embedded PDB only once what it says it unpacks to is checked against MostEmbeddedPdb, framework-free for the extension and the WPF inspector"),
+        ("src/Passenger.Workspace/UnityNewProjects.cs", "reads a Unity editor's template archive unpacked through Streams.Unpacking, held to MostUnpacked, its package.json to MostManifest"),
         ("src/Passenger.Workspace/GodotBinaryResource.cs", "decodes a resource's blocks into a buffer of the length its header says, at most MostStream"),
         ("src/Passenger.App/Endpoints/EndpointClient.cs", "reads at most MostRead of what HttpClient unpacks"),
         ("src/Passenger.App/Containers/ContainerFilesPane.cs", "reads the tar docker cp writes, packed by nothing, its entry held to Largest"),
@@ -27,7 +28,15 @@ public sealed class ArchiveRulesTests
         ("src/Passenger.App/Workspace/ProjectBuilds.cs", "unpacks its own kept builds, which it alone writes"),
         ("src/Passenger.Profiler/HeapWire.cs", "unpacks what Passenger's own dump tool packed"),
         ("src/Passenger.App/Updates/ReleaseAssets.cs", "unpacks Passenger's release files once checked by the SHA-256 their build or the release's SHA256SUMS gives"),
+        ("src/Passenger.Core/ReleasePatch.cs", "unpacks each stream of a release's patch held to the size the release's list gives its file, in a window of 128 MB"),
+        ("src/Passenger.Core/ReleasePatch.Making.cs", "packs a release's patch, unpacking nothing"),
+        ("src/Passenger.Core/PatchedRelease.cs", "writes Velopack's package, which it reads back through ZipEntries"),
+        ("src/Passenger.Win32/Carried.cs", "unpacks what its own assembly carries"),
         ("src/Passenger.App/Updates/LinuxUpdater.cs", "unpacks Passenger's release once checked by the release's SHA256SUMS"),
+        ("src/Passenger.Workspace/Conversion/FrameworkAssemblies.cs", "unpacks nothing: System.IO.Compression.ZipFile is one of the assemblies it names"),
+        ("src/Passenger.WindowsForms/Streams.cs", "hands on what a person's own app asks of .NET, with the path put right; Passenger reads nothing through it"),
+        ("src/Passenger.WebView2/OwnAddress.cs", "hands on to a web view, as it is read, what a person's own app answers a page of its own with, or the web in its place; nothing of it is gathered"),
+        ("src/Passenger.WindowsForms.SqlServer/Values/Collation.cs", "its own table of letters, a resource of the assembly"),
     ];
 
     [Fact]

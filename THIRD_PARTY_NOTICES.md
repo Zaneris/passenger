@@ -3,22 +3,24 @@
 What Passenger uses that others made, and under what terms. Each package is named by its NuGet id, with the licence
 and the copyright its package states (its nuspec's licence expression or licence file and its copyright line, else its
 authors). `tools/check-notices.py`, which CI runs after its restore (`just notices` here), fails naming any package
-the solution restores, Roslyn's language server carries, the container tools carry, or the tool manifest
+the solution restores, Roslyn's language server or FsAutoComplete carries, the container tools carry, or the tool manifest
 (`dotnet-tools.json`) pins, that is not named here.
 
 ## In the app
 
 What `just publish` carries for macOS, Windows and Linux: the app, the debugger beside it under `debugger/`, the
 project host under `host/` (MSBuild's evaluation in a process of its own, run on the .NET it carries with the installed
-SDK's MSBuild, of which it carries nothing), the .NET MAUI previewer under `mauipreview/` (its own process, on that .NET), Coverlet under `coverage/` (what measures a test run's coverage, listed below), Roslyn's language server under `roslyn/` and Passenger's own extension to
-it under `roslyn-extension/` (compiled against the server's assemblies and carrying none), the JavaScript, TypeScript,
+SDK's MSBuild, of which it carries nothing), the .NET MAUI previewer under `mauipreview/` (its own process, on that .NET), on macOS and Linux Windows Forms under `winforms/`, Coverlet under `coverage/` (what measures a test run's coverage, listed below), Roslyn's language server under `roslyn/` and Passenger's own extension to
+it under `roslyn-extension/` (compiled against the server's assemblies and carrying none), FsAutoComplete, F#'s language
+server, under `fsautocomplete/` (listed below), the JavaScript, TypeScript,
 HTML, CSS, JSON, Dockerfile and YAML language servers' npm packages under `web/`, in one archive Passenger unpacks into its cache (listed below), on Windows what Velopack's installer
 adds to it (`just package-win`), and in the Linux archive Passenger's own launcher, install script, desktop entry and
 file types beside it (`just package-linux`). The Linux build carries the Linux natives of SkiaSharp, HarfBuzzSharp and
-dbgshim for its processor (x64 or Arm64), each named below; the Windows build carries the debugger's 32-bit host under
-`debugger/x86/` too, with its x86 .NET runtime and dbgshim for 32-bit Windows, which a release leaves out of its installer
-and portable zip as `Passenger-debugger-win-x86.zip` of its own, downloaded into the state's cache the first time a 32-bit
-program is debugged. Packages restored with these whose files
+dbgshim for its processor (x64 or Arm64), each named below; the Windows build carries the debugger's hosts for other
+processors too, the 32-bit one under `debugger/x86/` and on Arm64 the x64 one under `debugger/x64/`, each with its
+processor's .NET runtime and dbgshim, which a release leaves out of its installer and portable zip as
+`Passenger-debugger-win-x86.zip` and `Passenger-debugger-win-x64.zip` of their own, downloaded into the state's cache the
+first time a program of that processor is debugged. Packages restored with these whose files
 no build carries (SkiaSharp's and HarfBuzzSharp's natives for the browser, dbgshim's for 32-bit Arm) are left out;
 dbgshim's musl Linux natives are the container tools' (below), which the app never carries.
 
@@ -58,7 +60,7 @@ dbgshim's musl Linux natives are the container tools' (below), which the app nev
 | `CassandraCSharpDriver` | DB Deck's Cassandra provider | Apache-2.0 (the package's LICENSE.md) | Copyright © by DataStax |
 | `K4os.Compression.LZ4` | the Cassandra provider's compression | MIT | Milosz Krajewski |
 | `JustyBase.NetezzaDriver` | DB Deck's IBM Netezza provider | Apache-2.0; what it adapts from SmartWire, MIT | Copyright (c) 2025-2026 Krzysztof Duśko; (c) 2020 IBM; (c) 2007-2009 Mathieu Fenniak (its LICENSE); SmartWire's, Copyright (c) 2026 Smart Associates Limited (its THIRD-PARTY-NOTICES) |
-| `Mono.Unix`, `System.Management`, `System.CodeDom`, `System.IO.Hashing` | the Snowflake and Google Cloud providers' file modes, machine details and hashes | MIT | © Microsoft Corporation. All rights reserved. |
+| `Mono.Unix`, `System.Management`, `System.CodeDom`, `System.IO.Hashing` | the Snowflake and Google Cloud providers' file modes, machine details and hashes, and how C# and Visual Basic write the code a custom tool makes | MIT | © Microsoft Corporation. All rights reserved. |
 | `Microsoft.Data.SqlClient`, `Microsoft.Data.SqlClient.Extensions.Abstractions`, `Microsoft.Data.SqlClient.Internal.Logging`, `Microsoft.Data.SqlClient.SNI.runtime` | DB Deck's SQL Server provider and its native transport | MIT | © Microsoft Corporation. All rights reserved. |
 | `Microsoft.Bcl.Cryptography`, `Microsoft.SqlServer.Server`, `System.Threading.RateLimiting`, `System.Security.Cryptography.Pkcs` | SQL Server's cryptography and protocol dependencies | MIT | © Microsoft Corporation. All rights reserved. |
 | `System.IdentityModel.Tokens.Jwt`, `Microsoft.IdentityModel.JsonWebTokens`, `Microsoft.IdentityModel.Logging`, `Microsoft.IdentityModel.Tokens` | the Snowflake provider's key pair sign-in, a token it signs | MIT | © Microsoft Corporation. All rights reserved. |
@@ -66,10 +68,11 @@ dbgshim's musl Linux natives are the container tools' (below), which the app nev
 | `Grpc.Net.Client`, `Grpc.Net.Common`, `Grpc.Core.Api` | Native Aspire interactions and resource commands | Apache-2.0 | Copyright 2019 The gRPC Authors |
 | `Microsoft.Extensions.Logging.Abstractions` | gRPC client's logging contracts | MIT | © Microsoft Corporation. All rights reserved. |
 | The .NET runtime (`Microsoft.NETCore.App`) | the app and the debugger are self-contained; Roslyn's server and the project host run on that .NET | MIT | © Microsoft Corporation. All rights reserved. |
-| The x86 .NET runtime and apphost (`Microsoft.NETCore.App.Runtime.win-x86`, `Microsoft.NETCore.App.Host.win-x86`) | on Windows, the debugger's 32-bit host (`debugger/x86/`, a release's `Passenger-debugger-win-x86.zip`), which runs the debugger for a 32-bit program, as a runtime's debugging library loads only into a process of its program's processor | MIT | © Microsoft Corporation. All rights reserved. |
+| The x86 and x64 .NET runtimes and apphosts (`Microsoft.NETCore.App.Runtime.win-x86`, `Microsoft.NETCore.App.Host.win-x86`, `Microsoft.NETCore.App.Runtime.win-x64`, `Microsoft.NETCore.App.Host.win-x64`) | on Windows, the debugger's 32-bit host (`debugger/x86/`, a release's `Passenger-debugger-win-x86.zip`) and on Arm64 its x64 one (`debugger/x64/`, `Passenger-debugger-win-x64.zip`), which run the debugger for a program of their processor, as a runtime's debugging library loads only into a process of its program's processor | MIT | © Microsoft Corporation. All rights reserved. |
+| Windows Forms (`Microsoft.WindowsDesktop.App.Runtime.win-arm64`, of which its managed assemblies of Windows Forms and System.Drawing alone) and two assemblies of .NET's that its Windows build has otherwise (`Microsoft.NETCore.App.Runtime.win-arm64`: `System.Drawing.Primitives`, `Microsoft.Win32.Registry`) | on macOS and Linux, under `winforms/`: what Passenger's forms host runs a Windows Forms program on there, each assembly written again as IL alone and in the places `tools/Passenger.WinFormsPatch` says, its calls of .NET's that take a file's path or a thread's apartment gone through `src/Passenger.WindowsForms`, as an app's own do, and its calls of Windows answered by `src/Passenger.Win32` | MIT | © Microsoft Corporation. All rights reserved. |
 | `Avalonia`, `Avalonia.Desktop`, `Avalonia.Native`, `Avalonia.Win32`, `Avalonia.X11`, `Avalonia.FreeDesktop`, `Avalonia.FreeDesktop.AtSpi`, `Avalonia.Remote.Protocol`, `Avalonia.Themes.Fluent`, `Avalonia.Skia`, `Avalonia.HarfBuzz`, `Avalonia.Headless` | the UI, and the headless platform the screenshots draw on, `Avalonia.Headless` carried beside the inspector too (`inspector/`, and older Avalonia 12s' builds under `inspector/avalonia/`) for an Avalonia app a Passenger nobody sees runs | MIT | Copyright 2013-2026 © The AvaloniaUI Project |
 | `Avalonia.Markup.Xaml.Loader` | XAML Hot Reload's compiler, carried beside the inspector into an Avalonia app Passenger runs or debugs (`inspector/`, and older Avalonia 12s' builds under `inspector/avalonia/`) | MIT | Copyright 2013-2026 © The AvaloniaUI Project |
-| `Avalonia.Controls.WebView` | an HTML file's preview beside its text, in the system's own web view (WebView2, WKWebView, WebKitGTK) | MIT | Copyright 2019-2026 © AvaloniaUI OÜ |
+| `Avalonia.Controls.WebView` | an HTML file's preview beside its text, and the web pages a Windows Forms app shows on macOS and Linux, in the system's own web view (WebView2, WKWebView, WebKitGTK) | MIT | Copyright 2019-2026 © AvaloniaUI OÜ |
 | `Avalonia.Angle.Windows.Natives` | ANGLE's OpenGL ES (`av_libglesv2.dll`), Windows only | BSD-3-Clause (the package's LICENSE) | Copyright 2018 The ANGLE Project Authors |
 | `MicroCom.Runtime` | Avalonia's COM interop | MIT | Copyright 2021 © Nikita Tsukanov |
 | `Tmds.DBus.Protocol` | Avalonia's D-Bus client, for Linux desktops | MIT | Tom Deseyn |
@@ -80,6 +83,7 @@ dbgshim's musl Linux natives are the container tools' (below), which the app nev
 | `Svg.Skia`, `Svg.Model`, `Svg.Animation`, `Svg.SceneGraph`, `ShimSkiaSharp` | an SVG file's picture beside its text, drawn with Skia | MIT | Copyright © Wiesław Šoltés 2026 |
 | `Svg.Custom` | Svg.Skia's model of an SVG document, a build of SVG.NET's (https://github.com/svg-net/SVG) | MS-PL | Copyright © Wiesław Šoltés 2026 |
 | `ExCSS` | Svg.Custom's reading of an SVG's CSS | MIT | no copyright line; its author: Tyler Brinks |
+| `Meziantou.Framework.Mermaid`, `Meziantou.Framework.Diagrams`, `Meziantou.Framework.Charts`, `Meziantou.Framework.VectorGraphics`, `Meziantou.Framework.Yaml`, `Meziantou.Framework.Fonts`, `Meziantou.Framework.Geo`, `Meziantou.Framework.Hashing`, `Meziantou.Framework.Unicode` | a Markdown preview's Mermaid diagrams, read, laid out and written as SVG | MIT; what they carry, as each package's THIRD-PARTY-NOTICES.md says: Mermaid's colours and shapes, dagre's layout, venn.js, SharpYaml and YamlDotNet, MIT; fmin, V8's port of fdlibm and Adobe's glyph list, BSD-3-Clause; d3-format's number format, d3-shape's curves and the ticks of d3-array, d3-time and d3-time-format, ISC; the Unicode Character Database, Unicode-3.0; Adobe's Core 14 font metrics, under their own notice | Copyright (c) Gérald Barré; the others as those notices say |
 | `NVorbis` | a Godot game's Ogg Vorbis sounds decoded to WAV for the system's player | MIT | Copyright © Andrew Ward 2021 (its LICENSE file: Copyright (c) 2020 Andrew Ward) |
 | `NLayer` | a Godot game's MP3 sounds decoded to WAV for the system's player | MIT | © Mark Heath 2026 |
 | `Microsoft.CodeAnalysis.CSharp`, `Microsoft.CodeAnalysis.Common` | Roslyn: colour before the server answers, and the debugger's expressions | MIT | © Microsoft Corporation. All rights reserved. |
@@ -87,8 +91,12 @@ dbgshim's musl Linux natives are the container tools' (below), which the app nev
 | `GregsEx` | Tint's managed Oniguruma-compatible regular expressions | MIT | Copyright (c) 2026 Sébastien Ros |
 | `Gherkin` | a .feature file read in every language Gherkin's keywords are written in | MIT | Copyright © Cucumber Ltd, Gaspar Nagy |
 | `Cucumber.Messages` | the Gherkin reader's message types | MIT | Copyright © Cucumber Ltd, TechTalk |
+| `System.Data.SqlClient` | the older of SQL Server's two clients, by its one assembly, for T4 templates that read a database (`texttemplates/`); downloaded without the package's own dependencies, of which Windows' native part isn't open source. Passenger's change to Windows' build: it connects by its own managed code, and a server of this PC by its pipe (`tools/Passenger.RoslynPatch`). The tests ask the server that stands for LocalDB by it, and its helpers' signatures name it | MIT | © Microsoft Corporation. All rights reserved. |
+| `Mono.TextTemplating` | T4 text templates (.tt) read and written as code, in a process of their own; also the EF Core Design package's, in the tests' local feed | MIT (the package's LICENSE) | Copyright (c) 2009-2011 Novell, Inc.; (c) 2011-2016 Xamarin Inc.; (c) Microsoft Corp.; (c) The contributors |
 | `Cucumber.CucumberExpressions` | a step definition's Cucumber Expression matched to a step's text | MIT | Copyright © Cucumber Ltd, Gaspar Nagy |
 | `roslyn-language-server.osx-arm64`, `roslyn-language-server.osx-x64`, `roslyn-language-server.win-x64`, `roslyn-language-server.win-arm64`, `roslyn-language-server.linux-x64`, `roslyn-language-server.linux-arm64` | Roslyn's language server, one per system, copied under `roslyn/` with the package's own `ThirdPartyNotices.rtf`, less four assemblies under Visual Studio's terms; what it carries is listed below | MIT | © Microsoft Corporation. All rights reserved. |
+| `fsautocomplete` | F#'s language server, the Ionide project's, copied under `fsautocomplete/` from its package's folder for the .NET it is built for, less its symbols; what it carries is listed below | Apache-2.0 | no copyright line; its authors: FsAutoComplete contributors |
+| `Microsoft.CodeAnalysis.VisualBasic`, `Microsoft.CodeAnalysis.VisualBasic.Workspaces`, `Microsoft.CodeAnalysis.VisualBasic.Features` | Roslyn's Visual Basic, which the server's package leaves out, copied under `roslyn/` beside the server, which finds its parts there: what checks, completes, navigates, renames, formats and colours .vb files. nuget.org has no build of it at the server's version, so its newest release there, checked against the server's assemblies at each build (`tools/Passenger.RoslynPatch`) | MIT | © Microsoft Corporation. All rights reserved. |
 | `coverlet.collector`, `coverlet.console` | Coverlet, which measures which lines and branches a run of tests ran, under `coverage/`: its VSTest data collector, which a VSTest run with coverage is given, and its console, which a Microsoft.Testing.Platform application runs under for one; neither is ever added to a project; what they carry is listed below | MIT | (c) 2018 Toni Solarin-Sodara |
 | `StreamJsonRpc` | JSON-RPC with the language server, the debug adapter and Microsoft.Testing.Platform's test hosts | MIT | © Microsoft Corporation. All rights reserved. |
 | `Microsoft.VisualStudio.Threading.Only` | StreamJsonRpc's, whose NonConcurrentSynchronizationContext keeps the language server's and the test hosts' messages in order, and whose JoinableTaskFactory runs async work to its end where a caller must stay synchronous | MIT | © Microsoft Corporation. All rights reserved. |
@@ -111,8 +119,7 @@ dbgshim's musl Linux natives are the container tools' (below), which the app nev
 | `Microsoft.Diagnostics.Tracing.TraceEvent` | reading the profiler's EventPipe traces, with its COM interop assemblies `Dia2Lib.dll` and `TraceReloggerLib.dll`; its Windows natives (`msdia140.dll`, `KernelTraceControl.dll`), which reading EventPipe never loads, are left out of every publish (`Passenger.App.csproj`) | MIT | © Microsoft Corporation. All rights reserved. |
 | `Porta.Pty` | the terminal's pseudo-terminal, with its native forkpty shim (`libporta_pty`) | MIT | Tom Laird-McConnell All Rights Reserved |
 | `Microsoft.Windows.Console.ConPTY` | Porta.Pty's console host (`conpty.dll`, `OpenConsole.exe`), Windows only | MIT | © Microsoft Corporation |
-| `Patina.Annotations` | the ownership attributes Porta.Pty's code is marked with | MIT | Tom Laird-McConnell All Rights Reserved |
-| `Microsoft.Diagnostics.DbgShim`, `Microsoft.Diagnostics.DbgShim.osx-arm64`, `Microsoft.Diagnostics.DbgShim.osx-x64`, `Microsoft.Diagnostics.DbgShim.win-x64`, `Microsoft.Diagnostics.DbgShim.win-arm64`, `Microsoft.Diagnostics.DbgShim.win-x86`, `Microsoft.Diagnostics.DbgShim.linux-x64`, `Microsoft.Diagnostics.DbgShim.linux-arm64` | the debugger's way into a runtime (dbgshim), one native per system, and on Windows 32-bit Windows' in the debugger's 32-bit host | MIT | © Microsoft Corporation. All rights reserved. |
+| `Microsoft.Diagnostics.DbgShim`, `Microsoft.Diagnostics.DbgShim.osx-arm64`, `Microsoft.Diagnostics.DbgShim.osx-x64`, `Microsoft.Diagnostics.DbgShim.win-x64`, `Microsoft.Diagnostics.DbgShim.win-arm64`, `Microsoft.Diagnostics.DbgShim.win-x86`, `Microsoft.Diagnostics.DbgShim.linux-x64`, `Microsoft.Diagnostics.DbgShim.linux-arm64` | the debugger's way into a runtime (dbgshim), one native per system, and on Windows the hosts' own in the debugger's hosts for other processors | MIT | © Microsoft Corporation. All rights reserved. |
 | `Microsoft.DiaSymReader` | the expression compiler's | MIT | © Microsoft Corporation. All rights reserved. |
 | `ICSharpCode.Decompiler` | ILSpy's decompiler: the debugger's frames without source, and a library's type opened from XAML | MIT | Copyright 2011-2026 AlphaSierraPapa |
 | `MP.Microsoft.CodeAnalysis.CSharp.ExpressionEvaluator.ExpressionCompiler`, `MP.Microsoft.CodeAnalysis.ExpressionEvaluator.ExpressionCompiler` | Roslyn's expression compiler, packed from Roslyn's source by MattParkerDev (https://github.com/MattParkerDev/roslyn, branch custom-ee-5.9.0) | MIT | no copyright line; its authors: .NET Foundation and contributors |
@@ -197,6 +204,43 @@ carrying dotnet/roslyn#86130 makes Visual Studio Telemetry's default session and
 other method of the server's assemblies makes or starts a session, but the two the tool names: ServiceHub's, which the
 server never runs, and Razor's reporter, whose session nothing starts.
 
+### Inside `fsautocomplete/`
+
+FsAutoComplete carries these packages' assemblies beside its own, at the versions its `.deps.json` names, one copy for
+every system (but Windows' own `System.Management`, carried in Windows' packages alone), run by the dotnet the folder's
+projects take. What each package says of itself on nuget.org, or, where its package states no licence, its repository's
+licence:
+
+| Package | Licence | Copyright |
+|---|---|---|
+| `FSharp.Compiler.Service`, `FSharp.Core`, `Microsoft.Bcl.AsyncInterfaces`, `Microsoft.CodeAnalysis.Common`, `Microsoft.CodeAnalysis.CSharp`, `Microsoft.CodeAnalysis.CSharp.Workspaces`, `Microsoft.CodeAnalysis.VisualBasic`, `Microsoft.CodeAnalysis.VisualBasic.Workspaces`, `Microsoft.CodeAnalysis.Workspaces.Common`, `Microsoft.Extensions.Caching.Abstractions`, `Microsoft.Extensions.Caching.Memory`, `Microsoft.Extensions.Configuration`, `Microsoft.Extensions.Configuration.Abstractions`, `Microsoft.Extensions.Configuration.Binder`, `Microsoft.Extensions.DependencyInjection`, `Microsoft.Extensions.DependencyInjection.Abstractions`, `Microsoft.Extensions.Diagnostics.Abstractions`, `Microsoft.Extensions.Logging`, `Microsoft.Extensions.Logging.Abstractions`, `Microsoft.Extensions.Logging.Configuration`, `Microsoft.Extensions.Options`, `Microsoft.Extensions.Options.ConfigurationExtensions`, `Microsoft.Extensions.Primitives`, `Microsoft.TestPlatform.ObjectModel`, `Microsoft.TestPlatform.TranslationLayer`, `Microsoft.VisualStudio.SolutionPersistence`, `Microsoft.VisualStudio.Threading.Only`, `Microsoft.VisualStudio.Validation`, `StreamJsonRpc`, `System.CommandLine`, `System.Composition.AttributedModel`, `System.Composition.Convention`, `System.Composition.Hosting`, `System.Composition.Runtime`, `System.Composition.TypedParts`, `System.Management` | MIT | © Microsoft Corporation. All rights reserved. |
+| `CliWrap` | MIT | Copyright (C) Oleksii Holub |
+| `CommunityToolkit.HighPerformance` | MIT | (c) .NET Foundation and Contributors. All rights reserved. |
+| `Destructurama.FSharp` | Apache-2.0 | Copyright © Serilog Contributors 2019-2024 |
+| `Fantomas.Client` | Apache-2.0 | Copyright © 2026, Florian Verdonck, Jindřich Ivánek, David Schaefer |
+| `FSharp.Analyzers.SDK` | MIT | Copyright 2019 Lambda Factory |
+| `FSharp.Control.Reactive` | MIT (its package's LICENSE.txt) | Copyright (c) 2022 FSharp.Control.Reactive Project, Portions Copyright (c) 2022 Ryan Riley, Steffen Forkmann |
+| `FSharp.Data.Adaptive` | MIT (its repository's LICENSE, which its package links) | Copyright (c) 2019 Aardvark Platform |
+| `FSharp.UMX` | MIT (its repository's, fsprojects/FSharp.UMX) | Copyright (c) 2018-9 Eirik Tsarpalis |
+| `FsToolkit.ErrorHandling`, `FsToolkit.ErrorHandling.TaskResult` | MIT | Copyright © 2018-23, demystifyfp, TheAngryByrd |
+| `Google.Protobuf` | BSD-3-Clause | Copyright 2015, Google Inc. |
+| `Grpc.Core.Api`, `Grpc.Net.Client`, `Grpc.Net.Common` | Apache-2.0 | Copyright 2019 The gRPC Authors |
+| `Humanizer.Core` | MIT | Copyright (c) .NET Foundation and Contributors |
+| `IcedTasks` | MIT (its package's LICENSE.md) | no copyright line; its author: TheAngryByrd |
+| `ICSharpCode.Decompiler` | MIT | Copyright 2011-2026 AlphaSierraPapa |
+| `Ionide.LanguageServerProtocol` | MIT | no copyright line; its authors: chethusk, Krzysztof-Cieslak |
+| `Ionide.ProjInfo`, `Ionide.ProjInfo.FCS`, `Ionide.ProjInfo.ProjectSystem` | MIT | no copyright line; its authors: Krzysztof Cieslak, Enrico Sada, Chet Husk, Jimmy Byrd |
+| `LinkDotNet.StringBuilder` | MIT (its repository's, linkdotnet/StringBuilder) | Copyright (c) 2022 Steven Giesel |
+| `McMaster.NETCore.Plugins` | Apache-2.0 | Copyright © Nate McMaster |
+| `MessagePack`, `MessagePack.Annotations` | MIT | © Yoshifumi Kawai and contributors. All rights reserved. |
+| `Nerdbank.MessagePack`, `Nerdbank.Streams` | MIT | © Andrew Arnott. All rights reserved. |
+| `Newtonsoft.Json` | MIT | Copyright © James Newton-King 2008 |
+| `OpenTelemetry`, `OpenTelemetry.Api`, `OpenTelemetry.Api.ProviderBuilderExtensions`, `OpenTelemetry.Exporter.OpenTelemetryProtocol`, `OpenTelemetry.Instrumentation.Runtime` | Apache-2.0 | Copyright The OpenTelemetry Authors |
+| `PolyType` | MIT | 2024, Eirik Tsarpalis |
+| `SemanticVersioning` | MIT (its package's LICENSE) | Copyright Adam Reeve |
+| `Serilog`, `Serilog.Extensions.Logging`, `Serilog.Sinks.Async`, `Serilog.Sinks.Console`, `Serilog.Sinks.File` | Apache-2.0 | Copyright © Serilog Contributors |
+| `System.Reactive` | MIT | Copyright (c) .NET Foundation and Contributors. |
+
 ### Inside `web/`
 
 The language servers of JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML, npm packages of plain JavaScript
@@ -262,6 +306,28 @@ here.
 | `ICSharpCode.Decompiler` | ILSpy's decompiler: the debugger's frames without source | MIT | Copyright 2011-2026 AlphaSierraPapa |
 | `ZLinq` | the debugger's queries | MIT | © Cysharp, Inc. |
 
+## In a Windows Forms app off Windows
+
+The `Passenger.WindowsForms` package (`src/Passenger.FormsPackage`) puts beside an app on macOS and Linux what Passenger itself has above for
+Windows Forms (its own assemblies, Avalonia, SkiaSharp and HarfBuzzSharp), and carries its own `THIRD-PARTY-NOTICES.txt`, written as it is
+packed. What follows it puts beside one that has SQL Server's client, to stand for SQL Server LocalDB there
+(`src/Passenger.WindowsForms.SqlServer`); an app without one has none of it.
+
+| Package | In the app | Licence | Copyright |
+|---|---|---|---|
+| `Microsoft.SqlServer.TransactSql.ScriptDom` | Microsoft's own reader of SQL Server's language, which the app's statements go through | MIT | © Microsoft Corporation. All rights reserved. |
+| `SQLite` | the store its databases are kept in: SQLite's native library for the app's system | public domain (the package's LICENSE.txt: "SQLite is Public Domain", https://sqlite.org/copyright.html) | Copyright 2014-2026 SourceGear, LLC (the package's builds) |
+
+## In the package Passenger.AotLinker
+
+What a publish with native AOT for Windows links with (`src/Passenger.AotLinker`). It is in no copy of Passenger; the package carries each
+licence whole in its `licenses/` folder.
+
+| Part | In the package | Licence | Copyright |
+|---|---|---|---|
+| LLVM's lld 23.1.8 | the linker, `lld-link.exe`, built from LLVM's own release without its optimizer (`src/Passenger.AotLinker/linker`) | Apache-2.0 WITH LLVM-exception; in it Henry Spencer's regular expressions, xxHash (BSD-2-Clause), BLAKE3 (CC0-1.0 or Apache-2.0) and Unicode's conversions, each under its own terms there | the LLVM Project's contributors; Copyright 1992, 1993, 1994 Henry Spencer; Copyright (C) 2012-2023, Yann Collet; the BLAKE3 team; Copyright © 1991-2015 Unicode, Inc. |
+| AotAnywhere's `aotanywhere-msvc-glue.c` | `new` and `delete`, the stack checks and the load configuration of the start-up code, ported to Rust (`src/Passenger.AotLinker/src/lib.rs`) | MIT | Copyright (c) Michal Strehovsky (original PublishAotCross); Copyright (c) 2025-2026 Stuart Lang (AotAnywhere) |
+
 ## Building and testing only
 
 Packages the build or the tests use that no app carries.
@@ -273,12 +339,14 @@ Packages the build or the tests use that no app carries.
 | `Krafs.Publicizer` | the debugger's build | MIT | © Krafs 2024 |
 | `Microsoft.Build`, `Microsoft.Build.Framework`, `Microsoft.NET.StringTools`, `System.Configuration.ConfigurationManager`, `System.Diagnostics.EventLog`, `System.Reflection.MetadataLoadContext`, `System.Security.Cryptography.ProtectedData` | the project host's build: MSBuild's API and what it depends on, compiled against and never carried, since the host runs the installed SDK's own MSBuild (`src/Passenger.Host`) | MIT | © Microsoft Corporation. All rights reserved. |
 | `Microsoft.CodeAnalysis.BannedApiAnalyzers` | the build: the calls Passenger's own code may not make, and the entry points a test may not call | MIT | © Microsoft Corporation. All rights reserved. |
-| `Microsoft.NETCore.Platforms`, `System.Buffers`, `System.Collections.Immutable`, `System.Memory`, `System.Numerics.Vectors`, `System.Reflection.Metadata`, `System.Runtime.CompilerServices.Unsafe`, `System.Text.Encoding.CodePages`, `System.Threading.Tasks.Extensions` | the build: what Passenger's own analyzers (src/Passenger.Analyzers), compiled for netstandard2.0 against Roslyn, depend on | MIT | © Microsoft Corporation. All rights reserved. |
+| `Microsoft.NETCore.Platforms`, `System.Buffers`, `System.Collections.Immutable`, `System.Memory`, `System.Numerics.Vectors`, `System.Reflection.Metadata`, `System.Runtime.CompilerServices.Unsafe`, `System.Text.Encoding.CodePages`, `System.Threading.Channels`, `System.Threading.Tasks.Extensions` | the build: what Passenger's own analyzers (src/Passenger.Analyzers) and those of its Windows Forms package (src/Passenger.WindowsForms.Analyzers, .Fixes), compiled for netstandard2.0 against Roslyn, depend on | MIT | © Microsoft Corporation. All rights reserved. |
 | `NETStandard.Library` | the build: netstandard2.0's library, which Passenger's own analyzers are compiled against | MIT | Copyright (c) .NET Foundation and Contributors |
 | `xunit.v3`, `xunit.v3.assert`, `xunit.v3.common`, `xunit.v3.core.mtp-v1`, `xunit.v3.extensibility.core`, `xunit.v3.mtp-v1`, `xunit.v3.runner.common`, `xunit.v3.runner.inproc.console`, `xunit.analyzers`, `xunit.runner.visualstudio` | the tests | Apache-2.0 | Copyright (C) .NET Foundation |
 | `Avalonia.Headless.XUnit` | the tests on Avalonia's headless platform | MIT | Copyright 2013-2026 © The AvaloniaUI Project |
 | `Reqnroll` | Reqnroll's own argument converter, run in-process by the unit tests as the reference a step's argument conversion is held to; Passenger never carries it | BSD-3-Clause | Copyright © Reqnroll |
 | `Cucumber.HtmlFormatter` | Reqnroll's dependency in the unit tests; Passenger never carries it | MIT | Copyright © Cucumber Ltd |
+| `fantomas` | the F# formatter, a dotnet tool, which the F# tests' folder names in its tool manifest for F#'s language server to lay its code out with: downloaded for the tests' package cache (tests/FSharpGraphs); Passenger never carries it | Apache-2.0 | Copyright © 2026, Florian Verdonck, Jindřich Ivánek, David Schaefer |
+| `EntityFramework` | Entity Framework 6, on which the test of a model's templates builds a project, downloaded for the tests' package cache (tests/EfGraphs); Passenger never carries it | MIT | © Microsoft Corporation. All rights reserved. |
 | `Avalonia.Fonts.Inter` | Inter 3.019, which `Avalonia.Headless` names and the tests' Avalonia apps take; the app leaves its files out and carries its own Inter (below) | MIT | Copyright 2013-2026 © The AvaloniaUI Project |
 | `Avalonia.Templates` | Avalonia's dotnet new templates, downloaded for the tests' local feed, from which they install them as New Solution does (`AvaloniaApp.Feed`); Passenger never carries them, and installs them only when asked. The package names no licence; its repository's (AvaloniaUI/Avalonia.Templates) is MIT | MIT | Copyright (c) 2023 .NET Foundation and Contributors All Rights Reserved |
 | `Avalonia.Themes.Fluent2` | the Fluent 2 theme Avalonia's templates give an app they make, restored for the tests' package cache (tests/AvaloniaGraphs); Passenger never carries it | MIT | Copyright 2013-2026 © The AvaloniaUI Project |
@@ -306,21 +374,26 @@ Packages the build or the tests use that no app carries.
 | `Polly.Core` | starters' resilience dependency, restored for the tests' local feed | BSD-3-Clause | Copyright (c) 2015-2026, App vNext |
 | `Microsoft.EntityFrameworkCore`, `Microsoft.EntityFrameworkCore.Abstractions`, `Microsoft.EntityFrameworkCore.Analyzers`, `Microsoft.EntityFrameworkCore.Relational`, `Microsoft.EntityFrameworkCore.Sqlite`, `Microsoft.EntityFrameworkCore.Sqlite.Core`, `Microsoft.EntityFrameworkCore.Design`, `Microsoft.Extensions.Caching.Memory`, `Microsoft.Extensions.DependencyModel`, `Microsoft.CodeAnalysis.CSharp.Workspaces`, `Microsoft.CodeAnalysis.Workspaces.Common`, `Microsoft.CodeAnalysis.Workspaces.MSBuild`, `System.Composition` | EF Core with SQLite and the Design package dotnet ef loads, and what they depend on: the graph of the projects the Migrations window's tests write, restored for the tests' local feed (tests/EfGraphs), `Microsoft.Extensions.DependencyModel` also NUnit's adapter's dependency, downloaded for the tests' package cache (tests/UnitTestGraphs); the two Workspaces packages and System.Composition also the unit tests' Roslyn workspaces; Passenger never carries them | MIT | © Microsoft Corporation. All rights reserved. |
 | `dotnet-ef` | EF Core's command-line tool at the tests' EF Core version, the one before and EF Core 11's, downloaded for the tests' local feed, from which the Migrations window's tests install it as a local tool; Passenger never carries it, and installs it only when asked | MIT | © Microsoft Corporation. All rights reserved. |
-| `Mono.TextTemplating` | the EF Core Design package's template engine, restored for the tests' local feed | MIT | no copyright line; its author: Mikayla Hutchinson |
 | `SQLitePCLRaw.config.e_sqlite3` | SQLite's configuration for EF Core 11's SQLite provider, restored for the tests' local feed (tests/EfGraphs) | Apache-2.0 | Copyright 2014-2026 SourceGear, LLC |
 | `Microsoft.Maui.Controls`, `Microsoft.Maui.Controls.Build.Tasks`, `Microsoft.Maui.Resizetizer` | .NET MAUI's controls and their XAML source generator, which the MAUI XAML tests' app builds against without MAUI's workload: restored for the tests' package cache (tests/MauiGraphs); Passenger carries only the controls' own assemblies, in its MAUI previewer (above) | MIT | © Microsoft Corporation. All rights reserved. |
 | `gdUnit4.api`, `gdUnit4.test.adapter` | GdUnit4's API and its VSTest adapter, which the Godot tests write into a game: downloaded for the tests' package cache (tests/GodotGraphs); Passenger never carries them | MIT | © 2026 Mike Schulze |
 | `Chickensoft.GoDotTest` | GoDotTest, the test runner inside a Godot C# game, which the Godot tests write into a game: downloaded for the tests' package cache (tests/GodotGraphs); Passenger never carries it | MIT | © 2023 Chickensoft |
 | `Chickensoft.Log`, `Chickensoft.Collections` | GoDotTest's dependencies, downloaded for the tests' package cache (tests/GodotGraphs) | MIT | © 2025 Chickensoft |
 | `JetBrains.Annotations` | GoDotTest's dependency, downloaded for the tests' package cache (tests/GodotGraphs) | MIT | Copyright (c) 2016-2025 JetBrains s.r.o. |
-| `Mono.Cecil` | the build: Roslyn's server's own assembly written again without Visual Studio Telemetry's session (`tools/Passenger.RoslynPatch`); and GdUnit4's and Fixie's adapter's dependency, downloaded for the tests' package cache (tests/GodotGraphs, tests/UnitTestGraphs) | MIT | no copyright line; its author: Jb Evain |
+| `Mono.Cecil` | the build: Roslyn's server's own assembly written again without Visual Studio Telemetry's session, and `System.Data.SqlClient`'s Windows build without its native part (`tools/Passenger.RoslynPatch`); and GdUnit4's and Fixie's adapter's dependency, downloaded for the tests' package cache (tests/GodotGraphs, tests/UnitTestGraphs) | MIT | no copyright line; its author: Jb Evain |
 | `Microsoft.TestPlatform.AdapterUtilities` | GdUnit4's adapter's dependency, and MSTest's and NUnit's adapters', downloaded for the tests' package cache (tests/GodotGraphs, tests/UnitTestGraphs) | MIT | © Microsoft Corporation. All rights reserved. |
+| `Microsoft.Web.WebView2` | Microsoft's WebView2 control for Windows Forms, which the tests' own app shows pages by (tests/WebView2App): downloaded to build it; Passenger never carries it | BSD-3-Clause (the package's LICENSE.txt) | Copyright (C) Microsoft Corporation. All rights reserved. |
 | `xunit`, `xunit.assert`, `xunit.core`, `xunit.extensibility.core`, `xunit.extensibility.execution` | xunit v2, which the unit testing tests write into the test projects they make: downloaded for the tests' package cache (tests/UnitTestGraphs); Passenger never carries it | Apache-2.0 | Copyright (C) .NET Foundation |
 | `xunit.abstractions` | xunit v2's dependency, downloaded for the tests' package cache (tests/UnitTestGraphs) | Apache-2.0 (the license.txt its nuspec's licenseUrl names) | no copyright line; its authors: James Newkirk, Brad Wilson |
 | `xunit.v3.core.mtp-v2`, `xunit.v3.mtp-v2` | xunit v3 on the Testing Platform's second line, which the unit testing tests write into the test projects they make: downloaded for the tests' package cache (tests/UnitTestGraphs); Passenger never carries it | Apache-2.0 | Copyright (C) .NET Foundation |
+| `Microsoft.NETFramework.ReferenceAssemblies`, `Microsoft.NETFramework.ReferenceAssemblies.net48`, `Microsoft.NETFramework.ReferenceAssemblies.net462`, `Microsoft.NETFramework.ReferenceAssemblies.net47` | what the debugger tests' .NET Framework programs (tests/Debuggees), Passenger's own small one (src/Passenger.NetFramework) and its inspectors for .NET Framework (src/Passenger.Inspector.NetFramework.Wpf, .WinForms) compile against; Passenger never carries them | MIT | © Microsoft Corporation. All rights reserved. |
 | `MSTest.TestFramework`, `MSTest.TestAdapter`, `MSTest.Analyzers`, `Microsoft.Testing.Extensions.VSTestBridge`, `System.Security.AccessControl` | MSTest, which the unit testing tests write into the test projects they make, and what it, NUnit's adapter and xunit v3 on the Testing Platform's second line depend on: downloaded for the tests' package cache (tests/UnitTestGraphs); Passenger never carries them | MIT | © Microsoft Corporation. All rights reserved. |
 | `NUnit` | NUnit, which the unit testing tests write into the test projects they make: downloaded for the tests' package cache (tests/UnitTestGraphs); Passenger never carries it | MIT | Copyright (c) 2009-2019 Charlie Poole, 2014-2025 Rob Prouse, 2026 Terje Sandstrom and Contributors. MIT License. |
 | `NUnit3TestAdapter` | NUnit's adapter and its own runner on the Testing Platform, which the unit testing tests write into the test projects they make: downloaded for the tests' package cache (tests/UnitTestGraphs); Passenger never carries it | MIT | Copyright (c) 2011-2021 Charlie Poole, 2014-2026 Terje Sandstrom |
+| `xunit` 1.9.2, `xunit.extensions` 1.9.2 | xunit 1, which the tests of older .NET Framework projects write into the projects they make: downloaded for the tests' package cache (tests/UnitTestGraphs); Passenger never carries them | Apache-2.0 (license.txt on the v1 branch of github.com/xunit/xunit; the packages hold no licence text) | Copyright 2013 Outercurve Foundation; their authors: James Newkirk, Brad Wilson |
+| `NUnit` 2.6.4 | NUnit 2, which the tests of older .NET Framework projects write into the projects they make: downloaded for the tests' package cache (tests/UnitTestGraphs); Passenger never carries it | the package's license.txt, the zlib licence's terms with an acknowledgment asked for in a product's documentation | Portions Copyright © 2002-2014 Charlie Poole or Copyright © 2002-2004 James W. Newkirk, Michael C. Two, Alexei A. Vorontsov or Copyright © 2000-2002 Philip A. Craig |
+| `NUnitTestAdapter` 2.3.0 | NUnit 2's adapter, which the tests of older .NET Framework projects write into the projects they make: downloaded for the tests' package cache (tests/UnitTestGraphs); Passenger never carries it | MIT (the package's LICENSE.txt) | Copyright (c) 2011-2020 Charlie Poole, Copyright (c) 2014-2020 Terje Sandstrom |
+| `NUnit` 3.14.0 | NUnit 3, which the tests of older .NET Framework projects write into the projects they make: downloaded for the tests' package cache (tests/UnitTestGraphs); Passenger never carries it | MIT (the package's LICENSE.txt) | Copyright (c) 2023 Charlie Poole, Rob Prouse; with portions of earlier NUnit, as its NOTICES.txt says: Copyright (c) 2002-2014 Charlie Poole or Copyright (c) 2002-2004 James W. Newkirk, Michael C. Two, Alexei A. Vorontsov or Copyright (c) 2000-2002 Philip A. Craig |
 | `Fixie`, `Fixie.TestAdapter` | Fixie, which finds a test project's tests by convention, and its VSTest adapter, which the unit testing tests write into a test project they make: downloaded for the tests' package cache (tests/UnitTestGraphs); Passenger never carries them | MIT | Copyright (c) 2013 Patrick Lioi |
 | `Serilog` | Serilog at the version the Solution view's evaluation tests pin in the project they make, downloaded for the tests' package cache; Passenger never carries it | Apache-2.0 | Copyright © 2013-24 Serilog Contributors |
 | `SQLite` | SQLite's native builds under EF Core 11's SQLite provider, restored for the tests' local feed (tests/EfGraphs) | public domain (the package's LICENSE.txt: "SQLite is Public Domain", https://sqlite.org/copyright.html) | Copyright 2014-2026 SourceGear, LLC (the package's builds) |
@@ -436,8 +509,8 @@ named here.
 | `esrap` | Svelte's code writer | MIT | Copyright (c) 2023-2025 esrap's contributors |
 | `zimmerframe` | Svelte's tree walker | MIT | Copyright (c) 2023 zimmerframe's contributors |
 | `devalue` | Svelte's and Astro's values | MIT | Copyright (c) 2018-19 devalue's contributors |
-| `magic-string` (1.4.5, and 0.30.21 under svelte), `is-reference`, `locate-character` | Svelte's and Astro's code edits | MIT | Copyright 2018 Rich Harris (is-reference and locate-character: no licence file; their author: Rich Harris) |
-| `aria-query` (5.3.2, and 5.3.1 under svelte), `axobject-query` | the accessibility checks of Svelte's and Astro's compilers | Apache-2.0 | no copyright line; their author: Jesse Beach |
+| `magic-string` (1.5.4, and 0.30.21 under svelte), `is-reference`, `locate-character` | Svelte's and Astro's code edits | MIT | Copyright 2018 Rich Harris (is-reference and locate-character: no licence file; their author: Rich Harris) |
+| `aria-query`, `axobject-query` | Astro's accessibility checks | Apache-2.0 | no copyright line; their author: Jesse Beach |
 | `clsx`, `dequal`, `dset`, `flattie`, `mri`, `mrmime` | Svelte's and Astro's | MIT | Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (lukeed.com) |
 | `esm-env` | Svelte's | MIT | Copyright 2022 Benjamin McCann |
 | `dedent-js` | svelte2tsx's | MIT | Copyright (c) 2015 Martin Kolárik |
@@ -1085,6 +1158,47 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE
 ```
 
+## Windows Forms' designer code as CodeDOM and the classic designer write it
+
+`src/Passenger.Workspace/WinForms/FormCode.cs` writes a string's and a number's literal as CodeDOM's C# generator does,
+ported from `QuoteSnippetString`, `QuoteSnippetStringCStyle` and `GeneratePrimitiveExpression` of
+`src/libraries/System.CodeDom/src/Microsoft/CSharp/CSharpCodeGenerator.cs` in https://github.com/dotnet/runtime (commit
+ae989d4dc9599943d80ff5ba833ec07eead71a11), and flags ored as its `GenerateBinaryOperatorExpression` breaks them.
+`src/Passenger.Workspace/WinForms/FormModel.cs` and `FormEdits.cs` place InitializeComponent's parts in the order
+`CodeMethodMap.cs`, `ComponentCodeDomSerializer.cs`, `CodeDomSerializerBase.cs` and `ControlCodeDomSerializer.cs` of
+https://github.com/dotnet/winforms (commit 8b8398f0dfb4e6c7ffabc4008c8e30317a781aa0) write them, and `FormEdits.cs`
+places a pasted control as `UpdatePastePositions` and `UpdatePasteTabIndex` of that repository's `CommandSet.cs` do.
+`src/Passenger.Xaml/Localization/ResourceFiles.cs` begins a .resx it makes with the schema and headers that repository's
+`ResXResourceWriter` writes. `src/Passenger.Workspace/WinForms/FormScale.cs` ports, from that repository's release/10.0
+(commit 5e14dc56b1ce1130a823f46bd633fde4140121f3), `GetScaledBounds`, `ScaleControl` and `ScaleSize` of
+`src/System.Windows.Forms/System/Windows/Forms/Control.cs`, all under the MIT License below.
+
+```
+The MIT License (MIT)
+
+Copyright (c) .NET Foundation and Contributors
+
+All rights reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## Avalonia's Fluent check box and radio button
 
 The check box's and the radio button's templates in `src/Passenger.App/Theme/Shell.axaml` are those of Avalonia's Fluent
@@ -1136,6 +1250,36 @@ Authors, under the SIL Open Font License 1.1, whose full text is beside the font
 | `Inter-Medium.ttf` | `97ad806f526e41546d46365bb3a393145f75b7b1568913db74549ad8b8dba872` |
 | `Inter-SemiBold.ttf` | `78a843fade9d4612a5567302fb595b56976eb5fcebf4fea5a5912d638bafcde3` |
 | `Inter-Bold.ttf` | `288316099b1e0a47a4716d159098005eef7c0066921f34e3200393dbdb01947f` |
+
+## Selawik
+
+`src/Passenger.Win32/Text/` holds Selawik 1.01 (Regular and Bold), an open face of Segoe UI's widths, in which Windows
+Forms draws a form's text on a system that has no Segoe UI of its own, and Passenger the text typed on its design, from
+`Selawik_Release.zip`
+(https://github.com/microsoft/Selawik/releases/tag/1.01), Copyright 2015 Microsoft Corporation, with Reserved Font Name
+Selawik, under the SIL Open Font License 1.1, whose full text is beside the fonts (`OFL.txt`, the repository's
+`LICENSE.txt`). The fonts are unmodified; their SHA-256:
+
+| File | SHA-256 |
+|---|---|
+| `selawk.ttf` | `e9d98518d8ac2817782a9a382430463a2e0793ea68350b695bb727d9a830ee1c` |
+| `selawkb.ttf` | `f0db5e174a90e0956ad7d2844bdca1d5e6da92ec65b2c04e57ba9b180668c904` |
+
+## Noto Emoji and Noto Sans Symbols 2
+
+`src/Passenger.Win32/Text/` holds two fonts of Google Fonts (https://github.com/google/fonts at
+`d50d12f162efc7bde4ce60f64b03949c56c9f317`, `ofl/notoemoji` and `ofl/notosanssymbols2`), by which Windows Forms draws the
+emoji and signs that no font of a system has as outlines: Noto Emoji 3.002, Copyright 2013 Google LLC, and Noto Sans
+Symbols 2 2.008, Copyright 2022 The Noto Project Authors (https://github.com/notofonts/symbols), both under the SIL Open
+Font License 1.1, whose full text is beside the fonts (`OFL-Noto.txt`). Neither reserves a font name. Noto Sans Symbols 2
+is unmodified; Noto Emoji is changed: it is its default weight alone, the tables that vary it taken out by
+`tools/one-weight.py` from `NotoEmoji[wght].ttf`
+(SHA-256 `de6c18832938afc99caf132b39d6a30a19bac7f2e812e28db2535b4608d27551`). Their SHA-256:
+
+| File | SHA-256 |
+|---|---|
+| `NotoEmoji.ttf` | `65d8794d403b609345baaf7a656608990a836b27af5650f6cc921088b0b026d6` |
+| `NotoSansSymbols2.ttf` | `7d5fb73b7ca67a6798101741f5d280a3d016a56a197afcd4199dbb57b4b82a21` |
 
 ## Fluent UI System Icons
 
@@ -1514,6 +1658,9 @@ Microsoft Corporation), unchanged, from the project its header names:
   Docker's NOTICE.
 - `ini.tmLanguage.json` (VS Code 1.148.0, `extensions/ini`): converted from textmate/ini.tmbundle
   (https://github.com/textmate/ini.tmbundle), under the TextMate bundle licence below; it colours .editorconfig files.
+- `asp-vb-net.tmLanguage.json` (VS Code 1.148.0, `extensions/vb`): converted from textmate/asp.vb.net.tmbundle
+  (https://github.com/textmate/asp.vb.net.tmbundle) at commit 72d44550, under the TextMate bundle licence below; it
+  colours .vb files before the language server answers.
 - `sql.tmLanguage.json` (VS Code 1.144.0, `extensions/sql`): converted from microsoft/vscode-mssql's
   `extensions/mssql/syntaxes/SQL.plist` (https://github.com/microsoft/vscode-mssql) at commit 684648ee, MIT,
   Copyright (c) Microsoft Corporation; it colours .sql files and the database tools' consoles.
@@ -1554,15 +1701,34 @@ And one that colours GraphQL's .graphql, .gql and .graphqls files and an .http f
 graphql/graphiql (https://github.com/graphql/graphiql, MIT, Copyright (c) 2021 GraphQL Contributors, as that package's
 `LICENSE` says) at commit 53c2c605, its vscode-graphql-syntax 2.0.0, unchanged.
 
+And one that colours F#'s .fs, .fsi and .fsx files: `fsharp.tmLanguage.json`, the Ionide project's F# grammar, the file
+`grammars/fsharp.json` of ionide/ionide-fsgrammar (https://github.com/ionide/ionide-fsgrammar, MIT, Copyright (c) 2015
+Krzysztof Cieslak) at commit 0cb968a4, changed only so that a number takes its F# type suffix (`3.5m`, `2uy`, `10L`) in its
+colour; it colours a doc comment's Markdown by the Markdown grammar here.
+
+And two that colour Unity's shaders, from tgjones/shaders-tmLanguage (https://github.com/tgjones/shaders-tmLanguage, MIT,
+Copyright (c) 2017 Tim Jones) at commit 87c0dca3, its `grammars/` folder, unchanged: `shaderlab.tmLanguage.json`
+(`grammars/shaderlab.json`, ShaderLab's .shader files, which embeds the other) and `hlsl.tmLanguage.json`
+(`grammars/hlsl.json`, HLSL's .hlsl, .cginc and .compute files and a shader's programs), the grammar VS Code's own HLSL
+colouring is converted from.
+
+And one that colours Mermaid's .mmd and .mermaid files and Markdown's Mermaid code blocks: `mermaid.tmLanguage.json`,
+the file `packages/tm-grammars/grammars/mermaid.json` of shikijs/textmate-grammars-themes
+(https://github.com/shikijs/textmate-grammars-themes) at commit 2efe13e5, built from
+bpruitt-goddard/vscode-mermaid-syntax-highlight (https://github.com/bpruitt-goddard/vscode-mermaid-syntax-highlight,
+MIT, Copyright (c) 2018 Brian Pruitt-Goddard), its 1.8.1, unchanged.
+
 `gitattributes.tmLanguage.json`, which colours .gitattributes files, is Passenger's own, under Passenger's licence, as is
 `datetime-format.tmLanguage.json`, which colours a C# string's date and time format.
 
 Reading them, Passenger leaves out what VS Code's reader passes over (a capture that is not a rule) and lets a rule
 that begins with no end never end, as VS Code does, takes YAML's typed scalars (booleans, numbers, null) out of a block
 or flow mapping's keys, so a key such as a workflow's `on` is read as a key, ends a shell heredoc only at a line that is
-its delimiter alone, as bash does, a C# raw string only at as many quotes as it opened with, as C# does, and reads a
+its delimiter alone, as bash does, a C# raw string only at as many quotes as it opened with, as C# does, reads a
 Python f-string's format spec as text up to its field's closing brace, a comment in a triple-quoted f-string's field as a
-comment, and a statement's opening string past a backslash ending its line, as Python does. Where Markdown embeds JSON with comments or JSON Lines, or HTML inside its text, it reads them by the JSON and HTML grammars
+comment, and a statement's opening string past a backslash ending its line, as Python does, and reads Mermaid's
+`%%{...}%%` directives, front matter and leading `%%` comments and the kinds of diagram its grammar has no rules for, and
+embeds Mermaid in Markdown's `mermaid` and `mmd` fenced code blocks. Where Markdown embeds JSON with comments or JSON Lines, or HTML inside its text, it reads them by the JSON and HTML grammars
 here.
 
 ```
@@ -1583,6 +1749,7 @@ Copyright (c) 2016 - present Huachao Mao
 Copyright (c) 2016-2022 The Godot Engine community
 Copyright (c) 2015-present MagicStack Inc.  http://magic.io
 Copyright (c) 2018 Alexander Krechik
+Copyright (c) 2018 Brian Pruitt-Goddard
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -1774,6 +1941,29 @@ b761b4cd5718a7118f2c95eb55f181d0a5f004f1), running in the Game window: © Godot 
 score and words in its Montserrat, under the SIL Open Font License 1.1. `tools/site-shots/samples.py` fetches the game to
 take them; Passenger carries none of it.
 
+## Two Web Forms pages and their designer files
+
+The tests write a page's designer file again and compare it with Visual Studio's own. Two pages and the files Visual Studio wrote
+for them are in `tests/Passenger.Tests/Designers`; Passenger carries neither:
+
+- `Login.aspx` and `Login.aspx.designer.cs` from https://github.com/dotnet/systemweb-adapters
+  (`samples/AuthRemoteFormsAuth/AuthRemoteFormsAuthFramework` at commit f9f44e1a790bf9fa12d8af4f4f45a99c9f4093b5): Copyright (c) .NET Foundation.
+  All rights reserved, MIT licence.
+- `404.aspx` and `404.aspx.designer.vb` from https://github.com/gaepdit/geco (`GECO` at commit
+  07e078c8d17d4032cbad0eeaefc108e4377bb28d), released into the public domain under the Unlicense.
+
+## Two typed data sets of Microsoft's samples
+
+The tests have a Windows Forms app keep its data through two data sets as Visual Studio's designer wrote them, both under the MIT licence, Copyright (c) Microsoft
+Corporation. They are in `tests/Passenger.Tests/Designers`, as they were; Passenger carries neither:
+
+- `NorthwindDataSet.Designer.cs` from https://github.com/dotnet/docs-desktop
+  (`dotnet-desktop-guide/samples/snippets/csharp/VS_Snippets_Wpf/WPFWithWFAndDatabinding/CSharp/WPFWithWFAndDatabinding` at commit
+  542aa2c79729faee79374896d9caaf7bd1201f4e), SHA-256 87106e3392fab50dc65e9919efa259c431f4a935d21e13cd9c5dd030c17cb654.
+- `adventureworkslt2008dataset.designer.cs` from https://github.com/dotnet/dotnet-api-docs
+  (`snippets/csharp/System.Windows.Controls/DataGrid/FrozenColumnCount` at commit 6522aef11d5b4ff014e08c2c3ec4f99ab54cb75b), SHA-256
+  cad22738fdf0fb8475ead9e48b6a2128a2baf77e9b8f17f20bbe9de110c05bbc.
+
 ## JustyBase's Netezza catalog SQL
 
 The catalog queries DB Deck reads IBM Netezza through — its columns from `_v_relation_column`, its distribution keys
@@ -1784,3 +1974,55 @@ https://github.com/justybase/JustyBase.NetezzaSql, under the Apache License 2.0 
 Passenger's own changes: the queries take the connection's database, schema and table as parameters rather than
 written into their text, and read each table's keys, distribution and organization as the explorer and Show DDL
 show them.
+
+## Settings, resources and DataSets and the code Visual Studio made of them
+
+The tests make the code of a project's settings, resources and typed DataSets again and compare it with the one Visual Studio's own tool wrote. The files are in
+`tests/Passenger.UnitTests/Workspace/CustomTools`, each with its line breaks as Git keeps them; Passenger carries none:
+
+- `ReportingServices` from https://github.com/microsoft/Reporting-Services (`CustomSecuritySample/Properties` at commit
+  acc2ee0d1884765e4b5213149430fb063d166719): Copyright (c) 2016 Microsoft, MIT licence.
+- `ReportSync` from https://github.com/phires/reportsync (`Properties` at commit 3782d675678218ea355f18e0ae93d9bd5018347e): Copyright
+  (c) 2014 dapaxx, MIT licence.
+- `BLToolkit` from https://github.com/igor-tkachev/bltoolkit (`Tools/Templates.VB/My Project` at commit
+  089fbf3298ac57e46ae919f8ed17a1091db2412e): Copyright (c) 2020 Igor Tkachev, MIT licence.
+- `ImOnlyResting` from https://github.com/SwensenSoftware/im-only-resting (`Ior/Properties` at commit
+  0c3709024810d886a2f1919a692886f286e7a082): Copyright 2012 Stephen Swensen, Apache License 2.0.
+- `EasyLinkFileViewer` from https://github.com/ElektroStudios/Easy-Link-File-Viewer (`Source/GUI/My Project` at commit
+  6be0fcb9d5704caa7f1d3aaa688ce31a22e660da): Copyright 2024 ElektroStudios, Apache License 2.0.
+- `BulkCrapUninstaller` from https://github.com/BCUninstaller/Bulk-Crap-Uninstaller (`source/BulkCrapUninstaller/Properties` at commit
+  30da609384c98ba6e35c6530129541ea4ff3970a): Copyright 2017 Marcin Szeniak, Apache License 2.0. Passenger's change: 14 of its 78
+  settings are kept, one of each kind, in both files.
+- `Staff`, a typed DataSet's schema and its code in C#, from https://github.com/Mu-selim/Empolyee-Management-System-Next
+  (`Next/next_dbDataSet` at commit ea739a96cc05aabea296527fb0b2d420418c105f): Copyright (c) 2022 Muhammad Ahmad Selim, MIT licence.
+- `Orders`, one and its code in Visual Basic, from https://github.com/JoaopedroSassi/Pj-SCEP (`db_scepDataSet` at commit
+  d8ffdf27b6338a608eca8febdcaf055a3a4c9ad0): Copyright (c) 2021 João Pedro Sassi Granado, MIT licence.
+- `ReportSyncResources` and `EasyLinkFileViewerResources`, the resources of the two projects named above, from the same folders and
+  commits.
+- `MicroWin` from https://github.com/CodingWonders/MicroWin (`MicroWin/Properties` at commit
+  eb12f45e320b0ea150b85056f0ea4b728e6c8f3b): Copyright (c) 2025 CodingWonders, MIT licence.
+- `Cupscale` and `shipped-files-version` from https://github.com/n00mkrad/cupscale (`Code/Properties` and `Code/Resources` at commit
+  35d418c55c80c5426ebd2695c0396c7ad3cc7605): Copyright (c) 2020 N00MKRAD, MIT licence. Passenger's change: its
+  pictures' bytes are left out.
+- `AppDesigner` from https://github.com/dotnet/project-system (`src/Microsoft.VisualStudio.AppDesigner/Resources` at commit
+  1379b2dce76234664ad1b970e0bd72dc95c75e68): Copyright (c) .NET Foundation and Contributors, MIT licence.
+
+## Entity Framework 6's templates
+
+A model of Entity Framework 6 (`.edmx`) has its classes made by T4 templates that a project holds, and those include a file
+Visual Studio has. Passenger carries that file, for C# and Visual Basic, from Entity Framework's own tools, at
+https://github.com/dotnet/ef6tools, commit bc631b9c83943956ebe3f469d657528f447261b1, unchanged
+(src/Passenger.TextTemplates/EntityFramework, carried under `texttemplates/includes/`). MIT licence,
+Copyright (c) .NET Foundation and Contributors:
+
+- `EF6.Utility.CS.ttinclude` from `src/EFTools/EntityDesign/TextTemplates/Includes`, SHA-256
+  ffbc7f27b820527b1c09fbe959eaa1c64adf3afa7d29b4a1fbab4f0a228ad431.
+- `EF6.Utility.VB.ttinclude` from the same folder, SHA-256
+  e2a0522e920b77f7f003f58c109bbfc52c54ffed5399b955246b2303ed658e07.
+- The seven texts of `src/EFTools/EntityDesign/TemplateResources.resx`, which those files and the templates ask for by name
+  (`EntityFramework/EntityFiles.cs`).
+
+The tests run the four templates such a project holds, from the same commit, unchanged
+(tests/Passenger.Tests/EntityFramework): `CSharpDbContext.Types.tt`, `CSharpDbContext.Context.tt`, `VBDbContext.Types.tt` and
+`VBDbContext.Context.tt` from `src/EFTools/EntityDesign/VisualStudio/InTheBoxItemTemplates/DBContext/EF6`. Passenger never
+carries these.

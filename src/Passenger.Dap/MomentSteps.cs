@@ -14,15 +14,18 @@ public enum MomentStep
 
 /// <summary>Where a step through a recording stands: the moment at <see cref="At"/> among a thread's moments (their count for
 /// the live stop) and which of its frames is the method shown, 0 its own, 1 the one its call was made from, on through its
-/// callers'; at the live stop, which of the recorded calls running still the frame shown is, the stopped one 0.</summary>
-public readonly record struct MomentPlace(int At, int Frame);
+/// callers'; at the live stop, which of the recorded calls running still the frame shown is, the stopped one 0; and, for a call's
+/// moment and its own frame, the line of the call's it stands at (<see cref="LinesResponse"/>), null for its start.</summary>
+public readonly record struct MomentPlace(int At, int Frame, int? Line = null);
 
 /// <summary>The steps through a thread's recorded moments, oldest first, one at a time on the shown method's own lines: its
 /// start with its arguments, each thing recorded at its lines (a call it made, at the line making it, with what the call
 /// returned; an exception thrown or caught; a breakpoint passed), its return at its last line; past its start, the line of
 /// its caller that called it. Forward passes over a call made at a line but goes into one running still at the stop, the way
 /// to the live stop past the newest; past a method's end it comes back to the line that called it. A call of code not the
-/// person's holding nothing recorded (a loop's turn: Console.ReadLine) has no steps of its own: its line alone stands for it.</summary>
+/// person's holding nothing recorded (a loop's turn: Console.ReadLine) has no steps of its own: its line alone stands for it.
+/// Where a call's lines are told (<see cref="Take"/>), its steps are they, in the order it ran them, and a call it made is a step
+/// of its own only where its line isn't known.</summary>
 public sealed class MomentSteps
 {
     /// <summary>The steps of no call kept: those whose call began before the recording or was let go.</summary>
@@ -45,6 +48,12 @@ public sealed class MomentSteps
 
     /// <summary>Each call standing at its line alone: one of code not the person's holding nothing recorded.</summary>
     private readonly bool[] alone;
+
+    /// <summary>The lines told of each call, by its place among the moments.</summary>
+    private readonly Dictionary<int, LinesResponse> lines = [];
+
+    /// <summary>Where each call's lines stand among its steps.</summary>
+    private readonly Dictionary<(int Call, int Line), int> lineSteps = [];
 
     /// <param name="moments">A thread's moments, oldest first.</param>
     /// <param name="stopDepth">The depth the stopped thread stands at (<see cref="TimelineResponse.StopDepth"/>).</param>
@@ -94,6 +103,105 @@ public sealed class MomentSteps
         }
     }
 
+    /// <summary>The call whose own steps a step from <paramref name="from"/> goes through first, by its place among the moments, where its
+    /// lines weren't told yet; null for none.</summary>
+    public int? Untold(MomentPlace from)
+    {
+        Place at = PlaceOf(from);
+        int call = at.Call != Live ? at.Call : path.Count > 0 ? path[0] : Root;
+        return call == Root || alone[call] || lines.ContainsKey(call) ? null : call;
+    }
+
+    /// <summary>Takes the lines of the call at <paramref name="call"/>: its steps are they from now on, each thing recorded in it at
+    /// the line it came in.</summary>
+    public void Take(int call, LinesResponse told)
+    {
+        lines[call] = told;
+        inTurn = null;
+        turnOf.Clear();
+        if (told.At.Count == 0)
+        {
+            return;
+        }
+        List<Step> before = steps[call];
+        List<Step> after = [];
+        Dictionary<int, LinesGap> gaps = told.Gaps.ToDictionary(gap => gap.Line);
+        // The start stands at the first line; where the call runs still, its last is the line it stands at.
+        bool begins = !gaps.ContainsKey(0) && Stands(told.Places[told.At[0]], moments[call].Place);
+        bool stands = calls.EndOf(call) == DapCallEnds.Running && !gaps.ContainsKey(told.At.Count);
+        bool ends = before[^1].Kind == StepKind.End && !gaps.ContainsKey(told.At.Count) && Stands(told.Places[told.At[^1]], moments[before[^1].At].Place);
+        int next = 0;
+        void Recorded(int line)
+        {
+            for (; next < before.Count && before[next].Kind != StepKind.End && LineOf(before[next].At) <= line; next++)
+            {
+                // One running still is the way to the live stop, its line where the call stands.
+                bool known = line >= 0 && before[next].Kind == StepKind.Site && calls.EndOf(before[next].At) != DapCallEnds.Running && Where(new Place(call, next), before) is (_, int at) && told.Places[told.At[line]].Line == at
+                    // Past the line's first, where lines after it aren't known, it may be a later turn's.
+                    && (!gaps.ContainsKey(line + 1) || told.Moments.Any(each => each.Line == line && each.Moment == moments[before[next].At].Index));
+                after.Add(before[next] with { Aside = known, Line = line });
+            }
+        }
+        int LineOf(int moment) => before[next].Kind == StepKind.Start ? -1
+            : Sorted.FirstAtOrAfter(told.Moments, static each => each.Moment, moments[moment].Index + 1) - 1 is >= 0 and int found ? told.Moments[found].Line : -1;
+        Recorded(-1);
+        for (int line = 0; line < told.At.Count; line++)
+        {
+            if ((line > 0 || !begins) && !(line == told.At.Count - 1 && (stands || ends)))
+            {
+                lineSteps[(call, line)] = after.Count;
+                after.Add(new Step(StepKind.Line, call, line));
+            }
+            Recorded(line);
+        }
+        Recorded(int.MaxValue - 1);
+        after.AddRange(before.Skip(next));
+        steps[call] = after;
+        for (int step = 0; step < after.Count; step++)
+        {
+            Place here = new(call, step);
+            switch (after[step].Kind)
+            {
+                case StepKind.Site:
+                    site[after[step].At] = here;
+                    if (alone[after[step].At])
+                    {
+                        own[after[step].At] = here;
+                    }
+                    break;
+                case StepKind.Line:
+                    break;
+                default:
+                    own[after[step].At] = here;
+                    break;
+            }
+        }
+    }
+
+    private static bool Stands(DapStackFrame line, DapStackFrame place) => line.Line == place.Line && line.Column == place.Column;
+
+    /// <summary>Why the lines between where <paramref name="from"/> stands and where a step to <paramref name="to"/> went aren't known
+    /// (<see cref="DapLineGaps"/>); null where none ran between, or they are of no one call whose lines were told.</summary>
+    public string? Between(MomentPlace from, MomentPlace to)
+    {
+        Place a = PlaceOf(from);
+        Place b = PlaceOf(to);
+        int call = a.Call != Live ? a.Call : b.Call;
+        if (call < 0 || a.Call != Live && a.Call != b.Call && b.Call != Live || !lines.TryGetValue(call, out LinesResponse? told) || told.At.Count == 0)
+        {
+            return null;
+        }
+        int LineAt(Place place) => place.Call == Live ? told.At.Count : StepAt(place) switch
+        {
+            { Kind: StepKind.Start } => 0,
+            { Kind: StepKind.End } => told.At.Count,
+            { Line: int line } => line,
+            _ => 0,
+        };
+        (int first, int last) = (Math.Min(LineAt(a), LineAt(b)), Math.Max(LineAt(a), LineAt(b)));
+        return told.Gaps.FirstOrDefault(gap => gap.Line > first && gap.Line <= last)?.Why;
+    }
+
     /// <summary>Where a step goes from <paramref name="from"/>; null where the recording keeps nothing it goes to: back from
     /// the earliest start kept, or forward from the live stop.</summary>
     public MomentPlace? Go(MomentPlace from, MomentStep step)
@@ -103,7 +211,7 @@ public sealed class MomentSteps
         {
             MomentStep.Back => Before(at),
             MomentStep.Forward => After(at),
-            MomentStep.Into => at.Call != Live && StepAt(at) is { Kind: StepKind.Site } made && !alone[made.At] ? new Place(made.At, 0) : After(at),
+            MomentStep.Into => at.Call != Live && MadeAt(at) is int made ? new Place(made, 0) : After(at),
             _ => at.Call == Live ? null : PastEnd(at.Call),
         };
         return to is { } place ? Shown(place) : null;
@@ -122,7 +230,30 @@ public sealed class MomentSteps
         DapMoment goes = moments[Shown(to).At];
         int method = at.Call != Live ? at.Call : path.Count > 0 ? path[0] : Root;
         return new BackStep(goes, step.Kind == StepKind.Site ? moments[step.At] : goes,
-            step.Kind == StepKind.Start && to.Call == method ? BackTo.Start : at.Call >= 0 && to == site[at.Call] ? BackTo.Caller : BackTo.Moment);
+            step.Kind == StepKind.Line ? BackTo.Line : step.Kind == StepKind.Start && to.Call == method ? BackTo.Start : at.Call >= 0 && to == site[at.Call] ? BackTo.Caller : BackTo.Moment);
+    }
+
+    /// <summary>The first call of the person's code recorded at the line a step stands at, by its place among the moments; null for none.</summary>
+    private int? MadeAt(Place at)
+    {
+        Step step = StepAt(at);
+        if (step.Kind == StepKind.Site)
+        {
+            return alone[step.At] ? null : step.At;
+        }
+        if (step.Line is not int line && step.Kind != StepKind.Start)
+        {
+            return null;
+        }
+        int asked = step.Line ?? 0;
+        foreach (Step made in steps[at.Call].Skip(at.Step + 1).TakeWhile(each => each.Line == asked && each.Kind != StepKind.Line))
+        {
+            if (made is { Kind: StepKind.Site, Aside: true } && !alone[made.At])
+            {
+                return made.At;
+            }
+        }
+        return null;
     }
 
     /// <summary>The call the return at <paramref name="at"/> returned from; null for another moment or a return of no call kept.</summary>
@@ -155,6 +286,34 @@ public sealed class MomentSteps
         return null;
     }
 
+    /// <summary>The next call ahead of <paramref name="from"/>, by its place among the moments, whose lines weren't told and may be at a
+    /// place <paramref name="at"/> takes, its method in that file from its first line to its last; before
+    /// <paramref name="found"/>, where Run to Cursor goes as far as is told. Null for none.</summary>
+    public int? UntoldAhead(MomentPlace from, Func<string, int, bool> at, MomentPlace? found)
+    {
+        Place start = PlaceOf(from);
+        if (start.Call == Live)
+        {
+            return null;
+        }
+        List<Place> turn = InTurn();
+        int until = found is { } goes && PlaceOf(goes) is { Call: not Live } ahead ? turnOf[ahead] : turn.Count;
+        // The one stepped through now, then each begun after it.
+        foreach (int call in turn.Skip(turnOf[start] + 1).Take(until - turnOf[start] - 1).Select(place => place.Call).Prepend(start.Call).Distinct())
+        {
+            if (call >= 0 && !lines.ContainsKey(call) && !alone[call] && moments[call].Place is { Source.Path: { } path } first
+                && (calls.PairOf(call) is int end and >= 0 ? moments[end].Place.Line : first.Line + MostLines) is int last
+                && Enumerable.Range(first.Line, Math.Clamp(last - first.Line + 1, 1, MostLines)).Any(line => at(path, line)))
+            {
+                return call;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>The most lines a method is taken to have, where its last isn't told.</summary>
+    private const int MostLines = 2_000;
+
     /// <summary>The calls recorded at the line <paramref name="from"/> stands at, in the order they ran, each where a step into
     /// it goes (its start) and its moment: those made one after another at that line in the method shown, up to a second
     /// call of a method already among them, which is the line run again. None where the line made no recorded call.</summary>
@@ -167,7 +326,12 @@ public sealed class MomentSteps
         }
         List<Step> own = steps[shown.Call];
         int first = shown.Step;
-        while (first > 0 && StepAt(shown) is { Kind: StepKind.Site } && own[first - 1].Kind == StepKind.Site && Where(new Place(shown.Call, first - 1)) is (_, int before) && before == line)
+        // A line's own calls stand after it, a start's after the start.
+        if (lines.ContainsKey(shown.Call) && StepAt(shown).Kind is StepKind.Line or StepKind.Start && first + 1 < own.Count && own[first + 1].Kind == StepKind.Site)
+        {
+            first++;
+        }
+        while (first > 0 && own[first] is { Kind: StepKind.Site } && own[first - 1].Kind == StepKind.Site && Where(new Place(shown.Call, first - 1)) is (_, int before) && before == line)
         {
             first--;
         }
@@ -189,9 +353,10 @@ public sealed class MomentSteps
         return made;
     }
 
-    /// <summary>Every step in the order the program ran through them, made once; each step's place among them.</summary>
+    /// <summary>Every step in the order the program ran through them, made once.</summary>
     private List<Place>? inTurn;
 
+    /// <summary>Each step's place among them; one standing beside a known line, which is none of them, has that of the last before it.</summary>
     private readonly Dictionary<Place, int> turnOf = [];
 
     /// <summary>The steps in the order the program ran through them: a call's own steps, then the line that called it with
@@ -241,16 +406,28 @@ public sealed class MomentSteps
 
         void Ran(Place step)
         {
-            turnOf[step] = turn.Count;
-            turn.Add(step);
+            bool aside = StepAt(step).Aside;
+            turnOf[step] = aside ? turn.Count - 1 : turn.Count;
+            if (!aside)
+            {
+                turn.Add(step);
+            }
         }
     }
 
     /// <summary>The file and line (from one) a step stands at: a call's line in its caller's file, any other its moment's own
     /// place; null where neither is known.</summary>
-    private (string Path, int Line)? Where(Place at)
+    private (string Path, int Line)? Where(Place at) => Where(at, steps[at.Call]);
+
+    private (string Path, int Line)? Where(Place at, List<Step> of)
     {
-        Step step = StepAt(at);
+        Step step = of[at.Step];
+        if (step is { Kind: StepKind.Line, Line: int its })
+        {
+            LinesResponse told = lines[at.Call];
+            DapStackFrame place = told.Places[told.At[its]];
+            return place.Source?.Path is { } source ? (source, place.Line) : null;
+        }
         if (step.Kind == StepKind.Site)
         {
             int? line = moments[step.At].CalledAt ?? (calls.PairOf(step.At) is int end and >= 0 ? moments[end].CalledAt : null);
@@ -307,7 +484,7 @@ public sealed class MomentSteps
         };
         if (from.Frame == 0 || method < 0)
         {
-            return own[at];
+            return from.Line is int line && lineSteps.TryGetValue((at, line), out int step) ? new Place(at, step) : own[at];
         }
         // The frame below a method's own is the one its call was made from, at the line making it.
         for (int frame = 1; frame < from.Frame; frame++)
@@ -327,11 +504,13 @@ public sealed class MomentSteps
         if (at.Call == Live)
         {
             int stopped = path.Count > 0 ? path[0] : Root;
-            return steps[stopped].Count > 0 ? Landing(stopped, steps[stopped].Count - 1, back: true) : null;
+            return Beside(stopped, steps[stopped].Count - 1, back: true);
         }
-        if (at.Step > 0)
+        // From a line's own call, and what it returned, the line before it: the line's beginning would look the same.
+        int from = StepAt(at) is { Aside: true, Line: int line } && lineSteps.TryGetValue((at.Call, line), out int its) ? its : at.Step;
+        if (Beside(at.Call, from - 1, back: true) is { } earlier)
         {
-            return Landing(at.Call, at.Step - 1, back: true);
+            return earlier;
         }
         if (at.Call == Root)
         {
@@ -340,6 +519,21 @@ public sealed class MomentSteps
         // Past a method's start, the line that called it; past a first call's, what came before it with no caller kept.
         Place called = site[at.Call];
         return StepAt(called).Kind == StepKind.Site ? called : called.Step > 0 ? Landing(Root, called.Step - 1, back: true) : null;
+    }
+
+    /// <summary>The nearest step of a call's from <paramref name="step"/> on that is one of its own, those standing beside a known line
+    /// passed over; null for none.</summary>
+    private Place? Beside(int call, int step, bool back)
+    {
+        List<Step> own = steps[call];
+        for (; step >= 0 && step < own.Count; step += back ? -1 : 1)
+        {
+            if (!own[step].Aside)
+            {
+                return Landing(call, step, back);
+            }
+        }
+        return null;
     }
 
     private Place? After(Place at)
@@ -353,7 +547,7 @@ public sealed class MomentSteps
         {
             return new Place(step.At, 0);
         }
-        return at.Step + 1 < steps[at.Call].Count ? Landing(at.Call, at.Step + 1, back: false) : PastEnd(at.Call);
+        return Beside(at.Call, at.Step + 1, back: false) ?? PastEnd(at.Call);
     }
 
     /// <summary>Where a step goes past a method's last step: the line that called it, its return beside it, or the live stop
@@ -386,7 +580,7 @@ public sealed class MomentSteps
             return new MomentPlace(moments.Count, 0);
         }
         Step step = StepAt(at);
-        return step.Kind != StepKind.Site ? new MomentPlace(step.At, 0)
+        return step.Kind != StepKind.Site ? new MomentPlace(step.At, 0, step.Kind == StepKind.Line ? step.Line : null)
             : new MomentPlace(calls.EndOf(step.At) == DapCallEnds.Returned ? calls.PairOf(step.At) : step.At, 1);
     }
 
@@ -539,11 +733,15 @@ public sealed class MomentSteps
         /// <summary>A method's return at its last line.</summary>
         End,
 
+        /// <summary>A line of a call's, as it began: its call's own frame.</summary>
+        Line,
+
         /// <summary>A call with no caller kept, never stood at: its start or its last step stands for it.</summary>
         Enter,
     }
 
-    private readonly record struct Step(StepKind Kind, int At);
+    /// <summary>A step: its moment, the line of its call's it stands at where the lines are told, and whether that line stands for it.</summary>
+    private readonly record struct Step(StepKind Kind, int At, int? Line = null, bool Aside = false);
 
     /// <summary>A step by the call whose steps hold it (<see cref="Root"/>, or <see cref="Live"/> for the live stop) and its turn.</summary>
     private readonly record struct Place(int Call, int Step);
@@ -581,6 +779,9 @@ public enum BackTo
 
     /// <summary>The line that called the method shown, from its start.</summary>
     Caller,
+
+    /// <summary>The line the method shown ran before.</summary>
+    Line,
 }
 
 /// <summary>Where a step back goes (<see cref="MomentSteps.Back"/>): the moment it shows, the one that says it (a call for its

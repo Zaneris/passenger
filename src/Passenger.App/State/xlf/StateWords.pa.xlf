@@ -20,12 +20,22 @@
       <trans-unit id="Unread">
         <source>{file} does not read ({why}): the values in force stand until it reads</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} ਪੜ੍ਹੀ ਨਹੀਂ ਜਾ ਸਕਦੀ ({why}): ਇਸ ਦੇ ਪੜ੍ਹੇ ਜਾਣ ਤੱਕ ਲਾਗੂ ਮੁੱਲ ਬਣੇ ਰਹਿੰਦੇ ਹਨ</target>
-        <note>The status bar where a state file read again does not read; {why} is the JSON reader's words.</note>
+        <note>The status bar where a state file does not read and is left as it is; {why} is the JSON reader's words, or InConflict's.</note>
+      </trans-unit>
+      <trans-unit id="InConflict">
+        <source>Git left a merge conflict in it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Git ਨੇ ਇਸ ਵਿੱਚ ਮਰਜ ਦਾ ਟਕਰਾਅ ਛੱਡਿਆ ਹੈ</target>
+        <note>Why a file of a folder's .passenger does not read, {why} in Unread: it holds conflict markers.</note>
       </trans-unit>
       <trans-unit id="Passed">
         <source>{file}'s {values}: {count, plural, one {its default stands} other {their defaults stand}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} ਦੇ {values}: {count, plural, one {ਇਸ ਦਾ ਡਿਫਾਲਟ ਲਾਗੂ ਰਹਿੰਦਾ ਹੈ} other {ਇਨ੍ਹਾਂ ਦੇ ਡਿਫਾਲਟ ਲਾਗੂ ਰਹਿੰਦੇ ਹਨ}}</target>
         <note>The status bar where values of a state file were of the wrong kind and passed over; {values} says each, {count} counts them.</note>
+      </trans-unit>
+      <trans-unit id="PassedOwnStands">
+        <source>{file}'s {values}: {count, plural, one {your own setting stands} other {your own settings stand}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: {values}: {count, plural, one {ਤੁਹਾਡੀ ਆਪਣੀ ਸੈਟਿੰਗ ਲਾਗੂ ਰਹਿੰਦੀ ਹੈ} other {ਤੁਹਾਡੀਆਂ ਆਪਣੀਆਂ ਸੈਟਿੰਗਾਂ ਲਾਗੂ ਰਹਿੰਦੀਆਂ ਹਨ}}</target>
+        <note>The status bar where a repository's settings file holds values that can't be used, of the wrong kind or a choice this Passenger does not have, and the person's own stay in force; {values} says each, {count} counts them.</note>
       </trans-unit>
       <trans-unit id="PassedValue">
         <source>{name} is {value}, where {kind} goes</source>
@@ -36,6 +46,11 @@
         <source>another kind of value</source>
         <target state="translated" state-qualifier="leveraged-mt">ਕਿਸੇ ਹੋਰ ਕਿਸਮ ਦਾ ਮੁੱਲ</target>
         <note>The kind of value a state file's unknown setting takes.</note>
+      </trans-unit>
+      <trans-unit id="KnownChoice">
+        <source>a choice this Passenger has</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ Passenger ਵਿੱਚ ਮੌਜੂਦ ਕੋਈ ਚੋਣ</target>
+        <note>What goes where a settings file names a choice this Passenger does not have (one a later version added, or a misspelt one), as the kind of value in PassedValue.</note>
       </trans-unit>
       <trans-unit id="TrueOrFalse">
         <source>true or false</source>
@@ -66,6 +81,56 @@
         <source>{why}, at line {line}</source>
         <target state="translated" state-qualifier="leveraged-mt">{why}, ਲਾਈਨ {line} 'ਤੇ</target>
         <note>Why a state file did not read, with the line where its text stopped reading: {why} the JSON reader's own words, {line} the line.</note>
+      </trans-unit>
+      <trans-unit id="NotTheFiles">
+        <source>Passed over in {file}: {refused}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਵਿੱਚ ਛੱਡਿਆ ਗਿਆ: {refused}</target>
+        <note>The status bar where a repository's .passenger/settings.json ({file}) sets a setting only the person sets; {refused} says each, as "theme is yours alone to set, never a repository's: …".</note>
+      </trans-unit>
+      <trans-unit id="TeamFilesTracked">
+        <source>{files} {count, plural, one {stays} other {stay}} at the folder's top while Git tracks {count, plural, one {it} other {them}}: {action} moves {count, plural, one {it} other {them}} into .passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files} ਫੋਲਡਰ ਦੇ ਸਿਖਰ 'ਤੇ {count, plural, one {ਰਹਿੰਦੀ ਹੈ} other {ਰਹਿੰਦੀਆਂ ਹਨ}} ਜਦ ਤੱਕ Git ਉਨ੍ਹਾਂ ਨੂੰ ਟ੍ਰੈਕ ਕਰਦਾ ਹੈ: {action} ਉਨ੍ਹਾਂ ਨੂੰ .passenger ਵਿੱਚ ਲੈ ਜਾਂਦਾ ਹੈ</target>
+        <note>The status bar as a folder opens whose team files ({files}, listed; {count} of them) an earlier Passenger kept at its top and Git tracks, so Passenger leaves them there; {action} is Move Team Files into .passenger, which the status bar offers.</note>
+      </trans-unit>
+      <trans-unit id="SharedName">
+        <source>{name} (shared)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} (ਸਾਂਝਾ)</target>
+        <note>The name a run configuration or a database connection that came with the folder, in its .passenger, goes by beside the person's own of the same name ({name}).</note>
+      </trans-unit>
+      <trans-unit id="PutBeside">
+        <source>{names} {count, plural, one {is in this folder''s .passenger too, set otherwise: yours stays as it was, and the folder''s is beside it as {put}} other {are in this folder''s .passenger too, set otherwise: yours stay as they were, and the folder''s are beside them as {put}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{names} {count, plural, one {ਇਸ ਫੋਲਡਰ ਦੇ .passenger ਵਿੱਚ ਵੀ ਹੈ, ਪਰ ਵੱਖਰੀ ਸੈਟਿੰਗ ਨਾਲ: ਤੁਹਾਡਾ ਵਾਲਾ ਜਿਵੇਂ ਸੀ ਉਵੇਂ ਹੀ ਰਹਿੰਦਾ ਹੈ, ਅਤੇ ਫੋਲਡਰ ਵਾਲਾ ਉਸਦੇ ਨਾਲ {put} ਨਾਂ ਨਾਲ ਹੈ} other {ਇਸ ਫੋਲਡਰ ਦੇ .passenger ਵਿੱਚ ਵੀ ਹਨ, ਪਰ ਵੱਖਰੀ ਸੈਟਿੰਗ ਨਾਲ: ਤੁਹਾਡੇ ਵਾਲੇ ਜਿਵੇਂ ਸਨ ਉਵੇਂ ਹੀ ਰਹਿੰਦੇ ਹਨ, ਅਤੇ ਫੋਲਡਰ ਵਾਲੇ ਉਨ੍ਹਾਂ ਦੇ ਨਾਲ {put} ਨਾਂ ਨਾਲ ਹਨ}}</target>
+        <note>The status bar once a folder is trusted, or opens, whose .passenger holds run configurations or database connections ({names}, listed; {count} of them) of the names of the person's own; {put} lists the names the folder's go by beside them.</note>
+      </trans-unit>
+      <trans-unit id="StaysYours">
+        <source>This folder''s .passenger has another version of {what}: yours stays as it is</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਫੋਲਡਰ ਦੇ .passenger ਵਿੱਚ ਇਸਦਾ ਹੋਰ ਰੂਪ ਹੈ: {what}। ਤੁਹਾਡਾ ਵਾਲਾ ਉਵੇਂ ਹੀ ਰਹਿੰਦਾ ਹੈ</target>
+        <note>The status bar once a folder is trusted, or opens, whose .passenger holds something the person set otherwise and which cannot stand beside it; {what} lists it (the breakpoint at Program.cs:12, the changes to Web).</note>
+      </trans-unit>
+      <trans-unit id="BreakpointAt">
+        <source>the breakpoint at {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} 'ਤੇ ਬ੍ਰੇਕਪੁਆਇੰਟ</target>
+        <note>A breakpoint the folder's .passenger has otherwise than the person, in the list of what stays as the person has it; {place} is its file and line (Program.cs:12) or its method.</note>
+      </trans-unit>
+      <trans-unit id="BookmarkNumbered">
+        <source>bookmark {digit}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬੁੱਕਮਾਰਕ {digit}</target>
+        <note>A numbered bookmark whose digit the folder's .passenger uses for another line, in the list of what stays as the person has it.</note>
+      </trans-unit>
+      <trans-unit id="ChangesTo">
+        <source>the changes to {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ਵਿੱਚ ਕੀਤੀਆਂ ਤਬਦੀਲੀਆਂ</target>
+        <note>The changes to a generated run configuration, or a test session, the folder's .passenger has otherwise than the person, in the list of what stays as the person has it.</note>
+      </trans-unit>
+      <trans-unit id="NotTakenIn">
+        <source>{file} does not read, so what it keeps of this folder is not shown: it stays as {kept}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਪੜ੍ਹੀ ਨਹੀਂ ਜਾ ਸਕਦੀ, ਇਸ ਲਈ ਇਸ ਫੋਲਡਰ ਬਾਰੇ ਉਸ ਵਿੱਚ ਰੱਖੀਆਂ ਗੱਲਾਂ ਨਹੀਂ ਦਿਖਦੀਆਂ: ਫਾਈਲ {kept} 'ਤੇ ਰਹਿੰਦੀ ਹੈ</target>
+        <note>The status bar once a folder is trusted, or opens, where a file of Passenger's own state folder with what the person set for the folder ({file}, breakpoints.json) does not read; {kept} is its path, which a click shows.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointWith">
+        <source>the breakpoint at {place} (the folder''s has {text})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} 'ਤੇ ਬ੍ਰੇਕਪੁਆਇੰਟ (ਫੋਲਡਰ ਵਾਲੇ ਵਿੱਚ {text} ਹੈ)</target>
+        <note>A breakpoint the folder's .passenger has otherwise than the person, in the list of what stays as the person has it; {place} is its file and line (Program.cs:12) or its method, {text} the condition or log message the folder's has (count &gt; 3).</note>
       </trans-unit>
     </body>
   </file>

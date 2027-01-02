@@ -40,7 +40,22 @@ public sealed class EfOutputFoldersTests
         (nameof(Each_contexts_migrations_are_found_by_their_attributes_in_whatever_folder_they_are_kept),
             Each_contexts_migrations_are_found_by_their_attributes_in_whatever_folder_they_are_kept),
         (nameof(A_folder_typed_or_picked_is_taken_from_the_projects_and_one_outside_it_refused),
-            A_folder_typed_or_picked_is_taken_from_the_projects_and_one_outside_it_refused));
+            A_folder_typed_or_picked_is_taken_from_the_projects_and_one_outside_it_refused),
+        (nameof(A_second_contexts_first_migration_is_proposed_a_folder_of_its_own), A_second_contexts_first_migration_is_proposed_a_folder_of_its_own));
+
+    private void A_second_contexts_first_migration_is_proposed_a_folder_of_its_own()
+    {
+        EfProjectRead read = Read(
+            ("Contexts.cs", "public sealed class ShopContext : DbContext { }\npublic sealed class AuditContext : DbContext { }\n"),
+            ("Migrations/20260101000000_Initial.Designer.cs", Designer("ShopContext", "20260101000000_Initial")),
+            ("Migrations/ShopContextModelSnapshot.cs", Snapshot("ShopContext")),
+            ("Migrations/Log/20260101000001_Initial.Designer.cs", Designer("LogContext", "20260101000001_Initial")));
+        Assert.Equal("Migrations/Audit", EfOutputFolders.Proposed(read, Data, "MyApp.Data.AuditContext"));
+        Assert.Equal("Migrations/LogDbContext", EfOutputFolders.Proposed(read, Data, "LogDbContext"));
+        Assert.Null(EfOutputFolders.Proposed(read, Data, "ShopContext"));
+        // dotnet ef's own folder is free where every context has one of its own.
+        Assert.Null(EfOutputFolders.Proposed(TwoSets, Data, "AuditContext"));
+    }
 
     private void Each_contexts_migrations_are_found_by_their_attributes_in_whatever_folder_they_are_kept()
     {

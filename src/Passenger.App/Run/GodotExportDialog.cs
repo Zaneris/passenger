@@ -23,14 +23,11 @@ public sealed record GodotExportGodot(string? Version, string? Templates, Words?
 /// no C# of the game.</summary>
 public sealed class GodotExportDialog : IdeWindow
 {
-    /// <summary>The words of a release export, the first kind offered.</summary>
-    public const string Release = "Release";
+    [VerbatimWords("a build's kind, named so in every language")]
+    private const string Release = "Release";
 
-    /// <summary>The words of a debug export.</summary>
-    public const string Debug = "Debug";
-
-    /// <summary>The words of the button that installs the templates from an archive.</summary>
-    public const string InstallWords = "Install Templates…";
+    [VerbatimWords("a build's kind, named so in every language")]
+    private const string Debug = "Debug";
 
     private readonly string folder;
     private readonly IReadOnlyList<GodotPreset> presets;
@@ -42,7 +39,7 @@ public sealed class GodotExportDialog : IdeWindow
     private readonly TextBlock destination = FormRows.Note(path: true);
     private readonly TextBlock platform = new() { VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock templates = new WrappingWords { VerticalAlignment = VerticalAlignment.Center };
-    private readonly Button installButton = new() { Content = InstallWords, HorizontalAlignment = HorizontalAlignment.Left };
+    private readonly Button installButton = new() { [ShownWords.ContentProperty] = LaunchWords.InstallTemplatesButton, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly TextBlock command = FormRows.Note();
     private readonly TextBlock problem = new WrappingWords { VerticalAlignment = VerticalAlignment.Center };
     private readonly Button export = DialogFooter.Default(LaunchWords.ExportButton);

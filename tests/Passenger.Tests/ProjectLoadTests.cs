@@ -15,6 +15,7 @@ using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Packages;
 using Passenger.Text;
+using Passenger.Workspace;
 
 namespace Passenger.Tests;
 
@@ -234,6 +235,104 @@ public sealed class ProjectLoadTests : IDisposable
             {
                 instance.Dispose();
             }
+        }
+    }
+
+    /// <summary>A solution that lists a project whose file is gone, which NuGet and MSBuild refuse whole, has its other projects restored and
+    /// built, and Problems says what is passed over.</summary>
+    [AvaloniaFact]
+    public void A_solution_with_a_project_whose_file_is_gone_is_restored_and_built_without_it_which_problems_says_once()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("load-gone-"));
+        TestFolders.Write(folder, "Lib/Lib.csproj", TestProjects.Library());
+        TestFolders.Write(folder, "Lib/Said.cs", "namespace Lib;\n\npublic static class Said\n{\n    public const string Words = \"said\";\n}\n");
+        TestFolders.Write(folder, "App/App.csproj", TestProjects.Console().With("  <ItemGroup>\n    <ProjectReference Include=\"../Lib/Lib.csproj\" />\n  </ItemGroup>\n"));
+        TestFolders.Write(folder, "App/Program.cs", "System.Console.Write(Lib.Said.Words);\n");
+        string solution = TestFolders.Write(folder, "Shop.slnx", "<Solution>\n  <Project Path=\"App/App.csproj\" />\n  <Project Path=\"Lib/Lib.csproj\" />\n  <Project Path=\"Old/Old.csproj\" />\n</Solution>\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: true);
+        try
+        {
+            Ui.WaitFor(() => window.CSharpService is { IsReady: true } csharp && csharp.RestoreAwaited() is null && csharp.ReloadingWhat(null) is null, () => $"the solution to be restored: {Ui.Said(window)}", TimeSpan.FromMinutes(3));
+            Assert.All((string[])["App", "Lib"], p => Assert.True(File.Exists(Path.Combine(folder, p, "obj", "project.assets.json")), $"{p} was not restored, as a project beside it is gone"));
+            Problem said = Assert.Single(window.BottomPanel.Problems.ToolsetProblems);
+            Assert.Equal((ProblemSeverity.Warning, solution), (said.Severity, said.Path));
+            Assert.Equal(ProjectWords.FileGone(project: "Old", file: PathNames.Shown(Path.Combine(folder, "Old", "Old.csproj"), folder)), said.Worded);
+            BuildOutcome built = Ui.Await(window.BuildAsync(), "the solution's build", TimeSpan.FromMinutes(4));
+            Assert.True(built.Succeeded && built.Problems.Count == 0, $"{built.Message.English}\n{string.Join('\n', built.Output)}");
+            Assert.NotEmpty(Directory.EnumerateFiles(Path.Combine(folder, "App", "bin"), "App.dll", SearchOption.AllDirectories));
+            Assert.False(Directory.EnumerateFiles(folder, "*.slnf", SearchOption.AllDirectories).Any(), "The filter that stands for the solution was written among the person's files");
+            Assert.Equal(BuildWords.Without(BuildWords.Succeeded("build"), FewNames.Of(["Old"]), 1), built.Message);
+
+            // Its file back, the solution is whole again, its project restored, built and answered for with nothing started again.
+            TestFolders.Write(folder, "Old/Code.cs", "namespace Old;\n\npublic static class Code\n{\n    public static string Said => Lib.Said.Words;\n}\n");
+            TestFolders.Write(folder, "Old/Old.csproj", TestProjects.Library().With("  <ItemGroup>\n    <ProjectReference Include=\"../Lib/Lib.csproj\" />\n  </ItemGroup>\n"));
+            Ui.WaitFor(() => window.Session.Projects.Single(p => p.Name == "Old") is { IsEvaluated: true, Exists: true } && window.BottomPanel.Problems.ToolsetProblems.Count == 0,
+                () => $"the project to be taken in once its file is back: {string.Join("; ", window.BottomPanel.Problems.ToolsetProblems.Select(p => p.Message))}", TimeSpan.FromMinutes(2));
+            BuildOutcome whole = Ui.Await(window.BuildAsync(), "the whole solution's build", TimeSpan.FromMinutes(4));
+            Assert.Equal(BuildWords.Succeeded("build"), whole.Message);
+            Assert.NotEmpty(Directory.EnumerateFiles(Path.Combine(folder, "Old", "bin"), "Old.dll", SearchOption.AllDirectories));
+            string told = System.Text.Json.JsonSerializer.Serialize(Ui.Await(new Passenger.App.Mcp.PassengerTools(window).CodeUsages(symbol: "Lib.Said.Words"), "the uses of the library's word", TimeSpan.FromMinutes(2)));
+            Assert.Contains("Code.cs", told, StringComparison.Ordinal);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>Projects a solution's configuration doesn't build, which its restore passes over, are restored all the same, so nothing of
+    /// their code is wrong for want of it; one that can't be is said at that project, and no question waits for it.</summary>
+    [AvaloniaFact]
+    public void Projects_a_solution_does_not_build_are_restored_and_answered_for_and_still_not_built() => Cases.All(
+        ("a .sln", () => LeftOutOf("Shop.sln")), ("a .slnx", () => LeftOutOf("Shop.slnx")));
+
+    private static void LeftOutOf(string name)
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("load-left-"));
+        string Using(string package, string version) => TestProjects.Library().With($"  <ItemGroup>\n    <PackageReference Include=\"{package}\" Version=\"{version}\" />\n    <ProjectReference Include=\"../Lib/Lib.csproj\" />\n  </ItemGroup>\n");
+        TestFolders.Write(folder, "Lib/Lib.csproj", TestProjects.Library());
+        TestFolders.Write(folder, "Lib/Said.cs", "namespace Lib;\n\npublic static class Said\n{\n    public const string Words = \"said\";\n}\n");
+        // Its version is in a file of the solution's folder, named as the projects of a solution name one.
+        TestFolders.Write(folder, "Versions.props", $"<Project>\n  <PropertyGroup>\n    <ChecksWith>{TestPackages.NUnit}</ChecksWith>\n  </PropertyGroup>\n</Project>\n");
+        TestFolders.Write(folder, "Checks/Checks.csproj", Using("NUnit", "$(ChecksWith)").Replace("<PropertyGroup>", "<Import Project=\"$(SolutionDir)Versions.props\" Condition=\"Exists('$(SolutionDir)Versions.props')\" />\n  <PropertyGroup>", StringComparison.Ordinal));
+        string check = TestFolders.Write(folder, "Checks/Check.cs", "namespace Checks;\n\n[NUnit.Framework.TestFixture]\npublic class Check\n{\n    public string Words => Lib.Said.Words;\n}\n");
+        string broken = TestFolders.Write(folder, "Broken/Broken.csproj", Using("Passenger.NoSuchPackage", "1.0.0"));
+        string held = TestFolders.Write(folder, "Broken/Held.cs", "namespace Broken;\n\npublic class Held\n{\n    public string Words => Lib.Said.Words;\n}\n");
+        string[] projects = ["Lib", "Checks", "Broken"];
+        const string Kind = "{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}";
+        string Id(string project) => $"{{{Array.IndexOf(projects, project) + 1}0000000-0000-0000-0000-000000000000}}";
+        TestFolders.Write(folder, name, name.EndsWith('x')
+            ? "<Solution>\n  <Project Path=\"Lib/Lib.csproj\" />\n" + string.Concat(projects.Skip(1).Select(p => $"  <Project Path=\"{p}/{p}.csproj\">\n    <Build Project=\"false\" />\n  </Project>\n")) + "</Solution>\n"
+            : "\r\nMicrosoft Visual Studio Solution File, Format Version 12.00\r\n" + string.Concat(projects.Select(p => $"Project(\"{Kind}\") = \"{p}\", \"{p}\\{p}.csproj\", \"{Id(p)}\"\r\nEndProject\r\n"))
+                + "Global\r\n\tGlobalSection(SolutionConfigurationPlatforms) = preSolution\r\n\t\tDebug|Any CPU = Debug|Any CPU\r\n\tEndGlobalSection\r\n\tGlobalSection(ProjectConfigurationPlatforms) = postSolution\r\n"
+                + string.Concat(projects.Select(p => $"\t\t{Id(p)}.Debug|Any CPU.ActiveCfg = Debug|Any CPU\r\n")) + $"\t\t{Id("Lib")}.Debug|Any CPU.Build.0 = Debug|Any CPU\r\n\tEndGlobalSection\r\nEndGlobal\r\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: true);
+        try
+        {
+            Ui.WaitFor(() => window.CSharpService is { IsReady: true } csharp && csharp.RestoreAwaited() is null && csharp.ReloadingWhat(null) is null
+                && window.BottomPanel.Problems.ToolsetProblems.Any(p => p.Path == broken), () => $"the projects left out to be restored: {Ui.Said(window)}", TimeSpan.FromMinutes(1));
+            Problem said = Assert.Single(window.BottomPanel.Problems.ToolsetProblems);
+            // NU1101 where a source was asked for it, NU1100 where the machine has none.
+            Assert.True(said is { Severity: ProblemSeverity.Error, Code: "NU1100" or "NU1101" } && said.Path == broken, $"What can't be restored is not said at its project: {said}");
+            Assert.False(said.Shown.Contains(".proj", StringComparison.Ordinal), $"The row names a file of Passenger's own: {said.Shown}");
+            Assert.True(File.Exists(Path.Combine(folder, "Checks", "obj", "project.assets.json")), "A project the solution doesn't build was not restored");
+            Assert.True(Directory.Exists(Passenger.App.State.StateStore.CacheIn(window.StateFolder, "restored-together")), "What restores the projects left out is not in the state's cache, where it goes with the state");
+            Passenger.App.Mcp.PassengerTools agent = new(window);
+            foreach (string file in (string[])[check, held])
+            {
+                string told = System.Text.Json.JsonSerializer.Serialize(Ui.Await(agent.Diagnostics(file), $"what is wrong with {Path.GetFileName(file)}", TimeSpan.FromMinutes(1)));
+                Assert.False(told.Contains("CS0", StringComparison.Ordinal), $"Names are not found in a project the solution doesn't build: {told}");
+            }
+            string whole = System.Text.Json.JsonSerializer.Serialize(Ui.Await(agent.Diagnostics(), "what is wrong with the solution", TimeSpan.FromMinutes(1)));
+            Assert.Contains(said.Code!, whole, StringComparison.Ordinal);
+            BuildOutcome built = Ui.Await(window.BuildAsync(), "the solution's build", TimeSpan.FromMinutes(4));
+            Assert.True(built.Succeeded, $"{built.Message.English}\n{string.Join('\n', built.Output)}");
+            string[] made = [.. Directory.EnumerateFiles(folder, "*.dll", SearchOption.AllDirectories).Where(f => f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)).Select(Path.GetFileName).OfType<string>()];
+            Assert.Equal(["Lib.dll"], made);
+        }
+        finally
+        {
+            window.Close();
         }
     }
 
@@ -523,7 +622,7 @@ public sealed class ProjectLoadTests : IDisposable
     private (string Generator, string Program) WriteGeneratorSolution(string made, string used)
     {
         File.Delete(project);
-        string roslyn = typeof(Microsoft.CodeAnalysis.IIncrementalGenerator).Assembly.Location;
+        string roslyn = TestProjects.AnalyzersCompiler;
         TestFolders.Write(folder, "Gen/Gen.csproj", TestProjects.Library().With(
             $"  <ItemGroup>\n    <Reference Include=\"Microsoft.CodeAnalysis\" HintPath=\"{roslyn}\" Private=\"false\" />\n  </ItemGroup>\n"));
         string generator = TestFolders.Write(folder, "Gen/Made.cs", Generator(made));

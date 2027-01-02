@@ -8,9 +8,6 @@ namespace Passenger.Debugger;
 /// Source Link maps it to, and the hash of its text. Read from the symbols as they were loaded, each once.</summary>
 public partial class ModuleMetadataReader
 {
-    private static readonly Guid Sha256Kind = new("8829D00F-11B8-4213-878B-770E8597AC16");
-    private static readonly Guid Sha1Kind = new("FF1816EC-AA5E-4D10-87F7-6F4963833460");
-
     /// <summary>The symbols' documents by name and their Source Link map, read once for the symbols they were read from.</summary>
     private (MetadataReader Reader, Dictionary<string, DocumentHandle> Documents, Dictionary<string, string> SourceLink)? _sources;
 
@@ -56,6 +53,10 @@ public partial class ModuleMetadataReader
         return SourceLinkMaps.AddressOf(sources.SourceLink, document.Replace('\\', '/'));
     }
 
+    /// <summary>The document whose text's recorded hash is one of those given, by its name; null for none.</summary>
+    public string? DocumentHashed(IReadOnlyList<(string Algorithm, string Hash)> hashes) =>
+        Sources() is { } sources ? sources.Documents.Keys.FirstOrDefault(document => ChecksumOf(document) is { } recorded && hashes.Contains(recorded)) : null;
+
     /// <summary>The hash of a document's text the symbols record, by the protocol's name of its algorithm and in hex; null for
     /// one they record none of, or of an algorithm the protocol does not name.</summary>
     public (string Algorithm, string Hash)? ChecksumOf(string document)
@@ -64,13 +65,6 @@ public partial class ModuleMetadataReader
         {
             return null;
         }
-        Document read = reader.GetDocument(handle);
-        if (read.Hash.IsNil || read.HashAlgorithm.IsNil)
-        {
-            return null;
-        }
-        Guid algorithm = reader.GetGuid(read.HashAlgorithm);
-        string? named = algorithm == Sha256Kind ? "SHA256" : algorithm == Sha1Kind ? "SHA1" : null;
-        return named is null ? null : (named, Convert.ToHexString(reader.GetBlobBytes(read.Hash)));
+        return PortablePdbs.ChecksumOf(reader, handle);
     }
 }

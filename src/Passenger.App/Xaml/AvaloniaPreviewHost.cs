@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Globalization;
-using System.Net;
 using System.Net.Sockets;
 using Avalonia;
 using Avalonia.Media.Imaging;
@@ -30,7 +29,7 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
     /// program running it (<see cref="PreviewedBuild.Library"/>).</summary>
     private readonly string xamlAssembly;
     private readonly PreviewerLog log;
-    private IDisposable? listening;
+    private PreviewerConnection? listening;
     private IAvaloniaRemoteTransportConnection? connection;
     private Process? host;
     private bool disposed;
@@ -45,8 +44,15 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
     /// still setting up, holding what comes and handing it over in a race that may lose a message or give it out of order.</summary>
     private bool session;
 
-    /// <summary>The texts sent and not yet answered, in order, as the host answers them: what an answer's line is read in.</summary>
-    private readonly Queue<TextSnapshot> unanswered = new();
+    /// <summary>The texts sent and not yet answered, in order, as the host answers them: what an answer's line is read in, and
+    /// the design-time data each was sent with.</summary>
+    private readonly Queue<Sent> unanswered = new();
+
+    /// <summary>A text as sent, and where the design-time data sent with it is; none where it has none or it was left out.</summary>
+    private sealed record Sent(TextSnapshot Text, (TextRange Range, string Type)? Data);
+
+    /// <summary>Ends what waits on the previewer as it ends.</summary>
+    private readonly CancellationTokenSource ending = new();
 
     /// <summary>Passenger's inspector in the host, which says where its frame shows each element; null where it cannot be
     /// loaded.</summary>
@@ -54,6 +60,34 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
 
     /// <summary>The text last loaded whose elements' boxes are yet to be asked for, once its frame is drawn.</summary>
     private TextSnapshot? unplaced;
+
+    /// <summary>The frame of a page just loaded, kept back until the parts chosen are shown again, and whether another came
+    /// meanwhile, which has them: a tab chosen would else give way to the first at each edit. None while none is kept back.</summary>
+    private (FrameMessage Frame, bool Followed)? keptBack;
+
+    /// <summary>The text whose elements the inspector was last asked to place, which the frame shows.</summary>
+    private TextSnapshot? placedText;
+
+    /// <summary>The text last sent whose frame stands with its elements placed; null while one is on its way.</summary>
+    private TextSnapshot? settled;
+
+    /// <summary>The texts sent so far: a placing begun before the last of them says nothing of what it draws.</summary>
+    private int loads;
+
+    /// <summary>The inspector's dressings under way, each ending in the text sent again: until then what stands was made before
+    /// the inspector could say where, so it answers nothing.</summary>
+    private int dressing;
+
+    /// <summary>The last placing begun (<see cref="Place"/>).</summary>
+    private Task placing = Task.CompletedTask;
+
+    /// <summary>What the previewer needs that a project published with AOT has turned off in every build: Avalonia's runtime
+    /// loader makes code of the XAML, and the inspector goes in as a startup hook. Every other switch stays as the build has
+    /// it, so what the project's own code asks for as it is drawn answers as in the app.</summary>
+    private static readonly string[] Needed = [RuntimeSwitches.DynamicCode, RuntimeSwitches.StartupHooks];
+
+    /// <summary>The runtime configuration made for the previewer; null where it runs on the build's own.</summary>
+    private ConfigurationCopy? configured;
 
     private AvaloniaPreviewHost(XamlPreview preview, PreviewedBuild build)
     {
@@ -96,7 +130,7 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
             await started.RunAsync(designer);
             return started;
         }
-        catch (Exception error) when (error is SocketException || ChildFailures.Of(error))
+        catch (Exception error) when (error is SocketException or IOException or UnauthorizedAccessException || ChildFailures.Of(error))
         {
             started.Dispose();
             preview.Say(XamlWords.CouldNotStart(RefusedException.Of(error)));
@@ -108,13 +142,16 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
     /// frame it draws.</summary>
     private async Task RunAsync(string designer)
     {
-        int port = WebAddress.FreeLoopbackPort();
-        listening = new BsonTcpTransport().Listen(IPAddress.Loopback, port, Accepted);
+        PreviewerConnection taking = listening = new PreviewerConnection();
         string folder = Path.GetDirectoryName(output)!;
         string name = Path.GetFileNameWithoutExtension(output);
-        ProcessStartInfo start = ChildProcesses.DotnetCommand(["exec", "--runtimeconfig", Path.Combine(folder, name + ".runtimeconfig.json"),
-            "--depsfile", Path.Combine(folder, name + ".deps.json"), designer, "--transport", string.Create(CultureInfo.InvariantCulture, $"tcp-bson://127.0.0.1:{port}/"), "--method", "avalonia-remote",
-            "--session-id", Guid.NewGuid().ToString("N"), output], folder);
+        configured = await ConfigurationCopy.OfAsync(output, Needed);
+        string configuration = configured?.Path ?? RuntimeConfig.FileOf(output);
+        (DotnetFound? runs, _) = await BackgroundWork.Run(() => ProgramRuntimes.Of(folder, RuntimeConfig.Read(output), new Dictionary<string, string>()));
+        string[] arguments = ["exec", "--runtimeconfig", configuration,
+            "--depsfile", Path.Combine(folder, name + ".deps.json"), designer, "--transport", string.Create(CultureInfo.InvariantCulture, $"tcp-bson://127.0.0.1:{taking.Port}/"), "--method", "avalonia-remote",
+            "--session-id", taking.SessionId, output];
+        ProcessStartInfo start = ProgramRuntimes.Command(runs, arguments, folder);
         start.RedirectStandardOutput = true;
         start.RedirectStandardError = true;
         if (LiveTree.LiveApp.ForPreview(preview.Document.Document.Path, EnvironmentOf(start)) is var (live, added))
@@ -126,7 +163,7 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
             {
                 if (live == inspector && live.State == LiveTree.LiveAppState.Connected)
                 {
-                    Update();
+                    Dress();
                 }
             };
         }
@@ -136,6 +173,9 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
             started = await ChildProcesses.StartAsync(start);
         }
         host = started;
+        // Not held: the previewer's end, or the pane's, ends it.
+        IdeErrors.Observe(BackgroundWork.Unheld(() => taking.TakeAsync((peer, here) => TcpPeers.IsOfAsync(started.Id, peer, here, ending.Token),
+            opened => UiThread.Post(() => Connected(opened)), (opened, message) => UiThread.Post(() => Received(opened, message)), error => UiThread.Post(() => Broke(error)), ending.Token)));
         Task heard = ChildProcesses.Hear(started, log.Heard, log.Heard);
         IdeErrors.Observe(heard);
         HearEnd(started, [heard], () => Ended(started));
@@ -152,10 +192,68 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
         }
         // The load's first frame lets the hold go, at whatever scale its window takes.
         preview.Hold();
+        preview.Answered = settled = null;
+        preview.Drawn = null;
+        loads++;
         TextSnapshot text = preview.Document.Document.Text.Snapshot;
-        unanswered.Enqueue(text);
-        string xaml = preview.Size is { } size ? size.Sized(text.ToString()) : text.ToString();
+        string written = text.ToString();
+        (TextRange Range, string Type)? data = preview.DataOf(written, Build);
+        if (data is { } left && preview.WithoutData)
+        {
+            written = Passenger.Xaml.Features.DesignData.Without(written, left.Range);
+            data = null;
+        }
+        Sent sent = new(text, data);
+        unanswered.Enqueue(sent);
+        if (data is not null)
+        {
+            IdeErrors.Observe(HearDataAsync(sent));
+        }
+        string xaml = preview.Size is { } size ? size.Sized(written) : written;
         IdeErrors.Observe(open.Send(new UpdateXamlMessage { Xaml = xaml, AssemblyPath = xamlAssembly, XamlFileProjectPath = preview.ProjectPath() }));
+    }
+
+    public bool TakesThemes => inspector is { State: LiveTree.LiveAppState.Connected };
+
+    /// <summary>The app told its theme through the inspector, then the text loaded again, as what it took of the theme once
+    /// (a StaticResource) keeps the last one's.</summary>
+    public void Dress() => IdeErrors.Observe(DressAsync());
+
+    private async Task DressAsync()
+    {
+        using IDisposable held = BackgroundWork.Scope();
+        dressing++;
+        try
+        {
+            if (inspector is { State: LiveTree.LiveAppState.Connected } live)
+            {
+                await live.DressAsync(preview.Dark, preview.SystemDark, preview.Language);
+            }
+        }
+        catch (LiveTree.LiveAppException error)
+        {
+            // Passenger's own words, never the previewer's last ones, which say why it ended.
+            IdeErrors.Write($"Preview of {Path.GetFileName(preview.Document.Document.Path)}: its theme was not set: {error.Message}");
+        }
+        finally
+        {
+            dressing--;
+        }
+        Update();
+    }
+
+    /// <summary>A text whose design-time data is never made (its constructor waits on what does not come) holds the previewer for
+    /// good: past the limit another is started, and draws the page without.</summary>
+    private async Task HearDataAsync(Sent sent)
+    {
+        TimeSpan limit = preview.DataLimit;
+        await BackgroundWork.Unheld(() => Task.Delay(Waits.Of(limit), ending.Token)).Ended();
+        if (disposed || sent.Data is not { } data || !unanswered.Any(u => ReferenceEquals(u, sent)))
+        {
+            return;
+        }
+        preview.Refuse(sent.Text.ToString(), data.Range, Build, XamlWords.DataHung(Words.Verbatim(data.Type), Durations.Words(limit)));
+        await preview.RestartAsync();
     }
 
     /// <summary>The host's window made again at a scale, the text loaded afresh where it has one drawn (none before its first
@@ -177,21 +275,13 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
         }
     }
 
-    /// <summary>A connection as the listener makes it, on its thread: heard from at once, as a message coming before its
-    /// handler waits for one and is handed over in a race that may lose it; taken on the window's thread before anything it says.</summary>
-    private void Accepted(IAvaloniaRemoteTransportConnection opened)
+    /// <summary>A connection broken by the previewer's end says nothing over the end's own words, whichever is heard first.</summary>
+    private void Broke(Exception error)
     {
-        UiThread.Post(() => Connected(opened));
-        opened.OnMessage += (_, message) => UiThread.Post(() => Received(opened, message));
-        // A connection broken by the previewer's end says nothing over the end's own words, whichever is heard first.
-        opened.OnException += (_, error) => UiThread.Post(() =>
+        if (!ended && !disposed)
         {
-            if (!ended && !disposed)
-            {
-                preview.Say(XamlWords.ConnectionFailed(RefusedException.Of(error)));
-            }
-        });
-        opened.Start();
+            preview.Say(XamlWords.ConnectionFailed(RefusedException.Of(error)));
+        }
     }
 
     /// <summary>The connection the host made, to which nothing is sent until its session starts (<see cref="Begin"/>).</summary>
@@ -232,8 +322,23 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
                 empty = resize.Width < 1 || resize.Height < 1;
                 break;
             case UpdateXamlResultMessage result:
-                TextSnapshot answered = unanswered.TryDequeue(out TextSnapshot? sent) ? sent : preview.Document.Document.Text.Snapshot;
-                preview.Error = result.Error is { Length: > 0 } ? Describe(result, answered) : null;
+                Sent asked = unanswered.TryDequeue(out Sent? sent) ? sent : new Sent(preview.Document.Document.Text.Snapshot, null);
+                TextSnapshot answered = asked.Text;
+                if (result.Error is { Length: > 0 })
+                {
+                    // A failure that is none of the XAML's is its data's, which it is drawn without: the text alone then says.
+                    if (asked.Data is { } data && result.Exception is { LineNumber: null } thrown && !OfXaml(thrown))
+                    {
+                        preview.Refuse(answered.ToString(), data.Range, Build, XamlWords.DataFailed(Words.Verbatim(data.Type), Words.Verbatim(ChildResult.FirstLineOf(thrown.Message))));
+                        Update();
+                        break;
+                    }
+                    Fail(result, answered);
+                }
+                else
+                {
+                    preview.Loaded();
+                }
                 if (preview.Error is not null)
                 {
                     preview.Let();
@@ -245,7 +350,19 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
                     IdeErrors.Observe(from.Send(new ClientRenderInfoMessage { DpiX = scale, DpiY = scale }));
                 }
                 unplaced = preview.Error is null ? answered : null;
-                preview.Status = preview.Error is null ? XamlWords.Live : XamlWords.NotLoaded;
+                if (preview.Error is null)
+                {
+                    preview.Status = XamlWords.Live;
+                    IdeErrors.Observe(preview.ReadDataAsync());
+                }
+                else
+                {
+                    preview.Status = XamlWords.NotLoaded;
+                }
+                if (preview.Error is not null || empty)
+                {
+                    preview.Answered = unanswered.Count == 0 ? answered : null;
+                }
                 if (preview.Error is null && empty)
                 {
                     preview.Frame = null;
@@ -255,7 +372,16 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
                 preview.Tell();
                 break;
             case FrameMessage frame:
-                Draw(frame);
+                bool loaded = unplaced is not null && unanswered.Count == 0 && inspector is { State: LiveTree.LiveAppState.Connected };
+                bool waits = keptBack is not null || (loaded && preview.HasChosenParts);
+                if (waits)
+                {
+                    keptBack = (frame, keptBack is not null);
+                }
+                else
+                {
+                    Draw(frame);
+                }
                 if (starting is { } clock)
                 {
                     starting = null;
@@ -269,8 +395,13 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
                 if (unplaced is { } drawn && unanswered.Count == 0 && inspector is { State: LiveTree.LiveAppState.Connected } live)
                 {
                     unplaced = null;
-                    IdeErrors.Observe(PlaceAsync(live, drawn));
+                    Place(live, drawn);
                 }
+                if (waits)
+                {
+                    break;
+                }
+                Settle();
                 preview.Status = XamlWords.Live;
                 preview.Tell();
                 // The hold waits for a load's own frame over one of the window that load replaces.
@@ -282,33 +413,141 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
         }
     }
 
-    /// <summary>The elements of the text drawn placed on the frame, as the inspector in the host says it shows them, while that
-    /// text is still the file's; the root element, which the designer makes the frame of, on the whole frame where it has no
+    /// <summary>What stands is the answer to the last text sent once its frame is drawn at the scale asked and its elements are
+    /// placed; no placing is waited for where no inspector answers.</summary>
+    private void Settle()
+    {
+        TextSnapshot? stands = inspector is null or { State: LiveTree.LiveAppState.Refused or LiveTree.LiveAppState.Ended } ? preview.Document.Document.Text.Snapshot : settled;
+        if (stands is not null && dressing == 0 && unanswered.Count == 0 && keptBack is null && preview.Error is null && Math.Abs(drawnAt - (96 * preview.Scaling)) <= 0.5)
+        {
+            preview.Answered = stands;
+        }
+    }
+
+    /// <summary>A part of the page chosen or pressed on is shown in the page as it stands; one being loaded shows it as it lands.</summary>
+    public void Show()
+    {
+        if (inspector is { State: LiveTree.LiveAppState.Connected } live && unplaced is null && unanswered.Count == 0 && placedText is { } drawn)
+        {
+            Place(live, drawn);
+        }
+    }
+
+    /// <summary>A placing begun once the one before it ended, so it asks for the parts that one left chosen.</summary>
+    private void Place(LiveTree.LiveApp live, TextSnapshot drawn)
+    {
+        placing = PlaceAsync(placing, live, drawn, loads);
+        IdeErrors.Observe(placing);
+    }
+
+    /// <summary>The frame kept back drawn, once the parts chosen are shown; where showing them <paramref name="changed"/> the page,
+    /// the frame that follows is, unless it came already.</summary>
+    private void LetFrameGo(bool changed)
+    {
+        if (keptBack is not var (frame, followed))
+        {
+            return;
+        }
+        keptBack = null;
+        if (disposed || (changed && !followed))
+        {
+            return;
+        }
+        Draw(frame);
+        preview.Status = XamlWords.Live;
+        preview.Tell();
+        if (unanswered.Count == 0)
+        {
+            preview.Let();
+        }
+    }
+
+    /// <summary>The parts of the page chosen shown, and the elements of the text drawn placed on the frame, as the inspector in the
+    /// host says it shows them, while that text is still the file's; the root element, which the designer makes the frame of, on the whole frame where it has no
     /// box of its own. One the inspector cannot answer leaves the elements as they were.</summary>
-    private async Task PlaceAsync(LiveTree.LiveApp live, TextSnapshot drawn)
+    private async Task PlaceAsync(Task before, LiveTree.LiveApp live, TextSnapshot drawn, int load)
     {
         using IDisposable held = BackgroundWork.Scope();
+        await before.Ended();
         IReadOnlyList<Passenger.Inspector.PlacedBox> boxes;
+        Passenger.Inspector.Picture? picture = null;
+        PreviewShown? shown = null;
         try
         {
-            boxes = await live.PlacedAsync(preview.Document.Document.Path);
+            (IReadOnlyList<PreviewChoice> choices, PreviewPoint? pressed) = preview.AskedParts(drawn);
+            shown = await live.ShowAsync(preview.Document.Document.Path, choices, pressed);
+        }
+        catch (LiveTree.LiveAppException error)
+        {
+            IdeErrors.Write($"Preview of {Path.GetFileName(preview.Document.Document.Path)}: its parts were not shown: {error.Message}");
+        }
+        finally
+        {
+            LetFrameGo(shown?.Changed == true);
+        }
+        try
+        {
+            if (preview.Looks)
+            {
+                (boxes, picture) = await live.LooksAsync(preview.Document.Document.Path, preview.Scaling);
+            }
+            else
+            {
+                boxes = await live.PlacedAsync(preview.Document.Document.Path);
+            }
         }
         catch (LiveTree.LiveAppException)
         {
+            // The frame stands, its elements unplaced.
+            settled = disposed || load != loads ? settled : drawn;
+            Settle();
             return;
         }
         if (disposed || live != inspector || drawn != preview.Document.Document.Text.Snapshot)
         {
             return;
         }
-        List<PreviewElement> placed = XamlPreview.Placed(drawn, [.. boxes.Select(b => (b.Line, b.Column, new Rect(b.Box.X, b.Box.Y, b.Box.Width, b.Box.Height)))]);
+        List<PreviewElement> placed = XamlPreview.PlacedIn(drawn, [.. boxes.Select(b => (b.Line, b.Column, new Rect(b.Box.X, b.Box.Y, b.Box.Width, b.Box.Height), b.Look))]);
         Passenger.Xaml.Syntax.XmlTree tree = Passenger.Xaml.Syntax.XmlTree.Parse(drawn.ToString());
         if (tree.Root is { } root && !placed.Any(p => p.Whole.Start == root.Start))
         {
             placed.Insert(0, new PreviewElement(TextRange.FromBounds(root.Start, root.StartTagEnd), TextRange.FromBounds(root.Start, root.End), new Rect(preview.FrameSize)));
         }
+        if (picture is not null && load == loads)
+        {
+            using MemoryStream png = new(picture.Png);
+            preview.Drawn = (new Bitmap(png), new Size(picture.Width / picture.Scale, picture.Height / picture.Scale));
+        }
+        placedText = drawn;
+        settled = load == loads ? drawn : settled;
         preview.Elements = placed;
+        Settle();
+        if (shown is not null)
+        {
+            preview.Take(drawn, XamlPreview.PartsIn(drawn, shown));
+        }
         preview.Tell();
+    }
+
+    public async Task<IReadOnlyList<Passenger.Inspector.PropertyValue>?> PropertiesOfAsync(TextSnapshot text, Passenger.Xaml.Syntax.XmlElement element)
+    {
+        if (inspector is not { State: LiveTree.LiveAppState.Connected } live || text != placedText)
+        {
+            return null;
+        }
+        using IDisposable held = BackgroundWork.Scope();
+        PreviewPlace place = XamlPreview.PlaceOf(text, element);
+        string? root = element.Parent is null ? Passenger.Xaml.XamlFile.Directive(element, "Class")?.Value : null;
+        Passenger.Inspector.XamlSpot spot = new(place.Line, place.From + 1, root, []);
+        try
+        {
+            Passenger.Inspector.XamlValues made = await live.MadeAsync(new Passenger.Inspector.XamlRead(preview.Document.Document.Path, [spot], null));
+            return made.Elements is [{ Id: long id }, ..] ? (await live.DetailsAsync(id)).Properties : null;
+        }
+        catch (LiveTree.LiveAppException)
+        {
+            return null;
+        }
     }
 
     /// <summary>The environment a start gives its process, which the inspector's startup hook goes before.</summary>
@@ -337,17 +576,24 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
         preview.FrameSize = new Size(frame.Width * 96 / frame.DpiX, frame.Height * 96 / frame.DpiY);
     }
 
-    /// <summary>What the host said of a XAML it could not load, with the line it names in the text it was sent, as the editor
-    /// counts that text's lines (<see cref="XamlPreview.Where"/>), in place of the compiler's its message repeats.</summary>
-    private static Words Describe(UpdateXamlResultMessage result, TextSnapshot sent)
+    /// <summary>What the host said of a XAML it could not load, at the line it names in the text it was sent, as the editor
+    /// counts that text's lines (<see cref="XamlPreview.Where"/>), in place of the compiler's its message repeats. The pane
+    /// names no exception that says only that the XAML is wrong.</summary>
+    private void Fail(UpdateXamlResultMessage result, TextSnapshot sent)
     {
-        if (result.Exception is { } details)
+        if (result.Exception is not { } details)
         {
-            string message = details.LineNumber is null ? details.Message : BuildOutput.Unplaced(details.Message);
-            return XamlPreview.Where(Words.Verbatim($"{details.ExceptionType}: {message}"), sent, details.LineNumber, details.LinePosition);
+            preview.Fail(Words.Verbatim(ChildResult.FirstLineOf(result.Error)), sent, null, null);
+            return;
         }
-        return Words.Verbatim(ChildResult.FirstLineOf(result.Error));
+        Words message = Words.Verbatim(details.LineNumber is null ? details.Message : BuildOutput.Unplaced(details.Message));
+        Words named = Words.Verbatim($"{details.ExceptionType}: {message.English}");
+        preview.Fail(named, sent, details.LineNumber, details.LinePosition, OfXaml(details) ? message : null);
     }
+
+    /// <summary>Whether what a load failed on is the XAML itself, not code it ran.</summary>
+    private static bool OfXaml(ExceptionDetails thrown) =>
+        thrown.ExceptionType is { } type && (type.StartsWith("Xaml", StringComparison.Ordinal) || type.StartsWith("Xml", StringComparison.Ordinal));
 
     /// <summary>Has <paramref name="ended"/> run once on the window's thread after a previewer's process ends, an end
     /// before this listened too (a process raises Exited once, and one that died as it started may have raised it already),
@@ -462,6 +708,7 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
     public void Dispose()
     {
         disposed = true;
+        ending.Cancel();
         inspector?.Dispose();
         inspector = null;
         connection?.Dispose();
@@ -474,5 +721,7 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
             ChildProcesses.Kill(running);
             running.Dispose();
         }
+        configured?.Dispose();
+        configured = null;
     }
 }

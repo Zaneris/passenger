@@ -160,7 +160,7 @@ public sealed partial class HtmlPreviewTests : IDisposable
         using IDisposable asked = WorkspaceTrust.Ask(folder);
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         Ui.WaitFor(() => window.AskingTrust is { IsVisible: true }, "the trust question");
-        Ui.ClickButton(window.AskingTrust!, WorkspaceTrustDialog.Untrusted);
+        Ui.ClickButton(window.AskingTrust!, WindowWords.OpenWithoutTrusting.English);
         Assert.Null(window.OpenFile(index));
         Ui.Settle();
         EditorGroup group = window.EditorArea.ActiveGroup;

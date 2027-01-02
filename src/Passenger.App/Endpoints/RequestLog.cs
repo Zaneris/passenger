@@ -42,6 +42,10 @@ public sealed class LiveCommand(string id, string text, double milliseconds, int
     public bool Slow => Milliseconds >= SlowMilliseconds;
 }
 
+/// <summary>Something the app logged while a request ran: its level as .NET numbers it, the logger's name and its words, each
+/// secret in them masked.</summary>
+public sealed record LiveMessage(int Level, string Logger, string Text);
+
 /// <summary>A request the app served, as it told: its method, path and query, when it began, its status and time once it
 /// ended, the exception that ended it, the commands it issued, and the route of the folder's code it reached.</summary>
 public sealed class LiveRequest(string trace, string method, string path, string query, DateTime began)
@@ -55,6 +59,19 @@ public sealed class LiveRequest(string trace, string method, string path, string
     public double? Milliseconds { get; internal set; }
     public string? Error { get; internal set; }
     public List<LiveCommand> Commands { get; } = [];
+
+    /// <summary>What the app logged while it ran, the first <see cref="MostMessages"/>.</summary>
+    public List<LiveMessage> Messages { get; } = [];
+
+    /// <summary>The most messages kept of a request, and the longest kept of one, in characters.</summary>
+    internal const int MostMessages = 100;
+    internal const int LongestMessage = 4096;
+
+    /// <summary>Where it was sent, up to its path; empty where the app told none.</summary>
+    public string Address { get; init; } = string.Empty;
+
+    /// <summary>The address it was sent to, whole, but for its query's secrets, which are masked.</summary>
+    public string Url => Address + Path + Query;
 
     /// <summary>EF Core's logs of commands not yet told of, their values masked.</summary>
     internal List<string> Logged { get; } = [];
@@ -174,7 +191,22 @@ public sealed class RequestLog
 
     private Words following = Words.Verbatim(string.Empty);
 
-    /// <summary>What the window says it follows changed.</summary>
+    /// <summary>Where the apps followed answer, for the list to lead to while no request has come; null while none is.</summary>
+    public IReadOnlyList<Uri>? Addresses
+    {
+        get;
+        set
+        {
+            UiThread.Check();
+            if (field is null != value is null || (field is not null && value is not null && !field.SequenceEqual(value)))
+            {
+                field = value;
+                FollowingChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+    }
+
+    /// <summary>What the window says it follows, or where that answers, changed.</summary>
     public event EventHandler? FollowingChanged;
 
     /// <summary>Requests came, ended, issued commands or went: what a batch changed, so a list redraws that alone.</summary>
@@ -265,7 +297,7 @@ public sealed class RequestLog
             case RequestBegan began:
                 LiveRequest request = new(began.Trace, began.Method, began.Path, Shown(began.Query), began.At)
                 {
-                    From = from, Project = project, Route = routeOf(began.Method, began.Path, project), Request = began.Request,
+                    From = from, Project = project, Route = routeOf(began.Method, began.Path, project), Request = began.Request, Address = began.Address,
                 };
                 requests.Add(request);
                 came.Add(request);
@@ -317,6 +349,13 @@ public sealed class RequestLog
             case RequestFailed failed when Of(from, failed.Request, failed.Trace) is { } broke:
                 broke.Error = failed.Error;
                 changed.Add(broke);
+                return;
+            case MessageLogged said when Issuer(from, said.Span.Length > 0 ? [said.Span] : [], said.Trace) is { } spoke:
+                if (spoke.Messages.Count < LiveRequest.MostMessages)
+                {
+                    spoke.Messages.Add(new LiveMessage(said.Level, said.Logger, ContainerSecrets.InSaid(TextCuts.To(said.Message, LiveRequest.LongestMessage))));
+                    changed.Add(spoke);
+                }
                 return;
             case CommandRan ran when Issuer(from, ran.Under, ran.Trace) is { } issuer:
                 LiveCommand command = new(ran.Id, ran.Text, ran.Milliseconds, ran.Rows, ran.Error) { Database = ran.Database };

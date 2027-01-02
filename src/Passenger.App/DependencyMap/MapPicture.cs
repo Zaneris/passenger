@@ -382,6 +382,15 @@ public sealed class MapPicture : GraphPicture<MapNode>, IOwnKeys
         return true;
     }
 
+    protected override void Abandoned(MapNode node)
+    {
+        if (carried is { } type)
+        {
+            Carry(type.Type, type.Box.X, type.Box.Y);
+        }
+        (carried, moving) = (null, null);
+    }
+
     /// <summary>A type carried is left where it was dragged; a node clicked is chosen, its chevron opening or closing it.</summary>
     protected override void Released(MapNode node, Point at, bool wasDragged)
     {

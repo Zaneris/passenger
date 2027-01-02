@@ -13,7 +13,7 @@ public sealed record MenuEntry(string? Action, string? Title = null, IReadOnlyLi
     public bool IsListed => Action is null && Items is null && Title is not null;
 
     /// <summary>A list whose items stand in its menu itself rather than in a submenu (the open solution windows at the
-    /// Window menu's end).</summary>
+    /// Window menu's end, the kinds of file at Add's top).</summary>
     public bool Inline { get; init; }
 }
 
@@ -32,7 +32,7 @@ public static class MainMenu
     /// <summary>The Window menu's list of the solution windows open.</summary>
     public const string OpenSolutionWindows = "Open Solution Windows";
 
-    /// <summary>The Explorer's Add, New: the common kinds of file made where its row is.</summary>
+    /// <summary>The top of the Explorer's Add, in Add itself: the common kinds of file made where its row is.</summary>
     public const string NewKinds = "New";
 
     /// <summary>The Explorer's Target Framework on a project's row: the frameworks of the project to choose from.</summary>
@@ -134,7 +134,7 @@ public static class MainMenu
         PlacePath.Of(TitleOf(path.Split('/')[0]), [.. path.Split('/').Skip(1).Select(TitleOf), item.TrimmedEnd('…')]);
 
     /// <summary>A menu's or submenu's name, as <see cref="MenuEntry.Title"/> and the actions' places name it, in the words
-    /// the person reads (MenuTitles); a name of none of the menus as written.</summary>
+    /// the person reads (MenuTitles).</summary>
     public static Words TitleOf(string name) => name switch
     {
         "File" => MenuTitles.File,
@@ -168,11 +168,10 @@ public static class MainMenu
         "Layout Settings" => MenuTitles.LayoutSettings,
         "Editor Tabs" => MenuTitles.EditorTabs,
         "Open Solution Windows" => MenuTitles.OpenSolutionWindows,
-        "New" => MenuTitles.New,
         "Go To" => MenuTitles.GoTo,
         "Add" => MenuTitles.Add,
         "Open In" => MenuTitles.OpenIn,
         TargetFrameworks => ActionTitles.TargetFramework,
-        _ => name,
+        _ => throw new System.Diagnostics.UnreachableException($"The menu {name} has no words"),
     };
 }

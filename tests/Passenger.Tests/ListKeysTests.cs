@@ -30,6 +30,8 @@ public sealed class ListKeysTests : IDisposable
         Flow.StepApart<ListKeysTests>("the Breakpoints window opens with the keys on its chosen breakpoint and Delete takes each out in turn", t => t.The_Breakpoints_window_opens_with_the_keys_on_its_chosen_breakpoint_and_Delete_takes_each_out_in_turn());
         Flow.StepApart<KeysPlaceTests>("a popup opened from an Explorer row gives the row the keys back as it closes", t => t.A_popup_opened_from_an_Explorer_row_gives_the_row_the_keys_back_as_it_closes());
         Flow.StepApart<KeysPlaceTests>("each tool window's keys show it with the keys inside it", t => t.Each_tool_windows_keys_show_it_with_the_keys_inside_it());
+        Flow.StepApart<KeysPlaceTests>("a press that shows a tool window gives it the keys and one that hides it gives them to the editor", t => t.A_press_that_shows_a_tool_window_gives_it_the_keys_and_one_that_hides_it_gives_them_to_the_editor());
+        Flow.StepApart<KeysPlaceTests>("a drag of a panel's edge leaves the keys where they were", t => t.A_drag_of_a_panels_edge_leaves_the_keys_where_they_were());
         Flow.StepApart<KeysPlaceTests>("escape in a tool window gives the editor the keys with the window still shown", t => t.Escape_in_a_tool_window_gives_the_editor_the_keys_with_the_window_still_shown());
         Flow.StepApart<KeysPlaceTests>("the menu key opens a row's menu under the chosen row wherever the pointer is", t => t.The_menu_key_opens_a_rows_menu_under_the_chosen_row_wherever_the_pointer_is());
         Flow.StepApart<KeysPlaceTests>("the menu key and Shift+F10 open the menu of whatever has the keys its first item taking them and Escape giving them back", t => t.The_menu_key_and_ShiftF10_open_the_menu_of_whatever_has_the_keys_its_first_item_taking_them_and_Escape_giving_them_back());
@@ -38,7 +40,7 @@ public sealed class ListKeysTests : IDisposable
     }
 
     /// <summary>In the Bookmarks window, Enter on a bookmark's row goes to its line as a double click does, F4 too, and
-    /// Delete takes the bookmark out.</summary>
+    /// Delete takes the bookmark out. Its rows stand as Next Bookmark goes: by file, then line, whenever each was made.</summary>
     private void Enter_and_F4_on_a_bookmarks_row_go_to_its_line_and_Delete_takes_it_out()
     {
         TestFolders.Write(folder, "Alpha.txt", "first\nsecond\nthird\n");
@@ -49,6 +51,13 @@ public sealed class ListKeysTests : IDisposable
             window.OpenFile("Alpha.txt");
             Ui.Settle();
             window.EditorArea.CodeEditor.GoTo(new Passenger.Text.TextPosition(2, 0));
+            Ui.Run(window, AppActions.ToggleBookmark);
+            window.EditorArea.CodeEditor.GoTo(new Passenger.Text.TextPosition(0, 0));
+            Ui.Run(window, AppActions.ToggleBookmark);
+            Assert.Equal([0, 2], Bookmarks(window).Items.OfType<Bookmark>().Select(b => b.Line));
+            Ui.Run(window, AppActions.NextBookmark);
+            Assert.Equal(2, window.EditorArea.CodeEditor.CaretPosition.Line);
+            window.EditorArea.CodeEditor.GoTo(new Passenger.Text.TextPosition(0, 0));
             Ui.Run(window, AppActions.ToggleBookmark);
             window.OpenFile("Beta.txt");
             Ui.Settle();

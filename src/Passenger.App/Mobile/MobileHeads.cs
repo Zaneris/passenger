@@ -221,7 +221,8 @@ public static partial class MobileHeads
         FrameworkNames.Major(framework) is >= MobilePlatforms.FirstOnCoreClr ? framework : $"net{MobilePlatforms.FirstOnCoreClr}.0-{FrameworkNames.PlatformOf(framework)}";
 
     /// <summary>The question of a head's workload, asked at <see cref="OnCoreClr"/>; a Mac Catalyst head's of its Debug build,
-    /// whose trimming it asks too.</summary>
+    /// whose trimming it asks too. An Apple head's is asked as a design-time build, or MAUI's targets draw the app's images
+    /// into obj first, beside a build that draws the same.</summary>
     public static MSBuildQuestion Question(string platform) => platform == FrameworkNames.Android
         ? new([]) { Properties = [MSBuildNames.SupportedOSPlatformVersion, MSBuildNames.AndroidMinimumSupportedApiLevel, MSBuildNames.UseMaui, MSBuildNames.RootNamespace] }
         : new([MSBuildNames.DetectSdkLocations, MSBuildNames.DetectAppManifest])
@@ -231,7 +232,9 @@ public static partial class MobileHeads
                 MSBuildNames.UseMaui, MSBuildNames.RootNamespace, MSBuildNames.PlatformsProjectFolder, platform == FrameworkNames.MacCatalyst ? MSBuildNames.MacCatalystProjectFolder
                     : MSBuildNames.IosProjectFolder, .. platform == FrameworkNames.MacCatalyst ? [MSBuildNames.LinkMode] : Array.Empty<string>()],
             Items = [MSBuildNames.PartialAppManifest, MSBuildNames.PackageReference, MSBuildNames.PackageVersion],
-            Given = platform == FrameworkNames.MacCatalyst ? new Dictionary<string, string> { [MSBuildNames.Configuration] = "Debug" } : new Dictionary<string, string>(),
+            Given = platform == FrameworkNames.MacCatalyst
+                ? new Dictionary<string, string> { [MSBuildNames.DesignTimeBuild] = "true", [MSBuildNames.Configuration] = "Debug" }
+                : new Dictionary<string, string> { [MSBuildNames.DesignTimeBuild] = "true" },
         };
 
     /// <summary>What a head's workload answered its question, its files' paths full from the project's folder; null for no answer.</summary>

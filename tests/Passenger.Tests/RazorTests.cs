@@ -68,6 +68,125 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         }
     }
 
+    /// <summary>A Razor file's outline is what the person wrote, wherever one is read: Structure lists its directives, the
+    /// parameters it takes, its markup and its code, the code-behind's under its file; the bar over the code, or with it off the
+    /// status bar's path, follows the caret through the markup; an agent's outline has the same; and a file half written, or one
+    /// with no language server, shows nothing .NET makes of it.</summary>
+    [AvaloniaFact]
+    public void A_Razor_files_outline_is_what_the_person_wrote_wherever_it_is_read()
+    {
+        MainWindow window = app.Open("Components/Pages/Outlined.razor");
+        AppSettings defaults = window.Settings;
+        try
+        {
+            Flow.Step(nameof(Structure_lists_the_component_as_written), () => Structure_lists_the_component_as_written(window));
+            Flow.Step(nameof(The_line_over_the_code_follows_the_markup), () => The_line_over_the_code_follows_the_markup(window));
+            Flow.Step(nameof(What_a_code_block_declares_has_its_usages_counted_once), () => What_a_code_block_declares_has_its_usages_counted_once(window));
+            Flow.Step(nameof(A_page_lists_its_model_and_its_handlers), () => A_page_lists_its_model_and_its_handlers(window));
+        }
+        finally
+        {
+            RestoreSettings(window, defaults);
+            window.Close();
+            OpenWindows.CloseAll();
+        }
+        Flow.Step(nameof(With_no_language_server_Structure_says_why), With_no_language_server_Structure_says_why);
+    }
+
+    private static IEnumerable<(int, string)> Outlined(MainWindow window) => window.StructureView.Rows.Select(static r => (r.Depth, r.Name));
+
+    private void Structure_lists_the_component_as_written(MainWindow window)
+    {
+        window.ShowToolWindow(ToolWindowIds.Structure);
+        Ui.WaitFor(() => window.StructureView.Rows.Count > 0, () => $"the component's outline, where Structure says {window.StructureView.Said}");
+        (int, string)[] whole =
+        [
+            (0, "@page"), (0, "@rendermode"), (0, "Id"), (0, "Kind"), (0, "PageTitle"), (0, "div.grid"), (1, "if (apples is null)"), (1, "else"), (2, "foreach (string apple in apples)"),
+            (3, "Greeting"), (0, "section#tail"), (1, "h2"), (0, "apples"), (0, "Pick(string)"), (0, "Outlined.razor.cs"), (1, "Picked()"),
+        ];
+        Assert.Equal(whole, Outlined(window));
+        SymbolRow kind = window.StructureView.Rows.Single(static r => r.Name == "Kind");
+        Assert.True(Path.GetFileName(kind.Path) == "Outlined.razor.cs" && kind.Where?.Shown == "Outlined.razor.cs", $"A parameter of the code-behind is said to be in {kind.Path}, {kind.Where?.Shown}");
+        string said = Ui.Await(new Passenger.App.Mcp.PassengerTools(window).Outline(app.PathOf("Components/Pages/Outlined.razor")), "an agent's outline");
+        Assert.Equal(whole.Select(static w => w.Item2), said.Split('\n').Select(l => whole.Select(static w => w.Item2).FirstOrDefault(n => l.TrimStart().StartsWith(n, StringComparison.Ordinal)) ?? l));
+
+        // Half written, it is still the person's: what is whole stays, and nothing .NET's comes in.
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Ui.PlaceAfter(editor, "<h2>The tail</h2>");
+        window.KeyTextInput("<div class=\"half\"");
+        Ui.Settle();
+        Assert.True(whole[..12].All(w => Outlined(window).Contains(w)) && Outlined(window).Contains((0, "Pick(string)")) && !Outlined(window).Any(static r => r.Item2.StartsWith("BuildRenderTree", StringComparison.Ordinal)),
+            $"With a tag half written, Structure lists {string.Join(", ", Outlined(window))}");
+        Ui.Run(window, EditorActions.Undo);
+        Ui.Settle();
+    }
+
+    private void The_line_over_the_code_follows_the_markup(MainWindow window)
+    {
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Ui.PlaceAfter(editor, "<Greeting Na");
+        string[] path = ["div.grid", "else", "foreach (string apple in apples)", "Greeting"];
+        Ui.WaitFor(() => window.EditorArea.ActiveGroup.Navigation.Shown.SequenceEqual(path), () => $"the bar to follow the caret, where it shows {string.Join(" › ", window.EditorArea.ActiveGroup.Navigation.Shown)}");
+        Ui.PlaceAfter(editor, "apples = [app");
+        Ui.WaitFor(() => window.EditorArea.ActiveGroup.Navigation.Shown is ["Pick(string)"], () => $"the bar to name the method, where it shows {string.Join(" › ", window.EditorArea.ActiveGroup.Navigation.Shown)}");
+        window.ApplySettings(window.Settings with { ShowNavigationBar = false });
+        Ui.PlaceAfter(editor, "<Greeting Na");
+        Ui.WaitFor(() => window.Breadcrumbs.TakeLast(4).SequenceEqual(path), () => $"the status bar's path to follow the caret, where it shows {string.Join(" › ", window.Breadcrumbs)}");
+        window.ApplySettings(window.Settings with { ShowNavigationBar = true });
+    }
+
+    private void What_a_code_block_declares_has_its_usages_counted_once(MainWindow window)
+    {
+        // The markup, the block itself and the code-behind each use the field; a member's count is one, whichever half asks.
+        window.OpenFile(app.PathOf("Components/Pages/Outlined.razor"));
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Counted("string[]? apples", 4);
+        Counted("void Pick(", 0);
+        Ui.PlaceAfter(editor, "<h2>The tail");
+        window.KeyTextInput(" @apples");
+        Counted("string[]? apples", 5);
+        Ui.Run(window, EditorActions.Undo);
+        Counted("string[]? apples", 4);
+        window.OpenFile(app.PathOf("Components/Pages/Outlined.razor.cs"));
+        editor = window.EditorArea.CodeEditor;
+        Counted("int Picked(", 0);
+
+        void Counted(string declared, int usages)
+        {
+            string said = Passenger.Languages.CSharp.SignpostDeclarations.Usages(usages, 0, false).Shown;
+            Ui.WaitFor(() => Above(declared).Contains(said), () => $"{usages} usages over '{declared}', where the row over it says [{string.Join(", ", Above(declared))}]");
+        }
+
+        IEnumerable<string> Above(string declared)
+        {
+            TextSnapshot text = editor.Document.Snapshot;
+            int line = text.GetLineFromOffset(text.ToString().IndexOf(declared, StringComparison.Ordinal));
+            return editor.RowsAbove.Where(r => text.GetLineFromOffset(r.Offset) == line).SelectMany(static r => r.Words).Select(static w => w.Text);
+        }
+    }
+
+    private void A_page_lists_its_model_and_its_handlers(MainWindow window)
+    {
+        window.OpenFile(app.PathOf("Pages/Hello.cshtml"));
+        (int, string)[] whole = [(0, "@page"), (0, "@model"), (0, "h1"), (0, "Hello.cshtml.cs"), (1, "Greeting"), (1, "Count"), (1, "OnGet()")];
+        Ui.WaitFor(() => Outlined(window).SequenceEqual(whole), () => $"the page's outline, where Structure lists {string.Join(", ", Outlined(window))}");
+    }
+
+    private void With_no_language_server_Structure_says_why()
+    {
+        MainWindow window = Ui.OpenFolder(app.Folder, languageServer: false);
+        try
+        {
+            window.OpenFile(app.PathOf("Components/Pages/Outlined.razor"));
+            window.ShowToolWindow(ToolWindowIds.Structure);
+            Ui.WaitFor(() => window.StructureView.Said == Refusals.NoCSharp.Shown, () => $"Structure to say why it lists nothing, where it says {window.StructureView.Said} and lists {string.Join(", ", Outlined(window))}");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     /// <summary>A component's markup and code behind lead to, complete and rename each other's members, a JS interop call
     /// leads to its function, and Change Signature changes a component's calls.</summary>
     [AvaloniaFact]
@@ -209,6 +328,27 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         Ui.Press(window, "ENTER");
         Assert.Equal("<Greeting Times=\"2\" @key=\"\"", editor.Document.Snapshot.GetLineText(3));
         Assert.Equal(new TextPosition(3, "<Greeting Times=\"2\" @key=\"".Length), editor.CaretPosition);
+
+        // Each name in a tag's list is a component's or an element's own, found by its words, its namespace beside it.
+        Ui.PlaceAfter(editor, "@key=\"");
+        window.KeyTextInput("1\" />\n<");
+        Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("button"), "HTML's elements among what a '<' offers");
+        Assert.True(window.Assist.CompletionLabels.All(l => !l.Contains('.', StringComparison.Ordinal) && !l.Contains(' ', StringComparison.Ordinal)),
+            $"A tag's list shows more than names: {string.Join(", ", window.Assist.CompletionLabels.Where(l => l.Contains('.', StringComparison.Ordinal) || l.Contains(' ', StringComparison.Ordinal)))}");
+        window.KeyTextInput("bu");
+        Ui.Settle();
+        Assert.True(window.Assist.CompletionLabels.FirstOrDefault() == "button" && !window.Assist.CompletionLabels.Contains("Router"), $"'bu' finds {string.Join(", ", window.Assist.CompletionLabels)}");
+        Ui.Press(window, "ENTER");
+
+        // The events people handle come before the rest, which follow by name.
+        window.KeyTextInput(" @");
+        Ui.Settle();
+        window.KeyTextInput("onc");
+        Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("@oncut"), "the events that start so");
+        List<string> events = [.. window.Assist.CompletionLabels.Where(l => l.StartsWith("@onc", StringComparison.Ordinal))];
+        Assert.Equal(["@onclick", "@onchange"], events.Take(2));
+        Assert.Equal(events.Skip(2).Order(StringComparer.Ordinal), events.Skip(2));
+        Ui.Press(window, "ESCAPE");
 
         window.OpenFile(app.PathOf("Components/Pages/Counter.razor"));
         Ui.Settle();
@@ -585,6 +725,53 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         }
     }
 
+    /// <summary>With analyzers told to read generated code as a person's, a component's hints are those about what is written in it:
+    /// its own needless suppression, cast and value, and the one using neither half of its C# needs; never the directives and suppressions
+    /// Razor writes of its own, nor a using only its markup, its code or a component's tag needs (#4354).</summary>
+    [AvaloniaFact]
+    public void Hints_about_the_csharp_made_of_a_component_stay_out_of_it_where_generated_code_is_analysed()
+    {
+        string folder = TestFolders.Create("razor-hints-");
+        TestFolders.Write(folder, "Shop.csproj", "<Project Sdk=\"Microsoft.NET.Sdk.Web\">\n  <PropertyGroup>\n    <TargetFramework>net11.0</TargetFramework>\n    <Nullable>enable</Nullable>\n"
+            + "    <ImplicitUsings>enable</ImplicitUsings>\n  </PropertyGroup>\n</Project>\n");
+        TestFolders.Write(folder, "Program.cs", "WebApplication.CreateBuilder(args).Build().Run();\n");
+        TestFolders.Write(folder, ".globalconfig", "is_global = true\ngenerated_code = false\n");
+        TestFolders.Write(folder, "Parts/Basket.razor", "<p>Basket</p>\n");
+        string[] lines =
+        [
+            "@using System.Globalization", "@using System.Text.Json", "@using Microsoft.AspNetCore.Components.Web", "@using Shop.Parts", "@inject NavigationManager Navigation", "",
+            "<button @onclick=\"Add\">@JsonSerializer.Serialize(count)</button>", "<p>@Navigation.Uri</p>", "<Basket />", "",
+            "@code {", "    private int count;", "", "    private void Add(MouseEventArgs args)", "    {",
+            "#pragma warning disable CS0168", "        string said = (string)\"a\";", "#pragma warning restore CS0168", "        count += said.Length;", "    }", "}", "",
+        ];
+        TestFolders.Write(folder, "Asked.razor", string.Join('\n', lines));
+        string[] block = ["<p>Spare</p>", "@{", "    int spare = 3;", "}", ""];
+        TestFolders.Write(folder, "Spare.razor", string.Join('\n', block));
+        MainWindow window = Ui.OpenFolder(folder);
+        try
+        {
+            Passenger.App.Mcp.PassengerTools agent = new(window);
+            string answer = string.Empty;
+            (string Code, string Line)[] Said(string file, string[] written)
+            {
+                answer = System.Text.Json.JsonSerializer.Serialize(Ui.Await(agent.Diagnostics(file), $"{file}'s problems", TimeSpan.FromMinutes(2)), System.Text.Json.JsonSerializerOptions.Web);
+                return [.. System.Text.Json.JsonDocument.Parse(answer).RootElement.EnumerateArray().Select(p => (p.GetProperty("code").GetString()!, written[p.GetProperty("line").GetInt32() - 1].Trim()))];
+            }
+            (string Code, string Line)[] said = Said("Asked.razor", lines);
+            Assert.Contains(("IDE0004", "string said = (string)\"a\";"), said);
+            Assert.Contains(("IDE0079", "#pragma warning disable CS0168"), said);
+            Assert.Contains(("IDE0005", "@using System.Globalization"), said);
+            Assert.True(said.All(p => p.Code != "IDE0005" || p.Line == lines[0]) && said.All(p => p.Code != "IDE0079" || p.Line.StartsWith("#pragma", StringComparison.Ordinal))
+                && said.All(p => p.Code != "IDE0241"), $"A component whose generated code is analysed is told of what Razor wrote, or of a using it needs: {answer}");
+            said = Said("Spare.razor", block);
+            Assert.True(said.Any(p => p.Code == "IDE0059") && said.All(p => p.Line == block[2].Trim()), $"A component with a value nothing reads in a block of its markup is told: {answer}");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     private void Open(MainWindow window, string file)
     {
         Assert.Null(window.OpenFile(app.PathOf(file)));
@@ -858,6 +1045,14 @@ public sealed class BlazorShop : SharedProject
 
     public const string VoucherCode = "namespace Shop.Models;\n\npublic class Voucher\n{\n}\n";
 
+    public const string OutlinedMarkup = "@page \"/outlined/{Id:int}\"\n@rendermode InteractiveServer\n\n<PageTitle>Outlined</PageTitle>\n<div>\n    <div class=\"grid\">\n"
+        + "        @if (apples is null)\n        {\n            <p>None { yet</p>\n        }\n        else\n        {\n            foreach (string apple in apples)\n            {\n"
+        + "                <Greeting Name=\"@apple\" />\n            }\n        }\n    </div>\n</div>\n<section id=\"tail\">\n    <h2>The tail</h2>\n</section>\n\n"
+        + "@code {\n    private string[]? apples = [\"Gala\"];\n\n    [Parameter]\n    public int Id { get; set; }\n\n    private void Pick(string apple)\n    {\n        apples = [apple];\n    }\n}\n";
+
+    public const string OutlinedCode = "using Microsoft.AspNetCore.Components;\n\nnamespace Shop.Components.Pages;\n\npublic partial class Outlined\n{\n    [Parameter]\n    public string? Kind { get; set; }\n\n"
+        + "    private int Picked() => apples?.Length ?? 0;\n}\n";
+
     public const string SaleMarkup = "@page \"/sale\"\n@using Shop.Models\n\n<p>@coupon.Off off, @(new Shop.Models.Coupon().Off) for all</p>\n\n"
         + "@code {\n    private readonly Coupon coupon = new();\n}\n";
 
@@ -888,6 +1083,8 @@ public sealed class BlazorShop : SharedProject
         ("Components/Pages/Bell.razor.css", BellStyle),
         ("Components/Rates.cs", RatesCode),
         ("Components/Pages/Priced.razor", PricedMarkup),
+        ("Components/Pages/Outlined.razor", OutlinedMarkup),
+        ("Components/Pages/Outlined.razor.cs", OutlinedCode),
         ("Components/Coupon.cs", CouponCode),
         ("Components/Voucher.cs", VoucherCode),
         ("Components/Pages/Sale.razor", SaleMarkup),

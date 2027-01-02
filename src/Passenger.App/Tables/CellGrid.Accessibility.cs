@@ -1,6 +1,7 @@
 using System.Text;
 using Avalonia;
 using Avalonia.Automation.Peers;
+using Avalonia.Controls;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Text;
@@ -28,6 +29,47 @@ public sealed partial class CellGrid
 
     /// <summary>Tells a reader the chosen cells moved, where one reads the grid.</summary>
     private void ReaderMoved() => accessibleText?.Moved();
+
+    /// <summary>Where the cells of the columns whose titles <paramref name="chosen"/> takes are drawn now, the titles themselves
+    /// left out: what a picture of the table mustn't show of them.</summary>
+    internal IEnumerable<Rect> CellsUnder(Func<string, bool> chosen)
+    {
+        if (table is not { RowCount: > 0 } shown)
+        {
+            yield break;
+        }
+        Func<int, int, string> cells = shown.Cells();
+        double[] edges = Lists ? FollowTitles() : lefts;
+        Rect body = Body;
+        for (int column = 0; column < shown.ColumnCount && column + 1 < edges.Length; column++)
+        {
+            Rect drawn = new Rect(body.X + edges[column] - scroll.X, body.Y, edges[column + 1] - edges[column], Math.Min(body.Height, (shown.RowCount * RowHeight) - scroll.Y)).Intersect(body);
+            if (drawn is { Width: > 0, Height: > 0 } && chosen(cells(-1, column)))
+            {
+                yield return drawn;
+            }
+        }
+    }
+
+    /// <summary>The titles' line and each row on screen with where it is drawn, a cell under a title <paramref name="secret"/>
+    /// takes told as <paramref name="masked"/>.</summary>
+    internal IEnumerable<(string Line, Rect Box)> Told(Func<string, bool> secret, string masked)
+    {
+        if (table is not { ColumnCount: > 0 } shown)
+        {
+            yield break;
+        }
+        Func<int, int, string> cells = shown.Cells();
+        string[] titles = [.. Enumerable.Range(0, shown.ColumnCount).Select(column => Shown(cells(-1, column)))];
+        (int first, int end) = RowsOnScreen();
+        Rect body = Body;
+        yield return (string.Join(" | ", titles), new Rect(body.X, 0, body.Width, HeaderHeight));
+        for (int row = first; row < end; row++)
+        {
+            string[] line = [.. titles.Select((title, column) => shown.IsAbsent(row, column) ? string.Empty : secret(title) ? masked : TextCuts.To(Shown(cells(row, column)), MostReadCell))];
+            yield return (string.Join(" | ", line), new Rect(body.X, body.Y + (row * RowHeight) - scroll.Y, body.Width, RowHeight).Intersect(body));
+        }
+    }
 
     /// <summary>The rows a reader's text holds: those on screen, the first and one past the last.</summary>
     private (int First, int End) RowsOnScreen()
@@ -176,11 +218,30 @@ public sealed partial class CellGrid
 
         public void Moved()
         {
-            if (read is not null)
+            if (read is null)
             {
-                OnCaretMoved();
+                return;
+            }
+            OnCaretMoved();
+            if (IsByPieces)
+            {
+                // The caret goes before the anchor does: asked now, one cell looks like the two of a range.
+                UiThread.Post(TellCell);
             }
         }
+
+        /// <summary>Tells the chosen cell with its column: of a move in a text VoiceOver would say what was passed over, the cell that was left or the whole row.</summary>
+        private void TellCell()
+        {
+            if (grid.table is { RowCount: > 0 } shown && grid.Chosen is var (top, left, bottom, right) && top == bottom && left == right)
+            {
+                Func<int, int, string> cells = shown.Cells();
+                string cell = shown.IsAbsent(top, left) ? string.Empty : CellGrid.Shown(cells(top, left));
+                Announcer.Of(TopLevel.GetTopLevel(grid))?.Tell(Words.Joined(", ", TextCuts.To(cell, MostReadCell), CellGrid.Shown(cells(-1, left))), Urgency.Polite, about: grid);
+            }
+        }
+
+        public override bool IsByPieces => OperatingSystem.IsMacOS() && !grid.Lists;
 
         /// <summary>Where a cell's words start in the text; null for a row off screen.</summary>
         private int? OffsetOf((int Row, int Column) cell)

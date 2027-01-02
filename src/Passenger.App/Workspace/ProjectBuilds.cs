@@ -42,7 +42,7 @@ public sealed class ProjectBuilds
     /// one MSBuild takes given none: under another, none stands.</summary>
     private string? builtConfigured;
 
-    /// <summary>The global properties the server's restores are given (<see cref="BuildChoice.Restored"/>), as of the
+    /// <summary>The global properties the server's restores are given (<see cref="WorkspaceModel.RestoredWith"/>), as of the
     /// configuration chosen when its projects were last asked for or the choice last changed; read on any thread.</summary>
     private IReadOnlyDictionary<string, string>? restored;
     private int generation;
@@ -60,6 +60,15 @@ public sealed class ProjectBuilds
 
     /// <summary>The hold on the host's design-time builds that a build of the IDE's own has until it ends.</summary>
     private CancellationTokenSource? holding;
+
+    /// <summary>The turn at restoring that such a build has until its own restore is over (<see cref="RestoredByBuild"/>).</summary>
+    private IDisposable? restoring;
+
+    /// <summary>Whose turn it is to restore the folder's projects: a build's of the IDE's, a package change's or the server's.</summary>
+    public RestoreTurns Restores { get; init; } = new();
+
+    /// <summary>The state's cache, where what restores the solution's projects is written (<see cref="SolutionRestores"/>).</summary>
+    public string Cache { get; init; } = Path.GetTempPath();
 
     /// <summary>The host building the folder's round while it builds, and the projects asked of it whose folders going
     /// would hold it (<see cref="FolderChanged"/>).</summary>
@@ -162,7 +171,7 @@ public sealed class ProjectBuilds
         sdk = value.Sdk;
         builtUnder = value.Solution;
         builtConfigured = workspace()?.Build?.Chosen.Key;
-        Volatile.Write(ref restored, BuildChoice.Restored(workspace()?.Build));
+        Volatile.Write(ref restored, workspace()?.RestoredWith ?? BuildChoice.Restored(null));
         if (value.Configured != builtConfigured)
         {
             // Made under another build configuration (begun ahead of the window, or kept before a choice): none stands.
@@ -209,8 +218,9 @@ public sealed class ProjectBuilds
 
     /// <summary>Holds the project host's design-time builds of WPF and Avalonia projects off (every window's on that host)
     /// for a build of the IDE's own, which writes the generated code and resources they write in obj/: done once those running, named to
-    /// <paramref name="waiting"/>, have ended, and none starts until <see cref="Release"/>. Done at once without a host.</summary>
-    public async Task HoldAsync(Action<IReadOnlyList<string>> waiting, CancellationToken cancel)
+    /// <paramref name="waiting"/>, have ended, and none starts until <see cref="Release"/>. Done at once without a host. The
+    /// build's turn at restoring is waited for first, <paramref name="restores"/> told of it.</summary>
+    public async Task HoldAsync(Action restores, Action<IReadOnlyList<string>> waiting, CancellationToken cancel)
     {
         UiThread.Check();
         Release();
@@ -220,6 +230,13 @@ public sealed class ProjectBuilds
         }
         CancellationTokenSource hold = holding = CancellationTokenSource.CreateLinkedTokenSource(ending.Token, cancel);
         CancellationToken released = hold.Token;
+        IDisposable turn = await Restores.TakeAsync(restores, released);
+        if (released.IsCancellationRequested)
+        {
+            turn.Dispose();
+            released.ThrowIfCancellationRequested();
+        }
+        restoring = turn;
         try
         {
             ProjectHost host = await BackgroundWork.Run(() => ProjectHosts.ForAsync(following, released));
@@ -238,6 +255,16 @@ public sealed class ProjectBuilds
         holding?.Cancel();
         holding?.Dispose();
         holding = null;
+        RestoredByBuild();
+    }
+
+    /// <summary>The IDE's own build is past its restore, which comes before any project is compiled: the server's may begin,
+    /// however long the build still takes.</summary>
+    public void RestoredByBuild()
+    {
+        UiThread.Check();
+        restoring?.Dispose();
+        restoring = null;
     }
 
     /// <summary>The build configuration chosen changed: no build known stands, so each project the server asks for next is
@@ -247,7 +274,7 @@ public sealed class ProjectBuilds
         UiThread.Check();
         known.Clear();
         builtConfigured = workspace()?.Build?.Chosen.Key;
-        Volatile.Write(ref restored, BuildChoice.Restored(workspace()?.Build));
+        Volatile.Write(ref restored, workspace()?.RestoredWith ?? BuildChoice.Restored(null));
         MadeChanged?.Invoke();
     }
 
@@ -259,6 +286,10 @@ public sealed class ProjectBuilds
         await opensOn().Ended();
         await TakeCacheAsync();
         (IReadOnlyList<string> first, IReadOnlyList<string> all) = await projects();
+        if (Volatile.Read(ref startHeld) is { } waits && all.Any(p => PathNames.IsUnder(p, waits.Folder)))
+        {
+            await waits.Until.Ended();
+        }
         HashSet<string> priority = new(first, StringComparer.Ordinal);
         List<string> rest = [.. all.Where(p => !priority.Contains(p))];
         string? host = await HostSdkAsync();
@@ -272,7 +303,7 @@ public sealed class ProjectBuilds
         }
         string? under = Under();
         string? configured = workspace()?.Build?.Chosen.Key;
-        Volatile.Write(ref restored, BuildChoice.Restored(workspace()?.Build));
+        Volatile.Write(ref restored, workspace()?.RestoredWith ?? BuildChoice.Restored(null));
         if (sdk is null || !PathNames.Same(sdk, host) || under != builtUnder || configured != builtConfigured)
         {
             // Built with another SDK's MSBuild, or under another solution's properties or configuration: none of it stands.
@@ -342,6 +373,15 @@ public sealed class ProjectBuilds
         }
     }
 
+    /// <summary>The folder whose projects' first builds a test holds (<see cref="HoldStart"/>), until a task has ended.</summary>
+    private sealed record HeldStart(string Folder, Task Until);
+
+    private static HeldStart? startHeld;
+
+    /// <summary>Holds what a server that starts is given of the projects under <paramref name="folder"/> until <paramref name="until"/> has ended, as
+    /// builds that take their time, for a test of what is read meanwhile.</summary>
+    public static void HoldStart(string folder, Task until) => Volatile.Write(ref startHeld, new HeldStart(folder, until));
+
     /// <summary>The next builds of a project the server asks for wait until <paramref name="until"/> has ended before they
     /// are looked for, as a slow host keeps the server's load of it meanwhile, for a test: done once they wait.</summary>
     public Task HoldNextAsked(string project, Task until)
@@ -378,6 +418,11 @@ public sealed class ProjectBuilds
         try
         {
             built = await Built(path);
+            // One whose packages came as it was built is built again: nothing the server watches says they did.
+            for (int tried = 1; tried < Tries && await BackgroundWork.Run(() => built.Inputs.Any(i => i.Presence && !Stamps.Holds(i))); tried++)
+            {
+                built = await Built(path);
+            }
         }
         finally
         {
@@ -390,6 +435,9 @@ public sealed class ProjectBuilds
         await LetGoneAsync(path, built.Inputs);
         return new FedProject(new ProjectInfoResult(built.Infos.ToString(), null, Said(built.Diagnostics)), await LookAsync(path, built.Inputs, () => Changed(built.Inputs)), AsRead(built.Inputs));
     }
+
+    /// <summary>How often a project's builds are made for one question of the server's while what they looked for comes and goes.</summary>
+    private const int Tries = 3;
 
     /// <summary>The looks under way at what a project's builds read, each with its project and what they read, which a
     /// folder about to go or move under one or among what it read waits for (<see cref="HoldOff"/>).</summary>
@@ -537,6 +585,23 @@ public sealed class ProjectBuilds
         });
     }
 
+    /// <summary>The projects' design-time builds as they are now, and, asked later, whether each is still the last made of its
+    /// project and stands, looked at off the window's thread; never so where one isn't known.</summary>
+    public Func<Task<bool>> Standing(IReadOnlyList<string> projects)
+    {
+        UiThread.Check();
+        List<(string Project, KeptBuild? Build)> then = [.. projects.Select(p => (p, known.GetValueOrDefault(p)))];
+        return async () =>
+        {
+            UiThread.Check();
+            return then.All(t => t.Build is not null && !waiting.ContainsKey(t.Project) && ReferenceEquals(known.GetValueOrDefault(t.Project), t.Build)) && await BackgroundWork.Run(() =>
+            {
+                Func<string, bool> there = KeptBuild.PackagesThere();
+                return then.All(t => t.Build!.Stands(there));
+            });
+        };
+    }
+
     /// <summary>Ends the host building the folder's round once the folder of a project in it is seen to go (deleted from
     /// outside the IDE): MSBuild in the host never ends a build whose working folder was deleted under it, and every
     /// window's design-time builds wait behind it. Each round it held is asked of a host started anew.</summary>
@@ -560,7 +625,7 @@ public sealed class ProjectBuilds
         {
             // Named by these changes too: a project missing all along fails at once in the host, holding nothing.
             if (Path.GetDirectoryName(project) is { } place && (named is null || reached!.Contains(place) || above && Above(place).Skip(1).Any(named.Contains))
-                && !Directory.Exists(place))
+                && !RemoteVolume.FolderThere(place, unknown: true))
             {
                 host.End(WorkspaceWords.FolderDeletedUnderBuild(project));
                 return;
@@ -628,10 +693,10 @@ public sealed class ProjectBuilds
 
     /// <summary>What a project's design-time build depends on beyond the solution's properties, as a key a kept build
     /// carries (<see cref="KeptBuild.Given"/>): the configuration and platform its solution maps it to and what the projects
-    /// it reaches are mapped to where it must be told (<see cref="WorkspaceModel.BuiltWith"/>), so a build stands only for
-    /// the same, whatever is told of others; null for the configuration MSBuild takes.</summary>
+    /// it reaches are mapped to where it must be told (<see cref="WorkspaceModel.BuiltWith"/>), and what it is run here with,
+    /// so a build stands only for the same, whatever is told of others; null for the configuration MSBuild takes.</summary>
     public static string? GivenOf(WorkspaceModel? workspace, string project) =>
-        workspace?.Build is null ? null : ProjectModels.KeyOf(workspace.BuiltWith(project));
+        workspace is not null && (workspace with { RunsHere = _ => true }).BuiltWith(project) is var given && (workspace.Build is not null || given.Count > 0) ? ProjectModels.KeyOf(given) : null;
 
     /// <summary>The global properties the projects are built with at design time under a solution's.</summary>
     public static Dictionary<string, string> Properties(IReadOnlyDictionary<string, string> solution) => new(solution, StringComparer.OrdinalIgnoreCase)
@@ -805,6 +870,15 @@ public sealed class ProjectBuilds
         public Task<FedProject> InfoAsync(string path, CancellationToken cancel) => UiThread.InvokeAsync(() => builds.InfoAsync(path));
 
         public IReadOnlyDictionary<string, string>? Restored => Volatile.Read(ref builds.restored);
+
+        public async Task<IDisposable?> RestoresAsync(CancellationToken cancel) => await builds.Restores.TakeAsync(null, cancel).ConfigureAwait(false);
+
+        public async Task<RestoreTurn> RestoredByAsync(IReadOnlyList<string> due)
+        {
+            (string? folder, WorkspaceModel? open) = await UiThread.InvokeAsync(() => (builds.folder, builds.workspace())).ConfigureAwait(false);
+            return folder is null || open is null ? new RestoreTurn(null, [], null)
+                : await SolutionRestores.TurnAsync(due, () => ProjectHosts.ForAsync(folder), open, open.Build, builds.Cache).ConfigureAwait(false);
+        }
     }
 }
 

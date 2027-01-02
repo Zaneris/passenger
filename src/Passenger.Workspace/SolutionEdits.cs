@@ -7,7 +7,8 @@ using Passenger.Text;
 namespace Passenger.Workspace;
 
 /// <summary>The Solution view's edits to a solution's file, a .sln or a .slnx: solution folders added, renamed and
-/// removed with all they hold, projects and files put in a folder, taken out again and followed where they moved; and a
+/// removed with all they hold, projects and files put in a folder, taken out again, moved from one folder to another and
+/// followed where their files moved; and a
 /// solution filter's list of projects changed as the solution's are. Each changes only the lines or elements it is about,
 /// the rest kept in its encoding, line endings and indentation. A folder is named by its path in the solution,
 /// <see cref="SolutionFolder.Path"/>. An edit returns null when done, else why not; a file that cannot be read or written
@@ -26,6 +27,9 @@ public static class SolutionEdits
     /// <summary>Puts a project (a canonical path) in a folder, or at the solution's top with none.</summary>
     public static Words? AddProject(string solution, string? folder, string project) =>
         Edit(solution, file => file.AddProject(folder, project));
+
+    /// <summary>Has a .slnx say that a project it lists is built with it (<see cref="SlnxBuilds"/>).</summary>
+    public static Words? BuildProject(string solution, string project) => Edit(solution, file => file.BuildProject(project));
 
     public static Words? RemoveProject(string solution, string project) => Edit(solution, file => file.RemoveProject(project));
 
@@ -104,6 +108,18 @@ public static class SolutionEdits
     public static Words? AddFile(string solution, string folder, string path) => Edit(solution, file => file.AddFile(folder, path));
 
     public static Words? RemoveFile(string solution, string folder, string path) => Edit(solution, file => file.RemoveFile(folder, path));
+
+    /// <summary>Moves projects, solution folders and files of the solution into another of its folders, or to its top with none, each
+    /// with all the solution says of it (its configurations, its place in what depends on it); a file has no place at the top. All of
+    /// them, or none where one can't go.</summary>
+    public static Words? MoveInto(string solution, string? into, IReadOnlyList<SolutionPlace> entries) =>
+        Edit(solution, file => entries.Select(entry => entry.Kind switch
+        {
+            SolutionPlaceKind.Project => file.MoveProject(into, entry.Path),
+            SolutionPlaceKind.Folder => file.MoveFolder(into, entry.Path),
+            _ when into is null => ProjectWords.FileNeedsFolder(Path.GetFileName(entry.Path)),
+            _ => file.AddFile(into, entry.Path) ?? file.RemoveFile(entry.Holder!, entry.Path),
+        }).FirstOrDefault(refused => refused is not null));
 
     /// <summary>The solution following files and folders that moved or were renamed: each project and file it names
     /// names where it went, and a .sln's project named after its file takes the file's new name. Whether it changed.</summary>
@@ -208,6 +224,12 @@ public static class SolutionEdits
         public abstract Words? RemoveFolder(string folder);
         public abstract Words? AddProject(string? folder, string project);
         public abstract Words? RemoveProject(string project);
+
+        /// <summary>A .sln lists what is built with each project it is given, so there is nothing to say of one.</summary>
+        public virtual Words? BuildProject(string project) => null;
+
+        public abstract Words? MoveProject(string? into, string project);
+        public abstract Words? MoveFolder(string? into, string folder);
         public abstract Words? AddFile(string folder, string path);
         public abstract Words? RemoveFile(string folder, string path);
 
@@ -248,6 +270,9 @@ public static class SolutionEdits
             char used = written.Contains('\\') ? '\\' : written.Contains('/') ? '/' : separator;
             return Relative(to).Replace('\\', used).Replace('/', used);
         }
+
+        /// <summary>Whether a folder would go into itself, or into one it holds.</summary>
+        protected static bool Inside(string? into, string folder) => into?.StartsWith(folder, StringComparison.Ordinal) == true;
 
         protected static string NameOf(string project) => Path.GetFileNameWithoutExtension(project);
 
@@ -452,6 +477,67 @@ public static class SolutionEdits
             return null;
         }
 
+        public override Words? MoveProject(string? into, string project)
+        {
+            SlnProject? holder = into is null ? null : Folder(into);
+            if (into is not null && holder is null)
+            {
+                return NoFolder(into);
+            }
+            if (Entries().FirstOrDefault(e => !e.IsFolder && Resolve(e.Path) == project) is not { } moved)
+            {
+                return ProjectWords.NotInSolution(NameOf(project));
+            }
+            Renest(moved.Id, holder?.Id);
+            return null;
+        }
+
+        public override Words? MoveFolder(string? into, string folder)
+        {
+            SlnProject? holder = into is null ? null : Folder(into);
+            if (into is not null && holder is null || Folder(folder) is not { } moved)
+            {
+                return NoFolder(into is not null && holder is null ? into : folder);
+            }
+            if (Inside(into, folder))
+            {
+                return ProjectWords.FolderIntoItself(moved.Name);
+            }
+            if (Children(holder?.Id).Any(e => e.IsFolder && e.Id != moved.Id && e.Name.Equals(moved.Name, StringComparison.OrdinalIgnoreCase)))
+            {
+                return ProjectWords.AlreadyThere(moved.Name);
+            }
+            Renest(moved.Id, holder?.Id);
+            return null;
+        }
+
+        /// <summary>Puts an entry in another folder, or at the top with none: its line of NestedProjects alone changes, and the section
+        /// goes once it names none.</summary>
+        private void Renest(string id, string? parent)
+        {
+            int line = Section(SlnLines.NestedProjects) is { } nested
+                ? Enumerable.Range(nested.Start + 1, nested.End - nested.Start - 1).FirstOrDefault(i => SlnLines.Pair(lines[i]) is { } pair && pair.Left.Equals(id, StringComparison.OrdinalIgnoreCase), -1) : -1;
+            if (parent is null)
+            {
+                if (line >= 0)
+                {
+                    lines.RemoveAt(line);
+                    if (Section(SlnLines.NestedProjects) is { } left && left.End == left.Start + 1)
+                    {
+                        lines.RemoveRange(left.Start, 2);
+                    }
+                }
+            }
+            else if (line >= 0)
+            {
+                lines[line] = $"{lines[line][..(lines[line].IndexOf('=') + 1)]} {parent}{cr}";
+            }
+            else
+            {
+                Nest(id, parent);
+            }
+        }
+
         public override Words? AddFile(string folder, string path)
         {
             if (Folder(folder) is not { } into)
@@ -645,12 +731,15 @@ public static class SolutionEdits
             {
                 return ProjectWords.AlreadyThere(name);
             }
-            // A .slnx names each folder by its whole path, so the folders inside it are renamed too.
+            Repath(folder, renamed);
+            return null;
+        }
+
+        /// <summary>Names a folder by another path, the folders inside it with it, as a .slnx names each by its whole path.</summary>
+        private void Repath(string folder, string renamed) =>
             xml.Apply([.. Folders().Where(f => f.Path.StartsWith(folder, StringComparison.Ordinal))
                 .Select(f => (xml.ValueOf(f.Element, "Name")!.Value, renamed + f.Path[folder.Length..]))
                 .Select(v => (v.Value.Start, v.Value.Length, XmlEntities.Encode(v.Item2, xml.Text[v.Value.Start - 1])))]);
-            return null;
-        }
 
         public override Words? RemoveFolder(string folder)
         {
@@ -675,12 +764,9 @@ public static class SolutionEdits
             {
                 return ProjectWords.AlreadyInSolution(NameOf(project));
             }
-            // MSBuild refuses a .slnx whose folder holds two projects of one file name, whatever their letter case.
-            XElement? holder = folder is null ? Solution : Folders().FirstOrDefault(f => f.Path == folder).Element;
-            if (holder?.Elements().Any(e => e.Name.LocalName == "Project" && e.Attribute("Path") is { } path
-                && string.Equals(NameOf(Resolve(path.Value)), NameOf(project), StringComparison.OrdinalIgnoreCase)) == true)
+            if (NamedThere(folder, project) is { } taken)
             {
-                return folder is null ? ProjectWords.NamedAtTop(NameOf(project)) : ProjectWords.NamedInFolder(NameOf(project), folder.Trim('/').Split('/')[^1]);
+                return taken;
             }
             // A solution's first project of processors alone gives it those platforms (ProcessorsAlone).
             IReadOnlyList<string>? alone = ProcessorsAlone(project);
@@ -694,17 +780,11 @@ public static class SolutionEdits
             XElement into = folder is null ? Solution : Element(folder);
             string path = XmlEntities.Encode(Relative(project).Replace('\\', '/'), '"');
             string inside = xml.IndentIn(into);
-            string added = mapped.Count == 0 ? $"<Project Path=\"{path}\" />"
-                : $"<Project Path=\"{path}\">{string.Concat(mapped.Select(m => $"{xml.NewLine}{inside}{xml.StepIn(into)}<Platform Solution=\"*|{XmlEntities.Encode(m.Solution, '"')}\" Project=\"{XmlEntities.Encode(m.Project, '"')}\" />"))}"
-                    + $"{xml.NewLine}{inside}</Project>";
-            if (into.Elements().LastOrDefault(e => e.Name.LocalName == "Project") is { } last)
-            {
-                xml.After(last, added);
-            }
-            else
-            {
-                xml.Append(into, added);
-            }
+            string[] says = [.. mapped.Select(m => $"<Platform Solution=\"*|{XmlEntities.Encode(m.Solution, '"')}\" Project=\"{XmlEntities.Encode(m.Project, '"')}\" />"),
+                .. SlnxBuilds.HasToBeSaid(project) ? [SlnxBuilds.Said] : Array.Empty<string>()];
+            string added = says.Length == 0 ? $"<Project Path=\"{path}\" />"
+                : $"<Project Path=\"{path}\">{string.Concat(says.Select(s => $"{xml.NewLine}{inside}{xml.StepIn(into)}{s}"))}{xml.NewLine}{inside}</Project>";
+            Put(into, added);
             return null;
         }
 
@@ -750,6 +830,91 @@ public static class SolutionEdits
                 return ProjectWords.NotInSolution(NameOf(project));
             }
             Remove(removed);
+            return null;
+        }
+
+        public override Words? BuildProject(string project)
+        {
+            if (Projects().FirstOrDefault(p => p.Path == project).Element is not { } built)
+            {
+                return ProjectWords.NotInSolution(NameOf(project));
+            }
+            if (!SlnxBuilds.SaysBuild(built))
+            {
+                xml.Append(built, SlnxBuilds.Said);
+            }
+            return null;
+        }
+
+        public override Words? MoveProject(string? into, string project)
+        {
+            if (into is not null && !Has(into))
+            {
+                return NoFolder(into);
+            }
+            if (Projects().FirstOrDefault(p => p.Path == project).Element is not { } moved)
+            {
+                return ProjectWords.NotInSolution(NameOf(project));
+            }
+            if (NamedThere(into, project, but: moved) is { } taken)
+            {
+                return taken;
+            }
+            // As it is written, what it holds with it (its configurations, its build dependencies).
+            string written = xml.OuterOf(moved);
+            string indent = xml.IndentIn(moved.Parent!);
+            Remove(moved);
+            XElement holder = into is null ? Solution : Element(into);
+            Put(holder, written.Replace(xml.NewLine + indent, xml.NewLine + xml.IndentIn(holder), StringComparison.Ordinal));
+            return null;
+        }
+
+        /// <summary>Writes a project's element after the last project of what holds it.</summary>
+        private void Put(XElement into, string project)
+        {
+            if (into.Elements().LastOrDefault(e => e.Name.LocalName == "Project") is { } last)
+            {
+                xml.After(last, project);
+            }
+            else
+            {
+                xml.Append(into, project);
+            }
+        }
+
+        /// <summary>Why a project can't stand in a folder, or at the top: another of its file name does, which MSBuild refuses of a
+        /// .slnx whatever their letter case; null where it can.</summary>
+        private Words? NamedThere(string? folder, string project, XElement? but = null)
+        {
+            XElement? holder = folder is null ? Solution : Folders().FirstOrDefault(f => f.Path == folder).Element;
+            return holder?.Elements().Any(e => e != but && e.Name.LocalName == "Project" && e.Attribute("Path") is { } path
+                && string.Equals(NameOf(Resolve(path.Value)), NameOf(project), StringComparison.OrdinalIgnoreCase)) != true ? null
+                : folder is null ? ProjectWords.NamedAtTop(NameOf(project)) : ProjectWords.NamedInFolder(NameOf(project), folder.Trim('/').Split('/')[^1]);
+        }
+
+        public override Words? MoveFolder(string? into, string folder)
+        {
+            if (!Has(folder) || into is not null && !Has(into))
+            {
+                return NoFolder(Has(folder) ? into! : folder);
+            }
+            string name = folder.Trim('/').Split('/')[^1];
+            string moved = $"{into ?? "/"}{name}/";
+            if (Inside(into, folder))
+            {
+                return ProjectWords.FolderIntoItself(name);
+            }
+            if (Taken(moved, except: folder))
+            {
+                return ProjectWords.AlreadyThere(name);
+            }
+            // The folder it leaves is written where only it said there was one, so that one stays.
+            string from = ParentOf(folder);
+            Repath(folder, moved);
+            if (from != "/" && !Has(from))
+            {
+                Element(from);
+            }
             return null;
         }
 
@@ -839,3 +1004,15 @@ public static class SolutionEdits
         }
     }
 }
+
+/// <summary>What a solution holds that moves from one of its folders to another.</summary>
+public enum SolutionPlaceKind
+{
+    Project,
+    Folder,
+    File,
+}
+
+/// <summary>A project or a file by its canonical path, or a solution folder by its path in the solution, and for a file the folder
+/// that lists it.</summary>
+public sealed record SolutionPlace(SolutionPlaceKind Kind, string Path, string? Holder = null);

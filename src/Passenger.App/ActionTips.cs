@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
 using Avalonia.VisualTree;
+using Passenger.App.Run;
 using Passenger.Core;
 using Passenger.Editor;
 
@@ -40,6 +41,18 @@ public static class ActionTips
         if (control.GetValue(TipProperty) is { Text: null } tip)
         {
             control.SetValue(TipProperty, tip with { About = about });
+            Show(control);
+        }
+    }
+
+    /// <summary>Has a control with an action's tip say what a press on it comes to now, in its tip and as its name, with the
+    /// keys of the action it runs then; what is said under them stays.</summary>
+    public static void Rename(Control control, ProgramButton now)
+    {
+        if (control.GetValue(TipProperty) is { Text: null } tip && (tip.Action != now.Action || !Equals(tip.Words, now.Said)))
+        {
+            ShownWords.Set(control, AutomationProperties.NameProperty, now.Said);
+            control.SetValue(TipProperty, tip with { Action = now.Action, Words = now.Said });
             Show(control);
         }
     }

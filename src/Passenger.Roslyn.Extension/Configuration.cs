@@ -12,12 +12,17 @@ namespace Passenger.Roslyn.Extension;
 /// options classes bound to a section (Configure, AddOptions' Bind and BindConfiguration, ConfigurationBinder's Bind and Get)
 /// with their properties as the binder reads them: nested classes, collections and dictionaries (<c>*</c> for an item or a
 /// key), <c>[ConfigurationKeyName]</c> honoured. A receiver whose sections cannot be proven (a section passed in) reads nothing.
-/// The JSON files added to the configuration by name (AddJsonFile) are read too, as <see cref="Loaded"/> keys.</summary>
-internal static class ConfigurationSource
+/// The JSON files added to the configuration by name (AddJsonFile) are read too, as <see cref="Loaded"/> keys, and whatever
+/// else gives it something, as <see cref="Unseen"/> ones.</summary>
+internal static partial class ConfigurationSource
 {
     /// <summary>The kind of a key that is no key but a JSON file the code adds to its configuration, named by its path as
     /// written (<see cref="ConfigurationFile"/>); kept apart from the keys in the answer.</summary>
     public const string Loaded = "loaded";
+
+    /// <summary>The kind of a key that is no key but a place the code gives configuration in a way no file read here shows: a
+    /// source of its own added, a .env file loaded, a key or an environment variable set (<see cref="Gives"/>).</summary>
+    public const string Unseen = "unseen";
 
     private const string Configuration = "Microsoft.Extensions.Configuration.IConfiguration";
     private const string ConfigurationSection = "Microsoft.Extensions.Configuration.IConfigurationSection";
@@ -32,9 +37,9 @@ internal static class ConfigurationSource
     private const int Deepest = 8;
 
     /// <summary>Whether a document can read configuration, by its syntax alone: a call of one of the API's names, or an
-    /// indexer given a string; only such a document's semantics are read.</summary>
+    /// indexer given a string, or can give it some (<see cref="MayGive"/>); only such a document's semantics are read.</summary>
     public static bool MayRead(SyntaxNode root) =>
-        root.DescendantNodes().Any(node => node switch
+        MayGive(root).Any() || root.DescendantNodes().Any(node => node switch
         {
             InvocationExpressionSyntax call => ApiName(NameOf(call.Expression)),
             ElementAccessExpressionSyntax access => access.ArgumentList.Arguments is [{ Expression: LiteralExpressionSyntax literal }]
@@ -56,6 +61,10 @@ internal static class ConfigurationSource
     /// section by name, a section's Value.</summary>
     public static IEnumerable<ConfigurationKey> Read(string project, string path, SyntaxNode root, SemanticModel model, SourceText text, CancellationToken cancel)
     {
+        if (MayGive(root).FirstOrDefault(given => Gives(given, model, cancel)) is { } giving)
+        {
+            yield return Key(project, path, text, string.Empty, Unseen, ConfigurationTypes.Object, string.Empty, true, giving);
+        }
         if (!Present(model.Compilation))
         {
             yield break;
@@ -210,7 +219,8 @@ internal static class ConfigurationSource
                     HasValue(property, compilation), span is { } at ? at.Path : null,
                     span is { } start ? PlaceOf(start.StartLinePosition) : null,
                     span is { } end ? PlaceOf(end.EndLinePosition) : null,
-                    shaped.Shape.Values, property.ContainingType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat) + "." + property.Name);
+                    shaped.Shape.Values, property.ContainingType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat) + "." + property.Name,
+                    InitialOf(property));
                 ITypeSymbol? inner = shaped.Shape.Type switch
                 {
                     ConfigurationTypes.Object => property.Type,
@@ -240,6 +250,23 @@ internal static class ConfigurationSource
         }
         return property.Type.IsValueType || property.NullableAnnotation == NullableAnnotation.Annotated
             || property.DeclaringSyntaxReferences.Any(r => r.GetSyntax() is PropertyDeclarationSyntax { Initializer: not null });
+    }
+
+    /// <summary>The value a property's initializer gives it, as JSON: a literal's, <c>string.Empty</c>'s, an enum's name; empty
+    /// for one the code works out, null for none, or for one that only quiets the compiler (<c>null!</c>, <c>default!</c>).</summary>
+    private static string? InitialOf(IPropertySymbol property)
+    {
+        ExpressionSyntax? value = property.DeclaringSyntaxReferences.Select(r => r.GetSyntax()).OfType<PropertyDeclarationSyntax>()
+            .Select(p => p.Initializer?.Value).FirstOrDefault(v => v is not null);
+        return value switch
+        {
+            null or PostfixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.SuppressNullableWarningExpression }
+                or LiteralExpressionSyntax { RawKind: (int)SyntaxKind.NullLiteralExpression or (int)SyntaxKind.DefaultLiteralExpression } => null,
+            LiteralExpressionSyntax { Token.Value: string or bool or int or long or double or decimal } literal => System.Text.Json.JsonSerializer.Serialize(literal.Token.Value),
+            MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Empty", Expression: PredefinedTypeSyntax } => "\"\"",
+            MemberAccessExpressionSyntax named when property.Type.TypeKind == TypeKind.Enum => System.Text.Json.JsonSerializer.Serialize(named.Name.Identifier.ValueText),
+            _ => string.Empty,
+        };
     }
 
     /// <summary>What a type is read as, and an enum's names, with a collection's or a dictionary's item type.</summary>

@@ -131,9 +131,15 @@ public partial class CorDebugManagedCallback : ICorDebugManagedCallback, ICorDeb
         return HandleEvent(OnCreateProcess, new CreateProcessCorDebugManagedCallbackEventArgs(pProcess));
     }
 
+    /// <summary>What runs on the runtime's thread once a process's exit has been heard, before the runtime goes on to take
+    /// down its side of the debugging: a debugger that must keep it from that never returns.</summary>
+    public Action? ExitHeard { get; set; }
+
     int ICorDebugManagedCallback.TryExitProcess(ICorDebugProcess pProcess)
     {
-        return HandleEvent(OnExitProcess, new ExitProcessCorDebugManagedCallbackEventArgs(pProcess));
+        int result = HandleEvent(OnExitProcess, new ExitProcessCorDebugManagedCallbackEventArgs(pProcess));
+        ExitHeard?.Invoke();
+        return result;
     }
 
     int ICorDebugManagedCallback.TryCreateThread(ICorDebugAppDomain pAppDomain, ICorDebugThread thread)

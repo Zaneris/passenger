@@ -448,6 +448,7 @@ public sealed class LaunchUpToDateTests
     internal static void Choose(MainWindow window, string project)
     {
         Ui.WaitFor(() => window.ExplorerView.Tree.Rows.Any(r => r.Kind == NodeKind.Project && r.Name == project), $"{project} in the Explorer");
+        Ui.Run(window, AppActions.FocusExplorer);
         window.ExplorerView.Choose(window.ExplorerView.Tree.Rows.First(r => r.Kind == NodeKind.Project && r.Name == project));
         Assert.Equal([project], window.SelectedProjects().Select(Path.GetFileNameWithoutExtension));
     }

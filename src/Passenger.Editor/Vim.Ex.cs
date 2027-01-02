@@ -31,21 +31,13 @@ public sealed partial class Vim
     {
         int[]? aims = wantedFor is { } known && known.SameAs(selections) ? wanted : null;
         runAims = aims is null ? null : (selections, aims);
-        (exAim, exShifted) = (null, false);
+        exAim = null;
         VimResult result = ExCommand(line, text, selections, view);
         // One that changes the text or places the carets sets j and k's column afresh, but those that keep it (exAim).
         (wantedFor, wanted) = exAim is { } kept && (result.Edit?.Selections ?? result.Selections) is { } landed ? (landed, [kept])
             : (result.Edits is { Count: > 0 } || result.Selections is not null ? null : wantedFor, wanted);
-        aimedByShift = exShifted ? wantedFor : null;
         return view.Refuses is { } why && result.Edits is { Count: > 0 } ? Refused(why) : result;
     }
-
-    /// <summary>Whether the command was :&gt; or :&lt;, whose kept column (<see cref="exAim"/>) yy and Y leave the caret off.</summary>
-    private bool exShifted;
-
-    /// <summary>The carets :&gt; or :&lt; left on the first non-blank while j and k aim on at their column, from which yy and Y
-    /// stay put, as Vim's do; null after any other command.</summary>
-    private SelectionSet? aimedByShift;
 
     /// <summary>The column a line's address, :m, :t, :&gt; or :&lt; kept, which j and k go on aiming at; null for any other command.</summary>
     private int? exAim;
@@ -180,7 +172,6 @@ public sealed partial class Vim
                 (first, end) = shifting > 0 ? Counted(end, shifting, last) : (first, end);
                 // On the last line's first non-blank, j and k aim on at the caret's column, and undo goes to it, as Neovim's 'nostartofline' has it.
                 exAim = AimOf(text, selections.Primary.Caret, view.Indent.TabWidth);
-                exShifted = true;
                 undoCursor ??= new UndoCursor(first, ColumnOn(text, first, exAim.Value, view.Indent.TabWidth));
                 Stretch shifted = Whole(text, first, end, text.GetLineStart(first));
                 VimResult moved = Shift(text, SelectionSet.Single(text.GetLineStart(first)), [shifted], shiftedBy == '>', view, name.Length, caretAtLast: true);
@@ -190,9 +181,8 @@ public sealed partial class Vim
                 {
                     return new VimResult(true, Edits: [OnFirstNonBlank(text, shift, end)]);
                 }
-                // Lines with nothing to shift (empty ones) take the caret to the last's first non-blank all the same, the column j and k aim at set afresh.
-                wantedFor = null;
-                return new VimResult(true, SelectionSet.Single(VimMotions.FirstNonBlank(text, end, breakEnds)));
+                // Lines with nothing to shift take the caret to the last all the same, in the column it had.
+                return new VimResult(true, SelectionSet.Single(KeptColumn(text, end, exAim.Value, view.Indent.TabWidth)));
             case "normal":
                 // One line named is the one line run on, a closed fold's or not; two take a fold at either end whole.
                 int one = range is { } alone ? Math.Clamp(alone.Last, 0, last) : caretLine;
@@ -969,7 +959,8 @@ public sealed partial class Vim
     private VimResult Set(string args)
     {
         LineNumbering numbers = Options.Numbers;
-        VimResult result = SetEach(args);
+        (int, int) kept = (Options.ScrollOff, Options.SideScrollOff);
+        VimResult result = SetEach(args) with { Reveals = kept != (Options.ScrollOff, Options.SideScrollOff) };
         return Options.Numbers == numbers ? result : result with { Request = new VimRequest(VimRequestKind.LineNumbers) };
     }
 
@@ -1091,6 +1082,8 @@ public sealed partial class Vim
         ("textwidth", "tw", 0, o => o.TextWidth, (o, v) => o.TextWidth = v),
         ("timeoutlen", "tm", 0, o => o.TimeoutLength, (o, v) => o.TimeoutLength = v),
         ("ttimeoutlen", "ttm", -1, o => o.KeyCodeTimeoutLength, (o, v) => o.KeyCodeTimeoutLength = v),
+        ("scrolloff", "so", 0, o => o.ScrollOff, (o, v) => o.ScrollOff = v),
+        ("sidescrolloff", "siso", 0, o => o.SideScrollOff, (o, v) => o.SideScrollOff = v),
     ];
 
     private static (string Name, Func<VimOptions, bool> Get, Action<VimOptions, bool> Set)? Option(string name)

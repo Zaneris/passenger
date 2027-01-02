@@ -542,3 +542,4 @@ uses for branch.
 | display (X's, which a window opens on); desktop session; X forwarding | schermo; sessione desktop; inoltro X |  | CommandLineWords, NoDisplaySet |
 | class diagram (a .cd file, shown in the Dependency Map) | diagramma delle classi |  | MapWords, DiagramHeading |
 | compartment (a type's box's group of fields, properties, methods or events) | compartimento |  | MapWords, KindCompartment |
+| interceptor (C#, the method that runs in place of a call) | intercettore |  | ActionTitles, GoToInterceptor; Microsoft Learn's Italian (intercettori) |

@@ -41,6 +41,11 @@ public interface IGutterColumn
     {
     }
 
+    /// <summary>The drag it took was ended by Escape: what it carried stays where it was, and the release is no click.</summary>
+    void Abandon()
+    {
+    }
+
     /// <summary>The press it took to drag let go: whether that did something, or was a click after all, which the columns
     /// after it and the host's <see cref="CodeEditor.GutterClicked"/> then hear.</summary>
     bool Drop(GutterPress press) => false;
@@ -104,10 +109,31 @@ public readonly record struct GutterLine(int Line, double Top)
     public bool NumberHovered { get; init; }
 }
 
+/// <summary>What a mark is drawn with, in the gutter or apart from it (a breakpoint's in a list's row): the drawing context, the
+/// height it is sized for, the look's brushes, pens and labels, and the shapes kept from one drawing to the next.</summary>
+public interface IMarkFrame
+{
+    DrawingContext Context { get; }
+
+    double LineHeight { get; }
+
+    IBrush Brush(string key);
+
+    IPen Pen(string key, double thickness, PenLineCap cap = PenLineCap.Flat, PenLineJoin join = PenLineJoin.Miter);
+
+    TextLine Label(string text, string brushKey, double scale = 1, bool bold = false);
+
+    bool TryShape(GutterShape key, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out StreamGeometry? shape);
+
+    StreamGeometry AddShape(GutterShape key);
+
+    void DrawShape(StreamGeometry shape, IBrush? brush, IPen? pen, double x, double y);
+}
+
 /// <summary>What a column draws with, one row of the gutter at a time: the drawing context, its strip of the gutter, the
 /// line beside the row, where any line is from the row's top, and the look's brushes and labels in the editor's font.
 /// Kept by the editor from frame to frame, so a frame makes none.</summary>
-public sealed class GutterFrame
+public sealed class GutterFrame : IMarkFrame
 {
     private readonly CodeEditor editor;
     private readonly List<GutterLine> lines = [];

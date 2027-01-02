@@ -1,0 +1,10 @@
+held still: seen = 1 0, while it is 1 1 1 0, painted no, let go 1, then 1 1 1 0, painted yes
+held still: hidden = 1 0, while it is 1 1 1 0, painted yes, let go 1, then 1 1 1 0, painted no
+held still: a holder = 1 0, while it is 1 1 1 0, painted no, let go 1, then 1 1 1 0, painted yes
+held still: a form = 1 0, while it is 1 1 1 0, painted no, let go 1, then 1 1 1 0, painted yes
+hidden while it is held still = 1 1 0 0
+shown while it is held still = 1 1 1 0, then 1 1 1 0
+a region filled with 00FFFFFF by SourceOver = FF0000FF FF0000FF FF0000FF FF0000FF FF0000FF
+a region filled with 80FF0000 by SourceOver = FF0000FF FF80007F FF0000FF FF80007F FF0000FF
+a region filled with 00FFFFFF by SourceCopy = FF0000FF 00000000 FF0000FF 00000000 FF0000FF
+a region filled with 80FF0000 by SourceCopy = FF0000FF 80FF0000 FF0000FF 80FF0000 FF0000FF

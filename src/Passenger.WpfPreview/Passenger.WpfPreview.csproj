@@ -19,12 +19,22 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- An element's properties read as the inspector in a running app reads them; by a name of its own, as both compile the
+         same files of Core. -->
+    <ProjectReference Include="../Passenger.Inspector.Wpf/Passenger.Inspector.Wpf.csproj" Aliases="inspector" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- The runtime's and WPF's variables as Passenger names them. -->
     <Compile Include="../Passenger.Core/RuntimeVariables.cs" Link="RuntimeVariables.cs" />
     <!-- Passenger's requests read as every JSON-lines peer reads its messages, and the wire every previewer shares: its
          answers, its start and the newest request waiting. -->
     <Compile Include="../Passenger.Core/JsonLines.cs" Link="JsonLines.cs" />
     <Compile Include="../Passenger.Core/PreviewWire.cs" Link="PreviewWire.cs" />
+    <!-- A page's tabs and expanders as a preview chooses them, which the wire carries. -->
+    <Compile Include="../Passenger.Core/PreviewSwitches.cs" Link="PreviewSwitches.cs" />
+    <Compile Include="../Passenger.Core/ElementLook.cs" Link="ElementLook.cs" />
+    <Compile Include="../Passenger.Core/PreviewLanguage.cs" Link="PreviewLanguage.cs" />
     <Compile Include="../Passenger.Core/PreviewRequests.cs" Link="PreviewRequests.cs" />
     <!-- Standard output kept for the protocol alone, the console's writers and the programs started heard in its place. -->
     <Compile Include="../Passenger.Core/StandardOutput.cs" Link="StandardOutput.cs" />

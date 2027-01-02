@@ -132,10 +132,11 @@ public sealed class StagingTests : IDisposable
             Assert.Equal("Other.txt", TestGit.Run(folder, "diff", "--cached", "--name-only").Trim());
             Ui.Click(box);
             Ui.Landed(() => unversioned.Rows.All(r => r.CheckState == false), "the unversioned files unticked again");
+            string root = window.Vcs.Repository!.Root;
             List<string> reads = [];
             void Heard(object? sender, ChildStart start)
             {
-                if (start.Command.Contains("ls-files --stage", StringComparison.Ordinal))
+                if (start.Command.Contains("ls-files --stage", StringComparison.Ordinal) && PathNames.Same(start.Folder, root))
                 {
                     lock (reads)
                     {

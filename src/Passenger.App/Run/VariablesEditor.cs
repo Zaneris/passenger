@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Avalonia.Layout;
 using Avalonia.Threading;
 using Passenger.Core;
 using Passenger.Editor;
@@ -17,16 +16,7 @@ public sealed class VariablesEditor : StackPanel
     public VariablesEditor()
     {
         Spacing = Gaps.Small;
-        AddButton = new Button
-        {
-            Content = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                Spacing = Gaps.Small,
-                Children = { Glyph(IconKeys.Add), new TextBlock { [ShownWords.TextProperty] = LaunchWords.AddVariable } },
-            },
-        };
-        AddButton.Click += (_, _) => table.Add(string.Empty, string.Empty, focus: true);
+        AddButton = EditableTable.Adder(LaunchWords.AddVariable, () => table.Add(string.Empty, string.Empty, focus: true));
         table.Changed += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
         Children.Add(table);
         Children.Add(AddButton);
@@ -69,13 +59,6 @@ public sealed class VariablesEditor : StackPanel
 
     /// <summary>The rows of these variables, without raising <see cref="Changed"/>.</summary>
     public void Set(IReadOnlyDictionary<string, string> environment) => table.Set(environment);
-
-    private static PathIcon Glyph(string key)
-    {
-        PathIcon icon = new();
-        icon.Bind(PathIcon.DataProperty, icon.GetResourceObservable(key));
-        return icon;
-    }
 
     /// <summary>The variables' rows: a name, its value taking more of what the row leaves, and its ×.</summary>
     private sealed class VariableTable : EditableTable

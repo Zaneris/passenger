@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The package Passenger.AotLinker held to what it is for: apps published with it on Windows, on x64 and Arm64, for each .NET it serves, run and
+       attacked. The package as packed is named by PASSENGER_AOT_PACKAGE; without it every test skips. Run by the workflow aot-linker.yml. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <RootNamespace>Passenger.AotLinkerTests</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <VSTestResultsDirectory>$([MSBuild]::NormalizeDirectory('$(ArtifactsPath)', 'test-results'))</VSTestResultsDirectory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="xunit.v3" />
+    <ProjectReference Include="../../tools/Passenger.AotLinker.Build/Passenger.AotLinker.Build.csproj" />
+    <!-- The apps published: their code goes beside the tests, and is compiled by them alone. -->
+    <Compile Remove="Apps/**" />
+    <None Include="Apps/**" CopyToOutputDirectory="PreserveNewest" />
+    <Using Include="Xunit" />
+    <Compile Include="../Shared/Cases.cs;../Shared/Flow.cs" Link="Shared/%(Filename)%(Extension)" />
+    <ProjectReference Include="../../src/Passenger.Core/Passenger.Core.csproj" />
+  </ItemGroup>
+</Project>

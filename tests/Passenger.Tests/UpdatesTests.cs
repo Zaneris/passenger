@@ -6,7 +6,9 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Xml.Linq;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -80,12 +82,21 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
     {
         Flow.StepApart("a release answered late is announced as its answer comes and the notice never shows without its words", () => new UpdatesTests(images), t => t.A_release_answered_late_is_announced_as_its_answer_comes_and_the_notice_never_shows_without_its_words());
         Flow.StepApart("a failed check is asked again at the next look and an answered one a day later by the wall clock however long the machine slept", () => new UpdatesTests(images), t => t.A_failed_check_is_asked_again_at_the_next_look_and_an_answered_one_a_day_later_by_the_wall_clock_however_long_the_machine_slept());
+        Flow.StepApart("checks that fail are made again soon a few times and then at each look and say nothing", () => new UpdatesTests(images), t => t.Checks_that_fail_are_made_again_soon_a_few_times_and_then_at_each_look_and_say_nothing());
+        Flow.StepApart("what Check for Updates said of a release is said anew as the release comes further", () => new UpdatesTests(images), t => t.What_Check_for_Updates_said_of_a_release_is_said_anew_as_the_release_comes_further());
         Flow.StepApart("a latest release without its own file is found in GitHubs list asked again with the ETag it came with across a restart", () => new UpdatesTests(images), t => t.A_latest_release_without_its_own_file_is_found_in_GitHubs_list_asked_again_with_the_ETag_it_came_with_across_a_restart());
         Flow.StepApart("GitHubs list refused for its limit is not asked again before the moment it names Retry After first across a restart", () => new UpdatesTests(images), t => t.GitHubs_list_refused_for_its_limit_is_not_asked_again_before_the_moment_it_names_Retry_After_first_across_a_restart());
         Flow.StepApart("a release whose notes mark it a security release is named one saying what it fixes and one unmarked is said as before", () => new UpdatesTests(images), t => t.A_release_whose_notes_mark_it_a_security_release_is_named_one_saying_what_it_fixes_and_one_unmarked_is_said_as_before());
         Flow.StepApart("a release after a security release this version lacks is a security update in that releases words", () => new UpdatesTests(images), t => t.A_release_after_a_security_release_this_version_lacks_is_a_security_update_in_that_releases_words());
         await Flow.StepApartAsync("a 0 3 4 is told 0 4 1 is a security update in 0 4 0s words and a 0 4 0 that it is out", () => new UpdatesTests(images), t => t.A_0_3_4_is_told_0_4_1_is_a_security_update_in_0_4_0s_words_and_a_0_4_0_that_it_is_out());
+        await Flow.StepApartAsync("a preview is offered to a copy that gets them alone and a stable release goes first where the person set nothing", () => new UpdatesTests(images), t => t.A_preview_is_offered_to_a_copy_that_gets_them_alone_and_a_stable_release_goes_first_where_the_person_set_nothing());
+        await Flow.StepApartAsync("a preview the releases feed names counts once out by its own file and GitHubs list is asked only where the feed is unread", () => new UpdatesTests(images), t => t.A_preview_the_releases_feed_names_counts_once_out_by_its_own_file_and_GitHubs_list_is_asked_only_where_the_feed_is_unread());
+        await Flow.StepApartAsync("a list kept by a Passenger that knows no previews is read whole again for them", () => new UpdatesTests(images), t => t.A_list_kept_by_a_Passenger_that_knows_no_previews_is_read_whole_again_for_them());
+        Flow.StepApart("get preview releases turned on offers the newest preview and turned off drops it for the latest release", () => new UpdatesTests(images), t => t.Get_preview_releases_turned_on_offers_the_newest_preview_and_turned_off_drops_it_for_the_latest_release());
+        Flow.StepApart("an installed preview is updated to the next preview and then to the stable release", () => new UpdatesTests(images), t => t.An_installed_preview_is_updated_to_the_next_preview_and_then_to_the_stable_release());
+        Flow.StepApart("a preview is told once of a security release out since whose fixes it lacks", () => new UpdatesTests(images), t => t.A_preview_is_told_once_of_a_security_release_out_since_whose_fixes_it_lacks());
         Flow.StepApart("an installed Passenger offers to restart into a security release at once when it is ready", () => new UpdatesTests(images), t => t.An_installed_Passenger_offers_to_restart_into_a_security_release_at_once_when_it_is_ready());
+        Flow.StepApart("an update ready as the system ends Passenger is offered again and never said to have failed", () => new UpdatesTests(images), t => t.An_update_ready_as_the_system_ends_Passenger_is_offered_again_and_never_said_to_have_failed());
         Flow.StepApart("an agents click on Restart to Update in the persons window restarts nothing and is told why", () => new UpdatesTests(images), t => t.An_agents_click_on_Restart_to_Update_in_the_persons_window_restarts_nothing_and_is_told_why());
         Flow.StepApart("restart to Update answers its click at once each stage said and a window kept open puts it back saying why", () => new UpdatesTests(images), t => t.Restart_to_Update_answers_its_click_at_once_each_stage_said_and_a_window_kept_open_puts_it_back_saying_why());
         Flow.StepApart("the watch moves to a window left open with its download and its Restart to Update in a quit too", () => new UpdatesTests(images), t => t.The_watch_moves_to_a_window_left_open_with_its_download_and_its_Restart_to_Update_in_a_quit_too());
@@ -94,6 +105,8 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         Flow.StepApart("with Check for updates off nothing is downloaded and turning it off drops a download made", () => new UpdatesTests(images), t => t.With_Check_for_updates_off_nothing_is_downloaded_and_turning_it_off_drops_a_download_made());
         Flow.StepApart("a copy its installer or disk image did not put in place never downloads an update", () => new UpdatesTests(images), t => t.A_copy_its_installer_or_disk_image_did_not_put_in_place_never_downloads_an_update());
         Flow.StepApart("an installed Passenger downloads a newer release in the background checks it and offers Restart to Update", () => new UpdatesTests(images), t => t.An_installed_Passenger_downloads_a_newer_release_in_the_background_checks_it_and_offers_Restart_to_Update());
+        Flow.StepApart("an update comes as a patch from the version installed and installs as a whole one does", () => new UpdatesTests(images), t => t.An_update_comes_as_a_patch_from_the_version_installed_and_installs_as_a_whole_one_does());
+        Flow.StepApart("a patch that does not give the release leads to the whole download once and for all", () => new UpdatesTests(images), t => t.A_patch_that_does_not_give_the_release_leads_to_the_whole_download_once_and_for_all());
         Flow.StepApart("a new version removes what earlier versions downloaded from their releases but a running Passenger of one keeps its own", () => new UpdatesTests(images), t => t.A_new_version_removes_what_earlier_versions_downloaded_from_their_releases_but_a_running_Passenger_of_one_keeps_its_own());
     }
 
@@ -475,7 +488,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         window.Close();
     }
 
-    /// <summary>A release answered late, as a cold start's first request on a busy machine may be, is announced once its
+    /// <summary>A release answered late, as over a slow line, where more than ten seconds are common, is announced once its
     /// answer comes within the feed's limit; until then the status bar shows nothing, and its notice comes with its words.</summary>
     private void A_release_answered_late_is_announced_as_its_answer_comes_and_the_notice_never_shows_without_its_words()
     {
@@ -488,13 +501,13 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         using IDisposable following = FollowNotice(window, shown);
         window.WatchForUpdates();
         Ui.PumpUntil(() => github.Checks == 1, "the window to ask for the latest release as it started");
-        Ui.Hold(TimeSpan.FromSeconds(2), "an answer later than a second, which a busy machine's first request may take");
+        Ui.Hold(TimeSpan.FromSeconds(11), "an answer later than ten seconds, which a slow line may take");
         Assert.True(Notice(window) is null, $"The window shows a notice while its check still waits for the answer: {UpdatesSaid(window)}");
 
         github.Let();
         Ui.Settle();
         Assert.True(Notice(window) == $"Passenger {newer} available",
-            $"v{newer} was answered 2 s after the window asked, well within its feed's limit, yet {UpdatesSaid(window)}");
+            $"v{newer} was answered 11 s after the window asked, well within its feed's limit, yet {UpdatesSaid(window)}");
         Assert.True(shown.SequenceEqual([$"Passenger {newer} available"]),
             $"The notice's button came into view {shown.Count} time(s), with [{string.Join(", ", shown.Select(words => words is null ? "no words" : $"'{words}'"))}], not once with its words");
         Assert.True(github.Checks == 1, $"The window asked for the latest release {github.Checks} times, not once");
@@ -535,6 +548,63 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         Ui.WaitFor(() => Notice(window) == $"Passenger {later} available",
             () => $"A day passed on the wall clock since the window's last answer, yet its next looks did not ask for v{later}: {UpdatesSaid(window)}");
         Assert.True(github.Checks == asked + 1, $"The window asked {github.Checks - asked} times a day after its answer, not once");
+        window.Close();
+    }
+
+    /// <summary>A check of the window's own that fails is made again after each of the short waits in turn, where an hour
+    /// would leave a person on a slow network without the release, and after the last only at the next look; none says
+    /// anything, and only one the person asks for says it failed, which the next that is answered puts right.</summary>
+    private void Checks_that_fail_are_made_again_soon_a_few_times_and_then_at_each_look_and_say_nothing()
+    {
+        using IDisposable theme = TestsTheme();
+        TimeSpan soon = TimeSpan.FromMilliseconds(300);
+        github.Answer = new StandIn.Reply(500, """{"message":"Server Error"}""");
+        MainWindow window = Started(retries: [soon, soon, soon]);
+        string? before = window.Status;
+        window.WatchForUpdates();
+        Ui.WaitFor(() => github.Checks == 4, () => $"the check at the start and one after each of three waits, where {github.Checks} were made: {UpdatesSaid(window)}");
+        Ui.Hold(soon * 4, "a fourth wait as short as those before");
+        Assert.True(github.Checks == 4, $"{github.Checks} checks were made, where after the third short wait the next comes at the hour's look");
+        Assert.True(Notice(window) is null && window.Status == before, $"Checks of the window's own that failed were said, where they are only logged: {UpdatesSaid(window)}");
+        window.Close();
+
+        window = Started(look: soon);
+        window.WatchForUpdates();
+        Ui.Settle();
+        CheckForUpdates(window);
+        Ui.WaitFor(() => window.Status?.StartsWith(UpdatesWords.CouldNotCheck(Words.Verbatim("|")).Shown.Split('|')[0], StringComparison.Ordinal) == true,
+            () => $"the check the person asked for to say it failed: {UpdatesSaid(window)}");
+        string newer = Bumped(1, 0);
+        github.Answer = Release($"v{newer}");
+        Ui.WaitFor(() => Notice(window) is not null, () => $"the next look to find v{newer}: {UpdatesSaid(window)}");
+        Assert.Equal(UpdatesWords.Available(newer).Shown, window.Status);
+        window.Close();
+    }
+
+    /// <summary>The status bar's answer to Check for Updates goes on with the release it is of, so it never says one is
+    /// downloading beside a notice that offers to restart into it, nor that one is ready once it was dropped.</summary>
+    private void What_Check_for_Updates_said_of_a_release_is_said_anew_as_the_release_comes_further()
+    {
+        using IDisposable theme = TestsTheme();
+        HeldUpdater updater = new(TestFolders.Create("followed-update-"));
+        string newer = Bumped(1, 0);
+        github.Answer = Release($"v{newer}");
+        updater.HoldDownload();
+        MainWindow window = Started(updater);
+        window.WatchForUpdates();
+        Ui.WaitFor(() => updater.Downloads == 1, () => $"the window's own check to begin the download: {UpdatesSaid(window)}");
+        CheckForUpdates(window);
+        Ui.WaitFor(() => window.Status == UpdatesWords.AvailableDownloading(newer).Shown, () => $"Check for Updates to say v{newer} is downloading: {UpdatesSaid(window)}");
+
+        updater.LetDownload();
+        Ui.WaitFor(() => window.UpdateReady is not null, () => $"v{newer} to be ready: {UpdatesSaid(window)}");
+        Assert.Equal(UpdatesWords.ReadyRestart(newer).Shown, window.Status);
+        Assert.True(updater.Downloads == 1, $"v{newer} was downloaded {updater.Downloads} times");
+
+        window.ApplySettings(window.Settings with { CheckForUpdates = false });
+        Ui.Settle();
+        Assert.Null(window.UpdateReady);
+        Assert.Equal(UpdatesWords.Available(newer).Shown, window.Status);
         window.Close();
     }
 
@@ -713,16 +783,308 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             Made("v0.4.1", body: "Passenger 0.4.1 fixes what 0.4.0 left.\n\n## Fixed\n\n- A fix.\n"),
             Made("v0.4.0", body: SecurityNotes("0.4.0")),
             Made("v0.3.4", body: "Passenger 0.3.4 fixes things.\n"));
-        ReleaseFeed feed = new(github.Listing, ReleaseFeed.ShortTimeout.Scaled());
+        ReleaseFeed feed = new(github.Listing, ReleaseFeed.AnswerLimit.Scaled());
 
-        ReleaseAnswer older = (await Releases.AskAsync(feed, "0.3.4", GitHubListing.None, TimeProvider.System, TestContext.Current.CancellationToken)).Answer;
+        ReleaseAnswer older = (await Releases.AskAsync(feed, "0.3.4", PreviewsTaken.None, GitHubListing.None, TimeProvider.System, TestContext.Current.CancellationToken)).Answer;
         Assert.True(older is ReleaseAnswer.Newer { Release: { Version: "0.4.1", Security: SecurityFixes } },
             $"A Passenger 0.3.4, which lacks 0.4.0's security fixes, was not told 0.4.1 brings them: {older.Said}");
         Assert.True(github.Checks == 1 && github.Listings == 0, $"Passenger asked {github.Checks} times for the latest release's own file and {github.Listings} times for GitHub's list, not once for the file alone");
 
-        ReleaseAnswer current = (await Releases.AskAsync(feed, "0.4.0", GitHubListing.None, TimeProvider.System, TestContext.Current.CancellationToken)).Answer;
+        ReleaseAnswer current = (await Releases.AskAsync(feed, "0.4.0", PreviewsTaken.None, GitHubListing.None, TimeProvider.System, TestContext.Current.CancellationToken)).Answer;
         Assert.True(current is ReleaseAnswer.Newer { Release: { Version: "0.4.1", Security: null } },
             $"A Passenger 0.4.0, which has 0.4.0's security fixes, was told 0.4.1 is other than an update with none: {current.Said}");
+    }
+
+    /// <summary>GitHub's list with previews in it, to copies of each version and choice: a pre-release that is no preview goes
+    /// to none, a copy that gets no previews never asks the list, and a preview says a security release's fixes only where that
+    /// was out by the time it was. No answer from the list still offers a newer stable release.</summary>
+    private async Task A_preview_is_offered_to_a_copy_that_gets_them_alone_and_a_stable_release_goes_first_where_the_person_set_nothing()
+    {
+        ReleaseFeed feed = new(github.Listing, ReleaseFeed.AnswerLimit.Scaled());
+        async Task<ReleaseCheck> Asked(string running, PreviewsTaken previews) =>
+            await Releases.AskAsync(feed, running, previews, GitHubListing.None, TimeProvider.System, TestContext.Current.CancellationToken);
+        DateTimeOffset first = new(2027, 1, 2, 0, 0, 0, TimeSpan.Zero);
+        JsonObject[] Before() =>
+        [
+            Made("v1.0.0-rc.1", prerelease: true, published: first.AddDays(9)),
+            Made("v1.0.0-preview.3", draft: true),
+            Made("v0.5.11", body: SecurityNotes("0.5.11"), published: first.AddDays(3)),
+            Made("v1.0.0-preview.10", prerelease: true, published: first.AddDays(2)),
+            Made("v1.0.0-preview.2", prerelease: true, published: first.AddDays(1)),
+            Made("v0.5.10", body: SecurityNotes("0.5.10"), published: first),
+        ];
+        List<string> wrong = [];
+        async Task Offered(string when, string running, PreviewsTaken previews, string? expected, bool security)
+        {
+            ReleaseAnswer answer = (await Asked(running, previews)).Answer;
+            LatestRelease? offered = (answer as ReleaseAnswer.Newer)?.Release;
+            if (answer is ReleaseAnswer.Failed || offered?.Version != expected || (offered?.Security is not null) != security)
+            {
+                wrong.Add($"{when}, a {running} that gets {previews} was offered {offered?.Version ?? "nothing"}, not {expected ?? "nothing"}: {answer.Said}");
+            }
+        }
+
+        github.Answer = Listed(Before());
+        await Offered("with previews out", "0.5.10", PreviewsTaken.None, "0.5.11", security: true);
+        await Offered("with previews out", "1.0.0-preview.2", PreviewsTaken.None, null, security: false);
+        Assert.True(github.Listings == 0 && github.FeedRequests.Length == 0, $"A copy that gets no previews asked GitHub's list {github.Listings} times and the releases' feed {github.FeedRequests.Length} times");
+        await Offered("with previews out", "0.5.10", PreviewsTaken.Every, "1.0.0-preview.10", security: false);
+        await Offered("with previews out", "0.5.9", PreviewsTaken.Every, "1.0.0-preview.10", security: true);
+        await Offered("with previews out", "1.0.0-preview.2", PreviewsTaken.UntilStable, "1.0.0-preview.10", security: false);
+        await Offered("with previews out", "1.0.0-preview.10", PreviewsTaken.UntilStable, null, security: false);
+        await Offered("with previews out", "1.1.0", PreviewsTaken.Every, null, security: false);
+
+        github.Answer = Listed([Made("v1.1.0-preview.1", prerelease: true, published: first.AddDays(20)), Made("v1.0.0", published: first.AddDays(19)), .. Before()]);
+        await Offered("with 1.0.0 out", "0.5.10", PreviewsTaken.None, "1.0.0", security: true);
+        await Offered("with 1.0.0 out", "1.0.0-preview.2", PreviewsTaken.None, "1.0.0", security: false);
+        await Offered("with 1.0.0 out", "1.0.0-preview.2", PreviewsTaken.UntilStable, "1.0.0", security: false);
+        await Offered("with 1.0.0 out", "1.0.0-preview.2", PreviewsTaken.Every, "1.1.0-preview.1", security: false);
+        await Offered("with 1.0.0 out", "1.0.0", PreviewsTaken.None, null, security: false);
+        Assert.True(wrong.Count == 0, string.Join('\n', wrong));
+        Assert.True(github.Listings == 0, $"Previews the releases' feed names were asked of GitHub's list {github.Listings} times, whose limit counts every question from an address");
+
+        (_, string own) = StandIn.OwnFile(github.Answer.Body)!.Value;
+        github.Own = new StandIn.Reply(200, own);
+        github.Answer = new StandIn.Reply(500, "");
+        ReleaseAnswer without = (await Asked("0.5.10", PreviewsTaken.Every)).Answer;
+        Assert.True(without is ReleaseAnswer.Newer { Release.Version: "1.0.0" }, $"With GitHub's list failing, a copy that gets previews was not offered the stable 1.0.0: {without.Said}");
+        ReleaseAnswer unknown = (await Asked("1.0.0", PreviewsTaken.Every)).Answer;
+        Assert.True(unknown is ReleaseAnswer.Failed, $"With GitHub's list failing, a 1.0.0 that gets previews was told more than that its check failed: {unknown.Said}");
+    }
+
+    /// <summary>The releases' feed only names previews: the newest by version whose own file is there and names it counts, a tag
+    /// not out yet or taken back no failure, nothing else in the feed followed; a feed unchanged is read from what was kept;
+    /// and GitHub's list is asked where the feed, or a preview's file, is not answered for or is no feed.</summary>
+    private async Task A_preview_the_releases_feed_names_counts_once_out_by_its_own_file_and_GitHubs_list_is_asked_only_where_the_feed_is_unread()
+    {
+        ReleaseFeed feed = new(github.Listing, ReleaseFeed.AnswerLimit.Scaled());
+        github.Answer = Listed(Made("v1.0.0-preview.20", prerelease: true), Made("v0.5.14"));
+        foreach ((string tag, string file) in ((string, string)[])[("v1.0.0-preview.2", Own("v1.0.0-preview.2")), ("v1.0.0-preview.10", Own("v1.0.0-preview.10")),
+            ("v1.0.0-preview.11", Own("v1.0.0-preview.9")), ("v1.0.0-preview.12", "<html>"), ("v1.0.0-preview.013", Own("v1.0.0-preview.013"))])
+        {
+            github.Serve(tag, ReleaseFeed.OwnFile, Encoding.UTF8.GetBytes(file));
+        }
+        StandIn.Reply Named(params string[] tags) => new(200, StandIn.FeedOf(tags));
+        string dtd = "<!DOCTYPE feed [<!ENTITY tag SYSTEM \"file:///etc/hosts\">]>" + StandIn.FeedOf("v1.0.0-preview.10");
+        List<string> wrong = [];
+        foreach ((string when, StandIn.Reply given, string? failing, string? expected, int listings) in ((string, StandIn.Reply, string?, string?, int)[])
+        [
+            ("named out of order, a release after them", Named("v0.5.14", "v1.0.0-preview.2", "v1.0.0-preview.10"), null, "1.0.0-preview.10", 0),
+            ("the newest a tag alone", Named("v1.0.0-preview.15", "v1.0.0-preview.10"), null, "1.0.0-preview.10", 0),
+            ("the newest's file another's, or none", Named("v1.0.0-preview.12", "v1.0.0-preview.11", "v1.0.0-preview.10"), null, "1.0.0-preview.10", 0),
+            ("tags of no exact version", Named("v1.0.0-preview.013", "1.0.0-preview.14", "v1.0.0-preview.14-x", "v1.0.0-rc.1", "v1.0.0-preview.10"), null, "1.0.0-preview.10", 0),
+            ("no preview out", Named("v1.0.0-preview.15", "v0.5.14"), null, null, 0),
+            ("no release named", Named(), null, null, 0),
+            ("the newest's file not answered for", Named("v1.0.0-preview.10", "v1.0.0-preview.2"), "v1.0.0-preview.10", "1.0.0-preview.20", 1),
+            ("a feed gone", new(404, string.Empty), null, "1.0.0-preview.20", 1),
+            ("a feed refused", new(429, string.Empty), null, "1.0.0-preview.20", 1),
+            ("no feed", new(200, "<html/>"), null, "1.0.0-preview.20", 1),
+            ("a feed of entities", new(200, dtd), null, "1.0.0-preview.20", 1),
+            ("a feed past its size", new(200, StandIn.FeedOf("v1.0.0-preview.10") + new string(' ', 3 * 1024 * 1024)), null, "1.0.0-preview.20", 1),
+        ])
+        {
+            (github.Feed, github.Failing) = (given, failing);
+            int before = github.Listings;
+            ReleaseAnswer answer = (await Asked(GitHubListing.None)).Answer;
+            LatestRelease? offered = (answer as ReleaseAnswer.Newer)?.Release;
+            if (answer is ReleaseAnswer.Failed || offered?.Version != expected || github.Listings - before != listings)
+            {
+                wrong.Add($"With {when}, a preview was offered {offered?.Version ?? "nothing"}, not {expected ?? "nothing"}, and GitHub's list asked {github.Listings - before} times, not {listings}: {answer.Said}");
+            }
+        }
+        Assert.True(wrong.Count == 0, string.Join('\n', wrong));
+
+        github.Failing = null;
+        github.Feed = Named("v1.0.0-preview.10") with { ETag = "W/\"fed-1\"" };
+        GitHubListing kept = (await Asked(GitHubListing.None)).Kept;
+        string[] headers = [.. Head(github.FeedRequests[^1]).Skip(1).Select(h => h.Split(':')[0]).Order(StringComparer.OrdinalIgnoreCase)];
+        Assert.True(headers.SequenceEqual(["Host", "User-Agent"], StringComparer.OrdinalIgnoreCase), $"The question of the feed sent more than the request itself: {string.Join(", ", headers)}");
+        int files = github.RequestsFor(ReleaseFeed.OwnFile).Length;
+        // As the state keeps it, a restart later.
+        ReleaseAnswer again = (await Asked(JsonSerializer.Deserialize<GitHubListing>(JsonSerializer.Serialize(kept))!)).Answer;
+        Assert.True(Head(github.FeedRequests[^1]).Contains("If-None-Match: W/\"fed-1\"") && github.RequestsFor(ReleaseFeed.OwnFile).Length == files + 1
+            && again is ReleaseAnswer.Newer { Release: { Version: "1.0.0-preview.10", Link: var link } } && link.AbsoluteUri.StartsWith(github.Downloads.AbsoluteUri, StringComparison.Ordinal),
+            $"A feed unchanged since its ETag was not read from what was kept: {again.Said}");
+
+        github.Feed = Named("v1.0.0-preview.15", "v1.0.0-preview.10") with { ETag = "W/\"fed-2\"" };
+        kept = (await Asked(GitHubListing.None)).Kept;
+        github.Serve("v1.0.0-preview.15", ReleaseFeed.OwnFile, Encoding.UTF8.GetBytes(Own("v1.0.0-preview.15")));
+        again = (await Asked(kept)).Answer;
+        Assert.True(again is ReleaseAnswer.Newer { Release.Version: "1.0.0-preview.15" }, $"A preview named before it was out stayed unheard of once it was, its feed unchanged: {again.Said}");
+
+        string Own(string tag) => new JsonObject
+        {
+            ["format"] = Releases.OwnFormat, ["tag"] = tag, ["files"] = new JsonArray(new JsonObject { ["name"] = Releases.ThisSystemsAsset(portable: false), ["size"] = 1000 }),
+        }.ToJsonString();
+
+        async Task<ReleaseCheck> Asked(GitHubListing kept) =>
+            await Releases.AskAsync(feed, "1.0.0-preview.1", PreviewsTaken.UntilStable, kept, TimeProvider.System, TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>What an older Passenger kept of GitHub's list, and one gone back to keeps after a newer, knows no previews: the
+    /// list is read whole for them, not taken as unchanged by its ETag, and by it again from then on.</summary>
+    private async Task A_list_kept_by_a_Passenger_that_knows_no_previews_is_read_whole_again_for_them()
+    {
+        ReleaseFeed feed = new(github.Listing, ReleaseFeed.AnswerLimit.Scaled());
+        github.Feed = new StandIn.Reply(404, string.Empty);
+        github.Answer = Listed(Made("v1.0.0-preview.2", prerelease: true), Made("v0.5.10")) with { ETag = "\"listed-2\"" };
+        ReleaseListing older = new(new ListedRelease("0.5.10", "v0.5.10", ReleaseFeed.GitHubReleases, []), null);
+        foreach (GitHubListing kept in (GitHubListing[])
+            [new("\"listed-2\"", older), new("\"listed-2\"", older) { Previews = new("\"listed-1\"", null, null) }])
+        {
+            int asked = github.Listings;
+            ReleaseCheck check = await Asked(kept);
+            Assert.True(check.Answer is ReleaseAnswer.Newer { Release.Version: "1.0.0-preview.2" }, $"A list kept without its previews hid the newest: {check.Answer.Said}");
+            // As the state keeps it, a restart later.
+            GitHubListing restarted = JsonSerializer.Deserialize<GitHubListing>(JsonSerializer.Serialize(check.Kept))!;
+            check = await Asked(restarted);
+            Assert.True(github.Listings == asked + 2 && Head(github.ListingRequests[^1]).Contains("If-None-Match: \"listed-2\"") && check.Answer is ReleaseAnswer.Newer { Release.Version: "1.0.0-preview.2" },
+                $"The list read with its previews was not asked again by its ETag, or not read from what was kept: {check.Answer.Said}");
+        }
+
+        async Task<ReleaseCheck> Asked(GitHubListing kept) =>
+            await Releases.AskAsync(feed, "1.0.0-preview.1", PreviewsTaken.UntilStable, kept, TimeProvider.System, TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>A stable copy hears of a preview only once Get preview releases is on, downloads it as any release, and drops it
+    /// as the setting goes off, a stable release out since still announced. A preview's copy that never replaces itself says so,
+    /// and one of a package manager's that previews don't come through it.</summary>
+    private void Get_preview_releases_turned_on_offers_the_newest_preview_and_turned_off_drops_it_for_the_latest_release()
+    {
+        using IDisposable theme = TestsTheme();
+        string next = Bumped(1, 0);
+        string preview = $"{next}-preview.2";
+        // This build's own version may be a preview's, which gets previews with nothing set.
+        string running = Product.Version.Split('-')[0];
+        github.Answer = Listed(Made($"v{preview}", prerelease: true), Made($"v{running}"));
+        HeldUpdater updater = new(TestFolders.Create("preview-update-"));
+        MainWindow window = Started(updater, running: running);
+        window.WatchForUpdates();
+        Ui.Settle();
+        Assert.True(Notice(window) is null && github.Listings == 0, $"With Get preview releases never set, a stable copy asked GitHub's list {github.Listings} times and {UpdatesSaid(window)}");
+
+        SettingsDialog dialog = window.ShowSettings();
+        Ui.Settle();
+        dialog.Query = "preview releases";
+        Ui.Settle();
+        Assert.Contains(SettingsWords.GetPreviewReleasesLabel.Shown, dialog.Shown);
+        CheckBox box = SettingsTests.Editor<CheckBox>(dialog, SettingsWords.GetPreviewReleasesLabel.Shown);
+        bool unset = new AppSettings().GetsPreviews(Product.Version);
+        Assert.True(box.IsChecked == unset, $"Get preview releases, never set, is {box.IsChecked} in a {Product.Version}");
+        box.IsChecked = !unset;
+        box.IsChecked = unset;
+        dialog.Ok();
+        Ui.Settle();
+        Assert.True(window.Settings.GetPreviewReleases is null, "A tick put back before Settings closed was kept as the person's choice");
+
+        window.ApplySettings(window.Settings with { GetPreviewReleases = true });
+        Ui.WaitFor(() => Notice(window) == UpdatesWords.RestartToUpdateTo(preview).Shown, () => $"Get preview releases turned on to offer {preview}: {UpdatesSaid(window)}");
+        window.ApplySettings(window.Settings with { GetPreviewReleases = false });
+        Ui.WaitFor(() => Notice(window) is null && window.UpdateReady is null, () => $"the preview made ready to be dropped as Get preview releases went off: {UpdatesSaid(window)}");
+
+        // Above the running version, below the preview said before.
+        string stable = Patched();
+        github.Answer = Listed(Made($"v{preview}", prerelease: true), Made($"v{stable}"), Made($"v{running}"));
+        window.Close();
+        window = Started(running: running);
+        Assert.True(window.Settings.GetPreviewReleases is false, "Get preview releases turned off was not kept");
+        window.WatchForUpdates();
+        Ui.Settle();
+        Assert.True(Notice(window) == UpdatesWords.AvailableNotice(stable).Shown, $"v{stable} was not announced, as a preview above it was before: {UpdatesSaid(window)}");
+        window.ApplySettings(window.Settings with { GetPreviewReleases = null });
+        window.Close();
+
+        string data = Path.Combine(settings, "Passenger", ThisCopy.DataName);
+        foreach (UpdatedElsewhere elsewhere in (UpdatedElsewhere[])[Updater.Portable(data, Releases.ThisSystemsAsset(portable: true)), Updater.Packaged(new PackageManagerMark("AUR", "yay -Syu passenger-ide-bin"))])
+        {
+            MainWindow copy = Started(elsewhere: elsewhere, running: $"{next}-preview.1");
+            copy.WatchForUpdates();
+            CheckForUpdates(copy);
+            Words why = elsewhere.OfPreview ?? elsewhere.Why;
+            Assert.True(Notice(copy) == UpdatesWords.AvailableNotice(preview).Shown && (ToolTip.GetTip(copy.FindControl<Button>("UpdateButton")!) as string ?? string.Empty).Contains(why.Shown, StringComparison.Ordinal),
+                $"A preview's copy that never replaces itself was not told of {preview} and why: {UpdatesSaid(copy)}");
+            Assert.True(copy.UpdateShown?.Link.AbsoluteUri == $"https://github.com/Zaneris/passenger/releases/tag/v{preview}", $"It links {copy.UpdateShown?.Link}, not the preview's page");
+            copy.Close();
+        }
+        Assert.NotNull(Updater.Packaged(new PackageManagerMark(null, null)).OfPreview);
+    }
+
+    /// <summary>A version above the running one by its last number alone.</summary>
+    private static string Patched()
+    {
+        string[] parts = Product.Version.Split('-')[0].Split('.');
+        return $"{parts[0]}.{parts[1]}.{int.Parse(parts[2], System.Globalization.CultureInfo.InvariantCulture) + 1}";
+    }
+
+    /// <summary>A preview its installer put in place, whose person set nothing: made ready and, where a test can see it (macOS
+    /// and Linux), installed as the next preview, then as the stable release, from which on a preview is no longer offered.</summary>
+    private void An_installed_preview_is_updated_to_the_next_preview_and_then_to_the_stable_release()
+    {
+        using IDisposable theme = TestsTheme();
+        string stable = Bumped(1, 0);
+        string running = $"{stable}-preview.1";
+        InstalledCopy copy = InstalledCopy.Make(images, TestFolders.Create("installed-"), running);
+        List<JsonObject> releases = [Made($"v{Product.Version}")];
+        foreach (string newer in (string[])[$"{stable}-preview.2", stable])
+        {
+            releases.Insert(0, Made($"v{newer}", prerelease: newer != stable, files: copy.Update(newer)));
+            github.Answer = Listed([.. releases.Select(release => (JsonObject)release.DeepClone())]);
+            MainWindow window = Started(copy.Updater(), running: running);
+            window.WatchForUpdates();
+            Ui.WaitFor(() => Notice(window) == UpdatesWords.RestartToUpdateTo(newer).Shown, () => $"a {running} installed to offer Restart to Update to {newer}: {UpdatesSaid(window)}");
+            Assert.True(copy.Holds(newer), $"{newer} is offered but not where it installs from");
+            if (copy.InstalledVersion is null)
+            {
+                window.Close();
+                continue;
+            }
+            window.Close();
+            Ended(window);
+            window.InstallUpdate();
+            Assert.True(copy.InstalledVersion == newer, $"The {running} closed with {newer} ready is {copy.InstalledVersion}: {Ui.IdeLog()}");
+            running = newer;
+        }
+        string later = $"{Bumped(1, 1)}-preview.1";
+        releases.Insert(0, Made($"v{later}", prerelease: true));
+        github.Answer = Listed([.. releases.Select(release => (JsonObject)release.DeepClone())]);
+        MainWindow landed = Started(running: stable);
+        landed.WatchForUpdates();
+        Ui.Settle();
+        Assert.True(Notice(landed) is null, $"Once on the stable {stable}, with nothing set, the copy is offered a preview: {UpdatesSaid(landed)}");
+        landed.Close();
+    }
+
+    /// <summary>A stable security release above a preview only by when it came out: the preview says once that it lacks its fix,
+    /// whether or not it gets previews, asked it says so again, and offers nothing; one whose notes came with the build is in it.</summary>
+    private void A_preview_is_told_once_of_a_security_release_out_since_whose_fixes_it_lacks()
+    {
+        using IDisposable theme = TestsTheme();
+        string running = $"{Bumped(1, 0)}-preview.1";
+        // One whose notes no build carries, as the next patch release's come with this branch once it is out.
+        string since = $"{Version.Parse(Patched()).ToString(2)}.999";
+        foreach (bool? gets in (bool?[])[null, false])
+        {
+            github.Answer = Listed(Made($"v{running}", prerelease: true), Made($"v{since}", body: SecurityNotes(since)));
+            MainWindow window = Started(running: running);
+            window.ApplySettings(window.Settings with { GetPreviewReleases = gets });
+            Words lacks = UpdatesWords.PreviewLacksFix(Words.Verbatim(since));
+            string? before = window.Status;
+            window.WatchForUpdates();
+            Ui.Settle();
+            Assert.True(Notice(window) is null, $"A preview above v{since} by its number was offered it: {UpdatesSaid(window)}");
+            Assert.True(window.Status == (gets is null ? lacks.Shown : before), $"v{since}'s fixes missing from {running} were to be said at the first start and at no other: {UpdatesSaid(window)}");
+            CheckForUpdates(window);
+            Assert.Equal(lacks.Shown, window.Status);
+            window.Close();
+        }
+
+        string carried = VersionOrder.NewestFirst(Directory.EnumerateFiles(ReleaseNotes.CarriedFolder, "*.md").Select(Path.GetFileNameWithoutExtension).OfType<string>())
+            .First(version => VersionOrder.Instance.Compare(version, running) < 0 && !VersionOrder.IsPrerelease(version));
+        github.Answer = Listed(Made($"v{carried}", body: SecurityNotes(carried)));
+        MainWindow holding = Started(running: running);
+        CheckForUpdates(holding);
+        Assert.Equal(MainWindow.UpToDate.Shown, holding.Status);
+        holding.Close();
     }
 
     private void An_installed_Passenger_offers_to_restart_into_a_security_release_at_once_when_it_is_ready()
@@ -739,6 +1101,36 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         Assert.StartsWith($"Passenger {newer} is a security update: {SecurityFixes}\nRestart into it now rather than later.\n",
             ToolTip.GetTip(window.FindControl<Button>("UpdateButton")!) as string ?? string.Empty, StringComparison.Ordinal);
         window.Close();
+    }
+
+    /// <summary>The system ends Passenger (a logout) with an update ready, which nothing then installs: the next start offers it
+    /// as before and says nowhere that it did not install.</summary>
+    private void An_update_ready_as_the_system_ends_Passenger_is_offered_again_and_never_said_to_have_failed()
+    {
+        using IDisposable theme = TestsTheme();
+        string newer = Bumped(1, 6);
+        github.Answer = Release($"v{newer}");
+        string folder = TestFolders.Create("left-update-");
+        string offered = UpdatesWords.RestartToUpdateTo(newer).Shown;
+        // Its signal, its session's end as it says it, and as Windows ends one as its person signs out.
+        foreach (Action<MainWindow> end in (Action<MainWindow>[])[w => Ui.EndedBySystem(then: w.InstallUpdate), w => { Ui.CloseAsSessionEnds(w); w.InstallUpdate(); }, w => { Ui.CloseAsSignOut(w); w.InstallUpdate(); }])
+        {
+            HeldUpdater updater = new(folder);
+            MainWindow window = Started(updater);
+            window.WatchForUpdates();
+            Ui.WaitFor(() => Notice(window) == offered, () => $"v{newer} to be made ready, or offered again: {UpdatesSaid(window)}");
+            Assert.DoesNotContain(Ui.IdeLog().Split('\n'), line => line.Contains($"Passenger {newer} was to install as the last session ended", StringComparison.Ordinal));
+            end(window);
+            Assert.False(window.IsVisible, "The window stayed open as the system ended Passenger");
+            Assert.True(updater.Installs.Count == 0, "An install began as the system ended Passenger, which cuts it short");
+        }
+        HeldUpdater closed = new(folder);
+        MainWindow last = Started(closed);
+        last.WatchForUpdates();
+        Ui.WaitFor(() => Notice(last) == offered, () => $"v{newer} to be offered again: {UpdatesSaid(last)}");
+        last.Close();
+        last.InstallUpdate();
+        Assert.True(closed.Installs.Count == 1, "An update is no longer installed as its person closes Passenger after a session that the system ended");
     }
 
     /// <summary>An attached agent's click on the status bar's Restart to Update in the person's window restarts nothing: it
@@ -760,7 +1152,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         McpClient client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId, folder])), "the agent attaching");
         try
         {
-            Task<CallToolResult> clicking = Waiting.Apart(() => Result(client, McpTools.AppClick, new() { ["app"] = "ide", ["control"] = "#UpdateButton" }));
+            Task<CallToolResult> clicking = Waiting.Apart(() => Result(client, McpTools.UiUse, new() { ["action"] = "click", ["app"] = "ide", ["control"] = "#UpdateButton" }));
             Press(Question(window, "the question for the agent's click in Passenger's windows"), McpWords.AllowUntilClose.English);
             CallToolResult clicked = Await(clicking, "the agent's click on the status bar's Restart to Update");
             Assert.True(clicked.IsError == true && Text(clicked).Contains(Refusals.RestartIsThePersons.Shown, StringComparison.Ordinal),
@@ -860,10 +1252,85 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         }
     }
 
+    /// <summary>An update whose release carries a patch from the version installed downloads that alone, the notice saying how much
+    /// it is, and puts the release together from it and the install (#4345): what is ready, and what an install puts in place, is
+    /// the release as a whole download's is.</summary>
+    private void An_update_comes_as_a_patch_from_the_version_installed_and_installs_as_a_whole_one_does()
+    {
+        using IDisposable theme = TestsTheme();
+        InstalledCopy copy = InstalledCopy.Make(images, TestFolders.Create("installed-"));
+        string newer = Bumped(1, 0);
+        IReadOnlyDictionary<string, byte[]> update = copy.Patched(newer);
+        github.Answer = Release($"v{newer}", files: update);
+        github.Hold(copy.PatchName);
+        MainWindow window = Started(copy.Updater());
+        window.WatchForUpdates();
+        string size = Sizes.Words(update[copy.PatchName].Length).Shown;
+        Ui.PumpUntil(() => Notice(window) is { } shown && shown.EndsWith(size, StringComparison.Ordinal), $"the status bar to say that {size} are downloaded, the patch's own size");
+        Assert.False(copy.Holds(newer), $"v{newer} was ready to install before its patch had all come");
+        github.Let();
+        Ui.WaitFor(() => Notice(window) == $"Restart to update to Passenger {newer}", () => $"the status bar to offer Restart to Update once v{newer} was made of its patch: {UpdatesSaid(window)}");
+        Assert.True(copy.Holds(newer), $"The status bar offers Restart to Update, but v{newer} is not where it installs from");
+        Assert.True(github.RequestsFor(copy.Package(newer)).Length == 0 && github.RequestsFor(copy.PatchName).Length == 1 && github.RequestsFor(ReleaseSums.Name).Length == 1,
+            $"An update by a patch asked for the whole package {github.RequestsFor(copy.Package(newer)).Length} times, the patch {github.RequestsFor(copy.PatchName).Length} and the sums {github.RequestsFor(ReleaseSums.Name).Length}: {UpdatesSaid(window)}");
+        window.Close();
+        Ended(window);
+        if (copy.InstalledVersion is null)
+        {
+            // Windows' Update.exe installs once this process has ended, which a test's does not: the real one is tried in the VM.
+            return;
+        }
+        window.InstallUpdate();
+        Assert.True(copy.InstalledVersion == newer, $"The release made of a patch left {copy.InstalledVersion} installed, not {newer}: {UpdatesSaid(window)}");
+        Assert.True(!OperatingSystem.IsMacOS() || copy is AppBundle { } app && app.SignatureHolds(), "The app made of a patch is not whole: its signature does not hold");
+    }
+
+    /// <summary>A patch that does not give the release is given up for the whole download, nothing of it left and why in the log, and
+    /// is not tried again for that release at a later start (#4345).</summary>
+    private void A_patch_that_does_not_give_the_release_leads_to_the_whole_download_once_and_for_all()
+    {
+        using IDisposable theme = TestsTheme();
+        InstalledCopy copy = InstalledCopy.Make(images, TestFolders.Create("installed-"));
+        string newer = Bumped(1, 0);
+        github.Answer = Release($"v{newer}", files: copy.Patched(newer, damaged: true));
+        MainWindow window = Started(copy.Updater());
+        window.WatchForUpdates();
+        Ui.WaitFor(() => Notice(window) == $"Restart to update to Passenger {newer}", () => $"the status bar to offer Restart to Update once v{newer} had downloaded whole: {UpdatesSaid(window)}");
+        Assert.True(copy.Holds(newer) && github.RequestsFor(copy.PatchName).Length == 1 && github.RequestsFor(copy.Package(newer)).Length == 1,
+            $"A patch that fails asked for it {github.RequestsFor(copy.PatchName).Length} times and for the whole package {github.RequestsFor(copy.Package(newer)).Length} times");
+        Assert.Contains(Ui.IdeLog().Split('\n'), line => line.Contains($"Updates: Passenger {newer} is downloaded whole, as its patch from ", StringComparison.Ordinal));
+        window.ApplySettings(window.Settings with { CheckForUpdates = false });
+        Ui.WaitFor(() => !copy.Holds(newer), "the download dropped as Check for updates went off");
+        window.ApplySettings(window.Settings with { CheckForUpdates = true });
+        window.Close();
+        Ended(window);
+
+        window = Started(copy.Updater());
+        window.WatchForUpdates();
+        Ui.WaitFor(() => Notice(window) == $"Restart to update to Passenger {newer}", () => $"the next start to offer v{newer}, downloaded whole: {UpdatesSaid(window)}");
+        Assert.True(github.RequestsFor(copy.PatchName).Length == 1, "A patch that failed here was tried again at the next start");
+        window.Close();
+        Ended(window);
+
+        // No patch fits an install with a changed file: one is asked for in vain, and none at the release after.
+        foreach (string version in (string[])[Bumped(2, 0), Bumped(3, 0)])
+        {
+            github.Answer = Release($"v{version}", files: copy.Patched(version));
+            File.AppendAllText(copy.AFile, "\n");
+            window = Started(copy.Updater());
+            window.WatchForUpdates();
+            Ui.WaitFor(() => Notice(window) == $"Restart to update to Passenger {version}", () => $"v{version} downloaded whole over an install with a changed file: {UpdatesSaid(window)}");
+            Assert.True(github.RequestsFor(copy.PatchName).Length == 2, $"An install with a changed file had asked for patches {github.RequestsFor(copy.PatchName).Length - 1} times by v{version}, not once");
+            window.Close();
+            Ended(window);
+        }
+    }
+
     /// <summary>The window watching for updates hands the watch, with all it held, to a window left open whenever it closes
     /// (#2804): closed by hand during its download, the window in front takes the download over, which lands there as
     /// Restart to Update with nothing downloaded again; and closed first in a quit for Restart to Update, the window left
-    /// open by its question offers it again, its notice's click starting it, and installs it as it closes.</summary>
+    /// open by its question offers it again, its notice's click starting it. A question open before the quit holds it all
+    /// the same (#4242): no gives it up, yes installs it, restarting.</summary>
     private void The_watch_moves_to_a_window_left_open_with_its_download_and_its_Restart_to_Update_in_a_quit_too()
     {
         using IDisposable theme = TestsTheme();
@@ -878,6 +1345,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         MainWindow left = Started();
         MainWindow first = Started(updater);
         MainWindow second = Started();
+        MainWindow? later = null;
         try
         {
             left.OpenFolder(folder);
@@ -904,9 +1372,12 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             Assert.True(updater.Downloads == 1 && github.Asked == 1,
                 $"The window taking the watch over downloaded v{newer} {updater.Downloads} times in {github.Asked} requests, where the download under way was its");
 
-            // A quit closes the watching window first, then the one whose question keeps it open.
-            Ui.Click(second.FindControl<Button>("UpdateButton")!);
+            // A quit closes the watching window first, then meets the question of a close asked before it (#4242), whose no gives it up.
+            left.Close();
             ChoiceDialog asked = Unsaved(left);
+            Ui.Click(second.FindControl<Button>("UpdateButton")!);
+            Ui.WaitFor(() => !second.IsVisible, "the watching window to close for Restart to Update");
+            Assert.True(left.IsVisible && Unsaved(left) == asked, "Restart to Update closed the window that asks about its changes, or asked it again");
             Ui.ClickButton(asked, "Cancel");
             string named = Path.GetFileName(folder);
             Ui.WaitFor(() => !second.IsVisible && Notice(left) == offered && left.UpdateReady?.Version == newer,
@@ -917,6 +1388,16 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             asked = Unsaved(left);
             Assert.True(Notice(left) == $"Restarting to update to Passenger {newer}…",
                 $"The notice's click in the window left did not start Restart to Update again: {UpdatesSaid(left)}");
+            Ui.ClickButton(asked, "Cancel");
+            Ui.WaitFor(() => Notice(left) == offered, () => $"the window left to offer Restart to Update once more: {UpdatesSaid(left)}");
+
+            // And whose yes carries it on, though it was asked of that window's close alone.
+            later = Started();
+            Ui.WaitFor(() => Notice(later) == offered, () => $"a window opened since to offer Restart to Update: {UpdatesSaid(later)}");
+            left.Close();
+            asked = Unsaved(left);
+            Ui.Click(later.FindControl<Button>("UpdateButton")!);
+            Ui.WaitFor(() => !later.IsVisible, "the window Restart to Update was pressed in to close");
             Ui.ClickButton(asked, "Close Without Saving");
             Ui.WaitFor(() => !left.IsVisible, "the window left to close once its read-only file's question was answered");
             Ended(left);
@@ -927,9 +1408,9 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         finally
         {
             File.SetAttributes(locked, FileAttributes.Normal);
-            foreach (MainWindow open in (MainWindow[])[second, first, left])
+            foreach (MainWindow? open in (MainWindow?[])[later, second, first, left])
             {
-                if (open.IsVisible)
+                if (open is { IsVisible: true })
                 {
                     open.Close();
                 }
@@ -961,12 +1442,12 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         // A Passenger of 0.0.2 still running, which holds its own.
         using FileStream? running = ReleaseAssets.Held(tools, "0.0.2");
         Assert.NotNull(running);
-        ReleaseFeed feed = new(github.Listing, ReleaseFeed.ShortTimeout.Scaled());
+        ReleaseFeed feed = new(github.Listing, ReleaseFeed.AnswerLimit.Scaled());
         MainWindow window = new()
         {
             Width = 1200, Height = 800, StateFolder = settings, Releases = feed, StartsLanguageServer = false,
             ContainerToolsFrom = new Passenger.App.Containers.ContainerToolsSource([], feed, tools),
-            X86DebuggerFrom = new Passenger.App.Debugging.X86DebuggerSource(Path.Combine(debugger, "carried-none"), feed, debugger),
+            DebuggerHostsFrom = new Passenger.App.Debugging.DebuggerHosts(Path.Combine(debugger, "carried-none"), feed, debugger),
         };
         window.Show();
         try
@@ -1132,6 +1613,15 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         Ended(window);
         window.InstallUpdate();
         Assert.True(copy.InstalledVersion is null || copy.InstalledVersion == Product.Version, $"The refused update was installed, as {copy.InstalledVersion}");
+
+        string unnamed = Bumped(2, 0);
+        github.Answer = Release($"v{unnamed}", files: new Dictionary<string, byte[]>(copy.Update(unnamed)) { [ReleaseSums.Name] = Encoding.UTF8.GetBytes($"{new string('0', 64)}  another\n") });
+        window = Started(copy.Updater());
+        window.WatchForUpdates();
+        Ui.WaitFor(() => Notice(window) == $"Passenger {unnamed} not installed", $"v{unnamed}, whose sums don't name its package, to be refused");
+        Assert.True(copy.Downloaded().Count == 0 && github.RequestsFor(copy.Package(unnamed)).Length == (copy.Package(unnamed) == copy.Package(newer) ? 1 : 0), "A package its release's sums don't name was downloaded");
+        window.Close();
+        Ended(window);
     }
 
     /// <summary>The Mac refusing the disk image just downloaded for a moment is waited out: hdiutil refuses one another
@@ -2009,13 +2499,13 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         // One agent, on the latest protocol, has called a tool; the other, on one with an initialize handshake, has called none.
         Process joinedRelay = StartPassenger(["--mcp-attach", joining], executable: copy.Executable);
         McpClient joined = Await(Waiting.Apart(() => Connect(joinedRelay, ["--mcp-attach", joining])), "the first agent's session starting");
-        Unasked(agents, joined, McpTools.Workspace);
+        Unasked(agents, joined, McpTools.IdeWorkspace);
         // Asked about another worktree, its relay has a Passenger with no window answer, run from the app too, which goes with it.
         string worktree = PathNames.Canonical(Plain("relay-worktree-"));
         Directory.Delete(worktree, recursive: true);
         TestGit.Init(joining);
         TestGit.Run(joining, "worktree", "add", "-q", "-b", "helper", worktree);
-        Unasked(agents, joined, McpTools.EditorText, new() { ["path"] = Path.Combine(worktree, "Notes.txt") });
+        Unasked(agents, joined, McpTools.CodeRead, new() { ["path"] = Path.Combine(worktree, "Notes.txt") });
         int answering = Assert.Single(Started(joinedRelay));
         // macOS's file events leave threads that a loaded Mac runs last, and the relay follows only once each has run to its end.
         string[] threads = OwnProcess.ThreadNames(joinedRelay.Id);
@@ -2053,7 +2543,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         Ended(agents);
         // A call while Passenger restarts finds no window on its folder, and waits for the new version's, starting none.
         Heard told = new();
-        Task<CallToolResult> meanwhile = Waiting.Apart(() => Result(joined, McpTools.Workspace, heard: told));
+        Task<CallToolResult> meanwhile = Waiting.Apart(() => Result(joined, McpTools.IdeWorkspace, heard: told));
         WaitFor(() => told.Told.Any(said => said.Message?.Contains("Waiting for Passenger to restart into its update", StringComparison.Ordinal) == true),
             $"the agent's call made while Passenger restarts to wait for it (told {told})");
         // The new version's windows, as its start opens them again.
@@ -2071,13 +2561,16 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         Assert.True(DotnetProcesses.Runs(joinedRelay) && DotnetProcesses.Runs(idleRelay),
             $"An agent's relay ended with the update rather than following it: joined {(!DotnetProcesses.Runs(joinedRelay) ? "ended" : "runs")}, idle {(!DotnetProcesses.Runs(idleRelay) ? "ended" : "runs")}");
         // The updated app's executable started in each relay's own process, as each one's agent made its next call.
-        Unasked(restarted, joined, McpTools.Workspace);
-        Unasked(restartedIdle, waiting, McpTools.Workspace);
+        Unasked(restarted, joined, McpTools.IdeWorkspace);
+        Unasked(restartedIdle, waiting, McpTools.IdeWorkspace);
         foreach (Process relay in (ReadOnlySpan<Process>)[joinedRelay, idleRelay])
         {
             Assert.True(Ui.Shared(copy.Relayed).Split('\n').Contains($"relayed {newer} {relay.Id}"),
                 $"The relay {relay.Id} did not start again from Passenger {newer} in its own process: the new version's relays say '{Ui.Shared(copy.Relayed)}'");
         }
+        // Asked about the other worktree again, the relay from the new version has another Passenger answer.
+        Unasked(restarted, joined, McpTools.CodeRead, new() { ["path"] = Path.Combine(worktree, "Notes.txt") });
+        Assert.True(Assert.Single(Started(joinedRelay)) != answering, "After the update what answers about another worktree is the process of before it");
         string[] log = Ui.IdeLog().Split('\n');
         foreach ((string folder, Process relay) in (ReadOnlySpan<(string, Process)>)[(joining, joinedRelay), (idle, idleRelay)])
         {
@@ -2108,7 +2601,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         window.InstallUpdate();
         Assert.True(copy.InstalledVersion == later, $"Passenger closed with v{later} ready and an agent's relay running left {copy.Bundle} at {copy.InstalledVersion}");
         MainWindow opened = AgentsWindow(idle, languageServer: false);
-        Unasked(opened, left, McpTools.Workspace);
+        Unasked(opened, left, McpTools.IdeWorkspace);
         Assert.True(DotnetProcesses.Runs(relayLeft) && Ui.Shared(copy.Relayed).Split('\n').Contains($"relayed {later} {relayLeft.Id}"),
             $"Closing Passenger to install the update did not have the agent's relay {relayLeft.Id} go on from Passenger {later}: '{Ui.Shared(copy.Relayed)}'");
         Gone(left);
@@ -2133,7 +2626,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         MainWindow agents = AgentsWindow(joining, languageServer: false);
         Process relay = StartPassenger(["--mcp-attach", joining], executable: copy.Executable);
         McpClient joined = Await(Waiting.Apart(() => Connect(relay, ["--mcp-attach", joining])), "the agent's session starting");
-        Unasked(agents, joined, McpTools.Workspace);
+        Unasked(agents, joined, McpTools.IdeWorkspace);
 
         MainWindow window = Started(copy.Updater());
         window.WatchForUpdates();
@@ -2166,7 +2659,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             $"The release replaced is not kept beside the install until the new one has started: {replaced} holds {LinuxInstall.ReleaseOf(replaced) ?? "nothing"}");
 
         // The agent's next call is answered by the updated app's relay, in the same process.
-        Unasked(restarted, joined, McpTools.Workspace);
+        Unasked(restarted, joined, McpTools.IdeWorkspace);
         Assert.True(DotnetProcesses.Runs(relay) && Ui.Shared(copy.Relayed).Split('\n').Contains($"relayed {newer} {relay.Id}"),
             $"The agent's relay {relay.Id} did not start again from Passenger {newer} in its own process: '{Ui.Shared(copy.Relayed)}'");
         Assert.Contains(Ui.IdeLog().Split('\n'), line => line.Contains($"Updates: the agent's relay on {joining} (process {relay.Id}) let go of the app to install Passenger {newer}", StringComparison.Ordinal));
@@ -2363,14 +2856,17 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
     /// <summary>The person's window as the app makes it, its settings kept in the test's state folder, asking the stand-in
     /// within the limit a person's Passenger gives GitHub, scaled to the run, or the test's own (a stand-in held to not
     /// answering); with the updater of a copy installed in a test folder, or, as every window but the person's own, none;
-    /// counting a day between checks on the test's clock, looking whether one is due as often as the test says.</summary>
-    private MainWindow Started(Updater? updater = null, TimeSpan? feedLimit = null, TimeProvider? clock = null, TimeSpan? look = null, UpdatedElsewhere? elsewhere = null)
+    /// counting a day between checks on the test's clock, looking whether one is due as often as the test says, and after
+    /// failed checks as soon as it says (only at each look where it says how often to look alone); of the version given.</summary>
+    private MainWindow Started(Updater? updater = null, TimeSpan? feedLimit = null, TimeProvider? clock = null, TimeSpan? look = null, UpdatedElsewhere? elsewhere = null,
+        IReadOnlyList<TimeSpan>? retries = null, string? running = null)
     {
-        ReleaseFeed feed = new(github.Listing, feedLimit ?? ReleaseFeed.ShortTimeout.Scaled());
+        ReleaseFeed feed = new(github.Listing, feedLimit ?? ReleaseFeed.AnswerLimit.Scaled());
         MainWindow window = new()
         {
             Width = 1200, Height = 800, StateFolder = settings, Releases = feed, SelfUpdate = updater, UpdatesElsewhere = elsewhere,
-            UpdateClock = clock ?? TimeProvider.System, UpdateLook = look ?? TimeSpan.FromHours(1),
+            RunningVersion = running ?? Product.Version, UpdateClock = clock ?? TimeProvider.System, UpdateLook = look ?? TimeSpan.FromHours(1),
+            UpdateRetries = retries ?? (look is null ? [TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(15)] : []),
         };
         window.Show();
         window.KeepSettings();
@@ -2453,7 +2949,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
 
     /// <summary>A release as GitHub's API gives it, with every download a release publishes; the files given are the
     /// stand-in's to serve, by their names, and the rest GitHub's, which no test downloads.</summary>
-    private JsonObject Made(string tag, bool prerelease = false, bool draft = false, IReadOnlyDictionary<string, byte[]>? files = null, string? body = null)
+    private JsonObject Made(string tag, bool prerelease = false, bool draft = false, IReadOnlyDictionary<string, byte[]>? files = null, string? body = null, DateTimeOffset? published = null)
     {
         JsonArray assets = [];
         foreach (string name in Downloads.Union(files?.Keys ?? []))
@@ -2475,6 +2971,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             ["prerelease"] = prerelease,
             ["assets"] = assets,
             ["body"] = body,
+            ["published_at"] = published,
         };
         return release;
     }
@@ -2578,15 +3075,15 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
     /// version, and the files a newer release carries for its update.</summary>
     private abstract class InstalledCopy
     {
-        public static InstalledCopy Make(DiskImages images, string folder)
+        public static InstalledCopy Make(DiskImages images, string folder, string? running = null)
         {
             Assert.SkipUnless(OperatingSystem.IsMacOS() || OperatingSystem.IsWindows() || OperatingSystem.IsLinux(),
                 "Passenger installs updates itself on macOS, Windows and Linux alone");
             if (OperatingSystem.IsLinux())
             {
-                return new LinuxInstall(folder);
+                return new LinuxInstall(folder, running: running);
             }
-            return OperatingSystem.IsMacOS() ? new AppBundle(images, folder) : new VelopackInstall(folder);
+            return OperatingSystem.IsMacOS() ? new AppBundle(images, folder, running: running) : new VelopackInstall(folder, running);
         }
 
         /// <summary>The copy's updater, as a start of the copy makes it.</summary>
@@ -2597,6 +3094,36 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
 
         /// <summary>The package itself, of those files.</summary>
         public abstract string Package(string version);
+
+        /// <summary>The version installed as a release's folder, and the newer one's, as a patch is made between them.</summary>
+        protected abstract (string From, string Older, string Newer) Folders(string version);
+
+        /// <summary><see cref="Update"/> with the release's list of files and its patch from the version installed, which
+        /// <paramref name="damaged"/> has a byte changed in its streams, its SHA-256 given as it then is.</summary>
+        public IReadOnlyDictionary<string, byte[]> Patched(string version, bool damaged = false)
+        {
+            string system = Releases.ThisSystem;
+            (string from, string older, string newer) = Folders(version);
+            ReleasedFiles list = ReleasedFiles.Of(newer, version, system);
+            using MemoryStream patch = new();
+            ReleasePatch.Make(patch, list, newer, ReleasedFiles.Of(older, from, system), older, TestFolders.Create("patching-"), 2, CancellationToken.None);
+            byte[] made = patch.ToArray();
+            if (damaged)
+            {
+                made[^20] ^= 1;
+            }
+            PatchName = ReleasePatch.NameFor(system, from);
+            Dictionary<string, byte[]> files = new(Update(version)) { [ReleasedFiles.NameFor(system)] = list.ToJson(), [PatchName] = made };
+            string sums = Encoding.UTF8.GetString(files[ReleaseSums.Name]);
+            files[ReleaseSums.Name] = Encoding.UTF8.GetBytes(sums + string.Concat(((string[])[ReleasedFiles.NameFor(system), PatchName]).Select(name => $"{Convert.ToHexStringLower(SHA256.HashData(files[name]))}  {name}\n")));
+            return files;
+        }
+
+        /// <summary>A file of the install, which a patch from it reads.</summary>
+        public abstract string AFile { get; }
+
+        /// <summary>The patch among the files <see cref="Patched"/> gave last.</summary>
+        public string PatchName { get; private set; } = string.Empty;
 
         /// <summary>Whether this version is downloaded and waiting to install.</summary>
         public abstract bool Holds(string version);
@@ -2623,7 +3150,8 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         /// <param name="folder">The test's folder, which holds Passenger's state and, unless another is given, its Applications.</param>
         /// <param name="applications">Where the app is installed, when not in the folder's Applications.</param>
         /// <param name="state">Passenger's state folder, when not the folder's state.</param>
-        public AppBundle(DiskImages images, string folder, string? applications = null, string? state = null)
+        /// <param name="running">The version installed, when not the running one.</param>
+        public AppBundle(DiskImages images, string folder, string? applications = null, string? state = null, string? running = null)
         {
             this.images = images;
             this.folder = folder;
@@ -2631,7 +3159,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             Bundle = Path.Combine(Applications, "Passenger.app");
             Staging = Path.Combine(state ?? Path.Combine(folder, "state"), "updates");
             ImageFolder = Path.Combine(folder, "temporary", "updates");
-            Make(Bundle, Product.Version);
+            Make(Bundle, running ?? Product.Version);
         }
 
         public string Applications { get; }
@@ -2639,6 +3167,8 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         public string Bundle { get; }
 
         public string Executable => Path.Combine(Bundle, "Contents", "MacOS", "Passenger");
+
+        public override string AFile => Executable;
 
         public string Staging { get; }
 
@@ -2695,6 +3225,13 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             return new Dictionary<string, byte[]> { [Package(version)] = bytes, ["SHA256SUMS"] = Encoding.UTF8.GetBytes(sums) };
         }
 
+        protected override (string From, string Older, string Newer) Folders(string version)
+        {
+            string newer = Path.Combine(TestFolders.Create("release-"), "Passenger.app");
+            Make(newer, version);
+            return (InstalledVersion!, Bundle, newer);
+        }
+
         /// <summary>An app of this version made ready under the folder downloads go to, whatever it is named there: not while
         /// the updater removes it, whose folder may go between a look's steps (a wait's look returns false, never throws).</summary>
         public override bool Holds(string version)
@@ -2724,8 +3261,8 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         }
 
         /// <summary>The installed app made the build's own Passenger, its executable beside the build's assemblies and what
-        /// draws its windows, signed again as each file of Contents/MacOS is: an agent's relay runs from it, and what answers
-        /// for it about another worktree.</summary>
+        /// draws its windows, Roslyn's compiler in roslyn/ as the app carries it, signed again as each file of Contents/MacOS
+        /// is: an agent's relay runs from it, and what answers for it about another worktree.</summary>
         public void Relaying()
         {
             string macOS = Path.Combine(Bundle, "Contents", "MacOS");
@@ -2738,7 +3275,13 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             {
                 Tool("/bin/cp", [.. build, macOS]);
             }
-            Tool("/usr/bin/codesign", ["--force", "--sign", "-", .. Directory.EnumerateFiles(macOS).Where(file => file != Executable)]);
+            // The compiler beside the tests is theirs alone: the app takes it from roslyn/, and no window opens without it.
+            string roslyn = Directory.CreateDirectory(Path.Combine(macOS, Path.GetFileName(Passenger.Lsp.RoslynServerFolder.Carried))).FullName;
+            foreach (string assembly in (string[])["Microsoft.CodeAnalysis.dll", "Microsoft.CodeAnalysis.CSharp.dll"])
+            {
+                File.Copy(Path.Combine(Passenger.Lsp.RoslynServerFolder.Carried, assembly), Path.Combine(roslyn, assembly), overwrite: true);
+            }
+            Tool("/usr/bin/codesign", ["--force", "--sign", "-", .. Directory.EnumerateFiles(macOS, "*", SearchOption.AllDirectories).Where(file => file != Executable)]);
             Tool("/usr/bin/codesign", "--force", "--sign", "-", Bundle);
         }
 
@@ -2829,14 +3372,19 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         private readonly string packages;
         private readonly string channel = $"win-{RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant()}";
 
-        public VelopackInstall(string folder)
+        private readonly string running;
+
+        public VelopackInstall(string folder, string? running = null)
         {
+            this.running = running ?? Product.Version;
             root = Directory.CreateDirectory(Path.Combine(folder, "PassengerIDE")).FullName;
             current = Directory.CreateDirectory(Path.Combine(root, "current")).FullName;
             packages = Directory.CreateDirectory(Path.Combine(root, "packages")).FullName;
         }
 
         public override string? InstalledVersion => null;
+
+        public override string AFile => Path.Combine(current, "Library.dll");
 
         /// <summary>The install's current\ folder, which the installed version runs from.</summary>
         public string Current => current;
@@ -2849,9 +3397,27 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         /// <summary>The install's updater, reading Velopack's log at <paramref name="log"/> where one is given, its Update.exe
         /// <paramref name="update"/> where one stands in for it.</summary>
         public Updater Updater(string? log, string? update = null) =>
-            new VelopackUpdater(new TestVelopackLocator("PassengerIDE", Product.Version, packages, current, root, update ?? Path.Combine(root, "Update.exe"), channel), log);
+            new VelopackUpdater(new TestVelopackLocator("PassengerIDE", running, packages, current, root, update ?? Path.Combine(root, "Update.exe"), channel), log);
 
         public override string Package(string version) => $"PassengerIDE-{version}-{channel}-full.nupkg";
+
+        protected override (string From, string Older, string Newer) Folders(string version)
+        {
+            string older = Unpacked(running), newer = Unpacked(version);
+            foreach (string file in Directory.EnumerateFiles(Path.Combine(older, "lib", "app")))
+            {
+                File.Copy(file, Path.Combine(current, Path.GetFileName(file)), overwrite: true);
+            }
+            return (running, older, newer);
+
+            string Unpacked(string of)
+            {
+                string folder = TestFolders.Create("package-");
+                using ZipArchive package = new(new MemoryStream(VelopackPackages.Full(of, channel)));
+                package.ExtractToDirectory(folder);
+                return folder;
+            }
+        }
 
         public override IReadOnlyDictionary<string, byte[]> Update(string version)
         {
@@ -2868,7 +3434,11 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
                     ["Size"] = package.Length,
                 }),
             };
-            return new Dictionary<string, byte[]> { [$"releases.{channel}.json"] = Encoding.UTF8.GetBytes(feed.ToJsonString()), [Package(version)] = package };
+            string sums = $"{Convert.ToHexStringLower(SHA256.HashData(package))}  {Package(version)}\n";
+            return new Dictionary<string, byte[]>
+            {
+                [$"releases.{channel}.json"] = Encoding.UTF8.GetBytes(feed.ToJsonString()), [Package(version)] = package, [ReleaseSums.Name] = Encoding.UTF8.GetBytes(sums),
+            };
         }
 
         public override bool Holds(string version) => File.Exists(Path.Combine(packages, Package(version)));
@@ -2891,13 +3461,13 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         private readonly bool forEveryone;
         private readonly Dictionary<string, byte[]> archives = new(StringComparer.Ordinal);
 
-        public LinuxInstall(string folder, bool forEveryone = false)
+        public LinuxInstall(string folder, bool forEveryone = false, string? running = null)
         {
             this.folder = PathNames.Canonical(folder);
             this.forEveryone = forEveryone;
             Home = Directory.CreateDirectory(Path.Combine(this.folder, "home")).FullName;
             Staging = Path.Combine(this.folder, "state", "updates");
-            string first = Unpacked(Path.Combine(this.folder, "first"), Product.Version);
+            string first = Unpacked(Path.Combine(this.folder, "first"), running ?? Product.Version);
             if (forEveryone)
             {
                 Install = Path.Combine(Directory.CreateDirectory(Path.Combine(this.folder, "opt")).FullName, "passenger");
@@ -2918,6 +3488,8 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         public string Home { get; }
 
         public string Install { get; }
+
+        public override string AFile => Path.Combine(Install, "passenger");
 
         public string Staging { get; }
 
@@ -2962,6 +3534,12 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             string sums = $"{Convert.ToHexStringLower(SHA256.HashData(archive))}  {Package(version)}\n"
                 + $"{Convert.ToHexStringLower(SHA256.HashData((byte[])[1, 2, 3]))}  Passenger-windows-x64.exe\n";
             return new Dictionary<string, byte[]> { [Package(version)] = archive, ["SHA256SUMS"] = Encoding.UTF8.GetBytes(sums) };
+        }
+
+        protected override (string From, string Older, string Newer) Folders(string version)
+        {
+            Update(version);
+            return (InstalledVersion!, Install, Path.Combine(folder, "releases", version, "passenger"));
         }
 
         /// <summary>A release of this version made ready where the updater makes it ready: unpacked beside the install, or
@@ -3090,12 +3668,15 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
     {
         private const string DownloadPath = "/Zaneris/passenger/releases/download/";
         private const string LatestPath = "/Zaneris/passenger/releases/latest/download/" + ReleaseFeed.OwnFile;
+        private const string FeedPath = "/Zaneris/passenger/releases.atom";
 
         private readonly List<string> heads = [];
         private readonly ConcurrentDictionary<string, byte[]> files = new(StringComparer.Ordinal);
         private readonly StandInHttp http;
         private Reply? answer;
         private Reply? own;
+        private Reply? feed;
+        private string? failing;
         private Held? holding;
         private TaskCompletionSource? answersHeld;
 
@@ -3133,6 +3714,24 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             get => Volatile.Read(ref own);
             set => Volatile.Write(ref own, value);
         }
+
+        /// <summary>The answer for the releases' feed in place of the one written from <see cref="Answer"/>'s list
+        /// (<see cref="FeedOf"/>).</summary>
+        public Reply? Feed
+        {
+            get => Volatile.Read(ref feed);
+            set => Volatile.Write(ref feed, value);
+        }
+
+        /// <summary>The tag of a release whose files are answered 500.</summary>
+        public string? Failing
+        {
+            get => Volatile.Read(ref failing);
+            set => Volatile.Write(ref failing, value);
+        }
+
+        /// <summary>The requests for the releases' feed, each head as it came.</summary>
+        public string[] FeedRequests => [.. Requests.Where(head => Target(head) == FeedPath)];
 
         public IReadOnlyList<string> Requests
         {
@@ -3207,17 +3806,35 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             {
                 return null;
             }
+            return (tag, Written(releases[0], releases).ToJsonString());
+        }
+
+        /// <summary>A release's own file, its security release the newest of <paramref name="releases"/> up to it, out by the
+        /// time it was.</summary>
+        private static JsonObject Written(JsonObject of, IEnumerable<JsonObject> releases)
+        {
+            string tag = of["tag_name"]!.GetValue<string>();
             string version = tag.TrimStart('v');
             JsonObject? security = releases
+                .Where(release => release["published_at"]?.GetValue<DateTimeOffset>() is not { } at || of["published_at"]?.GetValue<DateTimeOffset>() is not { } then || at <= then)
                 .Select(release => (Tag: release["tag_name"]?.GetValue<string>() ?? string.Empty, Notes: release["body"]?.GetValue<string>()))
                 .Where(release => release.Notes is { } notes && notes.Split('\n').Any(line => line.Trim() == ReleaseNotes.SecurityMarker)
                     && !release.Tag.Contains('-', StringComparison.Ordinal) && VersionOrder.Instance.Compare(release.Tag.TrimStart('v'), version) <= 0)
                 .OrderByDescending(release => release.Tag.TrimStart('v'), VersionOrder.Instance)
                 .Select(release => new JsonObject { ["tag"] = release.Tag, ["notes"] = release.Notes })
                 .FirstOrDefault();
-            JsonArray carried = [.. (releases[0]["assets"] as JsonArray ?? []).OfType<JsonObject>()
+            JsonArray carried = [.. (of["assets"] as JsonArray ?? []).OfType<JsonObject>()
                 .Select(asset => new JsonObject { ["name"] = asset["name"]?.GetValue<string>(), ["size"] = asset["size"]?.GetValue<long>() ?? 0 })];
-            return (tag, new JsonObject { ["format"] = Releases.OwnFormat, ["tag"] = tag, ["files"] = carried, ["security"] = security }.ToJsonString());
+            return new JsonObject { ["format"] = Releases.OwnFormat, ["tag"] = tag, ["files"] = carried, ["security"] = security };
+        }
+
+        /// <summary>The feed GitHub keeps of the releases, one an entry by its tag, with its page's link and its notes.</summary>
+        public static string FeedOf(params IEnumerable<string> tags)
+        {
+            XNamespace atom = "http://www.w3.org/2005/Atom";
+            return new XDocument(new XElement(atom + "feed", new XElement(atom + "id", "tag:github.com,2008:https://github.com/Zaneris/passenger/releases"),
+                tags.Select(tag => new XElement(atom + "entry", new XElement(atom + "id", $"tag:github.com,2008:Repository/1/{tag}"),
+                    new XElement(atom + "link", new XAttribute("href", $"http://elsewhere.invalid/{tag}")), new XElement(atom + "content", new XAttribute("type", "html"), "<p>Notes</p>"))))).ToString();
         }
 
         private static string Target(string head) => head.Split(' ', 3) is [_, var path, ..] ? path : string.Empty;
@@ -3231,6 +3848,10 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             if (exchange.Path == LatestPath)
             {
                 await AnswerLatestAsync(exchange);
+            }
+            else if (exchange.Path == FeedPath)
+            {
+                await AnswerFeedAsync(exchange);
             }
             else if (exchange.Path.StartsWith(DownloadPath, StringComparison.Ordinal))
             {
@@ -3281,6 +3902,29 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             }
         }
 
+        /// <summary>The releases' feed: the test's answer for it, else one of the releases out in the list, each serving its
+        /// own file; the list's own failure where it fails.</summary>
+        private async Task AnswerFeedAsync(StandInHttp.Exchange exchange)
+        {
+            if ((Feed ?? Answer) is not { } reply)
+            {
+                await exchange.UntilClosedAsync();
+                return;
+            }
+            await HeldAsync(exchange);
+            if (Feed is null && reply.Status == 200)
+            {
+                JsonObject[] releases = [.. (JsonNode.Parse(reply.Body) as JsonArray ?? []).OfType<JsonObject>().Where(release => release["draft"]?.GetValue<bool>() != true)];
+                foreach (JsonObject release in releases)
+                {
+                    Serve(release["tag_name"]!.GetValue<string>(), ReleaseFeed.OwnFile, Encoding.UTF8.GetBytes(Written(release, releases).ToJsonString()));
+                }
+                reply = new Reply(200, FeedOf(releases.Select(release => release["tag_name"]!.GetValue<string>())));
+            }
+            bool unchanged = reply.ETag is { } etag && exchange.Header("If-None-Match") == etag;
+            await exchange.ReplyAsync(unchanged ? 304 : reply.Status, unchanged ? null : "application/atom+xml; charset=utf-8", unchanged ? string.Empty : reply.Body, reply.ETag is { } given ? $"ETag: {given}\r\n" : string.Empty);
+        }
+
         private async Task HeldAsync(StandInHttp.Exchange exchange)
         {
             if (Volatile.Read(ref answersHeld) is { } held)
@@ -3291,9 +3935,10 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
 
         private async Task SendFileAsync(StandInHttp.Exchange exchange, string file)
         {
-            if (!files.TryGetValue(file, out byte[]? body))
+            bool fails = Failing is { } tag && file.StartsWith(tag + "/", StringComparison.Ordinal);
+            if (fails || !files.TryGetValue(file, out byte[]? body))
             {
-                await exchange.ReplyAsync(404, null, []);
+                await exchange.ReplyAsync(fails ? 500 : 404, null, []);
                 return;
             }
             await exchange.HeadAsync(200, "application/octet-stream", body.Length);
@@ -3343,8 +3988,15 @@ public static class VelopackPackages
             {
                 manifest.Write(Manifest(version, channel));
             }
-            using StreamWriter executable = new(zip.CreateEntry("lib/app/Passenger.exe").Open());
-            executable.Write($"Passenger {version}");
+            using (StreamWriter executable = new(zip.CreateEntry("lib/app/Passenger.exe").Open()))
+            {
+                executable.Write($"Passenger {version}");
+            }
+            // What most of a release is: a file no version changes.
+            byte[] same = new byte[20_000];
+            new Random(1).NextBytes(same);
+            using Stream library = zip.CreateEntry("lib/app/Library.dll").Open();
+            library.Write(same);
         }
         return bytes.ToArray();
     }

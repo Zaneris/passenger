@@ -1,0 +1,41 @@
+made, first = {X=10,Y=10,Width=90,Height=25} on the screen 400,10 90x25 of 500
+made, docked = {X=0,Y=0,Width=60,Height=360} on the screen 440,0 60x360 of 500
+made, anchored = {X=380,Y=60,Width=100,Height=25} on the screen 20,60 100x25 of 500
+made, panel = {X=100,Y=100,Width=200,Height=100} on the screen 200,100 200x100 of 500
+made, inside = {X=5,Y=5,Width=80,Height=25} on the screen 205,105 80x25 of 500
+moved, first = {X=120,Y=10,Width=90,Height=25} on the screen 290,10 90x25 of 500
+moved, docked = {X=0,Y=0,Width=60,Height=360} on the screen 440,0 60x360 of 500
+moved, anchored = {X=380,Y=60,Width=100,Height=25} on the screen 20,60 100x25 of 500
+moved, panel = {X=100,Y=100,Width=150,Height=100} on the screen 250,100 150x100 of 500
+moved, inside = {X=5,Y=5,Width=80,Height=25} on the screen 255,105 80x25 of 500
+wider, first = {X=120,Y=10,Width=90,Height=25} on the screen 390,10 90x25 of 600
+wider, docked = {X=0,Y=0,Width=60,Height=360} on the screen 540,0 60x360 of 600
+wider, anchored = {X=480,Y=60,Width=100,Height=25} on the screen 20,60 100x25 of 600
+wider, panel = {X=100,Y=100,Width=150,Height=100} on the screen 350,100 150x100 of 600
+wider, inside = {X=5,Y=5,Width=80,Height=25} on the screen 355,105 80x25 of 600
+narrower, first = {X=120,Y=10,Width=90,Height=25} on the screen 210,10 90x25 of 420
+narrower, docked = {X=0,Y=0,Width=60,Height=360} on the screen 360,0 60x360 of 420
+narrower, anchored = {X=300,Y=60,Width=100,Height=25} on the screen 20,60 100x25 of 420
+narrower, panel = {X=100,Y=100,Width=150,Height=100} on the screen 170,100 150x100 of 420
+narrower, inside = {X=5,Y=5,Width=80,Height=25} on the screen 175,105 80x25 of 420
+{X=0,Y=0} of the form on the screen = 420,0 back {X=0,Y=0}
+{X=0,Y=0} of a panel on the screen = 0,0
+{X=10,Y=20} of the form on the screen = 410,20 back {X=10,Y=20}
+{X=10,Y=20} of a panel on the screen = 10,20
+{X=419,Y=5} of the form on the screen = 1,5 back {X=419,Y=5}
+{X=419,Y=5} of a panel on the screen = 419,5
+{X=420,Y=5} of the form on the screen = 0,5 back {X=420,Y=5}
+{X=420,Y=5} of a panel on the screen = 420,5
+a rectangle of the form on the screen = 380,20 30x40
+a child at 130,20 of it = first
+form mirrored itself = True 500000
+panel mirrored itself = False 0
+inside mirrored itself = False 0
+first mirrored itself = False 0
+a press where tab 0 says it is = chosen 0
+a press where tab 1 says it is = chosen 1
+a press where tab 2 says it is = chosen 2
+its tabs from the left = 2 1 0
+the menu of a button = ends at the pointer
+the menu of a list = ends at the pointer
+the menu of the form = ends at the pointer

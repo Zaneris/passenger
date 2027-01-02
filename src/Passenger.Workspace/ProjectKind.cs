@@ -15,6 +15,10 @@ public enum ProjectKind
     /// <summary>A shared project (.shproj), which is never evaluated: files each project importing its items compiles.</summary>
     Shared,
 
+    /// <summary>A database project (<see cref="DatabaseProjects.Is"/>), whose evaluation says a framework it
+    /// doesn't run on.</summary>
+    Database,
+
     /// <summary>An Aspire AppHost (<see cref="ProjectModel.IsAspireHost"/>).</summary>
     AspireHost,
 
@@ -35,6 +39,9 @@ public enum ProjectKind
 
     /// <summary>A Blazor app: a web app of Razor components, or one running in the browser.</summary>
     Blazor,
+
+    /// <summary>The project of a Blazor Web App's code that runs in the browser (<see cref="ProjectModel.IsBrowserClient"/>).</summary>
+    BlazorClient,
 
     /// <summary>An app of Avalonia's (<see cref="ProjectModel.CompilesAvaloniaXaml"/>).</summary>
     Avalonia,
@@ -70,13 +77,14 @@ public static class ProjectKinds
     {
         _ when WorkspaceModel.IsComposeProject(project.Path) => ProjectKind.Compose,
         _ when SharedProjects.Is(project.Path) => ProjectKind.Shared,
+        _ when DatabaseProjects.Is(project.Path) => ProjectKind.Database,
         { IsEvaluated: false } => ProjectKind.Other,
         { IsAspireHost: true } => ProjectKind.AspireHost,
         { IsTestProject: true } => ProjectKind.Test,
         { GodotFolder: not null, IsScriptGame: false } => ProjectKind.GodotGame,
         { IsFunctionsApp: true } => ProjectKind.Functions,
         { IsRunnable: true } => ProgramOf(project),
-        { IsBrowserClient: true } => ProjectKind.Blazor,
+        { IsBrowserClient: true } => ProjectKind.BlazorClient,
         _ when Is(project.OutputType, Library) => ProjectKind.Library,
         _ => ProjectKind.Other,
     };
@@ -87,6 +95,7 @@ public static class ProjectKinds
     {
         ProjectKind.Compose => ProjectWords.KindCompose,
         ProjectKind.Shared => ProjectWords.KindShared,
+        ProjectKind.Database => ProjectWords.KindDatabase,
         ProjectKind.AspireHost => ProjectWords.KindAspireHost,
         ProjectKind.Test => ProjectWords.KindTest,
         ProjectKind.GodotGame => ProjectWords.KindGodotGame,
@@ -94,6 +103,7 @@ public static class ProjectKinds
         ProjectKind.Maui => ProjectWords.KindMaui,
         ProjectKind.Mobile => ProjectWords.KindMobile,
         ProjectKind.Blazor => ProjectWords.KindBlazor,
+        ProjectKind.BlazorClient => ProjectWords.KindBlazorClient,
         ProjectKind.Avalonia => ProjectWords.KindAvalonia,
         ProjectKind.Wpf => ProjectWords.KindWpf,
         ProjectKind.WindowsForms => ProjectWords.KindWindowsForms,
@@ -115,13 +125,14 @@ public static class ProjectKinds
     /// it runs, then by whether it opens a window.</summary>
     private static ProjectKind ProgramOf(ProjectModel program)
     {
-        IReadOnlyList<string> references = [.. program.Evaluated?.Dependencies.SelectMany(d => d.FrameworkReferences) ?? []];
+        IReadOnlyList<string> references = program.DesktopReferences();
         return program switch
         {
             _ when Is(program.Property(MSBuildNames.UseMaui), "true") => ProjectKind.Maui,
             _ when program.IsAndroidApp || Platforms(program).Any(p => p is FrameworkNames.Ios or FrameworkNames.Tvos) => ProjectKind.Mobile,
             _ when program.RunsInBrowser || (program.IsWeb && Holds(program, RazorFiles.Component)) => ProjectKind.Blazor,
             { CompilesAvaloniaXaml: true } => ProjectKind.Avalonia,
+            { IsWebApplication: true } => ProjectKind.WebApp,
             _ when FrameworkNames.UsesWpf(references) => ProjectKind.Wpf,
             _ when FrameworkNames.UsesWindowsForms(references) => ProjectKind.WindowsForms,
             { IsWeb: true } => Holds(program, RazorFiles.Page) ? ProjectKind.WebApp : ProjectKind.WebApi,

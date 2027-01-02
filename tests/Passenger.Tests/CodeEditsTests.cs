@@ -604,7 +604,19 @@ public sealed class CodeEditsTests : IClassFixture<CodeEditsTests.Project>
         Ui.Press(window, "ENTER");
     }
 
-    private static ConfirmDialog Asked(MainWindow window)
+    /// <summary>Asks Safe Delete of what the caret is in and calls it off, its question naming a usage in the file given.</summary>
+    internal static void AsksBeforeDeleting(MainWindow window, string file)
+    {
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Run(window, AppActions.SafeDelete, settle: false);
+        ConfirmDialog asked = Asked(window);
+        string[] said = [.. asked.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).OfType<string>()];
+        Assert.True(said.Any(t => t.Contains(file + ":", StringComparison.Ordinal)), $"Safe Delete asked without naming the use in {file}: {string.Join(" | ", said)}");
+        Ui.Press(asked, "ESCAPE");
+        Ui.Settle();
+    }
+
+    internal static ConfirmDialog Asked(MainWindow window)
     {
         Ui.WaitFor(() => window.OwnedWindows.OfType<ConfirmDialog>().Any(), "Safe Delete to list the usages");
         return DialogButtonsTests.Check(window.OwnedWindows.OfType<ConfirmDialog>().Single());

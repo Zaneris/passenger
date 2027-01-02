@@ -13,8 +13,8 @@ internal sealed partial class CSharpAssist
     /// <summary>What follows files and folders moved within their command (<paramref name="recording"/>), the moves made:
     /// the companions beside each go with it (<see cref="CompanionFiles.Moving"/>), a Unity asset renamed gives the object its
     /// file names its new name (<see cref="UnityNamesFollowAsync"/>), then the Godot projects' files follow
-    /// (<see cref="GodotFollowAsync"/>). Null once they follow, else why one could not; what Passenger cannot rewrite said
-    /// into <paramref name="left"/>.</summary>
+    /// (<see cref="GodotFollowAsync"/>) and the XAML that names one by its path (<see cref="XamlFollowAsync"/>). Null once they follow,
+    /// else why one could not; what Passenger cannot rewrite said into <paramref name="left"/>.</summary>
     internal async Task<Words?> MovesFollowAsync(IReadOnlyList<(string From, string To)> moved, CommandHistory.Recording recording, List<string> left)
     {
         IReadOnlyList<(string From, string To)> companions = CompanionFiles.Moving(moved, context.CompanionsOf);
@@ -25,7 +25,43 @@ internal sealed partial class CSharpAssist
                 return AssistWords.CouldNotGoWith(Words.Verbatim(Path.GetFileName(from)), Words.Verbatim(Path.GetFileNameWithoutExtension(to)), refused);
             }
         }
-        return await UnityNamesFollowAsync(moved, recording, left) ?? await GodotFollowAsync(moved, companions, recording, left);
+        return await UnityNamesFollowAsync(moved, recording, left) ?? await GodotFollowAsync(moved, companions, recording, left) ?? await XamlFollowAsync(moved, recording, left);
+    }
+
+    /// <summary>The XAML that names a file moved by its path (an include's Source, StartupUri) naming it where it is now, and a XAML file moved
+    /// what it named from its own folder (<see cref="Xaml.XamlService.SourcesFollowAsync"/>), within the command. Null once they follow, else why
+    /// one could not; a path that can't, to another project now, said into <paramref name="left"/>.</summary>
+    private async Task<Words?> XamlFollowAsync(IReadOnlyList<(string From, string To)> moved, CommandHistory.Recording recording, List<string> left)
+    {
+        // XAML names no C# file by its path, and looking for one reads every XAML file of the projects.
+        if (moved.All(m => Languages.Language.ForPath(m.To) == Languages.Language.CSharp) || context.Xaml?.Invoke() is not { } xaml)
+        {
+            return null;
+        }
+        using Asked asked = WorkspaceEdits.Track(context.Editors);
+        IReadOnlyList<(string Path, TextSnapshot Text, IReadOnlyList<TextEdit> Edits, IReadOnlyList<string> Left)> followed = await xaml.SourcesFollowAsync(moved);
+        left.AddRange(followed.Where(f => f.Left.Count > 0).Select(f => AssistWords.XamlSourceLeft(file: Words.Verbatim(Path.GetFileName(f.Path)), sources: Plural.Listed(Words.Names(f.Left))).Shown));
+        return await FollowedAsync([.. followed.Where(f => f.Edits.Count > 0).Select(f => (f.Path, ServerPlaces.EditsOf(f.Text, f.Edits)))], recording, asked);
+    }
+
+    /// <summary>The edits what follows a move takes in files, open or not, made within its command: null once made, else why not.</summary>
+    private async Task<Words?> FollowedAsync(IReadOnlyList<(string Path, IReadOnlyList<LspTextEdit> Edits)> files, CommandHistory.Recording recording, Asked asked)
+    {
+        if (files.Count == 0)
+        {
+            return null;
+        }
+        System.Text.Json.JsonElement changes = TypeRename.With(System.Text.Json.JsonSerializer.SerializeToElement(new { changes = new Dictionary<string, object>() }), files);
+        List<string> dropped = [];
+        try
+        {
+            await context.ChangeFilesAsync([.. files.Select(f => f.Path)], recording, () => WorkspaceEdits.ApplyAsCommand(context.Editors, changes, recording, asked, dropped));
+        }
+        catch (WorkspaceEditFailed failed)
+        {
+            return failed.Why;
+        }
+        return dropped.Count > 0 ? AssistWords.CouldNotFollow(Plural.Listed(Words.Names(dropped)), Refusals.EditedMeanwhile(dropped.Count)) : null;
     }
 
     /// <summary>Each Unity asset renamed within its project (its .meta with it) giving the object its file names (a native
@@ -58,21 +94,7 @@ internal sealed partial class CSharpAssist
                 files.Add((path, [new LspTextEdit(ServerLines.Of(TextSnapshot.From(text)).RangeOf(new TextRange(edit.Start, edit.Length)), edit.Text)]));
             }
         }
-        if (files.Count == 0)
-        {
-            return null;
-        }
-        System.Text.Json.JsonElement changes = TypeRename.With(System.Text.Json.JsonSerializer.SerializeToElement(new { changes = new Dictionary<string, object>() }), files);
-        List<string> dropped = [];
-        try
-        {
-            await context.ChangeFilesAsync([.. files.Select(f => f.Path)], recording, () => WorkspaceEdits.ApplyAsCommand(context.Editors, changes, recording, asked, dropped));
-        }
-        catch (WorkspaceEditFailed failed)
-        {
-            return failed.Why;
-        }
-        return dropped.Count > 0 ? AssistWords.CouldNotFollow(Plural.Listed(Words.Names(dropped)), Refusals.EditedMeanwhile(dropped.Count)) : null;
+        return await FollowedAsync(files, recording, asked);
     }
 
     /// <summary>What naming the object a Unity asset's file names after it takes (<see cref="UnityAssetNames"/>): the edit of

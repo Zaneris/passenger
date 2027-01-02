@@ -35,6 +35,7 @@ public sealed class ContainerPublishTests : IClassFixture<StandInAppHost>, IDisp
         Flow.StepApart("a push to a registry asking for a login with none found is refused saying how to log in", () => new ContainerPublishTests(appHost), t => t.A_push_to_a_registry_asking_for_a_login_with_none_found_is_refused_saying_how_to_log_in());
         Flow.StepApart("a push to a registry asking for no login goes on with none found", () => new ContainerPublishTests(appHost), t => t.A_push_to_a_registry_asking_for_no_login_goes_on_with_none_found());
         Flow.StepApart("an AppHosts binary output lands in the open folder byte for byte and Undo and Redo keep every byte", () => new ContainerPublishTests(appHost), t => t.An_AppHosts_binary_output_lands_in_the_open_folder_byte_for_byte_and_Undo_and_Redo_keep_every_byte());
+        Flow.StepApart("an AppHost published again keeps what was filled in of its env file", () => new ContainerPublishTests(appHost), t => t.An_AppHost_published_again_keeps_what_was_filled_in_of_its_env_file());
         Flow.StepApart("an AppHosts deploy steps are offered as it declares them and one needing a missing azure login is refused naming it", () => new ContainerPublishTests(appHost), t => t.An_AppHosts_deploy_steps_are_offered_as_it_declares_them_and_one_needing_a_missing_azure_login_is_refused_naming_it());
         Flow.StepApart("an AppHosts steps and their listing run under the build configuration chosen", () => new ContainerPublishTests(appHost), t => t.An_AppHosts_steps_and_their_listing_run_under_the_build_configuration_chosen());
     }
@@ -311,6 +312,50 @@ public sealed class ContainerPublishTests : IClassFixture<StandInAppHost>, IDisp
             Ui.Settle();
             Ui.ClickRow(window, window.ExplorerView.Tree.Rows.First(r => r.Name.StartsWith(StandInAppHost.Name, StringComparison.Ordinal)));
             Ui.Run(window, action);
+        }
+    }
+
+    /// <summary>The .env beside an AppHost's published files (#4241), in the open folder and outside it: what the person typed in it
+    /// stays through the next publish, whose own values go on and whose new variables come after.</summary>
+    private void An_AppHost_published_again_keeps_what_was_filled_in_of_its_env_file()
+    {
+        string given = Path.Combine(folder, "given-env");
+        Directory.CreateDirectory(given);
+        appHost.Reset();
+        string host = PathNames.Canonical(appHost.ProjectFile);
+        string beside = PathNames.Canonical(TestFolders.Create("publish-beside-"));
+        const string Publishes = "PASSENGER_STAND_IN_PUBLISHES";
+        string? was = Environment.GetEnvironmentVariable(Publishes);
+        OwnEnvironment.Set(Publishes, given);
+        MainWindow window = appHost.Open(appHost.Program, languageServer: false);
+        string inside = Path.Combine(Path.GetDirectoryName(host)!, "deploy-env");
+        try
+        {
+            foreach (string deploy in new[] { inside, beside })
+            {
+                string env = Path.Combine(deploy, ".env");
+                Published(deploy, "# Parameter pw\nPW=\n\n# Image\nAPI_IMAGE=api:1\n");
+                File.WriteAllText(env, File.ReadAllText(env).Replace("PW=", "PW=typed by hand", StringComparison.Ordinal));
+                Published(deploy, "# Parameter pw\nPW=\n\n# Image\nAPI_IMAGE=api:2\n\n# Port\nPORT=\n");
+                Assert.Equal("# Parameter pw\nPW=typed by hand\n\n# Image\nAPI_IMAGE=api:2\n# Port\nPORT=\n", File.ReadAllText(env));
+            }
+        }
+        finally
+        {
+            OwnEnvironment.Set(Publishes, was);
+            window.Close();
+            TestFolders.Delete(beside);
+            TestFolders.Delete(inside);
+        }
+
+        void Published(string deploy, string env)
+        {
+            File.WriteAllText(Path.Combine(given, ".env"), env);
+            AppHostPublishDialog dialog = window.ShowAppHostPublish(host) ?? throw new InvalidOperationException($"Publish did not open: {window.Status}");
+            dialog.OutputFolder = deploy;
+            Ui.Settle();
+            BuildOutcome ended = Publish(window, () => Task.FromResult(dialog.Publish()));
+            Assert.True(ended.Succeeded, $"The AppHost was not published to {deploy}: {ended.Message}\n{string.Join('\n', ended.Output)}");
         }
     }
 

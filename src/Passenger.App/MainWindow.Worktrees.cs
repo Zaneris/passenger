@@ -31,9 +31,9 @@ public partial class MainWindow
             {
                 return;
             }
-            (IReadOnlyList<BranchInfo> branches, _) = await vcs.BranchTreeAsync();
+            (IReadOnlyList<BranchInfo> branches, _) = await vcs.RecentBranchesAsync();
             IReadOnlyList<WorktreeInfo> worktrees = await vcs.WorktreesAsync();
-            start = new WorktreeStart(from, branches, worktrees.FirstOrDefault(w => w.IsMain)?.Folder ?? vcs.Repository!.Root);
+            start = new WorktreeStart(from, BranchLists.Ordered(branches, BranchFavorites), worktrees.FirstOrDefault(w => w.IsMain)?.Folder ?? vcs.Repository!.Root);
         }
         WorktreeDialog dialog = new(start, vcs.CommitAtAsync);
         worktreeDialog = dialog;
@@ -42,6 +42,7 @@ public partial class MainWindow
         {
             return;
         }
+        await CarryIntoWorktreeAsync(PathNames.Canonical(choice.Plan.Folder));
         if (choice.Open)
         {
             OpenWorktree(choice.Plan.Folder, newWindow: true);
@@ -50,6 +51,32 @@ public partial class MainWindow
         {
             TrustAsRepository(PathNames.Canonical(choice.Plan.Folder), vcs.Repository?.CommonDir);
         }
+    }
+
+    /// <summary>What configures the work in this window's folder carried into the same folder of a worktree just made, where
+    /// the folder keeps its documents in its .passenger (<see cref="State.PassengerFolder.CarryOver"/>), before any window opens
+    /// it; written first.</summary>
+    private async Task CarryIntoWorktreeAsync(string worktree)
+    {
+        if (session.State is not { Top: { } top } kept || session.Folder is not { } folder || PathNames.Relative(folder, top) is not { } below)
+        {
+            return;
+        }
+        kept.Flush();
+        string opened = below == "." ? worktree : Path.GetFullPath(Path.Join(worktree, below));
+        string root = StateFolder;
+        await BackgroundWork.Run(() =>
+        {
+            try
+            {
+                State.PassengerFolder.CarryOver(kept.Place, State.PassengerFolder.DocumentsOf(opened, worktree), worktree,
+                    Path.Join(kept.Folder, State.ProjectState.RunSecretsFile), Path.Join(State.ProjectState.FolderOf(root, opened), State.ProjectState.RunSecretsFile));
+            }
+            catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
+            {
+                IdeErrors.Write($"State: what configures the work in {folder} was not carried into the worktree {worktree} ({refused.Message})");
+            }
+        });
     }
 
     /// <summary>Open Worktree…: the repository's worktrees, or those left of the one a folder now gone was in, to choose from,
@@ -82,7 +109,7 @@ public partial class MainWindow
         {
             if (chosen is { Here: false })
             {
-                TakeWorktree(chosen, popup.InNewWindow);
+                TakeWorktree(chosen.Worktree, popup.InNewWindow);
             }
         });
         return popup;
@@ -104,17 +131,17 @@ public partial class MainWindow
             Elsewhere: ShownElsewhere(w) is not null, Used: opened.TryGetValue(w, out DateTimeOffset at) ? at : w.Made) { Removal = session.Vcs.RemovalOf(w) })];
     }
 
-    /// <summary>A worktree chosen of those listed: the window that shows it brought forward, else it opened
-    /// (<see cref="OpenWorktree"/>).</summary>
-    private void TakeWorktree(WorktreeRow chosen, bool newWindow)
+    /// <summary>A worktree chosen of those listed (Open Worktree…'s, the branches panel's): the window that shows it brought
+    /// forward, else it opened (<see cref="OpenWorktree"/>).</summary>
+    private void TakeWorktree(WorktreeInfo chosen, bool newWindow)
     {
-        if (ShownElsewhere(chosen.Worktree) is { } other)
+        if (ShownElsewhere(chosen) is { } other)
         {
             PassengerApp.BringForward(other);
         }
         else
         {
-            OpenWorktree(chosen.Worktree.Folder, newWindow);
+            OpenWorktree(chosen.Folder, newWindow);
         }
     }
 
@@ -189,7 +216,7 @@ public partial class MainWindow
     /// <summary>Remove Worktree… in the branches panel, and Delete in Open Worktree…: refused, said, by the one rule
     /// (<see cref="ToolWindows.BranchesPanel.WhyNotRemove(WorktreeInfo, VcsController, Func{WorktreeInfo, Words})"/>), before
     /// the question and once it is answered; else, the person agreeing, told what goes to the Trash with its folder (its
-    /// changes no commit holds, the files git ignores there), its removal begun
+    /// changes no commit holds, or that git could not say which, the files git ignores there), its removal begun
     /// (<see cref="VcsController.RemoveWorktreeAsync"/>). That, or null where they did not agree.</summary>
     private async Task<Removal?> BeginRemovalAsync(WorktreeInfo worktree)
     {
@@ -198,16 +225,18 @@ public partial class MainWindow
         {
             return null;
         }
-        int? changes = await vcs.WorktreeChangesAsync(worktree);
+        (int? changes, Words? unsaid) = await vcs.WorktreeChangesAsync(worktree);
         string? branch = worktree.BranchName;
         string folder = PathNames.Shown(worktree.Folder, null);
         Words text = worktree.Gone is not null
             ? branch is null ? VcsWords.ForgetWorktree(worktree.Name) : VcsWords.ForgetWorktreeBranchStays(worktree.Name, branch)
+            : unsaid is not null
+                ? branch is null ? VcsWords.TrashUnreadWorktree(worktree.Name, folder, unsaid) : VcsWords.TrashUnreadWorktreeBranchStays(worktree.Name, folder, unsaid, branch)
             : changes is int changed and > 0
                 ? branch is null ? VcsWords.TrashWorktree(worktree.Name, folder, changed) : VcsWords.TrashWorktreeBranchStays(worktree.Name, folder, changed, branch)
                 : branch is null ? VcsWords.TrashCommittedWorktree(worktree.Name, folder) : VcsWords.TrashCommittedWorktreeBranchStays(worktree.Name, folder, branch);
         // Asked again once answered: a window may have opened the worktree while the question stood.
-        if (!await ConfirmAsync(VcsWords.RemoveWorktreeTitle, text, VcsWords.RemoveAnswer, null, lasting: changes > 0) || vcs != session.Vcs || Refused())
+        if (!await ConfirmAsync(VcsWords.RemoveWorktreeTitle, text, VcsWords.RemoveAnswer, null, lasting: changes > 0 || unsaid is not null) || vcs != session.Vcs || Refused())
         {
             return null;
         }

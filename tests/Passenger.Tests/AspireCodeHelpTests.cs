@@ -92,6 +92,7 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
         {
             window.Close();
         }
+        Flow.Step("an AppHost's file in an older 8-bit encoding names a project with letters outside ASCII", An_AppHosts_file_in_an_older_8_bit_encoding_names_a_project_with_letters_outside_ASCII);
         Flow.Step("a TypeScript AppHosts resource names are completed checked changed and followed",
             A_TypeScript_AppHosts_resource_names_are_completed_checked_changed_and_followed);
     }
@@ -494,6 +495,26 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
                 .Select(m => (editor.Document.Snapshot.GetText(m.Range.Start, m.Range.Length), m.Said))];
     }
 
+    /// <summary>A single-file AppHost saved in Latin-1, as older editors wrote one, is read as the editor and the compiler read it (#4309).</summary>
+    private static void An_AppHosts_file_in_an_older_8_bit_encoding_names_a_project_with_letters_outside_ASCII()
+    {
+        string root = PathNames.Canonical(TestFolders.Create("latin-apphost-"));
+        string folder = Directory.CreateDirectory(Path.Combine(root, "App")).FullName;
+        string service = PathNames.Canonical(TestFolders.Write(root, "App/Z\u00e4hler/Z\u00e4hler.csproj", TestProjects.Library()));
+        File.WriteAllText(Path.Combine(folder, "apphost.cs"), $"#:sdk Aspire.AppHost.Sdk@{AspireApp.TemplatesVersion}\n\nvar builder = DistributedApplication.CreateBuilder(args);\n"
+            + "builder.AddDotnetProject(\"svc\", \"Z\u00e4hler/Z\u00e4hler.csproj\");\nbuilder.Build().Run();\n", System.Text.Encoding.Latin1);
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            Ui.Await(window.Session.AspireFiles.Read, "the folder's first read for its AppHosts");
+            Ui.WaitFor(() => window.Session.AspireFiles.AppHostsRunning(service).Count > 0, "the project the AppHost names to be one it runs");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     /// <summary>A TypeScript AppHost, Aspire 17's apphost.mts its aspire.config.json names, read by the SDK the aspire CLI
     /// generates beside it (here its lines that matter): a string waitForResourceHealthy takes completes the AppHost's
     /// resources, a name no resource has is warned of and changed to the one near it as one step of Undo, a name Aspire's
@@ -811,7 +832,7 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
     /// ConnectionStrings: key, is warned of on the name unless something the service runs with gives it, read as a
     /// configuration key's warning reads it (its appsettings, its launch profile); Show Fixes and Refactorings there offers
     /// Passenger's own Change to the declared name near it first, one edit Undo takes back, and its warning goes once the name
-    /// is a resource's. An agent's code_actions lists the same fix first and apply_code_action makes it, saved.</summary>
+    /// is a resource's. An agent's code_fixes lists the same fix first and code_apply_fix makes it, saved.</summary>
     private void A_connection_string_no_resource_names_is_warned_of_unless_settings_give_it_and_changed_to_the_declared_name_near_it(MainWindow window)
     {
         string service = Project.Service.Replace("builder.Build().Run();", "var typo = builder.Configuration.GetConnectionString(\"conected\");\n"

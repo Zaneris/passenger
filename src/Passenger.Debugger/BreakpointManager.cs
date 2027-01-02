@@ -17,6 +17,12 @@ public class BreakpointManager
     {
         public int Id { get; set; }
         public string FilePath { get; set; } = string.Empty;
+
+        /// <summary>What its file is, for a library's that the library's symbols name otherwise.</summary>
+        public LibraryFile? Library { get; set; }
+
+        /// <summary>The document it is looked for in, as symbols name it.</summary>
+        public string Document => Library?.Decompiled ?? FilePath;
         public int Line { get; set; }
         public int? Column { get; set; }
         public int EndLine { get; set; }

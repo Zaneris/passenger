@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Xml.Linq;
 using Passenger.Core;
 using Passenger.Host;
+using Passenger.Workspace.WinForms;
 using System.Runtime.CompilerServices;
 
 namespace Passenger.Workspace;
@@ -17,6 +18,12 @@ public sealed record SolutionModel(string Path, string Name, IReadOnlyList<Solut
     private const int DeepestNesting = 256;
 
     public IEnumerable<ProjectModel> Projects => Entries.SelectMany(Flatten);
+
+    /// <summary>The projects it lists that its build leaves out without a word (<see cref="SlnxBuilds"/>).</summary>
+    public IReadOnlyList<PassedOver> PassedOver { get; init; } = [];
+
+    /// <summary>The web sites of no project file it lists, wherever in its folders.</summary>
+    public IEnumerable<WebSite> WebSites => Entries.SelectMany(SitesIn);
 
     /// <summary>The same solution with each project as <paramref name="map"/> gives it (evaluated), its folders kept.</summary>
     public SolutionModel WithProjects(Func<ProjectModel, ProjectModel> map) => this with { Entries = Mapped(Entries, map) };
@@ -127,13 +134,16 @@ public sealed record SolutionModel(string Path, string Name, IReadOnlyList<Solut
     private static SolutionModel LoadSlnx(string path)
     {
         string root = System.IO.Path.GetDirectoryName(path)!;
-        XElement solution = SharedRead.Xml(path).Root!;
+        XElement solution = SharedRead.Xml(path, LoadOptions.SetLineInfo).Root!;
         List<SolutionEntry> entries = [];
         foreach (XElement element in solution.Elements())
         {
             AddSlnx(element, path, root, entries);
         }
-        return new SolutionModel(path, System.IO.Path.GetFileNameWithoutExtension(path), Placed(entries, "/"));
+        return new SolutionModel(path, System.IO.Path.GetFileNameWithoutExtension(path), Placed(entries, "/"))
+        {
+            PassedOver = [.. SlnxBuilds.PassedOver(solution).Select(p => new PassedOver(NamedPaths.Canonical(System.IO.Path.Combine(root, p.Path.Replace('\\', '/')), path), p.At))],
+        };
     }
 
     private static void AddSlnx(XElement first, string solution, string root, List<SolutionEntry> top)
@@ -212,10 +222,12 @@ public sealed record SolutionModel(string Path, string Name, IReadOnlyList<Solut
         Dictionary<string, SolutionEntry> byId = new(StringComparer.OrdinalIgnoreCase);
         Dictionary<string, string> parents = SlnLines.Parents(lines);
         List<string> order = [];
-        foreach (SlnProject project in SlnLines.Projects(lines))
+        SlnProject[] all = [.. SlnLines.Projects(lines)];
+        foreach (SlnProject project in all)
         {
             byId[project.Id] = project.IsFolder
                 ? new SolutionFolder(project.Name, string.Empty, [.. ItemsOf(lines, project, path)])
+                : project.Type.Equals(WebServing.SiteKind, StringComparison.OrdinalIgnoreCase) && WebSite.Of(project, lines, path, all) is { } site ? site
                 : ProjectModel.Unevaluated(System.IO.Path.Combine(root, project.Path.Replace('\\', '/')), path);
             order.Add(project.Id);
         }
@@ -250,6 +262,13 @@ public sealed record SolutionModel(string Path, string Name, IReadOnlyList<Solut
             }
         }
     }
+
+    private static IEnumerable<WebSite> SitesIn(SolutionEntry entry) => entry switch
+    {
+        WebSite site => [site],
+        SolutionFolder folder => folder.Children.SelectMany(SitesIn),
+        _ => [],
+    };
 
     private static IEnumerable<ProjectModel> Flatten(SolutionEntry entry) => entry switch
     {
@@ -333,6 +352,14 @@ public sealed record ProjectModel(
     /// file's project at each key reads every project's.</summary>
     public string Folder { get; private init; } = System.IO.Path.GetDirectoryName(Path)!;
 
+    /// <summary>What tells it apart from another project of the workspace whose file has its name ("north/Data"); null while
+    /// none has (<see cref="WorkspaceModel.ToldApart"/>).</summary>
+    public string? Apart { get; init; }
+
+    /// <summary>Its name wherever words name it alone (an action's title, a question, a build's line), so it is never taken
+    /// for another of its name: "Data (north/Data)".</summary>
+    public string Shown => Apart is null ? Name : $"{System.IO.Path.GetFileNameWithoutExtension(Path)} ({Apart})";
+
     /// <summary>MSBuild's evaluation it was made from; null until there is one.</summary>
     public EvaluatedProject? Evaluated { get; init; }
 
@@ -360,6 +387,10 @@ public sealed record ProjectModel(
     /// evaluated.</summary>
     public IEnumerable<EvaluatedItem> HeldItems => Evaluated?.Items.Where(i => i.Shared is null) ?? [];
 
+    /// <summary>The frameworks it is shown as building for: none for a database project, whose SDK names one only because
+    /// .NET's asks for it.</summary>
+    public IReadOnlyList<string> ShownFrameworks => DatabaseProjects.Is(Path) ? [] : TargetFrameworks;
+
     /// <summary>What the Solution view shows of it: the items it holds (<see cref="HeldItems"/>), then the code its builds
     /// made (<see cref="Made"/>); none before it is evaluated.</summary>
     public IEnumerable<EvaluatedItem> ShownItems => Evaluated is null ? [] : HeldItems.Concat(Made);
@@ -385,24 +416,71 @@ public sealed record ProjectModel(
     /// <summary>A carried property as evaluated when the project's own files set it, not the SDK's or a package's default.</summary>
     public string? OwnProperty(string name) => Evaluated?.Properties?.GetValueOrDefault(name) is { Own: true } set ? set.Value : null;
 
+    /// <summary>The packages it names, by a reference of its own or in its packages.config.</summary>
+    public IEnumerable<string> PackageNames => Packages.Select(p => p.Name).Concat(Listed.Select(p => p.Id));
+
+    /// <summary>The packages its packages.config lists (<see cref="EvaluatedProject.Listed"/>).</summary>
+    public IReadOnlyList<ClassicPackage> Listed => Evaluated?.Listed ?? [];
+
+    /// <summary>What is said of a project whose tests are of a framework's version only Visual Studio brings
+    /// (<see cref="TestFramework.VisualStudios"/>), so nothing here builds them, and what brings it now; null for any other.</summary>
+    public Words? TestsOfVisualStudio => OfVisualStudio.Of(this);
+
+    /// <summary><see cref="TestsOfVisualStudio"/>, read once for each model.</summary>
+    private static readonly ProjectFact<Words?> OfVisualStudio = new(project => TestFrameworks.All.FirstOrDefault(f => f.VisualStudios is { } library
+        && project.Evaluated?.Dependencies.Any(d => d.Assemblies.Any(a => a.Path is null && a.Name.Equals(library, StringComparison.OrdinalIgnoreCase))) == true) is { } framework
+        ? ProjectWords.TestsOfVisualStudio(project: project.Name, library: framework.VisualStudios!, framework: framework.Packages[^1], adapter: framework.Adapters[0]) : null);
+
+    /// <summary>What is said of a project of Workflow 3, the .xoml of before .NET Framework 4, which nothing here builds; null for
+    /// any other.</summary>
+    public Words? WorkflowsUnbuilt => OldWorkflows.Of(this);
+
+    /// <summary><see cref="WorkflowsUnbuilt"/>, read once for each model, by the kinds its ProjectTypeGuids names: Workflow 3's of
+    /// C# and of Visual Basic, which SharePoint's projects name too.</summary>
+    private static readonly ProjectFact<Words?> OldWorkflows = new(project => project.Property(MSBuildNames.ProjectTypeGuids) is { } kinds && !VisualStudioProjects.IsSharePoint(kinds)
+        && ((string[])["{14822709-B5A1-4724-98CA-57A101D1B079}", "{D59BE175-2ED0-4C54-BE3D-CDAA9F3214C8}"]).Any(kind => kinds.Contains(kind, StringComparison.OrdinalIgnoreCase))
+        ? ProjectWords.WorkflowsUnbuilt(project.Name) : null);
+
+    /// <summary>What is said of a project deployed as something only Visual Studio's own build steps make (<see cref="VisualStudioProjects"/>);
+    /// null for any other.</summary>
+    public Words? PackageUnmade => OfVisualStudiosSteps.Of(this);
+
+    /// <summary><see cref="PackageUnmade"/>, read once for each model.</summary>
+    private static readonly ProjectFact<Words?> OfVisualStudiosSteps = new(VisualStudioProjects.Unmade);
+
+    /// <summary>What is said of a database project of SQL Server Data Tools' older format that doesn't read the file Passenger
+    /// builds one through, so nothing here builds it; null for any other.</summary>
+    public Words? DataToolsUnbuilt => OldDatabases.Of(this);
+
+    /// <summary><see cref="DataToolsUnbuilt"/>, read once for each model.</summary>
+    private static readonly ProjectFact<Words?> OldDatabases = new(project =>
+        DatabaseProjects.Is(project.Path) && project.Evaluated?.IsClassic == true && project.Property(CarriedProperties.PassengerDatabase) != "true" ? ProjectWords.DataToolsUnbuilt(project.Name) : null);
+
     /// <summary>Whether it holds tests VSTest or Microsoft.Testing.Platform runs: it says so (IsTestProject, MSTest.Sdk), or
     /// references a test SDK, an adapter or a Testing Platform test framework.</summary>
     public bool IsTestProject => Tests.Of(this);
 
     /// <summary><see cref="IsTestProject"/>, read once for each model: every pass over the projects as evaluations land asks it.</summary>
-    private static readonly ProjectFact<bool> Tests = new(project => project.DeclaredTest || project.Packages.Any(p => TestFrameworks.TestPackages.Contains(p.Name)));
+    private static readonly ProjectFact<bool> Tests = new(project => project.DeclaredTest || project.PackageNames.Any(TestFrameworks.TestPackages.Contains)
+        || project.Property(MSBuildNames.ProjectTypeGuids)?.Contains(TestFrameworks.ProjectKind, StringComparison.OrdinalIgnoreCase) == true
+        // A list naming a framework and no adapter is one Visual Studio ran by an extension: a run says what it lacks.
+        || !string.Equals(project.OutputType, "Exe", StringComparison.OrdinalIgnoreCase) && TestFrameworks.Listed(project.Listed) is not null);
 
     /// <summary>Whether it is a project Unity generated for a test assembly, whose tests Unity's editor runs, never VSTest.</summary>
     public bool IsUnityTests => Evaluated?.UnityTests == true;
 
-    /// <summary>Whether it builds something that runs: an executable or an Android app (<see cref="IsAndroidApp"/>), not a
-    /// library, a test or a Blazor Web App's client (<see cref="IsBrowserClient"/>).</summary>
+    /// <summary>Whether it builds something that runs: an executable, an Android app (<see cref="IsAndroidApp"/>) or a web
+    /// application IIS Express serves (<see cref="IsWebApplication"/>), not a library, a test or a Blazor Web App's client (<see cref="IsBrowserClient"/>).</summary>
     public bool IsRunnable => Runs.Of(this);
 
     /// <summary><see cref="IsRunnable"/>, read once for each model.</summary>
     private static readonly ProjectFact<bool> Runs = new(project => (string.Equals(project.OutputType, "Exe", StringComparison.OrdinalIgnoreCase)
         || string.Equals(project.OutputType, "WinExe", StringComparison.OrdinalIgnoreCase)
-        || project.IsAndroidApp) && !project.IsTestProject && !project.IsBrowserClient);
+        || project.IsAndroidApp || project.IsWebApplication) && !project.IsTestProject && !project.IsBrowserClient);
+
+    /// <summary>Whether it is an ASP.NET app on .NET Framework in the format from before .NET's SDK, which IIS Express serves
+    /// (<see cref="WebServing"/>): its kinds name a web application project.</summary>
+    public bool IsWebApplication => Property(MSBuildNames.ProjectTypeGuids)?.Contains(WebServing.ApplicationKind, StringComparison.OrdinalIgnoreCase) == true && NetFrameworkOf() is not null;
 
     /// <summary>Whether its program runs as a Windows app package, as evaluated: a Windows App SDK project whose build lays
     /// out its MSIX package (<see cref="MSBuildNames.EnableMsixTooling"/>) of a package type other than None.</summary>
@@ -424,6 +502,12 @@ public sealed record ProjectModel(
 
     /// <summary>Whether its code runs in the browser on .NET's WebAssembly runtime: it references Blazor's WebAssembly host.</summary>
     public bool RunsInBrowser => Packages.Any(p => p.Name.Equals(BlazorWebAssembly, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The projects whose code the pages it serves as a program run in the browser (a Blazor Web App's client and what
+    /// that references), through those among <paramref name="projects"/>: a client first (<see cref="RunsInBrowser"/>), itself
+    /// where it is one. None for a program that serves no page, whatever it references (a test project, an AppHost).</summary>
+    public IReadOnlyList<ProjectModel> InBrowser(IReadOnlyList<ProjectModel> projects) => IsTestProject || !(IsWeb || RunsInBrowser) ? []
+        : [.. WithReferenced(projects).Where(p => p.RunsInBrowser).SelectMany(p => p.WithReferenced(projects)).DistinctBy(p => p.Path, PathNames.Comparer)];
 
     /// <summary>Whether it runs in the browser with no development server of its own to serve it: a Blazor Web App's client,
     /// which the web app referencing it serves, never itself.</summary>
@@ -548,13 +632,21 @@ public sealed record ProjectModel(
     /// <summary>Whether a web SDK builds it, as evaluated, serving the files of the wwwroot at its top.</summary>
     public bool IsWeb => Evaluated?.IsWeb == true;
 
+    /// <summary>Whether it is a C# project of the format from before .NET's SDK, which <see cref="ClassicProjects"/> converts.</summary>
+    public bool IsClassic => Evaluated?.IsClassic == true && WorkspaceModel.IsCSharpProject(Path);
+
     /// <summary>Whether the project host evaluates and builds it with EnableWindowsTargeting (off Windows, for a framework
     /// the SDK marks Windows-only that the project does not enable itself), which Passenger's own builds of it give too.</summary>
     public bool WindowsTargeting => Evaluated?.Dependencies.Any(d => d.WindowsTargeting) == true;
 
+    /// <summary>Whether it is built for Windows, as its framework says from .NET 5 on, and before that the desktop it uses.</summary>
+    public bool IsForWindows => TargetFrameworks.Any(framework => FrameworkNames.PlatformOf(framework) == "windows"
+        || (FrameworkNames.Major(framework) < 5 && DesktopReferences().Any(FrameworkNames.IsWindowsDesktop)));
+
     /// <summary>Off Windows, its target frameworks whose program runs only on Windows, each with the Windows desktop UI it
-    /// references (WPF, Windows Forms, or both: the WindowsDesktop shared framework, which only Windows has); none on
-    /// Windows, where it runs.</summary>
+    /// references (WPF, Windows Forms, or both: the WindowsDesktop shared framework, which only Windows has), but one of
+    /// Windows Forms alone that has the package it runs over here, or can be given it (<see cref="LacksFormsPackage"/>); none
+    /// on Windows, where it runs.</summary>
     public IReadOnlyList<(string Framework, string Desktop)> WindowsOnly
     {
         get
@@ -566,7 +658,8 @@ public sealed record ProjectModel(
             List<(string, string)> found = [];
             foreach (FrameworkDependencies framework in Evaluated.Dependencies)
             {
-                if ((framework.Framework ?? TargetFrameworks.FirstOrDefault()) is { } name && Desktop(framework.FrameworkReferences) is { } desktop)
+                if ((framework.Framework ?? TargetFrameworks.FirstOrDefault()) is { } name && Desktop(framework.FrameworkReferences) is { } desktop
+                    && !(desktop == FormsAlone && (TakesFormsAlong(framework) || FormsPackage.Serves(name))))
                 {
                     found.Add((name, desktop));
                 }
@@ -575,20 +668,126 @@ public sealed record ProjectModel(
         }
     }
 
-    /// <summary>Why its program cannot run here, as Run, Debug and Profile say it ("WPF runs only on Windows"), for the
-    /// framework given or its first; null when it can.</summary>
+    /// <summary>Whether what Windows Forms runs over elsewhere goes with its app: it names the package, restored or not, or has it by way of a library, as its evaluation then says.</summary>
+    private bool TakesFormsAlong(FrameworkDependencies framework) => NamesFormsPackageFor(framework)
+        || string.Equals(Property(CarriedProperties.PassengerFormsOwnProgram), "true", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Whether its program is a Windows Forms app that runs here, off Windows, once it is given the package for it
+    /// (<see cref="FormsPackage"/>), for the framework given or <see cref="RunFramework"/>.</summary>
+    public bool LacksFormsPackage(string? framework = null)
+    {
+        string? running = framework is { Length: > 0 } ? framework : RunFramework;
+        return !OperatingSystem.IsWindows() && Evaluated?.Dependencies.FirstOrDefault(d => (d.Framework ?? TargetFrameworks.FirstOrDefault()) is { } name
+            && (running is null || string.Equals(name, running, StringComparison.OrdinalIgnoreCase)) && FormsPackage.Serves(name)) is { } own
+            && Desktop(own.FrameworkReferences) == FormsAlone && !TakesFormsAlong(own);
+    }
+
+    /// <summary>What a Windows Forms app that has the package is built with to run here, off Windows, where its project names a
+    /// build for Windows of its own (a runtime identifier, .NET along with it, 32 bits), which stays as it is; none for any other.</summary>
+    public IReadOnlyDictionary<string, string> BuiltToRunHere()
+    {
+        Dictionary<string, string> given = [];
+        if (OperatingSystem.IsWindows() || !HasFormsPackage)
+        {
+            return given;
+        }
+        if (Property(MSBuildNames.RuntimeIdentifier)?.StartsWith("win", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            given[MSBuildNames.RuntimeIdentifier] = string.Empty;
+            given[MSBuildNames.SelfContained] = "false";
+        }
+        if (Property(MSBuildNames.PlatformTarget) is { Length: > 0 } target && !target.Equals("AnyCPU", StringComparison.OrdinalIgnoreCase))
+        {
+            given[MSBuildNames.PlatformTarget] = "AnyCPU";
+        }
+        return given;
+    }
+
+    /// <summary>Whether it is a Windows Forms app that takes with it what it runs over on macOS and Linux.</summary>
+    public bool HasFormsPackage => Evaluated?.Dependencies.Any(framework => Desktop(framework.FrameworkReferences) == FormsAlone && TakesFormsAlong(framework)) == true;
+
+    /// <summary>Whether the project itself names that package, as its files stand: what its last restore left in obj has no word in it.</summary>
+    public bool NamesFormsPackage => Evaluated?.Dependencies.Any(NamesFormsPackageFor) == true;
+
+    private static bool NamesFormsPackageFor(FrameworkDependencies framework) => framework.Packages.Any(each => FormsPackage.Is(each.Name));
+
+    private const string FormsAlone = "Windows Forms";
+
+    /// <summary>Why its program cannot run here, as Run, Debug and Profile say it ("WPF runs only on Windows", ".NET Framework
+    /// (net48) runs only on Windows", Windows Forms for a .NET its package doesn't serve), for the framework given or <see cref="RunFramework"/>; null when it can.</summary>
     public Words? RunsOnlyOnWindows(string? framework = null)
     {
-        string? running = framework is { Length: > 0 } ? framework : TargetFrameworks.FirstOrDefault();
+        string? running = framework is { Length: > 0 } ? framework : RunFramework;
+        if (!OperatingSystem.IsWindows() && NetFrameworkOf(framework) is { } netFramework)
+        {
+            return ProjectWords.NetFrameworkOnWindowsAlone(netFramework);
+        }
         foreach ((string name, string desktop) in WindowsOnly)
         {
             if (running is null || string.Equals(name, running, StringComparison.OrdinalIgnoreCase))
             {
-                return ProjectWords.RunsOnlyOnWindows(desktop switch { "WPF" => "wpf", "Windows Forms" => "forms", _ => "both" });
+                return desktop == FormsAlone ? ProjectWords.FormsForDotnet(oldest: FormsPackage.Oldest, newest: FormsPackage.Newest, package: FormsPackage.Id) : ProjectWords.RunsOnlyOnWindows(desktop switch { "WPF" => "wpf", _ => "both" });
             }
         }
         return null;
     }
+
+    /// <summary>The target framework chosen for it in the folder, as its code is read; null while none has been.</summary>
+    public string? ChosenFramework { get; init; }
+
+    /// <summary>What stands for its target frameworks until one is chosen: its first .NET (CoreCLR) one, .NET Framework's only
+    /// where it targets no other; null for none.</summary>
+    public string? DefaultFramework => TargetFrameworks.FirstOrDefault(f => !FrameworkNames.IsNetFramework(f)) ?? TargetFrameworks.FirstOrDefault();
+
+    /// <summary>What Passenger runs of its target frameworks where a run names none: the one chosen, while it still targets it
+    /// and this machine runs it, else <see cref="DefaultFramework"/>; null for none. The code of every one can be read,
+    /// whichever this is.</summary>
+    public string? RunFramework => ChosenFramework is { } chosen && TargetFrameworks.FirstOrDefault(f => f.Equals(chosen, StringComparison.OrdinalIgnoreCase)) is { } targeted
+        && RunsOnlyOnWindows(targeted) is null ? targeted : DefaultFramework;
+
+    /// <summary>The framework whose build its XAML is previewed from where <paramref name="read"/> is chosen: that one for WPF on
+    /// Windows, .NET Framework's too, else .NET's (<see cref="DotnetFor"/>); null where none is chosen.</summary>
+    public string? PreviewedFor(string? read) => PreviewsNetFramework ? read : DotnetFor(read);
+
+    /// <summary>Whether its XAML is previewed from a build for .NET Framework too: WPF's, on Windows, where that runs.</summary>
+    public bool PreviewsNetFramework => OperatingSystem.IsWindows() && FrameworkNames.UsesWpf(DesktopReferences());
+
+    /// <summary>The framework a tool of .NET's alone (another XAML previewer, dotnet ef, a container) takes where
+    /// <paramref name="read"/> is chosen: that one where it is .NET's, else <see cref="DefaultFramework"/>; null where none is
+    /// chosen, as for a project of one.</summary>
+    public string? DotnetFor(string? read) => read is not null && FrameworkNames.IsNetFramework(read) ? DefaultFramework : read;
+
+    /// <summary>The target frameworks a run on this machine can name, in the project's order: all of them on Windows, .NET
+    /// Framework's left out elsewhere.</summary>
+    public IReadOnlyList<string> RunFrameworks => OperatingSystem.IsWindows() ? TargetFrameworks : [.. TargetFrameworks.Where(f => !FrameworkNames.IsNetFramework(f))];
+
+    /// <summary>What is said of a project built for a .NET Framework older than Passenger supports
+    /// (<see cref="SupportedVersions.NetFramework"/>), which builds and runs all the same; null for any other.</summary>
+    public Words? UnsupportedNetFramework
+    {
+        get
+        {
+            // Asked of every project as each batch lands, so nothing is made for one of .NET, whose names hold a dot.
+            for (int i = 0; i < TargetFrameworks.Count; i++)
+            {
+                if (!TargetFrameworks[i].Contains('.', StringComparison.Ordinal) && FrameworkNames.NetFrameworkVersion(TargetFrameworks[i])?.TrimStart('v') is { } version
+                    && Version.TryParse(version, out Version? built) && built < Version.Parse(SupportedVersions.NetFramework.Least))
+                {
+                    return ProjectWords.NetFrameworkUnsupported(project: Name, version: version, least: SupportedVersions.NetFramework.Least);
+                }
+            }
+            return null;
+        }
+    }
+
+    /// <summary>The framework its program runs on (<paramref name="framework"/>, else <see cref="RunFramework"/>) where that
+    /// is .NET Framework's; null for .NET's, or none.</summary>
+    public string? NetFrameworkOf(string? framework = null) =>
+        (framework is { Length: > 0 } ? framework : RunFramework) is { } running && FrameworkNames.IsNetFramework(running) ? running : null;
+
+    /// <summary>The frameworks its target frameworks reference, a .NET Framework one's by the desktop assemblies it references,
+    /// for asking whether it draws with WPF or Windows Forms (<see cref="FrameworkNames.UsesWindowsForms"/>).</summary>
+    public IReadOnlyList<string> DesktopReferences() => [.. Evaluated?.Dependencies.SelectMany(d => d.FrameworkReferences.Concat(d.NetFrameworkDesktop)) ?? []];
 
     /// <summary>The Windows desktop UI a framework's references name: WindowsDesktop's WPF or Windows Forms profile, or
     /// the whole of it (both, as UseWPF with UseWindowsForms references it); null for none.</summary>
@@ -597,7 +796,7 @@ public sealed record ProjectModel(
         {
             (true, true) => "WPF and Windows Forms",
             (true, false) => "WPF",
-            (false, true) => "Windows Forms",
+            (false, true) => FormsAlone,
             _ => null,
         };
 
@@ -684,6 +883,35 @@ public sealed record ProjectModel(
             }
         }
         return [.. projects.Where(p => running.Contains(p.Path)).DistinctBy(p => p.Path, PathNames.Comparer)];
+    }
+
+    /// <summary>The programs among <paramref name="projects"/> a test project tests: those it references, directly or through
+    /// projects that are none; none for any other project.</summary>
+    public IReadOnlyList<ProjectModel> ProgramsTested(IReadOnlyList<ProjectModel> projects)
+    {
+        if (!IsTestProject)
+        {
+            return [];
+        }
+        ILookup<string, ProjectModel> byPath = projects.ToLookup(p => p.Path, PathNames.Comparer);
+        HashSet<string> seen = new(PathNames.Comparer) { Path };
+        List<ProjectModel> tested = [];
+        Queue<ProjectModel> next = new([this]);
+        while (next.TryDequeue(out ProjectModel? at))
+        {
+            foreach (ProjectModel referenced in at.ProjectReferences.Where(seen.Add).Select(r => byPath[r].FirstOrDefault()).OfType<ProjectModel>())
+            {
+                if (referenced.IsRunnable)
+                {
+                    tested.Add(referenced);
+                }
+                else
+                {
+                    next.Enqueue(referenced);
+                }
+            }
+        }
+        return tested;
     }
 
     /// <summary>The projects among <paramref name="projects"/> whose code runs with its configuration, as
@@ -818,16 +1046,16 @@ public sealed record ProjectModel(
 /// writing it (Windows refuses a write while a reader shares none).</summary>
 internal static class SharedRead
 {
-    public static XDocument Xml(string path)
+    public static XDocument Xml(string path, LoadOptions options = LoadOptions.None)
     {
         using FileStream stream = Open(path);
-        return XDocument.Load(stream);
+        return XDocument.Load(stream, options);
     }
 
     public static System.Text.Json.JsonDocument Json(string path)
     {
         using FileStream stream = Open(path);
-        return System.Text.Json.JsonDocument.Parse(stream, LenientJson.Document);
+        return Utf8Json.Read(stream, LenientJson.Document);
     }
 
     public static IEnumerable<string> Lines(string path)

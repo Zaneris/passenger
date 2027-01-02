@@ -202,6 +202,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{what}: {files}</target>
         <note>An operation stopped for conflicts ({what}) and the files in conflict, apart by commas.</note>
       </trans-unit>
+      <trans-unit id="PutBackConflicts">
+        <source>{done}, but your uncommitted changes conflict with it in {files}; git keeps them in {stash} too</source>
+        <target state="translated" state-qualifier="leveraged-mt">{done}, लेकिन आपके बिना कमिट किए बदलाव {files} में उससे टकराते हैं; Git उन्हें {stash} में भी रखता है</target>
+        <note>What a merge, rebase or update came to that finished ({done}, its own words: Updated main…), where the uncommitted changes it had set aside conflicted as they were put back. {files} are apart by commas, {stash} is git's name of the stash (stash@{0}).</note>
+      </trans-unit>
       <trans-unit id="UpToDate">
         <source>Updated {branch}: already up to date with {upstream}</source>
         <target state="translated" state-qualifier="leveraged-mt">{branch} अपडेट हुई: पहले से {upstream} के साथ अप टू डेट</target>
@@ -281,6 +286,31 @@
         <source>staged</source>
         <target state="translated" state-qualifier="leveraged-mt">स्टेज किया गया</target>
         <note>The tag of a changed file in the Commit window whose whole change Git's index holds (staged, as git add leaves it), which the commit takes as staged.</note>
+      </trans-unit>
+      <trans-unit id="ChangesGoingIn">
+        <source>{taken, number} of {all, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{all, number} में से {taken, number}</target>
+        <note>Beside a file's name in the Commit window, where only some of its changes go into the commit: how many do, of how many it has, as short as it can be said; its tip is ChangesGoingInTip. {taken} is at least 1 and fewer than {all}, which is at least 2.</note>
+      </trans-unit>
+      <trans-unit id="ChangesGoingInTip">
+        <source>{taken, number} of {all, plural, one {# change} other {# changes}} in the commit</source>
+        <target state="translated" state-qualifier="leveraged-mt">{all, plural, one {# बदलाव} other {# बदलावों}} में से {taken, number} कमिट में</target>
+        <note>The tip of ChangesGoingIn (1 of 2) beside a file's name in the Commit window, and what a screen reader says of it: how many of the file's changes go into the commit, of how many it has. {taken} is at least 1 and fewer than {all}, which is at least 2.</note>
+      </trans-unit>
+      <trans-unit id="ChangeAddsAndRemovesLines">
+        <source>{added, plural, one {# line} other {# lines}} added, {removed, number} removed</source>
+        <target state="translated" state-qualifier="leveraged-mt">{added, plural, one {# पंक्ति जोड़ी गई} other {# पंक्तियाँ जोड़ी गईं}}, {removed, number} हटाई {removed, plural, one {गई} other {गईं}}</target>
+        <note>The tip of “+12 −3” beside a changed file, a folder or group of them, or a diff's count of differences, and what a screen reader says of it: how many lines the change adds and how many it removes. Both are at least 1.</note>
+      </trans-unit>
+      <trans-unit id="ChangeAddsLines">
+        <source>{count, plural, one {# line} other {# lines}} added</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# पंक्ति जोड़ी गई} other {# पंक्तियाँ जोड़ी गईं}}</target>
+        <note>The tip of “+12” beside a changed file, and what a screen reader says of it: how many lines the change adds, removing none.</note>
+      </trans-unit>
+      <trans-unit id="ChangeRemovesLines">
+        <source>{count, plural, one {# line} other {# lines}} removed</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# पंक्ति हटाई गई} other {# पंक्तियाँ हटाई गईं}}</target>
+        <note>The tip of “−3” beside a changed file, and what a screen reader says of it: how many lines the change removes, adding none.</note>
       </trans-unit>
       <trans-unit id="PartlyStagedTag">
         <source>partly staged</source>
@@ -536,6 +566,76 @@
         <source>Deleted branch {name}</source>
         <target state="translated" state-qualifier="leveraged-mt">ब्रांच {name} हटाई गई</target>
         <note>What Delete did.</note>
+      </trans-unit>
+      <trans-unit id="DeletedBranches">
+        <source>{count, plural, one {Deleted # branch} other {Deleted # branches}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# ब्रांच हटाई गई} other {# ब्रांच हटाई गईं}}</target>
+        <note>What Delete Local Branches Gone from Remote did.</note>
+      </trans-unit>
+      <trans-unit id="BranchesNotDeleted">
+        <source>{why}; {count, plural, one {# branch deleted} other {# branches deleted}} before it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{why}; इससे पहले {count, plural, one {# ब्रांच हटाई गई} other {# ब्रांच हटाई गईं}}</target>
+        <note>What Delete Local Branches Gone from Remote came to where git refused one: why, then how many had gone.</note>
+      </trans-unit>
+      <trans-unit id="DeletingBranches">
+        <source>Deleting branches…</source>
+        <target state="translated" state-qualifier="leveraged-mt">ब्रांच हटाई जा रही हैं…</target>
+        <note>The status bar while Delete Local Branches Gone from Remote deletes them.</note>
+      </trans-unit>
+      <trans-unit id="DeleteBranchNamed">
+        <source>Delete Branch {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ब्रांच {name} हटाएँ</target>
+        <note>The name Undo gives the delete of a branch.</note>
+      </trans-unit>
+      <trans-unit id="DeleteBranchesNamed">
+        <source>{count, plural, one {Delete # Branch} other {Delete # Branches}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# ब्रांच हटाएँ} other {# ब्रांच हटाएँ}}</target>
+        <note>The name Undo gives the delete of several branches at once.</note>
+      </trans-unit>
+      <trans-unit id="TheBranches">
+        <source>{count, plural, one {the branch {names}} other {the branches {names}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {ब्रांच {names}} other {ब्रांच {names}}}</target>
+        <note>What else a branch's delete changes, as the question before its Undo names it.</note>
+      </trans-unit>
+      <trans-unit id="BranchNotPutBack">
+        <source>{branch} could not be brought back: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{branch} को वापस नहीं लाया जा सका: {why}</target>
+        <note>What the Undo of a branch's delete says where git refuses; {why} git's words or Passenger's.</note>
+      </trans-unit>
+      <trans-unit id="GoneBranchesTitle">
+        <source>Delete Local Branches Gone from Remote</source>
+        <target state="translated" state-qualifier="leveraged-mt">रिमोट से हट चुकी लोकल ब्रांच हटाएँ</target>
+        <note>The title of the dialog that lists the local branches whose upstream is gone.</note>
+      </trans-unit>
+      <trans-unit id="GoneBranchesAbout">
+        <source>The remote no longer has the branch each of these tracks, as last fetched. The branches checked here are deleted; Undo brings them back while git keeps their commits.</source>
+        <target state="translated" state-qualifier="leveraged-mt">पिछली बार फ़ेच करने के अनुसार, इनमें से हर ब्रांच जिसे ट्रैक करती है वह अब रिमोट पर नहीं है। यहाँ चुनी गई ब्रांच हटाई जाती हैं; जब तक Git उनके कमिट रखता है, पूर्ववत करें उन्हें वापस लाता है।</target>
+        <note>What the dialog Delete Local Branches Gone from Remote says over its list.</note>
+      </trans-unit>
+      <trans-unit id="OwnCommits">
+        <source>has commits of its own</source>
+        <target state="translated" state-qualifier="leveraged-mt">इसके अपने कमिट हैं</target>
+        <note>Beside a branch in the dialog Delete Local Branches Gone from Remote: no other branch, remote or tag holds its commits. After its upstream's name and a comma or dot.</note>
+      </trans-unit>
+      <trans-unit id="OwnCommitsAbout">
+        <source>A branch with commits of its own isn't checked: no other branch, remote or tag has them. One merged as a single commit (a squash merge) still has them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">अपने कमिट वाली ब्रांच चुनी नहीं जाती: वे किसी और ब्रांच, रिमोट या टैग पर नहीं हैं। एक ही कमिट के रूप में मर्ज की गई ब्रांच (स्क्वैश मर्ज) में वे अब भी होते हैं।</target>
+        <note>Under the list of the dialog Delete Local Branches Gone from Remote, where one there has commits of its own.</note>
+      </trans-unit>
+      <trans-unit id="GoneCheckedOut">
+        <source>{count, plural, one {{names} is checked out, so it is left out.} other {{names} are checked out, so they are left out.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{names} चेक आउट है, इसलिए छोड़ी गई है।} other {{names} चेक आउट हैं, इसलिए छोड़ी गई हैं।}}</target>
+        <note>Under the list of the dialog Delete Local Branches Gone from Remote: the branches gone from their remote that are checked out here or in another worktree.</note>
+      </trans-unit>
+      <trans-unit id="NoGoneBranches">
+        <source>No local branch tracks one that is gone from its remote, as last fetched</source>
+        <target state="translated" state-qualifier="leveraged-mt">पिछली बार फ़ेच करने के अनुसार, कोई लोकल ब्रांच रिमोट से हट चुकी ब्रांच को ट्रैक नहीं करती</target>
+        <note>Delete Local Branches Gone from Remote with none to list, in the status bar.</note>
+      </trans-unit>
+      <trans-unit id="NoBranchChecked">
+        <source>No branch is checked</source>
+        <target state="translated" state-qualifier="leveraged-mt">कोई ब्रांच चुनी नहीं गई है</target>
+        <note>Why Delete in the dialog Delete Local Branches Gone from Remote is greyed.</note>
       </trans-unit>
       <trans-unit id="DeletedTagHere">
         <source>Deleted tag {name} here: a remote that has it keeps it until it is deleted there (Delete on Remote…)</source>
@@ -837,6 +937,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{branch} {there} पर फ़ोर्स पुश नहीं हुई: {why}</target>
         <note>The Push dialog's force push failed; {why} is git's words.</note>
       </trans-unit>
+      <trans-unit id="RemoteHasNewer">
+        <source>{there} has {count, plural, =0 {commits} one {# commit} other {# commits}} you don't have: update first</source>
+        <target state="translated" state-qualifier="leveraged-mt">{there} में {count, plural, =0 {ऐसे कमिट हैं} one {# ऐसा कमिट है} other {# ऐसे कमिट हैं}} जो आपके पास नहीं: पहले अपडेट करें</target>
+        <note>Why a push was refused, and why the Push dialog's Push is greyed: {there} is the remote's branch (origin/main); =0 where how many is not known.</note>
+      </trans-unit>
       <trans-unit id="PushedTo">
         <source>Pushed {branch} to {there}{track, select, true {, which it tracks from now on} other {}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{branch} को {there} पर पुश किया{track, select, true {, जिसे यह अब से ट्रैक करती है} other {}}</target>
@@ -932,6 +1037,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{what} अनस्टेज किया</target>
         <note>What Unstage did.</note>
       </trans-unit>
+      <trans-unit id="HeldBackUnread">
+        <source>Nothing was committed: what is held back of {file} could not be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">कुछ भी कमिट नहीं हुआ: {file} का जो हिस्सा रोका गया है, वह पढ़ा नहीं जा सका: {why}</target>
+        <note>The Commit window refuses a commit, as some of a file's changes are held back and Git could not say which; {why} is git's words.</note>
+      </trans-unit>
+      <trans-unit id="MergeSideUnread">
+        <source>A side of {file} could not be read, so it cannot be merged here: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} का एक पक्ष पढ़ा नहीं जा सका, इसलिए उसे यहाँ मर्ज नहीं किया जा सकता: {why}</target>
+        <note>The status bar, as the merge window does not open on a file in conflict: Git could not read one of its versions; {why} is git's words, or Passenger's.</note>
+      </trans-unit>
       <trans-unit id="NotStaged">
         <source>{what} could not be staged: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">{what} स्टेज नहीं हो सका: {why}</target>
@@ -950,7 +1065,7 @@
       <trans-unit id="RollbackNamed">
         <source>Rollback {files}</source>
         <target state="translated" state-qualifier="leveraged-mt">{files} का रोलबैक</target>
-        <note>Undo's name for the files Rollback moved to the Trash.</note>
+        <note>Undo's name for a Rollback, the files it put back named.</note>
       </trans-unit>
       <trans-unit id="LeftNoTrash">
         <source>{file} was left as it is: nothing here moves it to the Trash</source>
@@ -1137,35 +1252,6 @@
         <target state="translated" state-qualifier="leveraged-mt">कुछ भी स्टैश नहीं है</target>
         <note>The Unstash popup with no stash.</note>
       </trans-unit>
-      <trans-unit id="RemoveStashTitle">
-        <source>Remove Stash stash@'{'{index, number}'}'?</source>
-        <target state="translated" state-qualifier="leveraged-mt">स्टैश stash@'{'{index, number}'}' निकालें?</target>
-        <note>The question's title before a stash is dropped; {index} is its place in git's list.</note>
-      </trans-unit>
-      <trans-unit id="RemoveStashQuestion">
-        <source>Do you want to remove stash@'{'{index, number}'}'?
-"{message}"
-Undo brings it back while git keeps its commit.</source>
-        <target state="translated" state-qualifier="leveraged-mt">क्या आप stash@'{'{index, number}'}' निकालना चाहते हैं?
-"{message}"
-जब तक git इसका कमिट रखता है, “पूर्ववत करें” इसे वापस लाता है।</target>
-        <note>The question before a stash is dropped; {message} is the stash's message.</note>
-      </trans-unit>
-      <trans-unit id="RemoveStashYes">
-        <source>Remove</source>
-        <target state="translated" state-qualifier="leveraged-mt">निकालें</target>
-        <note>The button that drops a stash.</note>
-      </trans-unit>
-      <trans-unit id="PreviousDifference">
-        <source>Previous Difference</source>
-        <target state="translated" state-qualifier="leveraged-mt">पिछला अंतर</target>
-        <note>A diff's button: to the change before.</note>
-      </trans-unit>
-      <trans-unit id="NextDifference">
-        <source>Next Difference</source>
-        <target state="translated" state-qualifier="leveraged-mt">अगला अंतर</target>
-        <note>A diff's button: to the change after.</note>
-      </trans-unit>
       <trans-unit id="YourVersion">
         <source>Your version</source>
         <target state="translated" state-qualifier="leveraged-mt">आपका संस्करण</target>
@@ -1336,16 +1422,6 @@ Undo brings it back while git keeps its commit.</source>
         <target state="translated" state-qualifier="leveraged-mt">दायाँ पक्ष अनदेखा करें</target>
         <note>The merge window's X on the right side's change.</note>
       </trans-unit>
-      <trans-unit id="AcceptLeftSide">
-        <source>Accept Left Side</source>
-        <target state="translated" state-qualifier="leveraged-mt">बायाँ पक्ष स्वीकार करें</target>
-        <note>The merge window's arrow on the left side's change.</note>
-      </trans-unit>
-      <trans-unit id="AcceptRightSide">
-        <source>Accept Right Side</source>
-        <target state="translated" state-qualifier="leveraged-mt">दायाँ पक्ष स्वीकार करें</target>
-        <note>The merge window's arrow on the right side's change.</note>
-      </trans-unit>
       <trans-unit id="AcceptLeft">
         <source>Accept Left</source>
         <target state="translated" state-qualifier="leveraged-mt">बायाँ स्वीकार करें</target>
@@ -1450,6 +1526,11 @@ Undo brings it back while git keeps its commit.</source>
         <source>Merge…</source>
         <target state="translated" state-qualifier="leveraged-mt">मर्ज करें…</target>
         <note>The Conflicts dialog's button: the merge window on the file.</note>
+      </trans-unit>
+      <trans-unit id="MergesOneFile">
+        <source>Merge… opens one file at a time: choose the one to merge</source>
+        <target state="translated" state-qualifier="leveraged-mt">मर्ज करें… एक बार में एक फ़ाइल खोलता है: मर्ज करने वाली फ़ाइल चुनें</target>
+        <note>The Conflicts dialog, once Enter or a double click asked to merge while several files are chosen.</note>
       </trans-unit>
       <trans-unit id="StashFilesTitle">
         <source>Files that {name} changes ("{message}"), each to compare with the working tree</source>
@@ -1876,6 +1957,16 @@ Undo brings it back while git keeps its commit.</source>
         <target state="translated" state-qualifier="leveraged-mt">पुश करें</target>
         <note>The Push dialog's button.</note>
       </trans-unit>
+      <trans-unit id="UpdateAndPushButton">
+        <source>Update and Push</source>
+        <target state="translated" state-qualifier="leveraged-mt">अपडेट और पुश करें</target>
+        <note>The Push dialog's button where the remote has commits the branch lacks: they are brought in first, as Update Project does.</note>
+      </trans-unit>
+      <trans-unit id="ReplacedByForce">
+        <source>{count, plural, one {Force Push replaces # commit on {there}} other {Force Push replaces # commits on {there}}}{others, plural, =0 {, all yours} one {, # by somebody else} other {, # by others}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {फ़ोर्स पुश {there} पर # कमिट को बदल देता है} other {फ़ोर्स पुश {there} पर # कमिट को बदल देता है}}{others, plural, =0 {, सभी आपके} one {, # किसी और का} other {, # दूसरों के}}</target>
+        <note>The Push dialog's title over the remote's commits the branch lacks, others' listed first.</note>
+      </trans-unit>
       <trans-unit id="ForcePushButton">
         <source>Force Push</source>
         <target state="translated" state-qualifier="leveraged-mt">फ़ोर्स पुश करें</target>
@@ -1957,8 +2048,8 @@ Undo brings it back while git keeps its commit.</source>
         <note>The Push dialog's preview.</note>
       </trans-unit>
       <trans-unit id="RemoteAhead">
-        <source>{there} has {count, plural, one {# commit} other {# commits}} {branch} lacks, as after a rebase or an amend: git refuses Push until {count, plural, one {it is} other {they are}} brought in (merge or rebase onto {there}), and Force Push replaces {count, plural, one {it} other {them}}, only while {there} stands as last fetched.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{there} में {count, plural, one {# कमिट है} other {# कमिट हैं}} जो {branch} में नहीं, जैसे रीबेस या अमेंड के बाद: git “पुश करें” तब तक मना करता है जब तक {count, plural, one {उसे} other {उन्हें}} लाया न जाए ({there} पर मर्ज या रीबेस), और “फ़ोर्स पुश करें” {count, plural, one {उसे} other {उन्हें}} बदल देता है, केवल तब तक जब तक {there} पिछली बार फ़ेच जैसा हो।</target>
+        <source>{there} has {count, plural, one {# commit} other {# commits}} {branch} lacks, {others, plural, =0 {all yours, as after a rebase or an amend} one {# by somebody else} other {# by others}}: git refuses Push until {count, plural, one {it is} other {they are}} brought in (merge or rebase onto {there}), and Force Push replaces {count, plural, one {it} other {them}}, only while {there} stands as last fetched.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{there} में {count, plural, one {# कमिट है} other {# कमिट हैं}} जो {branch} में नहीं, {others, plural, =0 {सभी आपके, जैसे रीबेस या अमेंड के बाद} one {# किसी और का} other {# दूसरों के}}: git “पुश करें” तब तक मना करता है जब तक {count, plural, one {उसे} other {उन्हें}} लाया न जाए ({there} पर मर्ज या रीबेस), और “फ़ोर्स पुश करें” {count, plural, one {उसे} other {उन्हें}} बदल देता है, केवल तब तक जब तक {there} पिछली बार फ़ेच जैसा हो।</target>
         <note>The Push dialog's preview where the remote has commits the branch lacks.</note>
       </trans-unit>
       <trans-unit id="TracksFromNow">
@@ -1980,6 +2071,16 @@ Undo brings it back while git keeps its commit.</source>
         <source>{commit}, {subject}, {author}</source>
         <target state="translated" state-qualifier="leveraged-mt">{commit}, {subject}, {author}</target>
         <note>A commit's row as a screen reader names it.</note>
+      </trans-unit>
+      <trans-unit id="FilesOfCommit">
+        <source>Files of {commit}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{commit} की फ़ाइलें</target>
+        <note>The Push dialog's title over the files of the commit chosen in its list, {commit} its short hash.</note>
+      </trans-unit>
+      <trans-unit id="ShowCommitFiles">
+        <source>Show Files</source>
+        <target state="translated" state-qualifier="leveraged-mt">फ़ाइलें दिखाएँ</target>
+        <note>A menu item of a commit in the Push dialog, listing the files it changed under the commits.</note>
       </trans-unit>
       <trans-unit id="OpenInNewWindow">
         <source>Open it in a new window</source>
@@ -2501,11 +2602,6 @@ Undo brings it back while git keeps its commit.</source>
         <target state="translated" state-qualifier="leveraged-mt">feature/login</target>
         <note>New Worktree's branch name box's example.</note>
       </trans-unit>
-      <trans-unit id="DiffSettingsTip">
-        <source>Settings</source>
-        <target state="translated" state-qualifier="leveraged-mt">सेटिंग्स</target>
-        <note>A diff's settings button's tip: Highlighting Differences and the rest.</note>
-      </trans-unit>
       <trans-unit id="GitIndexOf">
         <source>Git's index of {files}</source>
         <target state="translated" state-qualifier="leveraged-mt">{files} का Git इंडेक्स</target>
@@ -2629,12 +2725,12 @@ Undo brings it back while git keeps its commit.</source>
       <trans-unit id="NotInVersion">
         <source>{file} is not in {version}</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} {version} में नहीं है</target>
-        <note>The status bar as Compare with a branch, tag or revision finds no such file in it.</note>
+        <note>In a diff's place, as Compare with a branch, tag or revision finds no such file in it.</note>
       </trans-unit>
       <trans-unit id="BinaryInVersion">
         <source>{file} is binary in {version}, so it has no lines to compare</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} {version} में बाइनरी है, इसलिए इसमें तुलना के लिए कोई पंक्ति नहीं है</target>
-        <note>The status bar as Compare with a branch, tag or revision finds the file binary there.</note>
+        <note>In a diff's place, as the file is binary in the branch, tag, revision or commit compared.</note>
       </trans-unit>
       <trans-unit id="LinkHere">
         <source>{file} is a symbolic link here: Get from Branch takes a text file's version alone</source>
@@ -2813,6 +2909,16 @@ Git विंडो में {branch} की {upstream} से तुलना 
         <target state="translated" state-qualifier="leveraged-mt">worktree {name} का फ़ोल्डर, {folder}, ट्रैश में ले जाएँ और git से worktree भुलवा दें? इसके सभी बदलाव कमिट हो चुके हैं; वहाँ git जो अनदेखा करता है (बिल्ड आउटपुट, लोकल सेटिंग्स) वह इसके साथ ट्रैश में जाता है। ब्रांच {branch} और इसके कमिट बने रहते हैं।</target>
         <note>Remove Worktree's question where every change in the worktree is committed, naming the branch that stays.</note>
       </trans-unit>
+      <trans-unit id="TrashUnreadWorktree">
+        <source>Move the folder of the worktree {name}, {folder}, to the Trash and have git forget the worktree? Changes that no commit holds may go to the Trash with it, to be found there: git could not say what changed ({why}).</source>
+        <target state="translated" state-qualifier="leveraged-mt">worktree {name} का फ़ोल्डर, {folder}, ट्रैश में ले जाएँ और git से worktree भुलवा दें? हो सकता है कि जो बदलाव किसी कमिट में नहीं हैं, वे इसके साथ ट्रैश में जाएँ, जहाँ वे मिल सकते हैं: git नहीं बता सका कि क्या बदला है ({why})।</target>
+        <note>Remove Worktree's question where git status failed in the worktree, so whether anything there is uncommitted is not known; {why} is git's words.</note>
+      </trans-unit>
+      <trans-unit id="TrashUnreadWorktreeBranchStays">
+        <source>Move the folder of the worktree {name}, {folder}, to the Trash and have git forget the worktree? Changes that no commit holds may go to the Trash with it, to be found there: git could not say what changed ({why}). The branch {branch} and its commits stay.</source>
+        <target state="translated" state-qualifier="leveraged-mt">worktree {name} का फ़ोल्डर, {folder}, ट्रैश में ले जाएँ और git से worktree भुलवा दें? हो सकता है कि जो बदलाव किसी कमिट में नहीं हैं, वे इसके साथ ट्रैश में जाएँ, जहाँ वे मिल सकते हैं: git नहीं बता सका कि क्या बदला है ({why})। ब्रांच {branch} और इसके कमिट बने रहते हैं।</target>
+        <note>Remove Worktree's question where git status failed in the worktree, naming the branch that stays; {why} is git's words.</note>
+      </trans-unit>
       <trans-unit id="RemoveAnswer">
         <source>Remove</source>
         <target state="translated" state-qualifier="leveraged-mt">निकालें</target>
@@ -2853,11 +2959,6 @@ Git विंडो में {branch} की {upstream} से तुलना 
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{name}} other {इन # फ़ाइलों}} में आपके बदलाव कमिट नहीं हुए हैं। इन्हें {to} पर साथ लाएँ, स्टैश करें, या त्यागें?</target>
         <note>A checkout's question of uncommitted changes: {name} is the one file's name; {to} the branch checked out.</note>
       </trans-unit>
-      <trans-unit id="CannotBringSentence">
-        <source>{why}.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{why}।</target>
-        <note>Why Bring cannot bring the changes, as a sentence under a checkout's question.</note>
-      </trans-unit>
       <trans-unit id="DiscardChangesTitle">
         <source>Discard Changes</source>
         <target state="translated" state-qualifier="leveraged-mt">बदलाव त्यागें</target>
@@ -2883,6 +2984,26 @@ Git विंडो में {branch} की {upstream} से तुलना 
         <target state="translated" state-qualifier="leveraged-mt">अनवर्ज़न्ड फ़ाइलें ट्रैश में हटाई जाती हैं, और “पूर्ववत करें” उन्हें वापस लाता है।</target>
         <note>What discarding changes does to unversioned files.</note>
       </trans-unit>
+      <trans-unit id="IndexPart">
+        <source>what was staged</source>
+        <target state="translated" state-qualifier="leveraged-mt">जो स्टेज किया गया था</target>
+        <note>A part of what Undo of a Rollback puts back, in a list of files: what Git had staged.</note>
+      </trans-unit>
+      <trans-unit id="UndoBringsBack">
+        <source>Undo brings them back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">“पूर्ववत करें” उन्हें वापस लाता है।</target>
+        <note>After Rollback's question (Roll back the changes to Shop.cs?): Undo puts the changes back.</note>
+      </trans-unit>
+      <trans-unit id="UndoBringsOthersBack">
+        <source>Undo brings the other changes back too.</source>
+        <target state="translated" state-qualifier="leveraged-mt">“पूर्ववत करें” बाकी बदलाव भी वापस लाता है।</target>
+        <note>After what Rollback does with unversioned files, which Undo brings back from the Trash.</note>
+      </trans-unit>
+      <trans-unit id="SubmoduleNotUndone">
+        <source>A submodule put back to its recorded commit can't be undone.</source>
+        <target state="translated" state-qualifier="leveraged-mt">दर्ज कमिट पर वापस लाया गया सबमॉड्यूल पूर्ववत नहीं किया जा सकता।</target>
+        <note>What Rollback does that Undo does not take back: a submodule checked out at the commit recorded.</note>
+      </trans-unit>
       <trans-unit id="OthersCannotBeUndone">
         <source>The other changes cannot be undone.</source>
         <target state="translated" state-qualifier="leveraged-mt">बाकी बदलाव पूर्ववत नहीं किए जा सकते।</target>
@@ -2891,7 +3012,12 @@ Git विंडो में {branch} की {upstream} से तुलना 
       <trans-unit id="CannotBeUndone">
         <source>This cannot be undone.</source>
         <target state="translated" state-qualifier="leveraged-mt">इसे पूर्ववत नहीं किया जा सकता।</target>
-        <note>What discarding changes of tracked files is.</note>
+        <note>What discarding changes of tracked files is, or aborting a merge with conflicts solved, where Local History does not keep them.</note>
+      </trans-unit>
+      <trans-unit id="LocalHistoryKeeps">
+        <source>Local History keeps what you wrote.</source>
+        <target state="translated" state-qualifier="leveraged-mt">आपका लिखा हुआ स्थानीय इतिहास में रहता है।</target>
+        <note>After what a question of discarding changes, or of aborting a merge with conflicts solved, says goes: the text of the files stays in Local History.</note>
       </trans-unit>
       <trans-unit id="UnstashedOnReturn">
         <source>{said}, and the changes left on it were unstashed</source>
@@ -2919,14 +3045,34 @@ Git विंडो में {branch} की {upstream} से तुलना 
         <note>A clause naming a checkout of a branch or commit, said inside a refusal of uncommitted changes in its way.</note>
       </trans-unit>
       <trans-unit id="InTheWayAsked">
-        <source>Your changes to {files} are in the way of {what}. Stash them, or discard them?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{files} में आपके बदलाव {what} में बाधा हैं। इन्हें स्टैश करें या त्यागें?</target>
-        <note>The question of uncommitted changes git would write over in a cherry-pick, a revert or a merge: {files} names the files in its way; {what} is the operation, as a clause (the cherry-pick of a1b2c3d).</note>
+        <source>Your changes to {files} are in the way of {what}. If they conflict when they're put back, the stash is kept.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files} में आपके बदलाव {what} में बाधा हैं। वापस लाते समय टकराव हुआ, तो स्टैश रखा जाता है।</target>
+        <note>The question of uncommitted changes git would write over, above its answers (Stash, Merge and Put Back; Commit…; Cancel): {files} names the files in its way; {what} is the operation, as a clause (the merge of prices into main).</note>
       </trans-unit>
-      <trans-unit id="UnstashAfter">
-        <source>Unstash them after {what}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{what} के बाद इन्हें अनस्टैश करें</target>
-        <note>The check box under the question of uncommitted changes in a cherry-pick's, a revert's or a merge's way: the stash is unstashed once it is done. {what} is the operation, as a clause (the cherry-pick of a1b2c3d).</note>
+      <trans-unit id="StashAndPutBack">
+        <source>{kind, select, checkout {Stash, Check Out and Put Back} merge {Stash, Merge and Put Back} rebase {Stash, Rebase and Put Back} pick {Stash, Cherry-Pick and Put Back} revert {Stash, Revert and Put Back} other {Stash, Update and Put Back}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, checkout {स्टैश, चेकआउट और वापस लाएँ} merge {स्टैश, मर्ज और वापस लाएँ} rebase {स्टैश, रीबेस और वापस लाएँ} pick {स्टैश, चेरी-पिक और वापस लाएँ} revert {स्टैश, रिवर्ट और वापस लाएँ} other {स्टैश, अपडेट और वापस लाएँ}}</target>
+        <note>A button: the uncommitted changes in the way are stashed, the operation is made, and they are put back.</note>
+      </trans-unit>
+      <trans-unit id="CommitAnswer">
+        <source>Commit…</source>
+        <target state="translated" state-qualifier="leveraged-mt">कमिट करें…</target>
+        <note>A button of the question of uncommitted changes in an operation's way: the Commit window comes, and the operation is not made.</note>
+      </trans-unit>
+      <trans-unit id="PutBackKept">
+        <source>{said}. {back}, and the stash is kept</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said}। {back}, और स्टैश रखा गया है</target>
+        <note>What an operation came to with the uncommitted changes stashed before it, where putting them back met a conflict or was refused: what it said first ({said}), and what putting them back said ({back}).</note>
+      </trans-unit>
+      <trans-unit id="RebaseOf">
+        <source>the rebase of {branch} onto {onto}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{branch} को {onto} पर रीबेस करने</target>
+        <note>A clause naming a rebase, said inside a question or a refusal of uncommitted changes in its way.</note>
+      </trans-unit>
+      <trans-unit id="UpdateOf">
+        <source>the update of {branch}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{branch} के अपडेट</target>
+        <note>A clause naming Update Project of a branch, said inside a question of uncommitted changes in its way.</note>
       </trans-unit>
       <trans-unit id="DiscardBefore">
         <source>Discard the changes to {count, plural, one {{name}} other {these # files}} before {what}?</source>
@@ -2997,6 +3143,38 @@ Git विंडो में {branch} की {upstream} से तुलना 
         <source>Abort revert?</source>
         <target state="translated" state-qualifier="leveraged-mt">रिवर्ट रद्द करें?</target>
         <note>The question before a revert is aborted.</note>
+      </trans-unit>
+      <trans-unit id="AbortIsIn">
+        <source>The repository is {repository}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">रिपॉज़िटरी {repository} है।</target>
+        <note>Added to the question before a merge, a cherry-pick or a revert is aborted (AbortMergeAsked and its like) where the folder open holds several Git repositories; {repository} is the folder's name of the one it is asked of.</note>
+      </trans-unit>
+      <trans-unit id="AbortLosesSolved">
+        <source>{question}
+
+{solved, plural, one {# solved conflict, in {files}, is put back to how it was} other {# solved conflicts, in {files}, are put back to how they were}} before the {operation, select, Merge {merge} Rebase {rebase} CherryPick {cherry-pick} other {revert}}{edits, plural, =0 {} other {, as is what you changed in {edited}}}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{question}
+
+{files} में {solved, plural, one {# सुलझाया गया टकराव} other {# सुलझाए गए टकराव}} {operation, select, Merge {मर्ज} Rebase {रीबेस} CherryPick {चेरी-पिक} other {रिवर्ट}} से पहले की स्थिति में लौट जाएँगे{edits, plural, =0 {} other {, और {edited} में किए गए आपके बदलाव भी}}।</target>
+        <note>The question before a merge, rebase, cherry-pick or revert is aborted with conflicts solved: {question} asks it (Abort merge?), {files} lists the files solved, {edited} others changed since; {operation} is git's command.</note>
+      </trans-unit>
+      <trans-unit id="AbortLosesEdits">
+        <source>{question}
+
+What you changed since in {edited} is put back to how it was before the {operation, select, Merge {merge} Rebase {rebase} CherryPick {cherry-pick} other {revert}}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{question}
+
+तब से {edited} में किए गए आपके बदलाव {operation, select, Merge {मर्ज} Rebase {रीबेस} CherryPick {चेरी-पिक} other {रिवर्ट}} से पहले की स्थिति में लौट जाएँगे।</target>
+        <note>The question before a merge, rebase, cherry-pick or revert is aborted with no conflict solved but files it brought in changed since: {edited} lists them.</note>
+      </trans-unit>
+      <trans-unit id="SkipLoses">
+        <source>{named, select, true {Skip commit {commit}?} other {Skip this commit?}}
+
+{solved, plural, =0 {What you changed in {edited} goes with it} one {# solved conflict, in {files}, goes with it} other {# solved conflicts, in {files}, go with it}}{both, select, true {, and so does what you changed in {edited}} other {}}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{named, select, true {कमिट {commit} छोड़ें?} other {यह कमिट छोड़ें?}}
+
+{solved, plural, =0 {{edited} में आपके किए बदलाव इसके साथ चले जाएँगे} one {{files} में हल किया गया # टकराव इसके साथ चला जाएगा} other {{files} में हल किए गए # टकराव इसके साथ चले जाएँगे}}{both, select, true {, और {edited} में आपके किए बदलाव भी} other {}}।</target>
+        <note>The question before Skip Commit leaves out the commit a rebase stopped at, where that loses work: the conflicts solved since and the changes of other files, which are put back to the commits before it. {commit} is its hash and subject ({named} says whether git told them), {files} the files solved, {edited} the others changed, named where {solved} is 0 or {both} is true.</note>
       </trans-unit>
       <trans-unit id="AbortAnswer">
         <source>Abort</source>
@@ -3101,7 +3279,7 @@ Git विंडो में {branch} की {upstream} से तुलना 
       <trans-unit id="StashBinary">
         <source>{file} is binary in the stash, so it has no lines to compare</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} स्टैश में बाइनरी है, इसलिए इसमें तुलना के लिए कोई पंक्ति नहीं है</target>
-        <note>The status bar as a stash's binary file is chosen to compare.</note>
+        <note>In a diff's place, as a stash's binary file is chosen to compare.</note>
       </trans-unit>
       <trans-unit id="NotThereBefore">
         <source>Not there before</source>
@@ -3178,6 +3356,26 @@ Git विंडो में {branch} की {upstream} से तुलना 
         <target state="translated" state-qualifier="leveraged-mt">टैग {tag} यहाँ हटाएँ</target>
         <note>The title of the list of remotes to delete a tag on, where there are several.</note>
       </trans-unit>
+      <trans-unit id="DeleteTagTitle">
+        <source>Delete Tag</source>
+        <target state="translated" state-qualifier="leveraged-mt">टैग हटाएँ</target>
+        <note>The title of the question before a tag is deleted in this repository.</note>
+      </trans-unit>
+      <trans-unit id="DeleteTagAsked">
+        <source>Delete tag {tag} here? Nothing here brings it back, nor the message of an annotated one. A remote that has it keeps it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">टैग {tag} को यहाँ से हटाएँ? यहाँ कुछ भी इसे वापस नहीं लाता, न ही किसी एनोटेटेड टैग का संदेश। जिस रिमोट में यह है, उसमें यह बना रहता है।</target>
+        <note>The question before a tag is deleted in this repository.</note>
+      </trans-unit>
+      <trans-unit id="DeleteBranchTitle">
+        <source>Delete Branch</source>
+        <target state="translated" state-qualifier="leveraged-mt">ब्रांच हटाएँ</target>
+        <note>The title of the question before a branch with commits of its own is deleted.</note>
+      </trans-unit>
+      <trans-unit id="DeleteBranchAsked">
+        <source>Delete {branch}? It has commits of its own, on no other branch, remote or tag. Undo brings it back while git keeps them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{branch} हटाएँ? इसके अपने कमिट हैं, जो किसी और ब्रांच, रिमोट या टैग पर नहीं हैं। जब तक Git उन्हें रखता है, पूर्ववत करें इसे वापस लाता है।</target>
+        <note>The question before a local branch whose commits nothing else holds is deleted.</note>
+      </trans-unit>
       <trans-unit id="DeleteRemoteTagTitle">
         <source>Delete Tag on Remote</source>
         <target state="translated" state-qualifier="leveraged-mt">रिमोट पर टैग हटाएँ</target>
@@ -3202,16 +3400,6 @@ Git विंडो में {branch} की {upstream} से तुलना 
         <source>Rename Branch {branch}</source>
         <target state="translated" state-qualifier="leveraged-mt">ब्रांच {branch} का नाम बदलें</target>
         <note>The title of the box renaming a local branch.</note>
-      </trans-unit>
-      <trans-unit id="NotFullyMergedTitle">
-        <source>Delete Unmerged Branch</source>
-        <target state="translated" state-qualifier="leveraged-mt">बिना मर्ज वाली ब्रांच हटाएँ</target>
-        <note>The title of the question before a branch with commits HEAD lacks is deleted.</note>
-      </trans-unit>
-      <trans-unit id="NotFullyMergedAsked">
-        <source>The branch {branch} was not fully merged to {head}. Delete it and its unmerged commits?</source>
-        <target state="translated" state-qualifier="leveraged-mt">ब्रांच {branch} पूरी तरह {head} में मर्ज नहीं हुई। इसे और इसके बिना मर्ज वाले कमिट हटाएँ?</target>
-        <note>The question before a branch with commits HEAD lacks is deleted; {head} is the branch checked out, or HEAD.</note>
       </trans-unit>
       <trans-unit id="DeleteRemoteBranchTitle">
         <source>Delete Remote Branch</source>
@@ -3247,6 +3435,11 @@ Git विंडो में {branch} की {upstream} से तुलना 
         <source>Git branch: {branch}</source>
         <target state="translated" state-qualifier="leveraged-mt">Git ब्रांच: {branch}</target>
         <note>The tip of the toolbar's Git widget: the branch checked out.</note>
+      </trans-unit>
+      <trans-unit id="BranchRebasing">
+        <source>{branch} (rebasing)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{branch} (रीबेस जारी)</target>
+        <note>What the Git widgets name while a branch is being rebased, when no branch is checked out: that branch.</note>
       </trans-unit>
       <trans-unit id="DetachedHead">
         <source>Detached HEAD</source>
@@ -3318,6 +3511,16 @@ Git विंडो में {branch} की {upstream} से तुलना 
         <target state="translated" state-qualifier="leveraged-mt">{file}: {version} और आपका संस्करण</target>
         <note>The title of a diff of a file against a branch, tag or revision.</note>
       </trans-unit>
+      <trans-unit id="WaitingForGit">
+        <source>Waiting for Git…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Git की प्रतीक्षा…</target>
+        <note>In a diff's place while git reads the versions it compares, where that takes a moment.</note>
+      </trans-unit>
+      <trans-unit id="DiffNotRead">
+        <source>The diff could not be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">डिफ़ पढ़ा नहीं जा सका: {why}</target>
+        <note>In a diff's place where the versions it compares could not be read; {why} git's own words, or why it did not run.</note>
+      </trans-unit>
       <trans-unit id="FilesCompared">
         <source>{left} vs {right}</source>
         <target state="translated" state-qualifier="leveraged-mt">{left} बनाम {right}</target>
@@ -3372,6 +3575,16 @@ Git विंडो में {branch} की {upstream} से तुलना 
         <source>No diff has the keys</source>
         <target state="translated" state-qualifier="leveraged-mt">किसी डिफ़ पर फ़ोकस नहीं है</target>
         <note>Why an action on a diff is greyed: no diff has the keys.</note>
+      </trans-unit>
+      <trans-unit id="NoMergeHasKeys">
+        <source>No merge has the keys</source>
+        <target state="translated" state-qualifier="leveraged-mt">किसी मर्ज पर फ़ोकस नहीं है</target>
+        <note>Why Accept Left Side and Accept Right Side are greyed: no merge window has the keys.</note>
+      </trans-unit>
+      <trans-unit id="NoChangeToAccept">
+        <source>No change here to accept</source>
+        <target state="translated" state-qualifier="leveraged-mt">यहाँ स्वीकार करने के लिए कोई बदलाव नहीं है</target>
+        <note>Why Accept Left Side or Accept Right Side is greyed: that side has no change at the caret, or it is taken already.</note>
       </trans-unit>
       <trans-unit id="MoreLines">
         <source>+{count, plural, one {# line} other {# lines}}</source>

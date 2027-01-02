@@ -18,6 +18,10 @@ internal static class SyntaxReads
             ? (root, model)
             : null;
 
+    /// <summary>The semantic model of a tree of a project's code or a project's it references; null for none.</summary>
+    public static SemanticModel? ModelOf(Compilation compilation, SyntaxTree tree) => compilation.ContainsSyntaxTree(tree) ? compilation.GetSemanticModel(tree)
+        : compilation.References.OfType<CompilationReference>().Select(static r => r.Compilation).FirstOrDefault(c => c.ContainsSyntaxTree(tree))?.GetSemanticModel(tree);
+
     /// <summary>An offset in a document as the protocol's line and character.</summary>
     public static Place PlaceAt(SourceText text, int offset) => PlaceOf(text.Lines.GetLinePosition(offset));
 
@@ -57,6 +61,10 @@ internal static class SyntaxReads
     public static TextDocument? TextDocumentOf(Solution solution, DocumentId id) =>
         (TextDocument?)solution.GetDocument(id) ?? solution.GetAdditionalDocument(id) ?? solution.GetAnalyzerConfigDocument(id);
 
+    /// <summary>A markup file (Razor, XAML) by its path, of the first project a solution holds it in; null for none.</summary>
+    public static AdditionalDocument? MarkupAt(Solution solution, string path) =>
+        DocumentIdsOf(solution, path).Select(solution.GetAdditionalDocument).OfType<AdditionalDocument>().FirstOrDefault();
+
     /// <summary>The string an expression is, when the compiler knows it as a constant.</summary>
     public static string? Constant(ExpressionSyntax? expression, SemanticModel model, CancellationToken cancel) =>
         expression is not null && model.GetConstantValue(expression, cancel) is { HasValue: true, Value: string value } ? value : null;
@@ -73,10 +81,22 @@ internal static class SyntaxReads
         _ => null,
     };
 
+    /// <summary>The call a problem is told of, by where it is told: over the call, what it calls or its name.</summary>
+    public static InvocationExpressionSyntax? CallAt(SyntaxNode root, TextSpan told) => root.FindNode(told, getInnermostNodeForTie: true).AncestorsAndSelf()
+        .OfType<InvocationExpressionSyntax>().FirstOrDefault(c => c.Span == told || c.Expression.Span == told || CalledName(c)?.Span == told);
+
     /// <summary>The name a call calls by, as <see cref="NameOf"/> reads it or after a <c>?.</c>; null for one named by none
     /// (a delegate's result called): what a reader checks before binding the call, as a method bound is called by its name.</summary>
-    public static string? CalledBy(InvocationExpressionSyntax call) =>
-        call.Expression is MemberBindingExpressionSyntax binding ? binding.Name.Identifier.ValueText : NameOf(call.Expression);
+    public static string? CalledBy(InvocationExpressionSyntax call) => CalledName(call)?.Identifier.ValueText;
+
+    /// <summary>The name node a call calls by (<see cref="CalledBy"/>'s), after its dot or its <c>?.</c>, or the name itself.</summary>
+    public static SimpleNameSyntax? CalledName(InvocationExpressionSyntax call) => call.Expression switch
+    {
+        MemberAccessExpressionSyntax member => member.Name,
+        MemberBindingExpressionSyntax binding => binding.Name,
+        SimpleNameSyntax simple => simple,
+        _ => null,
+    };
 
     /// <summary>What a method is called on: the expression before its dot, or an extension method's first argument when it
     /// is called as a static method; null for a static method's type.</summary>

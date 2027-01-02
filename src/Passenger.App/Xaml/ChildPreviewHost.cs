@@ -1,11 +1,13 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
+using System.Text.Json;
 using Avalonia;
 using Avalonia.Media.Imaging;
 using Passenger.App.Run;
 using Passenger.App.State;
 using Passenger.Core;
+using Passenger.Inspector;
 using Passenger.Text;
 using Passenger.Xaml.Projects;
 
@@ -29,6 +31,13 @@ internal abstract class ChildPreviewHost : IPreviewHost
     private Stopwatch? starting;
     private int sequence;
     private bool disposed;
+
+    /// <summary>The element whose properties are asked for with each frame, and those last told, of the text drawn then.</summary>
+    private PreviewPlace? asked;
+    private (TextSnapshot Text, PreviewPlace Place, IReadOnlyList<PropertyValue> Values)? told;
+
+    /// <summary>The frame last drawn, whose element's properties are yet to be told.</summary>
+    private (int Sequence, TextSnapshot Text)? untold;
 
     /// <param name="previewer">Whose previewer it is, as the log names it.</param>
     protected ChildPreviewHost(XamlPreview preview, XamlProjectBuilder builder, PreviewedBuild build, string assembly, string shadow, string previewer)
@@ -58,17 +67,18 @@ internal abstract class ChildPreviewHost : IPreviewHost
     /// <summary>Where the builds previewed are copied, a folder per preview named for the IDE's process.</summary>
     private static string Copies => Path.Combine(StateStore.DefaultRoot, "previews");
 
-    /// <summary>The command that starts <paramref name="previewer"/>, a previewer of Passenger's own built for any processor
-    /// (WPF's, Windows Forms' designer), on <paramref name="assembly"/> in a copy of its build (<see cref="CopyAsync"/>): on the
-    /// copy's runtime configuration and dependencies, packages probed for in <paramref name="caches"/> too, for 32-bit x86 as
-    /// <see cref="X86Async"/> says; on its own configuration, rolling forward to the newest runtime, for a build of none or
-    /// before .NET 8, or with no assembly. Null with why where it cannot start.</summary>
-    internal static async Task<(ProcessStartInfo? Start, Words? Refused)> CommandAsync(string previewer, string? assembly, IEnumerable<string> caches)
+    /// <summary>The command that starts <paramref name="previewer"/>, a previewer of Passenger's own (WPF's, Windows Forms'
+    /// designer), on <paramref name="assembly"/> in a copy of its build (<see cref="CopyAsync"/>): on the copy's runtime
+    /// configuration and dependencies, packages probed for in <paramref name="caches"/> too, on the .NET that has its runtime
+    /// (<see cref="ProgramRuntimes"/>, for 32-bit x86 <see cref="X86Async"/>); on its own configuration, rolling forward to the
+    /// newest runtime, for a build of none or before .NET 8, or no assembly. Null with why where it cannot start.</summary>
+    internal static async Task<(ProcessStartInfo? Start, Words? Refused)> CommandAsync(string previewer, string? assembly, IEnumerable<string> caches, IEnumerable<string>? more = null)
     {
         string configuration = Path.ChangeExtension(previewer, ".runtimeconfig.json");
         string folder = Path.GetDirectoryName(assembly ?? previewer)!;
         bool own = true;
         X86Start? x86 = null;
+        DotnetFound? found = null;
         List<string> hosting = ["exec"];
         if (assembly is not null)
         {
@@ -83,6 +93,14 @@ internal abstract class ChildPreviewHost : IPreviewHost
             if (refused is not null)
             {
                 return (null, refused);
+            }
+            if (!own && x86 is null)
+            {
+                (found, Words? without) = await BackgroundWork.Run(() => ProgramRuntimes.Of(folder, RuntimeConfig.Read(assembly), new Dictionary<string, string>()));
+                if (without is not null)
+                {
+                    return (null, without);
+                }
             }
             hosting.AddRange(["--runtimeconfig", configuration]);
             string dependencies = Path.Combine(folder, name + ".deps.json");
@@ -99,13 +117,13 @@ internal abstract class ChildPreviewHost : IPreviewHost
         {
             hosting.AddRange(["--runtimeconfig", configuration]);
         }
-        string[] loads = assembly is null ? [] : ["--assembly", assembly];
+        string[] loads = [.. assembly is null ? [] : new[] { "--assembly", assembly }, .. more ?? []];
         // The previewer, built for any processor, runs as the x86 dotnet or the build's own apphost runs it.
         ProcessStartInfo start = x86 switch
         {
             { Carried: { } carried } => ChildProcesses.Command(carried, loads, folder),
             { Root: { } root } => ChildProcesses.DotnetCommand(Path.Combine(root, Dotnet.HostName), [.. hosting, previewer, .. loads], folder),
-            _ => ChildProcesses.DotnetCommand([.. hosting, previewer, .. loads], folder),
+            _ => ProgramRuntimes.Command(found, [.. hosting, previewer, .. loads], folder),
         };
         if (own)
         {
@@ -142,12 +160,16 @@ internal abstract class ChildPreviewHost : IPreviewHost
             ? (null, Refusals.X86RuntimeMissing(root, lacking)) : (new X86Start(root, null), null);
     }
 
+    /// <summary>A folder yet to be made for what one previewer alone loads, its maker's to <see cref="Forget"/>, and swept
+    /// (<see cref="SweepCopies"/>) once this Passenger is gone.</summary>
+    internal static string NewCopy() => Path.Combine(Copies, string.Create(CultureInfo.InvariantCulture, $"{Environment.ProcessId}-{Guid.NewGuid():N}"));
+
     /// <summary>A build's folder copied for a previewer (Windows Forms' designer too) to load from, and the build as it stood;
     /// null, having said why through <paramref name="say"/>, when it could not be copied.</summary>
     internal static async Task<(PreviewedBuild Build, string Shadow)?> CopyAsync(Action<Words> say, string built)
     {
         say(XamlWords.Copying(Words.Verbatim(Path.GetFileName(built))));
-        string shadow = Path.Combine(Copies, string.Create(CultureInfo.InvariantCulture, $"{Environment.ProcessId}-{Guid.NewGuid():N}"));
+        string shadow = NewCopy();
         try
         {
             PreviewedBuild copied = await BackgroundWork.Run(() =>
@@ -201,6 +223,7 @@ internal abstract class ChildPreviewHost : IPreviewHost
             return;
         }
         sequence++;
+        Preview.Answered = null;
         TextSnapshot text = Preview.Document.Document.Text.Snapshot;
         unanswered[sequence] = text;
         string? application = Builder.Current.Application?.Path;
@@ -217,12 +240,58 @@ internal abstract class ChildPreviewHost : IPreviewHost
     /// <summary>The window's scale changed: the file drawn again at it.</summary>
     public void Rescale(double scaling) => Update();
 
+    /// <summary>Whether it draws the file in the theme its requests say, or says why it draws it in one alone.</summary>
+    public virtual bool TakesThemes => false;
+
+    public virtual Words? WhyOneTheme => null;
+
+    /// <summary>What the previewer said of the last frame's theme (<see cref="PreviewThemes"/>); null before one, or of nothing.</summary>
+    protected string? Theme { get; private set; }
+
     /// <summary>Whether it draws another of the project's files from its text; none but MAUI's does.</summary>
     public virtual bool Includes(string path) => false;
+
+    /// <summary>The properties told of the last frame where they are the element's; else asked for with the next, and said to have
+    /// come as they are told (<see cref="XamlPreview.Placed"/>).</summary>
+    public Task<IReadOnlyList<PropertyValue>?> PropertiesOfAsync(TextSnapshot text, Passenger.Xaml.Syntax.XmlElement element)
+    {
+        PreviewPlace place = XamlPreview.PlaceOf(text, element);
+        if (told is var (drawn, of, values) && drawn == text && of == place)
+        {
+            return Task.FromResult<IReadOnlyList<PropertyValue>?>(values);
+        }
+        if (asked != place && text == Preview.Document.Document.Text.Snapshot)
+        {
+            asked = place;
+            Update();
+        }
+        return Task.FromResult<IReadOnlyList<PropertyValue>?>(null);
+    }
+
+    /// <summary>The element whose properties a request asks for.</summary>
+    protected PreviewPlace? Asked => asked;
 
     /// <summary>A request of the file's text as it stands, made on the window's thread with what else it is drawn as; the
     /// line it returns is written off it, given App.xaml's path and text where the project has one.</summary>
     protected abstract Func<(string Path, string Xaml)?, string> Request(int sequence, TextSnapshot text);
+
+    /// <summary>Another file's text as its editor holds it, else as the disk does; null where it can't be read, gone or held as the
+    /// page is sent. Read off the window's thread.</summary>
+    protected static string? TextOf(Dictionary<string, TextSnapshot> open, string path)
+    {
+        if (open.FirstOrDefault(o => PathNames.Same(o.Key, path)).Value is { } held)
+        {
+            return held.ToString();
+        }
+        try
+        {
+            return File.ReadAllText(path);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>An answer read off the UI thread, its frame decoded and its boxes placed on the XAML it answers before it is
     /// shown.</summary>
@@ -231,16 +300,21 @@ internal abstract class ChildPreviewHost : IPreviewHost
         TextSnapshot? sent = unanswered.GetValueOrDefault(answer.Sequence);
         Bitmap? frame = null;
         IReadOnlyList<PreviewElement> elements = [];
+        PreviewParts? parts = sent is not null && answer.Shown is { } shown ? XamlPreview.PartsIn(sent, shown) : null;
         if (answer is { Kind: PreviewKinds.Frame, Png: { } png })
         {
             using MemoryStream bytes = new(png);
             frame = new Bitmap(bytes);
-            elements = sent is null ? [] : XamlPreview.Placed(sent, [.. (answer.Elements ?? []).Select(b => (b.Line, b.Column, new Rect(b.X, b.Y, b.Width, b.Height)))]);
+            elements = sent is null ? [] : XamlPreview.PlacedIn(sent, [.. (answer.Elements ?? []).Select(b => (b.Line, b.Column, new Rect(b.X, b.Y, b.Width, b.Height), b.Look))]);
         }
-        UiThread.Post(() => Received(answer, frame, sent, elements));
+        UiThread.Post(() => Received(answer, frame, sent, elements, parts));
     }
 
-    private void Received(PreviewReply answer, Bitmap? frame, TextSnapshot? sent, IReadOnlyList<PreviewElement> elements)
+    /// <summary>The properties an answer tells of an element of a text, kept for whoever asks (<see cref="PropertiesOfAsync"/>).</summary>
+    private void Take(TextSnapshot? of, PreviewReply answer) =>
+        told = of is not null && answer is { Asked: { } place, Values: { } values } && values.Deserialize<IReadOnlyList<PropertyValue>>(PeerJson.Options) is { } rows ? (of, place, rows) : null;
+
+    private void Received(PreviewReply answer, Bitmap? frame, TextSnapshot? sent, IReadOnlyList<PreviewElement> elements, PreviewParts? parts)
     {
         if (disposed)
         {
@@ -249,6 +323,16 @@ internal abstract class ChildPreviewHost : IPreviewHost
         foreach (int answered in unanswered.Keys.Where(k => k <= answer.Sequence))
         {
             unanswered.TryRemove(answered, out _);
+        }
+        if (answer.Kind == PreviewKinds.Values)
+        {
+            if (untold is var (drawn, text) && drawn == answer.Sequence)
+            {
+                untold = null;
+                Take(text, answer);
+                Preview.TellPlaced();
+            }
+            return;
         }
         switch (answer.Kind)
         {
@@ -260,26 +344,34 @@ internal abstract class ChildPreviewHost : IPreviewHost
                 }
                 Preview.Frame = frame;
                 Preview.FrameSize = new Size(frame.PixelSize.Width / answer.Scale, frame.PixelSize.Height / answer.Scale);
+                Theme = answer.Theme;
+                Take(sent, answer);
+                untold = sent is not null && answer is { Asked: not null, Values: null } ? (answer.Sequence, sent) : null;
                 // Boxes placed on a text since typed over would land on the wrong elements: the next frame brings them.
                 Preview.Elements = sent == Preview.Document.Document.Text.Snapshot ? elements : [];
-                Preview.Error = null;
+                if (sent is not null && parts is not null)
+                {
+                    Preview.Take(sent, parts);
+                }
+                Preview.Loaded();
                 Preview.Status = answer.Notes is { Count: > 0 } notes
                     ? XamlWords.LiveNoted(notes.Select(n => XamlPreview.Where(Words.Verbatim(n.Message), sent ?? Preview.Document.Document.Text.Snapshot, n.Line, null)).Aggregate(Clauses.Then))
                     : XamlWords.Live;
                 break;
             case PreviewKinds.Error:
-                Preview.Error = XamlPreview.Where(Words.Verbatim(answer.Message ?? string.Empty), sent ?? Preview.Document.Document.Text.Snapshot, answer.Line, answer.Column);
+                Preview.Fail(Words.Verbatim(answer.Message ?? string.Empty), sent ?? Preview.Document.Document.Text.Snapshot, answer.Line, answer.Column);
                 Preview.Status = XamlWords.NotLoaded;
                 break;
             default:
                 Preview.Frame = null;
                 Preview.Elements = [];
-                Preview.Error = null;
+                Preview.Loaded();
                 Preview.Status = answer.Message is { } said ? Words.Verbatim(said) : XamlWords.NothingToDraw;
                 break;
         }
         if (answer.Sequence >= sequence)
         {
+            Preview.Answered = sent;
             Preview.Let();
         }
         Preview.Tell();
@@ -293,12 +385,12 @@ internal abstract class ChildPreviewHost : IPreviewHost
         {
             string target = Path.Combine(to, Path.GetRelativePath(from, file));
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            File.Copy(file, target, overwrite: true);
+            HeldFiles.Copy(file, target, overwrite: true);
         }
     }
 
     /// <summary>Copies left by an IDE that is no longer running (one that crashed, or could not delete them as it ended).</summary>
-    private static void SweepCopies()
+    internal static void SweepCopies()
     {
         if (!Directory.Exists(Copies))
         {

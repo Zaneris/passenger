@@ -11,8 +11,8 @@ namespace Passenger.App.Mcp;
 public sealed partial class PassengerTools
 {
     // A container's log is this tool's with container: a tool of its own cost every session's list more.
-    [McpServerTool(Name = McpTools.Containers, Title = "The container engine", ReadOnly = true), Description(
-        "The container engine (Docker, Podman or WSL Containers) of the person's current context: its name, its status (with what to do when it cannot serve), its Compose " +
+    [McpServerTool(Name = McpTools.ContainerList, Title = "The container engine", ReadOnly = true), Description(
+        "The container engine (Docker, Podman or WSL Containers) in use: its status (with what to do when it cannot serve), its Compose " +
         "projects with their services, and every container with its state, health, ports and image. With container (its name " +
         "or id, a Compose project or project/service with every service's lines), its log instead: the last tail lines, or " +
         "those since a time (2026-10-21T10:00:00, or 10m); followSeconds keeps reading new lines up to that long.")]
@@ -56,12 +56,23 @@ public sealed partial class PassengerTools
             throw new InvalidOperationException($"{ContainerEngine.Words(words)} failed: {ContainerEngine.Said(result)}");
         }
         // A container's log is its output and its errors, which docker logs gives back on each of its own.
-        return Masked(row.Container is null ? result.Output : string.Join('\n', new[] { result.Output.TrimEnd('\n'), result.Error.TrimEnd('\n') }.Where(s => s.Length > 0)));
+        string log = row.Container is null ? result.Output : string.Join('\n', new[] { result.Output.TrimEnd('\n'), result.Error.TrimEnd('\n') }.Where(s => s.Length > 0));
+        Func<string, string> masking = Masking();
+        return await BackgroundWork.Unheld(() => Task.FromResult(EndOf(masking(log), AgentAnswers.LogHolds)), cancel);
     });
 
-    [McpServerTool(Name = McpTools.ContainerExec, Title = "Run a command in a container", Destructive = true), Description(
-        "Runs a shell command line (sh -c) in a running container (its name or id) and answers its exit code and output.")]
-    public Task<ContainerExec> ContainerExec(string container, string command, int waitSeconds = 30, CancellationToken cancel = default) => OnUi(cancel, async () =>
+    // An AppHost resource's commands are this tool's too: a parameter costs every session's tool list less than a tool.
+    [McpServerTool(Name = McpTools.ContainerAct, Title = "Act on a container", Destructive = true), Description(
+        "action start, stop, restart or remove, as the Containers window's buttons, on a container (its name or id), a Compose " +
+        "project (remove takes it down, its volumes kept) or a project/service; never a volume or image. exec runs command, a shell command " +
+        "line (sh -c), in a running container for at most waitSeconds (30 by default), and answers its exit code and output. Given an Aspire " +
+        "resource (its target), action is one of its commands, run as the Aspire window does.")]
+    public async Task<object> ContainerAct(string container, string action, string? command = null, int? waitSeconds = null, CancellationToken cancel = default) =>
+        action == "exec" ? await ContainerExec(container, Needed(command, McpTools.ContainerAct, "exec", nameof(command)), waitSeconds ?? 30, cancel)
+            : command is null && waitSeconds is null ? await ContainerAction(container, action, cancel)
+            : throw new ArgumentException($"{McpTools.ContainerAct} takes command and waitSeconds with action exec alone");
+
+    private Task<ContainerExec> ContainerExec(string container, string command, int waitSeconds, CancellationToken cancel) => OnUi(cancel, async () =>
     {
         ContainerRow row = await NamedContainer(container, cancel);
         if (row.Container is not { } one)
@@ -72,16 +83,21 @@ public sealed partial class PassengerTools
         AgentCall.Say($"Running in {one.Name}: {command}");
         // Not held: the agent's answer, which its call waits for; nothing drawn changes.
         ChildResult result = await BackgroundWork.Unheld(() => engine.RunAsync(["exec", one.Id, "sh", "-c", command], TimeSpan.FromSeconds(Math.Clamp(waitSeconds, 1, 600)), cancel), cancel);
-        return new ContainerExec(result.ExitCode, Masked(result.Output), result.Error.Length > 0 ? Masked(result.Error) : null);
+        Func<string, string> masking = Masking();
+        return await BackgroundWork.Unheld(() => Task.FromResult(Held(result.ExitCode, masking(result.Output), result.Error.Length > 0 ? masking(result.Error) : null)), cancel);
     });
 
-    // An AppHost resource's commands are this tool's too: a parameter costs every session's tool list less than a tool.
-    [McpServerTool(Name = McpTools.ContainerAction, Title = "Start, stop, restart or remove a container", Destructive = true), Description(
-        "As the Containers window's buttons, action start, stop, restart or remove on a container (its name or id), a Compose " +
-        "project (remove takes it down, its volumes kept) or a project/service; never a volume or image. Given an Aspire " +
-        "resource (its target), action is one of its commands, run as the Aspire window does.")]
-    public Task<string> ContainerAction(string container, string action,
-        CancellationToken cancel = default) => OnUi(cancel, async () =>
+    /// <summary>A command's answer, the end of what it wrote to its output and to its errors, which share the room where both are
+    /// long, its exit code always there.</summary>
+    private static ContainerExec Held(int exitCode, string output, string? errors)
+    {
+        int[] shares = AgentAnswers.Shares([Size(output), errors is null ? 0 : Size(errors)], AgentAnswers.MostCharacters - WordsRoom);
+        (string kept, int left) = AgentAnswers.LastLines(output, shares[0], Size);
+        (string? wrong, int leftWrong) = errors is null ? (null, 0) : AgentAnswers.LastLines(errors, shares[1], Size);
+        return new ContainerExec(exitCode, kept, wrong) { More = left + leftWrong == 0 ? null : AgentAnswers.More(left + leftWrong, "line", AgentAnswers.RunAgain) };
+    }
+
+    private Task<string> ContainerAction(string container, string action, CancellationToken cancel) => OnUi(cancel, async () =>
     {
         if (await AspireCommandOfAsync(container, action, cancel) is ({ } appHost, { } resource, { } command))
         {
@@ -90,7 +106,7 @@ public sealed partial class PassengerTools
         }
         if (!ContainerCommands.AgentActions.Contains(action))
         {
-            throw new ArgumentException($"{action} is not an action: start, stop, restart or remove");
+            throw new ArgumentException($"{action} is not an action: start, stop, restart, remove or exec");
         }
         ContainerRow row = await NamedContainer(container, cancel);
         string id = action switch
@@ -116,7 +132,7 @@ public sealed partial class PassengerTools
         {
             throw new InvalidOperationException(problem.English);
         }
-        return ContainerRow.Named(snapshot, name) ?? throw new ArgumentException($"No container, Compose project or project/service is named {name}: containers lists them");
+        return ContainerRow.Named(snapshot, name) ?? throw new ArgumentException($"No container, Compose project or project/service is named {name}: container_list lists them");
     }
 
     /// <summary>The engine's state and, when it can serve, what it holds, read off the window's thread; an answer of the
@@ -154,4 +170,8 @@ public sealed record ContainerSummary(string Name, string Id, string Image, stri
     IReadOnlyList<string> Ports, bool? Testcontainers);
 
 /// <summary>A command run in a container: its exit code, output and errors.</summary>
-public sealed record ContainerExec(int ExitCode, string Output, string? Errors);
+public sealed record ContainerExec(int ExitCode, string Output, string? Errors)
+{
+    /// <summary>How many lines before those given were left out, and how to read them; null for none.</summary>
+    public string? More { get; init; }
+}

@@ -1,0 +1,23 @@
+<Project>
+  <!-- A test's program built as an app that references Passenger.WindowsForms is: its targets, with the helpers and the step taken
+       from their projects in place of the package. -->
+  <PropertyGroup>
+    <PassengerFormsHelpers>$(ArtifactsPath)/bin/Passenger.WindowsForms/$(Configuration.ToLowerInvariant())/Passenger.WindowsForms.dll</PassengerFormsHelpers>
+    <PassengerFormsAnswers>$(ArtifactsPath)/bin/Passenger.Win32/$(Configuration.ToLowerInvariant())/Passenger.Win32.dll</PassengerFormsAnswers>
+    <PassengerFormsManagement>$(ArtifactsPath)/bin/Passenger.Management/$(Configuration.ToLowerInvariant())/System.Management.dll</PassengerFormsManagement>
+    <PassengerFormsWebView2>$(ArtifactsPath)/bin/Passenger.WebView2/$(Configuration.ToLowerInvariant())/Microsoft.Web.WebView2.Core.dll</PassengerFormsWebView2>
+    <PassengerFormsBuild>$(ArtifactsPath)/bin/Passenger.WindowsForms.Build/$(Configuration.ToLowerInvariant())/Passenger.WindowsForms.Build.dll</PassengerFormsBuild>
+    <PassengerFormsSqlServer>$(ArtifactsPath)/bin/Passenger.WindowsForms.SqlServer/$(Configuration.ToLowerInvariant())/Passenger.WindowsForms.SqlServer.dll</PassengerFormsSqlServer>
+    <PassengerFormsSqlite>$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))sqlite/$(SqliteVersion)/runtimes/</PassengerFormsSqlite>
+    <!-- None: passenger-forms runs them. -->
+    <PassengerFormsLayer>none</PassengerFormsLayer>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../src/Passenger.WindowsForms/Passenger.WindowsForms.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../src/Passenger.WindowsForms.SqlServer/Passenger.WindowsForms.SqlServer.csproj" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../src/Passenger.WebView2/Passenger.WebView2.csproj" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../src/Passenger.Win32/Passenger.Win32.csproj" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../tools/Passenger.WindowsForms.Build/Passenger.WindowsForms.Build.csproj" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" />
+  </ItemGroup>
+  <Import Project="../src/Passenger.WindowsForms/build/Passenger.WindowsForms.targets" />
+</Project>

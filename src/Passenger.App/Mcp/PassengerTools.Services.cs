@@ -8,7 +8,7 @@ using Passenger.Core;
 namespace Passenger.App.Mcp;
 
 /// <summary>An agent's <c>resource</c> names a service of a run of services, an Aspire AppHost's or the container run's (a
-/// compose service): run, debug_start, debug_attach, profile and stop act on a compose service through the run of services
+/// compose service): run, debug_start, profile and stop act on a compose service through the run of services
 /// as the Containers window's rows do, as on an Aspire resource as the Aspire window's do; with no run under way that has it,
 /// run, debug_start and profile start the configuration that names it, that service alone, as the gutter's run icon does.
 /// What either kind answers is one shape: how the resource and the rest of its run stand, and its own console.</summary>
@@ -111,7 +111,7 @@ public sealed partial class PassengerTools
             : run.Plan.Backing.Contains(name) ? new ComposeTarget(name, null, false)
             : null;
 
-    private static string NoRunHas(string resource) => $"No run under way has {resource} (workspace lists them)";
+    private static string NoRunHas(string resource) => $"No run under way has {resource} (ide_workspace lists them)";
 
     /// <summary>One of a compose service's actions through the run of services, refused saying why.</summary>
     private async Task ComposeServiceActionAsync(string action, string service)
@@ -142,7 +142,7 @@ public sealed partial class PassengerTools
         if (!target.Dotnet)
         {
             throw new InvalidOperationException($"{target.Service} is no .NET service {target.Start?.Name ?? Builds.Containers?.Name} starts from Passenger's build, "
-                + $"which {(how == RunStart.Profile ? "profile" : "the debugger")} needs: run starts it");
+                + $"which {(how == RunStart.Profile ? McpTools.RunProfile : "the debugger")} needs: run_start starts it");
         }
     }
 
@@ -166,10 +166,10 @@ public sealed partial class PassengerTools
         return await ComposeServiceUpAsync(target.Service, waitSeconds, cancel);
     }
 
-    /// <summary>debug_start's and debug_attach's compose service: debugged from its start (restarted held, or the configuration
+    /// <summary>debug_start's compose service: debugged from its start (restarted held, or the configuration
     /// that runs it started with it held), or attached to as it runs, through the run of services; where it is once it stops,
-    /// ends, or waitSeconds pass.</summary>
-    private async Task<DebugSnapshot> DebugComposeServiceAsync(ComposeTarget target, bool attach, int waitSeconds, CancellationToken cancel)
+    /// ends, or waitSeconds pass, an attach by <paramref name="until"/> at the latest.</summary>
+    private async Task<DebugSnapshot> DebugComposeServiceAsync(ComposeTarget target, bool attach, int waitSeconds, CancellationToken cancel, Deadline? until = null)
     {
         string action = target.Start is not null ? AppActions.Debug : attach ? AppActions.ServiceAttach : AppActions.ServiceDebug;
         AgentCall.Follow(window.Actions.Work, action, AppActions.Build);
@@ -184,10 +184,16 @@ public sealed partial class PassengerTools
         else
         {
             Debuggable(target, RunStart.Debug);
-            await ComposeServiceActionAsync(action, target.Service);
+            Task acting = ComposeServiceActionAsync(action, target.Service);
+            if (until is { } by && await StillAttaching(acting, acting.IsCompleted ? null : action, target.Service, by, cancel) is { } still)
+            {
+                return still;
+            }
+            await acting;
         }
         DebugSession debugged = Debugging(target.Service) ?? throw new InvalidOperationException($"{target.Service} has no debugging session");
-        return await AfterResume(TimeSpan.FromSeconds(Math.Clamp(waitSeconds, 1, 120)), cancel, debugged);
+        TimeSpan wait = TimeSpan.FromSeconds(Math.Clamp(waitSeconds, 1, 120));
+        return await AfterResume(until is { } end ? Min(end.Left, wait) : wait, cancel, debugged);
     }
 
     /// <summary>What an agent's run of a compose service answers, as an Aspire resource's does (<see cref="ResourceAnswer"/>):
@@ -256,7 +262,7 @@ public sealed partial class PassengerTools
             Math.Clamp(lines, 1, 10_000).ToString(CultureInfo.InvariantCulture), "--", service];
         // Not held: the agent's answer, which its call waits for; nothing drawn changes.
         ChildResult result = await BackgroundWork.Unheld(() => run.Engine.RunAsync(words, ContainerEngine.AskLimit, cancel), cancel);
-        return result.Succeeded ? Masked(result.Output.TrimEnd('\n'))
+        return result.Succeeded ? EndOf(Masked(result.Output.TrimEnd('\n')), AgentAnswers.LogHolds)
             : throw new InvalidOperationException($"{service}'s log could not be read: {ContainerEngine.Said(result)}");
     }
 

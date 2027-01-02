@@ -1,6 +1,8 @@
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
+using Passenger.App.Settings;
 using Passenger.App.Welcome;
+using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Workspace;
@@ -20,9 +22,9 @@ public partial class MainWindow
     /// <summary>What the Welcome screen says (a recent one gone, a file that would not open), kept while it is not made.</summary>
     private Words? welcomeSays;
 
-    /// <summary>What the Welcome screen says of the window's folder gone, and the worktrees it offers for it, under their
-    /// heading; kept while it is not made.</summary>
-    private (Words? Gone, Words? Heading, IReadOnlyList<Vcs.WorktreeRow> Rows) welcomeLeft = (null, null, []);
+    /// <summary>What the Welcome screen says of the window's folder gone, whether it offers to open it where it is now, and the
+    /// worktrees it offers for it, under their heading; kept while it is not made.</summary>
+    private (Words? Gone, bool Moved, Words? Heading, IReadOnlyList<Vcs.WorktreeRow> Rows) welcomeLeft = (null, false, null, []);
 
     /// <summary>Why the Welcome screen's New Solution greys, as the action does; null where it runs. Kept while it is not made.</summary>
     private string? newSolutionWhyNot;
@@ -89,10 +91,12 @@ public partial class MainWindow
         made.RemoveRequested += (_, row) => ForgetRecent(row.Path);
         made.RemoveMissingRequested += (_, _) => ForgetRecent(RecentSolutions.Where(row => row.Missing).Select(row => row.Path));
         made.RevealRequested += (_, row) => ShowInFileManager(row.Path);
-        made.WorktreeChosen += (_, row) => TakeWorktree(row, newWindow: false);
+        made.Unkept = RecentUnkept;
+        made.WorktreeChosen += (_, row) => TakeWorktree(row.Worktree, newWindow: false);
         made.Show(RecentSolutions);
         made.Say(welcomeSays);
-        made.Offer(welcomeLeft.Gone, welcomeLeft.Heading, welcomeLeft.Rows);
+        made.MovedRequested += (_, _) => IdeErrors.Observe(OpenMovedAsync());
+        made.Offer(welcomeLeft.Gone, welcomeLeft.Moved, welcomeLeft.Heading, welcomeLeft.Rows);
         GreyNewSolution(made);
         return made;
     }
@@ -106,10 +110,10 @@ public partial class MainWindow
 
     /// <summary>What the Welcome screen says of the window's folder gone and offers for it, now where it is made and as it is
     /// made next, until another folder opens.</summary>
-    private void LeftOnWelcome(Words? gone, Words? heading, IReadOnlyList<Vcs.WorktreeRow> rows)
+    private void LeftOnWelcome(Words? gone, bool moved, Words? heading, IReadOnlyList<Vcs.WorktreeRow> rows)
     {
-        welcomeLeft = (gone, heading, rows);
-        welcome?.Offer(gone, heading, rows);
+        welcomeLeft = (gone, moved, heading, rows);
+        welcome?.Offer(gone, moved, heading, rows);
     }
 
     /// <summary>The Welcome screen's New Solution greys as the action does, saying why on its tip.</summary>
@@ -119,13 +123,23 @@ public partial class MainWindow
     }
 
     /// <summary>Opens what File, Open Solution or Open Folder chose (a recent one, the system's, a new solution, a clone): a
-    /// solution (.sln, .slnx) or C# project (.csproj) as the workspace over its folder, or a folder, here or in another window
+    /// solution (.sln, .slnx) or project (.csproj, .vbproj, .fsproj, .sqlproj) as the workspace over its folder, or a folder, here or in another window
     /// as Settings says or the person answers (<see cref="Asking"/>); a file-based program with no folder open, its folder
     /// with it in a tab; any other file in a tab here. Null once open or asked where, else why not, said in the status bar
     /// and on the Welcome screen; <paramref name="then"/> is told the window a workspace opened in once begun.</summary>
     public string? Open(string path, Action<MainWindow>? then = null)
     {
-        string full = PathNames.Canonical(path);
+        if (ShareFiles.Is(path))
+        {
+            OpenFromShare(path, Navigation.OpenedAs.Whole, chosen: found => OpenPlace(found.Path, then));
+            return null;
+        }
+        return OpenPlace(PathNames.Canonical(path), then);
+    }
+
+    /// <summary>Opens a place by its canonical path as <see cref="Open(string, Action{MainWindow}?)"/> does.</summary>
+    private string? OpenPlace(string full, Action<MainWindow>? then)
+    {
         if (File.Exists(full) && Folder is null && WorkspaceModel.OpensAsProgram(full))
         {
             // Its folder makes it a project of its own, which runs and which the language server loads.
@@ -139,7 +153,7 @@ public partial class MainWindow
         }
         if (File.Exists(full) && !WorkspaceModel.Opens(full))
         {
-            Words? problem = OpenFile(full, Navigation.OpenedAs.Whole);
+            Words? problem = OpenFound(full, Navigation.OpenedAs.Whole);
             SayOnWelcome(problem);
             return problem?.English;
         }
@@ -189,6 +203,11 @@ public partial class MainWindow
     /// said on the status bar and the Welcome screen.</summary>
     private void OpenInEditor(string path)
     {
+        if (ShareFiles.Is(path))
+        {
+            OpenFile(path, Navigation.OpenedAs.Whole);
+            return;
+        }
         string full = PathNames.Canonical(path);
         if (!File.Exists(full))
         {
@@ -201,8 +220,27 @@ public partial class MainWindow
     }
 
     /// <summary>The project widget: New Solution, Open Solution, Open Folder, Open File and Clone Repository, then with
-    /// another window open the Open Solutions (this one checked), then the Recent Solutions to open.</summary>
+    /// another window open the Open Solutions (this one checked), then the Recent Solutions to open, each with the recent
+    /// list's menu (<see cref="RecentMenu"/>) at a right-click or the menu key, and Delete taking it off.</summary>
     public ContextMenu ShowProjectMenu()
+    {
+        ContextMenu menu = new();
+        menu.ItemsSource = ProjectMenuItems(menu);
+        menu.AddHandler(KeyDownEvent, (_, e) =>
+        {
+            if (ListKeys.Removes(e) && e.Source is MenuItem { Tag: RecentRow row })
+            {
+                e.Handled = true;
+                ForgetRecentIn(menu, row);
+            }
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        Open(menu, ProjectButton);
+        IdeErrors.Observe(MarkListedAsync(menu));
+        return menu;
+    }
+
+    /// <summary>The project widget's items, as it opens and again once one of its recent ones is taken off.</summary>
+    private List<Control> ProjectMenuItems(ContextMenu menu)
     {
         ActionContext context = actions!.Context();
         List<Control> items = [.. ((string[])[AppActions.NewSolution, AppActions.OpenSolution, AppActions.OpenFolder, AppActions.OpenFile, AppActions.CloneRepository])
@@ -214,56 +252,126 @@ public partial class MainWindow
             items.Add(ToolWindows.ListMenus.Heading(WindowWords.OpenSolutions));
             items.AddRange(windows.Select(FlyoutListed));
         }
-        IReadOnlyList<RecentRow> recent = RecentMenu();
-        List<(string Path, MenuItem Item)> listed = [];
-        if (recent.Count > 0)
+        IReadOnlyList<RecentRow> recent = RecentListed();
+        if (RecentListedOnce is { } once)
+        {
+            // As File, Recent Solutions says it while they aren't kept: greyed, its tip where they are kept again.
+            items.Add(new Separator());
+            items.Add(ToolWindows.ListMenus.Item(WelcomeWords.RecentNotKeptTitle, () => { }, once));
+        }
+        else if (recent.Count > 0)
         {
             items.Add(new Separator());
             if (windows.Count > 1)
             {
-                items.Add(ToolWindows.ListMenus.Heading(MainMenu.RecentSolutions));
+                items.Add(ToolWindows.ListMenus.Heading(MenuTitles.RecentSolutions));
             }
-            foreach (RecentRow row in recent)
-            {
-                MenuItem item = FlyoutListed(RecentItem(row));
-                listed.Add((row.Path, item));
-                items.Add(item);
-            }
-            IdeErrors.Observe(MarkListedAsync());
+            items.AddRange(recent.Select(row => WidgetItem(menu, row)));
         }
-        ContextMenu menu = new() { ItemsSource = items };
-        Open(menu, ProjectButton);
-        return menu;
+        return items;
+    }
 
-        // What the look finds shows in the menu open, where a drive went since the last.
-        async Task MarkListedAsync()
+    /// <summary>A recent one in the project widget: a click opens it; its menu is the recent list's, the item staying chosen
+    /// under it, its acts closing the widget's but Remove, which takes it off the widget as from every list.</summary>
+    private MenuItem WidgetItem(ContextMenu menu, RecentRow row)
+    {
+        MenuItem item = FlyoutListed(RecentItem(row));
+        ContextMenu own = new();
+        // Chosen while its menu is open, whatever the pointer leaving it for the menu would make of it.
+        own.Opened += (_, _) => item.IsSelected = true;
+        item.PropertyChanged += (_, e) =>
         {
-            await LookAtRecentAsync();
-            foreach (RecentRow row in RecentSolutions)
+            if (e.Property == MenuItem.IsSelectedProperty && e.NewValue is false && own.IsOpen)
             {
-                if (listed.Find(each => each.Path == row.Path).Item is { } item)
-                {
-                    item[ShownWords.HeaderProperty] = row.Line;
-                }
+                item.IsSelected = true;
+            }
+        };
+        item.ContextMenu = own;
+        ShowOn(menu, item, row);
+        return item;
+    }
+
+    /// <summary>A recent one's item in the project widget shown as the last look at the disk found it: one gone as the Welcome
+    /// screen's list shows it, its name muted and said Missing, its menu's Show in File Manager greyed.</summary>
+    private void ShowOn(ContextMenu menu, MenuItem item, RecentRow row)
+    {
+        item.Tag = row;
+        if (row.Missing)
+        {
+            MenuChoice.Detailed(item, row.Title, WelcomeWords.Missing, gone: true);
+        }
+        else
+        {
+            ShownWords.Set(item, MenuItem.HeaderProperty, row.Title);
+        }
+        item.ContextMenu!.ItemsSource = RecentMenu.Of(row, this,
+            () => Closed(() => OpenRecent(row.Path)), () => Closed(() => ShowInFileManager(row.Path)), () => ForgetRecentIn(menu, row));
+
+        void Closed(Action act)
+        {
+            menu.Close();
+            act();
+        }
+    }
+
+    /// <summary>What a look at the disk finds shown in the project widget's menu open, where a drive went since the last.</summary>
+    private async Task MarkListedAsync(ContextMenu menu)
+    {
+        await LookAtRecentAsync();
+        foreach (RecentRow row in RecentSolutions)
+        {
+            if (menu.Items.OfType<MenuItem>().FirstOrDefault(each => each.Tag is RecentRow was && was.Path == row.Path && was.Missing != row.Missing) is { } item)
+            {
+                ShowOn(menu, item, row);
             }
         }
+    }
+
+    /// <summary>A recent one taken off the list for good from the project widget, which lists the rest at once.</summary>
+    private void ForgetRecentIn(ContextMenu menu, RecentRow row)
+    {
+        ForgetRecent(row.Path);
+        menu.ItemsSource = ProjectMenuItems(menu);
     }
 
     /// <summary>The recent folders, solutions and projects, the newest first, each marked where the last look found it gone
     /// from disk (<see cref="LookAtRecentAsync"/>); none in a window that keeps no state.</summary>
     public IReadOnlyList<RecentRow> RecentSolutions =>
-        keepsWorkspace ? RecentRow.Of(state!.Recent.Value, RecentPlaces.IsMissing) : [];
+        KeepsRecent ? RecentRow.Of(state!.Recent.Value, RecentPlaces.IsMissing) : [];
+
+    /// <summary>Whether the window keeps the recent list: one that keeps state, while Keep recent solutions is on.</summary>
+    private bool KeepsRecent => keepsWorkspace && settings.KeepRecentSolutions;
+
+    /// <summary>What the Welcome screen says in the list's place while Keep recent solutions is off; null while it is on.</summary>
+    private Words? RecentUnkept => RecentListedOnce is { } once ? Words.Joined("\n", WelcomeWords.RecentNotKeptTitle, once) : null;
+
+    /// <summary>Where the recent list would be kept again, as the Welcome page and File | Recent Solutions say it while Keep
+    /// recent solutions is off; null while it is on.</summary>
+    private Words? RecentListedOnce => keepsWorkspace && !settings.KeepRecentSolutions
+        ? WelcomeWords.RecentListedOnce(SettingsDialog.PlaceOf(SettingsDialog.GeneralPage, SettingsWords.KeepRecentSolutionsLabel))
+        : null;
+
+    /// <summary>The recent list cleared while Keep recent solutions is off, as it is turned off and at a start that finds one
+    /// kept (another Passenger's on the same state, or a hand edit), then shown, the system's lists following.</summary>
+    private void FollowRecentKept()
+    {
+        if (keepsWorkspace && !settings.KeepRecentSolutions && state!.Recent.Value.Solutions.Count > 0)
+        {
+            state.Recent.Set(new RecentSolutionsState());
+        }
+        ShowRecent();
+    }
 
     /// <summary>Looks at each recent one on disk off the window's thread (<see cref="RecentPlaces"/>), as the list changes, the
     /// window comes in front, the project menu opens and Git's worktrees change: each marked where it is gone, in every
     /// window's lists, and one whose worktree Git no longer lists forgotten. Done once every place answered.</summary>
     public Task LookAtRecentAsync() =>
-        keepsWorkspace ? Task.WhenAll(RecentPlaces.Look(state!.Recent.Value.Newest()).Select(TakePlacesAsync)) : Task.CompletedTask;
+        KeepsRecent ? Task.WhenAll(RecentPlaces.Look(state!.Recent.Value.Newest()).Select(TakePlacesAsync)) : Task.CompletedTask;
 
     private async Task TakePlacesAsync(Task<IReadOnlyDictionary<string, RecentPlace>> look)
     {
         IReadOnlyDictionary<string, RecentPlace> places = await look;
-        if (Ended is not null)
+        if (Ended is not null || !KeepsRecent)
         {
             return;
         }
@@ -317,7 +425,7 @@ public partial class MainWindow
     /// <summary>Takes folders, solutions and projects off the recent ones for good: one, or Remove Missing's.</summary>
     public void ForgetRecent(params IEnumerable<string> paths)
     {
-        if (keepsWorkspace)
+        if (KeepsRecent)
         {
             state!.Recent.Set(state.Recent.Value.Without(paths));
             SayOnWelcome(null);
@@ -330,7 +438,7 @@ public partial class MainWindow
     /// <paramref name="asked"/> for (<see cref="AskedAt"/>).</summary>
     private void Remember(DateTimeOffset asked)
     {
-        if (!keepsWorkspace || session.Workspace is not { } workspace)
+        if (!KeepsRecent || session.Workspace is not { } workspace)
         {
             return;
         }
@@ -352,6 +460,7 @@ public partial class MainWindow
     private void ShowRecent()
     {
         recentShown = RecentSolutions;
+        welcome?.Unkept = RecentUnkept;
         welcome?.Show(recentShown);
         if (keepsWorkspace)
         {
@@ -371,7 +480,7 @@ public partial class MainWindow
     /// leaving that list to the change under way.</summary>
     internal void ForgetRemoved(IReadOnlyList<string> paths)
     {
-        if (!keepsWorkspace)
+        if (!KeepsRecent)
         {
             return;
         }
@@ -389,7 +498,7 @@ public partial class MainWindow
     /// opens here. Those gone are said until read (<see cref="SayNotReopened"/>).</summary>
     private async Task ReopenLastAsync()
     {
-        if (!settings.ReopenProjectsOnStartup || !keepsWorkspace || state!.Recent.Value.StillOpen() is not { Count: > 0 } open)
+        if (!settings.ReopenProjectsOnStartup || !KeepsRecent || state!.Recent.Value.StillOpen() is not { Count: > 0 } open)
         {
             return;
         }
@@ -476,8 +585,8 @@ public partial class MainWindow
     /// <summary>A recent one's item in a menu, its tip saying where it is.</summary>
     private ListedItem RecentItem(RecentRow row) => new(row.Line, () => OpenRecent(row.Path)) { Tip = Words.Verbatim(row.Shown) };
 
-    /// <summary>File, Recent Solutions, and the project menu's: each but those open in a window, newest first.</summary>
-    private IReadOnlyList<RecentRow> RecentMenu() =>
+    /// <summary>File, Recent Solutions, and the project widget's: each but those open in a window, newest first.</summary>
+    private IReadOnlyList<RecentRow> RecentListed() =>
         [.. RecentSolutions.Where(r => !PassengerApp.Windows.Append(this).Distinct().Any(w => w.Folder is { } open
                 && (PathNames.Same(r.Path, open) || PathNames.Same(r.Path, w.WorkspaceModel?.OpenedAs ?? string.Empty))))];
 }

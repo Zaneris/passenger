@@ -28,6 +28,10 @@
     <value>Close</value>
     <comment>The tip of a tab's ×, which closes it.</comment>
   </data>
+  <data name="CloseOrOthers" xml:space="preserve">
+    <value>{close} ({click} closes the other tabs)</value>
+    <comment>The tip of a tab's ×. {close} is what a click on it does (Close, Close Session), {click} a click with Alt held as this system writes it (⌥Click, Alt+Click).</comment>
+  </data>
   <data name="GoToSource" xml:space="preserve">
     <value>Go to Source</value>
     <comment>A list's row menu item going to where the row's code is written, which F4 does.</comment>
@@ -168,5 +172,17 @@
   <data name="TreeRowPlace" xml:space="preserve">
     <value>level {level}, {position} of {size}</value>
     <comment>A clause a screen reader hears after a tree row's words, where the system does not say its place (macOS): {level} how deep the row stands, 1 for a row nothing is over; {position} which it is of the rows under the same row, counted from 1; {size} how many those are, itself among them.</comment>
+  </data>
+  <data name="ShowInSettings" xml:space="preserve">
+    <value>Show in Settings</value>
+    <comment>A link in the banner of a question Passenger asks: opens the page of Settings that has what it asks about.</comment>
+  </data>
+  <data name="LinesMore" xml:space="preserve">
+    <value>and {count, plural, one {# more} other {# more}}</value>
+    <comment>Under the first lines of a long list in a question: how many lines there are that it doesn't show.</comment>
+  </data>
+  <data name="ShowAllLines" xml:space="preserve">
+    <value>Show All {count, number}</value>
+    <comment>The button under the first lines of a long list in a question, which then shows every line; {count} is how many lines there are.</comment>
   </data>
 </root>

@@ -183,6 +183,8 @@ public sealed class BddTests : IClassFixture<RestoredFolders>, IDisposable
 
     private void Find_usages_of_a_step_definition_lists_its_steps_and_completion_offers_the_steps_of_a_steps_kind()
     {
+        string called = TestFolders.Write(folder, "Calc.Specs/Again.cs",
+            "namespace Calc.Specs;\n\ninternal static class Again\n{\n    public static void One(StepDefinitions.CalculatorStepDefinitions steps) => steps.GivenTheFirstNumberIs(1);\n}\n");
         MainWindow window = Open(out _);
         try
         {
@@ -206,12 +208,19 @@ public sealed class BddTests : IClassFixture<RestoredFolders>, IDisposable
             Assert.Null(window.OpenFile(StepsFile));
             Ui.Settle();
             Ui.PlaceAfter(window.EditorArea.CodeEditor, "public void GivenTheFirst");
-            Ui.Run(window, AppActions.FindUsages);
+            Ui.FindUsagesAtCaret(window);
             Ui.WaitFor(() => window.Find.Rows.Count(r => r.Usage is not null) >= 2,
                 () => $"the steps GivenTheFirstNumberIs binds in the Find window ({window.Status})");
             Passenger.App.ToolWindows.Usage[] usages = [.. window.Find.Rows.Select(r => r.Usage).OfType<Passenger.App.ToolWindows.Usage>()];
-            Assert.All(usages, u => Assert.Equal(PathNames.Canonical(FeatureFile), u.Path));
-            Assert.Equal(2, usages.Length);
+            Assert.Equal(2, usages.Count(u => u.Path == PathNames.Canonical(FeatureFile)));
+            // The C# that calls it is beside its steps (#3802); on its expression they are alone.
+            Assert.Single(usages, u => u.Path == PathNames.Canonical(called) && u.LineText.Contains("GivenTheFirstNumberIs(1)", StringComparison.Ordinal));
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "public void GivenTheFirst");
+            CodeEditsTests.AsksBeforeDeleting(window, Path.GetFileName(FeatureFile));
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "[Given(\"the first num");
+            Ui.FindUsagesAtCaret(window);
+            Ui.WaitFor(() => window.Find.Rows.Count(r => r.Usage is not null) == 2, () => $"the steps the expression binds alone in the Find window ({window.Status})");
+            Assert.All(window.Find.Rows.Select(r => r.Usage).OfType<Passenger.App.ToolWindows.Usage>(), u => Assert.Equal(PathNames.Canonical(FeatureFile), u.Path));
         }
         finally
         {
@@ -292,6 +301,14 @@ public sealed class BddTests : IClassFixture<RestoredFolders>, IDisposable
             Passenger.App.Run.Problem failed = Assert.Single(problems.ToolsetProblems);
             Assert.True(failed is { Severity: Passenger.App.Run.ProblemSeverity.Error, Project: "Calc.Specs" } && failed.Message == load,
                 $"Problems lists the load's failure as {failed.Severity} \"{failed.Message}\" under {failed.Project}, not once naming the feature and why");
+
+            // Go to Everything lists what it finds and says what it goes without: what a project that did not load declares (#3802).
+            Ui.Run(window, AppActions.GoToEverything);
+            Passenger.App.Navigation.SymbolPopup everything = Assert.IsType<Passenger.App.Navigation.SymbolPopup>(window.Popup);
+            window.KeyTextInput("Calculator");
+            Ui.WaitFor(() => everything.IsSettled && everything.Rows.Count > 0, "what is named Calculator");
+            Assert.Equal(Refusals.WithoutUnloadedDeclared("Calc.Specs", Words.Verbatim(load)).Shown, everything.SaidUnder);
+            Ui.Press(window, "ESCAPE");
 
             Assert.Null(window.OpenFile(FeatureFile));
             OpenDocument feature = window.EditorArea.Active!;

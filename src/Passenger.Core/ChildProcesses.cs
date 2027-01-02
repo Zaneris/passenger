@@ -18,8 +18,8 @@ namespace Passenger.Core;
 /// variables, its folder's PWD as the disk names it, and a line in the log when it fails or takes a while, or for every
 /// one with the debug log on (<see cref="Started"/>, <see cref="Ended"/>): one the IDE ended itself (<see cref="Kill"/>,
 /// <see cref="Ending"/>) did not fail, nor did a question whose exit code is its answer. None outlives the IDE, however
-/// the IDE ends (<see cref="Lifeline"/>). A program run in the terminal is taken on (<see cref="Adopt"/>), and one that
-/// must outlive the IDE starts apart (<see cref="StartApart"/>).</summary>
+/// the IDE ends (<see cref="Lifeline"/>), but what a person's program left (<see cref="Leave"/>) and one started apart
+/// (<see cref="StartApart"/>). A program run in the terminal is taken on (<see cref="Adopt"/>).</summary>
 public static partial class ChildProcesses
 {
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
@@ -189,20 +189,53 @@ public static partial class ChildProcesses
         return start;
     }
 
+    /// <summary>The variable naming the .NET installation an apphost of this process's processor takes its runtime from.</summary>
+    public static string OwnRootVariable { get; } = RuntimeVariables.RootFor(RuntimeInformation.ProcessArchitecture.ToString());
+
+    /// <summary>The variables of a test host of <paramref name="folder"/> with the installation it runs on named (<see
+    /// cref="OwnRootVariable"/>), the folder's or <paramref name="runs"/>, for the programs its tests start in turn: an apphost
+    /// looks for .NET there, else only where the system keeps one. As given where they name one themselves, or this process's
+    /// environment (<paramref name="inherited"/>, a test's stand-in for it) does and the host runs on no other
+    /// (<see cref="Dotnet.Apart"/>), or where there is no .NET.</summary>
+    public static Dictionary<string, string> NamingRuntime(Dictionary<string, string> variables, string folder, Func<string, string?>? inherited = null, DotnetFound? runs = null)
+    {
+        inherited ??= Environment.GetEnvironmentVariable;
+        bool Named(Func<string, string?> variable) => variable(OwnRootVariable) is { Length: > 0 } || variable(RuntimeVariables.Root) is { Length: > 0 };
+        if (Named(variables.GetValueOrDefault) || Dotnet.Find(folder) is not { } building)
+        {
+            return variables;
+        }
+        DotnetFound taken = runs ?? building;
+        if (!PathNames.Same(taken.Root, building.Root) || Dotnet.Apart(folder) is not null || !Named(inherited))
+        {
+            variables[OwnRootVariable] = taken.Root;
+        }
+        return variables;
+    }
+
     /// <summary>The helper host carried beside the app (src/Passenger.Helper), by its name.</summary>
     public const string HelperHost = "passenger-helper";
+
+    /// <summary>What runs a Windows Forms program where there is no Windows, carried beside the app (src/Passenger.FormsHost).</summary>
+    public const string FormsHost = "passenger-forms";
 
     /// <summary>One of Passenger's own helper programs (an assembly the app carries: Roslyn's server, the project host, the
     /// debug adapter) with these arguments, never on the person's dotnet: by the helper host's apphost beside the app, on
     /// its runtime, else the muxer of the runtime this build runs on, with the .NET command line's environment; or by the
     /// self-contained host in <paramref name="host"/> on its own (the debugger's x86 one). A
     /// <see cref="FileNotFoundException"/> when the host is missing.</summary>
-    public static ProcessStartInfo HelperCommand(string assembly, IEnumerable<string> arguments, string? folder = null, string? host = null)
+    public static ProcessStartInfo HelperCommand(string assembly, IEnumerable<string> arguments, string? folder = null, string? host = null) => Through(HelperHost, assembly, arguments, folder, host);
+
+    /// <summary>A Windows Forms program of Passenger's own (its designer) started where there is no Windows, as
+    /// <see cref="HelperCommand"/> starts a helper, through the forms host beside the app.</summary>
+    public static ProcessStartInfo FormsCommand(string assembly, IEnumerable<string> arguments, string? folder = null) => Through(FormsHost, assembly, arguments, folder, host: null);
+
+    private static ProcessStartInfo Through(string name, string assembly, IEnumerable<string> arguments, string? folder, string? host)
     {
         string runtime = Path.TrimEndingDirectorySeparator(RuntimeEnvironment.GetRuntimeDirectory());
         string beside = host ?? AppContext.BaseDirectory;
-        string helper = Path.Combine(beside, HelperHost + ".dll");
-        string program = Path.Combine(beside, HelperHost + (OperatingSystem.IsWindows() ? ".exe" : string.Empty));
+        string helper = Path.Combine(beside, name + ".dll");
+        string program = Path.Combine(beside, name + (OperatingSystem.IsWindows() ? ".exe" : string.Empty));
         string muxer = Path.GetFullPath(Path.Combine(runtime, "..", "..", "..", OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet"));
         List<string> words = [];
         // A runtime with no muxer of its own (one found through DOTNET_ROOT) is found again by the apphost, as the app's was.
@@ -235,10 +268,10 @@ public static partial class ChildProcesses
     /// the one the folder's projects take) as the one MSBuild, its SDK resolvers and its tools take for the installation, as
     /// the command line names itself to the builds it runs: the helper's own host is none of the person's. Where there is
     /// none, none is named. What it runs of the person's sends no telemetry they have not asked for
-    /// (<see cref="SendingNoTelemetry(ProcessStartInfo)"/>).</summary>
+    /// (<see cref="SendingNoTelemetry(ProcessStartInfo)"/>), and what it builds takes .NET Framework's files (<see cref="NetFrameworkBuilds"/>).</summary>
     public static ProcessStartInfo NamingDotnet(ProcessStartInfo start, string? folder = null)
     {
-        SendingNoTelemetry(start);
+        NetFrameworkBuilds.Give(SendingNoTelemetry(start));
         try
         {
             start.Environment[RuntimeVariables.HostPath] = Dotnet.Host(folder);
@@ -269,12 +302,12 @@ public static partial class ChildProcesses
     }
 
     /// <summary>A start given the .NET command line's environment (<see cref="DotnetCommand(IEnumerable{string}, string?)"/>),
-    /// sending no telemetry where it runs an <paramref name="sdk"/>.</summary>
+    /// sending no telemetry and given .NET Framework's build files (<see cref="NetFrameworkBuilds"/>) where it runs an <paramref name="sdk"/>.</summary>
     private static ProcessStartInfo AsDotnet(ProcessStartInfo start, bool sdk)
     {
         if (sdk)
         {
-            SendingNoTelemetry(start);
+            NetFrameworkBuilds.Give(SendingNoTelemetry(start));
         }
         start.Environment["DOTNET_CLI_UI_LANGUAGE"] = "en";
         start.Environment["DOTNET_NOLOGO"] = "1";
@@ -362,7 +395,7 @@ public static partial class ChildProcesses
         {
             if (OperatingSystem.IsWindows() && OnOwnDesktops.TryGetValue(start, out string? why))
             {
-                OwnDesktopStart started = OwnDesktop.Start(start, suspended: false);
+                PipedProcess started = OwnDesktop.Start(start, suspended: false);
                 process = started.Process;
                 OwnStreams.AddOrUpdate(process, started);
                 process.EnableRaisingEvents = true;
@@ -387,13 +420,18 @@ public static partial class ChildProcesses
                     process.Dispose();
                     throw;
                 }
+                if (OperatingSystem.IsWindows() && start.StartSuspended)
+                {
+                    HeldThenRun(process);
+                }
             }
         }
         finally
         {
             givenBack?.Invoke();
         }
-        Lifeline.Adopt(process, command);
+        Lifeline.Adopt(process, start, command);
+        TakePersons(process.Id, start);
         // An id the IDE ended before, whose end went untold (its process disposed first), is another child's now.
         EndedHere.TryRemove(process.Id, out _);
         Started?.Invoke(null, new ChildStart(process.Id, command, start.WorkingDirectory) { Start = start });
@@ -402,6 +440,18 @@ public static partial class ChildProcesses
             Input(process).Close();
         }
         return process;
+    }
+
+    /// <summary>A person's program just started suspended put in a job of its own, which ends it and all it starts with
+    /// Passenger until what it leaves is let go of (<see cref="Leave"/>), then let run.</summary>
+    [SupportedOSPlatform("windows")]
+    private static void HeldThenRun(Process process)
+    {
+        if (!Lifeline.HoldFamily(process.Id, process.SafeHandle))
+        {
+            PassengerLog.Write(string.Create(CultureInfo.InvariantCulture, $"Process {process.Id} is in no job, so a crash of Passenger would leave it running: {Shown(process.StartInfo)}"));
+        }
+        process.SafeHandle.Resume();
     }
 
     /// <summary>A batch file's start on Windows made cmd.exe's, which alone runs one, its words given as cmd reads them
@@ -441,7 +491,7 @@ public static partial class ChildProcesses
     private static readonly ConditionalWeakTable<ProcessStartInfo, string> OnOwnDesktops = new();
 
     /// <summary>The streams of each child started on a desktop of its own, which its process, not .NET's start, has none of.</summary>
-    private static readonly ConditionalWeakTable<Process, OwnDesktopStart> OwnStreams = new();
+    private static readonly ConditionalWeakTable<Process, PipedProcess> OwnStreams = new();
 
     /// <summary>Has a start on Windows make its program on a desktop of its own, never switched to and closed once it has
     /// ended (<see cref="OwnDesktop"/>), so no window it makes reaches the person's screen or takes the keys from them;
@@ -458,15 +508,20 @@ public static partial class ChildProcesses
 
     /// <summary>A child's standard input, which every child's start redirects: its own writer where it runs on a desktop of
     /// its own, else its process's.</summary>
-    public static StreamWriter Input(Process process) => OwnStreams.TryGetValue(process, out OwnDesktopStart? own) ? own.Input : process.StandardInput;
+    public static StreamWriter Input(Process process) => OwnStreams.TryGetValue(process, out PipedProcess? own) ? own.Input : process.StandardInput;
 
     /// <summary>Takes on a program started in the terminal's pseudo-terminal from <paramref name="start"/>, so it ends
     /// with the IDE and is logged as a child is: on macOS and Linux its own session and process group go on the
-    /// watchdog's list (<see cref="Lifeline"/>); on Windows the pseudo-terminal's job holds it already.
+    /// watchdog's list (<see cref="Lifeline"/>); on Windows the pseudo-terminal's <paramref name="job"/> holds it already.
     /// <see cref="Kill"/> then ends it with all it started; <see cref="Exited"/> logs its end.</summary>
-    public static void Adopt(int processId, ProcessStartInfo start)
+    public static void Adopt(int processId, ProcessStartInfo start, SafeFileHandle? job = null)
     {
-        Lifeline.AdoptGroup(processId);
+        Lifeline.AdoptGroup(processId, start);
+        if (job is not null)
+        {
+            Lifeline.HoldIn(processId, job);
+        }
+        TakePersons(processId, start);
         EndedHere.TryRemove(processId, out _);
         Started?.Invoke(null, new ChildStart(processId, Display(start), start.WorkingDirectory) { Start = start });
     }
@@ -590,7 +645,7 @@ public static partial class ChildProcesses
 
     /// <summary><see cref="RunAsync(ProcessStartInfo, string, TimeSpan?, CancellationToken, IReadOnlyCollection{int}, int?)"/>
     /// for a child whose output is bytes: <paramref name="input"/> written to it as they are, what it writes handed to
-    /// <paramref name="read"/> as it comes and the rest passed over, its errors read whole, the child handed to
+    /// <paramref name="read"/> on the thread pool as it comes and the rest passed over, its errors read whole, the child handed to
     /// <paramref name="started"/> as it starts. A read that fails ends the child, and the task fails with what the read
     /// threw; so it does, with an <see cref="IOException"/>, where what the child left running holds its output open.</summary>
     public static async Task<ChildRead<T>> RunAsync<T>(ProcessStartInfo start, Func<Stream, Task<T>> read, ReadOnlyMemory<byte> input = default,
@@ -603,7 +658,9 @@ public static partial class ChildProcesses
         started?.Invoke(process);
         using CancellationTokenSource ending = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         Reading errors = new(Errors(process));
-        Task<T> output = ReadThroughAsync(process, read);
+        Stream written = OutputStream(process);
+        // Unheld, as Reading's: whoever waits for the run holds it.
+        Task<T> output = BackgroundWork.Unheld(() => ReadThroughAsync(process, written, read));
         await RunToEndAsync(process, Task.WhenAll(output, errors.Done), input, ending, cancel);
         if (!output.IsCompleted)
         {
@@ -614,9 +671,8 @@ public static partial class ChildProcesses
 
     /// <summary>A child's output handed to <paramref name="read"/>, and what it leaves passed over to the output's end. A
     /// read that fails ends the child, whose writes to a pipe nobody reads would wait for good, and passes on what it threw.</summary>
-    private static async Task<T> ReadThroughAsync<T>(Process process, Func<Stream, Task<T>> read)
+    private static async Task<T> ReadThroughAsync<T>(Process process, Stream output, Func<Stream, Task<T>> read)
     {
-        Stream output = OutputStream(process);
         try
         {
             T answer = await read(output);
@@ -795,9 +851,9 @@ public static partial class ChildProcesses
         }
     }
 
-    /// <summary>A child's output or errors read to their end, and what was read so far once the reading is let go; with a
-    /// most, the reading stops past it, <see cref="Overran"/>, and the run is ended through its <c>ending</c>; with a
-    /// question, its <see cref="Answer"/> is the first whole line that answers it.</summary>
+    /// <summary>A child's output or errors read to their end, on the thread pool, and what was read so far once the reading is
+    /// let go; with a most, the reading stops past it, <see cref="Overran"/>, and the run is ended through its <c>ending</c>;
+    /// with a question, its <see cref="Answer"/> is the first whole line that answers it.</summary>
     private sealed class Reading
     {
         private readonly StringBuilder text = new();
@@ -815,7 +871,8 @@ public static partial class ChildProcesses
             this.most = most;
             this.ending = ending;
             this.isAnswer = isAnswer;
-            Done = ReadAsync(reader);
+            // Unheld: whoever waits for the run holds it. Never on the thread that asked, a window's, which would buffer the text.
+            Done = BackgroundWork.Unheld(() => ReadAsync(reader));
         }
 
         public Task Done { get; }
@@ -969,26 +1026,26 @@ public static partial class ChildProcesses
     /// the process before anything reads it, the same reader each time it is asked for, which the process's disposal
     /// leaves open and whose disposal ends a read under way.</summary>
     [VerbatimWords("a process's standard streams asked of one started without them, which only a bug reaches, said as .NET's Process says it")]
-    public static TextReader Output(Process process) => OwnStreams.TryGetValue(process, out OwnDesktopStart? own)
+    public static TextReader Output(Process process) => OwnStreams.TryGetValue(process, out PipedProcess? own)
         ? own.Output ?? throw new InvalidOperationException("StandardOut has not been redirected")
         : Taken(process.StandardOutput);
 
     /// <summary>A child's errors, redirected, as <see cref="Output"/> reads its output.</summary>
     [VerbatimWords("a process's standard streams asked of one started without them, which only a bug reaches, said as .NET's Process says it")]
-    public static TextReader Errors(Process process) => OwnStreams.TryGetValue(process, out OwnDesktopStart? own)
+    public static TextReader Errors(Process process) => OwnStreams.TryGetValue(process, out PipedProcess? own)
         ? own.Error ?? throw new InvalidOperationException("StandardError has not been redirected")
         : Taken(process.StandardError);
 
     /// <summary>A child's output, redirected, as the bytes it writes (a protocol's frames, a file it copies out), for a caller
     /// that reads no text of it: its own pipe where it runs on a desktop of its own, else its process's.</summary>
     [VerbatimWords("a process's standard streams asked of one started without them, which only a bug reaches, said as .NET's Process says it")]
-    public static Stream OutputStream(Process process) => OwnStreams.TryGetValue(process, out OwnDesktopStart? own)
+    public static Stream OutputStream(Process process) => OwnStreams.TryGetValue(process, out PipedProcess? own)
         ? own.Output?.BaseStream ?? throw new InvalidOperationException("StandardOut has not been redirected")
         : process.StandardOutput.BaseStream;
 
     /// <summary>A child's errors, redirected, as bytes, as <see cref="OutputStream"/> gives its output.</summary>
     [VerbatimWords("a process's standard streams asked of one started without them, which only a bug reaches, said as .NET's Process says it")]
-    public static Stream ErrorStream(Process process) => OwnStreams.TryGetValue(process, out OwnDesktopStart? own)
+    public static Stream ErrorStream(Process process) => OwnStreams.TryGetValue(process, out PipedProcess? own)
         ? own.Error?.BaseStream ?? throw new InvalidOperationException("StandardError has not been redirected")
         : process.StandardError.BaseStream;
 

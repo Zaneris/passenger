@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using Passenger.App.Containers;
 using Passenger.App.Database;
 using Passenger.App.Endpoints;
 using Passenger.App.Run;
@@ -43,7 +44,23 @@ public partial class MainWindow
     /// <summary>A program whose requests are followed: what it is known by, what the window calls it, its project when known,
     /// its process id where it runs, and where that is when not on this machine (a container's tools), with the container's
     /// name as the Containers window shows it (<paramref name="In"/>).</summary>
-    private sealed record RequestTarget(string Key, string Name, string? Project, int Process, ProfilePlace? Place, string? In = null);
+    private sealed record RequestTarget(string Key, string Name, string? Project, int Process, ProfilePlace? Place, string? In = null)
+    {
+        /// <summary>The dotnet watch that runs it, under Hot Reload: the process Run started, which serves no request itself.</summary>
+        public int? Watch { get; init; }
+
+        /// <summary>Where it answers, as its plan or its run says; null where neither does.</summary>
+        public string? Address { get; init; }
+    }
+
+    /// <summary>How often the app is looked for that dotnet watch has yet to start, or to start again: nothing tells of its start.</summary>
+    private static readonly TimeSpan LookForWatched = TimeSpan.FromMilliseconds(500);
+
+    /// <summary>Whether a look for the app under dotnet watch is due already.</summary>
+    private bool lookingForWatched;
+
+    /// <summary>The program dotnet watch had yet to start as the last pass looked for it; null where none was missing.</summary>
+    private string? unstartedByWatch;
 
     /// <summary>The Requests window's view, built as it is first shown or asked for; what it lists is <see cref="RequestLog"/>,
     /// kept while it is not.</summary>
@@ -57,7 +74,10 @@ public partial class MainWindow
         requestLog = new RequestLog(RouteReached);
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Requests, ToolWindowTitles.Requests, IconKeys.Requests, MakeRequests, Docking.ToolAnchor.BottomRight)
         {
+            Purpose = ToolWindowPurposes.Requests,
             Serves = ToolWindowServes.WebApps,
+            Comes = Docking.ToolWindowComes.AtFirst,
+            Leaves = Docking.ToolWindowLeaves.Emptied(RequestLog.Clear),
             Action = AppActions.ShowRequests,
             Menus = [new MenuPlace("Tools", 0, 4)],
             Chosen = () => requestsView?.Chosen,
@@ -87,6 +107,12 @@ public partial class MainWindow
             IdeErrors.Observe(FollowRequestsAsync());
         };
         view.RequestOpened += (_, request) => IdeErrors.Observe(OpenRequestAsync(request));
+        view.RouteRequested += (_, request) => OpenRouteOf(request);
+        view.SendRequested += (_, request) => IdeErrors.Observe(SendAgainAsync(request));
+        view.CopyRequested += (_, request) => IdeErrors.Observe(CopyAsync(request.Url));
+        view.AddressOpened += (_, address) => BrowsePage(address);
+        view.Links.Follow(() => session, () => null);
+        view.LinkClicked += (_, link) => OpenLink(link);
         view.CommandOpened += (_, command) => OpenCommand(command);
         view.ActionRequested += (_, action) => Request(action);
         return view;
@@ -109,14 +135,24 @@ public partial class MainWindow
     private async Task<IReadOnlyList<RequestTarget>> RequestTargetsAsync()
     {
         List<RequestTarget> targets = [];
+        unstartedByWatch = null;
         foreach (RunningProgram program in session.Running)
         {
             if (program.Kind != RunningKind.Service)
             {
+                if (program is { Kind: RunningKind.Run, Part: null, Process: int watch, Plan: { } plan } && buildRun.WatchesHotReload)
+                {
+                    if (await WatchedTargetAsync(program, watch, plan.ProgramName) is { } watched)
+                    {
+                        targets.Add(watched);
+                    }
+                    continue;
+                }
                 if (program.Process is int process)
                 {
-                    targets.Add(new RequestTarget(program.Kind == RunningKind.Debug ? $"debug:{program.Name}" : program.Kind == RunningKind.Run ? "run" : "profile",
-                        program.Name, program.Kind == RunningKind.Run ? program.Project : null, process, null));
+                    targets.Add(new RequestTarget(program.Kind == RunningKind.Debug ? $"debug:{program.Name}" : program.Kind != RunningKind.Run ? "profile"
+                            : program.Part is null ? "run" : $"run:{program.Name}",
+                        program.Name, program.Kind == RunningKind.Run ? program.Project : null, process, null) { Address = program.Plan is { } running ? AddressOf(running) : null });
                 }
                 else if (program.Starting is { } started && waitedStarts.Add(started))
                 {
@@ -137,7 +173,7 @@ public partial class MainWindow
                 if (await services.ProgramAsync(service, Task.CompletedTask, CancellationToken.None) is { WhyNot: null } found)
                 {
                     string? container = found.Recorded is { } recorded ? await Engine.NameOfAsync(recorded.Where) : null;
-                    targets.Add(new RequestTarget($"{services.Name}:{service.Name}", program.Name, service.Project, found.Id, found.Recorded, container));
+                    targets.Add(new RequestTarget($"{services.Name}:{service.Name}", program.Name, service.Project, found.Id, found.Recorded, container) { Address = await services.AddressAsync(service, CancellationToken.None) });
                 }
             }
             catch (Exception error) when (error is ServiceUnreachedException || services.Refused(error))
@@ -146,6 +182,40 @@ public partial class MainWindow
             }
         }
         return [.. targets.DistinctBy(t => t.Place is null ? string.Create(CultureInfo.InvariantCulture, $"process {t.Process}") : t.Key)];
+    }
+
+    /// <summary>The app dotnet watch runs now, as it is followed already or as it is found under it; null while it has started
+    /// none, or its last ended and is yet to start again, when it is looked for again a moment later.</summary>
+    private async Task<RequestTarget?> WatchedTargetAsync(RunningProgram program, int watch, string app)
+    {
+        if (followedRequests.TryGetValue("run", out (RequestTarget Target, LiveRequests Live) known) && known.Target.Watch == watch && !known.Live.Ended.IsCompleted)
+        {
+            return known.Target;
+        }
+        if (await BackgroundWork.Run(() => DotnetProcesses.Under(watch, app)) is int process)
+        {
+            return new RequestTarget("run", program.Name, program.Project, process, null) { Watch = watch, Address = program.Plan is { } plan ? AddressOf(plan) : null };
+        }
+        unstartedByWatch = program.Name;
+        IdeErrors.Observe(LookForWatchedAgainAsync());
+        return null;
+    }
+
+    /// <summary>Another pass a moment from now, while someone looks: not held as background work, as a build that fails under dotnet
+    /// watch leaves the app unstarted until it is mended.</summary>
+    private async Task LookForWatchedAgainAsync()
+    {
+        if (lookingForWatched)
+        {
+            return;
+        }
+        lookingForWatched = true;
+        await Task.Delay(LookForWatched);
+        lookingForWatched = false;
+        if (RequestsLooked && buildRun.WatchesHotReload)
+        {
+            await FollowRequestsAsync();
+        }
     }
 
     /// <summary>Follows the programs due (none while the window is hidden), letting go of those no longer due, one pass at a
@@ -184,7 +254,7 @@ public partial class MainWindow
                 {
                     await FollowAsync(target);
                 }
-                SayFollowed(due.Count == 0 ? null : Words.Verbatim(string.Empty));
+                SayFollowed(unstartedByWatch is { } unstarted ? WindowWords.WaitingForWatch(unstarted) : due.Count == 0 ? null : Words.Verbatim(string.Empty));
             }
             while (followRequestsAgain);
         }
@@ -219,6 +289,11 @@ public partial class MainWindow
                         {
                             followedRequests.Remove(target.Key);
                             SayFollowed(WindowWords.TargetEnded(target.Name));
+                            if (target.Watch is not null)
+                            {
+                                // dotnet watch starts it again after an edit it can't apply.
+                                IdeErrors.Observe(FollowRequestsAsync());
+                            }
                         }
                     }), TaskScheduler.Default));
                     return;
@@ -226,6 +301,10 @@ public partial class MainWindow
                 catch (ProfilingException failed)
                 {
                     // Tools in a container that answered have said why: asking again would only say it again.
+                    if (target.Watch is not null && !DotnetProcesses.Runs(target.Process))
+                    {
+                        IdeErrors.Observe(LookForWatchedAgainAsync());
+                    }
                     if (target.Place is not null || !SessionStarts.AskAgain(failed, Stopwatch.GetElapsedTime(first), HeldStart.PortLimit))
                     {
                         RequestLog.Following = RefusedException.Of(failed);
@@ -253,7 +332,7 @@ public partial class MainWindow
     /// (a service's process in its run is the pass's to find again).</summary>
     private bool MayBeDue(RequestTarget target) => RequestsLooked && session.Running.Any(program => program.Kind == RunningKind.Service
         ? $"{program.Services!.Name}:{program.Service!.Name}" == target.Key
-        : program.Process == target.Process);
+        : program.Process == (target.Watch ?? target.Process));
 
     /// <summary>The requests heard, for an agent: the window shown first (which follows the running apps), the last ones
     /// as lines, each request's method, path, status, time, route and handler, then its commands, repeated and slow ones
@@ -316,6 +395,7 @@ public partial class MainWindow
     /// <summary>What the window says it follows; with none, why (<paramref name="none"/>, else that nothing runs).</summary>
     private void SayFollowed(Words? none)
     {
+        RequestLog.Addresses = followedRequests.Count == 0 ? null : [.. followedRequests.Values.Select(f => BrowserLaunch.Address(f.Target.Address)).OfType<Uri>().Distinct()];
         if (followedRequests.Count > 0)
         {
             RequestLog.Following = WindowWords.FollowingTargets(Plural.Listed([.. followedRequests.Values.Select(f => f.Target.Place is { } place
@@ -385,12 +465,36 @@ public partial class MainWindow
             NavigateTo(thrown.Path, new TextPosition(thrown.Line - 1, 0));
             return;
         }
+        OpenRouteOf(request);
+    }
+
+    /// <summary>A request's route's handler opened, or that it reached none.</summary>
+    private void OpenRouteOf(LiveRequest request)
+    {
         if (request.Route is { } route)
         {
             NavigateTo(route.HandlerPath ?? route.Path, route.HandlerAt is { } handler ? new Lsp.LspPosition(handler.Line, handler.Character) : new Lsp.LspPosition(route.At.Line, route.At.Character));
             return;
         }
         status.Text = WindowWords.ReachedNoRoute(request.Method, request.Path);
+    }
+
+    /// <summary>A request sent again where the first went, by its route's request (its headers, and its body, which nothing heard
+    /// tells): opened first where it carries a body or a secret that was masked as it was heard.</summary>
+    private async Task SendAgainAsync(LiveRequest heard)
+    {
+        if (heard.Route is not { } route || await RequestOfAsync(route) is not { } found)
+        {
+            return;
+        }
+        EndpointRequest request = found.Draft.Request with { Line = -1, Name = string.Empty, Method = heard.Method, Url = heard.Url, File = PathNames.Canonical(RouteRequests.FileFor(route.Project)) };
+        RequestDraft draft = RequestDraft.Of(request);
+        if (request.Body.Length > 0 || heard.Url.Contains(ContainerSecrets.Masked, StringComparison.Ordinal))
+        {
+            OpenRoute(route, draft, found.File);
+            return;
+        }
+        await SendToAsync(route, draft, found.File, null);
     }
 
     /// <summary>The first frame of an exception's stack in a file of the open folder, the disk asked off the window's thread.</summary>
@@ -431,7 +535,7 @@ public partial class MainWindow
             return;
         }
         string named = told.Name.Length > 0 ? told.Name : told.Source;
-        if (actions!.Work.Begin(AppActions.RequestsCommandConsole, WindowWords.OpeningCommandConsole(named)) is not { } work)
+        if (actions!.Work.Begin(AppActions.RequestsCommandConsole, WindowWords.OpeningCommandConsole(named), stoppable: false) is not { } work)
         {
             return;
         }

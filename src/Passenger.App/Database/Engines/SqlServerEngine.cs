@@ -6,6 +6,8 @@ namespace Passenger.App.Database;
 /// <summary>SQL Server and Azure SQL, through Microsoft.Data.SqlClient.</summary>
 public sealed partial class SqlServerEngine : SqlEngine
 {
+    public override IReadOnlySet<string> Reserves => ReservedWords.SqlServer;
+
     public override DatabaseKind Kind => DatabaseKind.SqlServer;
 
     public override Words Title => Words.Verbatim("SQL Server");
@@ -18,7 +20,11 @@ public sealed partial class SqlServerEngine : SqlEngine
 
     public override bool NamesConnection(string type) => type.Contains("SqlClient", StringComparison.OrdinalIgnoreCase);
 
+    public override bool NamesProvider(string provider) => provider.Contains("SqlServer", StringComparison.OrdinalIgnoreCase);
+
     public override bool TransactSql => true;
+
+    public override string? NestedCommit => "WHILE @@TRANCOUNT > 1 COMMIT";
 
     public override bool NestsComments => true;
 
@@ -91,11 +97,26 @@ public sealed partial class SqlServerEngine : SqlEngine
     public override string IndexMade(string made, IndexShape index) => $"{made} ({string.Join(", ", index.Columns.Select(QuotedName))}) {index.Definition}";
 
     /// <summary>Its whole statement, made or altered under the target's name.</summary>
-    public override IReadOnlyList<string> ViewMade(string name, string body, bool exists) => [$"CREATE OR ALTER VIEW {name} AS{body[SchemaCompare.AsAt(body)..]}"];
+    public override IReadOnlyList<string> ViewMade(string name, string body, bool exists) => [$"CREATE OR ALTER VIEW {name}{body[SchemaCompare.NameEnd(body, "VIEW")..]}"];
 
     public override IReadOnlyList<string> RoutineMade(string name, RoutineShape routine, string definition, bool exists) =>
         [$"CREATE OR ALTER {routine.Kind} {name}{definition[SchemaCompare.NameEnd(definition, routine.Kind)..]}"];
 
     public override IReadOnlyList<string> TriggerMade(string name, string table, string definition, bool exists) =>
         [$"CREATE OR ALTER TRIGGER {name}{definition[SchemaCompare.NameEnd(definition, "TRIGGER")..]}"];
+
+    /// <summary>Its types beyond those every SQL names alike, and what each takes.</summary>
+    private static readonly Dictionary<string, ColumnTakes> Taking = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["tinyint"] = ColumnTakes.WholeNumber,
+        ["bit"] = ColumnTakes.TrueOrFalse,
+        ["datetime"] = ColumnTakes.DateAndTime, ["datetime2"] = ColumnTakes.DateAndTime, ["smalldatetime"] = ColumnTakes.DateAndTime,
+        ["datetimeoffset"] = ColumnTakes.DateAndTime,
+        ["time"] = ColumnTakes.Time,
+        ["uniqueidentifier"] = ColumnTakes.Guid,
+    };
+
+    protected override IReadOnlyDictionary<string, ColumnTakes> OwnTypes => Taking;
+
+    public override bool DropsOffset(string type) => Named(type).Equals("datetime2", StringComparison.OrdinalIgnoreCase);
 }

@@ -42,7 +42,7 @@ public sealed class McpWorkspaceTests : McpRig
         await using McpClient client = await Start(["--mcp", folder], languageServer: false);
         const string Expected = "Parts: Library, Phone: Exe; runs Phone";
         string said = string.Empty;
-        await Waiting.UntilAsync(async () => (said = Said(await Call(client, McpTools.Workspace))) == Expected, TimeSpan.FromSeconds(60), Cancel, TimeSpan.FromMilliseconds(200));
+        await Waiting.UntilAsync(async () => (said = Said(await Call(client, McpTools.IdeWorkspace))) == Expected, TimeSpan.FromSeconds(60), Cancel, TimeSpan.FromMilliseconds(200));
         Assert.True(said == Expected, $"workspace did not call the Android app an Exe, the run configuration it lists, and the library a Library: {said}");
     }
 
@@ -62,26 +62,26 @@ public sealed class McpWorkspaceTests : McpRig
         await using McpClient client = await Start(["--mcp", folder], languageServer: false);
         const string Expected = "Shop.Api: web API, Shop.Core: class library, Shop.Shared: shared project, Shop.Tests: test project";
         string said = string.Empty;
-        await Waiting.UntilAsync(async () => (said = Kinds(await Call(client, McpTools.Workspace))) == Expected, TimeSpan.FromSeconds(60), Cancel, TimeSpan.FromMilliseconds(200));
+        await Waiting.UntilAsync(async () => (said = Kinds(await Call(client, McpTools.IdeWorkspace))) == Expected, TimeSpan.FromSeconds(60), Cancel, TimeSpan.FromMilliseconds(200));
         Assert.True(said == Expected, $"workspace did not name what each project builds: {said}");
     }
 
     /// <summary>A file made while the folder's watcher heard nothing, as the system drops a change without a word, is found at
     /// the agent's next call once it has been away a while, as a person's window finds it coming in front, which an agent's
-    /// own IDE never does: find_in_files, reading the folder's files as Go to File lists them, finds what it holds.</summary>
+    /// own IDE never does: code_find_text, reading the folder's files as Go to File lists them, finds what it holds.</summary>
     private async Task A_file_made_while_the_watcher_heard_nothing_is_found_at_the_agents_next_call_after_a_quiet_spell()
     {
         string folder = PathNames.Canonical(TestFolders.Create("mcp-unheard-"));
         DeleteAtEnd(folder);
         TestFolders.Write(folder, "Shop.cs", "class Shop\n{\n}\n");
         await using McpClient client = await Start(["--mcp", folder], environment: new() { [WatchedTree.UnheardVariable] = "Unheard.cs" }, languageServer: false);
-        Assert.Equal(["Shop.cs:1"], Found(await Call(client, McpTools.FindInFiles, new() { ["text"] = "class" })));
+        Assert.Equal(["Shop.cs:1"], Found(await Call(client, McpTools.CodeFindText, new() { ["text"] = "class" })));
 
         TestFolders.Write(folder, "Unheard.cs", "class Unheard\n{\n}\n");
         await Waiting.ForAsync(MainWindow.AgentAway + TimeSpan.FromMilliseconds(250), "the agent away a while, as when it works through its own shell", Cancel);
-        string[] found = Found(await Call(client, McpTools.FindInFiles, new() { ["text"] = "class" }));
+        string[] found = Found(await Call(client, McpTools.CodeFindText, new() { ["text"] = "class" }));
         Assert.True(found.SequenceEqual(["Shop.cs:1", "Unheard.cs:1"]),
-            $"find_in_files at the agent's next call found [{string.Join(", ", found)}], missing the file made while the folder's watcher heard nothing");
+            $"code_find_text at the agent's next call found [{string.Join(", ", found)}], missing the file made while the folder's watcher heard nothing");
     }
 
     /// <summary>An agent's edit of a project's frameworks, each followed at once by another call, before the folder's watcher
@@ -106,7 +106,7 @@ public sealed class McpWorkspaceTests : McpRig
 
         List<string> stale = [];
         await EditFrameworks(client, $"{older};{Newer}", $"{Newer};{older}");
-        string listed = Frameworks(await Call(client, McpTools.Workspace));
+        string listed = Frameworks(await Call(client, McpTools.IdeWorkspace));
         if (listed != $"{Newer};{older}")
         {
             stale.Add($"workspace right after the edit listed App's frameworks as {listed}, as they stood before it");
@@ -115,7 +115,7 @@ public sealed class McpWorkspaceTests : McpRig
         await ListedAsync(client, $"{Newer};{older}", "once the folder's watcher heard of the edit");
 
         await EditFrameworks(client, $"{Newer};{older}", $"{older};{Newer}");
-        JsonElement published = await Call(client, McpTools.Build, new() { ["publish"] = "App" });
+        JsonElement published = await Call(client, McpTools.ProjectBuild, new() { ["publish"] = "App" });
         string landed = published.TryGetProperty("folder", out JsonElement into) ? into.GetString() ?? string.Empty : string.Empty;
         if (!published.GetProperty("succeeded").GetBoolean() || Path.GetFileName(Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(landed))) != older)
         {
@@ -124,7 +124,7 @@ public sealed class McpWorkspaceTests : McpRig
         await ListedAsync(client, $"{older};{Newer}", "once the folder's watcher heard of the edit");
 
         await EditFrameworks(client, $"{older};{Newer}", $"{Newer};{older}");
-        JsonElement ran = await Call(client, McpTools.Run, new() { ["waitSeconds"] = 120 });
+        JsonElement ran = await Call(client, McpTools.RunStart, new() { ["waitSeconds"] = 120 });
         if (ran.GetProperty("output").GetString()?.Contains($"built for {Newer}", StringComparison.Ordinal) != true)
         {
             stale.Add($"run right after the edit put {Newer} first did not run {Newer}'s build, as though {older} were still first: {ran}");
@@ -145,9 +145,9 @@ public sealed class McpWorkspaceTests : McpRig
         TestFolders.Write(folder, "Lib/Greeting.cs", "namespace Lib;\n\npublic static class Greeting\n{\n}\n");
         TestFolders.Write(folder, "Shop.slnx", "<Solution>\n  <Project Path=\"App/App.csproj\" />\n</Solution>\n");
         await using McpClient client = await Start(["--mcp", folder], environment: new() { [WatchedTree.UnheardVariable] = "Shop.slnx" }, languageServer: false);
-        Assert.Equal(["App"], Names(await Call(client, McpTools.Workspace)));
+        Assert.Equal(["App"], Names(await Call(client, McpTools.IdeWorkspace)));
 
-        string said = Text(await Call(client, McpTools.Edit, new()
+        string said = Text(await Call(client, McpTools.CodeEdit, new()
         {
             ["path"] = "Shop.slnx",
             ["oldText"] = "  <Project Path=\"App/App.csproj\" />",
@@ -155,7 +155,7 @@ public sealed class McpWorkspaceTests : McpRig
         }));
         Assert.True(said.StartsWith("Changed Shop.slnx", StringComparison.Ordinal) && said.Contains(", saved:", StringComparison.Ordinal),
             $"The edit adding Lib to the solution answered: {said}");
-        string[] listed = Names(await Call(client, McpTools.Workspace));
+        string[] listed = Names(await Call(client, McpTools.IdeWorkspace));
         Assert.True(listed.SequenceEqual(["App", "Lib"]),
             $"workspace right after the edit adding Lib to the solution listed [{string.Join(", ", listed)}], as the solution stood before it");
     }
@@ -174,7 +174,7 @@ public sealed class McpWorkspaceTests : McpRig
         await ListedAsync(client, TestProjects.Framework, "as the folder opened");
 
         TestFolders.Write(folder, "Local.props", $"<Project>\n  <PropertyGroup>\n    <TargetFramework>{Newer}</TargetFramework>\n  </PropertyGroup>\n</Project>\n");
-        string listed = Frameworks(await Call(client, McpTools.Workspace));
+        string listed = Frameworks(await Call(client, McpTools.IdeWorkspace));
         Assert.True(listed == Newer, $"workspace right after Local.props was made, giving App {Newer}, listed App's frameworks as {listed}, as they stood before it");
     }
 
@@ -185,7 +185,7 @@ public sealed class McpWorkspaceTests : McpRig
     /// <summary>The agent's edit of App.csproj's frameworks, saved.</summary>
     private async Task EditFrameworks(McpClient client, string from, string to)
     {
-        string said = Text(await Call(client, McpTools.Edit, new() { ["path"] = "App.csproj", ["oldText"] = from, ["newText"] = to }));
+        string said = Text(await Call(client, McpTools.CodeEdit, new() { ["path"] = "App.csproj", ["oldText"] = from, ["newText"] = to }));
         Assert.True(said.StartsWith("Changed App.csproj", StringComparison.Ordinal) && said.Contains(", saved:", StringComparison.Ordinal),
             $"The edit of App.csproj's frameworks to {to} answered: {said}");
     }
@@ -194,7 +194,7 @@ public sealed class McpWorkspaceTests : McpRig
     private async Task ListedAsync(McpClient client, string frameworks, string when)
     {
         string listed = string.Empty;
-        await Waiting.UntilAsync(async () => (listed = Frameworks(await Call(client, McpTools.Workspace))) == frameworks, TimeSpan.FromSeconds(60), Cancel,
+        await Waiting.UntilAsync(async () => (listed = Frameworks(await Call(client, McpTools.IdeWorkspace))) == frameworks, TimeSpan.FromSeconds(60), Cancel,
             TimeSpan.FromMilliseconds(200));
         Assert.True(listed == frameworks, $"workspace never listed App's frameworks as {frameworks} {when}, listing {listed}");
     }
@@ -203,7 +203,7 @@ public sealed class McpWorkspaceTests : McpRig
     private static string Frameworks(JsonElement workspace) =>
         string.Join(';', workspace.GetProperty("projects").EnumerateArray().Single().GetProperty("targetFrameworks").EnumerateArray().Select(f => f.GetString()));
 
-    /// <summary>Where find_in_files found its matches, by file and line.</summary>
+    /// <summary>Where code_find_text found its matches, by file and line.</summary>
     private static string[] Found(JsonElement found) =>
         [.. found.GetProperty("matches").EnumerateArray().Select(m => $"{m.GetProperty("path").GetString()}:{m.GetProperty("line").GetInt32()}").Order(StringComparer.Ordinal)];
 

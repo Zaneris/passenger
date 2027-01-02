@@ -32,6 +32,42 @@ public sealed record SearchScope(SearchScopeKind Kind, string? Project, string? 
     };
 }
 
+/// <summary>What of a project a search in it covers.</summary>
+public enum ProjectCover
+{
+    /// <summary>The files it holds.</summary>
+    Whole,
+
+    /// <summary>Unloaded, the files of its folder alone: what it holds from elsewhere is only known of a project loaded.</summary>
+    Folder,
+
+    /// <summary>None: the scope names it, and the open folder has no such project.</summary>
+    Gone,
+}
+
+/// <summary>A project as Find in Files' Project scope lists it, with what of it is searched.</summary>
+public sealed record SearchedProject(ProjectModel Model, ProjectCover Cover)
+{
+    public string Path => Model.Path;
+
+    /// <summary>It as Find in Files' list has it, told apart from another of its name; null outside that list.</summary>
+    public ListedProject? Listed { get; init; }
+
+    /// <summary>What its row says after its name; null for a project searched whole.</summary>
+    public Words? Detail => Cover switch
+    {
+        ProjectCover.Folder => WorkspaceWords.SearchedByFolder,
+        ProjectCover.Gone => Explorer.ExplorerWords.NotFound,
+        _ => null,
+    };
+
+    /// <summary>Why it cannot be searched, or null.</summary>
+    public Words? Problem => Cover == ProjectCover.Gone ? WorkspaceWords.ProjectNotHere(Model.Name) : null;
+
+    /// <summary>Its name, by which a letter typed in the drop-down finds it.</summary>
+    public override string ToString() => Model.Name;
+}
+
 /// <summary>A file mask: wildcards (<c>*</c>, <c>?</c>) separated by commas that a file's name must match, letter case
 /// aside; one after a <c>!</c> leaves the files it matches out, and exclusions alone leave the rest in.</summary>
 public sealed class FileMask
@@ -204,24 +240,51 @@ public sealed record FindSettingsState : IStateDocument<FindSettingsState>
 }
 
 /// <summary>What Find in Files keeps for a folder: the scope chosen, the project, directory and named scope the popup
-/// showed, the directories searched lately, the latest first, and what was looked for last (null for nothing yet).</summary>
+/// showed, the directories searched lately, the latest first, and what was looked for last (null for nothing yet), which is
+/// the person's own and kept in the state folder, as a directory on a share is (<see cref="Split"/>).</summary>
 public sealed record FindScopeState : IStateDocument<FindScopeState>
 {
     public const int RecentLimit = 15;
 
     public SearchScopeKind Scope { get; init; }
 
+    [KeptPath]
     public string? Project { get; init; }
 
+    [KeptPath]
     public string? Directory { get; init; }
 
     public string? Named { get; init; }
 
+    [KeptPath]
     public List<string> RecentDirectories { get; init; } = [];
 
     public SearchQuery? Query { get; init; }
 
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned];
+
+    /// <summary>The scope whole, as its project, directory and name go with it, and the directories searched lately.</summary>
+    public static FindScopeState Joined(FindScopeState own, FindScopeState shared, FindScopeState last, Joining joining) =>
+        Joining.Value(own with { RecentDirectories = [] }, shared with { RecentDirectories = [] }, last with { RecentDirectories = [] }) with
+        {
+            RecentDirectories = Joining.Members(own.RecentDirectories, shared.RecentDirectories, last.RecentDirectories),
+        };
+
+    /// <summary>The state in two, where the folder keeps its scope in its .passenger: the scope for there, and for the state
+    /// folder what the person looked for, and the directory where it is on a share.</summary>
+    public (FindScopeState Shared, FindScopeState Apart) Split()
+    {
+        string? share = Directory is { } directory && FoundPaths.IsShares(directory) ? directory : null;
+        return (this with { Query = null, Directory = share is null ? Directory : null }, new FindScopeState { Query = Query, Directory = share });
+    }
+
+    /// <summary>What the folder's .passenger and the state folder keep, whole again: a directory on a share is the state
+    /// folder's alone, never one the .passenger names.</summary>
+    public static FindScopeState Joined(FindScopeState shared, FindScopeState apart) => shared with
+    {
+        Query = apart.Query,
+        Directory = apart.Directory is { } own && FoundPaths.IsShares(own) ? own : shared.Directory is { } named && FoundPaths.IsShares(named) ? null : shared.Directory,
+    };
 
     /// <summary>A scope this build does not have is the solution, a recent directory blank or twice is left out, and a search
     /// for nothing is none.</summary>

@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Win32 as Windows Forms and its controls call it (user32, gdi32, uxtheme, GDI+, comctl32 and the rest), answered in C#
+       over Skia where there is no Windows: windows kept in this process and drawn into pixels, never on a screen. What a
+       function does comes from Microsoft's documentation and from measurements on Windows. A program reaches the answers
+       by the functions' own names, exported by the native library src/Passenger.Win32.Entries, whose table Answers fills
+       with the entries Passenger.Analyzers writes from the classes marked [Answers]. -->
+  <PropertyGroup>
+    <RootNamespace>Passenger.Win32</RootNamespace>
+    <!-- The oldest .NET whose apps it goes with. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PassengerPlainWords>true</PassengerPlainWords>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="HarfBuzzSharp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- What Windows 11's light theme has for each part it draws, as measured there; how wide Windows draws text in the faces a
+         system without them draws in another; the face that stands in for its own (Selawik, OFL), and those that draw the emoji
+         and signs no font of a system has as outlines (Noto Emoji at one weight, by tools/one-weight.py, and Noto Sans Symbols 2, OFL). -->
+    <EmbeddedResource Include="Theme/Parts.txt" LogicalName="Parts.txt" />
+    <EmbeddedResource Include="Areas.txt" LogicalName="Areas.txt" />
+    <EmbeddedResource Include="Unanswered.txt" LogicalName="Unanswered.txt" />
+    <EmbeddedResource Include="Text/Signs.txt" LogicalName="Signs.txt" />
+    <EmbeddedResource Include="Text/Metrics.txt.gz" LogicalName="Metrics.txt.gz" />
+    <EmbeddedResource Include="Text/Faces.json.gz;Text/selawk.ttf;Text/selawkb.ttf;Text/NotoEmoji.ttf;Text/NotoSansSymbols2.ttf" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Which language the person's system speaks, found as Passenger itself finds it; it stands by itself. -->
+    <Compile Include="../Passenger.Core/SystemLanguages.cs" Link="Controls/SystemLanguages.cs" />
+    <Compile Include="../Passenger.App/MacObjC.cs" Link="System/MacObjC.cs" />
+    <!-- How a Mac writes a shortcut, the same in the layer's own menus as in the app's. -->
+    <Compile Include="../Passenger.WindowsForms/KeySigns.cs" Link="Controls/KeySigns.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="FormsUnseen" />
+    <InternalsVisibleTo Include="Passenger.FormsBrowser" />
+    <InternalsVisibleTo Include="Passenger.FormsWindows" />
+    <InternalsVisibleTo Include="Passenger.UnitTests" />
+  </ItemGroup>
+</Project>

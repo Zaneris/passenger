@@ -130,6 +130,7 @@ internal static class RiderKeymaps
         ([AppActions.ShowContainers], ["ActivateServicesToolWindow"]),
         ([AppActions.ShowTests], ["ActivateUnitTestsToolWindow"]),
         ([AppActions.ShowStructure], ["ActivateStructureToolWindow"]),
+        ([AppActions.ShowHierarchyWindow], ["ActivateHierarchyToolWindow"]),
         ([AppActions.ShowTerminal], ["ActivateTerminalToolWindow"]),
         ([AppActions.ShowGit], ["ActivateVersionControlToolWindow"]),
         ([AppActions.ShowCommit], ["ActivateCommitToolWindow"]),

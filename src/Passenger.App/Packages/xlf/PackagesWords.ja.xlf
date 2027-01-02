@@ -107,6 +107,26 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} 内の {id} のバージョンを読み込めませんでした</target>
         <note>Why Passenger did not move a package's central version: the file's text does not say it.</note>
       </trans-unit>
+      <trans-unit id="NamesFrameworks">
+        <source>{id} has a version of its own for each framework in {file} ({versions}): name the framework to move</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} では {id} がフレームワークごとに別のバージョンです ({versions})。変更するフレームワークを指定してください</target>
+        <note>Why a package change is refused: versions lists each framework with its version, net10.0 10.0.4, net11.0 11.0.0.</note>
+      </trans-unit>
+      <trans-unit id="PropertyOfOthers">
+        <source>{id}'s version is $({property}), which other frameworks take too</source>
+        <target state="translated" state-qualifier="leveraged-mt">{id} のバージョンは $({property}) で、ほかのフレームワークも使用しています</target>
+        <note>Why one target framework's version was not moved alone: it is written as an MSBuild property the others share.</note>
+      </trans-unit>
+      <trans-unit id="FileFor">
+        <source>{file} for {frameworks}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ({frameworks} 用)</target>
+        <note>Where a package's version moves: Directory.Packages.props for net10.0.</note>
+      </trans-unit>
+      <trans-unit id="FrameworksKeep">
+        <source>{id} is at the version {file} gives each framework ({versions})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{id} は {file} がフレームワークごとに指定しているバージョンです ({versions})</target>
+        <note>Said after a package was added to a project whose central versions differ by framework: versions lists each framework with its version, net10.0 10.0.4, net11.0 11.0.0.</note>
+      </trans-unit>
       <trans-unit id="VersionWrittenAs">
         <source>{id}'s version in {file} is written as {written}, which Passenger moves only where it is a version or one property alone</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} 内の {id} のバージョンは {written} と書かれていますが、Passenger が移動するのはバージョンまたは 1 つのプロパティのみの場合です</target>
@@ -215,7 +235,7 @@
       <trans-unit id="Remove">
         <source>Remove {id} from {project}</source>
         <target state="translated" state-qualifier="leveraged-mt">{project} から {id} を削除</target>
-        <note>A package change as Undo names it: a package taken out of a project.</note>
+        <note>A package change as Undo names it: a package taken out of a project, or packages nothing references out of Directory.Packages.props ({project} is then that file).</note>
       </trans-unit>
       <trans-unit id="AlreadyUnderWay">
         <source>Already under way: {change}</source>
@@ -276,6 +296,21 @@
         <source>{file}: project no longer exists</source>
         <target state="translated" state-qualifier="leveraged-mt">{file}: プロジェクトはもう存在しません</target>
         <note>A package update's project passed over: it is gone.</note>
+      </trans-unit>
+      <trans-unit id="FindingUpdate">
+        <source>Looking for a newer version of {package}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} の新しいバージョンを探しています…</target>
+        <note>What Update Package in the Explorer is doing before it changes anything.</note>
+      </trans-unit>
+      <trans-unit id="NoNewerOffered">
+        <source>{project} is offered no newer version of {package}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} に提供される {package} の新しいバージョンはありません</target>
+        <note>What Update Package in the Explorer came to where the project has the newest version its feeds offer it.</note>
+      </trans-unit>
+      <trans-unit id="UpdateNotFound">
+        <source>{package} was not updated: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} は更新されませんでした: {why}</target>
+        <note>Update Package in the Explorer where the package's versions could not be read: {why} is the feed's own reason.</note>
       </trans-unit>
       <trans-unit id="UpdatingIn">
         <source>Updating NuGet packages in {project}…</source>
@@ -446,6 +481,156 @@
         <source>{versions} brought in by {packages} has a known vulnerability</source>
         <target state="translated" state-qualifier="leveraged-mt">{packages} が取り込む {versions} には既知の脆弱性があります</target>
         <note>What a fix on a project file's mark of a vulnerable package says: the package's versions the project gets, and the packages that bring them in.</note>
+      </trans-unit>
+      <trans-unit id="NoNativeLibrary">
+        <source>{package} {version} has no native library for {system}, so a program stops when it needs that library{known, select, has {; {newer} has one} newest {; the newest version is {newer}} other {}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} {version} には {system} 用のネイティブ ライブラリがないため、プログラムはそのライブラリが必要になった時点で停止します{known, select, has { ({newer} にはあります)} newest { (最新バージョンは {newer} です)} other {}}</target>
+        <note>A warning in Problems, on a project file's package, in Publish and at a program's start: {package} and {version} are the NuGet package's, {system} a system with its runtime identifier (macOS (osx-arm64)), {newer} the first version that has the library, or the newest version where it isn't known whether it has.</note>
+      </trans-unit>
+      <trans-unit id="NoNativeLibraryBroughtIn">
+        <source>{package} {version}, which {by} brings in, has no native library for {system}, so a program stops when it needs that library{known, select, has {; {newer} has one} newest {; the newest version is {newer}} other {}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{by} が取り込む {package} {version} には {system} 用のネイティブ ライブラリがないため、プログラムはそのライブラリが必要になった時点で停止します{known, select, has { ({newer} にはあります)} newest { (最新バージョンは {newer} です)} other {}}</target>
+        <note>As NoNativeLibrary, of a package the project gets only through others: {by} names the packages or projects that bring it in.</note>
+      </trans-unit>
+      <trans-unit id="AotUnstated">
+        <source>{package} doesn''t say whether it works {way, select, aot {with native AOT} other {trimmed}}, which isn''t to say it doesn''t</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} は{way, select, aot {ネイティブ AOT で} other {トリミング後に}}動作するかどうかを示していません。動作しないという意味ではありません</target>
+        <note>A quiet mark at a package's reference in a project file, and on it in the NuGet window, in a project to be published with native AOT or trimmed: its author has declared nothing, so it may work or not. {package} the package's id; {way} aot for native AOT, trimmed otherwise.</note>
+      </trans-unit>
+      <trans-unit id="AotUnstatedBroughtIn">
+        <source>{by} brings in {packages}, which {count, plural, one {doesn''t say whether it works} other {don''t say whether they work}} {way, select, aot {with native AOT} other {trimmed}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{by} が取り込む {packages} は、{way, select, aot {ネイティブ AOT で} other {トリミング後に}}動作するかどうかを{count, plural, other {示していません}}</target>
+        <note>As AotUnstated, at the reference that brings the packages in: {by} that package or project, {packages} one or more packages' ids listed, {count} how many; {way} aot for native AOT, trimmed otherwise.</note>
+      </trans-unit>
+      <trans-unit id="AotBrought">
+        <source>{call} brings in code of {package} that may fail once published with native AOT: the compiler has {count, plural, one {a warning} other {# warnings}} there, such as in {member}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{call} は、ネイティブ AOT で発行すると失敗するおそれのある {package} のコードを取り込みます。コンパイラの警告が{count, plural, other { # 件}}あります。例: {member}</target>
+        <note>A warning at a call in C# code, in a project to be published with native AOT, by what .NET's native AOT compiler found in the program as last built: the call has code of a package in the program that the compiler warns of. {call} the name of the method or type called, as code writes it; {package} the package's id; {count} how many warnings; {member} the full name of the first member warned of, as code writes it.</note>
+      </trans-unit>
+      <trans-unit id="AotBeforeEdit">
+        <source>{said} (as last built, before this was edited)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said} (最後のビルドの時点、ここが編集される前)</target>
+        <note>A finding of .NET's native AOT compiler at a line of code that was changed since the build it was found in, so it may no longer be so until the next build: {said} what was said there before.</note>
+      </trans-unit>
+      <trans-unit id="AotFound">
+        <source>The native AOT compiler has {count, plural, one {a warning} other {# warnings}} of what this program uses of {package}</source>
+        <target state="translated" state-qualifier="leveraged-mt">このプログラムが使う {package} のコードに、ネイティブ AOT コンパイラの警告が{count, plural, other { # 件}}あります</target>
+        <note>At a package's reference in a project file, and on it in the NuGet window, in a project to be published with native AOT, by what .NET's native AOT compiler found in the program as last built: {package} the package's id, {count} how many warnings it has of the package's code.</note>
+      </trans-unit>
+      <trans-unit id="AotFoundUnplaced">
+        <source>{count, plural, one {# of them is at no line of your code, as no one call of yours brings it in} other {# of them are at no line of your code, as no one call of yours brings them in}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {そのうち # 件は、1 つの呼び出しだけで取り込まれるものではないため、コードのどの行にも示されていません}}</target>
+        <note>Below AotFound, of those of the warnings that can't be shown at a line of the person's code, as it takes several calls together to have them in the program: {count} how many of them.</note>
+      </trans-unit>
+      <trans-unit id="AotFoundNotLedBack">
+        <source>Telling which of your calls bring {count, plural, one {it} other {them}} in takes more than the {size} of memory this check may use</source>
+        <target state="translated" state-qualifier="leveraged-mt">どの呼び出しが{count, plural, other {これらを}}取り込むのかを調べるには、使用できる {size} を超えるメモリが必要です</target>
+        <note>Below AotFound, in place of AotFoundUnplaced, in an app too large for the machine's memory: the warnings are known, but not the lines of code that lead to them. {count} how many warnings; {size} an amount of memory (2 GB).</note>
+      </trans-unit>
+      <trans-unit id="AotCutShort">
+        <source>{project} may have more native AOT warnings than the {count, plural, one {# found} other {# found}}, as checking all of it takes more than the {size} of memory this check may use</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} は、全体を調べるには使用できる {size} を超えるメモリが必要なため、ネイティブ AOT について一部だけ確認されました。見つかった{count, plural, other {警告 # 件}}のほかにもあるかもしれません</target>
+        <note>A message in Problems, of an app to be published with native AOT whose check in the background was cut short: {project} the project's name, {size} an amount of memory (2 GB), {count} how many warnings the compiler had said by then.</note>
+      </trans-unit>
+      <trans-unit id="AotEndpointUntold">
+        <source>This endpoint answers with an error once published with native AOT, as the app''s JSON options don''t know {types}</source>
+        <target state="translated" state-qualifier="leveraged-mt">アプリの JSON オプションに {types} が登録されていないため、このエンドポイントはネイティブ AOT で発行するとエラーを返します</target>
+        <note>A warning at a web app's endpoint in C# code (app.MapGet), in a project to be published with native AOT, where JSON can only be read and written for types told of beforehand: {types} the types it reads or answers with, listed as code writes them.</note>
+      </trans-unit>
+      <trans-unit id="AotLinkerMissing">
+        <source>This app can''t be published with native AOT here: the .NET SDK links it with {programs}, which this machine doesn''t have</source>
+        <target state="translated" state-qualifier="leveraged-mt">このアプリはここではネイティブ AOT で発行できません。.NET SDK がリンクに使う {programs} がこのコンピューターにありません</target>
+        <note>Of an app to be published with native AOT, in Problems' Native AOT tab, in the Publish dialog and in the Build window as a publish begins, on Linux: {programs} the program needed, or any of several (clang or gcc).</note>
+      </trans-unit>
+      <trans-unit id="AotStripperMissing">
+        <source>This app can''t be published with native AOT here: the .NET SDK takes the symbols out of it with {programs}, which this machine doesn''t have</source>
+        <target state="translated" state-qualifier="leveraged-mt">このアプリはここではネイティブ AOT で発行できません。.NET SDK がシンボルの分離に使う {programs} がこのコンピューターにありません</target>
+        <note>As AotLinkerMissing, of the program that takes a finished program's debug symbols out into a file of their own: {programs} its name, or any of several (llvm-objcopy or objcopy).</note>
+      </trans-unit>
+      <trans-unit id="AotXcodeToolsMissing">
+        <source>This app can''t be published with native AOT here: the .NET SDK links it with Xcode''s command line tools, which this machine doesn''t have</source>
+        <target state="translated" state-qualifier="leveraged-mt">このアプリはここではネイティブ AOT で発行できません。.NET SDK がリンクに使う Xcode のコマンドライン ツールがこのコンピューターにありません</target>
+        <note>As AotLinkerMissing, on macOS. Xcode is Apple's program.</note>
+      </trans-unit>
+      <trans-unit id="AotVisualStudioToolsMissing">
+        <source>This app needs the package {package} to be published with native AOT here, as Publish offers: by itself the .NET SDK links it with Visual Studio''s C++ tools for {processor}, which this machine doesn''t have</source>
+        <target state="translated" state-qualifier="leveraged-mt">このアプリをここでネイティブ AOT で発行するには、発行の際に追加できるパッケージ {package} が必要です。.NET SDK だけでは {processor} 用の Visual Studio の C++ ツールでリンクしますが、このコンピューターにはありません</target>
+        <note>As AotLinkerMissing, on Windows: {package} is Passenger.AotLinker, {processor} the processor the app is for (x64, arm64). Visual Studio is Microsoft's program, Publish Passenger's dialog.</note>
+      </trans-unit>
+      <trans-unit id="AotBeforePublish">
+        <source>The native AOT compiler has {count, plural, one {# warning} other {# warnings}} of this app as last built, which Problems lists under Native AOT</source>
+        <target state="translated" state-qualifier="leveraged-mt">最後にビルドしたこのアプリに、ネイティブ AOT コンパイラの警告が{count, plural, other { # 件}}あります。問題ウィンドウのネイティブ AOT に一覧があります</target>
+        <note>In the Publish dialog, and in the Build window as a publish begins, of an app to be published with native AOT; nothing is stopped by it. {count} how many warnings. Problems is Passenger's window, Native AOT its tab.</note>
+      </trans-unit>
+      <trans-unit id="AotEndpointsBeforePublish">
+        <source>{count, plural, one {# endpoint answers} other {# endpoints answer}} with an error once published with native AOT, as Problems lists under Native AOT</source>
+        <target state="translated" state-qualifier="leveraged-mt">ネイティブ AOT で発行すると{count, plural, other { # 個のエンドポイント}}がエラーを返します。問題ウィンドウのネイティブ AOT に一覧があります</target>
+        <note>As AotBeforePublish, of a web app's endpoints whose JSON types the app doesn't know: {count} how many.</note>
+      </trans-unit>
+      <trans-unit id="MoveToNative">
+        <source>Move {package} to {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} を {version} に移動</target>
+        <note>A fix on a package that has no native library for a system, and Publish's button beside that warning: the version of the package to move the project to.</note>
+      </trans-unit>
+      <trans-unit id="VersionWent">
+        <source>its version was removed from {file} too, as nothing else references it</source>
+        <target state="translated" state-qualifier="leveraged-mt">ほかに参照するものがないため、そのバージョンも {file} から削除されました</target>
+        <note>After a package was removed from the last project referencing it: {file} is Directory.Packages.props.</note>
+      </trans-unit>
+      <trans-unit id="VersionStays">
+        <source>{package} stays in {file}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} は {file} に残ります: {why}</target>
+        <note>Why a package's version was not taken out of Directory.Packages.props ({file}): {why} is a clause, as "Tools/Tools.csproj names it" or "Directory.Packages.props is read-only".</note>
+      </trans-unit>
+      <trans-unit id="NamesPackage">
+        <source>{file} names it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} に記載されています</target>
+        <note>Why a package's version stays in Directory.Packages.props, as a clause: a file below, of a project the solution may leave out, references the package.</note>
+      </trans-unit>
+      <trans-unit id="CannotTell">
+        <source>{file} can't be read, so it may use it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} を読み取れないため、使用している可能性があります</target>
+        <note>Why a package's version stays in Directory.Packages.props, as a clause: a project file below can't be read, or imports what can't be found, so whether it references the package isn't known.</note>
+      </trans-unit>
+      <trans-unit id="RemoveUnreferencedAsked">
+        <source>{count, plural, one {Remove # package that nothing references from {file}?} other {Remove # packages that nothing references from {file}?}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {どこからも参照されていない # 個のパッケージを {file} から削除しますか?}}</target>
+        <note>A question over a list of the packages, each with its version: {file} is Directory.Packages.props, or several such files.</note>
+      </trans-unit>
+      <trans-unit id="UnreferencedStay">
+        <source>{count, plural, one {# more stays, as a file names it:} other {# more stay, as a file names each:}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {ほかの # 個は、ファイルに記載されているため残ります:}}</target>
+        <note>In the question that removes the packages nothing references, over the list of those that stay, each with the file that names it.</note>
+      </trans-unit>
+      <trans-unit id="NotRestored">
+        <source>{project} isn't restored, so what it gets through other packages isn't known</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} が復元されていないため、ほかのパッケージを通じて取得するものがわかりません</target>
+        <note>Why packages nothing seems to reference are not taken out of Directory.Packages.props: a project that pins what its packages bring in to the versions there has no restore to say what that is.</note>
+      </trans-unit>
+      <trans-unit id="LookingForUses">
+        <source>Looking for what still uses the packages…</source>
+        <target state="translated" state-qualifier="leveraged-mt">パッケージをまだ使用しているものを探しています…</target>
+        <note>The status bar as the folder's project files are read, before the packages nothing references are removed from Directory.Packages.props.</note>
+      </trans-unit>
+      <trans-unit id="RemoveUnreferencedTitle">
+        <source>Remove Unreferenced Packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">参照されていないパッケージの削除</target>
+        <note>The title of the question that removes the packages nothing references from Directory.Packages.props.</note>
+      </trans-unit>
+      <trans-unit id="RestoringPackagesConfig">
+        <source>Restoring the packages in packages.config…</source>
+        <target state="translated" state-qualifier="leveraged-mt">packages.config のパッケージを復元しています…</target>
+        <note>What the status bar says while a build waits for the packages an older .NET Framework project lists.</note>
+      </trans-unit>
+      <trans-unit id="NeededBy">
+        <source>{packages} needs {id}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{packages} には {id} が必要です</target>
+        <note>Why a package can't be taken out of a project with a packages.config, a clause: {packages} names the package or packages in the list that need it, {id} the package.</note>
+      </trans-unit>
+      <trans-unit id="LeftOutOfProject">
+        <source>{packages} would also add files to the project or run a script in Visual Studio, which Passenger leaves out</source>
+        <target state="translated" state-qualifier="leveraged-mt">{packages} は Visual Studio ではプロジェクトへのファイルの追加やスクリプトの実行も行いますが、Passenger は行いません</target>
+        <note>Said after a package went into a project with a packages.config, a clause: {packages} names the package or packages.</note>
       </trans-unit>
     </body>
   </file>

@@ -31,7 +31,7 @@ public sealed partial class VimTests
     [IdentifierHome]
     public const string SeedVariable = "PASSENGER_VIM_SEED";
 
-    private static readonly TimeSpan VimLimit = TimeSpan.FromMinutes(2);
+    internal static readonly TimeSpan VimLimit = TimeSpan.FromMinutes(2);
 
     /// <summary>The registers compared: the unnamed, the yank, the deletes, the small delete, two named, and z, which a
     /// visual stretch the keys leave is yanked into (<see cref="Yanked"/>).</summary>
@@ -236,7 +236,7 @@ public sealed partial class VimTests
 
     /// <summary>The Vim <see cref="VimVariable"/> names, else tools/vim.sh's build, where it is <see cref="Version"/>; the
     /// test skips otherwise, saying how to build it.</summary>
-    private static async Task<string> PinnedVimAsync()
+    internal static async Task<string> PinnedVimAsync()
     {
         string? named = Environment.GetEnvironmentVariable(VimVariable);
         string vim = string.IsNullOrEmpty(named) ? Path.Combine(Debugging.Helpers.Debuggees.Root, "artifacts", "vim", Version, "bin", "vim") : named;
@@ -463,6 +463,9 @@ public sealed partial class VimTests
         Pressing(["x 41 y", "a-1 b"], 1, 1, "<C-a>j0<C-a>"),
         Pressing(["x -5 y", "007 0"], 1, 3, "10<C-a>j08<C-x>w<C-x>"),
         Pressing(["0x1F 0xff", "0x0ff 0b10"], 1, 1, "<C-a>w<C-a>j0<C-x>w3<C-x>"),
+        // Seed 1945001427: a hexadecimal number with no letter of its own is written in its X's case, whatever one before it was.
+        Pressing(["0Xf 0x10 0X10", "0x1F"], 1, 1, "<C-a><C-x>w<C-x>w<C-x>j0<C-a>k0w<C-a><C-x>"),
+        Pressing(["0xf"], 1, 2, "<C-v>GG~<C-a><C-x>"),
         Pressing(["5-3 1.5", "x y"], 1, 3, "<C-a>w2<C-x>.j<C-a>"),
         // Visual CTRL-A over lines, g CTRL-A counting up on each line it changes, and a minus sign left out where the stretch leaves it out.
         Pressing(["1.", "1.", "b", "1."], 1, 1, "Vjjjg<C-a>"),
@@ -517,6 +520,21 @@ public sealed partial class VimTests
         Pressing(["", "  -"], 1, 1, "dis"),
         Pressing(["1", "1-"], 1, 1, "A!<Esc>.dis"),
         Pressing(["007 [ "], 1, 6, ":><CR>Y"),
+        Pressing(["end -5"], 1, 6, ":><CR>-Y"),
+        Pressing(["end -5"], 1, 6, ":><CR>maY"),
+        Pressing(["7"], 1, 1, ":><CR>yy"),
+        Pressing(["end -5"], 1, 3, ":><CR>Y"),
+        Pressing(["end -5"], 1, 5, ":><CR>yy"),
+        Pressing(["\tab cd"], 1, 3, ":><CR>Y"),
+        Pressing(["7"], 1, 1, ":><CR>y_"),
+        Pressing(["ab cd", "ef gh"], 1, 1, ":><CR>2yy"),
+        Pressing(["ab cd", "ef gh"], 1, 3, ":><CR>y2_"),
+        Pressing(["      ab cd"], 1, 2, ":<<CR>-Y"),
+        Pressing(["ab cd ef"], 1, 4, ":<<CR>Y"),
+        Pressing(["ab cd", "ef gh", "ij kl"], 1, 4, ":2<<CR>x"),
+        Pressing(["ab cd", "", "ij kl"], 1, 4, ":2<<CR>j"),
+        Pressing([" 2"], 1, 1, "V+2g<C-a>J."),
+        Pressing([" 2"], 1, 1, "V3<C-x>4.."),
         Pressing(["42ifa1"], 1, 6, ":><CR>gg"),
         Pressing(["  abcd", "x"], 2, 1, "$V\"ap"),
         Pressing(["", "", " }"], 1, 1, "A!<Esc>.2gg<C-a>j"),
@@ -682,6 +700,14 @@ public sealed partial class VimTests
         Pressing(["one", "", "two"], 2, 1, "maox<Esc>`a"),
         // Seed 121075: a yank over _ forced characterwise ends at the column j and k aim for, a $ cut short aiming at the end.
         Pressing([" e"], 1, 1, "\"b3Dyv_"),
+        // Seed 1886439842: $ with a count past the last line takes Ctrl-A and Ctrl-X to the line's end, k and a j or h that fail after it too, o not.
+        .. new[] { "vG3$g<C-x>", "vG3$<C-x>", "vG3$", "vG3$y", "vG3$og<C-x>", "vG3$hg<C-x>", "vG3$kg<C-x>", "vG3$jg<C-x>", "v3$g<C-x>", "VG3$g<C-x>", "<C-v>G3$g<C-x>" }
+            .Select(keys => Pressing(["|", "01"], 1, 1, keys)),
+        .. new[]
+        {
+            "v9$<C-a>", "v9$<C-a>.", "v9$<C-a>k.", "v9$<C-a>kk3|.", "v9$oo<C-a>", "v9$ho<C-a>", "v9$h<C-a>", "v9$gv<C-a>", "v9$<Esc>gv<C-a>", "v9$<Esc>gvk<C-a>", "vk$<Esc>gvjd", "vk$<Esc>gvoy", "v$h<Esc>gvk<C-a>", "v$y0vgv<C-a>", "v9$d", "v9$r1",
+            "vk$<C-a>", "vk$h<C-a>", "vk9$<C-a>", "vkk$g<C-a>",
+        }.Select(keys => Pressing(["a 01 02", "b 03 04", "c 05 06"], 3, 3, keys)),
         // Seed 131024: a quote taking all to its line's end ends on its last character, which the force leaves.
         Pressing(["'e'"], 1, 2, "dva'"),
         Pressing(["'e'  "], 1, 2, "dva'"),

@@ -156,3 +156,57 @@ public sealed record DiagramMember(
     [property: JsonPropertyName("at")] Place? At,
     [property: JsonPropertyName("holds")] string? Holds = null,
     [property: JsonPropertyName("many")] bool Many = false);
+
+/// <summary>What the code's uses of each other reach from a symbol, or from lines changed (<see cref="ReachFound"/>): the
+/// callers as many <paramref name="Levels"/> up as asked, what it calls, and the tests by whatever way up, a test being a
+/// method with one of the attributes of <paramref name="Tests"/> (their names, without "Attribute"; none looks for no
+/// tests), until <paramref name="Enough"/> are found. It climbs no longer than <paramref name="Seconds"/>, and goes on from there as it is asked again, as what it read is kept.</summary>
+public sealed record ReachAsked(
+    [property: JsonPropertyName("of")] PathPlace? Of,
+    [property: JsonPropertyName("changed")] IReadOnlyList<LinesTouched> Changed,
+    [property: JsonPropertyName("levels")] int Levels,
+    [property: JsonPropertyName("tests")] IReadOnlyList<string> Tests,
+    [property: JsonPropertyName("seconds")] int Seconds,
+    [property: JsonPropertyName("frameworks")] IReadOnlyDictionary<string, string> Frameworks,
+    [property: JsonPropertyName("enough")] int Enough = int.MaxValue);
+
+/// <summary>A place in a file, by its path.</summary>
+public sealed record PathPlace([property: JsonPropertyName("path")] string Path, [property: JsonPropertyName("at")] Place At);
+
+/// <summary>Lines of a file that changed, from the first to the last, from zero; where only lines went
+/// (<paramref name="Gone"/>), the two lines they stood between.</summary>
+public sealed record LinesTouched(
+    [property: JsonPropertyName("path")] string Path,
+    [property: JsonPropertyName("first")] int First,
+    [property: JsonPropertyName("last")] int Last,
+    [property: JsonPropertyName("gone")] bool Gone = false);
+
+/// <summary>What a symbol or a change reaches: the members it began from, each level's callers after those of the level
+/// below, what those it began from call, and the tests, the nearest first. Where it stopped with more to climb,
+/// <paramref name="Whole"/> is how many levels it climbed whole, as its time ran out (<paramref name="Timed"/>) or as there
+/// were too many to go on.</summary>
+public sealed record ReachFound(
+    [property: JsonPropertyName("from")] IReadOnlyList<ReachedMember> From,
+    [property: JsonPropertyName("callers")] IReadOnlyList<ReachedMember> Callers,
+    [property: JsonPropertyName("calls")] IReadOnlyList<ReachedMember> Calls,
+    [property: JsonPropertyName("tests")] IReadOnlyList<ReachedMember> Tests,
+    [property: JsonPropertyName("whole")] int? Whole = null,
+    [property: JsonPropertyName("timed")] bool Timed = false);
+
+/// <summary>A type or member reached: its name with its type's, its kind, its file, where its name is written and its last
+/// line; of a caller, where in it the one below is first used, how many times, how many levels up it is, and the names of
+/// those between, the nearest to it first (the last of them the one begun from); of a test whose type runs none itself (an
+/// abstract or generic one), the types deriving from it that run it; and the one between (<paramref name="By"/>) whose code
+/// only hands the next one down on to run later, as a window's constructor does its actions, where there is one.</summary>
+public sealed record ReachedMember(
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("kind")] string Kind,
+    [property: JsonPropertyName("path")] string? Path,
+    [property: JsonPropertyName("at")] Place At,
+    [property: JsonPropertyName("end")] int End,
+    [property: JsonPropertyName("use")] Place? Use = null,
+    [property: JsonPropertyName("times")] int Times = 0,
+    [property: JsonPropertyName("level")] int Level = 0,
+    [property: JsonPropertyName("through")] IReadOnlyList<string>? Through = null,
+    [property: JsonPropertyName("runsIn")] IReadOnlyList<string>? RunsIn = null,
+    [property: JsonPropertyName("by")] string? By = null);

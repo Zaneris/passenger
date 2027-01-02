@@ -342,6 +342,106 @@
         <target state="translated" state-qualifier="leveraged-mt">यह {place} पर किसी सोर्स जनरेटर के बनाए कोड को बदलता है, जिसे कोई फ़ाइल वैसे नहीं रखती जैसे वह कोड उसे लिखता है</target>
         <note>Why a language server's change was not made, after 'Introduce Parameter was not applied:': it reaches C# a generator writes (a Razor component's) where the file it is made from does not hold that code as written; {place} the file and line (Home.razor:17).</note>
       </trans-unit>
+      <trans-unit id="ComponentMoveUnread">
+        <source>the uses of {type}, whose namespace could not be worked out</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} के उपयोग, जिसका नेमस्पेस पता नहीं चल सका</target>
+        <note>What moving a Razor component's file left as it was, after the file's name; {type} the component's.</note>
+      </trans-unit>
+      <trans-unit id="ImportLineLeft">
+        <source>{fileName} gave it {line}, which goes over several lines and was not brought along</source>
+        <target state="translated" state-qualifier="leveraged-mt">{fileName} इसे {line} देता था, जो कई पंक्तियों में है और साथ नहीं लाया गया</target>
+        <note>Said of a Razor component moved to another folder, as a clause after its file's name: the _Imports.razor of the folder it left gave it a directive that goes over several lines, its first {line}.</note>
+      </trans-unit>
+      <trans-unit id="PageGuardedThere">
+        <source>{line} was not brought along, as pages are protected there: who could open it before may not now</source>
+        <target state="translated" state-qualifier="leveraged-mt">{line} साथ नहीं लाया गया, क्योंकि वहाँ पेज सुरक्षित हैं: जो पहले इसे खोल सकता था, शायद अब न खोल सके</target>
+        <note>Said of a Razor component moved to another folder, as a clause after its file's name: a page opened to anybody by its old folder came under a folder that asks for authorization; {line} is @attribute [AllowAnonymous] as written.</note>
+      </trans-unit>
+      <trans-unit id="PageOpenThere">
+        <source>anybody can open it there: {line} of its new folder undoes every [Authorize]</source>
+        <target state="translated" state-qualifier="leveraged-mt">वहाँ इसे कोई भी खोल सकता है: इसके नए फ़ोल्डर का {line} हर [Authorize] को निष्प्रभावी कर देता है</target>
+        <note>Said of a Razor component moved to another folder, as a clause after its file's name: a page that asked for authorization came under a folder that opens its pages to anybody; {line} is @attribute [AllowAnonymous] as written, [Authorize] an attribute's name.</note>
+      </trans-unit>
+      <trans-unit id="ImportGivesOther">
+        <source>{line} was not brought along, as its new folder gives it {other}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{line} साथ नहीं लाया गया, क्योंकि इसका नया फ़ोल्डर इसे {other} देता है</target>
+        <note>Said of a Razor component moved to another folder, as a clause after its file's name: a class takes the attribute only once, and the new folder gives another; both as written.</note>
+      </trans-unit>
+      <trans-unit id="OwnGaveWay">
+        <source>its own {line} was taken out, as its new folder gives it {other} and a class takes only one</source>
+        <target state="translated" state-qualifier="leveraged-mt">इसका अपना {line} हटा दिया गया, क्योंकि इसका नया फ़ोल्डर इसे {other} देता है और क्लास केवल एक लेती है</target>
+        <note>Said of a Razor component moved to another folder, as a clause after its file's name: both attributes as written.</note>
+      </trans-unit>
+      <trans-unit id="GivenTwice">
+        <source>it does not build there: its code-behind and its new folder both give it {line}, which a class takes only once</source>
+        <target state="translated" state-qualifier="leveraged-mt">यह वहाँ बिल्ड नहीं होता: इसका कोड-बिहाइंड और नया फ़ोल्डर दोनों इसे {line} देते हैं, जिसे क्लास केवल एक बार लेती है</target>
+        <note>Said of a Razor component moved to another folder, as a clause after its file's name: {line} the attribute as written.</note>
+      </trans-unit>
+      <trans-unit id="HelperLost">
+        <source>its tags that {helper} ran for go to the browser as they are written</source>
+        <target state="translated" state-qualifier="leveraged-mt">इसके वे टैग जिनके लिए {helper} चलता था, ब्राउज़र को वैसे ही जाते हैं जैसे लिखे हैं</target>
+        <note>Said of a Razor page moved to another folder, as a clause after its file's name: {helper} a tag helper's class (AnchorTagHelper), which made the page's tags and does not reach it there.</note>
+      </trans-unit>
+      <trans-unit id="HelpersPrefixed">
+        <source>its tag helpers do not run there: {line} of its new folder asks for a prefix its tags lack</source>
+        <target state="translated" state-qualifier="leveraged-mt">इसके टैग हेल्पर वहाँ नहीं चलते: इसके नए फ़ोल्डर का {line} एक उपसर्ग माँगता है जो इसके टैग में नहीं है</target>
+        <note>Said of a Razor page moved to another folder, as a clause after its file's name: {line} the line of the new folder's _ViewImports.cshtml as written, such as @tagHelperPrefix th:, after which only tags beginning with th: run a tag helper.</note>
+      </trans-unit>
+      <trans-unit id="PageStartLost">
+        <source>{file} no longer runs before it, where its layout may be set</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} अब इससे पहले नहीं चलता, जहाँ इसका लेआउट तय हो सकता है</target>
+        <note>Said of a Razor page moved to another folder, as a clause after its file's name: {file} a _ViewStart.cshtml of the folder it left, whose code ran before the page's and may set its layout.</note>
+      </trans-unit>
+      <trans-unit id="PageStartThere">
+        <source>{file} runs before it there and may set another layout</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} वहाँ इससे पहले चलता है और दूसरा लेआउट तय कर सकता है</target>
+        <note>Said of a Razor page moved to another folder, as a clause after its file's name: {file} a _ViewStart.cshtml of its new folder, whose code runs before the page's and may set its layout.</note>
+      </trans-unit>
+      <trans-unit id="ConventionFollows">
+        <source>{call} names {path} now</source>
+        <target state="translated" state-qualifier="leveraged-mt">{call} अब {path} का नाम लेता है</target>
+        <note>Said after a folder of Razor pages, or a page, was moved or renamed, as a clause after the name of the code's file: {call} the call in it as it was written, such as AuthorizeFolder("/Admin"), {path} the folder or page it was changed to name (/Staff).</note>
+      </trans-unit>
+      <trans-unit id="ConventionLost">
+        <source>{call} in {file} protected it where it was and no longer does</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} में {call} पुरानी जगह पर इसकी रक्षा करता था और अब नहीं करता</target>
+        <note>Said of a Razor page moved to another folder, as a clause after its file's name: {call} a call in the program's code as written, such as AuthorizeFolder("/Admin"), {file} the code's file (Program.cs).</note>
+      </trans-unit>
+      <trans-unit id="ConventionOpens">
+        <source>{call} in {file} opens it to anybody there</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} में {call} इसे वहाँ किसी के लिए भी खोल देता है</target>
+        <note>Said of a Razor page moved to another folder, as a clause after its file's name: {call} a call in the program's code as written, such as AllowAnonymousToFolder("/Open"), {file} the code's file (Program.cs).</note>
+      </trans-unit>
+      <trans-unit id="ConventionClosed">
+        <source>{call} in {file} opened it to anybody where it was and no longer does</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} में {call} पुरानी जगह पर इसे किसी के लिए भी खोलता था और अब नहीं खोलता</target>
+        <note>Said of a Razor page moved to another folder, as a clause after its file's name: {call} a call in the program's code as written, such as AllowAnonymousToFolder("/Open"), {file} the code's file (Program.cs).</note>
+      </trans-unit>
+      <trans-unit id="ComponentOutOfReach">
+        <source>a use of {type}, which is in {project} now, and {user} does not reference it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} का एक उपयोग, जो अब {project} में है, और {user} में उसका संदर्भ नहीं है</target>
+        <note>What moving a Razor component's file to another project left as it was, after the file's name; {type} the component, {project} the project it is in now, {user} the project of the file that uses it.</note>
+      </trans-unit>
+      <trans-unit id="ComponentCodeLeft">
+        <source>the code of {type}, which goes in the namespace {space} beside other types</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} का कोड, जो दूसरे टाइप के साथ है और नेमस्पेस {space} में जाना चाहिए</target>
+        <note>What moving a Razor component's file left as it was, after its code-behind file's name: that file declares other types too; {type} the component, {space} the namespace its folder gives it now.</note>
+      </trans-unit>
+      <trans-unit id="CodeBehindWithoutPart">
+        <source>{fileName} is there, but declares no partial class {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{fileName} मौजूद है, लेकिन उसमें कोई आंशिक क्लास {type} घोषित नहीं है</target>
+        <note>Why a Razor component's @code block was not taken to its code-behind, as a clause; {fileName} the code-behind there, {type} the component's class.</note>
+      </trans-unit>
+      <trans-unit id="CodeBehindStays">
+        <source>{fileName} holds what @code can''t: a constructor, a modifier, a constraint, another type or a # directive outside the class</source>
+        <target state="translated" state-qualifier="leveraged-mt">{fileName} में वह है जो @code में नहीं आ सकता: कंस्ट्रक्टर, मॉडिफ़ायर, कंस्ट्रेंट, कोई और टाइप या क्लास के बाहर कोई # डायरेक्टिव</target>
+        <note>Why a Razor component's code-behind was not moved into its @code block, as a clause; {fileName} the code-behind. "# directive" is a line such as #if, #region or #pragma.</note>
+      </trans-unit>
+      <trans-unit id="CodeNotMovedWhole">
+        <source>not all of the code in {fileName} would come along</source>
+        <target state="translated" state-qualifier="leveraged-mt">{fileName} का पूरा कोड साथ नहीं आता</target>
+        <note>Why the code in a Razor component's @code block was not moved to its code-behind, as a clause after a colon; {fileName} the component's file.</note>
+      </trans-unit>
       <trans-unit id="MovedUseLeft">
         <source>a use of {type} in code made from this file, which Move to Namespace cannot change</source>
         <target state="translated" state-qualifier="leveraged-mt">इस फ़ाइल से बने कोड में {type} का एक उपयोग, जिसे नेमस्पेस में ले जाएँ नहीं बदल सकता</target>
@@ -841,6 +941,36 @@
         <source>Changing the signature of {kind, select, constructor {constructor} operator {operator} indexer {indexer} property {property} event {event} other {method}} ''{member}'' requires restarting the application: {file}:{line} still calls it as it was</source>
         <target state="translated" state-qualifier="leveraged-mt">{kind, select, constructor {कंस्ट्रक्टर} operator {ऑपरेटर} indexer {इंडेक्सर} property {प्रॉपर्टी} event {इवेंट} other {मेथड}} “{member}” का सिग्नेचर बदलने के लिए ऐप्लिकेशन को पुनरारंभ करना होगा: {file}:{line} अभी भी इसे पहले की तरह कॉल करता है</target>
         <note>Why Hot Reload cannot apply an edit: a member's signature changed while code loaded still calls it as it was; {member} as the compiler names it, {file} and {line} where a call stands.</note>
+      </trans-unit>
+      <trans-unit id="OffWindowsNeedsRestart">
+        <source>Applying this edit requires restarting the application: its calls in {assembly} could not be made to work off Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">यह बदलाव लागू करने के लिए ऐप्लिकेशन को पुनरारंभ करना होगा: {assembly} में इसके कॉल Windows के बाहर काम करने लायक नहीं बनाए जा सके</target>
+        <note>Why Hot Reload cannot apply an edit to a Windows Forms app run on macOS or Linux: its build has some calls go elsewhere, and the edit's calls could not be; {assembly} is the edited assembly's file.</note>
+      </trans-unit>
+      <trans-unit id="RoslynFailedAtEdit">
+        <source>Applying this edit requires restarting the application: Roslyn failed as it compared it with the running code</source>
+        <target state="translated" state-qualifier="leveraged-mt">यह बदलाव लागू करने के लिए ऐप्लिकेशन को पुनरारंभ करना होगा: चल रहे कोड से इसकी तुलना करते समय Roslyn विफल रहा</target>
+        <note>Why Hot Reload cannot apply an edit: the C# compiler, Roslyn, met an error of its own as it worked out what the edit changes.</note>
+      </trans-unit>
+      <trans-unit id="SourceGeneratedJson">
+        <source>Use source-generated JSON through {context}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{context} के ज़रिए सोर्स जेनरेटर से बने JSON का इस्तेमाल करें</target>
+        <note>A change offered in Show Fixes for a call that reads or writes JSON in an app for native AOT; source-generated as .NET's documentation says it, {context} the class it goes through, as code names it.</note>
+      </trans-unit>
+      <trans-unit id="EndpointJson">
+        <source>Give the endpoints'' JSON types to {context}</source>
+        <target state="translated" state-qualifier="leveraged-mt">एंडपॉइंट के JSON टाइप {context} को दें</target>
+        <note>A change offered in Show Fixes at a web app's endpoint in an app for native AOT: a class is told of every type the app's endpoints read and write as JSON; {context} the class, as code names it.</note>
+      </trans-unit>
+      <trans-unit id="AppBaseDirectory">
+        <source>Use AppContext.BaseDirectory</source>
+        <target state="translated" state-qualifier="leveraged-mt">AppContext.BaseDirectory का इस्तेमाल करें</target>
+        <note>A change offered in Show Fixes; AppContext.BaseDirectory is code and stays as it is.</note>
+      </trans-unit>
+      <trans-unit id="ArrayByNew">
+        <source>Make the array with new</source>
+        <target state="translated" state-qualifier="leveraged-mt">array को new से बनाएँ</target>
+        <note>A change offered in Show Fixes for a call that makes an array; new is C#'s keyword and stays as it is.</note>
       </trans-unit>
     </body>
   </file>

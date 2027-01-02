@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Entity Framework 6 as .NET Framework's projects have it, which the test of a model's templates (CustomToolsTests) names by its
+       library in the package cache. -->
+  <ItemGroup>
+    <PackageDownload Include="EntityFramework" Version="[$(EntityFrameworkVersion)]" />
+  </ItemGroup>
+</Project>

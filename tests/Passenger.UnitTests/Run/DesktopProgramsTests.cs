@@ -39,6 +39,10 @@ public sealed class DesktopProgramsTests : IDisposable
         Write("gtk/GtkSharp.dll");
         DesktopProgram? found = DesktopPrograms.Started(program, [], root, built: null, target: null, declared: null);
         Assert.True(found is { } read && read.Called.English == "a GTK app" && read.File == program, $"A named GTK program read as {found}, so a Passenger nobody sees would start it on the person's screen");
+        // A Windows Forms app off Windows, whose runtime configuration names no desktop.
+        string forms = Write("forms/Till");
+        Write("forms/Passenger.WindowsForms/Passenger.FormsLayer.dll");
+        Assert.Equal(LaunchWords.WindowsDesktopApp, DesktopPrograms.Started(forms, [], root, built: null, target: null, declared: null)?.Called);
     }
 
     [Fact]
@@ -140,7 +144,10 @@ public sealed class DesktopProgramsTests : IDisposable
         Write("app/Avalonia.Controls.dll");
         Assert.Null(DesktopPrograms.Started(Dotnet, [built], root, built, built, null)?.PastHooks);
         Write("app/App.runtimeconfig.json", """{ "runtimeOptions": { "configProperties": { "System.StartupHookProvider.IsSupported": false } } }""");
-        Assert.NotNull(DesktopPrograms.Started(Dotnet, [built], root, built, built, null)?.PastHooks);
+        Assert.True(DesktopPrograms.Started(Dotnet, [built], root, built, built, null) is { PastHooks: not null, BuiltWithout: true });
+        string on = Write("on.json", """{ "runtimeOptions": { "configProperties": { "System.StartupHookProvider.IsSupported": true } } }""");
+        Assert.True(DesktopPrograms.Started(Dotnet, ["exec", "--runtimeconfig", on, built], root, built, built, null) is { PastHooks: null } own && own.File == built,
+            "A program started on a configuration that calls startup hooks reads as one that calls none");
         Write("app/App.runtimeconfig.json", """{ "runtimeOptions": { "configProperties": { "System.StartupHookProvider.IsSupported": true } } }""");
         Assert.Null(DesktopPrograms.Started(Dotnet, [built], root, built, built, null)?.PastHooks);
     }
@@ -180,6 +187,10 @@ public sealed class DesktopProgramsTests : IDisposable
         Assert.Equal(DesktopPrograms.Avalonia, DesktopPrograms.OfProject(head, projects));
         Assert.True(DesktopPrograms.Inspected(head, projects), "The inspector missed Avalonia through a shared dependency");
         Assert.False(DesktopPrograms.Inspected(head, [head, left, right]), "The inspector counted an unloaded dependency");
+
+        // A library of views, opened alone, runs no app to inspect, but its pages are designed.
+        Assert.True(DesktopPrograms.WritesXaml(shared), "The Properties window stays away from a library's pages");
+        Assert.False(DesktopPrograms.WritesXaml(left), "The Properties window comes to a library of no pages");
     }
 
     /// <summary>What a program's reach makes it is kept while the program and what it reaches stand (#3397), as every batch

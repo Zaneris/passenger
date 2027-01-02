@@ -4,7 +4,8 @@ namespace Passenger.UnitTests.Profiler;
 
 /// <summary>A trace's async operations are read within a room, as a heap's are: past it the record keeps the longest runs
 /// and awaits, every one kept at least as long as every one left out, counts what it left out and why, and never holds
-/// more than its room however long the trace; an await whose run it left out keeps the run's method.</summary>
+/// more than its room however long the trace; an await whose run it left out keeps the run's method.
+/// A run still going as the trace ends awaits what it told it did, and a delay, which awaits nothing, nothing.</summary>
 public sealed class AsyncRoomTests
 {
     private const int Loop = 1;
@@ -49,6 +50,18 @@ public sealed class AsyncRoomTests
             // 300 bytes hold eight runs of 36, all going, so no cut makes room: the twelve after and the eight's last awaits are left out.
             Assert.True(most <= 300 && full.Runs.Count == 8 && full.Cut is { Late: 20, Runs: 0, Awaits: 0 },
                 $"A record of 20 runs going in 300 bytes kept {full.Runs.Count} and said {full.Cut}, holding {most} bytes at its most");
+        }),
+        ("a method and the delay it awaits, both going as the trace ends, read down to the delay and no further", () =>
+        {
+            AsyncRecord.Building record = new(long.MaxValue);
+            record.Begin(1, 0, 0);
+            record.Begin(2, 1, 0);
+            record.Waits(1, 2);
+            AsyncRecord read = record.Finish([new AsyncMethod("Load", null, null, null), new AsyncMethod("Task.Delay", null, null, null) { Awaits = false }], 40)!;
+
+            AsyncNode delay = read.Within(0, 40).Single(n => n.Method?.Name == "Load").Awaited.Single();
+            Assert.True(delay.Method?.Name == "Task.Delay" && delay is { LongestMs: 40, Unended: 1 }, $"What the method awaits reads {delay.Method?.Name}, {delay.LongestMs} ms, {delay.Unended} going");
+            Assert.True(delay.Awaited.Count == 0 && !delay.AwaitsAny, "A delay still going is listed as awaiting something, which a delay never does");
         }));
 
     /// <summary>The record <paramref name="events"/> build within <paramref name="room"/>, and the most it needed after any

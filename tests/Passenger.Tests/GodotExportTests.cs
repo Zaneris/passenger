@@ -72,7 +72,7 @@ public sealed class GodotExportTests
             window.PickFiles = (_, _, _) => Task.FromResult<IReadOnlyList<string>>([archive!]);
             Assert.Null(window.Actions.Run(AppActions.Publish)?.Shown);
             GodotExportDialog dialog = Asked(window);
-            Ui.ClickButton(dialog, GodotExportDialog.InstallWords);
+            Ui.ClickButton(dialog, Passenger.App.Run.LaunchWords.InstallTemplatesButton.English);
             Ui.WaitFor(() => window.OwnedWindows.OfType<ConfirmDialog>().Any(), "the question before the templates are installed");
             ConfirmDialog asked = DialogButtonsTests.Check(window.OwnedWindows.OfType<ConfirmDialog>().Single());
             Ui.ClickButton(asked, "Install");
@@ -85,6 +85,7 @@ public sealed class GodotExportTests
             string game = Path.Combine(PathNames.Canonical(folder), Output.Replace('/', Path.DirectorySeparatorChar));
             Assert.True(exported.Succeeded && File.Exists(game), $"The export ended {exported.Status} ({exported.Message}), the game {(File.Exists(game) ? "there" : "not there")}: {Run(window)}");
             Assert.Contains($"Exported {Preset} to", Run(window), StringComparison.Ordinal);
+            Assert.Null(window.Actions.WhyNot(AppActions.PublishAgain, window.Actions.Context()));
         }
         finally
         {
@@ -112,7 +113,7 @@ public sealed class GodotExportTests
             window.PickFiles = (_, _, _) => Task.FromResult<IReadOnlyList<string>>([archive!]);
             Assert.Null(window.Actions.Run(AppActions.Publish)?.Shown);
             GodotExportDialog dialog = Asked(window);
-            Ui.ClickButton(dialog, GodotExportDialog.InstallWords);
+            Ui.ClickButton(dialog, Passenger.App.Run.LaunchWords.InstallTemplatesButton.English);
             Ui.WaitFor(() => window.OwnedWindows.OfType<ConfirmDialog>().Any(), "the question before the templates are installed");
             Ui.ClickButton(DialogButtonsTests.Check(window.OwnedWindows.OfType<ConfirmDialog>().Single()), "Install");
             Ui.WaitFor(() => dialog.IsRead && dialog.TemplatesSaid.StartsWith("Installed for Godot", StringComparison.Ordinal),

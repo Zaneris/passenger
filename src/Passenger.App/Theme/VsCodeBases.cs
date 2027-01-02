@@ -106,7 +106,7 @@ public static class VsCodeBases
             return null;
         }
         ThemeRead<VsCodeExtension> extension = VsCodeThemes.ReadManifest(Words.Verbatim(VsCodeThemes.Manifest), manifest);
-        if (extension.Read is not { } named || named.Id != wanted.Id || (wanted.Version is { } pinned && named.Version != pinned))
+        if (extension.Read is not { } named || !wanted.Names(named))
         {
             // Another extension or version kept than the theme now names is fetched again.
             return null;

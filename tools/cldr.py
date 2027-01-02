@@ -44,6 +44,9 @@ UNITS = [
     ("megabyte", "digital-megabyte", "short"),
     ("gigabyte", "digital-gigabyte", "short"),
 ]
+# The languages whose whiles take every unit's short width: CLDR gives a unit in the nominative alone, and what a while
+# stands after there asks for another case ("за 1 минуту", "в течение 2 минут"), which a short unit reads in alike.
+SHORT = {"ru"}
 INHERITED = "\u2191\u2191\u2191"
 OPERANDS = {"n": "o.N", "i": "o.I", "v": "o.V", "w": "o.W", "f": "o.F", "t": "o.T", "e": "o.E", "c": "o.E"}
 HEADER = [
@@ -201,7 +204,8 @@ def chain(locale):
 
 def resolved(locale):
     """A locale's list patterns (and, then or: start, middle, end, 2) and each unit's patterns by plural count, each part
-    taken from the nearest locale of its chain that gives it; a unit's long width, where none gives it, its short's."""
+    taken from the nearest locale of its chain that gives it; a unit's long width, where none gives it or the language is
+    one of SHORT, its short's."""
     read = [patterns(step) for step in chain(locale)]
     lists = []
     for kind in ("and", "or"):
@@ -209,7 +213,7 @@ def resolved(locale):
             lists.append(next(own[kind][part] for own, _ in read if part in own.get(kind, {})))
     units = []
     for name, unit, width in UNITS:
-        widths = [width, "short"] if width != "short" else ["short"]
+        widths = [width, "short"] if width != "short" and tag(locale) not in SHORT else ["short"]
         counts = {}
         for want in widths:
             for _, own in read:

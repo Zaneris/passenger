@@ -10,9 +10,14 @@ namespace Passenger.App.Settings;
 
 /// <summary>A shortcut dialog's frame (Add Keyboard Shortcut, Add Mouse Shortcut): the action and where it is, the field the
 /// shortcut is given in, and below it the actions the shortcut is "Already assigned to". OK closes it with the shortcut once
-/// there is one (<see cref="Chosen"/>); Cancel or Escape with null.</summary>
+/// there is one (<see cref="Chosen"/>), saying "Take It from Save" where another action has it, so nothing is asked again;
+/// Cancel or Escape with null.</summary>
 public abstract class ShortcutDialog : IdeWindow
 {
+    /// <summary>The widest OK's words stand beside Cancel, an action's long name ending in an ellipsis, whole in its tip.</summary>
+    private const double WidestTake = 260;
+
+    private readonly TextBlock taking = new() { MaxWidth = WidestTake, TextTrimming = TextTrimming.CharacterEllipsis, [ShownWords.TextProperty] = SharedWords.Ok };
     private readonly StackPanel conflictsList = new() { Spacing = Gaps.Hair };
     private readonly DockPanel conflictsPanel = new() { IsVisible = false, Margin = new Thickness(0, Gaps.Tight, 0, 0) };
 
@@ -21,7 +26,7 @@ public abstract class ShortcutDialog : IdeWindow
         ShownWords.Set(this, TitleProperty, title);
         DialogWidths.Fix(this, DialogWidths.Question);
 
-        OkButton = DialogFooter.Default();
+        OkButton = DialogFooter.Default(taking);
         ToolButtons.Grey(OkButton, SettingsWords.NoShortcutGiven);
         OkButton.Click += (_, _) =>
         {
@@ -41,8 +46,11 @@ public abstract class ShortcutDialog : IdeWindow
         });
     }
 
-    /// <summary>Keeps the shortcut; enabled once there is one.</summary>
+    /// <summary>Keeps the shortcut, taking it from the actions that have it, which it names; enabled once there is one.</summary>
     public Button OkButton { get; }
+
+    /// <summary>What OK says it does.</summary>
+    public string? OkSaid => taking.Text;
 
     /// <summary>The actions the shortcut is already assigned to, each as it is listed ("Comment in Main Menu | Code").</summary>
     public IReadOnlyList<string> Conflicts => [.. conflictsList.Children.OfType<Panel>()
@@ -69,6 +77,12 @@ public abstract class ShortcutDialog : IdeWindow
             conflictsList.Children.Add(Named(title, where));
         }
         conflictsPanel.IsVisible = conflictsList.Children.Count > 0;
+        ShownWords.Set(taking, TextBlock.TextProperty, conflicts switch
+        {
+            [] => SharedWords.Ok,
+            [var only] => SettingsWords.TakeItFrom(only.Title),
+            _ => SettingsWords.TakeItFromActions(conflicts.Count),
+        });
     }
 
     /// <summary>An action as the dialog names one: its name, then where it is, greyed ("Comment in Main Menu |

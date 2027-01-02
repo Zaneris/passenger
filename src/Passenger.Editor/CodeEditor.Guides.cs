@@ -96,12 +96,49 @@ public sealed partial class CodeEditor
             }
         }
 
+        /// <summary>Lets go of the text read and of the highlighter that told of it, which holds the document.</summary>
+        public void Forget()
+        {
+            (Text, Folds, Code, Count) = (null, null, null, 0);
+            foreach ((int First, int Last, CodeBlocks Blocks) part in Parts)
+            {
+                part.Blocks.Forget();
+            }
+        }
+
         /// <summary>The highlighter's colours moved from an offset on, and with them what it tells of the text there: the
         /// blocks are read again, those found above their lines too where it reached them.</summary>
         public void Recoloured(int offset)
         {
             Text = null;
             Edited(offset);
+        }
+
+        /// <summary>Whether the page was read of the text an editor shows, as it is folded, coloured and indented now.</summary>
+        public bool IsOf(CodeEditor editor) => ReferenceEquals(Text, editor.document.Snapshot) && ReferenceEquals(Folds, editor.FoldRegions)
+            && ReferenceEquals(Code, editor.highlighter as IBraceMatcher) && Reading == editor.guideReading && Tab == Math.Max(1, editor.Indent.TabWidth);
+
+        /// <summary>Begins the page anew for the text an editor shows, with no lines yet (<see cref="Include"/>).</summary>
+        public void Begin(CodeEditor editor, bool levels)
+        {
+            IBraceMatcher? code = editor.highlighter as IBraceMatcher;
+            if (Code != code)
+            {
+                Edited(0);
+            }
+            (Text, Folds, Code, Levels, Reading, Tab) = (editor.document.Snapshot, editor.FoldRegions, code, levels, editor.guideReading, Math.Max(1, editor.Indent.TabWidth));
+            Read++;
+            Count = 0;
+        }
+
+        /// <summary>Reads the blocks of the lines included.</summary>
+        public void ReadParts()
+        {
+            for (int p = 0; p < Count; p++)
+            {
+                (int first, int last, CodeBlocks blocks) = Parts[p];
+                blocks.Read(Text!, Folds!, Reading, first, last, Tab, Code, Levels);
+            }
         }
 
         public bool Covers(List<RowSpan> rows)
@@ -138,31 +175,17 @@ public sealed partial class CodeEditor
     private void ReadGuides(TextSnapshot text, List<RowSpan> shown)
     {
         GuidePage page = guides;
-        int tab = Math.Max(1, Indent.TabWidth);
-        if (guideStyle == GuideStyle.Off || guideReading == BlockReading.None || shown.Count == 0)
+        if ((guideStyle == GuideStyle.Off && stickyLimit == 0) || guideReading == BlockReading.None || shown.Count == 0)
         {
-            page.Count = 0;
-            page.Text = null;
+            page.Forget();
             return;
         }
-        IBraceMatcher? code = highlighter as IBraceMatcher;
         bool levels = guideStyle == GuideStyle.Levels;
-        if (page.Code != code)
-        {
-            page.Edited(0);
-        }
-        if (page.Text == text && page.Folds == FoldRegions && page.Code == code && page.Levels == levels && page.Reading == guideReading && page.Tab == tab && page.Covers(shown))
+        if (page.IsOf(this) && page.Levels == levels && page.Covers(shown))
         {
             return;
         }
-        page.Text = text;
-        page.Folds = FoldRegions;
-        page.Code = code;
-        page.Levels = levels;
-        page.Reading = guideReading;
-        page.Tab = tab;
-        page.Read++;
-        page.Count = 0;
+        page.Begin(this, levels);
         int first = Math.Max(0, shown[0].Line - GuideMargin);
         for (int i = 1; i < shown.Count; i++)
         {
@@ -173,11 +196,7 @@ public sealed partial class CodeEditor
             }
         }
         page.Include(first, Math.Min(text.LineCount - 1, shown[^1].Line + GuideMargin));
-        for (int p = 0; p < page.Count; p++)
-        {
-            (int First, int Last, CodeBlocks Blocks) part = page.Parts[p];
-            part.Blocks.Read(text, page.Folds, page.Reading, part.First, part.Last, tab, code, levels);
-        }
+        page.ReadParts();
     }
 
     /// <summary>Whether a block's guide passes a row: below its opening line, down to its last, where the row leaves its
@@ -186,11 +205,14 @@ public sealed partial class CodeEditor
         block.Opening < span.Line && span.Line <= block.Last
         && (span.Row == 0 ? blocks.Width(span.Line) > block.Column : span.Indent > GuideOffset(block.Column) + 0.5);
 
+    /// <summary>The part of the page whose guides a line's rows draw, -1 for none or with the guides off.</summary>
+    private int GuidedPart(int line) => guideStyle == GuideStyle.Off ? -1 : guides.PartOf(line);
+
     /// <summary>The depth of the guide a line's first row draws at a column of indentation, as the frame last drawn has it;
     /// null where none passes the line there.</summary>
     public int? GuideDepthAt(int line, int column)
     {
-        if (guides.PartOf(line) is not (int part and >= 0))
+        if (GuidedPart(line) is not (int part and >= 0))
         {
             return null;
         }
@@ -208,7 +230,7 @@ public sealed partial class CodeEditor
     /// <summary>The guides a row draws, mixed into its key.</summary>
     private void AddGuides(ref RowKey key, RowSpan span)
     {
-        int part = guides.PartOf(span.Line);
+        int part = GuidedPart(span.Line);
         if (part < 0)
         {
             return;
@@ -247,7 +269,7 @@ public sealed partial class CodeEditor
             double x = RulerX(column);
             context.DrawLine(palette.PenOf(palette.Ruler, 1), new Point(x, 0), new Point(x, height));
         }
-        int part = guides.PartOf(span.Line);
+        int part = GuidedPart(span.Line);
         if (part < 0)
         {
             return;
@@ -274,7 +296,7 @@ public sealed partial class CodeEditor
     {
         (int Part, int Block) next = (-1, -1);
         int caret = CaretPosition.Line;
-        if (guides.PartOf(caret) is int part and >= 0)
+        if (GuidedPart(caret) is int part and >= 0)
         {
             IReadOnlyList<CodeBlock> blocks = guides.Parts[part].Blocks.Blocks;
             for (int i = blocks.Count - 1; i >= 0; i--)

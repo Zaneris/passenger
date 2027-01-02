@@ -1,0 +1,9 @@
+<Project>
+  <!-- Nothing of Directory.Build.props above: the code compiled here is Microsoft's, which Passenger's rules are not for. -->
+  <PropertyGroup>
+    <FormsVersion Condition="'$(FormsVersion)' == ''">$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../Directory.Packages.props')), 'WindowsDesktopRefVersion>([^&lt;]+)').Groups[1].Value)</FormsVersion>
+    <UseArtifactsOutput>true</UseArtifactsOutput>
+    <ArtifactsPath>$(MSBuildThisFileDirectory)../../artifacts/forms-own-tests/build/$(FormsVersion)</ArtifactsPath>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+</Project>

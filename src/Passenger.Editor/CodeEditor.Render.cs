@@ -806,6 +806,11 @@ public sealed partial class CodeEditor
         public IBrush LinkUnderline { get; private init; } = None;
         public IBrush PopupBorder { get; private init; } = None;
 
+        /// <summary>The code map's slider (the scroll bar's thumb), under the pointer, and its edge's line.</summary>
+        public IBrush MapSlider { get; private init; } = None;
+        public IBrush MapSliderHover { get; private init; } = None;
+        public IBrush MapEdge { get; private init; } = None;
+
         /// <summary>The look's popup corners (the host's <c>Passenger.PopupRadius</c>), which the fold preview's card takes.</summary>
         public double PopupRadius { get; private init; } = 4;
 
@@ -913,13 +918,16 @@ public sealed partial class CodeEditor
                 UsageReadMark = F(TokenKeys.Editor_UsageReadMark) ?? defaults.UsageReadMark,
                 UsageWriteMark = F(TokenKeys.Editor_UsageWriteMark) ?? defaults.UsageWriteMark,
                 MatchedBrace = F(TokenKeys.Editor_MatchedBrace) ?? defaults.MatchedBrace,
-                Whitespace = whitespace,
+                Whitespace = OnAnyGround(whitespace, F(TokenKeys.Editor_Background) ?? defaults.Background),
                 IndentGuide = F("Passenger." + IndentGuideToken) ?? whitespace,
                 ActiveIndentGuide = F("Passenger." + ActiveIndentGuideToken) ?? lineNumber,
                 Ruler = F("Passenger." + RulerToken) ?? whitespace,
                 SoftWrapSign = F(TokenKeys.Editor_SoftWrapSign) ?? defaults.SoftWrapSign,
                 LinkUnderline = F(TokenKeys.Editor_LinkUnderline) ?? defaults.LinkUnderline,
                 PopupBorder = F(TokenKeys.Editor_PopupBorder) ?? defaults.PopupBorder,
+                MapSlider = F(TokenKeys.ScrollThumb) ?? defaults.MapSlider,
+                MapSliderHover = F(TokenKeys.ScrollThumbHover) ?? defaults.MapSliderHover,
+                MapEdge = F(TokenKeys.Separator) ?? defaults.MapEdge,
                 PopupRadius = control.TryFindResource(TokenKeys.PopupRadius, control.ActualThemeVariant, out object? radius) && radius is CornerRadius corners
                     ? corners.TopLeft : defaults.PopupRadius,
                 TextPadding = control.TryFindResource(TokenKeys.EditorTextPadding, control.ActualThemeVariant, out object? padding) && padding is double room
@@ -949,6 +957,10 @@ public sealed partial class CodeEditor
 
         /// <summary>Whether another palette was read from the very resources this one was, so nothing need be drawn again.</summary>
         public bool SameAs(Palette other) => found.SequenceEqual(other.found, ReferenceEqualityComparer.Instance);
+
+        /// <summary>A colour chosen on the editor's background, for what is drawn on highlights and selections too.</summary>
+        private static IBrush OnAnyGround(IBrush shown, IBrush background) => shown is ISolidColorBrush { Opacity: 1 } solid && background is ISolidColorBrush ground
+            ? new SolidColorBrush(SeenThrough.Of(solid.Color, ground.Color)).ToImmutable() : shown;
 
         private static IBrush? Fade(IBrush? brush, double opacity) =>
             brush is ISolidColorBrush solid ? new SolidColorBrush(solid.Color, opacity).ToImmutable() : null;

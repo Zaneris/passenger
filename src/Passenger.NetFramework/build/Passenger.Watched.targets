@@ -1,0 +1,12 @@
+<Project>
+  <!-- Read by the builds dotnet watch makes of what Run runs with Hot Reload (NetFrameworkBuilds.Watched), a project of the
+       SDK's among them. A project that names a component in an AdditionalFiles item of its own, as Visual
+       Studio writes one, has the compiler given it twice, Razor's targets adding every one: a build takes it once, and dotnet
+       watch twice, whose Razor generator then fails at every change of code (CS8785). Razor's stays, which says more of it. -->
+  <Target Name="PassengerRazorFilesOnce" BeforeTargets="_PrepareRazorSourceGenerators">
+    <ItemGroup>
+      <AdditionalFiles Remove="@(RazorComponentWithTargetPath)" MatchOnMetadata="FullPath" MatchOnMetadataOptions="PathLike" />
+      <AdditionalFiles Remove="@(RazorGenerateWithTargetPath)" MatchOnMetadata="FullPath" MatchOnMetadataOptions="PathLike" Condition="'$(RazorCompileOnBuild)' != 'false'" />
+    </ItemGroup>
+  </Target>
+</Project>

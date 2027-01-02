@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="ru" original="../MachineWords.resx">
+    <body>
+      <trans-unit id="DownloadForAppleSilicon">
+        <source>Download Passenger for Apple Silicon</source>
+        <target state="translated" state-qualifier="leveraged-mt">Скачать Passenger для Apple Silicon</target>
+        <note>A link of the banner over the window on a Mac whose system translates Passenger, which loads none of the machine's own SDKs: the Passenger built for Apple Silicon.</note>
+      </trans-unit>
+      <trans-unit id="DownloadForArm64">
+        <source>Download Passenger for Arm64</source>
+        <target state="translated" state-qualifier="leveraged-mt">Скачать Passenger для Arm64</target>
+        <note>A link of the banner over the window on a Windows on Arm machine whose system translates Passenger, which loads none of the machine's own SDKs: the Passenger built for Arm64.</note>
+      </trans-unit>
+      <trans-unit id="OpenGlobalJson">
+        <source>Open global.json</source>
+        <target state="translated" state-qualifier="leveraged-mt">Открыть global.json</target>
+        <note>A link of the banner over the window where the folder's global.json chose the SDK it lacks: opens global.json at its version.</note>
+      </trans-unit>
+      <trans-unit id="EarlierLinesSaid">
+        <source>{found, select, true {Lines an earlier Passenger wrote in {file} put the .NET in {root} before the one in {other}} other {Lines an earlier Passenger wrote in {file} name a .NET that is gone, in {root}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{found, select, true {Строки, записанные прежней версией Passenger в {file}, ставят .NET из {root} перед .NET из {other}} other {Строки, записанные прежней версией Passenger в {file}, указывают на .NET в {root}, которого больше нет}}</target>
+        <note>The banner over the window where old lines in a shell's startup file ({file}) stand in the way: {root} the .NET folder they name; {found} is true where another .NET is found, in {other}.</note>
+      </trans-unit>
+      <trans-unit id="RootGoneSaid">
+        <source>DOTNET_ROOT names {root}, where there is no .NET. Passenger uses another, but programs started outside it may not find theirs</source>
+        <target state="translated" state-qualifier="leveraged-mt">DOTNET_ROOT указывает на {root}, где нет .NET. Passenger использует другой, но программы, запущенные вне его, могут не найти свой</target>
+        <note>The banner over the window where the person's environment variable DOTNET_ROOT names a folder with no .NET in it, {root}: one uninstalled, or moved by an upgrade.</note>
+      </trans-unit>
+      <trans-unit id="AskingToTakeOutLines">
+        <source>Asking to take old .NET lines out of {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запрос на удаление старых строк .NET из {file}</target>
+        <note>Take Old .NET Lines out of the Shell's Startup File's work while its question waits: {file} is the startup file.</note>
+      </trans-unit>
+      <trans-unit id="TakeOutLinesAsked">
+        <source>Take these lines out of {file}?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Удалить эти строки из {file}?</target>
+        <note>The title of Take Old .NET Lines out of the Shell's Startup File's question: {file} is the startup file.</note>
+      </trans-unit>
+      <trans-unit id="TakeOutLinesSays">
+        <source>An earlier Passenger wrote them. The rest of the file stays as it is.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Их записала прежняя версия Passenger. Остальная часть файла не изменится.</target>
+        <note>Take Old .NET Lines out of the Shell's Startup File's question, over the lines it takes out.</note>
+      </trans-unit>
+      <trans-unit id="TakeOutLines">
+        <source>Take Out</source>
+        <target state="translated" state-qualifier="leveraged-mt">Удалить</target>
+        <note>The answer of Take Old .NET Lines out of the Shell's Startup File's question that makes the change.</note>
+      </trans-unit>
+      <trans-unit id="LinesTakenOut">
+        <source>Took the lines out of {file}. Terminals open now keep them until you open a new one</source>
+        <target state="translated" state-qualifier="leveraged-mt">Строки удалены из {file}. В уже открытых терминалах они действуют, пока вы не откроете новый</target>
+        <note>What Take Old .NET Lines out of the Shell's Startup File came to: {file} is the startup file.</note>
+      </trans-unit>
+      <trans-unit id="DotnetUsed">
+        <source>Passenger uses the .NET SDK {sdk} in {root}: {why, select, root {DOTNET_ROOT names it} path {it is the first on the PATH} paths {global.json's paths name it} asked {it has the SDK global.json asks for} target {it builds the .NET a project targets, which the one in {first} does not} runtime {Passenger itself runs on it} translated {it is the x64 one Passenger can load} other {it was found where .NET is installed, as neither DOTNET_ROOT nor the PATH names one}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger использует пакет SDK для .NET {sdk} в {root}: {why, select, root {на него указывает DOTNET_ROOT} path {он первый в PATH} paths {на него указывают пути (paths) в global.json} asked {в нём есть пакет SDK, который запрашивает global.json} target {он собирает версию .NET, на которую нацелен проект, а находящийся в {first} — нет} runtime {на нём работает сам Passenger} translated {это версия x64, которую может загрузить Passenger} other {он найден там, куда устанавливается .NET, так как ни DOTNET_ROOT, ни PATH не указывают на другой}}</target>
+        <note>The status bar after Show the .NET in Use: {sdk} a version, {root} the installation's folder, {why} why that one, {first} the folder of the .NET that would be used otherwise. DOTNET_ROOT, PATH, global.json and paths are names.</note>
+      </trans-unit>
+      <trans-unit id="AskingToAddToPath">
+        <source>Asking to add .NET to your shell's PATH</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запрос на добавление .NET в PATH вашей оболочки</target>
+        <note>Add .NET to the Shell's PATH's work while its question waits.</note>
+      </trans-unit>
+      <trans-unit id="AddToPathAsked">
+        <source>Add .NET to your shell's PATH?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Добавить .NET в PATH вашей оболочки?</target>
+        <note>The title of Add .NET to the Shell's PATH's question.</note>
+      </trans-unit>
+      <trans-unit id="AddToPathSays">
+        <source>Passenger {change}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {change}.</target>
+        <note>Add .NET to the Shell's PATH's question: the change it makes (adds a line to the end of ~/.zprofile).</note>
+      </trans-unit>
+      <trans-unit id="AddToPath">
+        <source>Add to PATH</source>
+        <target state="translated" state-qualifier="leveraged-mt">Добавить в PATH</target>
+        <note>The answer of Add .NET to the Shell's PATH's question that makes the change.</note>
+      </trans-unit>
+      <trans-unit id="PathLeft">
+        <source>Your shell's PATH was left as it was</source>
+        <target state="translated" state-qualifier="leveraged-mt">PATH вашей оболочки оставлен без изменений</target>
+        <note>What Add .NET to the Shell's PATH came to where the person said no, or the change failed.</note>
+      </trans-unit>
+      <trans-unit id="OnPath">
+        <source>{folder} is on your shell's PATH; {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} находится в PATH вашей оболочки; {path}</target>
+        <note>What Add .NET to the Shell's PATH came to: the installation's folder, and how it is on the PATH.</note>
+      </trans-unit>
+      <trans-unit id="PathUnchanged">
+        <source>Your shell's PATH could not be changed: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось изменить PATH вашей оболочки: {why}</target>
+        <note>The status bar where the change putting .NET on the shell's PATH failed: why, as the system words it.</note>
+      </trans-unit>
+      <trans-unit id="PathByFile">
+        <source>{file} puts it on the PATH of shells started from now on</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} добавляет эту папку в PATH оболочек, запускаемых с этого момента</target>
+        <note>How .NET is on the shell's PATH: the startup file that puts it there.</note>
+      </trans-unit>
+      <trans-unit id="PathByUser">
+        <source>programs started from now on find it on your Path</source>
+        <target state="translated" state-qualifier="leveraged-mt">программы, запускаемые с этого момента, находят эту папку в вашем Path</target>
+        <note>How .NET is on the PATH on Windows: the user's own Path.</note>
+      </trans-unit>
+      <trans-unit id="AskingToAddCommand">
+        <source>Asking to add the {command} command</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запрос на добавление команды {command}</target>
+        <note>Add the passenger-ide Command's work while its question waits.</note>
+      </trans-unit>
+      <trans-unit id="AddCommandAsked">
+        <source>Add the {command} command?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Добавить команду {command}?</target>
+        <note>The title of Add the passenger-ide Command's question.</note>
+      </trans-unit>
+      <trans-unit id="AddCommandSays">
+        <source>Passenger links {link} to the {command} script it carries{replacing, select, true {, in place of the link there to another Passenger's} other {}}, so in a terminal {command} opens a folder, a solution or a file in Passenger, the Passenger running taking it where one is. {path} No administrator is asked; {remove} takes it away.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger создаёт ссылку {link} на свой скрипт {command}{replacing, select, true { вместо имеющейся ссылки на скрипт другого экземпляра Passenger} other {}}. После этого {command} в терминале будет открывать папку, решение или файл в Passenger, при необходимости — в уже запущенном. {path} Права администратора не нужны. Удалить команду можно через {remove}.</target>
+        <note>Add the passenger-ide Command's question: the link it makes, whether it replaces another Passenger's (replacing true), how its folder is on the shell's PATH ({path}), and where Remove the Command is ({remove}: Tools | Remove the passenger-ide Command on macOS).</note>
+      </trans-unit>
+      <trans-unit id="CommandPathThen">
+        <source>It then {change}: a terminal open now finds the command once it reads that file again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Затем он {change}: уже открытый терминал найдёт команду, когда снова прочитает этот файл.</target>
+        <note>In Add the passenger-ide Command's question, how its folder comes on the shell's PATH: the change it makes (adds a line to the end of ~/.zprofile).</note>
+      </trans-unit>
+      <trans-unit id="CommandPathAlready">
+        <source>{folder} is on your shell's PATH already.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} уже находится в PATH вашей оболочки.</target>
+        <note>In Add the passenger-ide Command's question: its folder is on the shell's PATH already.</note>
+      </trans-unit>
+      <trans-unit id="AddCommand">
+        <source>Add Command</source>
+        <target state="translated" state-qualifier="leveraged-mt">Добавить команду</target>
+        <note>The answer of Add the passenger-ide Command's question that makes the link.</note>
+      </trans-unit>
+      <trans-unit id="CommandNotAdded">
+        <source>The {command} command was not added</source>
+        <target state="translated" state-qualifier="leveraged-mt">Команда {command} не добавлена</target>
+        <note>What Add the passenger-ide Command came to where the person said no.</note>
+      </trans-unit>
+      <trans-unit id="CommandNotAddedWhy">
+        <source>The {command} command was not added: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Команда {command} не добавлена: {why}</target>
+        <note>What Add the passenger-ide Command came to where the link could not be made: why, as the system words it.</note>
+      </trans-unit>
+      <trans-unit id="CommandAdded">
+        <source>{link} leads to this Passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">{link} ведёт на этот Passenger</target>
+        <note>What Add the passenger-ide Command came to.</note>
+      </trans-unit>
+      <trans-unit id="CommandAddedOnPath">
+        <source>{link} leads to this Passenger; {file} puts {folder} on the PATH of shells started from now on</source>
+        <target state="translated" state-qualifier="leveraged-mt">{link} ведёт на этот Passenger; {file} добавляет {folder} в PATH оболочек, запускаемых с этого момента</target>
+        <note>What Add the passenger-ide Command came to where it also put its folder on the shell's PATH through a startup file.</note>
+      </trans-unit>
+      <trans-unit id="AskingToRemoveCommand">
+        <source>Asking to remove the {command} command</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запрос на удаление команды {command}</target>
+        <note>Remove the passenger-ide Command's work while its question waits.</note>
+      </trans-unit>
+      <trans-unit id="RemoveCommandAsked">
+        <source>Remove the {command} command?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Удалить команду {command}?</target>
+        <note>The title of Remove the passenger-ide Command's question.</note>
+      </trans-unit>
+      <trans-unit id="RemoveCommandSays">
+        <source>Passenger removes {link}, which leads to {leads, select, this {this Passenger} other {another Passenger}}. {folder} stays on your shell's PATH, where other programs' commands may be.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger удаляет ссылку {link}, которая ведёт на {leads, select, this {этот Passenger} other {другой Passenger}}. {folder} остаётся в PATH вашей оболочки, где могут находиться команды других программ.</target>
+        <note>Remove the passenger-ide Command's question: the link it removes, whether it leads to this Passenger (this) or another, and the folder it leaves on the PATH.</note>
+      </trans-unit>
+      <trans-unit id="RemoveCommand">
+        <source>Remove Command</source>
+        <target state="translated" state-qualifier="leveraged-mt">Удалить команду</target>
+        <note>The answer of Remove the passenger-ide Command's question that removes the link.</note>
+      </trans-unit>
+      <trans-unit id="CommandLeft">
+        <source>The {command} command was left as it was</source>
+        <target state="translated" state-qualifier="leveraged-mt">Команда {command} оставлена без изменений</target>
+        <note>What Remove the passenger-ide Command came to where the person said no.</note>
+      </trans-unit>
+      <trans-unit id="CommandNotRemoved">
+        <source>The {command} command was not removed: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Команда {command} не удалена: {why}</target>
+        <note>What Remove the passenger-ide Command came to where the link could not be removed: why, as the system words it.</note>
+      </trans-unit>
+      <trans-unit id="CommandRemoved">
+        <source>{link} is removed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ссылка {link} удалена</target>
+        <note>What Remove the passenger-ide Command came to.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

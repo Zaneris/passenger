@@ -16,6 +16,10 @@
     <value>{renamed}, leaving {places, plural, one {# place it can't see as it is} other {# places it can't see as they are}} ({where})</value>
     <comment>A GDScript rename made, and the places in scripts it could not read that may name what it renamed, listed in brackets.</comment>
   </data>
+  <data name="CSharpTooDeep" xml:space="preserve">
+    <value>Passenger read no deeper than this, so the file is read as text: it has no colors, folds or C# language server, and what it declares reads as missing</value>
+    <comment>A note in a C# file nested too deeply, where reading stopped, and what the Syntax Tree window says of it.</comment>
+  </data>
   <data name="FillOf" xml:space="preserve">
     <value>{fill} of {library}</value>
     <comment>A fix filling a call's missing arguments with one of several mocking libraries' doubles; {fill} is the action's title, {library} the library's name.</comment>
@@ -80,6 +84,10 @@
     <value>{done}, but left {count, plural, one {# use as it was} other {# uses as they were}}: {uses}</value>
     <comment>What a refactoring did ({done}), and the uses it left as they were, each its file and line and why.</comment>
   </data>
+  <data name="ShareTakenAsLastRead" xml:space="preserve">
+    <value>{count, plural, one {# open file is on a share that doesn't answer: its text from before was used} other {# open files are on a share that doesn't answer: their text from before was used}}</value>
+    <comment>Said after what a rename or another refactoring did, in the status bar. Open files on a network share could not be read again first, so a change another program made in them may be missed.</comment>
+  </data>
   <data name="UseLeftAt" xml:space="preserve">
     <value>{place}, {why}</value>
     <comment>A use a refactoring left as it was, in its list; {place} its file and line (Shop.cs:12), {why} why it was left.</comment>
@@ -104,6 +112,14 @@
     <value>No usages found</value>
     <comment>The status bar after Highlight Usages in File found no usage of the name at the caret.</comment>
   </data>
+  <data name="CalledFromOutsideTip" xml:space="preserve">
+    <value>Nothing in the solution uses {name}, but .NET, a framework or another program calls it</value>
+    <comment>The tip of a C# declaration's signpost that says "called from outside": {name} is the type or member.</comment>
+  </data>
+  <data name="GeneratedUsagesTip" xml:space="preserve">
+    <value>{count, plural, one {# more place uses {name}, in generated code} other {# more places use {name}, in generated code}}</value>
+    <comment>The tip of a C# declaration's signpost ("4 usages", "used only by generated code"): how many places in generated code use the type or member {name}, which the signpost doesn't count.</comment>
+  </data>
   <data name="UsagesFoundPress" xml:space="preserve">
     <value>{count, plural, one {# usage} other {# usages}} of {name} found (press {keys} again to remove the highlighting, {escape} to remove all highlighting)</value>
     <comment>The status bar after Highlight Usages in File: how many usages of {name} it highlighted; {keys} are its keys, {escape} the keys (or the key name Escape) that remove every highlight.</comment>
@@ -115,18 +131,6 @@
   <data name="PlaceAndNote" xml:space="preserve">
     <value>{place}. {note}</value>
     <comment>An .editorconfig key's card for a Passenger setting it says over: the setting's place in Settings, then its note.</comment>
-  </data>
-  <data name="Next" xml:space="preserve">
-    <value>Next</value>
-    <comment>The button of a refactoring's dialog that makes the refactoring with the options chosen.</comment>
-  </data>
-  <data name="MoveToFilePage" xml:space="preserve">
-    <value>Specify a name of a file</value>
-    <comment>The heading over Move to Another File's options.</comment>
-  </data>
-  <data name="MoveToNamespacePage" xml:space="preserve">
-    <value>Specify namespace</value>
-    <comment>The heading over Move to Namespace's options.</comment>
   </data>
   <data name="MoveToFileAbout" xml:space="preserve">
     <value>Specify the name of a new file beside {file} to move {kind} ''{type}'' to</value>
@@ -151,10 +155,6 @@
   <data name="InFileAlready" xml:space="preserve">
     <value>''{type}'' is in {file} already</value>
     <comment>Why Move to Another File cannot go on: the file named is the type's own; {type} is the type's name, {file} the file's name.</comment>
-  </data>
-  <data name="SelectBaseAndMembers" xml:space="preserve">
-    <value>Select base type and members</value>
-    <comment>The heading over Extract Interface's and Pull Members Up's options.</comment>
   </data>
   <data name="ExtractInterfaceAbout" xml:space="preserve">
     <value>Specify the name of the interface to extract from ''{type}'' and the members that you want to move to base type</value>
@@ -183,10 +183,6 @@
   <data name="MembersToFormInterface" xml:space="preserve">
     <value>Members to form interface</value>
     <comment>The label over Extract Interface's list of the type's members.</comment>
-  </data>
-  <data name="ChooseInheritors" xml:space="preserve">
-    <value>Choose inheritors</value>
-    <comment>The heading over Push Members Down's options.</comment>
   </data>
   <data name="PullMembersUpAbout" xml:space="preserve">
     <value>Choose the base type of ''{type}'' and the members that you want to move to base type</value>
@@ -244,12 +240,8 @@
     <value>Default value</value>
     <comment>The title of Change Signature's column of each parameter's default value, or the value every call passes for a new one.</comment>
   </data>
-  <data name="DefineSignatureChanges" xml:space="preserve">
-    <value>Define signature changes</value>
-    <comment>The heading over Change Signature's options.</comment>
-  </data>
   <data name="ChangeSignatureAbout" xml:space="preserve">
-    <value>Specify a new name, return type, and parameters, then ensure the signature preview shows the correct signature</value>
+    <value>The declaration, its overrides and every call change together, and one Undo takes them all back</value>
     <comment>Under Change Signature's heading.</comment>
   </data>
   <data name="AddParameter" xml:space="preserve">
@@ -496,6 +488,10 @@
     <value>Still loading {loading} after {waited}; the language server's log says where it is</value>
     <comment>The status bar's warning once the C# language server has loaded for long: {loading} is the solution's name or how many projects (3 projects), {waited} how long (2 minutes).</comment>
   </data>
+  <data name="LoadingWithFailed" xml:space="preserve">
+    <value>{state} ({count, plural, one {{project} failed to load} other {# projects failed to load, {project} first}}: {error})</value>
+    <comment>What the C# language server is doing ({state}, such as "Still loading Shop.slnx after 2 minutes") while some of the projects it loads have failed already: {project} the first that did and {error} why, which ends in no period.</comment>
+  </data>
   <data name="StillStarting" xml:space="preserve">
     <value>Still starting C# for {loading} after {waited}, waiting for {awaited, select, server {the language server} other {its design-time builds}}</value>
     <comment>The status bar's warning once C# has started for long: {loading} is the solution's name or how many projects (3 projects), {waited} how long, and it waits for the server itself or its projects' design-time builds.</comment>
@@ -592,6 +588,10 @@
     <value>{what} was not made: the language server offered no such fix once it had compiled the project</value>
     <comment>Why a using chosen from the list opened before the C# language server had compiled the file's project was not added: {what} is the using (using System.Text;); the server's own fixes, once they came, did not include it.</comment>
   </data>
+  <data name="FixAll" xml:space="preserve">
+    <value>Fix All: {fix}</value>
+    <comment>In Show Fixes, a change made everywhere at once in place of here alone; {fix} what the change is called there.</comment>
+  </data>
   <data name="NoFixesHere" xml:space="preserve">
     <value>No fixes or refactorings here</value>
     <comment>Show Fixes and Refactorings at a place where nothing is offered.</comment>
@@ -624,6 +624,10 @@
     <value>{file} could not be read: {why}</value>
     <comment>Why a change was not made, as a clause: {file} is a file it needed, {why} the system's words.</comment>
   </data>
+  <data name="ControlNotInPage" xml:space="preserve">
+    <value>{page} has no control named {control} any more, with what is changed in it and not saved yet</value>
+    <comment>Why a control's rename in a Web Forms site's code was not made, as a clause: {page} is the page's file name, {control} the control's name in the code.</comment>
+  </data>
   <data name="YetToRead" xml:space="preserve">
     <value>the C# language server has yet to read {file}</value>
     <comment>Why a rename was not made, as a clause: {file} is the file declaring what it renames.</comment>
@@ -631,6 +635,30 @@
   <data name="GeneratorMakesNoName" xml:space="preserve">
     <value>a source generator makes {written} of {own}, and no name of {own}''s is known to make ''{name}''</value>
     <comment>Why a rename was not made, as a clause: {written} is the name a generator makes of the member {own}, {name} the new name, which no name of the member's would make.</comment>
+  </data>
+  <data name="ActionTaken" xml:space="preserve">
+    <value>the controller {controller} has an action ''{name}'' already, which answers the same requests</value>
+    <comment>Why Rename refuses an ASP.NET MVC action's new name, after "Rename was not applied: ". {controller} the controller's name without "Controller" (Home), {name} the new name.</comment>
+  </data>
+  <data name="BoundNameMissing" xml:space="preserve">
+    <value>{model} has no property ''{name}'', so this name does nothing</value>
+    <comment>A warning in C# code on a name in ASP.NET's [Bind(Include = "Title,Price")] or TryUpdateModel(order, new[] { "Title" }), which list the properties a sent form may fill in. {model} the class (Order), {name} the name written.</comment>
+  </data>
+  <data name="XamlSourceLeft" xml:space="preserve">
+    <value>{file} still says {sources}, which is in another project now</value>
+    <comment>Said after a file is moved to another project: a XAML file ({file}, App.axaml) names it by its path ({sources}, /Styles/Colors.axaml; several may be listed), which Passenger left as written.</comment>
+  </data>
+  <data name="BoundNameShared" xml:space="preserve">
+    <value>''{name}'' stays at {places}, shared with {models}</value>
+    <comment>Said after a C# property's rename is made, as a clause after it ("Renamed in 3 files; 'Title' stays at ..."): what named it for ASP.NET's model binding (a constant that two [Bind]s name, the class that holds the attributes of two models) was left, as it is another class's too. {name} the old name, {places} each place, file and line ("Fields.cs:3"), {models} the other classes ("Product").</comment>
+  </data>
+  <data name="BoundTwinMissing" xml:space="preserve">
+    <value>{metadata} gives attributes to ''{name}'', which {model} has no property of</value>
+    <comment>A warning in C# code on ASP.NET's [MetadataType(typeof(OrderMetadata))], which names the class whose members hold the attributes of the model's properties of the same names. {metadata} that class (OrderMetadata), {name} its member, {model} the model (Order).</comment>
+  </data>
+  <data name="BoundNameCased" xml:space="preserve">
+    <value>ASP.NET Core doesn''t find ''{name}'': the property is ''{property}'', and [Bind] tells letter case apart</value>
+    <comment>A warning in C# code on a name in ASP.NET Core's [Bind("Title,Price")] that differs from the property's in letter case alone. {name} the name written (title), {property} the property's (Title).</comment>
   </data>
   <data name="NameAlready" xml:space="preserve">
     <value>{name} is its name already</value>
@@ -692,6 +720,10 @@
     <value>Reformatting {file}…</value>
     <comment>What Reformat Code says it is doing: {file} is the file's name.</comment>
   </data>
+  <data name="CleaningUp" xml:space="preserve">
+    <value>Cleaning up {file}…</value>
+    <comment>What Code Cleanup says it is doing: {file} is the file's name.</comment>
+  </data>
   <data name="AlreadyFormatted" xml:space="preserve">
     <value>Already formatted</value>
     <comment>Said once Reformat Code changes nothing.</comment>
@@ -723,10 +755,6 @@
   <data name="WholeFileTool" xml:space="preserve">
     <value>{done} the whole file: {tool} formats no selection</value>
     <comment>Said once a reformat asked of a selection laid out the whole file: {done} is what it did (Reformatted), {tool} the formatter (Biome).</comment>
-  </data>
-  <data name="CleanedUpReformatted" xml:space="preserve">
-    <value>Code cleanup reformatted</value>
-    <comment>Said once Code Cleanup reformatted a XAML file.</comment>
   </data>
   <data name="AlreadyClean" xml:space="preserve">
     <value>Already clean</value>
@@ -879,6 +907,10 @@
   <data name="PassedUnread" xml:space="preserve">
     <value>{count, number} no language server reads</value>
     <comment>The files a run over many files passed over, in the list after passing over: {count} is how many.</comment>
+  </data>
+  <data name="PassedNotLaidOut" xml:space="preserve">
+    <value>{count, plural, one {# not laid out ({first})} other {# not laid out (the first {first})}}</value>
+    <comment>The files a run over many files could not lay out as their formatter refused them, in the list after passing over: {count} is how many, {first} the first of them with why (FileWhy: src/Main.xml: it isn't well formed).</comment>
   </data>
   <data name="PassedUnsaved" xml:space="preserve">
     <value>{count, number} that could not be saved</value>
@@ -1210,6 +1242,10 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
     <value>Fields and constants</value>
     <comment>The completion list's filter by kind of member: fields and constants alone.</comment>
   </data>
+  <data name="FilterAttachedProperties" xml:space="preserve">
+    <value>Attached properties</value>
+    <comment>The completion list's filter by kind of member: XAML's attached properties alone (Grid.Row, DockPanel.Dock).</comment>
+  </data>
   <data name="FilterEvents" xml:space="preserve">
     <value>Events</value>
     <comment>The completion list's filter by kind of member: events alone.</comment>
@@ -1269,6 +1305,10 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
   <data name="UsagesWouldBreak" xml:space="preserve">
     <value>{declared} has {count, plural, one {# usage} other {# usages}} that would no longer compile once it is deleted:</value>
     <comment>Safe Delete's question, above the usages listed: {declared} names what it takes out (The method 'Save'), {count} counts the usages.</comment>
+  </data>
+  <data name="NoUsageFoundOf" xml:space="preserve">
+    <value>No usage of {declared} was found. Delete it anyway?</value>
+    <comment>Safe Delete's question where a project that may use it did not load, which is said under it: {declared} names what it takes out (the method 'Save').</comment>
   </data>
   <data name="DeleteAnyway" xml:space="preserve">
     <value>Delete Anyway</value>
@@ -1534,6 +1574,10 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
     <value>Nothing {programs} runs with gives {key}</value>
     <comment>Why Go to Declaration from a configuration key goes nowhere: {programs} names the programs running the code (Shop, Admin or Shop), {key} the key.</comment>
   </data>
+  <data name="KeyNotSeen" xml:space="preserve">
+    <value>{key} is in no file Passenger reads; code of {programs} or the environment may give it</value>
+    <comment>What a configuration key's card and Go to Declaration say of {key} where the code run with {programs} (Shop, Admin or Shop) loads or sets configuration itself.</comment>
+  </data>
   <data name="GivenByNothing" xml:space="preserve">
     <value>{key}: given by nothing {programs} runs with</value>
     <comment>A configuration key's card: nothing the programs running the code ({programs}: Shop, Admin or Shop) run with gives {key}.</comment>
@@ -1546,6 +1590,10 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
   <data name="UserSecretsFile" xml:space="preserve">
     <value>user secrets</value>
     <comment>A program's user secrets, as a configuration file a key is given in (Shop's user secrets).</comment>
+  </data>
+  <data name="SettingsAndSecretsFiles" xml:space="preserve">
+    <value>appsettings.json and user secrets</value>
+    <comment>Where a fix adds a configuration section whose names are partly secrets' (Add the section Seed to Shop's appsettings.json and user secrets).</comment>
   </data>
   <data name="GivenAs" xml:space="preserve">
     <value>{where} ({key})</value>
@@ -1563,9 +1611,17 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
     <value>Add {key} to {where}…</value>
     <comment>A fix's title: ask the configuration key {key}'s value and add it to {where} (appsettings.json, Shop's user secrets).</comment>
   </data>
+  <data name="AddSectionTo" xml:space="preserve">
+    <value>Add the section {section} to {where}</value>
+    <comment>A fix's title: add the configuration section {section}, with the names the code reads under it, to {where} (appsettings.json, Shop's appsettings.json and user secrets).</comment>
+  </data>
   <data name="KeyNothingGives" xml:space="preserve">
     <value>a configuration key nothing gives</value>
     <comment>What a fix that adds a configuration key adds, beside its title.</comment>
+  </data>
+  <data name="SectionNothingGives" xml:space="preserve">
+    <value>a configuration section nothing gives</value>
+    <comment>What a fix that adds a configuration section adds, beside its title.</comment>
   </data>
   <data name="KeyValueKept" xml:space="preserve">
     <value>{owner, select, apart {The value of {key}, kept in {program}''s {where, select, secrets {user secrets, out of its files} other {appsettings.json}}} other {The value of {key}, kept in the project''s {where, select, secrets {user secrets, out of its files} other {appsettings.json}}}}</value>
@@ -1588,8 +1644,8 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
     <comment>The name Undo gives a fix that adds the configuration key {key}.</comment>
   </data>
   <data name="AddedKeyTo" xml:space="preserve">
-    <value>Added {key} to {project}''s {where, select, secrets {user secrets} other {appsettings.json}}{made, select, given {, giving it a UserSecretsId} other {}}</value>
-    <comment>What a configuration fix did: the key {key} is in the project {project}'s user secrets or appsettings.json, and the project was given a UserSecretsId where it had none (UserSecretsId is MSBuild's property, as written).</comment>
+    <value>Added {key} to {project}''s {where, select, secrets {user secrets} both {appsettings.json and user secrets} other {appsettings.json}}{made, select, given {, giving it a UserSecretsId} other {}}</value>
+    <comment>What a configuration fix did: the key {key} is in the project {project}'s user secrets, its appsettings.json or, for a section, both, and the project was given a UserSecretsId where it had none (UserSecretsId is MSBuild's property, as written).</comment>
   </data>
   <data name="PageOf" xml:space="preserve">
     <value>{what}: {page}</value>
@@ -2319,6 +2375,10 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
     <value>Suggested names</value>
     <comment>The heading of the names Rename's box suggests.</comment>
   </data>
+  <data name="KeepStoredValues" xml:space="preserve">
+    <value>Keep the values scenes and prefabs store under the old name ([FormerlySerializedAs])</value>
+    <comment>The check box under Rename's box for a Unity script's field that the project's scenes, prefabs or assets store: checked, the field gets [FormerlySerializedAs("old")] (code, kept as written); cleared, the assets are written anew under the new name.</comment>
+  </data>
   <data name="AlsoRenameFiles" xml:space="preserve">
     <value>Also rename files to reflect this change</value>
     <comment>The check box under Rename's box for a type declared in files named after it.</comment>
@@ -2375,6 +2435,10 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
     <value>Nothing {programs} runs with gives the configuration key ''{key}'': not {sources}.</value>
     <comment>A warning on a configuration key the code reads; {programs} the programs that run the code (Api or Worker), {key} the key, {sources} where it was looked for, as a choice (appsettings.json, a launch profile or an AppHost).</comment>
   </data>
+  <data name="ConfigurationSectionUngiven" xml:space="preserve">
+    <value>Nothing {programs} runs with gives the configuration section ''{key}'': not {sources}.</value>
+    <comment>A warning on a configuration section the code requires; {programs} the programs that run the code (Api or Worker), {key} the section, {sources} where it was looked for, as a choice (appsettings.json, a launch profile or an AppHost).</comment>
+  </data>
   <data name="ALaunchProfile" xml:space="preserve">
     <value>a launch profile</value>
     <comment>Where a configuration key may be given, in a list of them.</comment>
@@ -2382,6 +2446,10 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
   <data name="UserSecretsOf" xml:space="preserve">
     <value>{count, plural, one {its user secrets} other {their user secrets}}</value>
     <comment>Where a configuration key may be given, in a list of them: the user secrets of the program, or programs ({count}), that run the code.</comment>
+  </data>
+  <data name="ADotEnvFile" xml:space="preserve">
+    <value>a .env file</value>
+    <comment>Where a configuration key may be given, in a list of them.</comment>
   </data>
   <data name="AComposeFile" xml:space="preserve">
     <value>a compose file</value>
@@ -2583,6 +2651,10 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
     <value>Show Full Documentation</value>
     <comment>A link in the card the pointer brings over a C# symbol, under what it says of one whose documentation says more: grows the card in place into the whole documentation, as Quick Documentation shows it.</comment>
   </data>
+  <data name="ShowFullNames" xml:space="preserve">
+    <value>Show Full Names</value>
+    <comment>A link in the card over an error or a warning in C# code, whose types are written without their namespaces: writes them whole in place, as the compiler does.</comment>
+  </data>
   <data name="DocumentedRemarks" xml:space="preserve">
     <value>Remarks</value>
     <comment>A heading in Quick Documentation's card, over the remarks a symbol's documentation makes beyond its summary.</comment>
@@ -2766,6 +2838,22 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
   <data name="TemplateSurroundWith" xml:space="preserve">
     <value>Surround with &lt;{element}&gt;</value>
     <comment>What one of XAML's Surround With layout templates is: the element it wraps the code in.</comment>
+  </data>
+  <data name="SignpostShowCommit" xml:space="preserve">
+    <value>Show Commit in the Git Log</value>
+    <comment>The menu of a signpost naming who changed a declaration most: chooses the newest commit among them in the Git window's log.</comment>
+  </data>
+  <data name="SignpostShowComplexity" xml:space="preserve">
+    <value>Show What Each Line Adds</value>
+    <comment>The menu of a signpost giving a function's cognitive complexity: shows what each of its lines adds, at the line's end.</comment>
+  </data>
+  <data name="SignpostHideComplexity" xml:space="preserve">
+    <value>Hide What Each Line Adds</value>
+    <comment>The menu of a signpost giving a function's cognitive complexity: hides what each of its lines adds, shown at the line's end.</comment>
+  </data>
+  <data name="SignpostSettings" xml:space="preserve">
+    <value>Signpost Settings…</value>
+    <comment>The menu of a signpost: opens the page of Settings that has the signposts' rows.</comment>
   </data>
   <data name="MacroConstant" xml:space="preserve">
     <value>Constant value</value>
@@ -3100,8 +3188,172 @@ Click to toggle the increments at the ends of lines</value>
     <value>dotnet restore ended with an error; the C# language server's log has what it said</value>
     <comment>Why a restore failed, where the C# language server named no error of it: said after Restore failed.</comment>
   </data>
+  <data name="NetFrameworkUnreferenced" xml:space="preserve">
+    <value>{project} can't be checked for {framework}: .NET Framework's reference assemblies aren't there. Restoring its packages brings them (Microsoft.NETFramework.ReferenceAssemblies)</value>
+    <comment>The one error shown in a C# file, and in Problems on its project, in place of an error on every type it names, where the project is compiled for a .NET Framework target ({framework}, as net48) and that framework's reference assemblies were never restored.</comment>
+  </data>
   <data name="FolderUnwritable" xml:space="preserve">
     <value>{folder} is read-only, so MSBuild cannot write the files the project loads with: make it writable, or open a copy of it elsewhere ({error})</value>
     <comment>A project load problem met where MSBuild cannot write: {folder} the folder, {error} the load's own error in MSBuild's words.</comment>
+  </data>
+  <data name="InterceptedBy" xml:space="preserve">
+    <value>Intercepted by</value>
+    <comment>A heading in the card of the mark after an intercepted call's name, over the name of the interceptor (a method a source generator writes) that takes the place of the call as the code compiles, shown as code and linking to it. A heading of its own, standing alone: no sentence goes on into the name under it.</comment>
+  </data>
+  <data name="NoInterceptor" xml:space="preserve">
+    <value>No interceptor takes the place of a call here</value>
+    <comment>What Go to Interceptor says where the caret is on no call an interceptor (a method a source generator writes) takes the place of.</comment>
+  </data>
+  <data name="WentToInterceptor" xml:space="preserve">
+    <value>Went to the interceptor at {place}</value>
+    <comment>What Go to Interceptor says once it has gone to the interceptor (a method a source generator writes in a call's place). {place} is the file's name and line, as "Program.g.cs:12".</comment>
+  </data>
+  <data name="ComponentNotSent" xml:space="preserve">
+    <value>{component} runs in the browser here, but it is in {project}, which isn''t sent there. Move it to {client}</value>
+    <comment>Problems, on the render mode a Blazor component is given (@rendermode InteractiveWebAssembly), where the component's project is the server's, whose code never reaches the browser: {component} its name, {project} its project, {client} the client project whose code is sent to the browser. It builds, and fails only as the page runs.</comment>
+  </data>
+  <data name="ServiceNotRegistered" xml:space="preserve">
+    <value>{client}''s {program} doesn''t register {service}, so this {kind, select, page {page} other {component}} fails once it runs in the browser</value>
+    <comment>Problems, on a service a Blazor page or component injects (@inject) that runs in the browser, where the client project's program registers no such service: {client} the client project, {program} its file (Program.cs), {service} the service's type, {kind} page or component, what injects it.</comment>
+  </data>
+  <data name="NothingInteractiveOn" xml:space="preserve">
+    <value>Nothing makes this interactive on {route}</value>
+    <comment>Problems and the faded mark on an event handler (@onclick) of a Blazor component drawn on the server alone, as no render mode is set anywhere: {route} the address of a page that shows it (/baskets). The button is there and does nothing.</comment>
+  </data>
+  <data name="NothingInteractive" xml:space="preserve">
+    <value>Nothing makes this interactive</value>
+    <comment>As NothingInteractiveOn, where no page that shows the component is known by its address.</comment>
+  </data>
+  <data name="MoveComponent" xml:space="preserve">
+    <value>Move {component} to {client}</value>
+    <comment>A fix's title: a Blazor component's file moved into the client project, whose code is sent to the browser.</comment>
+  </data>
+  <data name="ComponentUnsentDetail" xml:space="preserve">
+    <value>a component not sent to the browser</value>
+    <comment>The quiet detail beside MoveComponent in Show Fixes: the problem it fixes.</comment>
+  </data>
+  <data name="ComponentNotMoved" xml:space="preserve">
+    <value>{file} was not moved</value>
+    <comment>Why MoveComponent did nothing, where nothing more is known: {file} the component's file.</comment>
+  </data>
+  <data name="FormNameless" xml:space="preserve">
+    <value>Sent from a static page, this form needs a {attribute}</value>
+    <comment>A warning on a Blazor form on a page nothing makes interactive: ASP.NET Core answers its sending 400 where it has no name; {attribute} what gives it one, FormName or @formname.</comment>
+  </data>
+  <data name="FormNameShared" xml:space="preserve">
+    <value>Another form of this page is named {name} too, so neither can be sent</value>
+    <comment>A warning on the name of a Blazor form on a page nothing makes interactive, where two forms have the one name; {name} the name.</comment>
+  </data>
+  <data name="FormNameAdded" xml:space="preserve">
+    <value>Add {attribute}</value>
+    <comment>The fix of FormNameless; {attribute} FormName or @formname, given a name taken from the page's.</comment>
+  </data>
+  <data name="FormNameChanged" xml:space="preserve">
+    <value>Name it {name}</value>
+    <comment>The fix of FormNameShared: the form given a name no other form of the page has, {name}.</comment>
+  </data>
+  <data name="FormNameDetail" xml:space="preserve">
+    <value>a form a static page can''t receive</value>
+    <comment>What the fixes of FormNameless and FormNameShared are for, beside them in Show Fixes, in lower case.</comment>
+  </data>
+  <data name="ComponentRequired" xml:space="preserve">
+    <value>with its required parameters</value>
+    <comment>At the end of a component's row in a Razor tag's completion list: choosing it writes the parameters it requires too. In lower case.</comment>
+  </data>
+  <data name="ComponentRequiredIn" xml:space="preserve">
+    <value>{space}, with its required parameters</value>
+    <comment>As ComponentRequired, for a component of a namespace the file does not use, {space}, which is written with it.</comment>
+  </data>
+  <data name="ParameterUnknown" xml:space="preserve">
+    <value>{component} has no parameter {name}, so this fails as the page runs</value>
+    <comment>A warning on an attribute of a Blazor component's tag that its class has no parameter for, which builds and throws as the page is shown; {component} the component, {name} the attribute as written.</comment>
+  </data>
+  <data name="ParameterMeant" xml:space="preserve">
+    <value>Change to {name}</value>
+    <comment>The fix of ParameterUnknown: the parameter with the nearest name, {name}, written in place of the one the component doesn't have.</comment>
+  </data>
+  <data name="ParameterRemoved" xml:space="preserve">
+    <value>Remove {name}</value>
+    <comment>The other fix of ParameterUnknown: the attribute taken out of the tag, with its value.</comment>
+  </data>
+  <data name="ParameterUnknownDetail" xml:space="preserve">
+    <value>a parameter the component doesn''t have</value>
+    <comment>What the fixes of ParameterUnknown are for, beside them in Show Fixes, in lower case.</comment>
+  </data>
+  <data name="MoveIntoCode" xml:space="preserve">
+    <value>Move into @code</value>
+    <comment>A refactoring offered on the class of a Razor component's code-behind (Form.razor.cs): its members go into the @code block of Form.razor and the file goes. "@code" is Razor's own and stays as written.</comment>
+  </data>
+  <data name="FindingComponentUses" xml:space="preserve">
+    <value>Finding what uses {components}…</value>
+    <comment>The status bar as Razor components are about to move to another folder; {components} their names, two of them and how many more where there are many.</comment>
+  </data>
+  <data name="ImportsUnfollowed" xml:space="preserve">
+    <value>{file} may have lost what its old folder gave it, its protection too: {why}</value>
+    <comment>A warning after a Razor page was moved while Passenger could not read the C# code: {file} its file, {why} why not, as a clause. Its protection is an attribute such as [Authorize], which its old folder's _Imports.razor may have given it.</comment>
+  </data>
+  <data name="ImportsGiven" xml:space="preserve">
+    <value>{file} was given {lines}, as its old folder gave it</value>
+    <comment>The status bar after a Razor component was moved or copied to another folder: {file} its file, {lines} the lines now written in it that its old folder's _Imports.razor gave it, such as @attribute [Authorize].</comment>
+  </data>
+  <data name="ComponentUsesFollowed" xml:space="preserve">
+    <value>{files, plural, one {# file} other {# files}} changed to follow</value>
+    <comment>Said after Razor components were moved to another folder, whose namespace they take: how many files were given a using of it or changed otherwise, as a clause after what was moved.</comment>
+  </data>
+  <data name="ComponentUsesUnfollowed" xml:space="preserve">
+    <value>What uses {components} was left as it was: {why}</value>
+    <comment>Said after Razor components were moved to another folder while the C# language server could not say what uses them; {why} why, a sentence.</comment>
+  </data>
+  <data name="ComponentLacks" xml:space="preserve">
+    <value>{component} uses {names}, which {project} doesn''t reference</value>
+    <comment>Said after a Razor component was moved to another project; {names} the types it names that the project it is in now cannot see, {project} that project.</comment>
+  </data>
+  <data name="ComponentMoved" xml:space="preserve">
+    <value>{component} moved to {client}</value>
+    <comment>What MoveComponent came to, in the status bar.</comment>
+  </data>
+  <data name="OpenToRegister" xml:space="preserve">
+    <value>Open {program} to register {service}</value>
+    <comment>A fix's title: opens the client's program (Program.cs) where its services are registered, for the person to register {service} there.</comment>
+  </data>
+  <data name="ServiceUnregisteredDetail" xml:space="preserve">
+    <value>a service not registered in the browser</value>
+    <comment>The quiet detail beside OpenToRegister in Show Fixes: the problem it is for.</comment>
+  </data>
+  <data name="AddRenderMode" xml:space="preserve">
+    <value>Add {directive}</value>
+    <comment>A fix's title: writes a Blazor directive ({directive}, @rendermode InteractiveServer) at the top of the component, so its buttons work.</comment>
+  </data>
+  <data name="NothingInteractiveDetail" xml:space="preserve">
+    <value>a component nothing makes interactive</value>
+    <comment>The quiet detail beside AddRenderMode in Show Fixes: the problem it fixes.</comment>
+  </data>
+  <data name="ComponentInBrowser" xml:space="preserve">
+    <value>Runs in the browser</value>
+    <comment>The row above a Blazor component, saying where its code runs; ComponentSetBy or ComponentSetHere goes on with what sets it.</comment>
+  </data>
+  <data name="ComponentOnServer" xml:space="preserve">
+    <value>Runs on the server</value>
+    <comment>As ComponentInBrowser, for a component whose code runs on the server, its page kept up over a connection.</comment>
+  </data>
+  <data name="ComponentAuto" xml:space="preserve">
+    <value>Runs on the server at first, then in the browser</value>
+    <comment>As ComponentInBrowser, for the automatic render mode (InteractiveAuto): on the server until the browser has fetched the code.</comment>
+  </data>
+  <data name="ComponentSetBy" xml:space="preserve">
+    <value>{where}, set by {file}</value>
+    <comment>The row above a Blazor component: {where} where it runs (ComponentInBrowser and its like), {file} the file whose render mode decides it (App.razor). A press goes there.</comment>
+  </data>
+  <data name="ComponentSetHere" xml:space="preserve">
+    <value>{where}, set here</value>
+    <comment>As ComponentSetBy, where the component's own file sets it.</comment>
+  </data>
+  <data name="ComponentStatic" xml:space="preserve">
+    <value>Drawn on the server, not interactive</value>
+    <comment>The row above a Blazor component nothing makes interactive: the server draws it as its page is asked for, and its buttons do nothing.</comment>
+  </data>
+  <data name="ComponentSetTip" xml:space="preserve">
+    <value>Go to where it is set</value>
+    <comment>The tip of the row above a Blazor component, whose press goes to the render mode that decides where it runs.</comment>
   </data>
 </root>

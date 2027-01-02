@@ -169,6 +169,7 @@ public sealed class CodeRenameTests
             ("F:Shop.Status.Ready", "<views:Card State=\"Done\" />", false),
         ], row => A_xaml_text_may_use_a_symbol_it_spells_in_any_letter_case_and_no_other(row.Item1, row.Item2, row.Item3))),
         ("a member listed in a flags value is a use of it and a rename respells it alone", A_member_listed_in_a_flags_value_is_a_use_of_it_and_a_rename_respells_it_alone),
+        ("an element or an extension making a type is a use of its constructor, and no other name of the type is", An_element_or_an_extension_making_a_type_is_a_use_of_its_constructor),
         ("a use that does not spell the symbols name is not respelled", A_use_that_does_not_spell_the_symbols_name_is_not_respelled));
 
     private void A_use_is_respelled_as_the_new_name_spells_what_it_named(string id, string written, string name, string expected)
@@ -213,6 +214,36 @@ public sealed class CodeRenameTests
         (IReadOnlyList<TextEdit> edits, Passenger.Core.Words? problem) = XamlRefactorings.CodeRename(view, symbol, uses, "Waiting");
         Assert.True(problem is null, $"Renaming Ready was refused: {problem?.English}");
         Assert.Equal(Markup.Replace("ready", "Waiting", StringComparison.Ordinal), XamlFiles.Applied(Markup, edits));
+    }
+
+    private void An_element_or_an_extension_making_a_type_is_a_use_of_its_constructor()
+    {
+        const string Model = "namespace Shop;\n\npublic class Lamp : Avalonia.Controls.UserControl\n{\n    public Lamp() { }\n    public Lamp(int watts) { }\n}\n\n"
+            + "public class GlowExtension\n{\n    public GlowExtension() { }\n    public GlowExtension(int watts) { }\n    public object ProvideValue() => this;\n}\n";
+        const string Markup = """
+            <vm:Lamp xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                     xmlns:vm="using:Shop" x:Class="Shop.LampView" x:DataType="vm:Lamp" Tag="{vm:Glow}">
+                <StackPanel>
+                    <vm:Lamp Name="one"></vm:Lamp>
+                    <vm:Lamp Name="two" />
+                    <vm:Lamp Name="three"><x:Arguments><x:Int32>40</x:Int32></x:Arguments></vm:Lamp>
+                    <Border Tag="{vm:Glow 40}" />
+                </StackPanel>
+            </vm:Lamp>
+            """;
+        XamlFile view = XamlFiles.Read("LampView.axaml", Markup, AvaloniaDialect.Instance, ("Lamp.cs", Model));
+        Cases.Each<(string Id, string[] After)>(
+        [
+            ("M:Shop.Lamp.#ctor", [" Name=\"one\"", " Name=\"two\""]),
+            ("M:Shop.GlowExtension.#ctor", ["}\">"]),
+        ], row =>
+        {
+            CodeSymbol symbol = Assert.IsType<CodeSymbol>(CodeSymbol.Of(row.Id, null));
+            Assert.True(symbol.IsConstructor);
+            IReadOnlyList<TextRange> uses = XamlNavigation.Creations(view, XamlNavigation.Uses(view, symbol.NamesIn(view.Types), symbol.Is));
+            Assert.Equal(row.After, uses.Select((use, i) => Markup.Substring(use.End, row.After[Math.Min(i, row.After.Length - 1)].Length)));
+        });
+        Assert.Null(CodeSymbol.Of("M:Shop.Lamp.#ctor(System.Int32)", null));
     }
 
     private void A_use_that_does_not_spell_the_symbols_name_is_not_respelled()

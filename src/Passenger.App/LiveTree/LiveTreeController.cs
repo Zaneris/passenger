@@ -16,13 +16,13 @@ namespace Passenger.App.LiveTree;
 /// (its refusals heard at once), going to a place in a file, the editors, whose text the app's XAML places are read in,
 /// a change of files as one command of Undo (a Godot value kept; null once made, else why not), a popup beside a
 /// control of the window's, the Properties window, which shows the element chosen and lets it go, and the loop Pause
-/// Game Loop holds where no game is followed (<see cref="IUntoldLoop"/>).</summary>
+/// Game Loop holds where no game is followed (<see cref="IUntoldLoop"/>), and debugging what a configuration's run started.</summary>
 public sealed record LiveTreeParts(DockHost Dock, ActionRegistry Actions, Action<Words> Say, Action<Words> Refuse, Action<string, TextPosition> Navigate, EditorArea Editors,
     Func<Words, IReadOnlyList<Passenger.Xaml.Features.XamlFileChange>, Task<Words?>> Change, Action<Avalonia.Controls.Control, Avalonia.Controls.Control> ShowPopup,
-    Action ClosePopup, Action<Control> ShowProperties, Action<Control> LetGoOfProperties, Func<IUntoldLoop?>? UntoldLoop = null);
+    Action ClosePopup, Action<Control> ShowProperties, Action<Control> LetGoOfProperties, Func<IUntoldLoop?>? UntoldLoop = null, Action<string>? DebugRun = null);
 
-/// <summary>The window's Live Visual Tree, over the session it has: it follows the Avalonia or WPF app of the Debug tab chosen,
-/// else the Godot game launched last (<see cref="ProjectSession.LiveSource"/>), shows its window as the app's UI comes up,
+/// <summary>The window's Live Visual Tree, over the session it has: it follows the app of the Debug tab chosen, else the Godot
+/// game launched last, else the app Run runs (<see cref="ProjectSession.LiveSource"/>), shows its window as a debugged app's UI comes up,
 /// the element chosen in the Properties window while it follows one (<see cref="LiveDetailsView"/>),
 /// a game's monitors in its status line, and asks the app for its tree
 /// (again whenever its controls come and go), for the chosen control's details, for Select Element and for the outline over
@@ -60,8 +60,8 @@ public sealed partial class LiveTreeController
 
     /// <summary>The element chosen as the Properties window shows it, once first shown or asked for.</summary>
     private LiveDetailsView? detailsView;
-    private (Words? Message, Words? Line) status;
-    private Words? banner;
+    private (Words? Message, Words? Line, bool Debugs) status;
+    private (Words? Text, bool Debugs) banner;
     private AppTree? tree;
     private (ElementDetails? Details, Words? Problem) details;
     private bool picking;
@@ -76,12 +76,16 @@ public sealed partial class LiveTreeController
         this.parts = parts;
         window = new ToolWindow(ToolWindowIds.LiveTree, ToolWindowTitles.LiveTree, IconKeys.LiveTree, Make, ToolAnchor.RightTop)
         {
+            Purpose = ToolWindowPurposes.LiveTree,
             Serves = ToolWindowServes.InspectedApps,
+            Comes = ToolWindowComes.AtFirst,
+            Leaves = ToolWindowLeaves.WithSession,
             Action = AppActions.ShowLiveTree,
         };
         parts.Dock.Add(window);
         window.PropertyChanged += OnWindowChanged;
         window.HalfDragged += (_, share) => KeepSplit(share);
+        window.HalvesForgotten += (_, _) => ForgetSplits();
         parts.Actions.Add(new IdeAction(AppActions.SelectElement, ActionTitles.SelectElement, ActionGroups.Debug, context => IdeErrors.Observe(PickAsync(!picking)))
         {
             WhyNot = _ => WhyNotPick(),
@@ -89,6 +93,11 @@ public sealed partial class LiveTreeController
         parts.Actions.Add(new IdeAction(AppActions.LiveTreeRefresh, ActionTitles.LiveTreeRefresh, ActionGroups.Debug, context => IdeErrors.Observe(RefreshAsync()))
         {
             WhyNot = _ => WhyNotAsk(),
+        });
+        parts.Actions.Add(new IdeAction(AppActions.LiveTreeParts, ActionTitles.LiveTreeParts, ActionGroups.Debug, _ => LeaveOutParts(!splits.LeavesOutParts))
+        {
+            IsChecked = _ => splits.LeavesOutParts,
+            WhyNot = _ => app is null or LiveApp { Kind: LiveAppKind.Avalonia or LiveAppKind.Wpf or LiveAppKind.WinUI } ? null : LiveTreeWords.MadeByNoTemplates(app.Name),
         });
         parts.Actions.Add(new IdeAction(AppActions.SelectIn3D, ActionTitles.SelectIn3D, ActionGroups.Debug, context => IdeErrors.Observe(PickInAsync(!pickIn3D)))
         {
@@ -118,14 +127,13 @@ public sealed partial class LiveTreeController
         splits = kept;
         keepSplits = keep;
         FollowHalf();
+        view?.LeaveOutParts(splits.LeavesOutParts);
     }
 
     /// <summary>What the window asks of its side's split while a source is followed: the share the person dragged for its
-    /// kind, else, for a short tree, the height its rows need; nothing while none is followed, the split then the person's.</summary>
-    private void FollowHalf() => window.Half = app is null ? null
-        : splits.SplitOf(app) is double share ? new GridLength(share, GridUnitType.Star)
-        : view is { Needs: > 0 } shown ? new GridLength(shown.Needs)
-        : null;
+    /// kind; else nothing, the side then shared by what the tree and the window beside it show (<see cref="LiveTreeView"/>'s
+    /// heights).</summary>
+    private void FollowHalf() => window.Half = splits.SplitOf(app);
 
     /// <summary>A split the person dragged, kept for the kind of source shown; for none, it stands only until one is.</summary>
     private void KeepSplit(double share)
@@ -135,6 +143,21 @@ public sealed partial class LiveTreeController
             return;
         }
         splits = splits.WithSplit(app, share);
+        keepSplits?.Invoke(splits);
+        FollowHalf();
+    }
+
+    private void LeaveOutParts(bool leaves)
+    {
+        splits = splits with { LeavesOutParts = leaves };
+        keepSplits?.Invoke(splits);
+        view?.LeaveOutParts(leaves);
+    }
+
+    /// <summary>Every split kept, for every kind of source, forgotten as Restore Default Layout forgets the person's drags.</summary>
+    private void ForgetSplits()
+    {
+        splits = new LiveTreeState { LeavesOutParts = splits.LeavesOutParts };
         keepSplits?.Invoke(splits);
         FollowHalf();
     }
@@ -173,6 +196,14 @@ public sealed partial class LiveTreeController
     {
         LiveTreeView made = view = new LiveTreeView();
         made.ElementChosen += (_, id) => IdeErrors.Observe(ChooseAsync(id));
+        made.TextsWanted += (_, elements) => IdeErrors.Observe(TellTextsAsync(made, elements));
+        made.DebugRequested += (_, _) =>
+        {
+            if ((session?.RunOf(app) ?? session?.Watched) is { } name)
+            {
+                parts.DebugRun?.Invoke(name);
+            }
+        };
         made.PickRequested += (_, on) => IdeErrors.Observe(PickAsync(on));
         made.RefreshRequested += (_, _) =>
         {
@@ -181,6 +212,14 @@ public sealed partial class LiveTreeController
                 parts.Refuse(why);
             }
         };
+        made.PartsRequested += (_, _) =>
+        {
+            if (parts.Actions.Run(AppActions.LiveTreeParts) is { } why)
+            {
+                parts.Refuse(why);
+            }
+        };
+        made.LeaveOutParts(splits.LeavesOutParts);
         made.GoToRequested += (_, place) => GoTo(place);
         made.SourceOf = id => details.Details is { Source: { } source } shown && shown.Id == id ? source : null;
         made.PropertiesRequested += (_, _) =>
@@ -192,20 +231,19 @@ public sealed partial class LiveTreeController
                 parts.Refuse(why);
             }
         };
-        made.NeedsChanged += (_, _) => FollowHalf();
         made.ShowAside(unkept);
         made.ShowTree(tree);
         if (chosen is long id && tree is not null)
         {
             made.Choose(id);
         }
-        made.ShowStatus(status.Message, status.Line);
-        made.ShowBanner(banner);
+        made.ShowStatus(status.Message, status.Line, status.Debugs);
+        made.ShowBanner(banner.Text, banner.Debugs);
         made.ShowMonitors(monitorsShown, MonitorsComing);
-        made.ShowCharts(charting && app is Godot.GodotGame ? monitorCharts : null);
-        made.ChartsRequested += (_, _) =>
+        made.ShowCharts(charting && app is IMonitoredGame ? monitorCharts : null);
+        made.ChartsRequested += (_, show) =>
         {
-            charting = !charting;
+            charting = show;
             FollowCharts();
         };
         made.SelectElement.IsChecked = picking;
@@ -230,10 +268,10 @@ public sealed partial class LiveTreeController
         return made;
     }
 
-    private void ShowStatus(Words? message, Words? line)
+    private void ShowStatus(Words? message, Words? line, bool debugs = false)
     {
-        status = (message, line);
-        view?.ShowStatus(message, line);
+        status = (message, line, debugs);
+        view?.ShowStatus(message, line, debugs);
     }
 
     /// <summary>The game's monitors as last shown, or null.</summary>
@@ -246,13 +284,22 @@ public sealed partial class LiveTreeController
     }
 
     /// <summary>Whether a game followed is still to send its first monitors, which come a second after it connects.</summary>
-    private bool MonitorsComing => monitorsShown is null && app is Godot.GodotGame { State: LiveAppState.Waiting or LiveAppState.Connected };
+    private bool MonitorsComing => monitorsShown is null && app is IMonitoredGame { State: LiveAppState.Waiting or LiveAppState.Connected };
 
-    private void ShowBanner(Words? text)
+    private void ShowBanner(Words? text, bool debugs = false)
     {
-        banner = text;
-        view?.ShowBanner(text);
+        banner = (text, debugs);
+        view?.ShowBanner(text, debugs);
     }
+
+    /// <summary>Whether the app followed was started with Run, no debugger on it.</summary>
+    public bool Undebugged => session?.RunOf(app) is not null;
+
+    /// <summary>Whether the window shows, so what it follows may be asked.</summary>
+    public bool IsShown => window.IsShown;
+
+    /// <summary>The window came or went, or what it follows from a run.</summary>
+    public event EventHandler? ShownChanged;
 
     private void ShowTree(AppTree? shown)
     {
@@ -292,7 +339,7 @@ public sealed partial class LiveTreeController
         }
         Func<string, TextSnapshot?> texts = CSharp.ServerPlaces.Texts(parts.Editors);
         List<Words> failed = [.. live.Bindings.Where(failure => failure.Place is { } place && Path.GetFileName(place.File) == Path.GetFileName(source.File)
-            && AppPlaces.InEditor(place, texts) is { } at && at.Line == source.Line && PathNames.Same(at.File, source.File)).Select(BindingErrors.Stopped)];
+            && AppPlaces.InEditor(live.Xaml?.InTextNow(place) ?? place, texts) is { } at && at.Line == source.Line && PathNames.Same(at.File, source.File)).Select(BindingErrors.Stopped)];
         if (reloadProblems.Count > 0 && TagLines(source, texts) is (int first, int last))
         {
             failed.AddRange(reloadProblems.Where(p => PathNames.Same(p.Path!, source.File) && p.Position.Line >= first && p.Position.Line <= last)
@@ -397,6 +444,11 @@ public sealed partial class LiveTreeController
             }
         }
         Follow(session?.LiveSource);
+        if (app is null)
+        {
+            // An app dotnet watch runs came or went, which the window names without following it.
+            ShowState();
+        }
         ShowSources();
         OnDebugState();
         OnPropertiesChanged(null, EventArgs.Empty);
@@ -588,9 +640,13 @@ public sealed partial class LiveTreeController
             looped.LoopChanged -= OnLoopChanged;
             looped.ElementPicked -= OnGamePicked;
         }
-        if (app is Godot.GodotGame was)
+        if (app is IMonitoredGame monitored)
         {
-            was.MonitorsChanged -= OnMonitors;
+            monitored.MonitorsChanged -= OnMonitors;
+            monitored.ShowMonitors(false);
+        }
+        if (app is Godot.ITunedGame was)
+        {
             was.Tuning.Changed -= OnTuning;
             OfferUnkept(was);
             WatchLeft(was);
@@ -608,7 +664,7 @@ public sealed partial class LiveTreeController
         {
             parts.LetGoOfProperties(detailsView);
         }
-        ShowMonitors(MonitorsOf(next as Godot.GodotGame));
+        ShowMonitors(MonitorsOf(next as IMonitoredGame));
         FollowCharts();
         Choose(null);
         treeAsks++;
@@ -632,10 +688,13 @@ public sealed partial class LiveTreeController
             looping.LoopChanged += OnLoopChanged;
             looping.ElementPicked += OnGamePicked;
         }
-        if (next is Godot.GodotGame game)
+        if (next is IMonitoredGame game)
         {
             game.MonitorsChanged += OnMonitors;
-            game.Tuning.Changed += OnTuning;
+        }
+        if (next is Godot.ITunedGame keeping)
+        {
+            keeping.Tuning.Changed += OnTuning;
         }
         ShowState();
         if (next is { State: LiveAppState.Connected })
@@ -651,6 +710,9 @@ public sealed partial class LiveTreeController
     {
         switch (app)
         {
+            case null when session?.Watched is { } watched:
+                ShowStatus(LiveTreeWords.RunsUnderWatch(watched), null, debugs: true);
+                break;
             case null:
                 ShowStatus(NothingShown, null);
                 break;
@@ -672,6 +734,7 @@ public sealed partial class LiveTreeController
                 ShowMonitors(null);
                 Picking(false);
                 ShowStatus(LiveTreeWords.Sentence(Ended()), null);
+                parts.Dock.Go(window.Id);
                 break;
             default:
                 ShowStatus(null, Words.Verbatim($"{app.Name} · {app.Framework}"));
@@ -692,23 +755,28 @@ public sealed partial class LiveTreeController
     private Telemetry.MetricsPane? monitorCharts;
 
     /// <summary>The game's monitors charted while the person asked for them and the window shows them, its connected game's
-    /// fed each second its monitors come; else let go, nothing kept.</summary>
+    /// fed each second its monitors come; else let go, nothing kept. A game's counters read only while they show are read
+    /// while the window shows.</summary>
     private void FollowCharts()
     {
-        if (charting && window.IsShown && app is Godot.GodotGame { State: LiveAppState.Connected } game)
+        if (app is IMonitoredGame monitored)
         {
-            if (monitorCharts?.Feeding != game.Name)
+            monitored.ShowMonitors(window.IsShown && monitored.State == LiveAppState.Connected);
+        }
+        if (charting && window.IsShown && app is IMonitoredGame { State: LiveAppState.Connected } game)
+        {
+            if (monitorCharts?.Feeding != game.Name && game is Godot.GodotGame godot)
             {
-                IdeErrors.Observe(game.NameMonitorsAsync());
+                IdeErrors.Observe(godot.NameMonitorsAsync());
             }
             monitorCharts ??= new Telemetry.MetricsPane();
-            monitorCharts.ShowFed(game.Name, LiveTreeWords.WaitingForMonitors(game.Name));
+            monitorCharts.ShowFed(game.Name, game.MonitorsCome.Waiting, game.MonitorsCome.Coming);
         }
         else
         {
             monitorCharts?.Stop();
         }
-        view?.ShowCharts(charting && app is Godot.GodotGame ? monitorCharts : null);
+        view?.ShowCharts(charting && app is IMonitoredGame ? monitorCharts : null);
     }
 
     /// <summary>A game's monitors came, once a second: its status line says them, its charts take them while shown, and
@@ -716,14 +784,17 @@ public sealed partial class LiveTreeController
     /// Refresh; nothing is asked while it is hidden or the game paused.</summary>
     private void OnMonitors(object? sender, EventArgs e)
     {
-        if (sender == app && app is Godot.GodotGame { State: LiveAppState.Connected } game)
+        if (sender == app && app is IMonitoredGame { State: LiveAppState.Connected } monitored)
         {
-            ShowMonitors(MonitorsOf(game));
-            if (charting && window.IsShown && game.Monitors is { } monitors)
+            ShowMonitors(MonitorsOf(monitored));
+            if (charting && window.IsShown && monitored.MonitorReadings is { Count: > 0 } readings)
             {
                 FollowCharts();
-                monitorCharts?.Feed(monitors.Readings());
+                monitorCharts?.Feed(readings);
             }
+        }
+        if (sender == app && app is Godot.GodotGame { State: LiveAppState.Connected } game)
+        {
             ShowSources();
             if (window.IsShown && !Paused && !following)
             {
@@ -756,14 +827,14 @@ public sealed partial class LiveTreeController
 
     /// <summary>A game's line under the buttons: its frames run once counted (held at one while its loop is paused), then its
     /// monitors; null for none.</summary>
-    private static Words? MonitorsOf(Godot.GodotGame? game)
+    private static Words? MonitorsOf(IMonitoredGame? game)
     {
-        if (game is null || (game.Monitors is null && game.Frame is null))
+        if (game is null || (game.MonitorsSaid is null && game.Frame is null))
         {
             return null;
         }
         Words? frame = game.Frame is long count ? LiveTreeWords.Frame(game.LoopHeld ? "true" : "false", count) : game.LoopHeld ? LiveTreeWords.Paused : null;
-        return (frame, game.Monitors?.Said) switch
+        return (frame, game.MonitorsSaid) switch
         {
             ({ } at, { } monitors) => LiveTreeWords.FrameAndMonitors(at, monitors),
             ({ } at, null) => at,
@@ -778,9 +849,9 @@ public sealed partial class LiveTreeController
         if (sender == app && app is ILiveGame game)
         {
             view?.ShowGame(true, game.LoopHeld, LoopRuns(game), game is Godot.GodotGame);
-            if (game is Godot.GodotGame godot)
+            if (game is IMonitoredGame monitored)
             {
-                ShowMonitors(MonitorsOf(godot));
+                ShowMonitors(MonitorsOf(monitored));
             }
         }
     }
@@ -929,7 +1000,7 @@ public sealed partial class LiveTreeController
     /// and the element chosen in the Properties window.</summary>
     private void ShowWindow()
     {
-        parts.Dock.ShowBeside(window.Id, ToolWindowIds.Game, ToolWindowIds.Properties);
+        parts.Dock.ComeBeside(window.Id, ToolWindowIds.Game, ToolWindowIds.Properties);
         if (app is { State: not LiveAppState.Ended })
         {
             ShowInProperties();
@@ -943,13 +1014,23 @@ public sealed partial class LiveTreeController
             return;
         }
         ShowState();
-        if (app is Godot.GodotGame { State: LiveAppState.Ended } ended)
+        FollowCharts();
+        if (app is Godot.ITunedGame { State: LiveAppState.Ended } ended)
         {
             OfferUnkept(ended);
         }
+        if (app!.State == LiveAppState.Ended && session?.LiveSource is { State: not LiveAppState.Ended })
+        {
+            OnSelectedAppChanged(null, EventArgs.Empty);
+            return;
+        }
         if (app!.State == LiveAppState.Connected)
         {
-            ShowWindow();
+            // Run runs what the person wants to use: the window comes by itself for the debugger's alone.
+            if (!Undebugged)
+            {
+                ShowWindow();
+            }
             IdeErrors.Observe(RefreshAsync());
             IdeErrors.Observe(SyncWatchesAsync());
         }
@@ -980,6 +1061,12 @@ public sealed partial class LiveTreeController
             return;
         }
         FollowCharts();
+        ShownChanged?.Invoke(this, EventArgs.Empty);
+        if (window.IsShown && app is null)
+        {
+            // dotnet watch may have built, since it was last asked, the app it runs.
+            ShowState();
+        }
         if (window.IsShown && stale)
         {
             IdeErrors.Observe(RefreshAsync());
@@ -1038,7 +1125,8 @@ public sealed partial class LiveTreeController
             ShowState();
         }
         bool paused = Paused && app is { State: LiveAppState.Connected };
-        ShowBanner(paused ? LiveTreeWords.AppPaused(app!.Name) : null);
+        bool ran = Undebugged && app is { State: LiveAppState.Waiting or LiveAppState.Connected };
+        ShowBanner(paused ? LiveTreeWords.AppPaused(app!.Name) : ran ? LiveTreeWords.StartedWithRun(app!.Name) : null, debugs: ran);
         if (!paused && stale)
         {
             IdeErrors.Observe(RefreshAsync());
@@ -1114,6 +1202,37 @@ public sealed partial class LiveTreeController
                 Choose(null);
                 ShowDetails(null, LiveTreeWords.ControlLeft);
             }
+        }
+    }
+
+    /// <summary>The words of rows come into sight asked of the app, while it runs and the window shows.</summary>
+    private async Task TellTextsAsync(LiveTreeView shown, IReadOnlyList<long> elements)
+    {
+        if (app is not ILiveTexts told)
+        {
+            // None to tell: a game's nodes say what they are by type and name alone.
+            return;
+        }
+        if (app is not { State: LiveAppState.Connected } live || Paused || !window.IsShown)
+        {
+            // Read with the tree, asked again once the app runs or the window shows.
+            stale |= app is { State: LiveAppState.Connected };
+            shown.ShowTexts(elements, null);
+            return;
+        }
+        using IDisposable held = BackgroundWork.Scope();
+        IReadOnlyDictionary<long, string>? texts = null;
+        try
+        {
+            texts = await told.TextsAsync(elements);
+        }
+        catch (LiveAppException)
+        {
+            // The words are a courtesy, as the outline is: the tree says what went wrong, if anything did.
+        }
+        if (app == live)
+        {
+            shown.ShowTexts(elements, texts);
         }
     }
 
@@ -1219,7 +1338,7 @@ public sealed partial class LiveTreeController
             ElementDetails details = await live.DetailsAsync(id);
             if (ask == detailAsks && app == live)
             {
-                ShowDetails(AppPlaces.InEditor(details, parts.Editors), null);
+                ShowDetails(AppPlaces.InEditor(details, parts.Editors, live as LiveApp), null);
                 detailsView?.ShowRead((live as Godot.GodotGame)?.RanByReading(id));
                 watchedShown = WatchedNow();
                 ShowKeepAll();

@@ -143,6 +143,12 @@ public sealed partial class CodeEditor
                     dragging = column;
                     drag = new Drag(DragMode.Gutter, click.Line, click.Position);
                     pointer?.Capture(this);
+                    HeldDrag.Begin(this, () =>
+                    {
+                        (dragging, drag) = (null, default);
+                        column.Abandon();
+                        Redraw();
+                    });
                     return true;
             }
         }

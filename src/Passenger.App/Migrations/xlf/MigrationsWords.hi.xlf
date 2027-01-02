@@ -88,9 +88,9 @@
         <note>The person cancelled the question about rolling migrations back.</note>
       </trans-unit>
       <trans-unit id="Updated">
-        <source>{target, select, latest {Updated the database of {context} to the latest migration} none {Updated the database of {context} to before the first migration} other {Updated the database of {context} to {migration}}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{target, select, latest {{context} का डेटाबेस नवीनतम माइग्रेशन तक अपडेट हुआ} none {{context} का डेटाबेस पहले माइग्रेशन से पहले तक अपडेट हुआ} other {{context} का डेटाबेस {migration} तक अपडेट हुआ}}</target>
-        <note>The database updated: to the latest migration, to before the first (none), or to the migration named.</note>
+        <source>{target, select, latest {Updated {database} to {context}'s latest migration} none {Updated {database} to before {context}'s first migration} other {Updated {database} to {context}'s {migration}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{target, select, latest {{database} को {context} के नवीनतम माइग्रेशन तक अपडेट किया गया} none {{database} को {context} के पहले माइग्रेशन से पहले तक अपडेट किया गया} other {{database} को {context} के {migration} तक अपडेट किया गया}}</target>
+        <note>The database updated: its name (grove.db (SQLite, Grove.Web)), and to which of a context's migrations: the latest, before the first (none), or the one named.</note>
       </trans-unit>
       <trans-unit id="Scripted">
         <source>{idempotent, select, yes {Scripted the migrations of {context}, idempotent, into {file}} other {Scripted the migrations of {context} into {file}}}</source>
@@ -497,6 +497,11 @@
         <target state="translated" state-qualifier="leveraged-mt">कुछ भी रोलबैक या निकाला नहीं गया: प्रश्न जिसके बारे में था, वह इस बीच बदल गया</target>
         <note>Why Remove Last Migration did nothing after the person agreed to roll an applied migration back and remove it: the list of migrations, the context, a project or the environment changed while the question stood.</note>
       </trans-unit>
+      <trans-unit id="ChosenSince">
+        <source>Nothing was changed: the choices or the migrations in the Migrations window are others than when this was asked for</source>
+        <target state="translated" state-qualifier="leveraged-mt">कुछ भी नहीं बदला गया: माइग्रेशन विंडो के विकल्प या माइग्रेशन अब वे नहीं हैं जो इसे माँगते समय थे</target>
+        <note>Why a command of the Migrations window (Update Database, Add Migration, Remove Last Migration, a script) stopped before it changed anything: while it built, read or asked, another project, startup project, context, environment or configuration was chosen, or the list of migrations was read anew.</note>
+      </trans-unit>
       <trans-unit id="RollBackAndRemove">
         <source>Roll Back and Remove</source>
         <target state="translated" state-qualifier="leveraged-mt">रोलबैक करें और निकालें</target>
@@ -846,6 +851,531 @@
         <source>{context}'s model has changes no migration covers: Add Migration… makes one</source>
         <target state="translated" state-qualifier="leveraged-mt">{context} के मॉडल में ऐसे बदलाव हैं जिन्हें कोई माइग्रेशन कवर नहीं करता: “माइग्रेशन जोड़ें…” एक बनाता है</target>
         <note>A Problems warning on a DbContext whose model has changes no migration covers: {context} its name.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseOf">
+        <source>{file} ({kind}, {place})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ({kind}, {place})</target>
+        <note>A database kept in a file, as the Migrations window names it beside the context: its file's name, its kind (SQLite), and the project or folder it is in.</note>
+      </trans-unit>
+      <trans-unit id="ItsDatabase">
+        <source>its database</source>
+        <target state="translated" state-qualifier="leveraged-mt">कॉन्टेक्स्ट का डेटाबेस</target>
+        <note>A context's database where EF Core did not say which it is, in a sentence: Updated its database to GroveContext's latest migration.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseUnknown">
+        <source>not known: EF Core did not say</source>
+        <target state="translated" state-qualifier="leveraged-mt">पता नहीं: EF Core ने नहीं बताया</target>
+        <note>Beside the label Database, where EF Core did not say which database a context opens.</note>
+      </trans-unit>
+      <trans-unit id="MadeBy">
+        <source>made by {factory}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{factory} इसे बनाता है</target>
+        <note>A link beside the context's database: the design-time factory class that makes the context for dotnet ef, in the app's place.</note>
+      </trans-unit>
+      <trans-unit id="Drops">
+        <source>drops {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} हटाता है</target>
+        <note>What a migration does, in its row and as a clause of a sentence: the table or column (Trees.Height) it drops, with what it holds.</note>
+      </trans-unit>
+      <trans-unit id="ChangesType">
+        <source>changes the type of {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} का टाइप बदलता है</target>
+        <note>What a migration does, in its row and as a clause of a sentence: the column it gives a type of another kind, which may not hold every value as it is.</note>
+      </trans-unit>
+      <trans-unit id="MayLose">
+        <source>may lose data</source>
+        <target state="translated" state-qualifier="leveraged-mt">डेटा खो सकता है</target>
+        <note>What EF Core warned of a migration as it was added, in its row and as a clause of a sentence.</note>
+      </trans-unit>
+      <trans-unit id="AndMore">
+        <source>{loss} and {count, number} more</source>
+        <target state="translated" state-qualifier="leveraged-mt">{loss} और {count, number} और</target>
+        <note>What a migration drops, in its row, where there is more than one such step: the first (drops Trees.Height), and how many more.</note>
+      </trans-unit>
+      <trans-unit id="AddedLoses">
+        <source>it {loss}: look it through before you update the database</source>
+        <target state="translated" state-qualifier="leveraged-mt">{loss}: डेटाबेस अपडेट करने से पहले इसे देख लें</target>
+        <note>Said after a migration was added, where it may lose data: what it does (drops Trees.Height, may lose data).</note>
+      </trans-unit>
+      <trans-unit id="TableHolds">
+        <source>{table}: {rows, plural, one {# row} other {# rows}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{table}: {rows, plural, one {# पंक्ति} other {# पंक्तियाँ}}</target>
+        <note>What an update would lose: a table it drops, and how many rows it holds.</note>
+      </trans-unit>
+      <trans-unit id="ColumnHolds">
+        <source>{column}: {rows, plural, one {# row holds a value} other {# rows hold a value}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{column}: {rows, plural, one {# पंक्ति में मान है} other {# पंक्तियों में मान है}}</target>
+        <note>What an update would lose: a column it drops or narrows, and how many rows hold a value in it.</note>
+      </trans-unit>
+      <trans-unit id="HoldsUnknown">
+        <source>{place}: what it holds could not be counted</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place}: इसमें रखा डेटा गिना नहीं जा सका</target>
+        <note>What an update would lose: a table or column it drops or narrows, whose rows could not be counted.</note>
+      </trans-unit>
+      <trans-unit id="CountingStage">
+        <source>Counting what {database} holds</source>
+        <target state="translated" state-qualifier="leveraged-mt">{database} में रखा डेटा गिना जा रहा है</target>
+        <note>Update Database's stage: counting the rows of the tables and columns its migrations drop.</note>
+      </trans-unit>
+      <trans-unit id="KeepingCopy">
+        <source>Keeping a copy, {file}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">कॉपी {file} रखी जा रही है…</target>
+        <note>Update Database's stage: the database's file copied before the update.</note>
+      </trans-unit>
+      <trans-unit id="UpdateQuestion">
+        <source>{count, plural, one {Apply # migration to this database?} other {Apply # migrations to this database?}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {इस डेटाबेस पर # माइग्रेशन लागू करें?} other {इस डेटाबेस पर # माइग्रेशन लागू करें?}}</target>
+        <note>Update Database's question, before a database that is not one of this machine's in Development.</note>
+      </trans-unit>
+      <trans-unit id="UpdateLosesQuestion">
+        <source>{count, plural, one {Apply # migration to this database? What it drops is gone for good: rolling back does not bring it back.} other {Apply # migrations to this database? What they drop is gone for good: rolling back does not bring it back.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {इस डेटाबेस पर # माइग्रेशन लागू करें? यह जो हटाता है वह हमेशा के लिए चला जाता है: रोलबैक से वह वापस नहीं आता।} other {इस डेटाबेस पर # माइग्रेशन लागू करें? ये जो हटाते हैं वह हमेशा के लिए चला जाता है: रोलबैक से वह वापस नहीं आता।}}</target>
+        <note>Update Database's question, where its migrations drop tables or columns that hold data.</note>
+      </trans-unit>
+      <trans-unit id="UpdateUnread">
+        <source>The database could not be read, so which of them it has already is not known.</source>
+        <target state="translated" state-qualifier="leveraged-mt">डेटाबेस पढ़ा नहीं जा सका, इसलिए पता नहीं कि इनमें से कौन-से उसमें पहले से हैं।</target>
+        <note>A sentence after Update Database's question.</note>
+      </trans-unit>
+      <trans-unit id="AppliesLabel">
+        <source>Applies</source>
+        <target state="translated" state-qualifier="leveraged-mt">लागू होंगे</target>
+        <note>A question's row: the migrations an update of the database applies.</note>
+      </trans-unit>
+      <trans-unit id="LosesLabel">
+        <source>Loses</source>
+        <target state="translated" state-qualifier="leveraged-mt">खो जाएगा</target>
+        <note>A question's row: the tables and columns an update of the database drops, with how many rows they hold.</note>
+      </trans-unit>
+      <trans-unit id="MarkedProduction">
+        <source>{database}, marked production in DB Deck</source>
+        <target state="translated" state-qualifier="leveraged-mt">{database}, DB डेक में प्रोडक्शन के रूप में मार्क है</target>
+        <note>A question's row: the database, which the person marked production in DB Deck.</note>
+      </trans-unit>
+      <trans-unit id="MarkedReadOnly">
+        <source>{database}, marked read-only in DB Deck</source>
+        <target state="translated" state-qualifier="leveraged-mt">{database}, DB डेक में केवल पढ़ने के लिए मार्क है</target>
+        <note>A question's row: the database, which the person marked read-only in DB Deck.</note>
+      </trans-unit>
+      <trans-unit id="EnvironmentUnnamed">
+        <source>{environment}, which nothing in the project names</source>
+        <target state="translated" state-qualifier="leveraged-mt">{environment}, जिसका नाम प्रोजेक्ट में कहीं नहीं है</target>
+        <note>A question's row: the environment typed in the Migrations window, which no settings file or launch profile names.</note>
+      </trans-unit>
+      <trans-unit id="KeepCopy">
+        <source>Keep a copy of it first, {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">पहले इसकी कॉपी {file} रखें</target>
+        <note>A check box in Update Database's question: the database's file copied beside it before the update.</note>
+      </trans-unit>
+      <trans-unit id="CopyKept">
+        <source>a copy is kept, {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">कॉपी {file} रखी गई है</target>
+        <note>Said after an update of the database: the copy of its file kept before it.</note>
+      </trans-unit>
+      <trans-unit id="CopyStands">
+        <source>The copy from before is {file}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">पहले की कॉपी {file} है।</target>
+        <note>A sentence after a failed update: the copy of the database's file kept before it.</note>
+      </trans-unit>
+      <trans-unit id="NotCopied">
+        <source>Nothing was updated: the copy {file} could not be made: {problem}</source>
+        <target state="translated" state-qualifier="leveraged-mt">कुछ भी अपडेट नहीं हुआ: कॉपी {file} नहीं बन सकी: {problem}</target>
+        <note>Update Database stopped, as the copy the person asked for of its file could not be made.</note>
+      </trans-unit>
+      <trans-unit id="UpdateChangedSince">
+        <source>Nothing was updated: which database the app uses changed meanwhile</source>
+        <target state="translated" state-qualifier="leveraged-mt">कुछ भी अपडेट नहीं हुआ: ऐप जो डेटाबेस इस्तेमाल करता है वह इस बीच बदल गया</target>
+        <note>The app's own database was to be updated, and the build before it changed which one that is.</note>
+      </trans-unit>
+      <trans-unit id="AgentNames">
+        <source>Nothing was updated. To go on, call again with the input "{target} {database}"</source>
+        <target state="translated" state-qualifier="leveraged-mt">कुछ भी अपडेट नहीं हुआ। आगे बढ़ने के लिए इनपुट “{target} {database}” के साथ फिर से कॉल करें</target>
+        <note>An agent's Update Database where a person would be asked first: how the agent goes on, by naming the database.</note>
+      </trans-unit>
+      <trans-unit id="MigrationBroke">
+        <source>{migration} failed: {problem}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{migration} विफल रहा: {problem}।</target>
+        <note>An update of the database failed: the migration it stopped at, and why, in the database's own words. A sentence follows.</note>
+      </trans-unit>
+      <trans-unit id="RollBackBroke">
+        <source>Rolling back {migration} failed: {problem}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{migration} का रोलबैक विफल रहा: {problem}।</target>
+        <note>A roll back failed: the migration it stopped at, and why, in the database's own words. A sentence follows.</note>
+      </trans-unit>
+      <trans-unit id="AppliedBefore">
+        <source>{count, plural, one {{migrations} was applied before it, and the database stands there.} other {{migrations} were applied before it, and the database stands there.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {इससे पहले {migrations} लागू हुआ, और डेटाबेस वहीं है।} other {इससे पहले {migrations} लागू हुए, और डेटाबेस वहीं है।}}</target>
+        <note>A sentence after a failed update: the migrations that did go in before the one that failed.</note>
+      </trans-unit>
+      <trans-unit id="UndoneBefore">
+        <source>{count, plural, one {{migrations} was rolled back before it, and the database stands there.} other {{migrations} were rolled back before it, and the database stands there.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {इससे पहले {migrations} रोलबैक हुआ, और डेटाबेस वहीं है।} other {इससे पहले {migrations} रोलबैक हुए, और डेटाबेस वहीं है।}}</target>
+        <note>A sentence after a failed roll back: the migrations taken back before the one that failed.</note>
+      </trans-unit>
+      <trans-unit id="NothingBefore">
+        <source>The database stands as it did before.</source>
+        <target state="translated" state-qualifier="leveraged-mt">डेटाबेस पहले जैसा ही है।</target>
+        <note>A sentence after a failed update: no migration went in.</note>
+      </trans-unit>
+      <trans-unit id="OpenMigration">
+        <source>Open {migration}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{migration} खोलें</target>
+        <note>A button beside a failed update: opens the file of the migration that failed.</note>
+      </trans-unit>
+      <trans-unit id="ShowOutput">
+        <source>Show Output</source>
+        <target state="translated" state-qualifier="leveraged-mt">आउटपुट दिखाएँ</target>
+        <note>A button beside a failed update: shows what dotnet ef wrote, in the Build window.</note>
+      </trans-unit>
+      <trans-unit id="Broke">
+        <source>Failed</source>
+        <target state="translated" state-qualifier="leveraged-mt">विफल</target>
+        <note>A migration's state in its row: the last update of the database stopped at it.</note>
+      </trans-unit>
+      <trans-unit id="EnvironmentUnknown">
+        <source>No settings file or launch profile of {project} names {environment}: the app reads its plain settings, and the database they name</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} की कोई सेटिंग फ़ाइल या लॉन्च प्रोफ़ाइल {environment} का नाम नहीं लेती: ऐप अपनी सामान्य सेटिंग और उनमें बताया डेटाबेस पढ़ता है</target>
+        <note>A notice in the Migrations window: the environment typed is one nothing in the startup project names, most likely a slip.</note>
+      </trans-unit>
+      <trans-unit id="OwnElsewhere">
+        <source>The app itself uses another database, {database}: {factory} makes the context for dotnet ef alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">ऐप खुद दूसरा डेटाबेस इस्तेमाल करता है, {database}: {factory} कॉन्टेक्स्ट सिर्फ़ dotnet ef के लिए बनाता है</target>
+        <note>A notice in the Migrations window: a design-time factory class names another database than the app's own.</note>
+      </trans-unit>
+      <trans-unit id="OwnUpToDate">
+        <source>The app itself uses another database, {database}, which has every migration: {factory} makes the context for dotnet ef alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">ऐप खुद दूसरा डेटाबेस इस्तेमाल करता है, {database}, जिसमें हर माइग्रेशन है: {factory} कॉन्टेक्स्ट सिर्फ़ dotnet ef के लिए बनाता है</target>
+        <note>A notice in the Migrations window: a design-time factory class names another database than the app's own, which lacks no migration.</note>
+      </trans-unit>
+      <trans-unit id="OwnLacks">
+        <source>The app itself uses another database, {database}, which lacks {count, plural, one {# migration} other {# migrations}}: {factory} makes the context for dotnet ef alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">ऐप खुद दूसरा डेटाबेस इस्तेमाल करता है, {database}, जिसमें {count, plural, one {# माइग्रेशन नहीं है} other {# माइग्रेशन नहीं हैं}}: {factory} कॉन्टेक्स्ट सिर्फ़ dotnet ef के लिए बनाता है</target>
+        <note>A notice in the Migrations window: a design-time factory class names another database than the app's own, and how many migrations that one lacks.</note>
+      </trans-unit>
+      <trans-unit id="OwnHoldsSecret">
+        <source>Its connection string holds a password, which dotnet ef takes on its command line alone: Script Migrations makes the SQL for it</source>
+        <target state="translated" state-qualifier="leveraged-mt">इसकी कनेक्शन स्ट्रिंग में पासवर्ड है, जिसे dotnet ef सिर्फ़ कमांड लाइन पर लेता है: “माइग्रेशन की स्क्रिप्ट बनाएँ” इसके लिए SQL बनाता है</target>
+        <note>A sentence after the notice that the app itself uses another database: why Passenger offers no button to update it.</note>
+      </trans-unit>
+      <trans-unit id="UpdateOwnFix">
+        <source>Update {database}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{database} अपडेट करें</target>
+        <note>A button beside a notice in the Migrations window: updates the database the app itself uses to the latest migration.</note>
+      </trans-unit>
+      <trans-unit id="Narrows">
+        <source>narrows {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} को छोटा करता है</target>
+        <note>What a migration does, in its row and as a clause of a sentence: the column (Trees.Name) it gives a shorter length or a smaller size.</note>
+      </trans-unit>
+      <trans-unit id="FailedSentence">
+        <source>{failed}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{failed}।</target>
+        <note>Why an update failed, made a sentence where another follows it.</note>
+      </trans-unit>
+      <trans-unit id="MarkedForThePerson">
+        <source>Nothing was updated: {database}. An agent never updates a database the person marked; {action} makes the SQL for it</source>
+        <target state="translated" state-qualifier="leveraged-mt">कुछ भी अपडेट नहीं हुआ: {database}। एजेंट कभी वह डेटाबेस अपडेट नहीं करता जिसे व्यक्ति ने मार्क किया है; {action} इसके लिए SQL बनाता है</target>
+        <note>An agent's Update Database, refused as the person marked the database production or read-only in DB Deck; {database} says so, {action} is Script Migrations' id.</note>
+      </trans-unit>
+      <trans-unit id="AddCommand">
+        <source>Add Migration {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">माइग्रेशन {name} जोड़ें</target>
+        <note>A migration added, as Undo and Redo name it.</note>
+      </trans-unit>
+      <trans-unit id="RemoveCommand">
+        <source>Remove Migration {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">माइग्रेशन {name} निकालें</target>
+        <note>The last migration removed, as Undo and Redo name it.</note>
+      </trans-unit>
+      <trans-unit id="ContextsMigrations">
+        <source>{context}'s migrations</source>
+        <target state="translated" state-qualifier="leveraged-mt">{context} के माइग्रेशन</target>
+        <note>What a migration added or removed changes besides its files, named in the question before Undo: It changes GroveContextModelSnapshot.cs and GroveContext's migrations.</note>
+      </trans-unit>
+      <trans-unit id="TakingApplied">
+        <source>{migration} is applied to this database. Before its files go, it is rolled back there, which can lose the data it holds.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{migration} इस डेटाबेस में लागू है। इसकी फ़ाइलें जाने से पहले वहाँ इसका रोलबैक होता है, जिससे इसमें रखा डेटा खो सकता है।</target>
+        <note>The question before Undo takes away a migration's files where the database has the migration.</note>
+      </trans-unit>
+      <trans-unit id="SetNamed">
+        <source>{provider}, {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{provider}, {folder}</target>
+        <note>A context's migrations kept for one database provider: the provider (SQLite) and the folder of the project they are in.</note>
+      </trans-unit>
+      <trans-unit id="SetLabel">
+        <source>Added to</source>
+        <target state="translated" state-qualifier="leveraged-mt">इसमें जुड़ेगा</target>
+        <note>Add Migration's first row: the context the new migration is added to, with its database's provider: GroveContext (SQLite).</note>
+      </trans-unit>
+      <trans-unit id="DatedIn">
+        <source>{date}, {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{date}, {folder}</target>
+        <note>Beside a migration's name in a list of files: when it was made, and the folder it is in.</note>
+      </trans-unit>
+      <trans-unit id="WaitsFor">
+        <source>Not in {database} yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">अभी {database} में नहीं है</target>
+        <note>The tip of the mark on a migration's file in the Explorer that the database does not have; {database} is as the Migrations window names it: grove.db (SQLite, Grove.Web).</note>
+      </trans-unit>
+      <trans-unit id="WaitsForConflicts">
+        <source>{count, plural, one {Waiting while {files} is in conflict} other {Waiting while these are in conflict: {files}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{files} में टकराव रहने तक प्रतीक्षा} other {इनमें टकराव रहने तक प्रतीक्षा: {files}}}</target>
+        <note>The Migrations window while a merge's conflicts are unresolved, as no build can work then; {files} names them.</note>
+      </trans-unit>
+      <trans-unit id="TwoBranches">
+        <source>Two branches changed the model. Take theirs and add {migration} again on top</source>
+        <target state="translated" state-qualifier="leveraged-mt">दो ब्रांच ने मॉडल बदला है। उनका लें और {migration} को उसके ऊपर फिर से जोड़ें</target>
+        <note>Where a merge brought migrations of two branches together: the other side's model snapshot is taken, and one's own migration, {migration}, made anew after theirs. A button does both.</note>
+      </trans-unit>
+      <trans-unit id="TwoBranchesSeveral">
+        <source>Two branches changed the model. Take theirs, then remove yours and add them again on top: {migrations}</source>
+        <target state="translated" state-qualifier="leveraged-mt">दो ब्रांच ने मॉडल बदला है। उनका लें, फिर अपने हटाकर उसके ऊपर फिर से जोड़ें: {migrations}</target>
+        <note>As Two branches changed the model, where several migrations are one's own; no button does it.</note>
+      </trans-unit>
+      <trans-unit id="OthersFirst">
+        <source>Resolve the other conflicts first</source>
+        <target state="translated" state-qualifier="leveraged-mt">पहले दूसरे टकराव सुलझाएँ</target>
+        <note>After Two branches changed the model, while other files are in conflict too.</note>
+      </trans-unit>
+      <trans-unit id="AddAgain">
+        <source>Take Theirs and Add {migration} Again</source>
+        <target state="translated" state-qualifier="leveraged-mt">उनका लें और {migration} फिर से जोड़ें</target>
+        <note>The button, and the name in Undo, of taking the other branch's model snapshot and making one's own migration anew after theirs.</note>
+      </trans-unit>
+      <trans-unit id="AddingAgainStage">
+        <source>Adding {migration} again on top</source>
+        <target state="translated" state-qualifier="leveraged-mt">{migration} ऊपर फिर से जोड़ा जा रहा है</target>
+        <note>The stage of that step, in the status bar.</note>
+      </trans-unit>
+      <trans-unit id="ConflictOf">
+        <source>the conflict of {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} का टकराव</target>
+        <note>What Undo of that step also puts back, in the question before it: that Git has the file in conflict.</note>
+      </trans-unit>
+      <trans-unit id="TwoBranchesYours">
+        <source>Two branches changed the model. Keep yours and add {migration} again on top</source>
+        <target state="translated" state-qualifier="leveraged-mt">दो ब्रांच ने मॉडल बदला है। अपना रखें और {migration} को उसके ऊपर फिर से जोड़ें</target>
+        <note>As Two branches changed the model, on the branch others work from: your side's model snapshot stays, and the migration the other branch brought, {migration}, is made anew after yours. A button does both.</note>
+      </trans-unit>
+      <trans-unit id="TwoBranchesYoursSeveral">
+        <source>Two branches changed the model. Keep yours, then remove theirs and add them again on top: {migrations}</source>
+        <target state="translated" state-qualifier="leveraged-mt">दो ब्रांच ने मॉडल बदला है। अपना रखें, फिर उनके हटाकर उसके ऊपर फिर से जोड़ें: {migrations}</target>
+        <note>As above, where the other branch brought several migrations; no button does it.</note>
+      </trans-unit>
+      <trans-unit id="TwoBranchesMerged">
+        <source>Two branches changed the model, and no migration holds all of it. Their merge is on {branch} already: leave both and add a migration on top, even if it comes out empty</source>
+        <target state="translated" state-qualifier="leveraged-mt">दो ब्रांच ने मॉडल बदला है और किसी माइग्रेशन में पूरा मॉडल नहीं है। उनका मर्ज पहले से {branch} पर है: दोनों को रहने दें और ऊपर एक माइग्रेशन जोड़ें, चाहे वह खाली ही निकले</target>
+        <note>Where the merge was pushed to a remote's branch ({branch}, origin/main), so others may have its migrations in their databases. A button adds a migration.</note>
+      </trans-unit>
+      <trans-unit id="AddAgainOnYours">
+        <source>Keep Yours and Add {migration} Again</source>
+        <target state="translated" state-qualifier="leveraged-mt">अपना रखें और {migration} फिर से जोड़ें</target>
+        <note>The button, and the name in Undo, of keeping your side's model snapshot and making the migration the other branch brought anew after it. Yours as in Accept Yours.</note>
+      </trans-unit>
+      <trans-unit id="AddAgainUnread">
+        <source>Whether the database has {migration} is not known: it could not be read, or the last build is from before the merge. If it does, cancel and roll it back first, from the branch that made it: added again, it would not apply over itself.</source>
+        <target state="translated" state-qualifier="leveraged-mt">पता नहीं कि डेटाबेस में {migration} है या नहीं: वह पढ़ा नहीं जा सका, या पिछला बिल्ड मर्ज से पहले का है। अगर है, तो रद्द करें और पहले उसे बनाने वाली ब्रांच से उसका रोलबैक करें: फिर से जोड़ने पर वह अपने ही ऊपर लागू नहीं होगा।</target>
+        <note>The question before a migration is added again, where the database was not read to have it or to lack it.</note>
+      </trans-unit>
+      <trans-unit id="AddAgainAnswer">
+        <source>Add Again</source>
+        <target state="translated" state-qualifier="leveraged-mt">फिर से जोड़ें</target>
+        <note>That question's answer.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseStays">
+        <source>The database stays without {migrations} until it is updated again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">डेटाबेस फिर से अपडेट होने तक {migrations} के बिना रहता है।</target>
+        <note>A sentence after what adding a migration again came to, and in the question of an Undo or Redo and after it: the database was rolled back, which bringing the migration's files back does not change.</note>
+      </trans-unit>
+      <trans-unit id="WrittenAnew">
+        <source>dotnet ef wrote {migration} differently this time, so what was written by hand in it before is not in it now</source>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet ef ने इस बार {migration} अलग तरह से लिखा, इसलिए उसमें पहले हाथ से लिखा हुआ अब नहीं है</target>
+        <note>Said once a migration was added again whose file from before could not stand for the new one, with a button that compares the two.</note>
+      </trans-unit>
+      <trans-unit id="CompareBefore">
+        <source>Compare with the One Before</source>
+        <target state="translated" state-qualifier="leveraged-mt">पिछले वाले से तुलना करें</target>
+        <note>The button that shows a migration's file from before it was added again beside the new one.</note>
+      </trans-unit>
+      <trans-unit id="YoursUnread">
+        <source>Git could not give your branch's {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Git आपकी ब्रांच का {file} नहीं दे सका</target>
+        <note>As Git could not give the other branch's file: why that step could not begin.</note>
+      </trans-unit>
+      <trans-unit id="StandsThere">
+        <source>The database stands at {migration} already</source>
+        <target state="translated" state-qualifier="leveraged-mt">डेटाबेस पहले से {migration} पर है</target>
+        <note>Why Update Database to {migration} is greyed: it is the last migration the database has.</note>
+      </trans-unit>
+      <trans-unit id="TheirsUnread">
+        <source>Git could not give the other branch's {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Git दूसरी ब्रांच का {file} नहीं दे सका</target>
+        <note>Why that step could not begin.</note>
+      </trans-unit>
+      <trans-unit id="NotAddedAgain">
+        <source>{migration} was not added again: {why}. Undo puts the files back</source>
+        <target state="translated" state-qualifier="leveraged-mt">{migration} फिर से नहीं जोड़ा गया: {why}। पूर्ववत करें फ़ाइलें वापस ला देता है</target>
+        <note>Where that step stopped after taking one branch's snapshot.</note>
+      </trans-unit>
+      <trans-unit id="NewTable">
+        <source>new table {table}</source>
+        <target state="translated" state-qualifier="leveraged-mt">नया टेबल {table}</target>
+        <note>What a migration does, in short on its row: it makes a table. Steps are joined by commas.</note>
+      </trans-unit>
+      <trans-unit id="ColumnChanged">
+        <source>{column} changed</source>
+        <target state="translated" state-qualifier="leveraged-mt">{column} बदला गया</target>
+        <note>What a migration does, in short on its row: it changes a column, Trees.Row.</note>
+      </trans-unit>
+      <trans-unit id="NewIndex">
+        <source>index on {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} पर इंडेक्स</target>
+        <note>What a migration does, in short on its row: it makes an index on a column or a table.</note>
+      </trans-unit>
+      <trans-unit id="IndexGone">
+        <source>index on {table} dropped</source>
+        <target state="translated" state-qualifier="leveraged-mt">{table} का इंडेक्स हटाया गया</target>
+        <note>What a migration does, in short on its row: it drops an index of a table.</note>
+      </trans-unit>
+      <trans-unit id="KeysChanged">
+        <source>keys of {table} changed</source>
+        <target state="translated" state-qualifier="leveraged-mt">{table} की कुंजियाँ बदली गईं</target>
+        <note>What a migration does, in short on its row: a key, a foreign key or a check of a table comes or goes.</note>
+      </trans-unit>
+      <trans-unit id="RowsChanged">
+        <source>rows of {table} changed</source>
+        <target state="translated" state-qualifier="leveraged-mt">{table} की पंक्तियाँ बदली गईं</target>
+        <note>What a migration does, in short on its row: it writes or deletes rows of a table.</note>
+      </trans-unit>
+      <trans-unit id="OwnSql">
+        <source>SQL of its own</source>
+        <target state="translated" state-qualifier="leveraged-mt">अपना लिखा SQL</target>
+        <note>What a migration does, in short on its row: it runs SQL its author wrote.</note>
+      </trans-unit>
+      <trans-unit id="GroupCounted">
+        <source>{group}: {count, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{group}: {count, number}</target>
+        <note>A heading over the listed migrations: Pending, Applied or Not read, and how many there are.</note>
+      </trans-unit>
+      <trans-unit id="ChooseForSql">
+        <source>Choose a migration to see its SQL</source>
+        <target state="translated" state-qualifier="leveraged-mt">SQL देखने के लिए कोई माइग्रेशन चुनें</target>
+        <note>In place of the SQL beside the listed migrations while none is chosen.</note>
+      </trans-unit>
+      <trans-unit id="ReadingSql">
+        <source>Reading the SQL…</source>
+        <target state="translated" state-qualifier="leveraged-mt">SQL पढ़ा जा रहा है…</target>
+        <note>In place of a migration's SQL while dotnet ef writes it.</note>
+      </trans-unit>
+      <trans-unit id="ReadingSqlStage">
+        <source>Reading the migrations' SQL</source>
+        <target state="translated" state-qualifier="leveraged-mt">माइग्रेशनों का SQL पढ़ा जा रहा है</target>
+        <note>The stage of dotnet ef writing the SQL of the listed migrations, in the status bar.</note>
+      </trans-unit>
+      <trans-unit id="SqlUnbuilt">
+        <source>{migration} is in no build yet, which its SQL is read from</source>
+        <target state="translated" state-qualifier="leveraged-mt">{migration} अभी किसी बिल्ड में नहीं है, जिससे उसका SQL पढ़ा जाता है</target>
+        <note>In place of the SQL of a migration added since the last build; a link under it refreshes, which builds.</note>
+      </trans-unit>
+      <trans-unit id="ChangesNothing">
+        <source>{migration} changes nothing in the database</source>
+        <target state="translated" state-qualifier="leveraged-mt">{migration} डेटाबेस में कुछ नहीं बदलता</target>
+        <note>In place of the SQL of a migration that has none.</note>
+      </trans-unit>
+      <trans-unit id="ContextOf">
+        <source>{context} ({provider})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{context} ({provider})</target>
+        <note>What Add Migration adds to: a context and its database's provider, "GroveContext (SQLite)", or the provider and folder where each provider's migrations are kept apart, "StockContext (SQLite, Depot.Sqlite)".</note>
+      </trans-unit>
+      <trans-unit id="OpenTable">
+        <source>Open {table} in DB Deck</source>
+        <target state="translated" state-qualifier="leveraged-mt">{table} को DB डेक में खोलें</target>
+        <note>A button beside a failed update of the database: the table the migration stopped at, opened in DB Deck, the databases' tool window, named as its title is.</note>
+      </trans-unit>
+      <trans-unit id="NoSuchTable">
+        <source>{database} has no table {table}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{database} में {table} नाम की कोई तालिका नहीं है</target>
+        <note>Said where a failed migration's table is asked for and the database does not have it; {database} is a connection's name.</note>
+      </trans-unit>
+      <trans-unit id="NotAddedTo">
+        <source>{count, plural, one {Not added to {sets}: dotnet ef adds to those the app is set to use} other {Not added to these: {sets}. dotnet ef adds to those the app is set to use}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{sets} में नहीं जुड़ेगा: dotnet ef उनमें जोड़ता है जिन्हें ऐप इस्तेमाल करता है} other {इनमें नहीं जुड़ेगा: {sets}। dotnet ef उनमें जोड़ता है जिन्हें ऐप इस्तेमाल करता है}}</target>
+        <note>A note in Add Migration: the other providers' migrations, which don't get the new one; {sets} names them by provider and folder.</note>
+      </trans-unit>
+      <trans-unit id="SetLacks">
+        <source>{set}: lacks {migrations}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{set}: {migrations} नहीं है</target>
+        <note>A quiet line under the list of migrations, where each provider's are kept apart: the provider and folder that has none of a migration another has.</note>
+      </trans-unit>
+      <trans-unit id="ReadFromFiles">
+        <source>{shown}: read from its files. The app is set to use {used}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{shown}: फ़ाइलों से पढ़े गए। ऐप {used} के लिए सेट है</target>
+        <note>A notice in the Migrations window: the migrations listed are those of the project chosen, by provider and folder, while the app uses another provider's.</note>
+      </trans-unit>
+      <trans-unit id="ReadFromFilesAlone">
+        <source>{shown}: read from its files. The app uses none of them</source>
+        <target state="translated" state-qualifier="leveraged-mt">{shown}: फ़ाइलों से पढ़े गए। ऐप इनमें से कोई इस्तेमाल नहीं करता</target>
+        <note>A notice in the Migrations window: the migrations listed are those of the project chosen, by provider and folder, and the app's settings use none of them.</note>
+      </trans-unit>
+      <trans-unit id="ShowSet">
+        <source>Show {set}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{set} दिखाएँ</target>
+        <note>A button beside a notice in the Migrations window: shows the migrations the app uses, by provider and folder.</note>
+      </trans-unit>
+      <trans-unit id="NotTheApps">
+        <source>Nothing was done: the app is set to use {used}, and dotnet ef would change those and their database, not {shown}</source>
+        <target state="translated" state-qualifier="leveraged-mt">कुछ नहीं किया गया: ऐप {used} के लिए सेट है, और dotnet ef {shown} को नहीं, उन्हें और उनके डेटाबेस को बदलता</target>
+        <note>A command of the Migrations window refused: the project chosen holds another provider's migrations than the app uses.</note>
+      </trans-unit>
+      <trans-unit id="NotTheAppsAlone">
+        <source>Nothing was done: the app's settings use none of the migrations of {shown}</source>
+        <target state="translated" state-qualifier="leveraged-mt">कुछ नहीं किया गया: ऐप की सेटिंग {shown} का कोई माइग्रेशन इस्तेमाल नहीं करती</target>
+        <note>A command of the Migrations window refused: the project chosen holds migrations the app's settings don't use.</note>
+      </trans-unit>
+      <trans-unit id="RunningEf6">
+        <source>{stage}: ef6 {verb}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{stage}: ef6 {verb}…</target>
+        <note>The stage of running ef6, Entity Framework 6's own tool, for a command ({stage}, the command's own stage; {verb}, its verbs).</note>
+      </trans-unit>
+      <trans-unit id="Ef6NeedsWindows">
+        <source>Entity Framework 6's migrations are made and run on Windows alone, where .NET Framework runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">Entity Framework 6 के माइग्रेशन केवल Windows पर बनते और चलते हैं, जहाँ .NET Framework चलता है</target>
+        <note>Why the Migrations window does nothing with an older project on macOS or Linux.</note>
+      </trans-unit>
+      <trans-unit id="Ef6TooOld">
+        <source>Entity Framework {version} brings no tool that makes migrations outside Visual Studio: update the EntityFramework package to {least} or later</source>
+        <target state="translated" state-qualifier="leveraged-mt">Entity Framework {version} में Visual Studio के बाहर माइग्रेशन बनाने का कोई टूल नहीं आता: EntityFramework पैकेज को {least} या बाद के संस्करण में अपडेट करें</target>
+        <note>Why the Migrations window does nothing with a project of an early Entity Framework 6; {version} and {least} are versions, EntityFramework the package's name.</note>
+      </trans-unit>
+      <trans-unit id="Ef6NotThere">
+        <source>The EntityFramework {version} package isn't on this machine: restore the project's packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">EntityFramework {version} पैकेज इस मशीन पर नहीं है: प्रोजेक्ट के पैकेज रिस्टोर करें</target>
+        <note>Why a command of the Migrations window could not run: the package that brings its tool was not found; EntityFramework is its name.</note>
+      </trans-unit>
+      <trans-unit id="Ef6Folder">
+        <source>{context}'s migrations are made in {folder}, where its configuration has them</source>
+        <target state="translated" state-qualifier="leveraged-mt">{context} के माइग्रेशन {folder} में बनते हैं, जहाँ उसका कॉन्फ़िगरेशन उन्हें रखता है</target>
+        <note>A folder asked for a new migration refused: Entity Framework 6 keeps a context's migrations in one folder.</note>
+      </trans-unit>
+      <trans-unit id="Ef6NoBundle">
+        <source>Entity Framework 6 makes no bundle: {script} writes the same as SQL</source>
+        <target state="translated" state-qualifier="leveraged-mt">Entity Framework 6 बंडल नहीं बनाता: {script} वही SQL के रूप में लिखता है</target>
+        <note>Bundle Migrations refused for an older project; {script} is another action's title, Script Migrations.</note>
+      </trans-unit>
+      <trans-unit id="RemoveFilesQuestion">
+        <source>Remove {name}? Its files are deleted.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} निकालें? इसकी फ़ाइलें हटाई जाती हैं।</target>
+        <note>Remove Last Migration's question in an Entity Framework 6 project, whose migrations are their files alone.</note>
+      </trans-unit>
+      <trans-unit id="RemoveFilesUnreadQuestion">
+        <source>Remove {name}? Its files are deleted. The database could not be read, so whether it has the migration is not known.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} निकालें? इसकी फ़ाइलें हटाई जाती हैं। डेटाबेस पढ़ा नहीं जा सका, इसलिए पता नहीं कि उसमें यह माइग्रेशन है या नहीं।</target>
+        <note>Remove Last Migration's question in an Entity Framework 6 project where the database could not be read.</note>
+      </trans-unit>
+      <trans-unit id="Ef6WouldLose">
+        <source>the database has changes none of the project's migrations makes, and Entity Framework 6 would lose data taking them back</source>
+        <target state="translated" state-qualifier="leveraged-mt">डेटाबेस में ऐसे बदलाव हैं जो प्रोजेक्ट का कोई माइग्रेशन नहीं करता, और उन्हें वापस लेने पर Entity Framework 6 डेटा खो देगा</target>
+        <note>Why Entity Framework 6 stopped an update of the database, a clause: the database was changed by migrations or hands the project does not have.</note>
       </trans-unit>
     </body>
   </file>

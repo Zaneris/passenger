@@ -14,6 +14,24 @@ public sealed partial class SqliteEngine
 
     public override string DatabaseOf(string connection) => Path.GetFileName(new SqliteConnectionStringBuilder(connection).DataSource);
 
+    /// <summary>By SQLite's own backup, which takes what a journal beside the file holds too; a copy that failed is taken away.</summary>
+    internal override Action<string, string> CopyFile => (file, copy) =>
+    {
+        try
+        {
+            using SqliteConnection from = new(new SqliteConnectionStringBuilder { DataSource = file, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ConnectionString);
+            using SqliteConnection to = new(new SqliteConnectionStringBuilder { DataSource = copy, Mode = SqliteOpenMode.ReadWriteCreate, Pooling = false }.ConnectionString);
+            from.Open();
+            to.Open();
+            from.BackupDatabase(to);
+        }
+        catch (SqliteException)
+        {
+            File.Delete(copy);
+            throw;
+        }
+    };
+
     /// <summary>A file holds its one database.</summary>
     public override string InDatabase(string connection, string database) => connection;
 
@@ -22,6 +40,35 @@ public sealed partial class SqliteEngine
 
     internal override string CatalogQuery =>
         "SELECT '', m.name, p.name, p.type FROM sqlite_schema m JOIN pragma_table_info(m.name) p WHERE m.type IN ('table','view') AND m.name NOT LIKE 'sqlite_%' ORDER BY m.name, p.cid";
+
+    /// <summary>Every table and view at once, else each by itself: one SQLite can't read (a view over a table since dropped) fails them all.</summary>
+    internal override async Task<DatabaseRows> CatalogRowsAsync(DbConnection connection, (string, object?)[] named, int limit, CancellationToken cancel)
+    {
+        try
+        {
+            return await base.CatalogRowsAsync(connection, named, limit, cancel);
+        }
+        catch (SqliteException)
+        {
+            DatabaseRows tables = await DatabaseClient.ReadAsync(connection,
+                "SELECT '', name, NULL, NULL FROM sqlite_schema WHERE type IN ('table','view') AND name NOT LIKE 'sqlite_%' ORDER BY name", [], cancel, limit);
+            List<object?[]> rows = [];
+            foreach (object?[] table in tables.Rows)
+            {
+                try
+                {
+                    DatabaseRows columns = await DatabaseClient.ReadAsync(connection, "SELECT '', @table, name, type FROM pragma_table_info(@table) ORDER BY cid", [("@table", table[1])], cancel, limit);
+                    rows.AddRange(columns.RowCount > 0 ? columns.Rows : [table]);
+                }
+                catch (SqliteException unread)
+                {
+                    IdeLog.Write(IdeLog.Ide, $"Database completion: the columns of one of SQLite's tables or views could not be read: {unread.Message}");
+                    rows.Add(table);
+                }
+            }
+            return new DatabaseRows(tables.Columns, [.. rows.Take(limit)], rows.Count > limit);
+        }
+    }
 
     internal override string OwnSchemaQuery =>
         string.Empty;
@@ -120,6 +167,8 @@ public sealed partial class SqliteEngine
         SchemaReads.SqliteKeysAsync(connection, cancel);
 
     public override string? SchemaOf(string database) => string.Empty;
+
+    public override string UsualSchema => "main";
 
     internal override int? Claims(FoundConnection found) => found.NamesFile ? 52 : null;
 

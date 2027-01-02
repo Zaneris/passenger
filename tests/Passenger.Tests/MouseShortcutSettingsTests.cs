@@ -46,11 +46,7 @@ public sealed class MouseShortcutSettingsTests : IDisposable
             Assert.Equal(gesture.Display().Shown, mouse.Shown);
             Assert.True(mouse.Conflicts.Any(c => c.StartsWith(window.Actions[AppActions.GoToDeclaration]!.Title.English, StringComparison.Ordinal)),
                 $"{gesture.Display().Shown}, Go to Declaration's, was said to be assigned to [{string.Join("; ", mouse.Conflicts)}]");
-            Ui.Click(mouse.OkButton);
-            ConfirmDialog warning = Asked(dialog);
-            Assert.True(dialog.ShortcutsShown(AppActions.SplitRight).Count == 0, "Split Right took the gesture before the warning was answered");
-            Ui.Click(Button(warning, "Remove"));
-            Ui.Settle();
+            KeymapTests.TakeIt(dialog, mouse);
             Assert.Contains(gesture.Display().Shown, dialog.ShortcutsShown(AppActions.SplitRight));
             Assert.DoesNotContain(gesture.Display().Shown, dialog.ShortcutsShown(AppActions.GoToDeclaration));
             Assert.True(dialog.ShowsChanged(AppActions.GoToDeclaration), "Go to Declaration, its gesture taken, is not shown changed");
@@ -139,12 +135,6 @@ public sealed class MouseShortcutSettingsTests : IDisposable
         Ui.ChooseFromRowMenu(settings.KeymapList, settings.KeymapRow(action), "Add Mouse Shortcut");
         Ui.WaitFor(() => settings.OwnedWindows.OfType<MouseShortcutDialog>().Any(w => w.IsVisible), "the Mouse Shortcut dialog");
         return DialogButtonsTests.Check(settings.OwnedWindows.OfType<MouseShortcutDialog>().Single(w => w.IsVisible));
-    }
-
-    private static ConfirmDialog Asked(SettingsDialog settings)
-    {
-        Ui.WaitFor(() => settings.OwnedWindows.OfType<ConfirmDialog>().Any(w => w.IsVisible), "the warning that the gesture is assigned to another action");
-        return DialogButtonsTests.Check(settings.OwnedWindows.OfType<ConfirmDialog>().Single(w => w.IsVisible));
     }
 
     private static Button Button(Window window, string content) =>

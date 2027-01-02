@@ -1,14 +1,17 @@
+using Passenger.Core;
+
 namespace Passenger.Workspace;
 
 /// <summary>A Unity editor installed as Unity Hub lays one out: its version, the folder named for it, and its executable.</summary>
 public sealed record UnityEditor(string Version, string Folder, string Executable);
 
-/// <summary>The Unity editors installed where Unity Hub puts them, each version in a folder of its own under the Hub's
-/// Editor folder: on macOS the machine's Applications and the person's own, on Windows Program Files, on Linux the
-/// person's home.</summary>
+/// <summary>The Unity editors installed here: where Unity Hub puts them, each version in a folder of its own under the Hub's
+/// Editor folder (on macOS the machine's Applications and the person's own, on Windows Program Files, on Linux the
+/// person's home), in the folder the person chose for them instead, and wherever else the Hub's list says one is
+/// (<see cref="UnityHub"/>).</summary>
 public static class UnityEditors
 {
-    /// <summary>The folders Unity Hub installs editors in on this system.</summary>
+    /// <summary>The folders Unity Hub installs editors in on this system where the person chose no other.</summary>
     public static IReadOnlyList<string> Folders
     {
         get
@@ -25,14 +28,48 @@ public static class UnityEditors
         OperatingSystem.IsMacOS() ? Path.Combine(version, "Unity.app", "Contents", "MacOS", "Unity")
             : Path.Combine(version, "Editor", OperatingSystem.IsWindows() ? "Unity.exe" : "Unity");
 
+    /// <summary>The editor whose executable a person named: its version the name of the folder an installation lays it out
+    /// in (Unity.app's on macOS, Editor's elsewhere) where that is a Unity version, else empty; null where no program is there.</summary>
+    public static UnityEditor? At(string executable)
+    {
+        if (!Programs.Runs(executable))
+        {
+            return null;
+        }
+        string? inside = OperatingSystem.IsMacOS() ? MacBundles.Of(executable) : Path.GetDirectoryName(executable);
+        string? folder = inside is null ? null : Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(inside));
+        string version = folder is not null && Parse(Path.GetFileName(folder)) is not null ? Path.GetFileName(folder) : string.Empty;
+        return new UnityEditor(version, folder ?? Path.GetDirectoryName(executable)!, executable);
+    }
+
+    /// <summary>Whether a text is a Unity version (7000.0.0b2).</summary>
+    public static bool IsVersion(string text) => Parse(text) is not null;
+
+    /// <summary>An editor's Resources, where it keeps its script and project templates: Unity.app's Contents on macOS, the Editor
+    /// folder's Data elsewhere.</summary>
+    public static string ResourcesOf(UnityEditor editor) => OperatingSystem.IsMacOS()
+        ? Path.Combine(MacBundles.Of(editor.Executable) ?? Path.Combine(editor.Folder, "Unity.app"), "Contents", "Resources")
+        : Path.Combine(Path.GetDirectoryName(editor.Executable)!, "Data", "Resources");
+
     /// <summary>Each editor installed, newest version first (<see cref="Newer"/>); it reads the disk, so off the window's thread.</summary>
-    public static IReadOnlyList<UnityEditor> Installed() =>
-        [.. Folders.Where(Directory.Exists)
-            .SelectMany(Directory.EnumerateDirectories)
+    public static IReadOnlyList<UnityEditor> Installed() => Installed(Folders, UnityUserFolders.Hub);
+
+    /// <summary>Each editor in a folder of its own under one of <paramref name="folders"/> or the folder a Unity Hub of
+    /// <paramref name="hubs"/> installs editors in, and each those Hubs list, once however many ways lead to it, newest version
+    /// first, those of one version as found.</summary>
+    public static IReadOnlyList<UnityEditor> Installed(IReadOnlyList<string> folders, IReadOnlyList<string> hubs) =>
+        [.. folders.Concat(hubs.Select(UnityHub.InstallFolder).OfType<string>())
+            .Where(Directory.Exists)
+            .SelectMany(folder => Directory.EnumerateDirectories(folder, "*", EveryFolder))
             .Select(version => new UnityEditor(Path.GetFileName(version), version, ExecutableIn(version)))
-            .Where(editor => File.Exists(editor.Executable))
+            .Where(editor => Programs.Runs(editor.Executable))
+            .Concat(hubs.SelectMany(UnityHub.Listed))
+            .DistinctBy(editor => PathNames.Canonical(editor.Executable), PathNames.Comparer)
             .OrderByDescending(editor => editor.Version, Newer)
             .ThenBy(editor => editor.Version, StringComparer.Ordinal)];
+
+    /// <summary>A folder's own folders, hidden ones too, none where it may not be read.</summary>
+    private static readonly EnumerationOptions EveryFolder = new() { AttributesToSkip = 0, IgnoreInaccessible = true };
 
     /// <summary>Unity's versions in the order Unity releases them: by their three numbers, then an alpha (a) before a beta
     /// (b) before the release (f) and its patches (p), each by its number (7000.0.0a9, 7000.0.0a23, 7000.0.0b1, 7000.0.0f1;
@@ -67,6 +104,12 @@ public static class UnityEditors
         int kind = last[letter] switch { 'a' => 0, 'b' => 1, 'f' => 3, 'p' => 4, _ => 2 };
         return ([major, minor, patch, kind, number], last[end..]);
     }
+
+    /// <summary>The first Unity whose shader compiler takes no surface shader.</summary>
+    private const string NoSurfaceShaders = "7000.0.0b1";
+
+    /// <summary>Whether an editor of a version compiles no surface shaders.</summary>
+    public static bool LacksSurfaceShaders(string version) => IsVersion(version) && Newer.Compare(version, NoSurfaceShaders) >= 0;
 
     private static bool Whole(string text, out long value) =>
         long.TryParse(text, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out value);

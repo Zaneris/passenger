@@ -1,9 +1,11 @@
 using Avalonia.Media;
+using Passenger.App.Editors;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Lsp;
 using Passenger.Text;
+using Passenger.Xaml.Metadata;
 
 namespace Passenger.App.CSharp;
 
@@ -18,6 +20,8 @@ internal abstract class LanguageAssist
     protected static readonly Task<bool> Answered = Task.FromResult(true);
 
     protected static readonly Task<Declared?> NotDeclared = Task.FromResult<Declared?>(null);
+
+    protected static readonly Task<Action?> NowhereToGo = Task.FromResult<Action?>(null);
 
     /// <summary>Opens completion or Parameter Info for what was just typed in the file shown, as its language has it.</summary>
     public virtual bool Typed(string text) => false;
@@ -34,6 +38,18 @@ internal abstract class LanguageAssist
 
     /// <summary>The completion list at the caret.</summary>
     public virtual Task<bool> CompleteAsync(string? trigger, bool incomplete) => Passed;
+
+    /// <summary>What a list worked out over a wait answers where the person went on meanwhile, null where it may be shown:
+    /// let go of or another file shown, it opens nothing; typed on, it is made again for the text as it stands now, as no
+    /// later letter of a name asks for one.</summary>
+    protected async Task<bool?> OvertakenAsync(AssistContext context, OpenDocument shown, TextSnapshot asked, CancellationTokenSource cancel, string? trigger, bool incomplete)
+    {
+        if (cancel.IsCancellationRequested || context.Editors.Active != shown)
+        {
+            return true;
+        }
+        return shown.Text.Snapshot != asked ? await CompleteAsync(trigger, incomplete) : null;
+    }
 
     /// <summary>One of the language's own items (<see cref="CodeCompletion.Completion.Own"/>) put in place of what was
     /// typed from <paramref name="start"/>.</summary>
@@ -105,35 +121,29 @@ internal abstract class LanguageAssist
     /// <summary>Brings the language's reading of a file up to its text as it stands, before its fixes are asked for.</summary>
     public virtual Task ReadyAsync(OpenDocument document) => Task.CompletedTask;
 
-    /// <summary>Go to Declaration from an offset of the file shown.</summary>
-    public virtual Task<bool> DefinitionAsync(int offset) => Passed;
+    /// <summary>Go to Declaration from an offset of the file shown: what goes there, or says why it can't, null where the
+    /// language passes. Finding it neither moves nor says anything, as the text may move on first and the ask be let go of
+    /// (<see cref="LanguageAssists.DefinitionAsync"/>).</summary>
+    public virtual Task<Action?> DefinitionAsync(int offset) => NowhereToGo;
 
     /// <summary>Where Go to Declaration goes from an offset of a file, as <see cref="DefinitionAsync"/> goes from the file
     /// shown, for an agent; it answers for the same files, and passes (null) where that passes.</summary>
     public virtual Task<Declared?> DeclaredAsync(OpenDocument document, int offset) => NotDeclared;
 
-    /// <summary>Go to Declaration from an offset of the file shown, to where <see cref="DeclaredAsync"/> leads unless another
-    /// file came to be shown meanwhile. A file is the language's where <paramref name="owns"/> says so, the status bar saying
-    /// so where it leads nowhere; with no <paramref name="owns"/>, only where it leads somewhere, else passed on (false).</summary>
-    protected async Task<bool> GoToDeclarationAsync(AssistContext context, CodeNavigation navigation, int offset, Func<OpenDocument, bool>? owns = null)
+    /// <summary>Go to Declaration from an offset of the file shown, to where <see cref="DeclaredAsync"/> leads. A file is the
+    /// language's where <paramref name="owns"/> says so, the status bar saying so where it leads nowhere; with no
+    /// <paramref name="owns"/>, only where it leads somewhere, else passed on (null).</summary>
+    protected async Task<Action?> GoToDeclarationAsync(AssistContext context, CodeNavigation navigation, int offset, Func<OpenDocument, bool>? owns = null)
     {
         if (context.Editors.Active is not { } shown || owns?.Invoke(shown) == false)
         {
-            return false;
+            return null;
         }
-        if (await DeclaredAsync(shown, offset) is not { } declared)
+        if (await DeclaredAsync(shown, offset) is { } declared)
         {
-            if (owns is not null)
-            {
-                context.Say(Refusals.NoDeclaration);
-            }
-            return owns is not null;
+            return () => navigation.Go(declared, offset, onItself: true);
         }
-        if (context.Editors.Active == shown)
-        {
-            navigation.Go(declared, offset);
-        }
-        return true;
+        return owns is null ? null : () => context.Say(Refusals.NoDeclaration);
     }
 
     /// <summary>Find Usages from an offset, or Show Usages' popup there (<paramref name="inPopup"/>).</summary>
@@ -142,22 +152,36 @@ internal abstract class LanguageAssist
     /// <summary>Rename at the caret: its box, or why not.</summary>
     public virtual bool Rename(int caret) => false;
 
-    /// <summary>Reformat Code of a file, the window's and an agent's alike, only <paramref name="within"/> when given.</summary>
-    public virtual Task<CodeActions.Reformatted?> FormatAsync(OpenDocument document, TextRange? within) =>
+    /// <summary>A file laid out for Reformat Code or Code Cleanup (<paramref name="what"/>), the window's and an agent's alike,
+    /// only <paramref name="within"/> when given.</summary>
+    public virtual Task<CodeActions.Reformatted?> FormatAsync(OpenDocument document, TextRange? within, Words what) =>
         Task.FromResult<CodeActions.Reformatted?>(null);
+}
+
+/// <summary>A language whose files name the folder's C# in their markup (a Web Forms page's, an MVC view's).</summary>
+internal interface INamesCode
+{
+    /// <summary>What a file names at a place, where its name starts there and where the folder's C# declares it, or the file's own; null for what neither does.</summary>
+    Task<(string Name, int Start, SourcePlace Declared)?> NamedAtAsync(OpenDocument document, int offset);
+
+    /// <summary>A file's C# as its text stands; null before the server has loaded.</summary>
+    Task<ServedCode?> CodeAsync(OpenDocument document);
+
+    /// <summary>Where such a file imports a namespace, and what is written there, the line's break left to who writes it.</summary>
+    (int At, string Line) ImportOf(string text, string name);
 }
 
 /// <summary>The languages' own answers, asked in one order by every command: an address written in a comment or a string, an .http file's routes, an
 /// .editorconfig's keys, a .gitattributes' attributes, a .gitignore's paths, an MSBuild file's,
-/// XAML's, a compose file's, a settings file's configuration, a page's stylesheets' classes, a GDScript's own reading
-/// while Godot's server has not started, an AppHost of another language's resource names, a web language's, a Godot shader's, a Godot scene's, a .feature file's (and a C# step
-/// definition's steps), a SQL file's, then C#'s, Razor's and any file left; the first that answers is the command's.</summary>
-internal sealed class LanguageAssists(LinkAssist links, HttpAssist http, EditorConfigAssist editorConfig, GitAttributesAssist gitAttributes, GitIgnoreAssist gitIgnore, MSBuildAssist msbuild, XamlAssist xaml, ComposeAssist compose, SettingsAssist settings,
-    CssClassAssist classes, GDScriptAssist gdscript, AppHostAssist appHosts, WebAssist web, GodotShaderAssist shaders, GodotAssist godot, GherkinAssist gherkin, SqlAssist sql,
-    CSharpAssist csharp)
+/// XAML's, a compose file's, a settings file's configuration, a page's stylesheets' classes, a Web Forms page's directives and controls, a GDScript's own reading
+/// while Godot's server has not started, an AppHost of another language's resource names, a web language's, a Godot shader's, a Unity shader's, a Godot scene's, a .feature file's (and a C# step
+/// definition's steps), a Unity asset's, a SQL file's, a migration's tables, then C#'s, Razor's and any file left; the first that answers is the command's.</summary>
+internal sealed class LanguageAssists(EditorArea editors, LinkAssist links, HttpAssist http, EditorConfigAssist editorConfig, GitAttributesAssist gitAttributes, GitIgnoreAssist gitIgnore, MSBuildAssist msbuild, XamlAssist xaml, ComposeAssist compose, SettingsAssist settings,
+    CssClassAssist classes, PageAssist pages, ViewAssist views, GDScriptAssist gdscript, AppHostAssist appHosts, WebAssist web, GodotShaderAssist shaders, ShaderLabAssist shaderLab, GodotAssist godot, GherkinAssist gherkin, UnityAssetAssist unity, SqlAssist sql,
+    MigrationAssist migrations, CSharpAssist csharp)
 {
-    private readonly IReadOnlyList<LanguageAssist> ladder = [links, http, editorConfig, gitAttributes, gitIgnore, msbuild, xaml, compose, settings, classes, gdscript, appHosts, web, shaders,
-        godot, gherkin, sql, csharp];
+    private readonly IReadOnlyList<LanguageAssist> ladder = [links, http, editorConfig, gitAttributes, gitIgnore, msbuild, xaml, compose, settings, classes, pages, views, gdscript, appHosts, web, shaders,
+        shaderLab, godot, gherkin, unity, sql, migrations, csharp];
 
     public AppHostAssist AppHosts => appHosts;
 
@@ -167,7 +191,16 @@ internal sealed class LanguageAssists(LinkAssist links, HttpAssist http, EditorC
 
     public CssClassAssist Classes => classes;
 
+    public PageAssist Pages => pages;
+
+    public ViewAssist Views => views;
+
+    /// <summary>The language that names the folder's C# in a file's markup; null for any other file's.</summary>
+    public INamesCode? NamesCode(OpenDocument document) => WebForms.PageChecks.IsPage(document) ? pages : WebForms.ViewChecks.IsView(document) ? views : null;
+
     public GodotShaderAssist Shaders => shaders;
+
+    public ShaderLabAssist ShaderLab => shaderLab;
 
     public GodotAssist Godot => godot;
 
@@ -186,20 +219,35 @@ internal sealed class LanguageAssists(LinkAssist links, HttpAssist http, EditorC
     public XamlAssist Xaml => xaml;
 
     /// <summary>Where Passenger finds the C# symbol at an offset of a C# file used beside the places its server found
-    /// (<paramref name="served"/>): where XAML names it, and a Godot game's scenes and other names for it, less those the
-    /// server found too (a Godot member's uses by its other names hold those of the generated one). <paramref name="reading"/>
-    /// is told as a project's XAML is read, by work a person waits on.</summary>
+    /// (<paramref name="served"/>): where XAML or a Web Forms page names it, a Godot game's scenes and other names for it, less those the
+    /// server found too (a Godot member's uses by its other names hold those of the generated one), and a Unity project's
+    /// assets. <paramref name="reading"/> is told as a project's XAML is read, by work a person waits on.</summary>
     public async Task<IReadOnlyList<LspLocation>> UsedBesideServerAsync(OpenDocument document, LspDocument lsp, int offset, IReadOnlyList<LspLocation> served,
-        Action<Words>? reading = null) =>
-        [.. await xaml.CodeUsesAsync(document, lsp, offset, reading), .. DocumentUris.Besides(await csharp.GodotUsesAsync(document, lsp, offset), served)];
+        Action<Words>? reading = null)
+    {
+        using ChangeTracker waited = new(document.Text);
+        return [.. await xaml.CodeUsesAsync(document, lsp, offset, reading), .. DocumentUris.Besides(await csharp.GodotUsesAsync(document, lsp, waited.MapOffset(offset)), served),
+            .. await csharp.UnityUsesAsync(document, lsp, waited.MapOffset(offset)),
+            .. pages.MayUseCodeOf(document) ? await pages.CodeUsesAsync(await lsp.SymbolAtAsync(waited.MapOffset(offset))) : []];
+    }
+
+    /// <summary>Every use there is to find of the symbol at a place held on, its declarations among them: the places its server
+    /// finds, those beside them (<see cref="UsedBesideServerAsync"/>) and the steps a step definition binds.</summary>
+    public async Task<IReadOnlyList<LspLocation>> UsesAsync(LspDocument lsp, AskedPlace asked, Action<Words>? reading = null)
+    {
+        IReadOnlyList<LspLocation> served = await lsp.ReferencesAsync(asked.Offset);
+        return [.. served, .. await UsedBesideServerAsync(asked.Document, lsp, asked.Offset, served, reading), .. await gherkin.AgentBoundStepsAsync(asked.Document, asked.Offset)];
+    }
 
     /// <summary>Whether a C# file's symbols may be used where its server can't see (<see cref="UsedBesideServerAsync"/>): in
-    /// XAML a project using it may hold, or in a Godot game.</summary>
-    public bool MayBeUsedBesideServer(OpenDocument document) => xaml.MayUseCodeOf(document) || csharp.InGodotGame(document);
+    /// XAML a project using it may hold, in a Godot game, in a Unity project's assets, or in a Web Forms page.</summary>
+    public bool MayBeUsedBesideServer(OpenDocument document) => xaml.MayUseCodeOf(document) || csharp.InGodotGame(document) || csharp.InUnityProject(document)
+        || pages.MayUseCodeOf(document);
 
     /// <summary><see cref="MayBeUsedBesideServer"/> once the folders of the projects using the file are walked, where none was
     /// yet, so no file of projects holding no XAML is.</summary>
-    public async Task<bool> IsUsedBesideServerAsync(OpenDocument document) => csharp.InGodotGame(document) || await xaml.HoldsXamlUsingAsync(document);
+    public async Task<bool> IsUsedBesideServerAsync(OpenDocument document) =>
+        csharp.InGodotGame(document) || csharp.InUnityProject(document) || pages.MayUseCodeOf(document) || await xaml.HoldsXamlUsingAsync(document);
 
     public ComposeAssist Compose => compose;
 
@@ -244,7 +292,7 @@ internal sealed class LanguageAssists(LinkAssist links, HttpAssist http, EditorC
     }
 
     /// <summary>Every language's own fixes at an offset of a file, in the ladder's order: what Show Fixes and Refactorings and an
-    /// agent's code_actions both list after the window's other fixes.</summary>
+    /// agent's code_fixes both list after the window's other fixes.</summary>
     public IReadOnlyList<EditorFix> Fixes(OpenDocument document, int offset) => [.. ladder.SelectMany(l => l.Fixes(document, offset))];
 
     /// <summary>Every language's reading of a file brought up to its text, so its fixes stand on what it says now.</summary>
@@ -256,25 +304,35 @@ internal sealed class LanguageAssists(LinkAssist links, HttpAssist http, EditorC
         }
     }
 
-    public async Task HoverAsync(IHoverCard card, OpenDocument document, int offset, CancellationToken cancel)
+    /// <summary>The first language's answer of a place in a file; null where none has one, or once the text has moved on:
+    /// the place is no longer there, so what still finds one is let go of and no language after it is asked.</summary>
+    private Task<T?> FirstAsync<T>(OpenDocument document, Func<LanguageAssist, Task<T?>> ask) where T : class => AssistContext.AsAskedAsync(document, async () =>
     {
+        TextSnapshot asked = document.Text.Snapshot;
         foreach (LanguageAssist language in ladder)
         {
-            if (await language.HoverAsync(card, document, offset, cancel))
+            if (await ask(language) is { } answer)
             {
-                return;
+                return answer;
+            }
+            if (document.Text.Snapshot != asked)
+            {
+                break;
             }
         }
-    }
+        return null;
+    });
 
+    public Task HoverAsync(IHoverCard card, OpenDocument document, int offset, CancellationToken cancel) =>
+        FirstAsync(document, async language => await language.HoverAsync(card, document, offset, cancel) ? language : null);
+
+    /// <summary>Go to Declaration from an offset of the file shown, which ends with nothing gone to or said once its text
+    /// moves on, or another file is shown, before a language's answer comes.</summary>
     public async Task DefinitionAsync(int offset)
     {
-        foreach (LanguageAssist language in ladder)
+        if (editors.Active is { } shown && await FirstAsync(shown, language => language.DefinitionAsync(offset)) is { } go && editors.Active == shown)
         {
-            if (await language.DefinitionAsync(offset))
-            {
-                return;
-            }
+            go();
         }
     }
 
@@ -284,7 +342,8 @@ internal sealed class LanguageAssists(LinkAssist links, HttpAssist http, EditorC
     {
         try
         {
-            return await DeclaredAsync(document, offset) is { Places.Count: > 0 } or { Page: not null };
+            return sql.DeclarationAt(document, offset) is not null
+                || await DeclaredAsync(document, offset) is { Places.Count: > 0 } or { Page: not null };
         }
         catch (LanguageServerFailed)
         {
@@ -292,24 +351,22 @@ internal sealed class LanguageAssists(LinkAssist links, HttpAssist http, EditorC
         }
     }
 
-    /// <summary>Where Go to Declaration goes from an offset of a file, for an agent; null where no language answers.</summary>
-    public async Task<Declared?> DeclaredAsync(OpenDocument document, int offset)
-    {
-        foreach (LanguageAssist language in ladder)
-        {
-            if (await language.DeclaredAsync(document, offset) is { } declared)
-            {
-                return declared;
-            }
-        }
-        return null;
-    }
+    /// <summary>Where Go to Declaration goes from an offset of a file, for an agent; null where no language answers, or the
+    /// text moves on first.</summary>
+    public Task<Declared?> DeclaredAsync(OpenDocument document, int offset) => FirstAsync(document, language => language.DeclaredAsync(document, offset));
 
+    /// <summary>Find Usages from an offset of the file shown, or Show Usages' popup: each language asked of the name wherever
+    /// what is typed meanwhile moves it, and none after another file is shown.</summary>
     public async Task UsagesAsync(int offset, bool inPopup)
     {
+        if (editors.Active is not { } shown)
+        {
+            return;
+        }
+        using ChangeTracker asked = new(shown.Text);
         foreach (LanguageAssist language in ladder)
         {
-            if (await language.UsagesAsync(offset, inPopup))
+            if (await language.UsagesAsync(asked.MapOffset(offset), inPopup) || editors.Active != shown)
             {
                 return;
             }
@@ -327,12 +384,14 @@ internal sealed class LanguageAssists(LinkAssist links, HttpAssist http, EditorC
         }
     }
 
-    /// <summary>Reformat Code by a language's own formatter; null where none formats the file, for its language server.</summary>
-    public async Task<CodeActions.Reformatted?> FormatAsync(OpenDocument document, TextRange? within)
+    /// <summary>A file laid out by its language's own formatter for Reformat Code or Code Cleanup (<paramref name="what"/>); null
+    /// where none formats it, for its language server.</summary>
+    public async Task<CodeActions.Reformatted?> FormatAsync(OpenDocument document, TextRange? within, Words what)
     {
+        using ChangeTracker asked = new(document.Text);
         foreach (LanguageAssist language in ladder)
         {
-            if (await language.FormatAsync(document, within) is { } done)
+            if (await language.FormatAsync(document, asked.MapRange(within), what) is { } done)
             {
                 return done;
             }
@@ -355,7 +414,7 @@ internal interface IHoverCard
     void AddHover(Hover hover, bool csharp = false);
 
     /// <summary>Whether the card says a symbol's whole documentation (<see cref="Hover.Documentation"/>): Quick
-    /// Documentation's at the caret, an agent's symbol_info; a hover says less.</summary>
+    /// Documentation's at the caret, an agent's code_symbol; a hover says less.</summary>
     bool Whole => false;
 
     /// <summary>A file the code names, previewed: by its words where it cannot be shown.</summary>

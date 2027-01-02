@@ -45,7 +45,8 @@ public static class VirtualDisplays
             {
                 return null;
             }
-            ProcessStartInfo start = ChildProcesses.Command(program, ["-displayfd", "1", "-screen", "0", Screen, "-nolisten", "tcp"]);
+            // Once the last game has gone the server begins anew by itself, and turns away one that starts in that moment: told not to, it stays as it is.
+            ProcessStartInfo start = ChildProcesses.Command(program, ["-displayfd", "1", "-screen", "0", Screen, "-nolisten", "tcp", "-noreset"]);
             start.RedirectStandardOutput = true;
             start.RedirectStandardError = true;
             Process started = await ChildProcesses.StartAsync(start);

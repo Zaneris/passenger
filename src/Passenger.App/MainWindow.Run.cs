@@ -8,6 +8,7 @@ using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Text;
 using Passenger.Workspace;
+using Passenger.Workspace.WinForms;
 
 namespace Passenger.App;
 
@@ -30,14 +31,7 @@ public partial class MainWindow
         RunAgainQuestion = question;
         try
         {
-            using CancellationTokenRegistration closing = stop.Register(() => UiThread.Post(() =>
-            {
-                if (question.IsVisible)
-                {
-                    question.Close(null);
-                }
-            }));
-            Words? answer = await question.ShowDialog<Words?>(this);
+            Words? answer = await AnswerAsync(question, stop);
             if (answer is not null && question.NotAgain)
             {
                 ApplySettings(settings with { AskBeforeRerun = false });
@@ -53,6 +47,78 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>The way on chosen for a start; null for none, or once the start is stopped meanwhile.</summary>
+    private async Task<Words?> AnswerAsync(ChoiceDialog question, CancellationToken stop)
+    {
+        using CancellationTokenRegistration closing = stop.Register(() => UiThread.Post(() =>
+        {
+            if (question.IsVisible)
+            {
+                question.Close(null);
+            }
+        }));
+        return await question.ShowDialog<Words?>(this);
+    }
+
+    /// <summary>Asks whether a Windows Forms project is given the package it runs with here, for a start of it; no once the start is stopped meanwhile. Where its solution needs more
+    /// than that, the look at all of it is offered beside (<see cref="ShowFormsAnywhere"/>), which takes the start's place.</summary>
+    private async Task<bool> AskFormsPackageAsync(ProjectModel project, CancellationToken stop)
+    {
+        Words title = LaunchWords.AddFormsPackageTitle(FormsPackage.Id), asked = LaunchWords.AddFormsPackageAsked(project: project.Shown, package: FormsPackage.Id), add = LaunchWords.AddPackageAnswer;
+        if (!await NeedsMoreThanPackageAsync(project, stop))
+        {
+            return await AskAsync(new ConfirmDialog(title, asked, add) { Lasting = false }, stop);
+        }
+        Words look = LaunchWords.LookAtSolutionAnswer;
+        Words? answer = await AnswerAsync(new ChoiceDialog(title, Words.Joined(" ", asked, LaunchWords.FormsNeedsMore), [add, look], add), stop);
+        if (answer == look)
+        {
+            UiThread.Post(() => ShowFormsAnywhere(null));
+        }
+        return answer == add;
+    }
+
+    /// <summary>How long a start's question waits to hear whether the code has places that work on Windows alone.</summary>
+    private static readonly TimeSpan PlacesWait = TimeSpan.FromSeconds(3);
+
+    /// <summary>Whether a solution has more to see to than one app's package before all of it builds and runs here: other projects for Windows that don't say they are built elsewhere, or
+    /// places in the app's code that work on Windows alone, which are looked for only once C# has loaded, as a start waits for no load.</summary>
+    private async Task<bool> NeedsMoreThanPackageAsync(ProjectModel project, CancellationToken stop)
+    {
+        IReadOnlyList<ProjectModel> own = ClassicProjects.With(project, session.Projects);
+        if (session.Projects.Any(other => other.WindowsTargeting && !own.Any(each => PathNames.Same(each.Path, other.Path))))
+        {
+            return true;
+        }
+        using CancellationTokenSource looking = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        looking.CancelAfter(Waits.Of(PlacesWait));
+        try
+        {
+            return session.CSharp is { IsReady: true } && (await WindowsPlacesAsync([.. own.Select(each => each.Path)], looking.Token)).Places.Count > 0;
+        }
+        catch (OperationCanceledException) when (looking.IsCancellationRequested)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Asks how a project to be published with native AOT goes on without the package that links it on Windows; Cancel once the
+    /// publish is stopped meanwhile.</summary>
+    private async Task<AotLinkerAnswer> AskAotLinkerAsync(string project, CancellationToken stop)
+    {
+        Words add = LaunchWords.AddAotLinkerAnswer, without = LaunchWords.WithoutAotLinkerAnswer;
+        ChoiceDialog question = new(LaunchWords.AddFormsPackageTitle(AotLinkerPackage.Id), LaunchWords.AddAotLinkerAsked(project: project, package: AotLinkerPackage.Id), [add, without], add);
+        using CancellationTokenRegistration closing = stop.Register(() => UiThread.Post(() =>
+        {
+            if (question.IsVisible)
+            {
+                question.Close(null);
+            }
+        }));
+        Words? answer = await question.ShowDialog<Words?>(this);
+        return answer == add ? AotLinkerAnswer.Add : answer == without ? AotLinkerAnswer.Without : AotLinkerAnswer.Cancel;
+    }
+
     private static Words StopAndRerun => WindowWords.StopAndRerunAnswer;
     private static Words StopAlone => WindowWords.StopAnswer;
 
@@ -63,7 +129,7 @@ public partial class MainWindow
     public bool IsRunning => buildRun.IsRunning;
 
     /// <summary>The program Run last started, when it runs in the terminal; null when the last ran in the Run window.</summary>
-    public TerminalRun? RunInTerminal => session.InTerminal;
+    public TerminalRun? RunInTerminal => buildRun.LastBeside is { } own ? own as TerminalRun : session.InTerminal;
 
     /// <summary>The parts of runs of several parts and the copies of a game in tabs of the Run window, in the order they
     /// started.</summary>
@@ -93,12 +159,14 @@ public partial class MainWindow
     {
         RunConfigurations configurations = session.Configurations;
         RunConfigurationsDialog dialog = new([.. configurations.All.Where(c => c.Generated)], [.. configurations.Own.Where(c => !c.IsMultiple)], [.. session.RunProjects.Where(p => p.Exists && (p.GodotFolder is not null || LaunchProfile.Runs(p)))],
-            configurations.Chosen?.Name, (mine, generated, chosen) => configurations.Set(mine, generated, chosen, Projects), buildRun.IsRunningConfiguration,
+            configurations.Chosen?.Name, (mine, generated, chosen) => configurations.Set(mine, generated, chosen, Projects), Listed,
             configurations.Several, configurations.Solution, configurations.ProfileProblems, session.BuildChoices.Offered, session.BuildChoices.Chosen)
         {
             Folder = Folder,
             WriteProfiles = WriteLaunchProfilesAsync,
             Packages = configurations.Packages,
+            // WSL's distributions run no script of this machine's by its path.
+            Shells = async () => [.. (await Passenger.Terminal.InstalledShells.FindAsync()).Where(shell => !Path.GetFileName(CommandLine.Split(shell)[0]).Equals("wsl.exe", StringComparison.OrdinalIgnoreCase))],
             GodotSetting = settings.GodotExecutable,
             BrowserSetting = settings.Browser,
             ReadServices = ReadServices(Projects, Engine),
@@ -106,7 +174,6 @@ public partial class MainWindow
             Actions = Actions,
             ReadAspireServices = ReadAspireConfigurationResourcesAsync,
         };
-        dialog.ShowRunningAppHosts(session.Aspire.Apps.Where(app => !app.IsTest && app.Runner.IsRunning).Select(app => app.Configuration.Project));
         RunConfigurationsDialog = dialog;
         dialog.Closed += (_, _) =>
         {
@@ -189,7 +256,7 @@ public partial class MainWindow
             }
         }
         List<RunsFileRun> runs = [.. filed.Select(r => RunConfigurations.ToRun(r, before.FirstOrDefault(b => b.RunRead is not null && ReferenceEquals(b.RunRead, r.RunRead))?.Name))];
-        files.Add((RunsFile.PathIn(top), had => RunsFile.Written(had, runs, top), runs.Count > 0));
+        files.Add((State.TeamFiles.Of(top, RunsFile.FileName), had => RunsFile.Written(had, runs, top), runs.Count > 0));
         (string? Text, Words? Problem) Written((string File, Func<string?, (string? Text, Words? Problem)> Write, bool Holds) each)
         {
             bool there = File.Exists(each.File);
@@ -313,6 +380,10 @@ public partial class MainWindow
         {
             return LaunchWords.ShareRunsScript(shared.Name);
         }
+        if (shared.IsShell)
+        {
+            return LaunchWords.ShareRunsShell(shared.Name);
+        }
         if (Projects.FirstOrDefault(p => p.Exists && PathNames.Same(p.Path, shared.Project) && LaunchProfile.Runs(p)) is not { } project)
         {
             return shared.Project.Length == 0 ? LaunchWords.NoProjectToRun(shared.Name) : LaunchWords.ProjectOfNotLoaded(shared.Name, Path.GetFileNameWithoutExtension(shared.Project));
@@ -324,7 +395,7 @@ public partial class MainWindow
         }
         if (LaunchProfile.Read(project).FirstOrDefault(p => string.Equals(p.Name, profile, StringComparison.OrdinalIgnoreCase)) is { } taken)
         {
-            return LaunchWords.ProfileNamedAlready(project.Name, LaunchProfile.SettingsName(project.Path), taken.Name);
+            return LaunchWords.ProfileNamedAlready(project.Shown, LaunchProfile.SettingsName(project.Path), taken.Name);
         }
         string generated = RunConfiguration.NameOf(project, profile);
         return listed.FirstOrDefault(c => !ReferenceEquals(c, shared) && string.Equals(c.Name, generated, StringComparison.OrdinalIgnoreCase)) is { } named
@@ -351,7 +422,8 @@ public partial class MainWindow
         }
         (RunConfiguration? now, Words done) = await SaveAsLaunchProfileAsync(listed.Name);
         RunConfigurations configurations = session.Configurations;
-        dialog.Took([.. configurations.All.Where(c => c.Generated)], configurations.Own, now, done);
+        // As it was opened: the person's runs of several parts are listed among the solution's.
+        dialog.Took([.. configurations.All.Where(c => c.Generated)], [.. configurations.Own.Where(c => !c.IsMultiple)], now, done);
     }
 
     /// <summary>What Save as Launch Profile did, with what the configuration saved keeps with the folder, by the store's
@@ -448,7 +520,7 @@ public partial class MainWindow
                 configurations.Unshare(mine, at, now.Name, before, chosen);
                 return Task.FromResult<Words?>(null);
             }));
-        return (now, LaunchWords.SavedAsProfile(profile, project.Name, LaunchProfile.SettingsShown(project.Path), madeFile ? "true" : "false", now.Name));
+        return (now, LaunchWords.SavedAsProfile(profile, project.Shown, LaunchProfile.SettingsShown(project.Path), madeFile ? "true" : "false", now.Name));
     }
 
     /// <summary>How Edit Configurations reads a Compose configuration's services: Compose's model through the window's engine,
@@ -481,11 +553,11 @@ public partial class MainWindow
     private static async Task<Words?> StartOnceBegunAsync(Task<MainWindow> begun, ConfigurationStart start) =>
         await (await begun).StartConfigurationAsync(start);
 
-    /// <summary>Runs or debugs a configuration through Run's or Debug's action, as the person's key runs it, once the
-    /// folder's run configurations are made from its projects as MSBuild evaluated them: the one named chosen first, as the
-    /// toolbar's menu chooses it. Null once the action ran and handed its start over, its build, console and Game pane the
-    /// person's Run's, one that came to nothing said as theirs is and in <see cref="NotStarted"/>; else why not: no folder
-    /// open, a name none of the folder's configurations has (those it has listed), or why the action is greyed.</summary>
+    /// <summary>Runs or debugs a configuration through Run's or Debug's action, as the person's key runs it, once the person
+    /// has said whether they trust the folder, where they are asked, and its projects are read: the one named chosen first,
+    /// as the toolbar's menu chooses it. Null once the action ran and handed its start over, one that came to nothing said as
+    /// theirs is and in <see cref="NotStarted"/>, as a no just given is; else why not: no folder open, one not trusted, a name
+    /// none of the folder's configurations has (those it has listed), or why the action is greyed.</summary>
     public async Task<Words?> StartConfigurationAsync(ConfigurationStart start)
     {
         UiThread.Check();
@@ -495,15 +567,27 @@ public partial class MainWindow
             return start.NoFolder;
         }
         string shown = PathNames.Shown(folder, folder);
-        // As an agent's open waits: the walk for its projects, its single-file AppHosts and Node packages, then the evaluations those started.
-        await reading.WorkspaceRead;
+        bool answered = await TrustAnsweredAsync();
+        // As an agent's open waits: its single-file AppHosts and Node packages, and its projects.
         await reading.AspireFilesRead;
         await reading.NodeFilesRead;
-        await Task.Yield();
-        await reading.Models.Idle;
+        await reading.EvaluatedAsync();
         if (reading.IsEnded)
         {
             return start.ClosedFirst(shown);
+        }
+        if (!reading.Trusted)
+        {
+            Words untrusted = start.Cannot(start.Name ?? shown, Refusals.Untrusted);
+            if (!answered)
+            {
+                return untrusted;
+            }
+            // The person has just said so in this window, which stays, the folder open in it as any not trusted is.
+            NotStarted = untrusted;
+            Program.SayNotStarted(untrusted);
+            Refuse(Refusals.Untrusted);
+            return null;
         }
         RunConfigurations configurations = reading.Configurations;
         if (start.WhyNot(shown, [.. configurations.All.Select(c => c.Name)]) is { } unknown)
@@ -581,7 +665,6 @@ public partial class MainWindow
         {
             return;
         }
-        AskHotReload();
         IdeErrors.Observe(RunAsync());
     }
 
@@ -639,7 +722,6 @@ public partial class MainWindow
         {
             return;
         }
-        AskHotReload();
         IdeErrors.Observe(record is bool on ? session.Debug.StartingAsync(on, Debug) : Debug());
 
         async Task<Words?> Debug()
@@ -657,39 +739,76 @@ public partial class MainWindow
     /// the toolbar's menu greys it; null when it can.</summary>
     public Words? WhyNotHere(RunConfiguration configuration) => session.Configurations.WhyNotHere(configuration);
 
-    /// <summary>A configuration's name as the toolbar and Edit Configurations show it: "(running)" after it while a run of it
-    /// is up, "(paused)" while the debugger holds every program of it at a stop.</summary>
-    public Words Shown(RunConfiguration configuration)
+    /// <summary>A configuration as every list of them shows it now: the one place that is asked.</summary>
+    public ListedConfiguration Listed(RunConfiguration configuration) => Listed(configuration, Configurations);
+
+    /// <summary><see cref="Listed(RunConfiguration)"/> of one among <paramref name="all"/>, as Edit Configurations has them.</summary>
+    private ListedConfiguration Listed(RunConfiguration configuration, IReadOnlyList<RunConfiguration> all)
     {
-        if (session.Debug.CopiesOf(configuration.Name) is { Count: > 0 } debugged && debugged.All(copy => copy.Tab.Session?.State == Debugging.DebugState.Paused))
-        {
-            return LaunchWords.PausedRow(Words.Verbatim(configuration.Name));
-        }
-        int running = session.Aspire.Apps.Count(app => !app.IsTest && app.Runner.IsRunning
+        IReadOnlyList<(ToolWindows.DebugTab Tab, int Copy)> debugged = session.Debug.CopiesOf(configuration.Name);
+        bool paused = debugged.Count > 0 && debugged.All(copy => copy.Tab.Session?.State == Debugging.DebugState.Paused);
+        int running = AppHostsOf(configuration).Count();
+        return new ListedConfiguration(configuration, configuration.Name == session.Configurations.Chosen?.Name,
+            new ConfigurationRuns(Math.Max(running, buildRun.IsRunningConfiguration(configuration.Name) ? 1 : 0), paused), Untrusted() ?? session.Configurations.WhyNotHere(configuration, all));
+    }
+
+    /// <summary>The AppHosts running that a configuration starts.</summary>
+    private IEnumerable<Aspire.AspireAppRun> AppHostsOf(RunConfiguration configuration) =>
+        session.Aspire.Apps.Where(app => !app.IsTest && app.Runner.IsRunning
             && (PathNames.Same(app.Configuration.Project, configuration.Project)
                 || configuration.LinkedAppHosts.Any(path => PathNames.Same(path, app.Configuration.Project))));
-        return running switch
+
+    /// <summary>The toolbar's Run, Debug and Profile as the configuration chosen stands (#3792): the one it was started with
+    /// starts it again while it runs and shows so, the others as they were; another configuration's run changes none, as a
+    /// press starts the one chosen. Of one run and debugged at once (Run Another Copy), both.</summary>
+    private void ShowStarts()
+    {
+        if (actions is not { } bound)
         {
-            0 when !buildRun.IsRunningConfiguration(configuration.Name) => Words.Verbatim(configuration.Name),
-            0 or 1 => LaunchWords.RunningRow(Words.Verbatim(configuration.Name)),
-            _ => LaunchWords.ConfigurationAppsRunning(Words.Verbatim(configuration.Name), running),
-        };
+            return;
+        }
+        RunConfiguration? chosen = session.Configurations.Chosen;
+        HashSet<string> by = chosen is null ? [] : [.. buildRun.StartsOf(chosen.Name), .. AppHostsOf(chosen).Select(app => BuildRunController.StartOf(app.How))];
+        foreach ((Button button, string action) in (ReadOnlySpan<(Button, string)>)[(RunButton, AppActions.RunProgram), (DebugButton, AppActions.Debug), (ProfileButton, AppActions.Profile)])
+        {
+            ActionButtons.Shows(button, ProgramButton.Start(action, by.Contains(action) ? Words.Verbatim(chosen!.Name) : null), bound);
+        }
+    }
+
+    /// <summary>Pause on the toolbar while a program is debugged, Resume in its place while the one the Debug window shows,
+    /// which both act on, is paused; Pause again, of none, once nothing is, so no press left from Resume starts a program.</summary>
+    private void ShowPause(ActionRegistry bound)
+    {
+        bool debugging = session.Debug.IsDebugging;
+        Words? program = debugging ? Bottom.Debug.ShownProgram : null;
+        ActionButtons.Shows(PauseButton, session.Debug.Session is { State: Debugging.DebugState.Paused } ? ProgramButton.Resume(program) : ProgramButton.Pause(program), bound);
+        PauseButton.IsVisible = debugging;
     }
 
     /// <summary>The toolbar widget names the configuration chosen, greyed with why when it cannot launch here, and says it
-    /// runs while a run of it is up, in its tip where the toolbar stands in a row.</summary>
+    /// runs while a run of it is up in its tip.</summary>
     private void ShowChosenConfiguration(RunConfigurations configurations)
     {
         RunConfiguration? chosen = configurations.Chosen;
-        Words? why = chosen is null ? null : configurations.WhyNotHere(chosen);
-        Words standing = chosen is null ? LaunchWords.NoConfigurations : Shown(chosen);
+        ListedConfiguration? listed = chosen is null ? null : Listed(chosen);
+        Words standing = listed?.Shown ?? LaunchWords.NoConfigurations;
         Words named = chosen is null ? standing : Words.Verbatim(chosen.Name);
-        // In the toolbar's row the name alone, so the buttons after it stand still as a program starts; whether it runs, its tip says.
-        ShownWords.Set(RunConfigName, TextBlock.TextProperty, ToolbarInRow ? named : standing);
-        RunConfigName.Classes.Set(StyleClasses.Muted, why is not null);
+        // The name alone, so the buttons beside it stand still as a program starts (#3632); whether it runs, its tip says.
+        ShownWords.Set(RunConfigName, TextBlock.TextProperty, named);
+        RunConfigName.Classes.Set(StyleClasses.Muted, listed?.WhyNot is not null);
         RunConfigButton[ShownWords.NameProperty] = chosen is null ? LaunchWords.NoConfigurations : LaunchWords.RunConfigurationNamed(standing);
-        ShownWords.Set(RunConfigButton, ToolTip.TipProperty, why is not null ? LaunchWords.CannotRunHere(chosen!.Name, why)
-            : ToolbarInRow && standing.English != named.English ? standing : LaunchWords.RunConfigurationTip);
+        ShownWords.Set(RunConfigButton, ToolTip.TipProperty, listed?.Tip ?? (standing.English != named.English ? standing : LaunchWords.RunConfigurationTip));
+        RunConfigurationsDialog?.ShowRunsAgain();
+        ShowStarts();
+        // Of a project's several frameworks, which one a press starts.
+        Words? starts = chosen?.StartsOn(session.Projects) is { } framework ? LaunchWords.StartsFramework(chosen.Name, framework) : null;
+        ActionTips.About(RunButton, starts);
+        ActionTips.About(DebugButton, starts);
+        // Before the press: what Profile measures of a Debug build is not what the program takes once released.
+        Words? measures = chosen is { GodotEditor: false } && session.Workspace is { } workspace && chosen.AsRelease(workspace, session.BuildChoices) is not null
+            && chosen.BuildsAs(workspace) is { } built && built.Equals(BuildConfigurations.GivenNone.Configuration, StringComparison.OrdinalIgnoreCase)
+            ? Passenger.App.Profiling.ProfilingWords.MeasuresBuild(chosen.Name, built) : null;
+        ActionTips.About(ProfileButton, starts is not null && measures is not null ? Clauses.Then(starts, measures) : measures ?? starts);
     }
 
 
@@ -699,12 +818,12 @@ public partial class MainWindow
     private void OnRunConfigClicked(object? sender, RoutedEventArgs e)
     {
         ContextMenu menu = new();
-        foreach (RunConfiguration each in Configurations.Where(c => !c.IsScript || !c.Generated))
+        foreach (RunConfiguration each in Configurations.Where(c => !c.IsPackageScript))
         {
             menu.Items.Add(Choice(each));
         }
         // A package's scripts after the rest, each package's under its name where there are several.
-        List<IGrouping<string, RunConfiguration>> scripts = [.. Configurations.Where(c => c is { IsScript: true, Generated: true }).GroupBy(c => c.Project, PathNames.Comparer)];
+        List<IGrouping<string, RunConfiguration>> scripts = [.. Configurations.Where(c => c.IsPackageScript).GroupBy(c => c.Project, PathNames.Comparer)];
         if (scripts.Count > 0 && menu.Items.Count > 0)
         {
             menu.Items.Add(new Separator());
@@ -733,26 +852,15 @@ public partial class MainWindow
 
         MenuItem Choice(RunConfiguration each)
         {
-            string name = each.Name;
-            Words? why = WhyNotHere(each);
-            MenuItem item = MenuChoice.Of(why is null ? Shown(each) : Greyed(name, why), session.Configurations.Chosen?.Name == name, () => SelectConfiguration(name));
-            if (why is not null)
+            ListedConfiguration listed = Listed(each);
+            MenuItem item = MenuChoice.Of(listed.Shown, listed.IsChosen, () => SelectConfiguration(each.Name));
+            if (listed.Beside is { } beside)
             {
-                ShownWords.Set(item, ToolTip.TipProperty, LaunchWords.CannotRunHere(name, why));
+                MenuChoice.Detailed(item, listed.Shown, beside, refused: listed.WhyNot is not null);
+                ShownWords.Set(item, ToolTip.TipProperty, listed.Tip);
             }
             return item;
         }
-
-        static StackPanel Greyed(string name, Words why) => new()
-        {
-            Orientation = Avalonia.Layout.Orientation.Horizontal,
-            Spacing = Gaps.Normal,
-            Children =
-            {
-                new TextBlock { Text = name, Classes = { StyleClasses.Muted } },
-                new TextBlock { [ShownWords.TextProperty] = why, Classes = { StyleClasses.Muted, StyleClasses.Caption }, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center },
-            },
-        };
     }
 
 }

@@ -66,16 +66,17 @@ def tracked(*patterns):
 # ---- Reading the pins, each from where it lives.
 
 def nuget_pins():
-    """Directory.Packages.props' packages and its version properties, each property by the package it names (the first
-    project file naming it, with a system's package standing for each system's), and dotnet-tools.json's tools."""
+    """Directory.Packages.props' packages and its version properties, each property by every package a project
+    file gives it to (a system's package standing for each system's, an item's each), and dotnet-tools.json's tools."""
     path = "Directory.Packages.props"
     text = read(path)
     named = {}
     for project in tracked("*.csproj", "*.props", "*.targets", "*.proj"):
-        for match in re.finditer(r'Include="([^"]+)"[^>]*?Version(?:Override)?="([^"]*\$\([^"]+)"', read(project)):
-            package = match.group(1).split(";")[0].replace("$(RoslynServerRid)", RID).replace("$(NETCoreSdkRuntimeIdentifier)", RID)
+        written = read(project)
+        for match in re.finditer(r'Include="([^"]+)"[^>]*?Version(?:Override)?="([^"]*\$\([^"]+)"', written):
             for prop in re.findall(r"\$\((\w+)\)", match.group(2)):
-                named.setdefault(prop, package)
+                known = named.setdefault(prop, [])
+                known += [package for package in packages_named(match.group(1), written) if package not in known]
     pins = []
     for match in re.finditer(r"<(\w+Version)>([^<]+)</\1>", text):
         prop, version = match.groups()
@@ -83,7 +84,7 @@ def nuget_pins():
         if ";" in version or "$(" in version:
             pins.append(Pin(f"nuget:{prop}", version, place, None, "unchecked", "a list of versions carried on purpose"))
         elif prop in named:
-            pins.append(Pin(f"nuget:{named[prop]} ({prop})", version, place, ("nuget", named[prop])))
+            pins += [Pin(f"nuget:{package} ({prop})", version, place, ("nuget", package)) for package in named[prop]]
         else:
             pins.append(Pin(f"nuget:{prop}", version, place, None, "unchecked", "names no package Passenger reads"))
     for match in re.finditer(r'<PackageVersion Include="([^"]+)" Version="([^"$]+)"', text):
@@ -92,6 +93,16 @@ def nuget_pins():
     for tool, entry in tools.items():
         pins.append(Pin(f"nuget:{tool}", entry["version"], "dotnet-tools.json", ("nuget", tool)))
     return pins
+
+
+def packages_named(include, written):
+    """The packages an Include names in a project file's text: an item's (@(RoslynVisualBasic)) each one its declaration
+    there lists, else the first of a list, a system's package standing for each system's."""
+    item = re.fullmatch(r"@\((\w+)\)", include)
+    if item:
+        declared = re.search(rf'<{item.group(1)} Include="([^"]+)"', written)
+        return declared.group(1).split(";") if declared else [include]
+    return [include.split(";")[0].replace("$(RoslynServerRid)", RID).replace("$(NETCoreSdkRuntimeIdentifier)", RID)]
 
 
 def dotnet_pins():
@@ -116,6 +127,24 @@ def dotnet_pins():
             pins.append(Pin(f"nuget:{pack} (New Project)", version, place, ("nuget", pack)))
     for match in re.finditer(r'new\("([\w.]+)", TemplateWords\.Offer\w+, "([^"]+)"', text):
         pins.append(Pin(f"nuget:{match.group(1)} (New Project)", match.group(2), f"{path}:{line_of(text, match.start())}", ("nuget", match.group(1))))
+    return pins
+
+
+def conversion_pins():
+    """What the conversion to modern .NET was read from (tools/framework-types.py), at whose versions it adds a package
+    where no feed answers: each release's reference assemblies, with which most are released, and each package apart."""
+    path = "tools/framework-types.py"
+    text = read(path)
+    pins = []
+    for match in re.finditer(r'"(\d+)": "(\d+\.\d+\.\d+)"', text):
+        pin = Pin(f"nuget:Microsoft.NETCore.App.Ref (conversion, .NET {match.group(1)})", match.group(2), f"{path}:{line_of(text, match.start())}", ("nuget", "Microsoft.NETCore.App.Ref"))
+        pin.line = f"{match.group(1)}.0"
+        pins.append(pin)
+    shared = dict(re.findall(r'^(\w+) = "([\d.]+)"', text, re.M))
+    for match in re.finditer(r'\("([\w.]+)", (?:"([\d.]+)"|(\w+))\)', text):
+        package, version, named = match.groups()
+        if version or named in shared:
+            pins.append(Pin(f"nuget:{package} (conversion)", version or shared[named], f"{path}:{line_of(text, match.start())}", ("nuget", package)))
     return pins
 
 
@@ -177,7 +206,7 @@ SUPPORTED = "tools/supported-versions.json"
 # How each program's channel is followed: the source asked, given the program's file entry.
 CHANNELS = {
     ("godot", "stable"): lambda entry: ("godot",),
-    ("unity", "alpha"): lambda entry: ("unity-editor", entry["tested"].split(".")[0]),
+    ("unity", "beta"): lambda entry: ("unity-editor", entry["tested"].split(".")[0]),
     ("vim", "tag"): lambda entry: ("github-tag", "vim/vim", r"v(\d+\.\d+\.\d+)"),
     ("node", "lts"): lambda entry: ("node",),
 }
@@ -215,6 +244,7 @@ def program_pins():
     pins.append(Pin("nuget:Microsoft.Maui.Controls least", data["maui"]["least"], place("maui", "least"),
                     ("nuget", "Microsoft.Maui.Controls"), "minimum"))
     pins.append(Pin("compose:least", data["compose"]["least"], place("compose", "least"), ("github-release", "docker/compose"), "minimum"))
+    pins.append(Pin("unity:New Project least", data["unity"]["least"], place("unity", "least"), follow("unity"), "minimum"))
     pins.append(Pin("godot:port's commit", fetched.GODOT_COMMIT, "tools/fetched.py", ("godot-commit",)))
     for path in ["README.md"] + tracked("site-src/src/pages-written/*.svelte"):
         text = read(path)
@@ -257,7 +287,7 @@ def image_pins():
 
 
 def pins():
-    return nuget_pins() + dotnet_pins() + npm_pins() + cargo_pins() + action_pins() + program_pins() + image_pins()
+    return nuget_pins() + dotnet_pins() + conversion_pins() + npm_pins() + cargo_pins() + action_pins() + program_pins() + image_pins()
 
 
 # ---- Versions and their order.
@@ -602,12 +632,18 @@ def package_commit(package, version):
 
 # ---- The table and the check.
 
+def holds_on(pin, holds):
+    """The holds that name pin, or, where none does, those on another package of its version property, as one version
+    pins them all."""
+    named = [hold for hold in holds if hold["pin"] == pin.name]
+    prop = re.search(r" \(\w+Version\)$", pin.name)
+    return named or [hold for hold in holds if prop and hold["pin"].endswith(prop.group())]
+
+
 def held(pin, best, holds, today, newest_of):
     """The hold on pin that covers best, or why none does: past HOLD_DAYS since it was reasoned, the version it holds
     below out, or the pin it goes with (while) moved past the newest it was held beside."""
-    for hold in holds:
-        if hold["pin"] != pin.name:
-            continue
+    for hold in holds_on(pin, holds):
         age = (today - datetime.date.fromisoformat(hold["reasoned"])).days
         if age > HOLD_DAYS:
             return None, f"held, but last reasoned {hold['reasoned']}, {age} days ago: reason it again"
@@ -637,10 +673,9 @@ def main(arguments):
     TOKEN = github_token()
     data = json.loads(read("tools", "versions.json"))
     holds, today = data["holds"], datetime.date.today()
-    for hold in holds:
-        for pin in listed:
-            if pin.name == hold["pin"] and "line" in hold:
-                pin.line = hold["line"]
+    for pin in listed:
+        for hold in holds_on(pin, holds):
+            pin.line = hold.get("line", pin.line)
     asked = [p for p in listed if p.ask]
 
     def one(pin):

@@ -18,6 +18,10 @@ public static partial class Kernel32
     /// <summary>OpenProcess's PROCESS_QUERY_LIMITED_INFORMATION, which a process of another user allows unless it is protected.</summary>
     public const uint ProcessQueryLimitedInformation = 0x1000;
 
+    /// <summary>OpenProcess's PROCESS_QUERY_INFORMATION and PROCESS_VM_READ, to read what a process has loaded.</summary>
+    public const uint ProcessQueryInformation = 0x0400;
+    public const uint ProcessVmRead = 0x0010;
+
     /// <summary>OpenProcess's SYNCHRONIZE, to wait for the process.</summary>
     public const uint Synchronize = 0x100000;
 
@@ -91,6 +95,26 @@ public static partial class Kernel32
             : null;
     }
 
+    /// <summary>Whether a debugger is attached to a process, a runtime's debugger as Windows' own; false when Windows will not say.</summary>
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool CheckRemoteDebuggerPresent(SafeProcessHandle process, [MarshalAs(UnmanagedType.Bool)] out bool debugged);
+
+    /// <summary>What a drive (<c>Z:</c>) stands for as the object manager names it (QueryDosDevice), its volume asked nothing;
+    /// null for no such drive.</summary>
+    public static unsafe string? DosDevice(string drive)
+    {
+        char[] name = new char[1024];
+        fixed (char* into = name)
+        {
+            // The names come one after another, each ended by a NUL, the first the one in force.
+            return QueryDosDevice(drive, into, (uint)name.Length) == 0 ? null : new string(into);
+        }
+    }
+
+    [LibraryImport("kernel32.dll", EntryPoint = "QueryDosDeviceW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+    private static unsafe partial uint QueryDosDevice(string drive, char* into, uint most);
+
     /// <summary>Whether the volume at a root (C:\, \\server\share\) keeps files' owners and access lists
     /// (GetVolumeInformation's FILE_PERSISTENT_ACLS), as NTFS and ReFS do and FAT and exFAT do not; null when Windows will
     /// not say.</summary>
@@ -115,9 +139,58 @@ public static partial class Kernel32
     public static long? BeganUnder(SafeProcessHandle process, int parent, long parentBegan) =>
         ParentOf(process) == parent && BeganAt(process) is { } began && began >= parentBegan ? began : null;
 
-    /// <summary>Whether a process runs as a 32-bit program on 64-bit Windows (IsWow64Process2 naming the machine it is
-    /// built for: x86's, run natively on x64 and by emulation on Arm64); null when Windows will not say.</summary>
-    public static bool? Runs32Bit(SafeProcessHandle process) => IsWow64Process2(process, out ushort built, out _) ? built != 0 : null;
+    /// <summary>The processor a process runs as, natively or by emulation (x64's and x86's on Arm64, x86's on x64): the
+    /// machine GetProcessInformation gives, which Windows 10 does not; there IsWow64Process2 names x86's, and every other
+    /// process runs as the system's own. Null when Windows will not say.</summary>
+    public static unsafe Architecture? ProcessorOf(SafeProcessHandle process)
+    {
+        const int ProcessMachineTypeInfo = 9;
+        ProcessMachine information = default;
+        return GetProcessInformation(process, ProcessMachineTypeInfo, &information, (uint)sizeof(ProcessMachine)) ? Processor(information.Machine)
+            : IsWow64Process2(process, out ushort built, out ushort native) ? Processor(built == 0 ? native : built) : null;
+
+        static Architecture? Processor(ushort machine) => machine switch
+        {
+            0x014C => Architecture.X86,
+            0x8664 => Architecture.X64,
+            0xAA64 => Architecture.Arm64,
+            _ => null,
+        };
+    }
+
+    /// <summary>PROCESS_MACHINE_INFORMATION.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ProcessMachine
+    {
+        public ushort Machine;
+        public ushort Reserved;
+        public uint Attributes;
+    }
+
+    /// <summary>GetProcessMitigationPolicy's ProcessUserShadowStackPolicy, and in its flags EnableUserShadowStack.</summary>
+    private const int UserShadowStackPolicy = 15;
+    private const uint UserShadowStacksOn = 1;
+
+    /// <summary>ERROR_INVALID_PARAMETER, which a Windows older than a policy answers.</summary>
+    private const int InvalidParameter = 87;
+
+    /// <summary>Whether a process runs with hardware shadow stacks (CET), under which Windows ends it where a thread of it goes on
+    /// from a place its shadow stack doesn't hold; null where the process does not say.</summary>
+    public static bool? HasShadowStacks(int id)
+    {
+        using SafeProcessHandle process = OpenProcess(ProcessQueryInformation, false, (uint)id);
+        return process.IsInvalid ? null
+            : GetProcessMitigationPolicy(process, UserShadowStackPolicy, out uint flags, sizeof(uint)) ? (flags & UserShadowStacksOn) != 0
+            : Marshal.GetLastPInvokeError() == InvalidParameter ? false : null;
+    }
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetProcessMitigationPolicy(SafeProcessHandle process, int policy, out uint flags, nuint size);
+
+    [LibraryImport("kernel32.dll", EntryPoint = "GetProcessInformation", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static unsafe partial bool GetProcessInformation(SafeProcessHandle process, int kind, ProcessMachine* information, uint size);
 
     /// <summary>A process's executable, as the system started it (QueryFullProcessImageName): known from the moment the
     /// process is made, before its loader has listed any module; null when it is gone or Windows will not say.</summary>
@@ -207,8 +280,20 @@ public static partial class Kernel32
     [LibraryImport("ntdll.dll", EntryPoint = "NtQueryInformationProcess")]
     public static unsafe partial int NtQueryInformationProcess(SafeProcessHandle process, int kind, byte* information, uint length, uint* returned);
 
+    /// <summary>Holds every thread of a process, each once more than it was held; 0 where it did.</summary>
+    [LibraryImport("ntdll.dll", EntryPoint = "NtSuspendProcess")]
+    public static partial int SuspendProcess(SafeProcessHandle process);
+
+    /// <summary>Lets every thread of a process go once of the times it is held; 0 where it did.</summary>
+    [LibraryImport("ntdll.dll", EntryPoint = "NtResumeProcess")]
+    public static partial int ResumeProcess(SafeProcessHandle process);
+
     [LibraryImport("kernel32.dll", EntryPoint = "OpenThread", SetLastError = true)]
     public static partial nint OpenThread(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, uint id);
+
+    /// <summary>Holds a thread once more than it was held, which times it answers; uint.MaxValue where it could not.</summary>
+    [LibraryImport("kernel32.dll", EntryPoint = "SuspendThread", SetLastError = true)]
+    public static partial uint SuspendThread(nint thread);
 
     [LibraryImport("kernel32.dll", EntryPoint = "ResumeThread", SetLastError = true)]
     public static partial uint ResumeThread(nint thread);

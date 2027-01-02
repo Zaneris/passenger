@@ -11,6 +11,10 @@ public sealed record TemplateFamily(string Name, IReadOnlyList<ProjectTemplate> 
     /// written; <see cref="Name"/> stays what the family is known by.</summary>
     public Words Said { get; init; } = Words.Verbatim(Name);
 
+    /// <summary>The one of its Types the row itself is named for (Class, of Passenger's own types), which the row never
+    /// names again beside its name; null where the row's name is none of theirs.</summary>
+    public ProjectTemplate? NamedFor { get; init; }
+
     /// <summary>Whether none of it is installed yet: every Type comes with a package dotnet new has not got.</summary>
     public bool NotInstalled => Types.All(t => t.Pack is not null);
 
@@ -30,6 +34,25 @@ public sealed record TemplateFamily(string Name, IReadOnlyList<ProjectTemplate> 
         bool Named(string word) => Has(Name, word) || Has(shown, word);
 
         static bool Has(string text, string word) => text.Contains(word, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>How well the family answers a search that finds it, the least the best, and the Type that does where it is one's
+    /// name: a Type's whole short name (dotnet new's "blazor"), a whole name, then the family's name with a word that begins so,
+    /// a Type's name that does, and a word of it.</summary>
+    public (int Rank, ProjectTemplate? Type) Best(IReadOnlyList<string> words)
+    {
+        string query = string.Join(' ', words);
+        int own = Math.Min(RankOf(Name), RankOf(Said.Shown));
+        (int Rank, ProjectTemplate? Type) best = (own is 3 or 4 ? 2 : own, null);
+        foreach (ProjectTemplate type in Types)
+        {
+            int rank = type.ShortNames.Contains(query, StringComparer.OrdinalIgnoreCase) ? 0 : Math.Min(RankOf(type.Name), RankOf(type.TypeName));
+            best = rank < best.Rank ? (rank, type) : best;
+        }
+        return best;
+
+        int RankOf(string name) => name.Equals(query, StringComparison.OrdinalIgnoreCase) ? 1 : name.StartsWith(query, StringComparison.OrdinalIgnoreCase) ? 3
+            : name.Contains(" " + query, StringComparison.OrdinalIgnoreCase) ? 4 : 5;
     }
 
     /// <summary>The family as New Project lists it: its project templates alone, since only New Solution makes a solution;
@@ -195,5 +218,5 @@ public static class TemplateFamilies
     /// <summary>A project type: its name, as the person reads it where that is no product's (null), the classifications
     /// that make a template one, the words cut from a template's name for its Type's, and the short names whose templates
     /// lead its Types.</summary>
-    private sealed record Kind(string Name, Words? Said, Func<IReadOnlySet<string>, bool> Takes, string[] Cut, string[] Lead);
+    private sealed record Kind([VerbatimWords("a product's name, or the name a type is known by, said by its words")] string Name, Words? Said, Func<IReadOnlySet<string>, bool> Takes, string[] Cut, string[] Lead);
 }

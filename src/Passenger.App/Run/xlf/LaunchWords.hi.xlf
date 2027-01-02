@@ -2,10 +2,105 @@
 <xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
   <file datatype="xml" source-language="en" target-language="hi" original="../LaunchWords.resx">
     <body>
+      <trans-unit id="AddFormsPackageTitle">
+        <source>Add {package}?</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} जोड़ें?</target>
+        <note>The title of the question a start of a Windows Forms app asks on macOS or Linux, where its project lacks the package it runs with there; {package} is Passenger.WindowsForms.</note>
+      </trans-unit>
+      <trans-unit id="AddFormsPackageAsked">
+        <source>{project} is a Windows Forms app, which runs on macOS and Linux with the package {package}. Its build for Windows stays as it is. The package is about 47 MB to download, and Undo takes it out of the project again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} एक Windows Forms ऐप है, जो macOS और Linux पर {package} पैकेज के साथ चलता है। Windows के लिए इसका बिल्ड वैसा ही रहता है। पैकेज का डाउनलोड लगभग 47 MB है, और पूर्ववत करने पर वह प्रोजेक्ट से फिर हट जाता है।</target>
+        <note>The question itself; its answers are Add and Cancel.</note>
+      </trans-unit>
+      <trans-unit id="AddAotLinkerAsked">
+        <source>{project} is published with native AOT. With the package {package}, about 6 MB, it needs no Visual Studio, here or on a build server. Without it the .NET SDK needs Visual Studio''s C++ tools. Undo takes the package out again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} नेटिव AOT के साथ प्रकाशित होता है। लगभग 6 MB के {package} पैकेज के साथ इसके लिए Visual Studio नहीं चाहिए, न यहाँ, न बिल्ड सर्वर पर। उसके बिना .NET SDK को Visual Studio के C++ टूल चाहिए। पूर्ववत करने पर पैकेज फिर हट जाता है।</target>
+        <note>The question a publish on Windows asks, its title AddFormsPackageTitle with {package}, Passenger.AotLinker; its answers are AddAotLinkerAnswer, WithoutAotLinkerAnswer and Cancel. {project} is the project's name.</note>
+      </trans-unit>
+      <trans-unit id="AddAotLinkerAnswer">
+        <source>Add and Publish</source>
+        <target state="translated" state-qualifier="leveraged-mt">जोड़ें और प्रकाशित करें</target>
+        <note>The button that puts the package into the project and goes on with the publish.</note>
+      </trans-unit>
+      <trans-unit id="WithoutAotLinkerAnswer">
+        <source>Publish Without It</source>
+        <target state="translated" state-qualifier="leveraged-mt">इसके बिना प्रकाशित करें</target>
+        <note>The button that publishes with the project as it is, and has the question not asked again for this project.</note>
+      </trans-unit>
+      <trans-unit id="AotLinkerTold">
+        <source>The .NET SDK links this app with Visual Studio''s C++ tools; with the package {package} in its project it needs none</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET SDK इस ऐप को Visual Studio के C++ टूल से लिंक करता है; इसके प्रोजेक्ट में {package} पैकेज हो, तो उनकी ज़रूरत नहीं</target>
+        <note>In the Build window as a publish with native AOT on Windows begins that nobody could be asked about: {package} is Passenger.AotLinker.</note>
+      </trans-unit>
+      <trans-unit id="AotLinkerBox">
+        <source>Link with {package}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} से लिंक करें</target>
+        <note>A box in the Publish dialog of an app published with native AOT on Windows whose project has not the package {package}, Passenger.AotLinker: ticked, a publish offers to add it.</note>
+      </trans-unit>
+      <trans-unit id="AotLinkerBoxTip">
+        <source>Publish offers to add the package, and the app needs no Visual Studio to link. Without it the .NET SDK needs Visual Studio''s C++ tools.</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रकाशन पैकेज जोड़ने की पेशकश करता है, और ऐप को लिंक करने के लिए Visual Studio नहीं चाहिए। उसके बिना .NET SDK को Visual Studio के C++ टूल चाहिए।</target>
+        <note>The tip of the box AotLinkerBox.</note>
+      </trans-unit>
+      <trans-unit id="AddPackageAnswer">
+        <source>Add</source>
+        <target state="translated" state-qualifier="leveraged-mt">जोड़ें</target>
+        <note>The button that puts the package in and goes on with the start.</note>
+      </trans-unit>
+      <trans-unit id="LookAtSolutionAnswer">
+        <source>Look at the Solution…</source>
+        <target state="translated" state-qualifier="leveraged-mt">सॉल्यूशन देखें…</target>
+        <note>The button beside Add that opens the look at everything a solution needs for its Windows Forms apps to run on macOS and Linux, in place of the start.</note>
+      </trans-unit>
+      <trans-unit id="FormsNeedsMore">
+        <source>More of the solution needs changing before all of it works on macOS and Linux.</source>
+        <target state="translated" state-qualifier="leveraged-mt">पूरा सॉल्यूशन macOS और Linux पर काम करे, इसके लिए उसमें और भी बदलाव ज़रूरी हैं।</target>
+        <note>A sentence after the question, where other projects, or places in the code, still work on Windows alone.</note>
+      </trans-unit>
       <trans-unit id="CannotRunHere">
         <source>{configuration} cannot run here: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">{configuration} यहाँ नहीं चल सकता: {why}</target>
         <note>A run configuration this machine cannot run, and why.</note>
+      </trans-unit>
+      <trans-unit id="RunsWithoutProfile">
+        <source>runs without its launch profile: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">अपनी लॉन्च प्रोफ़ाइल के बिना चलता है: {why}</target>
+        <note>Beside a person's own run configuration in every list of them: it names a launch profile that cannot run here, so it runs its project without it. {why} says why the profile cannot run.</note>
+      </trans-unit>
+      <trans-unit id="NamedRunsWithoutProfile">
+        <source>{name} runs without its launch profile: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} अपनी लॉन्च प्रोफ़ाइल के बिना चलता है: {why}</target>
+        <note>The tip of a person's own run configuration that names a launch profile that cannot run here, in every list of them and on the toolbar, and what its run says first; {name} its name, with (running) or (paused) after it while it runs, {why} why the profile cannot run.</note>
+      </trans-unit>
+      <trans-unit id="RerunNamed">
+        <source>Rerun {program}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{program} पुनः चलाएँ</target>
+        <note>What the button that starts a program again says, its tip and to a screen reader, its keys after it: the Run window's, the Debug window's and the toolbar's. {program} is the run configuration's or part's name.</note>
+      </trans-unit>
+      <trans-unit id="RerunInDebugger">
+        <source>Rerun {program} in Debugger</source>
+        <target state="translated" state-qualifier="leveraged-mt">{program} को डिबगर में पुनः चलाएँ</target>
+        <note>What Debug's button on the toolbar says while the program it started runs, its tip and to a screen reader, its keys after it: a press ends the program and debugs it again. {program} is the run configuration's name.</note>
+      </trans-unit>
+      <trans-unit id="RerunInProfiler">
+        <source>Rerun {program} in Profiler</source>
+        <target state="translated" state-qualifier="leveraged-mt">{program} को प्रोफ़ाइलर में पुनः चलाएँ</target>
+        <note>What Profile's button on the toolbar says while the program it started runs, its tip and to a screen reader, its keys after it: a press ends the program and profiles it again. {program} is the run configuration's name.</note>
+      </trans-unit>
+      <trans-unit id="StopNamed">
+        <source>Stop {program}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{program} रोकें</target>
+        <note>What the button that ends a program says, its tip and to a screen reader, its keys after it: the Run window's and the Debug window's. {program} is the run configuration's or part's name.</note>
+      </trans-unit>
+      <trans-unit id="PauseNamed">
+        <source>Pause {program}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{program} को विराम दें</target>
+        <note>What the button that pauses a debugged program says while it runs, its tip and to a screen reader, its keys after it: the toolbar's and the Debug window's. {program} is the program's name, as its Debug window tab has it.</note>
+      </trans-unit>
+      <trans-unit id="ResumeNamed">
+        <source>Resume {program}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{program} जारी रखें</target>
+        <note>What the button that lets a paused program go on says, its tip and to a screen reader, its keys after it: the toolbar's and the Debug window's. {program} is the program's name, as its Debug window tab has it.</note>
       </trans-unit>
       <trans-unit id="CannotRunService">
         <source>{configuration} cannot run {service}: {why}</source>
@@ -242,6 +337,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{name} नहीं चलाया गया: यह {project} के {containers} बदल देता, जिन्हें Passenger ने इस फ़ोल्डर के लिए नहीं बनाया, और {why}; पहले उन्हें हटाएँ, या इसे विंडो से चलाएँ</target>
         <note>A container run that would replace containers of its Compose project ({project}) Passenger did not make, where nobody can be asked ({why}, NobodyToAsk or AgentStartedRun).</note>
       </trans-unit>
+      <trans-unit id="MightReplace">
+        <source>{name} was not run: whether containers of {project} are your own couldn't be seen ({unseen}), and {why}; run it again, or from the window</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} नहीं चलाया गया: {project} के कंटेनर आपके अपने हैं या नहीं, यह देखा नहीं जा सका ({unseen}), और {why}; इसे फिर से चलाएँ, या विंडो से</target>
+        <note>A container run whose engine didn't say whose its Compose project's containers are ({unseen}: the engine's words), where nobody can be asked ({why}, NobodyToAsk or AgentStartedRun).</note>
+      </trans-unit>
+      <trans-unit id="LeftUnseen">
+        <source>{name} was not run: whether containers of {project} are your own couldn't be seen ({unseen})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} नहीं चलाया गया: {project} के कंटेनर आपके अपने हैं या नहीं, यह देखा नहीं जा सका ({unseen})</target>
+        <note>The same, where the person chose not to run it.</note>
+      </trans-unit>
       <trans-unit id="LeftAsTheyAre">
         <source>{name} was not run: {containers} of {project}, which Passenger did not make for this folder, were left as they are</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} नहीं चलाया गया: {project} के {containers}, जिन्हें Passenger ने इस फ़ोल्डर के लिए नहीं बनाया, जैसे थे वैसे छोड़ दिए गए</target>
@@ -311,11 +416,6 @@
         <source>The profiler records {service} of {name}: Stop ends the recording, and Detach lets go of a run nothing records</source>
         <target state="translated" state-qualifier="leveraged-mt">प्रोफ़ाइलर {name} की {service} रिकॉर्ड करता है: रोकें रिकॉर्डिंग ख़त्म करता है, और डिटैच करें ऐसा रन छोड़ता है जिसे कुछ रिकॉर्ड नहीं करता</target>
         <note>Detach of a container run one of whose services the profiler records.</note>
-      </trans-unit>
-      <trans-unit id="NoContainerRunUnderWay">
-        <source>No container run is under way</source>
-        <target state="translated" state-qualifier="leveraged-mt">कोई कंटेनर रन नहीं चल रहा</target>
-        <note>A Containers window action on the run's own Compose project where no container run is under way.</note>
       </trans-unit>
       <trans-unit id="NoContainerRun">
         <source>No container run is under way: Run, Debug or Profile a container configuration first</source>
@@ -451,6 +551,31 @@
         <source>its folder {folder} is gone</source>
         <target state="translated" state-qualifier="leveraged-mt">इसका फ़ोल्डर {folder} नहीं रहा</target>
         <note>Why a command part of a run configuration cannot start (CannotStartPart's why): the folder it runs in is gone.</note>
+      </trans-unit>
+      <trans-unit id="ScriptFileGone">
+        <source>its script {file} is gone</source>
+        <target state="translated" state-qualifier="leveraged-mt">इसकी स्क्रिप्ट {file} नहीं रही</target>
+        <note>Why a shell command configuration cannot run, after its name and "cannot run:": {file} the script file's path.</note>
+      </trans-unit>
+      <trans-unit id="ShellNotFound">
+        <source>{program}, which runs its script, is not on this machine</source>
+        <target state="translated" state-qualifier="leveraged-mt">{program}, जो इसकी स्क्रिप्ट चलाता है, इस कंप्यूटर पर नहीं है</target>
+        <note>Why a shell command configuration cannot run, after its name and "cannot run:": {program} the shell or interpreter, by its name or path.</note>
+      </trans-unit>
+      <trans-unit id="NothingRunsScript">
+        <source>nothing says what runs {file} here: name its shell, or the program on its first line (#!)</source>
+        <target state="translated" state-qualifier="leveraged-mt">कुछ नहीं बताता कि यहाँ {file} को क्या चलाता है: इसके शेल का नाम दें, या इसकी पहली पंक्ति में प्रोग्राम का (#!)</target>
+        <note>Why a shell command configuration cannot run, after its name and "cannot run:": on Windows, a script whose extension and first line name no program. {file} the script file's path.</note>
+      </trans-unit>
+      <trans-unit id="BatchOnWindowsAlone">
+        <source>{file} is a batch file, which runs on Windows alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} एक बैच फ़ाइल है, जो केवल Windows पर चलती है</target>
+        <note>Why a shell command configuration cannot run, after its name and "cannot run:": {file} a .cmd or .bat file's path.</note>
+      </trans-unit>
+      <trans-unit id="CmdRunsBatchAlone">
+        <source>cmd runs .cmd and .bat files alone, and {file} is neither</source>
+        <target state="translated" state-qualifier="leveraged-mt">cmd केवल .cmd और .bat फ़ाइलें चलाता है, और {file} इनमें से कोई नहीं है</target>
+        <note>Why a shell command configuration cannot run, after its name and "cannot run:": the shell named for it is Windows' cmd. {file} the script file's path.</note>
       </trans-unit>
       <trans-unit id="ProgramNotFound">
         <source>{program} was not found</source>
@@ -1031,6 +1156,11 @@
         <source>{how, select, run {{started}: {count, plural, one {# .NET service} other {# .NET services}} from Passenger's build images, {others, plural, one {# other service} other {# other services}}; Stop takes them down} other {{started}; {count, plural, one {# .NET service} other {# .NET services}} from Passenger's build images, {others, plural, one {# other service} other {# other services}}; Stop takes them down}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{how, select, run {{started}: Passenger के बिल्ड इमेज से {count, plural, one {# .NET सर्विस} other {# .NET सर्विसें}}, {others, plural, one {# अन्य सर्विस} other {# अन्य सर्विसें}}; रोकें इन्हें बंद करता है} other {{started}; Passenger के बिल्ड इमेज से {count, plural, one {# .NET सर्विस} other {# .NET सर्विसें}}, {others, plural, one {# अन्य सर्विस} other {# अन्य सर्विसें}}; रोकें इन्हें बंद करता है}}</target>
         <note>A container run up in images mode, its .NET services from images of Passenger's build and the others.</note>
+      </trans-unit>
+      <trans-unit id="ContainersUpNoDotnet">
+        <source>{how, select, run {{started}: {count, plural, one {# service} other {# services}}; Stop takes them down} other {{started}; {count, plural, one {# service} other {# services}}; Stop takes them down}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{how, select, run {{started}: {count, plural, one {# सर्विस} other {# सर्विसें}}; रोकें इन्हें बंद करता है} other {{started}; {count, plural, one {# सर्विस} other {# सर्विसें}}; रोकें इन्हें बंद करता है}}</target>
+        <note>A container run up with no .NET service in it ({started}: what it runs), and how many services it brought up.</note>
       </trans-unit>
       <trans-unit id="Noted">
         <source>{said} ({notes})</source>
@@ -1707,10 +1837,20 @@
         <target state="translated" state-qualifier="leveraged-mt">पहले वे टेम्पलेट इंस्टॉल करें जो {preset} लेता है</target>
         <note>The Godot export dialog where the preset's templates are missing.</note>
       </trans-unit>
+      <trans-unit id="InstallTemplatesButton">
+        <source>Install Templates…</source>
+        <target state="translated" state-qualifier="leveraged-mt">टेम्पलेट इंस्टॉल करें…</target>
+        <note>The Godot export dialog's button that installs Godot's export templates from an archive the person picks.</note>
+      </trans-unit>
       <trans-unit id="NothingPublishedYet">
         <source>Nothing has been published here yet: {action} first</source>
         <target state="translated" state-qualifier="leveraged-mt">यहाँ अभी कुछ पब्लिश नहीं हुआ: पहले {action}</target>
         <note>Publish Again refused: nothing was published in this folder; {action} is the Publish action's title.</note>
+      </trans-unit>
+      <trans-unit id="NotPublishedYet">
+        <source>{project} has not been published here yet: {action} first</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} यहाँ अभी पब्लिश नहीं हुआ: पहले {action}</target>
+        <note>Publish Again refused: the project meant was never published in this folder; {action} is the Publish action's title.</note>
       </trans-unit>
       <trans-unit id="PortableRuntime">
         <source>Portable</source>
@@ -2162,6 +2302,91 @@
         <target state="translated" state-qualifier="leveraged-mt">एनवायरनमेंट वेरिएबल</target>
         <note>A part's details: its environment variables.</note>
       </trans-unit>
+      <trans-unit id="RunBeforeLabel">
+        <source>Run before</source>
+        <target state="translated" state-qualifier="leveraged-mt">इससे पहले चलाएँ</target>
+        <note>Edit Configurations: a row's label: the other configurations run before this one's program starts, in a table.</note>
+      </trans-unit>
+      <trans-unit id="RunAfterLabel">
+        <source>Run after</source>
+        <target state="translated" state-qualifier="leveraged-mt">इसके बाद चलाएँ</target>
+        <note>Edit Configurations: a row's label: the other configurations run once this one's program has ended, in a table.</note>
+      </trans-unit>
+      <trans-unit id="StepColumn">
+        <source>Configuration</source>
+        <target state="translated" state-qualifier="leveraged-mt">कॉन्फ़िगरेशन</target>
+        <note>Edit Configurations: the title of the one column of the tables of configurations run before and after this one.</note>
+      </trans-unit>
+      <trans-unit id="NothingBefore">
+        <source>Nothing runs before it</source>
+        <target state="translated" state-qualifier="leveraged-mt">इससे पहले कुछ नहीं चलता</target>
+        <note>Edit Configurations: in place of rows, while no configuration is named to run before this one.</note>
+      </trans-unit>
+      <trans-unit id="NothingAfter">
+        <source>Nothing runs after it</source>
+        <target state="translated" state-qualifier="leveraged-mt">इसके बाद कुछ नहीं चलता</target>
+        <note>Edit Configurations: in place of rows, while no configuration is named to run after this one.</note>
+      </trans-unit>
+      <trans-unit id="AfterNote">
+        <source>They run once the program ends, by itself or by Stop. A second Stop, a restart or closing the folder leaves them out.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ये प्रोग्राम के ख़त्म होने पर चलते हैं, चाहे वह ख़ुद ख़त्म हो या रोकें से। दूसरी बार रोकें, दोबारा शुरू करना या फ़ोल्डर बंद करना इन्हें छोड़ देता है।</target>
+        <note>Edit Configurations: under the table of configurations run after this one: when they run. Stop is the action's name.</note>
+      </trans-unit>
+      <trans-unit id="AddStep">
+        <source>Add Configuration</source>
+        <target state="translated" state-qualifier="leveraged-mt">कॉन्फ़िगरेशन जोड़ें</target>
+        <note>Edit Configurations: the button under the tables of configurations run before and after this one, whose menu lists the folder's configurations.</note>
+      </trans-unit>
+      <trans-unit id="RemoveStep">
+        <source>Take out</source>
+        <target state="translated" state-qualifier="leveraged-mt">हटाएँ</target>
+        <note>Edit Configurations: the tip of the × that takes a configuration out of those run before or after this one.</note>
+      </trans-unit>
+      <trans-unit id="NoOtherConfigurations">
+        <source>No other configurations</source>
+        <target state="translated" state-qualifier="leveraged-mt">कोई और कॉन्फ़िगरेशन नहीं</target>
+        <note>Edit Configurations: in the menu of configurations to run before or after this one, where the folder has no other.</note>
+      </trans-unit>
+      <trans-unit id="StepGone">
+        <source>it runs {step} before or after it, which is no longer here</source>
+        <target state="translated" state-qualifier="leveraged-mt">यह अपने से पहले या बाद में {step} चलाता है, जो अब यहाँ नहीं है</target>
+        <note>Why a configuration cannot run here, after its name and "cannot run here:" or "cannot run:": a configuration it names to run before or after itself, {step}, is none of the folder's.</note>
+      </trans-unit>
+      <trans-unit id="StepsGoRound">
+        <source>it would come to run itself ({round})</source>
+        <target state="translated" state-qualifier="leveraged-mt">यह घूमकर ख़ुद को ही चलाने लगेगा ({round})</target>
+        <note>Why a configuration cannot run here, after its name and "cannot run here:" or "cannot run:": the configurations it runs before or after itself come round to it. {round} their names with arrows between them, as Migrate → Seed → Migrate.</note>
+      </trans-unit>
+      <trans-unit id="StepNotOneProgram">
+        <source>{step} does not run one program on this machine that ends</source>
+        <target state="translated" state-qualifier="leveraged-mt">{step} इस कंप्यूटर पर कोई ऐसा एक प्रोग्राम नहीं चलाता जो ख़त्म होता हो</target>
+        <note>Why a configuration cannot run here, after its name and "cannot run here:" or "cannot run:": the configuration {step}, named to run before or after it, runs containers, an AppHost, several parts, or an engine's editor. Also why {step} is greyed in Edit Configurations' menu.</note>
+      </trans-unit>
+      <trans-unit id="RunningStep">
+        <source>{when, select, before {Running {step} before {name}} other {Running {step} after {name}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{when, select, before {{name} से पहले {step} चल रहा है} other {{name} के बाद {step} चल रहा है}}</target>
+        <note>The status bar while a configuration, {step}, runs before or after another's program, {name}; {when} is before or after.</note>
+      </trans-unit>
+      <trans-unit id="NotStartedForStep">
+        <source>{name} did not start: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} शुरू नहीं हुआ: {why}</target>
+        <note>Why a configuration's program did not start, in the Run window's tab of the configuration run before it and in the status bar; {why} what became of that one (StepExited, StepStopped, StepNotStarted).</note>
+      </trans-unit>
+      <trans-unit id="StepExited">
+        <source>{when, select, before {{step}, which runs before {of}, ended with exit code {code}} other {{step}, which runs after {of}, ended with exit code {code}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{when, select, before {{of} से पहले चलने वाला {step} एग्ज़िट कोड {code} के साथ ख़त्म हुआ} other {{of} के बाद चलने वाला {step} एग्ज़िट कोड {code} के साथ ख़त्म हुआ}}</target>
+        <note>What became of a configuration run before or after another's program, {of}; {when} is before or after.</note>
+      </trans-unit>
+      <trans-unit id="StepStopped">
+        <source>{when, select, before {{step}, which runs before {of}, was stopped} other {{step}, which runs after {of}, was stopped}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{when, select, before {{of} से पहले चलने वाला {step} रोक दिया गया} other {{of} के बाद चलने वाला {step} रोक दिया गया}}</target>
+        <note>What became of a configuration run before or after another's program, {of}, which a person stopped; {when} is before or after.</note>
+      </trans-unit>
+      <trans-unit id="StepNotStarted">
+        <source>{when, select, before {{step}, which runs before {of}, did not start: {why}} other {{step}, which runs after {of}, did not start: {why}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{when, select, before {{of} से पहले चलने वाला {step} शुरू नहीं हुआ: {why}} other {{of} के बाद चलने वाला {step} शुरू नहीं हुआ: {why}}}</target>
+        <note>What became of a configuration run before or after another's program, {of}, whose own program could not start; {when} is before or after.</note>
+      </trans-unit>
       <trans-unit id="RemovePart">
         <source>Remove Part</source>
         <target state="translated" state-qualifier="leveraged-mt">हिस्सा हटाएँ</target>
@@ -2206,6 +2431,11 @@
         <source>it names no script of its package.json to run</source>
         <target state="translated" state-qualifier="leveraged-mt">यह अपने package.json की चलाने के लिए किसी स्क्रिप्ट का नाम नहीं देता</target>
         <note>Why a package.json script configuration cannot run here, after its name and "cannot run here:".</note>
+      </trans-unit>
+      <trans-unit id="NamesNoShellCommand">
+        <source>it names no script file and no commands to run</source>
+        <target state="translated" state-qualifier="leveraged-mt">यह चलाने के लिए न किसी स्क्रिप्ट फ़ाइल का नाम देता है, न कोई कमांड</target>
+        <note>Why a shell command configuration cannot run here, after its name and "cannot run here:".</note>
       </trans-unit>
       <trans-unit id="StartsNoPart">
         <source>it starts no part: each is set to None</source>
@@ -2273,9 +2503,9 @@
         <note>Why a launch profile cannot run here, after "cannot run here:"; commandName is launchSettings.json's key, kept as written.</note>
       </trans-unit>
       <trans-unit id="IisExpressProfile">
-        <source>an IIS Express profile runs under IIS Express on Windows, which Passenger does not start</source>
-        <target state="translated" state-qualifier="leveraged-mt">IIS Express प्रोफ़ाइल Windows पर IIS Express के तहत चलती है, जिसे Passenger शुरू नहीं करता</target>
-        <note>Why a launch profile cannot run here.</note>
+        <source>Passenger runs an ASP.NET Core project itself, not under IIS Express</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ASP.NET Core प्रोजेक्ट को ख़ुद चलाता है, IIS Express के तहत नहीं</target>
+        <note>Why a launch profile whose command is IISExpress cannot run here. Passenger starts IIS Express for web projects on .NET Framework alone.</note>
       </trans-unit>
       <trans-unit id="IisProfile">
         <source>an IIS profile runs under IIS on Windows, which Passenger does not drive</source>
@@ -2747,6 +2977,61 @@
         <target state="translated" state-qualifier="leveraged-mt">package.json स्क्रिप्ट</target>
         <note>Edit Configurations: a configuration's kind, in its Kind row.</note>
       </trans-unit>
+      <trans-unit id="ShellKind">
+        <source>Shell Command</source>
+        <target state="translated" state-qualifier="leveraged-mt">शेल कमांड</target>
+        <note>Edit Configurations: a configuration's kind, in its Kind row and Add New Configuration's menu: one that runs a shell script, a file or commands typed in place.</note>
+      </trans-unit>
+      <trans-unit id="ShellRunsLabel">
+        <source>Runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">चलाता है</target>
+        <note>Edit Configurations: a shell command's row's label, before its choice of a script file or commands typed here.</note>
+      </trans-unit>
+      <trans-unit id="ShellRunsFile">
+        <source>A script file</source>
+        <target state="translated" state-qualifier="leveraged-mt">स्क्रिप्ट फ़ाइल</target>
+        <note>Edit Configurations: a choice of what a shell command runs.</note>
+      </trans-unit>
+      <trans-unit id="ShellRunsTyped">
+        <source>Commands typed here</source>
+        <target state="translated" state-qualifier="leveraged-mt">यहाँ लिखी गई कमांड</target>
+        <note>Edit Configurations: a choice of what a shell command runs: the lines in the Commands box.</note>
+      </trans-unit>
+      <trans-unit id="ScriptFileLabel">
+        <source>Script file</source>
+        <target state="translated" state-qualifier="leveraged-mt">स्क्रिप्ट फ़ाइल</target>
+        <note>Edit Configurations: a shell command's row's label: the script file it runs.</note>
+      </trans-unit>
+      <trans-unit id="CommandsLabel">
+        <source>Commands</source>
+        <target state="translated" state-qualifier="leveraged-mt">कमांड</target>
+        <note>Edit Configurations: a shell command's row's label: the commands typed in place, a line each.</note>
+      </trans-unit>
+      <trans-unit id="CommandsPlaceholder">
+        <source>One command a line, as in a terminal</source>
+        <target state="translated" state-qualifier="leveraged-mt">हर पंक्ति में एक कमांड, जैसे टर्मिनल में</target>
+        <note>Edit Configurations: what a shell command's Commands box says while empty.</note>
+      </trans-unit>
+      <trans-unit id="ShellLabel">
+        <source>Shell</source>
+        <target state="translated" state-qualifier="leveraged-mt">शेल</target>
+        <note>Edit Configurations: a shell command's row's label: the shell that runs its script.</note>
+      </trans-unit>
+      <trans-unit id="ShellOfScript">
+        <source>The one the script names, else {shell}</source>
+        <target state="translated" state-qualifier="leveraged-mt">वह जिसका नाम स्क्रिप्ट देती है, वरना {shell}</target>
+        <note>Edit Configurations: what a shell command's Shell box says while empty, for a script file: the program its first line (#!) or its extension names. {shell} the shell taken where neither does, as sh or powershell.exe.</note>
+      </trans-unit>
+      <trans-unit id="ShellArgumentsPlaceholder">
+        <source>Given to the script</source>
+        <target state="translated" state-qualifier="leveraged-mt">स्क्रिप्ट को दिए जाते हैं</target>
+        <note>Edit Configurations: what a shell command's Program arguments box says while empty.</note>
+      </trans-unit>
+      <trans-unit id="ShellDirectoryPlaceholder">
+        <source>The open folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">खुला फ़ोल्डर</target>
+        <note>Edit Configurations: what a shell command's Working directory box says while empty.</note>
+      </trans-unit>
       <trans-unit id="SeveralPartsKind">
         <source>Several Parts</source>
         <target state="translated" state-qualifier="leveraged-mt">कई हिस्से</target>
@@ -2852,6 +3137,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{name} के पास चलाने के लिए कोई प्रोजेक्ट नहीं है</target>
         <note>Why a configuration is refused: Edit Configurations' Apply or OK, Save as Launch Profile.</note>
       </trans-unit>
+      <trans-unit id="NoShellCommandToRun">
+        <source>{name} has no script file and no commands to run</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} के पास चलाने के लिए न कोई स्क्रिप्ट फ़ाइल है, न कोई कमांड</target>
+        <note>Why a shell command configuration is refused by Edit Configurations' Apply or OK.</note>
+      </trans-unit>
       <trans-unit id="LinksUnavailableAppHost">
         <source>{name} links an AppHost that is not available in this solution</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} ऐसे AppHost को लिंक करता है जो इस सॉल्यूशन में उपलब्ध नहीं है</target>
@@ -2917,10 +3207,25 @@
         <target state="translated" state-qualifier="leveraged-mt">इस सॉल्यूशन में कोई अन्य AppHost नहीं</target>
         <note>Edit Configurations: what Linked Aspire apps says with no AppHost to link.</note>
       </trans-unit>
+      <trans-unit id="StartsFramework">
+        <source>Starts {configuration} ({framework})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{configuration} ({framework}) शुरू करता है</target>
+        <note>A second line of the tip of the toolbar's Run, Debug and Profile, where the project targets several frameworks: the run configuration a press starts, and the target framework it runs on (net9.0).</note>
+      </trans-unit>
+      <trans-unit id="NamesItsFramework">
+        <source>{configuration} still runs {framework}, which its run configuration names</source>
+        <target state="translated" state-qualifier="leveraged-mt">{configuration} अब भी {framework} पर चलता है, जो इसके रन कॉन्फ़िगरेशन में दिया है</target>
+        <note>The status bar, once another target framework is chosen for the project: the run configuration chosen ({configuration}) names a framework of its own ({framework}, as net10.0), which Run and Debug go on starting. A click opens Edit Configurations.</note>
+      </trans-unit>
       <trans-unit id="DefaultFramework">
         <source>Default ({framework})</source>
         <target state="translated" state-qualifier="leveraged-mt">डिफ़ॉल्ट ({framework})</target>
-        <note>Edit Configurations: the Target framework drop-down's first choice: the project's first framework.</note>
+        <note>Edit Configurations: the Target framework drop-down's first choice: the framework the project runs on where none is chosen.</note>
+      </trans-unit>
+      <trans-unit id="NetFrameworkLeftOut">
+        <source>{frameworks} can't be chosen here: .NET Framework runs only on Windows.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{frameworks} को यहाँ नहीं चुना जा सकता: .NET Framework केवल Windows पर चलता है।</target>
+        <note>Edit Configurations, a sentence of the note under the fields on macOS and Linux: {frameworks} are the project's .NET Framework targets (net48, or net472 and net48) the Target framework drop-down leaves out.</note>
       </trans-unit>
       <trans-unit id="FrameworkDefault">
         <source>Default</source>
@@ -2982,6 +3287,11 @@
         <target state="translated" state-qualifier="leveraged-mt">यह यहाँ नहीं चल सकता: {why}।</target>
         <note>Edit Configurations: a configuration's note: why it cannot run on this machine.</note>
       </trans-unit>
+      <trans-unit id="RunsWithoutProfileSentence">
+        <source>It runs without its launch profile: {why}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">यह अपनी लॉन्च प्रोफ़ाइल के बिना चलता है: {why}।</target>
+        <note>Edit Configurations: a configuration's note: the launch profile it names cannot run here, so it runs its project without it.</note>
+      </trans-unit>
       <trans-unit id="Sentences">
         <source>{first} {then}</source>
         <target state="translated" state-qualifier="leveraged-mt">{first} {then}</target>
@@ -3010,17 +3320,17 @@
       <trans-unit id="RunningRow">
         <source>{name} (running)</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} (चल रहा)</target>
-        <note>Edit Configurations: a configuration's row while a run of it is up.</note>
+        <note>A run configuration in every list of them (the toolbar's, Choose and Run, Run Anything, Edit Configurations) while a run of it is up.</note>
       </trans-unit>
       <trans-unit id="PausedRow">
         <source>{name} (paused)</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} (रुका)</target>
-        <note>The toolbar's run configuration: its name while the debugger holds its program at a stop.</note>
+        <note>A run configuration in every list of them while the debugger holds its program at a stop.</note>
       </trans-unit>
       <trans-unit id="AppsRunningRow">
         <source>{name} ({count, plural, one {# app running} other {# apps running}})</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} ({count, plural, one {# ऐप चल रहा} other {# ऐप चल रहे}})</target>
-        <note>Edit Configurations: an AppHost's configuration's row while several of the AppHosts it starts run.</note>
+        <note>An AppHost's run configuration in every list of them while several of the AppHosts it starts run: {name} its name, {count} how many run.</note>
       </trans-unit>
       <trans-unit id="ChangedRowTip">
         <source>{name} is changed here from what its {source, select, launchProfile {launch profile} composeProject {Docker Compose project} composeFile {compose file} dockerfile {Dockerfile} packageJson {package.json} other {project}} gives</source>
@@ -3100,6 +3410,11 @@
       <trans-unit id="ShareRunsScript">
         <source>{name} runs a package.json script: a launch profile saved here runs a .NET project</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} package.json स्क्रिप्ट चलाता है: यहाँ सहेजी गई लॉन्च प्रोफ़ाइल .NET प्रोजेक्ट चलाती है</target>
+        <note>Why Save as Launch Profile cannot save a configuration.</note>
+      </trans-unit>
+      <trans-unit id="ShareRunsShell">
+        <source>{name} runs a shell command: a launch profile saved here runs a .NET project</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} शेल कमांड चलाता है: यहाँ सहेजी गई लॉन्च प्रोफ़ाइल .NET प्रोजेक्ट चलाती है</target>
         <note>Why Save as Launch Profile cannot save a configuration.</note>
       </trans-unit>
       <trans-unit id="ProjectOfNotLoaded">
@@ -3370,7 +3685,7 @@
       <trans-unit id="PublishDidNotLoad">
         <source>{project} did not load: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">{project} लोड नहीं हुआ: {why}</target>
-        <note>Why Publish is greyed for a project: MSBuild could not load it, with its words.</note>
+        <note>Why Publish is greyed for a project, what its row in the Explorer says under the pointer, and the NuGet window beside it: MSBuild could not load it, with its words.</note>
       </trans-unit>
       <trans-unit id="PublishStillRead">
         <source>{project} is still being read</source>
@@ -3497,6 +3812,11 @@
         <target state="translated" state-qualifier="leveraged-mt">इसका बिल्ड स्टार्टअप हुक बंद करता है (StartupHookSupport), इसलिए इसे Avalonia के headless प्लेटफ़ॉर्म पर रखने वाला इंस्पेक्टर अंदर नहीं जा सकता</target>
         <note>Why an Avalonia app cannot start where nobody sees it: its build turned .NET's startup hooks off.</note>
       </trans-unit>
+      <trans-unit id="BuiltWithoutHooks">
+        <source>{without, select, browser {Hot Reload: the browser is not kept up: } frames {The windows of failing tests are not drawn: } other {Passenger cannot look into it as it runs: }}{program}'s build turns .NET's startup hooks off, as PublishAot and PublishTrimmed do. StartupHookSupport set to true in its project, for Debug alone if you like, lets Passenger in.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{without, select, browser {Hot Reload: ब्राउज़र अपडेट नहीं रखा जाता: } frames {विफल टेस्ट की विंडो नहीं बनाई जातीं: } other {चलते समय Passenger इसके अंदर नहीं देख सकता: }}{program} का बिल्ड .NET के स्टार्टअप हुक बंद करता है, जैसा PublishAot और PublishTrimmed करते हैं। इसके प्रोजेक्ट में StartupHookSupport को true करने से, चाहें तो केवल Debug के लिए, Passenger अंदर जा सकता है।</target>
+        <note>What a program ({program}) goes without because its own build turned off what Passenger comes in by; {without} is what is missing: browser, a web app's pages kept up with its edits (a Debug console's line); frames, pictures of a failing test's windows (the Build console's line, {program} the test project's); other, the Live Visual Tree and what else looks into a running app (that window's text, {program} the app). PublishAot, PublishTrimmed and StartupHookSupport are project properties; Debug is the build configuration.</note>
+      </trans-unit>
       <trans-unit id="WatchStartsUninspected">
         <source>dotnet watch starts it without the inspector that puts it on Avalonia's headless platform, which a run without Hot Reload gives it</source>
         <target state="translated" state-qualifier="leveraged-mt">dotnet watch इसे उस इंस्पेक्टर के बिना शुरू करता है जो इसे Avalonia के headless प्लेटफ़ॉर्म पर रखता है, जिसे Hot Reload के बिना रन इसे देता है</target>
@@ -3612,6 +3932,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{limit} बाद भी प्रोग्राम चल रहा था, इसलिए Passenger ने इसे ख़त्म कर दिया</target>
         <note>A Run or Debug console's line where a program asked to end, by Stop or by a restart, had not shut down in the time it is given: {limit} is that time (35 s).</note>
       </trans-unit>
+      <trans-unit id="LeftRunning">
+        <source>Started by the program and still running: {programs}</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोग्राम ने शुरू किया और अब भी चल रहा है: {programs}</target>
+        <note>A line of a Run, Debug or terminal console once its program has ended by itself, naming the programs it had started that go on running, which Passenger ends no more: {programs} lists them, each with its process's number (notepad.exe (process 4321)).</note>
+      </trans-unit>
       <trans-unit id="ProcessFinished">
         <source>Process finished with {code}.</source>
         <target state="translated" state-qualifier="leveraged-mt">प्रोसेस {code} के साथ ख़त्म हुआ।</target>
@@ -3682,11 +4007,6 @@
         <target state="translated" state-qualifier="leveraged-mt">इसकी विंडो से पुनरारंभ किया गया</target>
         <note>Why a service of a run is restarted, as its console says after its name: the person restarted it from the Aspire or Containers window.</note>
       </trans-unit>
-      <trans-unit id="ConfigurationAppsRunning">
-        <source>{name} ({count, plural, one {# app running} other {# apps running}})</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} ({count, plural, one {# ऐप चल रहा} other {# ऐप चल रहे}})</target>
-        <note>A run configuration's name on the toolbar while several AppHosts of it run: {name} its name, {count} how many run.</note>
-      </trans-unit>
       <trans-unit id="RunService">
         <source>Run</source>
         <target state="translated" state-qualifier="leveraged-mt">चलाएँ</target>
@@ -3711,6 +4031,291 @@
         <source>None: as Compose says</source>
         <target state="translated" state-qualifier="leveraged-mt">कोई नहीं: जैसा Compose कहता है</target>
         <note>The first choice of a Compose service's project drop-down (Edit Configurations' services table): no project of the solution, the service run as its Compose file says.</note>
+      </trans-unit>
+      <trans-unit id="ExportWithUnity">
+        <source>Export {name} with Unity</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} को Unity से एक्सपोर्ट करें</target>
+        <note>The Unity Export dialog's heading: {name} the Unity project's name.</note>
+      </trans-unit>
+      <trans-unit id="ScenesLabel">
+        <source>Scenes</source>
+        <target state="translated" state-qualifier="leveraged-mt">सीन</target>
+        <note>The Unity Export dialog's label of the scenes the player is built of, in their order.</note>
+      </trans-unit>
+      <trans-unit id="DevelopmentBuild">
+        <source>Development build</source>
+        <target state="translated" state-qualifier="leveraged-mt">डेवलपमेंट बिल्ड</target>
+        <note>The Unity Export dialog's check box for a development build, as Unity's Build Profiles call it: a player with its debugging on.</note>
+      </trans-unit>
+      <trans-unit id="RunsElsewhere">
+        <source>{platform}'s player runs on another system</source>
+        <target state="translated" state-qualifier="leveraged-mt">{platform} का प्लेयर किसी दूसरे सिस्टम पर चलता है</target>
+        <note>Why the Unity Export dialog's Run once built is greyed: {platform} the platform chosen, as Unity names it (Windows).</note>
+      </trans-unit>
+      <trans-unit id="ChooseScene">
+        <source>Choose a scene to build</source>
+        <target state="translated" state-qualifier="leveraged-mt">बिल्ड करने के लिए एक सीन चुनें</target>
+        <note>Why the Unity Export dialog's Export is greyed: no scene is checked.</note>
+      </trans-unit>
+      <trans-unit id="ReadingUnityPlatforms">
+        <source>Reading the platforms Unity builds…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity जिन प्लेटफ़ॉर्म के लिए बिल्ड करता है, उन्हें पढ़ा जा रहा है…</target>
+        <note>The Unity Export dialog while it reads the editor's build support.</note>
+      </trans-unit>
+      <trans-unit id="UnityBuildsPlayer">
+        <source>Unity {version} builds {platform}'s player on .NET (CoreCLR)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {version} {platform} का प्लेयर .NET (CoreCLR) पर बिल्ड करता है</target>
+        <note>The Unity Export dialog's note under its platform: {version} the editor's version, {platform} the platform chosen, as Unity names it.</note>
+      </trans-unit>
+      <trans-unit id="GiveExportFolder">
+        <source>Give the folder to export to</source>
+        <target state="translated" state-qualifier="leveraged-mt">वह फ़ोल्डर दें जिसमें एक्सपोर्ट करना है</target>
+        <note>Why the Unity Export dialog's Export is greyed: its output folder is empty.</note>
+      </trans-unit>
+      <trans-unit id="OnceBuiltLabel">
+        <source>Once built</source>
+        <target state="translated" state-qualifier="leveraged-mt">बिल्ड होने पर</target>
+        <note>The Unity Export dialog's label of what starts once the player is built: nothing, Run or Debug.</note>
+      </trans-unit>
+      <trans-unit id="OnceNothing">
+        <source>Nothing</source>
+        <target state="translated" state-qualifier="leveraged-mt">कुछ नहीं</target>
+        <note>The Unity Export dialog's choice of starting nothing once the player is built.</note>
+      </trans-unit>
+      <trans-unit id="OnceRun">
+        <source>Run</source>
+        <target state="translated" state-qualifier="leveraged-mt">रन करें</target>
+        <note>The Unity Export dialog's choice of running the player once it is built, as the project's Unity Player configuration runs it.</note>
+      </trans-unit>
+      <trans-unit id="OnceDebug">
+        <source>Debug</source>
+        <target state="translated" state-qualifier="leveraged-mt">डीबग करें</target>
+        <note>The Unity Export dialog's choice of debugging the player once it is built, as the project's Unity Player configuration debugs it.</note>
+      </trans-unit>
+      <trans-unit id="DebugNeedsDevelopment">
+        <source>Debug takes a development build: check Development build</source>
+        <target state="translated" state-qualifier="leveraged-mt">डीबग के लिए डेवलपमेंट बिल्ड चाहिए: डेवलपमेंट बिल्ड चुनें</target>
+        <note>Why the Unity Export dialog's Export is greyed: Debug is chosen once built and Development build is not checked; Development build is the check box's words.</note>
+      </trans-unit>
+      <trans-unit id="ServedWithoutIisExpress">
+        <source>IIS Express isn't installed, so Passenger serves {name} itself. HTTPS, Windows sign-in, modules and handlers named in system.webServer, OWIN and SignalR need IIS Express.</source>
+        <target state="translated" state-qualifier="leveraged-mt">IIS Express इंस्टॉल नहीं है, इसलिए Passenger ख़ुद {name} को सर्व करता है। HTTPS, Windows साइन-इन, system.webServer में बताए गए मॉड्यूल और हैंडलर, OWIN और SignalR के लिए IIS Express चाहिए।</target>
+        <note>Said in the console as an ASP.NET app on .NET Framework starts. IIS Express is Microsoft's program; system.webServer is a section of a Web.config file; OWIN and SignalR are names.</note>
+      </trans-unit>
+      <trans-unit id="NoWebConfig">
+        <source>{folder} has no Web.config with ASP.NET's settings</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} में ASP.NET की सेटिंग वाली कोई Web.config नहीं है</target>
+        <note>Why a web site of no project file cannot run, after its name and "cannot run:"; {folder} is its folder. Web.config is a file's name.</note>
+      </trans-unit>
+      <trans-unit id="PortTakenBy">
+        <source>port {port}, which its address names, is taken by {program} (process {id})</source>
+        <target state="translated" state-qualifier="leveraged-mt">पोर्ट {port}, जो इसके पते में है, {program} (प्रोसेस {id}) ने ले रखा है</target>
+        <note>Why an ASP.NET app cannot run, after its name and "cannot run:"; {program} is a program's file name (node.exe).</note>
+      </trans-unit>
+      <trans-unit id="PortTakenBySite">
+        <source>another site already answers at port {port}, which its address names: one IIS Express or IIS serves</source>
+        <target state="translated" state-qualifier="leveraged-mt">पोर्ट {port}, जो इसके पते में है, पर पहले से एक दूसरी साइट जवाब दे रही है, जिसे IIS Express या IIS सर्व करता है</target>
+        <note>Why an ASP.NET app cannot run, after its name and "cannot run:". IIS and IIS Express are Microsoft's programs.</note>
+      </trans-unit>
+      <trans-unit id="IisExpressOfOtherBits">
+        <source>{name} asks for the {asked}-bit IIS Express, and only the {bits}-bit one is installed: it runs in that.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} को {asked}-बिट IIS Express चाहिए, और केवल {bits}-बिट वाला इंस्टॉल है: यह उसी में चलता है।</target>
+        <note>Said in the console as an ASP.NET app starts; {asked} and {bits} are 32 or 64.</note>
+      </trans-unit>
+      <trans-unit id="HttpsUnanswered">
+        <source>HTTPS doesn't answer at port {port}: Windows has no working certificate for it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">पोर्ट {port} पर HTTPS जवाब नहीं देता: Windows में उसके लिए कोई काम करने वाला प्रमाणपत्र नहीं है।</target>
+        <note>Said in the console as an ASP.NET app starts whose settings name an HTTPS port.</note>
+      </trans-unit>
+      <trans-unit id="HttpsUnansweredOpensHttp">
+        <source>HTTPS doesn't answer at port {port}: Windows has no working certificate for it. The app is at {address} instead.</source>
+        <target state="translated" state-qualifier="leveraged-mt">पोर्ट {port} पर HTTPS जवाब नहीं देता: Windows में उसके लिए कोई काम करने वाला प्रमाणपत्र नहीं है। ऐप इसके बजाय {address} पर है।</target>
+        <note>Said in the console as an ASP.NET app starts whose own address is an HTTPS one; {address} is its HTTP address, which the browser opens.</note>
+      </trans-unit>
+      <trans-unit id="WebSiteKind">
+        <source>ASP.NET Web Site</source>
+        <target state="translated" state-qualifier="leveraged-mt">ASP.NET वेबसाइट</target>
+        <note>Edit Configurations: the kind of a configuration of a folder of ASP.NET pages that has no project file.</note>
+      </trans-unit>
+      <trans-unit id="ForServedApp">
+        <source>Generated for the ASP.NET app {project}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ASP.NET ऐप {project} के लिए बनाया गया</target>
+        <note>Edit Configurations: where a generated configuration comes from, in its note; {project} is a project's or a web site's name.</note>
+      </trans-unit>
+      <trans-unit id="ServedProgramPlaceholder">
+        <source>IIS Express, else Passenger's own host</source>
+        <target state="translated" state-qualifier="leveraged-mt">IIS Express, नहीं तो Passenger का अपना होस्ट</target>
+        <note>Edit Configurations: what the Exe path box of an ASP.NET app on .NET Framework says while empty. IIS Express is Microsoft's program.</note>
+      </trans-unit>
+      <trans-unit id="ServedArgumentsPlaceholder">
+        <source>IIS Express's own, as /trace:error</source>
+        <target state="translated" state-qualifier="leveraged-mt">IIS Express के अपने, जैसे /trace:error</target>
+        <note>Edit Configurations: what the Program arguments box of an ASP.NET app on .NET Framework says while empty; /trace:error is kept as written.</note>
+      </trans-unit>
+      <trans-unit id="PublishHoldsSources">
+        <source>{name} can't be published to {folder}: that folder holds {held}, and publishing would write over its files. Choose another folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} को {folder} में प्रकाशित नहीं किया जा सकता: उस फ़ोल्डर में {held} है, और प्रकाशन उसकी फ़ाइलों पर लिख देगा। कोई दूसरा फ़ोल्डर चुनें</target>
+        <note>A publish refused before anything is written: the folder chosen holds a project or the solution ({held}, a file name).</note>
+      </trans-unit>
+      <trans-unit id="PublishClears">
+        <source>What an earlier publish put there and this one doesn't is deleted. Anything else there stays.</source>
+        <target state="translated" state-qualifier="leveraged-mt">जो पिछले प्रकाशन ने वहाँ रखा था और इसमें नहीं है, वह हटाया जाता है। वहाँ की बाकी सब चीज़ें रहती हैं।</target>
+        <note>Under the publish dialog's folder, where the profile asks for existing files to be deleted (DeleteExistingFiles).</note>
+      </trans-unit>
+      <trans-unit id="PublishedBeforeDeleted">
+        <source>{count, plural, one {Deleted {files}, which an earlier publish put there} other {Deleted {count} files an earlier publish put there: {files}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{files} हटाई गई, जिसे पिछले प्रकाशन ने वहाँ रखा था} other {पिछले प्रकाशन की वहाँ रखी {count} फ़ाइलें हटाई गईं: {files}}}</target>
+        <note>In the Build window after a publish: files of an earlier publish that are published no more; {files} names a few.</note>
+      </trans-unit>
+      <trans-unit id="PublishedOthersStay">
+        <source>{folder} holds files no publish of this project put there, or that were changed since: they stay</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} में ऐसी फ़ाइलें हैं जिन्हें इस प्रोजेक्ट के किसी प्रकाशन ने वहाँ नहीं रखा, या जो तब से बदली गई हैं: वे रहती हैं</target>
+        <note>In the Build window after a publish whose profile asks for existing files to be deleted.</note>
+      </trans-unit>
+      <trans-unit id="PublishedBeforeKept">
+        <source>What an earlier publish left could not be looked through: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">पिछले प्रकाशन ने जो छोड़ा उसे देखा नहीं जा सका: {why}</target>
+        <note>In the Build window after a publish: files of an earlier one may still be there; {why} the system's reason.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceTarget">
+        <source>ClickOnce</source>
+        <target state="translated" state-qualifier="leveraged-mt">ClickOnce</target>
+        <note>The publish dialog's target for an older .NET Framework project: an app people install by ClickOnce, Windows' own installer of .NET Framework apps. A name, not translated.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceOnWindows">
+        <source>ClickOnce is made on Windows: publish it there</source>
+        <target state="translated" state-qualifier="leveraged-mt">ClickOnce Windows पर बनता है: इसे वहीं प्रकाशित करें</target>
+        <note>Why ClickOnce is greyed or refused off Windows.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceVersionLabel">
+        <source>Version</source>
+        <target state="translated" state-qualifier="leveraged-mt">संस्करण</target>
+        <note>The publish dialog's label of the version ClickOnce installs an app as.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceVersionRefused">
+        <source>ClickOnce's version is four numbers up to 65535, as in 1.0.0.1</source>
+        <target state="translated" state-qualifier="leveraged-mt">ClickOnce का संस्करण 65535 तक की चार संख्याएँ होता है, जैसे 1.0.0.1</target>
+        <note>Why the publish dialog can't publish: the version typed is none ClickOnce takes.</note>
+      </trans-unit>
+      <trans-unit id="CertificateLabel">
+        <source>Certificate</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रमाणपत्र</target>
+        <note>The publish dialog's label of the certificate file that signs what ClickOnce installs.</note>
+      </trans-unit>
+      <trans-unit id="CertificatePlaceholder">
+        <source>A .pfx file</source>
+        <target state="translated" state-qualifier="leveraged-mt">एक .pfx फ़ाइल</target>
+        <note>In the publish dialog's empty Certificate field.</note>
+      </trans-unit>
+      <trans-unit id="CertificateFileSaid">
+        <source>This certificate signs what is installed. If it has a password, Publish asks for it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">जो इंस्टॉल होता है उस पर यह प्रमाणपत्र हस्ताक्षर करता है। यदि इसका पासवर्ड है, तो प्रकाशित करते समय पूछा जाएगा।</target>
+        <note>Under the publish dialog's Certificate field, a file named in it. Publish is the button's name.</note>
+      </trans-unit>
+      <trans-unit id="CertificateInWindows">
+        <source>The project names a certificate in Windows by its thumbprint, {thumbprint}. A .pfx file chosen here signs in its place.</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोजेक्ट Windows में मौजूद एक प्रमाणपत्र को उसके थंबप्रिंट, {thumbprint}, से बताता है। यहाँ चुनी गई .pfx फ़ाइल उसकी जगह हस्ताक्षर करती है।</target>
+        <note>Under the publish dialog's empty Certificate field, where the project names a certificate in the person's Windows store by its thumbprint.</note>
+      </trans-unit>
+      <trans-unit id="CertificateWanted">
+        <source>ClickOnce installs what a certificate signs, and the project names none</source>
+        <target state="translated" state-qualifier="leveraged-mt">ClickOnce वही इंस्टॉल करता है जिस पर किसी प्रमाणपत्र का हस्ताक्षर हो, और प्रोजेक्ट कोई प्रमाणपत्र नहीं बताता</target>
+        <note>Under the publish dialog's empty Certificate field.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceNeedsCertificate">
+        <source>Choose the certificate (.pfx) that signs it</source>
+        <target state="translated" state-qualifier="leveraged-mt">इस पर हस्ताक्षर करने वाला प्रमाणपत्र (.pfx) चुनें</target>
+        <note>Why the publish dialog can't publish by ClickOnce yet.</note>
+      </trans-unit>
+      <trans-unit id="CertificateToSignWith">
+        <source>Certificate to sign with</source>
+        <target state="translated" state-qualifier="leveraged-mt">हस्ताक्षर के लिए प्रमाणपत्र</target>
+        <note>The title of the panel that picks a certificate file for ClickOnce.</note>
+      </trans-unit>
+      <trans-unit id="CertificateFiles">
+        <source>Certificates</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रमाणपत्र</target>
+        <note>The kind of file (.pfx, .p12) the panel that picks a certificate shows.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceInstalls">
+        <source>People install it, and later a higher version of it, by opening its .application file there. No setup.exe is made.</source>
+        <target state="translated" state-qualifier="leveraged-mt">इसे, और बाद में इसके ऊँचे संस्करण को, वहाँ की .application फ़ाइल खोलकर इंस्टॉल किया जाता है। कोई setup.exe नहीं बनती।</target>
+        <note>Under the publish dialog's folder for ClickOnce. .application and setup.exe are file names.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceUnsigned">
+        <source>{name} has no certificate to sign it for ClickOnce: choose one in {publish}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} के पास ClickOnce के लिए हस्ताक्षर करने वाला प्रमाणपत्र नहीं है: {publish} में एक चुनें</target>
+        <note>A ClickOnce publish refused: neither the project nor its profile names a certificate. {publish} is the action's title.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceKeyGone">
+        <source>{name} can't be signed for ClickOnce: {file} isn't there. Choose its certificate in {publish}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} पर ClickOnce के लिए हस्ताक्षर नहीं हो सकता: {file} वहाँ नहीं है। {publish} में इसका प्रमाणपत्र चुनें</target>
+        <note>A ClickOnce publish refused: the certificate file ({file}, a path) is missing. {publish} is the action's title.</note>
+      </trans-unit>
+      <trans-unit id="AskingSigningPassword">
+        <source>Waiting for the password of {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} के पासवर्ड की प्रतीक्षा</target>
+        <note>The status bar while the password of a certificate file is asked for.</note>
+      </trans-unit>
+      <trans-unit id="SigningPasswordNotGiven">
+        <source>Not published: the password of {file} wasn't given</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रकाशित नहीं हुआ: {file} का पासवर्ड नहीं दिया गया</target>
+        <note>A ClickOnce publish the person canceled at the question for its certificate's password.</note>
+      </trans-unit>
+      <trans-unit id="SigningPasswordTitle">
+        <source>Password of {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} का पासवर्ड</target>
+        <note>The title of the question for a certificate file's password.</note>
+      </trans-unit>
+      <trans-unit id="SigningPasswordAsked">
+        <source>Publishing {name} signs it with {file}, which opens with its password.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} को प्रकाशित करते समय {file} से हस्ताक्षर होता है, जो अपने पासवर्ड से खुलती है।</target>
+        <note>The question for a certificate file's password.</note>
+      </trans-unit>
+      <trans-unit id="SigningPasswordLabel">
+        <source>Password</source>
+        <target state="translated" state-qualifier="leveraged-mt">पासवर्ड</target>
+        <note>The label of a certificate file's password.</note>
+      </trans-unit>
+      <trans-unit id="SigningPasswordWrong">
+        <source>{file} doesn't open with this password</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} इस पासवर्ड से नहीं खुलती</target>
+        <note>Under the question for a certificate file's password.</note>
+      </trans-unit>
+      <trans-unit id="KeepSigningPassword">
+        <source>Keep it in the system's credential store</source>
+        <target state="translated" state-qualifier="leveraged-mt">इसे सिस्टम के क्रेडेंशियल स्टोर में रखें</target>
+        <note>A checkbox in the question for a certificate file's password: the store is Windows' Credential Manager.</note>
+      </trans-unit>
+      <trans-unit id="SigningPasswordForNow">
+        <source>It is asked for again once you open this folder anew: this system has no credential store Passenger reaches.</source>
+        <target state="translated" state-qualifier="leveraged-mt">इस फ़ोल्डर को दोबारा खोलने पर इसे फिर पूछा जाएगा: इस सिस्टम में ऐसा कोई क्रेडेंशियल स्टोर नहीं जिस तक Passenger पहुँचे।</target>
+        <note>Under the password in that question, where it can't be kept: Passenger remembers it only while the folder stays open.</note>
+      </trans-unit>
+      <trans-unit id="BuildPasswordAsked">
+        <source>Building {name} signs it with {file}, which opens with its password.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} को बिल्ड करते समय {file} से हस्ताक्षर होता है, जो अपने पासवर्ड से खुलती है।</target>
+        <note>The question for a certificate file's password as a project is built: the file gives its assembly the strong name.</note>
+      </trans-unit>
+      <trans-unit id="BuildPasswordNotGiven">
+        <source>Not built: the password of {file} wasn't given</source>
+        <target state="translated" state-qualifier="leveraged-mt">बिल्ड नहीं हुआ: {file} का पासवर्ड नहीं दिया गया</target>
+        <note>A build the person canceled at the question for the password of the certificate that signs it.</note>
+      </trans-unit>
+      <trans-unit id="BuildSignedButton">
+        <source>Build</source>
+        <target state="translated" state-qualifier="leveraged-mt">बिल्ड करें</target>
+        <note>The button of that question, which goes on with the build. A verb.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceVersionThere">
+        <source>Version {version} is published there already: apps installed from it won't update until a higher one is</source>
+        <target state="translated" state-qualifier="leveraged-mt">संस्करण {version} वहाँ पहले से प्रकाशित है: वहाँ से इंस्टॉल किए गए ऐप्स किसी ऊँचे संस्करण के आने तक अपडेट नहीं होंगे</target>
+        <note>Under the publish dialog's folder for ClickOnce, and in the Build window as the publish begins: {version} is four numbers, as 1.0.0.3.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceCountNotKept">
+        <source>The profile could not be given its next version number, {number, number}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोफ़ाइल में उसका अगला संस्करण नंबर {number, number} नहीं लिखा जा सका: {why}</target>
+        <note>In the Build window once an app is published by ClickOnce: its version counts by itself, one higher after each publish, and the profile's file could not be written.</note>
       </trans-unit>
     </body>
   </file>

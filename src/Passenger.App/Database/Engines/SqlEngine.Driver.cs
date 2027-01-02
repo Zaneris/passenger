@@ -27,8 +27,27 @@ public abstract partial class SqlEngine
     /// <summary>Opens a connection made, signed in as its source says.</summary>
     internal virtual Task OpenAsync(DbConnection connection, DatabaseSource source, CancellationToken cancel) => connection.OpenAsync(cancel);
 
+    /// <summary>Whether a commit that failed was answered, so nothing of it is written: by a server that is still there to ask, not by a connection that broke or
+    /// a wait that ran out.</summary>
+    internal virtual bool Answered(DbConnection connection, Exception failed) => failed is DbException && connection.State == System.Data.ConnectionState.Open;
+
+    /// <summary>Runs a statement that changes rows: how many it changed itself, those its table's triggers changed apart.</summary>
+    internal virtual Task<int> ChangedAsync(DbCommand command, CancellationToken cancel) => command.ExecuteNonQueryAsync(cancel);
+
     /// <summary>A read-only connection made again for a database its open was refused to write; null where none is.</summary>
     internal virtual DbConnection? Apart(DbConnection refused) => null;
+
+    /// <summary>A parameter as a key of the type named is compared with it, where the server would otherwise compare the two as another type that holds less.</summary>
+    internal virtual string Compared(string parameter, string type) => parameter;
+
+    /// <summary>Whether a value read from a column of the type named finds its row again: false for one its server writes with fewer digits than it compares.</summary>
+    internal virtual bool TellsApart(string type) => true;
+
+    /// <summary>Readies a parameter whose value is set for a column of the type named, one <paramref name="compared"/> with it or written to it, where its
+    /// driver would send the value as another type that holds less.</summary>
+    internal virtual void Fit(DbParameter parameter, string type, bool compared)
+    {
+    }
 
     /// <summary>What is done on a connection just opened, before what it reaches of this machine is held.</summary>
     internal virtual Task OpenedAsync(DbConnection connection, SqlOpening opening, CancellationToken cancel) => Task.CompletedTask;
@@ -57,6 +76,15 @@ public abstract partial class SqlEngine
 
     /// <summary>The read of every table's and view's columns, for completion: each one's schema, table, name and type.</summary>
     internal abstract string CatalogQuery { get; }
+
+    /// <summary>As a console's session opens: whether its server tells the driver of each USE, and how it tells databases' names apart.</summary>
+    internal virtual Task<(bool ToldOfUse, StringComparison Names)> SessionOpenedAsync(DbConnection connection, CancellationToken cancel) =>
+        Task.FromResult((true, StringComparison.Ordinal));
+
+    /// <summary>What <see cref="CatalogQuery"/> gives: a table's schema, its name, and a column's name and type on each row, one of a table whose columns
+    /// can't be read with neither.</summary>
+    internal virtual Task<DatabaseRows> CatalogRowsAsync(DbConnection connection, (string, object?)[] named, int limit, CancellationToken cancel) =>
+        DatabaseClient.ReadAsync(connection, CatalogQuery, named, cancel, limit);
 
     /// <summary>The read of the schema a name with no schema is read in; empty for a database with no schema of a name.</summary>
     internal abstract string OwnSchemaQuery { get; }

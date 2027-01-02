@@ -39,12 +39,13 @@ public sealed partial class BuildRunController
         }
         if (session.Projects.FirstOrDefault(p => PathNames.Same(p.Path, request.Project)) is not { } project)
         {
-            return Refused(Refusals.NotOfFolder(request.Name));
+            return Refused(session.WhyNotLoaded(request.Project));
         }
+        request = request with { Apart = project.Apart };
         if (project is { IsEvaluated: false, Problem: null })
         {
             // An agent's publish as its folder opens: the project is read first.
-            await session.Models.Idle;
+            await session.EvaluatedAsync(cancel);
             project = session.Projects.FirstOrDefault(p => PathNames.Same(p.Path, request.Project)) ?? project;
         }
         if (PublishProfiles.WhyNot(project) is { } why)
@@ -77,6 +78,14 @@ public sealed partial class BuildRunController
             return Said(session.IsEnded ? new BuildOutcome(BuildStatus.Refused, Refusals.SolutionClosed) : work.IsStopped ? new BuildOutcome(BuildStatus.Stopped, BuildWords.Stopped("publish"))
                 : new BuildOutcome(BuildStatus.NotStarted, unread!));
         }
+        (PublishRequest? going, Words? unlinked) = await OfferAotLinkerAsync(project, resolved, work.Stopping);
+        if (going is null || session.IsEnded || IsBuilding)
+        {
+            work.Dispose();
+            return Said(session.IsEnded || going is not null ? new BuildOutcome(BuildStatus.Refused, session.IsEnded ? Refusals.SolutionClosed : Refusals.Building)
+                : unlinked is null ? new BuildOutcome(BuildStatus.Stopped, BuildWords.Stopped("publish")) : new BuildOutcome(BuildStatus.NotStarted, unlinked));
+        }
+        resolved = going;
         if (resolved.Kind == PublishKind.Container)
         {
             (PublishRequest? ready, Words? refused) = await ImageReadyAsync(resolved, work);
@@ -89,9 +98,53 @@ public sealed partial class BuildRunController
                 return Said(new BuildOutcome(work.IsStopped ? BuildStatus.Stopped : BuildStatus.Refused, said));
             }
         }
-        return await StartPublishAsync(resolved, work, cancel);
+        return resolved is { Kind: PublishKind.ClickOnce, Signing: { } signing } ? await PublishClickOnceAsync(resolved, signing, work, cancel)
+            : resolved is { Older: true, Folder: { } into } ? await PublishOlderAsync(resolved, into, work, cancel) : await StartPublishAsync(resolved, work, cancel);
 
         BuildOutcome Refused(Words why) => Said(new BuildOutcome(BuildStatus.Refused, why));
+    }
+
+    /// <summary>A project from before the SDK published to a folder: refused, before anything is written, where that holds a
+    /// project or the solution, however its path is spelled; and once published, what an earlier publish put there taken away
+    /// where the profile asks for it, which is said, as is what stays (<see cref="PublishedFolder"/>).</summary>
+    private async Task<BuildOutcome> PublishOlderAsync(PublishRequest request, string into, Working work, CancellationToken cancel)
+    {
+        string[] sources = [.. session.Projects.Select(p => p.Path), .. session.Solution is { } solution ? (string[])[solution.Path] : []];
+        if (await BackgroundWork.Run(() => PublishedFolder.Holds(into, sources)) is { } held)
+        {
+            Words refused = LaunchWords.PublishHoldsSources(name: request.Called, folder: into, held: Path.GetFileName(held));
+            work.Tell(false, refused);
+            work.Dispose();
+            return Said(new BuildOutcome(BuildStatus.Refused, refused));
+        }
+        string list = PublishedFolder.ListOf(request.Project, into), told = list + ".now";
+        BuildOutcome ended = await StartPublishAsync(request with { Environment = new Dictionary<string, string> { [MSBuildNames.PassengerPublishedList] = told } }, work, cancel);
+        if (!ended.Succeeded)
+        {
+            return ended;
+        }
+        try
+        {
+            (IReadOnlyList<string> gone, bool others) = await BackgroundWork.Run(() =>
+            {
+                string[] published = File.ReadAllLines(told);
+                File.Delete(told);
+                return PublishedFolder.Settle(list, into, published, request.Clears);
+            });
+            if (gone.Count > 0)
+            {
+                parts.Views.Build.Say(LaunchWords.PublishedBeforeDeleted(gone.Count, FewNames.Of(gone)));
+            }
+            if (others)
+            {
+                parts.Views.Build.Say(LaunchWords.PublishedOthersStay(into));
+            }
+        }
+        catch (Exception kept) when (kept is IOException or UnauthorizedAccessException)
+        {
+            parts.Views.Build.Say(LaunchWords.PublishedBeforeKept(RefusedException.Of(kept)));
+        }
+        return ended;
     }
 
     /// <summary>What a container publish needs before it starts: for a registry that asks for a login, one the SDK would find
@@ -141,7 +194,7 @@ public sealed partial class BuildRunController
     private async Task<BuildOutcome> PublishAppHostAsync(PublishRequest request, CancellationToken cancel)
     {
         string output = request.Folder ?? session.Publishing.OutputOf(request.Project) ?? Path.Combine(Path.GetDirectoryName(request.Project)!, "aspire-output");
-        Words begun = request.Deploys ? BuildWords.RunningStep(request.Step, request.Name) : BuildWords.PublishingThrough(request.Name);
+        Words begun = request.Deploys ? BuildWords.RunningStep(request.Step, request.Called) : BuildWords.PublishingThrough(request.Called);
         if (parts.Work.Begin(AppActions.Publish, begun) is not { } work)
         {
             return Said(new BuildOutcome(BuildStatus.Refused, parts.Work.Busy(AppActions.Publish)));
@@ -179,22 +232,18 @@ public sealed partial class BuildRunController
         string staging = State.StateStore.CacheIn(parts.StateFolder(), "aspire-publish", ContainerLabels.FolderValue(request.Project));
         try
         {
-            if (Directory.Exists(staging))
-            {
-                Directory.Delete(staging, recursive: true);
-            }
-            Directory.CreateDirectory(staging);
+            await BackgroundWork.Run(() => PublishedEnv.Clear(staging));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             work.Tell(false, RefusedException.Of(error));
             work.Dispose();
-            return Said(new BuildOutcome(BuildStatus.NotStarted, BuildWords.CannotPublish(request.Name, RefusedException.Of(error))));
+            return Said(new BuildOutcome(BuildStatus.NotStarted, BuildWords.CannotPublish(request.Called, RefusedException.Of(error))));
         }
         return await StartPublishAsync(request with
         {
             Kind = PublishKind.AppHost, Folder = PathNames.Canonical(output), Staging = PathNames.Canonical(staging),
-            Configured = session.Workspace?.BuildArgumentsFor(request.Project) ?? [],
+            Configured = session.Workspace?.ConfigurationArgumentsFor(request.Project) ?? [],
         }, work, cancel);
     }
 
@@ -202,6 +251,7 @@ public sealed partial class BuildRunController
     private async Task<BuildOutcome> StartPublishAsync(PublishRequest resolved, Working work, CancellationToken cancel)
     {
         pushedImage = false;
+        IReadOnlyList<Words> beforehand = [.. session.AotProblems.BeforePublish(resolved.Project), .. resolved.Told];
         TaskCompletionSource<BuildOutcome> done = new(TaskCreationOptions.RunContinuationsAsynchronously);
         CancellationTokenRegistration stopping = default;
         Start(BuildKind.Publish, [resolved.Project], outcome =>
@@ -209,12 +259,16 @@ public sealed partial class BuildRunController
             stopping.Dispose();
             done.TrySetResult(outcome);
         }, null, BuildCause.Explicit, resolved, work);
+        foreach (Words said in beforehand)
+        {
+            parts.Views.Build.Say(said);
+        }
         if (!done.Task.IsCompleted)
         {
             // Canceled on the UI thread, by Stop, so the build it stops is this publish, still running.
-            stopping = cancel.Register(() => session.Builder.Stop());
+            stopping = cancel.Register(StopBuild);
         }
-        return await done.Task;
+        return await done.Task with { Told = resolved.Told };
     }
 
     private BuildOutcome Said(BuildOutcome outcome)
@@ -272,23 +326,23 @@ public sealed partial class BuildRunController
     {
         string folder = publish.Folder!;
         string shown = PathNames.Shown(folder, session.Folder);
-        buildWork?.Say(BuildWords.WritingFiles(publish.Name, shown));
+        buildWork?.Say(BuildWords.WritingFiles(publish.Called, shown));
         (IReadOnlyList<string> Written, Words? Problem) landed = parts.LandFiles is { } land
-            ? await land(publish.Staging!, folder, BuildWords.PublishCommand(publish.Name))
+            ? await land(publish.Staging!, folder, BuildWords.PublishCommand(publish.Called))
             : ([], BuildWords.WindowWritesNoFiles);
         BuildOutcome ended;
         if (landed.Problem is { } problem)
         {
-            ended = new BuildOutcome(BuildStatus.Failed, BuildWords.FilesUnwritten(publish.Name, shown, problem));
+            ended = new BuildOutcome(BuildStatus.Failed, BuildWords.FilesUnwritten(publish.Called, shown, problem));
         }
         else if (landed.Written.Count == 0 && publish.Deploys)
         {
             session.Publishing.PublishedTo(publish.Project, folder);
-            ended = new BuildOutcome(BuildStatus.Succeeded, Warned(BuildWords.RanStep(publish.Step, publish.Name), warnings)) { Published = folder };
+            ended = new BuildOutcome(BuildStatus.Succeeded, Warned(BuildWords.RanStep(publish.Step, publish.Called), warnings)) { Published = folder };
         }
         else if (landed.Written.Count == 0)
         {
-            ended = new BuildOutcome(BuildStatus.Failed, BuildWords.NothingWritten(publish.Name));
+            ended = new BuildOutcome(BuildStatus.Failed, BuildWords.NothingWritten(publish.Called));
         }
         else
         {
@@ -302,8 +356,8 @@ public sealed partial class BuildRunController
             }
             session.Publishing.PublishedTo(publish.Project, folder);
             Words files = Plural.Listed(Words.Names(landed.Written.Select(path => Path.GetRelativePath(folder, path))));
-            ended = new BuildOutcome(BuildStatus.Succeeded, Warned(publish.Deploys ? BuildWords.RanStepWrote(publish.Step, publish.Name, shown, files)
-                : BuildWords.PublishedFiles(publish.Name, shown, files), warnings)) { Published = folder };
+            ended = new BuildOutcome(BuildStatus.Succeeded, Warned(publish.Deploys ? BuildWords.RanStepWrote(publish.Step, publish.Called, shown, files)
+                : BuildWords.PublishedFiles(publish.Called, shown, files), warnings)) { Published = folder };
         }
         FinishBuild(ended);
     }
@@ -320,7 +374,7 @@ public sealed partial class BuildRunController
             : said.StartsWith("Pushed image '", StringComparison.Ordinal) ? (publish.Registry is null ? BuildWords.ImageInEngine(publish.Shown) : BuildWords.ImagePushed(publish.Shown))
             : Built().IsMatch(line) ? publish.Kind switch
             {
-                PublishKind.AppHost => publish.Deploys ? BuildWords.RunningStep(publish.Step, publish.Name) : BuildWords.PublishersWriting(publish.Name),
+                PublishKind.AppHost => publish.Deploys ? BuildWords.RunningStep(publish.Step, publish.Called) : BuildWords.PublishersWriting(publish.Called),
                 PublishKind.Container => BuildWords.CopyingForImage(publish.Shown),
                 _ => BuildWords.Copying(publish.Shown),
             }

@@ -73,15 +73,7 @@ internal sealed class MSBuildAssist : LanguageAssist
         return true;
     }
 
-    public override async Task<bool> DefinitionAsync(int offset)
-    {
-        if (context.MSBuildCurrent is not { } msbuild)
-        {
-            return false;
-        }
-        await MSBuildGoTo(msbuild, offset);
-        return true;
-    }
+    public override async Task<Action?> DefinitionAsync(int offset) => context.MSBuildCurrent is { } msbuild ? await MSBuildGoTo(msbuild, offset) : null;
 
     /// <summary>Where a property was set (the one in force first), an item type or target defined, the files an import or
     /// SDK brings in (the SDK's own, read-only), each named as the window's choice of them is.</summary>
@@ -294,22 +286,20 @@ internal sealed class MSBuildAssist : LanguageAssist
 
     /// <summary>Go to Declaration in an MSBuild file: straight to the one place a name leads, or the places to choose
     /// from, the one in force first.</summary>
-    private async Task MSBuildGoTo(MSBuildDocument msbuild, int offset)
+    private async Task<Action> MSBuildGoTo(MSBuildDocument msbuild, int offset)
     {
         if (await msbuild.TargetsAsync(offset) is not { Targets.Count: > 0 } found)
         {
-            context.Say(Refusals.NoDeclaration);
-            return;
+            return () => context.Say(Refusals.NoDeclaration);
         }
         if (found.Targets.Count == 1)
         {
-            ArriveAt(found.Targets[0].Place);
-            return;
+            return () => ArriveAt(found.Targets[0].Place);
         }
         string root = Path.GetDirectoryName(msbuild.Project ?? msbuild.Document.Path)!;
         List<Choice> choices = [.. found.Targets.Select(t => new Choice(t.Title,
             Words.Verbatim(PathNames.Shown(t.Place.Path, root)), t))];
-        popups.ShowModal(new ChoicePopup(AssistWords.DeclarationsOf(Words.Verbatim(found.Symbol.Name)), choices), offset, ActionTitles.GoToDeclaration, choice =>
+        return () => popups.ShowModal(new ChoicePopup(AssistWords.DeclarationsOf(Words.Verbatim(found.Symbol.Name)), choices), offset, ActionTitles.GoToDeclaration, choice =>
         {
             if (choice?.Value is MSBuildTarget target)
             {

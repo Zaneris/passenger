@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="UnansweredTitle" xml:space="preserve">
+    <value>A function of Windows' that isn't there on macOS or Linux</value>
+    <comment>The name of a rule in a list of rules, and of the problems it finds in a program's code.</comment>
+  </data>
+  <data name="Unanswered" xml:space="preserve">
+    <value>{function} ({library}) isn't there on macOS or Linux, so this call fails there: ask OperatingSystem.IsWindows() first, and do it another way elsewhere</value>
+    <comment>A problem at a call in a program's code. {function} is the function's name, {library} the library it is in, such as user32.dll.</comment>
+  </data>
+  <data name="LibraryTitle" xml:space="preserve">
+    <value>A library made for Windows</value>
+    <comment>The name of a rule in a list of rules, and of the problems it finds in a program's code.</comment>
+  </data>
+  <data name="Library" xml:space="preserve">
+    <value>{function} is in {library}, a library made for Windows: bring its build for macOS and Linux with the app, or ask OperatingSystem.IsWindows() before this call</value>
+    <comment>A problem at a call in a program's code. {function} is the function's name, {library} the library's file, such as Scale.dll.</comment>
+  </data>
+  <data name="ComponentTitle" xml:space="preserve">
+    <value>A component of Windows'</value>
+    <comment>The name of a rule in a list of rules, and of the problems it finds in a program's code. A component is a COM object, such as Excel or a media player control.</comment>
+  </data>
+  <data name="Component" xml:space="preserve">
+    <value>{component} is a component of Windows' (COM), which macOS and Linux don't have: ask OperatingSystem.IsWindows() before making it, and do without it elsewhere</value>
+    <comment>A problem where a program's code makes such an object. {component} is the class's name.</comment>
+  </data>
+  <data name="Help" xml:space="preserve">
+    <value>Code that only ever runs on Windows can say so: with [SupportedOSPlatform("windows")] on its method or its class, nothing in it is reported here.</value>
+    <comment>The longer explanation of a rule that finds calls in a program's code which only work on Windows. [SupportedOSPlatform("windows")] is written in code just so.</comment>
+  </data>
+  <data name="CutTitle" xml:space="preserve">
+    <value>A path cut at \</value>
+    <comment>The name of a rule in a list of rules, and of the problems it finds in a program's code. A path is that of a file or folder; \ is the sign between folders on Windows.</comment>
+  </data>
+  <data name="Cut" xml:space="preserve">
+    <value>This finds no \ in a path on macOS or Linux, where / stands between folders: take the path's parts by Path.GetFileName and Path.GetDirectoryName</value>
+    <comment>A problem at a place in a program's code that looks for the sign \ in the path of a file or folder. Path.GetFileName and Path.GetDirectoryName are functions of .NET's.</comment>
+  </data>
+  <data name="ProgramTitle" xml:space="preserve">
+    <value>A program of Windows' own</value>
+    <comment>The name of a rule in a list of rules, and of the problems it finds in a program's code.</comment>
+  </data>
+  <data name="Program" xml:space="preserve">
+    <value>{program} is one of Windows' own programs and isn't started on macOS or Linux, even where they have another by that name: ask OperatingSystem.IsWindows() first, and do it another way elsewhere</value>
+    <comment>A problem at a place in a program's code that starts another program. {program} is that program's file, such as cmd.exe.</comment>
+  </data>
+  <data name="MemberTitle" xml:space="preserve">
+    <value>A part of .NET that works on Windows only</value>
+    <comment>The name of a rule in a list of rules, and of the problems it finds in a program's code.</comment>
+  </data>
+  <data name="Member" xml:space="preserve">
+    <value>{member} works on Windows only, not on macOS or Linux: ask OperatingSystem.IsWindows() first, and do it another way elsewhere</value>
+    <comment>A problem at a place in a program's code. {member} is the name of something of .NET's, such as EventLog.WriteEntry.</comment>
+  </data>
+  <data name="OwnPageTitle" xml:space="preserve">
+    <value>A web page the app answers for itself</value>
+    <comment>The name of a rule in a list of rules, and of the problems it finds in a program's code. Such a page comes from the app and not from the web, though it has an address of the web's.</comment>
+  </data>
+  <data name="OwnPage" xml:space="preserve">
+    <value>A page the app answers for itself ({member}) has the scheme passenger-https on macOS and Linux: its scripts see that in location, and an element that names the page's own files by https is given what the web has. Write such addresses from / on, as in /style.css</value>
+    <comment>A problem at a place in a program's code that shows a web page of its own. {member} is the name of a part of WebView2's, such as CoreWebView2.WebResourceRequested. location is a name in JavaScript; an element is one of a web page's, such as a picture.</comment>
+  </data>
+</root>

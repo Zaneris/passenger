@@ -15,6 +15,10 @@ public sealed record PackageUpdate(string Id, string Version, IReadOnlyList<stri
 {
     /// <summary>The frameworks a fix references the package in (none for the project's whole); null for an update.</summary>
     public IReadOnlyList<string>? Frameworks { get; init; }
+
+    /// <summary>The frameworks whose own central version it moves, the others' left as they are (<see cref="FrameworkVersions"/>);
+    /// null for one version that is every framework's.</summary>
+    public IReadOnlyList<string>? Within { get; init; }
 }
 
 /// <summary>A run of package updates as it is named: one command of Undo and one Local History set by <see cref="Name"/>,
@@ -97,7 +101,7 @@ public sealed partial class FolderPackages
                         remaining -= asked.Length;
                         continue;
                     }
-                    Words named = Words.Verbatim(project.Name);
+                    Words named = Words.Verbatim(project.Shown);
                     working?.Say(PackagesWords.UpdatingIn(named));
                     if (SaveFirst is { } saveProject && await saveProject(working, stopping.Token) is { } unsavedProject)
                     {
@@ -113,7 +117,7 @@ public sealed partial class FolderPackages
                     project = await FreshAsync(project, stopping.Token);
                     List<(string Id, string Version)> targets = [];
                     HashSet<string> centrally = new(StringComparer.OrdinalIgnoreCase);
-                    foreach (PackageUpdate target in asked.Where(a => a.Frameworks is null))
+                    foreach (PackageUpdate target in asked.Where(a => a.Frameworks is null && a.Within is null))
                     {
                         InstalledVersion[] at = await StandingAsync(project, target.Id, centrally);
                         if (at.Length == 0 || at.Any(v => v.Version is null) || InstalledVersion.Lowered(target.Version, at).Count > 0)
@@ -185,6 +189,18 @@ public sealed partial class FolderPackages
                         updated += eligible.Count;
                         remaining -= eligible.Count;
                     }
+                    if (asked.Where(a => a.Within is not null).ToArray() is { Length: > 0 } own)
+                    {
+                        project = await FreshAsync(project, stopping.Token);
+                        PackageOutcome? outcome = await UpdateInFrameworksAsync(project, own, recording, moved => updated += moved, skipped);
+                        written.AddRange(outcome?.Written ?? []);
+                        if (outcome is { Done: false })
+                        {
+                            failure = stopping.IsCancellationRequested ? PackagesWords.StoppedIn(named) : PackagesWords.InProject(named, outcome.Failure(PackagesWords.UpdateFailed)!);
+                            break;
+                        }
+                        remaining -= own.Length;
+                    }
                     foreach (PackageUpdate fix in asked.Where(a => a.Frameworks is not null))
                     {
                         // What the updates and the fixes before it wrote, read again.
@@ -249,6 +265,22 @@ public sealed partial class FolderPackages
         working?.Tell(failure is null, result.Message);
         Changed?.Invoke(this, new PackageOutcome(failure is null, [.. written.Distinct(PathNames.Comparer)], [result.Message]) { Name = run.Name });
         return result;
+    }
+
+    /// <summary>What moves a project's references of a package to the newest version its feeds offer each, as the Updates tab
+    /// moves them: together, and each framework's own by itself; none where there is no newer one.</summary>
+    public async Task<IReadOnlyList<PackageUpdate>> UpdatesOfAsync(ProjectModel project, string id, CancellationToken cancel) =>
+        UpdatesOf(project, id, await VersionsInAsync(project, id), (await (await FeedAsync(null)).VersionsEachAsync(id, prerelease: true, cancel)).Answered());
+
+    /// <summary><see cref="UpdatesOfAsync"/> of a project with these versions of it, by what the feeds answered.</summary>
+    public static IReadOnlyList<PackageUpdate> UpdatesOf(ProjectModel project, string id, IReadOnlyList<InstalledVersion> at, FeedVersions answer, bool prereleases = false)
+    {
+        OfferedVersions offered = answer.Offered(prereleases);
+        IReadOnlyList<FrameworkVersion> own = FrameworkVersions.Moving(FrameworkVersions.Of(project, id), offered);
+        IReadOnlyList<InstalledVersion>? together = own.Count == 0 ? at
+            : FrameworkVersions.Rest(new Dictionary<string, IReadOnlyList<InstalledVersion>> { [project.Path] = at }, own).GetValueOrDefault(project.Path);
+        return [.. together is { Count: > 0 } && offered.Update(together) is { } version ? [new PackageUpdate(id, version, [project.Path])] : Array.Empty<PackageUpdate>(),
+            .. own.Where(v => v.MovesTo is not null).Select(v => new PackageUpdate(id, v.MovesTo!, [project.Path]) { Within = v.Frameworks })];
     }
 
     private Words? ChangedBulkFile() => bulkSnapshots.FirstOrDefault(file => !Same(Bytes(file.Key), file.Value)).Key is { } changed

@@ -35,6 +35,14 @@ public static class ListRow
     /// where a list's rows do (<see cref="TextStart"/>) with no inset of their own.</summary>
     public static Thickness Indent(int depth) => new(depth * Gaps.Indent, 0, 0, 0);
 
+    /// <summary>A row's indent in a tree that goes deeper than its room holds at the usual step (a running app's controls,
+    /// twenty levels and more): the step smaller for every row alike, so the deepest still has half the room for its words.</summary>
+    public static Thickness Indent(int depth, int deepest, double room) =>
+        new(depth * (deepest > 0 && room > 0 ? Math.Clamp(room / 2 / deepest, LeastStep, Gaps.Indent) : Gaps.Indent), 0, 0, 0);
+
+    /// <summary>The least a level steps in: still seen to be one.</summary>
+    private const double LeastStep = 2;
+
     /// <summary>A row's detail beside its name as every row shows it: muted at the caption's size, a normal step after the
     /// name (<see cref="Beside"/>), cut with an ellipsis where the row has no room for it (<see cref="CutOf"/>), or, a
     /// <paramref name="path"/> (a file's folder), to its last names (<see cref="PathTrimming"/>).</summary>
@@ -47,8 +55,18 @@ public static class ListRow
     };
 
     /// <summary>Where a row's detail is cut with an ellipsis: at its end, or, <paramref name="inMiddle"/>, its first letters and
-    /// its end kept, where its end must be read (a host's tells it from a look-alike).</summary>
-    public static TextTrimming CutOf(bool inMiddle) => inMiddle ? TextTrimming.PrefixCharacterEllipsis : TextTrimming.CharacterEllipsis;
+    /// its end kept (<see cref="MiddleTrimming"/>), where its end must be read (a host's tells it from a look-alike).</summary>
+    public static TextTrimming CutOf(bool inMiddle) => inMiddle ? MiddleTrimming.Shared : TextTrimming.CharacterEllipsis;
+
+    /// <summary>Has a row whose names run long and differ at their ends (the Explorer's projects) keep its name whole while it
+    /// can: the detail beside it is shown whole or not at all, gone before the name gives a letter, and the name then gives
+    /// its middle (<see cref="CutOf"/>). Both stay whole in the row's tip (<see cref="TrimmedTip"/>).</summary>
+    public static void NameFirst(TextBlock name, TextBlock detail)
+    {
+        name.TextTrimming = CutOf(inMiddle: true);
+        ShrinkingRow.SetKeepsWidth(name, true);
+        ShrinkingRow.SetGoesWhole(detail, true);
+    }
 
     /// <summary>A row's detail as every row shows it, last in its <see cref="ShrinkingRow"/>: muted at the caption's size, at
     /// the row's end (<see cref="Detail"/>), and the first to give way, so its name stays whole while the row has room for

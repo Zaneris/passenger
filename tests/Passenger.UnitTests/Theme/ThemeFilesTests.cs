@@ -1,5 +1,7 @@
 using System.Text;
 using Passenger.App;
+using Passenger.App.Theme;
+using Passenger.Core;
 
 namespace Passenger.UnitTests.Theme;
 
@@ -123,6 +125,7 @@ public class ThemeFilesTests
             ("{\"format\": 1, \"name\": \"Mine\", \"descriptions\": {\"de\": \"Warm\\nund ruhig\"}}", "gives descriptions.de as \"Warm\\nund ruhig\": its descriptions.de is words on one line"),
         ], row => A_file_that_is_no_theme_is_refused_whole_saying_why(row.Item1, row.Item2))),
         ("a file saved with a byte order mark reads as one without", A_file_saved_with_a_byte_order_mark_reads_as_one_without),
+        ("a theme and an index saved in another encoding are refused in words", A_theme_and_an_index_saved_in_another_encoding_are_refused_in_words),
         ("a file nested deeper than a theme is refused", A_file_nested_deeper_than_a_theme_is_refused),
         ("a file larger than a theme may be is refused unread", A_file_larger_than_a_theme_may_be_is_refused_unread),
         ("a code colour scheme giving a colour of the window is refused", A_code_colour_scheme_giving_a_colour_of_the_window_is_refused));
@@ -171,6 +174,13 @@ public class ThemeFilesTests
 
     private void A_file_saved_with_a_byte_order_mark_reads_as_one_without() =>
         Assert.Equal("Mine", ThemeFiles.ReadTheme("Mine.json", (byte[])[0xEF, 0xBB, 0xBF, .. Encoding.UTF8.GetBytes("""{"format": 1, "name": "Mine"}""")], Tokens).Read?.Name);
+
+    private void A_theme_and_an_index_saved_in_another_encoding_are_refused_in_words()
+    {
+        string refused = ThemeWords.NotJson("Mine.json", ThemeWords.ReadAsFormat(1), Utf8Json.NotUtf8).English;
+        Assert.Equal(refused, ThemeFiles.ReadTheme("Mine.json", Encoding.Latin1.GetBytes("""{"format": 1, "name": "Mürbe"}"""), Tokens).Refused?.English);
+        Assert.Equal(refused, ThemeFiles.ReadIndex("Mine.json", Encoding.Latin1.GetBytes("""{"format": 1, "themes": ["Mürbe.json"]}""")).Refused?.English);
+    }
 
     private void A_file_nested_deeper_than_a_theme_is_refused() =>
         Assert.Contains("is not JSON", Refused(Dark("Frame", string.Concat(Enumerable.Repeat("[", 20)) + string.Concat(Enumerable.Repeat("]", 20)))), StringComparison.Ordinal);

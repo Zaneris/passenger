@@ -160,12 +160,14 @@ internal static class BindingReader
 
     /// <summary>Every object of the app's windows and popups: their visual trees, which hold what templates made, and their
     /// logical trees, which hold what is not shown (a tab not chosen).</summary>
-    private static List<AvaloniaObject> Everything()
+    internal static List<AvaloniaObject> Everything() => Everything(Inspector.AllTopLevels());
+
+    internal static List<AvaloniaObject> Everything(IEnumerable<TopLevel> tops)
     {
         List<AvaloniaObject> all = [];
         HashSet<AvaloniaObject> seen = new(ReferenceEqualityComparer.Instance);
         Stack<AvaloniaObject> left = new();
-        foreach (TopLevel top in Inspector.AllTopLevels())
+        foreach (TopLevel top in tops)
         {
             left.Push(top);
         }

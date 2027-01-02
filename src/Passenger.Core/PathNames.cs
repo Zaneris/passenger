@@ -62,6 +62,16 @@ public static partial class PathNames
         {
             return full;
         }
+        return Near is { } near && near(full, Asked) is { } told ? told : Asked(full);
+    }
+
+    /// <summary>What answers for the disk of a path on another machine's volume, given the path made whole and what asks the disk,
+    /// while a folder is open on one (RemoteVolume); null for a path it leaves to the caller, and itself null for none.</summary>
+    public static Func<string, Func<string, string>, string?>? Near { get; set; }
+
+    /// <summary>A whole path as the disk names it.</summary>
+    private static string Asked(string full)
+    {
         for (string? at = full; at is not null; at = Path.GetDirectoryName(at))
         {
             if (Resolved(at) is { } resolved)
@@ -92,6 +102,17 @@ public static partial class PathNames
 
     /// <inheritdoc cref="IsUnder(string, string)"/>
     public static bool IsUnder(ReadOnlySpan<char> path, string folder) => IsUnder(path, folder, Volumes);
+
+    /// <summary>The folders from <paramref name="root"/> down to the one a file is in; none for a file not under it.</summary>
+    public static IReadOnlyList<string> FoldersFrom(string root, string file)
+    {
+        List<string> folders = [];
+        for (string? folder = Path.GetDirectoryName(file); folder is not null && (Same(folder, root) || IsUnder(folder, root)); folder = Path.GetDirectoryName(folder))
+        {
+            folders.Insert(0, folder);
+        }
+        return folders;
+    }
 
     /// <summary>Whether a path lies inside a folder, its folders asked of <paramref name="volumes"/> whether they tell case
     /// apart, and with none telling it apart everywhere.</summary>
@@ -157,20 +178,26 @@ public static partial class PathNames
     /// names, and kept elsewhere, where they are letters of one.</summary>
     public static string Slashed(string path) => OperatingSystem.IsWindows() ? path.Replace('\\', '/') : path;
 
+    /// <summary>A path another program wrote with forward slashes on every system, as git does, with the system's own
+    /// between its names: the other way of <see cref="Slashed"/>, its text alone, nothing asked of the disk.</summary>
+    public static string Unslashed(string path) => OperatingSystem.IsWindows() ? path.Replace('/', '\\') : path;
+
     /// <summary>Whether a path is a file or folder, or under it.</summary>
     public static bool Within(string path, string place) => Same(path, place) || IsUnder(path, place);
 
     /// <summary>Where a path is once a file or folder moved: the new place when it was that or under it, else itself.</summary>
     public static string Moved(string path, string from, string to) => Within(path, from) ? to + path[from.Length..] : path;
 
-    /// <summary>Carries what is kept by the path of a file, or of each file in a folder, to where it moved.</summary>
-    public static void MoveKeys<T>(Dictionary<string, T> kept, string from, string to)
+    /// <summary>Carries what is kept by the path of a file, or of each file in a folder, to where it moved; whether anything was.</summary>
+    public static bool MoveKeys<T>(Dictionary<string, T> kept, string from, string to)
     {
-        foreach (KeyValuePair<string, T> moving in kept.Where(k => Within(k.Key, from)).ToList())
+        List<KeyValuePair<string, T>> all = [.. kept.Where(k => Within(k.Key, from))];
+        foreach (KeyValuePair<string, T> moving in all)
         {
             kept.Remove(moving.Key);
             kept[Moved(moving.Key, from, to)] = moving.Value;
         }
+        return all.Count > 0;
     }
 
     /// <summary>Where a path is once files and folders moved, the moves taken in turn as they were made: one may move again

@@ -135,6 +135,7 @@ public sealed partial class MobileHeadEditsTests
             }
             Builds(window, project, "net11.0-ios");
             Builds(window, project, "net11.0-maccatalyst");
+            Asking_what_the_heads_need_again_draws_none_of_the_apps_images(window, app, project);
         }
         finally
         {
@@ -263,6 +264,27 @@ public sealed partial class MobileHeadEditsTests
     {
         Ui.ClickRow(window, window.ExplorerView.Tree.Rows.First(r => r.Name.StartsWith(name, StringComparison.Ordinal)));
         Ui.Run(window, Passenger.Editor.EditorActions.Redo);
+    }
+
+    /// <summary>What a restored app's heads need, asked again as its frameworks change, draws none of the images its builds do: a
+    /// build beside it that drew them at that moment failed on the file the other held.</summary>
+    private static void Asking_what_the_heads_need_again_draws_none_of_the_apps_images(MainWindow window, string app, string project)
+    {
+        string[] Drawn() => [.. Directory.EnumerateFiles(Path.Combine(app, "obj"), "*.png", SearchOption.AllDirectories)];
+        Assert.True(Drawn() is { Length: > 0 }, "The app's builds drew none of its images into obj, so nothing here says what asking draws");
+        foreach (string image in Drawn())
+        {
+            File.Delete(image);
+        }
+        Task before = window.MobileAsked();
+        string written = File.ReadAllText(project);
+        string turned = written.Replace("net11.0-ios;net11.0-maccatalyst", "net11.0-maccatalyst;net11.0-ios", StringComparison.Ordinal);
+        Assert.NotEqual(written, turned);
+        File.WriteAllText(project, turned);
+        Ui.WaitFor(() => window.MobileAsked() != before, "what the heads need to be asked again", Slow);
+        Ui.Await(window.MobileAsked(), "what the app's heads need to be asked again", Slow);
+        Ui.Settle();
+        Assert.True(Drawn() is [], $"Asking what the heads need drew the app's images into obj, as a build does: {string.Join(", ", Drawn())}");
     }
 
     /// <summary>The project built for one of its heads through the window, which succeeds.</summary>

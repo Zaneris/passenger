@@ -1,13 +1,20 @@
 using Passenger.Core;
 using Passenger.Languages.WinForms;
+using Passenger.Text;
 using Passenger.Xaml.Localization;
 
 namespace Passenger.App.WinForms;
 
-/// <summary>A Windows Forms form's or user control's files, as its designer keeps them: its code file (MainForm.cs), the
-/// designer file beside it (MainForm.Designer.cs) that holds its InitializeComponent, and its class's full name.</summary>
+/// <summary>A Windows Forms form's or user control's files, as its designer keeps them: its code file (MainForm.cs, or MainForm.vb),
+/// the designer file beside it (MainForm.Designer.cs) that holds its InitializeComponent, and its class's full name.</summary>
 public sealed record FormFiles(string Code, string Designer, string Class)
 {
+    /// <summary>The language they are written in.</summary>
+    public DesignerLanguage Language => DesignerLanguage.Of(Designer) ?? DesignerLanguage.CSharp;
+
+    /// <summary>Its class in that language.</summary>
+    public DesignerClass Declared => new(Language, Class);
+
     /// <summary>The .resx beside its code (MainForm.resx), which holds what its code cannot (a picture, a tray component's
     /// place), there or not.</summary>
     public string Resources => Path.ChangeExtension(Code, ".resx");
@@ -39,30 +46,49 @@ public sealed record FormFiles(string Code, string Designer, string Class)
         }
     }
 
+    /// <summary>What has its .resx files, every language's, keep what they have of components under their new names (<see cref="ResourceFiles.Rekeyed"/>),
+    /// each with the text it is an edit of; none for a file that has nothing of them.</summary>
+    public IEnumerable<(string Path, string Text, IReadOnlyList<TextEdit> Edits)> Rekeyed(IReadOnlyList<(string Old, string Name)> renames, bool values, Func<string, string?> text)
+    {
+        foreach (string path in Cultures().Select(ResourcesOf).Prepend(Resources))
+        {
+            if (text(path) is { } kept && ResourceFiles.Rekeyed(kept, renames, values) is { Count: > 0 } edits)
+            {
+                yield return (path, kept, edits);
+            }
+        }
+    }
+
     /// <summary>The form a file is one of the files of: a code file with a designer file beside it, or that designer file,
     /// where the designer file gives InitializeComponent to a class the code file declares too; null for any other file.
     /// The texts are read as the editor has them, else from disk (<paramref name="text"/>, null for a file not there).</summary>
     public static FormFiles? Of(string path, Func<string, string?> text)
     {
-        if (Stem(path) is not { } stem)
+        if (DesignerLanguage.Of(path) is not { } language || Stem(path) is not { } stem)
         {
             return null;
         }
-        string code = stem + ".cs";
-        string designerPath = stem + ".Designer.cs";
-        if (text(designerPath) is not { } designed || text(code) is not { } coded)
+        string code = stem + language.Extension;
+        (string Path, string Text)? designer = Designers(path, stem, language).Select(p => text(p) is { } read ? (p, read) : ((string, string)?)null).FirstOrDefault(d => d is not null);
+        if (designer is not var (designerPath, designed) || text(code) is not { } coded)
         {
             return null;
         }
-        return DesignerCode.Designed(designed).FirstOrDefault(c => DesignerCode.Declares(coded, c)) is { } found ? new FormFiles(code, designerPath, found) : null;
+        return language.Designed(designed).FirstOrDefault(c => language.Declares(coded, c)) is { } found ? new FormFiles(code, designerPath, found) : null;
     }
 
     /// <summary>Whether <see cref="Of"/> a file reads <paramref name="other"/>: it is the file, or its code or designer file.</summary>
-    public static bool ReadFor(string path, string other) => Stem(path) is { } stem && Stem(other) is { } beside && PathNames.Same(stem, beside);
+    public static bool ReadFor(string path, string other) => Stem(path) is { } stem && Stem(other) is { } beside && PathNames.Same(stem, beside) && DesignerLanguage.Of(path) == DesignerLanguage.Of(other);
 
-    /// <summary>A C# file's path without .cs, or .Designer.cs for a designer file's; null for a file of no C#.</summary>
-    private static string? Stem(string path) =>
-        path.EndsWith(".Designer.cs", StringComparison.OrdinalIgnoreCase) ? path[..^".Designer.cs".Length]
-        : path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) ? path[..^".cs".Length]
-        : null;
+    /// <summary>The names a form's designer file may have: the one it was asked by, else as its designer spells it or as much older code
+    /// does (Form1.designer.cs), which are two files where the file system tells letter case apart.</summary>
+    private static IEnumerable<string> Designers(string path, string stem, DesignerLanguage language)
+    {
+        string given = path[stem.Length..], spelled = language.DesignerExtension;
+        return given.Equals(spelled, StringComparison.OrdinalIgnoreCase) ? [path] : [stem + spelled, stem + spelled.ToLowerInvariant()];
+    }
+
+    /// <summary>A code file's path without its ending, or a designer file's without its own; null for a file of no such language.</summary>
+    private static string? Stem(string path) => DesignerLanguage.Of(path) is not { } language ? null
+        : path.EndsWith(language.DesignerExtension, StringComparison.OrdinalIgnoreCase) ? path[..^language.DesignerExtension.Length] : path[..^language.Extension.Length];
 }

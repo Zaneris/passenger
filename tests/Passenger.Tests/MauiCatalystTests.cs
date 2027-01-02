@@ -90,6 +90,16 @@ public sealed class MauiCatalystTests : McpRig
             Typing.Replace(window, "            <Button", "            <Label Text=\"Added by Hot Reload\" />\n\n            <Button");
             MauiApp.XamlApplied(window, "an added element", Slow);
             MauiApp.Shows(window, app, "Added by Hot Reload", "the added label");
+            // A password's entry is given as it shows, a dot for each character, in its details and to an agent's look.
+            Typing.Replace(window, "            <Label Text=\"Added by Hot Reload\" />", "            <Entry IsPassword=\"True\" Text=\"sesame\" />\n            <Label Text=\"Added by Hot Reload\" />");
+            MauiApp.XamlApplied(window, "an added entry", Slow);
+            Element? entry = null;
+            Ui.WaitFor(() => (entry = AppTree.Walk(Ui.AwaitPumped(app.AgentTreeAsync(["Text"]), "the app's tree with its texts", TimeSpan.FromMinutes(1)).Roots)
+                .Select(e => e.Element).FirstOrDefault(e => e.Type == "Entry")) is not null, "the added entry in the app's tree", TimeSpan.FromMinutes(1));
+            string[] given = [entry!.Text ?? string.Empty, .. entry.Values?.Values ?? [],
+                .. Ui.AwaitPumped(app.DetailsAsync(entry.Id), "the entry's details", TimeSpan.FromMinutes(1)).Properties.Where(p => p.Name == "Text").Select(p => p.Value)];
+            Assert.True(given.Length == 3 && given.All(g => g.Contains("••••••", StringComparison.Ordinal) && !g.Contains("sesame", StringComparison.Ordinal)),
+                $"The password's entry is given as {string.Join(", ", given)}");
             Typing.Replace(window, "Style=\"{StaticResource SubHeadline}\"", "Style=\"{StaticResource Headline}\"");
             MauiApp.XamlApplied(window, "a style's edit", Slow);
             MauiApp.Shows(window, app, "Welcome to \n.NET Multi-platform App UI", "the welcome label in the headline's size", ("FontSize", "32"));
@@ -372,7 +382,7 @@ public sealed class MauiCatalystTests : McpRig
             Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused && Shown(window, "this") is { } shown && shown.Contains("ScrollView", StringComparison.Ordinal),
                 () => $"the step out of InitializeComponent, the page's content shown made; this is {Shown(window, "this") ?? "not shown"} at {MauiApp.Top(window)}: {Ui.Said(window)}", Slow);
             window.OpenFile(page);
-            Dap.EvaluateResponse count = Ui.Await(window.Debugger.Session!.EvaluateAsync("count + 41", window.BottomPanel.Debug.Frames[0].Id, Dap.EvaluateContexts.Watch),
+            Dap.EvaluateResponse count = Ui.Await(window.Debugger.Session!.EvaluateAsync("count + 41", (LiveFrame)window.BottomPanel.Debug.Frames[0], Dap.EvaluateContexts.Watch),
                 "the page's count, evaluated where the app stopped", Slow);
             Assert.Equal("41", count.Result);
 
@@ -392,9 +402,9 @@ public sealed class MauiCatalystTests : McpRig
             Ui.Run(window, AppActions.ApplyHotReloadChanges);
             Ui.WaitFor(() => window.Debugger.LastApplied is not null, () => $"Hot Reload to say what it applied: {Ui.Said(window)}", Slow);
             Assert.True(window.Debugger.LastApplied!.Result == HotReloadResult.Applied, $"The app did not take the edit: {window.Debugger.LastApplied.Said}\n{Console(window)}");
-            Ui.Await(window.Debugger.Session!.EvaluateAsync("OnCounterClicked(null, EventArgs.Empty)", window.BottomPanel.Debug.Frames[0].Id, Dap.EvaluateContexts.Watch),
+            Ui.Await(window.Debugger.Session!.EvaluateAsync("OnCounterClicked(null, EventArgs.Empty)", (LiveFrame)window.BottomPanel.Debug.Frames[0], Dap.EvaluateContexts.Watch),
                 "the click handler the edit changed, called where the app stopped", Slow);
-            Dap.EvaluateResponse text = Ui.Await(window.Debugger.Session!.EvaluateAsync("CounterBtn.Text", window.BottomPanel.Debug.Frames[0].Id, Dap.EvaluateContexts.Watch),
+            Dap.EvaluateResponse text = Ui.Await(window.Debugger.Session!.EvaluateAsync("CounterBtn.Text", (LiveFrame)window.BottomPanel.Debug.Frames[0], Dap.EvaluateContexts.Watch),
                 "the button's text after the edited handler ran", Slow);
             Assert.True(text.Result == "\"Pressed 1 time\"", $"The click handler ran as built, not as edited: the button says {text.Result}");
 
@@ -485,10 +495,10 @@ public sealed class MauiCatalystTests : McpRig
         {
             McpClient client = await Start(["--mcp", folder], languageServer: false);
             // Each program it takes on is in its log as it does.
-            await Call(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["logEveryProgram"] = true } });
-            await Until(async () => (await Call(client, McpTools.Workspace)).GetProperty("runConfigurations").EnumerateArray().Any(c => c.GetString() == MauiApp.Name),
+            await Call(client, McpTools.IdeSet, new() { ["changes"] = new Dictionary<string, object> { ["logEveryProgram"] = true } });
+            await Until(async () => (await Call(client, McpTools.IdeWorkspace)).GetProperty("runConfigurations").EnumerateArray().Any(c => c.GetString() == MauiApp.Name),
                 "the app's run configuration");
-            JsonElement ran = await Call(client, McpTools.Run, new() { ["configuration"] = MauiApp.Name, ["waitSeconds"] = 0 });
+            JsonElement ran = await Call(client, McpTools.RunStart, new() { ["configuration"] = MauiApp.Name, ["waitSeconds"] = 0 });
             Assert.True(ran.GetProperty("stillRunning").GetBoolean(), $"run did not leave the app running: {ran}");
             string log = Path.Combine(OwnState, "logs", "passenger.log");
             await Until(() => (app = Opened(folder)) is int id && File.Exists(log) && Ui.Shared(log).Contains($"Process {id} started", StringComparison.Ordinal),

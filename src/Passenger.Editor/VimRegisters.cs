@@ -164,6 +164,13 @@ public sealed class VimOptions
 
     public int KeyCodeTimeoutLength { get; set; } = -1;
 
+    /// <summary>The rows kept in sight above and below the caret, all the view has where they are more (the caret then stays in
+    /// its middle); none, as Neovim has it.</summary>
+    public int ScrollOff { get; set; }
+
+    /// <summary>The columns kept in sight left and right of the caret where lines do not wrap; none, as Neovim has it.</summary>
+    public int SideScrollOff { get; set; }
+
     /// <summary>The line numbers in force, which the host keeps as its setting has them: number reads them shown,
     /// relativenumber reads them relative, and :set of either asks the host to put the change in force.</summary>
     public LineNumbering Numbers { get; set; } = LineNumbering.On;

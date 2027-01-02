@@ -20,9 +20,9 @@
       },
       "Microsoft.Diagnostics.NETCore.Client": {
         "type": "Direct",
-        "requested": "[0.2.750501, )",
-        "resolved": "0.2.750501",
-        "contentHash": "XVOWyjoikpjTecPv8fYWspgNGhXtOeMX3K3wq9kXftU9U04V6IwCY4NQuVrY/BIBwmui6lF8z7pNP64cwFvUNQ=="
+        "requested": "[0.2.756701, )",
+        "resolved": "0.2.756701",
+        "contentHash": "CqdB8UBdwu/asClMCDGLlyGYV6oDF364tcbjFhYPTm9JObzInkWg+0JpOGxMwXxdbpWgQXWMLbmJWcM1lXX7yQ=="
       },
       "Microsoft.NET.Test.Sdk": {
         "type": "Direct",
@@ -325,6 +325,60 @@
         "resolved": "2.5.307",
         "contentHash": "kIGiwydfCKWRim1ZoFbZ1qVHDHrQfXdJ+FEFVPEqse/XzvPT7lVUjIb1LOuocP3Tx1+PtFEdEandRhxB64Xd4A=="
       },
+      "Meziantou.Framework.Charts": {
+        "type": "Transitive",
+        "resolved": "1.0.19",
+        "contentHash": "RPHbtSFUTizuFPC+U02fax+moStMWweoshzPB7Se0cyNkwgfK8usgU7Lqm02b6D+w7DhDwOp2j3GbqlUz23Zug==",
+        "dependencies": {
+          "Meziantou.Framework.Geo": "1.0.13",
+          "Meziantou.Framework.VectorGraphics": "1.0.13"
+        }
+      },
+      "Meziantou.Framework.Diagrams": {
+        "type": "Transitive",
+        "resolved": "1.0.14",
+        "contentHash": "4lk7Stiz9mHBGHnWqywXqxl+7KfIK/j+pqcNIoghxIJyqYSmhn+f8oLP7lpHI2lm/zFLFEy+RmaHEC7eCiqifQ==",
+        "dependencies": {
+          "Meziantou.Framework.VectorGraphics": "1.0.13"
+        }
+      },
+      "Meziantou.Framework.Fonts": {
+        "type": "Transitive",
+        "resolved": "1.0.22",
+        "contentHash": "zJVrSTNAsgRiX2jDf2iaSepYuCykCzBlC1yg2pOoH6AkSfkMnl2rT4AkIf30Ztk6/2Q59tLOMOIskjWJekyerQ==",
+        "dependencies": {
+          "Meziantou.Framework.Hashing": "1.0.8",
+          "Meziantou.Framework.Unicode": "2.0.22"
+        }
+      },
+      "Meziantou.Framework.Geo": {
+        "type": "Transitive",
+        "resolved": "1.0.13",
+        "contentHash": "nzDKy56IEWC5t/GGbuxiAv/Cdyl2LScJOALaEJ4VmfBo79lmiEc6wZzsByJ4vBwVE9Z2OIx/63rD+XIUnlvqHQ=="
+      },
+      "Meziantou.Framework.Hashing": {
+        "type": "Transitive",
+        "resolved": "1.0.8",
+        "contentHash": "CS8om/3ub4qgRpG7qY6JP91EHwQyYKPRt96KHQgJSc6zmzPAHZOLQh+uz1itnAjELfcIB5Hq2C3i4nu/sLKdhg=="
+      },
+      "Meziantou.Framework.Unicode": {
+        "type": "Transitive",
+        "resolved": "2.0.22",
+        "contentHash": "1i4v4a25ZxWjo3Snlt4dwh+kPD2PBL/5zpiLuxwrjCcfsHqN7EV/jVfo0nBz0yU7h4Z4PEKL4RYNnhOrz2MSog=="
+      },
+      "Meziantou.Framework.VectorGraphics": {
+        "type": "Transitive",
+        "resolved": "1.0.13",
+        "contentHash": "CnK+LYd3LibBsXVh5EaTr6nw0M2FUXmmusfNWMQaXpmymvJMG0acRt3s4OO9UdWkvKvINWd33FDjJ9fBoFHmmg==",
+        "dependencies": {
+          "Meziantou.Framework.Fonts": "1.0.22"
+        }
+      },
+      "Meziantou.Framework.Yaml": {
+        "type": "Transitive",
+        "resolved": "2.0.28",
+        "contentHash": "J+IPuPvEM7Sk2jwuPb9T3cv0vy9ffPouejXh24MOSOe/Asu9aFNGKnU6pmKw2VLVHVBcd2DigZxiIAGE3meNXw=="
+      },
       "MicroCom.Runtime": {
         "type": "Transitive",
         "resolved": "0.11.7",
@@ -344,19 +398,6 @@
         "type": "Transitive",
         "resolved": "1.1.0",
         "contentHash": "J2G1k+u5unBV+aYcwxo94ip16Rkp65pgWFb0R6zwJipzWNMgvqlWeuI7/+R+e8bob66LnSG+llLJ+z8wI94cHg=="
-      },
-      "Microsoft.CodeAnalysis.Analyzers": {
-        "type": "Transitive",
-        "resolved": "5.9.0",
-        "contentHash": "jMNOo+uoBGiWbZ6Wx0dqU93r5WD4P5WnIRZdoz67RP5N09OUetHgAbo4L7hihOH1NHdD2TgW5/l+SP4gQukwww=="
-      },
-      "Microsoft.CodeAnalysis.Common": {
-        "type": "Transitive",
-        "resolved": "5.12.0",
-        "contentHash": "0C7o9ys497xp0kZ64sL7C6nY/5WPQlxia28VlezdonBmjxbC6mIovAYs8mBoh/QooxBBZQCo/wMuZnV1kNk9GA==",
-        "dependencies": {
-          "Microsoft.CodeAnalysis.Analyzers": "5.9.0"
-        }
       },
       "Microsoft.CodeCoverage": {
         "type": "Transitive",
@@ -558,11 +599,6 @@
         "resolved": "8.0.1",
         "contentHash": "ZuN1TdmVn9+U+BRD6H/Puk0SfFFt8G3Xt/JFRscFNmVqSIPGC5/uWGpyMKV4Hd/1SOo7QLm3c/Sb+or+p6bFIw=="
       },
-      "Patina.Annotations": {
-        "type": "Transitive",
-        "resolved": "3.0.1",
-        "contentHash": "r6NCn1hwqAJuvLbOg3UWF6pE1eEDEA/RwMEBcm4ajCk2ckItOmZXu3WoUCCvB8JTPoxr4AZGP3iImmsbxRinsQ=="
-      },
       "PolyType": {
         "type": "Transitive",
         "resolved": "1.4.1",
@@ -602,11 +638,6 @@
         "type": "Transitive",
         "resolved": "1.3.1",
         "contentHash": "DOdDQiO8YZ5rBtVLY+6CmR1yp9WYoJRgEEktPBrR0tEj9QO2djA/zv0O3DX0OZpEAfosbY8pytQ9tQUogwQsEA=="
-      },
-      "SQLite": {
-        "type": "Transitive",
-        "resolved": "3.53.4",
-        "contentHash": "KN7jeWqgUPeBRe1FlcpZURzxomuKKEKHmBBQfg+Nx7NkY1LjKhzHvH+3ASkNvhayESE34nMBinL9CV21JfPRJw=="
       },
       "SQLitePCLRaw.bundle_e_sqlite3": {
         "type": "Transitive",
@@ -683,11 +714,6 @@
         "dependencies": {
           "System.Memory.Data": "10.0.3"
         }
-      },
-      "System.CodeDom": {
-        "type": "Transitive",
-        "resolved": "7.0.0",
-        "contentHash": "GLltyqEsE5/3IE+zYRP5sNa1l44qKl9v+bfdMcwg+M9qnQf47wK3H0SUR/T+3N4JEQXF3vV4CSuuo0rsg+nq2A=="
       },
       "System.Configuration.ConfigurationManager": {
         "type": "Transitive",
@@ -843,8 +869,9 @@
           "HarfBuzzSharp": "[15.0.0.100, )",
           "HarfBuzzSharp.NativeAssets.Linux": "[15.0.0.100, )",
           "ICSharpCode.Decompiler": "[11.3.0.10298, )",
-          "JustyBase.NetezzaDriver": "[2.2.1, )",
+          "JustyBase.NetezzaDriver": "[2.3.0, )",
           "K4os.Compression.LZ4": "[1.3.10, )",
+          "Meziantou.Framework.Mermaid": "[1.0.23, )",
           "Microsoft.Azure.Cosmos": "[3.65.0, )",
           "Microsoft.Bcl.Cryptography": "[11.0.1, )",
           "Microsoft.Data.SqlClient": "[8.0.0, )",
@@ -859,18 +886,18 @@
           "NVorbis": "[0.10.5, )",
           "Npgsql": "[11.0.0, )",
           "NuGet.Configuration": "[8.0.1, )",
-          "Passenger.Core": "[0.5.13, )",
-          "Passenger.Dap": "[0.5.13, )",
-          "Passenger.Editor": "[0.5.13, )",
-          "Passenger.Languages": "[0.5.13, )",
-          "Passenger.Lsp": "[0.5.13, )",
-          "Passenger.Packages": "[0.5.13, )",
-          "Passenger.Profiler": "[0.5.13, )",
-          "Passenger.Terminal": "[0.5.13, )",
-          "Passenger.Text": "[0.5.13, )",
-          "Passenger.Vcs": "[0.5.13, )",
-          "Passenger.Workspace": "[0.5.13, )",
-          "Passenger.Xaml": "[0.5.13, )",
+          "Passenger.Core": "[1.0.0-preview.1, )",
+          "Passenger.Dap": "[1.0.0-preview.1, )",
+          "Passenger.Editor": "[1.0.0-preview.1, )",
+          "Passenger.Languages": "[1.0.0-preview.1, )",
+          "Passenger.Lsp": "[1.0.0-preview.1, )",
+          "Passenger.Packages": "[1.0.0-preview.1, )",
+          "Passenger.Profiler": "[1.0.0-preview.1, )",
+          "Passenger.Terminal": "[1.0.0-preview.1, )",
+          "Passenger.Text": "[1.0.0-preview.1, )",
+          "Passenger.Vcs": "[1.0.0-preview.1, )",
+          "Passenger.Workspace": "[1.0.0-preview.1, )",
+          "Passenger.Xaml": "[1.0.0-preview.1, )",
           "SSH.NET": "[2026.0.1, )",
           "SkiaSharp": "[4.159.0, )",
           "SkiaSharp.NativeAssets.Linux": "[4.159.0, )",
@@ -883,39 +910,38 @@
       "passenger.core": {
         "type": "Project",
         "dependencies": {
-          "Microsoft.Diagnostics.NETCore.Client": "[0.2.750501, )"
+          "Microsoft.Diagnostics.NETCore.Client": "[0.2.756701, )"
         }
       },
       "passenger.dap": {
         "type": "Project",
         "dependencies": {
-          "Passenger.Core": "[0.5.13, )"
+          "Passenger.Core": "[1.0.0-preview.1, )"
         }
       },
       "passenger.editor": {
         "type": "Project",
         "dependencies": {
           "Avalonia": "[12.2.2, )",
-          "Passenger.Core": "[0.5.13, )",
-          "Passenger.Text": "[0.5.13, )"
+          "Passenger.Core": "[1.0.0-preview.1, )",
+          "Passenger.Text": "[1.0.0-preview.1, )"
         }
       },
       "passenger.languages": {
         "type": "Project",
         "dependencies": {
-          "Microsoft.CodeAnalysis.CSharp": "[5.12.0, )",
-          "Passenger.Editor": "[0.5.13, )",
-          "Passenger.Lsp": "[0.5.13, )",
-          "Passenger.Text": "[0.5.13, )",
-          "Passenger.Workspace": "[0.5.13, )",
+          "Passenger.Editor": "[1.0.0-preview.1, )",
+          "Passenger.Lsp": "[1.0.0-preview.1, )",
+          "Passenger.Text": "[1.0.0-preview.1, )",
+          "Passenger.Workspace": "[1.0.0-preview.1, )",
           "Tint": "[0.3.0, )"
         }
       },
       "passenger.lsp": {
         "type": "Project",
         "dependencies": {
-          "Passenger.Core": "[0.5.13, )",
-          "Passenger.Text": "[0.5.13, )",
+          "Passenger.Core": "[1.0.0-preview.1, )",
+          "Passenger.Text": "[1.0.0-preview.1, )",
           "StreamJsonRpc": "[2.26.154, )"
         }
       },
@@ -923,39 +949,50 @@
         "type": "Project",
         "dependencies": {
           "NuGet.Configuration": "[8.0.1, )",
-          "Passenger.Core": "[0.5.13, )",
-          "Passenger.Text": "[0.5.13, )",
-          "Passenger.Workspace": "[0.5.13, )"
+          "Passenger.Core": "[1.0.0-preview.1, )",
+          "Passenger.Text": "[1.0.0-preview.1, )",
+          "Passenger.Workspace": "[1.0.0-preview.1, )"
         }
       },
       "passenger.profiler": {
         "type": "Project",
         "dependencies": {
-          "Microsoft.Diagnostics.NETCore.Client": "[0.2.750501, )",
+          "Microsoft.Diagnostics.NETCore.Client": "[0.2.756701, )",
           "Microsoft.Diagnostics.Runtime": "[4.2.751201, )",
           "Microsoft.Diagnostics.Tracing.TraceEvent": "[4.0.2, )",
-          "Passenger.Core": "[0.5.13, )"
+          "Passenger.Core": "[1.0.0-preview.1, )"
         }
       },
       "passenger.terminal": {
         "type": "Project",
         "dependencies": {
           "Avalonia": "[12.2.2, )",
-          "Passenger.Editor": "[0.5.13, )",
-          "Porta.Pty": "[2.2.6, )"
+          "Passenger.Editor": "[1.0.0-preview.1, )",
+          "Porta.Pty": "[2.2.7, )"
         }
       },
       "passenger.text": {
         "type": "Project",
         "dependencies": {
-          "Passenger.Core": "[0.5.13, )"
+          "Passenger.Core": "[1.0.0-preview.1, )"
         }
       },
       "passenger.vcs": {
         "type": "Project",
         "dependencies": {
-          "Passenger.Core": "[0.5.13, )",
-          "Passenger.Text": "[0.5.13, )"
+          "Passenger.Core": "[1.0.0-preview.1, )",
+          "Passenger.Text": "[1.0.0-preview.1, )"
+        }
+      },
+      "passenger.windowsforms": {
+        "type": "Project"
+      },
+      "passenger.windowsforms.sqlserver": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.SqlServer.TransactSql.ScriptDom": "[180.154.0, )",
+          "Passenger.WindowsForms": "[1.0.0-preview.1, )",
+          "SQLite": "[3.53.4, )"
         }
       },
       "passenger.workspace": {
@@ -963,17 +1000,17 @@
         "dependencies": {
           "Cucumber.CucumberExpressions": "[17.1.0, )",
           "Gherkin": "[35.0.0, )",
-          "Passenger.Core": "[0.5.13, )",
-          "Passenger.Text": "[0.5.13, )"
+          "Passenger.Core": "[1.0.0-preview.1, )",
+          "Passenger.Text": "[1.0.0-preview.1, )",
+          "System.CodeDom": "[11.0.1, )"
         }
       },
       "passenger.xaml": {
         "type": "Project",
         "dependencies": {
-          "Microsoft.CodeAnalysis.CSharp": "[5.12.0, )",
-          "Passenger.Core": "[0.5.13, )",
-          "Passenger.Packages": "[0.5.13, )",
-          "Passenger.Text": "[0.5.13, )"
+          "Passenger.Core": "[1.0.0-preview.1, )",
+          "Passenger.Packages": "[1.0.0-preview.1, )",
+          "Passenger.Text": "[1.0.0-preview.1, )"
         }
       },
       "Avalonia": {
@@ -1220,15 +1257,26 @@
       },
       "JustyBase.NetezzaDriver": {
         "type": "CentralTransitive",
-        "requested": "[2.2.1, )",
-        "resolved": "2.2.1",
-        "contentHash": "KUoVXkB47fTb/LLeauHnxbia3ahtrEaWGqXL+5OTEH0ZzPcDFSiQ8euhXnVDqxKtyRTKWGULzG5ql8Fm6rnTsQ=="
+        "requested": "[2.3.0, )",
+        "resolved": "2.3.0",
+        "contentHash": "93t5rto6TTbA7I/emB6p6uD2NS4qsoqYsfuMrWa1QMA9l/4drIqBTJkPh6LVmIOiWnLPFIgEtT9etcEi9Jcfhw=="
       },
       "K4os.Compression.LZ4": {
         "type": "CentralTransitive",
         "requested": "[1.3.10, )",
         "resolved": "1.3.10",
         "contentHash": "l3g0kcCqfBexHwKj376uqYexxXZr/w0RpnhVR/Xu0w/B3tvbFG4hF5vyXJqkd6N8y8S7mrSe+0YOm07GbLlmmg=="
+      },
+      "Meziantou.Framework.Mermaid": {
+        "type": "CentralTransitive",
+        "requested": "[1.0.23, )",
+        "resolved": "1.0.23",
+        "contentHash": "z9S/447EVt7+nt+yKbAlEmaxESSKXMRkiDNee7gTGhEpkmGRv4KqgOZO8MBxVYHT0Gkrv8S+yN+vyVFzheLSaQ==",
+        "dependencies": {
+          "Meziantou.Framework.Charts": "1.0.19",
+          "Meziantou.Framework.Diagrams": "1.0.14",
+          "Meziantou.Framework.Yaml": "2.0.28"
+        }
       },
       "Microsoft.Azure.Cosmos": {
         "type": "CentralTransitive",
@@ -1247,16 +1295,6 @@
         "requested": "[11.0.1, )",
         "resolved": "11.0.1",
         "contentHash": "FC0dFwWQH1P+oaCaHLT0pBYqzkHxEK0O7Ad1faVKx480/BFVw1t3a7q5pmWPVH/DqOsV8F+G+/BViy4oisbTAg=="
-      },
-      "Microsoft.CodeAnalysis.CSharp": {
-        "type": "CentralTransitive",
-        "requested": "[5.12.0, )",
-        "resolved": "5.12.0",
-        "contentHash": "6W6vBcpQFjlxog+KUGNM2fFy+XA2StC1PtnkEkechk68vFy3a28tGjEdnoA7NrxhMdr8a+zh/AmiUtBAmdkQPg==",
-        "dependencies": {
-          "Microsoft.CodeAnalysis.Analyzers": "5.9.0",
-          "Microsoft.CodeAnalysis.Common": "[5.12.0]"
-        }
       },
       "Microsoft.Data.SqlClient": {
         "type": "CentralTransitive",
@@ -1312,6 +1350,12 @@
           "Microsoft.Bcl.Cryptography": "10.0.16",
           "Microsoft.IdentityModel.Abstractions": "8.14.0"
         }
+      },
+      "Microsoft.SqlServer.TransactSql.ScriptDom": {
+        "type": "CentralTransitive",
+        "requested": "[180.154.0, )",
+        "resolved": "180.154.0",
+        "contentHash": "epYZJ+0ZSx/u1KZwF8e8wfqPO3KS67EijVJi+EgveLuQaU3a4GRNP5R6kOUrGBv8K+kDpAtCcGBjn5c9NwWW6A=="
       },
       "Microsoft.TestPlatform.ObjectModel": {
         "type": "CentralTransitive",
@@ -1386,12 +1430,11 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.6, )",
-        "resolved": "2.2.6",
-        "contentHash": "mtEIBCrpWK/8gi3r5YKHTA12gPZU5Kr8KKDr0uBPtL4lLRk8DvSH1GZKJmQ/jjHUT5pYyakPxYaZSx7JIbxdJA==",
+        "requested": "[2.2.7, )",
+        "resolved": "2.2.7",
+        "contentHash": "Gqd9pdNUkectGhdXkNcejqOp+rrmMk6Ka/jdEclo8cer6/43UmBrEjhdij+rEGB+3pbGuwEi4sZOJcWMiuV5tw==",
         "dependencies": {
-          "Microsoft.Windows.Console.ConPTY": "1.24.260710001",
-          "Patina.Annotations": "3.0.1"
+          "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
       },
       "SkiaSharp": {
@@ -1427,6 +1470,12 @@
           "TimeZoneConverter": "7.2.0",
           "Tomlyn.Signed": "2.10.1"
         }
+      },
+      "SQLite": {
+        "type": "CentralTransitive",
+        "requested": "[3.53.4, )",
+        "resolved": "3.53.4",
+        "contentHash": "KN7jeWqgUPeBRe1FlcpZURzxomuKKEKHmBBQfg+Nx7NkY1LjKhzHvH+3ASkNvhayESE34nMBinL9CV21JfPRJw=="
       },
       "SSH.NET": {
         "type": "CentralTransitive",
@@ -1477,6 +1526,12 @@
           "Svg.Model": "6.0.0",
           "Svg.SceneGraph": "6.0.0"
         }
+      },
+      "System.CodeDom": {
+        "type": "CentralTransitive",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "HmNWjxIvpzEZk4vURHjoR2bEEGRrwBuHxAvFpvIqM/2piBGAXa09667DVyMEAFwQ5iq7C5U995VvD1VG0W0ApQ=="
       },
       "Tint": {
         "type": "CentralTransitive",
@@ -1553,11 +1608,6 @@
         "resolved": "4.159.0",
         "contentHash": "CaXGpYyLv7z3NDnZXmT2p+NeDJXFhjmcunNH9Q0rYS98iRYF2cNNK44YoF63oVYarFSNJzIPE+IyobGHG3TzsA=="
       },
-      "SQLite": {
-        "type": "Transitive",
-        "resolved": "3.53.4",
-        "contentHash": "KN7jeWqgUPeBRe1FlcpZURzxomuKKEKHmBBQfg+Nx7NkY1LjKhzHvH+3ASkNvhayESE34nMBinL9CV21JfPRJw=="
-      },
       "System.Management": {
         "type": "Transitive",
         "resolved": "7.0.2",
@@ -1586,12 +1636,11 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.6, )",
-        "resolved": "2.2.6",
-        "contentHash": "mtEIBCrpWK/8gi3r5YKHTA12gPZU5Kr8KKDr0uBPtL4lLRk8DvSH1GZKJmQ/jjHUT5pYyakPxYaZSx7JIbxdJA==",
+        "requested": "[2.2.7, )",
+        "resolved": "2.2.7",
+        "contentHash": "Gqd9pdNUkectGhdXkNcejqOp+rrmMk6Ka/jdEclo8cer6/43UmBrEjhdij+rEGB+3pbGuwEi4sZOJcWMiuV5tw==",
         "dependencies": {
-          "Microsoft.Windows.Console.ConPTY": "1.24.260710001",
-          "Patina.Annotations": "3.0.1"
+          "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
       },
       "SkiaSharp.NativeAssets.Linux": {
@@ -1617,6 +1666,12 @@
           "TimeZoneConverter": "7.2.0",
           "Tomlyn.Signed": "2.10.1"
         }
+      },
+      "SQLite": {
+        "type": "CentralTransitive",
+        "requested": "[3.53.4, )",
+        "resolved": "3.53.4",
+        "contentHash": "KN7jeWqgUPeBRe1FlcpZURzxomuKKEKHmBBQfg+Nx7NkY1LjKhzHvH+3ASkNvhayESE34nMBinL9CV21JfPRJw=="
       }
     },
     "net11.0/linux-musl-arm64": {
@@ -1678,11 +1733,6 @@
         "resolved": "4.159.0",
         "contentHash": "CaXGpYyLv7z3NDnZXmT2p+NeDJXFhjmcunNH9Q0rYS98iRYF2cNNK44YoF63oVYarFSNJzIPE+IyobGHG3TzsA=="
       },
-      "SQLite": {
-        "type": "Transitive",
-        "resolved": "3.53.4",
-        "contentHash": "KN7jeWqgUPeBRe1FlcpZURzxomuKKEKHmBBQfg+Nx7NkY1LjKhzHvH+3ASkNvhayESE34nMBinL9CV21JfPRJw=="
-      },
       "System.Management": {
         "type": "Transitive",
         "resolved": "7.0.2",
@@ -1711,12 +1761,11 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.6, )",
-        "resolved": "2.2.6",
-        "contentHash": "mtEIBCrpWK/8gi3r5YKHTA12gPZU5Kr8KKDr0uBPtL4lLRk8DvSH1GZKJmQ/jjHUT5pYyakPxYaZSx7JIbxdJA==",
+        "requested": "[2.2.7, )",
+        "resolved": "2.2.7",
+        "contentHash": "Gqd9pdNUkectGhdXkNcejqOp+rrmMk6Ka/jdEclo8cer6/43UmBrEjhdij+rEGB+3pbGuwEi4sZOJcWMiuV5tw==",
         "dependencies": {
-          "Microsoft.Windows.Console.ConPTY": "1.24.260710001",
-          "Patina.Annotations": "3.0.1"
+          "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
       },
       "SkiaSharp.NativeAssets.Linux": {
@@ -1742,6 +1791,12 @@
           "TimeZoneConverter": "7.2.0",
           "Tomlyn.Signed": "2.10.1"
         }
+      },
+      "SQLite": {
+        "type": "CentralTransitive",
+        "requested": "[3.53.4, )",
+        "resolved": "3.53.4",
+        "contentHash": "KN7jeWqgUPeBRe1FlcpZURzxomuKKEKHmBBQfg+Nx7NkY1LjKhzHvH+3ASkNvhayESE34nMBinL9CV21JfPRJw=="
       }
     },
     "net11.0/linux-musl-x64": {
@@ -1803,11 +1858,6 @@
         "resolved": "4.159.0",
         "contentHash": "CaXGpYyLv7z3NDnZXmT2p+NeDJXFhjmcunNH9Q0rYS98iRYF2cNNK44YoF63oVYarFSNJzIPE+IyobGHG3TzsA=="
       },
-      "SQLite": {
-        "type": "Transitive",
-        "resolved": "3.53.4",
-        "contentHash": "KN7jeWqgUPeBRe1FlcpZURzxomuKKEKHmBBQfg+Nx7NkY1LjKhzHvH+3ASkNvhayESE34nMBinL9CV21JfPRJw=="
-      },
       "System.Management": {
         "type": "Transitive",
         "resolved": "7.0.2",
@@ -1836,12 +1886,11 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.6, )",
-        "resolved": "2.2.6",
-        "contentHash": "mtEIBCrpWK/8gi3r5YKHTA12gPZU5Kr8KKDr0uBPtL4lLRk8DvSH1GZKJmQ/jjHUT5pYyakPxYaZSx7JIbxdJA==",
+        "requested": "[2.2.7, )",
+        "resolved": "2.2.7",
+        "contentHash": "Gqd9pdNUkectGhdXkNcejqOp+rrmMk6Ka/jdEclo8cer6/43UmBrEjhdij+rEGB+3pbGuwEi4sZOJcWMiuV5tw==",
         "dependencies": {
-          "Microsoft.Windows.Console.ConPTY": "1.24.260710001",
-          "Patina.Annotations": "3.0.1"
+          "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
       },
       "SkiaSharp.NativeAssets.Linux": {
@@ -1867,6 +1916,12 @@
           "TimeZoneConverter": "7.2.0",
           "Tomlyn.Signed": "2.10.1"
         }
+      },
+      "SQLite": {
+        "type": "CentralTransitive",
+        "requested": "[3.53.4, )",
+        "resolved": "3.53.4",
+        "contentHash": "KN7jeWqgUPeBRe1FlcpZURzxomuKKEKHmBBQfg+Nx7NkY1LjKhzHvH+3ASkNvhayESE34nMBinL9CV21JfPRJw=="
       }
     },
     "net11.0/linux-x64": {
@@ -1928,11 +1983,6 @@
         "resolved": "4.159.0",
         "contentHash": "CaXGpYyLv7z3NDnZXmT2p+NeDJXFhjmcunNH9Q0rYS98iRYF2cNNK44YoF63oVYarFSNJzIPE+IyobGHG3TzsA=="
       },
-      "SQLite": {
-        "type": "Transitive",
-        "resolved": "3.53.4",
-        "contentHash": "KN7jeWqgUPeBRe1FlcpZURzxomuKKEKHmBBQfg+Nx7NkY1LjKhzHvH+3ASkNvhayESE34nMBinL9CV21JfPRJw=="
-      },
       "System.Management": {
         "type": "Transitive",
         "resolved": "7.0.2",
@@ -1961,12 +2011,11 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.6, )",
-        "resolved": "2.2.6",
-        "contentHash": "mtEIBCrpWK/8gi3r5YKHTA12gPZU5Kr8KKDr0uBPtL4lLRk8DvSH1GZKJmQ/jjHUT5pYyakPxYaZSx7JIbxdJA==",
+        "requested": "[2.2.7, )",
+        "resolved": "2.2.7",
+        "contentHash": "Gqd9pdNUkectGhdXkNcejqOp+rrmMk6Ka/jdEclo8cer6/43UmBrEjhdij+rEGB+3pbGuwEi4sZOJcWMiuV5tw==",
         "dependencies": {
-          "Microsoft.Windows.Console.ConPTY": "1.24.260710001",
-          "Patina.Annotations": "3.0.1"
+          "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
       },
       "SkiaSharp.NativeAssets.Linux": {
@@ -1992,6 +2041,12 @@
           "TimeZoneConverter": "7.2.0",
           "Tomlyn.Signed": "2.10.1"
         }
+      },
+      "SQLite": {
+        "type": "CentralTransitive",
+        "requested": "[3.53.4, )",
+        "resolved": "3.53.4",
+        "contentHash": "KN7jeWqgUPeBRe1FlcpZURzxomuKKEKHmBBQfg+Nx7NkY1LjKhzHvH+3ASkNvhayESE34nMBinL9CV21JfPRJw=="
       }
     },
     "net11.0/osx-arm64": {
@@ -2053,11 +2108,6 @@
         "resolved": "4.159.0",
         "contentHash": "CaXGpYyLv7z3NDnZXmT2p+NeDJXFhjmcunNH9Q0rYS98iRYF2cNNK44YoF63oVYarFSNJzIPE+IyobGHG3TzsA=="
       },
-      "SQLite": {
-        "type": "Transitive",
-        "resolved": "3.53.4",
-        "contentHash": "KN7jeWqgUPeBRe1FlcpZURzxomuKKEKHmBBQfg+Nx7NkY1LjKhzHvH+3ASkNvhayESE34nMBinL9CV21JfPRJw=="
-      },
       "System.Management": {
         "type": "Transitive",
         "resolved": "7.0.2",
@@ -2086,12 +2136,11 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.6, )",
-        "resolved": "2.2.6",
-        "contentHash": "mtEIBCrpWK/8gi3r5YKHTA12gPZU5Kr8KKDr0uBPtL4lLRk8DvSH1GZKJmQ/jjHUT5pYyakPxYaZSx7JIbxdJA==",
+        "requested": "[2.2.7, )",
+        "resolved": "2.2.7",
+        "contentHash": "Gqd9pdNUkectGhdXkNcejqOp+rrmMk6Ka/jdEclo8cer6/43UmBrEjhdij+rEGB+3pbGuwEi4sZOJcWMiuV5tw==",
         "dependencies": {
-          "Microsoft.Windows.Console.ConPTY": "1.24.260710001",
-          "Patina.Annotations": "3.0.1"
+          "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
       },
       "SkiaSharp.NativeAssets.Linux": {
@@ -2117,6 +2166,12 @@
           "TimeZoneConverter": "7.2.0",
           "Tomlyn.Signed": "2.10.1"
         }
+      },
+      "SQLite": {
+        "type": "CentralTransitive",
+        "requested": "[3.53.4, )",
+        "resolved": "3.53.4",
+        "contentHash": "KN7jeWqgUPeBRe1FlcpZURzxomuKKEKHmBBQfg+Nx7NkY1LjKhzHvH+3ASkNvhayESE34nMBinL9CV21JfPRJw=="
       }
     },
     "net11.0/osx-x64": {
@@ -2178,11 +2233,6 @@
         "resolved": "4.159.0",
         "contentHash": "CaXGpYyLv7z3NDnZXmT2p+NeDJXFhjmcunNH9Q0rYS98iRYF2cNNK44YoF63oVYarFSNJzIPE+IyobGHG3TzsA=="
       },
-      "SQLite": {
-        "type": "Transitive",
-        "resolved": "3.53.4",
-        "contentHash": "KN7jeWqgUPeBRe1FlcpZURzxomuKKEKHmBBQfg+Nx7NkY1LjKhzHvH+3ASkNvhayESE34nMBinL9CV21JfPRJw=="
-      },
       "System.Management": {
         "type": "Transitive",
         "resolved": "7.0.2",
@@ -2211,12 +2261,11 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.6, )",
-        "resolved": "2.2.6",
-        "contentHash": "mtEIBCrpWK/8gi3r5YKHTA12gPZU5Kr8KKDr0uBPtL4lLRk8DvSH1GZKJmQ/jjHUT5pYyakPxYaZSx7JIbxdJA==",
+        "requested": "[2.2.7, )",
+        "resolved": "2.2.7",
+        "contentHash": "Gqd9pdNUkectGhdXkNcejqOp+rrmMk6Ka/jdEclo8cer6/43UmBrEjhdij+rEGB+3pbGuwEi4sZOJcWMiuV5tw==",
         "dependencies": {
-          "Microsoft.Windows.Console.ConPTY": "1.24.260710001",
-          "Patina.Annotations": "3.0.1"
+          "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
       },
       "SkiaSharp.NativeAssets.Linux": {
@@ -2242,6 +2291,12 @@
           "TimeZoneConverter": "7.2.0",
           "Tomlyn.Signed": "2.10.1"
         }
+      },
+      "SQLite": {
+        "type": "CentralTransitive",
+        "requested": "[3.53.4, )",
+        "resolved": "3.53.4",
+        "contentHash": "KN7jeWqgUPeBRe1FlcpZURzxomuKKEKHmBBQfg+Nx7NkY1LjKhzHvH+3ASkNvhayESE34nMBinL9CV21JfPRJw=="
       }
     },
     "net11.0/win-arm64": {
@@ -2303,11 +2358,6 @@
         "resolved": "4.159.0",
         "contentHash": "CaXGpYyLv7z3NDnZXmT2p+NeDJXFhjmcunNH9Q0rYS98iRYF2cNNK44YoF63oVYarFSNJzIPE+IyobGHG3TzsA=="
       },
-      "SQLite": {
-        "type": "Transitive",
-        "resolved": "3.53.4",
-        "contentHash": "KN7jeWqgUPeBRe1FlcpZURzxomuKKEKHmBBQfg+Nx7NkY1LjKhzHvH+3ASkNvhayESE34nMBinL9CV21JfPRJw=="
-      },
       "System.Management": {
         "type": "Transitive",
         "resolved": "7.0.2",
@@ -2336,12 +2386,11 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.6, )",
-        "resolved": "2.2.6",
-        "contentHash": "mtEIBCrpWK/8gi3r5YKHTA12gPZU5Kr8KKDr0uBPtL4lLRk8DvSH1GZKJmQ/jjHUT5pYyakPxYaZSx7JIbxdJA==",
+        "requested": "[2.2.7, )",
+        "resolved": "2.2.7",
+        "contentHash": "Gqd9pdNUkectGhdXkNcejqOp+rrmMk6Ka/jdEclo8cer6/43UmBrEjhdij+rEGB+3pbGuwEi4sZOJcWMiuV5tw==",
         "dependencies": {
-          "Microsoft.Windows.Console.ConPTY": "1.24.260710001",
-          "Patina.Annotations": "3.0.1"
+          "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
       },
       "SkiaSharp.NativeAssets.Linux": {
@@ -2367,6 +2416,12 @@
           "TimeZoneConverter": "7.2.0",
           "Tomlyn.Signed": "2.10.1"
         }
+      },
+      "SQLite": {
+        "type": "CentralTransitive",
+        "requested": "[3.53.4, )",
+        "resolved": "3.53.4",
+        "contentHash": "KN7jeWqgUPeBRe1FlcpZURzxomuKKEKHmBBQfg+Nx7NkY1LjKhzHvH+3ASkNvhayESE34nMBinL9CV21JfPRJw=="
       }
     },
     "net11.0/win-x64": {
@@ -2428,11 +2483,6 @@
         "resolved": "4.159.0",
         "contentHash": "CaXGpYyLv7z3NDnZXmT2p+NeDJXFhjmcunNH9Q0rYS98iRYF2cNNK44YoF63oVYarFSNJzIPE+IyobGHG3TzsA=="
       },
-      "SQLite": {
-        "type": "Transitive",
-        "resolved": "3.53.4",
-        "contentHash": "KN7jeWqgUPeBRe1FlcpZURzxomuKKEKHmBBQfg+Nx7NkY1LjKhzHvH+3ASkNvhayESE34nMBinL9CV21JfPRJw=="
-      },
       "System.Management": {
         "type": "Transitive",
         "resolved": "7.0.2",
@@ -2461,12 +2511,11 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.6, )",
-        "resolved": "2.2.6",
-        "contentHash": "mtEIBCrpWK/8gi3r5YKHTA12gPZU5Kr8KKDr0uBPtL4lLRk8DvSH1GZKJmQ/jjHUT5pYyakPxYaZSx7JIbxdJA==",
+        "requested": "[2.2.7, )",
+        "resolved": "2.2.7",
+        "contentHash": "Gqd9pdNUkectGhdXkNcejqOp+rrmMk6Ka/jdEclo8cer6/43UmBrEjhdij+rEGB+3pbGuwEi4sZOJcWMiuV5tw==",
         "dependencies": {
-          "Microsoft.Windows.Console.ConPTY": "1.24.260710001",
-          "Patina.Annotations": "3.0.1"
+          "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
       },
       "SkiaSharp.NativeAssets.Linux": {
@@ -2492,6 +2541,12 @@
           "TimeZoneConverter": "7.2.0",
           "Tomlyn.Signed": "2.10.1"
         }
+      },
+      "SQLite": {
+        "type": "CentralTransitive",
+        "requested": "[3.53.4, )",
+        "resolved": "3.53.4",
+        "contentHash": "KN7jeWqgUPeBRe1FlcpZURzxomuKKEKHmBBQfg+Nx7NkY1LjKhzHvH+3ASkNvhayESE34nMBinL9CV21JfPRJw=="
       }
     }
   }

@@ -230,18 +230,22 @@ internal abstract class Inspecting<T>(Connection connection) where T : class
                 Wire.Tree => new Reply { Id = request.Id, Tree = Watched(request) },
                 Wire.Windows => new Reply { Id = request.Id, Windows = Windows() },
                 Wire.Details => Find(request.Element) is { } element
-                    ? new Reply { Id = request.Id, Details = DetailsOf(element) }
+                    ? new Reply { Id = request.Id, Details = Guarded(element, DetailsOf(element)) }
                     : Gone(request),
                 Wire.Pick => Done(request, () => Pick(request.On == true)),
                 Wire.Highlight => Done(request, () => Outline(Find(request.Element))),
                 Wire.Capture => Find(request.Element) is { } shown
                     ? new Reply { Id = request.Id, Picture = Capture(shown, request) }
                     : Gone(request),
-                Wire.Input => new Reply { Id = request.Id, Done = Do(request.Input ?? throw new Refusal("No input was given")) },
+                Wire.Input => new Reply { Id = request.Id, Done = Words.Whole(request.Whole == true, () => Do(request.Input ?? throw new Refusal("No input was given"))) },
                 Wire.Watch => Done(request, () => Watch(request)),
                 Wire.Values => new Reply { Id = request.Id, Values = ValuesOf(request) },
                 Wire.Made => new Reply { Id = request.Id, Values = MadeAt(request.Xaml ?? throw new Refusal("No XAML file was named")) },
-                Wire.Placed => new Reply { Id = request.Id, Placed = PlacedIn(request.Xaml?.File ?? throw new Refusal("No XAML file was named")) },
+                Wire.Placed => PlacedIn(request.Xaml?.File ?? throw new Refusal("No XAML file was named"), request.Looks == true ? request.Scale ?? 1 : null)
+                    is var (placed, drawn) ? new Reply { Id = request.Id, Placed = placed, Picture = drawn } : null,
+                Wire.Says => new Reply { Id = request.Id, Says = Said(request.Elements ?? []) },
+                Wire.Theme => Done(request, () => Dress(request.On, request.SystemDark == true, request.Language)),
+                Wire.Show => new Reply { Id = request.Id, Shown = Show(request.Xaml?.File ?? throw new Refusal("No XAML file was named"), request.Choices ?? [], request.Pressed) },
                 Wire.Overlays => new Reply { Id = request.Id, Windows = SetOverlays(request) },
                 Wire.Reload => new Reply { Id = request.Id, Reloaded = Reload(request.Change ?? throw new Refusal("No XAML file was given")) },
                 Wire.Designed => new Reply { Id = request.Id, Reloaded = Designed(request.Designed ?? throw new Refusal("No designer code was given")) },
@@ -274,6 +278,48 @@ internal abstract class Inspecting<T>(Connection connection) where T : class
 
     protected abstract ElementDetails DetailsOf(T element);
 
+    /// <summary>The text an element shows, as an agent's tree carries it; null for none of its own.</summary>
+    protected abstract string? TextOf(T element);
+
+    /// <summary>Whether what an element's text says is a password's.</summary>
+    protected abstract bool HidesText(T element);
+
+    /// <summary>An element's details as they are given: a password's box with its text as the box shows it, however its
+    /// framework lists it (<see cref="Words.Guarded"/>).</summary>
+    private ElementDetails Guarded(T element, ElementDetails details) => !HidesText(element) ? details
+        : details with { Properties = [.. details.Properties.Select(p => p with { Value = Words.Guarded(p.Name, p.Value) })] };
+
+    /// <summary>The values an agent's look asked for of an element, given as its details are.</summary>
+    protected Dictionary<string, string>? Guarded(T element, Dictionary<string, string>? values) =>
+        values is null || !HidesText(element) ? values : values.ToDictionary(v => v.Key, v => Words.Guarded(v.Key, v.Value));
+
+    /// <summary>Whether an element is known by the words in it where it has none of its own: a button, a list's item, a tab.</summary>
+    protected abstract bool Captioned(T element);
+
+    /// <summary>What an element holds, as the tree lists it.</summary>
+    protected abstract IEnumerable<T> Held(T element);
+
+    private Dictionary<long, string> Said(IReadOnlyList<long> elements)
+    {
+        Dictionary<long, string> said = [];
+        foreach (long id in elements)
+        {
+            try
+            {
+                if (Find(id) is { } element && ElementTrees.Says(element, TextOf, HidesText, Captioned, Held) is { } says)
+                {
+                    said[id] = says;
+                }
+            }
+            catch (Exception error)
+            {
+                // The app's own code, a content's words among it: the other rows' stand.
+                InspectorTrace.Step($"the words of {id} could not be read: {error}");
+            }
+        }
+        return said;
+    }
+
     /// <summary>Select Element begun or ended.</summary>
     protected abstract void Pick(bool on);
 
@@ -297,8 +343,18 @@ internal abstract class Inspecting<T>(Connection connection) where T : class
     protected abstract XamlValues MadeAt(XamlRead read);
 
     /// <summary>Where each shown element made from a XAML file of this name is, in the newest window that shows any;
-    /// refused by a framework whose previewer says it itself.</summary>
-    protected virtual List<PlacedBox> PlacedIn(string file) => throw new Refusal("This app's inspector does not place its XAML's elements");
+    /// refused by a framework whose previewer says it itself. With <paramref name="looks"/>, how each is drawn too, and that
+    /// window's picture at so many pixels a unit, of the same moment as the places.</summary>
+    protected virtual (List<PlacedBox> Placed, Picture? Drawn) PlacedIn(string file, double? looks) => throw new Refusal("This app's inspector does not place its XAML's elements");
+
+    /// <summary>The previewed app drawn dark or light from now, or for null in the theme it asks for itself, the system's
+    /// where it asks for none, and in <paramref name="language"/>, or null for its own; refused by a framework whose previewer is
+    /// told it itself.</summary>
+    protected virtual void Dress(bool? dark, bool systemDark, string? language) => throw new Refusal("This app's inspector sets no theme");
+
+    /// <summary>The parts of the previewed page chosen, and pressed on, shown from now (<see cref="PreviewSwitches"/>); refused by a
+    /// framework whose previewer is told it itself.</summary>
+    protected virtual PreviewShown Show(string file, IReadOnlyList<PreviewChoice> choices, PreviewPoint? pressed) => throw new Refusal("This app's inspector shows no part of a page");
 
     /// <summary>The renderer debug overlays asked for set, and the windows as they are then; refused by a framework with none.</summary>
     protected abstract List<AppWindow> SetOverlays(Request request);
@@ -341,7 +397,7 @@ internal abstract class Inspecting<T>(Connection connection) where T : class
     {
         watched = true;
         told = false;
-        AppTree tree = Tree(request);
+        AppTree tree = Words.Whole(request.Whole == true, () => Tree(request));
         return request.Layout == true
             ? tree with { Bases = Words.BasesOf(AppTree.Walk(tree.Roots).Select(walked => Find(walked.Element.Id)?.GetType()).OfType<Type>()) }
             : tree;
@@ -386,6 +442,7 @@ internal abstract class Driving<T, TTop> where T : class where TTop : class, T
         T? target = element == top && action.X is not null ? null : element;
         return action.Kind switch
         {
+            InputKinds.Click when action.Count == 0 => Rest(top, target, action),
             InputKinds.Click => ChosenWithoutAim(top, target, action) ?? Click(top, target, action),
             InputKinds.Scroll => Scroll(top, target, action),
             InputKinds.Type => Type(top, element, action),
@@ -416,6 +473,11 @@ internal abstract class Driving<T, TTop> where T : class where TTop : class, T
     }
 
     protected abstract InputDone Click(TTop top, T? element, InputAction action);
+
+    /// <summary>The pointer moved to a place and left there, as a person rests it for a tip, on a disabled control too, whose
+    /// tip says why it is; refused by a framework that reads the real pointer, which stays the person's.</summary>
+    protected virtual InputDone Rest(TTop top, T? element, InputAction action) =>
+        throw new Refusal("The pointer rests for an agent in an Avalonia app or a game alone: this app's framework reads the real one, which stays the person's");
 
     protected abstract InputDone Scroll(TTop top, T? element, InputAction action);
 
@@ -458,8 +520,9 @@ internal abstract class Driving<T, TTop> where T : class where TTop : class, T
 
     /// <summary>Where the pointer acts: the point asked for in the window, or an element's centre (of the part of it its
     /// window and clipping ancestors show), or a point in the element from its top left. An element hidden, disabled, out
-    /// of view or covered by another is refused, saying which, rather than acting on whatever is there.</summary>
-    protected (double X, double Y) At(TTop top, T? element, InputAction action, string doing)
+    /// of view or covered by another is refused, saying which, rather than acting on whatever is there; one disabled is not
+    /// where <paramref name="disabled"/> lets it be.</summary>
+    protected (double X, double Y) At(TTop top, T? element, InputAction action, string doing, bool disabled = false)
     {
         Box window = Client(top);
         if (element is null)
@@ -475,7 +538,7 @@ internal abstract class Driving<T, TTop> where T : class where TTop : class, T
         {
             throw new Refusal($"{name} is not shown ({Hidden})");
         }
-        if (!IsEnabled(element))
+        if (!disabled && !IsEnabled(element))
         {
             throw new Refusal($"{name} is disabled: a {doing} would not reach it");
         }
@@ -679,9 +742,31 @@ internal static class Words
     /// <summary>An element as an agent's answer names it: as a sentence calls it, then the control whose template made it.</summary>
     public static string Named(string called, string? templatedParent) => templatedParent is null ? called : $"{called} in {templatedParent}'s template";
 
+    /// <summary>Whether this thread reads texts whole (<see cref="Whole"/>).</summary>
+    [ThreadStatic]
+    private static bool whole;
+
+    /// <summary>What <paramref name="read"/> reads, each text an element shows as long as <see cref="Element.LongestText"/>
+    /// where <paramref name="asked"/>.</summary>
+    public static T Whole<T>(bool asked, Func<T> read)
+    {
+        whole = asked;
+        try
+        {
+            return read();
+        }
+        finally
+        {
+            whole = false;
+        }
+    }
+
     /// <summary>The text an element shows as its line carries it.</summary>
     [return: NotNullIfNotNull(nameof(text))]
-    public static string? Shows(string? text) => text is null ? null : Cut(text, LongestShown);
+    public static string? Shows(string? text) => text is null ? null : Cut(text, whole ? Element.LongestText : LongestShown);
+
+    /// <summary>Text as one line of words, its breaks and runs of spaces a space each; null where it says nothing.</summary>
+    public static string? Line(string? text) => text is null || string.IsNullOrWhiteSpace(text) ? null : string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
     /// <summary>A property as XAML and the window name it: its own name, one attached from another type its owner's first.</summary>
     public static string PropertyName(Type owner, string name, bool attached) => attached ? $"{TypeName(owner)}.{name}" : name;
@@ -698,7 +783,7 @@ internal static class Words
     {
         string text = value switch
         {
-            null => "(null)",
+            null => ShownValues.None,
             string s => $"\"{s}\"",
             _ => framed(value) ?? (value is IFormattable formattable ? formattable.ToString(null, CultureInfo.InvariantCulture) : Described(value)),
         };
@@ -763,6 +848,21 @@ internal static class Words
 
     /// <summary>A password's text as its box shows it, a dot for each character, wherever the inspector gives it.</summary>
     public static string Dots(string? text) => new('•', text?.Length ?? 0);
+
+    /// <summary>The names a password's box may list its text under, in whichever framework.</summary>
+    private static readonly string[] TypedIn = ["Text", "SelectedText", "PreeditText", "Password"];
+
+    /// <summary>A shown value of a password's box: its text, by the property's name (Entry.Text too), as <see cref="Dots"/>
+    /// between the quotes it shows in; any other as it is.</summary>
+    public static string Guarded(string name, string shown)
+    {
+        if (shown == ShownValues.None || !TypedIn.Contains(name[(name.LastIndexOf('.') + 1)..]))
+        {
+            return shown;
+        }
+        string typed = Dots(ShownValues.Written(shown));
+        return shown.Length == typed.Length ? typed : $"\"{typed}\"";
+    }
 
     /// <summary>A box as the protocol carries it, to a hundredth of a unit.</summary>
     public static Box Boxed(double x, double y, double width, double height) => new(Math.Round(x, 2), Math.Round(y, 2), Math.Round(width, 2), Math.Round(height, 2));

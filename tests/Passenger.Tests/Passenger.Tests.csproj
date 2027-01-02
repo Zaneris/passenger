@@ -25,6 +25,21 @@
     <ProjectReference Include="../../src/Passenger.Lsp/Passenger.Lsp.csproj" />
   </ItemGroup>
 
+  <!-- Roslyn's compiler, the server's own as the app's is (RoslynServer.targets), copied beside the tests, whose process
+       runs on it. -->
+  <PropertyGroup>
+    <RoslynServerFor>$(NETCoreSdkRuntimeIdentifier)</RoslynServerFor>
+  </PropertyGroup>
+  <Import Project="../../src/Passenger.Lsp/RoslynServer.targets" />
+  <ItemGroup>
+    <RoslynServerAssembly Include="Microsoft.CodeAnalysis;Microsoft.CodeAnalysis.CSharp" Private="true" />
+  </ItemGroup>
+  <Target Name="ReferenceRoslynVisualBasic" AfterTargets="ReferenceRoslynServer">
+    <ItemGroup>
+      <Reference Include="@(RoslynVisualBasicAssembly)" Condition="'%(Filename)' == 'Microsoft.CodeAnalysis.VisualBasic'" Private="true" />
+    </ItemGroup>
+  </Target>
+
   <ItemGroup>
     <Using Include="Xunit" />
     <Using Include="Passenger.TestTables" />
@@ -45,6 +60,11 @@
     <!-- The ways one test holds many checks, a table of rows and a flow of steps (tests/Shared), linked into both test
          projects. -->
     <Compile Include="../Shared/*.cs" LinkBase="Shared" />
+    <!-- How a server's answers are written down, for those of the server that stands for LocalDB to be written alike. -->
+    <Compile Include="../SqlServerAsks/Telling.cs" Link="Forms/Telling.cs" />
+    <Compile Include="../SqlServerAsks/Filed.cs" Link="Forms/Filed.cs" />
+    <!-- The picture of an app without a bundle in a Mac's Dock, which macOS is asked for. -->
+    <Compile Include="../../src/Passenger.FormsWindows/MacAppIcon.cs;../../src/Passenger.App/MacObjC.cs;../../tools/Passenger.WindowsForms.Build/IconPictures.cs;../../tools/Passenger.WindowsForms.Build/PngPicture.cs" LinkBase="Forms" />
   </ItemGroup>
 
   <!-- Whether the build that made the tests ran the analyzers, where it said (CI's builds but one skip them): a test's
@@ -69,6 +89,13 @@
     <AssemblyMetadata Include="ReactiveUiGeneratorsVersion" Value="$(ReactiveUiGeneratorsVersion)" />
     <AssemblyMetadata Include="AspireTemplatesVersion" Value="$(AspireTemplatesVersion)" />
     <AssemblyMetadata Include="Aspire13Version" Value="$(Aspire13Version)" />
+    <AssemblyMetadata Include="FantomasVersion" Value="$(FantomasVersion)" />
+  </ItemGroup>
+
+  <!-- The database projects' MSBuild SDK (22 MB), in the package cache before DatabaseSdkTests builds with it. -->
+  <ItemGroup>
+    <PackageDownload Include="Microsoft.Build.Sql" Version="[$(MicrosoftBuildSqlVersion)]" />
+    <AssemblyMetadata Include="MicrosoftBuildSqlVersion" Value="$(MicrosoftBuildSqlVersion)" />
   </ItemGroup>
 
   <!-- Velopack's version, at which a restore of its vpk tool (dotnet tool restore, as just package-win runs it) puts its
@@ -120,6 +147,8 @@
     <ProjectReference Include="../EfGraphs/SqliteOlder/EfGraphs.SqliteOlder.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../EfGraphs/Npgsql/EfGraphs.Npgsql.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../EfGraphs/Sqlite11/EfGraphs.Sqlite11.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../EfGraphs/Framework/EfGraphs.Framework.csproj" ReferenceOutputAssembly="false" />
+    <AssemblyMetadata Include="EntityFrameworkVersion" Value="$(EntityFrameworkVersion)" />
     <PackageDownload Include="dotnet-ef" Version="[$(EfCoreVersion)];[$(EfCoreOlderVersion)];[$(EfCore11Version)]" />
     <AssemblyMetadata Include="EfCoreVersion" Value="$(EfCoreVersion)" />
     <AssemblyMetadata Include="EfCoreOlderVersion" Value="$(EfCoreOlderVersion)" />
@@ -152,6 +181,26 @@
     <AssemblyMetadata Include="GoDotTestVersion" Value="$(GoDotTestVersion)" />
   </ItemGroup>
 
+  <!-- What asks Windows and Passenger's answers the same questions (Win32AnswersTests): built first, never linked. -->
+  <ItemGroup>
+    <!-- What the build of an app tells of its code (FormsFindingsTests). -->
+    <ProjectReference Include="../../src/Passenger.WindowsForms.Analyzers/Passenger.WindowsForms.Analyzers.csproj" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="../../src/Passenger.WindowsForms.SqlServer/Passenger.WindowsForms.SqlServer.csproj" />
+    <ProjectReference Include="../Win32Asks/Win32Asks.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+  </ItemGroup>
+
+  <!-- A Windows Forms app, and what shows its windows where there is no Windows, unseen or seen (FormsWindowsTests). -->
+  <ItemGroup>
+    <ProjectReference Include="../FormsApp/FormsApp.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+    <!-- One with Microsoft's WebView2 (WebView2Tests). -->
+    <ProjectReference Include="../WebView2App/WebView2App.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+    <!-- One whose data is in SQL Server LocalDB (SqlServerAppsTests). -->
+    <ProjectReference Include="../ShopApp/ShopApp.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="../FormsUnseen/FormsUnseen.csproj" ReferenceOutputAssembly="false" />
+    <!-- The package an app has of it, packed by its own test from what is built here (FormsPackageTests). -->
+    <ProjectReference Include="../../src/Passenger.FormsPackage/Passenger.FormsPackage.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+  </ItemGroup>
+
   <!-- VSTest's SDK and xunit's adapter at the versions this project restores, for the VSTest project TestFramesTests make
        (HeadlessTestsFolder): the run's feed holds neither, so its restore finds them only in the package cache. -->
   <ItemGroup>
@@ -172,6 +221,10 @@
   <ItemGroup>
     <PackageDownload Include="Serilog" Version="[$(ProjectEvaluationSerilogVersion)]" />
     <AssemblyMetadata Include="ProjectEvaluationSerilogVersion" Value="$(ProjectEvaluationSerilogVersion)" />
+    <!-- The oldest MSBuild the project host loads, which HostMSBuildTests reads. -->
+    <PackageDownload Include="Microsoft.Build" Version="[$(OldestMSBuildVersion)]" />
+    <PackageDownload Include="Microsoft.Build.Framework" Version="[$(OldestMSBuildVersion)]" />
+    <AssemblyMetadata Include="OldestMSBuildVersion" Value="$(OldestMSBuildVersion)" />
     <AssemblyMetadata Include="XunitTwoVersion" Value="$(XunitTwoVersion)" />
     <AssemblyMetadata Include="XunitTwoRunnerVersion" Value="$(XunitTwoRunnerVersion)" />
     <AssemblyMetadata Include="MSTestOnVSTestVersion" Value="$(MSTestOnVSTestVersion)" />
@@ -179,6 +232,12 @@
     <AssemblyMetadata Include="NUnitAdapterVersion" Value="$(NUnitAdapterVersion)" />
     <AssemblyMetadata Include="NUnitFourVersion" Value="$(NUnitFourVersion)" />
     <AssemblyMetadata Include="NUnitFourAdapterVersion" Value="$(NUnitFourAdapterVersion)" />
+    <AssemblyMetadata Include="XunitOneVersion" Value="$(XunitOneVersion)" />
+    <AssemblyMetadata Include="XunitOneRunnerVersion" Value="$(XunitOneRunnerVersion)" />
+    <AssemblyMetadata Include="NUnitTwoVersion" Value="$(NUnitTwoVersion)" />
+    <AssemblyMetadata Include="NUnitTwoAdapterVersion" Value="$(NUnitTwoAdapterVersion)" />
+    <AssemblyMetadata Include="NUnitThreeVersion" Value="$(NUnitThreeVersion)" />
+    <AssemblyMetadata Include="NUnitThreeAdapterVersion" Value="$(NUnitThreeAdapterVersion)" />
     <AssemblyMetadata Include="MSTestRunnerVersion" Value="$(MSTestRunnerVersion)" />
     <AssemblyMetadata Include="XunitAppVersion" Value="$(XunitAppVersion)" />
     <AssemblyMetadata Include="ReqnrollVersion" Value="$(ReqnrollVersion)" />
@@ -188,7 +247,7 @@
   <!-- WPF's reference pack, likewise, for the WPF app WpfXamlTests make (WpfApp.Feed), with the target they make it for
        and the version the SDK's own WPF needs there, which the tests check against the one pinned. -->
   <ItemGroup>
-    <PackageDownload Include="Microsoft.WindowsDesktop.App.Ref" Version="[$(WindowsDesktopRefVersion)]" />
+    <PackageDownload Include="Microsoft.WindowsDesktop.App.Ref" Version="[$(WindowsDesktopRefVersion)];[@(KnownILLinkPack->WithMetadataValue('TargetFramework', 'net10.0')->'%(ILLinkPackVersion)')]" />
     <AssemblyMetadata Include="WindowsDesktopRefVersion" Value="$(WindowsDesktopRefVersion)" />
     <AssemblyMetadata Include="MauiVersion" Value="$(MauiVersion)" />
     <AssemblyMetadata Include="TargetFramework" Value="$(TargetFramework)" />
@@ -196,15 +255,16 @@
   <!-- This machine's .NET runtime pack at the SDK's own version, for the self-contained app PublishTests publish for this
        system at the tests' own target, ASP.NET Core's and on Windows WindowsDesktop's, which a restore for a runtime takes
        beside it whether or not the app references either, and the trimmer's tasks, which a single file's publish takes: its
-       restore finds them in the package cache, never reaching nuget.org. -->
+       restore finds them in the package cache, never reaching nuget.org. Those of .NET 10 beside them, at the SDK's version of each, are for the
+       apps of it that the package Passenger.WindowsForms is tried with (FormsPackageTests). -->
   <ItemGroup>
-    <PackageDownload Include="Microsoft.NETCore.App.Runtime.$(NETCoreSdkRuntimeIdentifier)" Version="[$(BundledNETCoreAppPackageVersion)]" />
+    <PackageDownload Include="Microsoft.NETCore.App.Runtime.$(NETCoreSdkRuntimeIdentifier)" Version="[$(BundledNETCoreAppPackageVersion)];[@(KnownILLinkPack->WithMetadataValue('TargetFramework', 'net10.0')->'%(ILLinkPackVersion)')]" />
     <PackageDownload Include="Microsoft.AspNetCore.App.Runtime.$(NETCoreSdkRuntimeIdentifier)"
                      Version="[@(KnownFrameworkReference->WithMetadataValue('Identity', 'Microsoft.AspNetCore.App')->WithMetadataValue('TargetFramework', '$(BundledNETCoreAppTargetFramework)')->'%(LatestRuntimeFrameworkVersion)')]" />
     <PackageDownload Include="Microsoft.WindowsDesktop.App.Runtime.$(NETCoreSdkRuntimeIdentifier)" Condition="$([MSBuild]::IsOSPlatform('Windows'))"
                      Version="[@(KnownFrameworkReference->WithMetadataValue('Identity', 'Microsoft.WindowsDesktop.App')->WithMetadataValue('TargetFramework', '$(BundledNETCoreAppTargetFramework)')->'%(LatestRuntimeFrameworkVersion)')]" />
     <PackageDownload Include="Microsoft.NET.ILLink.Tasks"
-                     Version="[@(KnownILLinkPack->WithMetadataValue('TargetFramework', '$(BundledNETCoreAppTargetFramework)')->'%(ILLinkPackVersion)')]" />
+                     Version="[@(KnownILLinkPack->WithMetadataValue('TargetFramework', '$(BundledNETCoreAppTargetFramework)')->'%(ILLinkPackVersion)')];[@(KnownILLinkPack->WithMetadataValue('TargetFramework', 'net10.0')->'%(ILLinkPackVersion)')]" />
   </ItemGroup>
   <Target Name="SdkWindowsDesktopRefVersion" BeforeTargets="GetAssemblyAttributes">
     <ItemGroup>
@@ -278,6 +338,8 @@
   <!-- Passenger's themes repository as the tests read it, in its place (TestRun names it through PASSENGER_THEMES): the
        themes and the code colour scheme that left the app, held to the window's rules (UiRulesTests). -->
   <ItemGroup>
+    <!-- xUnit's diagnostic messages shown, by which a run says once what its machine lacks (MachineNeeds). -->
+    <None Update="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Themes/*.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Themes/pictures/*.webp" CopyToOutputDirectory="PreserveNewest" />
     <None Include="VsCodeThemes/*.json" CopyToOutputDirectory="PreserveNewest" />
@@ -309,7 +371,17 @@
     <ProjectReference Include="../Debuggees/AsyncEntryConsoleApp/AsyncEntryConsoleApp.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../Debuggees/AsyncTopLevelStatementsConsoleApp/AsyncTopLevelStatementsConsoleApp.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../Debuggees/DebuggableConsoleApp/DebuggableConsoleApp.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../Debuggees/DebuggableConsoleAppNetFramework/DebuggableConsoleAppNetFramework.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true"
+                      Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
+    <ProjectReference Include="../Debuggees/DebuggableConsoleAppNetFrameworkX86/DebuggableConsoleAppNetFrameworkX86.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true"
+                      Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
     <ProjectReference Include="../Debuggees/EdgeThread/EdgeThread.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../Debuggees/EditedConsoleApp/EditedConsoleApp.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="../Debuggees/IdentityConsoleApp/IdentityConsoleApp.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="../Debuggees/LineEndsApp/LineEndsApp.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="../Debuggees/NumberedFilesApp/NumberedFilesApp.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="../Debuggees/SystemLineEndsApp/SystemLineEndsApp.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="../Debuggees/PathsConsoleApp/PathsConsoleApp.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
     <ProjectReference Include="../Debuggees/LoopingConsoleApp/LoopingConsoleApp.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../Debuggees/LoopingConsoleAppOptimized/LoopingConsoleAppOptimized.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../Debuggees/MinimalApiApp/MinimalApiApp.csproj" ReferenceOutputAssembly="false" />
@@ -323,4 +395,9 @@
     <ProjectReference Include="../Debuggees/TerminalCases/TerminalCases.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../Debuggees/TopLevelStatementsConsoleApp/TopLevelStatementsConsoleApp.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
+  <!-- The older of SQL Server's two clients, which Windows Forms apps have most (SqlServerAppsTests). -->
+  <PropertyGroup>
+    <CarriesOlderClient>true</CarriesOlderClient>
+  </PropertyGroup>
+  <Import Project="../../src/Passenger.WindowsForms.SqlServer/OlderClient.targets" />
 </Project>

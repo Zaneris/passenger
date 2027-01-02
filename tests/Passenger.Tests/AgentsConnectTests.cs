@@ -31,6 +31,9 @@ public sealed class AgentsConnectTests
             OpenWindows.CloseAll();
             Flow.Step(nameof(A_trusted_folder_with_projects_offers_once_the_agents_installed_and_not_connected_and_Dont_Ask_Again_holds),
                 A_trusted_folder_with_projects_offers_once_the_agents_installed_and_not_connected_and_Dont_Ask_Again_holds);
+            OpenWindows.CloseAll();
+            Flow.Step(nameof(A_rule_in_an_agent_that_blocked_a_tool_by_its_name_of_before_is_named_and_written_anew_as_the_person_says),
+                A_rule_in_an_agent_that_blocked_a_tool_by_its_name_of_before_is_named_and_written_anew_as_the_person_says);
         }
         finally
         {
@@ -140,6 +143,69 @@ public sealed class AgentsConnectTests
         }
     }
 
+    /// <summary>A rule of the person's own in an agent that blocked a tool by a name it no longer has blocks nothing (#4296): a bar
+    /// names it as the window opens the folder, for every folder's settings and the project's alike, hidden by Hide in every
+    /// window until another such rule comes, while Settings goes on saying it; written anew only as the person says, each
+    /// file's change shown first, and a project's an Undo away.</summary>
+    private void A_rule_in_an_agent_that_blocked_a_tool_by_its_name_of_before_is_named_and_written_anew_as_the_person_says()
+    {
+        string home = Home();
+        string own = TestFolders.Write(home, Path.Combine(".claude", "settings.json"), "{\n  \"permissions\": {\n    \"deny\": [\n      \"Bash(rm *)\",\n      \"mcp__passenger__vcs_commit\"\n    ]\n  }\n}\n");
+        string folder = TestFolders.Create("agents-rules-");
+        string project = TestFolders.Write(folder, Path.Combine(".claude", "settings.json"), "{ \"permissions\": { \"deny\": [\"mcp__passenger__container_exec\"] } }\n");
+        (string Own, string Project) had = (File.ReadAllText(own), File.ReadAllText(project));
+        string state = TestFolders.Create("agents-rules-state-");
+
+        MainWindow first = Kept(state, folder);
+        string? said = Rules(first).Said;
+        Assert.True(said is not null && said.Contains("mcp__passenger__vcs_commit", StringComparison.Ordinal) && said.Contains("mcp__passenger__container_exec", StringComparison.Ordinal)
+            && !said.Contains("Bash", StringComparison.Ordinal), $"The bar over the rules that block nothing now says: {said}");
+        Ui.ClickButton(Rules(first), WindowWords.HideBanner.Shown);
+        Assert.Null(Rules(first).Said);
+        first.Close();
+
+        MainWindow second = Kept(state, folder);
+        Assert.True(Rules(second).Said is null, "The bar, hidden, came back in another window");
+        SettingsDialog dialog = DialogButtonsTests.Check(second.ShowSettings());
+        dialog.Page = SettingsDialog.AgentsPage;
+        Ui.WaitFor(() => dialog.AgentRows.ContainsKey("claude-code"), "Claude Code among the agents in Settings");
+        int listed = dialog.AgentsListed;
+        Ui.Click(dialog.AgentRows["claude-code"].WriteRules!, settle: false);
+        ConfirmDialog asked = DialogButtonsTests.Check(Asked(dialog));
+        string code = Words(asked).Replace($"{TrimmedTip.PartBreak}", string.Empty, StringComparison.Ordinal);
+        Assert.True(code.Contains(Path.Combine("~", ".claude", "settings.json"), StringComparison.Ordinal) && code.Contains("- mcp__passenger__vcs_commit\n+ mcp__passenger__git_commit", StringComparison.Ordinal)
+            && code.Contains("- mcp__passenger__container_exec\n+ mcp__passenger__container_act", StringComparison.Ordinal), $"The question shows the change as:\n{code}");
+        Assert.Equal(AgentConnector.PersonsAlone.Shown, AgentAsks.Input(() => Ui.ClickButton(asked, AgentWords.WriteAnew.Shown)));
+        Assert.Equal(had, (File.ReadAllText(own), File.ReadAllText(project)));
+        Ui.ClickButton(asked, AgentWords.WriteAnew.Shown);
+        Listed(dialog, ref listed);
+        Assert.Equal((had.Own.Replace("vcs_commit", McpTools.GitCommit, StringComparison.Ordinal), had.Project.Replace("container_exec", McpTools.ContainerAct, StringComparison.Ordinal)),
+            (File.ReadAllText(own), File.ReadAllText(project)));
+        Assert.Null(dialog.AgentRows["claude-code"].WriteRules);
+        dialog.Close();
+        // Undo of files not open asks the person first.
+        second.Confirm = (_, _, _) => Task.FromResult(true);
+        Assert.True(second.Perform(Passenger.Editor.EditorActions.Undo), $"Undo did not run: {second.Status}");
+        Ui.WaitFor(() => File.ReadAllText(project) == had.Project, "Undo to take back the project's rules written anew");
+
+        // Another rule than the one hidden brings the bar back, which writes it anew itself.
+        File.WriteAllText(own, had.Own.Replace("vcs_commit", "rename", StringComparison.Ordinal));
+        MainWindow third = Kept(state, folder);
+        Assert.Contains("mcp__passenger__rename", Rules(third).Said, StringComparison.Ordinal);
+        Ui.ClickButton(Rules(third), AgentWords.WriteRulesAnew.Shown);
+        Ui.WaitFor(() => third.OwnedWindows.OfType<ConfirmDialog>().Any(d => d.IsVisible), "the question before the rules are written anew");
+        Ui.ClickButton(third.OwnedWindows.OfType<ConfirmDialog>().Single(d => d.IsVisible), AgentWords.WriteAnew.Shown);
+        Ui.WaitFor(() => Rules(third).Said is null, () => $"the bar to go once the rules are written anew: {Rules(third).Said}");
+        Assert.Contains("mcp__passenger__code_rename", File.ReadAllText(own), StringComparison.Ordinal);
+
+        static Banner Rules(MainWindow window)
+        {
+            Ui.WaitFor(() => window.AgentRulesRead.IsCompleted, "the window's look at the agents' rules");
+            Ui.Settle();
+            return window.FindControl<Banner>("AgentRulesBanner")!;
+        }
+    }
+
     private void A_trusted_folder_with_projects_offers_once_the_agents_installed_and_not_connected_and_Dont_Ask_Again_holds()
     {
         string home = Home();
@@ -184,11 +250,33 @@ public sealed class AgentsConnectTests
         Assert.True(second.AgentsOffered is null, "Pi, offered once and left, was offered again as another folder opened");
         second.Close();
 
+        // Copilot by its editor's folder, then its command installed: offered at each, alone, as Pi was answered for.
+        Directory.CreateDirectory(Path.Combine(home, ".copilot"));
+        foreach (string found in new[] { "its folder come", "its command installed since" })
+        {
+            MainWindow later = Kept(state, Project());
+            AgentsFoundDialog named = Offered(later);
+            Assert.True(named.Offered.SequenceEqual(["copilot"]), $"With {found}, Copilot is to be offered alone, where the offer names [{string.Join(", ", named.Offered)}]");
+            named.Close();
+            Ui.Settle();
+            later.Close();
+            StandIn(home, "copilot");
+        }
+        MainWindow settled = Kept(state, Project());
+        Assert.True(settled.AgentsOffered is null, "Copilot, offered with its command, was offered again");
+        settled.Close();
+        Directory.Delete(Path.Combine(home, ".copilot"), recursive: true);
+        foreach (string command in Directory.EnumerateFiles(Path.Combine(home, AgentMachine.StandInCommands), "copilot*").ToArray())
+        {
+            File.Delete(command);
+        }
+
         string other = TestFolders.Create("agents-state-");
         MainWindow third = Kept(other, Project());
         Ui.Click(Offered(third).Never);
         third.Close();
         Directory.CreateDirectory(Path.Combine(home, ".copilot"));
+        StandIn(home, "copilot");
         MainWindow fourth = Kept(other, Project());
         Assert.True(fourth.AgentsOffered is null, "After Don't Ask Again, an agent installed since was offered");
         fourth.Close();

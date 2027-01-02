@@ -16,6 +16,10 @@
     <value>{title} · {took}{failed, select, true { · Error} other {}}</value>
     <comment>A row of the Aspire window's Traces list: the trace's title (its root span's name, as the program named it), how long it took (TookMilliseconds or TookUnknown) and, where a span of it failed, that it did.</comment>
   </data>
+  <data name="TraceRowCut" xml:space="preserve">
+    <value>{trace} · {count, plural, one {# later span left out} other {# later spans left out}}</value>
+    <comment>The row of a trace with more spans than are kept of one: {trace} as TraceRow says it, and how many of its spans, the last to begin, aren't shown.</comment>
+  </data>
   <data name="SpanRow" xml:space="preserve">
     <value>{source} · {name} · {took} · {status}</value>
     <comment>A row of the Aspire window's span hierarchy: the service that made the span, its name as the program named it, how long it took (TookMilliseconds or TookUnknown) and its status as OpenTelemetry names it (Ok, Error, Unset), kept as the program sent it.</comment>
@@ -39,6 +43,14 @@
   <data name="SpanHierarchy" xml:space="preserve">
     <value>Trace span hierarchy</value>
     <comment>The accessible name of the list of a trace's spans.</comment>
+  </data>
+  <data name="FilterLogs" xml:space="preserve">
+    <value>Filter Logs</value>
+    <comment>The name of the field that narrows the structured logs listed as it is typed in.</comment>
+  </data>
+  <data name="FilterTraces" xml:space="preserve">
+    <value>Filter Traces</value>
+    <comment>The name of the field that narrows the traces listed as it is typed in.</comment>
   </data>
   <data name="ShowLogTrace" xml:space="preserve">
     <value>Show the structured log's trace and span</value>
@@ -307,5 +319,109 @@
   <data name="CodeField" xml:space="preserve">
     <value>Code</value>
     <comment>The name of a row in the Telemetry tab's details giving the file and line of the program's code that wrote a log or span, a link to that place where the file is found.</comment>
+  </data>
+  <data name="Metrics" xml:space="preserve">
+    <value>Metrics</value>
+    <comment>The tab of the Run window's Telemetry that charts the program's own .NET metrics, beside Structured logs and Traces.</comment>
+  </data>
+  <data name="EnableLogsAndTraces" xml:space="preserve">
+    <value>To see structured logs and traces, turn on their collection for this project and run it again</value>
+    <comment>Said in place of the Run window's Structured logs and Traces where the program's configuration doesn't collect them; a link under it opens the configurations.</comment>
+  </data>
+  <data name="DashboardStopped" xml:space="preserve">
+    <value>The dashboard of the logs and traces has stopped · Run the project again to collect them</value>
+    <comment>Said in place of the Run window's Structured logs and Traces where their dashboard was taken down while the program runs on.</comment>
+  </data>
+  <data name="SignalElsewhere" xml:space="preserve">
+    <value>The app sends this signal to the endpoint set by {variable}</value>
+    <comment>Said in place of the Run window's Structured logs, or Traces, where the program itself sends them somewhere else; {variable} is the OpenTelemetry setting that says where, as written.</comment>
+  </data>
+  <data name="WaitingForLog" xml:space="preserve">
+    <value>Waiting for the first structured log…</value>
+    <comment>Said over the Run window's Structured logs while the program has written none yet.</comment>
+  </data>
+  <data name="WaitingForTrace" xml:space="preserve">
+    <value>Waiting for the first trace…</value>
+    <comment>Said over the Run window's Traces while the program has ended none yet.</comment>
+  </data>
+  <data name="SeriesLimit" xml:space="preserve">
+    <value>Only the first {count, number} series are read; this program has more</value>
+    <comment>Said over the Run window's Metrics where the program has more series (sets of tags its instruments are measured with) than are read.</comment>
+  </data>
+  <data name="GoToSource" xml:space="preserve">
+    <value>Go to Telemetry Source</value>
+    <comment>The action, and the button over a chosen log or span, that opens the C# that writes the log, span or metric chosen.</comment>
+  </data>
+  <data name="FindSites" xml:space="preserve">
+    <value>Find All Emission Sites</value>
+    <comment>The action that lists in the Find window every call in the program's code that may write the log, span or metric chosen.</comment>
+  </data>
+  <data name="CaptureNext" xml:space="preserve">
+    <value>Capture Next Emission</value>
+    <comment>The action that has the debugger take one snapshot, the program going on, as the program next writes the log, span or metric chosen.</comment>
+  </data>
+  <data name="LookingForSource" xml:space="preserve">
+    <value>Looking for the code that writes it…</value>
+    <comment>Said in the status bar while the code that writes the log, span or metric chosen is looked for.</comment>
+  </data>
+  <data name="ChooseSignal" xml:space="preserve">
+    <value>Select a log, a span or a metric of the program's own</value>
+    <comment>Why Go to Telemetry Source, Find All Emission Sites and Capture Next Emission are greyed: nothing they work on is chosen; .NET's own metrics are none of the program's.</comment>
+  </data>
+  <data name="SelectionChanged" xml:space="preserve">
+    <value>Another log, span or metric was selected meanwhile</value>
+    <comment>Said where the code that writes a log, span or metric was looked for, and the person chose another before it was found.</comment>
+  </data>
+  <data name="NoSites" xml:space="preserve">
+    <value>No C# call that writes it was found in {project} or in the projects it references</value>
+    <comment>Said where the code that writes the log, span or metric chosen (it) was looked for and not found; {project} is the program's project's name.</comment>
+  </data>
+  <data name="SitesOf" xml:space="preserve">
+    <value>Emission sites for {signal}</value>
+    <comment>The title of the calls in code that may write one log, span or metric, in a list to choose from or in the Find window; {signal} is the log's message, or the span's or metric's name, as written.</comment>
+  </data>
+  <data name="BreakpointKept" xml:space="preserve">
+    <value>There is a breakpoint at {place} already, which stays as it is</value>
+    <comment>Capture Next Emission refused: the line has a breakpoint of the person's; {place} is its file and line.</comment>
+  </data>
+  <data name="Capturing" xml:space="preserve">
+    <value>The debugger takes one snapshot the next time {place} runs</value>
+    <comment>Said once Capture Next Emission is set; {place} is the file and line it waits at.</comment>
+  </data>
+  <data name="MetricSourceTip" xml:space="preserve">
+    <value>{metric} · Go to source or right-click for more options</value>
+    <comment>The tip of a metric's name in the Run window's Metrics, which is a link to the code that measures it; {metric} is the metric's own tip (its meter, name and unit).</comment>
+  </data>
+  <data name="DebugToCapture" xml:space="preserve">
+    <value>Debug this program to capture its next emission</value>
+    <comment>Why Capture Next Emission is greyed in the Run window: only a program being debugged can have a snapshot taken.</comment>
+  </data>
+  <data name="MutedCapture" xml:space="preserve">
+    <value>Breakpoints are muted, so nothing would be captured</value>
+    <comment>Why Capture Next Emission is greyed while Mute Breakpoints is on.</comment>
+  </data>
+  <data name="SourceChanged" xml:space="preserve">
+    <value>The file changed as its code was looked for: ask again</value>
+    <comment>Said where the file of the code found was edited or taken away before it opened.</comment>
+  </data>
+  <data name="NoProject" xml:space="preserve">
+    <value>This program is of no project in the open folder, so its code can't be looked through</value>
+    <comment>Why Go to Telemetry Source and its like are greyed, or found nothing: Passenger knows no project the program was built from.</comment>
+  </data>
+  <data name="NotCaptured" xml:space="preserve">
+    <value>The next emission can't be captured at {place}</value>
+    <comment>Capture Next Emission refused by the debugger, which can't stop at that line; {place} is the file and line. What the debugger says of it comes on the next line.</comment>
+  </data>
+  <data name="MetricsTurnedOff" xml:space="preserve">
+    <value>{name} was built to tell no metrics, as PublishAot builds an app: set EventSourceSupport to true in its project to see them here</value>
+    <comment>Said in place of the Run window's Metrics where the program's build turned .NET's event sources off; PublishAot and EventSourceSupport are MSBuild properties, as written.</comment>
+  </data>
+  <data name="HistogramLimit" xml:space="preserve">
+    <value>Only the first {count, number} series of histograms are read; this program has more</value>
+    <comment>Said over a program's metrics where it has more histograms' series (sets of tags they are measured with) than are read, as each takes up its memory.</comment>
+  </data>
+  <data name="MoreSeries" xml:space="preserve">
+    <value>{count, plural, one {Show # more series} other {Show # more series}}</value>
+    <comment>The link under an instrument's first charts in the Run window's Metrics that shows more of them, each a set of tags the instrument is measured with; {count} is how many are not shown.</comment>
   </data>
 </root>

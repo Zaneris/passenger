@@ -7,7 +7,7 @@ using Passenger.Editor;
 
 namespace Passenger.App.ToolWindows;
 
-/// <summary>A row of the Clones window: a group of clones, open or not, or one clone under it.</summary>
+/// <summary>A row of the Clones tab: a group of clones, open or not, or one clone under it.</summary>
 public sealed class CloneRow(CloneSet set, ClonePlace? clone) : Observable, ITreeRow
 {
     private bool expanded;
@@ -31,7 +31,7 @@ public sealed class CloneRow(CloneSet set, ClonePlace? clone) : Observable, ITre
     internal List<CloneRow> Below { get; } = [];
 }
 
-/// <summary>The Clones window: the groups of code clones a search found, the most code repeated first, each saying how
+/// <summary>The Clones tab of Code Quality: the groups of code clones a search found, the most code repeated first, each saying how
 /// alike its clones are (exact, or renamed and what share of their tokens is written alike), how many there are and how
 /// many lines each spans, with each clone's file, lines and member under it. A clone is gone to by Enter, F4 or a
 /// double-click, its statements chosen; a group's clones are compared side by side, and Extract Method makes them share one
@@ -64,7 +64,7 @@ public sealed class ClonesView : DockPanel
                 GoToRequested?.Invoke(this, clone);
             }
             return row.Clone is not null;
-        });
+        }, new ListActs { Files = row => (row as CloneRow)?.Clone?.Path, Copied = row => (row as CloneRow)?.Clone?.Path, CopyTitle = SharedWords.CopyPath });
         ListMenus.Attach(list, () => list.SelectedItem is not CloneRow chosen ? [] : chosen.Clone is { } clone
             ?
             [
@@ -72,7 +72,6 @@ public sealed class ClonesView : DockPanel
                 ListMenus.Keyed(ToolWindowWords.CompareWithFirstClone, AppActions.CompareClones, () => Request(AppActions.CompareClones),
                     ReferenceEquals(clone, chosen.Set.Clones[0]) ? Refusals.FirstClone : null),
                 ListMenus.Keyed(ActionTitles.ExtractClones, AppActions.ExtractClones, () => Request(AppActions.ExtractClones), WhyNotExtracted?.Invoke(chosen.Set)),
-                ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, clone.Path))),
             ]
             :
             [

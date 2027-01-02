@@ -17,6 +17,15 @@ internal sealed class RefreshClient : IAsyncDisposable
     private readonly CancellationTokenSource closing = new();
     private Task listening = Task.CompletedTask;
 
+    /// <summary>A page's answer to an update of its .NET code, as the SDK's agent words one it applied.</summary>
+    public const string Applies = "{\"success\":true,\"log\":[{\"message\":\"Updates applied.\",\"severity\":0}]}";
+
+    /// <summary>What the page answers an update of its .NET code with; null for a page asleep, which hears it and says nothing.</summary>
+    public string? Answers { get; set; } = Applies;
+
+    /// <summary>How many updates of its .NET code the page was given as it began, those made before it came.</summary>
+    public int GivenFirst { get; private set; }
+
     /// <summary>Every message heard, a line each.</summary>
     public string Said
     {
@@ -68,21 +77,46 @@ internal sealed class RefreshClient : IAsyncDisposable
         }
         Assert.False(string.IsNullOrEmpty(key), "The app served no key for the page's secret");
         byte[] secret = RandomNumberGenerator.GetBytes(32);
-        using RSA server = RSA.Create();
-        server.ImportSubjectPublicKeyInfo(Convert.FromBase64String(key), out _);
-        RefreshClient client = new();
-        client.socket.Options.AddSubProtocol(Uri.EscapeDataString(Convert.ToBase64String(server.Encrypt(secret, RSAEncryptionPadding.OaepSHA256))));
-        client.socket.Options.SetRequestHeader("Origin", origin);
-        await client.socket.ConnectAsync(address, CancellationToken.None);
+        RefreshClient client = await OpenAsync(address, origin, Proof(key, secret));
         if (forwarded)
         {
             using JsonDocument first = JsonDocument.Parse(await client.ReceiveAsync() ?? "{}");
             Assert.Equal("InitializeSession", first.RootElement.GetProperty("type").GetString());
             Assert.True(first.RootElement.GetProperty("sharedSecret").GetString() == Convert.ToBase64String(secret),
                 "Passenger did not read back the page's secret: the page would take it for another");
+            client.GivenFirst = first.RootElement.GetProperty("updates").GetArrayLength();
             await client.socket.SendAsync(Encoding.UTF8.GetBytes("{\"success\":true,\"log\":[]}"), WebSocketMessageType.Text, true, CancellationToken.None);
         }
         client.listening = client.ListenAsync();
+        return client;
+    }
+
+    /// <summary>A page's connection to Passenger itself, as before .NET 11, with no app between: proved by
+    /// <paramref name="proof"/>, or with none, as a browser that cannot encrypt comes, and any program may.</summary>
+    public static async Task<RefreshClient> ToPassengerAsync(Uri address, string? proof)
+    {
+        RefreshClient client = await OpenAsync(address, "http://localhost:5000", proof);
+        client.listening = client.ListenAsync();
+        return client;
+    }
+
+    /// <summary>A page's secret as it is sent: encrypted with the key it was served.</summary>
+    public static string Proof(string key, byte[] secret)
+    {
+        using RSA server = RSA.Create();
+        server.ImportSubjectPublicKeyInfo(Convert.FromBase64String(key), out _);
+        return Uri.EscapeDataString(Convert.ToBase64String(server.Encrypt(secret, RSAEncryptionPadding.OaepSHA256)));
+    }
+
+    private static async Task<RefreshClient> OpenAsync(Uri address, string origin, string? proof)
+    {
+        RefreshClient client = new();
+        if (proof is not null)
+        {
+            client.socket.Options.AddSubProtocol(proof);
+        }
+        client.socket.Options.SetRequestHeader("Origin", origin);
+        await client.socket.ConnectAsync(address, CancellationToken.None);
         return client;
     }
 
@@ -113,6 +147,10 @@ internal sealed class RefreshClient : IAsyncDisposable
             lock (said)
             {
                 said.Add(message);
+            }
+            if (Answers is { } answer && message.Contains("ApplyManagedCodeUpdates", StringComparison.Ordinal))
+            {
+                await socket.SendAsync(Encoding.UTF8.GetBytes(answer), WebSocketMessageType.Text, true, CancellationToken.None);
             }
         }
     }

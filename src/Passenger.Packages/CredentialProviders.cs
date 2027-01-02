@@ -85,7 +85,7 @@ public sealed class CredentialProviders
         await using PluginConnection connection = new(process, Path.GetFileName(plugin));
         await connection.AskAsync("Handshake", new { ProtocolVersion = "2.0.0", MinimumProtocolVersion = "1.0.0" }, Step, cancel);
         await connection.AskAsync("Initialize", new { ClientVersion = "7.0.0", Culture = "en-US", RequestTimeout = "00:01:00" }, Step, cancel);
-        JsonElement claims = await connection.AskAsync("GetOperationClaims", new { }, Step, cancel);
+        JsonElement claims = await connection.AskAsync(GetOperationClaims, new { }, Step, cancel);
         if (!JsonMembers.Texts(claims, "Claims").Contains("Authentication"))
         {
             return null;
@@ -101,6 +101,9 @@ public sealed class CredentialProviders
         JsonMembers.Text(answer, "Username") is { } username && JsonMembers.Text(answer, "Password") is { Length: > 0 } password
             ? new FeedCredentials(username, password, JsonMembers.Texts(answer, "AuthenticationTypes"))
             : null;
+
+    /// <summary>The one request whose answer has no response code in NuGet's protocol, but its claims alone.</summary>
+    private const string GetOperationClaims = nameof(GetOperationClaims);
 
     /// <summary>NuGet's plugin protocol over a provider's standard input and output. The provider's own requests (its
     /// handshake, its log lines) are answered; what it writes to its errors is read and dropped. Each request is asked
@@ -123,7 +126,7 @@ public sealed class CredentialProviders
             draining = ChildProcesses.Hear(process, errors: _ => { });
         }
 
-        /// <summary>A request's response payload, once it says Success; failed at once where the provider's output has ended.</summary>
+        /// <summary>A request's response payload, once it says Success, or gives the claims it was asked for; failed at once where the provider's output has ended.</summary>
         public async Task<JsonElement> AskAsync(string method, object payload, TimeSpan limit, CancellationToken cancel)
         {
             (int id, Task<JsonElement> answer) = pending.Add(method);
@@ -142,7 +145,7 @@ public sealed class CredentialProviders
                 pending.Forget(id, answer);
             }
             string? code = JsonMembers.Text(response, "ResponseCode");
-            return code == "Success" ? response : throw new RefusedOperationException(code is null ? NuGetWords.ProviderAnsweredNothing(Words.Verbatim(name), Words.Verbatim(method))
+            return code == "Success" || (code is null && method == GetOperationClaims && JsonMembers.Value(response, "Claims") is not null) ? response : throw new RefusedOperationException(code is null ? NuGetWords.ProviderAnsweredNothing(Words.Verbatim(name), Words.Verbatim(method))
                 : NuGetWords.ProviderAnsweredCode(Words.Verbatim(name), Words.Verbatim(method), Words.Verbatim(code)));
         }
 

@@ -1,6 +1,9 @@
+using Passenger.App.Editors;
 using Passenger.App.ToolWindows;
+using Passenger.App.Vcs;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Vcs;
 
 namespace Passenger.App;
 
@@ -26,8 +29,40 @@ public partial class MainWindow
     /// a quit, or another folder opened here.</summary>
     private const string LeavingSolution = "solution", LeavingWindow = "window", Quitting = "quit", Opening = "open";
 
-    /// <summary>Whether the window asks the person, closed, whether to stop the programs its close would stop.</summary>
-    private bool askingHeld;
+    /// <summary>Whether the window, closed, asks the person about what its close would end or lose
+    /// (<see cref="CloseAskedAsync"/>).</summary>
+    private bool askingToLeave;
+
+    /// <summary>Whether a quit came while the window already asked about its close alone: the answer is the quit's too.</summary>
+    private bool quitMet;
+
+    /// <summary>The window closed again while it asks: nothing more is asked, and a quit, which holds until the answer
+    /// (<see cref="ClosesLater"/>), brings the question forward.</summary>
+    private void MeetAsking(bool quit)
+    {
+        if (!quit)
+        {
+            return;
+        }
+        quitMet = true;
+        OwnedWindows.LastOrDefault(w => w.IsVisible)?.Activate();
+    }
+
+    /// <summary>The question of the window's close answered: a quit it held, one that came meanwhile too, carries on or is
+    /// given up (<see cref="PassengerApp.Answered"/>), and with none the window closes or stays.</summary>
+    private void CloseAnswered(bool goOn, bool quit)
+    {
+        bool quits = quit || quitMet;
+        quitMet = false;
+        if (quits)
+        {
+            PassengerApp.Answered(carryOn: goOn);
+        }
+        else if (goOn)
+        {
+            CloseAsAnswered();
+        }
+    }
 
     private void AddShutdown()
     {
@@ -47,6 +82,18 @@ public partial class MainWindow
         {
             WhyNot = c => Folder is null ? Refusals.NoFolder : AskedByAgent(c) ? Refusals.CloseSolutionIsThePersons : null,
             Menus = [new MenuPlace("File", 0, 5)],
+        });
+        // In no menu: File's Recent Solutions opens them there. An agent is not shown the person's other work.
+        actions!.Add(new IdeAction(AppActions.SwitchSolution, ActionTitles.SwitchSolution, ActionGroups.Ide, _ =>
+        {
+            if (!RefusedToAgentsInput(Refusals.SwitchSolutionIsThePersons))
+            {
+                ShowProjectMenu();
+            }
+        })
+        {
+            WhyNot = c => AskedByAgent(c) ? Refusals.SwitchSolutionIsThePersons : null,
+            Words = ["Recent Solutions", "Recent Projects"],
         });
     }
 
@@ -74,6 +121,9 @@ public partial class MainWindow
         Ended = session.CloseAsync(
             ("the solution left before", ending),
             ("the terminal", terminal?.CloseAllAsync() ?? Task.CompletedTask),
+            // Another window's Passenger runs on, and its gits with it.
+            ("what Git changes", quitting || IsLastWindow ? GitChanges.EndAsync(session.Repositories.Select(r => r.Repository!.Root), VcsController.GitChangesEndLimit) : Task.CompletedTask),
+            ("the files a change writes", Editors.Commands.WrittenAsync()),
             ("Discord", EndDiscord()));
     }
 
@@ -82,12 +132,24 @@ public partial class MainWindow
     /// editors' place; a program Hot Reload changed that this would stop is asked about first, the solution closed once it
     /// has stopped (<see cref="StopHeldAskedAsync"/>), as are the containers of runs Detach let go of
     /// (<see cref="LetGoAskedAsync"/>). Null once it is closed, else why not.</summary>
-    public Words? CloseSolution()
+    public Words? CloseSolution() => CloseSolution(asked: false);
+
+    /// <summary><see cref="CloseSolution()"/>, the folder's share <paramref name="asked"/> already whether it is there.</summary>
+    private Words? CloseSolution(bool asked)
     {
         UiThread.Check();
         if (Folder is null)
         {
             return Refusals.NoFolder;
+        }
+        if (!asked && AskedOfVolume() is { } answers)
+        {
+            IdeErrors.Observe(OnceVolumeAskedAsync(answers, () =>
+            {
+                CloseSolution(asked: true);
+                return Task.CompletedTask;
+            }));
+            return EditorWords.WaitingForShare(session.Volume!.Name);
         }
         GoneFolder? left = goneFrom == session ? goneFolder : null;
         // Nobody is at an agent's own IDE to ask, and its folder's going is no agent's doing to refuse.
@@ -106,7 +168,18 @@ public partial class MainWindow
             IdeErrors.Observe(CloseSolutionDatabaseAsync());
             return WindowWords.ClosesOnceDatabaseAnswered;
         }
-        if (left is null && !Autosave())
+        if (HoldsNewDiagram)
+        {
+            IdeErrors.Observe(CloseSolutionDiagramAsync());
+            return WindowWords.ClosesOnceDiagramAnswered;
+        }
+        if (left is null && AsksOfTerminal)
+        {
+            IdeErrors.Observe(CloseSolutionTerminalAsync());
+            return WindowWords.ClosesOnceTerminalAnswered;
+        }
+        bool away = left is null && LeaveAway();
+        if (left is null && !away && !Autosave())
         {
             Words unsaved = WindowWords.SolutionNotClosedUnsaved;
             status.Text = unsaved;
@@ -123,9 +196,9 @@ public partial class MainWindow
         }
         if (left is not null)
         {
-            LeaveBehind(went.Path);
+            LeaveBehind(went!.Path);
         }
-        if (!LeaveFolder(gone: left is not null))
+        if (!LeaveFolder(gone: left is not null || away))
         {
             Words open = WindowWords.SolutionNotClosed;
             status.Text = open;
@@ -143,6 +216,7 @@ public partial class MainWindow
         {
             ShowLeft(left);
         }
+        ShowKeptUnsaved();
         if (Editors.Documents.Count == 0 && terminal?.IsKeyboardFocusWithin != true)
         {
             Welcome.FocusSearch();
@@ -164,7 +238,7 @@ public partial class MainWindow
     /// <summary>Why an agent may not open <paramref name="opening"/> now, leaving the folder, or null: it would stop a program
     /// Hot Reload changed, which is the person's to choose, so the agent stops it first itself. In English, as an agent reads it.</summary>
     public string? WhyNotLeave(string opening) => HeldByLeaving() is { Count: > 0 } held
-        ? $"{HeldWords(held, Opening, opening).English}; {Mcp.McpTools.Stop} {Plural.Agreeing(held.Count, "it", "them")} first to go on (session {string.Join(", ", held.Select(t => t.Name))})"
+        ? $"{HeldWords(held, Opening, opening).English}; {Mcp.McpTools.RunStop} {Plural.Agreeing(held.Count, "it", "them")} first to go on (session {string.Join(", ", held.Select(t => t.Name))})"
         : null;
 
     /// <summary>Asks the person whether to stop programs Hot Reload changed that leaving the folder would stop
@@ -191,34 +265,113 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>The window was closed with programs Hot Reload changed that its close would stop: asked, it closes once they
-    /// have stopped, or stays open with them debugged, and a quit it held carries on or is given up (<see
-    /// cref="PassengerApp.Answered"/>).</summary>
-    private async Task CloseHeldAsync(IReadOnlyList<DebugTab> held, bool quit)
+    /// <summary>The window was closed where leaving asks first (<paramref name="asked"/>, true to go on): it closes as the
+    /// person answers, a quit it held carrying on, or stays open, the quit given up (<see cref="PassengerApp.Answered"/>).
+    /// Closed again meanwhile, it asks nothing more (<see cref="MeetAsking"/>).</summary>
+    private async Task CloseAskedAsync(Func<Task<bool>> asked, bool quit)
     {
-        if (askingHeld)
+        if (askingToLeave)
         {
+            MeetAsking(quit);
             return;
         }
-        askingHeld = true;
+        askingToLeave = true;
         ClosesLater = true;
-        bool stopped;
+        bool goOn = false;
         try
         {
-            stopped = await StopHeldAskedAsync(held, quit ? WindowWords.StopAndQuit : WindowWords.StopAndClose, quit ? Quitting : LeavingWindow);
+            goOn = await asked();
         }
         finally
         {
-            askingHeld = false;
+            askingToLeave = false;
             ClosesLater = false;
+            try
+            {
+                // A question that failed is no yes: what it held is given up, never left waiting.
+                CloseAnswered(goOn, quit);
+            }
+            finally
+            {
+                terminalAgreed = null;
+                stopAgreed.Clear();
+            }
         }
-        if (quit)
+    }
+
+    /// <summary>Work of the window's that its close would leave half done: Git changing a repository, a change writing files.</summary>
+    /// <param name="IsUnderWay">Whether it is, for a quit or the window's close alone.</param>
+    /// <param name="Finished">Done once it is not.</param>
+    /// <param name="Leaves">What says that the close waits for it, by how the window is left.</param>
+    /// <param name="Asked">What stopping it leaves, as the person is asked.</param>
+    private sealed record HalfDone(Func<bool, bool> IsUnderWay, Func<Task> Finished, Func<string, Words> Leaves, Words Title, Func<Words> Asked);
+
+    /// <summary>One that waits for the person's own answer (a passphrase) is refused it, and ends by itself; another window's Passenger runs on,
+    /// and its gits with it.</summary>
+    private HalfDone ByGit => field ??= new(quit => (quit || IsLastWindow) && session.Repositories.Any(r => r is { IsBusy: true, AsksPerson: false }),
+        () => Task.WhenAll(session.Repositories.Select(r => r.Idle)), leaving => WindowWords.LeavesOnceGitEnds(leaving), WindowWords.StopGitTitle,
+        () => WindowWords.StopGitAsked(OperatingSystem.IsWindows() ? "windows" : "other"));
+
+    /// <summary>A change of several files is the window's, and its Undo with it, whether another window stays or not.</summary>
+    private HalfDone ByWrites => field ??= new(_ => Editors.Commands.UnderWay is not null, Editors.Commands.RestedAsync,
+        leaving => WindowWords.LeavesOnceWritten(leaving: leaving, change: Editors.Commands.UnderWay ?? Words.Verbatim(string.Empty)), WindowWords.StopWritingTitle,
+        () => WindowWords.StopWritingAsked(Editors.Commands.UnderWay ?? Words.Verbatim(string.Empty)));
+
+    /// <summary>What the person agreed to stop as the window closes, for the whole of that close alone.</summary>
+    private readonly HashSet<HalfDone> stopAgreed = [];
+
+    /// <summary>What the window's close waits for: true to stop it, false to stay open; null while it waits for nothing.</summary>
+    private (HalfDone Work, TaskCompletionSource<bool> Stops)? closeWaits;
+
+    /// <summary>What the window's close would leave half done, where a person is there to answer; null for nothing.</summary>
+    private HalfDone? LeftHalfDone(bool quit) => Unseen || AgentsOwn ? null : new[] { ByGit, ByWrites }.FirstOrDefault(work => !stopAgreed.Contains(work) && work.IsUnderWay(quit));
+
+    /// <summary>The window closed while work would be left half done: it closes once that has finished, or stops as the person, closing it again,
+    /// agrees (<see cref="StopAskedAsync"/>); false where they stay.</summary>
+    private async Task<bool> FinishedAsync(HalfDone work, bool quit)
+    {
+        TaskCompletionSource<bool> stops = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        closeWaits = (work, stops);
+        status.Text = work.Leaves(quit ? Quitting : LeavingWindow);
+        Task finished = work.Finished();
+        try
         {
-            PassengerApp.Answered(carryOn: stopped);
+            if (await Task.WhenAny(finished, stops.Task) == finished)
+            {
+                return true;
+            }
+            if (!await stops.Task)
+            {
+                status.Text = null;
+                return false;
+            }
+            stopAgreed.Add(work);
+            return true;
         }
-        else if (stopped)
+        finally
         {
-            CloseAsAnswered();
+            closeWaits = null;
+        }
+    }
+
+    /// <summary>Whether the question whether to stop it is shown.</summary>
+    private bool askingToStop;
+
+    private async Task StopAskedAsync(HalfDone work, TaskCompletionSource<bool> stops, bool quit)
+    {
+        MeetAsking(quit);
+        if (askingToStop)
+        {
+            return;
+        }
+        askingToStop = true;
+        try
+        {
+            stops.TrySetResult(await ConfirmAsync(work.Title, work.Asked(), quit ? WindowWords.StopAndQuit : WindowWords.StopAndClose, null, lasting: true));
+        }
+        finally
+        {
+            askingToStop = false;
         }
     }
 
@@ -228,7 +381,7 @@ public partial class MainWindow
     {
         if (await StopHeldAskedAsync(held, WindowWords.StopAndOpen, Opening, Path.GetFileName(folder)))
         {
-            await OpenAnsweredAsync(path, opened);
+            await OpenAnsweredAsync(path, null, opened);
         }
     }
 }

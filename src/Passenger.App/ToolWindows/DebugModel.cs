@@ -15,8 +15,19 @@ public sealed class DebugTab(string name, OutputView console) : Observable, IHot
 {
     private bool isChosen;
     private bool hasEnded;
+    private bool hasUnseenFailure;
+    private string called = name;
 
-    public string Name { get; } = name;
+    /// <summary>The name it is found by, no other live tab's. One Attach to Process opened takes its process' id into it once
+    /// another program of its name is debugged beside it (<see cref="DebugController.TellApart"/>).</summary>
+    public string Name
+    {
+        get => called;
+        internal set => Set(ref called, value);
+    }
+
+    /// <summary>The program's name Attach to Process attached to it by; null for a program started here, whose tab keeps its name.</summary>
+    internal string? AttachedAs { get; init; }
 
     /// <summary>What its program wrote, and the debugger's words on it.</summary>
     public OutputView Console { get; } = console;
@@ -37,6 +48,9 @@ public sealed class DebugTab(string name, OutputView console) : Observable, IHot
 
     /// <summary>Which of its session's stops the debugger last told the window of (<see cref="DebugSession.Stops"/>).</summary>
     internal int StopTold { get; set; }
+
+    /// <summary>The last of its session's stops whose exception was said to be ASP.NET Core's own (<see cref="Debugging.HotReloadRace"/>).</summary>
+    internal int RaceTold { get; set; }
     internal void OnProgramOutput(OutputEvent output) => ProgramOutput?.Invoke(this, output);
     internal void OnStateChanged()
     {
@@ -48,7 +62,31 @@ public sealed class DebugTab(string name, OutputView console) : Observable, IHot
     public DebugState State => HasEnded ? DebugState.Ended : Session?.State ?? DebugState.Starting;
 
     /// <summary>The session's built lines, from its start to its end.</summary>
-    internal BuiltLines? Lines { get; set; }
+    internal BuiltLines? Lines
+    {
+        get;
+        set
+        {
+            field = value;
+            if (texts?.Lines != value)
+            {
+                texts?.LetGo();
+                LookedAhead = 0;
+            }
+        }
+    }
+
+    /// <summary>What holds them to files changed with no edit followed, as long.</summary>
+    internal BuiltTexts? Texts => Lines is { } lines ? texts?.Lines == lines ? texts : texts = MakesTexts?.Invoke(lines) : null;
+
+    private BuiltTexts? texts;
+
+    /// <summary>Whether its files are being looked at as its modules come, and how many had come at the last look.</summary>
+    internal bool LooksAhead { get; set; }
+
+    internal int LookedAhead { get; set; }
+
+    internal Func<BuiltLines, BuiltTexts>? MakesTexts { get; set; }
 
     /// <summary>The session's Hot Reload, when it has one.</summary>
     internal Debugging.HotReload? HotReload { get; set; }
@@ -134,6 +172,16 @@ public sealed class DebugTab(string name, OutputView console) : Observable, IHot
     {
         get => hasEnded;
         set => Set(ref hasEnded, value);
+    }
+
+    /// <summary>Why its program's start opened no session, as its console said it; null for one that began.</summary>
+    internal Words? NotStarted { get; set; }
+
+    /// <summary>Whether its page failed in the browser with its console out of sight since, which its tab marks.</summary>
+    public bool HasUnseenFailure
+    {
+        get => hasUnseenFailure;
+        internal set => Set(ref hasUnseenFailure, value);
     }
 
     /// <summary>Whether its session runs, is paused, or is still starting.</summary>
@@ -225,6 +273,12 @@ public sealed class DebugModel
     /// <summary>Why the chosen session's debugger marks no object, where it cannot.</summary>
     public Func<Words?> MarksWhyNot { get; set; } = () => null;
 
+    /// <summary>When Did This Change? on a row's value, by what a recording is asked of it (<see cref="VariableNode.Recorded"/>).</summary>
+    public Action<string> WhenChanged { get; set; } = _ => { };
+
+    /// <summary>Why the chosen program's recording says of no value when it changed.</summary>
+    public Func<Words?> WhyNotWhenChanged { get; set; } = () => null;
+
     /// <summary>The steps through a recording, each an action with its icon and title: back, then forward.</summary>
     public static readonly IReadOnlyList<(string Action, string Icon, Words Title)> StepsInTime =
     [
@@ -238,6 +292,12 @@ public sealed class DebugModel
 
     /// <summary>Why Detach greys now, as the action says it; null where it lets the program go.</summary>
     public Func<Words?> DetachWhyNot { get; set; } = () => null;
+
+    /// <summary>Why the window's Rerun can't start the program shown again.</summary>
+    public Func<Words?> RerunWhyNot { get; set; } = () => null;
+
+    /// <summary>The name of the program shown, which the window's Rerun, Resume, Pause and Stop name; null while it shows none.</summary>
+    public Words? ShownProgram => Chosen is { } shown ? Words.Verbatim(shown.Name) : null;
 
     /// <summary>Read Again, over Variables once every thread ran in an evaluation: the frame's values to be read anew.</summary>
     public event EventHandler? ReadAgainRequested;
@@ -341,6 +401,10 @@ public sealed class DebugModel
     /// <summary>Why the chosen program takes no action of a stop now: it takes none (<see cref="NotLive"/>), or it runs or
     /// is still starting.</summary>
     public Words? NotPaused() => NotLive() ?? (Chosen!.Session!.State != DebugState.Paused ? Refusals.NotPaused : null);
+
+    /// <summary>Why the chosen program's memory is not read now: it takes no action of a stop (<see cref="NotPaused"/>), or its
+    /// debugger reads none.</summary>
+    public Words? WhyNoMemory() => NotLive() ?? (Chosen!.Session is { ReadsMemory: false } ? Refusals.MemoryOfDotnet : NotPaused());
 
     /// <summary>The tab shown, whose program's frames, values and console are the window's.</summary>
     private DebugTab? Chosen => Sessions.FirstOrDefault(tab => tab.IsChosen);
@@ -457,6 +521,9 @@ public sealed class DebugModel
     /// <summary>The chosen program's run's dashboard, while it collects logs and traces; null for any other.</summary>
     public Telemetry.RunDashboard? ChosenDashboard => Chosen?.Plan?.Dashboard is { IsStopped: false } dashboard ? dashboard : null;
 
+    /// <summary>The chosen program's project file, in whose code its telemetry is looked for; null for one of none.</summary>
+    internal string? TelemetryProject => Chosen?.Plan?.Project;
+
     /// <summary>What Variables says over its rows once every thread ran in an evaluation: that the values read before it
     /// may have moved; null while it says nothing.</summary>
     public Words? Moved { get; private set; }
@@ -494,14 +561,13 @@ public sealed class DebugModel
     /// <summary><see cref="EngineWork"/> changed.</summary>
     internal event EventHandler? EngineWorkChanged;
 
-    /// <summary>A console for another session's program, set up as the first is: its links, the folders they are looked
-    /// for in, and its buffer; Rerun and Stop the Debug window's own, never the console's.</summary>
+    /// <summary>A console for another session's program, set up as the first is: its links and the folders they are looked
+    /// for in; Rerun and Stop the Debug window's own, never the console's.</summary>
     public OutputView NewConsole()
     {
         OutputView console = new();
         if (consoles.Count > 0)
         {
-            console.Limit = first.Limit;
             console.Links.Folders = first.Links.Folders;
             console.Links.NamedFrom = first.Links.NamedFrom;
         }
@@ -591,6 +657,25 @@ public sealed class DebugModel
     {
         frameRowsTop = FrameRow.Of(Frames, SelectedFrame, ShowsAllFrames);
         FrameRows.Show([.. TreeRows<FrameRow>.Shown(frameRowsTop, row => row.Below)]);
+        MarkPass();
+    }
+
+    /// <summary>The frame whose row says which run of a Blazor component the stop is in, and the words; null for a stop in none.</summary>
+    private (DapStackFrame Frame, Words Said)? pass;
+
+    /// <summary>Has a frame's row say which run of its Blazor component the stop is in (<see cref="BlazorPass"/>).</summary>
+    internal void ShowPass(DapStackFrame? frame, Words said)
+    {
+        pass = frame is null ? null : (frame, said);
+        MarkPass();
+    }
+
+    private void MarkPass()
+    {
+        if (pass is { } shown && FrameRows.FirstOrDefault(row => row.Frame == shown.Frame) is { } row)
+        {
+            row.Pass = shown.Said;
+        }
     }
 
     /// <summary>What can be pressed in each state. The panes show what the controller gives them: a stop's frames and
@@ -608,6 +693,9 @@ public sealed class DebugModel
         detachable = attached;
         ToolsChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>Greys Rerun anew (<see cref="RerunWhyNot"/>), as a program just attached to can be attached to again.</summary>
+    public void ShowRerun() => ToolsChanged?.Invoke(this, EventArgs.Empty);
 
     /// <summary>Shows Mute Breakpoints pressed while the breakpoints are muted.</summary>
     public void ShowMuted(bool muted)
@@ -842,12 +930,35 @@ public sealed class DebugModel
     public void FocusEvaluate(string text)
     {
         ShowTab(console: false);
+        ChosePage();
         EvaluateText = text;
         EvaluateFocused?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>Whether the chosen program's console is in sight, in the view as it stands in its window.</summary>
+    public bool ConsoleInSight => IsConsoleShown && viewInSight;
+
+    private bool viewInSight;
+
+    /// <summary>The view came into its window, or left it.</summary>
+    internal void SeenInWindow(bool seen)
+    {
+        viewInSight = seen;
+        TabShown?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Whether the window's view has the keys.</summary>
+    internal Func<bool> HasKeys { get; set; } = static () => false;
+
+    /// <summary>Shows the console's tab, the memory's or the Debugger's; an attached agent's run or stop leaves the tab the
+    /// person has the keys in.</summary>
     public void ShowTab(bool console, bool memory = false)
     {
+        if (AgentAsks.Beside && HasKeys())
+        {
+            return;
+        }
+        chosenPage = false;
         IsConsoleShown = console && !memory;
         IsMemoryShown = memory;
         IsTelemetryShown = false;
@@ -856,6 +967,22 @@ public sealed class DebugModel
     }
 
     public void ShowMemory() => ShowTab(console: false, memory: true);
+
+    /// <summary>The person went to a page of the window by hand: the end of what is debugged leaves it (<see cref="ShowWritten"/>),
+    /// until a stop or a start brings one of its own.</summary>
+    public void ChosePage() => chosenPage = true;
+
+    private bool chosenPage;
+
+    /// <summary>With nothing debugged any more, brings the chosen program's console to the front where it wrote anything, as the
+    /// Debugger page is then empty; not from a page the person went to, nor from a snapshot shown.</summary>
+    public void ShowWritten()
+    {
+        if (!chosenPage && !IsConsoleShown && !IsMemoryShown && !IsTelemetryShown && !IsSnapshotsShown && ShownSnapshot is null && Console.Sink.HasWritten)
+        {
+            ShowTab(console: true);
+        }
+    }
 
     /// <summary>Shows the Telemetry tab, where the chosen program's run collects logs and traces.</summary>
     public void ShowTelemetry()
@@ -883,6 +1010,7 @@ public sealed class DebugModel
     {
         timelineAsked = true;
         ShowTab(console: false);
+        ChosePage();
         if (focus)
         {
             TimelineFocused?.Invoke(this, EventArgs.Empty);
@@ -957,10 +1085,14 @@ public sealed class DebugModel
         (frame.Source?.Name ?? (frame.Source?.Path is { } path ? System.IO.Path.GetFileName(path) : null)) is { Length: > 0 } file
             ? string.Create(CultureInfo.InvariantCulture, $"{file}:{LineOf(frame)}") : null;
 
+    /// <summary>Where a frame stands as a sentence or a row says it: its place (<see cref="PlaceShown"/>), or its method for one
+    /// without a file.</summary>
+    internal Words PlaceOrName(DapStackFrame frame) => PlaceShown(frame) is { } place ? Words.Verbatim(place) : FrameRow.NameOf(frame);
+
     /// <summary>A stack as Copy Stack copies it, a frame a line: its method, then its file's path and the line its code is on
     /// now, in the person's words; a frame without a file by its method alone.</summary>
     internal string StackCopied(IEnumerable<DapStackFrame> frames) => string.Join('\n', frames.Select(f => f.Source?.Path is { } path
-        ? ToolWindowWords.FrameCopied(Words.Verbatim(f.Name), Words.Verbatim(path), Words.Verbatim(LineOf(f).ToString(CultureInfo.InvariantCulture))).Shown : f.Name));
+        ? ToolWindowWords.FrameCopied(Words.Verbatim(FrameRow.ModuleNameOf(f)), Words.Verbatim(path), Words.Verbatim(LineOf(f).ToString(CultureInfo.InvariantCulture))).Shown : FrameRow.ModuleNameOf(f)));
 
     internal void Request(string action) => ActionRequested?.Invoke(this, action);
 
@@ -994,6 +1126,11 @@ public sealed class DebugModel
     internal void ToggleDataBreakpoint(VariableNode node) => DataBreakpointRequested?.Invoke(this, node);
 
     internal void OpenText(VariableNode node) => TextOpened?.Invoke(this, node);
+
+    /// <summary>Why a key on one of the window's rows does nothing, for the status bar.</summary>
+    public event EventHandler<Words>? Refused;
+
+    internal void Refuse(Words why) => Refused?.Invoke(this, why);
 
 
     internal void Choose(DebugTab tab) => SessionChosen?.Invoke(this, tab);

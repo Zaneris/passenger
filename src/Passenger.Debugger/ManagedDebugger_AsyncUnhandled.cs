@@ -417,7 +417,7 @@ public partial class ManagedDebugger
     /// <summary>The state a state machine is in, as its compiler numbers them; null where it could not be read.</summary>
     internal static int? StateOf(ICorDebugValue stateMachine) =>
         stateMachine.UnwrapDebugValueToObjectOrNull() is { } machine
-            ? ReadInt32Field(machine, ModuleMetadataReader.StateField) ?? ReadInt32Field(machine, "$State")
+            ? ModuleMetadataReader.StateFields.Select(name => ReadInt32Field(machine, name)).FirstOrDefault(state => state is not null)
             : null;
 
     /// <summary>The full names of the thread's exception's type and each type it derives from, as a catch names one;

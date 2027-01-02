@@ -33,6 +33,10 @@ public sealed record RestoredDependency(string Id, string Asked, string Version)
     };
 }
 
+/// <summary>A package's version a restore resolved, the assemblies of it that run, each by its path in the package's folder,
+/// and what brings it in, none for one the project names.</summary>
+public sealed record PackageAssemblies(string Id, string Version, IReadOnlyList<string> Files, IReadOnlyList<string> BroughtBy);
+
 /// <summary>The package versions a project's restore resolved, as its project.assets.json says them: for each target
 /// framework, by the name the project gives it (its alias in TargetFrameworks), each package's version, and what each
 /// package and project there depends on, so what the project gets only through another is known.</summary>
@@ -53,6 +57,14 @@ public sealed class RestoredVersions
 
     /// <summary>Whether any framework's restore resolved a package, however the project came by it.</summary>
     public bool Holds(string id) => byFramework.Values.Any(f => f.Packages.ContainsKey(id));
+
+    /// <summary>Whether it is a restore's word, not none for a project not restored or a file that does not read.</summary>
+    public bool IsRead => byFramework.Count > 0;
+
+    /// <summary>Whether another package, or a project referenced, brings a package in, in any framework's restore, whether the
+    /// project names it too or not.</summary>
+    public bool BroughtIn(string id) => byFramework.Values.Any(f => f.Dependencies.Concat(f.Projects)
+        .Any(by => !by.Key.Equals(id, StringComparison.OrdinalIgnoreCase) && by.Value.Contains(id, StringComparer.OrdinalIgnoreCase)));
 
     /// <summary>The package a restore gives an assembly of the name to compile against (a compile asset's file named so),
     /// whichever framework's; null where none does.</summary>
@@ -84,6 +96,33 @@ public sealed class RestoredVersions
             }
         }
         return found.ToDictionary(p => p.Key, p => (IReadOnlyList<TransitiveUse>)p.Value, StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>The packages with no native library for a runtime identifier (<see cref="NativeLibraries"/>), in each
+    /// framework's restore, by the restore's word alone.</summary>
+    public IReadOnlyList<MissingNative> WithoutNative(string runtime)
+    {
+        List<MissingNative> found = [];
+        foreach ((string name, Framework framework) in byFramework)
+        {
+            string[] missing = [.. NativeLibraries.Missing(framework.Natives, runtime)];
+            Dictionary<string, SortedSet<string>> reached = missing.Length == 0 ? [] : framework.Reached();
+            found.AddRange(missing.Select(id => new MissingNative(byFramework.Count == 1 ? null : name, id, framework.Packages[id], [.. reached.GetValueOrDefault(id) ?? []])));
+        }
+        return found;
+    }
+
+    /// <summary>The packages each framework's restore runs assemblies of, with those files as the package's folder holds them
+    /// and what brings in one the project doesn't name.</summary>
+    public IReadOnlyList<PackageAssemblies> Assemblies()
+    {
+        List<PackageAssemblies> found = [];
+        foreach (Framework framework in byFramework.Values)
+        {
+            Dictionary<string, SortedSet<string>> reached = framework.Reached();
+            found.AddRange(framework.Assemblies.Select(a => new PackageAssemblies(a.Key, framework.Packages[a.Key], a.Value, [.. reached.GetValueOrDefault(a.Key) ?? []])));
+        }
+        return found;
     }
 
     private Framework? Named(string? framework) =>
@@ -126,6 +165,14 @@ public sealed class RestoredVersions
                             {
                                 framework.Compiled.TryAdd(Path.GetFileNameWithoutExtension(asset), id);
                             }
+                            if (JsonMembers.Properties(library.Value, "runtime").Select(r => r.Name).Where(r => r.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)).ToArray() is { Length: > 0 } run)
+                            {
+                                framework.Assemblies[id] = run;
+                            }
+                            if (NativesOf(library.Value) is { } natives)
+                            {
+                                framework.Natives[id] = natives;
+                            }
                             framework.Dependencies[id] = dependencies;
                             framework.Asked[id] = [.. JsonMembers.Properties(library.Value, "dependencies")
                                 .Select(d => (d.Name, d.Value.ValueKind == JsonValueKind.String ? d.Value.GetString() ?? string.Empty : string.Empty))];
@@ -147,6 +194,25 @@ public sealed class RestoredVersions
         }
     }
 
+    /// <summary>The native files a package's restore lists for single systems; null for a package with none.</summary>
+    private static NativeAssets? NativesOf(JsonElement library)
+    {
+        List<(string Runtime, string Path)> files = [];
+        bool managed = JsonMembers.Properties(library, "compile").Concat(JsonMembers.Properties(library, "runtime")).Any(asset => !NativeLibraries.IsPlaceholder(asset.Name));
+        foreach (JsonProperty asset in JsonMembers.Properties(library, "runtimeTargets"))
+        {
+            if (JsonMembers.Text(asset.Value, "assetType") == "native")
+            {
+                files.Add((JsonMembers.Text(asset.Value, "rid") ?? string.Empty, asset.Name));
+            }
+            else
+            {
+                managed |= JsonMembers.Text(asset.Value, "assetType") == "runtime" && !NativeLibraries.IsPlaceholder(asset.Name);
+            }
+        }
+        return files.Count == 0 ? null : new NativeAssets(files, managed);
+    }
+
     /// <summary>One framework's restore: its packages' versions, what each package and each referenced project depends on
     /// (a package's with the range it asks for), the packages the project names, and the assemblies its packages give.</summary>
     private sealed class Framework(HashSet<string> named)
@@ -161,6 +227,12 @@ public sealed class RestoredVersions
 
         /// <summary>Each assembly a package gives to compile against, by its file's name, with the package.</summary>
         public Dictionary<string, string> Compiled { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Each package that gives assemblies to run, with those.</summary>
+        public Dictionary<string, string[]> Assemblies { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Each package with native files for single systems, with those.</summary>
+        public Dictionary<string, NativeAssets> Natives { get; } = new(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>Each package the project does not name, with what brings it in: a package it names, or a project it
         /// references (one no other referenced project depends on), whose dependencies reach it.</summary>

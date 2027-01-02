@@ -27,10 +27,23 @@ public sealed record ProjectModelCache : IStateDocument<ProjectModelCache>
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned, ForgetWindowsTargeted, ForgetAll, ForgetUncarried, ForgetUnpublishable, ForgetAll,
         ForgetUnrestored, ForgetUndefined, ForgetUnversioned, ForgetUnserved, ForgetUncentral, ForgetGodotless,
         ForgetUnfoldered, ForgetUnbundled, ForgetGodotFoldered, ForgetUnconfigured, ForgetUndeclared, ForgetFunctionless, ForgetUnshared,
-        ForgetMauiless, ForgetUnassembled, ForgetUnanalyzed, ForgetFeatures, ForgetIncapable, ForgetUnpinned];
+        ForgetMauiless, ForgetUnassembled, ForgetUnanalyzed, ForgetFeatures, ForgetIncapable, ForgetUnpinned, ForgetWindowsTargeted, ForgetUnpinned, ForgetUnsystemed, ForgetUnkinded, ForgetUnkinded, ForgetUnfiled, ForgetToolless];
+
+    /// <summary>The evaluations of projects holding a file a custom tool makes code of, kept before they carried which tool.</summary>
+    private static void ForgetToolless(JsonObject document) => Forget(document, kept => kept["items"] is JsonArray items
+        && items.Any(i => Path.GetExtension(Text(i?["path"]))?.ToLowerInvariant() is ".settings" or ".resx" or ".xsd" or ".tt"));
+
+    /// <summary>The evaluations of database projects, kept before they carried their own kinds of files.</summary>
+    private static void ForgetUnfiled(JsonObject document) => Forget(document, kept => Text(kept["path"]) is { } path && DatabaseProjects.Is(path));
+
+    /// <summary>The evaluations of .NET Framework's projects, kept before they carried the kinds a project names, by which an
+    /// ASP.NET app is told from a library, and again before the packages its packages.config lists, by which tests are found.</summary>
+    private static void ForgetUnkinded(JsonObject document) => Forget(document, kept => kept["targetFrameworks"] is JsonArray frameworks
+        && frameworks.Any(f => Text(f) is { } framework && FrameworkNames.IsNetFramework(framework)));
 
     /// <summary>The evaluations of projects under central package management, kept before they carried its versions and
-    /// whether it pins what comes only through others, by which the NuGet window moves a central version.</summary>
+    /// whether it pins what comes only through others, and again before each version said where it is written and whether the
+    /// framework decides it, by which the NuGet window moves one.</summary>
     private static void ForgetUnpinned(JsonObject document) => Forget(document, kept =>
         kept["properties"] is JsonObject properties && properties.ContainsKey(CarriedProperties.ManagePackageVersionsCentrally));
 
@@ -93,6 +106,11 @@ public sealed record ProjectModelCache : IStateDocument<ProjectModelCache>
     /// <summary>Every evaluation, kept before they carried the Directory.Packages.props a package change writes.</summary>
     private static void ForgetUncentral(JsonObject document) => document.Remove("projects");
 
+    /// <summary>The evaluations kept before they carried the system and processor a project's program runs as here, by which
+    /// its packages with no native library for it are found.</summary>
+    private static void ForgetUnsystemed(JsonObject document) => Forget(document, kept =>
+        kept["properties"] is not JsonObject properties || !properties.ContainsKey(MSBuildNames.NETCoreSdkRuntimeIdentifier));
+
     /// <summary>Every evaluation, kept before they carried whether a web SDK builds the project, by which its wwwroot shows
     /// as its web root.</summary>
     private static void ForgetUnserved(JsonObject document) => document.Remove("projects");
@@ -120,7 +138,8 @@ public sealed record ProjectModelCache : IStateDocument<ProjectModelCache>
     private static void ForgetUncarried(JsonObject document) => document.Remove("projects");
 
     /// <summary>The evaluations of projects that target Windows, kept before they said which frameworks they reference
-    /// (whether one runs only on Windows), are evaluated again.</summary>
+    /// (whether one runs only on Windows), and again before they carried the options they give their runtime (a Windows
+    /// Forms layout's), are evaluated again.</summary>
     private static void ForgetWindowsTargeted(JsonObject document) => Forget(document, kept => kept["targetFrameworks"] is JsonArray frameworks
         && frameworks.Any(f => Text(f) is { } framework && FrameworkNames.PlatformOf(framework) == FrameworkNames.Windows));
 

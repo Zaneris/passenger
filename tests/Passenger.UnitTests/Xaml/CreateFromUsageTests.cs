@@ -34,6 +34,7 @@ public class CreateFromUsageTests
     [Fact]
     public void A_property_or_converter_made_from_a_use_is_made_in_the_type_and_namespace_named_as_csharp_writes_them() => Cases.All(
         ("a property a binding lacks is made in the type of its full name where its file declares another of the same name", A_property_a_binding_lacks_is_made_in_the_type_of_its_full_name_where_its_file_declares_another_of_the_same_name),
+        ("a comment after a member or a using stays on its line as another is made after it", A_comment_after_a_member_or_a_using_stays_on_its_line_as_another_is_made_after_it),
         ("a property is made in a type whose namespace has more parts than a stack holds", A_property_is_made_in_a_type_whose_namespace_has_more_parts_than_a_stack_holds),
         ("a converter made for a key that is a csharp keyword names its class as csharp escapes it and compiles", () => Cases.Each<(string, string)>(
         [
@@ -59,6 +60,21 @@ public class CreateFromUsageTests
         string[] spaces = made.Split("namespace B", StringSplitOptions.None);
         Assert.True(spaces.Length == 2 && !spaces[0].Contains("Subtitle", StringComparison.Ordinal) && spaces[1].Contains("public object Subtitle { get; set; }", StringComparison.Ordinal),
             $"Create property for a binding of B.MainViewModel did not make it in B's class, the binding still finding nothing:\n{made}");
+    }
+
+    private void A_comment_after_a_member_or_a_using_stays_on_its_line_as_another_is_made_after_it()
+    {
+        const string Model = "using System; // for dates\n\nnamespace Shop;\n\npublic class Order\n{\n    public DateTime Made { get; set; } // when it came\n}\n";
+        const string Window = "<Window xmlns=\"https://github.com/avaloniaui\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\" xmlns:vm=\"using:Shop\" x:DataType=\"vm:Order\">\n"
+            + "    <ItemsControl ItemsSource=\"{Binding Lines}\" />\n</Window>\n";
+        XamlFile file = XamlFiles.Read("MainWindow.axaml", Window, AvaloniaDialect.Instance, ("Order.cs", Model),
+            ("Items.cs", "namespace Avalonia.Controls;\n\npublic class ItemsControl : Control\n{\n    public System.Collections.IEnumerable? ItemsSource { get; set; }\n}\n"));
+        XmlAttribute items = file.Tree.Elements.Single(e => e.LocalName == "ItemsControl").Attribute("ItemsSource")!;
+        XamlFix fix = Assert.IsType<XamlFix>(CreateFromUsage.Property(file, Assert.IsType<ClrType>(file.Types.Find("Shop.Order")), "Lines", items, last: true));
+        string made = XamlFiles.Applied(Model, fix.Edits(Model));
+        string[] lines = made.Split('\n');
+        Assert.True(lines.Contains("using System; // for dates") && lines.Contains("    public DateTime Made { get; set; } // when it came") && made.Contains(" Lines", StringComparison.Ordinal),
+            $"The comments did not stay with the lines they speak of:\n{made}");
     }
 
     private void A_property_is_made_in_a_type_whose_namespace_has_more_parts_than_a_stack_holds()

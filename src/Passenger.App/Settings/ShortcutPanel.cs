@@ -21,6 +21,7 @@ public sealed class ShortcutPanel : StackPanel
         First = new StrokeField(passesDialogKeys: true);
         Second = new StrokeField(passesDialogKeys: false);
         ToolButtons.Grey(Second, SettingsWords.SecondStrokeOff);
+        ShownWords.Set(First, TextBox.PlaceholderTextProperty, SettingsWords.PressTheKeys);
         SecondStroke = new CheckBox { [ShownWords.ContentProperty] = secondLabel, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Normal, 0) };
         ShownWords.SetName(First, SettingsWords.KeyboardShortcutTitle);
         AutomationProperties.SetLabeledBy(Second, SecondStroke);
@@ -44,6 +45,7 @@ public sealed class ShortcutPanel : StackPanel
         {
             bool on = SecondStroke.IsChecked == true;
             ToolButtons.Grey(Second, on ? null : SettingsWords.SecondStrokeOff);
+            ShownWords.Set(Second, TextBox.PlaceholderTextProperty, on ? SettingsWords.PressTheKeys : null);
             (on && First.Stroke is not null ? Second : First).Focus();
             Changed?.Invoke(this, EventArgs.Empty);
         };

@@ -1,0 +1,174 @@
+CREATE TABLE goods (id int IDENTITY(1,1) NOT NULL CONSTRAINT goods_key PRIMARY KEY, name nvarchar(50) NOT NULL CONSTRAINT goods_name UNIQUE, price decimal(9,2) NULL CONSTRAINT goods_price DEFAULT 0, note varchar(max) NULL, made datetime NULL, code char(4) NULL, photo varbinary(20) NULL, CONSTRAINT goods_fair CHECK (price >= 0)); CREATE TABLE sales (id int PRIMARY KEY, good int NOT NULL, CONSTRAINT sales_good FOREIGN KEY (good) REFERENCES goods(id)); CREATE INDEX sales_goods ON sales(good); CREATE TABLE heap (a int)
+SELECT name FROM sys.tables ORDER BY name
+  name nvarchar(128) not null
+  | 'goods'
+  | 'heap'
+  | 'sales'
+  count 3
+SELECT name FROM sys.Tables WHERE name LIKE 's%'
+  name nvarchar(128) not null
+  | 'sales'
+  count 1
+SELECT t.name, t.type, t.type_desc, t.schema_id FROM sys.tables t ORDER BY t.name
+  name nvarchar(128) not null, type char(2), type_desc nvarchar(60), schema_id int not null
+  | 'goods' | 'U ' | 'USER_TABLE' | 1
+  | 'heap' | 'U ' | 'USER_TABLE' | 1
+  | 'sales' | 'U ' | 'USER_TABLE' | 1
+  count 3
+SELECT name, type, type_desc FROM sys.objects WHERE type IN ('U','PK','UQ','F','C','D') AND name LIKE 'goods%' ORDER BY name
+  name nvarchar(128) not null, type char(2), type_desc nvarchar(60)
+  | 'goods' | 'U ' | 'USER_TABLE'
+  | 'goods_fair' | 'C ' | 'CHECK_CONSTRAINT'
+  | 'goods_key' | 'PK' | 'PRIMARY_KEY_CONSTRAINT'
+  | 'goods_name' | 'UQ' | 'UNIQUE_CONSTRAINT'
+  | 'goods_price' | 'D ' | 'DEFAULT_CONSTRAINT'
+  count 5
+SELECT name, type FROM sys.objects WHERE parent_object_id = OBJECT_ID('goods') ORDER BY name
+  name nvarchar(128) not null, type char(2)
+  | 'goods_fair' | 'C '
+  | 'goods_key' | 'PK'
+  | 'goods_name' | 'UQ'
+  | 'goods_price' | 'D '
+  count 4
+SELECT name, xtype, type, uid FROM sysobjects WHERE name LIKE 'goods%' OR name IN ('sales','sales_good') ORDER BY name
+  name nvarchar(128) not null, xtype char(2) not null, type char(2), uid smallint
+  | 'goods' | 'U ' | 'U ' | 1
+  | 'goods_fair' | 'C ' | 'C ' | 1
+  | 'goods_key' | 'PK' | 'K ' | 1
+  | 'goods_name' | 'UQ' | 'K ' | 1
+  | 'goods_price' | 'D ' | 'D ' | 1
+  | 'sales' | 'U ' | 'U ' | 1
+  | 'sales_good' | 'F ' | 'F ' | 1
+  count 7
+SELECT name, xtype FROM dbo.sysobjects WHERE id = OBJECT_ID(N'[dbo].[goods]') AND OBJECTPROPERTY(id, N'IsUserTable') = 1
+  name nvarchar(128) not null, xtype char(2) not null
+  | 'goods' | 'U '
+  count 1
+SELECT TABLE_CATALOG, TABLE_SCHEMA, TABLE_NAME, TABLE_TYPE FROM INFORMATION_SCHEMA.TABLES ORDER BY TABLE_NAME
+  TABLE_CATALOG nvarchar(128), TABLE_SCHEMA nvarchar(128), TABLE_NAME nvarchar(128) not null, TABLE_TYPE varchar(10)
+  | 'Cases' | 'dbo' | 'goods' | 'BASE TABLE'
+  | 'Cases' | 'dbo' | 'heap' | 'BASE TABLE'
+  | 'Cases' | 'dbo' | 'sales' | 'BASE TABLE'
+  count 3
+SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = 'goods' AND TABLE_TYPE = 'BASE TABLE'
+  ? int
+  | 1
+  count 1
+SELECT COLUMN_NAME, ORDINAL_POSITION, IS_NULLABLE, DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, NUMERIC_PRECISION, NUMERIC_SCALE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'goods' ORDER BY ORDINAL_POSITION
+  COLUMN_NAME nvarchar(128), ORDINAL_POSITION int, IS_NULLABLE varchar(3), DATA_TYPE nvarchar(128), CHARACTER_MAXIMUM_LENGTH int, NUMERIC_PRECISION tinyint, NUMERIC_SCALE int
+  | 'id' | 1 | 'NO' | 'int' | NULL | 10 | 0
+  | 'name' | 2 | 'NO' | 'nvarchar' | 50 | NULL | NULL
+  | 'price' | 3 | 'YES' | 'decimal' | NULL | 9 | 2
+  | 'note' | 4 | 'YES' | 'varchar' | -1 | NULL | NULL
+  | 'made' | 5 | 'YES' | 'datetime' | NULL | NULL | NULL
+  | 'code' | 6 | 'YES' | 'char' | 4 | NULL | NULL
+  | 'photo' | 7 | 'YES' | 'varbinary' | 20 | NULL | NULL
+  count 7
+SELECT name, column_id, max_length, precision, scale, is_nullable, is_identity FROM sys.columns WHERE object_id = OBJECT_ID('goods') ORDER BY column_id
+  name nvarchar(128), column_id int not null, max_length smallint not null, precision tinyint not null, scale tinyint not null, is_nullable bit, is_identity bit not null
+  | 'id' | 1 | 4 | 10 | 0 | False | True
+  | 'name' | 2 | 100 | 0 | 0 | False | False
+  | 'price' | 3 | 5 | 9 | 2 | True | False
+  | 'note' | 4 | -1 | 0 | 0 | True | False
+  | 'made' | 5 | 8 | 23 | 3 | True | False
+  | 'code' | 6 | 4 | 0 | 0 | True | False
+  | 'photo' | 7 | 20 | 0 | 0 | True | False
+  count 7
+SELECT name, colid, length, isnullable FROM syscolumns WHERE id = OBJECT_ID('goods') ORDER BY colid
+  name nvarchar(128), colid smallint, length smallint not null, isnullable int
+  | 'id' | 1 | 4 | 0
+  | 'name' | 2 | 100 | 0
+  | 'price' | 3 | 5 | 1
+  | 'note' | 4 | -1 | 1
+  | 'made' | 5 | 8 | 1
+  | 'code' | 6 | 4 | 1
+  | 'photo' | 7 | 20 | 1
+  count 7
+IF NOT EXISTS (select * from [sysobjects] as T inner join syscolumns C on T.ID = C.ID where t.name = 'goods' and C.name = 'price') SELECT 'no price' ELSE SELECT 'a price'
+  ? varchar(7) not null
+  | 'a price'
+  count 1
+IF NOT EXISTS (SELECT * FROM sys.columns WHERE Name = N'size' AND Object_ID = Object_ID(N'dbo.goods')) SELECT 'no size' ELSE SELECT 'a size'
+  ? varchar(7) not null
+  | 'no size'
+  count 1
+SELECT name, is_unique, is_primary_key, is_unique_constraint FROM sys.indexes WHERE object_id = OBJECT_ID('goods') ORDER BY name
+  name nvarchar(128), is_unique bit, is_primary_key bit, is_unique_constraint bit
+  | 'goods_key' | True | True | False
+  | 'goods_name' | True | False | True
+  count 2
+IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name='sales_goods' AND object_id = OBJECT_ID('sales')) SELECT 'no index' ELSE SELECT 'an index'
+  ? varchar(8) not null
+  | 'an index'
+  count 1
+SELECT COUNT(*) FROM sys.indexes WHERE object_id = OBJECT_ID('heap')
+  ? int
+  | 1
+  count 1
+SELECT name FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[dbo].[sales_good]') AND parent_object_id = OBJECT_ID(N'[dbo].[sales]') AND referenced_object_id = OBJECT_ID('goods')
+  name nvarchar(128) not null
+  | 'sales_good'
+  count 1
+SELECT CASE WHEN OBJECT_ID('goods') IS NULL THEN 0 ELSE 1 END, CASE WHEN OBJECT_ID('dbo.GOODS', 'U') IS NULL THEN 0 ELSE 1 END, CASE WHEN OBJECT_ID('goods', 'P') IS NULL THEN 0 ELSE 1 END, CASE WHEN OBJECT_ID('nothing') IS NULL THEN 0 ELSE 1 END, CASE WHEN OBJECT_ID('goods_key', 'PK') IS NULL THEN 0 ELSE 1 END, CASE WHEN OBJECT_ID('goods_fair', 'C') IS NULL THEN 0 ELSE 1 END, CASE WHEN OBJECT_ID('goods_price', 'D') IS NULL THEN 0 ELSE 1 END, CASE WHEN OBJECT_ID('sales_good', 'F') IS NULL THEN 0 ELSE 1 END, CASE WHEN OBJECT_ID('goods_name', 'UQ') IS NULL THEN 0 ELSE 1 END
+  ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null
+  | 1 | 1 | 0 | 0 | 1 | 1 | 1 | 1 | 1
+  count 1
+SELECT CASE WHEN OBJECT_ID(NULL) IS NULL THEN 0 ELSE 1 END, CASE WHEN OBJECT_ID('tempdb..#none') IS NULL THEN 0 ELSE 1 END, CASE WHEN OBJECT_ID('Cases.dbo.goods') IS NULL THEN 0 ELSE 1 END, CASE WHEN OBJECT_ID('sales_goods') IS NULL THEN 0 ELSE 1 END, CASE WHEN OBJECT_ID('other.goods') IS NULL THEN 0 ELSE 1 END
+  ? int not null, ? int not null, ? int not null, ? int not null, ? int not null
+  | 0 | 0 | 1 | 0 | 0
+  count 1
+DECLARE @t nvarchar(20) = 'goods'; SELECT CASE WHEN OBJECT_ID(@t, 'U') = OBJECT_ID('goods') THEN 1 ELSE 0 END
+  ? int not null
+  | 1
+  count 1
+IF OBJECT_ID('heap', 'U') IS NOT NULL DROP TABLE heap; IF OBJECT_ID('heap', 'U') IS NOT NULL DROP TABLE heap
+SELECT COL_LENGTH('goods', 'name'), COL_LENGTH('goods', 'note'), COL_LENGTH('goods', 'id'), COL_LENGTH('goods', 'price'), COL_LENGTH('goods', 'none'), COL_LENGTH('none', 'id'), COL_LENGTH(N'dbo.goods', N'made'), COL_LENGTH('goods', 'photo')
+  ? smallint, ? smallint, ? smallint, ? smallint, ? smallint, ? smallint, ? smallint, ? smallint
+  | 100 | -1 | 4 | 5 | NULL | NULL | 8 | 20
+  count 1
+IF COL_LENGTH('goods', 'size') IS NULL ALTER TABLE goods ADD size NVARCHAR(10) NOT NULL CONSTRAINT goods_size DEFAULT N'm'
+IF COL_LENGTH('goods', 'size') IS NULL ALTER TABLE goods ADD size NVARCHAR(10) NULL
+INSERT INTO goods(name) VALUES ('Pen'); SELECT name, price, size FROM goods
+  count 1
+  name nvarchar(50) not null, price decimal(9,2), size nvarchar(10) not null
+  | 'Pen' | 0.00 | 'm'
+  count 1
+SELECT CASE WHEN DB_ID('Cases') IS NULL THEN 0 ELSE 1 END, DB_ID('master'), DB_ID('nothing'), CASE WHEN DB_ID() = DB_ID(N'cases') THEN 1 ELSE 0 END, DB_NAME()
+  ? int not null, ? smallint, ? smallint, ? int not null, ? nvarchar(128)
+  | 1 | 1 | NULL | 1 | 'Cases'
+  count 1
+SELECT name, database_id FROM sys.databases WHERE database_id < 5 ORDER BY database_id
+  name nvarchar(128) not null, database_id int not null
+  | 'master' | 1
+  | 'tempdb' | 2
+  | 'model' | 3
+  | 'msdb' | 4
+  count 4
+SELECT COUNT(*) FROM master.sys.databases WHERE name IN ('master', 'Cases'); SELECT name FROM master..sysdatabases WHERE name = 'cases'; SELECT name FROM master.dbo.sysdatabases WHERE dbid = 1
+  ? int
+  | 2
+  count 1
+  name nvarchar(128) not null
+  | 'Cases'
+  count 1
+  name nvarchar(128) not null
+  | 'master'
+  count 1
+SELECT OBJECTPROPERTY(OBJECT_ID('goods'), 'IsTable'), OBJECTPROPERTY(OBJECT_ID('goods'), 'IsProcedure'), OBJECTPROPERTY(OBJECT_ID('sales_good'), 'IsForeignKey'), OBJECTPROPERTY(OBJECT_ID('goods_key'), 'IsPrimaryKey'), OBJECTPROPERTY(OBJECT_ID('goods_key'), 'IsUserTable'), OBJECTPROPERTY(OBJECT_ID('none'), 'IsTable')
+  ? int, ? int, ? int, ? int, ? int, ? int
+  | 1 | 0 | 1 | 1 | 0 | NULL
+  count 1
+SELECT nothing FROM sys.tables
+  error 207, 16: Invalid column name 'nothing'.
+SELECT COUNT(*) FROM sys.tables a CROSS JOIN sys.tables b
+  ? int
+  | 4
+  count 1
+CREATE TABLE sysdata (a int); INSERT INTO sysdata VALUES (1); SELECT a FROM sysdata; SELECT name FROM sys.tables WHERE name LIKE 'sys%'
+  count 1
+  a int
+  | 1
+  count 1
+  name nvarchar(128) not null
+  | 'sysdata'
+  count 1

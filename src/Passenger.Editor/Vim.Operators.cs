@@ -200,7 +200,7 @@ public sealed partial class Vim
         int tab = view.Indent.TabWidth;
         bool toEnd = command.Name == "$" || operatorAim == int.MaxValue;
         (int? low, int? high) = (view.Mark('<', text), view.Mark('>', text));
-        ((VimMode, bool, (int, int, bool))? visual, (int, int)? again) = (lastVisual, blockAgain);
+        (LastVisual? visual, (int, int)? again) = (lastVisual, blockAgain);
         Mode = VimMode.VisualBlock;
         regions = [new Region(from, to.Offset)];
         visualPrimary = 0;

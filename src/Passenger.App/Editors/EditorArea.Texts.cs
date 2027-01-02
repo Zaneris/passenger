@@ -9,6 +9,9 @@ public sealed partial class EditorArea
     /// <summary>The open file at a path, however it is spelled (<see cref="PathNames.Same"/>); null for one not open.</summary>
     public OpenDocument? Find(string path) => documents.FirstOrDefault(d => PathNames.Same(d.Path, path));
 
+    /// <summary>The encoding an open file is read in now, one chosen for it too; null for one not open, or open as no text.</summary>
+    public FileEncoding? EncodingOf(string path) => Find(path) is { HoldsText: true } open ? FileEncoding.Of(open.Encoding, open.HasBom) : null;
+
     /// <summary>A file's text as the editor has it when its tab holds it (<see cref="OpenDocument.HoldsText"/>), else as
     /// read from disk (<see cref="Read"/>); null when it cannot be read.</summary>
     public TextSnapshot? TextOf(string path) => Find(path) is { HoldsText: true } open ? open.Text.Snapshot : Read(path);
@@ -22,7 +25,7 @@ public sealed partial class EditorArea
     {
         try
         {
-            return File.Exists(path) ? FileText.Load(path)?.Text : null;
+            return RemoteVolume.Reaches(path) && File.Exists(path) ? FileText.Load(path)?.Text : null;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {

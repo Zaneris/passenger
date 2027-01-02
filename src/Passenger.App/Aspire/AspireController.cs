@@ -409,6 +409,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
             {
                 throw new LaunchException(failed.Message);
             }
+            plan = await BackgroundWork.Run(plan.OnItsRuntime, cancellation);
             cancellation.ThrowIfCancellationRequested();
             if (workspace.IsEnded || disposed)
             {
@@ -1027,7 +1028,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         }
         ProjectModel? known = workspace.Projects.FirstOrDefault(project => PathNames.Same(project.Path, path));
         bool referenced = workspace.Projects.Any(project => project.ProjectReferences.Any(reference => PathNames.Same(reference, path)));
-        if (!WorkspaceModel.IsProject(path))
+        if (!WorkspaceModel.IsCSharpProject(path))
         {
             throw new LaunchException(AspireWords.OutsideWorkspace);
         }
@@ -1053,7 +1054,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         }
         if (loads is not null)
         {
-            throw new LaunchException(Refusals.LoadsOthersCode(project.Name, loads));
+            throw new LaunchException(Refusals.LoadsOthersCode(project.Shown, loads));
         }
         if (app.Stopping || workspace.IsEnded || disposed)
         {
@@ -1089,7 +1090,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         // A project not loaded in the folder, whose evaluation has not said it is a Functions app.
         if (request.Functions && !plan.Functions)
         {
-            string func = await BackgroundWork.Run(FunctionsHost.Func, cancellation) ?? throw new LaunchException(Refusals.NoFunc(project.Name));
+            string func = await BackgroundWork.Run(FunctionsHost.Func, cancellation) ?? throw new LaunchException(Refusals.NoFunc(project.Shown));
             plan = FunctionsHost.Plan(plan, func, [.. plan.Arguments.Skip(plan.Leading)]);
         }
         LaunchPlan stamped = plan;
@@ -1113,7 +1114,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         app.Resources.Add(resource.Id, resource);
         using CancellationTokenSource starting = CancellationTokenSource.CreateLinkedTokenSource(cancellation, app.Lifetime.Token, resource.Stopping.Token);
         cancellation = starting.Token;
-        string? failure = null;
+        Words? failure = null;
         try
         {
             // Held as the run decides from its first start (FirstHold); the one Profile records, for the profiler.
@@ -1155,7 +1156,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
                 // Recorded without it, the hook only places the entry each thread starts through, which recording moves.
                 else if (resource.Recorder is not null)
                 {
-                    inspected = inspected with { Environment = UpdateHandlerHook.Placing(inspected.RunsOn, inspected.Environment) };
+                    inspected = inspected with { Environment = UpdateHandlerHook.Placing(inspected, inspected.Environment) };
                 }
                 // A web service's pages kept up with its static files and its updates, through the SDK's own browser refresh.
                 if (reloaded)
@@ -1207,7 +1208,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         }
         catch (Exception error)
         {
-            failure = error.Message;
+            failure = RefusedException.Of(error);
             await StopResourceAsync(app, resource.Id);
             throw;
         }
@@ -1671,7 +1672,7 @@ public sealed class AspireAppRun : ServiceRun
 
     /// <summary>Each replica's next start (by <see cref="AspireResourceRun.IdentityKey"/>), as a restart waits for it: its
     /// failure, or null once started and attached to.</summary>
-    private readonly Dictionary<string, TaskCompletionSource<string?>> nextStarts = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, TaskCompletionSource<Words?>> nextStarts = new(StringComparer.Ordinal);
 
     private long started;
 
@@ -1994,14 +1995,14 @@ public sealed class AspireAppRun : ServiceRun
             : starts.Select(start => new[] { start });
         foreach (AspireResourceRun[] round in rounds)
         {
-            (string Name, Task<string?> Next)[] nexts = [.. round.Select(start => (((IRunService)start).Name, NextStart(start)))];
+            (string Name, Task<Words?> Next)[] nexts = [.. round.Select(start => (((IRunService)start).Name, NextStart(start)))];
             foreach ((string name, _) in nexts)
             {
                 Console.Say(why is null ? AspireWords.ServiceRestarting(name) : AspireWords.ServiceRestartingWhy(name, why));
             }
             await (Restarting ?? throw new RefusedException(AspireWords.RestartUnavailable(Name)))(this, round, build, cancel);
             TimeSpan limit = Waits.Of(StartLimit);
-            foreach ((string name, Task<string?> next) in nexts)
+            foreach ((string name, Task<Words?> next) in nexts)
             {
                 try
                 {
@@ -2015,6 +2016,22 @@ public sealed class AspireAppRun : ServiceRun
                     return LaunchWords.DidNotStartAgainWithin(name, Durations.Words(limit));
                 }
             }
+            // A start that ended other than by Stop leaves its session ending: said after the restart, its end would be the last word.
+            foreach (AspireResourceRun start in round)
+            {
+                if ((start.DebugTab?.Session ?? start.Debugged) is { State: not DebugState.Ended } own)
+                {
+                    try
+                    {
+                        await own.Over.WaitAsync(limit, cancel);
+                    }
+                    catch (TimeoutException)
+                    {
+                        // A debugger that hangs holds no restart back: the service runs again.
+                        IdeLog.Write(IdeLog.Debugger, $"The session of {((IRunService)start).Name} had not ended {Durations.Said(limit)} after its next start");
+                    }
+                }
+            }
         }
         return null;
     }
@@ -2024,9 +2041,9 @@ public sealed class AspireAppRun : ServiceRun
 
     /// <summary>The next start of a service's replica (the start given's, <see cref="AspireResourceRun.IdentityKey"/>), its
     /// failure or null.</summary>
-    private Task<string?> NextStart(AspireResourceRun start)
+    private Task<Words?> NextStart(AspireResourceRun start)
     {
-        if (!nextStarts.TryGetValue(start.IdentityKey, out TaskCompletionSource<string?>? next))
+        if (!nextStarts.TryGetValue(start.IdentityKey, out TaskCompletionSource<Words?>? next))
         {
             nextStarts[start.IdentityKey] = next = new(TaskCreationOptions.RunContinuationsAsynchronously);
         }
@@ -2078,9 +2095,9 @@ public sealed class AspireAppRun : ServiceRun
     public string? StateOf(AspireResource resource) => IsLeftUnstarted(resource) ? NotStarted : resource.State;
 
     /// <summary>A service's start has landed: started, attached to where held, or failed (<paramref name="failure"/>).</summary>
-    internal void Landed(AspireResourceRun resource, string? failure)
+    internal void Landed(AspireResourceRun resource, Words? failure)
     {
-        if (nextStarts.Remove(resource.IdentityKey, out TaskCompletionSource<string?>? next))
+        if (nextStarts.Remove(resource.IdentityKey, out TaskCompletionSource<Words?>? next))
         {
             next.TrySetResult(failure);
         }

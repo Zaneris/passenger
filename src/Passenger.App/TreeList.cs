@@ -8,6 +8,19 @@ using Passenger.Editor;
 
 namespace Passenger.App;
 
+/// <summary>How far Expand All opens a tree (<see cref="TreeList.ExpandAll"/>).</summary>
+public enum TreeReach
+{
+    /// <summary>Every row, at every depth.</summary>
+    Whole,
+
+    /// <summary>The rows shown now, a level at each asking, where a tree has no end (an object's members) or grows a picture beside it.</summary>
+    OneLevel,
+
+    /// <summary>The rows whose own rows are read already, where reading them asks what only the person begins (a database connected to).</summary>
+    WhatIsRead,
+}
+
 /// <summary>A list drawing a tree's rows (<see cref="ITreeRow"/>), the one list every tree window draws its rows in: a
 /// screen reader meets it as a tree and each row as a tree item, saying its level, its place among the rows under the
 /// same row ("3 of 12") and whether it is open or closed, changing as it opens or closes (<see cref="TreeRowPeer"/>).
@@ -96,6 +109,83 @@ public class TreeList : ListBox
         places = null;
     }
 
+    /// <summary>How far <see cref="ExpandAll"/> goes: every row there is, unless what the tree shows has no end or is costly to read.</summary>
+    public TreeReach Reach { get; set; }
+
+    /// <summary>Whether <see cref="ExpandAll"/> is opening rows now, each of which leaves the choice where it is.</summary>
+    public bool IsOpeningAll { get; private set; }
+
+    /// <summary>Whether the tree has a row to open or close, which Expand All and Collapse All need.</summary>
+    public bool Opens => toggle is not null && Items.Any(item => item is not null && rowOf(item)?.Expands == true);
+
+    /// <summary>Opens the tree's closed rows as each one's chevron does, those that come under them too, as far as
+    /// <see cref="Reach"/> says, the choice left where it is.</summary>
+    public void ExpandAll()
+    {
+        object? chosen = SelectedItem;
+        HashSet<object> asked = new(ReferenceEqualityComparer.Instance);
+        object[] shown = [.. Items.OfType<object>()];
+        IsOpeningAll = true;
+        try
+        {
+            IEnumerable<object> rows = Reach == TreeReach.OneLevel ? shown : Down();
+            foreach (object item in rows)
+            {
+                if (rowOf(item) is { Expands: true, IsExpanded: false } row && asked.Add(item) && (Reach != TreeReach.WhatIsRead || row.IsRead))
+                {
+                    toggle?.Invoke(item);
+                }
+            }
+        }
+        finally
+        {
+            IsOpeningAll = false;
+        }
+        SelectedItem = chosen;
+        Retell();
+
+        // The rows as they stand when each is come to, those just opened among them.
+        IEnumerable<object> Down()
+        {
+            for (int at = 0; at < ItemCount; at++)
+            {
+                if (Items[at] is { } item)
+                {
+                    yield return item;
+                }
+            }
+        }
+    }
+
+    /// <summary>Closes every row open, the deepest first; where the chosen row goes with those over it, the row left over it
+    /// is chosen, with the keys where the tree had them.</summary>
+    public void CollapseAll()
+    {
+        bool keys = IsKeyboardFocusWithin;
+        List<object> over = [];
+        for (int at = SelectedIndex, depth = int.MaxValue; at >= 0; at--)
+        {
+            if (Items[at] is { } item && rowOf(item) is { } row && row.Depth < depth)
+            {
+                depth = row.Depth;
+                over.Add(item);
+            }
+        }
+        for (int at = ItemCount - 1; at >= 0; at--)
+        {
+            if (at < ItemCount && Items[at] is { } item && rowOf(item) is { IsExpanded: true })
+            {
+                toggle?.Invoke(item);
+            }
+        }
+        SelectedItem = over.FirstOrDefault(Items.Contains);
+        if (keys)
+        {
+            ListKeys.Hold(this);
+        }
+        Retell();
+    }
+
     /// <summary>Has the peers of the rows shown tell a reader again whether each is open, once the rows have settled: a row
     /// opened or closed with nothing under it changes no row.</summary>
     public void Retell()
@@ -133,6 +223,11 @@ public class TreeList : ListBox
 
     /// <summary>The row a container shows, if it shows one.</summary>
     private ITreeRow? RowIn(Control container) => ItemFromContainer(container) is { } item ? rowOf(item) : null;
+
+    /// <summary>How deep the row a container shows stands, and whether it is open, null for one with nothing under it; null for
+    /// a container showing no row.</summary>
+    internal (int Depth, bool? Open)? Told(Control container) =>
+        RowIn(container) is { } row ? (row.Depth, row.Expands ? row.IsExpanded : null) : null;
 
     /// <summary>A container's row's level (from 1), its place among the rows under the row it sits under, and how many
     /// those are; null for a container showing nothing.</summary>
@@ -251,6 +346,9 @@ public class TreeList : ListBox
         public void Collapse() => Open(ExpandCollapseState.Expanded);
 
         protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.TreeItem;
+
+        /// <summary>Its place and level for macOS' outline, which Avalonia's bridge has no other word for.</summary>
+        protected override string? GetAutomationIdCore() => base.GetAutomationIdCore() ?? (OperatingSystem.IsMacOS() ? MacRows.IdOf(List?.IndexFromContainer(Owner) ?? 0, Level) : null);
 
         protected override string? GetNameCore()
         {

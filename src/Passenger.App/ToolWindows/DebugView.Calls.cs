@@ -42,7 +42,7 @@ public sealed partial class DebugView
     private readonly ListBox calls = new() { Classes = { StyleClasses.Tree } };
     private readonly TreeRows<CallRow> callRows = [];
     private readonly DockPanel callsTable = new() { IsVisible = false };
-    private readonly TimelineOverview overview = new() { [DockProperty] = Dock.Top, Margin = new Thickness(0, 0, Gaps.Normal, 0) };
+    private readonly TimelineOverview overview = new() { [DockProperty] = Dock.Top, Margin = new Thickness(0, Gaps.Tight, Gaps.Normal, 0) };
     private readonly TimelineTrend trend = new() { [DockProperty] = Dock.Top, Margin = new Thickness(0, 0, Gaps.Normal, 0), IsVisible = false };
 
     /// <summary>The column beside the calls' list holding the overview over the plot, where the plot has no room over the list.</summary>
@@ -210,15 +210,16 @@ public sealed partial class DebugView
     /// <summary>The charts a pane of a docked window's few rows has room for once its list keeps <see cref="RowsKept"/> rows
     /// under its titles: the overview where it fits, and the plot asked for over the list where it fits too, else the two
     /// beside the list, the overview over the plot as tall as the list, taking a third of its width, so wherever the plot
-    /// stands it shares the overview's axis.</summary>
+    /// stands it shares the overview's axis; a pane too short for the overview whole shows none of it.</summary>
     private (bool Overview, bool Trend) ChartsFit()
     {
-        double room = timelinePane.Bounds.Height - timelineBar.Bounds.Height - ListRow.Height * (RowsKept + 1);
+        double below = timelinePane.Bounds.Height - timelineBar.Bounds.Height;
+        double room = below - ListRow.Height * (RowsKept + 1);
         double strip = overview.Height + overview.Margin.Top + overview.Margin.Bottom;
         bool plots = model.TimelineShows == TimelineShows.Calls && model.Plotted is not null;
         bool beside = plots && room < strip + TimelineTrend.Tall;
         PlaceCharts(beside);
-        return (beside || room >= strip, plots);
+        return ((beside ? below : room) >= strip, plots);
     }
 
     /// <summary>The overview and the plot across the pane over the list, or in the column beside it, as tall as the list.</summary>
@@ -292,9 +293,9 @@ public sealed partial class DebugView
     /// <summary>The calls read as the filter leaves them (all of them read for the filter first), the moment shown chosen.</summary>
     private void FilterCalls()
     {
-        string[] words = MomentsFilter.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        TypedWords words = TypedWords.Of(MomentsFilter);
         CallsResponse? read = model.CallsRead;
-        if (model.TimelineShows == TimelineShows.Calls && words.Length > 0 && read is not null && (read.First > 0 || read.Calls.Count < read.Total))
+        if (model.TimelineShows == TimelineShows.Calls && !words.IsEmpty && read is not null && (read.First > 0 || read.Calls.Count < read.Total))
         {
             // The filter weighs every call the run keeps.
             model.Want(new CallsArguments(new CallsOf()));
@@ -304,7 +305,7 @@ public sealed partial class DebugView
         List<CallRow> rows = [];
         if (read is { Calls.Count: > 0 })
         {
-            if (read.First > 0 && words.Length == 0)
+            if (read.First > 0 && words.IsEmpty)
             {
                 rows.Add(new CallRow(null, TimelinePlace.Earlier, read.First));
             }
@@ -316,12 +317,12 @@ public sealed partial class DebugView
                 {
                     callsByEnd[end] = row;
                 }
-                if (words.All(word => CallFits(call, word)))
+                if (words.IsEmpty || CallFits(call, words))
                 {
                     rows.Add(row);
                 }
             }
-            if (read.Total - read.First - read.Calls.Count is int later and > 0 && words.Length == 0)
+            if (read.Total - read.First - read.Calls.Count is int later and > 0 && words.IsEmpty)
             {
                 rows.Add(new CallRow(null, TimelinePlace.Later, later));
             }
@@ -346,12 +347,9 @@ public sealed partial class DebugView
         ChooseShownCall();
     }
 
-    /// <summary>Whether a call's place, values or end hold a word of the filter's.</summary>
-    private bool CallFits(DapCall call, string word) =>
-        (call.Caller is { } caller ? CallerPlace(caller) : string.Empty).Contains(word, StringComparison.OrdinalIgnoreCase)
-        || call.Values.Any(value => value?.Contains(word, StringComparison.OrdinalIgnoreCase) == true)
-        || (call.Result ?? string.Empty).Contains(word, StringComparison.OrdinalIgnoreCase)
-        || call.Threw?.Format.Contains(word, StringComparison.OrdinalIgnoreCase) == true;
+    /// <summary>Whether a call's place, values or end hold each word of the filter's.</summary>
+    private bool CallFits(DapCall call, TypedWords words) =>
+        words.Fit([call.Caller is { } caller ? CallerPlace(caller) : null, .. call.Values, call.Result, call.Threw?.Format]);
 
     /// <summary>The moment shown chosen among the call rows, a call's end as its call (none where it is neither of the
     /// method's), those round it asked for where it is a call past those read.</summary>
@@ -593,7 +591,7 @@ public sealed partial class DebugView
             ShownWords.Set(cells[0], TextBlock.TextProperty, Words.Verbatim(caller));
             for (int i = 1; i < result; i++)
             {
-                ShownWords.Set(cells[i], TextBlock.TextProperty, Words.Verbatim(i - 1 < call.Values.Count ? call.Values[i - 1] ?? string.Empty : string.Empty));
+                ShownWords.Set(cells[i], TextBlock.TextProperty, Words.Verbatim(i - 1 < call.Values.Count ? ValueIn(call, call.Values[i - 1]) : string.Empty));
             }
             ShownWords.Set(cells[result], TextBlock.TextProperty, ended);
             ShownWords.Set(took, TextBlock.TextProperty, tookFor);
@@ -605,18 +603,22 @@ public sealed partial class DebugView
             }
             cells[result].Resource(TextBlock.ForegroundProperty, ref resultColour, call.Ended == DapCallEnds.Threw ? TokenKeys.Error : null);
             ShownWords.Set(row, AutomationProperties.NameProperty, ToolWindowWords.CallSaid(call.Moment.Index, Words.Verbatim(caller),
-                Words.Verbatim(string.Join(", ", call.Values.Select((value, i) => Debugging.InlineValues.Whole(i < (callsShown?.Columns.Count ?? 0) ? callsShown!.Columns[i].Name : string.Empty, value ?? string.Empty)))), ended,
+                Words.Verbatim(string.Join(", ", call.Values.Select((value, i) => Debugging.InlineValues.Whole(i < (callsShown?.Columns.Count ?? 0) ? callsShown!.Columns[i].Name : string.Empty, ValueIn(call, value))))), ended,
                 heldFor is { } heldWords ? ToolWindowWords.TookHeld(tookFor, heldWords) : tookFor));
         });
     }
 
     /// <summary>Where a call was made from, as the frames name a place: its file and its line in the editor now.</summary>
-    private string CallerPlace(DapStackFrame caller) => model.PlaceShown(caller) ?? caller.Name;
+    private string CallerPlace(DapStackFrame caller) => model.PlaceOrName(caller).Shown;
+
+    /// <summary>A call's value as its method's language writes it; empty for one not read.</summary>
+    private static string ValueIn(DapCall call, string? value) =>
+        value is null ? string.Empty : Debugging.VariableNode.Written(value, null, VisualBasicNames.IsFile(call.Moment.Place.Source?.Path));
 
     /// <summary>What a call came to, as its row's result says it.</summary>
     private static Words Result(DapCall call) => call.Ended switch
     {
-        DapCallEnds.Returned => Words.Verbatim(call.Result ?? string.Empty),
+        DapCallEnds.Returned => Words.Verbatim(ValueIn(call, call.Result)),
         DapCallEnds.Threw => call.Threw is { } threw ? threw.Said : ToolWindowWords.CallThrew,
         DapCallEnds.Running => ToolWindowWords.CallRunning,
         _ => Words.Verbatim(string.Empty),

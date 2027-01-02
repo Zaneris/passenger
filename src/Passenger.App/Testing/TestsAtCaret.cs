@@ -133,6 +133,36 @@ public static class TestsAtCaret
         return new FileTests(types, tests, methods) { Attributes = attributes };
     }
 
+    /// <summary>The declarations of a file a test runner calls, each by where its name stands: its tests, the types holding
+    /// them, and of those types the constructors and the members an attribute marks (a set-up, a clean-up).</summary>
+    public static IReadOnlySet<int> CalledByRunner(ParsedText syntax, IReadOnlySet<string>? own = null)
+    {
+        HashSet<int> called = [];
+        foreach (TypeDeclarationSyntax type in Types(syntax.Root))
+        {
+            if (!type.Members.OfType<MethodDeclarationSyntax>().Any(m => IsTest(m, own ?? NoneOwn)))
+            {
+                continue;
+            }
+            foreach (TypeDeclarationSyntax around in type.AncestorsAndSelf().OfType<TypeDeclarationSyntax>())
+            {
+                called.Add(around.Identifier.SpanStart);
+            }
+            foreach (MemberDeclarationSyntax member in type.Members)
+            {
+                if (member is ConstructorDeclarationSyntax constructor)
+                {
+                    called.Add(constructor.Identifier.SpanStart);
+                }
+                else if (member is MethodDeclarationSyntax { AttributeLists.Count: > 0 } method)
+                {
+                    called.Add(method.Identifier.SpanStart);
+                }
+            }
+        }
+        return called;
+    }
+
     /// <summary>Where a test is written when a <c>#line</c> directive names another file for it: its name's line where the
     /// name is itself written there (a Razor component's <c>@code</c>), else its first statement shown to a debugger's (a
     /// Reqnroll scenario's code-behind: its .feature file, at the scenario's line); null otherwise.</summary>

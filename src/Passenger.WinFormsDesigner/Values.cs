@@ -65,6 +65,10 @@ internal sealed class Values(Types types, Func<string, object?> component)
         throw new DesignerException(DesignerSays.NamesNothing(name));
     }
 
+    /// <summary>What of a type its own assembly's code names: a project's pictures are the internal properties of an internal class
+    /// (<c>Properties.Resources.logo</c>, <c>My.Resources.Resources.logo</c>).</summary>
+    private const BindingFlags Statics = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.FlattenHierarchy;
+
     /// <summary>A type's static member: an enum's member, a static field or property.</summary>
     private static object? Static(Type type, string member)
     {
@@ -72,7 +76,6 @@ internal sealed class Values(Types types, Func<string, object?> component)
         {
             return Enum.Parse(type, member);
         }
-        const BindingFlags Statics = BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy;
         return type.GetProperty(member, Statics) is { } property ? property.GetValue(null)
             : type.GetField(member, Statics) is { } field ? field.GetValue(null)
             : throw new DesignerException(DesignerSays.HasNo(type.Name, member));
@@ -116,7 +119,7 @@ internal sealed class Values(Types types, Func<string, object?> component)
             return Call(local, method, arguments);
         }
         Type type = Type(on);
-        foreach (MethodInfo candidate in type.GetMethods(BindingFlags.Public | BindingFlags.Static).Where(m => m.Name == method && m.GetParameters().Length == arguments.Count))
+        foreach (MethodInfo candidate in type.GetMethods(Statics).Where(m => m.Name == method && m.GetParameters().Length == arguments.Count))
         {
             if (Fitted(candidate.GetParameters(), arguments) is { } given)
             {
@@ -212,7 +215,7 @@ internal sealed class Values(Types types, Func<string, object?> component)
 
 /// <summary>What the designer could not make of a statement, or a change it refused, in its own words: their English its
 /// message, the words themselves what it answers (<see cref="Said"/>), which the window says in the person's language.</summary>
-internal sealed class DesignerException(DesignerSaid said) : Exception(said.English)
+internal sealed class DesignerException(DesignerSaid said, Exception? cause = null) : Exception(said.English, cause)
 {
     public DesignerSaid Said { get; } = said;
 

@@ -22,6 +22,10 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
     /// <summary>The text the app holds of each file edited since its launch.</summary>
     private readonly Dictionary<string, string> held = new(PathNames.Comparer);
 
+    /// <summary>Where the lines of each file's text the app holds stand in it now: what the app tells of its XAML is in that text,
+    /// the build's or the one last applied, where a debug session's lines stay the build's (#4277).</summary>
+    private readonly BuiltLines lines = new(texts);
+
     /// <summary>The files edited since the app last took them, each with how many edits it has had.</summary>
     private readonly Dictionary<string, int> edited = new(PathNames.Comparer);
 
@@ -36,19 +40,19 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
 
     /// <summary>Whether it is a file of the app's framework: an Avalonia app's .axaml (or .xaml), a WPF, .NET MAUI or WinUI
     /// app's .xaml (a WinUI app's said never to reach it, <see cref="Compiled"/>), a Windows Forms app's designer code
-    /// (.Designer.cs).</summary>
+    /// (.Designer.cs, .Designer.vb).</summary>
     public bool Takes(string path) => Path.GetExtension(path).ToLowerInvariant() switch
     {
         ".xaml" => app.Kind is LiveAppKind.Avalonia or LiveAppKind.Wpf or LiveAppKind.Maui or LiveAppKind.WinUI,
         ".axaml" or ".paml" => app.Kind == LiveAppKind.Avalonia,
-        ".cs" => app.Kind == LiveAppKind.WinForms && IsDesigner(path),
+        ".cs" or ".vb" => app.Kind == LiveAppKind.WinForms && IsDesigner(path),
         _ => false,
     };
 
     /// <summary>Whether a file's edits may reach an app through its inspector: XAML, or a Windows Forms form's designer code.</summary>
     public static bool Reaches(string path) => Xaml.XamlService.IsXaml(path) || IsDesigner(path);
 
-    private static bool IsDesigner(string path) => path.EndsWith(".Designer.cs", StringComparison.OrdinalIgnoreCase);
+    private static bool IsDesigner(string path) => DesignerLanguage.Of(path) is { } language && path.EndsWith(language.DesignerExtension, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>What the files' changes are called where Hot Reload says what they came to: design changes for designer code alone.</summary>
     private static string Changes(IEnumerable<string> files) => files.All(IsDesigner) ? "design" : "xaml";
@@ -63,6 +67,12 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
 
     /// <summary>Whether a XAML file has been edited since the app last took it.</summary>
     public bool Changed => edited.Count > 0;
+
+    /// <summary>The files that have.</summary>
+    public IEnumerable<string> Files => edited.Keys;
+
+    /// <summary>Whether a text of a file is the one the app holds, so the places the app tells of the file are the text's.</summary>
+    public bool Holds(string path, string text) => held.TryGetValue(path, out string? holds) && holds == text;
 
     /// <summary>Whether this file has.</summary>
     public bool Has(string path) => edited.ContainsKey(path);
@@ -100,24 +110,72 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
         }
         written[path] = text;
         edited[path] = edited.GetValueOrDefault(path) + 1;
+        if (held.TryGetValue(path, out string? from))
+        {
+            FollowFrom(path, from);
+            lines.CarryTo(path, TextSnapshot.From(text));
+        }
         return true;
     }
 
     /// <summary>A XAML file of its framework edited: its text from before is the one the app holds, if it took none since.</summary>
-    public void Edited(string path, TextSnapshot before)
+    public void Edited(string path, DocumentChangedEventArgs change)
     {
         UiThread.Check();
         if (!Takes(path) || app.State == LiveAppState.Ended)
         {
             return;
         }
-        held.TryAdd(path, before.ToString());
+        held.TryAdd(path, change.Before.ToString());
         edited[path] = edited.GetValueOrDefault(path) + 1;
+        FollowFrom(path, held[path]);
+        lines.Follow(path, change);
     }
+
+    private void FollowFrom(string path, string from)
+    {
+        if (lines.Known(path) is null)
+        {
+            lines.BuiltFrom(path, TextSnapshot.From(from));
+        }
+    }
+
+    /// <summary>The app holds this text of a file from now, which its lines are counted from, those edited since carried on.</summary>
+    private void Holds(string path, TextSnapshot text)
+    {
+        held[path] = text.ToString();
+        lines.BuiltFrom(path, text);
+    }
+
+    /// <summary>A place the app tells of its XAML as it is in the file's text now, counted as the app counts (<see cref="BuiltLines.InTextNow"/>).</summary>
+    public SourcePlace InTextNow(SourcePlace place) => lines.InTextNow(place);
+
+    /// <summary>A place in a file's text now (from zero) as the app tells of it: in the text it holds, as its compiler counts lines.</summary>
+    public TextPosition InApp(string path, int line, int column) => lines.ToBuilt(path, line, column);
+
+    /// <summary>Whether a line (from zero) of a file's text now is one of the text the app holds, rather than written since.</summary>
+    public bool HoldsLine(string path, int line) => lines.IsBuilt(path, line);
 
     /// <summary>Applies the files edited (those of <paramref name="only"/>, when named) to the app, each as the editor has it
     /// now; null when none has been. A program paused under the debugger takes none until it runs on (<see cref="Waiting"/>).</summary>
     public async Task<HotReloadOutcome?> ApplyAsync(bool paused, IReadOnlyCollection<string>? only = null)
+    {
+        int asked = edited.Values.Sum();
+        HotReloadOutcome? outcome = await ApplyOnceAsync(paused, only);
+        unapplied = outcome is null or { Result: HotReloadResult.Applied or HotReloadResult.NothingToApply } ? null : (asked, outcome);
+        return outcome;
+    }
+
+    /// <summary>The last apply the app refused, and how many edits it was asked for.</summary>
+    private (int Edits, HotReloadOutcome Outcome)? unapplied;
+
+    /// <summary>Why the edits still wait, where the app refused them and none has been made since.</summary>
+    public Words? WhyWaiting => Changed && unapplied is { } last && last.Edits == edited.Values.Sum() ? last.Outcome.Said : null;
+
+    /// <summary>Whether a save is to ask for the edits, as <see cref="HotReload.AsksAtSave"/> says of C#'s.</summary>
+    public bool AsksAtSave => Changed && (WhyWaiting is null || unapplied?.Outcome.Result == HotReloadResult.Errors);
+
+    private async Task<HotReloadOutcome?> ApplyOnceAsync(bool paused, IReadOnlyCollection<string>? only)
     {
         UiThread.Check();
         List<string> files = [.. edited.Keys.Where(f => only is null || only.Contains(f, PathNames.Comparer))];
@@ -127,11 +185,12 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
         }
         Words named = Words.Names([.. files.Select(f => Path.GetFileName(f))]).Aggregate(Clauses.Beside);
         string changes = Changes(files);
-        if (Compiled)
+        if (Compiled || app.MakesNoCode)
         {
             files.ForEach(f => edited.Remove(f));
             return new HotReloadOutcome(HotReloadResult.Failed,
-                app.Plan?.BuildsMaui == true ? Refusals.MauiXamlNotOnWindows(named, app.Name) : Refusals.XamlCompiledIntoApp(named, app.Name));
+                app.MakesNoCode ? Refusals.XamlMakesNoCode(named, app.Name)
+                : app.Plan?.BuildsMaui == true ? Refusals.MauiXamlNotOnWindows(named, app.Name) : Refusals.XamlCompiledIntoApp(named, app.Name));
         }
         if (ThroughCode)
         {
@@ -359,7 +418,7 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
     /// <summary>A file's text in a .NET MAUI app's update the app took: what it holds from now, its edits since the next's.</summary>
     private void Took(HotReloadMarkup file)
     {
-        held[file.Path] = file.Text;
+        Holds(file.Path, TextSnapshot.From(file.Text));
         taken.Add(file.Path);
         if (sent.TryGetValue(file.Path, out int edits) && edited.GetValueOrDefault(file.Path) == edits)
         {
@@ -401,7 +460,7 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
         }
         if (reloaded.Refused is null)
         {
-            held[file] = shown;
+            Holds(file, text);
             // An edit made while the app took it is the next one's.
             if (edited.GetValueOrDefault(file) == edits)
             {
@@ -420,7 +479,7 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
         {
             return Refusal(file, text, LiveTreeWords.BuiltUnknown(Path.GetFileName(file), app.Name));
         }
-        IReadOnlyList<DesignerEdit> changed = await BackgroundWork.Run(() => DesignerCode.Changed(before, shown));
+        IReadOnlyList<DesignerEdit> changed = await BackgroundWork.Run(() => DesignerCode.Changed(before, shown, DesignerLanguage.Of(file)));
         List<string> objects = [];
         List<XamlProblem> problems = [];
         if (changed.FirstOrDefault(e => e.Unapplied is not null) is { Unapplied: { } why })
@@ -429,9 +488,12 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
         }
         foreach (DesignerEdit edit in changed)
         {
-            DesignedChange change = new(file, edit.Class, [.. edit.Source.Usings, .. WinForms.FormDesign.ImplicitUsings],
+            DesignedChange change = new(file, edit.Class, [.. edit.Source.Usings, .. edit.Source.IsBasic ? SdkUsings.BasicForms : WinForms.FormDesign.ImplicitUsings],
                 JsonSerializer.Serialize([.. edit.Statements], FormDesignWire.Statements), edit.Lines, edit.Gone,
-                edit.Unhooked.Count == 0 ? null : JsonSerializer.Serialize([.. edit.Unhooked], FormDesignWire.Statements));
+                edit.Unhooked.Count == 0 ? null : JsonSerializer.Serialize([.. edit.Unhooked], FormDesignWire.Statements))
+            {
+                Rooted = edit.Source.IsBasic,
+            };
             try
             {
                 XamlReloaded taken = await app.DesignedAsync(change);
@@ -443,7 +505,7 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
                 return Refusal(file, text, LiveTreeWords.CouldNotReachApp(Path.GetFileName(file), app.Name, failed.Why));
             }
         }
-        held[file] = shown;
+        Holds(file, text);
         if (edited.GetValueOrDefault(file) == edits)
         {
             edited.Remove(file);

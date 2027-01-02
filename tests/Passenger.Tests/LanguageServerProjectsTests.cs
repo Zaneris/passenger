@@ -8,6 +8,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Passenger.App;
+using Passenger.App.Navigation;
 using Passenger.App.State;
 using Passenger.App.ToolWindows;
 using Passenger.App.Workspace;
@@ -843,7 +844,8 @@ public sealed partial class LanguageServerProjectsTests : IClassFixture<Restored
 
     /// <summary>A multi-targeted file's signposts, shown in the framework chosen first, count what App does with Lib's other
     /// framework, which App references: CatalogBase's use in Reporter.cs, IService's implementation in App, and the call
-    /// through IService that App's implementation of Run takes (#3048).</summary>
+    /// through IService that App's implementation of Run takes (#3048). A place in the code counts once however many of the
+    /// frameworks compile it, one alone too, or projects its file is in, as the list the count opens has it (#3551).</summary>
     private void A_multi_targeted_files_signposts_count_what_a_project_referencing_its_other_framework_does(MainWindow window)
     {
         HashSet<string> heard = new(StringComparer.Ordinal);
@@ -854,7 +856,10 @@ public sealed partial class LanguageServerProjectsTests : IClassFixture<Restored
             Write(Folder, "Lib/IService.cs", "namespace Lib;\n\npublic interface IService\n{\n    void Run();\n}\n");
             Write(Folder, "App/Service.cs", "namespace App;\n\ninternal sealed class Service : Lib.IService\n{\n    public void Run()\n    {\n    }\n}\n");
             Write(Folder, "App/Caller.cs", "namespace App;\n\ninternal static class Caller\n{\n    internal static void Call(Lib.IService service) => service.Run();\n}\n");
-            Ui.PumpUntil(() => heard.Contains("IService.cs") && heard.Contains("Service.cs") && heard.Contains("Caller.cs"),
+            Write(Folder, "Lib/Counted.cs", "namespace Lib;\n\npublic static class Counted\n{\n    public static int Once() => 1;\n    public static int Lately() => 2;\n    public static int Calls() => Once();\n"
+                + "#if NET11_0_OR_GREATER\n    public static int CallsLately() => Lately();\n#endif\n}\n");
+            Write(Folder, "Linked.cs", File.ReadAllText(Path.Combine(Folder, "Linked.cs")).Replace("shared\");\n}", "shared\");\n    internal static System.Uri Again => Marker;\n}", StringComparison.Ordinal));
+            Ui.PumpUntil(() => heard.IsSupersetOf(["IService.cs", "Service.cs", "Caller.cs", "Counted.cs", "Linked.cs"]),
                 "the folder's watcher to hear of the new signpost files");
         }
         finally
@@ -869,6 +874,9 @@ public sealed partial class LanguageServerProjectsTests : IClassFixture<Restored
             ("Lib/IService.cs", 2, "2 usages / 1 implementation"),
             ("Lib/IService.cs", 4, "1 usage / 1 implementation"),
             ("App/Service.cs", 4, "1 usage"),
+            ("Linked.cs", 6, "1 usage"),
+            ("Lib/Counted.cs", 5, "1 usage"),
+            ("Lib/Counted.cs", 4, "1 usage"),
         })
         {
             window.OpenFile(Path.Combine(Folder, file));
@@ -876,6 +884,11 @@ public sealed partial class LanguageServerProjectsTests : IClassFixture<Restored
             Ui.WaitFor(() => window.CSharpService?.IsReady == true && window.CSharpService.For(document)?.Lsp is not null, "the language server to load the projects", TimeSpan.FromMinutes(2));
             Ui.WaitFor(() => Said(line) == said, () => $"{file}'s signpost on line {line + 1} saying '{said}' in {document.ProjectContext}, where it says '{Said(line)}'", TimeSpan.FromMinutes(2));
         }
+        Ui.Click(editor, editor.RowAbovePoint(4, 0, 0) ?? throw new InvalidOperationException("Once's signpost is not drawn"));
+        Ui.WaitFor(() => window.Assist.AtLine is UsagesPopup, () => $"Show Usages' popup from Once's signpost ({window.Status})");
+        IReadOnlyList<Usage> listed = ((UsagesPopup)window.Assist.AtLine!).Rows;
+        Assert.True(listed.Sum(u => u.Uses) == 1, $"Once's signpost counts 1 use, and the list it opens {string.Join("; ", listed.Select(u => $"line {u.Line + 1}: {u.LineText.Trim()} ({u.Uses})"))}");
+        Ui.Press(window, "ESCAPE");
     }
 
     /// <summary>The file's own parse (its brackets' pairs, its folds, what Safe Delete reads) takes the symbols of the

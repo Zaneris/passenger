@@ -157,6 +157,10 @@ internal static class UntrustedGit
         static Words Unread(string repository, string why) => GitWords.UntrustedConfigUnread(Words.Verbatim(repository), Words.Verbatim(why));
     }
 
+    /// <summary>Fits a clone or an init to run as one in a folder not trusted would: no hook, fsmonitor or maintenance of the
+    /// person's own runs in the repository it makes.</summary>
+    public static void FitMaking(ProcessStartInfo start) => Give(start.Environment, Always);
+
     /// <summary>What a person is told where git can't be kept to the folder's files: that its trust is waited for, as of all else
     /// that does. What of <paramref name="repository"/> it is goes in the log.</summary>
     internal static Words Unanswered(string repository, string what)
@@ -191,7 +195,7 @@ internal static class UntrustedGit
             },
             "restore" => [head],
             // Of the index, whose submodules are read.
-            "checkout" when command[1] is "--ours" or "--theirs" => [],
+            "checkout" when command.Skip(1).All(word => word is "--ours" or "--theirs" || word.StartsWith("--pathspec-", StringComparison.Ordinal)) => [],
             "rm" or "read-tree" => [],
             _ => null,
         };
@@ -207,7 +211,7 @@ internal static class UntrustedGit
         }
         ChildResult top = await ReadAsync(git, folder, null, ["rev-parse", "--show-toplevel"]);
         string named = top.Output.TrimEnd('\n', '\r');
-        return top.Succeeded && named.Length > 0 && !PathNames.Same(PathNames.Canonical(named), PathNames.Canonical(own)) ? named : null;
+        return top.Succeeded && named.Length > 0 && !PathNames.Same(PathNames.Canonical(named), PathNames.Canonical(own)) ? PathNames.Unslashed(named) : null;
     }
 
     /// <summary>The folder a repository's .git (its folder, or a file naming one) is in, looked for from

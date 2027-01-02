@@ -523,6 +523,10 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
         CancellationToken cancel = default) =>
         ExtensionAsync<Roslyn.Extension.DependenciesFound>(Roslyn.Extension.Handlers.Dependencies, new Roslyn.Extension.DependenciesAsked(of, frameworks, rules), cancel);
 
+    /// <summary>Who reaches a symbol or lines changed, and the tests that do (Passenger's extension's <see cref="Roslyn.Extension.ReachAsked"/>).</summary>
+    public Task<Roslyn.Extension.ReachFound> ReachAsync(Roslyn.Extension.ReachAsked asked, CancellationToken cancel = default) =>
+        ExtensionAsync<Roslyn.Extension.ReachFound>(Roslyn.Extension.Handlers.CodeReach, asked, cancel);
+
     /// <summary>A class diagram's types as the code stands (Passenger's extension's <see cref="Roslyn.Extension.DiagramAsked"/>),
     /// each multi-targeted project read in the framework <paramref name="frameworks"/> chooses for its file, and the types
     /// deriving from the one <paramref name="derivedOf"/> names.</summary>
@@ -658,6 +662,46 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
             ? (await ExtensionAsync<Roslyn.Extension.MauiChecksFound>(Roslyn.Extension.Handlers.MauiXamlChecks, new Roslyn.Extension.MauiChecksAsked(path, text, expressions), cancel).ConfigureAwait(false)).Checks
             : null;
 
+    /// <summary>The C# of a .NET Framework view as its text stands (Passenger's extension's <see cref="Roslyn.Extension.RazorViewCode"/>), which the
+    /// questions of a XAML page's x:Code then take; null when the server has no extension to ask.</summary>
+    public async Task<Roslyn.Extension.XamlCode?> RazorViewAsync(Roslyn.Extension.RazorViewAsked asked, CancellationToken cancel = default) =>
+        Server.ExtensionProblem is null ? await ExtensionAsync<Roslyn.Extension.XamlCode>(Roslyn.Extension.Handlers.RazorViewCode, asked, cancel).ConfigureAwait(false) : null;
+
+    /// <summary>The actions, controllers and views a .NET Framework view names (Passenger's extension's
+    /// <see cref="Roslyn.Extension.RazorViewNames"/>); null when the server has no extension to ask.</summary>
+    public async Task<Roslyn.Extension.RazorViewNamesFound?> RazorViewNamesAsync(Roslyn.Extension.RazorViewNamesAsked asked, CancellationToken cancel = default) =>
+        Server.ExtensionProblem is null ? await ExtensionAsync<Roslyn.Extension.RazorViewNamesFound>(Roslyn.Extension.Handlers.RazorViewNames, asked, cancel).ConfigureAwait(false) : null;
+
+    /// <summary>Where a Razor file's hints of these ids are about what is written in it (Passenger's extension's
+    /// <see cref="Roslyn.Extension.RazorFindings"/>); null where that can't be said.</summary>
+    public async Task<IReadOnlyList<Roslyn.Extension.RazorFinding>?> RazorFindingsAsync(string path, IReadOnlyList<string> codes, CancellationToken cancel = default) =>
+        Server.ExtensionProblem is null
+            ? (await ExtensionAsync<Roslyn.Extension.RazorFindingsFound>(Roslyn.Extension.Handlers.RazorFindings, new Roslyn.Extension.RazorFindingsAsked(path, codes), cancel).ConfigureAwait(false)).Written
+            : null;
+
+    /// <summary>The fixes of the problems on the line of a place in code within markup (Passenger's extension's
+    /// <see cref="Roslyn.Extension.XamlCodeFixes"/>); null when the server has no extension to ask.</summary>
+    public async Task<Roslyn.Extension.XamlCodeFixesFound?> XamlCodeFixesAsync(string path, string text, Roslyn.Extension.XamlCode code, int at, CancellationToken cancel = default) =>
+        Server.ExtensionProblem is null
+            ? await ExtensionAsync<Roslyn.Extension.XamlCodeFixesFound>(Roslyn.Extension.Handlers.XamlCodeFixes, new Roslyn.Extension.XamlCodeAsked(path, text, code, at), cancel).ConfigureAwait(false) : null;
+
+    /// <summary>What of the folder's C# goes with an action of ASP.NET MVC 5 (Passenger's extension's <see cref="Roslyn.Extension.ActionNames"/>);
+    /// null when the server has no extension to ask.</summary>
+    public async Task<Roslyn.Extension.ActionNamesFound?> ActionNamesAsync(Roslyn.Extension.ActionNamesAsked asked, CancellationToken cancel = default) =>
+        Server.ExtensionProblem is null ? await ExtensionAsync<Roslyn.Extension.ActionNamesFound>(Roslyn.Extension.Handlers.ActionNames, asked, cancel).ConfigureAwait(false) : null;
+
+    /// <summary>Where the folder's C# names a property for ASP.NET's model binding (Passenger's extension's <see cref="Roslyn.Extension.BoundNames"/>);
+    /// none when the server has no extension to ask.</summary>
+    public async Task<Roslyn.Extension.BoundNamesFound> BoundNamesAsync(string path, string id, CancellationToken cancel = default) =>
+        Server.ExtensionProblem is null
+            ? await ExtensionAsync<Roslyn.Extension.BoundNamesFound>(Roslyn.Extension.Handlers.BoundNames, new Roslyn.Extension.BoundNamesAsked(path, id), cancel).ConfigureAwait(false) : new([], []);
+
+    /// <summary>The model's property that a member of the class holding its attributes speaks for (Passenger's extension's
+    /// <see cref="Roslyn.Extension.TwinModel"/>); null for any other member, or when the server has no extension to ask.</summary>
+    public async Task<Roslyn.Extension.NamedSymbol?> TwinModelAsync(string path, string id, CancellationToken cancel = default) =>
+        Server.ExtensionProblem is null
+            ? (await ExtensionAsync<Roslyn.Extension.TwinModelFound>(Roslyn.Extension.Handlers.TwinModel, new Roslyn.Extension.TwinModelAsked(path, id), cancel).ConfigureAwait(false)).Property : null;
+
     /// <summary>What completion offers at a place (an offset of the file) in a XAML page's x:Code (Passenger's extension's
     /// <see cref="Roslyn.Extension.XamlCodeCompletion"/>); null when the server has no extension to ask.</summary>
     public async Task<Roslyn.Extension.MauiCompletions?> XamlCodeCompletionAsync(string path, string text, Roslyn.Extension.XamlCode code, int at, CancellationToken cancel = default) =>
@@ -680,20 +724,21 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
             : null;
 
     /// <summary>The signatures of the call a place in a XAML page's x:Code is in, as a C# file's are given (Passenger's
-    /// extension's <see cref="Roslyn.Extension.XamlCodeSignatures"/>); null for none, or when the server has no extension to ask.</summary>
-    public async Task<SignatureHelp?> XamlCodeSignaturesAsync(string path, string text, Roslyn.Extension.XamlCode code, int at, CancellationToken cancel = default) =>
+    /// extension's <see cref="Roslyn.Extension.XamlCodeSignatures"/>), <paramref name="asked"/> for by the person or not; null for
+    /// none, or when the server has no extension to ask.</summary>
+    public async Task<SignatureHelp?> XamlCodeSignaturesAsync(string path, string text, Roslyn.Extension.XamlCode code, int at, bool asked, CancellationToken cancel = default) =>
         Server.ExtensionProblem is null
-            ? (await ExtensionAsync<Roslyn.Extension.XamlCodeSignaturesFound>(Roslyn.Extension.Handlers.XamlCodeSignatures, new Roslyn.Extension.XamlCodeAsked(path, text, code, at), cancel)
+            ? (await ExtensionAsync<Roslyn.Extension.XamlCodeSignaturesFound>(Roslyn.Extension.Handlers.XamlCodeSignatures, new Roslyn.Extension.XamlCodeAsked(path, text, code, at) { Asked = asked }, cancel)
                 .ConfigureAwait(false)).Help?.Deserialize<SignatureHelp>(Json.Options)
             : null;
 
     /// <summary>Where a XAML page's x:Code names a C# symbol, by its documentation id, as offsets of the file, and with
-    /// <paramref name="elsewhere"/> where the solution's own files name it (Passenger's extension's
-    /// <see cref="Roslyn.Extension.XamlCodeUses"/>); null when the server has no extension to ask.</summary>
+    /// <paramref name="elsewhere"/> where the solution's own files name it, or what a place <paramref name="at"/> in it names (Passenger's
+    /// extension's <see cref="Roslyn.Extension.XamlCodeUses"/>); null when the server has no extension to ask.</summary>
     public async Task<Roslyn.Extension.XamlCodeUsesFound?> XamlCodeUsesAsync(string path, Roslyn.Extension.XamlCode code, string id, bool elsewhere = false,
-        CancellationToken cancel = default) =>
+        int? at = null, CancellationToken cancel = default) =>
         Server.ExtensionProblem is null
-            ? await ExtensionAsync<Roslyn.Extension.XamlCodeUsesFound>(Roslyn.Extension.Handlers.XamlCodeUses, new Roslyn.Extension.XamlCodeUsesAsked(path, code, id, elsewhere), cancel).ConfigureAwait(false)
+            ? await ExtensionAsync<Roslyn.Extension.XamlCodeUsesFound>(Roslyn.Extension.Handlers.XamlCodeUses, new Roslyn.Extension.XamlCodeUsesAsked(path, code, id, elsewhere, at), cancel).ConfigureAwait(false)
             : null;
 
     /// <summary>The symbol at a place in a XAML page's x:Code renamed to <paramref name="name"/>: its edits in the x:Code and in
@@ -722,7 +767,7 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
     /// <summary>The edit renaming the symbol at a place of a document no editor has open (a source generator's, by its URI);
     /// null where nothing can be renamed.</summary>
     public Task<JsonElement?> RenameAsync(Roslyn.Extension.UriSpan at, string newName, CancellationToken cancel = default) =>
-        LspDocument.RenameAsync(Server, new TextDocumentIdentifier(at.Uri), new LspPosition(at.Start.Line, at.Start.Character), newName, cancel);
+        LspDocument.RenameAsync(Server, new TextDocumentIdentifier(at.Uri), new LspPosition(at.Start.Line, at.Start.Character), newName, null, cancel);
 
     /// <summary>Every place the symbol at a place of a document no editor has open is used, its declaration included.</summary>
     public Task<IReadOnlyList<LspLocation>> ReferencesAsync(Roslyn.Extension.UriSpan at, CancellationToken cancel = default) =>
@@ -815,20 +860,23 @@ public sealed class LspDocument : IDisposable
     private (long Asked, long Came) coloured;
     private (long Asked, long Came) diagnosed;
 
-    /// <summary>A pull of the document's diagnostics, with the text's version and the server's count of changes it was
-    /// asked at (<see cref="LastDiagnosticsAsync"/>).</summary>
-    private sealed record Pulled(IReadOnlyList<Diagnostic> Items, int Version, long Changes);
+    /// <summary>A pull of the document's diagnostics, with the text's version, the server's count of changes and the project
+    /// (<see cref="Context"/>) it was asked at and in (<see cref="LastDiagnosticsAsync"/>).</summary>
+    private sealed record Pulled(IReadOnlyList<Diagnostic> Items, int Version, long Changes, ProjectContext? In);
 
     /// <summary>The last pull of each part (<see cref="DiagnosticPull"/>, by its value).</summary>
     private readonly Pulled?[] pulled = new Pulled?[3];
 
-    internal LspDocument(IDocumentHost session, string uri, TextDocument text, [IdentifierOf(typeof(LanguageIds))] string? languageId = null, bool opened = true)
+    internal LspDocument(IDocumentHost session, string uri, TextDocument text, [IdentifierOf(typeof(LanguageIds))] string? languageId = null, bool opened = true,
+        Func<TextSnapshot, string>? told = null)
     {
         this.session = session;
+        this.told = told;
         Uri = uri;
         Text = text;
         IsRazor = languageId is null && RazorFiles.Is(uri);
-        LanguageId = languageId ?? (IsRazor ? LanguageIds.Razor : LanguageIds.CSharp);
+        IsVisualBasic = languageId is null && uri.EndsWith(".vb", StringComparison.OrdinalIgnoreCase);
+        LanguageId = languageId ?? (IsRazor ? LanguageIds.Razor : IsVisualBasic ? LanguageIds.VisualBasic : LanguageIds.CSharp);
         closed = !opened;
         if (opened)
         {
@@ -836,10 +884,16 @@ public sealed class LspDocument : IDisposable
             TextSnapshot snapshot = text.Snapshot;
             Sent(version, changed: true);
             // The text as it stands, copied and written off this thread: every change and question after it goes after it.
-            session.Server.NotifyApart(LspMethods.DidOpen, () => new DidOpenTextDocumentParams(new TextDocumentItem(uri, LanguageId, version, snapshot.ToString())));
+            session.Server.NotifyApart(LspMethods.DidOpen, () => new DidOpenTextDocumentParams(new TextDocumentItem(uri, LanguageId, version, Told(snapshot))));
             text.Changed += OnChanged;
         }
     }
+
+    /// <summary>What the server is told of a text, each character at its own place in it, where that isn't the text itself: a Web
+    /// Forms page's markup, its code blanked out.</summary>
+    private readonly Func<TextSnapshot, string>? told;
+
+    private string Told(TextSnapshot text) => told is null ? text.ToString() : told(text);
 
     /// <summary>A text sent, before it goes, so a push that answers it, however soon it comes, is told so.</summary>
     private void Sent(int version, bool changed)
@@ -896,6 +950,12 @@ public sealed class LspDocument : IDisposable
         }
         DiagnosticsPushed?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>The server is done with a version of the text, every diagnostic it finds in it pushed
+    /// (<see cref="PushPace.SaysWhenDone"/>); raised on any thread, with the version.</summary>
+    public event EventHandler<int>? Analyzed;
+
+    internal void Done(int version) => Analyzed?.Invoke(this, version);
 
     /// <summary>The diagnostics the server last pushed and the version they answer (none for the text now before any came).</summary>
     public (IReadOnlyList<Diagnostic> Diagnostics, int Version) Pushed
@@ -974,12 +1034,38 @@ public sealed class LspDocument : IDisposable
     /// legend (<see cref="LanguageServer.RazorLegend"/>) and its diagnostics are Razor's one source.</summary>
     public bool IsRazor { get; }
 
+    /// <summary>A Visual Basic file, which the server answers with Roslyn's Visual Basic carried beside it, asked only as the
+    /// protocol asks: Passenger's extension answers C# alone (<see cref="Extended"/>).</summary>
+    public bool IsVisualBasic { get; }
+
+    /// <summary>A C# file, of the server's documents the one language Passenger's own C# help (its refactorings, its
+    /// extension's readings of the code) answers for.</summary>
+    public bool IsCSharp => LanguageId == LanguageIds.CSharp;
+
+    /// <summary>Whether Passenger's extension answers the document's completion, cards, colours, call hierarchy and usings
+    /// tidied (<see cref="TidyUsingsAsync"/>): a C# file's, once it is up.</summary>
+    public bool Extended => Server.ExtensionProblem is null && IsCSharp;
+
     /// <summary>Whether the document is a library's code the server holds apart from the solution
     /// (<see cref="MetadataAsSource.ReadsDocument"/>): nothing found in it is the person's to put right, so none of its
     /// diagnostics is asked for (<see cref="DiagnosticsAsync(DiagnosticPull, CancellationToken)"/>).</summary>
     public bool IsLibraryCode => MetadataAsSource.ReadsDocument(Uri);
 
-    public void Saved() => Server.Notify(LspMethods.DidSave, new DidSaveTextDocumentParams(new TextDocumentIdentifier(Uri)));
+    public void Saved() => Tell(LspMethods.DidSave, new DidSaveTextDocumentParams(new TextDocumentIdentifier(Uri)));
+
+    /// <summary>Tells the server of the document's save or close, alone where it takes what it is told at once in any order
+    /// (<see cref="PushPace.SaysWhenDone"/>, <see cref="LanguageServer.NotifyAlone"/>).</summary>
+    private void Tell(string method, object told)
+    {
+        if (session.Pushes.SaysWhenDone)
+        {
+            Server.NotifyAlone(method, told, Uri, Volatile.Read(ref sent));
+        }
+        else
+        {
+            Server.Notify(method, told);
+        }
+    }
 
     public void Dispose()
     {
@@ -992,7 +1078,7 @@ public sealed class LspDocument : IDisposable
         session.Forget(this);
         if (!Server.HasExited)
         {
-            Server.Notify(LspMethods.DidClose, new DidCloseTextDocumentParams(new TextDocumentIdentifier(Uri)));
+            Tell(LspMethods.DidClose, new DidCloseTextDocumentParams(new TextDocumentIdentifier(Uri)));
             if (IsRazor)
             {
                 // Razor's own word that the file closed, so it lets go of its HTML too.
@@ -1027,16 +1113,23 @@ public sealed class LspDocument : IDisposable
         return (answer?.List, version);
     }
 
-    private async Task<CompletionList?> LaterCompletionAsync(long later, CancellationToken cancel) =>
-        (await Read(Server.RequestAsync<CompletionAnswer>(ExtensionMethods.LaterCompletion, new LaterAsked(later), cancel)))?.List;
+    private async Task<CompletionList?> LaterCompletionAsync(long later, CancellationToken cancel)
+    {
+        CompletionList? list = (await Read(Server.RequestAsync<CompletionAnswer>(ExtensionMethods.LaterCompletion, new LaterAsked(later), cancel)))?.List;
+        foreach (CompletionItem item in list?.Items ?? [])
+        {
+            item.NeedsUsing = true;
+        }
+        return list;
+    }
 
     /// <summary>How completion is asked for: of a C# file, through Passenger's extension once it is up, whose list says how
     /// well each item fits where it is asked for; else as the protocol asks it.</summary>
-    public string CompletionMethod => Server.ExtensionProblem is null && !IsRazor ? ExtensionMethods.Completion : LspMethods.Completion;
+    public string CompletionMethod => Extended ? ExtensionMethods.Completion : LspMethods.Completion;
 
     /// <summary>An item's details (<see cref="ResolveMethod"/>).</summary>
     public Task<CompletionItem?> ResolveAsync(CompletionItem item, CancellationToken cancel = default) =>
-        Server.RequestAsync<CompletionItem>(ResolveMethod, item, cancel);
+        Server.RequestAsync<CompletionItem>(ResolveMethod, item.Given ?? item, cancel);
 
     /// <summary>What the server says of a place (<see cref="HoverMethod"/>); of a C# symbol, with its whole documentation where
     /// <paramref name="whole"/> asks it of Passenger's extension (<see cref="Hover.Documentation"/>).</summary>
@@ -1049,9 +1142,11 @@ public sealed class LspDocument : IDisposable
         Shapes.Locations(await Read(Server.RequestAsync<JsonElement>(ExtensionMethods.HoverDeclaration,
             new { textDocument = Identifier, symbolKey }, default)));
 
-    /// <summary>The signatures of the call at a place (<see cref="SignatureHelpMethod"/>).</summary>
-    public async Task<SignatureHelp?> SignatureHelpAsync(int offset, CancellationToken cancel = default) =>
-        await Server.RequestAsync<SignatureHelp>(SignatureHelpMethod, new TextDocumentPositionParams(Identifier, PositionOf(offset)), cancel);
+    /// <summary>The signatures of the call at a place (<see cref="SignatureHelpMethod"/>), <paramref name="asked"/> for by the
+    /// person, or as they type: then none of a C# call whose lambda's statements the place is among.</summary>
+    public async Task<SignatureHelp?> SignatureHelpAsync(int offset, bool asked, CancellationToken cancel = default) =>
+        await Server.RequestAsync<SignatureHelp>(SignatureHelpMethod, CodedCards ? new SignaturesParams(Identifier, PositionOf(offset), asked)
+            : new TextDocumentPositionParams(Identifier, PositionOf(offset)), cancel);
 
     /// <summary>How a completion item is resolved: of a C# file, through Passenger's extension once it is up, its
     /// documentation's code in parts (<see cref="CompletionItem.Code"/>); else as the protocol asks it.</summary>
@@ -1066,18 +1161,21 @@ public sealed class LspDocument : IDisposable
     public string SignatureHelpMethod => CodedCards ? ExtensionMethods.SignatureHelp : LspMethods.SignatureHelp;
 
     /// <summary>Whether the cards' answers come through Passenger's extension, with their code in parts: a C# file's, once it is up.</summary>
-    private bool CodedCards => Server.ExtensionProblem is null && !IsRazor;
+    private bool CodedCards => Extended;
 
     /// <summary>Where the symbol at an offset is declared. Like every answer that grows with the solution or the file, read
     /// on the thread pool before the caller resumes (<see cref="Read"/>). In a library's code, where the server answers
     /// nothing for a symbol that code declares itself, where it declares it (<see cref="Roslyn.Extension.Handlers.LibraryDeclaredHere"/>).</summary>
     public async Task<IReadOnlyList<LspLocation>> DefinitionAsync(int offset, CancellationToken cancel = default)
     {
-        IReadOnlyList<LspLocation> found = Shapes.Locations(await Read(Server.RequestAsync<JsonElement>(LspMethods.Definition, new TextDocumentPositionParams(Identifier, PositionOf(offset)), cancel)));
+        IReadOnlyList<LspLocation> found = await ShownAsync(Server, Shapes.Locations(await Read(Server.RequestAsync<JsonElement>(LspMethods.Definition, new TextDocumentPositionParams(Identifier, PositionOf(offset)), cancel))));
         return found.Count > 0 || !MetadataAsSource.ReadsDocument(Uri) || Server.ExtensionProblem is not null ? found
             : [.. (await RoslynExtension.AskWorkspaceAsync<Roslyn.Extension.LibraryDeclared>(Server, Roslyn.Extension.Handlers.LibraryDeclaredHere,
                 new Roslyn.Extension.LibraryCaret(Uri, PlaceOf(offset)), cancel).ConfigureAwait(false)).Places.Select(Located)];
     }
+
+    /// <summary>The places of an answer as the client shows them (<see cref="IProjectFeed.ShownAsync"/>).</summary>
+    private static Task<IReadOnlyList<LspLocation>> ShownAsync(LanguageServer server, IReadOnlyList<LspLocation> places) => server.Feed?.ShownAsync(places) ?? Task.FromResult(places);
 
     /// <summary>A place Passenger's extension names, as the protocol's.</summary>
     public static LspLocation Located(Roslyn.Extension.UriSpan place) =>
@@ -1102,7 +1200,7 @@ public sealed class LspDocument : IDisposable
 
     /// <summary>The implementations of the symbol at an offset: an interface's in a solution may be thousands.</summary>
     public async Task<IReadOnlyList<LspLocation>> ImplementationAsync(int offset, CancellationToken cancel = default) =>
-        Shapes.Locations(await Read(Server.RequestAsync<JsonElement>(LspMethods.Implementation, new TextDocumentPositionParams(Identifier, PositionOf(offset)), cancel)));
+        await ShownAsync(Server, Shapes.Locations(await Read(Server.RequestAsync<JsonElement>(LspMethods.Implementation, new TextDocumentPositionParams(Identifier, PositionOf(offset)), cancel))));
 
     /// <summary>Every place the symbol at an offset is used, its declaration included, each once: Roslyn names a place
     /// once for each symbol declared there (a type and its primary constructor, a record's positional property and its
@@ -1125,6 +1223,7 @@ public sealed class LspDocument : IDisposable
             served = [.. served, .. (await RoslynExtension.AskWorkspaceAsync<Roslyn.Extension.LibraryDeclared>(server, Roslyn.Extension.Handlers.LibraryUsages,
                 new Roslyn.Extension.LibraryCaret(document.Uri, new Roslyn.Extension.Place(at.Line, at.Character)), cancel).ConfigureAwait(false)).Places.Select(Located)];
         }
+        served = server.Feed is { } feed ? await feed.UsedAsync(served) : served;
         served = await LibraryDeclaredAsync(server, document, at, served, cancel);
         return DocumentUris.Once(served.Concat(await HalvesAsync(server, document, at, cancel)));
     }
@@ -1184,14 +1283,15 @@ public sealed class LspDocument : IDisposable
     public async Task<IReadOnlyList<DocumentHighlight>> HighlightsAsync(int offset, CancellationToken cancel = default) =>
         await Server.RequestAsync<List<DocumentHighlight>>(LspMethods.DocumentHighlight, new TextDocumentPositionParams(Identifier, PositionOf(offset)), cancel) ?? [];
 
-    public Task<JsonElement?> RenameAsync(int offset, string newName, CancellationToken cancel = default) =>
-        RenameAsync(Server, Identifier, PositionOf(offset), newName, cancel);
+    /// <param name="texts">The files' texts as the caller applies the edit to them (<see cref="IProjectFeed.Kept"/>).</param>
+    public Task<JsonElement?> RenameAsync(int offset, string newName, Func<string, TextSnapshot?>? texts = null, CancellationToken cancel = default) =>
+        RenameAsync(Server, Identifier, PositionOf(offset), newName, texts, cancel);
 
     /// <summary>The edit renaming the symbol at a place of a document to a new name; null where nothing can be renamed.</summary>
-    internal static async Task<JsonElement?> RenameAsync(LanguageServer server, TextDocumentIdentifier document, LspPosition at, string newName, CancellationToken cancel)
+    internal static async Task<JsonElement?> RenameAsync(LanguageServer server, TextDocumentIdentifier document, LspPosition at, string newName, Func<string, TextSnapshot?>? texts, CancellationToken cancel)
     {
         JsonElement result = await server.RequestAsync<JsonElement>(LspMethods.Rename, new RenameParams(document, at, newName), cancel);
-        return result.ValueKind == JsonValueKind.Object ? result : null;
+        return result.ValueKind != JsonValueKind.Object ? null : server.Feed is { } feed ? feed.Kept(result, texts) : result;
     }
 
     /// <summary>The actions for a range, asked without the whitespace at either end of it: lines selected with Shift+Down
@@ -1203,7 +1303,7 @@ public sealed class LspDocument : IDisposable
 
     /// <summary>Whether the document's fixes and refactorings come in parts (<see cref="CodeActionParts"/>): a C# file's,
     /// from Passenger's extension, so a list shows the parts that answer quickly while the rest is worked out.</summary>
-    public bool CodeActionsInParts => Server.ExtensionProblem is null && !IsRazor && session is RoslynSession;
+    public bool CodeActionsInParts => Extended && session is RoslynSession;
 
     /// <summary>One part of the actions for a range (<see cref="CodeActionParts"/>), asked as of a list that already holds
     /// <paramref name="before"/> actions (<see cref="ClientCommands.Counted"/>), each naming its part and that count; with
@@ -1363,9 +1463,6 @@ public sealed class LspDocument : IDisposable
     public async Task<IReadOnlyList<Roslyn.Extension.AliasFound>> ParameterAliasesAsync(int offset, CancellationToken cancel = default) =>
         (await ExtensionAsync<Roslyn.Extension.AliasesFound>(Roslyn.Extension.Handlers.ParameterAliases, new Roslyn.Extension.Caret(PlaceOf(offset)), cancel).ConfigureAwait(false)).Aliases;
 
-    /// <summary>Whether the document's server has Passenger's extension to ask (<see cref="ExtensionAsync{T}"/>).</summary>
-    public bool Extended => Server.ExtensionProblem is null;
-
     /// <summary>The document's usings tidied by the extension (<see cref="Roslyn.Extension.Handlers.TidyUsings"/>): those
     /// nothing needs removed and the rest sorted, as the edits that make both.</summary>
     public Task<Roslyn.Extension.UsingsTidied> TidyUsingsAsync(CancellationToken cancel = default) =>
@@ -1388,9 +1485,13 @@ public sealed class LspDocument : IDisposable
     /// request (<see cref="Roslyn.Extension.SignpostsAsked"/>): each one's own usages and what inherits from it, as asked, with
     /// the places its usages count where <paramref name="places"/>.</summary>
     public async Task<IReadOnlyList<Roslyn.Extension.SignpostCount>> SignpostsAsync(IReadOnlyList<int> names, bool usages, bool inheriting, bool places = false,
-        CancellationToken cancel = default) =>
-        (await ExtensionAsync<Roslyn.Extension.SignpostsFound>(Roslyn.Extension.Handlers.Signposts,
-            new Roslyn.Extension.SignpostsAsked([.. names.Select(PlaceOf)], usages, inheriting, places), cancel).ConfigureAwait(false)).Counts;
+        CancellationToken cancel = default)
+    {
+        Roslyn.Extension.SignpostsAsked asked = new([.. names.Select(PlaceOf)], usages, inheriting, places);
+        // A Razor file is no C# document of the server's: what its code declares is found by its path.
+        return (await (IsRazor ? RoslynExtension.AskWorkspaceAsync<Roslyn.Extension.SignpostsFound>(Server, Roslyn.Extension.Handlers.RazorSignposts, new Roslyn.Extension.RazorSignpostsAsked(DocumentUris.ToPath(Uri), asked), cancel)
+            : ExtensionAsync<Roslyn.Extension.SignpostsFound>(Roslyn.Extension.Handlers.Signposts, asked, cancel)).ConfigureAwait(false)).Counts;
+    }
 
     /// <summary>The dependency map's ids from the project down of the symbol at an offset, else of the declaration around it,
     /// else of the document's first type (<see cref="Roslyn.Extension.DependencyPlace"/>); none in a document of no project's.</summary>
@@ -1401,6 +1502,22 @@ public sealed class LspDocument : IDisposable
     /// <see cref="Roslyn.Extension.LayersAsked"/>).</summary>
     public async Task<IReadOnlyList<Roslyn.Extension.LayerBreak>> LayersBrokenAsync(Roslyn.Extension.LayerRules rules, CancellationToken cancel = default) =>
         (await ExtensionAsync<Roslyn.Extension.LayersBroken>(Roslyn.Extension.Handlers.LayerChecks, new Roslyn.Extension.LayersAsked(rules), cancel).ConfigureAwait(false)).Broken;
+
+    /// <summary>The names the document gives for a model that the model has no property of (Passenger's extension's
+    /// <see cref="Roslyn.Extension.BoundChecks"/>).</summary>
+    public async Task<IReadOnlyList<Roslyn.Extension.BoundMissing>> BoundMissingAsync(CancellationToken cancel = default) =>
+        (await ExtensionAsync<Roslyn.Extension.BoundChecksFound>(Roslyn.Extension.Handlers.BoundChecks, new Roslyn.Extension.BoundChecksAsked(), cancel).ConfigureAwait(false)).Missing;
+
+    /// <summary>Where the document's calls an interceptor takes the place of end their names (Passenger's extension's
+    /// <see cref="Roslyn.Extension.InterceptionsAsked"/>).</summary>
+    public async Task<IReadOnlyList<Roslyn.Extension.Place>> InterceptedCallsAsync(CancellationToken cancel = default) =>
+        (await ExtensionAsync<Roslyn.Extension.InterceptionsFound>(Roslyn.Extension.Handlers.Interceptions, new Roslyn.Extension.InterceptionsAsked(), cancel)
+            .ConfigureAwait(false)).Calls;
+
+    /// <summary>The interceptor of the call whose name an offset is in or ends at; null where none takes its place.</summary>
+    public async Task<Roslyn.Extension.Interceptor?> InterceptorAtAsync(int offset, CancellationToken cancel = default) =>
+        (await ExtensionAsync<Roslyn.Extension.InterceptionsFound>(Roslyn.Extension.Handlers.Interceptions,
+            new Roslyn.Extension.InterceptionsAsked(PlaceOf(offset)), cancel).ConfigureAwait(false)).Interceptor;
 
     /// <summary>An offset as the extension's messages give a place.</summary>
     public Roslyn.Extension.Place PlaceOf(int offset)
@@ -1446,15 +1563,21 @@ public sealed class LspDocument : IDisposable
     /// (the Dockerfile server's instructions, as <see cref="SymbolInformation"/>) gives each as a symbol with no children.</summary>
     public async Task<IReadOnlyList<DocumentSymbol>> OutlineAsync(CancellationToken cancel = default)
     {
+        TextSnapshot asked = Text.Snapshot;
         JsonElement found = await Read(Server.RequestAsync<JsonElement>(LspMethods.DocumentSymbol, new DocumentSymbolParams(Identifier), cancel));
         if (found.ValueKind != JsonValueKind.Array)
         {
             return [];
         }
-        return [.. found.EnumerateArray().Select(symbol => JsonMembers.Value(symbol, "location") is not null
+        IReadOnlyList<DocumentSymbol> outline = [.. found.EnumerateArray().Select(symbol => JsonMembers.Value(symbol, "location") is not null
             ? symbol.Deserialize<SymbolInformation>(Json.Options) is { } flat ? new DocumentSymbol(flat.Name, null, flat.Kind, flat.Location.Range, flat.Location.Range) : null
-            : symbol.Deserialize<DocumentSymbol>(Json.Options)).OfType<DocumentSymbol>()];
+            : symbol.Deserialize<DocumentSymbol>(Json.Options)).OfType<DocumentSymbol>().Where(symbol => !IsRazor || !IsMarkups(symbol))];
+        return IsVisualBasic ? VisualBasicOutline.Whole(outline, ServerLines.Of(asked)) : told is not null ? DocumentSymbol.AsWritten(outline, asked.ToString()) : outline;
     }
+
+    /// <summary>Whether a symbol is the method Razor writes for a file's markup, which its server gives for a file with no member
+    /// of its own: bare of the type a person's own method has after its name.</summary>
+    private static bool IsMarkups(DocumentSymbol symbol) => symbol.Name is "BuildRenderTree()" or "ExecuteAsync()";
 
     /// <summary>The whole document formatted in its indentation, its end and its trailing whitespace as the text and its
     /// .editorconfig ask (<see cref="FormattingOptions.Of"/>).</summary>
@@ -1558,16 +1681,16 @@ public sealed class LspDocument : IDisposable
     /// <summary>How a C# file's colours are asked for, the whole file's: through Passenger's extension once it is up, which
     /// leaves a name the server could not bind to the colour its syntax gives it and colours a file in no project; else as
     /// the protocol asks them.</summary>
-    public string ColoursMethod => Server.ExtensionProblem is null && !IsRazor ? ExtensionMethods.Colours : LspMethods.SemanticTokensFull;
+    public string ColoursMethod => Extended ? ExtensionMethods.Colours : LspMethods.SemanticTokensFull;
 
     /// <summary>How a range's colours are asked for, as <see cref="ColoursMethod"/>.</summary>
-    public string RangeColoursMethod => Server.ExtensionProblem is null && !IsRazor ? ExtensionMethods.RangeColours : LspMethods.SemanticTokensRange;
+    public string RangeColoursMethod => Extended ? ExtensionMethods.RangeColours : LspMethods.SemanticTokensRange;
 
     /// <summary>The symbol at an offset as a call hierarchy's root, if it is one that calls or is called: from a use of a
     /// member declared in another file and at a record's positional parameter too where Passenger's extension answers
     /// (<see cref="ExtensionMethods.CallHierarchy"/>), as the server's own makes an item only for what the file declares.</summary>
     public async Task<HierarchyItem?> PrepareCallHierarchyAsync(int offset, CancellationToken cancel = default) =>
-        Server.ExtensionProblem is null && !IsRazor
+        Extended
             ? (await Server.RequestAsync<List<HierarchyItem>>(ExtensionMethods.CallHierarchy, new TextDocumentPositionParams(Identifier, PositionOf(offset)), cancel))?.FirstOrDefault()
             : await PrepareCallHierarchyAsync(Server, Identifier, PositionOf(offset), cancel);
 
@@ -1640,9 +1763,9 @@ public sealed class LspDocument : IDisposable
     private string? ProjectWideOf => Server.DiagnosticSources.Contains(ProjectWideSource) ? ProjectWideSource
         : Server.DiagnosticSources.Contains(ServerProjectWideSource) ? ServerProjectWideSource : null;
 
-    /// <summary>Whether the server has a source of the document's diagnostics that answers from its whole project's
+    /// <summary>Whether the server has a source of a C# document's diagnostics that answers from its whole project's
     /// analysis (<see cref="DiagnosticPull.ProjectWide"/>).</summary>
-    public bool PullsProjectWide => !IsRazor && session is RoslynSession && ProjectWideOf is not null;
+    public bool PullsProjectWide => IsCSharp && session is RoslynSession && ProjectWideOf is not null;
 
     /// <summary>Every diagnostic the server has for the document, pulled from each source it
     /// registered (a Razor file's from Razor's one, with its HTML's from the HTML server), and the version they are for;
@@ -1651,15 +1774,16 @@ public sealed class LspDocument : IDisposable
         DiagnosticsAsync(DiagnosticPull.All, cancel);
 
     /// <summary>Every diagnostic the server has for the document as <see cref="DiagnosticsAsync(CancellationToken)"/> pulls
-    /// them, answered from the last such pull where neither the text nor anything the server was told has changed since
-    /// (<see cref="LanguageServer.Changes"/>): an agent's second ask of a file costs the server nothing. Pulled afresh
+    /// them, answered from the last such pull where neither the text, nor the framework it is answered in, nor anything the
+    /// server was told has changed since (<see cref="LanguageServer.Changes"/>): an agent's second ask costs the server nothing. Pulled afresh
     /// for a Razor file, another server's, and with solution-wide analysis on (<paramref name="wholeSolution"/>), whose
     /// project-wide part comes later.</summary>
     public async Task<(IReadOnlyList<Diagnostic> Diagnostics, int Version)> LastDiagnosticsAsync(bool wholeSolution, CancellationToken cancel = default)
     {
         int version = Text.Version;
         long changes = Server.Changes;
-        bool Stands(Pulled? last) => last is not null && last.Version == version && last.Changes == changes;
+        // Another framework chosen is told the server by the next request alone, so nothing it was told says so.
+        bool Stands(Pulled? last) => last is not null && last.Version == version && last.Changes == changes && last.In == Context;
         if (!wholeSolution && Stands(pulled[(int)DiagnosticPull.All]))
         {
             return (pulled[(int)DiagnosticPull.All]!.Items, version);
@@ -1693,7 +1817,7 @@ public sealed class LspDocument : IDisposable
         // Counted before the pull is sent, so a change sent while it runs leaves the answer stale.
         long changes = Server.Changes;
         List<Diagnostic> all = [];
-        string? wide = ProjectWideOf;
+        string? wide = PullsProjectWide ? ProjectWideOf : null;
         IReadOnlyList<string?> sources = IsRazor || session is not RoslynSession ? (part == DiagnosticPull.ProjectWide ? [] : [null])
             : [.. Server.DiagnosticSources.Where(s => (s is not (ProjectWideSource or ServerProjectWideSource) || s == wide)
                 && (part == DiagnosticPull.All || (s == wide) == (part == DiagnosticPull.ProjectWide)))];
@@ -1716,22 +1840,37 @@ public sealed class LspDocument : IDisposable
                 turn?.Release();
             }
         }
+        if (IsRazor && session is RoslynSession razor && all.Any(IsHintOfCSharp))
+        {
+            string[] codes = [.. all.Where(IsHintOfCSharp).Select(d => d.Code!).Distinct()];
+            if (await Read(razor.RazorFindingsAsync(DocumentUris.ToPath(Uri), codes, cancel)) is { } written)
+            {
+                all.RemoveAll(d => IsHintOfCSharp(d) && !written.Any(w => w.Code == d.Code && d.Range.Start == new LspPosition(w.At.Line, w.At.Character)));
+            }
+        }
         if (IsRazor && Server.HtmlServer is not null && part != DiagnosticPull.ProjectWide)
         {
             // Razor makes the file's HTML as a question needs it: a fold's, the cheapest, has the HTML server's copy current.
             await Read(Server.RequestAsync<JsonElement>(LspMethods.FoldingRange, new FoldingRangeParams(new TextDocumentIdentifier(Uri)), cancel));
             all.AddRange(await Server.RazorHtmlDiagnosticsAsync(DocumentUris.ToPath(Uri), text.ToString(), cancel).ConfigureAwait(false));
         }
+        bool unread = IsCSharp && Server.Feed?.IsUnread(DocumentUris.ToPath(Uri)) == true;
         List<Diagnostic> distinct = all
+            .Where(d => !unread || !UnknownNames.Says(d))
             .DistinctBy(d => (d.Range, d.Message, d.Code))
             .ToList();
         Came(ref diagnosed, asked);
         if (session is RoslynSession && !IsRazor)
         {
-            pulled[(int)part] = new Pulled(distinct, version, changes);
+            pulled[(int)part] = new Pulled(distinct, version, changes, identifier.ProjectContext);
         }
         return (distinct, version);
     }
+
+    /// <summary>Whether a Razor file's diagnostic is a hint, or fades what it is at, and of its C#, not of Razor's own (RZ…): what
+    /// may be about the C# Razor made alone. An error or a warning is the build's too, and said wherever it is placed.</summary>
+    private static bool IsHintOfCSharp(Diagnostic found) => found.Code is { Length: > 0 } code && !code.StartsWith("RZ", StringComparison.Ordinal)
+        && (found.Severity is DiagnosticSeverity.Information or DiagnosticSeverity.Hint || found.Tags?.Contains(DiagnosticTag.Unnecessary) == true);
 
     /// <summary>An offset as an LSP position: the server's line (<see cref="ServerLines"/>), and a column in UTF-16
     /// units, which is what the editor's columns already are.</summary>
@@ -1753,11 +1892,16 @@ public sealed class LspDocument : IDisposable
     {
         ServerLines before = ServerLines.Of(e.Before);
         ServerLines.After(e);
-        if (Server.TakesWholeTexts)
+        if (Server.TakesWholeTexts || session.Pushes.SaysWhenDone || told is not null)
         {
-            // A server that takes only whole texts (Godot's) reads a change's text as the document's.
+            // Told whole: to a server that takes nothing else (Godot's) or may lose a change (F#'s), and a text told otherwise than it stands.
             Sent(e.Version, changed: !session.Pushes.EachText || Changes(e));
-            Server.Notify(LspMethods.DidChange, new DidChangeTextDocumentParams(new VersionedTextDocumentIdentifier(Uri, e.Version), [new(null, e.After.ToString())]));
+            TellWhole(e.Version, e.After);
+            if (session.Pushes.SaysWhenDone)
+            {
+                // Not held: nothing waits on a text being told again.
+                UnawaitedWork.Observe(BackgroundWork.Unheld(() => TellAgainAsync(e.Version, e.After)));
+            }
             return;
         }
         List<TextDocumentContentChangeEvent> changes = [];
@@ -1775,6 +1919,44 @@ public sealed class LspDocument : IDisposable
         }
         Sent(e.Version, changed: !session.Pushes.EachText || Changes(e));
         Server.Notify(LspMethods.DidChange, new DidChangeTextDocumentParams(new VersionedTextDocumentIdentifier(Uri, e.Version), changes));
+    }
+
+    /// <summary>Tells the server the text as it stands once more, for a server that left it unchecked and now would not: F#'s, once
+    /// a project compiles a file none did as it was opened.</summary>
+    public void TellAgain()
+    {
+        (int version, TextSnapshot text) = (Text.Version, Text.Snapshot);
+        Sent(version, changed: true);
+        TellWhole(version, text);
+        // Not held: nothing waits on a text being told again.
+        UnawaitedWork.Observe(BackgroundWork.Unheld(() => TellAgainAsync(version, text)));
+    }
+
+    private void TellWhole(int version, TextSnapshot text) =>
+        Server.NotifyApart(LspMethods.DidChange, () => new DidChangeTextDocumentParams(new VersionedTextDocumentIdentifier(Uri, version), [new(null, Told(text))]));
+
+    /// <summary>How long a server rests before a text it said nothing of is told again, and how many times at most.</summary>
+    private static readonly TimeSpan ToldAgainAfter = TimeSpan.FromSeconds(1);
+    private const int ToldAgainAtMost = 3;
+
+    /// <summary>Tells the server the text again where it rests and has said nothing of it, as F#'s loses one of two changes that
+    /// come at once now and then, and would go on with the text before until the next key. One still at work is waited for, as a
+    /// long file's check begins again with each text told.</summary>
+    private async Task TellAgainAsync(int version, TextSnapshot text)
+    {
+        for (int told = 0; told < ToldAgainAtMost;)
+        {
+            bool rested = await Server.RestsAsync(Waits.Of(ToldAgainAfter)).ConfigureAwait(false);
+            if (Volatile.Read(ref closed) || Volatile.Read(ref sent) != version || Server.HasExited || Server.IsDoneWith(Uri, version))
+            {
+                return;
+            }
+            if (rested)
+            {
+                TellWhole(version, text);
+                told++;
+            }
+        }
     }
 
     /// <summary>Whether a change leaves the text otherwise than it was, as a server pushing once a text pushes only then.</summary>

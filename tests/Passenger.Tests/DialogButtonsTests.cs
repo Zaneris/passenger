@@ -99,6 +99,10 @@ public sealed class DialogButtonsTests : IDisposable
             Task<bool> replaced = replace.ShowDialog<bool>(window);
             Ui.Press(Check(Keyed(replace)), "ENTER");
             Assert.False(Ui.Await(replaced, "the replace question answered by Enter"), "Enter on the question before replacing containers Passenger did not make replaced them");
+            ConfirmDialog unseen = Passenger.App.Containers.ReplaceContainersQuestion.OfUnseen("Compose: compose.yaml", "shop", Passenger.Core.Words.Verbatim("the engine is busy"));
+            replaced = unseen.ShowDialog<bool>(window);
+            Ui.Press(Check(Keyed(unseen)), "ENTER");
+            Assert.False(Ui.Await(replaced, "the question of containers not seen answered by Enter"), "Enter on the question of containers the engine didn't tell of ran on");
 
             // A question with no default on purpose (a host key to trust) opens on what does not agree, lasting or not.
             foreach (bool lasting in new[] { true, false })
@@ -306,8 +310,8 @@ public sealed class DialogButtonsTests : IDisposable
                 $"In {title}, a field's label '{(Avalonia.Automation.AutomationProperties.GetLabeledBy(field) as TextBlock)?.Text}' ends in a colon, where every form's label is its words alone");
         }
 
-        // The drop-downs of a column (starting at one place) are one width, their right edges in line.
-        foreach (IGrouping<double, ComboBox> column in dialog.GetVisualDescendants().OfType<ComboBox>().Where(c => c.IsEffectivelyVisible && c.Bounds.Width > 0)
+        // The drop-downs of a column (starting at one place) are one width, their right edges in line; an editable one is a field.
+        foreach (IGrouping<double, ComboBox> column in dialog.GetVisualDescendants().OfType<ComboBox>().Where(c => c.IsEffectivelyVisible && c.Bounds.Width > 0 && !c.IsEditable)
             .GroupBy(c => Math.Round(c.TranslatePoint(default, dialog)!.Value.X)))
         {
             ComboBox first = column.First();

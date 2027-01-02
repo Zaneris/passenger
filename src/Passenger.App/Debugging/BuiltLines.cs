@@ -1,4 +1,6 @@
 using Passenger.App.CSharp;
+using Passenger.Core;
+using Passenger.Inspector;
 using Passenger.Lsp;
 using Passenger.Text;
 
@@ -7,8 +9,8 @@ namespace Passenger.App.Debugging;
 /// <summary>Where the lines of the build a session debugs stand in the files edited since it began, and back, until a
 /// rebuild. The debugger knows only the built lines, as the compiler counted them: a breakpoint moved by an edit is still
 /// sent at its built line, so an edit that only moves breakpoints sends nothing, and a stop is shown where its code now is.
-/// A line goes as a breakpoint does (<see cref="TextEditing.MapLine"/>), and back through each edit's inverse. A UI-thread
-/// object.</summary>
+/// A line goes as a breakpoint does (<see cref="TextEditing.MapLine"/>), and back through each edit's inverse; a file changed
+/// while nothing followed it, through what differs (<see cref="BuiltTexts"/>). A UI-thread object.</summary>
 public sealed class BuiltLines
 {
     private readonly Dictionary<string, Lines> files = new(StringComparer.Ordinal);
@@ -28,7 +30,57 @@ public sealed class BuiltLines
     /// and as its compiler counted them, for a program restarted on the build (<see cref="FromBuild"/>).</summary>
     private readonly Dictionary<string, (Lines Lines, ServerLines? Compiled)> ofBuild = new(StringComparer.Ordinal);
 
+    /// <summary>Each file's text known since the build: the one taken to have been built, whether that is surely so, and the one its
+    /// lines are carried to.</summary>
+    private readonly Dictionary<string, (TextSnapshot Built, bool Surely, TextSnapshot Now)> known = new(StringComparer.Ordinal);
+
     public BuiltLines(Func<string, TextSnapshot?> texts) => this.texts = texts;
+
+    /// <summary>A file's text taken to have been built, whether it surely was, and the text its lines are carried to; null for one
+    /// nothing was followed in.</summary>
+    public (TextSnapshot Built, bool Surely, TextSnapshot Now)? Known(string path) => known.TryGetValue(path, out (TextSnapshot, bool, TextSnapshot) of) ? of : null;
+
+    /// <summary>A file was surely built from a text: its lines are carried from that one's to those it is known with, or to its own
+    /// where it isn't known yet.</summary>
+    public void BuiltFrom(string path, TextSnapshot built)
+    {
+        TextSnapshot now = known.TryGetValue(path, out (TextSnapshot Built, bool, TextSnapshot Now) was) ? was.Now : built;
+        if (was.Built is null || !Same(was.Built, built))
+        {
+            files.Remove(path);
+            compiled.Remove(path);
+            if (ServerPlaces.CountedApart(path))
+            {
+                compiled[path] = ServerPlaces.Compiled(path, built);
+            }
+            if (Difference(built, now) is { } change)
+            {
+                files[path] = new Lines(built.LineCount);
+                files[path].Follow(change);
+            }
+        }
+        known[path] = (built, true, now);
+    }
+
+    /// <summary>Takes a file not known yet to have been built from a text, until its symbols say otherwise.</summary>
+    public void Take(string path, TextSnapshot text) => known.TryAdd(path, (text, false, text));
+
+    /// <summary>Carries the lines of a file known to its text as it is now, where another program changed it since.</summary>
+    public void CarryTo(string path, TextSnapshot now)
+    {
+        if (known.TryGetValue(path, out (TextSnapshot Built, bool Surely, TextSnapshot Now) was) && Difference(was.Now, now) is { } missed)
+        {
+            FollowEdits(path, missed);
+            known[path] = was with { Now = now };
+        }
+    }
+
+    /// <summary>What differs from one text to another as an edit; null where nothing does.</summary>
+    public static DocumentChangedEventArgs? Difference(TextSnapshot before, TextSnapshot after) => Same(before, after) ? null
+        : new DocumentChangedEventArgs(before, after, LineDiff.Edits(before.ToString(), after.ToString()), 0, ChangeReason.Edit);
+
+    /// <summary>Whether two texts are the same.</summary>
+    public static bool Same(TextSnapshot one, TextSnapshot other) => ReferenceEquals(one, other) || one.Length == other.Length && one.ToString() == other.ToString();
 
     /// <summary>Carries a file's lines through an edit to it.</summary>
     public void Follow(string path, DocumentChangedEventArgs change)
@@ -37,6 +89,14 @@ public sealed class BuiltLines
         {
             return;
         }
+        // Opened again since another program changed it, with no edit to tell of that.
+        CarryTo(path, change.Before);
+        known[path] = known.TryGetValue(path, out (TextSnapshot, bool, TextSnapshot) was) ? was with { Item3 = change.After } : (change.Before, false, change.After);
+        FollowEdits(path, change);
+    }
+
+    private void FollowEdits(string path, DocumentChangedEventArgs change)
+    {
         if (ServerPlaces.CountedApart(path) && !compiled.ContainsKey(path))
         {
             compiled[path] = ServerPlaces.Compiled(path, change.Before);
@@ -82,6 +142,10 @@ public sealed class BuiltLines
         }
         files.Remove(path);
         compiled.Remove(path);
+        if ((texts(path) ?? Known(path)?.Now) is { } now)
+        {
+            known[path] = (now, true, now);
+        }
         if (marked is not null && marked.Remove(path, out (Lines Lines, ServerLines? Compiled) since))
         {
             files[path] = since.Lines;
@@ -110,6 +174,10 @@ public sealed class BuiltLines
                 carried.compiled[path] = counted;
             }
         }
+        foreach ((string path, (TextSnapshot, bool, TextSnapshot) of) in known)
+        {
+            carried.known[path] = of;
+        }
         return carried;
     }
 
@@ -122,6 +190,23 @@ public sealed class BuiltLines
     {
         TextPosition built = Compiled(path) is { } lines ? lines.Text.GetPosition(lines.OffsetOf(line, column)) : new TextPosition(line, column);
         return files.TryGetValue(path, out Lines? edited) ? built with { Line = edited.ToCurrent(built.Line) } : built;
+    }
+
+    /// <summary>A place an app reports of its XAML (line and column from one, as its compiler counts them) as its compiler
+    /// would count it in the file's text now: what the app reports is then read in that text as if made from it.</summary>
+    public SourcePlace InTextNow(SourcePlace place)
+    {
+        if (place.Line <= 0 || files.Count == 0 || !ServerPlaces.CountedAsXml(place.File))
+        {
+            return place;
+        }
+        string path = FoundPaths.Canonical(place.File);
+        if (!files.ContainsKey(path))
+        {
+            return place;
+        }
+        LspPosition now = ServerPlaces.CompiledPositionOf(path, texts(path), ToCurrent(path, place.Line - 1, Math.Max(0, place.Column - 1)));
+        return place with { Line = now.Line + 1, Column = now.Character + 1 };
     }
 
     /// <summary>The built line (from zero, the compiler's) a line of a file was; for one written since, the built line its

@@ -167,14 +167,14 @@
         <target state="translated" state-qualifier="leveraged-mt">डाउनलोड</target>
         <note>index: a 11 (and 10 more pages)</note>
       </trans-unit>
-      <trans-unit id="a26684e95f66">
-        <source>New in 0.5.14</source>
-        <target state="translated" state-qualifier="leveraged-mt">0.5.14 में नया</target>
+      <trans-unit id="d74730ec5b7b">
+        <source>New in 0.5.10</source>
+        <target state="translated" state-qualifier="leveraged-mt">0.5.10 में नया</target>
         <note>index: span 1</note>
       </trans-unit>
-      <trans-unit id="8fd2909dc903">
-        <source>A security release: update if you open folders or clone repositories that other people made, on Windows above all</source>
-        <target state="translated" state-qualifier="leveraged-mt">एक सुरक्षा रिलीज़: अगर आप दूसरों के बनाए फ़ोल्डर खोलते हैं या रिपॉज़िटरी क्लोन करते हैं, तो अपडेट करें, खासकर Windows पर</target>
+      <trans-unit id="778817e77157">
+        <source>Wide database results no longer freeze the window, and your code stays put after Go to Declaration</source>
+        <target state="translated" state-qualifier="leveraged-mt">डेटाबेस के चौड़े नतीजे अब विंडो को नहीं जमाते, और डिक्लेरेशन पर जाएँ के बाद आपका कोड अपनी जगह रहता है</target>
         <note>index: span 2</note>
       </trans-unit>
       <trans-unit id="135e912e8905">
@@ -1592,9 +1592,9 @@
         <target state="translated" state-qualifier="leveraged-mt">क्या यह रोज़ के काम के लिए तैयार है?</target>
         <note>index: summary 2</note>
       </trans-unit>
-      <trans-unit id="2da6ac1253a3">
-        <source>Passenger is young (0.5.14), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger अभी नया है (0.5.14), और उसका अपना विकास हर दिन उसी में होता है: उसका ज़्यादातर कोड लिखने वाले कोडिंग एजेंट उसके MCP सर्वर से काम करते हैं। उसके टेस्ट पूरे IDE को चलाते हैं, असली कुंजियों और क्लिक वाली विंडो के साथ, macOS, Windows और Linux पर, और कोई रिलीज़ तभी आता है जब उसके मुख्य टेस्ट तीनों पर पास हों। हर रिलीज़ के नोट्स बताते हैं कि वह क्या करता है और उसकी ज्ञात सीमाएँ क्या हैं, ताकि आप अपने प्रोजेक्ट के लिए ख़ुद फ़ैसला कर सकें।</target>
+      <trans-unit id="69366b2432a8">
+        <source>Passenger is young (0.5.10), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger अभी नया है (0.5.10), और उसका अपना विकास हर दिन उसी में होता है: उसका ज़्यादातर कोड लिखने वाले कोडिंग एजेंट उसके MCP सर्वर से काम करते हैं। उसके टेस्ट पूरे IDE को चलाते हैं, असली कुंजियों और क्लिक वाली विंडो के साथ, macOS, Windows और Linux पर, और कोई रिलीज़ तभी आता है जब उसके मुख्य टेस्ट तीनों पर पास हों। हर रिलीज़ के नोट्स बताते हैं कि वह क्या करता है और उसकी ज्ञात सीमाएँ क्या हैं, ताकि आप अपने प्रोजेक्ट के लिए ख़ुद फ़ैसला कर सकें।</target>
         <note>index: p 121</note>
       </trans-unit>
       <trans-unit id="6707ed22cdf8">
@@ -1642,9 +1642,9 @@
         <target state="translated" state-qualifier="leveraged-mt">क्या मैं इसे स्क्रीन रीडर के साथ इस्तेमाल कर सकता हूँ?</target>
         <note>index: summary 7</note>
       </trans-unit>
-      <trans-unit id="e22431bbcd6a">
-        <source>Yes, on Windows and macOS: Narrator, NVDA, JAWS and VoiceOver read the code editor and the terminal by character, word and line, and hear completion, status messages and the trees. On Linux, Orca reads little of Passenger so far. &lt;a href="/accessibility"&gt;What each system gets&lt;/a&gt;, and what isn't there yet.</source>
-        <target state="translated" state-qualifier="leveraged-mt">हाँ, Windows और macOS पर: नैरेटर, NVDA, JAWS और VoiceOver कोड एडिटर और टर्मिनल को अक्षर, शब्द और पंक्ति के हिसाब से पढ़ते हैं, और कंप्लीशन, स्टेटस मैसेज और ट्री सुनाते हैं। Linux पर Orca अभी Passenger का बहुत कम हिस्सा पढ़ता है। &lt;a href="/accessibility"&gt;हर सिस्टम को क्या मिलता है&lt;/a&gt;, और क्या अभी नहीं है।</target>
+      <trans-unit id="5de67c944aec">
+        <source>Yes, on Windows and macOS: Narrator, NVDA, JAWS and VoiceOver read the code editor and the terminal by character, word and line, and hear completion, status messages and the trees. On Linux, Orca reads the code editor, the terminal and dialogs, not menus and completion yet. &lt;a href="/accessibility"&gt;What each system gets&lt;/a&gt;, and what isn't there yet.</source>
+        <target state="translated" state-qualifier="leveraged-mt">हाँ, Windows और macOS पर: नैरेटर, NVDA, JAWS और VoiceOver कोड एडिटर और टर्मिनल को अक्षर, शब्द और पंक्ति के हिसाब से पढ़ते हैं, और कंप्लीशन, स्टेटस मैसेज और ट्री सुनाते हैं। Linux पर Orca कोड एडिटर, टर्मिनल और डायलॉग पढ़ता है, मेन्यू और कंप्लीशन अभी नहीं। &lt;a href="/accessibility"&gt;हर सिस्टम को क्या मिलता है&lt;/a&gt;, और क्या अभी नहीं है।</target>
         <note>index: p 126</note>
       </trans-unit>
       <trans-unit id="fbd45fb333a7">
@@ -1822,9 +1822,9 @@
         <target state="translated" state-qualifier="leveraged-mt">स्क्रीन रीडर के साथ Passenger: एक मुफ़्त C# IDE में सुलभता</target>
         <note>accessibility: title 1</note>
       </trans-unit>
-      <trans-unit id="b766ec5147fe">
-        <source>What Passenger, a free C# and .NET IDE, gives you with VoiceOver, Narrator, NVDA or JAWS, from the keyboard, and at readable contrast: system by system.</source>
-        <target state="translated" state-qualifier="leveraged-mt">एक मुफ़्त C# और .NET IDE, Passenger, आपको VoiceOver, नैरेटर, NVDA या JAWS के साथ, कीबोर्ड से, और पढ़ने लायक कंट्रास्ट पर क्या देता है: सिस्टम-दर-सिस्टम।</target>
+      <trans-unit id="61e35245e1b6">
+        <source>What Passenger, a free C# and .NET IDE, gives you with VoiceOver, Narrator, NVDA, JAWS or Orca, from the keyboard, and at readable contrast: system by system.</source>
+        <target state="translated" state-qualifier="leveraged-mt">एक मुफ़्त C# और .NET IDE, Passenger, आपको VoiceOver, नैरेटर, NVDA, JAWS या Orca के साथ, कीबोर्ड से, और पढ़ने लायक कंट्रास्ट पर क्या देता है: सिस्टम-दर-सिस्टम।</target>
         <note>accessibility: meta description 1</note>
       </trans-unit>
       <trans-unit id="9046da16aea9">
@@ -1857,9 +1857,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ऐसा C# IDE जिसे आपका स्क्रीन रीडर पढ़ सके</target>
         <note>accessibility: h1 1</note>
       </trans-unit>
-      <trans-unit id="44cb40a0a414">
-        <source>On Windows and macOS, a screen reader reads Passenger's code editor and terminal as it reads a text field, hears what Passenger tells you, and finds its way round the window from the keyboard. This page says what each system gets today, and what isn't there yet.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Windows और macOS पर स्क्रीन रीडर Passenger के कोड एडिटर और टर्मिनल को टेक्स्ट फ़ील्ड की तरह पढ़ता है, Passenger जो बताता है वह सुनाता है, और कीबोर्ड से विंडो में घूमता है। यह पेज बताता है कि आज हर सिस्टम को क्या मिलता है, और क्या अभी नहीं है।</target>
+      <trans-unit id="af8061b1c4ce">
+        <source>A screen reader reads Passenger's code editor and terminal as it reads a text field, hears what Passenger tells you, and finds its way round the window from the keyboard. This page says what each system gets today, and what isn't there yet.</source>
+        <target state="translated" state-qualifier="leveraged-mt">स्क्रीन रीडर Passenger के कोड एडिटर और टर्मिनल को टेक्स्ट फ़ील्ड की तरह पढ़ता है, Passenger जो बताता है वह सुनाता है, और कीबोर्ड से विंडो में घूमता है। यह पेज बताता है कि आज हर सिस्टम को क्या मिलता है, और क्या अभी नहीं है।</target>
         <note>accessibility: p 2</note>
       </trans-unit>
       <trans-unit id="6a4b5ee11d67">
@@ -1877,9 +1877,9 @@
         <target state="translated" state-qualifier="leveraged-mt">आपका स्क्रीन रीडर, सिस्टम-दर-सिस्टम</target>
         <note>accessibility: h2 1</note>
       </trans-unit>
-      <trans-unit id="ac1b0078f754">
-        <source>Passenger draws its own editor and terminal, so on Windows and macOS it gives the screen reader their text itself, through the system's own accessibility interfaces.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger अपना एडिटर और टर्मिनल ख़ुद बनाता है, इसलिए Windows और macOS पर वह उनका टेक्स्ट ख़ुद स्क्रीन रीडर को देता है, सिस्टम के अपने सुलभता इंटरफ़ेस के ज़रिए।</target>
+      <trans-unit id="c3d5d39f5214">
+        <source>Passenger draws its own editor and terminal, so it gives each system's screen reader their text itself, through the system's own accessibility interfaces.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger अपना एडिटर और टर्मिनल ख़ुद बनाता है, इसलिए वह उनका टेक्स्ट ख़ुद हर सिस्टम के स्क्रीन रीडर को देता है, सिस्टम के अपने सुलभता इंटरफ़ेस के ज़रिए।</target>
         <note>accessibility: p 3</note>
       </trans-unit>
       <trans-unit id="ef1c2e430e26">
@@ -1907,19 +1907,19 @@
         <target state="translated" state-qualifier="leveraged-mt">कोड एडिटर और टर्मिनल सिस्टम के टेक्स्ट एरिया की तरह पढ़े जाते हैं: अक्षर, शब्द और पंक्ति के हिसाब से, चयन के साथ चलते और उसे सुनाते हुए, किसी भी पंक्ति की समीक्षा, और हर की ने क्या टाइप किया या मिटाया और कर्सर कहाँ गया, यह सुनना।</target>
         <note>accessibility: p 6</note>
       </trans-unit>
-      <trans-unit id="4ce6e420c624">
-        <source>Linux: Orca, very little so far</source>
-        <target state="translated" state-qualifier="leveraged-mt">Linux: Orca, अभी बहुत कम</target>
+      <trans-unit id="543a6fa81bc1">
+        <source>Linux: Orca, all but menus and completion</source>
+        <target state="translated" state-qualifier="leveraged-mt">Linux: Orca, मेन्यू और कंप्लीशन को छोड़कर सब</target>
         <note>accessibility: h3 3</note>
       </trans-unit>
-      <trans-unit id="03d4a0b7780e">
-        <source>Tried with Orca 50.2 on Ubuntu 26.04, Orca reads the Explorer's tree, each row with its level and whether it is open, and in the code editor the line the caret is on as you come to it and as you type.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ubuntu 26.04 पर Orca 50.2 के साथ आज़माने पर Orca एक्सप्लोरर का ट्री पढ़ता है, हर पंक्ति को उसके स्तर के साथ और यह बताकर कि वह खुली है या नहीं, और कोड एडिटर में वह पंक्ति जिस पर कर्सर है, जब आप उस पर आते हैं और जब आप टाइप करते हैं।</target>
+      <trans-unit id="8a3e478618ad">
+        <source>Heard with Orca 50.2 on Ubuntu 26.04: the code editor by character, word and line, with what you select, type and delete; the terminal, what you type and what comes out; the Explorer's tree; and a dialog's fields and buttons as you go through them with Tab.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ubuntu 26.04 पर Orca 50.2 के साथ सुना गया: कोड एडिटर अक्षर, शब्द और पंक्ति के हिसाब से, और जो आप चुनते, टाइप करते और मिटाते हैं; टर्मिनल, जो आप टाइप करते हैं और जो आउटपुट आता है; एक्सप्लोरर का ट्री; और डायलॉग के फ़ील्ड और बटन, जब आप Tab से उन पर जाते हैं।</target>
         <note>accessibility: p 8</note>
       </trans-unit>
-      <trans-unit id="8861027e27bd">
-        <source>Moving the caret is silent, and so are menus, the completion list, the controls of a dialog and what the terminal prints. With a screen reader on Linux, Passenger can't really be used yet. We are &lt;a href="https://github.com/Zaneris/passenger/issues/3764"&gt;working on it&lt;/a&gt;.</source>
-        <target state="translated" state-qualifier="leveraged-mt">कर्सर चलाने पर कुछ सुनाई नहीं देता, और मेन्यू, कंप्लीशन की सूची, डायलॉग के कंट्रोल और टर्मिनल जो दिखाता है, वे भी सुनाई नहीं देते। Linux पर स्क्रीन रीडर के साथ Passenger अभी सच में इस्तेमाल नहीं किया जा सकता। हम &lt;a href="https://github.com/Zaneris/passenger/issues/3764"&gt;इस पर काम कर रहे हैं&lt;/a&gt;।</target>
+      <trans-unit id="8056cf369dbf">
+        <source>Menus and the completion list are silent still.</source>
+        <target state="translated" state-qualifier="leveraged-mt">मेन्यू और कंप्लीशन की सूची अभी भी सुनाई नहीं देते।</target>
         <note>accessibility: p 9</note>
       </trans-unit>
       <trans-unit id="d66999e5d92b">
@@ -2157,14 +2157,14 @@
         <target state="translated" state-qualifier="leveraged-mt">अभी नहीं है</target>
         <note>accessibility: h2 5</note>
       </trans-unit>
-      <trans-unit id="6576a06b59de">
-        <source>What a screen reader user still meets in 0.5.14. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
-        <target state="translated" state-qualifier="leveraged-mt">0.5.14 में स्क्रीन रीडर यूज़र को अभी क्या झेलना पड़ता है। अगर कुछ और आपकी राह में आता है, तो कृपया अपने सिस्टम और स्क्रीन रीडर के नाम के साथ &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;इश्यू खोलें&lt;/a&gt;।</target>
+      <trans-unit id="1588bdb977ce">
+        <source>What a screen reader user still meets in 0.5.10. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
+        <target state="translated" state-qualifier="leveraged-mt">0.5.10 में स्क्रीन रीडर यूज़र को अभी क्या झेलना पड़ता है। अगर कुछ और आपकी राह में आता है, तो कृपया अपने सिस्टम और स्क्रीन रीडर के नाम के साथ &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;इश्यू खोलें&lt;/a&gt;।</target>
         <note>accessibility: p 13</note>
       </trans-unit>
-      <trans-unit id="2ab6db00b57e">
-        <source>&lt;strong&gt;On Linux&lt;/strong&gt;, nearly all of what is heard on Windows and macOS: the moving caret, menus, completion, dialogs and the terminal are silent.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Linux पर&lt;/strong&gt;, लगभग वह सब जो Windows और macOS पर सुनाई देता है: कर्सर का चलना, मेन्यू, कंप्लीशन, डायलॉग और टर्मिनल सुनाई नहीं देते।</target>
+      <trans-unit id="3dfdb58a799d">
+        <source>&lt;strong&gt;On Linux&lt;/strong&gt;, menus and the completion list, and hearing what Passenger tells you for certain.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Linux पर&lt;/strong&gt;, मेन्यू और कंप्लीशन की सूची, और Passenger जो बताता है उसे पक्का सुनना।</target>
         <note>accessibility: li 1</note>
       </trans-unit>
       <trans-unit id="03966e94f03d">
@@ -2987,9 +2987,9 @@
         <target state="translated" state-qualifier="leveraged-mt">DB डेक, Passenger के डेटाबेस टूल हैं: अपने इस्तेमाल वाले डेटाबेस से जुड़ें, क्लाउड वाले भी, उनके स्कीमा ब्राउज़ करें, लाइव डेटाबेस से कंप्लीशन के साथ SQL लिखें, और उनका डेटा पढ़ें और एडिट करें, बिना दूसरे टूल या दूसरे लाइसेंस के। यह उन कनेक्शन को ढूँढ लेता है जो आपका ऐप पहले से इस्तेमाल करता है। मुफ़्त और ओपन सोर्स, Windows, macOS और Linux पर।</target>
         <note>databases: p 2</note>
       </trans-unit>
-      <trans-unit id="46df59ddddf3">
-        <source>What's new in 0.5.14</source>
-        <target state="translated" state-qualifier="leveraged-mt">0.5.14 में नया क्या है</target>
+      <trans-unit id="2d2948321d75">
+        <source>What's new in 0.5.13</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">0.5.10 में नया क्या है</target>
         <note>databases: a 9</note>
       </trans-unit>
       <trans-unit id="1d2353ad4e50">
@@ -4352,9 +4352,9 @@
         <target state="translated" state-qualifier="leveraged-mt">टूलबार ही विंडो का टाइटल बार है, जैसे Windows और macOS पर, दाईं ओर विंडो के बटन के साथ। अपने विंडो मैनेजर का अपना टाइटल बार पाने के लिए सेटिंग्स | रूप | लेआउट | मुख्य मेनू को विंडो शीर्षक के साथ मिलाएँ बंद करें। WSL और टाइलिंग विंडो मैनेजर में विंडो मैनेजर वाला ही रहता है।</target>
         <note>linux: p 8</note>
       </trans-unit>
-      <trans-unit id="66120aa7f3c8">
-        <source>With a screen reader, Passenger can't really be used on Linux yet: Orca reads little of it so far. &lt;a href="/accessibility"&gt;Accessibility&lt;/a&gt; says what each system's screen reader gets.</source>
-        <target state="translated" state-qualifier="leveraged-mt">स्क्रीन रीडर के साथ Passenger अभी Linux पर सच में इस्तेमाल नहीं किया जा सकता: Orca अभी इसका बहुत कम हिस्सा पढ़ता है। &lt;a href="/accessibility"&gt;सुलभता&lt;/a&gt; बताता है कि हर सिस्टम के स्क्रीन रीडर को क्या मिलता है।</target>
+      <trans-unit id="198f1070134b">
+        <source>With Orca, Passenger reads the code editor, the terminal and dialogs; menus and the completion list are silent still. &lt;a href="/accessibility"&gt;Accessibility&lt;/a&gt; says what each system's screen reader gets.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Orca के साथ Passenger कोड एडिटर, टर्मिनल और डायलॉग पढ़ता है; मेन्यू और कंप्लीशन की सूची अभी भी सुनाई नहीं देते। &lt;a href="/accessibility"&gt;सुलभता&lt;/a&gt; बताता है कि हर सिस्टम के स्क्रीन रीडर को क्या मिलता है।</target>
         <note>linux: p 9</note>
       </trans-unit>
       <trans-unit id="0b5260e1b405">

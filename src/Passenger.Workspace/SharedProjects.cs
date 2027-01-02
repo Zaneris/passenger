@@ -127,10 +127,16 @@ public static class SharedProjects
         bool changed = ProjectEdits.MoveItems(projitems, moves);
         List<string> left = [.. moves.Where(m => PathNames.IsUnder(m.From, was) && !PathNames.IsUnder(m.To, folder)).Select(m => m.To)];
         List<string> come = [.. moves.Where(m => !PathNames.IsUnder(m.From, was) && PathNames.IsUnder(m.To, folder)).SelectMany(m => came(m.To))];
-        changed |= left.Count > 0 && Remove(projitems, left);
+        changed |= Leave(projitems, left, came);
         changed |= come.Count > 0 && Add(projitems, come);
         return changed;
     }
+
+    /// <summary>What a move took out of a project's or an items file's folder taken out of its text, which names it where it went by now
+    /// (<paramref name="left"/>, with the files under each): the items naming it, a wildcard over it too, and the Updates of its
+    /// files. Whether it changed.</summary>
+    public static bool Leave(string file, IReadOnlyCollection<string> left, Func<string, IEnumerable<string>> files) => left.Count > 0
+        && Write(file, text => WithoutUpdates(WithRemoved(text, file, left, wildcards: true), file, [.. left.SelectMany(files)]));
 
     /// <summary>An items file's text with files written in as Visual Studio writes one (from <c>$(MSBuildThisFileDirectory)</c>,
     /// the separators its items have), of the type its kind takes (<see cref="TypeOf"/>), as <see cref="AddTo"/> writes
@@ -153,7 +159,7 @@ public static class SharedProjects
         string folder = Path.GetDirectoryName(file)!;
         bool imported = IsItemsFile(file);
         bool forward = Forward(xml);
-        foreach ((string type, string path, string? link, bool wildcarded, string? dependentUpon) in items)
+        foreach ((string type, string path, string? link, bool wildcarded, string? dependentUpon, bool updates) in items)
         {
             bool unremoved = false;
             while (ItemsIn(xml.Root).FirstOrDefault(e => Is(e, type) && ProjectItems.Unconditioned(e) && e.Attribute("Include") is null
@@ -163,15 +169,19 @@ public static class SharedProjects
                 RemoveItem(xml, removing);
                 unremoved = true;
             }
-            if (unremoved && wildcarded || Takes(xml.Text, file, path, type))
+            if (!updates && (unremoved && wildcarded || Takes(xml.Text, file, path, type)))
             {
                 continue;
             }
             string linked = link is null ? string.Empty : $" {MSBuildNames.Link}=\"{XmlEntities.Encode(ItemPaths.Named(Separated(link, forward)), '"')}\"";
             string depending = dependentUpon is null ? string.Empty : $" {MSBuildNames.DependentUpon}=\"{XmlEntities.Encode(ItemPaths.Named(dependentUpon), '"')}\"";
-            string element = $"<{type} Include=\"{XmlEntities.Encode(Written(folder, path, forward, imported), '"')}\"{linked}{depending} />";
+            string element = $"<{type} {(updates ? "Update" : "Include")}=\"{XmlEntities.Encode(Written(folder, path, forward, imported), '"')}\"{linked}{depending} />";
             List<XElement> seen = [.. ItemsIn(xml.Root).Where(e => (e.Attribute("Include") ?? e.Attribute("Remove")) is not null && ProjectItems.Unconditioned(e))];
-            if ((seen.LastOrDefault(e => Is(e, type)) ?? (imported ? seen.LastOrDefault() : null)) is { } after)
+            if (EntryOf(xml, file, type, path, seen) is { } entry)
+            {
+                xml.Before(entry, element);
+            }
+            else if ((seen.LastOrDefault(e => Is(e, type)) ?? (imported ? seen.LastOrDefault() : null)) is { } after)
             {
                 xml.After(after, element);
             }
@@ -182,14 +192,49 @@ public static class SharedProjects
         }
     }
 
+    /// <summary>The item an F# program's new source file goes before, as F#'s own templates place one: F# compiles a project's
+    /// files in the order it names them and takes its entry point only from the last, so in an .fsproj a .fs or .fsi file goes
+    /// before the last Compile item where the project's text makes it a program (OutputType Exe or WinExe) or that item's
+    /// file declares <c>[&lt;EntryPoint&gt;]</c>; null elsewhere, the file then going last.</summary>
+    private static XElement? EntryOf(XmlText xml, string file, string type, string path, IReadOnlyList<XElement> seen)
+    {
+        if (!Path.GetExtension(file).Equals(".fsproj", StringComparison.OrdinalIgnoreCase) || !type.Equals(MSBuildNames.Compile, StringComparison.OrdinalIgnoreCase)
+            || Path.GetExtension(path).ToLowerInvariant() is not (".fs" or ".fsi") || seen.LastOrDefault(e => Is(e, type) && e.Attribute("Include") is not null) is not { } last)
+        {
+            return null;
+        }
+        if (ProjectEdits.PropertyIn(xml.Text, MSBuildNames.OutputType) is { } output && (output.Equals("Exe", StringComparison.OrdinalIgnoreCase) || output.Equals("WinExe", StringComparison.OrdinalIgnoreCase)))
+        {
+            return last;
+        }
+        return ProjectItems.Value(last, "Include") is { } include && ItemPaths.Parts(include) is [{ } one]
+            && ProjectItems.PathOf(Path.GetDirectoryName(file)!, one) is { Glob: false } named && DeclaresEntryPoint(named.Whole) ? last : null;
+    }
+
+    /// <summary>Whether an F# file's code declares an entry point, an <c>[&lt;EntryPoint&gt;]</c> attribute outside a comment's
+    /// line; a file that cannot be read declares none.</summary>
+    private static bool DeclaresEntryPoint(string path)
+    {
+        try
+        {
+            return File.ReadLines(path).Any(line => line.TrimStart() is { } code && !code.StartsWith("//", StringComparison.Ordinal)
+                && code.Replace(" ", string.Empty, StringComparison.Ordinal).Contains("[<EntryPoint>]", StringComparison.Ordinal));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>An items file's text without the names of these files or folders, or of a file under one: an item naming
     /// nothing else goes (an item group left empty going with its last), one naming others too keeps them as written. What
-    /// a wildcard takes is left: a file deleted is no longer there for it to find.</summary>
-    public static string WithRemoved(string text, string projitems, IReadOnlyCollection<string> paths)
+    /// a wildcard takes is left: a file deleted is no longer there for it to find; <paramref name="wildcards"/> takes out those over
+    /// the folders too.</summary>
+    public static string WithRemoved(string text, string projitems, IReadOnlyCollection<string> paths, bool wildcards = false)
     {
         XmlText xml = new(text);
         string folder = Path.GetDirectoryName(projitems)!;
-        bool Gone(string part) => ProjectItems.PathOf(folder, XmlEntities.DecodeText(part).Trim()) is { Glob: false } named && paths.Any(p => PathNames.Within(named.Whole, p));
+        bool Gone(string part) => ProjectItems.PathOf(folder, XmlEntities.DecodeText(part).Trim()) is { } named && (wildcards || !named.Glob) && paths.Any(p => PathNames.Within(named.Whole, p));
         while (ItemsIn(xml.Root).Select(e => (Item: e, Span: xml.ValueOf(e, "Include"))).FirstOrDefault(i => i.Span is { } span && xml.PartsOf(span).Select(xml.Written).Any(Gone)) is
             { Item: { } gone, Span: { } at })
         {
@@ -243,6 +288,28 @@ public static class SharedProjects
         return xml.Text;
     }
 
+    /// <summary>Whether a project's text says more of a file by an Update naming it alone.</summary>
+    internal static bool Updates(string text, string project, string file) => UpdatesOf(new XmlText(text), project, [file]).Any();
+
+    /// <summary>A project's text without the Updates that name one of these files alone.</summary>
+    public static string WithoutUpdates(string text, string project, IReadOnlyCollection<string> files)
+    {
+        XmlText xml = new(text);
+        RemoveUpdates(xml, project, files);
+        return xml.Text;
+    }
+
+    internal static void RemoveUpdates(XmlText xml, string project, IReadOnlyCollection<string> files)
+    {
+        while (UpdatesOf(xml, project, files).FirstOrDefault() is { } item)
+        {
+            RemoveItem(xml, item);
+        }
+    }
+
+    private static IEnumerable<XElement> UpdatesOf(XmlText xml, string project, IReadOnlyCollection<string> files) => ItemsIn(xml.Root).Where(e => ProjectItems.Value(e, "Update") is { } updated
+        && ItemPaths.Parts(updated) is [{ } one] && ProjectItems.PathOf(Path.GetDirectoryName(project)!, one) is { Glob: false } named && files.Any(f => PathNames.Same(f, named.Whole)));
+
     /// <summary>Whether an items file's text takes a file: an item of its type naming it or a wildcard of one finding it,
     /// or an item of any type naming it.</summary>
     internal static bool Takes(string text, string projitems, string file, string type) =>
@@ -293,7 +360,7 @@ public static class SharedProjects
     public static string TypeOf(string file) => RazorFiles.Is(file) ? MSBuildNames.Content : System.IO.Path.GetExtension(file).ToLowerInvariant() switch
     {
         ".cs" or ".vb" => MSBuildNames.Compile,
-        ".resx" => MSBuildNames.EmbeddedResource,
+        ".resx" or ".licx" => MSBuildNames.EmbeddedResource,
         _ => MSBuildNames.None,
     };
 

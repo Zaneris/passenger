@@ -60,6 +60,7 @@ public sealed partial class EditorArea : UserControl
         main = NewFrame(new EditorFrame.Leaf(activeGroup), activeGroup, emptyState);
         Content = main.Surface;
         Rebuild(main);
+        Opened += (_, document) => OpenedMeanwhile(document);
         AttachedToVisualTree += (_, _) => FollowHost();
     }
 
@@ -75,10 +76,16 @@ public sealed partial class EditorArea : UserControl
     /// <summary>A tab double-clicked: the editors to have the whole frame, or to give it back.</summary>
     public event EventHandler? MaximizeRequested;
 
+    /// <summary>A tab's × was clicked with Alt held: Close Other Tabs is to run on it.</summary>
+    public event EventHandler<(EditorGroup Group, OpenDocument File)>? CloseOthersRequested;
+
     /// <summary>A file opened in a tab, before it is shown; and one closed, its last tab gone and nothing holding it.</summary>
     public event EventHandler<OpenDocument>? Opened;
 
     public event EventHandler<OpenDocument>? Closed;
+
+    /// <summary>A file's last tab was closed by hand, not with its folder nor as its file went from the disk.</summary>
+    internal event EventHandler<OpenDocument>? TabClosed;
 
     /// <summary>A file's last tab closed while something else holds it open (<see cref="Hold"/>, a save still landing).</summary>
     public event EventHandler<OpenDocument>? TabsGone;
@@ -135,14 +142,19 @@ public sealed partial class EditorArea : UserControl
     public Godot.GodotProjectPages? GodotPages { get; set; }
 
     /// <summary>A link to a file clicked in a Markdown file's preview, for the window to open it in the editor.</summary>
-    public event EventHandler<string>? FileLinkClicked;
+    public event EventHandler<ToolWindows.ProgramFileLink>? FileLinkClicked;
 
-    internal void OpenLinked(string path) => FileLinkClicked?.Invoke(this, path);
+    internal void OpenLinked(string path, ToolWindows.LinkedLines? lines = null) => FileLinkClicked?.Invoke(this, new ToolWindows.ProgramFileLink(path, lines));
 
     /// <summary>The merge of a file in conflict asked for by the banner over it, for the window to open its merge window.</summary>
     public event EventHandler<OpenDocument>? MergeRequested;
 
     internal void MergeAsked(OpenDocument document) => MergeRequested?.Invoke(this, document);
+
+    /// <summary>What the person chose of a text never saved in the banner over its file, for the window to do.</summary>
+    public event EventHandler<(OpenDocument Document, UnsavedAnswer Answer)>? UnsavedAnswered;
+
+    internal void AnswerUnsaved(OpenDocument document, UnsavedAnswer answer) => UnsavedAnswered?.Invoke(this, (document, answer));
 
     /// <summary>The open folder, null for none: whose files alone a Markdown preview draws the images of, and from which a
     /// file's path is named (<see cref="LinePlaces"/>).</summary>
@@ -175,17 +187,29 @@ public sealed partial class EditorArea : UserControl
     /// <summary>Each kind's layout, as its files open until another is chosen.</summary>
     private readonly Dictionary<PaneKind, PaneLayout> layouts = Enum.GetValues<PaneKind>().ToDictionary(kind => kind, new PreviewsState().Of);
 
+    /// <summary>The files opened to be read (<see cref="OpenToRead"/>), shown in their preview alone whatever their kind's layout.</summary>
+    private readonly HashSet<OpenDocument> toRead = [];
+
     /// <summary>Another layout was set for a kind of file (<see cref="SetLayout"/>), and whether it is one to keep.</summary>
     internal event EventHandler<(PaneKind Kind, bool Keep)>? LayoutChanged;
 
     /// <summary>What a file of a kind shows, its editor, its pane or both, and how both stand, in every group showing one.</summary>
     public PaneLayout LayoutOf(PaneKind kind) => layouts[kind];
 
+    /// <summary>Whether a file is open to be read (<see cref="OpenToRead"/>).</summary>
+    internal bool IsToRead(OpenDocument document) => toRead.Contains(document);
+
+    /// <summary>What one file of a kind shows: its kind's layout, or its preview alone while it is open to be read.</summary>
+    public PaneLayout LayoutOf(OpenDocument document, PaneKind kind) =>
+        toRead.Contains(document) ? layouts[kind] with { View = PaneView.Preview } : layouts[kind];
+
     /// <summary>Sets what every file of a kind shows; <paramref name="keep"/> false for a layout the person did not choose,
     /// which the next window does not open on.</summary>
     public void SetLayout(PaneKind kind, PaneLayout layout, bool keep = true)
     {
-        if (layouts[kind] == layout)
+        bool read = toRead.RemoveWhere(d => KindOf(d) == kind) > 0;
+        bool changed = layouts[kind] != layout;
+        if (!changed && !read)
         {
             return;
         }
@@ -194,7 +218,10 @@ public sealed partial class EditorArea : UserControl
         {
             group.FollowSidePreview();
         }
-        LayoutChanged?.Invoke(this, (kind, keep));
+        if (changed)
+        {
+            LayoutChanged?.Invoke(this, (kind, keep));
+        }
     }
 
     /// <summary>The kind of pane a file has beside its editor: a form's design, a Markdown file's preview, an SVG's picture, an
@@ -252,7 +279,10 @@ public sealed partial class EditorArea : UserControl
     internal void NavigationListAsked(NavigationList list) => NavigationListRequested?.Invoke(this, list);
 
     /// <summary>Whether a file is an SVG, which shows its picture beside its text.</summary>
-    public static bool IsSvg(OpenDocument document) => document.Path.EndsWith(".svg", StringComparison.OrdinalIgnoreCase);
+    public static bool IsSvg(OpenDocument document) => IsSvg(document.Path);
+
+    /// <summary>Whether a path names an SVG, by its extension.</summary>
+    public static bool IsSvg(string path) => PathNames.HasExtension(path, [".svg"]);
 
     /// <summary>A button on a group's tab strip pressed (a layout of a file with a pane of its own), for the window to
     /// run the button's action in that group: nothing outside the group holds the button, so a closed split goes with it.</summary>
@@ -311,6 +341,9 @@ public sealed partial class EditorArea : UserControl
     /// <summary>The mark of the database connection a tab works on (a table's data, a console), which its tab shows.</summary>
     public Func<OpenDocument, Database.DatabaseMark>? MarkOf { get; set; }
 
+    /// <summary>What tells which database connection a console's file runs on where its name alone doesn't; null for any other.</summary>
+    public Func<OpenDocument, Words?>? ConnectionOf { get; set; }
+
     /// <summary>The name of the project a file is in, as the window's session reads its projects; null for a file in none.</summary>
     public Func<string, string?>? ProjectNameOf { get; set; }
 
@@ -332,13 +365,16 @@ public sealed partial class EditorArea : UserControl
         ToldApart(document) is { } apart ? EditorWords.FileToldApart(document.Titled, Words.Verbatim(apart)).Shown : document.Title;
 
     /// <summary>What tells a file's tab apart from the other tabs of files of its name, as its tab, the window's title and an
-    /// editor window's name it (<see cref="NamesApart"/>). Null where no other tab shows a file of its name.</summary>
+    /// editor window's name it (<see cref="NamesApart"/>), and a console by its connection. Null where no other tab shows a file of its name.</summary>
     public string? ToldApart(OpenDocument document) => document.OfNoFile
         ? null
+        : ConnectionOf?.Invoke(document) is { } connection ? connection.Shown
+        : document.Migration is { } migration
+            ? NamesApart.Of(document.Path, TabDocuments.Where(d => !d.OfNoFile && d != document && d.Migration?.Name == migration.Name).Select(d => d.Path), ProjectNameOf, _ => migration.Name)
         : NamesApart.Of(document.Path, TabDocuments.Where(d => !d.OfNoFile && d != document).Select(d => d.Path), ProjectNameOf);
 
     /// <summary>Whether a tab's close waits on a question of its own (a table's changes not submitted, a console's open
-    /// transaction), which closes the tab again once answered: true where it does.</summary>
+    /// transaction) or on what is typed in place being made, which closes the tab again after: true where it does.</summary>
     public Func<EditorGroup, OpenDocument, bool>? AsksBeforeClosing { get; set; }
 
     /// <summary>Each group shows its file's own pane again, as a SQL file becomes a console.</summary>
@@ -355,6 +391,62 @@ public sealed partial class EditorArea : UserControl
 
     /// <summary>Every file open, in any group, once each.</summary>
     public IReadOnlyList<OpenDocument> Documents => documents;
+
+    /// <summary>Each open file with nothing unsaved takes the disk's text where another program wrote it since the editor read it
+    /// (<see cref="OpenDocument.TakeDiskTextAsync"/>), awaited before a question of the code or a change of several files: its
+    /// server is asked of every open file as the editor holds it, and the folder's watcher may hear of a write only later.</summary>
+    public Task<DiskLooks> TakeDiskTextsAsync(CancellationToken cancel) => TakeDiskTextsAsync(documents, cancel);
+
+    /// <summary>As <see cref="TakeDiskTextsAsync(CancellationToken)"/>, of these files alone. Those on a share are waited for a moment
+    /// at most (<see cref="ShareFiles.Moment"/>), none on a volume known to be away: one that answers later takes its text then.</summary>
+    public async Task<DiskLooks> TakeDiskTextsAsync(IEnumerable<OpenDocument> open, CancellationToken cancel)
+    {
+        UiThread.Check();
+        List<OpenDocument> unanswered = [];
+        List<(OpenDocument Document, Task<DiskLook> Look)> near = [];
+        List<(OpenDocument Document, Task<DiskLook> Look)> shared = [];
+        foreach (OpenDocument document in open.Where(d => d.HoldsText).ToList())
+        {
+            if (!ShareFiles.Is(document.Path))
+            {
+                near.Add((document, document.TakeDiskTextAsync(cancel)));
+            }
+            else if (RemoteVolume.Of(document.Path) is { IsAway: true })
+            {
+                unanswered.Add(document);
+            }
+            else
+            {
+                shared.Add((document, document.TakeDiskTextAsync(cancel)));
+            }
+        }
+        await Task.WhenAll(near.Select(n => n.Look));
+        if (shared.Count > 0)
+        {
+            await Task.WhenAny(Task.WhenAll(shared.Select(s => s.Look)), Task.Delay(Waits.Of(ShareFiles.Moment), cancel));
+            cancel.ThrowIfCancellationRequested();
+        }
+        List<(OpenDocument, DiskStamp)> unsaved = [];
+        foreach ((OpenDocument document, Task<DiskLook> look) in near.Concat(shared))
+        {
+            if (!look.IsCompleted)
+            {
+                IdeErrors.Observe(look);
+                unanswered.Add(document);
+                continue;
+            }
+            DiskLook found = await look;
+            if (found.Unanswered)
+            {
+                unanswered.Add(document);
+            }
+            else if (found.UnderUnsaved is { } written)
+            {
+                unsaved.Add((document, written));
+            }
+        }
+        return new DiskLooks(unsaved, unanswered);
+    }
 
     /// <summary>Every diff's tab open (<see cref="OpenDocument.Diff"/>), in any group, once each: none of them a file's.</summary>
     public IReadOnlyList<OpenDocument> Diffs => [.. AllGroups.SelectMany(g => g.Tabs).Select(t => t.Document).Where(d => d.Diff is not null).Distinct()];
@@ -397,12 +489,56 @@ public sealed partial class EditorArea : UserControl
     /// <summary>Every group of tabs: the main window's, then each editor window's.</summary>
     private IEnumerable<EditorGroup> AllGroups => frames.SelectMany(f => f.Groups);
 
+    /// <summary>Whether no tab is open in any window, nor one waited for from a share.</summary>
+    internal bool NothingOpen => !AllGroups.Any(g => g.Tabs.Count > 0) && waitingTabs.Count == 0;
+
     /// <summary>What every tab of every editor window shows, each once: files, diffs, tool windows and tables.</summary>
     public IEnumerable<OpenDocument> TabDocuments => AllGroups.SelectMany(g => g.Tabs).Select(t => t.Document).Distinct();
 
     private EditorFrame ActiveFrame => FrameOf(activeGroup) ?? main;
 
     private EditorFrame? FrameOf(EditorGroup group) => frames.FirstOrDefault(f => f.Groups.Contains(group));
+
+    /// <summary>Where a file let go of at a point of <paramref name="window"/> would open, lit up: the group there, or with no file open
+    /// the whole of the editors' place; null anywhere else.</summary>
+    internal DropZone? ZoneOver(TopLevel window, Point at) => Over(window, at) is { } over ? new DropZone(over.Place, Overlay: over.Frame.Drop) : null;
+
+    /// <summary>The group at a point of <paramref name="window"/>, where <see cref="ZoneOver"/> lights it, made the active one, its window brought to
+    /// the front with it where <paramref name="raise"/>; away from the editors, the group last worked in there.</summary>
+    internal void Front(TopLevel window, Point at, bool raise = false)
+    {
+        if (Over(window, at) is not { } over)
+        {
+            Front(window);
+            return;
+        }
+        SetActiveGroup(over.Group ?? over.Frame.Current);
+        if (raise)
+        {
+            Raise(over.Frame);
+        }
+    }
+
+    /// <summary>The editors at a point of a window: the group there, none with no file open, and its place in their frame, else the whole of it.</summary>
+    private (EditorFrame Frame, EditorGroup? Group, Rect Place)? Over(TopLevel window, Point at)
+    {
+        foreach (EditorFrame frame in frames.Where(f => TopLevel.GetTopLevel(f.Surface) == window))
+        {
+            Rect whole = new(frame.Surface.Bounds.Size);
+            if (window.TranslatePoint(at, frame.Surface) is { } there && whole.Contains(there))
+            {
+                foreach (EditorGroup group in frame.Groups.Where(g => g.IsEffectivelyVisible))
+                {
+                    if (group.TranslatePoint(default, frame.Surface) is { } corner && new Rect(corner, group.Bounds.Size) is var place && place.Contains(there))
+                    {
+                        return (frame, group, place);
+                    }
+                }
+                return (frame, null, whole);
+            }
+        }
+        return null;
+    }
 
     /// <summary>The drag of a group's tabs, which its frame's surface measures.</summary>
     internal DragGesture<(EditorGroup Group, OpenDocument Document)>? TabDragOf(EditorGroup group) => FrameOf(group)?.TabDrag;
@@ -471,30 +607,57 @@ public sealed partial class EditorArea : UserControl
     public Words? Open(string path) => Open(path, focus: true);
 
     /// <summary>Opens a file as <see cref="Open(string)"/> does, its editor given the keys only with <paramref name="focus"/>:
-    /// without, shown for what another program said (Godot's editor's selection), the keys staying where they are.</summary>
-    public Words? Open(string path, bool focus)
+    /// without, shown for what another program said (Godot's editor's selection), the keys staying where they are. One
+    /// <paramref name="behind"/> has its tab alone, for what comes late to a person gone on elsewhere. Its text comes from
+    /// <paramref name="read"/> where it was read already, and an open file's from no disk.</summary>
+    public Words? Open(string path, bool focus, bool behind = false, OpenDocument.FileRead? read = null)
     {
-        string full = PathNames.Canonical(path);
+        string full = read?.Path ?? Find(path)?.Path ?? PathNames.Canonical(path);
         if (Find(full) is { } open)
         {
-            Activate(open, focus);
+            if (focus && !behind && !AgentAsks.Beside && toRead.Remove(open))
+            {
+                foreach (EditorGroup group in AllGroups.Where(g => g.Active == open))
+                {
+                    group.FollowSidePreview();
+                }
+            }
+            Activate(open, focus, behind);
             return null;
         }
         OpenDocument document;
         try
         {
-            document = OpenDocument.Load(full, options: ParseOptions(full));
+            document = read is { } ahead ? OpenDocument.Of(ahead, ParseOptions(full)) : OpenDocument.Load(full, options: ParseOptions(full));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             return RefusedException.Of(error);
         }
-        document.PreviewFailed += OnPreviewFailed;
-        Opened?.Invoke(this, document);
-        documents.Add(document);
-        activeGroup.Add(document);
-        Activate(document, focus);
+        Come(document, focus, behind);
         return null;
+    }
+
+    private void Come(OpenDocument document, bool focus, bool behind = false)
+    {
+        Arrive(document);
+        activeGroup.Add(document);
+        Activate(document, focus, behind);
+    }
+
+    /// <summary>Opens a file read already for the person to read: in its preview alone, where its kind has one, the kind's
+    /// layout as it was, until they choose a layout or open the file themselves, not as it is opened behind what they have
+    /// shown or by an agent. The keys stay where they are.</summary>
+    public void OpenToRead(OpenDocument.FileRead read)
+    {
+        if (Find(read.Path) is { } open)
+        {
+            Activate(open, focus: false);
+            return;
+        }
+        OpenDocument document = OpenDocument.Of(read, ParseOptions(read.Path));
+        toRead.Add(document);
+        Come(document, focus: false);
     }
 
     /// <summary>Shows a file in the window in front: in the active group if it has its tab, else in the group there
@@ -502,11 +665,12 @@ public sealed partial class EditorArea : UserControl
     /// comes behind the file the person has shown there, which keeps the keys.</summary>
     public void Activate(OpenDocument document) => Activate(document, focus: true);
 
-    /// <summary>Shows a file as <see cref="Activate(OpenDocument)"/> does, its editor taking the keys only with <paramref name="focus"/>.</summary>
-    public void Activate(OpenDocument document, bool focus)
+    /// <summary>Shows a file as <see cref="Activate(OpenDocument)"/> does, its editor taking the keys only with <paramref name="focus"/>;
+    /// <paramref name="behind"/>, its tab comes as an agent's does.</summary>
+    public void Activate(OpenDocument document, bool focus, bool behind = false)
     {
         EditorGroup group = activeGroup.Has(document) ? activeGroup : ActiveFrame.Groups.FirstOrDefault(g => g.Has(document)) ?? activeGroup;
-        if (AgentAsks.Beside && group.Active is not null)
+        if ((behind || AgentAsks.Beside) && group.Active is not null)
         {
             group.Add(document);
             return;
@@ -519,6 +683,16 @@ public sealed partial class EditorArea : UserControl
             group.FocusShown();
         }
         ActiveChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Goes to a place in the file shown, as a jump does (<see cref="CodeEditor.GoTo(TextPosition)"/>); an attached
+    /// agent's call never moves the caret of an editor the person has the keys in, as what they type next goes there.</summary>
+    public void GoTo(TextPosition at)
+    {
+        if (!AgentAsks.Beside || !CodeEditor.IsKeyboardFocusWithin)
+        {
+            CodeEditor.GoTo(at);
+        }
     }
 
     /// <summary>Closes a file's tabs everywhere, saved first without asking; false, the file left open, when it could
@@ -540,9 +714,17 @@ public sealed partial class EditorArea : UserControl
         }
     }
 
-    /// <summary>Closes a file deleted from disk, its edits with it, even while held: what held it hears it closed.</summary>
+    /// <summary>Whether a file gone from disk stays open, as its tab alone can end what it holds (a console's open transaction).</summary>
+    public Func<OpenDocument, bool>? StaysWithoutFile { get; set; }
+
+    /// <summary>Closes a file deleted from disk, its edits with it, even while held: what held it hears it closed. One that
+    /// <see cref="StaysWithoutFile"/> keeps its tab.</summary>
     public void CloseDeleted(OpenDocument document)
     {
+        if (StaysWithoutFile?.Invoke(document) == true)
+        {
+            return;
+        }
         document.Text.MarkSaved();
         Close(document, forGood: true);
     }
@@ -559,9 +741,13 @@ public sealed partial class EditorArea : UserControl
     /// <summary>A file's document for something beside the tabs to show and edit (Local History's diff): the open one, else
     /// one read from disk with no tab, held (<see cref="Hold"/>) until the hold is disposed. Null when it cannot be read as
     /// text. An asset, or a binary file's bytes, is never borrowed as editable text, even if its file has since been
-    /// renamed.</summary>
-    public (OpenDocument Document, IDisposable Hold)? Borrow(string path)
+    /// renamed. One on a share is borrowed as it was <paramref name="found"/> there, off the window's thread.</summary>
+    public (OpenDocument Document, IDisposable Hold)? Borrow(string path, ShareFound? found = null)
     {
+        if (found is not null)
+        {
+            return found.Read is { Text.IsBinary: false } && Taken(found) is { Asset: null, IsBinary: false } taken ? (taken, Hold(taken)) : null;
+        }
         string full = PathNames.Canonical(path);
         if (AssetPreview.Supports(full))
         {
@@ -654,6 +840,8 @@ public sealed partial class EditorArea : UserControl
         else if (!held.ContainsKey(document))
         {
             // A diff's tab is no file opened, whose close anything would hear.
+            toRead.Remove(document);
+            FollowVolume(document, open: false);
             if (documents.Remove(document))
             {
                 Closed?.Invoke(this, document);
@@ -762,6 +950,10 @@ public sealed partial class EditorArea : UserControl
         {
             closedTabs.RemoveAt(0);
         }
+        if (!HasTab(document))
+        {
+            TabClosed?.Invoke(this, document);
+        }
         return true;
     }
 
@@ -851,6 +1043,9 @@ public sealed partial class EditorArea : UserControl
     /// <summary>Whether Reopen Closed Tab has a tab to bring back.</summary>
     public bool CanReopen => closedTabs.Count > 0;
 
+    /// <summary>Opens a closed tab's file of a share, whose host is asked off the window's thread, at its caret.</summary>
+    public Action<string, TextPosition>? ReopensFromShare { get; set; }
+
     /// <summary>Reopen Closed Tab: the tab closed last opens again where it stood, in its group if that is still there
     /// (else the active one), pinned if it was, its caret and scroll as they were; a diff's opened afresh, at the versions as
     /// they are now (<see cref="ReopenDiff"/>). Null once one is open, else why not:
@@ -868,6 +1063,11 @@ public sealed partial class EditorArea : UserControl
                     return null;
                 }
                 continue;
+            }
+            if (Find(closed.Path) is null && ShareFiles.Is(closed.Path) && ReopensFromShare is { } reopen)
+            {
+                reopen(closed.Path, closed.Caret);
+                return null;
             }
             if (Load(closed.Path) is not { } document)
             {
@@ -1030,6 +1230,8 @@ public sealed partial class EditorArea : UserControl
 
     internal void RequestMaximize() => MaximizeRequested?.Invoke(this, EventArgs.Empty);
 
+    internal void RequestCloseOthers(EditorGroup group, OpenDocument document) => CloseOthersRequested?.Invoke(this, (group, document));
+
     /// <summary>A tab of a group was shown as the person chose it: a click on it, the hidden tabs' list, a close chosen
     /// on it.</summary>
     internal void Activated(EditorGroup group)
@@ -1094,8 +1296,45 @@ public sealed partial class EditorArea : UserControl
     /// <summary>Saves every changed file, then waits for the saves still landing (<see cref="LandedAsync"/>): what the IDE
     /// does before it hands the files to another program. Null once each is on disk, else why not: a file that could not be
     /// saved at once is named as one whose save never landed is, nothing waited for.</summary>
-    public Task<Words?> SaveAllLandedAsync(Working? work, CancellationToken stopping) =>
-        SaveAllSaying() is { } unsaved ? Task.FromResult<Words?>(unsaved) : LandedAsync(work, stopping);
+    public async Task<Words?> SaveAllLandedAsync(Working? work, CancellationToken stopping)
+    {
+        if (SaveAllSaying() is { } unsaved)
+        {
+            return unsaved;
+        }
+        if (making.Count > 0)
+        {
+            await Task.WhenAll([.. making.Select(m => m.Ended())]).WaitAsync(stopping).Ended();
+        }
+        return await LandedAsync(work, stopping);
+    }
+
+    /// <summary>What saves have the IDE make beside the files saved, each still under way.</summary>
+    private readonly HashSet<Task> making = [];
+
+    /// <summary>A file the IDE makes of one just saved (a page's designer file), which what hands files to another program waits for as for
+    /// the save itself (<see cref="SaveAllLandedAsync"/>).</summary>
+    public void MakesOnSave(Task made)
+    {
+        UiThread.Check();
+        if (!made.IsCompleted)
+        {
+            making.Add(made);
+        }
+        IdeErrors.Observe(MadeAsync());
+
+        async Task MadeAsync()
+        {
+            try
+            {
+                await made;
+            }
+            finally
+            {
+                making.Remove(made);
+            }
+        }
+    }
 
     /// <summary>Waits off the window's thread for every save still landing (<see cref="FileText.Landed(string)"/>), so the
     /// program the IDE hands the files to next (a build, Git, a restore, an agent's shell) reads what was saved, never the
@@ -1178,6 +1417,9 @@ public sealed partial class EditorArea : UserControl
     /// <summary>Writes a file, unless something else changed it on disk meanwhile; whether it was written.</summary>
     public bool Save(OpenDocument document) => TrySave(document) is null;
 
+    /// <summary>Waits for what saves so far have the IDE make (<see cref="MakesOnSave"/>), however each ends.</summary>
+    public Task MadeOnSaveAsync(CancellationToken stopping) => making.Count == 0 ? Task.CompletedTask : Task.WhenAll([.. making.Select(m => m.Ended())]).WaitAsync(stopping);
+
     /// <summary>Writes a file as <see cref="Save"/> does: null once it was written, else why not.</summary>
     public Words? SaveSaying(OpenDocument document) => TrySave(document);
 
@@ -1200,6 +1442,7 @@ public sealed partial class EditorArea : UserControl
                 return EditorWords.SavedBeforeMove(document.Name);
             }
         }
+        bool free = !Path.Exists(to);
         try
         {
             if (Directory.Exists(from))
@@ -1213,11 +1456,29 @@ public sealed partial class EditorArea : UserControl
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
+            if (free && File.Exists(from) && File.Exists(to))
+            {
+                TakeAwayHalf(to);
+            }
             return RefusedException.Of(error);
         }
         made = new FileMove(source, PathNames.Canonical(to), moving);
         Relocate(made, Moved);
         return null;
+    }
+
+    /// <summary>Deletes what a refused move left where nothing was: on Linux .NET links a file at its new place before it takes the old one away,
+    /// and leaves both where it may not.</summary>
+    private static void TakeAwayHalf(string made)
+    {
+        try
+        {
+            File.Delete(made);
+        }
+        catch (Exception kept) when (kept is IOException or UnauthorizedAccessException)
+        {
+            IdeErrors.Write($"A move that was refused left {made}: {kept.Message}");
+        }
     }
 
     /// <summary>Open files under a folder another program moved or renamed (mv, git mv, Finder) follow it, each that the
@@ -1240,6 +1501,7 @@ public sealed partial class EditorArea : UserControl
         foreach (OpenDocument document in move.Documents)
         {
             document.MoveTo(PathNames.Moved(document.Path, move.From, move.To));
+            FollowVolume(document);
         }
         told?.Invoke(this, move);
         NamesChanged?.Invoke(this, EventArgs.Empty);
@@ -1298,7 +1560,7 @@ public sealed partial class EditorArea : UserControl
         return Capture(main.Root, main.Current);
     }
 
-    private static EditorLayout Capture(EditorFrame.Node node, EditorGroup current)
+    private EditorLayout Capture(EditorFrame.Node node, EditorGroup current)
     {
         if (node is EditorFrame.SplitNode split)
         {
@@ -1313,24 +1575,22 @@ public sealed partial class EditorArea : UserControl
         EditorGroup group = ((EditorFrame.Leaf)node).Group;
         // A diff's tab is not kept: what it compared may be gone by the next time, and the folder opens on its files.
         List<EditorTab> kept = [.. group.Tabs.Where(t => !t.Document.OfNoFile)];
-        return new EditorLayout
+        (List<KeptTab> tabs, int shown) = WithWaiting(group, [.. kept.Select(t =>
         {
-            Tabs = [.. kept.Select(t =>
-            {
-                TextPosition caret = t.Document.Text.Snapshot.GetPosition(Math.Min(group.SelectionsOf(t.Document).Primary.Caret, t.Document.Text.Snapshot.Length));
-                return new KeptTab(t.Document.Path, caret.Line, caret.Column) { Pinned = t.IsPinned };
-            })],
-            Shown = Math.Max(0, kept.FindIndex(t => t.Document == group.Active)),
-            Current = group == current,
-        };
+            TextPosition caret = t.Document.Text.Snapshot.GetPosition(Math.Min(group.SelectionsOf(t.Document).Primary.Caret, t.Document.Text.Snapshot.Length));
+            return new KeptTab(t.Document.Path, caret.Line, caret.Column) { Pinned = t.IsPinned, ToRead = toRead.Contains(t.Document) };
+        })], Math.Max(0, kept.FindIndex(t => t.Document == group.Active)));
+        return new EditorLayout { Tabs = tabs, Shown = shown, Current = group == current };
     }
 
     /// <summary>Opens what a folder kept: the main window's splits and the editor windows where they stood, each group's
-    /// tabs with their carets and the one shown. A file gone from disk is left out, and a group left with none goes, a
-    /// window with it. The main window's tabs open before it (a file opened with no folder, a licence About opened) stay,
-    /// after the folder's in its current group, the one shown still in front: the folder's from then, as it opens.</summary>
-    public void Restore(EditorLayout? layout, IReadOnlyList<KeptEditorWindow>? windows = null)
+    /// tabs with their carets and the one shown. A file gone from disk is left out, and a group left with none goes, a window
+    /// with it; one on a share comes once its host answers, and only where the person opened it (<paramref name="persons"/>).
+    /// The main window's tabs open before it stay, after the folder's in its current group, the one shown still in front.</summary>
+    public void Restore(EditorLayout? layout, IReadOnlyList<KeptEditorWindow>? windows = null, Func<string, bool>? persons = null)
     {
+        ForgetWaiting();
+        LookAhead([layout, .. (windows ?? []).Select(w => w.Editors)], persons ?? (_ => false));
         List<EditorGroup> before = [.. main.Groups];
         OpenDocument? front = before.Contains(activeGroup) ? activeGroup.Active : null;
         // Read before the kept tabs open, which may show one of these in a group of the folder's.
@@ -1374,6 +1634,7 @@ public sealed partial class EditorArea : UserControl
         {
             ActiveChanged?.Invoke(this, EventArgs.Empty);
         }
+        LookForWaiting();
     }
 
     private EditorFrame.Node? Restore(EditorLayout kept, out EditorGroup? current)
@@ -1384,6 +1645,12 @@ public sealed partial class EditorArea : UserControl
             EditorFrame.Node? first = Restore(firstKept, out EditorGroup? inFirst);
             EditorFrame.Node? second = Restore(secondKept, out EditorGroup? inSecond);
             current = inFirst ?? inSecond;
+            // A side whose files are all waited for keeps its place beside one that shows something.
+            if ((first ?? second) is { } shows && shows.Groups.Any(g => g.Tabs.Count > 0))
+            {
+                first ??= AwaitedLeaf(firstKept);
+                second ??= AwaitedLeaf(secondKept);
+            }
             return first is null ? second : second is null ? first
                 : new EditorFrame.SplitNode(direction == "down" ? Orientation.Vertical : Orientation.Horizontal, first, second) { Ratio = Math.Clamp(kept.Ratio, 0.05, 0.95) };
         }
@@ -1392,9 +1659,19 @@ public sealed partial class EditorArea : UserControl
         TextPosition shownAt = default;
         foreach ((KeptTab tab, int index) in (kept.Tabs ?? []).Select((t, i) => (t, i)))
         {
-            if (Load(tab.Path) is not { } document)
+            ShareFound? found = null;
+            if (looks.TryGetValue(tab, out Task<ShareFound>? look) && !(look.IsCompletedSuccessfully && (found = look.Result).Answer != ShareAnswer.Unreached))
+            {
+                waitingTabs.Add(new WaitingTab(tab, group, kept.Tabs!.Take(index).Select(t => t.Path).ToHashSet(PathNames.Comparer), index == kept.Shown, look));
+                continue;
+            }
+            if ((found is not null ? Taken(found) : FoundPaths.Askable(tab.Path) ? Load(tab.Path) : null) is not { } document)
             {
                 continue;
+            }
+            if (tab.ToRead)
+            {
+                toRead.Add(document);
             }
             group.Add(document, group.Tabs.Count, tab.Pinned);
             TextPosition at = new(Math.Clamp(tab.Line, 0, document.Text.Snapshot.LineCount - 1), Math.Max(0, tab.Column));
@@ -1437,10 +1714,51 @@ public sealed partial class EditorArea : UserControl
     private OpenDocument LoadNew(string full, bool asBytes)
     {
         OpenDocument document = OpenDocument.Load(full, asBytes, ParseOptions(full));
+        Arrive(document);
+        return document;
+    }
+
+    /// <summary>A file read takes its place among the open ones, before any tab shows it.</summary>
+    private void Arrive(OpenDocument document)
+    {
         document.PreviewFailed += OnPreviewFailed;
+        document.Clashed += (_, _) => SaveConflicted?.Invoke(this, document);
+        document.BecameOther += (_, _) => OpenAnew(document);
+        FollowVolume(document);
         Opened?.Invoke(this, document);
         documents.Add(document);
-        return document;
+    }
+
+    /// <summary>A file that became binary on the disk, or text again, closes and opens anew as what it is now, its tabs where they stood;
+    /// what was typed in it goes, as the disk's was asked for over it.</summary>
+    private void OpenAnew(OpenDocument document)
+    {
+        if (!documents.Contains(document))
+        {
+            return;
+        }
+        (EditorGroup Group, int Index, bool Pinned, bool Shown)[] stood =
+            [.. AllGroups.Where(g => g.Has(document)).Select(g => (g, g.Tabs.TakeWhile(t => t.Document != document).Count(), g.IsPinned(document), g.Active == document))];
+        document.Text.MarkSaved();
+        Close(document, forGood: true);
+        if (stood.Length == 0 || Load(document.Path) is not { } now)
+        {
+            return;
+        }
+        foreach ((EditorGroup group, int index, bool pinned, bool shown) in stood)
+        {
+            EditorGroup at = FrameOf(group) is null ? activeGroup : group;
+            if (!at.Has(now))
+            {
+                at.Add(now, index, pinned);
+            }
+            if (shown)
+            {
+                at.Show(now);
+            }
+        }
+        Refresh();
+        ActiveChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>An asset whose first decode failed closes, its tabs with it, as a file that could not be read never
@@ -1461,6 +1779,7 @@ public sealed partial class EditorArea : UserControl
     public bool CloseAll(bool keepUnsaved = false)
     {
         ClosingAll = true;
+        ForgetWaiting();
         try
         {
             foreach (OpenDocument table in AllGroups.SelectMany(g => g.Tabs).Select(t => t.Document).Where(d => d.DatabaseTab is not null).Distinct().ToList())
@@ -1494,8 +1813,10 @@ public sealed partial class EditorArea : UserControl
     /// saved and kept them first, so nothing else is done to them.</summary>
     public void LetGoOfFiles()
     {
+        ForgetWaiting();
         foreach (OpenDocument document in documents)
         {
+            FollowVolume(document, open: false);
             document.Close();
         }
     }
@@ -1624,10 +1945,38 @@ public sealed partial class EditorArea : UserControl
         Bottom,
     }
 
-    /// <summary>The lit place a tab dragged from a frame is over, in the overlay of the window it would drop in; a tool
-    /// window's tab out of the editors, the place it would dock in.</summary>
-    private DropZone? ZoneAt(EditorFrame frame, OpenDocument document, Point at) => Target(frame, at) is { } target ? new DropZone(target.Zone, Overlay: target.Frame.Drop)
-        : document.Tool is { } tool && TopLevel.GetTopLevel(frame.Surface) is not null ? ToolZoneAt?.Invoke(tool, frame.Surface.PointToScreen(at)) : null;
+    /// <summary>The place a tab dragged from a group of a frame is over, in the overlay of the window it would drop in: a line
+    /// between the two tabs it would go between, or the part of a group it would take, by its name and the place's; none
+    /// where it would stay. Out of the editors a tool window's tab is over the place it would dock in, and any other's place
+    /// is a window yet to be made.</summary>
+    private DropZone? ZoneAt(EditorFrame frame, EditorGroup from, OpenDocument document, Point at)
+    {
+        if (TopLevel.GetTopLevel(frame.Surface) is null)
+        {
+            return null;
+        }
+        if (Target(frame, at) is not { } target)
+        {
+            return document.Tool is { } tool ? ToolZoneAt?.Invoke(tool, frame.Surface.PointToScreen(at)) : new DropZone(null, DockingWords.DropIn(document.Titled, DockingWords.NewWindow));
+        }
+        if (target.Place == DropPlace.Strip)
+        {
+            return target.Group.LineAt(document, from, target.Index, target.Frame.Surface) is { } line ? line with { Overlay = target.Frame.Drop } : null;
+        }
+        if (target.Group == from && (target.Place == DropPlace.Middle || from.Tabs.Count == 1))
+        {
+            return null;
+        }
+        Words place = target.Place switch
+        {
+            DropPlace.Left => DockingWords.LeftHalf,
+            DropPlace.Right => DockingWords.RightHalf,
+            DropPlace.Top => DockingWords.TopHalf,
+            DropPlace.Bottom => DockingWords.BottomHalf,
+            _ => DockingWords.TheseTabs,
+        };
+        return new DropZone(target.Zone, DockingWords.DropIn(document.Titled, place), target.Frame.Drop);
+    }
 
     /// <summary>Where a tool window's tab dragged out of the editors would dock, at a point on the screen, lit in the dock's
     /// own overlay; null where it would not.</summary>
@@ -1741,7 +2090,7 @@ public sealed partial class EditorArea : UserControl
         EditorFrame worked = ActiveFrame;
         foreach (EditorFrame frame in frames.ToList())
         {
-            if (frame.Window is { } window && frame.IsEmpty)
+            if (frame.Window is { } window && frame.IsEmpty && !frame.Groups.Any(Awaited))
             {
                 frames.Remove(frame);
                 // Closed by the person, it is closing already.
@@ -1752,7 +2101,7 @@ public sealed partial class EditorArea : UserControl
                 continue;
             }
             bool changed = false;
-            foreach (EditorGroup empty in frame.Groups.Where(g => g.Tabs.Count == 0).ToList())
+            foreach (EditorGroup empty in frame.Groups.Where(g => g.Tabs.Count == 0 && !Awaited(g)).ToList())
             {
                 if (frame.Groups.Count() > 1)
                 {
@@ -1802,3 +2151,12 @@ public sealed record FileMove(string From, string To, IReadOnlyList<OpenDocument
 
 /// <summary>A tab's menu as it opens: the tab (its group and file) and the menu to fill.</summary>
 public sealed record TabMenu(EditorGroup Group, OpenDocument Document, ContextMenu Menu);
+
+/// <summary>What a person does with a text typed in a file and never saved: puts it back in the editor, compares it with the
+/// file now, or is told of it no more.</summary>
+public enum UnsavedAnswer
+{
+    PutBack,
+    Compare,
+    Hide,
+}

@@ -1,0 +1,455 @@
+# What Passenger's answers tell otherwise than Windows, each by the area, the start of the question and why. A line that no longer
+# holds fails Win32AnswersTests as a difference missing from here does, but for one whose reason begins with "by this machine's faces"
+# or "by chance".
+windows | show popup | the windows that own or stand under one shown are not asked about their places again: nothing of them changes
+windows | show top | the windows that own or stand under one shown are not asked about their places again: nothing of them changes
+windows | moved shown | a child moved is drawn anew in its place, where Windows copies its pixels there
+windows | sized shown | what stood beside a child sized is drawn anew whole, where Windows draws what it uncovered
+controls | tabs at the left | upright words measure a pixel more where two letters are drawn closer
+controls | upright tabs | upright words measure a pixel more where two letters are drawn closer
+controls | font Arial 16 | Arial's letters drawn closer are not carried; its tiles are measured as drawn
+controls | slider 18 high, ticks Both | its thumb is a pixel narrower
+controls | painted Segoe UI 9 LargeIcon 32 A very | a label cut to two lines moves Windows' first item by a pixel or two
+controls | painted Microsoft Sans Serif 8.25 LargeIcon 0 Item | a label cut to two lines moves Windows' item by a pixel
+controls | painted Segoe UI 12 LargeIcon 0 | a label cut to two lines moves Windows' item by a pixel or two
+controls | painted Arial 16 | Arial's letters drawn closer are not carried, and a label cut to two lines moves Windows' item by a pixel or two
+controls | image list | the list's bytes say 32 bits a pixel whatever it is asked, and a half seen pixel rounds otherwise by one
+drawing | path beziers flattened | a curve flattened keeps to the curve, where Windows' reaches a hair past it
+drawing | path rounded | a side between two round corners is a line, where Windows writes a curve as straight
+drawing | measured as a label in 100 Segoe UI 20 Regular '&File>Edit' | a word is broken at a space alone, where Windows breaks one after its >
+drawing | string's ranges | a range measures as wide as its text with its spaces
+drawing | image Format32bpp | a half seen pixel keeps its color to within one, and a pixel of no alpha reads as solid
+drawing | encoders | TIFF is neither read nor written, nor EMF and WMF drawn
+drawing | space 3000 | a Chinese letter's space is as wide as Segoe UI has it, whatever face lends it
+drawing | decoders | TIFF is neither read nor written, nor EMF and WMF drawn
+counters | Memory: Pages/sec | this system counts no pages for a program to read
+counters | Memory: Page Faults/sec | the same
+counters | Processor: Interrupts/sec | this system tells no program of its interrupts
+counters | Processor Information: % Processor Utility | how fast a processor runs now isn't told
+counters | Processor Information: Processor Frequency | the same
+counters | System: Processor Queue Length | how many programs wait isn't told
+counters | System: Context Switches/sec | the same of how often they change
+counters | Process: Handle Count | a program has no handles as Windows counts them
+counters | LogicalDisk: % Disk Time | how busy a disk is isn't told
+counters | LogicalDisk: Disk Read Bytes/sec | the same
+counters | LogicalDisk: Disk Write Bytes/sec | the same
+counters | PhysicalDisk: | the same
+management | where not | the app has one drive here, and the Windows that was asked had four
+management | one by its path | a drive asked for in small letters is told by its own name, where Windows gives back the letters asked
+counters | one of Windows' written | .NET itself asks who the person is on Windows first, which it can't here
+hooks | a window made | Windows makes a window for its input method beside a program's first
+hooks | shown | the same, and others for its typing services
+hooks | a key | a hook on every program's keys hears of one as the program takes it, not as it is pressed
+hooks | the wheel | the same of the mouse, and the part under it is told as for a click
+hooks | a click | the same: Windows' own is told as the thread looks, or not at all
+hooks | a thread there isn't | the system's number of a thread, which .NET's old name for it gives, is taken for the calling one
+hooks | a message box | its button has the keys once the box is at the front, where Windows gives them before and tells the box of them after
+byhand | which Windows | the VM's is a preview, and the answers are like the one people have
+byhand | a hole in what is drawn on | Windows counts what GDI+ hands over as cut already
+elements | a link pressed by the app | the page gone to is told as one the program goes to itself is
+elements | a class | class is an attribute as any other, which Internet Explorer has as className alone
+elements | a choice | a choice's value is told, where Internet Explorer has none to tell by that name
+elements | inner html | elements are written as today's browsers do, their names in small letters and each one ended
+elements | outer html | the same
+elements | one made and put in | the same
+elements | a style | a style is written as today's browsers do
+elements | gives several | a list a script gives isn't handed over, which is told
+elements | gives a thing | the same of an object
+elements | written anew | a page written anew keeps the address of the one before and is complete at once, where Internet Explorer has it without one and unfinished until it is closed
+addresses | address example.org/a page | Internet Explorer looks for it by a search; here nothing typed goes to a search engine, and the app is told that it is no address
+addresses | address example.org:8080/x | a machine with a port is gone to, where Internet Explorer takes the name for a scheme and the number for no address
+addresses | address localhost:5000 | a machine with a port is gone to, where Internet Explorer takes the name for a scheme and the number for no address
+addresses | address 127.0.0.1:5000 | a machine with a port is gone to, where Internet Explorer takes the name for a scheme and the number for no address
+addresses | address name:80 | a machine with a port is gone to, where Internet Explorer takes the name for a scheme and the number for no address
+addresses | address two words | Internet Explorer looks for it by a search; here nothing typed goes to a search engine, and the app is told that it is no address
+addresses | address  www.example.org  | blanks around an address are left out, where Internet Explorer searches for it
+addresses | address .org | Internet Explorer looks for it by a search; here nothing typed goes to a search engine, and the app is told that it is no address
+addresses | address ftp.example.org | no web view shows a file server's folders any more, so the machine is asked for its page
+addresses | address ftp://example.org/f | the slash Internet Explorer puts behind a file server's file is left out
+addresses | address ?q=a | Internet Explorer looks for it by a search; here nothing typed goes to a search engine, and the app is told that it is no address
+addresses | address #place | Internet Explorer shows a page that says it is none; here the app is told so
+addresses | address http:example.org | Internet Explorer shows a page that says it is none; here the app is told so
+addresses | address http:/example.org | Internet Explorer shows a page that says it is none; here the app is told so
+addresses | address .\page.html | Internet Explorer looks for it by a search; here nothing typed goes to a search engine, and the app is told that it is no address
+addresses | address with a blank.html | Internet Explorer looks for it by a search; here nothing typed goes to a search engine, and the app is told that it is no address
+addresses | address 50% off | Internet Explorer looks for it by a search; here nothing typed goes to a search engine, and the app is told that it is no address
+addresses | address example.org/ä | a sign beyond ASCII is written as it goes over the network
+scripts | javascript:named('called') | a text a script gives is shown as the page as any text of the program's own is, on the empty one; Internet Explorer gives it the script for its address
+scripts | javascript:'<title>written</title>text' | the same
+queries | file:///FOLDER/page.html#place?topic | what stands behind a question mark in a place is the place's alone, where Internet Explorer gives it to the page twice
+queries | title at file:///FOLDER/page.html#place?topic | the same
+queries | url at file:///FOLDER/page.html#place?topic | the same
+queries | file:///FOLDER/a%20%23b/page.html?topic | the page in a folder with a # in its name is there, where Internet Explorer finds none once more stands behind its address
+queries | title at file:///FOLDER/a%20%23b/page.html?topic | the same
+queries | url at file:///FOLDER/a%20%23b/page.html?topic | the same
+queries | title at file:///FOLDER/none.html?topic | the web view shows nothing for a page that is not there, where Internet Explorer has a page of its own
+queries | FOLDER\a #b\page.html?topic | the page in a folder with a # in its name is there, where Internet Explorer finds none once more stands behind its address
+queries | title at FOLDER\a #b\page.html?topic | the same
+queries | url at FOLDER\a #b\page.html?topic | the same
+pages | a second file | a page gone from is gone back to, which Internet Explorer in a program does only after a page's own places
+pages | back | the same
+pages | forward | the same
+pages | forward where there is no more | the same
+pages | again | the same
+pages | a place in it | the place is found, where Internet Explorer says it can't reach a file's
+pages | a file there isn't | the system's web view says so in the page and its title in its own words
+pictures | progress | Windows' bar is caught as it fills
+pictures | status | Windows' bar is caught as it fills
+pictures | date-short | Windows' check box is caught with the mouse over it
+pictures | button-system-long | a second line's words lie a pixel to the right
+pictures | drawn-text | one bit a pixel letters are not hinted
+pictures | drawn-labels | GDI's text on a bitmap with alpha loses its smooth edges on Windows
+clicks | press on a child of the other window | Windows has the mouse move again once a window comes to the front under it, and takes the move to it and the press as one; here the move is told first and no other after
+clicks | press on a disabled child | the same move after its window came to the front
+clicks | a key with Alt | Windows waits in the window's menu for the next key until that ends, and tells of the mouse again after; the menu of the system's own frame is not the program's here
+clicks | Alt alone, then Escape | the same menu, which Escape leaves
+clicks | Alt with Control | Alt let go with Control held is told as SYSKEYUP or KEYUP on Windows, one or the other from run to run
+boxes | from the right | a box read from right to left is not turned round, only its text stands at the right
+frames | a message box under GNOME | the program that draws X11's frames there (mutter-x11-frames) gives every window a button to minimize it, whatever its hints ask; pressed, it does nothing
+boxes | its owner after that | Windows leaves the owner of a box ended by a quit disabled; here it takes the mouse and the keys again
+boxes | a long line | the longest line is measured a pixel wider than Segoe UI's
+pictures | box-information | Windows drew this program's buttons as before themes, and its icons have light on them
+pictures | box-ok | the same buttons
+pictures | box-stop | the same buttons and icons
+pictures | box-question | the same buttons
+pictures | box-warning | the same buttons
+pictures | sans-serif | Windows fits these letters to whole pixels by the face's own instructions; here their edges are softer, at the same places
+pictures | weight-semibold | Segoe UI's letters are of another drawing than the face that stands in for it, which shows at this size
+pictures | dark-keys-combo-list | the dots round what has the keys are of light and the ground's color, where Windows' are of light and black
+pictures | dark-keys-button-system | the same dots
+pictures | dark-keys-check-system | the same dots
+pictures | dark-keys-radio-system | Windows writes its words black on the dark ground
+pictures | dark-keys-tabs-buttons | Windows has the ground round them light in a dark app
+pictures | dark-keys-tabs-left | the same light ground
+dark | the ground of a box's text there | Windows leaves its box white over an app that is dark by its own word; here it is dark as the app is, which we chose
+dark | the ground of its buttons there | the same
+dates | ends out: Right in the year | Windows tells also of the ten years' last day, which can't be chosen
+dates | near ends: PageDown there | Windows tells also of the month's last day, which can't be chosen
+paging | two months: out from late | of two months the wider view shows two years beside each other on Windows, one here
+dates | ends of a box: opened | Windows tells of the last day there is and back again as the calendar opens; nothing has changed
+rich | many lines, scrolled to the last | the last line shows whole, where Windows leaves most of it cut off
+rich | where its lines are | the same: a line further on
+rich | as rich text | written in other words, each font once and with no name of the program that wrote it; it reads the same
+rich | chosen, as rich text | the same
+rich | those as rich text | the same: letters of other languages by their numbers and not by a font's code page
+rich | words of other languages | Windows takes the Chinese letters from a font of higher lines
+rich | Control+J | Windows tells of the room it needs though that is as it was
+rich | Control+Shift+L | the same
+rich | Control+Shift+A | a rich text has no letters shown as capitals yet
+rich | Control+1 | a rich text has no line spacing yet
+rich | Control+2 | the same
+rich | Control+5 | the same
+rich | Control+= | a rich text's keys raise and lower no letters yet
+rich | Control+Shift+= | the same
+rich-changes | letters beyond the first 256 | Windows takes the Chinese letter from a font of higher lines
+rich-options | where indented letters stand at 1/2 | a bullet and its space are a pixel narrower
+rich-options | where indented letters stand at 3/2 | the same
+rich-options | where indented letters stand at 2/1 | the same; and the text scrolls by whole lines, where Windows goes as far as the line with the caret needs
+rich-options | where indented letters stand at 3/1 | the same
+rich-fields | written back: | written in other words, a link's color and line left out as it has them anyway; it reads the same
+rich-fields | chosen, as rich text: | the same
+rich-fields | a link to a place | what it says is kept whole, where Windows cuts it at its quote and presses lead nowhere
+lists | many: dragged from the second to the fifth, held | the rows dragged over are chosen as the mouse goes, where Windows says so of them only once the button is up
+lists | many: back to the third | the same rows
+combos | several: what no row begins with typed in it, and Escape | no row is told as chosen, where Windows tells of the first, though the box says something else
+scrolled | top: its thumb dragged | a thumb pressed and not moved is told once where it stands, where Windows tells also of where its pixel would put it
+trees | rows: a press before them | a press before the words of a whole row opens its node and is told once, where Windows tells it twice
+trees | rows: nodes added by their letters among those put anywhere | a program that clears a tree by a message of its own is told of a node chosen as each goes, which Windows Forms, clearing it itself, never is
+shown-tips | a balloon | it is a box without its tail, so it stands whole over the mouse, where Windows' tail reaches down to it
+shown-tips | hidden by the program | a tip goes at once, where Windows' fades
+shown-tips | a row's of many words | its box is three pixels wider, its lines broken at the same words
+shown-tips | a row's while the wheel takes it away | Windows scrolls smoothly and shows the tip of a row that goes by on the way; here the tip is at once that of the row under the mouse
+views | written: one chosen in LargeIcon | a label without pictures is held to 38 pixels, where Windows gives it 43 once the list was shown another way
+views | turned: turned to LargeIcon | the same, which moves its item by a pixel or two
+views | turned: its chosen one's ground in LargeIcon | the same
+views | turned: a short one's in LargeIcon | the same
+fonts | the looks of Arial | Arial Black is a family of its own here
+fonts | Arial Bold 8.25 | a dialog that was left leaves the font as the program gave it, weight and all
+fonts | left | a dialog that was left leaves the font as the program gave it, weight and all
+fonts | a face that isn't there and must be | a dialog that was left leaves the font as the program gave it
+fonts | faces | which faces there are is the machine's: here Segoe UI Semibold is a family of its own, and there is no Courier of pixels nor a face lying on its side
+fonts | after it is given one | a font given while the dialog is up (WM_CHOOSEFONT_SETLOGFONT) is taken whole, its face and size too
+fonts | applied | a font given while the dialog is up (WM_CHOOSEFONT_SETLOGFONT) is taken whole, its face and size too
+fonts | begun with "Segoe UI" height -12 width 0 turned 0 0 weight 600 | Segoe UI Semibold is a family of its own here
+# No difference, and not to be mended: what TextRenderer, DrawIcon and ControlPaint.DrawBorder draw on paper comes out tiny in the page's corner, on Windows'
+# own printer for PDFs as here (seen 2026-12-26). They draw a screen's dots; a program prints with DrawString.
+prints | its papers | the sizes nobody has paper of are left out: Windows' printer counts each a second time turned, and scores of envelopes
+prints | can papers | the sizes nobody has paper of are left out: Windows' printer counts each a second time turned, and scores of envelopes
+prints | can sizes | the sizes nobody has paper of are left out: Windows' printer counts each a second time turned, and scores of envelopes
+prints | is listed | the printer for a PDF is found by Windows' name for it, and listed under its own
+setups | the mode's copies, parts | copies are off where the printer is to make them and makes one alone
+setups | copies "40000" | more copies than a program can hold (32,767) are refused
+setups | a page past the last | an error is told before anything comes up, where Windows shows a window and takes it away
+setups | a margin "-5" | a margin that is no length is said to be none, where Windows takes it for no margin
+setups | a margin "abc" | a margin that is no length is said to be none, where Windows takes it for no margin
+strips | text: pressed, dragged to an item and let go | the mouse at rest is told of again to what a closed menu lay over, which the unseen system the test runs on doesn't
+mirrored | made, | nothing in a mirrored window is mirrored yet, neither its places nor its drawing (#3759)
+mirrored | moved, | nothing in a mirrored window is mirrored yet, neither its places nor its drawing (#3759)
+mirrored | wider, | nothing in a mirrored window is mirrored yet, neither its places nor its drawing (#3759)
+mirrored | narrower, | nothing in a mirrored window is mirrored yet, neither its places nor its drawing (#3759)
+mirrored | {X=0,Y=0} of the form | nothing in a mirrored window is mirrored yet, neither its places nor its drawing (#3759)
+mirrored | {X=10,Y=20} of the form | nothing in a mirrored window is mirrored yet, neither its places nor its drawing (#3759)
+mirrored | {X=419,Y=5} of the form | nothing in a mirrored window is mirrored yet, neither its places nor its drawing (#3759)
+mirrored | {X=420,Y=5} of the form | nothing in a mirrored window is mirrored yet, neither its places nor its drawing (#3759)
+mirrored | a rectangle of the form | nothing in a mirrored window is mirrored yet, neither its places nor its drawing (#3759)
+mirrored | its tabs from the left | nothing in a mirrored window is mirrored yet, neither its places nor its drawing (#3759)
+mirrored | the menu of a list | Windows Forms adds the menu's width for a mirrored window, whose places are not mirrored yet (#3759)
+mirrored | the menu of the form | Windows Forms adds the menu's width for a mirrored window, whose places are not mirrored yet (#3759)
+mdi | the frame in front again, told | a top window brought to the front is not told of its place, nothing of which changes
+mdi | the next while large, told | one left while it was large is told of the place it has as it goes behind the others, where Windows tells the large one's
+mdi | closed while large, told | one left while it was large is told of the place it has as it goes behind the others, where Windows tells the large one's
+mdi | Control+F4 while large, told | one left while it was large is told of the place it has as it goes behind the others, where Windows tells the large one's
+mdi | Control+F6 while large, told | one left while it was large is told of the place it has as it goes behind the others, where Windows tells the large one's
+mdi | Control+Tab while large, told | one left while it was large is told of the place it has as it goes behind the others, where Windows tells the large one's
+mdi | Control+Shift+F4 while large, told | one left while it was large is told of the place it has as it goes behind the others, where Windows tells the large one's
+mdi | cascaded with | the measuring machine's scale, not a rule of Windows': its screen is at 200 %, and Windows makes small windows by the screen's, 314 by 50, in a program that knows of no scale; at 100 % they are 160 by 31, as here
+mdi | beside each other with | the measuring machine's scale, not a rule of Windows': its screen is at 200 %, and Windows makes small windows by the screen's, 314 by 50, in a program that knows of no scale; at 100 % they are 160 by 31, as here
+mdi | over each other with | the measuring machine's scale, not a rule of Windows': its screen is at 200 %, and Windows makes small windows by the screen's, 314 by 50, in a program that knows of no scale; at 100 % they are 160 by 31, as here
+mdi | cascaded passing | the measuring machine's scale, not a rule of Windows': its screen is at 200 %, and Windows makes small windows by the screen's, 314 by 50, in a program that knows of no scale; at 100 % they are 160 by 31, as here
+mdi | over each other passing | the measuring machine's scale, not a rule of Windows': its screen is at 200 %, and Windows makes small windows by the screen's, 314 by 50, in a program that knows of no scale; at 100 % they are 160 by 31, as here
+mdi | bars, one small, the bars | the measuring machine's scale, not a rule of Windows': its screen is at 200 %, and Windows makes small windows by the screen's, 314 by 50, in a program that knows of no scale; at 100 % they are 160 by 31, as here
+mdi | the last closed, told | the keys go to the window round one that ends once, where Windows gives them back and forth between the two
+mdi | the active one ended outright, told | the keys go to the window round one that ends once, where Windows gives them back and forth between the two
+mdi | fixed, down at the right | a frame that is no edge to size by counts as its inside alike all the way down
+mdi | dialog, down at the right | a frame that is no edge to size by counts as its inside alike all the way down
+mdi | sunken, down at the right | a frame that is no edge to size by counts as its inside alike all the way down
+mdi | tool, across at 3 | the corners of a tool window reach as far along in its third row as in those below
+mdi-forms | the active one hidden | the keys go on to the active window, where Windows leaves them with the main one
+mdi-forms | it shown again, told | the same: the keys come from the active window
+mdi-stands | one shown small, told | it is told once that it is small, not again as it is put in its place
+mdi-stands | Cascade with | the measuring machine's scale, not a rule of Windows': its screen is at 200 %, and Windows makes small windows by the screen's, 314 by 50, in a program that knows of no scale; at 100 % they are 160 by 31, as here
+mdi-stands | Cascade after | the measuring machine's scale, not a rule of Windows': its screen is at 200 %, and Windows makes small windows by the screen's, 314 by 50, in a program that knows of no scale; at 100 % they are 160 by 31, as here
+mdi-stands | TileHorizontal with | the measuring machine's scale, not a rule of Windows': its screen is at 200 %, and Windows makes small windows by the screen's, 314 by 50, in a program that knows of no scale; at 100 % they are 160 by 31, as here
+mdi-stands | TileHorizontal after | the measuring machine's scale, not a rule of Windows': its screen is at 200 %, and Windows makes small windows by the screen's, 314 by 50, in a program that knows of no scale; at 100 % they are 160 by 31, as here
+mdi-stands | TileVertical with | the measuring machine's scale, not a rule of Windows': its screen is at 200 %, and Windows makes small windows by the screen's, 314 by 50, in a program that knows of no scale; at 100 % they are 160 by 31, as here
+mdi-stands | TileVertical after | the measuring machine's scale, not a rule of Windows': its screen is at 200 %, and Windows makes small windows by the screen's, 314 by 50, in a program that knows of no scale; at 100 % they are 160 by 31, as here
+emoji | emoji 1F468+200D+1F469+200D+1F467 | a family takes a picture's whole room, where Windows' own, put together of its people, is a little narrower
+emoji | emoji joined 1F468+200D+1F466 | the same of two of a family
+emoji | emoji 1F1E9 | a flag is as wide as this machine's font has it, where Windows draws the two letters of its land
+readers | ok | what a press on one of the system's own does is told in words of Windows' own, which it has in its person's language: none are made up here
+readers | named | the same
+readers | list/ | the same of a row
+readers | list with the keys/ | the same
+readers | tabs/ | the same of a tab
+readers | link/0 | a range measures as wide as its text with its spaces
+readers | number | the field of a number box is found among the system's windows, which it lists to no program here; a reader is told of it as a window
+readers | rich | the end of a rich text's last paragraph is no letter of it
+mdi-menus | Alt+Minus, then Escape, told | one Escape ends it here; on Windows it leaves the window waiting for a menu's keys with none open, until the next
+mdi-menus | Alt+Minus, down and up, told | one Escape ends it here; on Windows it leaves the window waiting for a menu's keys with none open, until the next
+mdi-menus | Alt+Minus, up from the first, told | one Escape ends it here; on Windows it leaves the window waiting for a menu's keys with none open, until the next
+mdi-menus | an item by the mouse, told | one Escape ends it here; on Windows it leaves the window waiting for a menu's keys with none open, until the next
+mdi-menus | a press on the icon, told | one Escape ends it here; on Windows it leaves the window waiting for a menu's keys with none open, until the next
+mdi-menus | the mouse over an item, then the arrows, told | one Escape ends it here; on Windows it leaves the window waiting for a menu's keys with none open, until the next
+mdi-menus | small by its letter | the measuring machine's scale, not a rule of Windows': its screen is at 200 %, and Windows makes small windows by the screen's, 314 by 50, in a program that knows of no scale
+framed | rows: below the list for a while | by chance: how many rows it went in that while is another each time, on Windows too
+framed | whole: below the list for a while | by chance, as the one before
+views | rows: a frame drawn over the second | this hand draws it in no time: here the rows it came over are chosen as it goes, on Windows once it has rested a moment (area "framed")
+views | rows: the wheel | the rows of that frame are still chosen
+views | rows: its bar's lower arrow | the same
+views | rows: chosen by the program | the same
+bare | sizable: from  | the line round it is of one color, which on Windows lets a little of what is behind through
+bare | a tool's: from  | the same
+through | the form painted since | the form still says the width it had: on Windows it hears of its picture's as it next comes to the front, which here tells it nothing
+through | half of all of it | the same
+through | elsewhere and smaller | the same
+through | where it is | the same
+through | opaque | the same
+through | with a color for none | the same
+through | another, whole | the same
+through | a part of it | the same
+through | the first again | the same
+through | from  | the same
+through | larger than it is | the same
+through | of  | the same
+sentences | rich, from the right, english: a press beside the line | the last bracket is a dot narrower here, so the press is past its middle
+pictures | turned-latin-combo | its letters stand a dot aside
+pictures | turned-latin-icons | the same
+pictures | turned-latin-label-gdiplus | GDI+'s letters stand up to two dots aside
+pictures | turned-latin-link | the same
+pictures | turned-latin-rich | its lines end a dot further left
+pictures | turned-latin-rich-chosen | the same, and Windows has what is chosen paler where the keys are elsewhere
+pictures | turned-latin-wrapped | Windows gives up a narrow box's margin: its lines end three dots further right
+tasks | much text and three buttons, more behind and a box to tick | with three buttons beside a toggle and a box to tick Windows makes room for a line or two that aren't there, and is up to 26 dots wider
+tasks | all of it | the same
+tasks | keys: Tab through all | once Space has opened the details, Windows' own dialog hears no key until it is pressed; here the keys go on
+helps | F1 in a form with nothing on | the form hears of it here
+rich-drags | to a panel | what is dragged has text and rich text, without the formats only Windows' own programs know
+rich-drags | pressed beside it and dragged over it | Windows' box chooses by whole words once the mouse has passed one
+rich-drags | another control's file | a rich text holds no files as objects here, so one that is dropped is left where it was
+view-boxes | LargeIcon with boxes | Windows takes a press on a name eight dots right of where it shows it; here a name is pressed where it is seen
+view-boxes | LargeIcon: | without pictures Windows begins three dots in
+view-boxes | List: Space | Windows lets go of the item and chooses it again as its box changes
+view-boxes | SmallIcon: Space | the same
+view-boxes | LargeIcon: Space | the same
+view-boxes | Details: Space | the same
+view-boxes | Details with boxes with pictures: down 0 | the last row of dots of the headings is the first item's on Windows
+view-boxes | Details with boxes: down 0 | the same
+view-boxes | Details with pictures: down 0 | the same
+view-boxes | Details: down 0 | the same
+view-boxes | and a press on it | the item opens at once, where Windows waits whether a second press comes
+view-boxes | a second on 3 of one that doesn't | the same
+wide | columns of 2147483647 | a list in columns that loses its bar as it widens is as high as whole rows were with the bar, until it is sized again
+scroll-menus | upright: item 0 | a menu that is up isn't handed to who asks its window for it (MN_GETHMENU)
+scroll-menus | across: item 0 | the same
+scroll-menus | turned: item 0 | the same
+scroll-menus | panel's upright: item 0 | the same
+scroll-menus | panel's across: item 0 | the same
+group-keys | icons: places | letters drawn closer make a name a pixel or two narrower
+group-keys | one: places | the same
+group-keys | low: places | the same
+group-keys | low: 1 Down Down | the name of the item the keys are at isn't unfolded, so no room is made for its second line
+group-keys | low: 1 Shift+Down Shift+Down | the same
+group-keys | low: 1 Control+Down Control+Down | the same
+group-keys | low: 5 Down Shift+Down | the same
+group-keys | low: 5 Down Control+Down | the same
+group-keys | low: none Down Down | the same
+group-keys | low: 5 Down K | an item found by its letter is scrolled to no further than until it shows
+group-keys | tiles: 5 Down K | the same
+saves | encoders | no TIFF is written or read yet: where an app names no encoder of its own .NET saves a PNG in its place, and says so to the app where it saves to a stream
+saves | encoder TIFF | no TIFF is written or read yet: where an app names no encoder of its own .NET saves a PNG in its place, and says so to the app where it saves to a stream
+saves | decoders | no TIFF, EMF or WMF is read, so none is listed
+saves | decoder TIFF | no TIFF is written or read yet: where an app names no encoder of its own .NET saves a PNG in its place, and says so to the app where it saves to a stream
+saves | decoder EMF | a file of drawing steps is not read
+saves | decoder WMF | a file of drawing steps is not read
+saves | saved as Tiff | no TIFF is written or read yet: where an app names no encoder of its own .NET saves a PNG in its place, and says so to the app where it saves to a stream
+saves | a TIFF with | no TIFF is written or read yet: where an app names no encoder of its own .NET saves a PNG in its place, and says so to the app where it saves to a stream
+saves | few colors back from Tiff | no TIFF is written or read yet: where an app names no encoder of its own .NET saves a PNG in its place, and says so to the app where it saves to a stream
+saves | many colors back from Tiff | no TIFF is written or read yet: where an app names no encoder of its own .NET saves a PNG in its place, and says so to the app where it saves to a stream
+saves | saved over the file it was read from | Windows holds the file a picture was read from; here it is free, and the picture is saved
+saves | the same, as another format | as above
+saves | saved by an encoder there is none of | Windows has emptied the file by then; here it stays as it was
+saves | few colors back from Gif | a picture of up to 252 colors keeps them, where Windows writes every GIF in the same 252
+saves | many colors back from Gif | the error of a pixel is spread otherwise, to no more on the whole
+gone | a bitmap deleted that is chosen | Windows knows the handle on until the bitmap is no longer chosen; here it is gone at once, and only its pixels stay until then
+gone | another chosen for it | as above
+gone | a brush deleted that is chosen | as above
+blits | stretched read from its right | the column past the source's own is left out at its other end, where Windows leaves one of its own out
+blits | no pen | told in the 16 bytes of any pen, where Windows has 32 for this one
+breaks | CR LF, ranges | a range begins and ends where its letters do, on the line Windows has it on, whose edges stand a few pixels beside them
+breaks | LF, ranges | the same
+breaks | CR, ranges | the same
+breaks | CR, cut by | a carriage return alone takes no room, where Windows has the last line of several end by a letter more or less for it
+breaks | LF CR, ranges | the same
+breaks | two CR LF, ranges | the same
+shifted | opened by a press: nothing before | one that opens by one press does as the button comes up, where Windows tells of it some moments later
+shifted | opened by a press: one put in first | the same
+shifted | opened by a press: the first removed | the same
+shifted | opened by a press: it removed | the same
+calendar-steps | 2 shown, steps of 0: out to its year | with several months side by side its year is shown once, and not several years
+calendar-steps | 2 shown, steps of 0: and on there | the same
+calendar-steps | 2 shown, steps of 1: out to its year | the same
+calendar-steps | 2 shown, steps of 1: and on there | the same
+calendar-steps | 2 shown, steps of 2: out to its year | the same
+calendar-steps | 2 shown, steps of 2: and on there | the same
+calendar-steps | 2 shown, steps of 3: out to its year | the same
+calendar-steps | 2 shown, steps of 3: and on there | the same
+calendar-steps | 2 shown, steps of 12: out to its year | the same
+calendar-steps | 2 shown, steps of 12: and on there | the same
+calendar-steps | 2 shown, steps of 50: out to its year | the same
+calendar-steps | 2 shown, steps of 50: and on there | the same
+calendar-steps | 3 shown, steps of 0: out to its year | the same
+calendar-steps | 3 shown, steps of 0: and on there | the same
+calendar-steps | 3 shown, steps of 1: out to its year | the same
+calendar-steps | 3 shown, steps of 1: and on there | the same
+calendar-steps | 3 shown, steps of 2: out to its year | the same
+calendar-steps | 3 shown, steps of 2: and on there | the same
+calendar-steps | 3 shown, steps of 3: out to its year | the same
+calendar-steps | 3 shown, steps of 3: and on there | the same
+calendar-steps | 3 shown, steps of 12: out to its year | the same
+calendar-steps | 3 shown, steps of 12: and on there | the same
+calendar-steps | 3 shown, steps of 50: out to its year | the same
+calendar-steps | 3 shown, steps of 50: and on there | the same
+calendar-steps | 2 shown, steps of 50: on again | the weeks after the last month go one further
+tabs | Segoe UI 9, tabs in words | where another letter than the sign stands last, its ink ends a pixel beside, as the faces differ
+tabs | Tahoma 8.25, tabs in words | by this machine's faces, whose ink ends a pixel beside
+tabs | Courier New 10, tabs in words | the same
+tabs | Segoe UI 9, DrawText's stops of 200 | the same
+tabs | Tahoma 8.25, DrawText's stops of 200 | the same
+tabs | Courier New 10, DrawText's stops of 200 | the same
+tabs | Courier New 10, tabs cut | by this machine's faces, whose ink ends a pixel beside
+tabs | Courier New 10, a mnemonic behind a tab | by this machine's faces, whose ink ends a pixel beside
+tabs | Tahoma 8.25, a mnemonic behind a tab | by this machine's faces, whose ink ends a pixel beside
+tabs | letters as they are | the sign's own ink is narrower here, so four side by side stand apart
+fitted | CR, places | a carriage return alone takes no room, where Windows has it as wide as a space
+fitted | CR, letters marked, places | the same
+fitted | Arial, of Hebrew | by this machine's faces, which Hebrew letters are taken from
+fitted | Segoe UI, of Hebrew | by this machine's faces, which Hebrew letters are taken from
+fitted | Times New Roman, of Hebrew | by this machine's faces, which Hebrew letters are taken from
+fitted | not wrapped, shown in | the last letter of a line cut short has no place, where Windows gives the one that isn't shown one at its end
+fitted | cut with dots, shown in 90 by 75 | the same
+fitted | cut at words, shown in 90 by 75 | the same
+fitted | letters marked, shown in 75 by 50 | the same
+fitted | letters marked, shown in 20 by 100 | a line that begins with a marked letter begins with it, where Windows gives the mark its place
+unseen | cleared to 800AC81E | a color half seen is a step otherwise as Skia rounds it; a GIF of few colors keeps them, where Windows writes every one in the same 252
+unseen | pixels set to 000AC81E | a GIF of few colors keeps them, where Windows writes every one in the same 252
+unseen | written by its bits to 000AC81E | a GIF of few colors keeps them, where Windows writes every one in the same 252
+unseen | a file's pixels of 000AC81E | a GIF of few colors keeps them, where Windows writes every one in the same 252
+formats | 64bppArgb read as 1bppIndexed | the bits behind the last pixel, which belong to none, are left as they were
+formats | 64bppPArgb read as 1bppIndexed | the bits behind the last pixel, which belong to none, are left as they were
+formats | 1bppIndexed, a part of it, read as 1bppIndexed | the bits behind the last pixel, which belong to none, are left as they were
+formats | 32bppArgb, a part of it, read as 1bppIndexed | the bits behind the last pixel, which belong to none, are left as they were
+formats | 4bppIndexed read as 4bppIndexed into the program | the bits behind the last pixel, which belong to none, are left as they were
+formats | 64bppPArgb read as | a color of 64 bits that is thinned by how solid it is comes back a step otherwise
+formats | 64bppPArgb written as 64bppArgb | one that is more than its solidity lets, which no picture has, runs over otherwise
+formats | 64bppPArgb, a part of it, written as 64bppPArgb | as above
+formats | 64bppPArgb, a part of it, read and written as 64bppPArgb | as above
+gif-frames | a control on one alone: its palette | of a picture that has no palette Windows says something else each time
+gif-frames | a Png: what it is | what a PNG or a JPEG says beside its pixels isn't read yet
+gif-frames | a Jpeg: what it is | as above
+gif-frames | a Gif: what it is | a picture of few colors keeps them, where Windows writes every GIF in the same 252
+gif-frames | cut to 76 of 153 | of a first frame that isn't whole what is there is shown, where Windows shows some of it elsewhere
+icon-pictures | application | the icon is our own drawing, with straight edges
+icon-pictures | of 32 bits, a bitmap of its handle | a pixel that is half seen stays so, where Windows makes it solid
+rich-raised | written back: | written in other words; it reads the same
+rich-raised | chosen, as rich text: | the same
+tracks | -2147483648 to 2147483647 | a range longer than 32 bits count has its thumb and ticks where they belong, where Windows' stand off the bar
+tracks | -2000000000 to 2000000000 | the same
+contained | an ellipse two wide | the same but for a pixel or two at its bends
+contained | a rounded one two wide | the same
+contained | an ellipse the other way round | the same
+contained | a rounded one the other way round | the same
+contained | an ellipse filled, 10 by -5 | the same
+contained | an ellipse drawn, -5 by -5 | the same
+contained | an ellipse drawn, 0 by 10 | the same
+rich-drags | moved to the other, and a word before it goes | what is typed there next would look as the letters beside it, where Windows keeps the look of those that went
+rich-drags | moved to the other, and it goes | the same
+copies | a text in the older letters alone: by hand | a sign a console has no letter for is a question mark here, as Windows has it where the text came in two bytes a letter, and a low line there where it came in one
+copies | by a thread of no apartment | .NET has no apartments off Windows, so a thread an app meant for windows can't be told from one it didn't
+asked-rows | SmallIcon: shown and drawn | a small icon that the list's foot cuts is asked for here, and on Windows one of them isn't
+asked-rows | SmallIcon: drawn again | a small icon that the list's foot cuts is asked for here, and on Windows one of them isn't
+asked-rows | SmallIcon: drawn there | a small icon that the list's foot cuts is asked for here, and on Windows one of them isn't
+asked-rows | SmallIcon: its column narrower, drawn | small icons are drawn anew here though no column of theirs shows
+asked-rows | List: brought to a far one | Windows draws each step of the way there, and here the list stands there at once
+asked-rows | List: more of them | Windows goes back to the first with another count, and here the list stays where it was
+asked-rows | List: fewer, drawn | the same
+asked-rows | List: its column narrower, drawn | the same
+month-grids | a hundred years, 0: one month | Windows begins the ten years it names with their last
+month-grids | with no foot, from Monday: of it | a calendar without its foot is two pixels higher here
+parts | scroll across nowhere: part | a bar with nowhere to go is all thumb here, and on Windows a pixel short of it at each side
+parts | track from the right | what is mirrored stands from left to right here
+parts | button: itself | what a press does is told in words of Windows' own, which it has in its person's language: a button has none made up here
+parts | edit box: found at points | its foot is a pixel higher here
+parts | list box: | Windows Forms tells its rows and its parts itself, and who reads the screen would hear of them twice
+parts | combo box: | Windows Forms tells its rows and its parts itself, and who reads the screen would hear of them twice
+parts | tabs: | Windows Forms tells its rows and its parts itself, and who reads the screen would hear of them twice
+parts | panel with two in it: part | what is beside a window in another isn't told by its number
+placed | LargeIcon: the first named anew | the name of the item the keys are at isn't unfolded, so no room is made for its third line
+placed | LargeIcon: arranged | the same
+placed | LargeIcon: moved again, and seen otherwise and back | the same
+placed | LargeIcon: narrower | the same
+placed | LargeIcon: snapped | the same
+placed | LargeIcon: arranging them from now on | the same
+group-folds | LargeIcon changed: not to be folded | a label cut to two lines moves Windows' item by a pixel
+group-folds | LargeIcon changed: a subtitle | the same
+group-folds | LargeIcon changed: no subtitle | the same
+group-folds | LargeIcon changed: a footer | the same
+group-folds | LargeIcon changed: no footer | the same
+placed | SmallIcon: moved again, and seen otherwise and back | one with a name wider than its cell takes the first cell all the same, where Windows passes over it
+placed | SmallIcon: narrower | the same
+placed | SmallIcon: snapped | the same
+theme-edges | the fonts of StartPanel. | the start menu's parts are the theme's for Windows' own desktop, and nothing here draws them
+theme-edges | the fonts of TaskBand. | the same, the taskbar's
+theme-edges | the fonts of Taskbar. | the same, the taskbar's
+theme-edges | the fonts of Window.CaptionSizingTemplate | a window's frame is the system's own here, and those parts of it are none
+theme-edges | the fonts of Window.Dialog | the same
+theme-edges | the fonts of Window.SmallCaptionSizingTemplate | the same

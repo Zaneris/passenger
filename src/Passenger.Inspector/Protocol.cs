@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Passenger.Core;
 
 // What Passenger and its inspector inside an Avalonia app (src/Passenger.Inspector), a WPF app
 // (src/Passenger.Inspector.Wpf) or a .NET MAUI app (src/Passenger.Inspector.Maui) say to each other, compiled into all
@@ -17,11 +18,22 @@ namespace Passenger.Inspector;
 public static class Wire
 {
     /// <summary>Bumped by a change either end must know of: a hello of another version is refused, saying so.</summary>
-    public const int Version = 13;
+    public const int Version = 14;
 
-    /// <summary>The app's environment: the socket's path, where it connects.</summary>
+    /// <summary>The app's environment: the launch's token and the socket's path, where it connects (<see cref="Connects"/>).</summary>
     [IdentifierHome]
     public const string SocketVariable = "PASSENGER_INSPECTOR";
+
+    /// <summary>Where an app connects, as <see cref="SocketVariable"/> holds it: the token of its launch, which only the app
+    /// started knows and says as its first line, then the socket's path.</summary>
+    public static string Connects(string token, string path) => $"{token} {path}";
+
+    /// <summary>The token and the path of <see cref="Connects"/>.</summary>
+    public static (string Token, string Path) Parted(string place)
+    {
+        int at = place.IndexOf(' ');
+        return (place.Substring(0, Math.Max(0, at)), place.Substring(at + 1));
+    }
 
     /// <summary>What begins <see cref="SocketVariable"/>'s value where the app listens rather than connects: an app on a
     /// device, whose abstract socket of this name Passenger reaches through adb's forward, on an iOS simulator, whose
@@ -62,6 +74,10 @@ public static class Wire
     /// <summary><see cref="UnseenVariable"/>'s value where the app runs on a desktop of its own, which nobody sees.</summary>
     public const string UnseenRuns = "runs";
 
+    /// <summary>AppContext's name for what shows the windows of a Windows Forms app off Windows, empty for nobody (App.WindowsData of
+    /// Passenger.WindowsForms, which lies in such an app).</summary>
+    public const string FormsWindowsData = "Passenger.Forms.Windows";
+
     /// <summary>The app's environment: a file the inspector traces its start and its answers to.</summary>
     [IdentifierHome]
     public const string TraceVariable = "PASSENGER_INSPECTOR_TRACE";
@@ -80,6 +96,9 @@ public static class Wire
     public const string Designed = "designed";
     public const string Made = "made";
     public const string Placed = "placed";
+    public const string Theme = "theme";
+    public const string Show = "show";
+    public const string Says = "says";
     public const string Updates = "updates";
 
     /// <summary>Avalonia's renderer debug overlays, by the names of its RendererDebugOverlays flags, in its order.</summary>
@@ -120,7 +139,8 @@ public static class Wire
 /// the app (none to take the outline away), the windows alone, a picture of a window (or of the element's part of it),
 /// input to the app, a property breakpoint's watch on an element's property (On false to end it), a XAML file's text
 /// applied, the elements the app made at places of a XAML file (Made, with <see cref="Xaml"/>), or where it shows each element
-/// made from a XAML file (Placed).</summary>
+/// made from a XAML file (Placed), the theme a previewer draws in (Theme: On for dark, false for light, none for the app's own) and the parts of its page it shows (Show),
+/// or what some elements say (Says, with <see cref="Elements"/>).</summary>
 public sealed record Request(int Id, string Method, long? Element = null, bool? On = null)
 {
     /// <summary>With Watch: the property, by the name the element's details list it under (Owner.Name when attached).</summary>
@@ -135,11 +155,17 @@ public sealed record Request(int Id, string Method, long? Element = null, bool? 
     /// <summary>With Tree: each element's place in its window, its text, and whether it is disabled, focused or out of view.</summary>
     public bool? Layout { get; init; }
 
+    /// <summary>With Placed: how each element is drawn too, and the window's picture with them (<see cref="Reply.Picture"/>).</summary>
+    public bool? Looks { get; init; }
+
+    /// <summary>With Tree or Input: each text as long as <see cref="Element.LongestText"/>, for Passenger to look through before it cuts it.</summary>
+    public bool? Whole { get; init; }
+
     /// <summary>With Tree: the values of these properties (Avalonia's, an attached one as Owner.Name, else the CLR's) on each
     /// element that has them.</summary>
     public IReadOnlyList<string>? Properties { get; init; }
 
-    /// <summary>With Capture: pixels a unit; else the window's own scaling, less for a large picture.</summary>
+    /// <summary>With Capture, or Placed with looks: pixels a unit; else the window's own scaling, less for a large picture.</summary>
     public double? Scale { get; init; }
 
     /// <summary>With Capture: the part of the window to draw, in its units; else the element's part, or all of it.</summary>
@@ -158,6 +184,20 @@ public sealed record Request(int Id, string Method, long? Element = null, bool? 
     /// <summary>With Reload: the XAML file's text to apply to what the app made from it.</summary>
     public XamlChange? Change { get; init; }
 
+    /// <summary>With Show: the parts of the previewed page to show, and where its frame was pressed.</summary>
+    public IReadOnlyList<PreviewChoice>? Choices { get; init; }
+
+    public PreviewPoint? Pressed { get; init; }
+
+    /// <summary>With Says: the elements whose words to read, the rows a window has in sight.</summary>
+    public IReadOnlyList<long>? Elements { get; init; }
+
+    /// <summary>With Theme: whether the system is dark, which an app that asks for no theme of its own follows.</summary>
+    public bool? SystemDark { get; init; }
+
+    /// <summary>With Theme: the language the previewed app draws in from now, by its culture's name; null for its own.</summary>
+    public string? Language { get; init; }
+
     /// <summary>With Designed: a Windows Forms form's designer code to run in the forms of its class the app has open.</summary>
     public DesignedChange? Designed { get; init; }
 }
@@ -167,7 +207,11 @@ public sealed record Request(int Id, string Method, long? Element = null, bool? 
 /// DesignerStatement list as JSON, as its designer's peers write it), each one's line in the file, from one, the
 /// components the code no longer makes, and the hooks it no longer makes (statements as JSON, as the code before wrote them).</summary>
 public sealed record DesignedChange(string File, string Class, IReadOnlyList<string> Usings, string Statements, IReadOnlyList<int> Lines, IReadOnlyList<string> Gone,
-    string? Unhooked = null);
+    string? Unhooked = null)
+{
+    /// <summary>Whether the class stands in a namespace its file doesn't say, a Visual Basic project's root one.</summary>
+    public bool Rooted { get; init; }
+}
 
 /// <summary>A XAML file's text to apply to what the app made from it (XAML Hot Reload): the file's path as the disk names
 /// it, its text now and as the app has it (the build's, or the text last applied), the assembly its build compiled it
@@ -257,7 +301,7 @@ public sealed record InputAction(string Kind)
     /// <summary>left, right or middle.</summary>
     public string? Button { get; init; }
 
-    /// <summary>Clicks in a row: two is a double click.</summary>
+    /// <summary>Clicks in a row: two is a double click, none the pointer moved there and left to rest.</summary>
     public int? Count { get; init; }
 
     /// <summary>Held through a click or a scroll.</summary>
@@ -360,6 +404,9 @@ public sealed record Reply
 
     public XamlValues? Values { get; init; }
 
+    /// <summary>With Says: what each element asked of says, by its id; one that says nothing, or is gone, left out.</summary>
+    public IReadOnlyDictionary<long, string>? Says { get; init; }
+
     /// <summary>What a XAML file's text came to, with Reload.</summary>
     public XamlReloaded? Reloaded { get; init; }
 
@@ -368,6 +415,9 @@ public sealed record Reply
 
     /// <summary>Where the app shows each element of a XAML file it made, with Placed.</summary>
     public IReadOnlyList<PlacedBox>? Placed { get; init; }
+
+    /// <summary>Which of a previewed page's parts it shows, with Show.</summary>
+    public PreviewShown? Shown { get; init; }
 
     /// <summary>What the app could not tell, with Untold.</summary>
     public Untold? Untold { get; init; }
@@ -411,8 +461,10 @@ public sealed record BindingFailure(int Id, string Level, string Control, string
 }
 
 /// <summary>The app's top-level windows (popups among them), each with the visual tree under it, carried flat
-/// (<see cref="AppTreeJson"/>).</summary>
+/// (<see cref="AppTree.Walk"/>'s order, then how many each holds).</summary>
+#if !NETFRAMEWORK
 [JsonConverter(typeof(AppTreeJson))]
+#endif
 public sealed record AppTree(IReadOnlyList<Element> Roots)
 {
     /// <summary>With an agent's look, each type the tree names by the types it derives from directly (more than one where
@@ -421,7 +473,36 @@ public sealed record AppTree(IReadOnlyList<Element> Roots)
 
     /// <summary>A tree carried flat, as <see cref="Walk"/> lists it: its elements in tree order, each without what it holds,
     /// and how many each holds; a <see cref="JsonException"/> where the counts and the elements disagree.</summary>
-    public static AppTree Flat(IReadOnlyList<Element> elements, IReadOnlyList<int> held) => new(AppTreeJson.Assembled(elements, held));
+    public static AppTree Flat(IReadOnlyList<Element> elements, IReadOnlyList<int> held) => new(Assembled(elements, held));
+
+    /// <summary>The trees of elements in tree order, each followed by as many as it holds and all they hold.</summary>
+    private static List<Element> Assembled(IReadOnlyList<Element> elements, IReadOnlyList<int> held)
+    {
+        if (held.Count != elements.Count)
+        {
+            throw new JsonException(string.Create(CultureInfo.InvariantCulture, $"An app's tree said what {held.Count} of its {elements.Count} elements held"));
+        }
+        List<Element> roots = [];
+        // The elements whose children are still to come, outermost first, with how many are left.
+        List<(Element Element, int Left, List<Element> Children)> open = [];
+        for (int i = 0; i < elements.Count; i++)
+        {
+            open.Add((elements[i], held[i], []));
+            while (open.Count > 0 && open[^1].Left == 0)
+            {
+                Element done = open[^1].Element with { Children = open[^1].Children };
+                open.RemoveAt(open.Count - 1);
+                if (open.Count == 0)
+                {
+                    roots.Add(done);
+                    continue;
+                }
+                open[^1] = open[^1] with { Left = open[^1].Left - 1 };
+                open[^1].Children.Add(done);
+            }
+        }
+        return open.Count == 0 ? roots : throw new JsonException(string.Create(CultureInfo.InvariantCulture, $"An app's tree ended with {open.Count} of its elements short of what they held"));
+    }
 
     /// <summary>The elements of <paramref name="level"/> and all they hold, each before what it holds, in tree order, with
     /// its depth (<paramref name="depth"/> for the level's own) and whether what it holds is walked: where it holds any and
@@ -463,6 +544,9 @@ public sealed record Element(long Id, string Type, string? Name, IReadOnlyList<s
     /// fifty deep among it, and short of a tree whose every line an agent's answer could indent.</summary>
     public const int DeepestNesting = 256;
 
+    /// <summary>The longest text a tree asked whole carries, a longer one cut there.</summary>
+    public const int LongestText = 16_384;
+
     /// <summary>True where it holds elements the tree does not carry, being <see cref="DeepestNesting"/> levels down.</summary>
     public bool? Deeper { get; init; }
 
@@ -487,7 +571,11 @@ public sealed record Element(long Id, string Type, string? Name, IReadOnlyList<s
 
 /// <summary>An element shown that was made from a XAML file: where its name starts in the file, as the app's XAML compiler
 /// counted (from one), and its box in its window's units.</summary>
-public sealed record PlacedBox(int Line, int Column, Box Box);
+public sealed record PlacedBox(int Line, int Column, Box Box)
+{
+    /// <summary>How it is drawn, where the request asks (<see cref="Request.Looks"/>).</summary>
+    public Passenger.Core.ElementLook? Look { get; init; }
+}
 
 /// <summary>A place in a XAML file, as Avalonia records it under a Debug build: the file's full path, the line and column of
 /// the element's start, both from one.</summary>
@@ -536,6 +624,17 @@ public sealed record Edges(double Left, double Top, double Right, double Bottom)
 public sealed record PropertyValue(string Name, string Owner, bool Attached,
     [property: VerbatimWords("a value's type, as its framework or engine names it")] string Type, string Value, InspectorSaid Source, InspectorSaid? Detail,
     SourcePlace? Place);
+
+/// <summary>A value's text as an inspector shows it, read back as one would write it.</summary>
+public static class ShownValues
+{
+    /// <summary>How no value shows.</summary>
+    public const string None = "(null)";
+
+    /// <summary>The text a shown value stands for: none for no value, and words without the quotes they show in.</summary>
+    public static string Written(string shown) =>
+        shown == None ? string.Empty : shown.Length >= 2 && shown[0] == '"' && shown[^1] == '"' ? shown[1..^1] : shown;
+}
 
 /// <summary>The sources a value can have, each the key of its words in the window (<see cref="InspectorSays.Source"/>).</summary>
 public static class ValueSources
@@ -623,6 +722,7 @@ public sealed partial record InspectorSaid(
 /// written.</summary>
 public sealed record InspectorSaidArgument(string Name, string? Text = null, double? Number = null, InspectorSaid? Words = null);
 
+#if !NETFRAMEWORK
 /// <summary>An app's tree as the wire carries it, flat: its elements in tree order (<see cref="AppTree.Walk"/>), each
 /// without what it holds, then how many each holds, read back into the tree with a stack of its own. So neither end's
 /// System.Text.Json, which walks what it reads and writes on its thread's stack, goes deeper than an element, however deep
@@ -704,7 +804,7 @@ internal sealed class AppTreeJson : JsonConverter<AppTree>
             }
         }
         Expect(ref reader, JsonTokenType.EndObject);
-        return new AppTree(Assembled(elements, held)) { Bases = bases };
+        return AppTree.Flat(elements, held) with { Bases = bases };
     }
 
     /// <summary>Each type a tree names with the names of the types it derives from directly.</summary>
@@ -735,36 +835,8 @@ internal sealed class AppTreeJson : JsonConverter<AppTree>
             throw new JsonException($"An app's tree had {reader.TokenType} where {token} belonged");
         }
     }
-
-    /// <summary>The trees of elements in tree order, each followed by as many as it holds and all they hold.</summary>
-    internal static List<Element> Assembled(IReadOnlyList<Element> elements, IReadOnlyList<int> held)
-    {
-        if (held.Count != elements.Count)
-        {
-            throw new JsonException(string.Create(CultureInfo.InvariantCulture, $"An app's tree said what {held.Count} of its {elements.Count} elements held"));
-        }
-        List<Element> roots = [];
-        // The elements whose children are still to come, outermost first, with how many are left.
-        List<(Element Element, int Left, List<Element> Children)> open = [];
-        for (int i = 0; i < elements.Count; i++)
-        {
-            open.Add((elements[i], held[i], []));
-            while (open.Count > 0 && open[^1].Left == 0)
-            {
-                Element done = open[^1].Element with { Children = open[^1].Children };
-                open.RemoveAt(open.Count - 1);
-                if (open.Count == 0)
-                {
-                    roots.Add(done);
-                    continue;
-                }
-                open[^1] = open[^1] with { Left = open[^1].Left - 1 };
-                open[^1].Children.Add(done);
-            }
-        }
-        return open.Count == 0 ? roots : throw new JsonException(string.Create(CultureInfo.InvariantCulture, $"An app's tree ended with {open.Count} of its elements short of what they held"));
-    }
 }
+#endif
 
 /// <summary>How the messages are written: camel case, nulls left out, generated for both ends (an app may turn reflection
 /// off for System.Text.Json).</summary>

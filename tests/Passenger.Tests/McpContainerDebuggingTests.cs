@@ -7,8 +7,8 @@ using Passenger.App.Mcp;
 namespace Passenger.Tests;
 
 /// <summary>An agent debugging in containers on a real engine: debug_start on a compose configuration debugs each .NET
-/// service in a session of its own, answering with each one's state, and its container_action on a debugged service goes
-/// through the run; debug_state of processes lists a program in a container Passenger did not start, and debug_attach attaches to
+/// service in a session of its own, answering with each one's state, and its container_act on a debugged service goes
+/// through the run; debug_state of processes lists a program in a container Passenger did not start, and debug_start with attach attaches to
 /// it there. Skipped, saying why, where no Linux engine runs; the tools are the run's one publish, made before the class's
 /// first test (<see cref="ContainerRunDebuggingTests.Tools"/>).</summary>
 [Collection(ProcessAlone.Name)]
@@ -29,7 +29,7 @@ public sealed class McpContainerDebuggingTests(ContainerRunDebuggingTests.Tools 
             ("a compose start an agent gives up on or stops comes down and a run up goes with the ides end", t => t.A_compose_start_an_agent_gives_up_on_or_stops_comes_down_and_a_run_up_goes_with_the_ides_end()));
     }
 
-    /// <summary>debug_start of a compose configuration debugs each service; container_action's restart of a debugged one
+    /// <summary>debug_start of a compose configuration debugs each service; container_act's restart of a debugged one
     /// ends its session, restarts it held and attaches again, so it stops in Main again, and its stop ends the session
     /// before the container goes; then a program in a container Passenger did not start is listed and attached to.</summary>
     private async Task An_agents_debug_start_debugs_each_service_of_a_compose_configuration_its_container_action_goes_through_the_run_and_debug_attach_reaches_a_program_in_a_container()
@@ -45,16 +45,16 @@ public sealed class McpContainerDebuggingTests(ContainerRunDebuggingTests.Tools 
         await using McpClient client = await Start(["--mcp", shop], languageServer: false);
         foreach (string app in (string[])["Web", "Api"])
         {
-            await Call(client, McpTools.BreakpointSet, new() { ["path"] = $"{app}/Program.cs", ["line"] = 1 });
+            await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = $"{app}/Program.cs", ["line"] = 1 });
         }
         string? attached = null;
         try
         {
             // No run has web and the chosen configuration is a project's, so both Compose configurations with it are named.
-            JsonElement opened = await Call(client, McpTools.Workspace);
+            JsonElement opened = await Call(client, McpTools.IdeWorkspace);
             Assert.False(opened.GetProperty("chosenConfiguration").GetString()!.StartsWith("Compose:", StringComparison.Ordinal), $"The chosen configuration: {opened}");
             Assert.False(opened.TryGetProperty("containerRun", out _), $"workspace listed a container run before any: {opened}");
-            ModelContextProtocol.Protocol.CallToolResult which = await Result(client, McpTools.Run, new() { ["resource"] = "web" });
+            ModelContextProtocol.Protocol.CallToolResult which = await Result(client, McpTools.RunStart, new() { ["resource"] = "web" });
             Assert.True(which.IsError == true && Text(which).Contains("web is a service of 2 configurations", StringComparison.Ordinal)
                 && Text(which).Contains("Compose: compose.yaml", StringComparison.Ordinal) && Text(which).Contains("Compose: Web/compose.yaml", StringComparison.Ordinal),
                 $"run of a service two configurations have answered: {Text(which)}");
@@ -68,7 +68,7 @@ public sealed class McpContainerDebuggingTests(ContainerRunDebuggingTests.Tools 
             Assert.Equal("paused", stop.GetProperty("state").GetString());
             Assert.Contains("Program.cs:1:", stop.GetProperty("location").GetString(), StringComparison.Ordinal);
 
-            JsonElement run = (await Call(client, McpTools.Workspace)).GetProperty("containerRun");
+            JsonElement run = (await Call(client, McpTools.IdeWorkspace)).GetProperty("containerRun");
             Assert.Equal(("Compose: compose.yaml", project, "debug"),
                 (run.GetProperty("configuration").GetString(), run.GetProperty("project").GetString(), run.GetProperty("how").GetString()));
             Dictionary<string, JsonElement> services = run.GetProperty("resources").EnumerateArray().ToDictionary(r => r.GetProperty("name").GetString()!);
@@ -87,48 +87,48 @@ public sealed class McpContainerDebuggingTests(ContainerRunDebuggingTests.Tools 
                 JsonElement paused = default;
                 Assert.True(await Waiting.UntilAsync(async () => (paused = await Call(client, McpTools.DebugState, new() { ["session"] = service })).GetProperty("state").GetString() == "paused",
                     TimeSpan.FromMinutes(1), test), $"{service} did not stop in Main: {paused}");
-                await Call(client, McpTools.DebugContinue, new() { ["session"] = service, ["waitSeconds"] = 2 });
+                await Call(client, McpTools.DebugStep, new() { ["kind"] = "continue", ["session"] = service, ["waitSeconds"] = 2 });
             }
             string before = await ContainerRunsTests.StartedAsync(project, "web");
 
-            Assert.Equal($"{project}/web: restart done", Text(await Call(client, McpTools.ContainerAction, new() { ["container"] = $"{project}/web", ["action"] = "restart" })));
+            Assert.Equal($"{project}/web: restart done", Text(await Call(client, McpTools.ContainerAct, new() { ["container"] = $"{project}/web", ["action"] = "restart" })));
             Assert.NotEqual(before, await ContainerRunsTests.StartedAsync(project, "web"));
             JsonElement again = default;
             Assert.True(await Waiting.UntilAsync(async () => (again = await Call(client, McpTools.DebugState, new() { ["session"] = "web" })).GetProperty("state").GetString() == "paused",
                 TimeSpan.FromMinutes(1), test), $"web, restarted through the run, did not stop in Main again: {again}");
             Assert.Contains("Program.cs:1:", again.GetProperty("location").GetString(), StringComparison.Ordinal);
 
-            // run of a debugged service lets its session go, the program running on, and debug_attach attaches again.
-            JsonElement unheld = await Call(client, McpTools.Run, new() { ["resource"] = "web" });
+            // run of a debugged service lets its session go, the program running on, and debug_start with attach attaches again.
+            JsonElement unheld = await Call(client, McpTools.RunStart, new() { ["resource"] = "web" });
             string said = unheld.GetProperty("status").GetString()!;
             Assert.True(unheld.GetProperty("stillRunning").GetBoolean() && said.StartsWith("web of Compose: compose.yaml is up\nServices of Compose: compose.yaml:\n", StringComparison.Ordinal)
                 && said.Contains("\n  cache: Running (Healthy)", StringComparison.Ordinal) && said.Contains("\n  api: Running", StringComparison.Ordinal), $"run of web answered: {unheld}");
-            JsonElement letGo = (await Call(client, McpTools.Workspace)).GetProperty("containerRun").GetProperty("resources").EnumerateArray().Single(r => r.GetProperty("name").GetString() == "web");
+            JsonElement letGo = (await Call(client, McpTools.IdeWorkspace)).GetProperty("containerRun").GetProperty("resources").EnumerateArray().Single(r => r.GetProperty("name").GetString() == "web");
             Assert.False(letGo.TryGetProperty("held", out _) || letGo.TryGetProperty("session", out _), $"web, run without the debugger, is listed as {letGo}");
-            JsonElement reattached = await Call(client, McpTools.DebugAttach, new() { ["resource"] = "web", ["waitSeconds"] = 2 });
-            Assert.True(reattached.GetProperty("state").GetString() is "running" or "paused", $"debug_attach of the compose service web answered: {reattached}");
+            JsonElement reattached = await Call(client, McpTools.DebugStart, new() { ["attach"] = true, ["resource"] = "web", ["waitSeconds"] = 2 });
+            Assert.True(reattached.GetProperty("state").GetString() is "running" or "paused", $"debug_start of the compose service web answered: {reattached}");
 
             string log = string.Empty;
-            Assert.True(await Waiting.UntilAsync(async () => (log = Text(await Call(client, McpTools.Output, new() { ["resource"] = "web" })))
+            Assert.True(await Waiting.UntilAsync(async () => (log = Text(await Call(client, McpTools.RunOutput, new() { ["resource"] = "web" })))
                 .Contains("Application started", StringComparison.Ordinal), TimeSpan.FromMinutes(1), test), $"output of web never had its log: {log}");
-            ModelContextProtocol.Protocol.CallToolResult uncollected = await Result(client, McpTools.Telemetry);
+            ModelContextProtocol.Protocol.CallToolResult uncollected = await Result(client, McpTools.RunTelemetry);
             Assert.True(uncollected.IsError == true && Text(uncollected).Contains("Collect logs and traces with Aspire's dashboard", StringComparison.Ordinal),
                 $"telemetry of a run that collects none answered: {Text(uncollected)}");
 
-            Assert.Equal($"{project}/api: stop done", Text(await Call(client, McpTools.ContainerAction, new() { ["container"] = $"{project}/api", ["action"] = "stop" })));
+            Assert.Equal($"{project}/api: stop done", Text(await Call(client, McpTools.ContainerAct, new() { ["container"] = $"{project}/api", ["action"] = "stop" })));
             Assert.Equal("exited", (await ContainerRunsTests.StatesAsync(project))["api"]);
             JsonElement state = await Call(client, McpTools.DebugState);
             Assert.True(!state.TryGetProperty("sessions", out JsonElement live) || !live.EnumerateArray().Any(s => s.GetString()!.StartsWith("api:", StringComparison.Ordinal)
                 && !s.GetString()!.Contains("ended", StringComparison.Ordinal)), $"api is still debugged after its container stopped: {state}");
-            Assert.Equal("Stopped web", Text(await Call(client, McpTools.Stop, new() { ["resource"] = "web" })));
+            Assert.Equal("Stopped web", Text(await Call(client, McpTools.RunStop, new() { ["resource"] = "web" })));
             Assert.Equal("exited", (await ContainerRunsTests.StatesAsync(project))["web"]);
 
-            Assert.Equal("Stopped", Text(await Call(client, McpTools.Stop)));
+            Assert.Equal("Stopped", Text(await Call(client, McpTools.RunStop)));
             Assert.True(await Waiting.UntilAsync(() => Docker.NoneLeftAsync(project), TimeSpan.FromMinutes(2),
                 TestContext.Current.CancellationToken), "stop left the configuration's containers behind");
 
             // With no run, a resource starts the configuration that has it; debug_start of api, which it lacks, starts api's own.
-            JsonElement started = await Call(client, McpTools.Run, new() { ["resource"] = "web", ["waitSeconds"] = 60 });
+            JsonElement started = await Call(client, McpTools.RunStart, new() { ["resource"] = "web", ["waitSeconds"] = 60 });
             string up = started.GetProperty("status").GetString()!;
             Assert.True(started.GetProperty("stillRunning").GetBoolean() && up.StartsWith("web of Compose: compose.yaml: web is up\n", StringComparison.Ordinal)
                 && up.Contains("\n  cache: Running (Healthy)", StringComparison.Ordinal) && up.Contains("\n  api: Not started", StringComparison.Ordinal),
@@ -139,7 +139,7 @@ public sealed class McpContainerDebuggingTests(ContainerRunDebuggingTests.Tools 
                 $"debug_start of api with no run under way that starts it answered: {apiStop}");
             Dictionary<string, string> states = await ContainerRunsTests.StatesAsync(project);
             Assert.True(states.GetValueOrDefault("api") == "running" && !states.ContainsKey("web"), $"debug_start of api left these: {string.Join(", ", states)}");
-            Assert.Equal("Stopped", Text(await Call(client, McpTools.Stop)));
+            Assert.Equal("Stopped", Text(await Call(client, McpTools.RunStop)));
             Assert.True(await Waiting.UntilAsync(() => Docker.NoneLeftAsync(project), TimeSpan.FromMinutes(2),
                 TestContext.Current.CancellationToken), "stop left the service's run's containers behind");
 
@@ -151,9 +151,9 @@ public sealed class McpContainerDebuggingTests(ContainerRunDebuggingTests.Tools 
             Assert.True(await Waiting.UntilAsync(async () => (listed = await Call(client, McpTools.DebugState, new() { ["of"] = "processes" })).EnumerateArray()
                 .Any(p => p.TryGetProperty("container", out JsonElement c) && c.GetString() == attached), TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken),
                 $"debug_state of processes never listed the program in {attached}: {listed}");
-            JsonElement at = await Call(client, McpTools.DebugAttach, new() { ["program"] = "Web", ["container"] = attached, ["waitSeconds"] = 2 });
-            Assert.True(at.GetProperty("state").GetString() is "running" or "paused", $"debug_attach in the container answered: {at}");
-            await Call(client, McpTools.Stop, new() { ["detach"] = true });
+            JsonElement at = await Call(client, McpTools.DebugStart, new() { ["attach"] = true, ["program"] = "Web", ["container"] = attached, ["waitSeconds"] = 2 });
+            Assert.True(at.GetProperty("state").GetString() is "running" or "paused", $"debug_start in the container answered: {at}");
+            await Call(client, McpTools.RunStop, new() { ["detach"] = true });
             Assert.Equal("running", await Docker.StateAsync(attached));
         }
         finally
@@ -162,7 +162,7 @@ public sealed class McpContainerDebuggingTests(ContainerRunDebuggingTests.Tools 
             {
                 await Docker.RemoveAsync(attached);
             }
-            await Call(client, McpTools.Stop);
+            await Call(client, McpTools.RunStop);
             // The headless IDE's state is not the run's, whose end removes only its own images: these go here.
             foreach (string image in (await Docker.RunAsync("images", "-q", "--filter", $"label=com.docker.compose.project={project}")).Split('\n', StringSplitOptions.RemoveEmptyEntries))
             {
@@ -173,7 +173,7 @@ public sealed class McpContainerDebuggingTests(ContainerRunDebuggingTests.Tools 
 
     /// <summary>debug_start of a Dockerfile configuration's web app answers once it serves, at the address its container's
     /// 8080 is published on here, as workspace lists its port, never the one the app says it listens at inside its container,
-    /// and the app answers there; debug_input to it, which reads its input in its container, is refused, saying so.</summary>
+    /// and the app answers there; run_input to it, which reads its input in its container, is refused, saying so.</summary>
     private async Task An_agents_debug_start_of_a_container_configuration_answers_the_address_published_here_and_refuses_its_input()
     {
         Assert.SkipWhen(tools.WhyNot is not null, tools.WhyNot ?? string.Empty);
@@ -185,7 +185,7 @@ public sealed class McpContainerDebuggingTests(ContainerRunDebuggingTests.Tools 
         try
         {
             JsonElement started = await Call(client, McpTools.DebugStart, new() { ["configuration"] = "Web: Dockerfile", ["waitSeconds"] = 180 });
-            JsonElement run = (await Call(client, McpTools.Workspace)).GetProperty("containerRun");
+            JsonElement run = (await Call(client, McpTools.IdeWorkspace)).GetProperty("containerRun");
             project = run.GetProperty("project").GetString();
             JsonElement web = run.GetProperty("resources").EnumerateArray().Single(r => r.GetProperty("type").GetString() == "Project");
             Match published = Regex.Match(web.TryGetProperty("ports", out JsonElement ports) ? ports.GetString() ?? string.Empty : string.Empty, @"(\d+)->8080/tcp");
@@ -200,17 +200,17 @@ public sealed class McpContainerDebuggingTests(ContainerRunDebuggingTests.Tools 
             }
 
             string session = web.GetProperty("session").GetString()!;
-            ModelContextProtocol.Protocol.CallToolResult typed = await Result(client, McpTools.DebugInput, new() { ["text"] = "hello" });
+            ModelContextProtocol.Protocol.CallToolResult typed = await Result(client, McpTools.RunInput, new() { ["text"] = "hello" });
             Assert.True(typed.IsError == true && Text(typed).Contains($"{session}'s Debug console takes no input: the debugger attached to it, so it reads its standard input in its container, ",
-                StringComparison.Ordinal), $"debug_input to a service the debugger attached to in its container did not refuse, saying where it reads its input: {Text(typed)}");
+                StringComparison.Ordinal), $"run_input to a service the debugger attached to in its container did not refuse, saying where it reads its input: {Text(typed)}");
 
-            Assert.Equal("Stopped", Text(await Call(client, McpTools.Stop)));
+            Assert.Equal("Stopped", Text(await Call(client, McpTools.RunStop)));
             Assert.True(await Waiting.UntilAsync(() => Docker.NoneLeftAsync(project!), TimeSpan.FromMinutes(2), TestContext.Current.CancellationToken),
                 "stop left the configuration's container behind");
         }
         finally
         {
-            await Call(client, McpTools.Stop);
+            await Call(client, McpTools.RunStop);
             if (project is not null)
             {
                 // The headless IDE's state is not the run's, whose end removes only its own images: these go here.
@@ -256,13 +256,13 @@ public sealed class McpContainerDebuggingTests(ContainerRunDebuggingTests.Tools 
         File.WriteAllText(Path.Combine(shop, "Shop.slnx"),
             "<Solution>\n  <Project Path=\"Web/Web.csproj\" />\n  <Project Path=\"Api/Api.csproj\" />\n  <Project Path=\"docker-compose.dcproj\" />\n</Solution>\n");
         await using McpClient client = await Start(["--mcp", shop], languageServer: false);
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Web/Program.cs", ["line"] = 1 });
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Web/Program.cs", ["line"] = 1 });
         try
         {
-            JsonElement ran = await Call(client, McpTools.Run, new() { ["configuration"] = "docker-compose: Web later" });
+            JsonElement ran = await Call(client, McpTools.RunStart, new() { ["configuration"] = "docker-compose: Web later" });
             Dictionary<string, string> states = await ContainerRunsTests.StatesAsync(project);
             Assert.True(states.GetValueOrDefault("api") == "running" && !states.ContainsKey("web"), $"The run left these: {string.Join(", ", states)}; it answered {ran}");
-            JsonElement unstarted = (await Call(client, McpTools.Workspace)).GetProperty("containerRun").GetProperty("resources").EnumerateArray()
+            JsonElement unstarted = (await Call(client, McpTools.IdeWorkspace)).GetProperty("containerRun").GetProperty("resources").EnumerateArray()
                 .Single(r => r.GetProperty("name").GetString() == "web");
             Assert.True(unstarted.GetProperty("state").GetString() == "Not started", $"workspace listed web, marked Don't start, as {unstarted}");
             string apiStarted = await ContainerRunsTests.StartedAsync(project, "api");
@@ -274,13 +274,13 @@ public sealed class McpContainerDebuggingTests(ContainerRunDebuggingTests.Tools 
             Assert.True(states.GetValueOrDefault("web") == "running" && states.GetValueOrDefault("api") == "running", $"debug_start of web left these: {string.Join(", ", states)}");
             Assert.Equal(apiStarted, await ContainerRunsTests.StartedAsync(project, "api"));
 
-            Assert.Equal("Stopped", Text(await Call(client, McpTools.Stop)));
+            Assert.Equal("Stopped", Text(await Call(client, McpTools.RunStop)));
             Assert.True(await Waiting.UntilAsync(() => Docker.NoneLeftAsync(project), TimeSpan.FromMinutes(2), test),
                 $"stop left the project's containers behind: {await Docker.RunAsync("ps", "-a", "--filter", $"label=com.docker.compose.project={project}", "--format", "{{.Names}} {{.Status}}")}");
         }
         finally
         {
-            await Call(client, McpTools.Stop);
+            await Call(client, McpTools.RunStop);
             // The headless IDE's state is not the run's, whose end removes only its own images: these go here.
             foreach (string image in (await Docker.RunAsync("images", "-q", "--filter", $"label=com.docker.compose.project={project}")).Split('\n', StringSplitOptions.RemoveEmptyEntries))
             {
@@ -307,16 +307,16 @@ public sealed class McpContainerDebuggingTests(ContainerRunDebuggingTests.Tools 
             File.WriteAllText(Path.Combine(shop, "theirs.yaml"), $"services:\n  cache:\n    labels: [\"{Docker.RunLabel}\"]\n");
             await Docker.RunAsync("compose", "-f", Path.Combine(shop, "compose.yaml"), "-f", Path.Combine(shop, "theirs.yaml"), "up", "-d", "cache");
             string theirs = await ContainerRunsTests.ContainerAsync(project, "cache");
-            ModelContextProtocol.Protocol.CallToolResult refused = await Result(client, McpTools.Run, new() { ["configuration"] = "Compose: compose.yaml" });
+            ModelContextProtocol.Protocol.CallToolResult refused = await Result(client, McpTools.RunStart, new() { ["configuration"] = "Compose: compose.yaml" });
             Assert.True(refused.IsError == true && Text(refused).Contains($"would replace {project}-cache-1 of {project}, which Passenger did not make", StringComparison.Ordinal),
                 $"run answered: {Text(refused)}");
             Assert.Equal(theirs, await ContainerRunsTests.ContainerAsync(project, "cache"));
             await Docker.RemoveAsync(theirs);
 
-            Task<ModelContextProtocol.Protocol.CallToolResult> running = Result(client, McpTools.Run, new() { ["configuration"] = "Compose: compose.yaml" });
+            Task<ModelContextProtocol.Protocol.CallToolResult> running = Result(client, McpTools.RunStart, new() { ["configuration"] = "Compose: compose.yaml" });
             Assert.True(await Waiting.UntilAsync(async () => await Up() || running.IsCompleted, TimeSpan.FromMinutes(5), test), "run never brought a container up");
             Assert.False(running.IsCompleted, $"run answered before it could be stopped: {(running.IsCompleted ? Text(await running) : null)}");
-            Assert.Equal("Stopped", Text(await Call(client, McpTools.Stop)));
+            Assert.Equal("Stopped", Text(await Call(client, McpTools.RunStop)));
             ModelContextProtocol.Protocol.CallToolResult stopped = await running;
             Assert.True(stopped.IsError == true && Text(stopped).Contains("was stopped as it started", StringComparison.Ordinal), $"The run stopped as it came up answered: {Text(stopped)}");
             Assert.True(await Waiting.UntilAsync(async () => !await Up(), TimeSpan.FromMinutes(2), test), $"The run stopped as it came up left its containers up: "
@@ -332,7 +332,7 @@ public sealed class McpContainerDebuggingTests(ContainerRunDebuggingTests.Tools 
             Assert.True(await Waiting.UntilAsync(async () => !await Up(), TimeSpan.FromMinutes(2), test), $"The start the agent gave up on left its containers up: "
                 + $"{await Docker.RunAsync("ps", "-a", "--filter", $"label=com.docker.compose.project={project}", "--format", "{{.Names}} {{.Status}} {{.Labels}}")}\n{LogTail()}");
 
-            await Call(client, McpTools.Run, new() { ["configuration"] = "Compose: compose.yaml" });
+            await Call(client, McpTools.RunStart, new() { ["configuration"] = "Compose: compose.yaml" });
             Assert.True(await Up(), "run answered with no container up");
         }
         finally

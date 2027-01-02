@@ -102,7 +102,7 @@ internal sealed partial class CodeActions
     /// <summary>A refactoring's or fix's changes to files made in the command <paramref name="recording"/> follows (XAML's, an
     /// Aspire parameter's value set; Undo takes back every file, a file made included): each file's edits made from its text
     /// as it is now, open or on disk, those not open written before the window follows them. Null once made; else why not.</summary>
-    private async Task<Words?> ChangeFilesAsync(Words name, IReadOnlyList<XamlFileChange> changes, CommandHistory.Recording recording)
+    internal async Task<Words?> ChangeFilesAsync(Words name, IReadOnlyList<XamlFileChange> changes, CommandHistory.Recording recording)
     {
         List<object> documentChanges = [];
         foreach (XamlFileChange change in changes)

@@ -15,6 +15,9 @@ public sealed partial class DynamoDbEngine
 
     public override string InDatabase(string connection, string database) => DatabaseKinds.With(connection, "Region", database);
 
+    /// <summary>With no key of its own, the profile's or the environment's sign its requests, at an endpoint of any host.</summary>
+    public override bool LendsLogin(string connection) => DatabaseKinds.Value(connection, "AccessKey") is null;
+
     /// <summary>Its profile, with no key of its own and no endpoint of DynamoDB Local's.</summary>
     public override string? OwnProfile(string connection) =>
         DatabaseKinds.Value(connection, "AccessKey") is null && DatabaseKinds.Value(connection, "ServiceURL", "Endpoint") is null ? DatabaseKinds.Value(connection, "Profile") ?? string.Empty : null;

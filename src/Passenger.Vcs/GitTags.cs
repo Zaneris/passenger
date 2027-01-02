@@ -19,6 +19,20 @@ public sealed record TagPlan(string Name, CommitInfo Commit, string? Message, bo
 
 public sealed partial class Git
 {
+    /// <summary>The transports a repository named in a file's text is asked by: those that only speak to its host.</summary>
+    private const string RemoteTransports = "https:http:ssh:git";
+
+    /// <summary>The names of the tags of the repository at an address, asked of its host as data: from <paramref name="folder"/>
+    /// with none of a repository's programs or settings run, nothing asked of the person and nothing fetched; or why not.</summary>
+    public static async Task<(IReadOnlyList<string>? Tags, Words? Why)> RemoteTagsAsync(string folder, string address, CancellationToken cancel)
+    {
+        const string Tags = "refs/tags/";
+        // After "--" an address that begins with a dash is an address, never an option such as --upload-pack.
+        (GitResult asked, string? said) = await RunAsync(folder, ["ls-remote", "--tags", "--refs", "--", address], TextAsync, cancel: cancel, reaching: RemoteTransports);
+        return !asked.Succeeded ? (null, asked.SaidInLine)
+            : ([.. (said ?? string.Empty).Split('\n').Select(line => line.IndexOf(Tags, StringComparison.Ordinal) is >= 0 and int at ? line[(at + Tags.Length)..].Trim() : string.Empty).Where(tag => tag.Length > 0)], null);
+    }
+
     /// <summary>The tag of this name as it stands, or null where there is none.</summary>
     public async Task<TagInfo?> TagOfAsync(string name)
     {

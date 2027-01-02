@@ -78,6 +78,22 @@ public sealed class DeviceChoices
         Changed?.Invoke(this, project.Path);
     }
 
+    /// <summary>Carries the choices of the projects a move of a file or folder took along to where they are now.</summary>
+    public void Moved(string from, string to)
+    {
+        UiThread.Check();
+        PathNames.MoveKeys(listed, from, to);
+        foreach (string project in wholly.Where(p => PathNames.Within(p, from)).ToList())
+        {
+            wholly.Remove(project);
+            wholly.Add(PathNames.Moved(project, from, to));
+        }
+        if (PathNames.MoveKeys(chosen, from, to) && kept is { } document)
+        {
+            document.Set(document.Value with { RunTargets = Kept });
+        }
+    }
+
     /// <summary>The folder's documents from now on: the choices it kept taken first.</summary>
     public void Keep(StateDocument<WorkspaceState> document)
     {

@@ -32,6 +32,18 @@
     <value>{version} or later</value>
     <comment>A package's versions, as a version range says them; {version} the least ("2.0.0 or later").</comment>
   </data>
+  <data name="VersionFromBefore" xml:space="preserve">
+    <value>{from} or later, before {to}</value>
+    <comment>A package's versions, as a version range says them: from one version, that one included, up to another, that one left out ("1.0.0 or later, before 2.0.0").</comment>
+  </data>
+  <data name="VersionBefore" xml:space="preserve">
+    <value>before {version}</value>
+    <comment>A package's versions, as a version range says them: every one older than {version} ("before 2.0.0").</comment>
+  </data>
+  <data name="AnyVersion" xml:space="preserve">
+    <value>any version</value>
+    <comment>A package's versions, as a version range says them where it names none, as a package's dependency may.</comment>
+  </data>
   <data name="VersionExactly" xml:space="preserve">
     <value>exactly {version}</value>
     <comment>A package's versions, as a version range says them; {version} the only one ("exactly 1.0.0").</comment>
@@ -83,6 +95,10 @@
   <data name="AccountUntrusted" xml:space="preserve">
     <value>none in its nuget.config, and your account isn''t sent from a folder you haven''t trusted</value>
     <comment>Why a NuGet feed was sent no credentials, as a clause after "needs credentials (401 Unauthorized): ": the account the person is signed in to the computer with goes to a feed only from a trusted folder.</comment>
+  </data>
+  <data name="WaitsForTrust" xml:space="preserve">
+    <value>named by this folder''s nuget.config, so it is asked once you trust the folder</value>
+    <comment>Why a NuGet feed did not answer, as a clause after the feed's name ("own: …").</comment>
   </data>
   <data name="GivenRefused" xml:space="preserve">
     <value>{feed} refused the credentials given for it (401 Unauthorized)</value>
@@ -159,5 +175,25 @@
   <data name="ProviderMisspoke" xml:space="preserve">
     <value>{name} wrote what is no message of NuGet's plugin protocol before it answered {method}</value>
     <comment>Why NuGet's credential provider failed a request, a sentence said where a feed's sign-in failed; {name} the provider's name; {method} the plugin protocol's request, as written. </comment>
+  </data>
+  <data name="PackagesUnrestored" xml:space="preserve">
+    <value>The packages in packages.config couldn't be restored into {folder}: {why}</value>
+    <comment>A row of Problems, and why a build didn't start; {folder} is the packages folder's name; {why} NuGet's own error, as it wrote it, or PackageNotInCache.</comment>
+  </data>
+  <data name="PackageNotInCache" xml:space="preserve">
+    <value>{package} {version} isn't in NuGet's cache ({folder})</value>
+    <comment>Why packages.config's packages couldn't be restored, after a colon; {package} and {version} name the package, {folder} is the cache's path.</comment>
+  </data>
+  <data name="ScriptNotRun" xml:space="preserve">
+    <value>{package} has a script for Visual Studio's Package Manager Console (init.ps1), which Passenger doesn't run</value>
+    <comment>A row of Problems once a package of packages.config was restored; {package} is its name.</comment>
+  </data>
+  <data name="ClassicConflict" xml:space="preserve">
+    <value>{package} {version} needs {needed} {range}, and the project would have {held}</value>
+    <comment>Why a package can't go into a project with a packages.config, a clause: {package} and {needed} are packages' names, {version} and {held} versions, {range} the versions wanted, as "2.0.0 or later".</comment>
+  </data>
+  <data name="ClassicUnresolved" xml:space="preserve">
+    <value>no versions of the packages in packages.config fit {package}</value>
+    <comment>Why a package can't go into a project with a packages.config, a clause; {package} is its name.</comment>
   </data>
 </root>

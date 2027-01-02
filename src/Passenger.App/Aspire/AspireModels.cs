@@ -143,6 +143,9 @@ public sealed class AspireSpan(ReadOnlyMemory<byte> json, string spanId, string?
     public string? Name => ParentSpanId is null ? name : AspireJson.String(Data, "name");
     public string? Source { get; } = source;
 
+    /// <summary>The activity source it was started from, by its name; null where the dashboard says none.</summary>
+    internal string? ActivitySource { get; init; }
+
     /// <summary>The service whose span it is, by its name alone (no instance), as <see cref="Source"/> begins.</summary>
     public string? Service { get; } = service;
     public override string ToString() => $"{Source} · {Name} · {AspireJson.Duration(Data)} · {AspireJson.String(Data, "status")}";
@@ -154,6 +157,10 @@ public sealed class AspireTrace(JsonElement data, IReadOnlyList<AspireSpan> span
 
     public JsonElement Data { get; } = data;
     public IReadOnlyList<AspireSpan> Spans { get; } = spans;
+
+    /// <summary>How many of its later spans were let go, the trace being larger than is kept of one.</summary>
+    public int LeftOut { get; init; }
+
     public string TraceId => traceId ??= AspireJson.RequiredString(Data, "traceId");
     public override string ToString() => $"{AspireJson.String(Data, "title") ?? TraceId} · {AspireJson.Duration(Data)}{(AspireJson.Boolean(Data, "hasError") ? " · Error" : string.Empty)}";
 }

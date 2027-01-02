@@ -1,0 +1,7 @@
+<Project>
+  <!-- The version of the package Passenger.AotLinker, which Publish offers and adds: its own, the last number for a .NET's servicing and what is
+       mended, the middle one for what is new. -->
+  <PropertyGroup>
+    <AotLinkerVersion>1.0.0-preview.1</AotLinkerVersion>
+  </PropertyGroup>
+</Project>

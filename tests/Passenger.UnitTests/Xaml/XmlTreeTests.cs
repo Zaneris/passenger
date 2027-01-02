@@ -31,6 +31,10 @@ public class XmlTreeTests
             ("<a></b></a>", "End tag 'b' has no start tag"),
             ("<a/><b/>", "A file has one root element"),
             ("<a><b></a>", "Element 'b' is not closed"),
+            // A page of no element, which only a build found (#3637), and text before one.
+            ("30", XmlWords.NoRoot.English),
+            ("<?xml version=\"1.0\"?>\n<!-- all of it -->\n", XmlWords.NoRoot.English),
+            ("30\n<a/>", XmlWords.TextOutsideRoot.English),
         ], row => Each_kind_of_broken_markup_is_said_in_a_persons_words(row.Item1, row.Item2))),
         ("a caret at the end of what is typed is in the part of the markup it types", () => Cases.Each<(string, XmlPlaceKind)>(
         [

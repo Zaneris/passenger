@@ -90,12 +90,12 @@ public sealed class ColouredCode : Border
     /// <summary>The code on one line, or a signature laid out a parameter a line.</summary>
     private string Laid => laidOut && signature is not null ? signature.Text : Code;
 
-    /// <summary>How many more lines it shows, as last laid out, than its lines as laid out (a signature's a parameter a
-    /// line): those its width broke between its tokens or wrapped; none where each stands whole.</summary>
-    public int LinesBroken => Math.Max(0, text.TextLayout.TextLines.Count - (Laid.Count(c => c == '\n') + 1));
+    /// <summary>How often its width, as last laid out, broke a part of it that reads as one (<see cref="Languages.CodeLines.Inside"/>)
+    /// or a name too long for it; none where each part stands whole, a signature's on lines of their own too.</summary>
+    public int LinesBroken => (broken?.Inside ?? 0) + Math.Max(0, text.TextLayout.TextLines.Count - (Shown.Count(c => c == '\n') + 1));
 
     /// <summary>Whether it is a card's code: a signature on one line wider than the room it is given laid out a parameter a
-    /// line, and a line still wider than the room broken only between its tokens (after a '.', '(' or ',', or at a space),
+    /// line, and a line still wider than the room broken only between its tokens (after a '.', '(', ',' or '<', or at a space),
     /// never inside a name (<see cref="Languages.CodeLines"/>).</summary>
     public bool Signature
     {

@@ -73,21 +73,30 @@ internal static class MenuKeys
     }
 
     /// <summary>Asks a control for its menu, its own or its list's placed where the keys are; one its owner makes is placed
-    /// there by its owner.</summary>
+    /// there by its owner. A list with nothing to offer leaves it to what it stands in, so each menu on the way is placed, and
+    /// those that didn't open are put back.</summary>
     private static bool Ask(Control control)
     {
-        Control? owner = control.GetSelfAndVisualAncestors().OfType<Control>().FirstOrDefault(c => c.ContextMenu is not null || c.ContextFlyout is not null);
-        Action? back = owner switch
+        List<(Control Owner, Action Back)> placed = [];
+        foreach (Control owner in control.GetSelfAndVisualAncestors().OfType<Control>())
         {
-            { ContextMenu: { } menu } => ListMenus.PlaceForKeys(menu, control),
-            { ContextFlyout: PopupFlyoutBase flyout } => Place(flyout, owner),
-            _ => null,
-        };
+            if (owner.ContextMenu is { } menu)
+            {
+                placed.Add((owner, ListMenus.PlaceForKeys(menu, control)));
+            }
+            else if (owner.ContextFlyout is PopupFlyoutBase flyout)
+            {
+                placed.Add((owner, Place(flyout, owner)));
+            }
+        }
         ContextRequestedEventArgs request = new();
         control.RaiseEvent(request);
-        if (owner is not { ContextMenu.IsOpen: true } and not { ContextFlyout.IsOpen: true })
+        foreach ((Control owner, Action back) in placed)
         {
-            back?.Invoke();
+            if (owner is not { ContextMenu.IsOpen: true } and not { ContextFlyout.IsOpen: true })
+            {
+                back();
+            }
         }
         return request.Handled;
     }

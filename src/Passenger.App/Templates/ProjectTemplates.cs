@@ -33,7 +33,7 @@ public sealed record TemplateCatalog(string Sdk, IReadOnlyList<TemplateFamily> F
 
 /// <summary>A template group as <c>dotnet new list</c> shows it, by the name and short name of its newest template, made
 /// of a template per language and framework band (<see cref="Variants"/>, newest first).</summary>
-public sealed record ProjectTemplate(string Name, IReadOnlyList<string> ShortNames, string Author, IReadOnlyList<string> Classifications,
+public sealed record ProjectTemplate([VerbatimWords("a template's name, by which it is known; Shown and Titled are what a person reads")] string Name, IReadOnlyList<string> ShortNames, string Author, IReadOnlyList<string> Classifications,
     string DefaultName, IReadOnlyList<TemplateVariant> Variants)
 {
     /// <summary>The name it is created by.</summary>
@@ -43,7 +43,7 @@ public sealed record ProjectTemplate(string Name, IReadOnlyList<string> ShortNam
     /// carries one, else <see cref="Name"/>, by which it is known.</summary>
     public string Shown { get; init; } = Name;
 
-    /// <summary>Its name as New Item and Add's New show it: Passenger's own item template's in the language in force,
+    /// <summary>Its name as New Item and Add show it: Passenger's own item template's in the language in force,
     /// dotnet new's as its package names it (<see cref="Name"/>).</summary>
     public Words Titled { get; init; } = Words.Verbatim(Name);
 
@@ -70,13 +70,16 @@ public sealed record ProjectTemplate(string Name, IReadOnlyList<string> ShortNam
     /// <summary>Whether it is Passenger's own Godot 4 game, whose files the IDE writes itself (<see cref="OwnTemplates.GodotGame"/>).</summary>
     public bool GodotGame { get; init; }
 
+    /// <summary>Whether it is Passenger's own Unity project, which the person's Unity editor makes (<see cref="OwnTemplates.UnityProject"/>).</summary>
+    public bool UnityProject { get; init; }
+
     /// <summary>Whether it is a project template of Passenger's own whose files the IDE writes in dotnet new's place, the rest of
     /// a creation as dotnet new's (<see cref="OwnTemplates.WinUIApp"/>).</summary>
     public bool OwnProject { get; init; }
 
     /// <summary>Whether Passenger makes it rather than dotnet new, so no list of dotnet new's has it: an item template of
-    /// its own, its Godot game or a project template of its own.</summary>
-    public bool PassengersOwn => Own is not null || GodotGame || OwnProject;
+    /// its own, its Godot game, its Unity project or a project template of its own.</summary>
+    public bool PassengersOwn => Own is not null || GodotGame || UnityProject || OwnProject;
 
     /// <summary>Whether it makes what it makes by the name given: false for one whose name has no default (.gitignore).</summary>
     public bool TakesName { get; init; } = true;
@@ -91,13 +94,15 @@ public sealed record ProjectTemplate(string Name, IReadOnlyList<string> ShortNam
     /// which lists it greyed; null where it makes one.</summary>
     public Words? Refused => Variants.All(v => v.Refused is not null) ? Variants[0].Refused : null;
 
-    /// <summary>Off Windows, the Windows desktop UI its app is made with (WPF, Windows Forms, WinUI), which restores here but
-    /// runs only on Windows; null on Windows and for any other template.</summary>
+    /// <summary>Off Windows, the Windows desktop UI its app is made with that runs only there (WPF, WinUI), though it restores
+    /// here; null on Windows and for any other template, a Windows Forms one's too (<see cref="FormsTemplates"/>).</summary>
     public string? WindowsOnly => OperatingSystem.IsWindows() ? null
         : Classifications.Contains("WPF", StringComparer.OrdinalIgnoreCase) ? "WPF"
-        : Classifications.Contains("WinForms", StringComparer.OrdinalIgnoreCase) ? "Windows Forms"
         : Classifications.Contains("WinUI", StringComparer.OrdinalIgnoreCase) ? "WinUI"
         : null;
+
+    /// <summary>Whether it makes a Windows Forms app, or a library of its controls.</summary>
+    public bool IsForms => FormsTemplates.Is(Classifications);
 
     /// <summary>Its languages, C# first, as <c>dotnet new list</c> lists them.</summary>
     public IReadOnlyList<string> Languages =>
@@ -168,9 +173,27 @@ public sealed record TemplateOption(string Name, string Option, string Label, Wo
     /// another (Blazor's Include sample pages, the command line's --empty): that one's name and whether it is the opposite;
     /// null where the command line takes the option itself.</summary>
     public (string Option, bool Opposite)? Through { get; init; }
+
+    /// <summary>Whether Passenger asks it of a template of dotnet new's and does what it says itself, dotnet new told nothing.</summary>
+    public bool Passengers { get; init; }
+
+    /// <summary>Its label in the language in force, for an option of Passenger's own templates; null for a template's
+    /// own, named in every language as its template names it (<see cref="Label"/>).</summary>
+    public Words? Worded { get; init; }
+
+    /// <summary>Its label as shown: worded where Passenger's own template words it, else as its template names it.</summary>
+    public Words Shown => Worded ?? Words.Verbatim(Label);
 }
 
-public sealed record TemplateChoice(string Value, string Label, string? Description);
+public sealed record TemplateChoice(string Value, string Label, string? Description)
+{
+    /// <summary>Its label in the language in force, for a choice Passenger's own template makes; null for one named in
+    /// every language as its template or the program it comes from names it (<see cref="Label"/>).</summary>
+    public Words? Worded { get; init; }
+
+    /// <summary>Its label as shown: worded where Passenger's own template words it, else as named.</summary>
+    public Words Shown => Worded ?? Words.Verbatim(Label);
+}
 
 /// <summary>Reads the templates from what <c>dotnet new</c> itself keeps: <c>dotnet new list</c> brings its cache of the
 /// installed templates up to date, and the cache (templatecache.json, per SDK under DOTNET_CLI_HOME or the home folder)
@@ -343,8 +366,13 @@ public static partial class ProjectTemplates
             JsonElement newest = group.Where(t => variants.Any(v => v.Identity == JsonMembers.Scalar(t, "Identity", AnyCase)))
                 .OrderByDescending(t => Int(t, "Precedence")).ThenBy(t => LanguageOrder(Tag(t, "language") ?? string.Empty)).First();
             string name = JsonMembers.Scalar(newest, "Name", AnyCase) ?? JsonMembers.Scalar(newest, "Identity", AnyCase)!;
+            IReadOnlyList<string> classifications = [.. JsonMembers.Texts(newest, "Classifications", AnyCase)];
+            if (project && FormsTemplates.Is(classifications))
+            {
+                variants = [.. variants.Select(FormsTemplates.Asking)];
+            }
             templates.Add(new ProjectTemplate(name, [.. JsonMembers.Texts(newest, "ShortNameList", AnyCase)], JsonMembers.Scalar(newest, "Author", AnyCase) ?? string.Empty,
-                [.. JsonMembers.Texts(newest, "Classifications", AnyCase)], DefaultName(newest, name), variants)
+                classifications, DefaultName(newest, name), variants)
             {
                 Shown = Given(ide.Strings(newest).GetValueOrDefault("name")) ?? name,
                 IsSolution = Tag(newest, "type") == "solution",
@@ -420,7 +448,8 @@ public static partial class ProjectTemplates
             if (JsonMembers.Scalar(host, "disableHttpsSymbol", AnyCase) is { } https && parameters.TryGetValue(https, out JsonElement noHttps) && options.All(o => o.Name != https)
                 && Option(noHttps, cli, null, strings, picked: true, inverted: true, label: TemplateWords.ConfigureForHttps.In(ide.Language)) is { } configure)
             {
-                options.Add(configure);
+                // The template describes the switch that turns it off.
+                options.Add(configure with { Description = TemplateWords.ConfigureForHttpsNote });
             }
         }
         bool folds = options.Count > 0;
@@ -734,22 +763,31 @@ public static partial class ProjectTemplates
         public string? OutputType(JsonElement template)
         {
             List<string?> types = [];
+            // The folders its files are taken from, itself where it names none.
+            string[] sources = [.. JsonMembers.Items(Parsed(template, null), "sources", AnyCase).Select(s => JsonMembers.Scalar(s, "source", AnyCase)).OfType<string>().Select(Inside).Where(s => !s.Contains("..")).Append(string.Empty).Distinct()];
             foreach (JsonElement output in JsonMembers.Items(Parsed(template, null), "primaryOutputs", AnyCase))
             {
                 if (JsonMembers.Scalar(output, "path", AnyCase) is not { } path || !TemplateProjects.IsProject(path))
                 {
                     continue;
                 }
+                string inside = Inside(path);
+                // A primary output is named from the folder holding .template.config, where its files are.
+                types.Add(inside.Split('/').Contains("..") ? null
+                    : sources.Select(source => Text(template, config => $"{Folder(Folder(config))}{(source.Length == 0 ? string.Empty : source.TrimEnd('/') + "/")}{inside}")).FirstOrDefault(text => text is not null) is { } project
+                        ? TemplateProjects.OutputType(project) : null);
+            }
+            return types is [{ } first, ..] && types.All(t => string.Equals(t, first, StringComparison.OrdinalIgnoreCase)) ? first : null;
+
+            static string Inside(string path)
+            {
                 string inside = path.Replace('\\', '/');
                 while (inside.StartsWith("./", StringComparison.Ordinal))
                 {
                     inside = inside[2..];
                 }
-                // A primary output is named from the folder holding .template.config, where its files are.
-                types.Add(inside.Split('/').Contains("..") ? null
-                    : Text(template, config => $"{Folder(Folder(config))}{inside}") is { } project ? TemplateProjects.OutputType(project) : null);
+                return inside;
             }
-            return types is [{ } first, ..] && types.All(t => string.Equals(t, first, StringComparison.OrdinalIgnoreCase)) ? first : null;
         }
 
         /// <summary>A path's folder with its slash, or nothing for a path in none.</summary>

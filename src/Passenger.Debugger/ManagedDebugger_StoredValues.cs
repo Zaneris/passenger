@@ -15,9 +15,6 @@ public partial class ManagedDebugger
     /// <summary>The most items a collection read from its fields lists of itself; the rest are counted.</summary>
     private const int StoredItemsListed = 100;
 
-    /// <summary>The modules the runtime's collections are compiled into.</summary>
-    private static readonly string[] CollectionModules = ["System.Private.CoreLib.dll", "System.Collections.dll"];
-
     /// <summary>Whether a value may be read only from what it stores: implicit evaluation is off, and the read is not one the
     /// person asked to run.</summary>
     private bool CodeMayNotRun => EvalStatus.ImplicitOff is not null && !EvalStatus.Explicit;
@@ -35,6 +32,12 @@ public partial class ManagedDebugger
     /// begin (a queue's head) or how many slots to look through (a dictionary's or a set's entries, some free).</summary>
     private sealed record StoredCollection(StoredKind Kind, int Count, ICorDebugArrayValue? Items, int Head, int Slots);
 
+    /// <summary>What a collection stores where its items are listed from that rather than by its debugger view: any while no
+    /// code may run, and a dictionary whose runtime's view names no entry by its key
+    /// (<see cref="DebuggedRuntime.ViewsEntriesByKey"/>). Null for any other value.</summary>
+    private StoredCollection? ListedAsStored(ICorDebugObjectValue value) =>
+        CodeMayNotRun ? StoredOf(value) : !Runtime.ViewsEntriesByKey && StoredOf(value) is { Kind: StoredKind.Dictionary } dictionary ? dictionary : null;
+
     /// <summary>What a well-known collection of the runtime stores, or null for any other value, or one whose fields are not
     /// those it is known by.</summary>
     private StoredCollection? StoredOf(ICorDebugObjectValue value)
@@ -42,7 +45,7 @@ public partial class ManagedDebugger
         try
         {
             ICorDebugType type = value.ExactType;
-            if (FindModule(type.Class.Module) is not { } module || !CollectionModules.Contains(module.ModuleName, StringComparer.OrdinalIgnoreCase))
+            if (FindModule(type.Class.Module) is not { } module || !Runtime.CollectionLibraries.Contains(module.ModuleName, StringComparer.OrdinalIgnoreCase))
             {
                 return null;
             }
@@ -78,11 +81,15 @@ public partial class ManagedDebugger
                 ? new StoredCollection(kind, count, items.Array, first, count)
                 : null;
 
-        StoredCollection? Entries(StoredKind kind, ICorDebugObjectValue set) =>
-            StoredArray(set, "_entries") is (true, var entries) && StoredInt(set, "_count") is int slots and >= 0 && StoredInt(set, "_freeCount") is int free
-            && free >= 0 && free <= slots && (entries is null ? slots == 0 : slots <= Length(entries))
-                ? new StoredCollection(kind, slots - free, entries, 0, slots)
-                : null;
+        StoredCollection? Entries(StoredKind kind, ICorDebugObjectValue set)
+        {
+            EntriesLayout layout = Runtime.Entries(kind is StoredKind.Dictionary);
+            return StoredArray(set, layout.Array) is (true, var entries) && StoredInt(set, layout.Used) is int slots and >= 0
+                && (layout.Held is { } counted ? StoredInt(set, counted) : slots - StoredInt(set, layout.Free!)) is int held
+                && held >= 0 && held <= slots && (entries is null ? slots == 0 : slots <= Length(entries))
+                    ? new StoredCollection(kind, held, entries, 0, slots)
+                    : null;
+        }
     }
 
     /// <summary>What a well-known collection shows as its value: its count, as its own display says it.</summary>
@@ -104,6 +111,7 @@ public partial class ManagedDebugger
         }
         int listed = 0;
         int length = Length(items);
+        EntriesLayout layout = Runtime.Entries(stored.Kind is StoredKind.Dictionary);
         for (int slot = 0; slot < stored.Slots && listed < StoredItemsListed; slot++)
         {
             int at = stored.Kind switch
@@ -116,7 +124,7 @@ public partial class ManagedDebugger
             if (stored.Kind is StoredKind.Dictionary or StoredKind.HashSet)
             {
                 if (element.UnwrapDebugValue() is not ICorDebugObjectValue entry
-                    || StoredInt(entry, stored.Kind is StoredKind.Dictionary ? "next" : "Next") is not int next || next < -1)
+                    || StoredInt(entry, layout.Mark) is not int mark || mark < layout.Least)
                 {
                     continue;
                 }
@@ -126,7 +134,7 @@ public partial class ManagedDebugger
                     listed++;
                     continue;
                 }
-                element = entry.OwnField("Value") ?? throw new DebuggerException(DebuggerWords.SetEntryNoValue);
+                element = entry.OwnField(layout.Value) ?? throw new DebuggerException(DebuggerWords.SetEntryNoValue);
             }
             string name = string.Create(CultureInfo.InvariantCulture, $"[{listed}]");
             await WithFailureHandling(result, name, async () => result.Add(await ValueRow(name, null, element, threadId, stackDepth, displayed: true, namesPointee: false)));

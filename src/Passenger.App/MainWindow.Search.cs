@@ -21,25 +21,32 @@ public partial class MainWindow
     private FindSettingsState findSettings = new();
 
     private (Task Until, TaskCompletionSource Reached)? holdFindEvery;
+    private (Task Until, TaskCompletionSource Reached)? holdEverywhere;
 
-    /// <summary>Find in Files (Ctrl+Shift+F) or, with replace, Replace in Files (Ctrl+Shift+H), opened on what
-    /// <see cref="FindStart"/> says, in the scope given (from the Solution view), else the one chosen last; while either is
-    /// open, the one open turned to the other, keeping what it was asked, its scope and its matches.</summary>
-    public Navigation.FindInFilesPopup? ShowFindInFiles(bool replace, SearchScope? on = null)
+    /// <summary>Find in Files (Ctrl+Shift+F) or, with replace, Replace in Files (Ctrl+Shift+H), opened on the text given
+    /// (Search Everywhere's query), else on what <see cref="FindStart"/> says, in the scope given (from the Solution view),
+    /// else the one chosen last; while either is open and no scope is given, the one open turned to the other, keeping what it
+    /// was asked, its scope and its matches.</summary>
+    public Navigation.FindInFilesPopup? ShowFindInFiles(bool replace, SearchScope? on = null, string? text = null)
     {
         if (Folder is null)
         {
             return null;
         }
-        if (popups.Open is Navigation.FindInFilesPopup open)
+        // A scope asked for from the Explorer's window is searched in, never the open popup's in its place.
+        if (on is null && popups.Open is Navigation.FindInFilesPopup open)
         {
             AgentAsks.Popup();
             open.Replacing = replace;
             open.TakeKeys();
             return open;
         }
-        Navigation.FindChoices choices = new(on ?? KeptScope(), SearchedProjects, session.FindScope.RecentDirectories, ScopeNames(), findSettings.RecentFileMasks, ScopeWords, Folder);
-        Navigation.FindInFilesPopup popup = new((query, scope, came, cancellation) => SearchFiles(query, scope, cancellation, FileSearch.MostMatches, came: came), Editors.TextOf, path => Editors.ParseOptions(path), replace, FindStart(), choices, settings.Ligatures)
+        Navigation.FindChoices choices = new(on ?? KeptScope(), SearchedProjects, session.FindScope.RecentDirectories, ScopeNames(), findSettings.RecentFileMasks, ScopeWords, Folder)
+        {
+            Waits = () => session.Index.NotYetListed,
+        };
+        SearchQuery start = text is null ? FindStart() : new SearchQuery(text);
+        Navigation.FindInFilesPopup popup = new((query, scope, came, cancellation) => SearchFiles(query, scope, cancellation, FileSearch.MostMatches, came: came), Editors.TextOf, path => Editors.ParseOptions(path), replace, start, choices, settings.Ligatures)
         {
             ProjectNameOf = Editors.ProjectNameOf,
         };
@@ -62,12 +69,7 @@ public partial class MainWindow
                 {
                     KeepMatches(popup.Text, popup.Found, withKeys: false);
                 }
-                NavigateTo(match.Path, new TextPosition(match.Line, match.Column));
-                if (Editors.Active?.FilePath == match.Path)
-                {
-                    int at = Editors.CodeEditor.Document.Snapshot.GetOffset(new TextPosition(match.Line, match.Column));
-                    Editors.CodeEditor.Select(new TextRange(at, match.Length));
-                }
+                navigator.GoToMatch(match);
             }
         });
         return popup;
@@ -100,6 +102,10 @@ public partial class MainWindow
         status.Text = WindowWords.OccurrencesKept(text, found.Counted);
     }
 
+    /// <summary>The scope Search Everywhere searches the text in: the whole solution, with no file mask, which Find in Files
+    /// opens on as its query is carried there.</summary>
+    private SearchScope EverywhereScope => KeptScope() with { Kind = SearchScopeKind.Solution, Mask = null };
+
     /// <summary>The scope Find in Files takes on rows of the Solution view: the solution's, a project's, a folder's as
     /// a directory, and anything else (a file, a solution folder, several rows) a scope of its own named for them
     /// ("Program.cs", "Program.cs and 2 more item(s)"); the rest as kept. Null for rows with no files (a project's
@@ -122,6 +128,7 @@ public partial class MainWindow
         }
         List<string> files = [];
         List<string> folders = [];
+        List<string> projects = [];
         foreach (ExplorerNode row in rows)
         {
             switch (row)
@@ -133,27 +140,29 @@ public partial class MainWindow
                     folders.Add(directory);
                     break;
                 case { Kind: NodeKind.Project, Path: { } project }:
-                    folders.Add(Path.GetDirectoryName(project)!);
+                    projects.Add(project);
                     break;
                 case { Kind: NodeKind.SolutionFolder }:
-                    folders.AddRange(Explorer.Tree.ProjectsOf(row).Select(p => Path.GetDirectoryName(p)!));
+                    projects.AddRange(row.Projects);
+                    files.AddRange(row.Loose.OfType<SolutionItem>().Select(item => item.Path));
+                    folders.AddRange(row.Loose.OfType<WebSite>().Select(site => site.Folder));
                     break;
                 case { Kind: NodeKind.Solution }:
                     return kept with { Kind = SearchScopeKind.Solution };
             }
         }
         string name = rows.Count == 1 ? rows[0].Name : string.Create(CultureInfo.InvariantCulture, $"{rows[0].Name} +{rows.Count - 1}");
-        session.ChosenScope = (name, rows.Count == 1 ? Words.Verbatim(rows[0].Name) : Navigation.NavigationWords.ScopeChosenRows(rows[0].Name, rows.Count - 1), files, folders);
+        session.ChosenScope = (name, rows.Count == 1 ? Words.Verbatim(rows[0].Name) : Navigation.NavigationWords.ScopeChosenRows(rows[0].Name, rows.Count - 1), files, folders, projects);
         return kept with { Kind = SearchScopeKind.Scope, Named = name };
     }
 
-    /// <summary>The scope kept, which the popup opens on: the project and directory chosen last when that is the scope,
-    /// else the active file's, ready for a switch to them.</summary>
+    /// <summary>The scope kept, which the popup opens on: the project and directory chosen last when that is the scope, the
+    /// project though the folder has it no more, else the active file's, ready for a switch to them.</summary>
     private SearchScope KeptScope()
     {
         string? active = Editors.Active?.FilePath;
         FindScopeState last = session.FindScope;
-        string? project = last.Scope == SearchScopeKind.Project && SearchedProjects.Any(p => p.Path == last.Project) ? last.Project
+        string? project = last.Scope == SearchScopeKind.Project && last.Project is not null ? last.Project
             : (active is null ? null : ProjectOf(active)?.Path) ?? last.Project;
         string? directory = last.Scope == SearchScopeKind.Directory && last.Directory is not null ? last.Directory
             : (active is null ? null : Path.GetDirectoryName(active)) ?? last.Directory ?? Folder;
@@ -203,19 +212,35 @@ public partial class MainWindow
         }
         if (keepsWorkspace)
         {
-            session.State?.Find.Set(session.FindScope);
+            session.State?.KeepFindScope(session.FindScope);
             state?.Find.Set(findSettings);
         }
     }
 
-    /// <summary>The projects Find in Files' Project scope offers: the folder's, then the solution's shared projects.</summary>
-    private IReadOnlyList<ProjectModel> SearchedProjects =>
-        [.. Projects, .. session.Workspace?.Solution?.Projects.Where(p => SharedProjects.Is(p.Path)) ?? []];
+    /// <summary>The projects Find in Files' Project scope offers, each the Explorer shows a row of: the folder's, the unloaded
+    /// by their folders, then those MSBuild loads none of, the solution's shared and Docker Compose projects.</summary>
+    internal IReadOnlyList<SearchedProject> SearchedProjects => session.Workspace is not { } workspace ? [] :
+    [
+        .. workspace.Projects.Select(p => new SearchedProject(p, session.Unloaded.Contains(p.Path) ? ProjectCover.Folder : ProjectCover.Whole)),
+        .. workspace.Solution?.Projects.Where(p => IsReadAsText(p.Path)).Select(p => new SearchedProject(p, ProjectCover.Whole)) ?? [],
+    ];
 
-    /// <summary>A shared project's files, as its items file names them, read as the search reads them.</summary>
-    private static IEnumerable<string> SharedFiles(string shproj)
+    /// <summary>Whether a project is none MSBuild loads, its own text naming its files: a shared or a Docker Compose project.</summary>
+    private static bool IsReadAsText(string project) => SharedProjects.Is(project) || Containers.ContainerConfigurations.IsComposeProject(project);
+
+    /// <summary>A project's files as Find in Files searches them: its own, one nested in its folder left to itself, and those it
+    /// holds from elsewhere, which of one unloaded are not known; one read as text's (<see cref="IsReadAsText"/>) those it
+    /// names. None for one the folder has no more.</summary>
+    private IEnumerable<string> FilesOf(string path) =>
+        IsReadAsText(path) ? NamedIn(path)
+        : session.Workspace?.Projects.FirstOrDefault(p => p.Path == path) is not { } project ? []
+        : session.Unloaded.Contains(path) ? FolderWalk.ProjectFiles(project)
+        : FolderWalk.ProjectFiles(project).Concat(FolderWalk.HeldBeside([project], project.Folder, built: true));
+
+    /// <summary>The files a shared project's items file, or a Docker Compose project, names, read as the search reads them.</summary>
+    private static IEnumerable<string> NamedIn(string project)
     {
-        foreach (Passenger.Host.EvaluatedItem item in SharedProjects.ItemsOf(SharedProjects.ItemsFileOf(shproj)))
+        foreach (Passenger.Host.EvaluatedItem item in SharedProjects.Is(project) ? SharedProjects.ItemsOf(SharedProjects.ItemsFileOf(project)) : Containers.ContainerConfigurations.ItemsOf(project))
         {
             if (File.Exists(item.Path))
             {
@@ -224,24 +249,17 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>The files a scope searches: the project's own (a project nested in its folder has its own), a shared
-    /// project's its items file names, the directory's, a named scope's, or every file of the folder; a project's and the
-    /// folder's with those their projects hold that the walk passes over (<see cref="FolderWalk.HeldBeside"/>: a linked
-    /// file from elsewhere, a package's); each passing the mask.</summary>
+    /// <summary>The files a scope searches: the project's (<see cref="FilesOf"/>), the directory's, a named scope's, or every
+    /// file of the folder, with those its projects hold that the walk passes over (<see cref="FolderWalk.HeldBeside"/>: a
+    /// linked file from elsewhere, a package's); each passing the mask.</summary>
     private SearchPlace Place(SearchScope scope)
     {
         FileMask? mask = FileMask.Parse(scope.Mask);
-        SearchPlace Named(IReadOnlyList<string> files) => new(false, [], true, [], files, mask);
+        SearchPlace Named(IEnumerable<string> files) => new(false, [], true, [], files, mask);
         switch (scope.Kind)
         {
-            case SearchScopeKind.Project when scope.Project is { } shared && SharedProjects.Is(shared):
-                return new SearchPlace(false, [], true, [], SharedFiles(shared), mask);
             case SearchScopeKind.Project:
-                if (Projects.FirstOrDefault(p => p.Path == scope.Project) is not { } project)
-                {
-                    return Named([]);
-                }
-                return new SearchPlace(false, [], true, [], FolderWalk.ProjectFiles(project).Concat(FolderWalk.HeldBeside([project], project.Folder, built: true)), mask);
+                return Named(scope.Project is { } project ? FilesOf(project) : []);
             case SearchScopeKind.Directory when !string.IsNullOrWhiteSpace(scope.Directory):
                 string directory = PathNames.Canonical(Path.IsPathRooted(scope.Directory) ? scope.Directory : Path.Combine(Folder!, scope.Directory));
                 return new SearchPlace(false, [directory], scope.Recursive, [], [], mask);
@@ -250,10 +268,11 @@ public partial class MainWindow
             case SearchScopeKind.Scope:
                 return scope.Named switch
                 {
-                    RecentlyViewedScope => Named([.. session.RecentFiles]),
+                    RecentlyViewedScope => Named([.. session.Recent.Paths]),
                     OpenFilesScope => Named([.. Editors.Documents.Select(d => d.Path)]),
                     CurrentFileScope => Named(Editors.Active?.FilePath is { } shown ? [shown] : []),
-                    { } named when session.ChosenScope is { } chosen && chosen.Name == named => new SearchPlace(false, chosen.Folders, true, [], chosen.Files, mask),
+                    { } named when session.ChosenScope is { } chosen && chosen.Name == named =>
+                        new SearchPlace(false, chosen.Folders, true, [], chosen.Files.Concat(chosen.Projects.Select(FilesOf).ToList().SelectMany(f => f)), mask),
                     _ => Named([]),
                 };
             default:
@@ -267,6 +286,7 @@ public partial class MainWindow
     private async Task ReplaceAllAsync(Navigation.FindInFilesPopup popup, (SearchQuery Query, string Replacement, FilesFound Found) asked)
     {
         FilesFound found = asked.Found;
+        ProjectSession searched = session;
         if (found.Matches.Count >= FileSearch.MostMatches)
         {
             (FilesFound? every, Words? why) = await FindEveryMatchAsync(asked.Query, popup.Scope, CancellationToken.None);
@@ -286,8 +306,17 @@ public partial class MainWindow
             return;
         }
         Words what = FilesReplaced.Said(replacing);
-        Words question = left is null ? WindowWords.ReplaceAsked(what, asked.Replacement) : WindowWords.ReplaceAskedLeaving(what, asked.Replacement, left);
-        if (await ConfirmAsync(ActionTitles.ReplaceInFiles.TrimmedEnd('…'), question, Navigation.NavigationWords.ReplaceAll, null, lasting: false))
+        bool deletes = asked.Replacement.Length == 0;
+        Words question = (deletes, left) switch
+        {
+            (true, null) => WindowWords.DeleteMatchesAsked(what),
+            (true, _) => WindowWords.DeleteMatchesAskedLeaving(what, left),
+            (false, null) => WindowWords.ReplaceAsked(what, asked.Replacement),
+            (false, _) => WindowWords.ReplaceAskedLeaving(what, asked.Replacement, left),
+        };
+        if (await ConfirmAsync(ActionTitles.ReplaceInFiles.TrimmedEnd('…'), question, deletes ? Passenger.App.Vcs.VcsWords.DeleteAnswer : Navigation.NavigationWords.ReplaceAll, null, lasting: false)
+            // Answered once another folder is open, it was asked of files that are no more this window's.
+            && session == searched)
         {
             FilesReplaced done = await ReplaceInFilesAsync(asked.Query, asked.Replacement, found);
             IReadOnlyList<SearchMatch> replaced = done.Replaced(found.Matches);
@@ -411,8 +440,8 @@ public partial class MainWindow
         return left;
     }
 
-    /// <summary>Recent Files (Ctrl+,): the files opened last, the latest first, narrowed as a name is typed, a query
-    /// console's by its connection's name too, which it shows in its folder's place; a file opens where its caret was
+    /// <summary>Recent Files (Ctrl+,): the files had in front last, the latest first, narrowed as a name or a folder's is typed, a query
+    /// console's by its connection's too, which it shows in its folder's place (<see cref="Navigation.RecentFiles"/>); a file opens where its caret was
     /// left. Its Show edited only lists the files edited, the latest first, which is what Recently Changed Files opens it on.</summary>
     public Navigation.SymbolPopup ShowRecentFiles(bool editedOnly = false)
     {
@@ -420,15 +449,8 @@ public partial class MainWindow
         bool edited = editedOnly;
         Navigation.SymbolPopup popup = new(ActionTitles.RecentFiles, WindowWords.RecentFilesPlaceholder, (query, _) =>
         {
-            IEnumerable<string> listed = edited ? session.Navigation.EditedFiles.Where(p => p != Editors.Active?.FilePath) : session.RecentFiles.Skip(Editors.ActiveFile is null ? 0 : 1);
-            if (query.Trim().Length > 0)
-            {
-                listed = listed.Where(p => FuzzyMatch.Score(query.Trim(), Path.GetFileName(p)) is not null
-                    || ConnectionOfConsole(p) is { } connection && FuzzyMatch.Score(query.Trim(), connection) is not null);
-            }
-            return Task.FromResult<IReadOnlyList<Navigation.SymbolRow>>([.. listed.Select(p => new Navigation.SymbolRow(
-                Path.GetFileName(p), null, ConnectionOfConsole(p) ?? Path.GetDirectoryName(PathNames.Shown(p, root)),
-                Navigation.SymbolRow.FileKind, p, new TextPosition(0, 0)))]);
+            return Task.FromResult<IReadOnlyList<Navigation.SymbolRow>>([.. session.Recent.Listed(query, Editors.ActiveFile?.Path, root, edited ? session.Navigation.EditedFiles : null)
+                .Select(p => Navigation.SymbolRow.OfFile(p, Words.Verbatim(session.Recent.PlaceOf(p, root)), new TextPosition(0, 0)))]);
         }, option: (WindowWords.ShowEditedOnly, editedOnly), nothingYet: () =>
         {
             string shown = Editors.Active is null ? "none" : "shown";
@@ -445,16 +467,12 @@ public partial class MainWindow
         return popup;
     }
 
-    /// <summary>The name of the connection a query console runs against; null for any other file.</summary>
-    private string? ConnectionOfConsole(string path) =>
-        database?.ConsoleOf(path)?.Connection is { } id ? database.Find(id)?.Name : null;
-
     /// <summary>Find in Files for an agent: a query's matches in a scope under its mask, as the popup searches them, at most
     /// the list's limit.</summary>
     public Task<FilesFound> FindInFilesAsync(SearchQuery query, SearchScope scope, CancellationToken cancellation) =>
         SearchFiles(query, scope, cancellation, FileSearch.MostMatches);
 
-    /// <summary>Every match of a query in a scope, past the list's limit, as Replace All and an agent's replace_in_files
+    /// <summary>Every match of a query in a scope, past the list's limit, as Replace All and an agent's code_edit
     /// replace them, each kept without its line's text: found off the window's thread while the window's work says so,
     /// which Stop ends as <paramref name="cancel"/> does. Null with why when Stop ended it or another such find is under way.</summary>
     public async Task<(FilesFound? Found, Words? Why)> FindEveryMatchAsync(SearchQuery query, SearchScope scope, CancellationToken cancel)
@@ -493,9 +511,36 @@ public partial class MainWindow
         return reached.Task;
     }
 
-    private Task<FilesFound> SearchFiles(SearchQuery query, SearchScope scope, CancellationToken cancellation, int most, bool lines = true,
+    /// <summary>The solution's text as Search Everywhere searches it, stopping at <paramref name="most"/> matches.</summary>
+    private async Task<FilesFound> SearchEverywhereAsync(SearchQuery query, int most, CancellationToken cancellation)
+    {
+        if (holdEverywhere is { } hold)
+        {
+            holdEverywhere = null;
+            hold.Reached.TrySetResult();
+            await hold.Until.WaitAsync(cancellation);
+        }
+        return await SearchFiles(query, EverywhereScope, cancellation, most);
+    }
+
+    /// <summary>Search Everywhere's next search of the text waits until <paramref name="until"/> has ended, or a key gives it
+    /// up, before it reads a file, as a large folder keeps it, for a test of what its popup says meanwhile: done once it is
+    /// waiting.</summary>
+    public Task HoldNextEverywhereSearch(Task until)
+    {
+        TaskCompletionSource reached = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        holdEverywhere = (until, reached);
+        return reached.Task;
+    }
+
+    /// <summary>The folder's text searched, once its files are listed: a search begun as it opens waits for them, rather than find nothing.</summary>
+    private async Task<FilesFound> SearchFiles(SearchQuery query, SearchScope scope, CancellationToken cancellation, int most, bool lines = true,
         Action<IReadOnlyList<SearchMatch>>? came = null)
     {
-        return FileSearch.FindAsync(session.Index.Root ?? Folder!, session.Index.Files, Place(scope), query, Editors.Texts(), cancellation, most, lines, came);
+        if (session.Index.NotYetListed is not null)
+        {
+            await session.Index.LandedAsync(cancellation);
+        }
+        return await FileSearch.FindAsync(session.Index.Root ?? Folder!, session.Index.Files, Place(scope), query, Editors.Texts(), cancellation, most, lines, came);
     }
 }

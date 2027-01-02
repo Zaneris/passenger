@@ -71,7 +71,7 @@ public sealed class JumpListTests
                 $"The shell kept no jump list naming the test's recent ones in {CustomDestinations}, so the taskbar would list none of them");
             string[] expected =
             [
-                MainMenu.RecentSolutions, "Api – " + Path.Combine("shop", "Api"), "Api – " + Path.Combine("garden", "Api"), "Notes",
+                MenuTitles.RecentSolutions.Shown, "Api – " + Path.Combine("shop", "Api"), "Api – " + Path.Combine("garden", "Api"), "Notes",
                 WindowsCommandLine.Of([shop]), WindowsCommandLine.Of([garden]), WindowsCommandLine.Of([notes]),
                 RecentShortcuts.NewWindow.Title, RecentShortcuts.NewWindow.Tip, LaunchOptions.NewWindowFlag, Environment.ProcessPath!,
             ];
@@ -111,7 +111,7 @@ public sealed class JumpListTests
             Assert.True(Waiting.Until(() => (kept = Read(file!)) is { } text && !text.Contains(Path.GetFileName(folder), StringComparison.Ordinal), TimeSpan.FromSeconds(10)),
                 $"With recent items turned off the jump list still names the recent one: {kept}");
             Assert.True(kept!.Contains(RecentShortcuts.NewWindow.Title, StringComparison.Ordinal) && kept.Contains(LaunchOptions.NewWindowFlag, StringComparison.Ordinal)
-                && !kept.Contains(MainMenu.RecentSolutions, StringComparison.Ordinal),
+                && !kept.Contains(MenuTitles.RecentSolutions.Shown, StringComparison.Ordinal),
                 $"With recent items turned off the jump list lost New Window, or kept its Recent Solutions: {kept}");
         }
         finally

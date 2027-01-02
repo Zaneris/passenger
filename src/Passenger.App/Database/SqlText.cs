@@ -527,6 +527,25 @@ public static class SqlText
         return (start == 0 || sql[start - 1] is '\n' or '\r') && (end == sql.Length || sql[end] is '\n' or '\r');
     }
 
+    /// <summary>Whether a filter stays inside the WHERE parentheses of one read. The closing token must be ours:
+    /// neither one supplied by the condition nor one hidden by a comment. EffectOf checks ReadSurely too.</summary>
+    public static bool ReadCondition(string condition, DatabaseKind kind)
+    {
+        if (!kind.Engine.SpeaksSql || string.IsNullOrWhiteSpace(condition))
+        {
+            return false;
+        }
+        string query = $"SELECT 1 WHERE ({condition})";
+        if (EffectOf(query, kind) != SqlEffect.Reads)
+        {
+            return false;
+        }
+        List<Token> tokens = Tokens(query, kind);
+        return tokens[^1] is { Quoted: false, Word: ")", Depth: 1 } last && last.Start == query.Length - 1
+            && !tokens.Any(t => !t.Quoted && (t.Word == ";" || t.Word == ")" && t.Depth == 1 && t.Start != last.Start
+                || kind.Engine.TransactSql && t.Word == "GO" && AloneOnLine(query, t)));
+    }
+
     /// <summary>What a run (a statement, or SQL Server's batch) does to its database: the most any of its statements does, one of
     /// a kind not known taken as changing data. A word that begins a statement counts wherever one stands (a data-modifying CTE),
     /// but not as a name: after a dot or AS, before a comma, FROM or an operator. EXPLAIN reads unless it ANALYZEs, a PRAGMA where
@@ -597,10 +616,74 @@ public static class SqlText
             "ROLLBACK" when Rest("WORK", "TRAN", "TRANSACTION") => SqlTransaction.Rollback,
             "ABORT" when kind.Engine.AbortRollsBack && Rest("WORK", "TRANSACTION") => SqlTransaction.Rollback,
             "START" when next == "TRANSACTION" => SqlTransaction.Begin,
-            "BEGIN" when !kind.Engine.TransactSql || next is "TRAN" or "TRANSACTION" => SqlTransaction.Begin,
+            // Nothing need part SQL Server's statements: past its name, BEGIN TRAN is followed by another.
+            "BEGIN" when !kind.Engine.TransactSql || next is "TRAN" or "TRANSACTION" && tokens.Count <= 3 => SqlTransaction.Begin,
             _ => null,
         };
     }
+
+    /// <summary>What of runs on a connection of their own comes to nothing as it closes after them: Begin where the transaction
+    /// they begin is open still, so all it holds is rolled back; Rollback where one has none to take back, as each statement
+    /// before it was committed as it ran; null where neither is.</summary>
+    public static SqlTransaction? Unheld(IReadOnlyList<string> runs, DatabaseKind kind)
+    {
+        if (!kind.Engine.HasTransactions)
+        {
+            return null;
+        }
+        int open = 0;
+        foreach (string run in runs)
+        {
+            SqlTransaction? alone = TransactionOf(run, kind);
+            if (alone == SqlTransaction.Rollback && open == 0)
+            {
+                return SqlTransaction.Rollback;
+            }
+            open = kind.Engine.TransactSql ? OpenAfter(Tokens(run, kind), open)
+                : alone == SqlTransaction.Begin ? 1
+                : alone is not null || Prepares(run, kind) || kind.Engine.SchemaChangesCommit && EffectOf(run, kind) == SqlEffect.ChangesSchema ? 0 : open;
+        }
+        return open > 0 ? SqlTransaction.Begin : null;
+    }
+
+    /// <summary>How many transactions are open once a SQL Server batch ran, <paramref name="open"/> before it: each BEGIN TRAN
+    /// opens one in the last, COMMIT ends one and ROLLBACK all. One that makes a routine runs none of its body.</summary>
+    private static int OpenAfter(List<Token> tokens, int open)
+    {
+        if (tokens.Count == 0 || Routine(tokens, 0))
+        {
+            return open;
+        }
+        for (int t = 0; t < tokens.Count; t++)
+        {
+            open = tokens[t] is { Quoted: true } ? open : tokens[t].Word switch
+            {
+                "BEGIN" when t + 1 < tokens.Count && tokens[t + 1] is { Quoted: false, Word: "TRAN" or "TRANSACTION" or "DISTRIBUTED" } => open + 1,
+                "COMMIT" => Math.Max(0, open - 1),
+                "ROLLBACK" => 0,
+                _ => open,
+            };
+        }
+        return open;
+    }
+
+    /// <summary>Whether a run may commit the transaction it stands in without saying so, where its database commits with a change
+    /// of schema: every one but a plain read or change of rows, or a savepoint, as LOCK TABLES and a routine called may too.</summary>
+    public static bool MayCommit(string run, DatabaseKind kind) => kind.Engine.SchemaChangesCommit && EffectOf(run, kind) != SqlEffect.Reads
+        && Tokens(run, kind) is not [{ Quoted: false, Word: "INSERT" or "UPDATE" or "DELETE" or "REPLACE" or "SAVEPOINT" or "RELEASE" }, ..];
+
+    /// <summary>Whether a COMMIT stands among the statements of a SQL Server batch, which its server runs in one go.</summary>
+    public static bool HoldsCommit(string run, DatabaseKind kind) => kind.Engine.TransactSql && Tokens(run, kind).Any(t => t is { Quoted: false, Word: "COMMIT" });
+
+    /// <summary>Whether a run prepares PostgreSQL's transaction for a COMMIT PREPARED elsewhere, which leaves none open. It is no
+    /// <see cref="TransactionOf"/>, as a console sends it as written: a COMMIT in its place would write for good.</summary>
+    public static bool Prepares(string run, DatabaseKind kind) => kind.Engine.SpeaksPostgres
+        && Tokens(run, kind) is [{ Quoted: false, Word: "PREPARE" }, { Quoted: false, Word: "TRANSACTION" }, ..];
+
+    /// <summary>Whether a run commits the transaction open as it runs: by a COMMIT, one standing among a SQL Server batch's
+    /// statements too, or as it may where the database commits by itself (<see cref="MayCommit"/>).</summary>
+    public static bool Commits(string run, DatabaseKind kind) => TransactionOf(run, kind) == SqlTransaction.Commit
+        || HoldsCommit(run, kind) || MayCommit(run, kind);
 
     /// <summary>Whether a run's quotes, comments and numbers are surely read here as its server reads them, so that none hides a
     /// statement: each quote and comment closed, no comment in another or ended by a lone '\r', nothing run by some versions only,

@@ -17,6 +17,15 @@ public enum SurroundScope
     Lines = 4,
     Types = 8,
     Everywhere = 16,
+
+    /// <summary>XAML's: any elements beside each other.</summary>
+    Elements = 32,
+
+    /// <summary>XAML's: one element alone, for what may hold one child only.</summary>
+    OneElement = 64,
+
+    /// <summary>Any elements in Avalonia's XAML alone.</summary>
+    AvaloniaElements = 128,
 }
 
 /// <summary>What Surround With wraps: the code chosen without the whitespace around it, and where that code stands.</summary>

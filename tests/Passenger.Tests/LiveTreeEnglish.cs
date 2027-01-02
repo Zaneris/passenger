@@ -22,7 +22,7 @@ internal static class LiveTreeEnglish
         {
             PseudoEnglish english = new();
             // The app's name and its framework's (Windows Forms 11.0.0) are names, as the status line shows them.
-            foreach (string name in tree.Rows.SelectMany(r => (string?[])[r.Element.Type, r.Element.Name, .. r.Element.Classes])
+            foreach (string name in tree.Rows.SelectMany(r => (string?[])[r.Element.Type, r.Element.Name, r.Says, .. r.Element.Classes])
                 .Concat([window.LiveApp?.Name, window.LiveApp?.Framework]).OfType<string>())
             {
                 english.Name(name);

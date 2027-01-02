@@ -28,9 +28,12 @@ public static class DialogFooter
         }
     });
 
-    /// <summary>A dialog's default button, OK unless its words say what it does (Next, Publish, Create): Enter clicks it,
+    /// <summary>A dialog's default button, OK unless its words say what it does (Publish, Create): Enter clicks it,
     /// and it wears the accent.</summary>
     public static Button Default(Words? words = null) => new() { [ShownWords.ContentProperty] = words ?? SharedWords.Ok, IsDefault = true, Classes = { StyleClasses.Primary } };
+
+    /// <summary>The default button, its words a control of the dialog's own, which change with what it would do.</summary>
+    public static Button Default(TextBlock words) => new() { Content = words, IsDefault = true, Classes = { StyleClasses.Primary } };
 
     /// <summary>A dialog's Cancel, or the answer that stands for it (No, Close): Escape clicks it too, and a click does what
     /// <paramref name="cancelled"/> does; <paramref name="chosen"/>, a lone Close's, it is the default too.</summary>
@@ -157,11 +160,20 @@ public static class DialogFooter
         }
         // On a screen too short for its words, they scroll above the answers, which stay in reach.
         dialog.Content = Page(new ScrollViewer { Content = page }, Bar(answers, left, holdsLeft: true));
+        if (OperatingSystem.IsMacOS())
+        {
+            // VoiceOver passes over a window's help: it hears the words as the question opens, and at each answer for whoever wants them once more.
+            foreach (Button answer in answers.Children.OfType<Button>())
+            {
+                answer[!AutomationProperties.HelpTextProperty] = dialog[!AutomationProperties.HelpTextProperty];
+            }
+            dialog.Opened += (_, _) => Announcer.TellAsked(dialog);
+        }
     }
 
     /// <summary>A question's Don't ask again, which goes beside its answers (<see cref="Question"/>'s left): ticked as the
     /// person agrees, the asker keeps the answer in Settings.</summary>
-    public static CheckBox DontAskAgain() => new() { [ShownWords.ContentProperty] = SharedWords.DontAskAgain };
+    public static CheckBox DontAskAgain(Words? of = null) => new() { [ShownWords.ContentProperty] = of ?? SharedWords.DontAskAgain };
 
     /// <summary>A question's paragraph of words, wrapping to its width.</summary>
     public static TextBlock Paragraph(Words text) => new WrappingWords { [ShownWords.TextProperty] = text };

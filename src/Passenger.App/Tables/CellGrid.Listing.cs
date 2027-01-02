@@ -61,13 +61,14 @@ public sealed partial class CellGrid
         return grid;
     }
 
-    /// <summary>The cells' words laid out again in the language now in force, a tool window's columns fitted to them.</summary>
+    /// <summary>The cells' words laid out again in the language now in force, the columns fitted to them.</summary>
     private void SayAgain()
     {
         texts.Clear();
         ForgetRowTexts();
         fitted.Clear();
         FitColumns();
+        FitAgain();
         InvalidateVisual();
         accessibleText?.Follow(again: true);
     }
@@ -78,6 +79,9 @@ public sealed partial class CellGrid
     /// <summary>A row whose source is asked for by its key (<see cref="ListKeys.SourceKey"/>), as a list's row is, by its
     /// place in the table shown.</summary>
     public event EventHandler<int>? RowSourced;
+
+    /// <summary>A row edited by its key (<see cref="ListKeys.EditKey"/>), as a list's row is, by its place in the table shown.</summary>
+    public event EventHandler<int>? RowEdited;
 
     /// <summary>The window's items for the chosen rows, at the head of their menu.</summary>
     public Func<IReadOnlyList<Control>>? RowMenu { get; set; }
@@ -362,11 +366,11 @@ public sealed partial class CellGrid
             e.Handled = ActOnChosen();
             return;
         }
-        if (e.Key == ListKeys.SourceKey && e.KeyModifiers == KeyModifiers.None)
+        if (e.Key is ListKeys.SourceKey or ListKeys.EditKey && e.KeyModifiers == KeyModifiers.None)
         {
-            if (rowChosen && RowSourced is { } sourced)
+            if (rowChosen && (e.Key == ListKeys.SourceKey ? RowSourced : RowEdited) is { } acted)
             {
-                sourced(this, caret.Row);
+                acted(this, caret.Row);
                 e.Handled = true;
             }
             return;

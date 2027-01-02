@@ -19,7 +19,7 @@ namespace Passenger.App.Profiling;
 /// spans is what it says to a screen reader, each time in its scale's words. A bar's colour and label are worked out once
 /// for its node, its text laid out again only when its width changes, so a frame draws each bar as its rectangle and its
 /// label's one glyph run alone.</summary>
-public sealed class FlameGraph : ValueChart
+public sealed class FlameGraph : ValueChart, ITellsNodes
 {
     private const double RowHeight = 20;
     private const double Dim = 0.3;
@@ -95,6 +95,8 @@ public sealed class FlameGraph : ValueChart
     /// <summary>How many bars the last frame drew.</summary>
     public int BarsDrawn => bars.Count;
 
+    IEnumerable<(Words Name, Rect Box)> ITellsNodes.Told => bars.Select(b => (WordsOf(b.Node), b.Bar));
+
     /// <summary>Zooms into a node, or back out to the root with null.</summary>
     public void ZoomTo(CallNode? node)
     {
@@ -141,8 +143,7 @@ public sealed class FlameGraph : ValueChart
         bars.Add((bar, node));
         if (!looks.TryGetValue(node, out BarLook? look))
         {
-            looks[node] = look = new BarLook(Colour(node.Name), node.NameWords is { } thread ? thread.Shown
-                : node.Written is { IsVerbatim: false } topLevel ? topLevel.Shown : Short(node.Written?.English ?? node.Name));
+            looks[node] = look = new BarLook(Colour(node.Name), (node.NameWords ?? node.Called?.Named)?.Shown ?? node.Name);
         }
         Rect fill = bar.Deflate(new Thickness(0, 0, 1, 0));
         if (colours.Fill(look.Colour, dim) is { } faded)
@@ -242,7 +243,7 @@ public sealed class FlameGraph : ValueChart
 
     /// <summary>A bar's words, in its tip: its method, its time and share, and its own time.</summary>
     public Words WordsOf(CallNode node) =>
-        ProfilingWords.FlameTip(node.NameWords ?? node.Written ?? node.Name, Scale.WordsOf(node.Total * SampleMs), Percent(node), Scale.WordsOf(node.Self * SampleMs));
+        ProfilingWords.FlameTip(node.Whole, Scale.WordsOf(node.Total * SampleMs), Percent(node), Scale.WordsOf(node.Self * SampleMs));
 
     private void Restyle()
     {
@@ -264,26 +265,6 @@ public sealed class FlameGraph : ValueChart
             above++;
         }
         return above;
-    }
-
-    /// <summary>A method's name without its parameters and namespace, as a bar has room for.</summary>
-    internal static string Short(string name)
-    {
-        ReadOnlySpan<char> bare = Bare(name);
-        if (bare.StartsWith('['))
-        {
-            return bare.Length == name.Length ? name : bare.ToString();
-        }
-        // A constructor is "Type..ctor": its dot is the first of the two.
-        int split = bare.EndsWith("..ctor", StringComparison.Ordinal) || bare.EndsWith("..cctor", StringComparison.Ordinal)
-            ? bare.LastIndexOf("..", StringComparison.Ordinal)
-            : bare.LastIndexOf('.');
-        if (split <= 0)
-        {
-            return bare.Length == name.Length ? name : bare.ToString();
-        }
-        ReadOnlySpan<char> type = bare[..split];
-        return string.Concat(type[(type.LastIndexOf('.') + 1)..], ".", bare[(split + 1)..]);
     }
 
     /// <summary>A colour per namespace, so a library's frames read as one.</summary>

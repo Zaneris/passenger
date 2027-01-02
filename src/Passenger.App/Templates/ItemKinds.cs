@@ -1,28 +1,34 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using Passenger.App.Editors;
+using Passenger.App.Run;
 using Passenger.Core;
 using Passenger.Workspace;
 
 namespace Passenger.App.Templates;
 
-/// <summary>The kinds of item a folder takes, one rule for New Item and Add's New: the item templates of its project's
+/// <summary>The kinds of item a folder takes, one rule for New Item and Add: the item templates of its project's
 /// language and those of none, dotnet new's beside Passenger's own, a kind's own of Passenger's only in a project of that
 /// kind; those its project's kind puts first (<see cref="FirstOf"/>) lead, and with Passenger's own they are the common ones
-/// Add's New offers, New Item listing the rest after. What makes one from dotnet new's templates is here too, so both make
+/// Add offers, New Item listing the rest after. What makes one from dotnet new's templates is here too, so both make
 /// it alike (<see cref="RunAsync"/>).</summary>
 public static partial class ItemKinds
 {
-    /// <summary>An option New Item and Add's New give a template themselves rather than show among its options.</summary>
+    /// <summary>An option New Item and Add give a template themselves rather than show among its options.</summary>
     public const string NamespaceOption = "namespace";
 
-    /// <summary>The short names of the item templates a project's kind puts first, in their order: a Blazor project's
-    /// Razor component and page (one whose code runs in the browser, or holding a component), another web project's
-    /// controllers, a MAUI project's XAML page and view, an Avalonia project's window and user control, a WPF project's
-    /// window, page, user control and resource dictionary, a Windows Forms project's form and user control (both for one of
-    /// both), a test project's framework's test class (<see cref="TestFramework.ItemTemplate"/>); none for any other.</summary>
+    /// <summary>The short names of the item templates a project's kind puts first, in their order: a database project's SQL
+    /// file, a Blazor project's Razor component and page (the component alone where its code runs in the browser), another web
+    /// project's controllers, a MAUI project's XAML page and view, an Avalonia project's window and user control, a WPF's and
+    /// a Windows Forms project's own items (both for one of both), a test project's framework's test class
+    /// (<see cref="TestFramework.ItemTemplate"/>); none for any other.</summary>
     public static IReadOnlyList<string> FirstOf(ProjectModel? project) => project switch
     {
         null => [],
-        { IsWeb: true } web when web.RunsInBrowser || web.Evaluated?.Items.Any(i => i.Path.EndsWith(RazorFiles.Component, StringComparison.OrdinalIgnoreCase)) == true =>
-            ["razorcomponent", "page"],
+        _ when DatabaseProjects.Is(project.Path) => [OwnTemplates.SqlFileName],
+        { RunsInBrowser: true } => [OwnTemplates.RazorComponentName],
+        { IsWeb: true } web when web.Evaluated?.Items.Any(i => i.Path.EndsWith(RazorFiles.Component, StringComparison.OrdinalIgnoreCase)) == true =>
+            [OwnTemplates.RazorComponentName, "page"],
         { IsWeb: true } => ["apicontroller", "mvccontroller"],
         _ when Takes(project, "Microsoft.Maui.Controls") || string.Equals(project.Property(MSBuildNames.UseMaui), "true", StringComparison.OrdinalIgnoreCase) =>
             ["maui-page-xaml", "maui-view-xaml"],
@@ -38,38 +44,47 @@ public static partial class ItemKinds
     public static bool Fits(ProjectTemplate template, string? language) =>
         template.Languages.Count == 0 || language is not null && template.Languages.Contains(language);
 
-    /// <summary>The common kinds Add's New offers a folder, in groups: its project kind's own (of Passenger's, and of a read
-    /// of dotnet new's once one is read), then Passenger's own C# types where the folder's code is C#, then its text file.</summary>
+    /// <summary>The common kinds the top of Add offers a folder, in groups: Passenger's own C# types where the folder's code is
+    /// C#, then its project kind's own (of Passenger's, and of a read of dotnet new's once one is read).</summary>
     public static IReadOnlyList<IReadOnlyList<ProjectTemplate>> Common(ItemTarget target, TemplateCatalog? read)
     {
         List<ProjectTemplate> own = Own(target);
         IReadOnlyList<ProjectTemplate>[] groups =
         [
-            FirstAmong(target, [.. (read?.Items ?? []).Where(t => Fits(t, target.Language)), .. own]),
             [.. own.Where(t => t.Own!.DeclaresType && FirstPlace(target, t) == int.MaxValue)],
-            [.. own.Where(t => !t.Own!.DeclaresType && FirstPlace(target, t) == int.MaxValue)],
+            FirstAmong(target, [.. (read?.Items ?? []).Where(t => Fits(t, target.Language)), .. own]),
         ];
         return [.. groups.Where(g => g.Count > 0)];
     }
 
-    /// <summary>Passenger's own templates a folder takes: those of its language, and a kind's own only where its project's
-    /// kind puts it first.</summary>
+    /// <summary>Passenger's own templates a folder takes: those of its language, a kind's own only where its project's kind
+    /// puts it first, a Razor component where the kind makes them, and the scripts of the Unity project it is in
+    /// (<see cref="OwnTemplates.UnityScriptsIn"/>).</summary>
     private static List<ProjectTemplate> Own(ItemTarget target) =>
-        [.. OwnTemplates.All.Where(t => Fits(t, target.Language) && (!t.Own!.OfKind || FirstPlace(target, t) < int.MaxValue))];
+        [.. OwnTemplates.All.Concat(OwnTemplates.BasicForms).Where(t => Fits(t, target.Language) && (!t.Own!.OfKind || FirstPlace(target, t) < int.MaxValue)),
+            .. target.Language == "C#" && target.First.Contains(OwnTemplates.RazorComponentName) ? [OwnTemplates.RazorComponent(target.RenderModes)] : Array.Empty<ProjectTemplate>(),
+            .. target.Unity is { } project ? OwnTemplates.UnityScriptsIn(project) : []];
 
-    /// <summary>Why New Item and Add's New make no template of dotnet new's in a folder not trusted, whose project dotnet new
+    /// <summary>dotnet new's items a web server answers with, which a project whose code runs in the browser has no use of.</summary>
+    private static readonly string[] Servers = ["page", "view", "viewimports", "viewstart", "apicontroller", "mvccontroller"];
+
+    /// <summary>Why New Item and Add make no template of dotnet new's in a folder not trusted, whose project dotnet new
     /// evaluates there (its dry run as its Create); null for Passenger's own, which write text alone, and in a folder trusted.</summary>
     public static Words? Untrusted(ItemTarget target, ProjectTemplate template) =>
         template.PassengersOwn || WorkspaceTrust.Trusts(target.Folder) ? null : Refusals.Untrusted;
 
-    /// <summary>Why dotnet new refuses a template in a folder, which is listed greyed saying so: the machine's refusal read with
-    /// the templates, else its project-capability constraints' of the project it finds (<see cref="TemplateConstraints"/>);
+    /// <summary>Why a template is not made in a folder, where it is listed greyed saying so: what it makes needs a server where the
+    /// code runs in the browser, or dotnet new refuses it, by the machine's refusal read with the templates, else its project-capability constraints' of the project it finds (<see cref="TemplateConstraints"/>);
     /// null for one it makes there, and for Passenger's own, which have none.</summary>
     public static Words? WhyNot(ItemTarget target, ProjectTemplate template)
     {
         if (template.PassengersOwn)
         {
             return null;
+        }
+        if (target.InBrowser && template.ShortNames.Any(s => Servers.Contains(s, StringComparer.OrdinalIgnoreCase)))
+        {
+            return TemplateWords.NeedsServer;
         }
         TemplateVariant variant = template.Variant(target.Language, null);
         return variant.Refused ?? TemplateConstraints.InProject(variant.Constraints, target.Project);
@@ -134,9 +149,9 @@ public static partial class ItemKinds
         return arguments;
     }
 
-    /// <summary>dotnet new run into a folder with these arguments (<see cref="Arguments"/>, its output given): what it made
-    /// by the name and template given, else why not in a sentence and all it said (<see cref="NotCreated"/>), anything it
-    /// left taken away, and so too once stopped. Refused in a folder not trusted, whose project dotnet new evaluates.</summary>
+    /// <summary>dotnet new run into a folder with these arguments (<see cref="Arguments"/>, its output given), the folder made where it is not
+    /// there: what it made by the name and template given, else why not in a sentence and all it said (<see cref="NotCreated"/>),
+    /// anything it left taken away, and so too once stopped. Refused in a folder not trusted, whose project dotnet new evaluates.</summary>
     public static async Task<(MadeItem? Made, Words? WhyNot, string? Details)> RunAsync(ProjectTemplate template, string folder, string name, IReadOnlyList<string> arguments,
         CancellationToken cancel)
     {
@@ -144,30 +159,58 @@ public static partial class ItemKinds
         {
             return (null, Refusals.Untrusted, null);
         }
-        HashSet<string> before = await BackgroundWork.Run(() => Entries(folder));
+        IReadOnlyList<string> under = await BackgroundWork.Run(() => CommandHistory.NotThere(folder));
+        // Null until the folder was read: until then nothing in it is known to be dotnet new's.
+        HashSet<string>? before = null;
+        bool kept = false;
+        ProcessStartInfo start = ProjectTemplates.NewCommand(arguments, folder);
         try
         {
-            Task<ChildResult> run = ChildProcesses.RunAsync(ProjectTemplates.NewCommand(arguments, folder), limit: TimeSpan.FromMinutes(5), cancel: cancel);
+            HashSet<string> there = before = await BackgroundWork.Run(() =>
+            {
+                Directory.CreateDirectory(folder);
+                return Entries(folder);
+            });
+            Task<ChildResult> run = ChildProcesses.RunAsync(start, limit: TimeSpan.FromMinutes(5), cancel: cancel);
             BackgroundWork.Track(run);
             ChildResult made = await run;
-            (List<string> files, List<string> folders) = await BackgroundWork.Run(() => MadeSince(before, Entries(folder)));
-            if (!made.Succeeded || files.Count + folders.Count == 0)
+            (List<string> files, List<string> folders) = await BackgroundWork.Run(() => MadeSince(there, Entries(folder)));
+            if (!made.Succeeded)
             {
-                await BackgroundWork.Run(() => TakeAway(files, folders));
-                if (made.Succeeded)
-                {
-                    return (null, TemplateWords.MadeNothing(template.ShortName, folder), null);
-                }
                 (Words why, string details) = NotCreated(name, made);
                 return (null, why, details);
             }
-            return (new MadeItem(name, template.Titled, files, folders, []), null, null);
+            if (files.Count + folders.Count == 0)
+            {
+                return (null, TemplateWords.MadeNothing(template.ShortName, folder), null);
+            }
+            kept = true;
+            // With folders of the template's own in it, the folder made for them is one it made whole.
+            return (under.Count > 0 && folders.Count > 0 ? new MadeItem(name, template.Titled, [], [PathNames.Canonical(under[0])], [])
+                : new MadeItem(name, template.Titled, files, folders, []) { Under = under }, null, null);
         }
-        catch (OperationCanceledException)
+        catch (Exception error) when (error is Win32Exception or IOException or UnauthorizedAccessException)
         {
-            (List<string> files, List<string> folders) = await BackgroundWork.Run(() => MadeSince(before, Entries(folder)));
-            await BackgroundWork.Run(() => TakeAway(files, folders));
-            throw;
+            return (null, before is null ? MainWindow.NotMade(Path.GetFileName(folder), error) : ProcessRunner.WhyNotStarted(start, error), null);
+        }
+        catch (TimeoutException error)
+        {
+            return (null, RefusedException.Of(error), null);
+        }
+        finally
+        {
+            if (!kept)
+            {
+                await BackgroundWork.Run(() =>
+                {
+                    if (before is not null)
+                    {
+                        (List<string> files, List<string> folders) = MadeSince(before, Entries(folder));
+                        TakeAway(files, folders);
+                    }
+                    LandedFiles.TakeAwayEmpty([.. under.Where(Directory.Exists)]);
+                });
+            }
         }
     }
 
@@ -181,10 +224,10 @@ public static partial class ItemKinds
     private static bool Takes(ProjectModel project, string package) =>
         project.Packages.Any(p => p.Name.Equals(package, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Whether a project draws with WPF and with Windows Forms, by the shared frameworks its evaluation references.</summary>
+    /// <summary>Whether a project draws with WPF and with Windows Forms, by the frameworks its evaluation references.</summary>
     private static (bool Wpf, bool Forms) Desktop(ProjectModel project)
     {
-        IReadOnlyList<string> references = [.. project.Evaluated?.Dependencies.SelectMany(d => d.FrameworkReferences) ?? []];
+        IReadOnlyList<string> references = project.DesktopReferences();
         return (FrameworkNames.UsesWpf(references), FrameworkNames.UsesWindowsForms(references));
     }
 

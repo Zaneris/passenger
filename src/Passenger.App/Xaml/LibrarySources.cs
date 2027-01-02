@@ -83,9 +83,21 @@ public static partial class LibrarySources
                 return null;
             }
         }
+        string beside = path + OfAssembly;
+        if (!File.Exists(beside))
+        {
+            WriteWhole(beside, System.Text.Encoding.UTF8.GetBytes(assembly));
+        }
         string[] lines = File.ReadAllLines(path);
         return (path, Declaration(lines, name, enumMember));
     }
+
+    /// <summary>What the file beside a decompiled file is named after it, which holds the path of the assembly it is of.</summary>
+    private const string OfAssembly = ".assembly";
+
+    /// <summary>The assembly a file decompiled here is of, where it is still there; null for any other file.</summary>
+    public static string? AssemblyOf(string path) =>
+        Holds(path) && File.Exists(path + OfAssembly) && File.ReadAllText(path + OfAssembly) is { Length: > 0 } assembly && File.Exists(assembly) ? assembly : null;
 
     /// <summary>The folder of one version of an assembly's files (<c>kind/Name/stamp</c>), marked as used now, the cache
     /// pruned first if this process has not yet; null for a name that is no plain folder name. Off the UI thread.</summary>

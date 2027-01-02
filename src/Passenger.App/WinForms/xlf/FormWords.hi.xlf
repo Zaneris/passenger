@@ -3,9 +3,9 @@
   <file datatype="xml" source-language="en" target-language="hi" original="../FormWords.resx">
     <body>
       <trans-unit id="DesignerMissing">
-        <source>Windows Forms' designer is missing from Passenger's folder (winformsdesigner/)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Windows Forms का डिज़ाइनर Passenger के फ़ोल्डर (winformsdesigner/) में नहीं है</target>
-        <note>A form's design where Passenger's copy lacks the designer.</note>
+        <source>Windows Forms' designer is missing from Passenger's folder ({folder})</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows Forms का डिज़ाइनर Passenger के फ़ोल्डर ({folder}) में नहीं है</target>
+        <note>A form's design asked for where Passenger's folder lacks its designer; folder is the designer's folder in it, as written (winformsdesigner/).</note>
       </trans-unit>
       <trans-unit id="CouldNotStart">
         <source>The designer could not start: {why}</source>
@@ -32,6 +32,16 @@
         <target state="translated" state-qualifier="leveraged-mt">डिज़ाइनर {how} के साथ बंद हुआ: {last}</target>
         <note>A form's design whose designer ended; {how} is its exit code in words, {last} the last it said.</note>
       </trans-unit>
+      <trans-unit id="DesignerSilent">
+        <source>The designer hasn't answered for a minute</source>
+        <target state="translated" state-qualifier="leveraged-mt">डिज़ाइनर ने एक मिनट से कोई जवाब नहीं दिया है</target>
+        <note>A form's design whose designer, still running, has answered nothing for a minute, as where a control's own code waits for something; under it a link starts it again.</note>
+      </trans-unit>
+      <trans-unit id="StartItAgain">
+        <source>Start it again</source>
+        <target state="translated" state-qualifier="leveraged-mt">फिर से शुरू करें</target>
+        <note>The link under the words that a form's design hasn't been answered for a minute: its designer is ended and another started.</note>
+      </trans-unit>
       <trans-unit id="CannotRead">
         <source>{designer} or {code} can no longer be read</source>
         <target state="translated" state-qualifier="leveraged-mt">{designer} या {code} अब पढ़ी नहीं जा सकती</target>
@@ -57,6 +67,16 @@
         <target state="translated" state-qualifier="leveraged-mt">लाइव। {count, plural, one {# स्टेटमेंट} other {# स्टेटमेंट}} नहीं बने</target>
         <note>A form's design while its designer draws it but for some of its statements.</note>
       </trans-unit>
+      <trans-unit id="LiveControlsNotDrawn">
+        <source>Live. {count, plural, one {# control} other {# controls}} not drawn</source>
+        <target state="translated" state-qualifier="leveraged-mt">लाइव। {count, plural, one {# कंट्रोल} other {# कंट्रोल}} नहीं बने</target>
+        <note>A form's design while its designer draws it but for some of its controls, each saying why in its place.</note>
+      </trans-unit>
+      <trans-unit id="LiveNeitherDrawn">
+        <source>Live. {controls, plural, one {# control} other {# controls}} and {statements, plural, one {# statement} other {# statements}} not drawn</source>
+        <target state="translated" state-qualifier="leveraged-mt">लाइव। {controls, plural, one {# कंट्रोल} other {# कंट्रोल}} और {statements, plural, one {# स्टेटमेंट} other {# स्टेटमेंट}} नहीं बने</target>
+        <note>A form's design while its designer draws it but for some of its controls, each saying why in its place, and some of its code's statements.</note>
+      </trans-unit>
       <trans-unit id="DidNotLoad">
         <source>The form did not load</source>
         <target state="translated" state-qualifier="leveraged-mt">फ़ॉर्म लोड नहीं हुआ</target>
@@ -66,6 +86,96 @@
         <source>Line {line}: {note}</source>
         <target state="translated" state-qualifier="leveraged-mt">पंक्ति {line}: {note}</target>
         <note>A statement of a form's code its designer did not draw, at its line; {note} is the designer's words.</note>
+      </trans-unit>
+      <trans-unit id="OpenAtLine">
+        <source>open {file} at line {line}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} को पंक्ति {line} पर खोलें</target>
+        <note>What a click on the status bar does where it says why a design's change was not made, after "Click to"; {file} the form's designer file, {line} the line that keeps it from being made.</note>
+      </trans-unit>
+      <trans-unit id="DoubleClickFor">
+        <source>Double-click for {handler}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{handler} के लिए डबल-क्लिक करें</target>
+        <note>Shown muted under an event's name in the Properties window, for an event with no handler: what a double click on the row makes; {handler} the name the handler is given, as button2_Click.</note>
+      </trans-unit>
+      <trans-unit id="TypeHere">
+        <source>Type here</source>
+        <target state="translated" state-qualifier="leveraged-mt">यहाँ टाइप करें</target>
+        <note>Shown muted in the empty field after a menu's, tool bar's or status bar's last item on a form's design, where the next item's text is typed.</note>
+      </trans-unit>
+      <trans-unit id="NewItemOf">
+        <source>New item of {owner}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{owner} का नया आइटम</target>
+        <note>What a screen reader says the field after a strip's last item on a form's design is; {owner} the strip or menu, as menuStrip1.</note>
+      </trans-unit>
+      <trans-unit id="OtherKinds">
+        <source>Another kind of item</source>
+        <target state="translated" state-qualifier="leveraged-mt">किसी और प्रकार का आइटम</target>
+        <note>The tip of the arrow at the end of the field a strip's next item is typed in, which lists what else the strip takes: a text box, a separator.</note>
+      </trans-unit>
+      <trans-unit id="AddItemMenu">
+        <source>Add Item</source>
+        <target state="translated" state-qualifier="leveraged-mt">आइटम जोड़ें</target>
+        <note>A design's right-click menu on a strip or a menu: opens to the kinds of item it takes, each adding one.</note>
+      </trans-unit>
+      <trans-unit id="BuildToUse">
+        <source>Build to use {control}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{control} का उपयोग करने के लिए बिल्ड करें</target>
+        <note>The tip of a control of the project's own in the Toolbox that its last build doesn't hold yet, and the status bar's words as it is added; {control} is its class's name.</note>
+      </trans-unit>
+      <trans-unit id="AlignMenu">
+        <source>Align</source>
+        <target state="translated" state-qualifier="leveraged-mt">संरेखित करें</target>
+        <note>A design's right-click menu with several controls chosen: opens to Align Left Edges and the like.</note>
+      </trans-unit>
+      <trans-unit id="SameSizeMenu">
+        <source>Make Same Size</source>
+        <target state="translated" state-qualifier="leveraged-mt">आकार समान करें</target>
+        <note>A design's right-click menu with several controls chosen: opens to Make Same Width, Make Same Height and Make Same Width and Height.</note>
+      </trans-unit>
+      <trans-unit id="SpaceMenu">
+        <source>Space Evenly</source>
+        <target state="translated" state-qualifier="leveraged-mt">समान दूरी रखें</target>
+        <note>A design's right-click menu with several controls chosen: opens to Space Evenly Across and Space Evenly Down.</note>
+      </trans-unit>
+      <trans-unit id="ChosenTogether">
+        <source>{count, plural, one {# control} other {# controls}} chosen, {last} last</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# कंट्रोल} other {# कंट्रोल}} चुने गए, {last} सबसे अंत में</target>
+        <note>Told to a screen reader as several controls are chosen on a form's design; {last} is the name of the one the others are lined up with.</note>
+      </trans-unit>
+      <trans-unit id="ControlsCounted">
+        <source>{count, plural, one {# control} other {# controls}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# कंट्रोल} other {# कंट्रोल}}</target>
+        <note>Stands for the names of the components in an Undo name where they are many: Move 7 controls.</note>
+      </trans-unit>
+      <trans-unit id="ControlsOfKind">
+        <source>{count, plural, one {# {kind} control} other {# {kind} controls}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# {kind} कंट्रोल} other {# {kind} कंट्रोल}}</target>
+        <note>Over the Properties window's rows while several controls of one kind are chosen on a form's design, what they share listed under it: 6 Button controls; {kind} is their type's name as code writes it. Of several kinds, ControlsCounted stands there.</note>
+      </trans-unit>
+      <trans-unit id="Differs">
+        <source>Differs</source>
+        <target state="translated" state-qualifier="leveraged-mt">अलग-अलग</target>
+        <note>In the Properties window, in a value's place, muted: the controls chosen together on a form hold different values of that property (Font: Differs), or different handlers of that event. One word where the language has one.</note>
+      </trans-unit>
+      <trans-unit id="DiffersTip">
+        <source>The controls chosen differ in this. What you give here is given to all of them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">चुने गए कंट्रोल इसमें अलग-अलग हैं। यहाँ दिया गया मान सभी को मिलता है।</target>
+        <note>A tip over a row of the Properties window whose value reads Differs, also said by a screen reader after the property's name.</note>
+      </trans-unit>
+      <trans-unit id="TabOrderHow">
+        <source>Click each control in turn, Escape to end</source>
+        <target state="translated" state-qualifier="leveraged-mt">हर कंट्रोल पर बारी-बारी से क्लिक करें, Escape से समाप्त</target>
+        <note>Said over a form's design while its controls are being numbered for the Tab key: each clicked takes the next number. Short, as the bar cuts it where it has no room.</note>
+      </trans-unit>
+      <trans-unit id="TabPlaceOf">
+        <source>{control}, number {place} in the Tab order</source>
+        <target state="translated" state-qualifier="leveraged-mt">{control}, टैब क्रम में संख्या {place}</target>
+        <note>Told to a screen reader as a control is given its number, or gone to, while the controls are being numbered; {place} is a number, or several with dots between ("2.0", the first control in the third).</note>
+      </trans-unit>
+      <trans-unit id="EditAddTyped">
+        <source>Add ''{text}'' to {owner}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{owner} में “{text}” जोड़ें</target>
+        <note>The name in Undo of an item typed onto a menu or tool bar of a form's design; {text} what was typed, as File, {owner} the strip or menu it went into, as menuStrip1.</note>
       </trans-unit>
       <trans-unit id="NotesMore">
         <source>{notes}
@@ -204,6 +314,11 @@
         <target state="translated" state-qualifier="leveraged-mt">फ़ॉर्म</target>
         <note>The form itself as an edit of its design names it (Move button1 into the Form).</note>
       </trans-unit>
+      <trans-unit id="EditForm">
+        <source>Change {form}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{form} बदलें</target>
+        <note>The Undo name of several changes an agent made to a form's design at once; {form} its name, as OrderForm.</note>
+      </trans-unit>
       <trans-unit id="EditAdd">
         <source>Add {type}</source>
         <target state="translated" state-qualifier="leveraged-mt">{type} जोड़ें</target>
@@ -288,6 +403,21 @@
         <source>{component}, {type}, at {x}, {y}, {width} by {height}</source>
         <target state="translated" state-qualifier="leveraged-mt">{component}, {type}, {x}, {y} पर, {width} × {height}</target>
         <note>A component chosen on a form's design as a screen reader is told of it: its field, its type and its box in units.</note>
+      </trans-unit>
+      <trans-unit id="DrawnAt">
+        <source>Drawn: {value}</source>
+        <target state="translated" state-qualifier="leveraged-mt">बना: {value}</target>
+        <note>Beside a place or a size in the Properties window, which lists what the form's code writes: what it is drawn at where that is another, {value} its numbers (76, 24), as the form is scaled or its holder lays it out.</note>
+      </trans-unit>
+      <trans-unit id="DrawnByScale">
+        <source>The form is scaled as it opens, from the font or screen its code was written at, as the running app scales it</source>
+        <target state="translated" state-qualifier="leveraged-mt">फ़ॉर्म खुलते समय उस फ़ॉन्ट या स्क्रीन से स्केल होता है जिसके लिए उसका कोड लिखा गया था, जैसे चलता हुआ ऐप करता है</target>
+        <note>The tip of DrawnAt, where the form's scale alone makes the number drawn another than the code's.</note>
+      </trans-unit>
+      <trans-unit id="DrawnByLayout">
+        <source>Its Dock, Anchor or AutoSize, or the panel that holds it, gives it other numbers than the code</source>
+        <target state="translated" state-qualifier="leveraged-mt">इसका Dock, Anchor या AutoSize, या इसे रखने वाला पैनल, इसे कोड से अलग संख्याएँ देता है</target>
+        <note>The tip of DrawnAt, where the control's layout makes the number drawn another than the code's; Dock, Anchor and AutoSize are the properties' names.</note>
       </trans-unit>
       <trans-unit id="ToolboxTip">
         <source>{name}: {description}</source>

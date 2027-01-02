@@ -522,6 +522,10 @@ public sealed class AssetPreviewTests : IDisposable
         Assert.Equal("Image", window.FindControl<TextBlock>("LanguageText")!.Text);
         Assert.False(window.Perform(AppActions.ToggleBookmark), "A bookmark was put on a line of an image");
         Assert.False(window.Perform(AppActions.ToggleBreakpoint), "A breakpoint was put on a line of an image");
+        foreach (string finds in new[] { AppActions.Find, AppActions.FindNext, AppActions.FindInSelection })
+        {
+            Assert.Equal(Refusals.ShownWithNoLines("picture.png", WorkspaceWords.ShownAsImage).Shown, window.Actions.WhyNot(finds, window.Actions.Context())?.Shown);
+        }
         Assert.Empty(window.Bookmarks.All);
 
         Passenger.App.Mcp.PassengerTools agent = new(window);
@@ -533,11 +537,11 @@ public sealed class AssetPreviewTests : IDisposable
         }
         // A pattern that matches an empty line finds the text file's lines, never the image's empty stand-in.
         Task<Passenger.App.Mcp.FindInFilesResult> finding = agent.FindInFiles("^", regex: true);
-        Passenger.App.Mcp.FindInFilesResult found = Ui.Await(finding, "find_in_files' answer");
+        Passenger.App.Mcp.FindInFilesResult found = Ui.Await(finding, "code_find_text' answer");
         Assert.DoesNotContain(found.Matches, m => m.Path == "picture.png");
         Assert.Contains(found.Matches, m => m.Path == "notes.txt");
         Task<string> replacing = agent.ReplaceInFiles("^", "// ", regex: true);
-        Assert.DoesNotContain("picture.png", Ui.Await(replacing, "replace_in_files' answer"), StringComparison.Ordinal);
+        Assert.DoesNotContain("picture.png", Ui.Await(replacing, "code_edit' answer"), StringComparison.Ordinal);
         Assert.Equal(original, File.ReadAllBytes(picture));
         Assert.Empty(window.EditorArea.Active!.Text.Snapshot.ToString());
         window.Close();

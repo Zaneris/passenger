@@ -38,6 +38,14 @@ public static class DatabaseNouns
     public const string Item = "item";
 }
 
+/// <summary>A write whose answer never came, as the connection failed while it was being saved: it may have been written or not, which only the database as it is
+/// now can tell, so it is never said to have failed. <paramref name="oneOfSeveral"/> where those before it are known to be written.</summary>
+public sealed class WriteUnknown(Words why, Exception cause, bool oneOfSeveral = false)
+    : InvalidOperationException(DatabaseWords.WriteUnknown(oneOfSeveral ? "true" : "false", why).English, cause), IWordedFailure
+{
+    public Words Why { get; } = DatabaseWords.WriteUnknown(oneOfSeveral ? "true" : "false", why);
+}
+
 /// <summary>A submission that wrote some of its changes before a failure or Stop ended it, as no transaction held them
 /// together: those not written, which still wait, and what ended it.</summary>
 public sealed class PartlyWritten(PendingEdits left, Words why, Exception cause) : InvalidOperationException(why.English, cause), IWordedFailure
@@ -72,7 +80,7 @@ public sealed record PendingEdits
         : new[] { (Changed.Count, (Func<string, double, Words>)DatabaseWords.RowsChanged), (Deleted.Count, DatabaseWords.RowsDeleted), (Added.Count, DatabaseWords.RowsAdded) }
             .Where(c => c.Item1 > 0).Select(c => c.Item2(noun, c.Item1)).Aggregate(Clauses.Beside);
 
-    /// <summary>How many it changes, deletes and adds, said in a line of what a row is: 2 rows changed pending.</summary>
+    /// <summary>How many it changes, deletes and adds, said in a line of what a row is: Not submitted: 2 rows changed.</summary>
     public Words Pending(string noun) => IsEmpty ? DatabaseWords.NoChangesPending : DatabaseWords.ChangesPending(Counted(noun));
 
     /// <summary>How many it changed, deleted and added once written, said in a line of what a row is.</summary>
@@ -85,6 +93,19 @@ public sealed record PendingEdits
         Deleted = Deleted.RemoveRange(left.Deleted.Keys),
         Added = Added.RemoveAll(left.Added.Contains),
     }).Counted(noun);
+
+    /// <summary>Why each text written that doesn't fit its column doesn't, with its row's key, null for a row added.</summary>
+    public IReadOnlyList<(RowKey? Key, Words Why)> Unfit(IReadOnlyList<ColumnFit> fits)
+    {
+        return
+        [
+            .. Changed.SelectMany(row => Of(row.Value.Written).Select(why => ((RowKey?)row.Key, why))),
+            .. Added.SelectMany(row => Of(row.Written).Select(why => ((RowKey?)null, why))),
+        ];
+
+        IEnumerable<Words> Of(ImmutableDictionary<int, string?> written) =>
+            written.OrderBy(cell => cell.Key).Where(cell => cell.Key < fits.Count).Select(cell => fits[cell.Key].WhyNot(cell.Value)).OfType<Words>();
+    }
 
     /// <summary>A cell of a row read written, or put back as read where what is written is <paramref name="asRead"/>.</summary>
     public PendingEdits Write(RowKey key, object?[] read, int column, string? text, bool asRead)
@@ -196,6 +217,37 @@ public sealed class PendingTable(DatabaseRows page, PendingEdits edits, bool edi
 
     public override string TypeOf(int column) => Page.TypeOf(column);
 
+    /// <summary>Each of its columns' fit, which a value written is held to; empty where nothing tells.</summary>
+    public IReadOnlyList<ColumnFit> Fits { get; init; } = [];
+
+    /// <summary>Why a value written and not yet submitted doesn't fit its column; null for one as read.</summary>
+    public override Words? WhyUnfit(int row, int column)
+    {
+        if (column >= Fits.Count)
+        {
+            return null;
+        }
+        ImmutableDictionary<int, string?>? written = IsRead(row) ? KeyOf(row) is { } key && Edits.Changed.TryGetValue(key, out ChangedRow? changed) ? changed.Written : null
+            : AddedAt(row)?.Written;
+        return written is not null && written.TryGetValue(column, out string? text) ? Fits[column].WhyNot(text) : null;
+    }
+
+    /// <summary>The first cell from the top holding a value written that doesn't fit its column; null where the page has none.</summary>
+    public (int Row, int Column)? FirstUnfit()
+    {
+        for (int row = 0; row < RecordCount; row++)
+        {
+            for (int column = 0; column < Fits.Count && RowMark(row) is CellMark.Changed or CellMark.Added; column++)
+            {
+                if (WhyUnfit(row, column) is not null)
+                {
+                    return (row, column);
+                }
+            }
+        }
+        return null;
+    }
+
     public override RowWriter? Inserts(TextWriter into, string lineBreak) => Page.Inserts(into, lineBreak);
 
     /// <summary>Whether a cell holds a number: as read, or as written where its column holds numbers and the words read as one,
@@ -211,6 +263,11 @@ public sealed class PendingTable(DatabaseRows page, PendingEdits edits, bool edi
         return double.TryParse(written, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out _)
             && Enumerable.Range(0, Page.RowCount).Any(r => Page.IsNumber(r, column));
     }
+
+    /// <summary>A cell as it stands: one written NULL, one not written as read, a new row's not written yet none.</summary>
+    public override bool IsNull(int row, int column) => ValueAt(row, column) is null && !IsAbsent(row, column) && Cell(row, column).Length > 0;
+
+    public override Words UnsortedTitle => Page.UnsortedTitle;
 
     public override CellValue ValueOf(int row, int column) => IsRead(row) ? Page.ValueOf(row, column) : new CellValue(CellKind.Text);
 

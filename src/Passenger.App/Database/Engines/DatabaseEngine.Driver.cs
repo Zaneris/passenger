@@ -49,6 +49,9 @@ public abstract partial class DatabaseEngine
     public virtual string FileOf(string connection) =>
         DatabaseKinds.Value(connection, "Data Source", "DataSource") is { } file && file != ":memory:" ? file : string.Empty;
 
+    /// <summary>Copies a database's file whole into one not there yet, by its engine's own backup; null for a kind that has none.</summary>
+    internal virtual Action<string, string>? CopyFile => null;
+
     /// <summary>The host and port a connection string reaches its server at, its driver's default port where it names none.</summary>
     public virtual (string Host, int Port) Endpoint(string connection) => (string.Empty, 0);
 
@@ -58,6 +61,13 @@ public abstract partial class DatabaseEngine
     /// <summary>The host and port a connection's data source names, as its driver gives it; its host alone where it names
     /// no port.</summary>
     public virtual (string Host, int? Port) EndpointOfSource(string source) => (source.Split(',')[0].Trim(), null);
+
+    /// <summary>Whether a connection string's server is the one a data source names, as a connection's driver gives it.</summary>
+    public virtual bool IsAt(string connection, string source)
+    {
+        (string host, int? port) = EndpointOfSource(source);
+        return Endpoint(connection) is var at && DatabaseKinds.SameHost(at.Host, host) && (port is null || at.Port == port);
+    }
 
     /// <summary>The database a connection string opens, as its driver reads it; throws an ArgumentException for a string
     /// its driver can't read.</summary>
@@ -170,6 +180,11 @@ public abstract partial class DatabaseEngine
     /// null where its connection reads in no other.</summary>
     public virtual string? UsingDatabase(string database) => null;
 
+    /// <summary>Whether one connection to the server opens any of its databases (<see cref="DatabaseSource.In"/>), so a console
+    /// may choose which: its runs and its completion follow the choice. PostgreSQL's kin, Redshift and Netezza, do not say so:
+    /// no console has been seen to choose there.</summary>
+    public virtual bool PicksDatabase => false;
+
     /// <summary>The schema a row of <paramref name="database"/> stands in whatever it says, where the database fixes it; null
     /// where the row's own, else <see cref="UsualSchema"/>.</summary>
     public virtual string? SchemaOf(string database) => null;
@@ -185,6 +200,25 @@ public abstract partial class DatabaseEngine
 
     /// <summary>The servers a connection string names, each its address as written; null where its endpoint names its one.</summary>
     public virtual IReadOnlyList<string>? ServersNamed(string connection) => null;
+
+    /// <summary>What a connection string tells its driver, each option by its name and value, a string a value holds whole
+    /// (a URI's query, a configuration's) taken apart into its own.</summary>
+    internal virtual IEnumerable<(string Key, string Value)> OptionsOf(string connection)
+    {
+        DbConnectionStringBuilder read = new() { ConnectionString = Builder(connection).ConnectionString };
+        return [.. read.Keys.Cast<string>().Select(key => (key, Convert.ToString(read[key], CultureInfo.InvariantCulture) ?? string.Empty))];
+    }
+
+    /// <summary>Reads a connection string as its driver does, throwing an ArgumentException or a FormatException for one it refuses.</summary>
+    internal virtual void Read(string connection) => Builder(connection);
+
+    /// <summary>Whether its driver may sign in to the server a connection string names with a login the string holds nothing
+    /// of, in the person's name: their system's (Windows', Kerberos'), a cloud's found on the machine, a file's of passwords.</summary>
+    public virtual bool LendsLogin(string connection) => false;
+
+    /// <summary>How the driver holds the server to SSL, its own choice said as what it comes to: none, where it takes a server
+    /// that offers none.</summary>
+    public virtual SslChoice SslHeld(string connection) => SslOf(connection).Choice is var choice && choice == SslChoice.Driver ? SslChoice.Off : choice;
 
     /// <summary>A connection string found in a project that is this kind's whatever its keys, with the string kept for it:
     /// lower ranks first; null for one it is not.</summary>

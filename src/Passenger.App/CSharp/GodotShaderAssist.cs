@@ -81,7 +81,7 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
             return true;
         }
         GodotShaderTable table = await TableAsync(shader);
-        int start = context.WordStart(caret);
+        int start = AssistContext.WordStart(asked, caret);
         string tail = string.Empty;
         List<(CompletionItem Item, Words Said)> items;
         if (spot == GodotShaderSpot.Include && shader.Code.Includes.FirstOrDefault(i => i.Start <= caret && caret <= i.End) is { } include)
@@ -94,9 +94,9 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
         {
             items = Items(table, shader, spot, at);
         }
-        if (cancel.IsCancellationRequested || context.Editors.Active != shown || shown.Text.Snapshot != asked)
+        if (await OvertakenAsync(context, shown, asked, cancel, trigger, incomplete) is { } answered)
         {
-            return true;
+            return answered;
         }
         described.Show(items, listed => new CodeCompletion.Completion(listed, start, [], false)
         {
@@ -298,7 +298,7 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
         return true;
     }
 
-    public override Task<bool> DefinitionAsync(int offset) => GoToDeclarationAsync(context, navigation, offset, shown => InShader(shown, offset));
+    public override Task<Action?> DefinitionAsync(int offset) => GoToDeclarationAsync(context, navigation, offset, shown => InShader(shown, offset));
 
     /// <summary>Where a name of the shader is declared (the shader's own, or an include's), or the file an <c>#include</c>
     /// names; null for a built-in, which only Godot declares.</summary>
@@ -342,12 +342,13 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
         {
             return false;
         }
+        using AskedPlace asked = context.Asked(shown, offset);
         if (await UsesAsync(shown, offset) is not ({ } name, { } places))
         {
             context.Say(AssistWords.NoUsagesFound);
             return true;
         }
-        context.ShowUsages(Words.Verbatim(name), places, inPopup ? offset : null);
+        context.ShowUsages(asked, Words.Verbatim(name), places, inPopup, titled: Words.Verbatim);
         return true;
     }
 

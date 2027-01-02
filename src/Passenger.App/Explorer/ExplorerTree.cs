@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using Avalonia;
 using Avalonia.Media;
+using Passenger.App.Migrations;
 using Passenger.Core;
 using Passenger.Host;
 using Passenger.Packages;
@@ -38,6 +39,10 @@ public enum NodeKind
     /// <summary>Under a project's Dependencies, the code its build wrote for it to compile of no file the project shows
     /// (its global usings, its assembly's attributes), each a file's row under it.</summary>
     BuildsCode,
+
+    /// <summary>Under the Dependencies of a project in a folder not trusted, what offers to trust it, as they are read only
+    /// then.</summary>
+    TrustOffer,
 }
 
 /// <summary>A folder at a project's top that the .NET SDK reads by its name, in the order the Explorer lists them before
@@ -97,6 +102,7 @@ public sealed class ExplorerTree
     {
         node.Change = node.Kind is NodeKind.File or NodeKind.Project or NodeKind.Solution && node.Path is { } path ? ChangeOf(node.Kind, path) : null;
         node.HasErrors = errors?.Marks(node) == true;
+        node.WaitsIn = waiting.Database is { } database && node.Migration is not null && node.Path is { } file && waiting.Files.Contains(file) ? database : null;
         node.IsCut = cut.Count > 0 && node.Kind is NodeKind.File or NodeKind.Folder && node.Path is { } at && IsCut(at);
     }
 
@@ -127,6 +133,23 @@ public sealed class ExplorerTree
     }
 
     private HashSet<string> cut = new(PathNames.Comparer);
+
+    /// <summary>The migrations' files a database does not have yet, and that database; none where no database was read.</summary>
+    private (IReadOnlySet<string> Files, Words? Database) waiting = (new HashSet<string>(), null);
+
+    /// <summary>Marks the migrations a database has not got yet.</summary>
+    public void SetWaiting(IReadOnlySet<string> files, Words? database)
+    {
+        if (Equals(waiting.Database, database) && waiting.Files.SetEquals(files))
+        {
+            return;
+        }
+        waiting = (files, database);
+        foreach (ExplorerNode row in Rows)
+        {
+            Mark(row);
+        }
+    }
 
     /// <summary>Dims what was cut and waits to be pasted, and what it holds.</summary>
     public void SetCut(IReadOnlyList<string> paths)
@@ -582,7 +605,7 @@ public sealed class ExplorerTree
 
         void Walk(ExplorerNode node)
         {
-            if (!(openBefore?.Contains(node) ?? node.IsExpanded))
+            if (!openings.OpenUnfiltered(node))
             {
                 return;
             }
@@ -774,16 +797,7 @@ public sealed class ExplorerTree
             {
                 return FindPackaged(node, packaged, full, through);
             }
-            ExplorerNode? next = node.Children?
-                .Where(c => c.Kind is not (NodeKind.Dependencies or NodeKind.Framework or NodeKind.Package or NodeKind.ProjectReference))
-                .FirstOrDefault(c => c.Path == full || c.Kind switch
-                {
-                    NodeKind.Project => owner is not null && c.Path == owner,
-                    // A file no project holds may be one a solution folder does.
-                    NodeKind.SolutionFolder => c.Contains(owner ?? full),
-                    _ => c.Contains(full),
-                });
-            if (next is null)
+            if (node.Toward(full, owner) is not { } next)
             {
                 return null;
             }
@@ -863,8 +877,8 @@ public sealed class ExplorerTree
     /// none is set, every row shown as its holder's opening shows it.</summary>
     private HashSet<ExplorerNode>? passing;
 
-    /// <summary>The nodes open as the filter was first set, open again (and only they) once it is cleared.</summary>
-    private HashSet<ExplorerNode>? openBefore;
+    /// <summary>The nodes the filter opened, those open before it was set open again (and only they) once it is cleared.</summary>
+    private readonly FilterOpenings<ExplorerNode, ExplorerNode> openings = new(n => n, n => n.IsExpanded, (n, open) => n.IsExpanded = open);
 
     /// <summary>Whether the filter narrows the rows.</summary>
     public bool IsFiltered => passing is not null;
@@ -879,7 +893,6 @@ public sealed class ExplorerTree
         {
             return;
         }
-        openBefore ??= [.. Loaded(Root, n => n.IsExpanded)];
         HashSet<ExplorerNode> through = new(ReferenceEqualityComparer.Instance);
         passing = new(ReferenceEqualityComparer.Instance) { Root };
         foreach (string file in canonical)
@@ -892,10 +905,7 @@ public sealed class ExplorerTree
                 through.UnionWith(above);
             }
         }
-        foreach (ExplorerNode node in through.Where(n => n.HasChildren))
-        {
-            node.IsExpanded = true;
-        }
+        openings.Filter(Loaded(Root, n => n.Opens), through.Where(n => n.HasChildren));
         ShowAll();
     }
 
@@ -905,16 +915,11 @@ public sealed class ExplorerTree
         if (Root is null || passing is null)
         {
             passing = null;
-            openBefore = null;
+            openings.Forget();
             return;
         }
-        HashSet<ExplorerNode> open = openBefore ?? new(ReferenceEqualityComparer.Instance);
         passing = null;
-        openBefore = null;
-        foreach (ExplorerNode node in Loaded(Root, _ => true))
-        {
-            node.IsExpanded = open.Contains(node);
-        }
+        openings.Clear(Loaded(Root, n => n.Opens));
         ShowAll();
     }
 
@@ -932,7 +937,7 @@ public sealed class ExplorerTree
     private void Show(ExplorerNode root)
     {
         passing = null;
-        openBefore = null;
+        openings.Forget();
         Rows.Clear();
         Root = root;
         Mark(root);
@@ -944,7 +949,7 @@ public sealed class ExplorerTree
     public void Clear()
     {
         passing = null;
-        openBefore = null;
+        openings.Forget();
         Rows.Clear();
         Root = null;
         solution = null;
@@ -985,15 +990,16 @@ public sealed class ExplorerTree
     /// files a folder holds, each by name.</summary>
     private List<ExplorerNode> Entries(IEnumerable<SolutionEntry> entries, int depth, string? folder) =>
         [.. entries
-            .OrderBy(e => e switch { SolutionFolder => 0, ProjectModel => 1, _ => 2 })
+            .OrderBy(e => e switch { SolutionFolder => 0, ProjectModel or WebSite => 1, _ => 2 })
             .ThenBy(e => e.Name, NameOrder.Instance)
             .Select(e => Entry(e, depth, folder))];
 
     private ExplorerNode Entry(SolutionEntry entry, int depth, string? parent) => entry switch
     {
         SolutionFolder folder => new ExplorerNode(NodeKind.SolutionFolder, folder.Name, null, depth, false,
-            node => Entries(folder.Children, node.Depth + 1, folder.Path)) { SolutionPath = folder.Path, Projects = [.. ProjectsIn(folder)] },
+            node => Entries(folder.Children, node.Depth + 1, folder.Path)) { SolutionPath = folder.Path, Projects = [.. ProjectsIn(folder)], Loose = [.. LooseIn(folder)] },
         ProjectModel project => Project(project, depth),
+        WebSite site => Folder(site.Folder, depth, dimmed: !Directory.Exists(site.Folder)),
         SolutionItem item => new ExplorerNode(NodeKind.File, item.Name, item.Path, depth, !item.IsThere, null) { SolutionPath = parent },
         _ => throw new UnreachableException($"Unknown solution entry {entry}"),
     };
@@ -1001,6 +1007,10 @@ public sealed class ExplorerTree
     /// <summary>The projects a solution folder holds, at any depth, by their files.</summary>
     private static IEnumerable<string> ProjectsIn(SolutionFolder folder) =>
         folder.Children.SelectMany(IEnumerable<string> (child) => child switch { ProjectModel project => [project.Path], SolutionFolder inner => ProjectsIn(inner), _ => [] });
+
+    /// <summary>What a solution folder holds that is no project's, at any depth: its loose files and its web sites' folders.</summary>
+    private static IEnumerable<SolutionEntry> LooseIn(SolutionFolder folder) =>
+        folder.Children.SelectMany(IEnumerable<SolutionEntry> (child) => child switch { SolutionItem or WebSite => [child], SolutionFolder inner => LooseIn(inner), _ => [] });
 
     /// <summary>The projects a row stands for: a project, or the loaded ones anywhere under a solution folder; never a shared
     /// project, which builds nothing of its own.</summary>
@@ -1042,12 +1052,12 @@ public sealed class ExplorerTree
             {
                 return [];
             }
-            // A Docker Compose project and a shared project reference nothing: they hold files alone.
-            List<ExplorerNode> children = Containers.ContainerConfigurations.IsComposeProject(given.Path) || SharedProjects.Is(given.Path) ? []
+            // A Docker Compose project, a shared project and a setup project reference nothing, nor does one that is not there: files alone.
+            List<ExplorerNode> children = Containers.ContainerConfigurations.IsComposeProject(given.Path) || SharedProjects.Is(given.Path) || VisualStudioProjects.IsSetup(given.Path) || !Current(given).Exists ? []
                 : [Dependencies(given, node.Depth + 1)];
             children.AddRange(HeldIn(given, string.Empty, node.Depth + 1));
             return children;
-        }, DetailOf(Current(given))) { Tip = TipOf(Current(given)), ProjectKind = KindOf(Current(given)) };
+        }, DetailOf(Current(given))) { Tip = TipOf(Current(given)), ProjectKind = KindOf(Current(given)), IsMissing = !given.Exists && !given.IsElsewhere };
 
     /// <summary>What a project builds as its evaluation says; <see cref="ProjectKind.Other"/> while it is unloaded.</summary>
     private ProjectKind KindOf(ProjectModel project) => Unloaded.Contains(project.Path) ? ProjectKind.Other : ProjectKinds.Of(project);
@@ -1055,9 +1065,9 @@ public sealed class ExplorerTree
     /// <summary>What a project a row names builds: one shown as last evaluated, else as its file alone says.</summary>
     private ProjectKind KindOf(string project) => KindOf(projects.TryGetValue(project, out ProjectModel? known) ? known : ProjectModel.Unevaluated(project));
 
-    /// <summary>What a project's row says beside its name: its frameworks, and off Windows those that run only on
-    /// Windows (a WPF or Windows Forms app's); or that the folder has no SDK to evaluate it with, or MSBuild could
-    /// not.</summary>
+    /// <summary>What a project's row says beside its name: its frameworks, "Browser" before those of one whose code
+    /// runs there, and off Windows those that run only on Windows (a WPF or Windows Forms app's); or that its file is not there, the folder has no SDK to evaluate it with,
+    /// or MSBuild could not.</summary>
     private Words? DetailOf(ProjectModel project)
     {
         if (project.IsElsewhere)
@@ -1068,6 +1078,10 @@ public sealed class ExplorerTree
         {
             return ExplorerWords.Shared;
         }
+        if (!project.Exists)
+        {
+            return ExplorerWords.NotFound;
+        }
         if (noSdk is not null)
         {
             return ExplorerWords.NoSdk;
@@ -1076,22 +1090,25 @@ public sealed class ExplorerTree
         {
             return ExplorerWords.LoadFailed;
         }
-        if (project.TargetFrameworks.Count == 0)
+        if (project.ShownFrameworks.Count == 0)
         {
             return null;
         }
-        Words frameworks = Words.Verbatim(string.Join(", ", project.TargetFrameworks));
+        Words frameworks = Words.Verbatim(string.Join(", ", project.ShownFrameworks));
         IReadOnlyList<(string Framework, string Desktop)> windowsOnly = project.WindowsOnly;
         // The mark first, so a narrow Solution view still shows it.
-        return windowsOnly.Count == 0 ? frameworks
+        return project.RunsInBrowser ? ExplorerWords.InBrowser(frameworks)
+            : windowsOnly.Count == 0 ? frameworks
             : windowsOnly.Count >= project.TargetFrameworks.Count ? ExplorerWords.WindowsOnly(frameworks)
             : ExplorerWords.SomeWindowsOnly(frameworks, Words.Verbatim(string.Join(", ", windowsOnly.Select(w => w.Framework))));
     }
 
-    /// <summary>What hovering a project's row says: why the folder has no SDK; else, for a Windows-only one, why, and
-    /// what Passenger still does with it here.</summary>
+    /// <summary>What hovering a project's row says: where its file was looked for, for one not there; why the folder has no
+    /// SDK, or MSBuild could not read it; why a database project of the older format isn't built, or what isn't made of one whose
+    /// package only Visual Studio's own steps make; else, for a Windows-only one, why, and what Passenger still does with it here.</summary>
     private Words? TipOf(ProjectModel project) => project.IsElsewhere ? ExplorerWords.ElsewhereTip(Words.Verbatim(project.Name)) : SharedProjects.Is(project.Path) ? SharedTip(project)
-        : noSdk ?? (project.WindowsOnly is [(string framework, _), ..] && project.RunsOnlyOnWindows(framework) is { } why
+        : !project.Exists ? ExplorerWords.NotFoundTip(Words.Verbatim(project.Path))
+        : noSdk ?? (project.Problem is { } failed ? Passenger.App.Run.LaunchWords.PublishDidNotLoad(project.Shown, failed) : (project.DataToolsUnbuilt ?? project.PackageUnmade) is { } unbuilt ? unbuilt : project.WindowsOnly is [(string framework, _), ..] && project.RunsOnlyOnWindows(framework) is { } why
             ? ExplorerWords.WindowsOnlyTip(why, Words.Verbatim(project.Name))
             : null);
 
@@ -1142,12 +1159,16 @@ public sealed class ExplorerTree
 
     /// <summary>A project's dependencies as MSBuild evaluates them: for a project of one framework, it with the
     /// projects and packages it references; for a multi-targeted one, each framework with its own; then the shared
-    /// projects it imports the items of.</summary>
+    /// projects it imports the items of. In a folder not trusted nothing evaluates it, which one row says.</summary>
     private ExplorerNode Dependencies(ProjectModel given, int depth) =>
         new(NodeKind.Dependencies, DependenciesName, null, depth, false, node =>
         {
             ProjectModel project = Current(given);
             int below = node.Depth + 1;
+            if (Untrusted && project.Evaluated is null)
+            {
+                return [new ExplorerNode(NodeKind.TrustOffer, ExplorerWords.TrustToRead.English, null, below, false, null) { Owner = given.Path, Shown = ExplorerWords.TrustToRead, Tip = Refusals.Untrusted }];
+            }
             List<ExplorerNode> children = [];
             IReadOnlyList<FrameworkDependencies> frameworks = project.Evaluated?.Dependencies ?? [];
             if (frameworks is [{ Framework: not null }, ..])
@@ -1166,7 +1187,7 @@ public sealed class ExplorerTree
             }
             else
             {
-                children.AddRange(project.TargetFrameworks.Select(f => Leaf(NodeKind.Framework, f, null, below, project)));
+                children.AddRange(project.ShownFrameworks.Select(f => Leaf(NodeKind.Framework, f, null, below, project)));
                 FrameworkDependencies? single = frameworks is [{ } one] ? one : null;
                 children.AddRange(Referenced(project, project.ProjectReferences, single?.Assemblies ?? [], single?.Packages ?? [], below, null));
             }
@@ -1188,10 +1209,28 @@ public sealed class ExplorerTree
             return children;
         }) { Owner = given.Path, Shown = ExplorerWords.Dependencies };
 
+    /// <summary>Whether the folder is not trusted, so none of its projects is evaluated.</summary>
+    public bool Untrusted { get; private set; }
+
+    /// <summary>The folder came to be trusted, or no longer is: what stands for the dependencies nothing read goes or comes.</summary>
+    public void ShowTrust(bool untrusted)
+    {
+        if (untrusted == Untrusted)
+        {
+            return;
+        }
+        Untrusted = untrusted;
+        if (Root is not null)
+        {
+            ShowAgain([.. Loaded(Root, n => n.Kind == NodeKind.Dependencies).Where(n => n.Reload())]);
+        }
+    }
+
     /// <summary>The Dependencies row's name, which its words show in the person's language.</summary>
     public const string DependenciesName = "Dependencies";
 
     /// <summary>The Source Generators row's name, which its words show in the person's language.</summary>
+    [VerbatimWords("the name the row is known by, which its words say in the person's language")]
     public const string GeneratorsName = "Source Generators";
 
     /// <summary>A project's Source Generators, of one target framework's build where it has several: each generator by its
@@ -1228,7 +1267,7 @@ public sealed class ExplorerTree
 
     /// <summary>The code a project's build wrote for it to compile of no file the project shows, by name, under one row of
     /// its Dependencies; none where its builds made none, or none is known yet. Two of one name (a framework's each) say
-    /// what tells them apart (<see cref="Workspace.NamesApart"/>).</summary>
+    /// what tells them apart (<see cref="NamesApart"/>).</summary>
     private IEnumerable<ExplorerNode> BuildsCode(ProjectModel given, int depth)
     {
         if (FilesOf(Current(given)) is not { MadeAlone.Count: > 0 })
@@ -1238,7 +1277,7 @@ public sealed class ExplorerTree
         yield return new ExplorerNode(NodeKind.BuildsCode, ExplorerWords.BuildsCode.English, null, depth, false, node =>
         {
             List<string> made = FilesOf(Current(given))?.MadeAlone ?? [];
-            IReadOnlyDictionary<string, string> apart = Workspace.NamesApart.OfEach(made, null);
+            IReadOnlyDictionary<string, string> apart = NamesApart.OfEach(made, null);
             return [.. made.OrderBy(path => Path.GetFileName(path), NameOrder.Instance).ThenBy(path => path, NameOrder.Instance)
                 .Select(path => new ExplorerNode(NodeKind.File, Path.GetFileName(path), path, node.Depth + 1, false, null,
                     apart.TryGetValue(path, out string? told) ? Words.Verbatim(told) : null)
@@ -1293,6 +1332,7 @@ public sealed class ExplorerTree
                 d.Differs ? ExplorerWords.AsksForResolved(Words.Verbatim(id), d.AskedSaid, Words.Verbatim(d.Version)) : ExplorerWords.AsksFor(Words.Verbatim(id), d.AskedSaid)))], detail)
         {
             Owner = project,
+            Through = through,
             Nested = nested.Length == 0 ? null : string.Join('/', nested),
             Tip = tip,
         };
@@ -1414,6 +1454,8 @@ public sealed class ExplorerTree
         List<(string Name, string Path)> held = [.. files.FilesIn(relative)
             .Where(f => !FolderWalk.IsMomentary(f.Name))
             .OrderBy(f => f.Name, NameOrder.Instance)];
+        IReadOnlyDictionary<string, MigrationFile> migrations = MigrationFile.Among(held, f => f.Path);
+        held = MigrationFile.NewestFirst(held, f => f.Path, migrations);
         IReadOnlyDictionary<string, string> parents = FileNesting.Parents([.. held.Select(f => f.Path)], files.DependentUpon, nesting.ByName);
         ILookup<string, string> nestedUnder = NestedUnder(held.Select(f => f.Path), parents);
         List<ExplorerNode> shown = [];
@@ -1422,15 +1464,15 @@ public sealed class ExplorerTree
         string? Linker(string path) => files.Items is null && !project.IsProgram && !PathNames.IsUnder(path, project.Folder)
             && Packages.PackageFolders.PackageOf(path) is null && !files.InGodotFolder(path) && !files.IsMade(path) ? project.Path : null;
         // The build's own code says what it is made from, the file whose row it is under.
-        Words? MadeOf(string path) => !files.IsMade(path) ? null
+        Words? MadeOf(string path) => !files.IsMade(path) ? MigrationFile.IsEfsOwn(path, migrations) ? ExplorerWords.MadeByEf : null
             : files.DependentUpon.TryGetValue(path, out string? source) ? ExplorerWords.MadeByBuildFrom(Words.Verbatim(Path.GetFileName(source))) : ExplorerWords.MadeByBuild;
         foreach ((string name, string path) in held.Where(f => !parents.ContainsKey(f.Path)))
         {
             List<string> nested = [.. nestedUnder[path]];
             // A framework's each of one piece of the build's code says what tells it apart.
-            IReadOnlyDictionary<string, string>? apart = nested.Count > 1 ? Workspace.NamesApart.OfEach(nested, null) : null;
+            IReadOnlyDictionary<string, string>? apart = nested.Count > 1 ? NamesApart.OfEach(nested, null) : null;
             shown.Add(OfPackage(nested.Count == 0
-                ? new ExplorerNode(NodeKind.File, name, path, depth, dimmed, null) { Shared = files.Items, LinkedBy = Linker(path), MadeBy = MadeOf(path), Built = files.IsMade(path) }
+                ? new ExplorerNode(NodeKind.File, name, path, depth, dimmed, null) { Shared = files.Items, LinkedBy = Linker(path), MadeBy = MadeOf(path), Built = files.IsMade(path), Migration = migrations.GetValueOrDefault(path) }
                 : new ExplorerNode(NodeKind.File, name, path, depth, dimmed, node =>
                     [.. nested.Select(n => OfPackage(new ExplorerNode(NodeKind.File, Path.GetFileName(n), n, node.Depth + 1, dimmed, null, apart is not null && apart.TryGetValue(n, out string? told) ? Words.Verbatim(told) : null)
                     {
@@ -1445,6 +1487,7 @@ public sealed class ExplorerTree
                     LinkedBy = Linker(path),
                     MadeBy = MadeOf(path),
                     Built = files.IsMade(path),
+                    Migration = migrations.GetValueOrDefault(path),
                 }));
         }
         // A shared project's folder shows what its items file leaves out too, dimmed, for Include in Project to take in.
@@ -1464,6 +1507,7 @@ public sealed class ExplorerTree
     private List<ExplorerNode> Contents(string folder, int depth, bool dimmed, string? skip, Nesting? nesting, ProjectModel? within = null)
     {
         List<FileSystemInfo> entries;
+        IReadOnlyDictionary<string, MigrationFile> migrations;
         try
         {
             entries = [.. new DirectoryInfo(folder).EnumerateFileSystemInfos()
@@ -1471,6 +1515,11 @@ public sealed class ExplorerTree
                 .Where(e => skip is null || (e.FullName != skip && !(e is DirectoryInfo && e.Name is "bin" or "obj")))
                 .OrderBy(e => e is FileInfo)
                 .ThenBy(e => e.Name, NameOrder.Instance)];
+            migrations = MigrationFile.Among(entries, e => e is FileInfo ? e.FullName : null);
+            if (migrations.Count > 0)
+            {
+                entries = [.. entries.OfType<DirectoryInfo>(), .. MigrationFile.NewestFirst([.. entries.OfType<FileInfo>()], e => e.FullName, migrations)];
+            }
         }
         catch (Exception error) when (error is UnauthorizedAccessException or IOException)
         {
@@ -1495,15 +1544,18 @@ public sealed class ExplorerTree
             {
                 List<string> nested = [.. nestedUnder[entry.FullName]];
                 nodes.Add(nested.Count == 0
-                    ? new ExplorerNode(NodeKind.File, entry.Name, entry.FullName, depth, dimmed, null)
+                    ? new ExplorerNode(NodeKind.File, entry.Name, entry.FullName, depth, dimmed, null) { MadeBy = OfEf(entry.FullName), Migration = migrations.GetValueOrDefault(entry.FullName) }
                     : new ExplorerNode(NodeKind.File, entry.Name, entry.FullName, depth, dimmed, node =>
-                        [.. nested.Select(n => new ExplorerNode(NodeKind.File, Path.GetFileName(n), n, node.Depth + 1, dimmed, null))])
+                        [.. nested.Select(n => new ExplorerNode(NodeKind.File, Path.GetFileName(n), n, node.Depth + 1, dimmed, null) { MadeBy = OfEf(n) })])
                     {
                         Nested = string.Join('/', nested.Select(Path.GetFileName)),
+                        Migration = migrations.GetValueOrDefault(entry.FullName),
                     });
             }
         }
         return nodes.Any(n => n.SdkFolder is not null) ? [.. nodes.OrderBy(Listed)] : nodes;
+
+        Words? OfEf(string path) => MigrationFile.IsEfsOwn(path, migrations) ? ExplorerWords.MadeByEf : null;
     }
 
     /// <summary>Whether a folder's listing shows an entry: all but Git's own folder and what is there for a moment alone.</summary>
@@ -1517,6 +1569,10 @@ public sealed class ExplorerTree
         try
         {
             return new DirectoryInfo(folder).EnumerateFileSystemInfos().Any(ShownEntry);
+        }
+        catch (DirectoryNotFoundException)
+        {
+            return false;
         }
         catch (Exception error) when (error is UnauthorizedAccessException or IOException)
         {
@@ -1633,6 +1689,10 @@ public sealed class ExplorerNode : Observable, ITreeRow
     /// for a source generator's row its type's whole name, and for a generated document's its address.</summary>
     public string? Referenced { get; init; }
 
+    /// <summary>For a package its project gets only through others, those above it, the one the project references first; none
+    /// for one the project references, and for every other row.</summary>
+    public IReadOnlyList<string> Through { get; init; } = [];
+
     /// <summary>For a file in a shared project's folder, its items file; null for every other row.</summary>
     public string? Shared { get; init; }
 
@@ -1660,6 +1720,33 @@ public sealed class ExplorerNode : Observable, ITreeRow
     }
 
     private readonly Words? madeBy;
+
+    /// <summary>For an EF Core migration's file, the migration, whose name and time the row shows for its file's name, which its
+    /// tip says; null for every other row.</summary>
+    public MigrationFile? Migration
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value is not null)
+            {
+                shown = Words.Verbatim(value.Name);
+                detail = value.When;
+                tip = Words.Verbatim(Name);
+            }
+        }
+    }
+
+    /// <summary>The database a migration waits to go into, as the Migrations window names it, its row marked so; null for one
+    /// it has, or where none was read.</summary>
+    public Words? WaitsIn
+    {
+        get => waitsIn;
+        set => Set(ref waitsIn, value);
+    }
+
+    private Words? waitsIn;
 
     /// <summary>Whether the row's file is code its project's build wrote for it to compile, which the next build writes again.</summary>
     public bool Built { get; init; }
@@ -1722,6 +1809,19 @@ public sealed class ExplorerNode : Observable, ITreeRow
     /// <summary>A file or folder on disk that can be cut, copied or dragged, rather than a part of the solution.</summary>
     public bool IsMovable => Kind is NodeKind.Folder || Kind == NodeKind.File && !IsSolutionItem;
 
+    /// <summary>A part of the solution, a project, a solution folder or a file one lists, by where it stands among the solution's own
+    /// folders, which moves from one of them to another, its files staying where they are; null for every other row.</summary>
+    public Passenger.Workspace.SolutionPlace? Place => Kind switch
+    {
+        NodeKind.SolutionFolder => new(Passenger.Workspace.SolutionPlaceKind.Folder, SolutionPath!),
+        NodeKind.File when IsSolutionItem => new(Passenger.Workspace.SolutionPlaceKind.File, Path!, SolutionPath),
+        NodeKind.Project when Path is not null && !IsProgram => new(Passenger.Workspace.SolutionPlaceKind.Project, Path),
+        _ => null,
+    };
+
+    /// <summary>Whether parts of the solution go in it: a solution folder, or the solution's own row, its top.</summary>
+    public bool HoldsPlaces => Kind is NodeKind.SolutionFolder or NodeKind.Solution;
+
     /// <summary>A file-based program beside the solution, which is no solution's to rename or take out: its C# file is,
     /// as the row under it.</summary>
     public bool IsProgram => Kind == NodeKind.Project && Path is { } program && ProgramFiles.IsProgram(program);
@@ -1737,11 +1837,11 @@ public sealed class ExplorerNode : Observable, ITreeRow
     /// <summary>What Delete takes away: a file or folder to the Trash (but a folder the SDK reads), or what is the solution's
     /// own out of it, or a project's reference or import out of the project.</summary>
     public bool CanRemove => Kept is null && (Kind is NodeKind.File or NodeKind.Folder or NodeKind.SolutionFolder || Kind == NodeKind.Project && !IsProgram
-        || Kind is NodeKind.ProjectReference or NodeKind.SharedProject && Referenced is not null || Kind == NodeKind.AssemblyReference && Owner is not null);
+        || Kind is NodeKind.ProjectReference or NodeKind.SharedProject && Referenced is not null || Kind is NodeKind.AssemblyReference or NodeKind.Package && Owner is not null);
 
     /// <summary>What Delete only takes out of the solution or its project, its files staying on disk: a project, a
-    /// solution folder, a file it lists, a project or assembly reference, a shared project's import, a project's link.</summary>
-    public bool LeavesFilesBehind => Kind is NodeKind.Project or NodeKind.SolutionFolder or NodeKind.ProjectReference or NodeKind.AssemblyReference or NodeKind.SharedProject
+    /// solution folder, a file it lists, a project, assembly or package reference, a shared project's import, a project's link.</summary>
+    public bool LeavesFilesBehind => Kind is NodeKind.Project or NodeKind.SolutionFolder or NodeKind.ProjectReference or NodeKind.AssemblyReference or NodeKind.SharedProject or NodeKind.Package
         || IsSolutionItem || LinkedBy is not null;
 
     /// <summary>Whether a folder holds anything its rows would show, found before its children are read: from its
@@ -1758,6 +1858,12 @@ public sealed class ExplorerNode : Observable, ITreeRow
     /// <summary>Whether <see cref="Holds"/> was found on the disk, so a change there finds it again.</summary>
     private bool probed;
 
+    /// <summary>A project the solution names whose file is not there, which has under it only what its folder holds, if anything.</summary>
+    public bool IsMissing { get; init; }
+
+    /// <summary>The folder on disk whose files are what the row has under it.</summary>
+    private string? OnDisk => Kind == NodeKind.Folder ? Path : IsMissing ? System.IO.Path.GetDirectoryName(Path) : null;
+
     /// <summary>Whether the row has rows under it to open: those read, else a folder that holds anything shown, or may.</summary>
     public bool HasChildren => load is not null && (children is { } read ? read.Count > 0 : holds != false);
 
@@ -1766,7 +1872,7 @@ public sealed class ExplorerNode : Observable, ITreeRow
     /// project's files said, are passed over.</summary>
     internal static void Probe(IEnumerable<ExplorerNode> rows)
     {
-        ExplorerNode[] folders = [.. rows.Where(r => r is { Kind: NodeKind.Folder, Path: not null, children: null, holds: null })];
+        ExplorerNode[] folders = [.. rows.Where(r => r is { OnDisk: not null, children: null, holds: null })];
         if (folders.Length > 0)
         {
             IdeErrors.Observe(ProbeAsync(folders));
@@ -1784,7 +1890,7 @@ public sealed class ExplorerNode : Observable, ITreeRow
 
     private static async Task ProbeAsync(ExplorerNode[] folders, string? only = null)
     {
-        string[] paths = [.. folders.Select(f => only ?? f.Path!)];
+        string[] paths = [.. folders.Select(f => only ?? f.OnDisk!)];
         bool[] found = await BackgroundWork.Run(() => paths.Select(ExplorerTree.HoldsListed).ToArray());
         for (int i = 0; i < folders.Length; i++)
         {
@@ -1822,6 +1928,27 @@ public sealed class ExplorerNode : Observable, ITreeRow
             }
             return children;
         }
+    }
+
+    /// <summary>Whether the row may have rows under it, so that it can stand open: no file's but one others nest under.</summary>
+    internal bool Opens => load is not null;
+
+    /// <summary>The children by the paths they are found by, made of those last read as one is first looked for.</summary>
+    private ChildrenByPath? byPath;
+
+    /// <summary>The first child that is the file or folder at a path or holds it, a project where it is the one that holds the
+    /// file (<paramref name="owner"/>), reading the children; null where none does. What a project depends on is passed over.</summary>
+    internal ExplorerNode? Toward(string full, string? owner)
+    {
+        if (Children is not { } read)
+        {
+            return null;
+        }
+        if (byPath is null || !ReferenceEquals(byPath.Of, read))
+        {
+            byPath = new ChildrenByPath(read);
+        }
+        return byPath.Toward(full, owner);
     }
 
     /// <summary>The children once read, without reading them.</summary>
@@ -1914,6 +2041,9 @@ public sealed class ExplorerNode : Observable, ITreeRow
     /// <summary>A solution folder's projects at any depth, by their files; none for any other row.</summary>
     public IReadOnlyList<string> Projects { get; init; } = [];
 
+    /// <summary>A solution folder's loose files and web sites at any depth; none for any other row.</summary>
+    public IReadOnlyList<SolutionEntry> Loose { get; init; } = [];
+
     public bool IsVcsModified => change is ChangeKind.Modified or ChangeKind.Renamed;
     public bool IsVcsAdded => change is ChangeKind.Added;
     public bool IsVcsUnversioned => change is ChangeKind.Unversioned;
@@ -1935,8 +2065,77 @@ public sealed class ExplorerNode : Observable, ITreeRow
         };
         if (folder is null)
         {
-            return Kind is NodeKind.SolutionFolder or NodeKind.File && (Children?.Any(c => c.Path == path || c.Contains(path)) ?? false);
+            foreach (ExplorerNode child in Kind is NodeKind.SolutionFolder or NodeKind.File ? Children ?? [] : [])
+            {
+                if (child.Path == path || child.Contains(path))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
         return PathNames.IsUnder(path, folder);
+    }
+
+    /// <summary>A row's children as read once, looked up by path, so that the Explorer's filter finds each of its files among
+    /// thousands of others at no look at each: a file by its own path or that of one nested under it, and only the folders,
+    /// projects and solution folders, which hold what is not read yet, asked in turn.</summary>
+    private sealed class ChildrenByPath
+    {
+        private readonly Dictionary<string, int> files = new(StringComparer.Ordinal);
+        private readonly List<int> holders = [];
+
+        public ChildrenByPath(List<ExplorerNode> of)
+        {
+            Of = of;
+            for (int i = 0; i < of.Count; i++)
+            {
+                if (of[i].Kind is NodeKind.Dependencies or NodeKind.Framework or NodeKind.Package or NodeKind.ProjectReference)
+                {
+                    continue;
+                }
+                Add(of[i], i);
+                if (of[i].Kind is NodeKind.Folder or NodeKind.Project or NodeKind.SolutionFolder)
+                {
+                    holders.Add(i);
+                }
+            }
+        }
+
+        /// <summary>The list they were read as, which another takes the place of as the row is read again.</summary>
+        public List<ExplorerNode> Of { get; }
+
+        /// <summary>The first of the children that is at a path or holds it (<see cref="ExplorerNode.Toward"/>).</summary>
+        public ExplorerNode? Toward(string full, string? owner)
+        {
+            int at = files.GetValueOrDefault(full, Of.Count);
+            foreach (int i in holders)
+            {
+                if (i >= at)
+                {
+                    break;
+                }
+                ExplorerNode child = Of[i];
+                // A file no project holds may be one a solution folder does.
+                if (child.Kind == NodeKind.Project ? owner is not null && child.Path == owner : child.Contains(child.Kind == NodeKind.SolutionFolder ? owner ?? full : full))
+                {
+                    return child;
+                }
+            }
+            return at < Of.Count ? Of[at] : null;
+        }
+
+        /// <summary>Has a row, and what is nested under a file's, found at one of the children.</summary>
+        private void Add(ExplorerNode row, int child)
+        {
+            if (row.Path is { } path)
+            {
+                files.TryAdd(path, child);
+            }
+            foreach (ExplorerNode nested in row.Kind == NodeKind.File ? row.Children ?? [] : [])
+            {
+                Add(nested, child);
+            }
+        }
     }
 }

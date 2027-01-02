@@ -55,8 +55,14 @@ public sealed class Inputs
     /// <summary>Whose notices these are: the app's, or the container tools' (<c>for=tools</c>).</summary>
     public bool ForTools { get; private set; }
 
+    /// <summary>Those of the Passenger.WindowsForms package (<c>for=package</c>), whose packages its parts' .deps.json files name as the tools' does.</summary>
+    public bool ForPackage { get; private set; }
+
     /// <summary>The container tools' .deps.json: every package they carry, and the runtime pack they are published with.</summary>
     public List<string> ToolsDeps { get; } = [];
+
+    /// <summary>Packages those files name that the package leaves out, as Windows' alone or the app's own to bring.</summary>
+    public List<string> LeftOut { get; } = [];
 
     /// <summary>The sections of THIRD_PARTY_NOTICES.md's copied source carried, by their titles; none given, all of them.</summary>
     public List<string> Sections { get; } = [];
@@ -85,6 +91,9 @@ public sealed class Inputs
     /// <summary>MAUI's previewer's .deps.json files.</summary>
     public List<string> MauiPreviewDeps { get; } = [];
 
+    /// <summary>The forms host's .deps.json files, which name Windows Forms' own packages.</summary>
+    public List<string> FormsDeps { get; } = [];
+
     /// <summary>Coverlet's packages carried under coverage/, as Id/Version, and their .deps.json files, which name what they
     /// carry of others' (whose nuspecs they do not carry).</summary>
     public List<string> CoveragePackages { get; } = [];
@@ -98,6 +107,14 @@ public sealed class Inputs
 
     /// <summary>The packages the server's .deps.json names whose assemblies Passenger leaves out of roslyn/.</summary>
     public HashSet<string> ServerLeftOut { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>FsAutoComplete's package folder, and the folder its server is in.</summary>
+    public string? FSharp { get; private set; }
+
+    public string? FSharpFolder { get; private set; }
+
+    /// <summary>The packages whose assemblies Passenger carries in roslyn/ beside the server's own, as Id/Version.</summary>
+    public List<string> ServerAdded { get; } = [];
 
     /// <summary>The node_modules folders of the npm packages carried under web/ (the web language servers).</summary>
     public List<string> NodeModules { get; } = [];
@@ -117,15 +134,19 @@ public sealed class Inputs
                     inputs.Out = value;
                     break;
                 case "for":
-                    inputs.ForTools = value switch
+                    (inputs.ForTools, inputs.ForPackage) = value switch
                     {
-                        "app" => false,
-                        "tools" => true,
-                        _ => throw file.Failure($"for={value} names neither the app nor the tools"),
+                        "app" => (false, false),
+                        "tools" => (true, false),
+                        "package" => (false, true),
+                        _ => throw file.Failure($"for={value} names neither the app, the tools nor the package"),
                     };
                     break;
                 case "tools":
                     inputs.ToolsDeps.Add(value);
+                    break;
+                case "leftOut":
+                    inputs.LeftOut.Add(value);
                     break;
                 case "section":
                     inputs.Sections.Add(value);
@@ -154,6 +175,9 @@ public sealed class Inputs
                 case "mauipreview":
                     inputs.MauiPreviewDeps.Add(value);
                     break;
+                case "forms":
+                    inputs.FormsDeps.Add(value);
+                    break;
                 case "coveragePackage":
                     inputs.CoveragePackages.Add(value);
                     break;
@@ -168,6 +192,15 @@ public sealed class Inputs
                     break;
                 case "serverLeftOut":
                     inputs.ServerLeftOut.Add(value);
+                    break;
+                case "fsharp":
+                    inputs.FSharp = value;
+                    break;
+                case "fsharpFolder":
+                    inputs.FSharpFolder = value;
+                    break;
+                case "serverAdded":
+                    inputs.ServerAdded.Add(value);
                     break;
                 case "node":
                     inputs.NodeModules.Add(value);
@@ -194,10 +227,13 @@ public static class Place
     public const string Debugger = "debugger/";
     public const string Host = "host/";
     public const string MauiPreview = "mauipreview/";
+    public const string Forms = "winforms/";
     public const string Coverage = "coverage/";
     public const string Server = "roslyn/";
+    public const string FSharp = "fsautocomplete/";
     public const string Web = "web/";
     public const string Tools = "the container tools";
+    public const string Package = "beside an app";
 }
 
 /// <summary>One package as the notices name it: where it is carried, the copyright its package states, and its licence
@@ -208,10 +244,10 @@ public sealed class Entry(string id, string version)
 
     public string Version => version;
 
-    /// <summary>The app first, then debugger/, host/, mauipreview/, coverage/ and roslyn/.</summary>
+    /// <summary>The app first, then debugger/, host/, mauipreview/, winforms/, coverage/, roslyn/, fsautocomplete/ and web/.</summary>
     public SortedSet<string> Places { get; } = new(Comparer<string>.Create((a, b) => Order(a).CompareTo(Order(b))));
 
-    private static int Order(string place) => Array.IndexOf([Place.App, Place.Debugger, Place.Host, Place.MauiPreview, Place.Coverage, Place.Server, Place.Web, Place.Tools], place);
+    private static int Order(string place) => Array.IndexOf([Place.App, Place.Debugger, Place.Host, Place.MauiPreview, Place.Forms, Place.Coverage, Place.Server, Place.FSharp, Place.Web, Place.Tools, Place.Package], place);
 
     public string Copyright { get; set; } = "";
 
@@ -266,6 +302,13 @@ public static partial class NoticesFile
                 Restored(id, version, path, Place.MauiPreview);
             }
         }
+        foreach (string deps in inputs.FormsDeps)
+        {
+            foreach ((string id, string version, string? path) in Dependencies(deps))
+            {
+                Restored(id, version, path, Place.Forms);
+            }
+        }
         foreach (string package in inputs.CoveragePackages)
         {
             string[] parts = package.Split('/');
@@ -277,9 +320,9 @@ public static partial class NoticesFile
         }
         foreach (string deps in inputs.ToolsDeps)
         {
-            foreach ((string id, string version, string? path) in Dependencies(deps))
+            foreach ((string id, string version, string? path) in Dependencies(deps).Where(each => !inputs.LeftOut.Contains(each.Id)))
             {
-                Restored(id, version, path, Place.Tools);
+                Restored(id, version, path, inputs.ForPackage ? Place.Package : Place.Tools);
             }
         }
         if (inputs.Server is { } server)
@@ -287,6 +330,17 @@ public static partial class NoticesFile
             Package(Path.GetFullPath(server), Place.Server);
             Inside(Place.Server, Directory.EnumerateFiles(inputs.ServerFolder ?? server, "*.deps.json", SearchOption.AllDirectories).Order(StringComparer.Ordinal),
                 Table(inputs.Notices, Place.Server, problems), "Roslyn's server", inputs.ServerLeftOut);
+        }
+        if (inputs.FSharp is { } fsharp)
+        {
+            Package(Path.GetFullPath(fsharp), Place.FSharp);
+            Inside(Place.FSharp, Directory.EnumerateFiles(inputs.FSharpFolder ?? fsharp, "*.deps.json").Order(StringComparer.Ordinal),
+                Table(inputs.Notices, Place.FSharp, problems), "FsAutoComplete");
+        }
+        foreach (string package in inputs.ServerAdded)
+        {
+            string[] parts = package.Split('/');
+            Restored(parts[0], parts[1], null, Place.Server);
         }
         foreach (string modules in inputs.NodeModules)
         {
@@ -302,7 +356,28 @@ public static partial class NoticesFile
 
         StringBuilder text = new();
         string copyright = File.ReadLines(inputs.License).FirstOrDefault(l => l.StartsWith("Copyright", StringComparison.Ordinal))?.Trim() ?? "";
-        text.Append(inputs.ForTools ? Invariant($"""
+        text.Append(inputs.ForPackage ? Invariant($"""
+            Third-party notices for Passenger.WindowsForms
+            ==============================================
+
+            Passenger.WindowsForms is a part of Passenger (https://github.com/Zaneris/passenger), under this licence:
+
+            {Read(inputs.License).Trim()}
+
+            An app that has it carries, on macOS and Linux, the software named below too, each part under its own licence:
+
+            1. Packages: each with the copyright its package states and the full text of its licence. SQL Server's reader and
+               SQLite go only with an app that has a client of SQL Server.
+            2. The notices the packages carry of their own.
+            3. The typeface a system without Segoe UI has a form's text in.
+
+            This file is written from the packages themselves each time this one is made.
+
+
+            1. Packages
+            ===========
+
+            """) : inputs.ForTools ? Invariant($"""
             Third-party notices for Passenger's container tools
             ===================================================
 
@@ -330,10 +405,11 @@ public static partial class NoticesFile
             named below, each part under its own licence:
 
             1. Packages: each with where Passenger carries it (the app; its debugger, under debugger/; its project host,
-               under host/; its .NET MAUI previewer, under mauipreview/; Coverlet, which measures a test run's coverage,
-               under coverage/; Roslyn's language server, under roslyn/; the
-               npm packages of the JavaScript, TypeScript, HTML, CSS and JSON language servers, under web/), the
-               copyright its package states, and the full text of its licence.
+               under host/; its .NET MAUI previewer, under mauipreview/; Windows
+               Forms itself, for its designer off Windows, under winforms/; Coverlet, which measures
+               a test run's coverage, under coverage/; Roslyn's language server, under roslyn/; FsAutoComplete, F#'s language server, under
+               fsautocomplete/; the npm packages of the JavaScript, TypeScript, HTML, CSS and JSON language servers,
+               under web/), the copyright its package states, and the full text of its licence.
             2. The notices the packages carry of their own.
             3. Source and assets Passenger copied from other projects, and the licences of its typefaces.
 
@@ -369,7 +445,7 @@ public static partial class NoticesFile
             text.Append(Invariant($"From {string.Join(", ", from)}:\n\n{notice.Key}\n"));
         }
 
-        text.Append(inputs.ForTools ? "\n\n3. Source copied into the debugger\n==================================\n\n"
+        text.Append(inputs.ForPackage ? "\n\n3. The typeface\n===============\n\n" : inputs.ForTools ? "\n\n3. Source copied into the debugger\n==================================\n\n"
             : "\n\n3. Source and assets copied into Passenger\n==========================================\n\n");
         text.Append(Carried(inputs.Notices, inputs.Sections)).Append('\n');
         foreach ((string title, string path) in inputs.Texts)

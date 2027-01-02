@@ -74,7 +74,7 @@ public partial class App : Application
         PostMessage(handle, MouseMove, IntPtr.Zero, where);
         if (doing == "click")
         {
-            PostMessage(handle, LeftDown, 1, where);
+            PostMessage(handle, LeftDown, new IntPtr(1), where);
             PostMessage(handle, LeftUp, IntPtr.Zero, where);
         }
         PostMessage(handle, Release, IntPtr.Zero, IntPtr.Zero);

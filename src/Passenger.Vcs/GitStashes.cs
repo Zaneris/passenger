@@ -25,19 +25,38 @@ public sealed record StashSaid(string? Branch, string Message)
 
 public sealed partial class Git
 {
+    /// <summary>The stash git keeps of changes a merge or rebase had set aside (<c>--autostash</c>), where the files in conflict are of putting them back: it holds
+    /// each as their side does. Git keeps no other record of it; null where the conflicts are of something else.</summary>
+    public async Task<StashInfo?> PutBackInConflictAsync()
+    {
+        StashInfo[] kept = [.. (await StashesAsync()).Where(s => s.Message == "autostash")];
+        if (kept.Length == 0)
+        {
+            return null;
+        }
+        // Each line: its mode, its blob, its stage (3 is theirs) and, past a tab, its path.
+        (string Blob, string Path)[] theirs = [.. Sure(await RunAsync(Root, ["ls-files", "--unmerged", "-z"])).Output.Split('\0', StringSplitOptions.RemoveEmptyEntries)
+            .Select(line => line.Split('\t', 2)).Where(parts => parts.Length == 2 && parts[0].EndsWith(" 3", StringComparison.Ordinal)).Select(parts => (parts[0].Split(' ')[1], parts[1]))];
+        foreach (StashInfo stash in theirs.Length == 0 ? [] : kept)
+        {
+            GitResult held = Sure(await RunAsync(Root, ["cat-file", "--batch-check=%(objectname)"], string.Join('\n', theirs.Select(t => $"{stash.Commit}:{t.Path}")) + "\n"));
+            if (held.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries).SequenceEqual(theirs.Select(t => t.Blob), StringComparer.Ordinal))
+            {
+                return stash;
+            }
+        }
+        return null;
+    }
+
     /// <summary>The files a stash holds, in their paths' order: those it changed against the head it was made on, renames
     /// found, each by its path in the stash, and the files git did not track that it put away, unversioned.</summary>
     public async Task<IReadOnlyList<FileChange>> StashFilesAsync(StashInfo stash)
     {
         // A stash's commit holds the files as they were, its first parent the head it was made on, its third the new files.
-        GitResult files = await RunAsync(Root, ["diff", "--name-status", "-z", "-M", "--end-of-options", $"{stash.Commit}^1", stash.Commit, "--"]);
-        if (!files.Succeeded)
+        List<FileChange> changes = NameStatus(Sure(await RunAsync(Root, ["diff", "--name-status", "-z", "-M", "--end-of-options", $"{stash.Commit}^1", stash.Commit, "--"])).Output);
+        if (await ParentsAsync(stash.Commit) is [_, _, { } untracked, ..])
         {
-            return [];
-        }
-        List<FileChange> changes = NameStatus(files.Output);
-        if (await CommitOfAsync($"{stash.Commit}^3") is { } untracked && await FilesOfAsync(untracked) is { } kept)
-        {
+            IReadOnlyList<string> kept = await FilesOfAsync(untracked) ?? throw new GitUnreadException(GitWords.UnreadUnsaid);
             DiskNames names = new(Root);
             changes.AddRange(kept.Select(path => new FileChange(names.Full(path), ChangeKind.Unversioned)));
         }

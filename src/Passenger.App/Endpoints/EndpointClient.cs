@@ -25,7 +25,7 @@ public sealed record EndpointRead(bool IsFile, string Name, bool Missing = false
 /// is sent; what it reads from the person's computer to get there; and the host it goes to.</summary>
 public sealed record EndpointCall(string Method, string Url, IReadOnlyList<KeyValuePair<string, string>> Headers, string Body)
 {
-    /// <summary>The file whose text is the body, read as it is sent, or null when <see cref="Body"/> is it.</summary>
+    /// <summary>The file whose bytes are the body, read as it is sent, or null when <see cref="Body"/> is it.</summary>
     public string? BodyFile { get; init; }
 
     public IReadOnlyList<EndpointRead> Reads { get; init; } = [];
@@ -54,7 +54,14 @@ public sealed record EndpointResponse
     public string Version { get; init; } = string.Empty;
     public IReadOnlyList<KeyValuePair<string, string>> Headers { get; init; } = [];
     public string Body { get; init; } = string.Empty;
+
+    /// <summary>The body as it came, its bytes as read: what a save writes, a binary one's whole.</summary>
+    public byte[] Bytes { get; init; } = [];
+
     public long Size { get; init; }
+
+    /// <summary>The address that answered, the last a redirect led to.</summary>
+    public string Url { get; init; } = string.Empty;
 
     /// <summary>The body the request went with: as written, or its file's text, read as it was sent.</summary>
     public string RequestBody { get; init; } = string.Empty;
@@ -77,12 +84,19 @@ public sealed record EndpointResponse
     /// <summary>The most of a body shown, in characters: a text box laid out over more holds the UI thread up.</summary>
     public const int MostShown = 256 * 1024;
 
+    /// <summary>Whether the body is bytes and no text, shown as its type and size alone.</summary>
+    public bool IsBinary => FileText.LooksBinary(Bytes);
+
     /// <summary>The body as it reads best: JSON indented, anything else as it came; a longer one's first
-    /// <see cref="MostShown"/> characters as they came, saying how much more there is.</summary>
+    /// <see cref="MostShown"/> characters as they came, saying how much more there is; a binary one its type and size alone.</summary>
     public string Pretty
     {
         get
         {
+            if (IsBinary)
+            {
+                return EndpointWords.BinaryBody(ContentType ?? DefaultType, Sizes.Words(Size)).Shown;
+            }
             if (Body.Length > MostShown)
             {
                 string shown = TextCuts.To(Body, MostShown, string.Empty);
@@ -104,6 +118,50 @@ public sealed record EndpointResponse
         }
     }
 
+    /// <summary>The type an answer whose own says none is read as.</summary>
+    private const string DefaultType = "application/octet-stream";
+
+    /// <summary>The name its body is offered to be saved under: the one its Content-Disposition gives, else its address's
+    /// last part, else "response", with the extension its type has where the name has none.</summary>
+    public string FileName
+    {
+        get
+        {
+            string last = Uri.TryCreate(Url, UriKind.Absolute, out Uri? address) ? Uri.UnescapeDataString(address.Segments[^1]).Trim('/') : string.Empty;
+            string given = (Disposed() ?? last).TrimEnd('.', ' ');
+            string named = given.Length == 0 ? "response" : FileNames.Safe(given);
+            string? type = ContentType is { } said && MediaTypeHeaderValue.TryParse(said, out MediaTypeHeaderValue? parsed) ? parsed.MediaType : null;
+            return Path.HasExtension(named) ? named : named + ExtensionOf(type, IsBinary);
+        }
+    }
+
+    /// <summary>The file name a Content-Disposition header gives, its folders left out; null without one.</summary>
+    private string? Disposed()
+    {
+        string? header = Headers.FirstOrDefault(h => h.Key.Equals("Content-Disposition", StringComparison.OrdinalIgnoreCase)).Value;
+        if (header is null || !ContentDispositionHeaderValue.TryParse(header, out ContentDispositionHeaderValue? disposition))
+        {
+            return null;
+        }
+        string? name = (disposition.FileNameStar ?? disposition.FileName)?.Trim().Trim('"').Replace('\\', '/');
+        name = name?[(name.LastIndexOf('/') + 1)..].Trim();
+        return name is { Length: > 0 } ? name : null;
+    }
+
+    /// <summary>The extension a file of a media type takes, as the editor's pages are served (<see cref="Editors.ServedPage.TypeOf"/>):
+    /// a JSON or XML kind's by its suffix, text's ".txt", anything else's ".bin"; with no type, as its bytes look.</summary>
+    private static string ExtensionOf(string? type, bool binary) =>
+        type is null ? binary ? ".bin" : ".txt"
+        : type.EndsWith("+json", StringComparison.OrdinalIgnoreCase) ? ".json"
+        : type.EndsWith("+xml", StringComparison.OrdinalIgnoreCase) ? ".xml"
+        : Extensions.FirstOrDefault(e => string.Equals(Editors.ServedPage.TypeOf(e), type, StringComparison.OrdinalIgnoreCase))
+            ?? (type.StartsWith("text/", StringComparison.OrdinalIgnoreCase) ? ".txt" : ".bin");
+
+    /// <summary>The extensions a saved body is named with, each the first of its type.</summary>
+    private static readonly string[] Extensions =
+        [".json", ".xml", ".html", ".css", ".js", ".txt", ".csv", ".svg", ".png", ".jpg", ".gif", ".webp", ".avif", ".bmp", ".ico", ".pdf",
+            ".wasm", ".woff", ".woff2", ".ttf", ".otf", ".mp4", ".webm", ".mp3", ".ogg", ".wav"];
+
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 }
 
@@ -116,7 +174,7 @@ public static class EndpointClient
     /// highly compressed answer neither fills memory nor holds the test.</summary>
     public const int MostRead = 16 * 1024 * 1024;
 
-    /// <summary>The most of a body's file sent, in characters, so a device or a disk image named as one is refused.</summary>
+    /// <summary>The most of a body's file sent, in bytes, so a device or a disk image named as one is refused.</summary>
     public const int MostSent = 16 * 1024 * 1024;
 
     /// <summary>The most redirects followed, as a browser stops after twenty.</summary>
@@ -211,26 +269,26 @@ public static class EndpointClient
         // The timeout holds the whole exchange, the body's file and the answer's reading included, which HttpClient's own does not.
         using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         limit.CancelAfter(options.Timeout);
-        string body = call.Body;
+        byte[] body = Encoding.UTF8.GetBytes(call.Body);
         if (call.BodyFile is { } file)
         {
             // Not held, on a thread of its own: opening or reading a file of a share that never answers waits for good.
-            Task<(string? Text, Words? Error)> reading = BackgroundWork.UnheldThread(() => ReadText(file));
+            Task<(byte[]? Bytes, Words? Error)> reading = BackgroundWork.UnheldThread(() => ReadBody(file));
             try
             {
-                (string? text, Words? error) = await reading.WaitAsync(limit.Token).ConfigureAwait(false);
-                if (text is null)
+                (byte[]? bytes, Words? error) = await reading.WaitAsync(limit.Token).ConfigureAwait(false);
+                if (bytes is null)
                 {
                     return new EndpointResponse { Error = EndpointWords.BodyFileUnread(file, error!), Elapsed = clock.Elapsed };
                 }
-                body = text;
+                body = bytes;
             }
             catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
             {
                 return new EndpointResponse { Error = EndpointWords.BodyFileNotReadIn(file, Durations.Words(options.Timeout)), Elapsed = clock.Elapsed };
             }
         }
-        string sent = body;
+        string sent = call.BodyFile is null ? call.Body : FileText.Decoded(body);
         try
         {
             using SocketsHttpHandler handler = new()
@@ -290,7 +348,7 @@ public static class EndpointClient
                 if (asGet)
                 {
                     method = "GET";
-                    body = string.Empty;
+                    body = [];
                 }
                 response.Dispose();
                 at = next;
@@ -305,7 +363,9 @@ public static class EndpointClient
                     Version = $"HTTP/{response.Version}",
                     Headers = [.. Flatten(response.Headers), .. Flatten(response.Content.Headers)],
                     Body = Decode(bytes, response.Content.Headers.ContentType),
+                    Bytes = bytes,
                     Size = bytes.LongLength,
+                    Url = at.AbsoluteUri,
                     RequestBody = sent,
                     Cut = cut,
                     Notes = notes,
@@ -336,12 +396,12 @@ public static class EndpointClient
     private static string Origin(Uri url) => $"{url.Scheme}://{url.Authority}";
 
     /// <summary>One request of the exchange, or why its headers cannot be sent.</summary>
-    private static (HttpRequestMessage? Message, Words? Refused) Message(string method, Uri url, IReadOnlyList<KeyValuePair<string, string>> headers, string body)
+    private static (HttpRequestMessage? Message, Words? Refused) Message(string method, Uri url, IReadOnlyList<KeyValuePair<string, string>> headers, byte[] body)
     {
         HttpRequestMessage message = new(new HttpMethod(method), url);
         if (body.Length > 0 || headers.Any(h => ContentHeaders.Contains(h.Key)))
         {
-            message.Content = new ByteArrayContent(Encoding.UTF8.GetBytes(body));
+            message.Content = new ByteArrayContent(body);
         }
         foreach ((string name, string value) in headers)
         {
@@ -364,9 +424,9 @@ public static class EndpointClient
             ? next
             : null;
 
-    /// <summary>A body's file as text, or why it could not be read: past <see cref="MostSent"/> characters, or at once,
+    /// <summary>A body's file as it is on disk, or why it could not be read: past <see cref="MostSent"/> bytes, or at once,
     /// unopened, a FIFO, a device or a socket, whose open or reading may never end.</summary>
-    private static (string? Text, Words? Error) ReadText(string file)
+    private static (byte[]? Bytes, Words? Error) ReadBody(string file)
     {
         if (FileKinds.Of(file) is { } kind && kind is not (FileKind.File or FileKind.Folder))
         {
@@ -385,19 +445,18 @@ public static class EndpointClient
             {
                 return (null, EndpointWords.PipeOrDevice);
             }
-            using StreamReader reader = new(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
-            StringBuilder text = new();
-            char[] chunk = new char[64 * 1024];
+            using MemoryStream read = new();
+            byte[] chunk = new byte[64 * 1024];
             int count;
-            while ((count = reader.Read(chunk, 0, chunk.Length)) > 0)
+            while ((count = stream.Read(chunk, 0, chunk.Length)) > 0)
             {
-                text.Append(chunk, 0, count);
-                if (text.Length > MostSent)
+                read.Write(chunk, 0, count);
+                if (read.Length > MostSent)
                 {
                     return (null, EndpointWords.OverSize(Sizes.Words(MostSent)));
                 }
             }
-            return (text.ToString(), null);
+            return (read.ToArray(), null);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException)
         {

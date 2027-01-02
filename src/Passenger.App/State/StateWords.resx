@@ -26,11 +26,19 @@
   </data>
   <data name="Unread" xml:space="preserve">
     <value>{file} does not read ({why}): the values in force stand until it reads</value>
-    <comment>The status bar where a state file read again does not read; {why} is the JSON reader's words.</comment>
+    <comment>The status bar where a state file does not read and is left as it is; {why} is the JSON reader's words, or InConflict's.</comment>
+  </data>
+  <data name="InConflict" xml:space="preserve">
+    <value>Git left a merge conflict in it</value>
+    <comment>Why a file of a folder's .passenger does not read, {why} in Unread: it holds conflict markers.</comment>
   </data>
   <data name="Passed" xml:space="preserve">
     <value>{file}'s {values}: {count, plural, one {its default stands} other {their defaults stand}}</value>
     <comment>The status bar where values of a state file were of the wrong kind and passed over; {values} says each, {count} counts them.</comment>
+  </data>
+  <data name="PassedOwnStands" xml:space="preserve">
+    <value>{file}'s {values}: {count, plural, one {your own setting stands} other {your own settings stand}}</value>
+    <comment>The status bar where a repository's settings file holds values that can't be used, of the wrong kind or a choice this Passenger does not have, and the person's own stay in force; {values} says each, {count} counts them.</comment>
   </data>
   <data name="PassedValue" xml:space="preserve">
     <value>{name} is {value}, where {kind} goes</value>
@@ -39,6 +47,10 @@
   <data name="AnotherKind" xml:space="preserve">
     <value>another kind of value</value>
     <comment>The kind of value a state file's unknown setting takes.</comment>
+  </data>
+  <data name="KnownChoice" xml:space="preserve">
+    <value>a choice this Passenger has</value>
+    <comment>What goes where a settings file names a choice this Passenger does not have (one a later version added, or a misspelt one), as the kind of value in PassedValue.</comment>
   </data>
   <data name="TrueOrFalse" xml:space="preserve">
     <value>true or false</value>
@@ -63,5 +75,45 @@
   <data name="AtLine" xml:space="preserve">
     <value>{why}, at line {line}</value>
     <comment>Why a state file did not read, with the line where its text stopped reading: {why} the JSON reader's own words, {line} the line.</comment>
+  </data>
+  <data name="NotTheFiles" xml:space="preserve">
+    <value>Passed over in {file}: {refused}</value>
+    <comment>The status bar where a repository's .passenger/settings.json ({file}) sets a setting only the person sets; {refused} says each, as "theme is yours alone to set, never a repository's: …".</comment>
+  </data>
+  <data name="TeamFilesTracked" xml:space="preserve">
+    <value>{files} {count, plural, one {stays} other {stay}} at the folder's top while Git tracks {count, plural, one {it} other {them}}: {action} moves {count, plural, one {it} other {them}} into .passenger</value>
+    <comment>The status bar as a folder opens whose team files ({files}, listed; {count} of them) an earlier Passenger kept at its top and Git tracks, so Passenger leaves them there; {action} is Move Team Files into .passenger, which the status bar offers.</comment>
+  </data>
+  <data name="SharedName" xml:space="preserve">
+    <value>{name} (shared)</value>
+    <comment>The name a run configuration or a database connection that came with the folder, in its .passenger, goes by beside the person's own of the same name ({name}).</comment>
+  </data>
+  <data name="PutBeside" xml:space="preserve">
+    <value>{names} {count, plural, one {is in this folder''s .passenger too, set otherwise: yours stays as it was, and the folder''s is beside it as {put}} other {are in this folder''s .passenger too, set otherwise: yours stay as they were, and the folder''s are beside them as {put}}}</value>
+    <comment>The status bar once a folder is trusted, or opens, whose .passenger holds run configurations or database connections ({names}, listed; {count} of them) of the names of the person's own; {put} lists the names the folder's go by beside them.</comment>
+  </data>
+  <data name="StaysYours" xml:space="preserve">
+    <value>This folder''s .passenger has another version of {what}: yours stays as it is</value>
+    <comment>The status bar once a folder is trusted, or opens, whose .passenger holds something the person set otherwise and which cannot stand beside it; {what} lists it (the breakpoint at Program.cs:12, the changes to Web).</comment>
+  </data>
+  <data name="BreakpointAt" xml:space="preserve">
+    <value>the breakpoint at {place}</value>
+    <comment>A breakpoint the folder's .passenger has otherwise than the person, in the list of what stays as the person has it; {place} is its file and line (Program.cs:12) or its method.</comment>
+  </data>
+  <data name="BookmarkNumbered" xml:space="preserve">
+    <value>bookmark {digit}</value>
+    <comment>A numbered bookmark whose digit the folder's .passenger uses for another line, in the list of what stays as the person has it.</comment>
+  </data>
+  <data name="ChangesTo" xml:space="preserve">
+    <value>the changes to {name}</value>
+    <comment>The changes to a generated run configuration, or a test session, the folder's .passenger has otherwise than the person, in the list of what stays as the person has it.</comment>
+  </data>
+  <data name="NotTakenIn" xml:space="preserve">
+    <value>{file} does not read, so what it keeps of this folder is not shown: it stays as {kept}</value>
+    <comment>The status bar once a folder is trusted, or opens, where a file of Passenger's own state folder with what the person set for the folder ({file}, breakpoints.json) does not read; {kept} is its path, which a click shows.</comment>
+  </data>
+  <data name="BreakpointWith" xml:space="preserve">
+    <value>the breakpoint at {place} (the folder''s has {text})</value>
+    <comment>A breakpoint the folder's .passenger has otherwise than the person, in the list of what stays as the person has it; {place} is its file and line (Program.cs:12) or its method, {text} the condition or log message the folder's has (count &gt; 3).</comment>
   </data>
 </root>

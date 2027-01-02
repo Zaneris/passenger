@@ -1,0 +1,7 @@
+<Project>
+  <!-- What tells of the machine, for an assembly that stands in the place of one of .NET's and can't reference Passenger.Win32: each file the
+       facts are read by, in this one place, so that one more is one line here. -->
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)System/Machine.cs;$(MSBuildThisFileDirectory)System/Machine.Parts.cs;$(MSBuildThisFileDirectory)System/ArmProcessors.cs" Link="%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

@@ -68,6 +68,16 @@ public sealed class ValueSlider : Control
         }
         e.Pointer.Capture(this);
         dragging = true;
+        double before = Value;
+        HeldDrag.Begin(this, () =>
+        {
+            dragging = false;
+            if (Value != before)
+            {
+                Show(before);
+                Committed?.Invoke(this, before);
+            }
+        });
         Focus();
         Take(e.GetPosition(this), Changing);
         e.Handled = true;
@@ -202,6 +212,15 @@ public sealed class ScrubField : DockPanel
             pressed = e.GetPosition(this);
             from = Value;
             scrubbed = false;
+            HeldDrag.Begin(this, () =>
+            {
+                pressed = null;
+                if (scrubbed)
+                {
+                    Shown(from);
+                    Committed?.Invoke(this, from);
+                }
+            });
             e.Pointer.Capture(label);
             e.Handled = true;
         };

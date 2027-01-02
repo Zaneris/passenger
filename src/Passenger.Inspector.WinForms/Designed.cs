@@ -25,14 +25,14 @@ internal static class Designed
             ?? throw new Refusal("The designer code's statements did not read");
         List<DesignerStatement> unhooked = change.Unhooked is { } off ? JsonSerializer.Deserialize(off, FormDesignWire.Statements)
             ?? throw new Refusal("The designer code's hooks taken out did not read") : [];
-        List<Control> roots = [.. Application.OpenForms.Cast<Form>().SelectMany(Within).Where(c => c.GetType().FullName == change.Class)];
+        // A form in another one is open by itself too.
+        List<Control> roots = [.. Application.OpenForms.Cast<Form>().SelectMany(Within).Distinct().Where(c => c.GetType().FullName is { } name && (name == change.Class || change.Rooted && name.EndsWith("." + change.Class, StringComparison.Ordinal)))];
         HashSet<XamlProblem> problems = [];
         foreach (Control root in roots)
         {
             Dictionary<string, object> made = Kept.GetValue(root, _ => new Dictionary<string, object>(StringComparer.Ordinal));
-            Func<string, object?> named = name => name == "this" ? root : made.GetValueOrDefault(name) ?? root.GetType().GetField(name, Fields)?.GetValue(root);
-            int dot = change.Class.LastIndexOf('.');
-            Values values = new(new Types(dot > 0 ? change.Class[..dot] : null, change.Usings, change.Usings, root.GetType().Assembly), named);
+            Func<string, object?> named = name => name == "this" ? root : made.GetValueOrDefault(name) ?? Read(root, name);
+            Values values = new(new Types(root.GetType().Namespace, change.Usings, root.GetType().Assembly), named);
             Statements run = new(root, made, values, named, new Live(root, values));
             root.SuspendLayout();
             try
@@ -82,8 +82,7 @@ internal static class Designed
     /// <summary>A component the code no longer makes taken out of the form and let go of.</summary>
     private static void Gone(Control root, Dictionary<string, object> made, string field)
     {
-        FieldInfo? declared = root.GetType().GetField(field, Fields);
-        if ((made.GetValueOrDefault(field) ?? declared?.GetValue(root)) is not IComponent component)
+        if ((made.GetValueOrDefault(field) ?? Read(root, field)) is not IComponent component)
         {
             return;
         }
@@ -93,9 +92,26 @@ internal static class Designed
         }
         component.Dispose();
         made.Remove(field);
-        if (declared is { IsInitOnly: false })
+        Write(root, field, null);
+    }
+
+    /// <summary>What a form holds by a name of its class's: a field, or the property Visual Basic makes of one WithEvents, whose setter
+    /// hooks what the class's methods handle of it.</summary>
+    private static object? Read(Control root, string name) =>
+        root.GetType().GetField(name, Fields) is { } field ? field.GetValue(root) : root.GetType().GetProperty(name, Fields)?.GetValue(root);
+
+    private static void Write(Control root, string name, object? component)
+    {
+        if (root.GetType().GetField(name, Fields) is { } field)
         {
-            declared.SetValue(root, null);
+            if (!field.IsInitOnly && (component is null || field.FieldType.IsInstanceOfType(component)))
+            {
+                field.SetValue(root, component);
+            }
+        }
+        else if (root.GetType().GetProperty(name, Fields) is { CanWrite: true } property && (component is null || property.PropertyType.IsInstanceOfType(component)))
+        {
+            property.SetValue(root, component);
         }
     }
 
@@ -124,10 +140,7 @@ internal static class Designed
         public object Made(Type type, string field, DesignerValue made)
         {
             object component = values.Of(made) ?? throw new DesignerException(DesignerSays.MadeNull(field));
-            if (root.GetType().GetField(field, Fields) is { IsInitOnly: false } declared && declared.FieldType.IsInstanceOfType(component))
-            {
-                declared.SetValue(root, component);
-            }
+            Write(root, field, component);
             return component;
         }
 

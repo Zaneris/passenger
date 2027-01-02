@@ -57,22 +57,33 @@ internal static class ReportedElsewhere
         }
     }
 
-    /// <summary>A document's diagnostics that its project's analysis by <see cref="AnalyzersAsync"/> reports in it from
-    /// elsewhere, as the server's NonLocal source reports them.</summary>
+    /// <summary>What the project's analysis by <see cref="AnalyzersAsync"/> reports in each of its files from elsewhere, as the
+    /// server's NonLocal source reports it of one: the analyzers run over the whole project for one file as for all.</summary>
+    internal static async Task<AsBuilt.Analysis> AnalyseAsync(Project project, CancellationToken cancel)
+    {
+        await AskedFirst.AnsweredAsync(cancel).ConfigureAwait(false);
+        ImmutableArray<DiagnosticAnalyzer> analyzers = await AnalyzersAsync(project, cancel).ConfigureAwait(false);
+        if (analyzers.IsEmpty)
+        {
+            return new AsBuilt.Analysis(ImmutableDictionary<DocumentId, ImmutableArray<DiagnosticData>>.Empty, []);
+        }
+        DiagnosticAnalyzerService service = (DiagnosticAnalyzerService)project.Solution.Services.GetRequiredService<IDiagnosticAnalyzerService>();
+        ImmutableArray<DocumentId> files = [.. project.DocumentIds, .. project.AdditionalDocumentIds,
+            .. (await project.GetSourceGeneratedDocumentsAsync(cancel).ConfigureAwait(false)).Select(made => made.Id)];
+        ImmutableArray<DiagnosticData> found = await service.GetDiagnosticsForIdsInProcessAsync(project, files, diagnosticIds: null, analyzers,
+            includeLocalDocumentDiagnostics: false, cancel).ConfigureAwait(false);
+        return new AsBuilt.Analysis(found.Where(d => !d.IsSuppressed && d.DocumentId is not null).GroupBy(d => d.DocumentId!)
+            .ToImmutableDictionary(file => file.Key, file => file.ToImmutableArray()), []);
+    }
+
+    /// <summary>A document's diagnostics that its project's analysis reports in it from elsewhere (<see cref="AnalyseAsync"/>),
+    /// the analysis made once for what the project is made of: a file opened after another is answered from it (#4333).</summary>
     private sealed class Source(TextDocument document) : AbstractDocumentDiagnosticSource<TextDocument>(document)
     {
         public override async Task<ImmutableArray<DiagnosticData>> GetDiagnosticsAsync(RequestContext context, CancellationToken cancellationToken)
         {
-            await AskedFirst.AnsweredAsync(cancellationToken).ConfigureAwait(false);
-            ImmutableArray<DiagnosticAnalyzer> analyzers = await AnalyzersAsync(Document.Project, cancellationToken).ConfigureAwait(false);
-            if (analyzers.IsEmpty)
-            {
-                return [];
-            }
-            DiagnosticAnalyzerService service = (DiagnosticAnalyzerService)Solution.Services.GetRequiredService<IDiagnosticAnalyzerService>();
-            ImmutableArray<DiagnosticData> found = await service.GetDiagnosticsForIdsInProcessAsync(Document.Project, [Document.Id], diagnosticIds: null, analyzers,
-                includeLocalDocumentDiagnostics: false, cancellationToken).ConfigureAwait(false);
-            return [.. found.Where(d => !d.IsSuppressed)];
+            AsBuilt.Analysis analysis = await AsBuilt.AnalyseAsync(Document.Project, new AsBuilt.Part(default, Elsewhere: true), cancellationToken).ConfigureAwait(false);
+            return analysis.InDocuments.TryGetValue(Document.Id, out ImmutableArray<DiagnosticData> found) ? found : [];
         }
     }
 

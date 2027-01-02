@@ -9,7 +9,9 @@ using Passenger.App.Settings;
 using Passenger.App.ToolWindows;
 using Passenger.App.Workspace;
 using Passenger.App.Xaml;
+using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Languages.CSharp;
 using Passenger.Text;
 using static Passenger.Tests.XamlTests;
 
@@ -57,6 +59,47 @@ public sealed class XamlEditingTests : IClassFixture<XamlEditingTests.AvaloniaGa
         Flow.StepApart("a generated resource class's strings in XAML have their languages, and a missing one is added", () => new XamlEditingTests(avalonia, wpf), t => t.A_generated_resource_class_s_strings_in_xaml_have_their_languages_and_a_missing_one_is_added("Avalonia"));
     }
 
+    /// <summary>Reformat Code over a folder from the Explorer, and an agent's Code Cleanup over the project, with a file that does not
+    /// parse among them: the others are laid out, and it is counted and named with why, never passed by as done (#4283).</summary>
+    [AvaloniaFact]
+    public void A_file_its_formatter_refuses_is_counted_and_named_with_why_by_a_run_over_many_files()
+    {
+        string folder = TestFolders.Create("tidied-many-");
+        TestFolders.Write(folder, "Pages.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n    <PropertyGroup>\n        <TargetFramework>net11.0</TargetFramework>\n    </PropertyGroup>\n</Project>\n");
+        const string Crooked = "<a>\n       <b />\n</a>\n";
+        string good = TestFolders.Write(folder, "Pages/Good.xml", Crooked);
+        const string Unclosed = "<a>\n  <b>\n</a>\n";
+        string broken = TestFolders.Write(folder, "Pages/Broken.xml", Unclosed);
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            Passenger.App.Explorer.ExplorerNode Row()
+            {
+                string pages = PathNames.Canonical(Path.Combine(folder, "Pages"));
+                window.ExplorerView.Reveal(pages);
+                Ui.Settle();
+                return window.ExplorerView.Tree.Rows.First(r => r.Path == pages);
+            }
+            Hearing told = ActionWork.Hear();
+            Ui.ChooseFromRowMenu(window, Row(), "Code", "Reformat Code");
+            Ui.WaitFor(() => told.Outcome is not null, () => $"the folder's reformat to end; the status says '{window.Status}'");
+            string said = told.Outcome!.Value.Said.Shown;
+            Assert.True(File.ReadAllText(good) != Crooked && File.ReadAllText(broken) == Unclosed, $"The run ({said}) left Good.xml as:\n{File.ReadAllText(good)}\nand Broken.xml as:\n{File.ReadAllText(broken)}");
+            Passenger.Xaml.Syntax.XmlProblem first = Passenger.Xaml.Syntax.XmlTree.Parse(Unclosed).Problems.OrderBy(p => p.Range.Start).First();
+            Words why = Passenger.Xaml.Features.XamlDiagnosticWords.FormatNotWellFormed(first.Message, $"{1 + Unclosed[..first.Range.Start].Count(c => c == '\n')}");
+            Words named = AssistWords.FileWhy(Words.Verbatim(Path.Combine("Pages", "Broken.xml")), why);
+            Assert.Contains(AssistWords.PassedNotLaidOut(1, named).Shown, said, StringComparison.Ordinal);
+            Assert.Equal(said, window.Status);
+
+            string answer = System.Text.Json.JsonSerializer.Serialize(Ui.Await(new Passenger.App.Mcp.PassengerTools(window).Refactor("code_cleanup", "Pages.csproj"), "an agent's cleanup of the project"));
+            Assert.True(answer.Contains("Broken.xml", StringComparison.Ordinal), $"An agent's cleanup of a project with a file that does not parse is answered: {answer}");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     /// <summary>Every tool in one window on the dialect's app, which its language server loads once, the main file put back
     /// as written before each: Surround With, Extract Resource and Extract Style, the fixes that create what a binding
     /// lacks, in Avalonia's XAML a partial property and the places below line breaks only Roslyn counts, and Reformat Code
@@ -86,7 +129,7 @@ public sealed class XamlEditingTests : IClassFixture<XamlEditingTests.AvaloniaGa
     /// <c>{x:Static p:Resources.…}</c>: Thanks alone is warned of, in the XAML and the code-behind's C#; Welcome's card says
     /// its neutral and French values; Go to Declaration offers the property and each language's entry; completion offers the
     /// keys with their neutral text; the fix asks the French value and adds the entry, one Undo taking it out again. An
-    /// agent's diagnostics, code_actions, apply_code_action and definition say and do the same.</summary>
+    /// agent's diagnostics, code_fixes, code_apply_fix and definition say and do the same.</summary>
     private void A_generated_resource_class_s_strings_in_xaml_have_their_languages_and_a_missing_one_is_added(string dialect)
     {
         SharedProject app = App(dialect);
@@ -448,7 +491,7 @@ public sealed class XamlEditingTests : IClassFixture<XamlEditingTests.AvaloniaGa
         resource.NameBox.Text = "Accent";
         Ui.Settle();
         Assert.Equal("Resource with the same name already exists", resource.Problem);
-        Assert.False(resource.NextButton.IsEnabled, "Next took a key a resource the window reaches already has");
+        Assert.False(resource.MakeButton.IsEnabled, "The button took a key a resource the window reaches already has");
         resource.NameBox.Text = "PanelMargin";
         Ui.Settle();
         Next(resource);
@@ -657,6 +700,26 @@ public sealed class XamlEditingTests : IClassFixture<XamlEditingTests.AvaloniaGa
         window.KeyTextInput("DockPanel");
         Ui.Settle();
         Assert.Contains($"        <DockPanel>\n            {title}\n            {button}\n        </DockPanel>\n", editor.Document.Snapshot.ToString(), StringComparison.Ordinal);
+
+        // As Settings leaves them: one turned off is offered no more, and the person's own is, by its digit.
+        AppSettings before = window.Settings;
+        window.ApplySettings(before with
+        {
+            LiveTemplates = new()
+            {
+                ["Grid"] = new TemplateChange { Enabled = false },
+                ["card"] = new TemplateChange { Abbreviation = "Card", Text = "<Border Classes=\"card\">\n\t$SELECTION$\n</Border>", Live = false, Surround = [SurroundScope.OneElement], Mnemonic = "2" },
+            },
+        });
+        Ui.PlaceAfter(editor, "<Butt");
+        Ui.Run(window, AppActions.SurroundWith);
+        Ui.WaitFor(() => window.Assist.Offered.Count > 0, "Surround With's templates as Settings leaves them");
+        Assert.Equal(["tag", "Card", "StackPanel"], window.Assist.Offered.Take(3));
+        Ui.Press(window, "2");
+        Ui.Settle();
+        Assert.Contains($"            <Border Classes=\"card\">\n                {button}\n            </Border>\n", editor.Document.Snapshot.ToString(), StringComparison.Ordinal);
+        Ui.Run(window, EditorActions.Undo);
+        window.ApplySettings(before);
     }
 
     /// <summary>A lone '\r', U+0085, U+2028 and U+2029 end a line for Roslyn and the language servers, not for the editor:
@@ -668,7 +731,7 @@ public sealed class XamlEditingTests : IClassFixture<XamlEditingTests.AvaloniaGa
         CodeEditor editor = window.EditorArea.CodeEditor;
         Insert(editor, "Title=\"Gallery\">", $"\n    {pasted}");
         Ui.PlaceAfter(editor, "<Button Name=\"G");
-        Ui.Run(window, AppActions.FindUsages);
+        Ui.FindUsagesAtCaret(window);
         Ui.WaitFor(() => window.Find.Rows.Any(r => r.Usage is not null), "the usages in the Find window");
         List<Usage> found = [.. window.Find.Rows.Select(r => r.Usage).OfType<Usage>().Where(u => u.Path.EndsWith("MainWindow.axaml", StringComparison.Ordinal))];
         Assert.Equal(2, found.Count);
@@ -718,12 +781,12 @@ public sealed class XamlEditingTests : IClassFixture<XamlEditingTests.AvaloniaGa
         return window.OwnedWindows.OfType<T>().FirstOrDefault() ?? throw new Xunit.Sdk.XunitException($"{what} opened no dialog: {window.Status}");
     }
 
-    /// <summary>Next clicked, and the dialog waited out: closed once the refactoring is made, failing with what it says
+    /// <summary>The button that makes it clicked, and the dialog waited out: closed once the refactoring is made, failing with what it says
     /// when it stays open.</summary>
     private static void Next(RefactoringDialog dialog)
     {
-        Assert.True(dialog.NextButton.IsEnabled, $"Next is disabled: {dialog.Problem}");
-        Ui.Click(dialog.NextButton);
+        Assert.True(dialog.MakeButton.IsEnabled, $"The button is greyed: {dialog.Problem}");
+        Ui.Click(dialog.MakeButton);
         Ui.WaitFor(() => !dialog.IsVisible || dialog.Problem.Length > 0, "the refactoring to be made");
         Assert.False(dialog.IsVisible, $"The dialog stayed open: {dialog.Problem}");
     }

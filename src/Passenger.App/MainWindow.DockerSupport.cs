@@ -99,8 +99,8 @@ public partial class MainWindow
             ?? ProjectEdits.SetProperty(project.Path, Passenger.Host.CarriedProperties.ContainerRepository, project.Service);
         Words? problem = await ChangeFileAsync(ContainerWords.AddDockerSupportCommand, [project.Path], Write, into);
         return problem is null
-            ? DockerSaid(null, ContainerWords.BuildsWithSdk(project.Name, MSBuildNames.PublishContainer, project.Service))
-            : DockerSaid(ContainerWords.ProjectNotChanged(project.Name, problem));
+            ? DockerSaid(null, ContainerWords.BuildsWithSdk(session.ProjectShown(project.Path), MSBuildNames.PublishContainer, project.Service))
+            : DockerSaid(ContainerWords.ProjectNotChanged(session.ProjectShown(project.Path), problem));
     }
 
     /// <summary>The dialog over the solution's projects that run and the backing services their packages point to; OK
@@ -123,16 +123,16 @@ public partial class MainWindow
             status.Text = unread;
             return null;
         }
-        List<ProjectModel> running = [.. all.Where(p => p.IsRunnable).OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase)];
+        IReadOnlyList<ListedProject> listed = ListedProject.Of(all.Where(p => p.IsRunnable));
+        List<ProjectModel> running = [.. listed.Select(l => l.Project)];
         if (running.Count == 0)
         {
             status.Text = ContainerWords.NoProjectRuns(solution.Name);
             return null;
         }
-        List<CheckChoice> projects = [.. running.Select(p => new CheckChoice(
-            Path.GetFileNameWithoutExtension(p.Path),
-            DockerFiles.Describe(p, all).ExistingDockerfile is { } dockerfile ? DockerShown(dockerfile) : ContainerWords.NoDockerfileAdds,
-            true, p.Path) { Project = p })];
+        List<CheckChoice> projects = [.. listed.Select(l => new CheckChoice(l.Named.Shown,
+            DockerFiles.Describe(l.Project, all).ExistingDockerfile is { } dockerfile ? DockerShown(dockerfile) : ContainerWords.NoDockerfileAdds,
+            true, l.Path) { Project = l.Project })];
         List<CheckChoice> services = [.. BackingService.Known
             .Select(k => (Service: k, Users: running.Where(p => BackingService.For(p.Packages.Select(q => q.Name)).Contains(k)).ToList()))
             .Where(k => k.Users.Count > 0)
@@ -273,21 +273,24 @@ public partial class MainWindow
         return DockerSaid(null, ignoring == IgnoreWritten.NuGetConfigLeftOut ? ContainerWords.AddedToTheIgnore(joined, ContainerWords.NuGetConfigLine) : joined);
     }
 
+    /// <summary>The solution folder Visual Studio and dotnet sln list a solution's own files in.</summary>
+    [VerbatimWords("a solution folder's name, as the solution's file has it")]
+    private const string SolutionItems = "Solution Items";
+
     /// <summary>A file listed in the solution's Solution Items, the folder made when the solution has none.</summary>
     private static Words? SolutionItem(SolutionModel solution, string path)
     {
-        const string Items = "Solution Items";
-        string? folder = solution.Entries.OfType<SolutionFolder>().FirstOrDefault(f => f.Name == Items)?.Path;
+        string? folder = solution.Entries.OfType<SolutionFolder>().FirstOrDefault(f => f.Name == SolutionItems)?.Path;
         if (folder is null)
         {
-            if (SolutionEdits.AddFolder(solution.Path, null, Items) is { } refused)
+            if (SolutionEdits.AddFolder(solution.Path, null, SolutionItems) is { } refused)
             {
                 return refused;
             }
-            folder = SolutionModel.Load(solution.Path)?.Entries.OfType<SolutionFolder>().FirstOrDefault(f => f.Name == Items)?.Path;
+            folder = SolutionModel.Load(solution.Path)?.Entries.OfType<SolutionFolder>().FirstOrDefault(f => f.Name == SolutionItems)?.Path;
             if (folder is null)
             {
-                return ContainerWords.NoItemsFolder(solution.Name, Items);
+                return ContainerWords.NoItemsFolder(solution.Name, SolutionItems);
             }
         }
         return SolutionEdits.AddFile(solution.Path, folder, path);
@@ -303,7 +306,7 @@ public partial class MainWindow
     private Words? DockerSupportWhyNot(string project) => SolutionProject(project) switch
     {
         { } model when Unread([model]) is { } unread => unread,
-        { IsEvaluated: true, IsRunnable: false } model => ContainerWords.NotAService(model.Name),
+        { IsEvaluated: true, IsRunnable: false } model => ContainerWords.NotAService(model.Shown),
         _ => null,
     };
 

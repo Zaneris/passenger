@@ -28,9 +28,9 @@ public sealed partial class LanguageServerProjectsTests
         WaitForAbsent(window, program);
         ExplorerNode root = Assert.IsType<ExplorerNode>(window.ExplorerView.Tree.Root);
         // Before any report the window says what shows there, over a link to the action that fills it.
-        window.ShowToolWindow(ToolWindowIds.CodeMetrics);
+        window.ShowCodeQuality(CodeQualityTab.Metrics);
         Ui.Settle();
-        EmptyState empty = Assert.Single(window.DockHost[ToolWindowIds.CodeMetrics].Content.GetVisualDescendants().OfType<EmptyState>(), e => e.IsEffectivelyVisible);
+        EmptyState empty = Assert.Single(window.CodeMetricsWindow.GetVisualDescendants().OfType<EmptyState>(), e => e.IsEffectivelyVisible);
         Assert.True(empty.Text == CodeMetricsWords.MetricsShownHere.Shown && empty.Offered is { } offered && offered.StartsWith(ActionTitles.CalculateCodeMetrics.Shown, StringComparison.Ordinal),
             $"The Code Metrics window before any report says [{empty.Text}] over a link [{empty.Offered}], where it says what it lists over a link to Calculate Code Metrics");
         StopMetrics(window, empty.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible));
@@ -41,10 +41,10 @@ public sealed partial class LanguageServerProjectsTests
         Ui.Await(heard.DoneAsync(default), "the report action to finish");
         Assert.Equal((false, "2 projects analyzed"), (heard.Outcome?.Failed, heard.Outcome?.Said.English));
         DockHost dock = window.DockHost;
-        ToolWindow metrics = dock[ToolWindowIds.CodeMetrics];
+        ToolWindow metrics = dock[ToolWindowIds.CodeQuality];
         Assert.Equal(dock[ToolWindowIds.Debug].Anchor, metrics.Anchor);
         Assert.Equal(dock[ToolWindowIds.NuGet].Anchor, metrics.Anchor);
-        Control view = metrics.Content;
+        Control view = window.CodeMetricsWindow;
         ColumnTitles titles = Assert.Single(view.GetVisualDescendants().OfType<ColumnTitles>());
 
         int[] app = MetricValues(view, "App", 0);
@@ -126,7 +126,7 @@ public sealed partial class LanguageServerProjectsTests
         Ui.Settle();
     }
 
-    /// <summary>Calculate Code Metrics, begun by the empty window's link, stopped by the toolbar's Stop as it waits on the server.</summary>
+    /// <summary>Calculate Code Metrics, begun by the empty window's link, stopped by Stop Background Work as it waits on the server.</summary>
     private static void StopMetrics(MainWindow window, Button link)
     {
         TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -140,7 +140,7 @@ public sealed partial class LanguageServerProjectsTests
             Ui.AwaitPumped(held, "the metrics request to reach the language server connection");
             Working work = Assert.IsType<Working>(window.Actions.Work.Of(AppActions.CalculateCodeMetrics));
             Assert.StartsWith("Calculating code metrics for ", work.Stage.English, StringComparison.Ordinal);
-            Ui.Click(window.FindControl<Button>("StopButton")!, settle: false);
+            Assert.True(window.Perform(AppActions.StopWork), $"Stop Background Work did not run: {window.Status}");
             Ui.Await(heard.DoneAsync(default), "Stop to finish the metrics action");
             Assert.Equal((true, "Calculate Code Metrics stopped"), (heard.Outcome?.Failed, heard.Outcome?.Said.English));
             Assert.Null(window.Actions.Work.Of(AppActions.CalculateCodeMetrics));
@@ -157,7 +157,7 @@ public sealed partial class LanguageServerProjectsTests
     /// row of no one place and Copy Name.</summary>
     private static void Code_metrics_table_takes_every_tables_tips_menus_and_tree_actions(MainWindow window)
     {
-        Control view = window.DockHost[ToolWindowIds.CodeMetrics].Content;
+        Control view = window.CodeMetricsWindow;
         ColumnTitles titles = Assert.Single(view.GetVisualDescendants().OfType<ColumnTitles>());
         CheckMetricsTips(window, titles);
         ColumnTitles unsorted = ColumnTitles.OfNumbers((Words.Verbatim("Type"), 0), (Words.Verbatim("Objects"), 80))
@@ -196,13 +196,16 @@ public sealed partial class LanguageServerProjectsTests
         filter.Text = string.Empty;
         Ui.Settle();
         string[] cleared = [.. MetricRows(view).Select(RowName)];
-        Assert.True(cleared is ["Solution summary", "App", "App", "Reporter", ..] && cleared.Contains("Format(bool)"),
-            $"The filter emptied lists [{string.Join(", ", cleared)}], where the summary comes back and the rows it opened stay open");
-        // A row the words fit is listed with every row under it, as in Coverage: a type's name lists its members.
+        Assert.True(cleared is ["Solution summary", "App", "App", ..] && !cleared.Contains("Reporter") && !cleared.Contains("Format(bool)"),
+            $"The filter emptied lists [{string.Join(", ", cleared)}], where the summary comes back and the rows it alone opened are closed again");
+        // A row the words fit has every row under it, as in Coverage: a type's name lists its members once it is opened.
         filter.Text = "Reporter";
         Ui.Settle();
+        Assert.Equal(["App", "App", "Reporter"], MetricRows(view).Select(RowName));
+        Ui.Click(ToolPaneButton(view, AppActions.ExpandAll));
+        Ui.Settle();
         Assert.True(MetricRows(view).Select(RowName).ToArray() is ["App", "App", "Reporter", ..] and var listed && listed.Contains("Format(bool)"),
-            $"The filter Reporter lists [{string.Join(", ", MetricRows(view).Select(RowName))}], where Reporter is listed with its members");
+            $"The filter Reporter opened lists [{string.Join(", ", MetricRows(view).Select(RowName))}], where Reporter is listed with its members");
         filter.Text = string.Empty;
         Ui.Settle();
         // The side bar calculates again, as the window has nothing chosen in the Explorer the whole solution's.

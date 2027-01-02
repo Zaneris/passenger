@@ -42,6 +42,9 @@ public sealed class TerminalRun : INamedRun
 
     public TerminalSession Session { get; }
 
+    /// <summary>What it was started by, for a project of a run of several; null otherwise.</summary>
+    public LaunchPlan? Plan { get; internal set; }
+
     /// <summary>The agent whose call started it (its run, or an action it ran), by its connection; null for a person's run.</summary>
     public Mcp.AgentConnection? StartedBy { get; set; }
 
@@ -140,7 +143,7 @@ public sealed class TerminalRun : INamedRun
     {
         ProcessId = processId;
         began = Stopwatch.GetTimestamp();
-        ChildProcesses.Adopt(processId, start);
+        ChildProcesses.Adopt(processId, start, ChildProcesses.IsThePersons(start) ? Session.Job() : null);
     }
 
     /// <summary>The program could not start, its tab saying why.</summary>
@@ -149,6 +152,9 @@ public sealed class TerminalRun : INamedRun
         Session.Say($"{Shown(problem)}\r\n");
         ended.TrySetResult(-1);
     }
+
+    /// <summary>Its tab was closed before the program started, which it then didn't.</summary>
+    public void NeverStarted() => ended.TrySetResult(-1);
 
     /// <summary>The program has ended, its last output on the screen: its tab says so with its exit code, below what it
     /// wrote.</summary>
@@ -159,6 +165,10 @@ public sealed class TerminalRun : INamedRun
             // What it started and left running goes with it, as with one ended.
             ChildProcesses.KillLeft(ProcessId);
         }
+        else if (ChildProcesses.IsThePersons(start))
+        {
+            IdeErrors.Observe(LeaveStartedAsync());
+        }
         // A signal's end is said as a shell says it, 128 and the signal; one ended here whose signal went unread, as SIGKILL's.
         int signal = Session.ExitSignal > 0 ? Session.ExitSignal
             : killed && code == 0 && !OperatingSystem.IsWindows() ? Killed : 0;
@@ -167,6 +177,16 @@ public sealed class TerminalRun : INamedRun
         // After a blank line wherever the program left the cursor, in the terminal's colours, and the cursor hidden.
         Session.Say($"\x1b[0m{(Session.Screen.CursorColumn > 0 ? "\r\n" : string.Empty)}\r\n{Shown(LaunchWords.ProcessFinished(ExitCodes.Words(exitCode)))}\r\n\x1b[?25l");
         ended.TrySetResult(exitCode);
+    }
+
+    /// <summary>What it left running as it ended by itself is the person's from now on, named below its end.</summary>
+    private async Task LeaveStartedAsync()
+    {
+        IReadOnlyList<LeftProgram> left = await BackgroundWork.Run(() => ChildProcesses.Leave(ProcessId));
+        if (left.Count > 0)
+        {
+            Session.Say($"{Shown(ProcessRunner.LeftRunning(left))}\r\n");
+        }
     }
 
     /// <summary>Words it says of itself on its tab's screen, in the person's language, kept for an agent's reading.</summary>

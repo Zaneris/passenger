@@ -476,3 +476,4 @@ that needs none (`सहेजा नहीं जा सका: {file}`).
 | display (X's, which a window opens on); desktop session; X forwarding | डिस्प्ले; डेस्कटॉप सेशन; X फ़ॉरवर्डिंग | translit | CommandLineWords, NoDisplaySet |
 | class diagram (a .cd file, shown in the Dependency Map) | क्लास डायग्राम |  | MapWords, DiagramHeading |
 | compartment (a type's box's group of fields, properties, methods or events) | खंड |  | MapWords, KindCompartment |
+| interceptor (C#, the method that runs in place of a call) | इंटरसेप्टर | translit | ActionTitles, GoToInterceptor |

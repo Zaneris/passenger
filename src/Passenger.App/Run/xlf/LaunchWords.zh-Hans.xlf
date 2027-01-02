@@ -2,10 +2,105 @@
 <xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
   <file datatype="xml" source-language="en" target-language="zh-Hans" original="../LaunchWords.resx">
     <body>
+      <trans-unit id="AddFormsPackageTitle">
+        <source>Add {package}?</source>
+        <target state="translated" state-qualifier="leveraged-mt">添加 {package}？</target>
+        <note>The title of the question a start of a Windows Forms app asks on macOS or Linux, where its project lacks the package it runs with there; {package} is Passenger.WindowsForms.</note>
+      </trans-unit>
+      <trans-unit id="AddFormsPackageAsked">
+        <source>{project} is a Windows Forms app, which runs on macOS and Linux with the package {package}. Its build for Windows stays as it is. The package is about 47 MB to download, and Undo takes it out of the project again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 是 Windows Forms 应用，在 macOS 和 Linux 上借助包 {package} 运行。它的 Windows 生成保持不变。该包的下载大小约为 47 MB，撤销会将其从项目中移除。</target>
+        <note>The question itself; its answers are Add and Cancel.</note>
+      </trans-unit>
+      <trans-unit id="AddAotLinkerAsked">
+        <source>{project} is published with native AOT. With the package {package}, about 6 MB, it needs no Visual Studio, here or on a build server. Without it the .NET SDK needs Visual Studio''s C++ tools. Undo takes the package out again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 使用本机 AOT 发布。有了约 6 MB 的包 {package}，无论在这里还是在生成服务器上，都不需要 Visual Studio。没有它时，.NET SDK 需要 Visual Studio 的 C++ 工具。撤销会移除该包。</target>
+        <note>The question a publish on Windows asks, its title AddFormsPackageTitle with {package}, Passenger.AotLinker; its answers are AddAotLinkerAnswer, WithoutAotLinkerAnswer and Cancel. {project} is the project's name.</note>
+      </trans-unit>
+      <trans-unit id="AddAotLinkerAnswer">
+        <source>Add and Publish</source>
+        <target state="translated" state-qualifier="leveraged-mt">添加并发布</target>
+        <note>The button that puts the package into the project and goes on with the publish.</note>
+      </trans-unit>
+      <trans-unit id="WithoutAotLinkerAnswer">
+        <source>Publish Without It</source>
+        <target state="translated" state-qualifier="leveraged-mt">不添加直接发布</target>
+        <note>The button that publishes with the project as it is, and has the question not asked again for this project.</note>
+      </trans-unit>
+      <trans-unit id="AotLinkerTold">
+        <source>The .NET SDK links this app with Visual Studio''s C++ tools; with the package {package} in its project it needs none</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET SDK 用 Visual Studio 的 C++ 工具链接此应用；项目中有包 {package} 时则不需要它们</target>
+        <note>In the Build window as a publish with native AOT on Windows begins that nobody could be asked about: {package} is Passenger.AotLinker.</note>
+      </trans-unit>
+      <trans-unit id="AotLinkerBox">
+        <source>Link with {package}</source>
+        <target state="translated" state-qualifier="leveraged-mt">用 {package} 链接</target>
+        <note>A box in the Publish dialog of an app published with native AOT on Windows whose project has not the package {package}, Passenger.AotLinker: ticked, a publish offers to add it.</note>
+      </trans-unit>
+      <trans-unit id="AotLinkerBoxTip">
+        <source>Publish offers to add the package, and the app needs no Visual Studio to link. Without it the .NET SDK needs Visual Studio''s C++ tools.</source>
+        <target state="translated" state-qualifier="leveraged-mt">发布时会提议添加该包，链接应用便不需要 Visual Studio。没有它时，.NET SDK 需要 Visual Studio 的 C++ 工具。</target>
+        <note>The tip of the box AotLinkerBox.</note>
+      </trans-unit>
+      <trans-unit id="AddPackageAnswer">
+        <source>Add</source>
+        <target state="translated" state-qualifier="leveraged-mt">添加</target>
+        <note>The button that puts the package in and goes on with the start.</note>
+      </trans-unit>
+      <trans-unit id="LookAtSolutionAnswer">
+        <source>Look at the Solution…</source>
+        <target state="translated" state-qualifier="leveraged-mt">查看解决方案…</target>
+        <note>The button beside Add that opens the look at everything a solution needs for its Windows Forms apps to run on macOS and Linux, in place of the start.</note>
+      </trans-unit>
+      <trans-unit id="FormsNeedsMore">
+        <source>More of the solution needs changing before all of it works on macOS and Linux.</source>
+        <target state="translated" state-qualifier="leveraged-mt">要让整个解决方案都能在 macOS 和 Linux 上运行，还需要更改其他内容。</target>
+        <note>A sentence after the question, where other projects, or places in the code, still work on Windows alone.</note>
+      </trans-unit>
       <trans-unit id="CannotRunHere">
         <source>{configuration} cannot run here: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">无法在此处运行 {configuration}：{why}</target>
         <note>A run configuration this machine cannot run, and why.</note>
+      </trans-unit>
+      <trans-unit id="RunsWithoutProfile">
+        <source>runs without its launch profile: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">在没有其启动配置文件的情况下运行：{why}</target>
+        <note>Beside a person's own run configuration in every list of them: it names a launch profile that cannot run here, so it runs its project without it. {why} says why the profile cannot run.</note>
+      </trans-unit>
+      <trans-unit id="NamedRunsWithoutProfile">
+        <source>{name} runs without its launch profile: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 在没有其启动配置文件的情况下运行：{why}</target>
+        <note>The tip of a person's own run configuration that names a launch profile that cannot run here, in every list of them and on the toolbar, and what its run says first; {name} its name, with (running) or (paused) after it while it runs, {why} why the profile cannot run.</note>
+      </trans-unit>
+      <trans-unit id="RerunNamed">
+        <source>Rerun {program}</source>
+        <target state="translated" state-qualifier="leveraged-mt">重新运行 {program}</target>
+        <note>What the button that starts a program again says, its tip and to a screen reader, its keys after it: the Run window's, the Debug window's and the toolbar's. {program} is the run configuration's or part's name.</note>
+      </trans-unit>
+      <trans-unit id="RerunInDebugger">
+        <source>Rerun {program} in Debugger</source>
+        <target state="translated" state-qualifier="leveraged-mt">在调试器中重新运行 {program}</target>
+        <note>What Debug's button on the toolbar says while the program it started runs, its tip and to a screen reader, its keys after it: a press ends the program and debugs it again. {program} is the run configuration's name.</note>
+      </trans-unit>
+      <trans-unit id="RerunInProfiler">
+        <source>Rerun {program} in Profiler</source>
+        <target state="translated" state-qualifier="leveraged-mt">在探查器中重新运行 {program}</target>
+        <note>What Profile's button on the toolbar says while the program it started runs, its tip and to a screen reader, its keys after it: a press ends the program and profiles it again. {program} is the run configuration's name.</note>
+      </trans-unit>
+      <trans-unit id="StopNamed">
+        <source>Stop {program}</source>
+        <target state="translated" state-qualifier="leveraged-mt">停止 {program}</target>
+        <note>What the button that ends a program says, its tip and to a screen reader, its keys after it: the Run window's and the Debug window's. {program} is the run configuration's or part's name.</note>
+      </trans-unit>
+      <trans-unit id="PauseNamed">
+        <source>Pause {program}</source>
+        <target state="translated" state-qualifier="leveraged-mt">暂停 {program}</target>
+        <note>What the button that pauses a debugged program says while it runs, its tip and to a screen reader, its keys after it: the toolbar's and the Debug window's. {program} is the program's name, as its Debug window tab has it.</note>
+      </trans-unit>
+      <trans-unit id="ResumeNamed">
+        <source>Resume {program}</source>
+        <target state="translated" state-qualifier="leveraged-mt">继续执行 {program}</target>
+        <note>What the button that lets a paused program go on says, its tip and to a screen reader, its keys after it: the toolbar's and the Debug window's. {program} is the program's name, as its Debug window tab has it.</note>
       </trans-unit>
       <trans-unit id="CannotRunService">
         <source>{configuration} cannot run {service}: {why}</source>
@@ -242,6 +337,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{name} 未运行：它将替换 {project} 中并非由 Passenger 为此文件夹创建的 {containers}，而 {why}；请先移除它们，或从窗口中运行</target>
         <note>A container run that would replace containers of its Compose project ({project}) Passenger did not make, where nobody can be asked ({why}, NobodyToAsk or AgentStartedRun).</note>
       </trans-unit>
+      <trans-unit id="MightReplace">
+        <source>{name} was not run: whether containers of {project} are your own couldn't be seen ({unseen}), and {why}; run it again, or from the window</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 未运行：无法查看 {project} 中是否有你自己的容器（{unseen}），而 {why}；请重新运行，或从窗口中运行</target>
+        <note>A container run whose engine didn't say whose its Compose project's containers are ({unseen}: the engine's words), where nobody can be asked ({why}, NobodyToAsk or AgentStartedRun).</note>
+      </trans-unit>
+      <trans-unit id="LeftUnseen">
+        <source>{name} was not run: whether containers of {project} are your own couldn't be seen ({unseen})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 未运行：无法查看 {project} 中是否有你自己的容器（{unseen}）</target>
+        <note>The same, where the person chose not to run it.</note>
+      </trans-unit>
       <trans-unit id="LeftAsTheyAre">
         <source>{name} was not run: {containers} of {project}, which Passenger did not make for this folder, were left as they are</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} 未运行：{project} 中并非由 Passenger 为此文件夹创建的 {containers} 保持原样</target>
@@ -311,11 +416,6 @@
         <source>The profiler records {service} of {name}: Stop ends the recording, and Detach lets go of a run nothing records</source>
         <target state="translated" state-qualifier="leveraged-mt">探查器正在录制 {name} 的 {service}：“停止”会结束录制，而“分离”只放开没有在录制的运行</target>
         <note>Detach of a container run one of whose services the profiler records.</note>
-      </trans-unit>
-      <trans-unit id="NoContainerRunUnderWay">
-        <source>No container run is under way</source>
-        <target state="translated" state-qualifier="leveraged-mt">没有正在进行的容器运行</target>
-        <note>A Containers window action on the run's own Compose project where no container run is under way.</note>
       </trans-unit>
       <trans-unit id="NoContainerRun">
         <source>No container run is under way: Run, Debug or Profile a container configuration first</source>
@@ -451,6 +551,31 @@
         <source>its folder {folder} is gone</source>
         <target state="translated" state-qualifier="leveraged-mt">其文件夹 {folder} 已不存在</target>
         <note>Why a command part of a run configuration cannot start (CannotStartPart's why): the folder it runs in is gone.</note>
+      </trans-unit>
+      <trans-unit id="ScriptFileGone">
+        <source>its script {file} is gone</source>
+        <target state="translated" state-qualifier="leveraged-mt">其脚本 {file} 已不存在</target>
+        <note>Why a shell command configuration cannot run, after its name and "cannot run:": {file} the script file's path.</note>
+      </trans-unit>
+      <trans-unit id="ShellNotFound">
+        <source>{program}, which runs its script, is not on this machine</source>
+        <target state="translated" state-qualifier="leveraged-mt">此计算机上没有运行其脚本的 {program}</target>
+        <note>Why a shell command configuration cannot run, after its name and "cannot run:": {program} the shell or interpreter, by its name or path.</note>
+      </trans-unit>
+      <trans-unit id="NothingRunsScript">
+        <source>nothing says what runs {file} here: name its shell, or the program on its first line (#!)</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有任何内容说明在此处用什么运行 {file}：请指定其 Shell，或在其第一行指定程序 (#!)</target>
+        <note>Why a shell command configuration cannot run, after its name and "cannot run:": on Windows, a script whose extension and first line name no program. {file} the script file's path.</note>
+      </trans-unit>
+      <trans-unit id="BatchOnWindowsAlone">
+        <source>{file} is a batch file, which runs on Windows alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 是批处理文件，只能在 Windows 上运行</target>
+        <note>Why a shell command configuration cannot run, after its name and "cannot run:": {file} a .cmd or .bat file's path.</note>
+      </trans-unit>
+      <trans-unit id="CmdRunsBatchAlone">
+        <source>cmd runs .cmd and .bat files alone, and {file} is neither</source>
+        <target state="translated" state-qualifier="leveraged-mt">cmd 只能运行 .cmd 和 .bat 文件，而 {file} 不是其中任何一种</target>
+        <note>Why a shell command configuration cannot run, after its name and "cannot run:": the shell named for it is Windows' cmd. {file} the script file's path.</note>
       </trans-unit>
       <trans-unit id="ProgramNotFound">
         <source>{program} was not found</source>
@@ -1031,6 +1156,11 @@
         <source>{how, select, run {{started}: {count, plural, one {# .NET service} other {# .NET services}} from Passenger's build images, {others, plural, one {# other service} other {# other services}}; Stop takes them down} other {{started}; {count, plural, one {# .NET service} other {# .NET services}} from Passenger's build images, {others, plural, one {# other service} other {# other services}}; Stop takes them down}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{how, select, run {{started}：{count, plural, other {# 个 .NET 服务}}来自 Passenger 生成的镜像，另有 {others, plural, other {# 个其他服务}}；“停止”会将它们关闭} other {{started}；{count, plural, other {# 个 .NET 服务}}来自 Passenger 生成的镜像，另有 {others, plural, other {# 个其他服务}}；“停止”会将它们关闭}}</target>
         <note>A container run up in images mode, its .NET services from images of Passenger's build and the others.</note>
+      </trans-unit>
+      <trans-unit id="ContainersUpNoDotnet">
+        <source>{how, select, run {{started}: {count, plural, one {# service} other {# services}}; Stop takes them down} other {{started}; {count, plural, one {# service} other {# services}}; Stop takes them down}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{how, select, run {{started}：{count, plural, other {# 个服务}}；“停止”会将它们关闭} other {{started}；{count, plural, other {# 个服务}}；“停止”会将它们关闭}}</target>
+        <note>A container run up with no .NET service in it ({started}: what it runs), and how many services it brought up.</note>
       </trans-unit>
       <trans-unit id="Noted">
         <source>{said} ({notes})</source>
@@ -1707,10 +1837,20 @@
         <target state="translated" state-qualifier="leveraged-mt">请先安装 {preset} 所需的模板</target>
         <note>The Godot export dialog where the preset's templates are missing.</note>
       </trans-unit>
+      <trans-unit id="InstallTemplatesButton">
+        <source>Install Templates…</source>
+        <target state="translated" state-qualifier="leveraged-mt">安装模板…</target>
+        <note>The Godot export dialog's button that installs Godot's export templates from an archive the person picks.</note>
+      </trans-unit>
       <trans-unit id="NothingPublishedYet">
         <source>Nothing has been published here yet: {action} first</source>
         <target state="translated" state-qualifier="leveraged-mt">此处尚未发布任何内容：请先使用“{action}”</target>
         <note>Publish Again refused: nothing was published in this folder; {action} is the Publish action's title.</note>
+      </trans-unit>
+      <trans-unit id="NotPublishedYet">
+        <source>{project} has not been published here yet: {action} first</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 尚未在此处发布：请先使用“{action}”</target>
+        <note>Publish Again refused: the project meant was never published in this folder; {action} is the Publish action's title.</note>
       </trans-unit>
       <trans-unit id="PortableRuntime">
         <source>Portable</source>
@@ -2162,6 +2302,91 @@
         <target state="translated" state-qualifier="leveraged-mt">环境变量</target>
         <note>A part's details: its environment variables.</note>
       </trans-unit>
+      <trans-unit id="RunBeforeLabel">
+        <source>Run before</source>
+        <target state="translated" state-qualifier="leveraged-mt">在此之前运行</target>
+        <note>Edit Configurations: a row's label: the other configurations run before this one's program starts, in a table.</note>
+      </trans-unit>
+      <trans-unit id="RunAfterLabel">
+        <source>Run after</source>
+        <target state="translated" state-qualifier="leveraged-mt">在此之后运行</target>
+        <note>Edit Configurations: a row's label: the other configurations run once this one's program has ended, in a table.</note>
+      </trans-unit>
+      <trans-unit id="StepColumn">
+        <source>Configuration</source>
+        <target state="translated" state-qualifier="leveraged-mt">配置</target>
+        <note>Edit Configurations: the title of the one column of the tables of configurations run before and after this one.</note>
+      </trans-unit>
+      <trans-unit id="NothingBefore">
+        <source>Nothing runs before it</source>
+        <target state="translated" state-qualifier="leveraged-mt">在此之前不运行任何内容</target>
+        <note>Edit Configurations: in place of rows, while no configuration is named to run before this one.</note>
+      </trans-unit>
+      <trans-unit id="NothingAfter">
+        <source>Nothing runs after it</source>
+        <target state="translated" state-qualifier="leveraged-mt">在此之后不运行任何内容</target>
+        <note>Edit Configurations: in place of rows, while no configuration is named to run after this one.</note>
+      </trans-unit>
+      <trans-unit id="AfterNote">
+        <source>They run once the program ends, by itself or by Stop. A second Stop, a restart or closing the folder leaves them out.</source>
+        <target state="translated" state-qualifier="leveraged-mt">它们在程序自行结束或被“停止”后运行。再次“停止”、重新启动或关闭文件夹会跳过它们。</target>
+        <note>Edit Configurations: under the table of configurations run after this one: when they run. Stop is the action's name.</note>
+      </trans-unit>
+      <trans-unit id="AddStep">
+        <source>Add Configuration</source>
+        <target state="translated" state-qualifier="leveraged-mt">添加配置</target>
+        <note>Edit Configurations: the button under the tables of configurations run before and after this one, whose menu lists the folder's configurations.</note>
+      </trans-unit>
+      <trans-unit id="RemoveStep">
+        <source>Take out</source>
+        <target state="translated" state-qualifier="leveraged-mt">移除</target>
+        <note>Edit Configurations: the tip of the × that takes a configuration out of those run before or after this one.</note>
+      </trans-unit>
+      <trans-unit id="NoOtherConfigurations">
+        <source>No other configurations</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有其他配置</target>
+        <note>Edit Configurations: in the menu of configurations to run before or after this one, where the folder has no other.</note>
+      </trans-unit>
+      <trans-unit id="StepGone">
+        <source>it runs {step} before or after it, which is no longer here</source>
+        <target state="translated" state-qualifier="leveraged-mt">它在自身之前或之后运行 {step}，而该配置已不存在</target>
+        <note>Why a configuration cannot run here, after its name and "cannot run here:" or "cannot run:": a configuration it names to run before or after itself, {step}, is none of the folder's.</note>
+      </trans-unit>
+      <trans-unit id="StepsGoRound">
+        <source>it would come to run itself ({round})</source>
+        <target state="translated" state-qualifier="leveraged-mt">它最终会运行自身（{round}）</target>
+        <note>Why a configuration cannot run here, after its name and "cannot run here:" or "cannot run:": the configurations it runs before or after itself come round to it. {round} their names with arrows between them, as Migrate → Seed → Migrate.</note>
+      </trans-unit>
+      <trans-unit id="StepNotOneProgram">
+        <source>{step} does not run one program on this machine that ends</source>
+        <target state="translated" state-qualifier="leveraged-mt">{step} 不是在此计算机上运行一个会结束的程序</target>
+        <note>Why a configuration cannot run here, after its name and "cannot run here:" or "cannot run:": the configuration {step}, named to run before or after it, runs containers, an AppHost, several parts, or an engine's editor. Also why {step} is greyed in Edit Configurations' menu.</note>
+      </trans-unit>
+      <trans-unit id="RunningStep">
+        <source>{when, select, before {Running {step} before {name}} other {Running {step} after {name}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{when, select, before {正在 {name} 之前运行 {step}} other {正在 {name} 之后运行 {step}}}</target>
+        <note>The status bar while a configuration, {step}, runs before or after another's program, {name}; {when} is before or after.</note>
+      </trans-unit>
+      <trans-unit id="NotStartedForStep">
+        <source>{name} did not start: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 未启动：{why}</target>
+        <note>Why a configuration's program did not start, in the Run window's tab of the configuration run before it and in the status bar; {why} what became of that one (StepExited, StepStopped, StepNotStarted).</note>
+      </trans-unit>
+      <trans-unit id="StepExited">
+        <source>{when, select, before {{step}, which runs before {of}, ended with exit code {code}} other {{step}, which runs after {of}, ended with exit code {code}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{when, select, before {在 {of} 之前运行的 {step} 已结束，退出代码为 {code}} other {在 {of} 之后运行的 {step} 已结束，退出代码为 {code}}}</target>
+        <note>What became of a configuration run before or after another's program, {of}; {when} is before or after.</note>
+      </trans-unit>
+      <trans-unit id="StepStopped">
+        <source>{when, select, before {{step}, which runs before {of}, was stopped} other {{step}, which runs after {of}, was stopped}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{when, select, before {在 {of} 之前运行的 {step} 已被停止} other {在 {of} 之后运行的 {step} 已被停止}}</target>
+        <note>What became of a configuration run before or after another's program, {of}, which a person stopped; {when} is before or after.</note>
+      </trans-unit>
+      <trans-unit id="StepNotStarted">
+        <source>{when, select, before {{step}, which runs before {of}, did not start: {why}} other {{step}, which runs after {of}, did not start: {why}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{when, select, before {在 {of} 之前运行的 {step} 未启动：{why}} other {在 {of} 之后运行的 {step} 未启动：{why}}}</target>
+        <note>What became of a configuration run before or after another's program, {of}, whose own program could not start; {when} is before or after.</note>
+      </trans-unit>
       <trans-unit id="RemovePart">
         <source>Remove Part</source>
         <target state="translated" state-qualifier="leveraged-mt">移除部分</target>
@@ -2206,6 +2431,11 @@
         <source>it names no script of its package.json to run</source>
         <target state="translated" state-qualifier="leveraged-mt">它未指定要运行的 package.json 脚本</target>
         <note>Why a package.json script configuration cannot run here, after its name and "cannot run here:".</note>
+      </trans-unit>
+      <trans-unit id="NamesNoShellCommand">
+        <source>it names no script file and no commands to run</source>
+        <target state="translated" state-qualifier="leveraged-mt">它未指定要运行的脚本文件或命令</target>
+        <note>Why a shell command configuration cannot run here, after its name and "cannot run here:".</note>
       </trans-unit>
       <trans-unit id="StartsNoPart">
         <source>it starts no part: each is set to None</source>
@@ -2273,9 +2503,9 @@
         <note>Why a launch profile cannot run here, after "cannot run here:"; commandName is launchSettings.json's key, kept as written.</note>
       </trans-unit>
       <trans-unit id="IisExpressProfile">
-        <source>an IIS Express profile runs under IIS Express on Windows, which Passenger does not start</source>
-        <target state="translated" state-qualifier="leveraged-mt">IIS Express 配置文件在 Windows 上的 IIS Express 下运行，而 Passenger 不会启动 IIS Express</target>
-        <note>Why a launch profile cannot run here.</note>
+        <source>Passenger runs an ASP.NET Core project itself, not under IIS Express</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 直接运行 ASP.NET Core 项目，而不在 IIS Express 下运行</target>
+        <note>Why a launch profile whose command is IISExpress cannot run here. Passenger starts IIS Express for web projects on .NET Framework alone.</note>
       </trans-unit>
       <trans-unit id="IisProfile">
         <source>an IIS profile runs under IIS on Windows, which Passenger does not drive</source>
@@ -2747,6 +2977,61 @@
         <target state="translated" state-qualifier="leveraged-mt">package.json 脚本</target>
         <note>Edit Configurations: a configuration's kind, in its Kind row.</note>
       </trans-unit>
+      <trans-unit id="ShellKind">
+        <source>Shell Command</source>
+        <target state="translated" state-qualifier="leveraged-mt">Shell 命令</target>
+        <note>Edit Configurations: a configuration's kind, in its Kind row and Add New Configuration's menu: one that runs a shell script, a file or commands typed in place.</note>
+      </trans-unit>
+      <trans-unit id="ShellRunsLabel">
+        <source>Runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">运行</target>
+        <note>Edit Configurations: a shell command's row's label, before its choice of a script file or commands typed here.</note>
+      </trans-unit>
+      <trans-unit id="ShellRunsFile">
+        <source>A script file</source>
+        <target state="translated" state-qualifier="leveraged-mt">脚本文件</target>
+        <note>Edit Configurations: a choice of what a shell command runs.</note>
+      </trans-unit>
+      <trans-unit id="ShellRunsTyped">
+        <source>Commands typed here</source>
+        <target state="translated" state-qualifier="leveraged-mt">在此处键入的命令</target>
+        <note>Edit Configurations: a choice of what a shell command runs: the lines in the Commands box.</note>
+      </trans-unit>
+      <trans-unit id="ScriptFileLabel">
+        <source>Script file</source>
+        <target state="translated" state-qualifier="leveraged-mt">脚本文件</target>
+        <note>Edit Configurations: a shell command's row's label: the script file it runs.</note>
+      </trans-unit>
+      <trans-unit id="CommandsLabel">
+        <source>Commands</source>
+        <target state="translated" state-qualifier="leveraged-mt">命令</target>
+        <note>Edit Configurations: a shell command's row's label: the commands typed in place, a line each.</note>
+      </trans-unit>
+      <trans-unit id="CommandsPlaceholder">
+        <source>One command a line, as in a terminal</source>
+        <target state="translated" state-qualifier="leveraged-mt">每行一条命令，与在终端中一样</target>
+        <note>Edit Configurations: what a shell command's Commands box says while empty.</note>
+      </trans-unit>
+      <trans-unit id="ShellLabel">
+        <source>Shell</source>
+        <target state="translated" state-qualifier="leveraged-mt">Shell</target>
+        <note>Edit Configurations: a shell command's row's label: the shell that runs its script.</note>
+      </trans-unit>
+      <trans-unit id="ShellOfScript">
+        <source>The one the script names, else {shell}</source>
+        <target state="translated" state-qualifier="leveraged-mt">脚本指定的 Shell，否则为 {shell}</target>
+        <note>Edit Configurations: what a shell command's Shell box says while empty, for a script file: the program its first line (#!) or its extension names. {shell} the shell taken where neither does, as sh or powershell.exe.</note>
+      </trans-unit>
+      <trans-unit id="ShellArgumentsPlaceholder">
+        <source>Given to the script</source>
+        <target state="translated" state-qualifier="leveraged-mt">传给脚本</target>
+        <note>Edit Configurations: what a shell command's Program arguments box says while empty.</note>
+      </trans-unit>
+      <trans-unit id="ShellDirectoryPlaceholder">
+        <source>The open folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">打开的文件夹</target>
+        <note>Edit Configurations: what a shell command's Working directory box says while empty.</note>
+      </trans-unit>
       <trans-unit id="SeveralPartsKind">
         <source>Several Parts</source>
         <target state="translated" state-qualifier="leveraged-mt">多个部分</target>
@@ -2852,6 +3137,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{name} 没有可运行的项目</target>
         <note>Why a configuration is refused: Edit Configurations' Apply or OK, Save as Launch Profile.</note>
       </trans-unit>
+      <trans-unit id="NoShellCommandToRun">
+        <source>{name} has no script file and no commands to run</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 没有可运行的脚本文件或命令</target>
+        <note>Why a shell command configuration is refused by Edit Configurations' Apply or OK.</note>
+      </trans-unit>
       <trans-unit id="LinksUnavailableAppHost">
         <source>{name} links an AppHost that is not available in this solution</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} 链接了此解决方案中不可用的 AppHost</target>
@@ -2917,10 +3207,25 @@
         <target state="translated" state-qualifier="leveraged-mt">此解决方案中没有其他 AppHost</target>
         <note>Edit Configurations: what Linked Aspire apps says with no AppHost to link.</note>
       </trans-unit>
+      <trans-unit id="StartsFramework">
+        <source>Starts {configuration} ({framework})</source>
+        <target state="translated" state-qualifier="leveraged-mt">启动 {configuration}（{framework}）</target>
+        <note>A second line of the tip of the toolbar's Run, Debug and Profile, where the project targets several frameworks: the run configuration a press starts, and the target framework it runs on (net9.0).</note>
+      </trans-unit>
+      <trans-unit id="NamesItsFramework">
+        <source>{configuration} still runs {framework}, which its run configuration names</source>
+        <target state="translated" state-qualifier="leveraged-mt">{configuration} 仍以 {framework} 运行，这是其运行配置中指定的</target>
+        <note>The status bar, once another target framework is chosen for the project: the run configuration chosen ({configuration}) names a framework of its own ({framework}, as net10.0), which Run and Debug go on starting. A click opens Edit Configurations.</note>
+      </trans-unit>
       <trans-unit id="DefaultFramework">
         <source>Default ({framework})</source>
         <target state="translated" state-qualifier="leveraged-mt">默认（{framework}）</target>
-        <note>Edit Configurations: the Target framework drop-down's first choice: the project's first framework.</note>
+        <note>Edit Configurations: the Target framework drop-down's first choice: the framework the project runs on where none is chosen.</note>
+      </trans-unit>
+      <trans-unit id="NetFrameworkLeftOut">
+        <source>{frameworks} can't be chosen here: .NET Framework runs only on Windows.</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法在此处选择 {frameworks}：.NET Framework 仅在 Windows 上运行。</target>
+        <note>Edit Configurations, a sentence of the note under the fields on macOS and Linux: {frameworks} are the project's .NET Framework targets (net48, or net472 and net48) the Target framework drop-down leaves out.</note>
       </trans-unit>
       <trans-unit id="FrameworkDefault">
         <source>Default</source>
@@ -2982,6 +3287,11 @@
         <target state="translated" state-qualifier="leveraged-mt">它无法在此处运行：{why}。</target>
         <note>Edit Configurations: a configuration's note: why it cannot run on this machine.</note>
       </trans-unit>
+      <trans-unit id="RunsWithoutProfileSentence">
+        <source>It runs without its launch profile: {why}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">它在没有其启动配置文件的情况下运行：{why}。</target>
+        <note>Edit Configurations: a configuration's note: the launch profile it names cannot run here, so it runs its project without it.</note>
+      </trans-unit>
       <trans-unit id="Sentences">
         <source>{first} {then}</source>
         <target state="translated" state-qualifier="leveraged-mt">{first}{then}</target>
@@ -3010,17 +3320,17 @@
       <trans-unit id="RunningRow">
         <source>{name} (running)</source>
         <target state="translated" state-qualifier="leveraged-mt">{name}（正在运行）</target>
-        <note>Edit Configurations: a configuration's row while a run of it is up.</note>
+        <note>A run configuration in every list of them (the toolbar's, Choose and Run, Run Anything, Edit Configurations) while a run of it is up.</note>
       </trans-unit>
       <trans-unit id="PausedRow">
         <source>{name} (paused)</source>
         <target state="translated" state-qualifier="leveraged-mt">{name}（已暂停）</target>
-        <note>The toolbar's run configuration: its name while the debugger holds its program at a stop.</note>
+        <note>A run configuration in every list of them while the debugger holds its program at a stop.</note>
       </trans-unit>
       <trans-unit id="AppsRunningRow">
         <source>{name} ({count, plural, one {# app running} other {# apps running}})</source>
         <target state="translated" state-qualifier="leveraged-mt">{name}（{count, plural, other {# 个应用正在运行}}）</target>
-        <note>Edit Configurations: an AppHost's configuration's row while several of the AppHosts it starts run.</note>
+        <note>An AppHost's run configuration in every list of them while several of the AppHosts it starts run: {name} its name, {count} how many run.</note>
       </trans-unit>
       <trans-unit id="ChangedRowTip">
         <source>{name} is changed here from what its {source, select, launchProfile {launch profile} composeProject {Docker Compose project} composeFile {compose file} dockerfile {Dockerfile} packageJson {package.json} other {project}} gives</source>
@@ -3100,6 +3410,11 @@
       <trans-unit id="ShareRunsScript">
         <source>{name} runs a package.json script: a launch profile saved here runs a .NET project</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} 运行 package.json 脚本：在此保存的启动配置文件运行 .NET 项目</target>
+        <note>Why Save as Launch Profile cannot save a configuration.</note>
+      </trans-unit>
+      <trans-unit id="ShareRunsShell">
+        <source>{name} runs a shell command: a launch profile saved here runs a .NET project</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 运行 Shell 命令：在此保存的启动配置文件运行 .NET 项目</target>
         <note>Why Save as Launch Profile cannot save a configuration.</note>
       </trans-unit>
       <trans-unit id="ProjectOfNotLoaded">
@@ -3370,7 +3685,7 @@
       <trans-unit id="PublishDidNotLoad">
         <source>{project} did not load: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">{project} 未能加载：{why}</target>
-        <note>Why Publish is greyed for a project: MSBuild could not load it, with its words.</note>
+        <note>Why Publish is greyed for a project, what its row in the Explorer says under the pointer, and the NuGet window beside it: MSBuild could not load it, with its words.</note>
       </trans-unit>
       <trans-unit id="PublishStillRead">
         <source>{project} is still being read</source>
@@ -3497,6 +3812,11 @@
         <target state="translated" state-qualifier="leveraged-mt">其生成关闭了启动挂钩（StartupHookSupport），因此无法置入将其放到 Avalonia 无头平台上的检查器</target>
         <note>Why an Avalonia app cannot start where nobody sees it: its build turned .NET's startup hooks off.</note>
       </trans-unit>
+      <trans-unit id="BuiltWithoutHooks">
+        <source>{without, select, browser {Hot Reload: the browser is not kept up: } frames {The windows of failing tests are not drawn: } other {Passenger cannot look into it as it runs: }}{program}'s build turns .NET's startup hooks off, as PublishAot and PublishTrimmed do. StartupHookSupport set to true in its project, for Debug alone if you like, lets Passenger in.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{without, select, browser {热重载：浏览器不会保持同步：} frames {不会绘制失败测试的窗口：} other {Passenger 无法在其运行时查看其内部：}}{program} 的生成关闭了 .NET 的启动挂钩，PublishAot 和 PublishTrimmed 都会这样做。在其项目中将 StartupHookSupport 设为 true（也可以仅用于 Debug），Passenger 就能进入。</target>
+        <note>What a program ({program}) goes without because its own build turned off what Passenger comes in by; {without} is what is missing: browser, a web app's pages kept up with its edits (a Debug console's line); frames, pictures of a failing test's windows (the Build console's line, {program} the test project's); other, the Live Visual Tree and what else looks into a running app (that window's text, {program} the app). PublishAot, PublishTrimmed and StartupHookSupport are project properties; Debug is the build configuration.</note>
+      </trans-unit>
       <trans-unit id="WatchStartsUninspected">
         <source>dotnet watch starts it without the inspector that puts it on Avalonia's headless platform, which a run without Hot Reload gives it</source>
         <target state="translated" state-qualifier="leveraged-mt">dotnet watch 启动它时不带将其置于 Avalonia 无头平台上的检查器，而不使用热重载的运行会提供该检查器</target>
@@ -3612,6 +3932,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{limit} 后程序仍在运行，因此 Passenger 已将其结束</target>
         <note>A Run or Debug console's line where a program asked to end, by Stop or by a restart, had not shut down in the time it is given: {limit} is that time (35 s).</note>
       </trans-unit>
+      <trans-unit id="LeftRunning">
+        <source>Started by the program and still running: {programs}</source>
+        <target state="translated" state-qualifier="leveraged-mt">由该程序启动且仍在运行：{programs}</target>
+        <note>A line of a Run, Debug or terminal console once its program has ended by itself, naming the programs it had started that go on running, which Passenger ends no more: {programs} lists them, each with its process's number (notepad.exe (process 4321)).</note>
+      </trans-unit>
       <trans-unit id="ProcessFinished">
         <source>Process finished with {code}.</source>
         <target state="translated" state-qualifier="leveraged-mt">进程以 {code} 结束。</target>
@@ -3682,11 +4007,6 @@
         <target state="translated" state-qualifier="leveraged-mt">从其窗口重新启动</target>
         <note>Why a service of a run is restarted, as its console says after its name: the person restarted it from the Aspire or Containers window.</note>
       </trans-unit>
-      <trans-unit id="ConfigurationAppsRunning">
-        <source>{name} ({count, plural, one {# app running} other {# apps running}})</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name}（{count, plural, other {# 个应用正在运行}}）</target>
-        <note>A run configuration's name on the toolbar while several AppHosts of it run: {name} its name, {count} how many run.</note>
-      </trans-unit>
       <trans-unit id="RunService">
         <source>Run</source>
         <target state="translated" state-qualifier="leveraged-mt">运行</target>
@@ -3711,6 +4031,291 @@
         <source>None: as Compose says</source>
         <target state="translated" state-qualifier="leveraged-mt">无：按 Compose 的设置</target>
         <note>The first choice of a Compose service's project drop-down (Edit Configurations' services table): no project of the solution, the service run as its Compose file says.</note>
+      </trans-unit>
+      <trans-unit id="ExportWithUnity">
+        <source>Export {name} with Unity</source>
+        <target state="translated" state-qualifier="leveraged-mt">使用 Unity 导出 {name}</target>
+        <note>The Unity Export dialog's heading: {name} the Unity project's name.</note>
+      </trans-unit>
+      <trans-unit id="ScenesLabel">
+        <source>Scenes</source>
+        <target state="translated" state-qualifier="leveraged-mt">场景</target>
+        <note>The Unity Export dialog's label of the scenes the player is built of, in their order.</note>
+      </trans-unit>
+      <trans-unit id="DevelopmentBuild">
+        <source>Development build</source>
+        <target state="translated" state-qualifier="leveraged-mt">开发版本</target>
+        <note>The Unity Export dialog's check box for a development build, as Unity's Build Profiles call it: a player with its debugging on.</note>
+      </trans-unit>
+      <trans-unit id="RunsElsewhere">
+        <source>{platform}'s player runs on another system</source>
+        <target state="translated" state-qualifier="leveraged-mt">{platform} 的播放器在另一个系统上运行</target>
+        <note>Why the Unity Export dialog's Run once built is greyed: {platform} the platform chosen, as Unity names it (Windows).</note>
+      </trans-unit>
+      <trans-unit id="ChooseScene">
+        <source>Choose a scene to build</source>
+        <target state="translated" state-qualifier="leveraged-mt">选择要生成的场景</target>
+        <note>Why the Unity Export dialog's Export is greyed: no scene is checked.</note>
+      </trans-unit>
+      <trans-unit id="ReadingUnityPlatforms">
+        <source>Reading the platforms Unity builds…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在读取 Unity 生成的平台…</target>
+        <note>The Unity Export dialog while it reads the editor's build support.</note>
+      </trans-unit>
+      <trans-unit id="UnityBuildsPlayer">
+        <source>Unity {version} builds {platform}'s player on .NET (CoreCLR)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {version} 在 .NET (CoreCLR) 上生成 {platform} 的播放器</target>
+        <note>The Unity Export dialog's note under its platform: {version} the editor's version, {platform} the platform chosen, as Unity names it.</note>
+      </trans-unit>
+      <trans-unit id="GiveExportFolder">
+        <source>Give the folder to export to</source>
+        <target state="translated" state-qualifier="leveraged-mt">指定要导出到的文件夹</target>
+        <note>Why the Unity Export dialog's Export is greyed: its output folder is empty.</note>
+      </trans-unit>
+      <trans-unit id="OnceBuiltLabel">
+        <source>Once built</source>
+        <target state="translated" state-qualifier="leveraged-mt">生成后</target>
+        <note>The Unity Export dialog's label of what starts once the player is built: nothing, Run or Debug.</note>
+      </trans-unit>
+      <trans-unit id="OnceNothing">
+        <source>Nothing</source>
+        <target state="translated" state-qualifier="leveraged-mt">不执行任何操作</target>
+        <note>The Unity Export dialog's choice of starting nothing once the player is built.</note>
+      </trans-unit>
+      <trans-unit id="OnceRun">
+        <source>Run</source>
+        <target state="translated" state-qualifier="leveraged-mt">运行</target>
+        <note>The Unity Export dialog's choice of running the player once it is built, as the project's Unity Player configuration runs it.</note>
+      </trans-unit>
+      <trans-unit id="OnceDebug">
+        <source>Debug</source>
+        <target state="translated" state-qualifier="leveraged-mt">调试</target>
+        <note>The Unity Export dialog's choice of debugging the player once it is built, as the project's Unity Player configuration debugs it.</note>
+      </trans-unit>
+      <trans-unit id="DebugNeedsDevelopment">
+        <source>Debug takes a development build: check Development build</source>
+        <target state="translated" state-qualifier="leveraged-mt">调试需要开发版本: 请勾选开发版本</target>
+        <note>Why the Unity Export dialog's Export is greyed: Debug is chosen once built and Development build is not checked; Development build is the check box's words.</note>
+      </trans-unit>
+      <trans-unit id="ServedWithoutIisExpress">
+        <source>IIS Express isn't installed, so Passenger serves {name} itself. HTTPS, Windows sign-in, modules and handlers named in system.webServer, OWIN and SignalR need IIS Express.</source>
+        <target state="translated" state-qualifier="leveraged-mt">未安装 IIS Express，因此由 Passenger 自己提供 {name}。HTTPS、Windows 登录、system.webServer 中指定的模块和处理程序、OWIN 和 SignalR 需要 IIS Express。</target>
+        <note>Said in the console as an ASP.NET app on .NET Framework starts. IIS Express is Microsoft's program; system.webServer is a section of a Web.config file; OWIN and SignalR are names.</note>
+      </trans-unit>
+      <trans-unit id="NoWebConfig">
+        <source>{folder} has no Web.config with ASP.NET's settings</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} 中没有包含 ASP.NET 设置的 Web.config</target>
+        <note>Why a web site of no project file cannot run, after its name and "cannot run:"; {folder} is its folder. Web.config is a file's name.</note>
+      </trans-unit>
+      <trans-unit id="PortTakenBy">
+        <source>port {port}, which its address names, is taken by {program} (process {id})</source>
+        <target state="translated" state-qualifier="leveraged-mt">其地址指定的端口 {port} 已被 {program}（进程 {id}）占用</target>
+        <note>Why an ASP.NET app cannot run, after its name and "cannot run:"; {program} is a program's file name (node.exe).</note>
+      </trans-unit>
+      <trans-unit id="PortTakenBySite">
+        <source>another site already answers at port {port}, which its address names: one IIS Express or IIS serves</source>
+        <target state="translated" state-qualifier="leveraged-mt">其地址指定的端口 {port} 上已有另一个由 IIS Express 或 IIS 提供的站点在响应</target>
+        <note>Why an ASP.NET app cannot run, after its name and "cannot run:". IIS and IIS Express are Microsoft's programs.</note>
+      </trans-unit>
+      <trans-unit id="IisExpressOfOtherBits">
+        <source>{name} asks for the {asked}-bit IIS Express, and only the {bits}-bit one is installed: it runs in that.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 要求 {asked} 位的 IIS Express，但只安装了 {bits} 位的，因此在后者中运行。</target>
+        <note>Said in the console as an ASP.NET app starts; {asked} and {bits} are 32 or 64.</note>
+      </trans-unit>
+      <trans-unit id="HttpsUnanswered">
+        <source>HTTPS doesn't answer at port {port}: Windows has no working certificate for it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">HTTPS 在端口 {port} 上不响应：Windows 中没有可用于该端口的有效证书。</target>
+        <note>Said in the console as an ASP.NET app starts whose settings name an HTTPS port.</note>
+      </trans-unit>
+      <trans-unit id="HttpsUnansweredOpensHttp">
+        <source>HTTPS doesn't answer at port {port}: Windows has no working certificate for it. The app is at {address} instead.</source>
+        <target state="translated" state-qualifier="leveraged-mt">HTTPS 在端口 {port} 上不响应：Windows 中没有可用于该端口的有效证书。应用改在 {address} 提供。</target>
+        <note>Said in the console as an ASP.NET app starts whose own address is an HTTPS one; {address} is its HTTP address, which the browser opens.</note>
+      </trans-unit>
+      <trans-unit id="WebSiteKind">
+        <source>ASP.NET Web Site</source>
+        <target state="translated" state-qualifier="leveraged-mt">ASP.NET 网站</target>
+        <note>Edit Configurations: the kind of a configuration of a folder of ASP.NET pages that has no project file.</note>
+      </trans-unit>
+      <trans-unit id="ForServedApp">
+        <source>Generated for the ASP.NET app {project}</source>
+        <target state="translated" state-qualifier="leveraged-mt">为 ASP.NET 应用 {project} 生成</target>
+        <note>Edit Configurations: where a generated configuration comes from, in its note; {project} is a project's or a web site's name.</note>
+      </trans-unit>
+      <trans-unit id="ServedProgramPlaceholder">
+        <source>IIS Express, else Passenger's own host</source>
+        <target state="translated" state-qualifier="leveraged-mt">IIS Express，否则为 Passenger 自己的主机</target>
+        <note>Edit Configurations: what the Exe path box of an ASP.NET app on .NET Framework says while empty. IIS Express is Microsoft's program.</note>
+      </trans-unit>
+      <trans-unit id="ServedArgumentsPlaceholder">
+        <source>IIS Express's own, as /trace:error</source>
+        <target state="translated" state-qualifier="leveraged-mt">IIS Express 自己的参数，如 /trace:error</target>
+        <note>Edit Configurations: what the Program arguments box of an ASP.NET app on .NET Framework says while empty; /trace:error is kept as written.</note>
+      </trans-unit>
+      <trans-unit id="PublishHoldsSources">
+        <source>{name} can't be published to {folder}: that folder holds {held}, and publishing would write over its files. Choose another folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法将 {name} 发布到 {folder}：该文件夹包含 {held}，发布会覆盖其文件。请选择其他文件夹</target>
+        <note>A publish refused before anything is written: the folder chosen holds a project or the solution ({held}, a file name).</note>
+      </trans-unit>
+      <trans-unit id="PublishClears">
+        <source>What an earlier publish put there and this one doesn't is deleted. Anything else there stays.</source>
+        <target state="translated" state-qualifier="leveraged-mt">之前的发布放在那里而本次发布不包含的内容会被删除。那里的其他内容会保留。</target>
+        <note>Under the publish dialog's folder, where the profile asks for existing files to be deleted (DeleteExistingFiles).</note>
+      </trans-unit>
+      <trans-unit id="PublishedBeforeDeleted">
+        <source>{count, plural, one {Deleted {files}, which an earlier publish put there} other {Deleted {count} files an earlier publish put there: {files}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {已删除之前的发布放在那里的 {files}} other {已删除之前的发布放在那里的 {count} 个文件：{files}}}</target>
+        <note>In the Build window after a publish: files of an earlier publish that are published no more; {files} names a few.</note>
+      </trans-unit>
+      <trans-unit id="PublishedOthersStay">
+        <source>{folder} holds files no publish of this project put there, or that were changed since: they stay</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} 中有一些文件不是由此项目的发布放入的，或之后被更改过：它们会保留</target>
+        <note>In the Build window after a publish whose profile asks for existing files to be deleted.</note>
+      </trans-unit>
+      <trans-unit id="PublishedBeforeKept">
+        <source>What an earlier publish left could not be looked through: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法检查之前的发布留下的内容：{why}</target>
+        <note>In the Build window after a publish: files of an earlier one may still be there; {why} the system's reason.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceTarget">
+        <source>ClickOnce</source>
+        <target state="translated" state-qualifier="leveraged-mt">ClickOnce</target>
+        <note>The publish dialog's target for an older .NET Framework project: an app people install by ClickOnce, Windows' own installer of .NET Framework apps. A name, not translated.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceOnWindows">
+        <source>ClickOnce is made on Windows: publish it there</source>
+        <target state="translated" state-qualifier="leveraged-mt">ClickOnce 在 Windows 上制作：请在那里发布</target>
+        <note>Why ClickOnce is greyed or refused off Windows.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceVersionLabel">
+        <source>Version</source>
+        <target state="translated" state-qualifier="leveraged-mt">版本</target>
+        <note>The publish dialog's label of the version ClickOnce installs an app as.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceVersionRefused">
+        <source>ClickOnce's version is four numbers up to 65535, as in 1.0.0.1</source>
+        <target state="translated" state-qualifier="leveraged-mt">ClickOnce 的版本是四个不超过 65535 的数字，例如 1.0.0.1</target>
+        <note>Why the publish dialog can't publish: the version typed is none ClickOnce takes.</note>
+      </trans-unit>
+      <trans-unit id="CertificateLabel">
+        <source>Certificate</source>
+        <target state="translated" state-qualifier="leveraged-mt">证书</target>
+        <note>The publish dialog's label of the certificate file that signs what ClickOnce installs.</note>
+      </trans-unit>
+      <trans-unit id="CertificatePlaceholder">
+        <source>A .pfx file</source>
+        <target state="translated" state-qualifier="leveraged-mt">一个 .pfx 文件</target>
+        <note>In the publish dialog's empty Certificate field.</note>
+      </trans-unit>
+      <trans-unit id="CertificateFileSaid">
+        <source>This certificate signs what is installed. If it has a password, Publish asks for it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">此证书为安装的内容签名。如果它有密码，发布时会询问。</target>
+        <note>Under the publish dialog's Certificate field, a file named in it. Publish is the button's name.</note>
+      </trans-unit>
+      <trans-unit id="CertificateInWindows">
+        <source>The project names a certificate in Windows by its thumbprint, {thumbprint}. A .pfx file chosen here signs in its place.</source>
+        <target state="translated" state-qualifier="leveraged-mt">项目通过指纹 {thumbprint} 指定了 Windows 中的一个证书。在此选择的 .pfx 文件会代替它签名。</target>
+        <note>Under the publish dialog's empty Certificate field, where the project names a certificate in the person's Windows store by its thumbprint.</note>
+      </trans-unit>
+      <trans-unit id="CertificateWanted">
+        <source>ClickOnce installs what a certificate signs, and the project names none</source>
+        <target state="translated" state-qualifier="leveraged-mt">ClickOnce 安装由证书签名的内容，而项目没有指定证书</target>
+        <note>Under the publish dialog's empty Certificate field.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceNeedsCertificate">
+        <source>Choose the certificate (.pfx) that signs it</source>
+        <target state="translated" state-qualifier="leveraged-mt">请选择为它签名的证书 (.pfx)</target>
+        <note>Why the publish dialog can't publish by ClickOnce yet.</note>
+      </trans-unit>
+      <trans-unit id="CertificateToSignWith">
+        <source>Certificate to sign with</source>
+        <target state="translated" state-qualifier="leveraged-mt">用于签名的证书</target>
+        <note>The title of the panel that picks a certificate file for ClickOnce.</note>
+      </trans-unit>
+      <trans-unit id="CertificateFiles">
+        <source>Certificates</source>
+        <target state="translated" state-qualifier="leveraged-mt">证书</target>
+        <note>The kind of file (.pfx, .p12) the panel that picks a certificate shows.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceInstalls">
+        <source>People install it, and later a higher version of it, by opening its .application file there. No setup.exe is made.</source>
+        <target state="translated" state-qualifier="leveraged-mt">打开那里的 .application 文件即可安装，以后也以同样方式安装更高版本。不会生成 setup.exe。</target>
+        <note>Under the publish dialog's folder for ClickOnce. .application and setup.exe are file names.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceUnsigned">
+        <source>{name} has no certificate to sign it for ClickOnce: choose one in {publish}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 没有用于 ClickOnce 签名的证书：请在“{publish}”中选择一个</target>
+        <note>A ClickOnce publish refused: neither the project nor its profile names a certificate. {publish} is the action's title.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceKeyGone">
+        <source>{name} can't be signed for ClickOnce: {file} isn't there. Choose its certificate in {publish}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法为 {name} 进行 ClickOnce 签名：{file} 不存在。请在“{publish}”中选择它的证书</target>
+        <note>A ClickOnce publish refused: the certificate file ({file}, a path) is missing. {publish} is the action's title.</note>
+      </trans-unit>
+      <trans-unit id="AskingSigningPassword">
+        <source>Waiting for the password of {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在等待 {file} 的密码</target>
+        <note>The status bar while the password of a certificate file is asked for.</note>
+      </trans-unit>
+      <trans-unit id="SigningPasswordNotGiven">
+        <source>Not published: the password of {file} wasn't given</source>
+        <target state="translated" state-qualifier="leveraged-mt">未发布：没有提供 {file} 的密码</target>
+        <note>A ClickOnce publish the person canceled at the question for its certificate's password.</note>
+      </trans-unit>
+      <trans-unit id="SigningPasswordTitle">
+        <source>Password of {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 的密码</target>
+        <note>The title of the question for a certificate file's password.</note>
+      </trans-unit>
+      <trans-unit id="SigningPasswordAsked">
+        <source>Publishing {name} signs it with {file}, which opens with its password.</source>
+        <target state="translated" state-qualifier="leveraged-mt">发布 {name} 时会用 {file} 签名，打开该文件需要密码。</target>
+        <note>The question for a certificate file's password.</note>
+      </trans-unit>
+      <trans-unit id="SigningPasswordLabel">
+        <source>Password</source>
+        <target state="translated" state-qualifier="leveraged-mt">密码</target>
+        <note>The label of a certificate file's password.</note>
+      </trans-unit>
+      <trans-unit id="SigningPasswordWrong">
+        <source>{file} doesn't open with this password</source>
+        <target state="translated" state-qualifier="leveraged-mt">此密码无法打开 {file}</target>
+        <note>Under the question for a certificate file's password.</note>
+      </trans-unit>
+      <trans-unit id="KeepSigningPassword">
+        <source>Keep it in the system's credential store</source>
+        <target state="translated" state-qualifier="leveraged-mt">保存在系统的凭据存储中</target>
+        <note>A checkbox in the question for a certificate file's password: the store is Windows' Credential Manager.</note>
+      </trans-unit>
+      <trans-unit id="SigningPasswordForNow">
+        <source>It is asked for again once you open this folder anew: this system has no credential store Passenger reaches.</source>
+        <target state="translated" state-qualifier="leveraged-mt">重新打开此文件夹后会再次询问：此系统没有 Passenger 可以访问的凭据存储。</target>
+        <note>Under the password in that question, where it can't be kept: Passenger remembers it only while the folder stays open.</note>
+      </trans-unit>
+      <trans-unit id="BuildPasswordAsked">
+        <source>Building {name} signs it with {file}, which opens with its password.</source>
+        <target state="translated" state-qualifier="leveraged-mt">生成 {name} 时会用 {file} 签名，打开该文件需要密码。</target>
+        <note>The question for a certificate file's password as a project is built: the file gives its assembly the strong name.</note>
+      </trans-unit>
+      <trans-unit id="BuildPasswordNotGiven">
+        <source>Not built: the password of {file} wasn't given</source>
+        <target state="translated" state-qualifier="leveraged-mt">未生成：没有提供 {file} 的密码</target>
+        <note>A build the person canceled at the question for the password of the certificate that signs it.</note>
+      </trans-unit>
+      <trans-unit id="BuildSignedButton">
+        <source>Build</source>
+        <target state="translated" state-qualifier="leveraged-mt">生成</target>
+        <note>The button of that question, which goes on with the build. A verb.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceVersionThere">
+        <source>Version {version} is published there already: apps installed from it won't update until a higher one is</source>
+        <target state="translated" state-qualifier="leveraged-mt">版本 {version} 已在该处发布：从该处安装的应用在有更高版本之前不会更新</target>
+        <note>Under the publish dialog's folder for ClickOnce, and in the Build window as the publish begins: {version} is four numbers, as 1.0.0.3.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceCountNotKept">
+        <source>The profile could not be given its next version number, {number, number}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法将下一个版本号 {number, number} 写入配置文件：{why}</target>
+        <note>In the Build window once an app is published by ClickOnce: its version counts by itself, one higher after each publish, and the profile's file could not be written.</note>
       </trans-unit>
     </body>
   </file>

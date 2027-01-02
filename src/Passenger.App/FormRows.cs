@@ -11,7 +11,21 @@ namespace Passenger.App;
 
 /// <summary>A row of a question's <see cref="FormRows.Asked"/>: its label, the words it reads, and their look (a style
 /// class), none for the plain.</summary>
-public readonly record struct AskedRow(Words Label, Words Words, [IdentifierOf(typeof(StyleClasses))] string? Look = null);
+public readonly record struct AskedRow(Words Label, Words Words, [IdentifierOf(typeof(StyleClasses))] string? Look = null)
+{
+    /// <summary>How many of a long list's lines a question shows at first: as many as are read at a glance.</summary>
+    public const int FirstLines = 8;
+
+    /// <summary>Every line of a list <see cref="Words"/> has the first of, which a button under them shows; null where they are all.</summary>
+    public Words? Whole { get; private init; }
+
+    /// <summary>How many lines <see cref="Whole"/> has.</summary>
+    public int Lines { get; private init; }
+
+    /// <summary>A row of a list, a line each: the first of them and how many more there are where it is long.</summary>
+    public static AskedRow Of(Words label, IReadOnlyList<Words> lines) => lines.Count <= FirstLines + 1 ? new(label, Words.Joined("\n", lines))
+        : new(label, Words.Joined("\n", [.. lines.Take(FirstLines), SharedWords.LinesMore(lines.Count - FirstLines)])) { Whole = Words.Joined("\n", lines), Lines = lines.Count };
+}
 
 /// <summary>A form's rows of a label and what it names (Run Configurations, Publish, a feed, Clone, a breakpoint, a
 /// refactoring), written one way: the labels in one column at the rows' left, as wide as the form's longest and wrapping
@@ -88,21 +102,31 @@ public static class FormRows
     public static bool TakesValue(Control control) => control is TextBox or NumericUpDown or ComboBox or CheckBox { Content: null };
 
     /// <summary>What a screen reader hears of a form's rows whose fields are words: each label, then its words.</summary>
-    public static IEnumerable<string> Said(Panel form) => form.Children.OfType<Grid>().Where(row => row.Children is [TextBlock, TextBlock])
-        .Select(row => $"{((TextBlock)row.Children[0]).Text}: {((TextBlock)row.Children[1]).Text?.Replace(TrimmedTip.PartBreak.ToString(), string.Empty, StringComparison.Ordinal)}");
+    public static IEnumerable<string> Said(Panel form)
+    {
+        foreach (Grid row in form.Children.OfType<Grid>())
+        {
+            TextBlock? words = row.Children is not [TextBlock, { } field] ? null
+                : field as TextBlock ?? ((field as StackPanel)?.Children.FirstOrDefault() as ScrollViewer)?.Content as TextBlock;
+            if (words is not null)
+            {
+                yield return $"{((TextBlock)row.Children[0]).Text}: {words.Text?.Replace(TrimmedTip.PartBreak.ToString(), string.Empty, StringComparison.Ordinal)}";
+            }
+        }
+    }
 
     /// <summary>A row of words to read where a form has a field (the source a comparison reads), laid out as a question's
     /// rows are (<see cref="Asked"/>): the words whole, wrapping to the room and breaking a long address or name between its
     /// parts (a host at its dots) where they must, there to select and copy, their label at their first line, heard as the label, then the words; a
-    /// <paramref name="look"/> (a style class: strong for what is new, muted for what was) gives them a look of their own.</summary>
-    public static Grid Read(Words label, Words words, [IdentifierOf(typeof(StyleClasses))] string? look = null)
+    /// <paramref name="look"/> (a style class: strong for what is new, muted for what was) gives them a look of their own, and notes stand under them.</summary>
+    public static Grid Read(Words label, Words words, [IdentifierOf(typeof(StyleClasses))] string? look = null, params IReadOnlyList<TextBlock> notes)
     {
         SelectableWords value = new(breaksAtParts: true) { [ShownWords.TextProperty] = words, TextWrapping = TextWrapping.Wrap };
         if (look is not null)
         {
             value.Classes.Add(look);
         }
-        Grid row = Of(label, value, [], out TextBlock name, top: false);
+        Grid row = Of(label, value, notes, out TextBlock name, top: false);
         name.VerticalAlignment = VerticalAlignment.Top;
         return row;
     }
@@ -120,14 +144,41 @@ public static class FormRows
         Scope(form);
         foreach (AskedRow row in rows)
         {
-            form.Children.Add(Read(row.Label, row.Words, row.Look));
+            form.Children.Add(row.Whole is { } whole ? Long(row, whole) : Read(row.Label, row.Words, row.Look));
         }
         return form;
     }
 
+    /// <summary>The most height a list's lines take once all show; past it they scroll.</summary>
+    private const double WholeHeight = 320;
+
+    /// <summary>A row of a long list: its first lines, and under them the button that shows every one, in their place.</summary>
+    private static Grid Long(AskedRow row, Words whole)
+    {
+        SelectableWords value = new(breaksAtParts: true) { [ShownWords.TextProperty] = row.Words, TextWrapping = TextWrapping.Wrap };
+        Button all = new() { [ShownWords.ContentProperty] = SharedWords.ShowAllLines(row.Lines), HorizontalAlignment = HorizontalAlignment.Left };
+        all.Click += (_, _) =>
+        {
+            value[ShownWords.TextProperty] = whole;
+            value.Focus();
+            all.IsVisible = false;
+        };
+        Grid made = Of(row.Label, new StackPanel { Spacing = Gaps.Tight, Children = { new ScrollViewer { Content = value, MaxHeight = WholeHeight }, all } }, [], out TextBlock name, top: false);
+        name.VerticalAlignment = VerticalAlignment.Top;
+        return made;
+    }
+
     /// <summary>A field's note, under it in its row: muted, at the caption's size, wrapping as every wrapping words do, or
-    /// for a path (<paramref name="path"/>) on one line, cut short by its folders.</summary>
-    public static TextBlock Note(Words? words = null, bool path = false) => path
-        ? new TextBlock { Classes = { StyleClasses.Muted, StyleClasses.Caption }, [ShownWords.TextProperty] = words, TextTrimming = PathTrimming.LastNames }
-        : new WrappingWords { Classes = { StyleClasses.Muted, StyleClasses.Caption }, [ShownWords.TextProperty] = words };
+    /// for a path (<paramref name="path"/>) or words naming one, on one line, the path cut short by its folders.</summary>
+    public static TextBlock Note(Words? words = null, bool path = false)
+    {
+        TextBlock note = path ? new TextBlock() : new WrappingWords();
+        note.Classes.AddRange([StyleClasses.Muted, StyleClasses.Caption]);
+        if (path)
+        {
+            note.TextTrimming = PathTrimming.InWords(note);
+        }
+        note[ShownWords.TextProperty] = words;
+        return note;
+    }
 }

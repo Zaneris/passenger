@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The top windows of a Windows Forms program shown for real on macOS and Linux: Passenger.Win32's WindowSystem over
+       Avalonia's windows, whose loop runs on a thread of its own. It is loaded beside the answers, apart from the program, so
+       one with an Avalonia of its own keeps its own. It carries no theme: what is in a window the program draws. -->
+  <PropertyGroup>
+    <RootNamespace>Passenger.FormsWindows</RootNamespace>
+    <!-- The oldest .NET whose apps it goes with. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- What has the keys in a window is one of the program's things, no control of Avalonia's: a window's peer says which by an interface
+         whose members Avalonia keeps to itself (ShellPeer), those the compiler
+         made for its event among them. So is the word that the person quits (Quitting). The Avalonia this is built on is the one carried beside it. -->
+    <Publicize Include="Avalonia.Controls" MemberPattern="^Avalonia\.(Automation\.Provider\.IRootProvider|Platform\.IPlatformLifetimeEventsImpl)\..*" />
+    <!-- And Avalonia's bridge to Linux's accessibility bus, as the IDE has it (AtSpi/AccessibilityBus.cs). -->
+    <Publicize Include="Avalonia.FreeDesktop.AtSpi" />
+    <PackageReference Include="Krafs.Publicizer" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
+    <PackageReference Include="Avalonia.Controls.WebView" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.HarfBuzz" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" />
+    <PackageReference Include="HarfBuzzSharp.NativeAssets.Linux" />
+    <ProjectReference Include="../Passenger.Win32/Passenger.Win32.csproj" />
+    <!-- For the names the two give each other by; the app has it beside it. -->
+    <ProjectReference Include="../Passenger.WindowsForms/Passenger.WindowsForms.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="../Passenger.App/SavePanel.cs" Link="SavePanel.cs" />
+    <Compile Include="../Passenger.App/PanelKeys.cs" Link="PanelKeys.cs" />
+    <!-- The icon a publish writes for a Mac, which an app started without one is shown with as well. -->
+    <Compile Include="../../tools/Passenger.WindowsForms.Build/IconPictures.cs;../../tools/Passenger.WindowsForms.Build/PngPicture.cs;../Passenger.Core/PngFiles.cs" LinkBase="Icons" />
+    <Compile Include="../Passenger.App/Xlib.cs" Link="Xlib.cs" />
+    <Compile Include="../Passenger.App/GtkThread.cs" Link="GtkThread.cs" />
+    <Compile Include="../Passenger.App/PageKeys.cs" Link="PageKeys.cs" />
+    <Compile Include="../Passenger.App/PagePolicy.cs" Link="PagePolicy.cs" />
+    <Compile Include="../Passenger.App/AtSpi/AccessibilityBus.cs" Link="AtSpi/AccessibilityBus.cs" />
+    <Compile Include="../Passenger.App/AtSpi/BusText.cs" Link="AtSpi/BusText.cs" />
+    <Compile Include="../Passenger.Text/ReadingUnits.cs" Link="AtSpi/ReadingUnits.cs" />
+    <Compile Include="../Passenger.Text/WordCharacters.cs" Link="AtSpi/WordCharacters.cs" />
+    <Compile Include="../Passenger.Editor/ViewInputMethod.cs" Link="ViewInputMethod.cs" />
+    <Compile Include="../Passenger.Editor/MacFirstLetter.cs" Link="MacFirstLetter.cs" />
+    <Compile Include="../Passenger.Editor/HalfWords.cs" Link="HalfWords.cs" />
+    <Compile Include="../Passenger.Editor/MacHalfWords.cs" Link="MacHalfWords.cs" />
+    <Compile Include="../Passenger.App/MacParts.cs" Link="MacParts.cs" />
+    <Compile Include="../Passenger.App/MacRows.cs" Link="MacRows.cs" />
+    <Compile Include="../Passenger.Editor/ComposedKeys.cs" Link="ComposedKeys.cs" />
+    <Compile Include="../Passenger.Editor/PlatformServices.cs" Link="PlatformServices.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="FormsUnseen" />
+  </ItemGroup>
+
+  <Import Project="../Publicize.targets" />
+</Project>

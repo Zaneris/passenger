@@ -92,21 +92,34 @@ public sealed class WorkingTreeDiffView : DockPanel, IOwnKeys
     {
         int load = ++loads;
         stale = false;
-        IReadOnlyList<FileChange> changed = await vcs.ChangesSinceAsync(Compared);
+        IReadOnlyList<FileChange> changed = [];
+        Words? unread = null;
+        try
+        {
+            changed = await vcs.ChangesSinceAsync(Compared);
+        }
+        catch (GitUnreadException failed)
+        {
+            unread = ToolWindowWords.GitCouldNotRead(failed.Why);
+        }
         if (load != loads)
         {
             return;
         }
         bool first = !read;
         read = true;
-        placeholder.Say(vcs.Repository is null ? vcs.NoRepository : ToolWindowWords.NoDifferences);
+        placeholder.SayNone(ToolWindowWords.NoDifferences, vcs.Repository is null ? vcs.NoRepository : unread);
         placeholder.IsVisible = changed.Count == 0;
         // The same files again leave the rows, their choice and their keys as they are.
         if (!changed.SequenceEqual(files.Files))
         {
             string? chosen = files.Chosen?.Path;
-            files.Show(changed);
+            files.Show(changed, Compared.VersionsOf);
             files.Choose(changed.FirstOrDefault(f => chosen is not null && PathNames.Same(f.Path, chosen)) ?? files.First);
+        }
+        else
+        {
+            files.CountAgain();
         }
         // Opened from a menu whose list went with the tab it was in, the keys come to the first file, as nowhere else has them.
         if (first && files.Files.Count > 0 && TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is null or TopLevel)

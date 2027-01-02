@@ -5,22 +5,22 @@
       <trans-unit id="BinarySame">
         <source>{name} is binary, and as the last commit has it</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} es binario, y está como lo tiene la última confirmación</target>
-        <note>A binary file's change, as the status bar says it of the file shown; {name} the file's name; it is as the last commit has it.</note>
+        <note>A binary file's change, said in its diff's place; {name} the file's name; it is as the last commit has it.</note>
       </trans-unit>
       <trans-unit id="BinaryNew">
         <source>{name} is a new binary file of {bytes, plural, one {# byte} other {# bytes}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} es un archivo binario nuevo de {bytes, plural, one {# byte} many {# de bytes} other {# bytes}}</target>
-        <note>A binary file's change, as the status bar says it of the file shown; {name} the file's name, {bytes} its size; the last commit has none.</note>
+        <note>A binary file's change, said in its diff's place; {name} the file's name, {bytes} its size; the last commit has none.</note>
       </trans-unit>
       <trans-unit id="BinaryDeleted">
         <source>{name}, a binary file of {bytes, plural, one {# byte} other {# bytes}} in the last commit, is deleted</source>
         <target state="translated" state-qualifier="leveraged-mt">{name}, un archivo binario de {bytes, plural, one {# byte} many {# de bytes} other {# bytes}} en la última confirmación, se eliminó</target>
-        <note>A binary file's change, as the status bar says it of the file shown; {name} the file's name, {bytes} its size in the last commit.</note>
+        <note>A binary file's change, said in its diff's place; {name} the file's name, {bytes} its size in the last commit.</note>
       </trans-unit>
       <trans-unit id="BinaryDiffers">
         <source>Binary files differ: {name} is {now, plural, one {# byte} other {# bytes}} now and {before, plural, one {# byte} other {# bytes}} in the last commit</source>
         <target state="translated" state-qualifier="leveraged-mt">Los archivos binarios son distintos: {name} ocupa ahora {now, plural, one {# byte} many {# de bytes} other {# bytes}} y {before, plural, one {# byte} many {# de bytes} other {# bytes}} en la última confirmación</target>
-        <note>A binary file's change, as the status bar says it of the file shown; {name} the file's name, {now} and {before} its sizes.</note>
+        <note>A binary file's change, said in its diff's place; {name} the file's name, {now} and {before} its sizes.</note>
       </trans-unit>
       <trans-unit id="NotCommittedYet">
         <source>Not committed yet</source>
@@ -132,6 +132,16 @@
         <target state="translated" state-qualifier="leveraged-mt">El stash "{stash}" ya no está en la lista: se aplicó y quitó, o se descartó, después de leer la lista</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {stash} the stash's message.</note>
       </trans-unit>
+      <trans-unit id="BranchMoved">
+        <source>{branch} names another commit than when the branches were read, so it was not deleted</source>
+        <target state="translated" state-qualifier="leveraged-mt">{branch} apunta a otra confirmación que cuando se leyeron las ramas, así que no se eliminó</target>
+        <note>Why a branch was not deleted, as a sentence the status bar shows: another program committed on it since.</note>
+      </trans-unit>
+      <trans-unit id="BranchThereAgain">
+        <source>a branch {branch} is there again</source>
+        <target state="translated" state-qualifier="leveraged-mt">vuelve a haber una rama {branch}</target>
+        <note>Why an Undo could not bring a deleted branch back: one of its name was made since. After a colon.</note>
+      </trans-unit>
       <trans-unit id="SubmoduleLeft">
         <source>{name} was left as it is: a submodule's own changes are rolled back in it</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} se dejó como está: los cambios propios de un submódulo se revierten en él</target>
@@ -171,6 +181,26 @@
         <source>git is not installed</source>
         <target state="translated" state-qualifier="leveraged-mt">git no está instalado</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; no git found.</note>
+      </trans-unit>
+      <trans-unit id="NothingNewClosing">
+        <source>Passenger is closing, so Git starts nothing new</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger se está cerrando, así que Git no inicia nada nuevo</target>
+        <note>Why a git was not started: the window that is Passenger's last has closed, and what Git was doing in the repository is being ended.</note>
+      </trans-unit>
+      <trans-unit id="NotFetched">
+        <source>The file's text is not on this computer yet, and the repository it is fetched from could not be reached</source>
+        <target state="translated" state-qualifier="leveraged-mt">El texto del archivo aún no está en este equipo y no se pudo acceder al repositorio del que se obtiene</target>
+        <note>Why Git could not read a file: the repository was cloned without its files (git clone --filter), each fetched as it is first needed, and it could not be. Shown after what was refused for it, or alone.</note>
+      </trans-unit>
+      <trans-unit id="NotFetchedUntrusted">
+        <source>The file's text is not on this computer yet, and Git reaches no remote in a folder you have not trusted</source>
+        <target state="translated" state-qualifier="leveraged-mt">El texto del archivo aún no está en este equipo y Git no accede a ningún remoto en una carpeta en la que no confías</target>
+        <note>Why Git could not read a file in a folder not trusted: the repository was cloned without its files (git clone --filter), each fetched as it is first needed, which Passenger lets Git do only once the folder is trusted.</note>
+      </trans-unit>
+      <trans-unit id="UnreadUnsaid">
+        <source>Git could not read it, and did not say why</source>
+        <target state="translated" state-qualifier="leveraged-mt">Git no pudo leerlo y no dijo por qué</target>
+        <note>Why Git could not say what a commit, a branch or its index holds, where Git gave no words of its own; shown after what was refused for it, or alone.</note>
       </trans-unit>
       <trans-unit id="FilterUnsaid">
         <source>The folder is not trusted, and git could not say which of the files it stores through a filter, which runs only once the folder is trusted</source>
@@ -586,6 +616,21 @@
         <source>Changes from stash</source>
         <target state="translated" state-qualifier="leveraged-mt">Cambios del stash</target>
         <note>A conflict's side as the Conflicts dialog and the merge window name it; the stash's.</note>
+      </trans-unit>
+      <trans-unit id="SidesPutBack">
+        <source>Your uncommitted changes, set aside and put back, conflict with {branch}. Git keeps them in {stash} too.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sus cambios sin confirmar, apartados y restaurados, entran en conflicto con {branch}. Git también los conserva en {stash}.</target>
+        <note>What the conflicts are of, over the Conflicts dialog's list of files: a merge, rebase or update set the person's uncommitted changes aside, finished, and putting them back conflicted. {branch} is the branch checked out, {stash} git's name of the stash (stash@{0}).</note>
+      </trans-unit>
+      <trans-unit id="SideUncommitted">
+        <source>Your uncommitted changes</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sus cambios sin confirmar</target>
+        <note>A conflict's side as the merge window names it: the person's own changes, which a merge, rebase or update had set aside.</note>
+      </trans-unit>
+      <trans-unit id="SideBranchNow">
+        <source>Branch {branch} as it is now</source>
+        <target state="translated" state-qualifier="leveraged-mt">Rama {branch} tal como está ahora</target>
+        <note>A conflict's side as the merge window names it: the branch checked out, with what the merge, rebase or update brought in. {branch} is its name.</note>
       </trans-unit>
       <trans-unit id="SidesConflicts">
         <source>The following files have conflicts:</source>

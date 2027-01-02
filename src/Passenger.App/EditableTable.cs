@@ -13,9 +13,11 @@ namespace Passenger.App;
 
 /// <summary>A table whose rows are edited in place (a request's headers, a run's services, a configuration's projects),
 /// one look in every dialog: framed on the list's ground, its column titles over its rows, each row ruled under it
-/// (<see cref="Ruled"/>), and where it has no rows a muted line saying why in their place (<see cref="SayInstead"/>).
+/// and marked under the pointer (<see cref="Ruled"/>), and where it has no rows a muted line saying why in their place
+/// (<see cref="SayInstead"/>). No row is chosen: the keys go to its fields and buttons, one after another.
 /// <see cref="Changed"/> is raised for each edit a person makes, never for rows the code sets (<see cref="Setting"/>), a
-/// row's text box heard through <see cref="TypedText.Hear"/>, and a row taken out by its × (<see cref="Remover"/>).</summary>
+/// row's text box heard through <see cref="TypedText.Hear"/>, a row taken out by its × (<see cref="Remover"/>), and one added
+/// by the button under it, where it has one (<see cref="Adder"/>).</summary>
 public abstract class EditableTable : Border
 {
     private readonly ColumnTitles titles;
@@ -90,7 +92,31 @@ public abstract class EditableTable : Border
                 remove[!AutomationProperties.HelpTextProperty] = named[!TextBlock.TextProperty];
             }
         }
-        return titles.Ruled(cells);
+        Border row = titles.Ruled(cells);
+        row.Classes.Add(StyleClasses.EditedRow);
+        return row;
+    }
+
+    /// <summary>A row of something a file names (a feed, a registry), as tall as every row a person checks: its cells, a lock
+    /// where credentials are held for it (<paramref name="held"/> its tip), and the buttons that edit it and take it out, greyed
+    /// saying why where <paramref name="refused"/>.</summary>
+    protected Border Kept(Words? held, Words? refused, (Words Tip, Action Run) edit, (Words Tip, Action Run) takeOut, params Control[] cells)
+    {
+        Control locked = new Panel();
+        if (held is not null)
+        {
+            PathIcon icon = new() { Name = "Held", Classes = { StyleClasses.Small }, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
+            icon.Bind(PathIcon.DataProperty, icon.GetResourceObservable(IconKeys.Lock));
+            ShownWords.Set(icon, ToolTip.TipProperty, held);
+            locked = icon;
+        }
+        Button change = ToolButtons.Of(IconKeys.Edit, edit.Tip, edit.Run);
+        Button remove = ToolButtons.Of(IconKeys.Clear, takeOut.Tip, takeOut.Run);
+        ToolButtons.Grey(change, refused);
+        ToolButtons.Grey(remove, refused);
+        Border row = Ruled([.. cells, locked, change, remove]);
+        ((Grid)row.Child!).Height = ListRow.Height;
+        return row;
     }
 
     /// <summary>Takes a row's view out, the keys its × had going to the row now in its place, or the last.</summary>
@@ -103,6 +129,21 @@ public abstract class EditableTable : Border
         {
             Table.Children[Math.Min(at, Table.Children.Count - 1)].GetVisualDescendants().OfType<Button>().LastOrDefault(b => b.Focusable && b.IsEffectivelyEnabled)?.Focus(NavigationMethod.Tab);
         }
+    }
+
+    /// <summary>The button of words under such a table that adds a row, or opens the menu of those that may be: a plus sign and
+    /// what it adds.</summary>
+    public static Button Adder(Words words, Action add)
+    {
+        PathIcon plus = new();
+        plus.Bind(PathIcon.DataProperty, plus.GetResourceObservable(IconKeys.Add));
+        Button button = new()
+        {
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Content = new ShrinkingRow { Spacing = Gaps.Small, Children = { plus, new TextBlock { [ShownWords.TextProperty] = words } } },
+        };
+        button.Click += (_, _) => add();
+        return button;
     }
 
     /// <summary>A row's × that takes it out, as every table edited in place has one: a glyph's button, its tip and name

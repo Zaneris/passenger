@@ -64,10 +64,10 @@ public sealed partial class CodeEditor
                 row++;
                 break;
             case EditorActions.PageUp:
-                row -= PageLines;
+                row -= PageRows(down: false, kept: 1);
                 break;
             case EditorActions.PageDown:
-                row += PageLines;
+                row += PageRows(down: true, kept: 1);
                 break;
             case EditorActions.Left:
                 x = Math.Max(0, x - metrics.CharWidth);

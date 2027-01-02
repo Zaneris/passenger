@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Samples a program that runs on .NET Framework, whose runtime has no sampler of its own to ask (EventPipe is .NET's): holds
+       the program, walks its threads' stacks and lets it go, many times a second. In a process of its own because it loads .NET
+       Framework's own debugging library, which loads only into a process of the program's processor: run by passenger-helper, or by
+       the debugger's host for another processor. Carried under sampler/ by Passenger's Windows builds alone. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Passenger.Sampler</RootNamespace>
+    <RollForward>Major</RollForward>
+    <UseAppHost>false</UseAppHost>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The words its recording is written in, and the reading of a heap and its sending, as Passenger's profiler has them. -->
+    <ProjectReference Include="../Passenger.Profiler/Passenger.Profiler.csproj" />
+  </ItemGroup>
+</Project>

@@ -256,6 +256,11 @@ public static class Screenshot
                 // Past the editor's hover delay, and the card's answer.
                 Take(window, new ScriptStep.Wait(TimeSpan.FromMilliseconds(1500)));
                 break;
+            case ScriptStep.Scroll scroll:
+                window.MouseMove(scroll.At, RawInputModifiers.None);
+                // Avalonia's wheel turns up with a positive delta, the way the content moves.
+                window.MouseWheel(scroll.At, new Vector(0, -scroll.Notches));
+                break;
             case ScriptStep.Drag drag:
                 window.MouseDown(drag.From, MouseButton.Left, RawInputModifiers.None);
                 for (int i = 1; i <= 10; i++)

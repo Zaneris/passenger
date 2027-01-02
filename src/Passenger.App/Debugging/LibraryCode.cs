@@ -11,7 +11,7 @@ namespace Passenger.App.Debugging;
 /// library's Source Link, each version of a document in an entry of its own (<see cref="LibrarySources"/>), with the
 /// document's name as the symbols give it beside it, which a breakpoint set in the file is asked for at. Off the window's
 /// thread, but <see cref="DocumentOf"/>.</summary>
-public static class LibraryCode
+public static partial class LibraryCode
 {
     /// <summary>What the file beside a document's file is named after it, which holds the document's name.</summary>
     private const string NamedBeside = ".document";
@@ -144,4 +144,66 @@ public static class LibraryCode
             return null;
         }
     }
+
+    /// <summary>A library's file as a breakpoint set in it is asked for, where it is no copy of the debugger's own (<see
+    /// cref="DocumentOf"/>): a language server's or Passenger's decompile as the document the debugger decompiles of that type,
+    /// with its text; a library's source by its hashes, which the library's symbols record. Null for any other file, or one that
+    /// is not read. Read off the window's thread.</summary>
+    public static DapSource? SourceOf(string path)
+    {
+        if (!Workspace.OpenDocument.Decompiled(path))
+        {
+            return null;
+        }
+        try
+        {
+            byte[] bytes = File.ReadAllBytes(path);
+            string text = System.Text.Encoding.UTF8.GetString(bytes);
+            DapSource source = new() { Path = path, Name = Path.GetFileName(path) };
+            return AssemblyOf(path, text) is { } assembly
+                ? source with { Decompiled = DecompiledAs(path, text, assembly), Text = text }
+                : source with
+                {
+                    Checksums = [new DapChecksum("SHA256", Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes))),
+                        new DapChecksum("SHA1", Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(bytes)))],
+                };
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or BadImageFormatException)
+        {
+            IdeLog.Write(IdeLog.Debugger, $"{path} was not read as a library's code: {error.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>The assembly a decompiled file is of: Passenger's own as written beside it, a language server's as its first lines
+    /// name it (<c>#region Assembly</c>, then the assembly's path in a comment); null for a file that is no decompile.</summary>
+    private static string? AssemblyOf(string path, string text)
+    {
+        if (LibrarySources.AssemblyOf(path) is { } own)
+        {
+            return own;
+        }
+        string[] first = text.Split('\n', 3);
+        return first.Length == 3 && first[0].TrimStart('\uFEFF').StartsWith("#region Assembly ", StringComparison.Ordinal) && first[1].StartsWith("// ", StringComparison.Ordinal)
+            && first[1][3..].Trim() is { Length: > 0 } named && Path.IsPathFullyQualified(named) && FoundPaths.Askable(named) && File.Exists(named) ? named : null;
+    }
+
+    /// <summary>The document the debugger decompiles of a decompiled file's type (<see cref="DecompiledDocuments"/>), named by the
+    /// type as the file is, without its arity, and its namespace as the file declares it.</summary>
+    private static string DecompiledAs(string path, string text, string assembly)
+    {
+        using System.Reflection.PortableExecutable.PEReader image = new(File.OpenRead(assembly));
+        System.Reflection.Metadata.MetadataReader metadata = System.Reflection.Metadata.PEReaderExtensions.GetMetadataReader(image);
+        string space = NamespaceLine().Match(text) is { Success: true } declared ? declared.Groups[1].Value : string.Empty;
+        string type = Path.GetFileNameWithoutExtension(path);
+        type = Arity().Replace(space.Length > 0 && type.StartsWith($"{space}.", StringComparison.Ordinal) ? type[(space.Length + 1)..] : type, string.Empty);
+        return Path.Combine(DecompiledDocuments.FolderOf(metadata.GetString(metadata.GetAssemblyDefinition().Name), metadata.GetGuid(metadata.GetModuleDefinition().Mvid)), space, $"{type}.cs");
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^namespace ([\w.]+)", System.Text.RegularExpressions.RegexOptions.Multiline)]
+    private static partial System.Text.RegularExpressions.Regex NamespaceLine();
+
+    /// <summary>A generic type's arity, as Passenger's own copies' names have it (List_1).</summary>
+    [System.Text.RegularExpressions.GeneratedRegex(@"_\d+$")]
+    private static partial System.Text.RegularExpressions.Regex Arity();
 }

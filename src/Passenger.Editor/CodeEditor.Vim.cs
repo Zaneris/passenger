@@ -93,9 +93,6 @@ public sealed partial class CodeEditor
     /// <summary>Vim mode asks what only the host can do: save, close or open a file, or step through its places.</summary>
     public event EventHandler<VimRequest>? VimAsked;
 
-    /// <summary>A Vim jump left a place (the offset given), for the host's history of places.</summary>
-    public event EventHandler<int>? VimJumped;
-
     /// <summary>A key through Vim mode before any keymap: true when Vim took it, with <paramref name="action"/> (one of
     /// <see cref="EditorActions"/>) for the host to run <paramref name="repeat"/> times as its keymap would, so undo stays
     /// the window's. A modifier pressed alone, every key while an input method composes, and on the command line, in
@@ -371,7 +368,7 @@ public sealed partial class CodeEditor
         }
         if (result.JumpedFrom is { } from)
         {
-            VimJumped?.Invoke(this, from);
+            Jumped?.Invoke(this, from);
         }
         if (result.Replay is { } keys)
         {
@@ -380,6 +377,10 @@ public sealed partial class CodeEditor
         if (result.Request is { } asked)
         {
             VimAsked?.Invoke(this, asked);
+        }
+        if (result.Reveals)
+        {
+            Reveal(selections.Primary.Caret);
         }
         FollowVimComposing();
     }
@@ -835,13 +836,28 @@ public sealed partial class CodeEditor
 
         public int RowsShown(TextSnapshot text) => Math.Max(1, (int)Math.Floor(editor.Bounds.Height / editor.metrics.LineHeight));
 
+        public int RowsInSight(TextSnapshot text) => editor.RowsInSight;
+
+        public void Place(TextSnapshot text, int offset, VimScreenLine at) => editor.PlaceLine(text, offset, at);
+
+        public int LeftColumn
+        {
+            get => (int)Math.Ceiling((editor.scroll.X - 0.5) / editor.metrics.CharWidth);
+            set => editor.ScrollAcrossTo(value * editor.metrics.CharWidth);
+        }
+
+        public int ColumnsShown => editor.softWrap ? 0 : editor.ColumnsInSight;
+
+        public int PageRows(TextSnapshot text, bool down) => editor.PageRows(down, kept: 2);
+
         public void Scroll(int rows) => editor.ScrollTo(editor.scroll + new Vector(0, rows * editor.metrics.LineHeight));
 
         public int LineShown(TextSnapshot text, VimScreenLine at, int count)
         {
             double height = editor.metrics.LineHeight;
-            int first = (int)Math.Ceiling(editor.scroll.Y / height);
-            int last = Math.Min((int)Math.Floor((editor.scroll.Y + editor.Bounds.Height) / height) - 1, editor.RowCount - 1);
+            Span<int> pinned = stackalloc int[MostStickyLines];
+            int first = (int)Math.Ceiling(editor.scroll.Y / height) + editor.StickyAt(editor.scroll.Y, pinned);
+            int last = Math.Min((int)Math.Floor((editor.scroll.Y + editor.RowsHeight + 0.5) / height) - 1, editor.RowCount - 1);
             last = Math.Max(first, last);
             int row = at switch
             {

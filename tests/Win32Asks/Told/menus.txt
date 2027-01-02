@@ -1,0 +1,12 @@
+a menu before a form = True, not closed
+the menu while a form is in front = False, closed, AppFocusChange, in front what came
+the menu once a form has gone = False, closed, AppFocusChange
+a menu before a message box = True, not closed
+the menu while a message box is in front = True, not closed, in front what came
+the menu once a message box has gone = True, not closed
+a menu before a color dialog = True, not closed
+the menu while a color dialog is in front = True, not closed, in front what came
+the menu once a color dialog has gone = True, not closed
+a menu before a form of its own = True, not closed
+the menu while a form of its own is in front = False, closed, AppFocusChange, in front what came
+the menu once a form of its own has gone = False, closed, AppFocusChange

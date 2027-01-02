@@ -1,0 +1,265 @@
+text of 1 = 350x86 'OK' 272,54,68,23 keys kind 1
+text of 1, to its content = 350x86 'OK' 272,54,68,23 keys kind 1
+text of 40 = 350x86 'OK' 272,54,68,23 keys kind 1
+text of 40, to its content = 350x86 'OK' 272,54,68,23 keys kind 1
+text of 60 = 350x101 'OK' 272,69,68,23 keys kind 1
+text of 60, to its content = 361x86 'OK' 283,54,68,23 keys kind 1
+text of 80 = 350x101 'OK' 272,69,68,23 keys kind 1
+text of 80, to its content = 468x86 'OK' 390,54,68,23 keys kind 1
+text of 120 = 350x116 'OK' 272,84,68,23 keys kind 1
+text of 120, to its content = 556x101 'OK' 478,69,68,23 keys kind 1
+text of 200 = 350x131 'OK' 272,99,68,23 keys kind 1
+text of 200, to its content = 556x116 'OK' 478,84,68,23 keys kind 1
+text of 300 = 350x161 'OK' 272,129,68,23 keys kind 1
+text of 300, to its content = 556x131 'OK' 478,99,68,23 keys kind 1
+text of 400 = 350x176 'OK' 272,144,68,23 keys kind 1
+text of 400, to its content = 556x146 'OK' 478,114,68,23 keys kind 1
+text of 500 = 350x206 'OK' 272,174,68,23 keys kind 1
+text of 500, to its content = 556x161 'OK' 478,129,68,23 keys kind 1
+text of 600 = 350x236 'OK' 272,204,68,23 keys kind 1
+text of 600, to its content = 556x176 'OK' 478,144,68,23 keys kind 1
+text of 700 = 350x251 'OK' 272,219,68,23 keys kind 1
+text of 700, to its content = 556x191 'OK' 478,159,68,23 keys kind 1
+text of 800 = 350x281 'OK' 272,249,68,23 keys kind 1
+text of 800, to its content = 556x206 'OK' 478,174,68,23 keys kind 1
+text of 900 = 358x311 'OK' 280,279,68,23 keys kind 1
+text of 900, to its content = 556x221 'OK' 478,189,68,23 keys kind 1
+heading of 20 = 350x102 'OK' 272,70,68,23 keys kind 1
+heading of 40 = 350x102 'OK' 272,70,68,23 keys kind 1
+heading of 60 = 350x123 'OK' 272,91,68,23 keys kind 1
+heading of 100 = 350x144 'OK' 272,112,68,23 keys kind 1
+heading of 160 = 350x186 'OK' 272,154,68,23 keys kind 1
+heading of 240 = 350x228 'OK' 272,196,68,23 keys kind 1
+a link's note of 10 = 350x138 'Link' 10,30,330,57 keys kind F; 'Cancel' 268,106,72,23 kind 0
+a link of 10 = 350x122 'words that' 10,30,330,41 keys kind F; 'Cancel' 268,90,72,23 kind 0
+a link's note of 30 = 350x138 'Link' 10,30,330,57 keys kind F; 'Cancel' 268,106,72,23 kind 0
+a link of 30 = 350x122 'words that go on words that go' 10,30,330,41 keys kind F; 'Cancel' 268,90,72,23 kind 0
+a link's note of 50 = 350x138 'Link' 10,30,330,57 keys kind F; 'Cancel' 268,106,72,23 kind 0
+a link of 50 = 402x143 'words that go on words that go on words that go on' 10,30,382,62 keys kind F; 'Cancel' 320,111,72,23 kind 0
+a link's note of 60 = 371x153 'Link' 10,30,351,72 keys kind F; 'Cancel' 289,121,72,23 kind 0
+a link of 60 = 475x143 'words that go on words that go on words that go on words tha' 10,30,455,62 keys kind F; 'Cancel' 393,111,72,23 kind 0
+a link's note of 70 = 428x153 'Link' 10,30,408,72 keys kind F; 'Cancel' 346,121,72,23 kind 0
+a link of 70 = 540x143 'words that go on words that go on words that go on words that go on wo' 10,30,520,62 keys kind F; 'Cancel' 458,111,72,23 kind 0
+a link's note of 80 = 478x153 'Link' 10,30,458,72 keys kind F; 'Cancel' 396,121,72,23 kind 0
+a link of 80 = 540x143 'words that go on words that go on words that go on words that go on words that g' 10,30,520,62 keys kind F; 'Cancel' 458,111,72,23 kind 0
+a link's note of 90 = 537x153 'Link' 10,30,517,72 keys kind F; 'Cancel' 455,121,72,23 kind 0
+a link of 90 = 540x143 'words that go on words that go on words that go on words that go on words that go on words' 10,30,520,62 keys kind F; 'Cancel' 458,111,72,23 kind 0
+a link's note of 100 = 540x153 'Link' 10,30,520,72 keys kind F; 'Cancel' 458,121,72,23 kind 0
+a link of 100 = 540x143 'words that go on words that go on words that go on words that go on words that go on words that go o' 10,30,520,62 keys kind F; 'Cancel' 458,111,72,23 kind 0
+a link's note of 120 = 540x153 'Link' 10,30,520,72 keys kind F; 'Cancel' 458,121,72,23 kind 0
+a link of 120 = 540x143 'words that go on words that go on words that go on words that go on words that go on words that go on words that go on w' 10,30,520,62 keys kind F; 'Cancel' 458,111,72,23 kind 0
+a link's note of 150 = 540x153 'Link' 10,30,520,72 keys kind F; 'Cancel' 458,121,72,23 kind 0
+a link of 150 = 540x164 'words that go on words that go on words that go on words that go on words that go on words that go on words that go on words that go on words that go ' 10,30,520,83 keys kind F; 'Cancel' 458,132,72,23 kind 0
+a link's note of 200 = 540x168 'Link' 10,30,520,87 keys kind F; 'Cancel' 458,136,72,23 kind 0
+a link of 200 = 540x185 'words that go on words that go on words that go on words that go on words that go on words that go on words that go on words that go on words that go on words that go on words that go on words that go' 10,30,520,104 keys kind F; 'Cancel' 458,153,72,23 kind 0
+a link's note of 300 = 540x183 'Link' 10,30,520,102 keys kind F; 'Cancel' 458,151,72,23 kind 0
+a link of 300 = 540x206 'words that go on words that go on words that go on words that go on words that go on words that go on words that go on words that go on words that go on words that go on words that go on words that go on words that go on words that go on words that go on ' 10,30,520,125 keys kind F; 'Cancel' 458,174,72,23 kind 0
+one long word = 350x86 'OK' 272,54,68,23 keys kind 1
+lines of its own = 350x131 'OK' 272,99,68,23 keys kind 1
+a long footnote = 350x166 'OK' 272,54,68,23 keys kind 1
+a long box to tick = 687x113 'OK' 609,54,68,23 keys kind 1
+a box to tick of 5 beside wide buttons = 461x86 'nnnnnnnnnnnnnnnnnnnn' 93,54,176,23 keys kind 1; 'nnnnnnnnnnnnnnnnnnnn' 275,54,176,23 kind 0
+a box to tick of 20 beside wide buttons = 542x86 'nnnnnnnnnnnnnnnnnnnn' 174,54,176,23 keys kind 1; 'nnnnnnnnnnnnnnnnnnnn' 356,54,176,23 kind 0
+a box to tick of 40 beside wide buttons = 650x86 'nnnnnnnnnnnnnnnnnnnn' 282,54,176,23 keys kind 1; 'nnnnnnnnnnnnnnnnnnnn' 464,54,176,23 kind 0
+a long word to see more = 470x105 'OK' 392,64,68,23 keys kind 1
+a long choice = 350x155 'words that go on words that go on words that go on words that go on words that go on words that go o' 20,45,310,32 kind 9; 'Two' 20,82,310,17 kind 9; 'OK' 272,123,68,23 keys kind 1
+5 lines of text = 350x146 'OK' 272,114,68,23 keys kind 1
+5 lines of heading = 350x186 'OK' 272,154,68,23 keys kind 1
+5 lines of text beside an icon = 350x146 'OK' 272,114,68,23 keys kind 1
+5 lines behind = 350x96 'OK' 272,64,68,23 keys kind 1
+5 lines seen = 350x171 'OK' 272,139,68,23 keys kind 1
+5 lines of note = 350x181 'OK' 272,54,68,23 keys kind 1
+5 lines and a box to tick = 350x146 'OK' 272,114,68,23 keys kind 1
+10 lines of text = 358x221 'OK' 280,189,68,23 keys kind 1
+10 lines of heading = 411x291 'OK' 333,259,68,23 keys kind 1
+10 lines of text beside an icon = 358x221 'OK' 280,189,68,23 keys kind 1
+10 lines behind = 378x96 'OK' 300,64,68,23 keys kind 1
+10 lines seen = 378x246 'OK' 300,214,68,23 keys kind 1
+10 lines of note = 385x256 'OK' 307,54,68,23 keys kind 1
+10 lines and a box to tick = 358x221 'OK' 280,189,68,23 keys kind 1
+14 lines of text = 403x281 'OK' 325,249,68,23 keys kind 1
+14 lines of heading = 466x375 'OK' 388,343,68,23 keys kind 1
+14 lines of text beside an icon = 403x281 'OK' 325,249,68,23 keys kind 1
+14 lines behind = 421x96 'OK' 343,64,68,23 keys kind 1
+14 lines seen = 421x306 'OK' 343,274,68,23 keys kind 1
+14 lines of note = 428x316 'OK' 350,54,68,23 keys kind 1
+14 lines and a box to tick = 403x281 'OK' 325,249,68,23 keys kind 1
+18 lines of text = 445x341 'OK' 367,309,68,23 keys kind 1
+18 lines of heading = 516x459 'OK' 438,427,68,23 keys kind 1
+18 lines of text beside an icon = 445x341 'OK' 367,309,68,23 keys kind 1
+18 lines behind = 461x96 'OK' 383,64,68,23 keys kind 1
+18 lines seen = 461x366 'OK' 383,334,68,23 keys kind 1
+18 lines of note = 466x376 'OK' 388,54,68,23 keys kind 1
+18 lines and a box to tick = 445x341 'OK' 367,309,68,23 keys kind 1
+22 lines of text = 483x401 'OK' 405,369,68,23 keys kind 1
+22 lines of heading = 561x543 'OK' 483,511,68,23 keys kind 1
+22 lines of text beside an icon = 483x401 'OK' 405,369,68,23 keys kind 1
+22 lines behind = 498x96 'OK' 420,64,68,23 keys kind 1
+22 lines seen = 498x426 'OK' 420,394,68,23 keys kind 1
+22 lines of note = 503x436 'OK' 425,54,68,23 keys kind 1
+22 lines and a box to tick = 483x401 'OK' 405,369,68,23 keys kind 1
+text of about 850 = 358x311 'OK' 280,279,68,23 keys kind 1
+text of about 850 beside an icon = 370x341 'OK' 292,309,68,23 keys kind 1
+text of about 950 = 370x326 'OK' 292,294,68,23 keys kind 1
+text of about 950 beside an icon = 381x341 'OK' 303,309,68,23 keys kind 1
+text of about 1000 = 370x326 'OK' 292,294,68,23 keys kind 1
+text of about 1000 beside an icon = 393x341 'OK' 315,309,68,23 keys kind 1
+text of about 1200 = 403x356 'OK' 325,324,68,23 keys kind 1
+text of about 1200 beside an icon = 415x371 'OK' 337,339,68,23 keys kind 1
+text of about 1500 = 435x401 'OK' 357,369,68,23 keys kind 1
+text of about 1500 beside an icon = 455x431 'OK' 377,399,68,23 keys kind 1
+text of about 2000 = 491x446 'OK' 413,414,68,23 keys kind 1
+text of about 2000 beside an icon = 510x476 'OK' 432,444,68,23 keys kind 1
+text of about 3000 = 573x566 'OK' 495,534,68,23 keys kind 1
+text of about 3000 beside an icon = 610x566 'OK' 532,534,68,23 keys kind 1
+1 links = 350x96 'Link 0' 10,45,330,41 keys kind F
+1 links with notes = 350x112 'Link 0' 10,45,330,57 keys kind F
+1 choices = 350x118 'Choice 0' 20,45,310,17 kind 9; 'OK' 272,86,68,23 keys kind 1
+2 links = 350x137 'Link 0' 10,45,330,41 keys kind F; 'Link 1' 10,86,330,41 kind E
+2 links with notes = 350x169 'Link 0' 10,45,330,57 keys kind F; 'Link 1' 10,102,330,57 kind E
+2 choices = 350x140 'Choice 0' 20,45,310,17 kind 9; 'Choice 1' 20,67,310,17 kind 9; 'OK' 272,108,68,23 keys kind 1
+4 links = 356x219 'Link 0' 10,45,336,41 keys kind F; 'Link 1' 10,86,336,41 kind E; 'Link 2' 10,127,336,41 kind E; 'Link 3' 10,168,336,41 kind E
+4 links with notes = 405x283 'Link 0' 10,45,385,57 keys kind F; 'Link 1' 10,102,385,57 kind E; 'Link 2' 10,159,385,57 kind E; 'Link 3' 10,216,385,57 kind E
+4 choices = 350x184 'Choice 0' 20,45,310,17 kind 9; 'Choice 1' 20,67,310,17 kind 9; 'Choice 2' 20,89,310,17 kind 9; 'Choice 3' 20,111,310,17 kind 9; 'OK' 272,152,68,23 keys kind 1
+6 links = 418x301 'Link 0' 10,45,398,41 keys kind F; 'Link 1' 10,86,398,41 kind E; 'Link 2' 10,127,398,41 kind E; 'Link 3' 10,168,398,41 kind E; 'Link 4' 10,209,398,41 kind E; 'Link 5' 10,250,398,41 kind E
+6 links with notes = 480x397 'Link 0' 10,45,460,57 keys kind F; 'Link 1' 10,102,460,57 kind E; 'Link 2' 10,159,460,57 kind E; 'Link 3' 10,216,460,57 kind E; 'Link 4' 10,273,460,57 kind E; 'Link 5' 10,330,460,57 kind E
+6 choices = 363x228 'Choice 0' 20,45,323,17 kind 9; 'Choice 1' 20,67,323,17 kind 9; 'Choice 2' 20,89,323,17 kind 9; 'Choice 3' 20,111,323,17 kind 9; 'Choice 4' 20,133,323,17 kind 9; 'Choice 5' 20,155,323,17 kind 9; 'OK' 285,196,68,23 keys kind 1
+8 links = 471x383 'Link 0' 10,45,451,41 keys kind F; 'Link 1' 10,86,451,41 kind E; 'Link 2' 10,127,451,41 kind E; 'Link 3' 10,168,451,41 kind E; 'Link 4' 10,209,451,41 kind E; 'Link 5' 10,250,451,41 kind E; 'Link 6' 10,291,451,41 kind E; 'Link 7' 10,332,451,41 kind E
+8 links with notes = 540x511 'Link 0' 10,45,520,57 keys kind F; 'Link 1' 10,102,520,57 kind E; 'Link 2' 10,159,520,57 kind E; 'Link 3' 10,216,520,57 kind E; 'Link 4' 10,273,520,57 kind E; 'Link 5' 10,330,520,57 kind E; 'Link 6' 10,387,520,57 kind E; 'Link 7' 10,444,520,57 kind E
+8 choices = 396x272 'Choice 0' 20,45,356,17 kind 9; 'Choice 1' 20,67,356,17 kind 9; 'Choice 2' 20,89,356,17 kind 9; 'Choice 3' 20,111,356,17 kind 9; 'Choice 4' 20,133,356,17 kind 9; 'Choice 5' 20,155,356,17 kind 9; 'Choice 6' 20,177,356,17 kind 9; 'Choice 7' 20,199,356,17 kind 9; 'OK' 318,240,68,23 keys kind 1
+higher than the screen: as high as it = True
+higher than the screen: its buttons in sight = True
+higher than the screen: its buttons in sight once the wheel turned = True
+an endless bar runs by itself = True True
+a bar alone = 350x96 '' 10,30,330,15 kind 0; 'OK' 272,64,68,23 keys kind 1
+a bar and a choice = 350x128 '' 10,30,330,15 kind 0; 'One' 20,55,310,17 kind 9; 'OK' 272,96,68,23 keys kind 1
+a bar, a box to tick and more behind = 350x124 '' 10,40,330,15 kind 0; 'OK' 272,74,68,23 keys kind 1
+a box to tick and more behind = 350x114 'OK' 272,64,68,23 keys kind 1
+a box to tick, more behind and a note = 350x149 'OK' 272,64,68,23 keys kind 1
+much text and a note = 428x316 'OK' 350,249,68,23 keys kind 1
+much text and a note with an icon = 430x317 'OK' 352,249,68,23 keys kind 1
+much text and a heading = 425x312 'OK' 347,280,68,23 keys kind 1
+much text and a bar = 421x306 '' 10,240,401,15 kind 0; 'OK' 343,274,68,23 keys kind 1
+much text and two choices = 441x335 'One' 20,240,401,17 kind 9; 'Two' 20,262,401,17 kind 9; 'OK' 363,303,68,23 keys kind 1
+much text and three buttons = 403x281 'Custom' 147,249,78,23 keys kind 1; 'Second' 231,249,78,23 kind 0; 'Third' 315,249,78,23 kind 0
+much text and more behind = 421x291 'OK' 343,259,68,23 keys kind 1
+much text and more behind below = 428x281 'OK' 350,249,68,23 keys kind 1
+much text and a box to tick = 403x281 'OK' 325,249,68,23 keys kind 1
+much text and a green bar = 426x313 'OK' 348,281,68,23 keys kind 1
+much text and a link = 411x291 'Link' 10,240,391,41 keys kind F
+much text and three buttons, more behind and a box to tick = 451x309 'Custom' 195,259,78,23 keys kind 1; 'Second' 279,259,78,23 kind 0; 'Third' 363,259,78,23 kind 0
+much text and more behind, a box to tick and a note with an icon = 456x345 'OK' 378,259,68,23 keys kind 1
+a wide text to its content beside an icon = 403x93 'OK' 325,61,68,23 keys kind 1
+a wide heading to its content = 350x138 'OK' 272,106,68,23 keys kind 1
+wide words behind to its content = 468x111 'OK' 390,79,68,23 keys kind 1
+a wide footnote to its content = 350x136 'OK' 272,54,68,23 keys kind 1
+a button of 1 beside Cancel = 350x86 'n' 190,54,72,23 keys kind 1; 'Cancel' 268,54,72,23 kind 0
+a button of 4 beside Cancel = 350x86 'nnnn' 190,54,72,23 keys kind 1; 'Cancel' 268,54,72,23 kind 0
+a button of 6 beside Cancel = 350x86 'nnnnnn' 178,54,78,23 keys kind 1; 'Cancel' 262,54,78,23 kind 0
+a button of 8 beside Cancel = 350x86 'nnnnnnnn' 170,54,92,23 keys kind 1; 'Cancel' 268,54,72,23 kind 0
+a button of 10 beside Cancel = 350x86 'nnnnnnnnnn' 156,54,106,23 keys kind 1; 'Cancel' 268,54,72,23 kind 0
+a button of 12 beside Cancel = 350x86 'nnnnnnnnnnnn' 142,54,120,23 keys kind 1; 'Cancel' 268,54,72,23 kind 0
+a button of 14 beside Cancel = 350x86 'nnnnnnnnnnnnnn' 128,54,134,23 keys kind 1; 'Cancel' 268,54,72,23 kind 0
+a button of 16 beside Cancel = 350x86 'nnnnnnnnnnnnnnnn' 114,54,148,23 keys kind 1; 'Cancel' 268,54,72,23 kind 0
+a button of 18 beside Cancel = 350x86 'nnnnnnnnnnnnnnnnnn' 100,54,162,23 keys kind 1; 'Cancel' 268,54,72,23 kind 0
+a button of 20 beside Cancel = 350x86 'nnnnnnnnnnnnnnnnnnnn' 86,54,176,23 keys kind 1; 'Cancel' 268,54,72,23 kind 0
+a button of 24 beside Cancel = 350x86 'nnnnnnnnnnnnnnnnnnnnnnnn' 58,54,204,23 keys kind 1; 'Cancel' 268,54,72,23 kind 0
+a button of 30 beside Cancel = 366x86 'nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn' 32,54,246,23 keys kind 1; 'Cancel' 284,54,72,23 kind 0
+a button of 40 beside Cancel = 436x86 'nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn' 32,54,316,23 keys kind 1; 'Cancel' 354,54,72,23 kind 0
+a button of 60 beside Cancel = 576x86 'nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn' 32,54,456,23 keys kind 1; 'Cancel' 494,54,72,23 kind 0
+buttons of 6, 8, 10, 12 = 484x86 'nnnnnn' 32,54,92,23 keys kind 1; 'nnnnnnnn' 130,54,92,23 kind 0; 'nnnnnnnnnn' 228,54,120,23 kind 0; 'nnnnnnnnnnnn' 354,54,120,23 kind 0
+buttons of 6, 9, 14, 20 = 547x86 'nnnnnn' 32,54,78,23 keys kind 1; 'nnnnnnnnn' 116,54,99,23 kind 0; 'nnnnnnnnnnnnnn' 221,54,134,23 kind 0; 'nnnnnnnnnnnnnnnnnnnn' 361,54,176,23 kind 0
+buttons of 10, 16, 25 = 519x86 'nnnnnnnnnn' 32,54,106,23 keys kind 1; 'nnnnnnnnnnnnnnnn' 144,54,148,23 kind 0; 'nnnnnnnnnnnnnnnnnnnnnnnnn' 298,54,211,23 kind 0
+buttons of 20, 24, 30 = 708x86 'nnnnnnnnnnnnnnnnnnnn' 32,54,204,23 keys kind 1; 'nnnnnnnnnnnnnnnnnnnnnnnn' 242,54,204,23 kind 0; 'nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn' 452,54,246,23 kind 0
+buttons of 30, 6, 6 = 456x86 'nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn' 32,54,246,23 keys kind 1; 'nnnnnn' 284,54,78,23 kind 0; 'nnnnnn' 368,54,78,23 kind 0
+buttons of 12, 13, 30, 31 = 820x86 'nnnnnnnnnnnn' 32,54,127,23 keys kind 1; 'nnnnnnnnnnnnn' 165,54,127,23 kind 0; 'nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn' 298,54,253,23 kind 0; 'nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn' 557,54,253,23 kind 0
+buttons of 8, 10, 12, 14, 16 = 694x86 'nnnnnnnn' 32,54,92,23 keys kind 1; 'nnnnnnnnnn' 130,54,120,23 kind 0; 'nnnnnnnnnnnn' 256,54,120,23 kind 0; 'nnnnnnnnnnnnnn' 382,54,148,23 kind 0; 'nnnnnnnnnnnnnnnn' 536,54,148,23 kind 0
+buttons of 5, 7, 9, 11, 13, 15 = 736x86 'nnnnn' 32,54,71,23 keys kind 1; 'nnnnnnn' 109,54,85,23 kind 0; 'nnnnnnnnn' 200,54,113,23 kind 0; 'nnnnnnnnnnn' 319,54,113,23 kind 0; 'nnnnnnnnnnnnn' 438,54,141,23 kind 0; 'nnnnnnnnnnnnnnn' 585,54,141,23 kind 0
+buttons of 20, 23, 27, 32 = 974x86 'nnnnnnnnnnnnnnnnnnnn' 32,54,197,23 keys kind 1; 'nnnnnnnnnnnnnnnnnnnnnnn' 235,54,197,23 kind 0; 'nnnnnnnnnnnnnnnnnnnnnnnnnnn' 438,54,260,23 kind 0; 'nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn' 704,54,260,23 kind 0
+buttons of 40, 47, 48 = 1170x86 'nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn' 32,54,372,23 keys kind 1; 'nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn' 410,54,372,23 kind 0; 'nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn' 788,54,372,23 kind 0
+buttons of 7, 8 = 350x86 'nnnnnnn' 150,54,92,23 keys kind 1; 'nnnnnnnn' 248,54,92,23 kind 0
+buttons of 7, 9 = 350x86 'nnnnnnn' 136,54,99,23 keys kind 1; 'nnnnnnnnn' 241,54,99,23 kind 0
+buttons of 14, 17 = 358x86 'nnnnnnnnnnnnnn' 32,54,155,23 keys kind 1; 'nnnnnnnnnnnnnnnnn' 193,54,155,23 kind 0
+buttons of 14, 18 = 350x86 'nnnnnnnnnnnnnn' 38,54,134,23 keys kind 1; 'nnnnnnnnnnnnnnnnnn' 178,54,162,23 kind 0
+bare = 350x86 'OK' 272,54,68,23 keys kind 1
+headed = 350x102 'OK' 272,70,68,23 keys kind 1
+nothing at all = 350x71 'OK' 272,39,68,23 keys kind 1
+with an icon = 350x117 'OK' 190,85,72,23 keys kind 1; 'Cancel' 268,85,72,23 kind 0
+an icon alone = 350x93 'OK' 272,61,68,23 keys kind 1
+every button = 922x86 'OK' 32,54,72,23 keys kind 1; '&Yes' 110,54,72,23 kind 0; '&No' 188,54,72,23 kind 0; '&Abort' 266,54,72,23 kind 0; '&Retry' 344,54,72,23 kind 0; 'Cancel' 422,54,72,23 kind 0; '&Ignore' 500,54,72,23 kind 0; '&Try Again' 578,54,86,23 kind 0; '&Continue' 670,54,86,23 kind 0; '&Close' 762,54,72,23 kind 0; '&Help' 840,54,72,23 kind 0
+the second by default = 350x86 '&Yes' 198,54,68,23 kind 0; '&No' 272,54,68,23 keys kind 1
+links = 393x266 '&Left' 52,76,331,57 keys kind F; 'Right' 52,133,331,41 kind E; 'Shielded' 52,174,331,41 kind E; 'Cancel' 311,234,72,23 kind 0
+choices = 350x193 '&One' 20,76,310,17 kind 9; 'Two' 20,98,310,17 kind 9; 'Three' 20,120,310,17 off kind 9; 'OK' 272,161,68,23 keys kind 1
+a box to tick = 350x102 'Off' 198,70,68,23 off kind 0; 'OK' 272,70,68,23 keys kind 1
+more to see = 350x145 'OK' 272,95,68,23 keys kind 1
+more seen = 350x126 'OK' 272,94,68,23 keys kind 1
+more seen below = 350x172 'OK' 272,54,68,23 keys kind 1
+a bar = 350x142 '' 10,76,330,15 kind 0; 'Cancel' 268,110,72,23 keys kind 1
+green = 350x118 'OK' 272,86,68,23 keys kind 1
+red with nothing = 350x83 'OK' 272,51,68,23 keys kind 1
+all of it = 426x260 '' 52,86,364,15 kind 0; 'One' 62,111,344,17 kind 9; 'Two' 62,133,344,17 kind 9; 'Custom' 170,174,78,23 keys kind 1; 'OK' 254,174,78,23 kind 0; '&Help' 338,174,78,23 kind 0
+all of it with links = 448x347 '' 10,101,428,15 kind 0; 'One' 20,126,408,17 kind 9; 'Two' 20,148,408,17 kind 9; 'One' 10,180,428,57 keys kind F; 'Two' 10,237,428,41 kind E; '&Close' 370,297,68,23 kind 0
+keys: Enter = created, clicked OK, destroyed = OK
+keys: Escape = created, clicked Cancel, destroyed = Cancel
+keys: Escape with no Cancel = created, destroyed = Cancel
+keys: Escape where it may be left = created, destroyed = Cancel
+keys: Escape at OK alone = created, destroyed = Cancel
+keys: Space after 0 Tabs = created, clicked Yes, destroyed = Yes
+keys: Space after 1 Tabs = created, clicked No, destroyed = No
+keys: Space after 2 Tabs = created, One True, destroyed = Cancel
+keys: Space after 3 Tabs = created, One True, expanded True, destroyed = Cancel
+keys: Space after 4 Tabs = created, One True, ticked True, destroyed = Cancel
+keys: Space after 5 Tabs = created, One True, clicked Yes, destroyed = Yes
+keys: Space after 6 Tabs = created, One True, clicked No, destroyed = No
+keys: Space after 7 Tabs = created, One True, destroyed = Cancel
+keys: Up after 0 Tabs, and Space = created, Two True, destroyed = Cancel
+keys: Up after 1 Tabs, and Space = created, Two True, destroyed = Cancel
+keys: Up after 2 Tabs, and Space = created, One True, destroyed = Cancel
+keys: Up after 3 Tabs, and Space = created, One True, destroyed = Cancel
+keys: Up after 4 Tabs, and Space = created, One True, expanded True, destroyed = Cancel
+keys: Up after 5 Tabs, and Space = created, One True, destroyed = Cancel
+keys: Down after 0 Tabs, and Space = created, clicked Yes, destroyed = Yes
+keys: Down after 1 Tabs, and Space = created, clicked No, destroyed = No
+keys: Down after 2 Tabs, and Space = created, One True, One False, Two True, destroyed = Cancel
+keys: Down after 3 Tabs, and Space = created, One True, ticked True, destroyed = Cancel
+keys: Down after 4 Tabs, and Space = created, One True, ticked True, destroyed = Cancel
+keys: Down after 5 Tabs, and Space = created, One True, clicked Yes, destroyed = Yes
+keys: Left after 0 Tabs, and Space = created, expanded True, destroyed = Cancel
+keys: Left after 1 Tabs, and Space = created, clicked Yes, destroyed = Yes
+keys: Left after 2 Tabs, and Space = created, One True, destroyed = Cancel
+keys: Left after 3 Tabs, and Space = created, One True, expanded True, destroyed = Cancel
+keys: Left after 4 Tabs, and Space = created, One True, ticked True, destroyed = Cancel
+keys: Left after 5 Tabs, and Space = created, One True, expanded True, destroyed = Cancel
+keys: Right after 0 Tabs, and Space = created, clicked No, destroyed = No
+keys: Right after 1 Tabs, and Space = created, clicked No, destroyed = No
+keys: Right after 2 Tabs, and Space = created, One True, destroyed = Cancel
+keys: Right after 3 Tabs, and Space = created, One True, clicked Yes, destroyed = Yes
+keys: Right after 4 Tabs, and Space = created, One True, clicked Yes, destroyed = Yes
+keys: Right after 5 Tabs, and Space = created, One True, clicked No, destroyed = No
+keys: Down from the last link = created, clicked Cancel, destroyed = Cancel
+keys: Tab from a link = created, clicked Two, destroyed = Two
+keys: two Tabs from a link = created, clicked Cancel, destroyed = Cancel
+keys: Enter on what shows more = created, One True, expanded True, destroyed = Cancel
+keys: the default button off at once = created, clicked No, destroyed = No
+keys: Tab and Enter = created, clicked No, destroyed = No
+keys: Down between links and Enter = created, clicked Two, destroyed = Two
+keys: Up from the first link = created, clicked One, destroyed = One
+keys: Tab through all = created, One True, expanded True, destroyed = Cancel
+keys: the choices by Down = created, One True, One False, Two True, Two False, One True, destroyed = OK
+keys: Enter on the box to tick = created, destroyed = OK
+keys: F1 = created, help, clicked Help, help, destroyed = Cancel
+keys: a link in its text = created, link one, link two, destroyed = OK
+keys: a button's letter = created, clicked &Second, destroyed = &Second
+keys: a button that keeps it = created, clicked Stays, clicked Stays, clicked Close, destroyed = Close
+before it changes = 350x170 '' 52,86,288,15 kind 0; 'First' 184,120,75,23 keys kind 1; 'Second' 265,120,75,23 kind 0
+changed: a longer text = 353x215 '' 52,131,291,15 kind 0; 'First' 187,165,75,23 keys kind 1; 'Second' 268,165,75,23 kind 0 titled 'Tasks'
+changed: a longer heading = 370x236 '' 52,152,308,15 kind 0; 'First' 204,186,75,23 keys kind 1; 'Second' 285,186,75,23 kind 0 titled 'Tasks'
+changed: another icon = 370x236 '' 52,152,308,15 kind 0; 'First' 204,186,75,23 keys kind 1; 'Second' 285,186,75,23 kind 0 titled 'Tasks'
+changed: a button off = 370x236 '' 52,152,308,15 kind 0; 'First' 204,186,75,23 keys kind 1; 'Second' 285,186,75,23 off kind 0 titled 'Tasks'
+changed: one with a shield = 370x236 '' 52,152,308,15 kind 0; 'First' 204,186,75,23 keys kind 1; 'Second' 285,186,75,23 off kind 0 titled 'Tasks'
+changed: a bar that goes on by itself = 370x236 '' 52,152,308,15 kind 8; 'First' 204,186,75,23 keys kind 1; 'Second' 285,186,75,23 off kind 0 titled 'Tasks'
+changed: one that failed = 370x236 '' 52,152,308,15 kind 0; 'First' 204,186,75,23 keys kind 1; 'Second' 285,186,75,23 off kind 0 titled 'Tasks'
+changed: more to see, seen = 393x236 '' 52,152,331,15 kind 0; 'First' 227,186,75,23 keys kind 1; 'Second' 308,186,75,23 off kind 0 titled 'Tasks'
+changed: a title = 393x236 '' 52,152,331,15 kind 0; 'First' 227,186,75,23 keys kind 1; 'Second' 308,186,75,23 off kind 0 titled 'Another'
+on another page = 350x117 '&Close' 272,85,68,23 keys kind 1
+gone on to another page = created, clicked Next, destroyed, created, clicked Close, destroyed = Close

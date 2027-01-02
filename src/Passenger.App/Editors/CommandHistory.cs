@@ -43,7 +43,20 @@ public sealed class CommandHistory
     /// <summary>Whether the history let go of the command being put meanwhile, which it then does once that ends.</summary>
     private bool putDropped;
 
-    internal CommandHistory(EditorArea editors) => this.editors = editors;
+    internal CommandHistory(EditorArea editors)
+    {
+        this.editors = editors;
+        editors.Closed += (_, _) => LetGoOfClosed([.. done, .. undone, .. putting is var (put, _) ? [put] : Array.Empty<Command>()]);
+    }
+
+    /// <summary>Commands' texts let go of the files closed since, which are put by their paths from then on.</summary>
+    private void LetGoOfClosed(IEnumerable<Command> commands)
+    {
+        foreach (TextChange text in commands.SelectMany(c => c.Texts).Where(t => t.Document is not null && !IsOpen(t.Document)))
+        {
+            text.LetGo();
+        }
+    }
 
     /// <summary>Follows what a command changes from now until the recording is disposed: the open files' text, the files
     /// not open it is told it writes or makes (<see cref="Recording.Watch"/>, or with their texts <see cref="Recording.Wrote"/>)
@@ -64,6 +77,10 @@ public sealed class CommandHistory
     /// watches inside them, which would keep a folder from moving or make it again where it was, done once they may move;
     /// null lets go of nothing.</summary>
     public Func<IReadOnlyList<string>, bool, Task<IDisposable>>? LetGo { get; set; }
+
+    /// <summary>Where a command keeps the bytes of files that hold no text (<see cref="LandedFiles"/>), a folder of its own, and the
+    /// part of the command that puts them back from there; null where no window keeps any.</summary>
+    public (Func<string> Folder, Func<LandedFiles, string, Words, Part> Part)? KeepsBytes { get; set; }
 
     /// <summary>The command being made that Undo or Redo there waits for: in a file's editor, one whose change is what that
     /// file's next undo step would take; in the Solution view (no file), the first being made that has changed anything.</summary>
@@ -89,6 +106,19 @@ public sealed class CommandHistory
 
     /// <summary>What writes files not open now, as its work says it ("Undo Rename Foo to Bar"); null when nothing does.</summary>
     public Words? WritingNow => turns.FirstOrDefault(t => !t.Ended)?.What;
+
+    /// <summary>The change under way that would be left half made were it cut off now, by its name: one being made that has changed something, or
+    /// taken back or made again; null for none.</summary>
+    public Words? UnderWay => WritingNow ?? Making(null)?.Name ?? putting?.Command.Name;
+
+    /// <summary>Done once no change is (<see cref="UnderWay"/>).</summary>
+    public async Task RestedAsync()
+    {
+        while (UnderWay is not null)
+        {
+            await (Making(null)?.Ended ?? putting?.Ended ?? written);
+        }
+    }
 
     /// <summary>Done once every write of files not open asked for so far has ended, whether or not it was refused.</summary>
     public Task WrittenAsync() => written;
@@ -455,6 +485,11 @@ public sealed class CommandHistory
                 continue;
             }
             string at = redo ? text.Path : command.Moved(text.Path);
+            // Opened since: its tab would keep the edits over what this writes.
+            if (editors.Find(at) is { IsModified: true } edited)
+            {
+                return EditorWords.EditsNotSaved(edited.Name);
+            }
             if (looks is not null && !looks.ContainsKey(at))
             {
                 return EditorWords.ChangedSince(Path.GetFileName(at));
@@ -471,10 +506,12 @@ public sealed class CommandHistory
     }
 
     /// <summary>Whether taking a command back (or making it again, given true) frees a place before what it brings back from
-    /// the Trash comes there: taken back, a move's end and a copy go first; made again, a move's start and a deletion.</summary>
+    /// the Trash comes there: taken back, a move's end, a copy and what a part put there go first; made again, a move's start
+    /// and a deletion.</summary>
     private static bool FreedFirst(Command command, string path, bool redo) => redo
         ? command.Deleted.Any(d => PathNames.Same(d.Path, path)) || command.Moves.Any(m => PathNames.Same(m.From, path))
-        : command.Copied.Any(c => PathNames.Same(c.Path, path)) || command.Moves.Any(m => PathNames.Same(m.To, path));
+        : command.Copied.Any(c => PathNames.Same(c.Path, path)) || command.Moves.Any(m => PathNames.Same(m.To, path))
+            || command.Deleted.Any(d => d.InTheWay && PathNames.Same(d.Path, path));
 
     /// <summary>A command's parts that go first put, taking it back or making it again, and the way back from them begun
     /// (<paramref name="redo"/> saying which): why not, where one is refused, or where what it puts changed while they were
@@ -588,11 +625,17 @@ public sealed class CommandHistory
     /// (<see cref="TakenBackAsync"/>).</summary>
     private async Task<Words?> RedoAsync(Command command, IReadOnlyDictionary<string, Look> looks, Func<Func<Words?>, Words?> moving)
     {
+        List<Func<Task<Words?>>> cleared = [];
+        if (await DeletedAgainAsync(command, inTheWay: true, cleared) is { } stays)
+        {
+            return await TakenBackAsync(stays, cleared);
+        }
         (Words? unput, List<Func<Task<Words?>>> done) = await FirstPutAsync(command, redo: true, looks);
         if (unput is not null)
         {
-            return unput;
+            return await TakenBackAsync(unput, cleared);
         }
+        done.InsertRange(0, cleared);
         List<FilePut> writes =
         [
             .. command.Created.Select(c => Text(c.Path, c.Text, null, c.Stored)),
@@ -601,13 +644,9 @@ public sealed class CommandHistory
         Step(command, redo: true);
         done.Add(() => Task.FromResult(Restep(command, redo: false)));
         // Before the moves, so one the command moved another over is free for it.
-        foreach (Trashing deleted in command.Deleted)
+        if (await DeletedAgainAsync(command, inTheWay: false, done) is { } kept)
         {
-            if (await ToTrashAsync(deleted) is { } kept)
-            {
-                return await TakenBackAsync(kept, done);
-            }
-            done.Add(() => FromTrashAsync(deleted));
+            return await TakenBackAsync(kept, done);
         }
         if (await PutFilesAsync(EditorWords.RedoNamed(command.Name), writes, done) is { } unwritten)
         {
@@ -649,6 +688,21 @@ public sealed class CommandHistory
         foreach (Trashing copied in command.Copied)
         {
             copied.Left = await BackgroundWork.Run(() => MadeFolders.Stamps(copied.Path));
+        }
+        return null;
+    }
+
+    /// <summary>What a command deleted moved to the Trash again, what stood in the way of its first parts or the rest
+    /// (<see cref="Trashing.InTheWay"/>), each way back added to <paramref name="done"/>: why one was not, null once each is.</summary>
+    private async Task<Words?> DeletedAgainAsync(Command command, bool inTheWay, List<Func<Task<Words?>>> done)
+    {
+        foreach (Trashing deleted in command.Deleted.Where(d => d.InTheWay == inTheWay))
+        {
+            if (await ToTrashAsync(deleted) is { } kept)
+            {
+                return kept;
+            }
+            done.Add(() => FromTrashAsync(deleted));
         }
         return null;
     }
@@ -729,6 +783,7 @@ public sealed class CommandHistory
     private void Keep(Command command)
     {
         Drop(undone);
+        LetGoOfClosed([command]);
         done.Add(command);
         if (done.Count > Limit)
         {
@@ -973,7 +1028,7 @@ public sealed class CommandHistory
         {
             return EditorWords.CouldNotBeDeleted(Path.GetFileName(made.Path), RefusedException.Of(error));
         }
-        TakeAwayEmpty(made.Folders);
+        LandedFiles.TakeAwayEmpty(made.Folders);
         foreach (OpenDocument document in editors.Documents.Where(d => d.Path == made.Path).ToList())
         {
             editors.CloseDeleted(document);
@@ -981,25 +1036,15 @@ public sealed class CommandHistory
         return null;
     }
 
-    /// <summary>The folders a command made for a file it made, the highest first, taken away from the deepest up while each is
-    /// empty: one something else was put in since, and those over it, stay.</summary>
-    private static void TakeAwayEmpty(IReadOnlyList<string> folders)
+    /// <summary>A folder and those over it that are not there, which what is made in it makes, the highest first.</summary>
+    internal static IReadOnlyList<string> NotThere(string folder)
     {
-        for (int i = folders.Count - 1; i >= 0; i--)
+        List<string> missing = [];
+        for (string? at = folder; at is not null && !Directory.Exists(at); at = Path.GetDirectoryName(at))
         {
-            try
-            {
-                if (Directory.Exists(folders[i]) && Directory.EnumerateFileSystemEntries(folders[i]).Any())
-                {
-                    return;
-                }
-                Directory.Delete(folders[i]);
-            }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-            {
-                return;
-            }
+            missing.Insert(0, at);
         }
+        return missing;
     }
 
     private bool IsOpen(OpenDocument? document) => document is not null && editors.Documents.Contains(document);
@@ -1045,6 +1090,10 @@ public sealed class CommandHistory
 
         public IReadOnlyList<(string From, string To)> Moves { get; } = moves;
 
+        /// <summary>What its Undo does not put back (a database rolled back), a sentence said as Undo asks and once it is done;
+        /// null for nothing.</summary>
+        public Words? Leaves { get; init; }
+
         /// <summary>When it was last begun, made, taken back or made again, a timestamp of Stopwatch's: what the files'
         /// own steps are set against (<see cref="Latest"/>).</summary>
         public long At { get; internal set; }
@@ -1079,7 +1128,7 @@ public sealed class CommandHistory
     public sealed record Creation(string Path, TextSnapshot Text)
     {
         /// <summary>The folders over it the command made for it, the highest first: its Undo takes away each it leaves empty
-        /// (<see cref="TakeAwayEmpty"/>), and its Redo's write makes them again as the command's did.</summary>
+        /// (<see cref="LandedFiles.TakeAwayEmpty"/>), and its Redo's write makes them again as the command's did.</summary>
         public IReadOnlyList<string> Folders { get; init; } = [];
 
         /// <summary>How the file was stored as its Undo took it away (its text left out), which its Redo writes it in
@@ -1105,6 +1154,10 @@ public sealed class CommandHistory
         /// its move to the Trash finds again first: a copy's as the copy made it, a deletion's once Undo put it back, null
         /// until then.</summary>
         internal Dictionary<string, (long Length, DateTime Written)>? Left { get; set; }
+
+        /// <summary>Whether it stood where a part that goes first (<see cref="Part.First"/>) puts something: it goes to the
+        /// Trash before the parts, and comes back once they are taken back.</summary>
+        public bool InTheWay { get; internal set; }
     }
 
     /// <summary>Something besides files a command changed (a run configuration's changes kept with the folder), named as the
@@ -1116,6 +1169,10 @@ public sealed class CommandHistory
         /// <summary>Put before the command's files and moves, whichever way it goes, so that its failure leaves the rest of
         /// the command as it was: a part the disk may refuse (a folder moved).</summary>
         public bool First { get; init; }
+
+        /// <summary>What its Undo (or its Redo, given true) would not put back now of what putting it did, as <see cref="Command.Leaves"/>
+        /// says of the whole command; null for nothing.</summary>
+        public Func<bool, Words?>? Leaves { get; init; }
 
         /// <summary>The folder it moves, let go of with those the command moves before it is put (<see cref="LetGo"/>); null
         /// for none.</summary>
@@ -1133,9 +1190,15 @@ public sealed class CommandHistory
     /// texts before and after, and whether they differ.</summary>
     private sealed record ChangeMade(string Began, string At, TextSnapshot Before, TextSnapshot After, bool Changed);
 
-    /// <summary>One file's text changed by a command: the open file (null for one changed on disk) and the undo step its
-    /// change is there.</summary>
-    public sealed record TextChange(OpenDocument? Document, string Path, TextSnapshot Before, TextSnapshot After, object? Step);
+    /// <summary>One file's text changed by a command: the open file (null for one changed on disk, or closed since) and the
+    /// undo step its change is there.</summary>
+    public sealed record TextChange(OpenDocument? Document, string Path, TextSnapshot Before, TextSnapshot After, object? Step)
+    {
+        public OpenDocument? Document { get; private set; } = Document;
+
+        /// <summary>Lets go of its file once that is closed, which is never open again: it would stay whole in memory with the command.</summary>
+        internal void LetGo() => Document = null;
+    }
 
     /// <summary>A command being made: what it changes is followed until it is disposed, then kept when it is one of
     /// several files, a file not open or open for it alone, or a move.</summary>
@@ -1147,12 +1210,22 @@ public sealed class CommandHistory
         private readonly Dictionary<OpenDocument, (string Path, object? Step, TextSnapshot Text)> open;
         private readonly bool ownWrites;
         // Taking only what it writes: each open file it watched, as it was then, and the change it made in each taken so far.
-        private readonly Dictionary<OpenDocument, (string Path, object? Step, TextSnapshot Text)> writing = [];
-        private readonly Dictionary<OpenDocument, TextChange> wrote = [];
+        private readonly Dictionary<OpenDocument, (string Path, object? Step, TextSnapshot Text, long Place)> writing = [];
+        private readonly Dictionary<OpenDocument, Written> wrote = [];
+        /// <summary>Those it watches that took what it wrote on the disk (<see cref="OnTookDisk"/>).</summary>
+        private readonly HashSet<OpenDocument> fromDisk = [];
         /// <summary>Each file not open it watched or wrote, by its path as the command began: its text before (none for one it
         /// made) and its text after, when the command gave it (<see cref="Wrote"/>) or made it (<see cref="Change"/>), else
         /// read once it ends.</summary>
         private readonly Dictionary<string, (TextSnapshot? Before, TextSnapshot? After)> closed = [];
+        /// <summary>How each of them it watched was stored (its text left out), for one a file of no text took the place of.</summary>
+        private readonly Dictionary<string, FileText> stored = [];
+        /// <summary>The files it watched that were there and hold no text, by their paths as the command began: never in
+        /// <see cref="closed"/>, whose files without a text before are ones it made.</summary>
+        private readonly HashSet<string> held = new(PathNames.Comparer);
+        /// <summary>What keeps those, and a file of no text it made or put in a text's place, by their bytes, and its folder.</summary>
+        private LandedFiles? bytes;
+        private string? bytesIn;
         /// <summary>The folders not there over each file not open it was about to make, by the file's path as the command
         /// began, the highest first: the folders it makes for it (<see cref="Creation.Folders"/>).</summary>
         private readonly Dictionary<string, IReadOnlyList<string>> folders = [];
@@ -1193,12 +1266,15 @@ public sealed class CommandHistory
         /// <summary>The command's name, as Undo names it.</summary>
         public Words Name => name;
 
+        /// <summary>What the command's Undo does not put back (<see cref="Command.Leaves"/>).</summary>
+        public Words? Leaves { get; set; }
+
         /// <summary>Done once the recording is disposed, the command kept when it is one.</summary>
         public Task Ended => ending.Task;
 
         /// <summary>Whether a file not open is one the command has made, watched or written: a change of it the command
         /// makes later is on its own text.</summary>
-        public bool Owns(string path) => closed.ContainsKey(Began(path)) || madeAt.ContainsKey(path);
+        public bool Owns(string path) => closed.ContainsKey(Began(path)) || held.Contains(Began(path)) || madeAt.ContainsKey(path);
 
         /// <summary>Whether it has changed what Undo there would take: in a file's editor (<paramref name="document"/>), the
         /// change that file's next undo step takes; with no file, anything.</summary>
@@ -1206,14 +1282,14 @@ public sealed class CommandHistory
         {
             if (document is null)
             {
-                return moves.Count > 0 || closed.Count > 0 || queued.Count > 0 || madeAt.Count > 0 || parts.Count > 0 || deletions.Count > 0 || copies.Count > 0
+                return moves.Count > 0 || closed.Count > 0 || held.Count > 0 || queued.Count > 0 || madeAt.Count > 0 || parts.Count > 0 || deletions.Count > 0 || copies.Count > 0
                     || (ownWrites ? wrote.Count > 0 || writing.Any(w => w.Key.Text.NextUndo != w.Value.Step) : Steps().Count > 0);
             }
             object? next = document.Text.NextUndo;
             if (ownWrites)
             {
-                return (wrote.TryGetValue(document, out TextChange? made) && made.Step == next)
-                    || (writing.TryGetValue(document, out (string Path, object? Step, TextSnapshot Text) watched) && watched.Step != next);
+                return (wrote.TryGetValue(document, out Written? made) && made.Change.Step == next)
+                    || (writing.TryGetValue(document, out (string Path, object? Step, TextSnapshot Text, long Place) watched) && watched.Step != next && !fromDisk.Contains(document));
             }
             return Steps().Any(t => t.Document == document && t.Step == next);
         }
@@ -1222,24 +1298,83 @@ public sealed class CommandHistory
         private List<TextChange> Steps() => writes || openTaken is null ? OpenChanges() : openTaken;
 
         /// <summary>A file not open the command is about to write, at its path now: its text now, for the undo to put back;
-        /// or one not there yet that it is about to make, for the undo to take away. One the command moved is kept by the
+        /// or one not there yet that it is about to make, for the undo to take away; or, for one that is there and holds no text, in
+        /// a tab showing something else of it or not, its bytes (<see cref="LandedFiles.Hold"/>). One the command moved is kept by the
         /// path it had as the command began, where its undo moves it back before putting its text there.</summary>
         public void Watch(string path)
         {
             writes = true;
             string began = Began(path);
-            if (editors.Documents.FirstOrDefault(d => d.Path == path) is { } document)
+            if (editors.Documents.FirstOrDefault(d => d.Path == path) is { HoldsText: true } document)
             {
-                if (ownWrites)
+                if (ownWrites && writing.TryAdd(document, (path, document.Text.NextUndo, document.Text.Snapshot, document.Text.UndoPlace)))
                 {
-                    writing.TryAdd(document, (path, document.Text.NextUndo, document.Text.Snapshot));
+                    document.TookDisk += OnTookDisk;
                 }
                 return;
             }
-            if (!closed.ContainsKey(began))
+            if (closed.ContainsKey(began) || held.Contains(began))
             {
-                closed[began] = (File.Exists(path) && FileText.Load(path) is { } file ? TextSnapshot.From(file.Text) : null, null);
+                return;
+            }
+            if (!File.Exists(path))
+            {
+                closed[began] = (null, null);
                 Unmade(began, path);
+            }
+            else if (FileText.Load(path) is { } file)
+            {
+                closed[began] = (TextSnapshot.From(file.Text), null);
+                stored[began] = file with { Text = string.Empty };
+            }
+            else
+            {
+                Held(path, Bytes?.Hold([path], throughLinks: true));
+            }
+        }
+
+        /// <summary>What keeps the bytes of the command's files that hold no text, for a change that reads and writes them off the window's
+        /// thread to keep one before it does (<see cref="LandedFiles.Hold"/>), told here after (<see cref="Held"/>); null where nothing keeps any.</summary>
+        public LandedFiles? Bytes
+        {
+            get
+            {
+                if (bytes is null && history.KeepsBytes is { } keeps)
+                {
+                    bytesIn = keeps.Folder();
+                    bytes = new LandedFiles(bytesIn);
+                }
+                return bytes;
+            }
+        }
+
+        /// <summary>A file there that holds no text, whose bytes are kept, or were not for <paramref name="unkept"/>: never one the command made.</summary>
+        public void Held(string path, Words? unkept)
+        {
+            held.Add(Began(path));
+            if (unkept is not null)
+            {
+                IdeErrors.Write($"{name.English} keeps no undo of {path}: {unkept.English}");
+            }
+        }
+
+        /// <summary>Lets go of the files it holds the bytes of that <paramref name="which"/> names, by their paths as the command began.</summary>
+        private void LetGoOf(Func<string, bool> which)
+        {
+            if (held.RemoveWhere(path => which(path)) > 0)
+            {
+                bytes?.Drop(which);
+            }
+        }
+
+        /// <summary>A file another program made for the command (dotnet new), in folders the command made for it, the highest first, as
+        /// <see cref="Made(string)"/> notes them of a file still to be made.</summary>
+        public void Made(string path, IReadOnlyList<string> under)
+        {
+            string began = Began(path);
+            if (closed.TryAdd(began, (null, null)) && under.Count > 0)
+            {
+                folders.TryAdd(began, under);
             }
         }
 
@@ -1251,11 +1386,7 @@ public sealed class CommandHistory
             {
                 return;
             }
-            List<string> missing = [];
-            for (string? folder = Path.GetDirectoryName(Path.GetFullPath(path)); folder is not null && !Directory.Exists(folder); folder = Path.GetDirectoryName(folder))
-            {
-                missing.Insert(0, folder);
-            }
+            IReadOnlyList<string> missing = Path.GetDirectoryName(Path.GetFullPath(path)) is { } into ? NotThere(into) : [];
             if (missing.Count > 0)
             {
                 folders.TryAdd(began, missing);
@@ -1302,6 +1433,7 @@ public sealed class CommandHistory
             {
                 closed.Remove(under);
             }
+            LetGoOf(p => PathNames.Within(p, began));
             bool copied = copies.Any(c => PathNames.Same(c.Path, path));
             copies.RemoveAll(c => PathNames.Within(c.Path, path));
             if (!copied)
@@ -1309,6 +1441,10 @@ public sealed class CommandHistory
                 deletions.Add(new Trashing(began, went));
             }
         }
+
+        /// <summary>What the command moved to the Trash by now stood in the way of its parts that go first
+        /// (<see cref="Trashing.InTheWay"/>).</summary>
+        public void ClearedTheWay() => deletions.ForEach(deleted => deleted.InTheWay = true);
 
         /// <summary>Moves back out of the Trash what the command moved there from a path now (<see cref="Deleted"/>), as Undo
         /// would, which leaves the command: null once back, else why not, where it stays for Undo to bring back.</summary>
@@ -1371,7 +1507,11 @@ public sealed class CommandHistory
         }
 
         /// <summary>A file not open the command watched left out of it: its write never landed, so it changed nothing.</summary>
-        public void Unwritten(string path) => closed.Remove(Began(path));
+        public void Unwritten(string path)
+        {
+            closed.Remove(Began(path));
+            LetGoOf(p => PathNames.Same(p, Began(path)));
+        }
 
         /// <summary>The files it watched under a folder the command made whole, which a part of its own takes away and
         /// makes again (<see cref="Also"/>), left out of its texts and the files it made.</summary>
@@ -1381,11 +1521,13 @@ public sealed class CommandHistory
             {
                 closed.Remove(path);
             }
+            LetGoOf(p => PathNames.IsUnder(p, folder));
             queued.RemoveAll(q => PathNames.IsUnder(q.Began, folder));
             deletions.RemoveAll(d => PathNames.IsUnder(d.Path, folder));
             copies.RemoveAll(c => PathNames.IsUnder(c.Path, folder));
             foreach (OpenDocument document in writing.Keys.Concat(wrote.Keys).Where(d => PathNames.IsUnder(d.Path, folder)).ToList())
             {
+                document.TookDisk -= OnTookDisk;
                 writing.Remove(document);
                 wrote.Remove(document);
             }
@@ -1406,16 +1548,55 @@ public sealed class CommandHistory
                 }
                 return;
             }
-            foreach ((OpenDocument document, (string path, object? step, TextSnapshot text)) in writing)
+            foreach ((OpenDocument document, (string path, object? step, TextSnapshot text, long place)) in writing)
             {
-                if (editors.Documents.Contains(document) && document.Text.NextUndo is { } now && now != step)
+                document.TookDisk -= OnTookDisk;
+                // One the disk gave its text is taken already, whatever was typed over it since.
+                if (!fromDisk.Contains(document) && editors.Documents.Contains(document) && document.Text.NextUndo is { } now && now != step)
                 {
-                    wrote[document] = wrote.TryGetValue(document, out TextChange? first)
-                        ? first with { After = document.Text.Snapshot, Step = now }
-                        : new TextChange(document, path, text, document.Text.Snapshot, now);
+                    Take(document, path, step, text, place);
                 }
             }
             writing.Clear();
+            fromDisk.Clear();
+        }
+
+        /// <summary>A file it watches took what the command wrote on the disk: a step of the command's, where what is typed is the
+        /// person's. Another write after one of its own alone joins it; one over the person's own steps does not, and the command
+        /// can't be taken back until those are.</summary>
+        private void OnTookDisk(object? sender, OpenDocument.DiskTaken over)
+        {
+            OpenDocument document = (OpenDocument)sender!;
+            fromDisk.Add(document);
+            if (!wrote.TryGetValue(document, out Written? first) || first.Change.Step == over.Step)
+            {
+                Take(document, writing[document].Path, over.Step, over.Text, over.Place);
+                TextChange change = wrote[document].Change;
+                wrote[document] = wrote[document] with { PutBack = change.After.ToString() == change.Before.ToString() };
+            }
+        }
+
+        /// <summary>The change an open file's last step made over <paramref name="step"/> taken, joined with the command's before it
+        /// where that is the step it was made over, so one Undo takes back both.</summary>
+        private void Take(OpenDocument document, string path, object? step, TextSnapshot before, long place)
+        {
+            wrote.TryGetValue(document, out Written? first);
+            if (first is not null && first.Change.Step == step)
+            {
+                document.Text.JoinUndoSince(first.Place);
+            }
+            first ??= new Written(new TextChange(document, path, before, before, null), place);
+            wrote[document] = first with { Change = first.Change with { After = document.Text.Snapshot, Step = document.Text.NextUndo } };
+        }
+
+        /// <summary>The open files' changes of a command taking only what it writes, but those put back since.</summary>
+        private List<TextChange> WrittenOpen() => [.. wrote.Values.Where(w => !w.PutBack).Select(w => w.Change)];
+
+        /// <summary>A command's change of an open file, with where the file's undo stood before it (<see cref="TextDocument.UndoPlace"/>).</summary>
+        private sealed record Written(TextChange Change, long Place)
+        {
+            /// <summary>Whether its writes on the disk left the text as it was before them: a change that failed.</summary>
+            public bool PutBack { get; init; }
         }
 
         /// <summary>Waits for the saves still landing of the files not open it watched (<see cref="EditorArea.LandedAsync(IEnumerable{string}, Action{Words}?)"/>,
@@ -1424,12 +1605,34 @@ public sealed class CommandHistory
         public async Task<IReadOnlyList<(string Path, Exception Refused)>> LandedAsync(Action<Words>? waiting)
         {
             (string Path, Exception Refused)? refused = await WriteAsync();
-            IReadOnlyList<(string Path, Exception Refused)> unlanded = await EditorArea.LandedAsync([.. closed.Keys, .. madeAt.Keys], waiting);
+            IReadOnlyList<(string Path, Exception Refused)> unlanded = await EditorArea.LandedAsync([.. closed.Keys, .. held, .. madeAt.Keys], waiting);
             foreach ((string path, _) in unlanded)
             {
                 closed.Remove(madeAt.GetValueOrDefault(path) ?? path);
             }
+            await TakeIntoCopiesAsync();
             return refused is { } first ? [first, .. unlanded] : unlanded;
+        }
+
+        /// <summary>The files not open it wrote in what it copied made part of the copies, which Undo takes to the Trash whole and
+        /// Redo brings back so. One somebody wrote since is not taken for its own, so Undo leaves that copy alone.</summary>
+        private async Task TakeIntoCopiesAsync()
+        {
+            foreach (Trashing copied in copies.ToList())
+            {
+                (string Path, string Text)[] given = [.. closed.Where(c => c.Value.After is not null && PathNames.Within(c.Key, copied.Path)).Select(c => (c.Key, c.Value.After!.ToString()))];
+                if (given.Length == 0 || copied.Left is not { } left)
+                {
+                    continue;
+                }
+                Array.ForEach(given, g => closed.Remove(g.Path));
+                copied.Left = await BackgroundWork.Run(() =>
+                {
+                    Dictionary<string, (long Length, DateTime Written)> now = MadeFolders.Stamps(copied.Path);
+                    return left.ToDictionary(l => l.Key, l => now.TryGetValue(l.Key, out (long Length, DateTime Written) stamp)
+                        && given.Any(g => PathNames.Same(g.Path, Path.Join(copied.Path, l.Key)) && FileText.Load(g.Path)?.Text == g.Text) ? stamp : l.Value, left.Comparer);
+                });
+            }
         }
 
         /// <summary>The gate over files the command is about to change, open or not (<see cref="EditorArea.ClearAsync"/>), for a
@@ -1448,12 +1651,14 @@ public sealed class CommandHistory
 
         /// <summary>Makes the changes queued so far (<see cref="Change"/>) off the window's thread, in order, the open files'
         /// changes taken first (<see cref="TakeOpen"/>): the first file the disk refused, with why, the changes after it left
-        /// unmade; else null.</summary>
+        /// unmade; else null. None is written where an open file it changed has another text on disk, whose save would hold back:
+        /// the rest would be on disk without it.</summary>
         public async Task<(string Path, Exception Refused)?> WriteAsync()
         {
             TakeOpen();
             // The gate takes the open files it changed too, whose saves would go over what another program holds.
-            List<string> clearing = [.. queued.Select(q => Now(q.Began)), .. (ownWrites ? [.. wrote.Values] : Steps()).Select(t => t.Document!.Path)];
+            List<OpenDocument> edited = [.. (ownWrites ? WrittenOpen() : Steps()).Select(t => t.Document!)];
+            List<string> clearing = [.. queued.Select(q => Now(q.Began)), .. edited.Select(d => d.Path)];
             clearing.RemoveAll(cleared.Contains);
             if (clearing.Count > 0 && await editors.ClearAsync(clearing) is { } held)
             {
@@ -1462,6 +1667,14 @@ public sealed class CommandHistory
                 return (clearing.FirstOrDefault(p => editors.HeldElsewhere(p) is not null) ?? clearing[0], new FileRefusedException(held));
             }
             cleared.UnionWith(clearing);
+            // One that took its text from the disk has no save to hold back.
+            edited.RemoveAll(d => !d.IsModified);
+            if (edited.Count > 0 && (await editors.TakeDiskTextsAsync(edited, CancellationToken.None)).Unsaved is [(OpenDocument newer, _), ..])
+            {
+                queued.Clear();
+                Unname();
+                return (newer.Path, new FileRefusedException(EditorWords.ChangedOnDisk));
+            }
             if (queued.Count == 0)
             {
                 Unname();
@@ -1494,7 +1707,7 @@ public sealed class CommandHistory
         /// kept: what it queued is never written, what it copied goes to the Trash, its moves go back, the open files
         /// take back their steps, the files not open it wrote, made or deleted are put as they were off the window's
         /// thread, and its parts are put back. Why it was <paramref name="refused"/>, with what could not be put back
-        /// (a file changed since).</summary>
+        /// (a file changed since, or opened since with edits not saved).</summary>
         public async Task<Words> TakenBackAsync(Words refused)
         {
             if (takenBack)
@@ -1508,7 +1721,7 @@ public sealed class CommandHistory
             {
                 TakeOpen();
             }
-            List<TextChange> texts = ownWrites ? [.. wrote.Values] : Steps();
+            List<TextChange> texts = ownWrites ? WrittenOpen() : Steps();
             List<Words> left = [];
             // First, so what the command moved or deleted can go back where a copy stands.
             foreach (Trashing copied in Enumerable.Reverse(copies))
@@ -1519,6 +1732,18 @@ public sealed class CommandHistory
                 }
             }
             copies.Clear();
+            // Where each is now, so before its moves go back; one moved since it was kept is where no bytes of it are.
+            LetGoOf(path => !PathNames.Same(Now(path), path));
+            // Opened since and edited: its tab would keep the edits over what this puts back.
+            HashSet<string> edited = new(closed.Keys.Concat(held).Where(path => editors.Find(Now(path)) is { IsModified: true }), PathNames.Comparer);
+            left.AddRange(edited.Select(path => EditorWords.EditsNotSaved(Path.GetFileName(Now(path)))));
+            LetGoOf(edited.Contains);
+            if (bytes is { } keeping && await history.InTurnAsync(name, [.. held], wrote => PutBytesBack(keeping, wrote)) is { } unwritten)
+            {
+                left.Add(unwritten);
+            }
+            LetGoOfBytes();
+            held.Clear();
             if (MoveBack().Refused is { } unmoved)
             {
                 left.Add(unmoved);
@@ -1540,8 +1765,8 @@ public sealed class CommandHistory
                     left.Add(unput);
                 }
             }
-            List<(string At, TextSnapshot? Before, TextSnapshot? After, IReadOnlyList<string> Folders)> files =
-                [.. closed.Select(c => (Now(c.Key), c.Value.Before, c.Value.After, folders.GetValueOrDefault(c.Key) ?? []))];
+            List<(string At, TextSnapshot? Before, TextSnapshot? After, FileText? Stored, IReadOnlyList<string> Folders)> files =
+                [.. closed.Where(c => !edited.Contains(c.Key)).Select(c => (Now(c.Key), c.Value.Before, c.Value.After, stored.GetValueOrDefault(c.Key), folders.GetValueOrDefault(c.Key) ?? []))];
             closed.Clear();
             folders.Clear();
             madeAt.Clear();
@@ -1621,11 +1846,13 @@ public sealed class CommandHistory
                 return;
             }
             Command made = new(name, [], [.. moves]);
+            // One moved as well stays as it is: the bytes are kept by where a file is, and its move is taken back after them.
+            LetGoOf(path => !PathNames.Same(made.Moved(path), path));
             if (ownWrites)
             {
                 TakeOpen();
             }
-            List<TextChange> texts = ownWrites ? [.. wrote.Values] : openTaken ?? OpenChanges();
+            List<TextChange> texts = ownWrites ? WrittenOpen() : openTaken ?? OpenChanges();
             List<Creation> created = [];
             foreach ((string path, (TextSnapshot? before, TextSnapshot? given)) in closed)
             {
@@ -1643,23 +1870,85 @@ public sealed class CommandHistory
                 }
                 else if (before is null)
                 {
-                    if (File.Exists(at) && FileText.Load(at)?.Text is { } written)
+                    if (!File.Exists(at))
+                    {
+                        continue;
+                    }
+                    if (FileText.Load(at)?.Text is { } written)
                     {
                         created.Add(new Creation(at, TextSnapshot.From(written)) { Folders = FoldersFor(path, at) });
                     }
+                    else
+                    {
+                        Kept(at, () => Bytes?.Made(at, FoldersFor(path, at)));
+                    }
                 }
-                else if (File.Exists(at) && FileText.Load(at)?.Text is { } after && after != before.ToString())
+                else if (File.Exists(at))
                 {
-                    texts.Add(new TextChange(null, path, before, TextSnapshot.From(after), null));
+                    if (FileText.Load(at)?.Text is not { } after)
+                    {
+                        Kept(at, () => Bytes?.Replaced(at, AsStored(before, stored.GetValueOrDefault(path))));
+                    }
+                    else if (after != before.ToString())
+                    {
+                        texts.Add(new TextChange(null, path, before, TextSnapshot.From(after), null));
+                    }
+                }
+            }
+            if (bytes is { } landed)
+            {
+                foreach ((string path, Exception unread) in landed.Took([]))
+                {
+                    IdeErrors.Write($"{name.English} keeps no undo of {path}: {unread.Message}");
+                }
+                if (landed.Paths.Count > 0)
+                {
+                    parts.Add(history.KeepsBytes!.Value.Part(landed, bytesIn!, name));
+                }
+                else
+                {
+                    LetGoOfBytes();
                 }
             }
             if (texts.Count > 1 || texts.Any(t => t.Document is null || editors.Goes(t.Document)) || moves.Count > 0 || created.Count > 0 || parts.Count > 0 || deletions.Count > 0
                 || copies.Count > 0)
             {
-                history.Keep(new Command(name, texts, made.Moves, created, [.. parts], [.. deletions], [.. copies]) { At = Started });
+                history.Keep(new Command(name, texts, made.Moves, created, [.. parts], [.. deletions], [.. copies]) { At = Started, Leaves = Leaves });
             }
         }
 
+
+        /// <summary>A file's bytes kept as it ends, or why they could not be, which leaves it out of Undo.</summary>
+        private void Kept(string path, Action keep)
+        {
+            try
+            {
+                keep();
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                IdeErrors.Write($"{name.English} keeps no undo of {path}: {error.Message}");
+            }
+        }
+
+        private void LetGoOfBytes()
+        {
+            if (bytesIn is { } folder)
+            {
+                MadeFolders.Forget(folder);
+            }
+            (bytes, bytesIn) = (null, null);
+        }
+
+        private static byte[] AsStored(TextSnapshot text, FileText? how) =>
+            FileText.Encoded(text.ToString(), how?.Encoding ?? new System.Text.UTF8Encoding(false), how?.HasBom == true, how?.CrBreaks == true);
+
+        /// <summary>The files of no text the command wrote given their bytes of before, on the calling thread: why one could not be, null once each is.</summary>
+        private static Words? PutBytesBack(LandedFiles kept, Action<string> wrote)
+        {
+            IReadOnlyList<(string Path, Exception Unread)> unread = kept.Took([]);
+            return kept.Put(redo: false, wrote) ?? (unread is [(string path, Exception why), ..] ? EditorWords.CouldNotBePutBack(Path.GetFileName(path), RefusedException.Of(why)) : null);
+        }
 
         /// <summary>The folders it made for a file it made, by its path as the command began, those over it where it ended.</summary>
         private IReadOnlyList<string> FoldersFor(string began, string at) =>
@@ -1671,8 +1960,14 @@ public sealed class CommandHistory
         /// <summary>Where a file the command began with is once the moves it made since.</summary>
         private string Now(string began) => moves.Aggregate(began, (at, move) => PathNames.Moved(at, move.From, move.To));
 
-        private void Keep(string began, TextSnapshot before, TextSnapshot after) =>
-            closed[began] = (closed.TryGetValue(began, out (TextSnapshot? Before, TextSnapshot? After) watched) ? watched.Before : before, after);
+        private void Keep(string began, TextSnapshot before, TextSnapshot after)
+        {
+            // Kept by its bytes, whatever its text is taken for.
+            if (!held.Contains(began))
+            {
+                closed[began] = (closed.TryGetValue(began, out (TextSnapshot? Before, TextSnapshot? After) watched) ? watched.Before : before, after);
+            }
+        }
 
         /// <summary>The files a write made kept for Undo: one it left as it was only when the command made it.</summary>
         private void Took(IEnumerable<ChangeMade> made)
@@ -1727,10 +2022,10 @@ public sealed class CommandHistory
         /// <summary>Puts files not open as they were before a command taken back, on the calling thread, <paramref name="wrote"/>
         /// told of each: one it wrote given its text before while it holds the text written (any, for one only watched), and
         /// one it made deleted with the folders made for it it leaves empty. Why each that could not be was not.</summary>
-        private static List<Words> PutBack(IReadOnlyList<(string At, TextSnapshot? Before, TextSnapshot? After, IReadOnlyList<string> Folders)> files, Action<string> wrote)
+        private static List<Words> PutBack(IReadOnlyList<(string At, TextSnapshot? Before, TextSnapshot? After, FileText? Stored, IReadOnlyList<string> Folders)> files, Action<string> wrote)
         {
             List<Words> left = [];
-            foreach ((string at, TextSnapshot? before, TextSnapshot? after, IReadOnlyList<string> made) in files)
+            foreach ((string at, TextSnapshot? before, TextSnapshot? after, FileText? was, IReadOnlyList<string> made) in files)
             {
                 string name = Path.GetFileName(at);
                 try
@@ -1746,11 +2041,18 @@ public sealed class CommandHistory
                     if (before is null)
                     {
                         File.Delete(at);
-                        TakeAwayEmpty(made);
+                        LandedFiles.TakeAwayEmpty(made);
                         wrote(at);
                         continue;
                     }
-                    if (FileText.Load(at) is not { } now || now.Text == before.ToString())
+                    if (FileText.Load(at) is not { } now)
+                    {
+                        // A file of no text in its place.
+                        FileText.Restore(at, AsStored(before, was));
+                        wrote(at);
+                        continue;
+                    }
+                    if (now.Text == before.ToString())
                     {
                         continue;
                     }

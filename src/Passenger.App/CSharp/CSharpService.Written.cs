@@ -328,7 +328,9 @@ public sealed partial class CSharpService
     }
 
     /// <summary>The files of these the server holds otherwise than the disk has them, gone from it among them, each read off
-    /// the window's thread, as they may be of any size.</summary>
+    /// the window's thread, as they may be of any size. One a project names and nobody wrote is held as an empty text for good.</summary>
     private static Task<List<string>> Unread(IReadOnlyList<Roslyn.Extension.TextHeld> texts, CancellationToken cancel) =>
-        BackgroundWork.Run(() => texts.Where(t => t.Hash is { } hash && (HeldTexts.OnDisk(t.Path, hash) == false || !File.Exists(t.Path))).Select(t => t.Path).ToList(), cancel);
+        BackgroundWork.Run(() => texts.Where(t => t.Hash is { } hash && (HeldTexts.OnDisk(t.Path, hash) == false || hash != NoText && !File.Exists(t.Path))).Select(t => t.Path).ToList(), cancel);
+
+    private static readonly string NoText = Roslyn.Extension.TextHash.Of(string.Empty);
 }

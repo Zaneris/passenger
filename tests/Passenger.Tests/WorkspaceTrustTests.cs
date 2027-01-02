@@ -1,6 +1,8 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Explorer;
@@ -47,6 +49,7 @@ public sealed class WorkspaceTrustTests
     {
         Flow.StepApart<WorkspaceTrustTests>("the trust question is asked once and kept and a parent folder trusted covers the folders in it", t => t.The_trust_question_is_asked_once_and_kept_and_a_parent_folder_trusted_covers_the_folders_in_it());
         Flow.StepApart<WorkspaceTrustTests>("a folder in a Git repository is trusted with the repository whose build files its project then evaluates with", t => t.A_folder_in_a_Git_repository_is_trusted_with_the_repository_whose_build_files_its_project_then_evaluates_with());
+        Flow.StepApart<WorkspaceTrustTests>("a project of a folder not trusted offers under its Dependencies to trust it and one not there says so and has none", t => t.A_project_of_a_folder_not_trusted_offers_under_its_Dependencies_to_trust_it_and_one_not_there_says_so_and_has_none());
         Flow.StepApart<WorkspaceTrustTests>("a trust kept of a folder below its repository's top is asked again naming the repository", t => t.A_trust_kept_of_a_folder_below_its_repositorys_top_is_asked_again_naming_the_repository());
         Flow.StepApart<WorkspaceTrustTests>("a no kept of a folder below its worktree's top is the worktree's", t => t.A_no_kept_of_a_folder_below_its_worktrees_top_is_the_worktrees());
         Flow.StepApart<WorkspaceTrustTests>("a no said of a folder in one trusted before stands", t => t.A_no_said_of_a_folder_in_one_trusted_before_stands());
@@ -117,7 +120,7 @@ public sealed class WorkspaceTrustTests
             Assert.Null(window.OpenFile(Path.Combine(stranger, "tool.cs")));
             Ui.ClickButton(window, window.Actions[AppActions.TrustFolder]!.Title.English);
             Assert.Equal(stranger, Asked(window).Trusting);
-            Ui.ClickButton(Asked(window), WorkspaceTrustDialog.Trust);
+            Ui.ClickButton(Asked(window), WindowWords.Trust.English);
             // Each to its round's end, so nothing begun while the folder is trusted lands after it no longer is.
             Ui.WaitFor(() => Rested("stranger", "tool.cs") && Rested("stranger", "plain.cs"),
                 () => $"the open programs of the folder built and restored once it is trusted: {Marks("stranger")}", TimeSpan.FromMinutes(3));
@@ -202,7 +205,7 @@ public sealed class WorkspaceTrustTests
             Assert.Null(window.OpenFile(Path.Combine(stranger, "Other.csproj")));
             Assert.Equal(Clauses.Below(Words.Verbatim(PathNames.Shown(stranger, null)), Refusals.Untrusted).Shown, window.TrustSaid);
             Ui.ClickButton(window, window.Actions[AppActions.TrustFolder]!.Title.English);
-            Ui.ClickButton(Asked(window), WorkspaceTrustDialog.Trust);
+            Ui.ClickButton(Asked(window), WindowWords.Trust.English);
             Ui.WaitFor(() => Fetched("stranger"), "the open project file evaluated once its folder is trusted", TimeSpan.FromMinutes(2));
             Assert.Null(window.TrustSaid);
         }
@@ -266,7 +269,7 @@ public sealed class WorkspaceTrustTests
         MainWindow window = Ui.OpenFolder(folder);
         try
         {
-            Ui.ClickButton(Asked(window), WorkspaceTrustDialog.Untrusted);
+            Ui.ClickButton(Asked(window), WindowWords.OpenWithoutTrusting.English);
             Ui.Settle();
 
             Assert.Equal(Refusals.Untrusted.Shown, window.TrustSaid);
@@ -363,7 +366,7 @@ public sealed class WorkspaceTrustTests
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         try
         {
-            Ui.ClickButton(Asked(window), WorkspaceTrustDialog.Untrusted);
+            Ui.ClickButton(Asked(window), WindowWords.OpenWithoutTrusting.English);
             Ui.Settle();
             ProjectModel Far() => window.Session.Workspace!.Projects.Single(p => p.Name == "Far");
             Assert.Equal((false, true), (Far().Exists, Far().IsElsewhere));
@@ -424,7 +427,7 @@ public sealed class WorkspaceTrustTests
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         try
         {
-            Ui.ClickButton(Asked(window), WorkspaceTrustDialog.Untrusted);
+            Ui.ClickButton(Asked(window), WindowWords.OpenWithoutTrusting.English);
             Assert.Null(window.OpenFile(view));
             Ui.Settle();
             Assert.Equal(Refusals.Untrusted.Shown, window.Actions.WhyNot(AppActions.BuildForPreview, window.Actions.Context())?.Shown);
@@ -521,7 +524,7 @@ public sealed class WorkspaceTrustTests
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         try
         {
-            Ui.ClickButton(Asked(window), WorkspaceTrustDialog.Untrusted);
+            Ui.ClickButton(Asked(window), WindowWords.OpenWithoutTrusting.English);
             Assert.Null(window.OpenFile(view));
             Ui.Settle();
             Passenger.App.Workspace.OpenDocument document = window.EditorArea.Active!;
@@ -573,19 +576,19 @@ public sealed class WorkspaceTrustTests
             Ui.Click(question.WhatRuns.Opener);
             Assert.True(runs.IsEffectivelyVisible && runs.Text?.Contains("Godot's headless editor", StringComparison.Ordinal) == true,
                 "What runs, clicked, does not list the tools trusting the folder runs");
-            Ui.ClickButton(Asked(window), WorkspaceTrustDialog.Untrusted);
+            Ui.ClickButton(Asked(window), WindowWords.OpenWithoutTrusting.English);
             Ui.Settle();
             Assert.False(window.Session.Trusted);
             Assert.Equal(Refusals.Untrusted.Shown, window.TrustSaid);
 
             Open(window, elsewhere);
-            Ui.ClickButton(Asked(window), WorkspaceTrustDialog.Untrusted);
+            Ui.ClickButton(Asked(window), WindowWords.OpenWithoutTrusting.English);
             Open(window, first);
             Assert.Null(window.AskingTrust);
             Assert.Equal(Refusals.Untrusted.Shown, window.TrustSaid);
 
             Open(window, second);
-            Ui.ClickButton(Asked(window), WorkspaceTrustDialog.TrustParent);
+            Ui.ClickButton(Asked(window), WindowWords.TrustParent.English);
             Ui.Settle();
             Assert.True(window.Session.Trusted, "The folder whose parent was trusted stayed untrusted");
             Assert.Null(window.TrustSaid);
@@ -651,7 +654,7 @@ public sealed class WorkspaceTrustTests
 
             Open(window, shop);
             Assert.Single(Asked(window).Away);
-            Ui.ClickButton(Asked(window), WorkspaceTrustDialog.Untrusted);
+            Ui.ClickButton(Asked(window), WindowWords.OpenWithoutTrusting.English);
             Ui.Settle();
             Assert.Equal((shop, null, false), (window.Folder, window.AskingTrust, window.Session.Trusted));
 
@@ -663,7 +666,7 @@ public sealed class WorkspaceTrustTests
             Directory.CreateSymbolicLink(Path.Combine(shop, "far"), Path.Combine(share, "two"));
             Open(window, shop);
             Assert.Equal((home, "two"), (window.Folder, Assert.Single(Asked(window).Away).Computer));
-            Ui.ClickButton(Asked(window), WorkspaceTrustDialog.Untrusted);
+            Ui.ClickButton(Asked(window), WindowWords.OpenWithoutTrusting.English);
             Ui.Settle();
             Assert.Equal((shop, null), (window.Folder, window.AskingTrust));
 
@@ -715,7 +718,7 @@ public sealed class WorkspaceTrustTests
             Assert.Equal((app, repository), (question.Folder, question.Trusting));
             Assert.Equal($"Trust the code in {Path.GetFileName(repository)}?", question.Title);
             Assert.Contains(WorkspaceTrustDialog.InRepository(app, repository).Shown, Avalonia.Automation.AutomationProperties.GetHelpText(question), StringComparison.Ordinal);
-            Ui.ClickButton(question, WorkspaceTrustDialog.Untrusted);
+            Ui.ClickButton(question, WindowWords.OpenWithoutTrusting.English);
             Ui.Settle();
             Assert.Equal(Refusals.UntrustedInRepository(repository).Shown, window.TrustSaid);
 
@@ -753,6 +756,41 @@ public sealed class WorkspaceTrustTests
         Assert.Empty(kept.RootElement.GetProperty("untrusted").EnumerateArray());
     }
 
+    /// <summary>In a folder not trusted, whose projects nothing evaluates, a project's Dependencies open on one row, which asks
+    /// whether to trust the folder though the person said no as it opened, and lists the dependencies once they say yes. A
+    /// project the solution names whose file is not there says so, its tip where it was looked for, and opens to nothing.</summary>
+    private void A_project_of_a_folder_not_trusted_offers_under_its_Dependencies_to_trust_it_and_one_not_there_says_so_and_has_none()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("untrusted-dependencies-"));
+        TestFolders.Write(folder, "Shop/Shop.csproj", TestProjects.Library());
+        TestFolders.Write(folder, "Shop.slnx", "<Solution>\n  <Project Path=\"Gone/Gone.csproj\" />\n  <Project Path=\"Shop/Shop.csproj\" />\n</Solution>\n");
+        using IDisposable asked = WorkspaceTrust.Ask(folder);
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            Ui.ClickButton(Asked(window), WindowWords.OpenWithoutTrusting.English);
+            Ui.Settle();
+            ExplorerTree tree = window.ExplorerView.Tree;
+            ExplorerNode gone = tree.Rows.Single(r => r is { Kind: NodeKind.Project, Name: "Gone" });
+            Assert.True(gone.Detail?.Shown == ExplorerWords.NotFound.Shown && gone.Hover?.Shown.Contains(Path.Combine(folder, "Gone", "Gone.csproj"), StringComparison.Ordinal) == true && !gone.HasChildren,
+                $"The project whose file is not there says '{gone.Detail?.Shown}', its tip '{gone.Hover?.Shown}', {(gone.HasChildren ? "with an arrow onto nothing" : "with no arrow")}");
+
+            Ui.ClickRow(window, tree.Rows.Single(r => r.Kind == NodeKind.Dependencies));
+            Ui.Press(window, "RIGHT");
+            ExplorerNode offer = Assert.Single(tree.Rows, r => r.Kind == NodeKind.TrustOffer);
+            Ui.ClickRow(window, offer);
+            WorkspaceTrustDialog question = Asked(window);
+            Assert.False(window.Session.Trusted, "A click on a row of the Explorer trusted the folder, unasked");
+            Ui.ClickButton(question, WindowWords.Trust.English);
+            Ui.WaitFor(() => tree.Rows.Any(r => r.Kind == NodeKind.Framework), () => $"the dependencies once the folder is trusted: {string.Join(", ", tree.Rows.Select(r => r.Name))}", TimeSpan.FromMinutes(2));
+            Assert.DoesNotContain(tree.Rows, r => r.Kind == NodeKind.TrustOffer);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     /// <summary>A trust kept from before of a folder below the top of its Git repository, given before trusting it named the
     /// repository, is forgotten as the window takes in what it keeps: the folder opens untrusted and asks again, naming the
     /// repository, whose Trust trusts the repository, kept in the folder's place.</summary>
@@ -773,7 +811,7 @@ public sealed class WorkspaceTrustTests
             WorkspaceTrustDialog question = Asked(window);
             Assert.False(window.Session.Trusted, "The folder whose trust was kept from before trusting it named its repository opened trusted");
             Assert.Equal(repository, question.Trusting);
-            Ui.ClickButton(question, WorkspaceTrustDialog.Trust);
+            Ui.ClickButton(question, WindowWords.Trust.English);
             Ui.Settle();
             Assert.True(window.Session.Trusted && WorkspaceTrust.Trusts(repository), "The question's Trust did not trust the folder's Git repository");
         }
@@ -912,7 +950,7 @@ public sealed class WorkspaceTrustTests
         MainWindow window = Ui.OpenFolder(folder, languageServer: false, autosaves: false);
         try
         {
-            Ui.ClickButton(Asked(window), WorkspaceTrustDialog.Untrusted);
+            Ui.ClickButton(Asked(window), WindowWords.OpenWithoutTrusting.English);
             window.OpenFile(Path.Combine(folder, "main.ts"));
             Ui.WaitFor(() => window.LanguageShown?.Contains("(Passenger's)", StringComparison.Ordinal) == true,
                 () => $"the status bar to name Passenger's TypeScript in the folder not trusted ({window.LanguageShown})");
@@ -943,7 +981,7 @@ public sealed class WorkspaceTrustTests
         try
         {
             Open(window, folder);
-            Ui.ClickButton(Asked(window), WorkspaceTrustDialog.Trust);
+            Ui.ClickButton(Asked(window), WindowWords.Trust.English);
             Ui.Settle();
             Assert.True(window.Session.Trusted, "The folder trusted at its question stayed untrusted");
             Assert.NotNull(window.Session.CSharp);
@@ -958,6 +996,13 @@ public sealed class WorkspaceTrustTests
             TrustedFoldersTable.Row row = settings.TrustedFolders.Of(folder)
                 ?? throw new InvalidOperationException($"Trusted Folders lists no {folder}: [{string.Join(", ", settings.TrustedFolders.Rows.Select(r => r.Folder))}]");
             Assert.True(row.Trusted.IsChecked == true, "The folder trusted was listed as not trusted");
+            // Its row is marked under the pointer, wherever along it the pointer is, as every list's row is.
+            foreach (double across in (double[])[2, row.View.Bounds.Width / 2, row.View.Bounds.Width - 2])
+            {
+                Ui.Hover(row.View, new Point(across, 2));
+                Assert.True(Equals((row.View.Background as ISolidColorBrush)?.Color, (Tokens.Brush(settings, TokenKeys.Hover) as ISolidColorBrush)?.Color),
+                    $"The pointer {across:0} along a trusted folder's row of {row.View.Bounds.Width:0} does not mark it");
+            }
             Ui.Click(row.Trusted);
             Ui.ClickButton(settings, "Apply");
             Ui.Settle();
@@ -979,9 +1024,9 @@ public sealed class WorkspaceTrustTests
             Ui.ClickButton(settings, "OK");
             Ui.Settle();
             Open(window, elsewhere);
-            Ui.ClickButton(Asked(window), WorkspaceTrustDialog.Untrusted);
+            Ui.ClickButton(Asked(window), WindowWords.OpenWithoutTrusting.English);
             Open(window, folder);
-            Ui.ClickButton(Asked(window), WorkspaceTrustDialog.Untrusted);
+            Ui.ClickButton(Asked(window), WindowWords.OpenWithoutTrusting.English);
             Ui.Settle();
             Assert.False(window.Session.Trusted);
         }
@@ -1006,7 +1051,7 @@ public sealed class WorkspaceTrustTests
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         try
         {
-            Ui.ClickButton(Asked(window), WorkspaceTrustDialog.Untrusted);
+            Ui.ClickButton(Asked(window), WindowWords.OpenWithoutTrusting.English);
             Ui.Settle();
             Ui.Run(window, AppActions.NewProject);
             Passenger.App.Templates.NewProjectDialog dialog = NewServiceSetupTests.Opened(window);
@@ -1069,7 +1114,7 @@ public sealed class WorkspaceTrustTests
         MainWindow window = Keeping(state, folder);
         try
         {
-            Ui.ClickButton(Asked(window), WorkspaceTrustDialog.Untrusted);
+            Ui.ClickButton(Asked(window), WindowWords.OpenWithoutTrusting.English);
             Ui.Settle();
             Ui.Await(window.MobileAsked(), "what the project needs to be asked");
             Assert.True(window.Projects.Any(p => p.Name == "Droid" && p.IsEvaluated), "The project the folder's cache kept was not shown as kept");
@@ -1114,7 +1159,7 @@ public sealed class WorkspaceTrustTests
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         try
         {
-            Ui.ClickButton(Asked(window), WorkspaceTrustDialog.Untrusted);
+            Ui.ClickButton(Asked(window), WindowWords.OpenWithoutTrusting.English);
             Ui.Settle();
             Ui.Run(window, AppActions.NewProject);
             Passenger.App.Templates.NewProjectDialog dialog = NewServiceSetupTests.Opened(window);
@@ -1233,7 +1278,7 @@ public sealed class WorkspaceTrustTests
         MainWindow window = Ui.OpenFolder(folder);
         try
         {
-            Ui.ClickButton(Asked(window), WorkspaceTrustDialog.Untrusted);
+            Ui.ClickButton(Asked(window), WindowWords.OpenWithoutTrusting.English);
             window.Perform(AppActions.ShowCommit);
             CommitView commit = window.CommitView;
             Ui.Landed(() => commit.Rows.OfType<CommitRow>().Count() == 2, "Notes.txt and Picture.bin listed as changed");
@@ -1280,7 +1325,7 @@ public sealed class WorkspaceTrustTests
         MainWindow window = Ui.OpenFolder(folder, width: 1300, height: 900);
         try
         {
-            Ui.ClickButton(Asked(window), WorkspaceTrustDialog.Untrusted);
+            Ui.ClickButton(Asked(window), WindowWords.OpenWithoutTrusting.English);
             window.Perform(AppActions.ShowCommit);
             CommitView commit = window.CommitView;
             Ui.Landed(() => commit.Rows.OfType<CommitRow>().Count() == 2, "Notes.txt and Picture.bin listed as changed");

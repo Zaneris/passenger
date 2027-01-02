@@ -273,7 +273,7 @@ public sealed partial class CodeEditor
             {
                 return 0;
             }
-            double width = Bounds.Width - GutterWidth - TextPadLeft - vertical.DesiredSize.Width - (2 * metrics.CharWidth);
+            double width = Bounds.Width - GutterWidth - TextPadLeft - RightRoom - (2 * metrics.CharWidth);
             return Math.Max(metrics.CharWidth, width - Math.Min(foldLabelRoom, width / 2));
         }
     }
@@ -664,6 +664,27 @@ public sealed partial class CodeEditor
         TellRowsMoved();
     }
 
+    /// <summary>Changes the text with the line at the view's top kept there (a console dropping its oldest lines while it is
+    /// read further down), or the text after it where that line goes.</summary>
+    public void HoldTop(Action change)
+    {
+        if (Bounds.Height <= 0 || scroll.Y <= 0)
+        {
+            change();
+            return;
+        }
+        TextSnapshot text = document.Snapshot;
+        RowMap before = Rows;
+        int top = RowAtY(0);
+        (int line, int sub) = before.LineOfRow(top);
+        double within = scroll.Y - (top * metrics.LineHeight);
+        Anchor held = document.AnchorAt(line >= text.LineCount ? text.Length : RowSpan.Of(text.GetLine(line), before.Wraps?[line], Math.Max(0, sub)).Start, AnchorGravity.Before);
+        change();
+        int row = RowOfOffset(document.Snapshot, held.Offset, beforeWrap: false).Row;
+        held.Remove();
+        ScrollTo(new Vector(scroll.X, (row * metrics.LineHeight) + Math.Min(within, metrics.LineHeight - 1)));
+    }
+
     protected override void OnSizeChanged(SizeChangedEventArgs e)
     {
         base.OnSizeChanged(e);
@@ -673,6 +694,8 @@ public sealed partial class CodeEditor
             // The text wraps at the new width, on screen at once; the line at the top stays at the top.
             KeepTopLine(() => { });
         }
+        // A taller view of a text only read may reach past its last line now.
+        ScrollWithinRows();
         // The rows span the new width, and those come into view are drawn with this frame, not the next.
         rowsStale = true;
         // The bars measured at arrange took the size before it: Bounds is set only once arranged.
@@ -715,7 +738,7 @@ public sealed partial class CodeEditor
         int caret = selections.Primary.Caret;
         int line = text.GetLineFromOffset(caret);
         int sub = rows.Folds.IsHidden(line) ? 0 : SubRowOf(rows.Wraps?[line], Math.Min(caret, text.GetLine(line).End) - text.GetLineStart(line), LeansBack(caret));
-        return HeldInSight.Sees(scroll.Y, (rows.RowOf(line) + sub) * metrics.LineHeight, metrics.LineHeight, height - horizontal.DesiredSize.Height);
+        return HeldInSight.Sees(scroll.Y + sticky.Reach, (rows.RowOf(line) + sub) * metrics.LineHeight, metrics.LineHeight, height - sticky.Reach - horizontal.DesiredSize.Height);
     }
 
     /// <summary>Ahead of everyone who hears of an edit (<see cref="TextDocument.ChangedFirst"/>): the decorations' hints and

@@ -1,0 +1,225 @@
+Raised on Left, Top, Right, Bottom, None = {X=4,Y=4,Width=16,Height=10}; across . . B4B4B4 F4F7FC . . … . . B4B4B4 646464 . .; down . . B4B4B4 F4F7FC . . … . . B4B4B4 646464 . .; corners B4B4B4 F4F7FC . | 646464 B4B4B4 . | 646464 B4B4B4 . | 646464 B4B4B4 .
+Raised on Left, Top, Right, Bottom, FillInterior = {X=4,Y=4,Width=16,Height=10}; across . . B4B4B4 F4F7FC DCDCDC DCDCDC … DCDCDC DCDCDC B4B4B4 646464 . .; down . . B4B4B4 F4F7FC DCDCDC DCDCDC … DCDCDC DCDCDC B4B4B4 646464 . .; corners B4B4B4 F4F7FC DCDCDC | 646464 B4B4B4 DCDCDC | 646464 B4B4B4 DCDCDC | 646464 B4B4B4 DCDCDC
+Raised on Left, Top, Right, Bottom, Flat = {X=4,Y=4,Width=16,Height=10}; across . . B4B4B4 DCDCDC . . … . . DCDCDC B4B4B4 . .; down . . B4B4B4 DCDCDC . . … . . DCDCDC B4B4B4 . .; corners B4B4B4 DCDCDC . | B4B4B4 DCDCDC . | B4B4B4 DCDCDC . | B4B4B4 DCDCDC .
+Raised on Left, Top, Right, Bottom, Soft = {X=4,Y=4,Width=16,Height=10}; across . . F4F7FC B4B4B4 . . … . . B4B4B4 646464 . .; down . . F4F7FC B4B4B4 . . … . . B4B4B4 646464 . .; corners F4F7FC B4B4B4 . | 646464 B4B4B4 . | 646464 B4B4B4 . | 646464 B4B4B4 .
+Raised on Left, Top, Right, Bottom, Mono = {X=4,Y=4,Width=16,Height=10}; across . . 646464 F4F7FC . . … . . F4F7FC 646464 . .; down . . 646464 F4F7FC . . … . . F4F7FC 646464 . .; corners 646464 F4F7FC . | 646464 F4F7FC . | 646464 F4F7FC . | 646464 F4F7FC .
+Raised on Left, Top, Right, Bottom, FillInterior, Soft = {X=4,Y=4,Width=16,Height=10}; across . . F4F7FC B4B4B4 DCDCDC DCDCDC … DCDCDC DCDCDC B4B4B4 646464 . .; down . . F4F7FC B4B4B4 DCDCDC DCDCDC … DCDCDC DCDCDC B4B4B4 646464 . .; corners F4F7FC B4B4B4 DCDCDC | 646464 B4B4B4 DCDCDC | 646464 B4B4B4 DCDCDC | 646464 B4B4B4 DCDCDC
+Raised on Left, None = {X=4,Y=2,Width=18,Height=14}; across . . B4B4B4 F4F7FC . . … . . . . . .; down . . . . . . … . . . . . .; corners B4B4B4 F4F7FC . | . . . | B4B4B4 F4F7FC . | . . .
+Raised on Top, None = {X=2,Y=4,Width=20,Height=12}; across . . . . . . … . . . . . .; down . . B4B4B4 F4F7FC . . … . . . . . .; corners B4B4B4 F4F7FC . | B4B4B4 F4F7FC . | . . . | . . .
+Raised on Right, None = {X=2,Y=2,Width=18,Height=14}; across . . . . . . … . . B4B4B4 646464 . .; down . . . . . . … . . . . . .; corners . . . | 646464 B4B4B4 . | . . . | 646464 B4B4B4 .
+Raised on Bottom, None = {X=2,Y=2,Width=20,Height=12}; across . . . . . . … . . . . . .; down . . . . . . … . . B4B4B4 646464 . .; corners . . . | . . . | 646464 B4B4B4 . | 646464 B4B4B4 .
+Raised on Diagonal, None = {X=2,Y=2,Width=20,Height=14}; across . . . . . . … . . . . . .; down . . . . . . … . . . . . .; corners . . . | . . . | . . . | . . .
+Raised on Left, Top, None = {X=4,Y=4,Width=18,Height=12}; across . . B4B4B4 F4F7FC . . … . . . . . .; down . . B4B4B4 F4F7FC . . … . . . . . .; corners B4B4B4 F4F7FC . | B4B4B4 F4F7FC . | B4B4B4 F4F7FC . | . . .
+Etched on Left, Top, Right, Bottom, None = {X=4,Y=4,Width=16,Height=10}; across . . B4B4B4 F4F7FC . . … . . B4B4B4 F4F7FC . .; down . . B4B4B4 F4F7FC . . … . . B4B4B4 F4F7FC . .; corners B4B4B4 F4F7FC . | F4F7FC B4B4B4 . | F4F7FC B4B4B4 . | F4F7FC B4B4B4 .
+Etched on Left, Top, Right, Bottom, FillInterior = {X=4,Y=4,Width=16,Height=10}; across . . B4B4B4 F4F7FC DCDCDC DCDCDC … DCDCDC DCDCDC B4B4B4 F4F7FC . .; down . . B4B4B4 F4F7FC DCDCDC DCDCDC … DCDCDC DCDCDC B4B4B4 F4F7FC . .; corners B4B4B4 F4F7FC DCDCDC | F4F7FC B4B4B4 DCDCDC | F4F7FC B4B4B4 DCDCDC | F4F7FC B4B4B4 DCDCDC
+Etched on Left, Top, Right, Bottom, Flat = {X=4,Y=4,Width=16,Height=10}; across . . B4B4B4 DCDCDC . . … . . DCDCDC B4B4B4 . .; down . . B4B4B4 DCDCDC . . … . . DCDCDC B4B4B4 . .; corners B4B4B4 DCDCDC . | B4B4B4 DCDCDC . | B4B4B4 DCDCDC . | B4B4B4 DCDCDC .
+Etched on Left, Top, Right, Bottom, Soft = {X=4,Y=4,Width=16,Height=10}; across . . 646464 B4B4B4 . . … . . B4B4B4 F4F7FC . .; down . . 646464 B4B4B4 . . … . . B4B4B4 F4F7FC . .; corners 646464 B4B4B4 . | F4F7FC B4B4B4 . | F4F7FC B4B4B4 . | F4F7FC B4B4B4 .
+Etched on Left, Top, Right, Bottom, Mono = {X=4,Y=4,Width=16,Height=10}; across . . 646464 F4F7FC . . … . . F4F7FC 646464 . .; down . . 646464 F4F7FC . . … . . F4F7FC 646464 . .; corners 646464 F4F7FC . | 646464 F4F7FC . | 646464 F4F7FC . | 646464 F4F7FC .
+Etched on Left, Top, Right, Bottom, FillInterior, Soft = {X=4,Y=4,Width=16,Height=10}; across . . 646464 B4B4B4 DCDCDC DCDCDC … DCDCDC DCDCDC B4B4B4 F4F7FC . .; down . . 646464 B4B4B4 DCDCDC DCDCDC … DCDCDC DCDCDC B4B4B4 F4F7FC . .; corners 646464 B4B4B4 DCDCDC | F4F7FC B4B4B4 DCDCDC | F4F7FC B4B4B4 DCDCDC | F4F7FC B4B4B4 DCDCDC
+Etched on Left, None = {X=4,Y=2,Width=18,Height=14}; across . . B4B4B4 F4F7FC . . … . . . . . .; down . . . . . . … . . . . . .; corners B4B4B4 F4F7FC . | . . . | B4B4B4 F4F7FC . | . . .
+Etched on Top, None = {X=2,Y=4,Width=20,Height=12}; across . . . . . . … . . . . . .; down . . B4B4B4 F4F7FC . . … . . . . . .; corners B4B4B4 F4F7FC . | B4B4B4 F4F7FC . | . . . | . . .
+Etched on Right, None = {X=2,Y=2,Width=18,Height=14}; across . . . . . . … . . B4B4B4 F4F7FC . .; down . . . . . . … . . . . . .; corners . . . | F4F7FC B4B4B4 . | . . . | F4F7FC B4B4B4 .
+Etched on Bottom, None = {X=2,Y=2,Width=20,Height=12}; across . . . . . . … . . . . . .; down . . . . . . … . . B4B4B4 F4F7FC . .; corners . . . | . . . | F4F7FC B4B4B4 . | F4F7FC B4B4B4 .
+Etched on Diagonal, None = {X=2,Y=2,Width=20,Height=14}; across . . . . . . … . . . . . .; down . . . . . . … . . . . . .; corners . . . | . . . | . . . | . . .
+Etched on Left, Top, None = {X=4,Y=4,Width=18,Height=12}; across . . B4B4B4 F4F7FC . . … . . . . . .; down . . B4B4B4 F4F7FC . . … . . . . . .; corners B4B4B4 F4F7FC . | B4B4B4 F4F7FC . | B4B4B4 F4F7FC . | . . .
+Bump on Left, Top, Right, Bottom, None = {X=4,Y=4,Width=16,Height=10}; across . . B4B4B4 646464 . . … . . B4B4B4 646464 . .; down . . B4B4B4 646464 . . … . . B4B4B4 646464 . .; corners B4B4B4 646464 . | 646464 B4B4B4 . | 646464 B4B4B4 . | 646464 B4B4B4 .
+Bump on Left, Top, Right, Bottom, FillInterior = {X=4,Y=4,Width=16,Height=10}; across . . B4B4B4 646464 DCDCDC DCDCDC … DCDCDC DCDCDC B4B4B4 646464 . .; down . . B4B4B4 646464 DCDCDC DCDCDC … DCDCDC DCDCDC B4B4B4 646464 . .; corners B4B4B4 646464 DCDCDC | 646464 B4B4B4 DCDCDC | 646464 B4B4B4 DCDCDC | 646464 B4B4B4 DCDCDC
+Bump on Left, Top, Right, Bottom, Flat = {X=4,Y=4,Width=16,Height=10}; across . . B4B4B4 DCDCDC . . … . . DCDCDC B4B4B4 . .; down . . B4B4B4 DCDCDC . . … . . DCDCDC B4B4B4 . .; corners B4B4B4 DCDCDC . | B4B4B4 DCDCDC . | B4B4B4 DCDCDC . | B4B4B4 DCDCDC .
+Bump on Left, Top, Right, Bottom, Soft = {X=4,Y=4,Width=16,Height=10}; across . . F4F7FC B4B4B4 . . … . . B4B4B4 646464 . .; down . . F4F7FC B4B4B4 . . … . . B4B4B4 646464 . .; corners F4F7FC B4B4B4 . | 646464 B4B4B4 . | 646464 B4B4B4 . | 646464 B4B4B4 .
+Bump on Left, Top, Right, Bottom, Mono = {X=4,Y=4,Width=16,Height=10}; across . . 646464 F4F7FC . . … . . F4F7FC 646464 . .; down . . 646464 F4F7FC . . … . . F4F7FC 646464 . .; corners 646464 F4F7FC . | 646464 F4F7FC . | 646464 F4F7FC . | 646464 F4F7FC .
+Bump on Left, Top, Right, Bottom, FillInterior, Soft = {X=4,Y=4,Width=16,Height=10}; across . . F4F7FC B4B4B4 DCDCDC DCDCDC … DCDCDC DCDCDC B4B4B4 646464 . .; down . . F4F7FC B4B4B4 DCDCDC DCDCDC … DCDCDC DCDCDC B4B4B4 646464 . .; corners F4F7FC B4B4B4 DCDCDC | 646464 B4B4B4 DCDCDC | 646464 B4B4B4 DCDCDC | 646464 B4B4B4 DCDCDC
+Bump on Left, None = {X=4,Y=2,Width=18,Height=14}; across . . B4B4B4 646464 . . … . . . . . .; down . . . . . . … . . . . . .; corners B4B4B4 646464 . | . . . | B4B4B4 646464 . | . . .
+Bump on Top, None = {X=2,Y=4,Width=20,Height=12}; across . . . . . . … . . . . . .; down . . B4B4B4 646464 . . … . . . . . .; corners B4B4B4 646464 . | B4B4B4 646464 . | . . . | . . .
+Bump on Right, None = {X=2,Y=2,Width=18,Height=14}; across . . . . . . … . . B4B4B4 646464 . .; down . . . . . . … . . . . . .; corners . . . | 646464 B4B4B4 . | . . . | 646464 B4B4B4 .
+Bump on Bottom, None = {X=2,Y=2,Width=20,Height=12}; across . . . . . . … . . . . . .; down . . . . . . … . . B4B4B4 646464 . .; corners . . . | . . . | 646464 B4B4B4 . | 646464 B4B4B4 .
+Bump on Diagonal, None = {X=2,Y=2,Width=20,Height=14}; across . . . . . . … . . . . . .; down . . . . . . … . . . . . .; corners . . . | . . . | . . . | . . .
+Bump on Left, Top, None = {X=4,Y=4,Width=18,Height=12}; across . . B4B4B4 646464 . . … . . . . . .; down . . B4B4B4 646464 . . … . . . . . .; corners B4B4B4 646464 . | B4B4B4 646464 . | B4B4B4 646464 . | . . .
+Sunken on Left, Top, Right, Bottom, None = {X=4,Y=4,Width=16,Height=10}; across . . B4B4B4 646464 . . … . . B4B4B4 F4F7FC . .; down . . B4B4B4 646464 . . … . . B4B4B4 F4F7FC . .; corners B4B4B4 646464 . | F4F7FC B4B4B4 . | F4F7FC B4B4B4 . | F4F7FC B4B4B4 .
+Sunken on Left, Top, Right, Bottom, FillInterior = {X=4,Y=4,Width=16,Height=10}; across . . B4B4B4 646464 DCDCDC DCDCDC … DCDCDC DCDCDC B4B4B4 F4F7FC . .; down . . B4B4B4 646464 DCDCDC DCDCDC … DCDCDC DCDCDC B4B4B4 F4F7FC . .; corners B4B4B4 646464 DCDCDC | F4F7FC B4B4B4 DCDCDC | F4F7FC B4B4B4 DCDCDC | F4F7FC B4B4B4 DCDCDC
+Sunken on Left, Top, Right, Bottom, Flat = {X=4,Y=4,Width=16,Height=10}; across . . B4B4B4 DCDCDC . . … . . DCDCDC B4B4B4 . .; down . . B4B4B4 DCDCDC . . … . . DCDCDC B4B4B4 . .; corners B4B4B4 DCDCDC . | B4B4B4 DCDCDC . | B4B4B4 DCDCDC . | B4B4B4 DCDCDC .
+Sunken on Left, Top, Right, Bottom, Soft = {X=4,Y=4,Width=16,Height=10}; across . . 646464 B4B4B4 . . … . . B4B4B4 F4F7FC . .; down . . 646464 B4B4B4 . . … . . B4B4B4 F4F7FC . .; corners 646464 B4B4B4 . | F4F7FC B4B4B4 . | F4F7FC B4B4B4 . | F4F7FC B4B4B4 .
+Sunken on Left, Top, Right, Bottom, Mono = {X=4,Y=4,Width=16,Height=10}; across . . 646464 F4F7FC . . … . . F4F7FC 646464 . .; down . . 646464 F4F7FC . . … . . F4F7FC 646464 . .; corners 646464 F4F7FC . | 646464 F4F7FC . | 646464 F4F7FC . | 646464 F4F7FC .
+Sunken on Left, Top, Right, Bottom, FillInterior, Soft = {X=4,Y=4,Width=16,Height=10}; across . . 646464 B4B4B4 DCDCDC DCDCDC … DCDCDC DCDCDC B4B4B4 F4F7FC . .; down . . 646464 B4B4B4 DCDCDC DCDCDC … DCDCDC DCDCDC B4B4B4 F4F7FC . .; corners 646464 B4B4B4 DCDCDC | F4F7FC B4B4B4 DCDCDC | F4F7FC B4B4B4 DCDCDC | F4F7FC B4B4B4 DCDCDC
+Sunken on Left, None = {X=4,Y=2,Width=18,Height=14}; across . . B4B4B4 646464 . . … . . . . . .; down . . . . . . … . . . . . .; corners B4B4B4 646464 . | . . . | B4B4B4 646464 . | . . .
+Sunken on Top, None = {X=2,Y=4,Width=20,Height=12}; across . . . . . . … . . . . . .; down . . B4B4B4 646464 . . … . . . . . .; corners B4B4B4 646464 . | B4B4B4 646464 . | . . . | . . .
+Sunken on Right, None = {X=2,Y=2,Width=18,Height=14}; across . . . . . . … . . B4B4B4 F4F7FC . .; down . . . . . . … . . . . . .; corners . . . | F4F7FC B4B4B4 . | . . . | F4F7FC B4B4B4 .
+Sunken on Bottom, None = {X=2,Y=2,Width=20,Height=12}; across . . . . . . … . . . . . .; down . . . . . . … . . B4B4B4 F4F7FC . .; corners . . . | . . . | F4F7FC B4B4B4 . | F4F7FC B4B4B4 .
+Sunken on Diagonal, None = {X=2,Y=2,Width=20,Height=14}; across . . . . . . … . . . . . .; down . . . . . . … . . . . . .; corners . . . | . . . | . . . | . . .
+Sunken on Left, Top, None = {X=4,Y=4,Width=18,Height=12}; across . . B4B4B4 646464 . . … . . . . . .; down . . B4B4B4 646464 . . … . . . . . .; corners B4B4B4 646464 . | B4B4B4 646464 . | B4B4B4 646464 . | . . .
+the words of TEXTSTYLE 0 = null 000000; null 000000; null 000000; null 000000; null 000000
+the words of TEXTSTYLE 1 = Segoe UI 12 Regular 003399; Segoe UI 12 Regular 003399; Segoe UI 12 Regular 003399; Segoe UI 12 Regular 003399; Segoe UI 12 Regular 003399
+the words of TEXTSTYLE 2 = Segoe UI 9 Regular 003399; Segoe UI 9 Regular 003399; Segoe UI 9 Regular 003399; Segoe UI 9 Regular 003399; Segoe UI 9 Regular 003399
+the words of TEXTSTYLE 3 = Segoe UI 9 Bold 000000; Segoe UI 9 Bold 000000; Segoe UI 9 Bold 000000; Segoe UI 9 Bold 000000; Segoe UI 9 Bold 000000
+the words of TEXTSTYLE 4 = Segoe UI 9 Regular 000000; Segoe UI 9 Regular 000000; Segoe UI 9 Regular 000000; Segoe UI 9 Regular 000000; Segoe UI 9 Regular 000000
+the words of TEXTSTYLE 5 = Segoe UI 9 Regular 000000; Segoe UI 9 Regular 000000; Segoe UI 9 Regular 000000; Segoe UI 9 Regular 000000; Segoe UI 9 Regular 000000
+the words of TEXTSTYLE 6 = Segoe UI 9 Regular 0066CC; Segoe UI 9 Regular 0066CC; Segoe UI 9 Underline 3399FF; Segoe UI 9 Underline 3399FF; Segoe UI 9 Regular 7E859C
+the words of TEXTSTYLE 7 = Segoe UI 9 Regular 000000; Segoe UI 9 Regular 000000; Segoe UI 9 Regular 000000; Segoe UI 9 Regular 000000; Segoe UI 9 Regular 000000
+the words of TEXTSTYLE 8 = Segoe UI 9 Regular 000000; Segoe UI 9 Regular 000000; Segoe UI 9 Regular 000000; Segoe UI 9 Regular 000000; Segoe UI 9 Regular 000000
+the words of TEXTSTYLE 9 = Segoe UI 9 Regular 0066CC; Segoe UI 9 Regular 0066CC; Segoe UI 9 Regular 7E859C; Segoe UI 9 Regular 0066CC; Segoe UI 9 Regular 0066CC
+the words of TEXTSTYLE 10 = none; none; none; none; none
+the words of TEXTSTYLE 11 = none; none; none; none; none
+the words of TEXTSTYLE 12 = none; none; none; none; none
+the fonts of Button.CheckBox = CheckedDisabled null null; CheckedHot null null; CheckedNormal null null; CheckedPressed null null; MixedDisabled null null; MixedHot null null; MixedNormal null null; MixedPressed null null; UncheckedDisabled null null; UncheckedHot null null; UncheckedNormal null null; UncheckedPressed null null
+the fonts of Button.GroupBox = Disabled null null; Normal null null
+the fonts of Button.PushButton = Default null null; Disabled null null; Hot null null; Normal null null; Pressed null null
+the fonts of Button.RadioButton = CheckedDisabled null null; CheckedHot null null; CheckedNormal null null; CheckedPressed null null; UncheckedDisabled null null; UncheckedHot null null; UncheckedNormal null null; UncheckedPressed null null
+the fonts of Button.UserButton = Normal none
+the fonts of ComboBox.DropDownButton = Disabled null null; Hot null null; Normal null null; Pressed null null
+the fonts of ExplorerBar.HeaderBackground = Normal null Segoe UI 9 Regular
+the fonts of ExplorerBar.HeaderClose = Hot null null; Normal null null; Pressed null null
+the fonts of ExplorerBar.HeaderPin = Hot null null; Normal null null; Pressed null null; SelectedHot null null; SelectedNormal null null; SelectedPressed null null
+the fonts of ExplorerBar.IEBarMenu = Hot null null; Normal null null; Pressed null null
+the fonts of ExplorerBar.NormalGroupBackground = Normal null Segoe UI 9 Regular
+the fonts of ExplorerBar.NormalGroupCollapse = Hot null null; Normal null null; Pressed null null
+the fonts of ExplorerBar.NormalGroupExpand = Hot null null; Normal null null; Pressed null null
+the fonts of ExplorerBar.NormalGroupHead = Normal null Segoe UI 9 Regular
+the fonts of ExplorerBar.SpecialGroupBackground = Normal null Segoe UI 9 Regular
+the fonts of ExplorerBar.SpecialGroupCollapse = Hot null null; Normal null null; Pressed null null
+the fonts of ExplorerBar.SpecialGroupExpand = Hot null null; Normal null null; Pressed null null
+the fonts of ExplorerBar.SpecialGroupHead = Normal null Segoe UI 9 Regular
+the fonts of Header.Item = Hot null null; Normal null null; Pressed null null
+the fonts of Header.ItemLeft = Hot none; Normal none; Pressed none
+the fonts of Header.ItemRight = Hot none; Normal none; Pressed none
+the fonts of Header.SortArrow = SortedDown null null; SortedUp null null
+the fonts of ListView.Detail = Normal none
+the fonts of ListView.EmptyText = Normal none
+the fonts of ListView.Group = Normal none
+the fonts of ListView.Item = Disabled none; Hot none; Normal none; Selected none; SelectedNotFocus none
+the fonts of ListView.SortedDetail = Normal none
+the fonts of Menu.BarDropDown = Normal none
+the fonts of Menu.BarItem = Normal none
+the fonts of Menu.Chevron = Normal none
+the fonts of Menu.DropDown = Normal none
+the fonts of Menu.Item = Demoted none; Normal none; Selected none
+the fonts of Menu.Separator = Normal none
+the fonts of MenuBand.NewApplicationButton = Checked none; Disabled none; Hot none; HotChecked none; Normal none; Pressed none
+the fonts of MenuBand.Separator = Normal none
+the fonts of Page.Down = Disabled none; Hot none; Normal none; Pressed none
+the fonts of Page.DownHorizontal = Disabled none; Hot none; Normal none; Pressed none
+the fonts of Page.Up = Disabled none; Hot none; Normal none; Pressed none
+the fonts of Page.UpHorizontal = Disabled none; Hot none; Normal none; Pressed none
+the fonts of ProgressBar.Bar = Normal null null
+the fonts of ProgressBar.BarVertical = Normal null null
+the fonts of ProgressBar.Chunk = Normal null null
+the fonts of ProgressBar.ChunkVertical = Normal null null
+the fonts of Rebar.Band = Normal null Segoe UI 9 Regular
+the fonts of Rebar.Chevron = Hot null Segoe UI 9 Regular; Normal null Segoe UI 9 Regular; Pressed null Segoe UI 9 Regular
+the fonts of Rebar.ChevronVertical = Hot null Segoe UI 9 Regular; Normal null Segoe UI 9 Regular; Pressed null Segoe UI 9 Regular
+the fonts of Rebar.Gripper = Normal null Segoe UI 9 Regular
+the fonts of Rebar.GripperVertical = Normal null Segoe UI 9 Regular
+the fonts of ScrollBar.ArrowButton = DownDisabled null null; DownHot null null; DownNormal null null; DownPressed null null; LeftDisabled null null; LeftHot null null; LeftNormal null null; LeftPressed null null; RightDisabled null null; RightHot null null; RightNormal null null; RightPressed null null; UpDisabled null null; UpHot null null; UpNormal null null; UpPressed null null
+the fonts of ScrollBar.GripperHorizontal = Normal null null
+the fonts of ScrollBar.GripperVertical = Normal null null
+the fonts of ScrollBar.LeftTrackHorizontal = Disabled null null; Hot null null; Normal null null; Pressed null null
+the fonts of ScrollBar.LowerTrackVertical = Disabled null null; Hot null null; Normal null null; Pressed null null
+the fonts of ScrollBar.RightTrackHorizontal = Disabled null null; Hot null null; Normal null null; Pressed null null
+the fonts of ScrollBar.SizeBox = LeftAlign null null; RightAlign null null
+the fonts of ScrollBar.ThumbButtonHorizontal = Disabled null null; Hot null null; Normal null null; Pressed null null
+the fonts of ScrollBar.ThumbButtonVertical = Disabled null null; Hot null null; Normal null null; Pressed null null
+the fonts of ScrollBar.UpperTrackVertical = Disabled null null; Hot null null; Normal null null; Pressed null null
+the fonts of Spin.Down = Disabled null null; Hot null null; Normal null null; Pressed null null
+the fonts of Spin.DownHorizontal = Disabled null null; Hot null null; Normal null null; Pressed null null
+the fonts of Spin.Up = Disabled null null; Hot null null; Normal null null; Pressed null null
+the fonts of Spin.UpHorizontal = Disabled null null; Hot null null; Normal null null; Pressed null null
+the fonts of StartPanel.LogOff = Normal null null
+the fonts of StartPanel.LogOffButtons = Hot null null; Normal null null; Pressed null null
+the fonts of StartPanel.MorePrograms = Normal null Segoe UI 9 Bold
+the fonts of StartPanel.MoreProgramsArrow = Hot null null; Normal null null; Pressed null null
+the fonts of StartPanel.PlaceList = Normal null null
+the fonts of StartPanel.PlaceListSeparator = Normal null null
+the fonts of StartPanel.Preview = Normal none
+the fonts of StartPanel.ProgList = Normal null null
+the fonts of StartPanel.ProgListSeparator = Normal null null
+the fonts of StartPanel.UserPane = Normal null Segoe UI 12 Regular
+the fonts of StartPanel.UserPicture = Normal null null
+the fonts of Status.Bar = Normal null null
+the fonts of Status.Gripper = Normal null null
+the fonts of Status.GripperPane = Normal null null
+the fonts of Status.Pane = Normal null null
+the fonts of Tab.Body = Normal null null
+the fonts of Tab.Pane = Normal null null
+the fonts of Tab.TabItem = Disabled null null; Hot null null; Normal null null; Pressed null null
+the fonts of Tab.TabItemBothEdges = Normal null null
+the fonts of Tab.TabItemLeftEdge = Disabled null null; Hot null null; Normal null null; Pressed null null
+the fonts of Tab.TabItemRightEdge = Disabled null null; Hot null null; Normal null null; Pressed null null
+the fonts of Tab.TopTabItem = Disabled null null; Hot null null; Normal null null; Pressed null null
+the fonts of Tab.TopTabItemBothEdges = Normal null null
+the fonts of Tab.TopTabItemLeftEdge = Disabled null null; Hot null null; Normal null null; Pressed null null
+the fonts of Tab.TopTabItemRightEdge = Disabled null null; Hot null null; Normal null null; Pressed null null
+the fonts of TaskBand.FlashButton = Normal null null
+the fonts of TaskBand.FlashButtonGroupMenu = Normal null null
+the fonts of TaskBand.GroupCount = Normal null Segoe UI 9 Bold
+the fonts of Taskbar.BackgroundBottom = Normal null null
+the fonts of Taskbar.BackgroundLeft = Normal null null
+the fonts of Taskbar.BackgroundRight = Normal null null
+the fonts of Taskbar.BackgroundTop = Normal null null
+the fonts of Taskbar.SizingBarBottom = Normal null null
+the fonts of Taskbar.SizingBarLeft = Normal null null
+the fonts of Taskbar.SizingBarRight = Normal null null
+the fonts of Taskbar.SizingBarTop = Normal null null
+the fonts of TaskbarClock.Time = Normal none
+the fonts of TextBox.Caret = Normal none
+the fonts of TextBox.TextEdit = Assist null null; Disabled null null; Focused null null; Hot null null; Normal null null; ReadOnly null null; Selected null null
+the fonts of ToolBar.Button = Checked null null; Disabled null null; Hot null null; HotChecked null null; Normal null null; Pressed null null
+the fonts of ToolBar.DropDownButton = Checked null null; Disabled null null; Hot null null; HotChecked null null; Normal null null; Pressed null null
+the fonts of ToolBar.SeparatorHorizontal = Normal null null
+the fonts of ToolBar.SeparatorVertical = Normal null null
+the fonts of ToolBar.SplitButton = Checked null null; Disabled null null; Hot null null; HotChecked null null; Normal null null; Pressed null null
+the fonts of ToolBar.SplitButtonDropDown = Checked null null; Disabled null null; Hot null null; HotChecked null null; Normal null null; Pressed null null
+the fonts of ToolTip.Balloon = Link null Segoe UI 9 Regular; Normal null Segoe UI 9 Regular
+the fonts of ToolTip.BalloonTitle = Normal null Segoe UI 12 Regular
+the fonts of ToolTip.Close = Hot null null; Normal null null; Pressed null null
+the fonts of ToolTip.Standard = Link null Segoe UI 9 Regular; Normal null Segoe UI 9 Regular
+the fonts of ToolTip.StandardTitle = Normal null Segoe UI 9 Bold
+the fonts of TrackBar.Thumb = Disabled null null; Focused null null; Hot null null; Normal null null; Pressed null null
+the fonts of TrackBar.ThumbBottom = Disabled null null; Focused null null; Hot null null; Normal null null; Pressed null null
+the fonts of TrackBar.ThumbLeft = Disabled null null; Focused null null; Hot null null; Normal null null; Pressed null null
+the fonts of TrackBar.ThumbRight = Disabled null null; Focused null null; Hot null null; Normal null null; Pressed null null
+the fonts of TrackBar.ThumbTop = Disabled null null; Focused null null; Hot null null; Normal null null; Pressed null null
+the fonts of TrackBar.ThumbVertical = Disabled null null; Focused null null; Hot null null; Normal null null; Pressed null null
+the fonts of TrackBar.Ticks = Normal null null
+the fonts of TrackBar.TicksVertical = Normal null null
+the fonts of TrackBar.Track = Normal null null
+the fonts of TrackBar.TrackVertical = Normal null null
+the fonts of TrayNotify.AnimateBackground = Normal none
+the fonts of TrayNotify.Background = Normal none
+the fonts of TreeView.Branch = Normal none
+the fonts of TreeView.Glyph = Closed null null; Opened null null
+the fonts of TreeView.Item = Disabled none; Hot none; Normal none; Selected none; SelectedNotFocus none
+the fonts of Window.Caption = Active null null; Disabled null null; Inactive null null
+the fonts of Window.CaptionSizingTemplate = Normal null null
+the fonts of Window.CloseButton = Disabled null null; Hot null null; Normal null null; Pressed null null
+the fonts of Window.Dialog = Normal null null
+the fonts of Window.FrameBottom = Active null null; Inactive null null
+the fonts of Window.FrameBottomSizingTemplate = Normal none
+the fonts of Window.FrameLeft = Active null null; Inactive null null
+the fonts of Window.FrameLeftSizingTemplate = Normal none
+the fonts of Window.FrameRight = Active null null; Inactive null null
+the fonts of Window.FrameRightSizingTemplate = Normal none
+the fonts of Window.HelpButton = Disabled null null; Hot null null; Normal null null; Pressed null null
+the fonts of Window.HorizontalScroll = Disabled none; Hot none; Normal none; Pressed none
+the fonts of Window.HorizontalThumb = Disabled none; Hot none; Normal none; Pressed none
+the fonts of Window.MaxButton = Disabled null null; Hot null null; Normal null null; Pressed null null
+the fonts of Window.MaxCaption = Active null null; Disabled null null; Inactive null null
+the fonts of Window.MdiCloseButton = Disabled null null; Hot null null; Normal null null; Pressed null null
+the fonts of Window.MdiHelpButton = Disabled none; Hot none; Normal none; Pressed none
+the fonts of Window.MdiMinButton = Disabled null null; Hot null null; Normal null null; Pressed null null
+the fonts of Window.MdiRestoreButton = Disabled null null; Hot null null; Normal null null; Pressed null null
+the fonts of Window.MdiSysButton = Disabled none; Hot none; Normal none; Pressed none
+the fonts of Window.MinButton = Disabled null null; Hot null null; Normal null null; Pressed null null
+the fonts of Window.MinCaption = Active null null; Disabled null null; Inactive null null
+the fonts of Window.RestoreButton = Disabled null null; Hot null null; Normal null null; Pressed null null
+the fonts of Window.SmallCaption = Active null null; Disabled null null; Inactive null null
+the fonts of Window.SmallCaptionSizingTemplate = Normal null null
+the fonts of Window.SmallCloseButton = Disabled null null; Hot null null; Normal null null; Pressed null null
+the fonts of Window.SmallFrameBottom = Active null null; Inactive null null
+the fonts of Window.SmallFrameBottomSizingTemplate = Normal none
+the fonts of Window.SmallFrameLeft = Active null null; Inactive null null
+the fonts of Window.SmallFrameLeftSizingTemplate = Normal none
+the fonts of Window.SmallFrameRight = Active null null; Inactive null null
+the fonts of Window.SmallFrameRightSizingTemplate = Normal none
+the fonts of Window.SmallMaxCaption = Active none; Disabled none; Inactive none
+the fonts of Window.SmallMinCaption = Active none; Disabled none; Inactive none
+the fonts of Window.SysButton = Disabled none; Hot none; Normal none; Pressed none
+the fonts of Window.VerticalScroll = Disabled none; Hot none; Normal none; Pressed none
+the fonts of Window.VerticalThumb = Disabled none; Hot none; Normal none; Pressed none

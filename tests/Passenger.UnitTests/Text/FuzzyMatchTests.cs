@@ -28,13 +28,37 @@ public class FuzzyMatchTests
         ("A query with a slash matches along the path either slash alike inside first then letters in order", A_query_with_a_slash_matches_along_the_path_either_slash_alike_inside_first_then_letters_in_order),
         ("A completion label ranks by prefix in its case then any case then humps from its start then later then inside", A_completion_label_ranks_by_prefix_in_its_case_then_any_case_then_humps_from_its_start_then_later_then_inside),
         ("A choice list keeps what holds each word in its order then what the text names by its humps", A_choice_list_keeps_what_holds_each_word_in_its_order_then_what_the_text_names_by_its_humps),
+        ("The characters a query found a name by are told for each way it is found", The_characters_a_query_found_a_name_by_are_told_for_each_way_it_is_found),
         ("Every Go to list ranks a name typed whole first then the persons own code before generated and a packages then by how the query names it",
             Every_go_to_list_ranks_a_name_typed_whole_first_then_the_persons_own_code_before_generated_and_a_packages_then_by_how_the_query_names_it));
 
+    /// <summary>What a list shows bold (<see cref="FuzzyMatch.Places"/>), the characters found in brackets.</summary>
+    private static void The_characters_a_query_found_a_name_by_are_told_for_each_way_it_is_found()
+    {
+        foreach ((string query, string expected) in (ReadOnlySpan<(string, string)>)
+        [
+            ("order", "[Order]Book.cs"), ("orbo", "[Or]der[Bo]ok.cs"), ("OB", "[O]rder[B]ook.cs"), ("book", "Order[Book].cs"), ("oderb", "[O]r[derB]ook.cs"),
+            ("src/order", "[Order]Book.cs"), (@"src\orbo", "[Or]der[Bo]ok.cs"), ("book order", "[Order][Book].cs"), ("orxq", "OrderBook.cs"), ("", "OrderBook.cs"),
+            ("menu", "Größtes [Menü]"), ("grosstes", "Größtes Menü"), ("branch/x", "feature/[branch/x]-y"),
+        ])
+        {
+            string name = expected.Replace("[", string.Empty, StringComparison.Ordinal).Replace("]", string.Empty, StringComparison.Ordinal);
+            string marked = name;
+            foreach (TextRange place in FuzzyMatch.Places(query, name).Reverse())
+            {
+                marked = marked.Insert(place.End, "]").Insert(place.Start, "[");
+            }
+            // Two words side by side read as one stretch.
+            Assert.Equal(expected.Replace("][", string.Empty, StringComparison.Ordinal), marked);
+        }
+    }
+
     /// <summary>Go to File's, Go to Symbol's and Go to Everything's one order (<see cref="GoToRank"/>): a name typed whole
     /// first, in its own case before another, though a generator or a package declares it; then the person's own code before
-    /// generated code and a package's; then its start before anywhere in it, a shorter name first; a file among symbols too.</summary>
-    private void Every_go_to_list_ranks_a_name_typed_whole_first_then_the_persons_own_code_before_generated_and_a_packages_then_by_how_the_query_names_it() =>
+    /// generated code and a package's; then its start before anywhere in it, a shorter name first; a file among symbols too,
+    /// after a type and before a member ranked alike; and those alike in all that by their place, in whatever order found.</summary>
+    private void Every_go_to_list_ranks_a_name_typed_whole_first_then_the_persons_own_code_before_generated_and_a_packages_then_by_how_the_query_names_it()
+    {
         Cases.Each<(string Query, (string Name, CodeOrigin Origin, bool File)[] Listed, string[] Ranked)>(
         [
             ("Cart", [("CartTests", CodeOrigin.Own, false), ("Cart", CodeOrigin.Own, false), ("CartLine", CodeOrigin.Own, false), ("Shop.Core/Cart.cs", CodeOrigin.Own, true)],
@@ -48,9 +72,19 @@ public class FuzzyMatchTests
                 ["Word(string)", "Words", "CountWords", "Word_0"]),
         ], row =>
         {
-            string[] ranked = [.. GoToRank.Ordered(row.Listed, e => e.File ? GoToRank.OfFile(row.Query, e.Name, e.Origin) : GoToRank.OfName(row.Query, e.Name, e.Origin)).Select(e => e.Name)];
+            string[] ranked = [.. GoToRank.Ordered(row.Listed, e => e.File ? GoToRank.OfFile(row.Query, e.Name, e.Origin) : GoToRank.OfName(row.Query, e.Name, e.Origin),
+                e => e.File ? GoToKind.File : GoToKind.Type, e => new GoToPlace(e.Name)).Select(e => e.Name)];
             Assert.True(ranked.SequenceEqual(row.Ranked), $"'{row.Query}' ranked [{string.Join(", ", ranked)}], not [{string.Join(", ", row.Ranked)}]");
         });
+        (GoToKind Kind, GoToPlace Place)[] alike = [(GoToKind.Type, new("Billing/Pricing.cs", 3)), (GoToKind.Type, new("Catalog/Pricing.cs", 3)), (GoToKind.File, new("Z.cs")),
+            (GoToKind.Member, new("A.cs", 2)), (GoToKind.Member, new("A.cs", 9, 1)), (GoToKind.Member, new("A.cs", 9, 4))];
+        for (int turn = 0; turn < alike.Length * 2; turn++)
+        {
+            IEnumerable<(GoToKind Kind, GoToPlace Place)> found = alike.Skip(turn % alike.Length).Concat(alike.Take(turn % alike.Length));
+            (GoToKind Kind, GoToPlace Place)[] ranked = [.. GoToRank.Ordered(turn < alike.Length ? found : found.Reverse(), _ => new GoToRank(2, CodeOrigin.Own, 1), e => e.Kind, e => e.Place)];
+            Assert.True(ranked.SequenceEqual(alike), $"Entries ranked alike went [{string.Join(", ", ranked)}], where a type goes before a file, a file before a member, and each then by its place, however they were found");
+        }
+    }
 
     /// <summary>Run Anything's and every choice popup's narrowing: the words typed, each in the label or the words beside it,
     /// keep their list's order; a label the whole text names by its humps ("wapi", WebApi) follows, where words alone found

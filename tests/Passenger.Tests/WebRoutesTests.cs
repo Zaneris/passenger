@@ -3,9 +3,16 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Passenger.App.Editors;
 using Passenger.App;
 using Passenger.App.Endpoints;
+using Passenger.App.Run;
+using Passenger.App.Settings;
+using Passenger.App.CSharp;
+using Passenger.Editor;
 using Passenger.Roslyn.Extension;
 using Passenger.Text;
 
@@ -13,8 +20,8 @@ namespace Passenger.Tests;
 
 /// <summary>A web app's routes, read from its code with no build and no running app: the Endpoints window lists each kind
 /// under its project with its methods, template and parameters; the icon on a route's line sends its request to the
-/// running app, from an entry its project's .http file gains for it; Go to Declaration goes from that request to the route,
-/// and Find Usages from the route to the request.</summary>
+/// running app, opened first where it takes a value, and its project's .http file gains it only as it is saved; Go to
+/// Declaration goes from that request to the route, and Find Usages from the route to the request.</summary>
 public sealed class WebRoutesTests(WebRoutesTests.Prepared prepared) : IClassFixture<WebRoutesTests.Prepared>
 {
     /// <summary>Each route the shop declares, as the Endpoints window and an agent's workspace (McpLanguagesTests) title it,
@@ -65,15 +72,19 @@ public sealed class WebRoutesTests(WebRoutesTests.Prepared prepared) : IClassFix
             window.Close();
             OpenWindows.CloseAll();
         }
+        Flow.Step(nameof(Filtering_ten_thousand_routes_keeps_the_list_scrollable_and_follows_edits),
+            Filtering_ten_thousand_routes_keeps_the_list_scrollable_and_follows_edits);
+        Flow.Step(nameof(A_call_the_request_delegate_generator_intercepts_is_marked_its_card_names_the_interceptor_and_a_click_goes_there),
+            A_call_the_request_delegate_generator_intercepts_is_marked_its_card_names_the_interceptor_and_a_click_goes_there);
     }
 
-    /// <summary>A route's icon sends its request to the running app through an entry written into its http
-    /// file.</summary>
+    /// <summary>A route's icon sends its request to the running app, one with values from its window first, and writes it in the
+    /// app's .http file only as it is saved.</summary>
     [AvaloniaFact]
-    public void A_routes_request_is_sent_to_the_running_app_from_its_http_file()
+    public void A_routes_request_is_sent_to_the_running_app_and_saved_when_asked()
     {
-        Flow.Step(nameof(A_routes_icon_sends_its_request_to_the_running_app_from_an_entry_written_into_its_http_file_and_each_goes_to_the_other),
-            A_routes_icon_sends_its_request_to_the_running_app_from_an_entry_written_into_its_http_file_and_each_goes_to_the_other);
+        Flow.Step(nameof(A_routes_icon_sends_to_the_running_app_what_takes_values_opens_first_and_only_a_saved_request_is_written),
+            A_routes_icon_sends_to_the_running_app_what_takes_values_opens_first_and_only_a_saved_request_is_written);
     }
 
     private void The_endpoints_window_lists_each_kind_of_route_the_apps_code_declares_with_its_parameters(MainWindow window, string folder)
@@ -112,6 +123,13 @@ public sealed class WebRoutesTests(WebRoutesTests.Prepared prepared) : IClassFix
         Ui.Settle();
         Typing.Replace(window, "app.MapGet(\"/health\", () => \"ok\");", "app.MapGet(\"/health\", () => \"ok\");\napp.MapGet(\"/version\", () => \"1\");");
         Ui.WaitFor(() => Titles(window).Contains("GET /version"), "the route typed into Program.cs, listed", TimeSpan.FromMinutes(1));
+
+        TextBox search = Assert.IsType<TextBox>(SearchBox.FindingIn(window.Endpoints));
+        Ui.Click(search);
+        window.KeyTextInput("put /orders Orders.Update");
+        Ui.Settle();
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => window.EditorArea.Active?.Path == order.Path, "Enter in the filter opening Orders.cs");
 
         // The least a key typed at a long file's end allocated on the UI thread, the icons of its routes shown first.
         long KeyCosts(string file, bool routes)
@@ -203,7 +221,8 @@ public sealed class WebRoutesTests(WebRoutesTests.Prepared prepared) : IClassFix
         int line = Line(document, "items.MapGet(\"/{id:int}");
         Ui.WaitFor(() => document.RouteMarks.Any(m => m.Line == line), "the module's send icon");
         string[] sends = [.. GutterMenu(window, line).Select(item => Ui.WordsOf(item)).Order(StringComparer.Ordinal)];
-        Assert.True(sends.SequenceEqual(["Send GET /api/items/{id:int} to Web", "Send GET /other/items/{id:int} to Other", "Send GET /v2/items/{id:int} to Web"]),
+        string[] each = [.. new[] { ("/api", "Web"), ("/other", "Other"), ("/v2", "Web") }.Select(to => WindowWords.EditAndSendRouteTo(route: $"GET {to.Item1}/items/{{id:int}}", app: to.Item2).Shown).Order(StringComparer.Ordinal)];
+        Assert.True(sends.SequenceEqual(each),
             $"The shared route's icon offers [{string.Join("; ", sends)}], where it sends to each app and prefix that serves it, naming the app");
         window.RouteMarkMenu!.Hide();
 
@@ -234,7 +253,94 @@ public sealed class WebRoutesTests(WebRoutesTests.Prepared prepared) : IClassFix
         Assert.DoesNotContain("GET /api/items", Titles(window));
     }
 
-    private void A_routes_icon_sends_its_request_to_the_running_app_from_an_entry_written_into_its_http_file_and_each_goes_to_the_other()
+    private void Filtering_ten_thousand_routes_keeps_the_list_scrollable_and_follows_edits()
+    {
+        string folder = TestFolders.Create("route-list-");
+        TestFolders.Write(folder, "App.csproj", TestProjects.Web());
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            window.ShowToolWindow(ToolWindowIds.Endpoints);
+            Ui.Settle();
+            WebRoute route = new(
+                "App.csproj",
+                RouteKinds.Minimal,
+                ["GET"],
+                "/",
+                null,
+                [],
+                "Get",
+                "Program.cs",
+                new Place(0, 0),
+                new Place(0, 1),
+                "");
+            TextBox search = Assert.IsType<TextBox>(SearchBox.FindingIn(window.Endpoints));
+            Ui.Click(search);
+            window.KeyTextInput("get app /ITEMS/");
+            Ui.Settle();
+
+            LongListsTests.Holds("Endpoints", "matching routes", 100, 10_000, count =>
+            {
+                window.Endpoints.ShowRoutes([
+                    route with { Template = "/health" },
+                    .. Enumerable.Range(0, count)
+                        .Select(i => route with { Template = $"/items/{i}" }),
+                ]);
+                Ui.Settle();
+                ListBox list = window.Endpoints.GetVisualDescendants()
+                    .OfType<ListBox>()
+                    .Single(l => l.ItemCount == count + 1);
+                return (list, () => { });
+            });
+
+            ListBox rows = window.Endpoints.GetVisualDescendants()
+                .OfType<ListBox>()
+                .Single(l => l.ItemCount == 10_001);
+            Ui.Click(search);
+            Ui.Press(window, "END");
+            window.KeyTextInput("9999");
+            Ui.Settle();
+            Assert.Equal(2, rows.ItemCount);
+            Assert.IsType<EndpointsView.ProjectRow>(rows.Items[0]);
+            Assert.Equal("/items/9999", Assert.IsType<WebRoute>(rows.Items[1]).Template);
+            Assert.Equal(10_001, window.Endpoints.Routes.Count);
+
+            // A refreshed list keeps the search, even if it now leaves no matches.
+            WebRoute changed = route with { Template = "/items/9999", Methods = ["POST"], Handler = "Items.GetOrCreate" };
+            window.Endpoints.ShowRoutes([changed, route with { Project = "Other.csproj" }]);
+            Ui.Settle();
+            Assert.Empty(rows.Items);
+            Ui.Press(window, "ESCAPE");
+            Assert.Equal(4, rows.ItemCount);
+
+            Ui.Run(window, AppActions.Find);
+            window.KeyTextInput("getorcreate program.cs");
+            Ui.Settle();
+            Assert.Equal(2, rows.ItemCount);
+            Ui.Press(window, "DOWN");
+            Assert.Same(changed, rows.SelectedItem);
+
+            WebRoute connect = changed with { Template = "/connect/token" };
+            WebRoute any = route with { Template = "/anyhealth", Methods = [] };
+            WebRoute hub = any with { Kind = RouteKinds.SignalR };
+            window.Endpoints.ShowRoutes([connect, any, hub]);
+            search.Text = "connect";
+            Ui.Settle();
+            Assert.Same(connect, Assert.Single(rows.Items.OfType<WebRoute>()));
+            search.Text = "connect token";
+            Ui.Settle();
+            Assert.Same(connect, Assert.Single(rows.Items.OfType<WebRoute>()));
+            search.Text = "get anyhealth";
+            Ui.Settle();
+            Assert.Same(any, Assert.Single(rows.Items.OfType<WebRoute>()));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private void A_routes_icon_sends_to_the_running_app_what_takes_values_opens_first_and_only_a_saved_request_is_written()
     {
         using HeldPort port = new();
         string folder = prepared.RunShop;
@@ -262,35 +368,59 @@ public sealed class WebRoutesTests(WebRoutesTests.Prepared prepared) : IClassFix
             Ui.WaitFor(() => window.BottomPanel.Run.Document.Snapshot.ToString().Contains("Now listening on:", StringComparison.Ordinal), "the shop to listen",
                 TimeSpan.FromMinutes(2));
 
-            MenuItem send = Assert.Single(GutterMenu(window, line));
-            Assert.Equal("Send GET /api/todos/{id:int}", Ui.WordsOf(send));
-            Ui.Choose(window.RouteMarkMenu!, "Send GET /api/todos/{id:int}");
-            Ui.WaitFor(() => window.Endpoints.Response.Response is not null, "the running shop's answer", TimeSpan.FromMinutes(1));
-            Assert.True(window.Endpoints.Response.Passed, $"The route's request failed: {window.Endpoints.Response.Summary}");
-            Assert.Contains("Write tests", window.Endpoints.Response.Shown, StringComparison.Ordinal);
-
             string http = Path.Combine(folder, "Shop.http");
-            Ui.WaitFor(() => File.Exists(http), "Shop.http, written for the request");
+            string address = $"http://127.0.0.1:{port.Port}";
+            // A route with nothing to fill in is sent at once, its row saying what it came to where it stood.
+            int health = Line(program, "app.MapGet(\"/health\"");
+            GutterMenu(window, health);
+            Ui.Choose(window.RouteMarkMenu!, WindowWords.SendRoute("GET /health").Shown);
+            Ui.WaitFor(() => window.Endpoints.Response.Response is not null && window.Endpoints.Busy is null, "the running shop's answer", TimeSpan.FromMinutes(1));
+            Assert.True(window.Endpoints.Response.Passed && window.Endpoints.Outcome(Route(window, "GET /health")) == true, $"The route's request failed: {window.Endpoints.Response.Summary}");
+            ListBox list = window.Endpoints.GetVisualDescendants().OfType<ListBox>().Single(l => l.Items.OfType<WebRoute>().Any());
+            string[] routes = Leading();
+
+            // One with a value in its path opens first, the value chosen to be typed over.
+            string todo = "GET /api/todos/{id:int}";
+            Assert.Equal([WindowWords.EditAndSendRoute(todo).Shown], GutterMenu(window, line).Select(item => Ui.WordsOf(item)));
+            InteractiveTestDialog dialog = OpenFrom(todo);
+            Assert.Equal((address + "/api/todos/1", "1"), (dialog.Url.Text, dialog.Url.SelectedText));
+            Send(dialog);
+            Assert.Contains("Write tests", dialog.Response.Shown, StringComparison.Ordinal);
+            Assert.False(File.Exists(http), "Trying a route wrote a file in the project");
+            Assert.True(window.Endpoints.Outcome(Route(window, todo)) == true, "The route's row does not say what its send came to");
+            Ui.Click(dialog.Save);
+            Ui.WaitFor(() => !dialog.Save.IsVisible, () => $"the request saved: {window.Status}");
+            Assert.Equal(BuildWords.OpenFile("Shop.http").Shown, window.StatusPlace?.Name.Shown);
+            dialog.Close();
+            Ui.Settle();
             string written = File.ReadAllText(http);
-            Assert.Contains($"@Shop_HostAddress = http://127.0.0.1:{port.Port}\n", written, StringComparison.Ordinal);
-            Assert.Contains("@id = 1\nGET {{Shop_HostAddress}}/api/todos/{{id}}\nAccept: application/json\n", written, StringComparison.Ordinal);
+            Assert.Equal($"@Shop_HostAddress = {address}\n\n# GET /api/todos/1\nGET {{{{Shop_HostAddress}}}}/api/todos/1\nAccept: application/json\n\n###\n", written);
+            Ui.WaitFor(() => window.Endpoints.Requests.Count == 1, "the saved request listed");
+            Assert.True(routes.SequenceEqual(Leading()), $"A saved request moved the routes, which stood [{string.Join(", ", routes)}] first and now [{string.Join(", ", Leading())}]");
 
-            int post = Line(program, "todos.MapPost(");
-            Ui.WaitFor(() => program.RouteMarks.Any(m => m.Line == post), "the send icon beside the todo's POST");
-            GutterMenu(window, post);
-            Ui.Choose(window.RouteMarkMenu!, "Send POST /api/todos");
-            Ui.WaitFor(() => window.Endpoints.Response.Response is not null && window.Endpoints.Response.Summary.StartsWith("201", StringComparison.Ordinal),
-                "the shop's answer to the POST", TimeSpan.FromMinutes(1));
-            written = File.ReadAllText(http);
-            Assert.Contains("POST {{Shop_HostAddress}}/api/todos\nAccept: application/json\nContent-Type: application/json\n\n{\n  \"id\": 0,\n  \"title\": \"\",\n  \"done\": false\n}\n",
-                written, StringComparison.Ordinal);
-            Assert.Equal(1, written.Split("GET {{Shop_HostAddress}}/api/todos/{{id}}").Length - 1);
-
-            GutterMenu(window, line);
-            Ui.Choose(window.RouteMarkMenu!, "Send GET /api/todos/{id:int}");
-            Ui.WaitFor(() => window.Endpoints.Response.Response is not null && window.Endpoints.Response.Shown.Contains("Write tests", StringComparison.Ordinal),
-                "the second answer", TimeSpan.FromMinutes(1));
+            // One with a body sends nothing as it opens, and what was typed is there again, in no file, until it is saved.
+            string post = "POST /api/todos";
+            GutterMenu(window, Line(program, "todos.MapPost("));
+            dialog = OpenFrom(post);
+            Assert.Equal("{\n  \"id\": 0,\n  \"title\": \"\",\n  \"done\": false\n}", dialog.Body.Text);
+            Assert.True(dialog.Body.IsFocused, "The window of a route with a body does not open on its body");
+            Assert.Null(window.Endpoints.Outcome(Route(window, post)));
+            dialog.Body.Text = "{ \"id\": 7, \"title\": \"Ship it\", \"done\": false }";
+            dialog.Close();
+            Ui.Settle();
             Assert.Equal(written, File.ReadAllText(http));
+            Ui.Click(EndpointsTests.RowButton(window, Route(window, post), "routeEdit"));
+            dialog = Opened();
+            Assert.Contains("Ship it", dialog.Body.Text, StringComparison.Ordinal);
+            Send(dialog);
+            Assert.Equal(201, dialog.Response.Response!.Status);
+            Ui.Click(dialog.Save);
+            Ui.WaitFor(() => !dialog.Save.IsVisible, () => $"the POST saved: {window.Status}");
+            dialog.Close();
+            Ui.Settle();
+            written = File.ReadAllText(http);
+            Assert.EndsWith("\n###\n# POST /api/todos\nPOST {{Shop_HostAddress}}/api/todos\nAccept: application/json\nContent-Type: application/json\n\n{ \"id\": 7, \"title\": \"Ship it\", \"done\": false }\n\n###\n",
+                written, StringComparison.Ordinal);
 
             // Open with CRLF line ends, the file takes the controller's request in them.
             File.WriteAllText(http, written.Replace("\n", "\r\n", StringComparison.Ordinal));
@@ -301,13 +431,39 @@ public sealed class WebRoutesTests(WebRoutesTests.Prepared prepared) : IClassFix
             int action = Line(products, "[HttpGet(\"{id}\")]");
             Ui.WaitFor(() => products.RouteMarks.Any(m => m.Line == action), "the send icon beside the controller's action");
             GutterMenu(window, action);
-            Ui.Choose(window.RouteMarkMenu!, "Send GET /api/Products/{id}");
-            Ui.WaitFor(() => window.Endpoints.Response.Response is not null && window.Endpoints.Response.Shown.Contains("Tea", StringComparison.Ordinal),
-                "the controller's answer", TimeSpan.FromMinutes(1));
+            dialog = OpenFrom("GET /api/Products/{id}");
+            Send(dialog);
+            Assert.Contains("Tea", dialog.Response.Shown, StringComparison.Ordinal);
+            Ui.Click(dialog.Save);
+            Ui.WaitFor(() => !dialog.Save.IsVisible, () => $"the controller's request saved: {window.Status}");
+            dialog.Close();
+            Ui.Settle();
             written = window.EditorArea.Find(http)!.Text.Snapshot.ToString();
             Assert.False(written.Replace("\r\n", string.Empty, StringComparison.Ordinal).Contains('\n', StringComparison.Ordinal),
                 $"The request written into the open Shop.http, whose line ends are CRLF, ends a line with LF alone: {written}");
-            Assert.Contains("# Controller: ProductsController.Get\r\n@details = true\r\nGET {{Shop_HostAddress}}/api/Products/{{id}}?details={{details}}\r\n", written, StringComparison.Ordinal);
+            Assert.Contains("GET {{Shop_HostAddress}}/api/Products/1?details=true\r\n", written, StringComparison.Ordinal);
+
+            // The routes over every file's requests, by their titles.
+            string[] Leading() => [.. list.Items.TakeWhile(row => row is not EndpointsView.FileRow).OfType<WebRoute>().Select(RouteRequests.Title)];
+
+            InteractiveTestDialog OpenFrom(string title)
+            {
+                Ui.Choose(window.RouteMarkMenu!, WindowWords.EditAndSendRoute(title).Shown);
+                return Opened();
+            }
+
+            InteractiveTestDialog Opened()
+            {
+                Ui.WaitFor(() => window.InteractiveTest is { IsVisible: true }, "the route's request opened to change");
+                Ui.Settle();
+                return window.InteractiveTest!;
+            }
+
+            static void Send(InteractiveTestDialog dialog)
+            {
+                Ui.Click(dialog.Send);
+                Ui.WaitFor(() => dialog.Response.Response is not null, "the shop's answer", TimeSpan.FromMinutes(1));
+            }
 
             window.OpenFile(Path.Combine(folder, "Program.cs"));
             Ui.Settle();
@@ -318,7 +474,7 @@ public sealed class WebRoutesTests(WebRoutesTests.Prepared prepared) : IClassFix
             Ui.WaitFor(() => window.EditorArea.Active?.Path.EndsWith("Program.cs", StringComparison.Ordinal) == true
                 && window.EditorArea.CodeEditor.CaretPosition.Line == line, "Go to Declaration to the route's MapGet");
             Ui.PlaceAfter(window.EditorArea.CodeEditor, "todos.Map");
-            Ui.Run(window, AppActions.FindUsages);
+            Ui.FindUsagesAtCaret(window);
             Ui.WaitFor(() => window.Find.Rows.Any(r => r.Usage is not null), "the route's requests in the Find window");
             Passenger.App.ToolWindows.Usage usage = Assert.Single(window.Find.Rows.Select(r => r.Usage).OfType<Passenger.App.ToolWindows.Usage>());
             Assert.EndsWith("Shop.http", usage.Path, StringComparison.Ordinal);
@@ -433,6 +589,281 @@ public sealed class WebRoutesTests(WebRoutesTests.Prepared prepared) : IClassFix
             window.EditorArea.CloseDeleted(open);
         }
         Ui.SwitchFolder(window, folder, "the next routes folder to open");
+    }
+
+    /// <summary>A minimal API's MapGet, which ASP.NET's request delegate generator intercepts, shows a mark after its name
+    /// with both kinds of hints off; the mark's card and the call's own hover name the interceptor (an agent reads it in the
+    /// call's words), and Go to Declaration's click on the mark and Go to Interceptor at the call open the generated code at
+    /// it, where a plain click places the caret. After a route written below, its mark leads to the interceptor its card names.</summary>
+    private void A_call_the_request_delegate_generator_intercepts_is_marked_its_card_names_the_interceptor_and_a_click_goes_there()
+    {
+        string folder = TestFolders.Create("routes-intercepted-");
+        // The request delegate generator intercepts the routes, the configuration binder's a generic Get<T>.
+        void Intercepting(bool routes) => TestFolders.Write(folder, "Intercepted.csproj", TestProjects.Web("<ImplicitUsings>enable</ImplicitUsings>",
+            $"<EnableRequestDelegateGenerator>{(routes ? "true" : "false")}</EnableRequestDelegateGenerator>",
+            "<EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>",
+            "<InterceptorsNamespaces>$(InterceptorsNamespaces);Louder</InterceptorsNamespaces>"));
+        Intercepting(routes: true);
+        // A call through ?., which ASP.NET's generators pass over, taken the place of by an interceptor written by hand.
+        const string Quiet = """
+            public class Greeter
+            {
+                public string Greet(string name) => name;
+
+                public static string? Welcome(Greeter? greeter) => greeter?.Greet("there");
+            }
+            """;
+        TestFolders.Write(folder, "Quiet.cs", Quiet);
+        TestFolders.Write(folder, "Loud.cs", $$"""
+            namespace System.Runtime.CompilerServices
+            {
+                [AttributeUsage(AttributeTargets.Method, AllowMultiple = true)]
+                file sealed class InterceptsLocationAttribute : Attribute
+                {
+                    public InterceptsLocationAttribute(int version, string data)
+                    {
+                    }
+                }
+            }
+
+            namespace Louder
+            {
+                public static class Loud
+                {
+                    {{Intercepts(Quiet, "Quiet.cs")}}
+                    public static string Shout(this Greeter greeter, string name) => name.ToUpperInvariant();
+                }
+            }
+            """);
+        TestFolders.Write(folder, "Program.cs", """
+            WebApplication app = WebApplication.CreateBuilder(args).Build();
+            app.MapGet("/todos", () => "todo");
+            app.Run();
+            """);
+        Restore.Run(folder);
+        MainWindow window = Ui.OpenFolder(folder);
+        (bool Types, bool Parameters, bool Interceptors) kept = (true, true, true);
+        try
+        {
+            SettingsDialog settings = window.ShowSettings();
+            Ui.Settle();
+            settings.Change(s =>
+            {
+                kept = (s.TypeHints, s.ParameterHints, s.InterceptorHints);
+                return s with { TypeHints = false, ParameterHints = false, InterceptorHints = true };
+            });
+            settings.Ok();
+            Ui.Settle();
+            string program = Path.Combine(folder, "Program.cs");
+            window.OpenFile(program);
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            int After(string text) => editor.Document.Snapshot.ToString().IndexOf(text, StringComparison.Ordinal) + text.Length;
+            InlayHint Mark(int count, int at)
+            {
+                Ui.WaitFor(() => editor.InlayHints.Count(h => h.Data is CSharpDocument.InterceptedCall) == count && editor.InlayHints.Any(h => h.Data is CSharpDocument.InterceptedCall && h.Offset == at),
+                    () => $"{count} marks of intercepted calls, one after the name ending at {at} (hints: {string.Join(", ", editor.InlayHints.Select(h => $"'{h.Label}'@{h.Offset}"))})",
+                    TimeSpan.FromMinutes(3));
+                return editor.InlayHints.Single(h => h.Data is CSharpDocument.InterceptedCall && h.Offset == at);
+            }
+            double character = editor.PointOf(1).X - editor.PointOf(0).X;
+            // Past the character a row's end allows a pointer, so a mark the row ends with is pointed at in its own room.
+            Point On(int at) => editor.PointOf(at) + new Point(character * 1.5, editor.LineHeight / 2);
+            string CardOf(Point point)
+            {
+                window.MouseMove(new Point(1, 1), Avalonia.Input.RawInputModifiers.None);
+                Ui.Settle();
+                window.MouseMove(editor.TranslatePoint(point, window)!.Value, Avalonia.Input.RawInputModifiers.None);
+                Ui.WaitFor(() => window.Assist.HoverText is not null, () => $"the card at {point} (text: {editor.Document.Snapshot}; marks: {string.Join(", ", editor.InlayHints.Select(h => $"'{h.Label}'@{h.Offset}"))})");
+                string card = window.Assist.HoverText!;
+                window.MouseMove(new Point(1, 1), Avalonia.Input.RawInputModifiers.None);
+                Ui.Settle();
+                return card;
+            }
+            string Interceptor(string card) =>
+                System.Text.RegularExpressions.Regex.Match(card, @"GeneratedRouteBuilderExtensionsCore\.(MapGet\d+)") is { Success: true } named ? named.Groups[1].Value
+                    : throw new Xunit.Sdk.XunitException($"The card names no interceptor: {card}");
+            void Landed(string method, string how, string file = "GeneratedRouteBuilderExtensions.g.cs") => LandedAt($@"\b{method}[<(]", how, file);
+            void LandedAt(string declared, string how, string file = "GeneratedRouteBuilderExtensions.g.cs")
+            {
+                Ui.WaitFor(() => window.EditorArea.ActiveFile?.Path.EndsWith(file, StringComparison.Ordinal) == true,
+                    () => $"the interceptor's generated file, shown by {how} (shown: {window.EditorArea.ActiveFile?.Path})");
+                CodeEditor generated = window.EditorArea.CodeEditor;
+                Assert.True(generated.Document.IsReadOnly, "The generated code opened by " + how + " can be changed");
+                string line = generated.Document.Snapshot.GetLineText(generated.CaretPosition.Line);
+                Assert.Matches(declared, line);
+                window.OpenFile(program);
+                editor = window.EditorArea.CodeEditor;
+            }
+            // The card's names are links: the pointer goes from the mark onto the card, as a person's does, and clicks the one named.
+            void ClickInCard(Point mark, string name)
+            {
+                window.MouseMove(new Point(1, 1), Avalonia.Input.RawInputModifiers.None);
+                Ui.Settle();
+                Point on = editor.TranslatePoint(mark, window)!.Value;
+                window.MouseMove(on, Avalonia.Input.RawInputModifiers.None);
+                Ui.WaitFor(() => window.Assist.HoverCard is not null, () => $"the card of the mark at {mark}");
+                Border card = window.Assist.HoverCard!;
+                ColouredCode code = card.GetVisualDescendants().OfType<ColouredCode>().Single();
+                SelectableTextBlock text = code.GetVisualDescendants().OfType<SelectableTextBlock>().Single();
+                int start = code.Shown.IndexOf(name, StringComparison.Ordinal);
+                Assert.True(start >= 0, $"The card's code [{code.Shown}] names no {name}");
+                Point link = text.TextLayout.HitTestTextRange(start, name.Length).First().Translate(new Vector(text.Padding.Left, text.Padding.Top)).Center;
+                Point edge = card.TranslatePoint(default, window)!.Value;
+                window.MouseMove(new Point(on.X, edge.Y > on.Y ? edge.Y + 1 : edge.Y + card.Bounds.Height - 1), Avalonia.Input.RawInputModifiers.None);
+                window.MouseMove(text.TranslatePoint(link, window)!.Value, Avalonia.Input.RawInputModifiers.None);
+                Ui.Settle();
+                Assert.True(window.Assist.HoverCard == card, $"The mark's card went as the pointer crossed onto it, so its {name} can never be clicked");
+                Ui.Click(text, link);
+            }
+
+            int name = After("app.MapGet");
+            InlayHint mark = Mark(1, name);
+            Assert.True(mark is { ClickAction: AppActions.GoToDeclaration, Icon: not null, Label: "" }, $"The mark is {mark}, where it is an icon Go to Declaration's click follows");
+            string first = CardOf(On(name));
+            Assert.Contains(AssistWords.InterceptedBy.English, first, StringComparison.Ordinal);
+            string method = Interceptor(first);
+            string hover = CardOf(editor.PointOf(name - 2) + new Point(0, editor.LineHeight / 2));
+            Assert.Equal(method, Interceptor(hover));
+            ClickInCard(On(name), method);
+            Landed(method, "a click on the interceptor's name in the mark's card");
+            ClickInCard(On(name), "GeneratedRouteBuilderExtensionsCore");
+            LandedAt(@"\bclass GeneratedRouteBuilderExtensionsCore\b", "a click on the interceptor's type in the mark's card");
+            Ui.PlaceAfter(editor, "app.Map");
+            string read = Ui.Await(window.Assist.WordsAtCaretAsync(CancellationToken.None), "the words at the call");
+            Assert.Contains($"GeneratedRouteBuilderExtensionsCore.{method}(", read, StringComparison.Ordinal);
+
+            Ui.Click(editor, On(name));
+            Assert.True(window.EditorArea.ActiveFile?.Path == program && editor.Selections.Primary.Caret == name,
+                $"A plain click on the mark went to {window.EditorArea.ActiveFile?.Path} at {editor.Selections.Primary.Caret}, where it places the caret at {name}");
+            Avalonia.Input.RawInputModifiers declaration = Ui.Raw(window.Actions.Keymap.MouseShortcutsFor(AppActions.GoToDeclaration).First(g => g.Button == Avalonia.Input.MouseButton.Left).Modifiers);
+            Ui.Click(editor, On(name), declaration);
+            Landed(method, "Go to Declaration's click on the mark");
+            // Go to Interceptor, as an agent's ide_action hears it: where it went, in the editor's line.
+            Ui.PlaceAfter(editor, "app.Map");
+            Hearing went = ActionWork.Hear();
+            Assert.Null(window.Actions.Run(AppActions.GoToInterceptor)?.Shown);
+            went.Ran();
+            Ui.Await(went.DoneAsync(default), "Go to Interceptor's work to end");
+            Assert.Equal((false, AssistWords.WentToInterceptor(Passenger.App.Navigation.FilePlace.Of(window.EditorArea.ActiveFile?.Path ?? program,
+                window.EditorArea.CodeEditor.CaretPosition.Line)).English), (went.Outcome?.Failed, went.Outcome?.Said.English));
+            Landed(method, "Go to Interceptor");
+            // At a call nothing intercepts.
+            Ui.PlaceAfter(editor, "app.Ru");
+            Hearing heard = ActionWork.Hear();
+            Assert.Null(window.Actions.Run(AppActions.GoToInterceptor)?.Shown);
+            heard.Ran();
+            Ui.Await(heard.DoneAsync(default), "Go to Interceptor's work to end");
+            Assert.Equal((true, AssistWords.NoInterceptor.English), (heard.Outcome?.Failed, heard.Outcome?.Said.English));
+            Assert.Equal(program, window.EditorArea.ActiveFile?.Path);
+
+            // The marks are a kind of hint of their own, shown above with the type and parameter hints off: off, they go; on, they come back.
+            void ShowInterceptors(bool shown)
+            {
+                SettingsDialog interceptors = window.ShowSettings();
+                Ui.Settle();
+                interceptors.Change(s => s with { InterceptorHints = shown });
+                interceptors.Ok();
+                Ui.Settle();
+            }
+            ShowInterceptors(false);
+            Ui.WaitFor(() => !editor.InlayHints.Any(h => h.Data is CSharpDocument.InterceptedCall),
+                () => $"no mark with interceptor hints off (hints: {string.Join(", ", editor.InlayHints.Select(h => $"'{h.Label}'@{h.Offset}"))})");
+            ShowInterceptors(true);
+            Mark(1, name);
+
+            Typing.Replace(window, "app.Run();", "app.MapGet(\"/count/{n}\", (int n) => n + 1);\napp.Run();");
+            int moved = After("app.MapGet(\"/count");
+            moved -= "(\"/count".Length;
+            Mark(2, moved);
+            string added = Interceptor(CardOf(On(moved)));
+            Assert.NotEqual(method, added);
+            Ui.Click(editor, On(moved), declaration);
+            Landed(added, "Go to Declaration's click on the mark of a route written since");
+
+            Intercepting(routes: false);
+            Ui.WaitFor(() => !editor.InlayHints.Any(h => h.Data is CSharpDocument.InterceptedCall),
+                () => $"no mark once the project no longer intercepts its routes (hints: {string.Join(", ", editor.InlayHints.Select(h => $"'{h.Label}'@{h.Offset}"))})",
+                TimeSpan.FromMinutes(3));
+            Intercepting(routes: true);
+            Mark(2, moved);
+            string again = Interceptor(CardOf(On(moved)));
+            Ui.Click(editor, On(moved), declaration);
+            Landed(again, "Go to Declaration's click on a mark come back as the project intercepts again");
+
+            // A route whose arguments go on the next line has its mark at the row's end; a generic call's stands after its type arguments.
+            Typing.Replace(window, "app.Run();", "app.MapGet\n    (\"/wrapped\", () => 1);\nSettings? read = app.Configuration.Get<Settings>();\napp.Run();\n\nclass Settings\n{\n    public string? Name { get; set; }\n}");
+            int wrapped = editor.Document.Snapshot.ToString().IndexOf("app.MapGet\n", StringComparison.Ordinal) + "app.MapGet".Length;
+            int generic = After("Get<Settings>");
+            Mark(4, wrapped);
+            Mark(4, generic);
+            string row = Interceptor(CardOf(On(wrapped)));
+            Ui.Click(editor, On(wrapped), declaration);
+            Landed(row, "Go to Declaration's click on the mark a row ends with");
+            string binding = CardOf(On(generic));
+            Assert.Contains(AssistWords.InterceptedBy.English, binding, StringComparison.Ordinal);
+            string bound = System.Text.RegularExpressions.Regex.Match(binding.TrimEnd(), @"\.(\w+)$").Groups[1].Value;
+            Ui.Click(editor, On(generic), declaration);
+            Landed(bound, "Go to Declaration's click on a generic call's mark", file: ".g.cs");
+
+            // Two calls on one line and one in a lambda each lead to their own interceptor.
+            Typing.Replace(window, "app.Run();", "app.MapGet(\"/a/{a}\", (int a) => a); app.MapGet(\"/b/{b}\", (string b) => b);\nAction later = () => app.MapGet(\"/later/{on}\", (bool on) => on);\n"
+                + "later();\napp.Run();");
+            int Named(string route) => After($"app.MapGet(\"{route}") - $"(\"{route}".Length;
+            HashSet<string> led = [];
+            foreach (string route in (string[])["/a/", "/b/", "/later/"])
+            {
+                Mark(7, Named(route));
+                string own = Interceptor(CardOf(On(Named(route))));
+                Assert.True(led.Add(own), $"The mark of {route} names {own}, the interceptor of another call");
+                Ui.Click(editor, On(Named(route)), declaration);
+                Landed(own, $"Go to Declaration's click on the mark of {route}");
+            }
+
+            // A call through ?. has its mark too, which leads to an interceptor of the project's own code.
+            window.OpenFile(Path.Combine(folder, "Quiet.cs"));
+            editor = window.EditorArea.CodeEditor;
+            int conditional = After("greeter?.Greet");
+            Mark(1, conditional);
+            Assert.Contains("Loud.Shout", CardOf(On(conditional)), StringComparison.Ordinal);
+            Ui.Click(editor, On(conditional), declaration);
+            Ui.WaitFor(() => window.EditorArea.ActiveFile?.Path == Path.Combine(folder, "Loud.cs"),
+                () => $"the interceptor's own file, shown by Go to Declaration's click on the mark of a call through ?. (shown: {window.EditorArea.ActiveFile?.Path})");
+            Assert.Contains(" Shout(", window.EditorArea.CodeEditor.Document.Snapshot.GetLineText(window.EditorArea.CodeEditor.CaretPosition.Line), StringComparison.Ordinal);
+            window.OpenFile(program);
+            editor = window.EditorArea.CodeEditor;
+
+            // A name that fills its row, with no space to wrap at: the row ends before the bracket, and the mark begins the next.
+            string filling = "app" + new string('x', (int)((editor.Bounds.Width - editor.PointOf(0).X) / character) - ".MapGet".Length - 15 - "app".Length);
+            Typing.Replace(window, "app.Run();", $"WebApplication {filling} = app;\n{filling}.MapGet(\"/{new string('r', 40)}\",(byte soft)=>soft);\napp.Run();");
+            int atWrap = After(filling + ".MapGet");
+            Mark(8, atWrap);
+            Ui.Run(window, AppActions.SoftWrap);
+            Ui.Settle();
+            Assert.True(editor.PointOf(atWrap).Y > editor.PointOf(atWrap - 1).Y, "The row did not wrap before the call's bracket, so no mark stands at a wrap");
+            string soft = Interceptor(CardOf(On(atWrap)));
+            Assert.True(led.Add(soft), $"The mark at the wrap names {soft}, the interceptor of another call");
+            Ui.Click(editor, On(atWrap), declaration);
+            Landed(soft, "Go to Declaration's click on the mark at a soft wrap");
+        }
+        finally
+        {
+            SettingsDialog settings = window.ShowSettings();
+            Ui.Settle();
+            settings.Change(s => s with { TypeHints = kept.Types, ParameterHints = kept.Parameters, InterceptorHints = kept.Interceptors });
+            settings.Ok();
+            window.Close();
+        }
+    }
+
+    /// <summary>The attribute that has a method take the place of the one call through <c>?.</c> of a file's code, as a
+    /// generator is given it by the compiler.</summary>
+    private static string Intercepts(string code, string path)
+    {
+        CancellationToken cancel = TestContext.Current.CancellationToken;
+        SyntaxTree tree = CSharpSyntaxTree.ParseText(code, path: path, cancellationToken: cancel);
+        InvocationExpressionSyntax call = tree.GetRoot(cancel).DescendantNodes().OfType<InvocationExpressionSyntax>().Single(c => c.Expression is MemberBindingExpressionSyntax);
+        return CSharpCompilation.Create("Intercepted", [tree]).GetSemanticModel(tree).GetInterceptableLocation(call, cancel)?.GetInterceptsLocationAttributeSyntax()
+            ?? throw new Xunit.Sdk.XunitException($"The compiler lets nothing take the place of {call}");
     }
 
     /// <summary>Whether a request to the language server is a read of the routes.</summary>

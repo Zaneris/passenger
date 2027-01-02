@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -25,6 +26,60 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
     public McpDebuggingTests(RestoredFolders folders)
         : base(folders) => restored = folders;
 
+    /// <summary>Of a COM type put into a program the compiler keeps the members its code uses: one it doesn't is said to be left out, where
+    /// the compiler's words deny that the type has it.</summary>
+    [Fact]
+    public async Task A_member_of_a_com_type_the_program_doesnt_hold_is_said_to_be_left_out()
+    {
+        await TakeFolderAsync();
+        Write("Shapes/Interop.Shapes.csproj", TestProjects.Library());
+        Write("Shapes/Shapes.cs", """
+            using System.Runtime.InteropServices;
+            [assembly: ImportedFromTypeLib("Shapes")]
+            [assembly: Guid("5F1C9E4E-3C0B-4C57-9D0F-4C6C4B6E1A11")]
+            namespace Shapes
+            {
+                [ComImport, Guid("5F1C9E4E-3C0B-4C57-9D0F-4C6C4B6E1A12"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+                public interface ICircle
+                {
+                    int Radius { get; }
+                    int Area { get; }
+                }
+            }
+            """);
+        Write("Com/Com.csproj", TestProjects.Console().With("  <ItemGroup>\n    <ProjectReference Include=\"../Shapes/Interop.Shapes.csproj\" EmbedInteropTypes=\"true\" />\n  </ItemGroup>\n"));
+        Write("Com/Program.cs", "static class Program\n{\n    static void Main()\n    {\n        Shapes.ICircle? circle = null;\n        int radius = circle?.Radius ?? 1;\n        System.Console.Write(radius);\n    }\n}\n");
+        await using McpClient client = await Start(["--mcp", Path.Combine(Folder, "Com")]);
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = 7 });
+        Assert.Equal("paused", (await Call(client, McpTools.DebugStart, new() { ["waitSeconds"] = 120 })).GetProperty("state").GetString());
+        string said = Text(await Result(client, McpTools.DebugEvaluate, new() { ["expression"] = "circle.Area" }));
+        Assert.Contains(DebuggerWords.MemberNotEmbedded(type: "ICircle", member: "Area").English, said, StringComparison.Ordinal);
+        await Call(client, McpTools.RunStop);
+    }
+
+    /// <summary>Passenger's own helpers, Roslyn's server, the project host and the debug adapter, run on the very runtime
+    /// Passenger runs on, whatever runtimes the machine has: a published Passenger's carried one (its own folder), so
+    /// nothing of Passenger's needs the machine's .NET. Run against an installed Passenger too (McpRig.ExecutableVariable).</summary>
+    private void HelpersRunOnPassengersOwnRuntime()
+    {
+        Process passenger = LastPassenger();
+        string? own = DotnetProcesses.RuntimeFolder(passenger.Id);
+        Assert.True(own is not null, $"Passenger's own runtime (process {passenger.Id}) could not be read.{Said()}");
+        // As the system lists what it started, whatever a debugger could attach to.
+        IReadOnlyList<DotnetProcess> under = [.. Processes.Descendants(passenger.Id).Select(DotnetProcesses.Describe).OfType<DotnetProcess>()];
+        foreach ((string helper, string assembly) in new[]
+        {
+            ("Roslyn's server", RoslynServerFolder.Assembly), ("The project host", "Passenger.Host.dll"), ("The debug adapter", "Passenger.DebugAdapter.dll"),
+        })
+        {
+            DotnetProcess[] found = [.. under.Where(p => p.CommandLine.Contains(assembly, StringComparison.OrdinalIgnoreCase))];
+            Assert.True(found.Length == 1, $"{helper} is not among the .NET processes Passenger started: {string.Join(" | ", under.Select(p => p.CommandLine))}");
+            string? runtime = DotnetProcesses.RuntimeFolder(found[0].Id);
+            Assert.True(runtime is not null && PathNames.Same(runtime, own),
+                $"{helper} (process {found[0].Id}, {found[0].CommandLine}) runs on the runtime in {runtime}, not the one Passenger runs on in {own}");
+        }
+    }
+
     [Fact]
     public async Task An_agent_with_a_windowless_Passenger_finds_code_reads_its_warnings_and_debugs_it()
     {
@@ -37,9 +92,13 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         string[] built = [.. typeof(PassengerTools).GetMethods().Select(m => m.GetCustomAttribute<McpServerToolAttribute>()?.Name).OfType<string>()
             .Where(t => !McpTools.AttachedOnly.Contains(t)).Order(StringComparer.Ordinal)];
         Assert.Equal(built, tools.Select(t => t.Name).Order(StringComparer.Ordinal));
-        string testsRun = Assert.Single(tools, t => t.Name == McpTools.TestsRun).Description;
+        // Agents that find tools by their names alone see them listed so: an area, its tools standing together, and what one does there.
+        string[] areas = ["code", "container", "database", "debug", "engine", "git", "history", "ide", "nuget", "project", "run", "terminal", "test", "ui"];
+        string[] unlike = [.. built.Concat(McpTools.AttachedOnly).Where(t => !System.Text.RegularExpressions.Regex.IsMatch(t, $"^({string.Join('|', areas)})(_[a-z]+)+$"))];
+        Assert.True(unlike.Length == 0, $"An agent's tool is named area_what, its area one of {string.Join(", ", areas)}: {string.Join(", ", unlike)}");
+        string testsRun = Assert.Single(tools, t => t.Name == McpTools.TestRun).Description;
         Assert.True(testsRun.Contains("Testing Platform", StringComparison.Ordinal) && testsRun.Contains("xUnit v3", StringComparison.Ordinal),
-            $"tests_run tells an agent its tests run otherwise than they do: {testsRun}");
+            $"test_run tells an agent its tests run otherwise than they do: {testsRun}");
         // Every session pays to read the list, so it says each thing once, a parameter several share in the instructions, and is held under 60.5 KB.
         string told = Told(client, attached: false);
         foreach (string shared in (string[])["symbol", "within", "control", "session", "resource", "waitSeconds"])
@@ -56,45 +115,46 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         Assert.True(listed < 60_500, $"The tools an agent reads as each session starts take {listed} bytes");
 
         // A tool's refusal reads alike whichever tool refuses: Passenger's words alone.
-        CallToolResult unread = await Result(client, McpTools.Outline, new() { ["path"] = "Nowhere.cs" });
-        CallToolResult unbuilt = await Result(client, McpTools.Build, new() { ["publish"] = "Nowhere" });
+        CallToolResult unread = await Result(client, McpTools.CodeOutline, new() { ["path"] = "Nowhere.cs" });
+        CallToolResult unbuilt = await Result(client, McpTools.ProjectBuild, new() { ["publish"] = "Nowhere" });
         Assert.True(unread.IsError == true && Text(unread).StartsWith("No file is at Nowhere.cs", StringComparison.Ordinal)
             && unbuilt.IsError == true && Text(unbuilt).StartsWith("No project Nowhere", StringComparison.Ordinal),
             $"Two tools' refusals read otherwise than in Passenger's words alone: outline's \"{Text(unread)}\", build's \"{Text(unbuilt)}\"");
         // An argument's refusal too, whether the tool's work began or not: never .NET's name of the parameter after the words, nor the SDK's words alone.
         CallToolResult unacted = await Result(client, McpTools.IdeAction, new() { ["action"] = "nowhere.action" });
-        CallToolResult unfiled = await Result(client, McpTools.Diagnostics, new() { ["from"] = 3 });
+        CallToolResult unfiled = await Result(client, McpTools.CodeProblems, new() { ["from"] = 3 });
         Assert.True(unacted.IsError == true && Text(unacted).StartsWith("No action is called nowhere.action: ", StringComparison.Ordinal) && Text(unacted).EndsWith(" holds it", StringComparison.Ordinal)
             && unfiled.IsError == true && Text(unfiled).StartsWith("from reads on a file's findings: ", StringComparison.Ordinal) && Text(unfiled).EndsWith(" a path within", StringComparison.Ordinal),
             $"Two tools' refusals of an argument read otherwise than in Passenger's words alone: ide_action's \"{Text(unacted)}\", diagnostics' \"{Text(unfiled)}\"");
 
         // The symbol named as asked comes first, so a limit of one finds it rather than one with the name inside its own.
-        JsonElement symbol = Assert.Single((await Call(client, McpTools.FindSymbol, new() { ["query"] = "Twice", ["limit"] = 1 })).EnumerateArray());
+        JsonElement symbol = Assert.Single((await Call(client, McpTools.CodeFindSymbol, new() { ["query"] = "Twice", ["limit"] = 1 })).EnumerateArray());
         Assert.Equal(("Twice", "Helper.cs", 3), (symbol.GetProperty("name").GetString(), symbol.GetProperty("path").GetString(), symbol.GetProperty("line").GetInt32()));
 
         // Code in an answer reads as written, its quotes and angle brackets as they are, not as \u0022s an agent pays for.
-        string found = Text(await Result(client, McpTools.FindInFiles, new() { ["text"] = "total {total}" }));
+        string found = Text(await Result(client, McpTools.CodeFindText, new() { ["text"] = "total {total}" }));
         Assert.True(found.Contains("Console.WriteLine($\\\"total {total}\\\");", StringComparison.Ordinal) && !found.Contains("\\u00", StringComparison.Ordinal),
-            $"find_in_files wrote a line of code as: {found}");
+            $"code_find_text wrote a line of code as: {found}");
 
-        JsonElement warning = Assert.Single((await Call(client, McpTools.Diagnostics, new() { ["path"] = "Helper.cs" })).EnumerateArray(),
+        JsonElement warning = Assert.Single((await Call(client, McpTools.CodeProblems, new() { ["path"] = "Helper.cs" })).EnumerateArray(),
             d => d.GetProperty("code").GetString() == "CS0219");
         Assert.Equal("warning", warning.GetProperty("severity").GetString());
         Assert.Equal(5, warning.GetProperty("line").GetInt32());
         // One rule run over the solution whatever its severity, as Run Inspection by Name runs it; one no analyzer reports refused.
-        string[] unnecessary = [.. (await Call(client, McpTools.Diagnostics, new() { ["rule"] = "IDE0059" })).EnumerateArray()
+        string[] unnecessary = [.. (await Call(client, McpTools.CodeProblems, new() { ["rule"] = "IDE0059" })).EnumerateArray()
             .Select(d => $"{d.GetProperty("code").GetString()} {d.GetProperty("path").GetString()}:{d.GetProperty("line").GetInt32()}:{d.GetProperty("column").GetInt32()}")];
         Assert.True(unnecessary is ["IDE0059 Helper.cs:5:13"], $"diagnostics of the rule IDE0059 listed [{string.Join("; ", unnecessary)}], not Helper.cs's unused value alone");
-        CallToolResult unknown = await Result(client, McpTools.Diagnostics, new() { ["rule"] = "PSG9999" });
+        CallToolResult unknown = await Result(client, McpTools.CodeProblems, new() { ["rule"] = "PSG9999" });
         Assert.True(unknown.IsError == true && Text(unknown).Contains("No analyzer of the solution reports PSG9999", StringComparison.Ordinal),
             $"diagnostics of a rule no analyzer reports answered {Text(unknown)}");
 
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 4 });
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = 4 });
         JsonElement stop = await Call(client, McpTools.DebugStart);
         Assert.Equal("paused", stop.GetProperty("state").GetString());
         Assert.StartsWith("Program.cs:4:", stop.GetProperty("location").GetString(), StringComparison.Ordinal);
         Assert.Equal("1", Local(stop, "i"));
         Assert.Equal("0", Local(stop, "total"));
+        HelpersRunOnPassengersOwnRuntime();
         Assert.Equal("42", (await Call(client, McpTools.DebugEvaluate, new() { ["expression"] = "Helper.Twice(i) + 40" })).GetProperty("value").GetString());
         JsonElement ran = await Call(client, McpTools.DebugEvaluate, new() { ["expression"] = "System.GC.Collect()" });
         Assert.True((ran.GetProperty("value").GetString(), ran.GetProperty("type").GetString()) == (DebuggerWords.RanWithNoValue.English, "void"),
@@ -112,35 +172,45 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
                 $"{tool} in frame 99 of a stack {depth} deep answered: {Text(past)}");
         }
 
-        stop = await Call(client, McpTools.DebugContinue);
+        stop = await Call(client, McpTools.DebugStep, new() { ["kind"] = "continue" });
         Assert.Equal("2", Local(stop, "i"));
 
         // An agent's next step may be a click the debugger never sees, so the answer comes once the breakpoint is bound.
-        JsonElement later = Assert.Single((await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 6 })).EnumerateArray(),
+        JsonElement later = Assert.Single((await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = 6 })).EnumerateArray(),
             b => b.GetProperty("line").GetInt32() == 6);
         Assert.Equal("bound", later.GetProperty("status").GetString());
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 6, ["remove"] = true });
+        // Turned off it is kept, and stays off through a change that doesn't say otherwise.
+        JsonElement off = Assert.Single((await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = 6, ["enabled"] = false })).EnumerateArray(), b => b.GetProperty("line").GetInt32() == 6);
+        Assert.False(off.GetProperty("enabled").GetBoolean());
+        JsonElement changed = Assert.Single((await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = 6, ["condition"] = "true" })).EnumerateArray(), b => b.GetProperty("line").GetInt32() == 6);
+        Assert.False(changed.GetProperty("enabled").GetBoolean(), "A change to a breakpoint turned off turned it on");
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = 6, ["remove"] = true });
 
         // An edit made while paused runs once it goes on: Twice(2) and Twice(3) add one each.
-        await Call(client, McpTools.Open, new() { ["path"] = "Helper.cs", ["line"] = 6, ["column"] = 25 });
-        await Call(client, McpTools.AppType, new() { ["app"] = "ide", ["text"] = " + 1" });
+        await Call(client, McpTools.IdeOpen, new() { ["path"] = "Helper.cs", ["line"] = 6, ["column"] = 25 });
+        await Call(client, McpTools.UiUse, new() { ["action"] = "type", ["app"] = "ide", ["text"] = " + 1" });
 
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 4, ["remove"] = true });
-        stop = await Call(client, McpTools.DebugContinue);
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = 4, ["remove"] = true });
+        stop = await Call(client, McpTools.DebugStep, new() { ["kind"] = "continue" });
         Assert.Equal("exception", stop.GetProperty("reason").GetString());
         Assert.StartsWith("InvalidOperationException: the end", stop.GetProperty("exception").GetString(), StringComparison.Ordinal);
-        string output = (await Call(client, McpTools.Output, new() { ["of"] = "debug" })).GetString()!;
+        string output = (await Call(client, McpTools.RunOutput, new() { ["of"] = "debug" })).GetString()!;
         Assert.True(output.Contains("total 14", StringComparison.Ordinal), $"The edit made while paused did not run once the program went on:\n{output}");
 
-        CallToolResult picture = await Result(client, McpTools.AppScreenshot, new() { ["app"] = "ide" });
+        // The pointer rested rather than pressed, a tip's words come in the answer, and nothing is clicked (#3582).
+        string rested = Text(await Call(client, McpTools.UiUse, new() { ["action"] = "click", ["app"] = "ide", ["control"] = "#SearchButton", ["count"] = 0 }));
+        Assert.True(rested.Contains(ActionTitles.GoToEverything.English, StringComparison.Ordinal), $"The pointer rested on the magnifier, whose tip names Go to Everything, answered: {rested}");
+        Assert.StartsWith("Nothing in", Text(await Call(client, McpTools.UiTree, new() { ["app"] = "ide", ["filter"] = nameof(Passenger.App.Navigation.SymbolPopup) })), StringComparison.Ordinal);
+
+        CallToolResult picture = await Result(client, McpTools.UiShow, new() { ["app"] = "ide" });
         ImageContentBlock image = Assert.IsType<ImageContentBlock>(picture.Content[0]);
         Assert.Equal("image/png", image.MimeType);
         Assert.Equal([0x89, (byte)'P', (byte)'N', (byte)'G'], image.DecodedData.Slice(0, 4).ToArray());
 
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
         Assert.Equal("not debugging", (await Call(client, McpTools.DebugState)).GetProperty("state").GetString());
 
-        CallToolResult refused = await Result(client, McpTools.DebugContinue);
+        CallToolResult refused = await Result(client, McpTools.DebugStep, new() { ["kind"] = "continue" });
         Assert.True(refused.IsError);
         Assert.Contains("debug_start starts it", Assert.IsType<TextContentBlock>(Assert.Single(refused.Content)).Text, StringComparison.Ordinal);
 
@@ -156,28 +226,28 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
                 Assert.Equal("LoopingConsoleApp", program.GetProperty("program").GetString());
                 string source = Debugging.Helpers.Debuggees.Source("LoopingConsoleApp", "Program.cs");
                 int line = Debugging.Helpers.Debuggees.Line("LoopingConsoleApp", "turns++;");
-                await Call(client, McpTools.BreakpointSet, new() { ["path"] = source, ["line"] = line });
+                await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = source, ["line"] = line });
                 // Waited for as long as a loaded machine takes to attach and bind; the answer comes as soon as it stops.
-                JsonElement attached = await Call(client, McpTools.DebugAttach, new() { ["processId"] = looping.Id, ["waitSeconds"] = 60 });
+                JsonElement attached = await Call(client, McpTools.DebugStart, new() { ["attach"] = true, ["processId"] = looping.Id, ["waitSeconds"] = 60 });
                 Assert.True(attached.GetProperty("state").GetString() == "paused"
                     && attached.TryGetProperty("reason", out JsonElement reason) && reason.GetString() == Passenger.Dap.StopReasons.Breakpoint,
                     $"The attached program did not stop at its breakpoint: {attached}");
                 Assert.EndsWith($"Program.cs:{line}:5", attached.GetProperty("location").GetString(), StringComparison.Ordinal);
                 Assert.True(long.TryParse(Local(attached, "turns"), out long turns) && turns >= 0, $"The stop's locals had no count of turns: {attached}");
                 // Paused in its sleep, below the runtime's frames: an evaluation reads the locals of the frame the stop shows.
-                await Call(client, McpTools.BreakpointSet, new() { ["path"] = source, ["line"] = line, ["remove"] = true });
-                await Call(client, McpTools.DebugContinue, new() { ["waitSeconds"] = 0 });
-                JsonElement pausedInSleep = await Call(client, McpTools.DebugPause);
+                await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = source, ["line"] = line, ["remove"] = true });
+                await Call(client, McpTools.DebugStep, new() { ["kind"] = "continue", ["waitSeconds"] = 0 });
+                JsonElement pausedInSleep = await Call(client, McpTools.DebugStep, new() { ["kind"] = "pause" });
                 string counted = Local(pausedInSleep, "turns") ?? throw new Xunit.Sdk.XunitException($"The pause's locals had no count of turns: {pausedInSleep}");
                 JsonElement evaluated = await Call(client, McpTools.DebugEvaluate, new() { ["expression"] = "turns" });
                 Assert.True(evaluated.GetProperty("value").GetString() == counted
                     && (!evaluated.TryGetProperty("frame", out JsonElement below) || below.GetString()!.Contains("Program.cs:", StringComparison.Ordinal)),
                     $"Evaluating turns, which the pause listed as {counted}, did not read it in the stop's frame: {evaluated}");
                 // Attached to as it ran, it reads its input from what started it, never the debugger: input is refused, saying so.
-                CallToolResult typed = await Result(client, McpTools.DebugInput, new() { ["text"] = "hello" });
+                CallToolResult typed = await Result(client, McpTools.RunInput, new() { ["text"] = "hello" });
                 Assert.True(typed.IsError == true && Text(typed).Contains(Refusals.InputFromStarter("LoopingConsoleApp", "from what started it").English, StringComparison.Ordinal),
-                    $"debug_input to a program the debugger attached to did not refuse, saying where it reads its input: {Text(typed)}");
-                Assert.Equal("Detached from LoopingConsoleApp, which runs on", (await Call(client, McpTools.Stop, new() { ["detach"] = true })).GetString());
+                    $"run_input to a program the debugger attached to did not refuse, saying where it reads its input: {Text(typed)}");
+                Assert.Equal("Detached from LoopingConsoleApp, which runs on", (await Call(client, McpTools.RunStop, new() { ["detach"] = true })).GetString());
                 Assert.Equal("not debugging", (await Call(client, McpTools.DebugState)).GetProperty("state").GetString());
                 Assert.False(looping.WaitForExit(TimeSpan.FromSeconds(2)), "The program the agent detached from ended");
             }
@@ -188,15 +258,15 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         }
 
         // The C# server never takes a project file, so its problems come from the editor's marks: the server's would be none.
-        await Call(client, McpTools.Open, new() { ["path"] = "Sum.csproj", ["line"] = 7, ["column"] = 1 });
-        await Call(client, McpTools.AppType, new() { ["app"] = "ide", ["text"] = "<Import Project=\"Missing.props\" />" });
-        JsonElement missing = Assert.Single((await Call(client, McpTools.Diagnostics, new() { ["path"] = "Sum.csproj" })).EnumerateArray());
+        await Call(client, McpTools.IdeOpen, new() { ["path"] = "Sum.csproj", ["line"] = 7, ["column"] = 1 });
+        await Call(client, McpTools.UiUse, new() { ["action"] = "type", ["app"] = "ide", ["text"] = "<Import Project=\"Missing.props\" />" });
+        JsonElement missing = Assert.Single((await Call(client, McpTools.CodeProblems, new() { ["path"] = "Sum.csproj" })).EnumerateArray());
         Assert.Equal(("error", 7), (missing.GetProperty("severity").GetString(), missing.GetProperty("line").GetInt32()));
         Assert.Contains("Missing.props", missing.GetProperty("message").GetString(), StringComparison.Ordinal);
         // The hover card's lines end as the system's do (Windows' "\r\n").
-        string framework = (await Call(client, McpTools.SymbolInfo, new() { ["path"] = "Sum.csproj", ["line"] = 4, ["column"] = 8 })).GetString()!.ReplaceLineEndings("\n");
+        string framework = (await Call(client, McpTools.CodeSymbol, new() { ["path"] = "Sum.csproj", ["line"] = 4, ["column"] = 8 })).GetString()!.ReplaceLineEndings("\n");
         Assert.True(framework.StartsWith($"TargetFramework = {TestProjects.Framework}\nMSBuild property, set in Sum.csproj, line 4", StringComparison.Ordinal),
-            $"symbol_info on a project file's property did not say its value and where it was set: {framework}");
+            $"code_symbol on a project file's property did not say its value and where it was set: {framework}");
     }
 
     /// <summary>An agent's stops and breakpoints as one flow, sharing one warm session across Sum steps: a million-char
@@ -223,10 +293,11 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
                 await t.ClearBreakpointsAsync(client);
                 await t.An_agents_temporary_breakpoint_and_one_waiting_for_a_tracepoint_stop_as_they_say_and_are_listed_so(client, program, helper);
             }),
-            ("sum debugger recording and release stepping on one warm session", async t =>
+            ("sum debugger recording calls alone on one warm session", async t =>
             {
                 await t.TakeFolderAsync();
                 (string program, string helper) = t.SnapshotSum();
+                t.Write("Properties/launchSettings.json", DebuggerRig.CallsAlone);
                 await using McpClient client = await t.Start(["--mcp", t.Folder], languageServer: false);
 
                 await t.An_agents_recorded_run_steps_back_into_a_call_it_ran_past_and_reads_its_argument_and_return(client, program, helper);
@@ -236,6 +307,14 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
                 await t.An_agents_step_back_to_a_call_library_code_made_stands_at_the_line_that_called_the_library(client, program, helper);
                 await t.ClearBreakpointsAsync(client);
                 await t.An_agents_step_back_through_a_loop_reading_lines_goes_turn_by_turn_each_with_the_line_it_read(client, program, helper);
+            }),
+            ("sum debugger recording and release stepping on one warm session", async t =>
+            {
+                await t.TakeFolderAsync();
+                (string program, string helper) = t.SnapshotSum();
+                await using McpClient client = await t.Start(["--mcp", t.Folder], languageServer: false);
+
+                await t.An_agents_step_back_goes_line_by_line_each_with_its_locals_as_they_were(client, program, helper);
                 await t.ClearBreakpointsAsync(client);
                 await t.A_release_builds_step_out_stops_in_its_caller_and_a_step_over_at_its_next_statement(client, program, helper);
                 await t.ClearBreakpointsAsync(client);
@@ -245,6 +324,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
                 t => t.An_agent_going_on_from_a_stop_in_a_debugged_test_run_gets_its_tally_as_it_ends()),
             ("an async programs unhandled exception stops at its throw with its locals once and a caught one stops nothing",
                 t => t.An_async_programs_unhandled_exception_stops_at_its_throw_with_its_locals_once_and_a_caught_one_stops_nothing()),
+            ("an agent paused at a deadlock reads which threads wait and where", t => t.An_agent_paused_at_a_deadlock_reads_which_threads_wait_and_where()),
             ("an agents run whose recorder did not load says so at its stop and a step back",
                 t => t.An_agents_run_whose_recorder_did_not_load_says_so_at_its_stop_and_a_step_back()));
     }
@@ -265,28 +345,116 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
             {
                 remove["column"] = column.GetInt32();
             }
-            await Call(client, McpTools.BreakpointSet, remove);
+            await Call(client, McpTools.DebugBreakpoint, remove);
         }
         await Result(client, McpTools.IdeAction, new() { ["action"] = Passenger.App.AppActions.CloseAllTabs });
     }
 
+    /// <summary>Two threads each holding the lock the other waits for: debug_state's threads name both, each at its own line in the
+    /// wait, beside the one stopped; one asked for by its id answers its frames, and an id that is none is refused with those there are.</summary>
+    private async Task An_agent_paused_at_a_deadlock_reads_which_threads_wait_and_where()
+    {
+        await TakeFolderAsync();
+        Write("Program.cs", """
+            using System.Threading;
+            object one = new(), two = new();
+            CountdownEvent held = new(2);
+            Thread first = new(First) { Name = "First" }, second = new(Second) { Name = "Second" };
+            first.Start();
+            second.Start();
+            first.Join();
+
+            void First()
+            {
+                lock (one)
+                {
+                    held.Signal();
+                    held.Wait();
+                    lock (two) { }
+                }
+            }
+
+            void Second()
+            {
+                lock (two)
+                {
+                    held.Signal();
+                    held.Wait();
+                    lock (one) { }
+                }
+            }
+            """.ReplaceLineEndings("\n"));
+        await using McpClient client = await Start(["--mcp", Folder], languageServer: false);
+        await Call(client, McpTools.DebugStart, new() { ["waitSeconds"] = 1 });
+        JsonElement[] threads = [];
+        Deadline until = Deadline.In(TimeSpan.FromMinutes(1).Scaled());
+        while (!until.Passed && !(Waits("First", 15) && Waits("Second", 25)))
+        {
+            JsonElement stop = await Call(client, McpTools.DebugStep, new() { ["kind"] = "pause" });
+            Assert.Equal("paused", stop.GetProperty("state").GetString());
+            threads = [.. (await Call(client, McpTools.DebugState, new() { ["of"] = "threads" })).EnumerateArray()];
+            if (!(Waits("First", 15) && Waits("Second", 25)))
+            {
+                await Call(client, McpTools.DebugStep, new() { ["kind"] = "continue", ["waitSeconds"] = 1 });
+            }
+        }
+        Assert.True(Waits("First", 15) && Waits("Second", 25), $"Paused at two threads waiting for each other's lock, debug_state's threads were [{string.Join("; ", threads)}]");
+        Assert.Single(threads, t => t.TryGetProperty("stopped", out JsonElement stopped) && stopped.ValueKind == JsonValueKind.True);
+        int id = threads.Single(t => t.GetProperty("name").GetString() == "Second").GetProperty("id").GetInt32();
+        JsonElement second = await Call(client, McpTools.DebugState, new() { ["of"] = $"threads {id}" });
+        Assert.True(second.GetProperty("frames").EnumerateArray().Any(f => f.GetString()!.Contains("Program.cs:25", StringComparison.Ordinal)), $"The second thread's own frames were {second}");
+        CallToolResult none = await Result(client, McpTools.DebugState, new() { ["of"] = "threads 0" });
+        Assert.True(none.IsError == true && Text(none).Contains(id.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal), $"A thread that isn't there was answered {Text(none)}");
+
+        bool Waits(string name, int line) => threads.Any(t => t.GetProperty("name").GetString() == name && t.TryGetProperty("at", out JsonElement at)
+            && at.GetString()?.Contains($"Program.cs:{line}", StringComparison.Ordinal) == true && t.TryGetProperty("in", out JsonElement inside) && inside.ValueKind == JsonValueKind.String);
+    }
+
+    /// <summary>An agent's run stopped after a loop: debug_step back goes to the lines before it one at a time, the loop's last turn with
+    /// total as it was before it, into the call that line made, and to the line that last changed total.</summary>
+    private async Task An_agents_step_back_goes_line_by_line_each_with_its_locals_as_they_were(McpClient client, string program, string helper)
+    {
+        ResetSum(program, helper);
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = 6 });
+        await Call(client, McpTools.DebugStart);
+        foreach ((string kind, string at, string name, string value) in new[]
+        {
+            ("back", "Program.cs:2", "total", "12"), ("back", "Program.cs:2", "i", "3"), ("back", "Program.cs:5", "total", "12"), ("back", "Program.cs:4", "total", "6"),
+            ("into", "Helper.cs:4", "value", "3"), ("over", "Helper.cs:5", "value", "3"), ("over", "Helper.cs:6", "unused", "1"), ("out", "Program.cs:4", "Twice() returned", "6"),
+        })
+        {
+            JsonElement stood = await Call(client, McpTools.DebugStep, new() { ["kind"] = kind });
+            Holds(stood, at, name, value, $"debug_step {kind}");
+        }
+        foreach (string was in new[] { "2", "0" })
+        {
+            Holds(await Call(client, McpTools.DebugStep, new() { ["changed"] = "total" }), "Program.cs:4", "total", was, "debug_step to where total changed");
+        }
+        await Call(client, McpTools.RunStop);
+
+        static void Holds(JsonElement stood, string at, string name, string value, string asked) =>
+            Assert.True(stood.TryGetProperty("at", out JsonElement place) && place.GetString()?.EndsWith(at, StringComparison.Ordinal) == true
+                && stood.GetProperty("values").EnumerateArray().Any(v => v.GetProperty("name").GetString() == name && v.GetProperty("value").GetString() == value),
+                $"{asked} answered {stood}, where it stands at {at} with {name} {value}");
+    }
+
     /// <summary>An agent's recorded run of a loop reading lines and calling none of its own code, given its lines through
-    /// debug_input while stopped before the loop, then stopped after it: debug_step back goes turn by turn, each turn's line in
+    /// run_input while stopped before the loop, then stopped after it: debug_step back goes turn by turn, each turn's line in
     /// its words at the line reading it, and of timeline lists each turn's call and return at that line.</summary>
     private async Task An_agents_step_back_through_a_loop_reading_lines_goes_turn_by_turn_each_with_the_line_it_read(McpClient client, string program, string helper)
     {
         ResetSum(program, helper, ("Program.cs", "int total = 0;\nwhile (Console.ReadLine() is { } line && line != \"quit\")\n{\n    total += line.Length;\n}\nConsole.WriteLine($\"total {total}\");\n"));
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 1 });
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 6 });
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = 1 });
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = 6 });
         JsonElement stop = await Call(client, McpTools.DebugStart);
         Assert.True(stop.GetProperty("location").GetString() == "Program.cs:1:1", $"debug_start answered {stop}, where it stops before the loop");
         foreach (string line in new[] { "add 5", "sub 2", "quit" })
         {
-            await Call(client, McpTools.DebugInput, new() { ["text"] = line });
+            await Call(client, McpTools.RunInput, new() { ["text"] = line });
         }
-        stop = await Call(client, McpTools.DebugContinue);
+        stop = await Call(client, McpTools.DebugStep, new() { ["kind"] = "continue" });
         Assert.True(stop.GetProperty("location").GetString() == "Program.cs:6:1" && Local(stop, "total") == "10",
-            $"debug_continue answered {stop}, where the loop read the three lines given and stopped after it, total 10");
+            $"debug_step answered {stop}, where the loop read the three lines given and stopped after it, total 10");
         foreach (string read in new[] { "quit", "sub 2", "add 5" })
         {
             JsonElement back = await Call(client, McpTools.DebugStep, new() { ["kind"] = "back" });
@@ -299,7 +467,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
             .Select(m => $"{m.GetProperty("said").GetString()} at {m.GetProperty("at").GetString()}")];
         Assert.True(turns.Length == 6 && turns.All(turn => turn.EndsWith(" at Program.cs:2", StringComparison.Ordinal)),
             $"debug_state of timeline listed the loop's turns as {string.Join(" | ", turns)}, where each line's read is a call and its return at Program.cs:2");
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
     }
 
     /// <summary>An agent's recorded run stopped before Twice(2): back stands at Main's line calling Twice, its return beside it,
@@ -309,7 +477,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
     private async Task An_agents_recorded_run_steps_back_into_a_call_it_ran_past_and_reads_its_argument_and_return(McpClient client, string program, string helper)
     {
         ResetSum(program, helper);
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 4, ["condition"] = "i == 2" });
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = 4, ["condition"] = "i == 2" });
         JsonElement stop = await Call(client, McpTools.DebugStart);
         Assert.Equal(("Program.cs:4:5", "2"), (stop.GetProperty("location").GetString(), Local(stop, "i")));
         Assert.True(Recording(stop)?.StartsWith("Recording: ", StringComparison.Ordinal) == true && Recording(stop)!.Contains(" moments led to this stop (", StringComparison.Ordinal),
@@ -323,6 +491,30 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         back = await Call(client, McpTools.DebugStep, new() { ["kind"] = "into" });
         Assert.True(back.GetProperty("kind").GetString() == DapMomentKinds.Call && back.GetProperty("said").GetString()?.Contains("Twice(1) called", StringComparison.Ordinal) == true
             && Valued(back, "value") == "1" && At(back).EndsWith("Helper.cs:4", StringComparison.Ordinal), $"debug_step into answered {back}, where Twice was called with 1, at its start");
+        // An expression is read at the moment shown, never at the live stop, whose i is 2 and total is 2.
+        JsonElement given = await Call(client, McpTools.DebugEvaluate, new() { ["expression"] = "value" });
+        Assert.True(given.GetProperty("value").GetString() == "1", $"debug_evaluate of value with Twice(1) shown answered {given}, where the call was given 1");
+        CallToolResult unchanged = await Result(client, McpTools.DebugStep, new() { ["changed"] = "value" });
+        string first = DebuggerWords.NoOtherValue(Words.Verbatim("value"), Words.Verbatim("1"), Words.Verbatim("Twice(1)")).English;
+        Assert.True(unchanged.IsError == true && Text(unchanged).Contains(first, StringComparison.Ordinal), $"debug_step to where value changed answered {Text(unchanged)}, where Twice was called once: {first}");
+        foreach ((string what, Dictionary<string, object?> asked) in new (string, Dictionary<string, object?>)[]
+        {
+            ("a name of the live stop's", new() { ["expression"] = "i" }), ("a value set", new() { ["expression"] = "value", ["value"] = "9" }), ("a mark", new() { ["expression"] = "value", ["mark"] = true }),
+        })
+        {
+            CallToolResult unread = await Result(client, McpTools.DebugEvaluate, asked);
+            Assert.True(unread.IsError == true, $"debug_evaluate of {what} with a recorded moment shown answered {Text(unread)}, where the moment holds none and nothing reaches the program");
+        }
+        // To a line from a moment shown, through the recording as Run to Cursor goes: the live stop stands there, nothing run.
+        JsonElement ran = await Call(client, McpTools.DebugStep, new() { ["kind"] = "continue", ["path"] = "Program.cs", ["line"] = 4 });
+        while (ran.TryGetProperty("moment", out _))
+        {
+            ran = await Call(client, McpTools.DebugStep, new() { ["kind"] = "continue", ["path"] = "Program.cs", ["line"] = 4 });
+        }
+        Assert.True(ran.GetProperty("location").GetString() == "Program.cs:4:5" && (Local(ran, "i"), Local(ran, "total")) == ("2", "2"),
+            $"debug_step to Program.cs:4 from a recorded moment answered {ran}, where it goes through the recording to the live stop, i and total still 2");
+        await Call(client, McpTools.DebugStep, new() { ["kind"] = "back" });
+        back = await Call(client, McpTools.DebugStep, new() { ["kind"] = "into" });
         JsonElement live = await Call(client, McpTools.DebugState);
         Assert.True(live.GetProperty("location").GetString() == "Program.cs:4:5" && live.TryGetProperty("past", out JsonElement past)
             && past.GetString()?.Contains($"recorded moment {back.GetProperty("moment").GetInt32()} ", StringComparison.Ordinal) == true,
@@ -346,9 +538,9 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         Assert.True(chosen.GetProperty("kind").GetString() == DapMomentKinds.Return && Valued(chosen, "Twice() returned") == "2" && At(chosen).EndsWith("Program.cs:4", StringComparison.Ordinal),
             $"debug_step to the newest moment by its number answered {chosen}, where Twice's return of 2 stands at Main's line calling it, as a step back stood");
         // Only the live stop takes Set Next Statement: a past moment's refuses it, moving nothing.
-        CallToolResult moved = await Result(client, McpTools.DebugSetNextStatement, new() { ["path"] = "Program.cs", ["line"] = 4 });
+        CallToolResult moved = await Result(client, McpTools.DebugStep, new() { ["kind"] = "jump", ["path"] = "Program.cs", ["line"] = 4 });
         Assert.True(moved.IsError == true && Text(moved).Contains(Refusals.NextStatementAtLiveStop.English, StringComparison.Ordinal),
-            $"debug_set_next_statement at a past moment answered {Text(moved)}, where only the live stop takes it");
+            $"debug_step at a past moment answered {Text(moved)}, where only the live stop takes it");
         stop = await Call(client, McpTools.DebugStep, new() { ["kind"] = "forward" });
         Assert.True(stop.GetProperty("location").GetString() == "Program.cs:4:5" && Local(stop, "i") == "2" && !stop.TryGetProperty("past", out _),
             $"debug_step forward past the newest step answered {stop}, where the live stop is, no past one shown");
@@ -362,7 +554,17 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         stop = await Call(client, McpTools.DebugStep, new() { ["kind"] = "out" });
         Assert.True(stop.GetProperty("location").GetString() == "Program.cs:4:5" && (Local(stop, "i"), Local(stop, "total")) == ("2", "2") && !stop.TryGetProperty("past", out _),
             $"debug_step out from Main's start answered {stop}, where it goes on through the recording to the live stop, i and total still 2");
-        await Call(client, McpTools.Stop);
+        // On to Twice(2): the call before was given another value, which is where this one's changed.
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Helper.cs", ["line"] = 5 });
+        stop = await Call(client, McpTools.DebugStep, new() { ["kind"] = "continue" });
+        Assert.Equal(("Helper.cs:5:9", "2"), (stop.GetProperty("location").GetString(), Local(stop, "value")));
+        foreach (string was in new[] { "2", "1" })
+        {
+            JsonElement changed = await Call(client, McpTools.DebugStep, new() { ["changed"] = "value" });
+            Assert.True(changed.GetProperty("kind").GetString() == DapMomentKinds.Call && Valued(changed, "value") == was && At(changed).EndsWith("Helper.cs:4", StringComparison.Ordinal),
+                $"debug_step to where value changed answered {changed}, where Twice was given {was} at its start");
+        }
+        await Call(client, McpTools.RunStop);
 
         static string? Recording(JsonElement stop) => stop.TryGetProperty("recording", out JsonElement said) ? said.GetString() : null;
 
@@ -382,7 +584,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
     {
         ResetSum(program, helper, ("Program.cs", "Plant rose = new(\"Rose\", 2);\nint[] doubled = [.. new[] { 1, 2 }.Select(n => n * 2)];\nstring text = System.Text.Json.JsonSerializer.Serialize(rose);\n"
             + "Console.WriteLine($\"{doubled.Length} {text}\");\nrecord Plant(string Name, double Litres)\n{\n    public int Days => (int)Litres;\n}\n"));
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 4 });
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = 4 });
         JsonElement stop = await Call(client, McpTools.DebugStart);
         Assert.True(stop.GetProperty("location").GetString() == "Program.cs:4:1", $"debug_start answered {stop}, where it stops at Program.cs:4");
         foreach ((string returned, int line) in new[] { ("Days returned 2", 3), ("returned 4", 2) })
@@ -395,7 +597,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
                         && at.EndsWith(Passenger.Dap.DebuggerWords.FrameLineUnrecorded(string.Empty).English, StringComparison.Ordinal)),
                 $"debug_step back answered {back}, where {returned} stands at Program.cs:{line}, the line of the program's own code that called the library");
         }
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
     }
 
     /// <summary>A top-level program stopped at its second line, before any call of its own: debug_step back goes to Main's
@@ -404,7 +606,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
     private async Task An_agents_step_back_before_any_call_of_its_own_goes_to_mains_start_saying_so(McpClient client, string program, string helper)
     {
         ResetSum(program, helper, ("Program.cs", "string x = \"hello\";\nint n = Helper.Twice(3);\nConsole.WriteLine(x + n);\n"));
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 2 });
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = 2 });
         JsonElement stop = await Call(client, McpTools.DebugStart);
         Assert.True(stop.TryGetProperty("location", out JsonElement located) && located.GetString() == "Program.cs:2:1" && Local(stop, "x") == "\"hello\"",
             $"debug_start of a program setting x then calling Twice answered {stop}, where it stops at Program.cs:2 with x \"hello\"");
@@ -419,7 +621,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         stop = await Call(client, McpTools.DebugStep, new() { ["kind"] = "forward" });
         Assert.True(stop.GetProperty("location").GetString() == "Program.cs:2:1" && !stop.TryGetProperty("past", out _),
             $"debug_step forward from Main's start answered {stop}, where it comes back to the live stop");
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
     }
 
     /// <summary>An agent's debug_start of a program whose runtime does not load the recorder, a file no system loads given in
@@ -433,7 +635,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         TestFolders.Write(folder, "not-a-library", "a recorder no system loads\n");
         await using McpClient client = await Start(["--mcp", Folder],
             environment: new() { [global::Passenger.Dap.AdapterEnvironment.RecorderVariable] = Path.Combine(folder, "not-a-library") }, languageServer: false);
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 4 });
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = 4 });
         JsonElement stop = await Call(client, McpTools.DebugStart);
         Assert.True((stop.GetProperty("location").GetString(), Recording(stop)) == ("Program.cs:4:5", DebuggerWords.RecorderNotLoaded.English),
             $"debug_start of a program whose runtime did not load the recorder answered {stop}, where it stops at Program.cs:4 saying the recorder did not load");
@@ -442,7 +644,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         CallToolResult back = await Result(client, McpTools.DebugStep, new() { ["kind"] = "back" });
         Assert.True(back.IsError == true && Text(back).Contains(DebuggerWords.RecorderNotLoaded.English, StringComparison.Ordinal),
             $"debug_step back where the recorder did not load answered {Text(back)}, where it is refused saying so");
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
 
         static string? Recording(JsonElement stop) => stop.TryGetProperty("recording", out JsonElement said) ? said.GetString() : null;
     }
@@ -456,13 +658,64 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
     {
         ResetSum(program, helper, ("Program.cs", "int total = 0; List<int> seen = []; List<int> other = [9]; List<int> picked = [];\nfor (int i = 1; i <= 3; i++)\n{\n    total += i; seen.Add(i);\n    Console.WriteLine($\"at {i}\");\n    Thread.Sleep(150);\n}\n"
             + "Console.WriteLine($\"total {total}\");\n"));
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 4, ["temporary"] = true });
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 5, ["condition"] = "i == 3", ["suspend"] = false });
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 6, ["waitFor"] = "Program.cs:5" });
-        CallToolResult unwaited = await Result(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 8, ["waitFor"] = "Program.cs:2" });
-        Assert.True(unwaited.IsError == true, $"breakpoint_set waiting for no breakpoint answered {Text(unwaited)}");
+        // What a call doesn't name of a breakpoint there stays as it was, the person's own it may be: a tracepoint turned off and on never stops the program (#4178).
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = 5 });
+        foreach (Dictionary<string, object?> place in (Dictionary<string, object?>[])[new() { ["path"] = "Program.cs", ["line"] = 4 }, new() { ["method"] = "Helper.Twice" }])
+        {
+            await Call(client, McpTools.DebugBreakpoint, new(place)
+            {
+                ["condition"] = "true", ["hitCondition"] = ">=2", ["logMessage"] = "traced", ["suspend"] = false, ["temporary"] = true, ["waitFor"] = "Program.cs:5",
+            });
+            string set = Does(await Only(place));
+            foreach (bool on in (bool[])[false, true])
+            {
+                await Call(client, McpTools.DebugBreakpoint, new(place) { ["enabled"] = on });
+                JsonElement turned = await Only(place);
+                Assert.Equal((on, set), (turned.GetProperty("enabled").GetBoolean(), Does(turned)));
+            }
+            // Taken off as it is said: an empty text, or false.
+            await Call(client, McpTools.DebugBreakpoint, new(place) { ["condition"] = string.Empty, ["logMessage"] = string.Empty, ["waitFor"] = string.Empty, ["temporary"] = false });
+            JsonElement bare = await Only(place);
+            Assert.True(!Has(bare, "condition") && !Has(bare, "logMessage") && !Has(bare, "waitsFor") && !Has(bare, "temporary") && bare.GetProperty("hitCondition").GetString() == ">=2"
+                && !bare.GetProperty("suspend").GetBoolean(), $"A breakpoint given an empty condition, message and wait is listed as {bare}");
+            // A snapshot point keeps what it captures through a change too, and is one until it is said not to be.
+            await Call(client, McpTools.DebugBreakpoint, new(place) { ["snapshot"] = true, ["capture"] = new[] { "total + 1" }, ["snapshotLimit"] = 7 });
+            string captures = (await Only(place)).GetProperty("snapshot").GetString()!;
+            await Call(client, McpTools.DebugBreakpoint, new(place) { ["hitCondition"] = string.Empty });
+            Assert.Equal(captures, (await Only(place)).GetProperty("snapshot").GetString());
+            await Call(client, McpTools.DebugBreakpoint, new(place) { ["snapshot"] = false });
+            Assert.False(Has(await Only(place), "snapshot"), "A snapshot point said to be none stayed one");
+            await Call(client, McpTools.DebugBreakpoint, new(place) { ["remove"] = true });
+        }
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = 5, ["remove"] = true });
+        // An exception's as well, its scenarios with it.
+        const string Thrown = "System.FormatException";
+        Dictionary<string, object?> thrown = new() { ["exception"] = Thrown };
+        JsonElement caught = OfThrown(await Call(client, McpTools.DebugBreakpoint, new(thrown) { ["condition"] = "true", ["hitCondition"] = ">=2", ["logMessage"] = "traced", ["suspend"] = false, ["scenarios"] = new[] { "unhandled" } }));
+        Assert.Equal("unhandled", Assert.Single(caught.GetProperty("scenarios").EnumerateArray()).GetString());
+        foreach (bool on in (bool[])[false, true])
+        {
+            JsonElement turned = OfThrown(await Call(client, McpTools.DebugBreakpoint, new(thrown) { ["enabled"] = on }));
+            Assert.Equal((on, Does(caught), caught.GetProperty("scenarios").GetRawText()), (turned.GetProperty("enabled").GetBoolean(), Does(turned), turned.GetProperty("scenarios").GetRawText()));
+        }
+        await Call(client, McpTools.DebugBreakpoint, new(thrown) { ["remove"] = true });
+
+        static JsonElement OfThrown(JsonElement breakpoints) => breakpoints.EnumerateArray().Single(b => Has(b, "exception") && b.GetProperty("exception").GetString() == Thrown);
+
+        // The breakpoint of a place as debug_state lists it.
+        async Task<JsonElement> Only(Dictionary<string, object?> place) => Assert.Single((await Call(client, McpTools.DebugState, new() { ["of"] = "breakpoints" })).EnumerateArray(),
+            b => place.ContainsKey("method") ? Has(b, "method") : Has(b, "line") && b.GetProperty("line").GetInt32() == 4);
+        static bool Has(JsonElement breakpoint, string member) => breakpoint.TryGetProperty(member, out _);
+        static string Does(JsonElement breakpoint) => string.Join(", ", ((string[])["condition", "hitCondition", "logMessage", "suspend", "temporary", "waitsFor", "snapshot"])
+            .Select(member => $"{member} {(breakpoint.TryGetProperty(member, out JsonElement held) ? held.GetRawText() : "none")}"));
+
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = 4, ["temporary"] = true });
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = 5, ["condition"] = "i == 3", ["suspend"] = false });
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = 6, ["waitFor"] = "Program.cs:5" });
+        CallToolResult unwaited = await Result(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = 8, ["waitFor"] = "Program.cs:2" });
+        Assert.True(unwaited.IsError == true, $"debug_breakpoint waiting for no breakpoint answered {Text(unwaited)}");
         JsonElement listed = await Call(client, McpTools.DebugState, new() { ["of"] = "breakpoints" });
-        Assert.True(Listed(listed, 8) is null, $"breakpoint_set refused for what it waits for left its breakpoint set: {listed}");
+        Assert.True(Listed(listed, 8) is null, $"debug_breakpoint refused for what it waits for left its breakpoint set: {listed}");
         Assert.True(Listed(listed, 4) is { } once && once.TryGetProperty("temporary", out JsonElement temporary) && temporary.GetBoolean()
             && Listed(listed, 6) is { } waiting && waiting.TryGetProperty("waitsFor", out JsonElement waits) && waits.GetString() == "Program.cs:5",
             $"debug_state listed the temporary breakpoint and the one waiting for Program.cs:5 as {listed}");
@@ -487,7 +740,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         Assert.True(picked.TryGetProperty("mark", out JsonElement named) && named.GetString() == "$2", $"debug_evaluate with value and mark answered {picked}, where it marks picked, assigned other, as $2");
         listed = await Call(client, McpTools.DebugState, new() { ["of"] = "breakpoints" });
         Assert.True(Listed(listed, 4) is null, $"The temporary breakpoint was still listed once it stopped: {listed}");
-        stop = await Call(client, McpTools.DebugContinue);
+        stop = await Call(client, McpTools.DebugStep, new() { ["kind"] = "continue" });
         Assert.Equal(("Program.cs:6:5", "3"), (stop.GetProperty("location").GetString(), Local(stop, "i")));
         Assert.Equal("3", (await Call(client, McpTools.DebugEvaluate, new() { ["expression"] = "$1.Count" })).GetProperty("value").GetString());
         Assert.Equal(("1", "9"), ((await Call(client, McpTools.DebugEvaluate, new() { ["expression"] = "picked.Count" })).GetProperty("value").GetString(),
@@ -497,13 +750,13 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
             && double.Parse(said.Groups[1].Value.Replace(",", "", StringComparison.Ordinal), System.Globalization.CultureInfo.InvariantCulture) * (said.Groups[2].Value == "s" ? 1000 : 1) >= 300,
             $"The stop after two turns' sleeps of 150 ms said the program ran \"{elapsed}\", where it ran at least 300 ms since the last stop");
         // A condition the debugger cannot evaluate stops the program, and the breakpoint says why, as the gutter's hover does.
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 8, ["condition"] = "noSuchName == 1" });
-        Assert.Equal("Program.cs:8:1", (await Call(client, McpTools.DebugContinue)).GetProperty("location").GetString());
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = 8, ["condition"] = "noSuchName == 1" });
+        Assert.Equal("Program.cs:8:1", (await Call(client, McpTools.DebugStep, new() { ["kind"] = "continue" })).GetProperty("location").GetString());
         listed = await Call(client, McpTools.DebugState, new() { ["of"] = "breakpoints" });
         Assert.True(Listed(listed, 8) is { } unread && unread.TryGetProperty("message", out JsonElement why)
             && why.GetString()?.StartsWith("The condition 'noSuchName == 1' could not be evaluated, so the breakpoint stopped", StringComparison.Ordinal) == true,
             $"debug_state listed the breakpoint whose condition could not be evaluated as {listed}, where it says why it stopped");
-        Assert.Equal("not debugging", (await Call(client, McpTools.DebugContinue)).GetProperty("state").GetString());
+        Assert.Equal("not debugging", (await Call(client, McpTools.DebugStep, new() { ["kind"] = "continue" })).GetProperty("state").GetString());
 
         static JsonElement? Listed(JsonElement breakpoints, int line) => breakpoints.EnumerateArray()
             .FirstOrDefault(b => b.TryGetProperty("line", out JsonElement at) && at.ValueKind == JsonValueKind.Number && at.GetInt32() == line) is { ValueKind: JsonValueKind.Object } found
@@ -511,19 +764,18 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
     }
 
     /// <summary>An agent's debug sessions as one flow, sharing warm sessions where steps use the same project:
-    /// Passenger's helpers on its own runtime, a stop ending a session still starting, a running configuration ended
-    /// first, output answering the program debugged, a web app answered once it serves, snapshot points, failed runtime
+    /// a stop ending a session still starting, a running configuration ended first, output answering the program debugged, a web app answered once it serves, snapshot points, failed runtime
     /// debugging, long-call progress, and a launch never reaching its breakpoint.</summary>
     [Fact]
-    public async Task An_agents_debug_sessions_start_end_and_say_what_they_wait_for_on_Passengers_own_runtime()
+    public async Task An_agents_debug_sessions_start_end_and_say_what_they_wait_for()
     {
         restored.Expect(4);
         await Flow.ApartAllAsync(3, () => new McpDebuggingTests(restored),
-            ("passengers own helpers run on the runtime Passenger runs on", async t =>
+            ("an agents attach answers in its time whatever became of the one before it", async t =>
             {
                 await t.TakeFolderAsync();
-                await using McpClient client = await t.Start(["--mcp", t.Folder]);
-                await t.Passengers_own_helpers_run_on_the_runtime_Passenger_runs_on(client);
+                await using McpClient client = await t.Start(["--mcp", t.Folder], languageServer: false);
+                await t.An_agents_attach_answers_in_its_time_whatever_became_of_the_one_before_it(client);
             }),
             ("an agents stop ends a debug session whose program is still starting",
                 t => t.An_agents_stop_ends_a_debug_session_whose_program_is_still_starting()),
@@ -550,31 +802,89 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
             }));
     }
 
-    /// <summary>Passenger's own helpers, Roslyn's server, the project host and the debug adapter, run on the very runtime
-    /// Passenger runs on, whatever runtimes the machine has: a published Passenger's carried one (its own folder), so
-    /// nothing of Passenger's needs the machine's .NET. Run against an installed Passenger too (McpRig.ExecutableVariable).</summary>
-    private async Task Passengers_own_helpers_run_on_the_runtime_Passenger_runs_on(McpClient client)
+    /// <summary>An attach cut off leaves the next one its program (#3736), which may come before the word of the cut. One to a program whose runtime never answers (stopped by
+    /// the system, which Windows has no signal for) says in its time that the debugger is still taking hold; Stop gives it
+    /// up, an attach once it goes on taking hold of it; and one cut off as it waits so is given up with its call, the next one's not refused.</summary>
+    private async Task An_agents_attach_answers_in_its_time_whatever_became_of_the_one_before_it(McpClient client)
     {
-        Assert.Contains((await Call(client, McpTools.Diagnostics, new() { ["path"] = "Helper.cs" })).EnumerateArray(), d => d.GetProperty("code").GetString() == "CS0219");
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 4 });
-        Assert.Equal("paused", (await Call(client, McpTools.DebugStart)).GetProperty("state").GetString());
-        Process passenger = LastPassenger();
-        string? own = DotnetProcesses.RuntimeFolder(passenger.Id);
-        Assert.True(own is not null, $"Passenger's own runtime (process {passenger.Id}) could not be read.{Said()}");
-        // As the system lists what it started, whatever a debugger could attach to.
-        IReadOnlyList<DotnetProcess> under = [.. Processes.Descendants(passenger.Id).Select(DotnetProcesses.Describe).OfType<DotnetProcess>()];
-        foreach ((string helper, string assembly) in new[]
+        List<Process> started = [];
+        try
         {
-            ("Roslyn's server", RoslynServerFolder.Assembly), ("The project host", "Passenger.Host.dll"), ("The debug adapter", "Passenger.DebugAdapter.dll"),
-        })
-        {
-            DotnetProcess[] found = [.. under.Where(p => p.CommandLine.Contains(assembly, StringComparison.OrdinalIgnoreCase))];
-            Assert.True(found.Length == 1, $"{helper} is not among the .NET processes Passenger started: {string.Join(" | ", under.Select(p => p.CommandLine))}");
-            string? runtime = DotnetProcesses.RuntimeFolder(found[0].Id);
-            Assert.True(runtime is not null && PathNames.Same(runtime, own),
-                $"{helper} (process {found[0].Id}, {found[0].CommandLine}) runs on the runtime in {runtime}, not the one Passenger runs on in {own}");
+            Process running = Looping();
+            await CutOff(running, () => Task.FromResult(true));
+            Assert.Equal("running", await StateOf(running));
+            await Call(client, McpTools.RunStop, new() { ["detach"] = true });
+            if (OperatingSystem.IsWindows())
+            {
+                return;
+            }
+
+            Process held = Looping();
+            Process heldToo = Looping();
+            await SignalAsync("-STOP", held);
+            await SignalAsync("-STOP", heldToo);
+            // Where the system stopped it decides whether the debugger is refused in the time, or waits on: it answers either way.
+            CallToolResult unanswered = await Result(client, McpTools.DebugStart, new() { ["attach"] = true, ["processId"] = held.Id, ["waitSeconds"] = 1 });
+            Assert.True(unanswered.IsError == true || Text(unanswered).Contains("\"state\":\"starting\"", StringComparison.Ordinal), $"An attach to a program that never answers said: {Text(unanswered)}");
+            await Call(client, McpTools.RunStop);
+            Assert.Equal("not debugging", await State());
+
+            // The next attach comes before the word that this one was given up, as a client's two messages may: it waits for that end.
+            Task<string?>? next = null;
+            await CutOff(heldToo, async () =>
+            {
+                if (await State() != "starting")
+                {
+                    return false;
+                }
+                next = StateOf(running);
+                await Waiting.ForAsync(TimeSpan.FromSeconds(1), "the next attach to reach Passenger before the word of the cut", Cancel);
+                return true;
+            });
+            Assert.Equal("running", await next!);
+            await Call(client, McpTools.RunStop, new() { ["detach"] = true });
+            await SignalAsync("-CONT", held);
+            Assert.Equal("running", await StateOf(held));
+            await Call(client, McpTools.RunStop, new() { ["detach"] = true });
+            Assert.True(started.All(DotnetProcesses.Runs), "A program an attach was given up on ended");
         }
-        await Call(client, McpTools.Stop);
+        finally
+        {
+            started.ForEach(ChildProcesses.Kill);
+        }
+
+        Process Looping()
+        {
+            ProcessStartInfo start = ChildProcesses.Command(Debugging.Helpers.Debuggees.Apphost("LoopingConsoleApp"), ["sleep"]);
+            start.RedirectStandardOutput = true;
+            Process looping = ChildProcesses.Start(start);
+            started.Add(looping);
+            Assert.Equal("looping", looping.StandardOutput.ReadLine());
+            return looping;
+        }
+
+        async Task SignalAsync(string signal, Process program) =>
+            Assert.True((await ChildProcesses.RunAsync(ChildProcesses.Command("/bin/kill", [signal, program.Id.ToString(CultureInfo.InvariantCulture)]))).Succeeded, $"The program took no {signal}");
+
+        async Task<string?> State() => (await Call(client, McpTools.DebugState)).GetProperty("state").GetString();
+
+        // An attach answers in its time, on a loaded machine before the debugger has taken hold, which debug_state then says it has.
+        async Task<string?> StateOf(Process program)
+        {
+            string? state = (await Call(client, McpTools.DebugStart, new() { ["attach"] = true, ["processId"] = program.Id, ["waitSeconds"] = 1 })).GetProperty("state").GetString();
+            await Waiting.UntilAsync(async () => state != "starting" || (state = await State()) != "starting", TimeSpan.FromMinutes(1), Cancel);
+            return state;
+        }
+
+        // Each is waited for longer than the test waits for its answer, so only the cut ends it.
+        async Task CutOff(Process program, Func<Task<bool>> once)
+        {
+            using CancellationTokenSource cut = new();
+            Task<CallToolResult> attach = Result(client, McpTools.DebugStart, new() { ["attach"] = true, ["processId"] = program.Id, ["waitSeconds"] = 600 }, cut);
+            Assert.True(await Waiting.UntilAsync(once, TimeSpan.FromMinutes(1), Cancel), "The attach to cut off never began");
+            await cut.CancelAsync();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => attach);
+        }
     }
 
     /// <summary>A local a million characters long is shown to an agent as its first few thousand, saying its length and the
@@ -583,7 +893,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
     private async Task An_agents_stops_beside_a_million_character_local_answer_its_first_characters_and_its_length(McpClient client, string program, string helper)
     {
         ResetSum(program, helper, ("Program.cs", "string big = new string('x', 1_000_000) + \"end\"; List<(int, decimal)> pairs = [(1, 2.5m)];\nint step = 0;\nstep++;\nstep++;\nConsole.WriteLine(big.Length + step);\n"));
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 3 });
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = 3 });
         foreach ((string tool, string at) in new[] { (McpTools.DebugStart, "Program.cs:3:"), (McpTools.DebugStep, "Program.cs:4:") })
         {
             JsonElement stop = await Call(client, tool);
@@ -602,11 +912,11 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         Assert.True(next.GetProperty("value").GetString() == $"\"{new string('x', 3998)}\"" && !next.TryGetProperty("cut", out _),
             $"The read a cut offered did not give the next part whole: {next.GetRawText()[..Math.Min(200, next.GetRawText().Length)]}");
         Assert.Equal("\"xxend\"", (await Call(client, McpTools.DebugEvaluate, new() { ["expression"] = "big.Substring(999_998)" })).GetProperty("value").GetString());
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
     }
 
     /// <summary>A debugged test run an agent goes on with from its stop answers, as its test host ends, with the tally and
-    /// failures tests_run gives; its stop answers that it is paused there, never an earlier run's tally; stopped at a
+    /// failures test_run gives; its stop answers that it is paused there, never an earlier run's tally; stopped at a
     /// failed assertion, an evaluation reads the test's own local, not the assertion's; and with Record Calls on, the test
     /// host VSTest started and the debugger attached to records from its start, its timeline holding the stopped test's call.</summary>
     private async Task An_agent_going_on_from_a_stop_in_a_debugged_test_run_gets_its_tally_as_it_ends()
@@ -625,12 +935,12 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
             await Restore.RunAsync(tests);
         }, tests);
         await using McpClient client = await Start(["--mcp", tests], languageServer: false);
-        Assert.StartsWith("Tests passed: 1, failed: 1 of 2", (await Call(client, McpTools.TestsRun)).GetProperty("summary").GetString(), StringComparison.Ordinal);
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "SumTests.cs", ["line"] = 10 });
+        Assert.StartsWith("Tests passed: 1, failed: 1 of 2", (await Call(client, McpTools.TestRun)).GetProperty("summary").GetString(), StringComparison.Ordinal);
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "SumTests.cs", ["line"] = 10 });
         // Stopped at the breakpoint, and at the failing test's exception where the exception breakpoints say so, in either order.
-        JsonElement paused = await Call(client, McpTools.TestsRun, new() { ["debug"] = true });
+        JsonElement paused = await Call(client, McpTools.TestRun, new() { ["debug"] = true });
         Assert.True(paused.GetProperty("summary").GetString()!.StartsWith("Running under the debugger, paused at ", StringComparison.Ordinal) && paused.GetProperty("failures").GetArrayLength() == 0,
-            $"tests_run with debug, its test paused, did not answer that it is paused there: {paused}");
+            $"test_run with debug, its test paused, did not answer that it is paused there: {paused}");
         JsonElement ended = paused.GetProperty("debugger");
         // The test host recorded from its start: the stopped test's call is among the moments that led to the stop.
         string stoppedIn = ended.GetProperty("location").GetString()!.StartsWith("SumTests.cs:10:", StringComparison.Ordinal) ? "Two_and_two_make_four" : "Two_and_two_make_five";
@@ -651,12 +961,12 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
                     && test.GetString()!.Contains("Two_and_two_make_five", StringComparison.Ordinal),
                     $"At the failed assertion, the test's own local was not read in the test's frame: {two}");
             }
-            ended = await Call(client, McpTools.DebugContinue);
+            ended = await Call(client, McpTools.DebugStep, new() { ["kind"] = "continue" });
         }
         Assert.Contains(stops, s => s.StartsWith("SumTests.cs:10:", StringComparison.Ordinal));
         Assert.Contains(stops, s => s.StartsWith("SumTests.cs:18:", StringComparison.Ordinal));
         Assert.Equal("not debugging", ended.GetProperty("state").GetString());
-        Assert.True(ended.TryGetProperty("tests", out JsonElement tally), $"debug_continue answered the debugged run's end without its tests: {ended}");
+        Assert.True(ended.TryGetProperty("tests", out JsonElement tally), $"debug_step answered the debugged run's end without its tests: {ended}");
         Assert.StartsWith("Tests passed: 1, failed: 1 of 2", tally.GetProperty("summary").GetString(), StringComparison.Ordinal);
         JsonElement failure = Assert.Single(tally.GetProperty("failures").EnumerateArray());
         Assert.Equal("Sums.Tests.SumTests.Two_and_two_make_five", failure.GetProperty("test").GetString());
@@ -821,17 +1131,17 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
                     && frames[2].EndsWith($"Program.cs:{awaited}", StringComparison.Ordinal),
                     $"The async stop's frames, for an agent:\n{string.Join('\n', frames)}\nwhere the thread pool's frames are one line of .NET's and the caller awaiting at line {awaited} under it");
             }
-            JsonElement ended = await Call(client, McpTools.DebugContinue);
+            JsonElement ended = await Call(client, McpTools.DebugStep, new() { ["kind"] = "continue" });
             Assert.True(ended.GetProperty("state").GetString() == "not debugging",
                 $"Going on from the unhandled exception's stop did not end the program, which stopped again: {ended}");
         }
         JsonElement caught = await Call(client, McpTools.DebugStart, new() { ["arguments"] = "caught" });
         Assert.True(caught.GetProperty("state").GetString() == "not debugging",
             $"An exception the awaiting code catches stopped the program: {caught}");
-        Assert.Contains("caught crashing at 0", Text(await Result(client, McpTools.Output, new() { ["of"] = "debug" })), StringComparison.Ordinal);
+        Assert.Contains("caught crashing at 0", Text(await Result(client, McpTools.RunOutput, new() { ["of"] = "debug" })), StringComparison.Ordinal);
 
         // Stopped where its type is thrown, one the program's own catch takes is said caught there, at the catch's line.
-        await Call(client, McpTools.BreakpointSet, new() { ["exception"] = "System.InvalidOperationException" });
+        await Call(client, McpTools.DebugBreakpoint, new() { ["exception"] = "System.InvalidOperationException" });
         JsonElement handled = await Call(client, McpTools.DebugStart, new() { ["arguments"] = "handled" });
         string[] lines = Crashing.Split('\n');
         int catches = Array.FindIndex(lines, l => l.Trim() == "Crash(2);") + 1;
@@ -839,8 +1149,8 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
             && said.StartsWith("InvalidOperationException (thrown, caught in ", StringComparison.Ordinal)
             && (said.EndsWith($" at Program.cs:{catches + 2})", StringComparison.Ordinal) || said.EndsWith($" at Program.cs:{catches + 3})", StringComparison.Ordinal)),
             $"An exception the program's catch below line {catches} takes was not said caught there: {handled}");
-        await Call(client, McpTools.BreakpointSet, new() { ["exception"] = "System.InvalidOperationException", ["remove"] = true });
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.DebugBreakpoint, new() { ["exception"] = "System.InvalidOperationException", ["remove"] = true });
+        await Call(client, McpTools.RunStop);
     }
 
     /// <summary>Where a stop is, as debug_start and its steps say; empty where it names no place of the folder's.</summary>
@@ -852,11 +1162,11 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
     {
         ResetSum(program, helper);
         await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.ChooseBuildConfiguration, ["input"] = "Release|AnyCPU" });
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Helper.cs", ["line"] = 6 });
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Helper.cs", ["line"] = 6 });
         JsonElement stop = await Call(client, McpTools.DebugStart);
         Assert.True(At(stop).StartsWith("Helper.cs:6:", StringComparison.Ordinal), $"Debug did not stop at the breakpoint in Twice: {stop}");
         Assert.True(Directory.Exists(Path.Combine(Folder, "bin", "Release")), "Debug under Release did not build the program as Release");
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Helper.cs", ["line"] = 6, ["remove"] = true });
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Helper.cs", ["line"] = 6, ["remove"] = true });
 
         stop = await Call(client, McpTools.DebugStep, new() { ["kind"] = "out" });
         Assert.True(stop.GetProperty("state").GetString() == "paused" && At(stop).StartsWith("Program.cs:4:", StringComparison.Ordinal),
@@ -865,7 +1175,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         stop = await Call(client, McpTools.DebugStep, new() { ["kind"] = "over" });
         Assert.True(stop.GetProperty("state").GetString() == "paused" && At(stop).StartsWith("Program.cs:2:", StringComparison.Ordinal),
             $"A step over in the Release build did not stop at the loop's next statement: {stop}");
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
     }
 
     /// <summary>The folder's own program built as Release and running before the debugger came, its code compiled optimized
@@ -875,7 +1185,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
     {
         ResetSum(program, helper, ("Program.cs", "Console.WriteLine(\"looping\");\nwhile (true)\n{\n    Thread.Sleep(Helper.Twice(50));\n}\n"));
         await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.ChooseBuildConfiguration, ["input"] = "Release|AnyCPU" });
-        await Call(client, McpTools.Build);
+        await Call(client, McpTools.ProjectBuild);
         string builtProgram = Programs.CommandIn([Path.Combine(Folder, "bin", "Release", TestProjects.Framework)], "Sum")
             ?? throw new Xunit.Sdk.XunitException("Build under Release left no Sum program in bin/Release");
         ProcessStartInfo start = ChildProcesses.Command(builtProgram, []);
@@ -884,16 +1194,16 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         try
         {
             Assert.Equal("looping", looping.StandardOutput.ReadLine());
-            await Call(client, McpTools.DebugAttach, new() { ["processId"] = looping.Id, ["waitSeconds"] = 1 });
+            await Call(client, McpTools.DebugStart, new() { ["attach"] = true, ["processId"] = looping.Id, ["waitSeconds"] = 1 });
             JsonElement modules = await Call(client, McpTools.DebugState, new() { ["of"] = "modules" });
             JsonElement first = modules.EnumerateArray().First();
             Assert.True(first.GetProperty("name").GetString() == "Sum.dll" && first.TryGetProperty("own", out JsonElement own) && own.GetBoolean()
                 && !first.GetProperty("userCode").GetBoolean() && first.GetProperty("optimized").GetBoolean(),
                 $"debug_state of modules listed {modules}, where Sum.dll, the program's own compiled optimized before the debugger came, comes first as its own");
-            JsonElement paused = await Call(client, McpTools.DebugPause);
+            JsonElement paused = await Call(client, McpTools.DebugStep, new() { ["kind"] = "pause" });
             Assert.True(paused.GetProperty("frames").EnumerateArray().Any(f => f.GetString()?.Contains(" at Program.cs:", StringComparison.Ordinal) == true),
                 $"A pause in the program attached to answered {paused}, where its frame in Program.cs is listed as its own, never folded among .NET's");
-            await Call(client, McpTools.Stop, new() { ["detach"] = true });
+            await Call(client, McpTools.RunStop, new() { ["detach"] = true });
         }
         finally
         {
@@ -925,7 +1235,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
             }
             program = OwnProcess.Of(await held);
 
-            Assert.StartsWith("Stopped", (await Call(client, McpTools.Stop)).GetString());
+            Assert.StartsWith("Stopped", (await Call(client, McpTools.RunStop)).GetString());
             Assert.True(await Waiting.Within(debugging, TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken),
                 $"debug_start still waited for the program {TimeSpan.FromSeconds(15).Scaled().TotalSeconds} s after the agent's stop{Said()}");
             CallToolResult stopped = await debugging;
@@ -950,7 +1260,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         List<OwnProcess> started = [];
         try
         {
-            string[] tools = [McpTools.Run, McpTools.Run, McpTools.DebugStart, McpTools.DebugStart, McpTools.Run, McpTools.DebugStart];
+            string[] tools = [McpTools.RunStart, McpTools.RunStart, McpTools.DebugStart, McpTools.DebugStart, McpTools.RunStart, McpTools.DebugStart];
             for (int i = 0; i < tools.Length; i++)
             {
                 JsonElement answer = await Call(client, tools[i], new() { ["waitSeconds"] = 1 });
@@ -969,7 +1279,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         }
         finally
         {
-            await Call(client, McpTools.Stop);
+            await Call(client, McpTools.RunStop);
             started.ForEach(program => program.Kill());
         }
 
@@ -987,23 +1297,23 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         int lambda = Counting.IndexOf("i =>", StringComparison.Ordinal) + 1;
         int body = Counting.IndexOf("i > 1", StringComparison.Ordinal) + 1;
         ResetSum(program, helper, ("Program.cs", $"int[] items = [1, 2, 3];\n{Counting}\nConsole.WriteLine($\"count {{count}}\");\n"));
-        CallToolResult missed = await Result(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 2, ["column"] = 5 });
+        CallToolResult missed = await Result(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = 2, ["column"] = 5 });
         Assert.True(missed.IsError == true && Text(missed).Contains($"its lambdas are at columns {lambda}-{Counting.Length - 2}", StringComparison.Ordinal),
-            $"breakpoint_set at a column no lambda holds answered: {Text(missed)}");
-        JsonElement set = Assert.Single((await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 2, ["column"] = lambda })).EnumerateArray());
+            $"debug_breakpoint at a column no lambda holds answered: {Text(missed)}");
+        JsonElement set = Assert.Single((await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = 2, ["column"] = lambda })).EnumerateArray());
         Assert.Equal((2, body), (set.GetProperty("line").GetInt32(), set.GetProperty("column").GetInt32()));
-        Assert.Equal(2, (await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 2 })).GetArrayLength());
+        Assert.Equal(2, (await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = 2 })).GetArrayLength());
 
         JsonElement stop = await Call(client, McpTools.DebugStart);
         Assert.Equal(("Program.cs:2:1", (string?)null), (stop.GetProperty("location").GetString(), Local(stop, "i")));
         foreach (string i in new[] { "1", "2", "3" })
         {
-            stop = await Call(client, McpTools.DebugContinue);
+            stop = await Call(client, McpTools.DebugStep, new() { ["kind"] = "continue" });
             Assert.Equal(($"Program.cs:2:{body}", i), (stop.GetProperty("location").GetString(), Local(stop, "i")));
         }
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 2, ["column"] = body, ["remove"] = true });
-        Assert.Equal("not debugging", (await Call(client, McpTools.DebugContinue)).GetProperty("state").GetString());
-        Assert.Contains("count 2", (await Call(client, McpTools.Output, new() { ["of"] = "debug" })).GetString(), StringComparison.Ordinal);
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = 2, ["column"] = body, ["remove"] = true });
+        Assert.Equal("not debugging", (await Call(client, McpTools.DebugStep, new() { ["kind"] = "continue" })).GetProperty("state").GetString());
+        Assert.Contains("count 2", (await Call(client, McpTools.RunOutput, new() { ["of"] = "debug" })).GetString(), StringComparison.Ordinal);
     }
 
     /// <summary>An agent's breakpoint in a lambda of a closed file whose lambda is then written away on disk is the line's
@@ -1014,7 +1324,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         const string Counting = "int count = items.Count(i => i > 1);";
         int body = Counting.IndexOf("i > 1", StringComparison.Ordinal) + 1;
         ResetSum(program, helper, ("Program.cs", $"int[] items = [1, 2, 3];\n{Counting}\nConsole.WriteLine($\"count {{count}}\");\n"));
-        JsonElement set = Assert.Single((await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 2, ["column"] = body })).EnumerateArray());
+        JsonElement set = Assert.Single((await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = 2, ["column"] = body })).EnumerateArray());
         Assert.Equal((2, body), (set.GetProperty("line").GetInt32(), set.GetProperty("column").GetInt32()));
         Write("Program.cs", "int[] items = [1, 2, 3];\nint count = items.Length;\nConsole.WriteLine($\"count {count}\");\n");
 
@@ -1024,8 +1334,8 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
             b => b.TryGetProperty("path", out JsonElement path) && path.GetString() == "Program.cs");
         Assert.True(listed.GetProperty("line").GetInt32() == 2 && (!listed.TryGetProperty("column", out JsonElement column) || column.ValueKind == JsonValueKind.Null),
             $"The breakpoint whose lambda was written away is listed as {listed}, not as its line's");
-        Assert.Equal("not debugging", (await Call(client, McpTools.DebugContinue)).GetProperty("state").GetString());
-        Assert.Contains("count 3", (await Call(client, McpTools.Output, new() { ["of"] = "debug" })).GetString(), StringComparison.Ordinal);
+        Assert.Equal("not debugging", (await Call(client, McpTools.DebugStep, new() { ["kind"] = "continue" })).GetProperty("state").GetString());
+        Assert.Contains("count 3", (await Call(client, McpTools.RunOutput, new() { ["of"] = "debug" })).GetString(), StringComparison.Ordinal);
     }
 
     /// <summary>A line breakpoint an agent sets below a file's first line, past its last, or in a file not there is refused
@@ -1036,17 +1346,17 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         ResetSum(program, helper, ("Program.cs", "int total = 1;\ntotal += 2;\nConsole.WriteLine($\"total {total}\");"));
         foreach (int line in (int[])[0, -5, 4, 999])
         {
-            CallToolResult outside = await Result(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = line });
+            CallToolResult outside = await Result(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = line });
             Assert.True(outside.IsError == true && Text(outside).Contains($"Line {line} is outside Program.cs, whose lines are 1 to 3", StringComparison.Ordinal),
-                $"breakpoint_set at line {line} of a 3-line file answered: {Text(outside)}");
+                $"debug_breakpoint at line {line} of a 3-line file answered: {Text(outside)}");
         }
-        CallToolResult missing = await Result(client, McpTools.BreakpointSet, new() { ["path"] = "NoSuchFile.cs", ["line"] = 1 });
+        CallToolResult missing = await Result(client, McpTools.DebugBreakpoint, new() { ["path"] = "NoSuchFile.cs", ["line"] = 1 });
         Assert.True(missing.IsError == true && Text(missing).Contains("No file NoSuchFile.cs is here to set a breakpoint in", StringComparison.Ordinal),
-            $"breakpoint_set in a file not there answered: {Text(missing)}");
+            $"debug_breakpoint in a file not there answered: {Text(missing)}");
         JsonElement kept = await Call(client, McpTools.DebugState, new() { ["of"] = "breakpoints" });
         Assert.False(kept.EnumerateArray().Any(b => b.TryGetProperty("line", out JsonElement line) && line.ValueKind == JsonValueKind.Number),
             $"Refused breakpoints were kept: {kept}");
-        JsonElement set = Assert.Single((await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 3 })).EnumerateArray());
+        JsonElement set = Assert.Single((await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = 3 })).EnumerateArray());
         Assert.Equal(3, set.GetProperty("line").GetInt32());
     }
 
@@ -1061,20 +1371,20 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
             + "    \"Ran\": { \"commandName\": \"Project\", \"commandLineArgs\": \"ran\" },\n"
             + "    \"Debugged\": { \"commandName\": \"Project\", \"commandLineArgs\": \"debugged\" }\n  }\n}\n");
         await using McpClient client = await Start(["--mcp", Folder], languageServer: false);
-        JsonElement ran = await Call(client, McpTools.Run, new() { ["configuration"] = "Sum: Ran", ["waitSeconds"] = 120 });
+        JsonElement ran = await Call(client, McpTools.RunStart, new() { ["configuration"] = "Sum: Ran", ["waitSeconds"] = 120 });
         Assert.True(ran.GetProperty("exitCode").GetInt32() == 0 && ran.GetProperty("output").GetString()!.Contains("said ran", StringComparison.Ordinal), $"The first program's run answered: {ran}");
 
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 2 });
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = 2 });
         JsonElement stop = await Call(client, McpTools.DebugStart, new() { ["configuration"] = "Sum: Debugged" });
         Assert.Equal("paused", stop.GetProperty("state").GetString());
         string output = string.Empty;
-        await Waiting.UntilAsync(async () => (output = (await Call(client, McpTools.Output)).GetString()!).Contains("said debugged", StringComparison.Ordinal),
+        await Waiting.UntilAsync(async () => (output = (await Call(client, McpTools.RunOutput)).GetString()!).Contains("said debugged", StringComparison.Ordinal),
             TimeSpan.FromSeconds(30), Cancel, TimeSpan.FromMilliseconds(200));
         Assert.True(output.StartsWith("Sum: Debugged, debugged, paused:\n", StringComparison.Ordinal) && output.Contains("said debugged", StringComparison.Ordinal)
             && !output.Contains("said ran", StringComparison.Ordinal), $"output naming no console, while a program is debugged after another ran, answered:\n{output}");
 
-        Assert.Equal("not debugging", (await Call(client, McpTools.DebugContinue)).GetProperty("state").GetString());
-        output = (await Call(client, McpTools.Output)).GetString()!;
+        Assert.Equal("not debugging", (await Call(client, McpTools.DebugStep, new() { ["kind"] = "continue" })).GetProperty("state").GetString());
+        output = (await Call(client, McpTools.RunOutput)).GetString()!;
         Assert.True(output.StartsWith("Sum: Ran ended with exit code 0:\n", StringComparison.Ordinal) && output.Contains("said ran", StringComparison.Ordinal),
             $"output naming no console, once the debugged program had ended too, answered:\n{output}");
     }
@@ -1092,7 +1402,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         {
             Assert.Equal("served", await http.GetStringAsync(new Uri(listening.Groups[1].Value), TestContext.Current.CancellationToken));
         }
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
     }
 
     /// <summary>An agent's snapshot point in a web app's handler, reading an expression of its own, captures each of three
@@ -1104,9 +1414,9 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         TestFolders.Write(folder, "Program.cs", "WebApplication app = WebApplication.Create(args);\napp.MapGet(\"/order/{id:int}\", (int id) =>\n{\n"
             + "    int total = id * 3;\n    string note = $\"order {id}\";\n    List<int> parts = [id, total];\n    HashSet<string> tags = [note];\n"
             + "    Queue<int> waiting = new([id, id + 1]);\n    Stack<int> undo = new([id, id + 1]);\n    return $\"{note} costs {total}\";\n});\napp.Run();\n");
-        JsonElement set = await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 10, ["snapshot"] = true, ["capture"] = new[] { "total + 1" } });
+        JsonElement set = await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = 10, ["snapshot"] = true, ["capture"] = new[] { "total + 1" } });
         Assert.True(set.EnumerateArray().Single().GetProperty("snapshot").GetString()?.StartsWith("captures the stack and locals with total + 1", StringComparison.Ordinal) == true
-            && !set.EnumerateArray().Single().GetProperty("suspend").GetBoolean(), $"breakpoint_set of a snapshot point, which never stops the app, answered {set}");
+            && !set.EnumerateArray().Single().GetProperty("suspend").GetBoolean(), $"debug_breakpoint of a snapshot point, which never stops the app, answered {set}");
         JsonElement started = await Call(client, McpTools.DebugStart, new() { ["configuration"] = "Web: Serve", ["waitSeconds"] = 600 });
         Match listening = Regex.Match(started.GetProperty("status").GetString() ?? string.Empty, @"listening at (http://127\.0\.0\.1:\d+)");
         Assert.True(started.GetProperty("state").GetString() == "running" && listening.Success, $"debug_start of a web app answered: {started.GetRawText()}");
@@ -1142,7 +1452,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
                 $"The snapshot of request {id} said the app was held {paused} ms, where its answer took {answered[id - 1].TotalMilliseconds} ms in all");
             TestContext.Current.TestOutputHelper?.WriteLine($"Request {id}: answered in {answered[id - 1].TotalMilliseconds:F1} ms, the app held {paused:F1} ms for its snapshot");
         }
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
     }
 
     /// <summary>An agent's debug_start of a web app whose debugging the runtime gives up for good as it starts, as it once did
@@ -1158,7 +1468,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         Assert.True(started.GetProperty("state").GetString() == "not debugging"
             && started.GetProperty("status").GetString() == "Debugging Web: Serve ended: the runtime's debugging of the program failed (0x80004005), so it can be debugged no further",
             $"debug_start of a web app whose debugging failed as it started answered: {started.GetRawText()}");
-        string console = (await Call(client, McpTools.Output, new() { ["of"] = "debug" })).GetString()!;
+        string console = (await Call(client, McpTools.RunOutput, new() { ["of"] = "debug" })).GetString()!;
         Assert.True(console.Contains("The runtime's debugging of the program failed (0x80004005): it can be debugged no further, so it is ended.", StringComparison.Ordinal),
             $"The Debug console of a program whose debugging failed reads:\n{console}");
     }
@@ -1184,7 +1494,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
     {
         ResetSum(program, helper, ("Program.cs", "int ticks = 0;\nwhile (true)\n{\n    ticks++;\n    Thread.Sleep(50);\n    if (ticks < 0)\n    {\n"
             + "        Console.WriteLine(\"never\");\n    }\n}\n"));
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 8 });
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = 8 });
         Heard heard = new();
         CallToolResult started = await Result(client, McpTools.DebugStart, new() { ["waitSeconds"] = 4 }, heard: heard);
         Assert.False(started.IsError == true, $"debug_start failed: {Text(started)}");
@@ -1194,7 +1504,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
             $"A launch that never reached its breakpoint did not say so: {answer}");
         Assert.True(heard.Told.Any(t => t.Message?.Contains("for a stop at its breakpoint at Program.cs:8", StringComparison.Ordinal) == true),
             $"The agent was never told the launch waits for a stop at its breakpoint: {heard}");
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
     }
 
     /// <summary>Whether a schema says what leaving a parameter out says already: a null default, or null among its types.</summary>
@@ -1226,7 +1536,7 @@ public sealed class McpDebuggingProgressTimingTests : McpRig, IClassFixture<Rest
         File.WriteAllText(Path.Combine(Folder, "Program.cs"), "Console.WriteLine(\"waiting\");\nThread.Sleep(Timeout.Infinite);\n");
         await using McpClient client = await Start(["--mcp", Folder], languageServer: false);
         Heard heard = new();
-        CallToolResult ran = await Result(client, McpTools.Run, new() { ["waitSeconds"] = 4 }, heard: heard);
+        CallToolResult ran = await Result(client, McpTools.RunStart, new() { ["waitSeconds"] = 4 }, heard: heard);
         Assert.False(ran.IsError == true, $"run failed: {Text(ran)}{Said()}");
         IReadOnlyList<ModelContextProtocol.ProgressNotificationValue> told = heard.Told;
         Assert.True(told.Count >= 2, $"A run that waited 4 s for its program told its agent {told.Count} times (every second asked): {heard}");
@@ -1236,7 +1546,7 @@ public sealed class McpDebuggingProgressTimingTests : McpRig, IClassFixture<Rest
             $"The agent was never told the run waits for its program: {heard}");
         // Each word says how long the call has taken so far.
         Assert.Matches($@"\({SaidWhile.Pattern}\)$", told[^1].Message ?? string.Empty);
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
         Assert.True(Errors().Length == 0, $"The agent's Passenger wrote to its standard error, which an agent may never read:\n{string.Join('\n', Errors())}");
     }
 }

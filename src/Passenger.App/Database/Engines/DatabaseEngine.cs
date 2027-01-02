@@ -58,14 +58,32 @@ public abstract partial class DatabaseEngine
     /// <summary>Whether a .NET connection's type, by its provider's name, is one of this kind's.</summary>
     public virtual bool NamesConnection(string type) => false;
 
+    /// <summary>Whether an EF Core provider, by its package's name, is one of this kind's.</summary>
+    public virtual bool NamesProvider(string provider) => NamesConnection(provider);
+
+    /// <summary>Whether a column holds only values of the type and length it declares, so one declared narrower may lose some.</summary>
+    public virtual bool HoldsTypes => true;
+
     /// <summary>Whether its server has been seen to keep an agent's query to reading (<see cref="Mcp.HeldReads"/>).</summary>
     public virtual bool HoldsReads => true;
 
     /// <summary>How an agent's read is held to reading on a connection of its own.</summary>
     public virtual HeldReadWay HeldRead => HeldReadWay.AsOpened;
 
-    /// <summary>Whether a CREATE TABLE commits the transaction it stands in.</summary>
+    /// <summary>Whether a CREATE TABLE commits the transaction it stands in, so its driver can't be asked whether one is open.</summary>
     public virtual bool SchemaChangesCommit => false;
+
+    /// <summary>The query that answers NULL once no transaction is open, for a database whose changes of schema commit and which
+    /// has no savepoints to tell it by; null where it has.</summary>
+    public virtual string? OpenTransactionQuery => null;
+
+    /// <summary>What its server answers a session's current database to, asked after a USE alone, and only where the server tells its driver
+    /// of none; null where the connection's own word always holds.</summary>
+    public virtual string? StandingQuery => null;
+
+    /// <summary>What commits the transactions statements began inside the one a console holds, where its database counts them and
+    /// writes nothing before the last is committed; null where a BEGIN inside one begins no other.</summary>
+    public virtual string? NestedCommit => null;
 
     /// <summary>The .NET type an imported value is given as for a column read as <paramref name="type"/>, named <paramref name="name"/>.</summary>
     public virtual Type ImportedAs(Type type, string name) => type;

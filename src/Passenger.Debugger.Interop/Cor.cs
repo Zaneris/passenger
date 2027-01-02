@@ -10,6 +10,8 @@ public static class Cor
 
     public const int S_FALSE = 1;
 
+    public const int E_ACCESSDENIED = -2147024891;
+
     public static readonly Guid IID_IMetaDataImport = new Guid(2108457479u, 54190, 19573, 155, 103, 146, 128, 26, 73, 125, 68);
 
     public const int CORDBG_S_FUNC_EVAL_HAS_NO_RESULT = 1250070;

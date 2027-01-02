@@ -1,7 +1,11 @@
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Passenger.Core;
 using Passenger.Dap;
 
 namespace Passenger.App.Debugging;
+
+/// <summary>What a past stop holds of an expression: its value, or why there is none.</summary>
+public readonly record struct PastValue(DapVariable? Value, Words? Why);
 
 /// <summary>A snapshot point's capture as the folder keeps it, for its debug session and after it: what the debugger read
 /// (<see cref="SnapshotEvent"/>), the point it is of, the program it was taken in, and its number among the folder's, from
@@ -40,6 +44,9 @@ public sealed class TakenSnapshot(SnapshotEvent taken, Words point, string progr
     /// made from, at the line making it.</summary>
     public int Chosen { get; init; }
 
+    /// <summary>For a recorded call, which of its lines it is shown at, as that line began; null for its start.</summary>
+    public int? Line { get; init; }
+
     /// <summary>What a step through the recording says of where it stands, after its words; null for nothing more.</summary>
     public Words? Note { get; init; }
 
@@ -53,6 +60,26 @@ public sealed class TakenSnapshot(SnapshotEvent taken, Words point, string progr
         IReadOnlyList<DapVariable> rows = LocalsOf(frame);
         bool stepped = Chosen > 0 && Chosen < Taken.Frames.Count && Taken.Frames[Chosen].Frame.Id == frame.Id;
         return stepped && KeptReturned && LocalsOf(Taken.Frames[0].Frame) is [var returned, ..] ? [returned, .. rows] : rows;
+    }
+
+    /// <summary>What it holds of an expression in a frame of its: a point's own expression or a row as it was read, else what the
+    /// names lead to (<see cref="HeldRows"/>, <paramref name="declared"/> as that takes them), or why it holds none.</summary>
+    public PastValue Read(DapStackFrame frame, string expression, IReadOnlySet<string>? declared)
+    {
+        string asked = expression.Trim();
+        IReadOnlyList<DapVariable> rows = ShownValues(frame);
+        if ((frame.Id == Frames.FirstOrDefault()?.Id ? Taken.Asked : []).Concat(rows).FirstOrDefault(row => row.Name == asked || row.EvaluateName == asked) is { } whole)
+        {
+            return new PastValue(whole, null);
+        }
+        string kind = Moment is null ? "snapshot" : "moment";
+        if (!HeldRows.Takes(asked, out ExpressionSyntax parsed))
+        {
+            return new PastValue(null, DebuggingWords.PastNotWorkedOut(kind));
+        }
+        HeldRows held = new(rows, Values, declared, VisualBasicNames.IsFile(frame.Source?.Path));
+        return held.Find(parsed) is { } value ? new PastValue(value, null)
+            : new PastValue(null, held.Unread ?? (rows.Count == 0 ? Unread(frame) : DebuggingWords.PastDoesNotHold(kind)));
     }
 
     /// <summary>Whether it is a recorded return whose value was read, its own frame's first row.</summary>
@@ -83,12 +110,17 @@ public sealed class TakenSnapshot(SnapshotEvent taken, Words point, string progr
     /// <summary>What it is, plainly. A snapshot: when it was taken and how long the program was held for it ("Snapshot 3 of
     /// Program.cs:12, taken at 14:02:11.532 on Main Thread. The program was held 1.3 ms."). A recorded moment: its number of
     /// those recorded, what happened and how long before the stop, its thread only where the stop's is another ("Moment 54
-    /// of 54 · PriceAsync() returned 24.50 · 600 ms before the stop").</summary>
+    /// of 54 · PriceAsync() returned 24.50 · 600 ms before the stop"), or at a line of a call's, the call ("Price(2), as this line began").</summary>
     public Words Said => Moment is { } recorded ? Note is { } note ? DebuggingWords.MomentNoted(MomentSaid(recorded), note) : MomentSaid(recorded)
         : DebuggingWords.SnapshotSaid(number: Numbers.Words(Number), point: Point, time: Time, thread: ThreadNames.Of(Thread), paused: Durations.Words(Paused));
 
     private Words MomentSaid(DapMoment recorded)
     {
+        if (Line is not null)
+        {
+            Words line = DebuggingWords.LineOfCall(recorded.Said.Said);
+            return StopThread is int thread && thread != recorded.ThreadId ? DebuggingWords.MomentOnThread(line, ThreadName) : line;
+        }
         string kind = recorded.Kind == DapMomentKinds.Call ? recorded.Kind : "other";
         // A return named by its call's arguments, so returns of one method at one line tell apart.
         Words what = Call is { } call && KeptReturned && LocalsOf(Taken.Frames[0].Frame) is [var returned, ..]

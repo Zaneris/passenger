@@ -16,14 +16,33 @@ public enum ColourForm
     /// <summary>XAML's or a string's <c>#RRGGBB</c>, a name where the colour has one.</summary>
     Text,
 
-    /// <summary>C#'s <c>Color.FromRgb(r, g, b)</c> or <c>Color.FromArgb(a, r, g, b)</c>, the whole call.</summary>
+    /// <summary>C#'s <c>Color.FromRgb(r, g, b)</c>, the whole call.</summary>
     Call,
+
+    /// <summary>C#'s <c>Color.FromArgb(a, r, g, b)</c>, the whole call: all that System.Drawing's and WinUI's Color have.</summary>
+    AlphaCall,
+
+    /// <summary>.NET MAUI's <c>Color.FromRgba(r, g, b, a)</c>, the whole call.</summary>
+    RgbaCall,
 
     /// <summary>C#'s <c>0xAARRGGBB</c> given to <c>Color.FromUInt32</c>.</summary>
     Number,
 
     /// <summary>C#'s <c>Colors.Name</c>, the whole member access, its type named as written (<c>Avalonia.Media.Colors</c>).</summary>
     Named,
+}
+
+/// <summary>The framework whose Color a C# file's calls are of, where it takes others than WPF's and Avalonia's do.</summary>
+public enum ColourFramework
+{
+    /// <summary>WPF's or Avalonia's: <c>FromRgb</c> and <c>FromArgb</c>.</summary>
+    Usual,
+
+    /// <summary>.NET MAUI's: <c>FromRgb</c> and <c>FromRgba</c>, its <c>FromArgb</c> taking text alone.</summary>
+    Maui,
+
+    /// <summary>WinUI's: <c>FromArgb</c> alone, of a Color in another namespace than its Colors.</summary>
+    WinUI,
 }
 
 /// <summary>A colour a file writes or names: where it is, the colour, and where a colour chosen for it is written (in
@@ -116,14 +135,14 @@ public static class Colours
         }
         string trimmed = written.Trim();
         if (steps > 0 && trimmed.StartsWith('{') && MarkupExtension.Parse(trimmed, 0, trimmed.Length) is { TakesResource: true } named
-            && named.Argument(null) is { Value.Length: > 0 } next && project.Files.TryGetValue(chosen.Path, out XamlFileSummary? defining))
+            && named.Argument(null) is { Value.Length: > 0 } next && project.FileAt(chosen.Path) is { } defining)
         {
             return Resource(project, defining, next.Value, variant, steps - 1);
         }
         return null;
     }
 
-    /// <summary>A C# file's colours: <c>Color.Parse("#…")</c> (and a brush's), <c>Color.FromRgb</c>, <c>Color.FromArgb</c>
+    /// <summary>A C# file's colours: <c>Color.Parse("#…")</c> (and a brush's), <c>Color.FromRgb</c>, <c>FromRgba</c>, <c>FromArgb</c>
     /// and <c>Color.FromUInt32</c> of constants, <c>Colors.Name</c> and <c>Brushes.Name</c>; none, with nothing walked or
     /// made, in a file whose text names no colour or brush type.</summary>
     public static IReadOnlyList<ColourUse> InCSharp(SyntaxNode root)
@@ -201,7 +220,7 @@ public static class Colours
     private static void Call(InvocationExpressionSyntax call, MemberAccessExpressionSyntax access, List<ColourUse> found)
     {
         string method = access.Name.Identifier.ValueText;
-        if (method is not ("Parse" or "FromRgb" or "FromArgb" or "FromUInt32") || LastName(access.Expression) is not { } type)
+        if (method is not ("Parse" or "FromRgb" or "FromRgba" or "FromArgb" or "FromUInt32") || LastName(access.Expression) is not { } type)
         {
             return;
         }
@@ -217,15 +236,18 @@ public static class Colours
         {
             return;
         }
-        if (method is "FromRgb" or "FromArgb" && arguments.Count == (method == "FromRgb" ? 3 : 4))
+        if (method is "FromRgb" or "FromRgba" or "FromArgb" && arguments.Count == (method == "FromRgb" ? 3 : 4))
         {
             int[] values = [.. arguments.Select(a => Constant(a.Expression))];
             if (values.All(v => v is >= 0 and <= 255))
             {
-                Argb colour = method == "FromRgb"
-                    ? new Argb(255, (byte)values[0], (byte)values[1], (byte)values[2])
-                    : new Argb((byte)values[0], (byte)values[1], (byte)values[2], (byte)values[3]);
-                found.Add(new ColourUse(call.SpanStart, colour, null, new TextRange(call.SpanStart, call.Span.Length), ColourForm.Call, access.Expression.ToString()));
+                (Argb colour, ColourForm form) = method switch
+                {
+                    "FromRgb" => (new Argb(255, (byte)values[0], (byte)values[1], (byte)values[2]), ColourForm.Call),
+                    "FromRgba" => (new Argb((byte)values[3], (byte)values[0], (byte)values[1], (byte)values[2]), ColourForm.RgbaCall),
+                    _ => (new Argb((byte)values[0], (byte)values[1], (byte)values[2], (byte)values[3]), ColourForm.AlphaCall),
+                };
+                found.Add(new ColourUse(call.SpanStart, colour, null, new TextRange(call.SpanStart, call.Span.Length), form, access.Expression.ToString()));
             }
             return;
         }
@@ -257,16 +279,22 @@ public static class Colours
     };
 
     /// <summary>A colour written as a use of it was: a name where the colour has one and the use wrote a name or C# names
-    /// it, else <c>#RRGGBB</c> (with alpha first when not opaque); a call's arguments, a number's hex.</summary>
-    public static string Written(ColourUse use, Argb colour, string written)
+    /// it, else <c>#RRGGBB</c> (with alpha first when not opaque); a call that <paramref name="framework"/>'s Color has, the
+    /// use's own where that can say the colour; a number's hex.</summary>
+    public static string Written(ColourUse use, Argb colour, string written, ColourFramework framework = ColourFramework.Usual)
     {
         string? name = KnownColours.Names.Where(n => KnownColours.Parse(n.Value) == colour).Select(n => n.Name).FirstOrDefault();
         switch (use.Form)
         {
             case ColourForm.Named:
-                return name is not null ? $"{use.Receiver}s.{name}" : Rgb(use.Receiver, colour);
+                return name is not null ? $"{use.Receiver}s.{name}"
+                    : framework == ColourFramework.WinUI ? AlphaFirst("Windows.UI.Color", colour) : Rgb(use.Receiver, colour, framework);
             case ColourForm.Call:
-                return Rgb(use.Receiver, colour);
+                return Rgb(use.Receiver, colour, framework);
+            case ColourForm.AlphaCall:
+                return AlphaFirst(use.Receiver, colour);
+            case ColourForm.RgbaCall:
+                return AlphaLast(use.Receiver, colour);
             case ColourForm.Number:
                 return $"0x{colour.A:X2}{colour.R:X2}{colour.G:X2}{colour.B:X2}";
         }
@@ -274,7 +302,13 @@ public static class Colours
         return wroteName && name is not null ? name : colour.Hex;
     }
 
-    private static string Rgb(string receiver, Argb colour) => colour.A == 255
-        ? string.Create(CultureInfo.InvariantCulture, $"{receiver}.FromRgb({colour.R}, {colour.G}, {colour.B})")
-        : string.Create(CultureInfo.InvariantCulture, $"{receiver}.FromArgb({colour.A}, {colour.R}, {colour.G}, {colour.B})");
+    private static string Rgb(string receiver, Argb colour, ColourFramework framework) =>
+        colour.A == 255 ? string.Create(CultureInfo.InvariantCulture, $"{receiver}.FromRgb({colour.R}, {colour.G}, {colour.B})")
+        : framework == ColourFramework.Maui ? AlphaLast(receiver, colour) : AlphaFirst(receiver, colour);
+
+    private static string AlphaLast(string receiver, Argb colour) =>
+        string.Create(CultureInfo.InvariantCulture, $"{receiver}.FromRgba({colour.R}, {colour.G}, {colour.B}, {colour.A})");
+
+    private static string AlphaFirst(string receiver, Argb colour) =>
+        string.Create(CultureInfo.InvariantCulture, $"{receiver}.FromArgb({colour.A}, {colour.R}, {colour.G}, {colour.B})");
 }

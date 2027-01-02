@@ -1,6 +1,9 @@
 using System.Buffers.Binary;
 using System.Net;
+using System.Net.Security;
 using System.Net.Sockets;
+using System.Security.Authentication;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 
 namespace Passenger.Tests;
@@ -14,20 +17,27 @@ internal sealed class StandInNetezza : IAsyncDisposable
     /// <summary>The handshake's last message, after which the server says whether the sign-in stands.</summary>
     private const short ClientDone = 1000;
 
+    /// <summary>The handshake's messages that ask whether the server takes TLS, and have it begin.</summary>
+    private const short AsksForTls = 11;
+    private const short BeginsTls = 12;
+
     private const int Data = 1;
     private const int Done = 3;
 
     private readonly TcpListener listener = new(IPAddress.Loopback, 0);
     private readonly CancellationTokenSource end = new();
     private readonly Func<Client, string, Task> answer;
+    private readonly X509Certificate2? certificate;
     private readonly TaskCompletionSource<byte[]> left = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly Task accepting;
 
     /// <param name="answer">Answers a statement, given the client that sent it; the statement's end is said after it.</param>
     /// <param name="setup">Whether the driver's own statements as it opens are the test's to answer too.</param>
-    public StandInNetezza(Func<Client, string, Task> answer, bool setup = false)
+    /// <param name="certificate">The certificate it takes TLS with; none where null, as it then takes none.</param>
+    public StandInNetezza(Func<Client, string, Task> answer, bool setup = false, X509Certificate2? certificate = null)
     {
         this.answer = answer;
+        this.certificate = certificate;
         Setup = setup;
         listener.Start();
         Port = ((IPEndPoint)listener.LocalEndpoint).Port;
@@ -72,11 +82,16 @@ internal sealed class StandInNetezza : IAsyncDisposable
             while (true)
             {
                 byte[] part = await client.ReadAsync(await client.ReadNumberAsync() - 4);
-                if (BinaryPrimitives.ReadInt16BigEndian(part) == ClientDone)
+                short asked = BinaryPrimitives.ReadInt16BigEndian(part);
+                if (asked == ClientDone)
                 {
                     break;
                 }
-                await client.SendAsync("N"u8.ToArray());
+                if (asked == BeginsTls)
+                {
+                    await client.EncryptAsync(certificate!);
+                }
+                await client.SendAsync(asked == AsksForTls && certificate is not null ? "S"u8.ToArray() : "N"u8.ToArray());
             }
             // The sign-in taken, the session's number and key, by which one of its statements is cancelled, and its first end.
             await client.SendAsync([(byte)'R', 0, 0, 0, 0, (byte)'K', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 2, (byte)'Z', 0, 0, 0, 0, 0, 0, 0, 0]);
@@ -90,7 +105,7 @@ internal sealed class StandInNetezza : IAsyncDisposable
                 await client.SendAsync(Client.Message('C', "SELECT"u8), [(byte)'Z', 0, 0, 0, 0]);
             }
         }
-        catch (Exception gone) when (gone is IOException or SocketException or ObjectDisposedException or OperationCanceledException)
+        catch (Exception gone) when (gone is IOException or SocketException or ObjectDisposedException or OperationCanceledException or AuthenticationException)
         {
             // The client left, or the stand-in ended.
         }
@@ -118,8 +133,20 @@ internal sealed class StandInNetezza : IAsyncDisposable
     }
 
     /// <summary>A client signed in, as a statement's answer speaks to it.</summary>
-    internal sealed class Client(NetworkStream stream, CancellationToken end)
+    internal sealed class Client(NetworkStream plain, CancellationToken end)
     {
+        private Stream stream = plain;
+
+        /// <summary>Whether what it sends goes through TLS.</summary>
+        public bool Encrypted => stream is SslStream;
+
+        internal async Task EncryptAsync(X509Certificate2 certificate)
+        {
+            SslStream encrypted = new(stream);
+            await encrypted.AuthenticateAsServerAsync(new SslServerAuthenticationOptions { ServerCertificate = certificate }, end);
+            stream = encrypted;
+        }
+
         /// <summary>The bytes the client sent since it was asked for a transfer, null before.</summary>
         public List<byte>? SentBack { get; private set; }
 

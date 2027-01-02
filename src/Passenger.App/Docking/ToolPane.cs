@@ -14,18 +14,18 @@ namespace Passenger.App.Docking;
 
 /// <summary>One place's window: its header (title, its own action's button, a tree's Expand All and Collapse All, Move
 /// to and Hide in a menu, a hide button) over its content. The header drags the window elsewhere. In a narrow one, it
-/// gives way as it is read, from its end back: what follows the title narrows first (a view switch's words, its tabs
-/// going behind Hidden Tabs but the open one, <see cref="ToolWindows.ToolTabs.Row"/>); then Close and Hide go, Options holding
-/// both, before the title gives a letter (before what follows it narrows, where Close stands beside the pin); then the title
-/// narrows down to a few letters, then what follows it goes whole, then the window's own buttons go: nothing is cut or drawn
-/// over another (<see cref="ToolbarRow"/>), and the place is never narrower than that (<see cref="LeastWidth"/>).</summary>
+/// gives way as it is read, from its end back: the tabs after the title go behind Hidden Tabs but the open one
+/// (<see cref="ToolWindows.ToolTabs.Row"/>); then Close and Hide go, Options holding both (first, where Close stands beside
+/// the pin); then the title narrows down to a few letters, then what follows it goes whole, then the window's own buttons go.
+/// The name of the view shown (<see cref="NamesView"/>) is cut only once Close and Hide have gone and the title is at its
+/// least. Nothing is drawn over another (<see cref="ToolbarRow"/>), nor the place narrower than all that
+/// (<see cref="LeastWidth"/>).</summary>
 internal sealed class ToolPane : DockPanel
 {
     private readonly DockHost host;
     private readonly TextBlock title = new() { Classes = { StyleClasses.ToolTitle }, VerticalAlignment = VerticalAlignment.Center };
     private readonly ContentControl body = new();
-    // What the window puts after its title (its tabs, the Explorer's view switch) narrows before the title does, down to its
-    // own least (a switch's few letters, the open tab and Hidden Tabs), then goes whole once the title is at its least.
+    // What the window puts after its title goes whole once the title is at its least and it at its own (a switch's few letters, the open tab and Hidden Tabs).
     private readonly ContentControl tools = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, 0, 0), [ShrinkingRow.GoesWholeProperty] = true };
     private readonly Border header;
     private readonly ToolbarRow headerRow;
@@ -44,6 +44,7 @@ internal sealed class ToolPane : DockPanel
     /// so (<see cref="ShowTabs"/>).</summary>
     private readonly Border tabStrip;
     private readonly FittingTabs tabRow;
+
     private readonly Dictionary<ToolWindow, Border> tabs = [];
 
     /// <summary>The band of the frame under the tabs, parting them from the window below, while no room between the panels
@@ -51,7 +52,7 @@ internal sealed class ToolPane : DockPanel
     private readonly Border band = new() { Classes = { StyleClasses.ToolFootBand }, [DockProperty] = Dock.Bottom };
 
     /// <summary>At the tabs' end, shown while some have no room: a menu of them.</summary>
-    private readonly Button hiddenTabs;
+    private readonly Button moreWindows;
 
     /// <summary>The header's ×, shown while a window closed leaves its stripe.</summary>
     private readonly Button close;
@@ -184,12 +185,13 @@ internal sealed class ToolPane : DockPanel
         header.PointerMoved += (_, e) => host.Drag.Continue(e);
         header.PointerReleased += (_, e) => host.Drag.End(e);
         Children.Add(header);
-        hiddenTabs = ToolButtons.Of(IconKeys.ChevronDown, DockingWords.HiddenToolWindows, ShowHiddenTabs);
+        moreWindows = ToolButtons.Of(IconKeys.More, DockingWords.MoreToolWindows);
+        moreWindows.Click += (_, _) => host.ListWindows(moreWindows, PlacementMode.TopEdgeAlignedRight, switches: false);
         // Unlike a toolbar's button, it takes the keys: it lists windows to go to, as the tabs beside it do.
-        hiddenTabs.Focusable = true;
-        hiddenTabs.VerticalAlignment = VerticalAlignment.Center;
-        hiddenTabs.Margin = new Thickness(0, 0, Gaps.Small, 0);
-        tabRow = new FittingTabs(hiddenTabs);
+        moreWindows.Focusable = true;
+        moreWindows.VerticalAlignment = VerticalAlignment.Center;
+        moreWindows.Margin = new Thickness(0, 0, Gaps.Small, 0);
+        tabRow = new FittingTabs(moreWindows);
         tabStrip = new Border
         {
             Classes = { StyleClasses.TabStrip, StyleClasses.ToolTabStrip },
@@ -209,7 +211,7 @@ internal sealed class ToolPane : DockPanel
         tabStrip.Styles.Add(TurnedOver(tabStrip));
         tabStrip.SizeChanged += (_, _) => FollowEdge();
         Children.Add(band);
-        // A right click on a tab opens its window's Options; beside the tabs it lists the side's closed windows.
+        // A right click on a tab opens its window's Options; beside the tabs it lists the windows to put in tabs or take out.
         tabStrip.AddHandler(ContextRequestedEvent, (_, e) =>
         {
             if (Window is not { } window)
@@ -223,7 +225,7 @@ internal sealed class ToolPane : DockPanel
             }
             else
             {
-                host.ListClosed(tabStrip, window.Anchor);
+                host.ListWindows(tabStrip, e.TryGetPosition(tabStrip, out Point _) ? PlacementMode.Pointer : PlacementMode.TopEdgeAlignedLeft, switches: true);
             }
         });
         Children.Add(tabStrip);
@@ -231,6 +233,19 @@ internal sealed class ToolPane : DockPanel
         Classes.Add(StyleClasses.ToolPane);
         IsVisible = false;
         AddHandler(KeyDownEvent, OnKeyDown);
+        AddHandler(PointerPressedEvent, OnUsed, RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(PointerWheelChangedEvent, OnUsed, RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(KeyDownEvent, OnUsed, RoutingStrategies.Tunnel, handledEventsToo: true);
+    }
+
+    /// <summary>A press, a turn of the wheel or a key in the window: one that came by itself is the person's from then, but where
+    /// it is on Stop, which ends what the window came for.</summary>
+    private void OnUsed(object? sender, RoutedEventArgs e)
+    {
+        if (Window is { } window && !((e.Source as Visual)?.FindAncestorOfType<Button>(includeSelf: true) is { } button && ActionTips.ActionOf(button) is AppActions.Stop or AppActions.DebugWindowStop))
+        {
+            host.Took(window);
+        }
     }
 
     /// <summary>Focus Editor's keys (Escape) that nothing in the window took for its own (a search's words, a rename, a
@@ -258,9 +273,14 @@ internal sealed class ToolPane : DockPanel
     /// has been laid out.</summary>
     public double HeaderLeast => headerRow.LeastWidth + header.Padding.Left + header.Padding.Right;
 
-    /// <summary>The least its place may be: its header's (<see cref="HeaderLeast"/>) and its view's own where it wants one
-    /// (<see cref="IWantsWidth"/>), the view's kept only where the frame has the room (<see cref="DockHost"/>).</summary>
-    public double LeastWidth => Math.Max(HeaderLeast, body.Content is IWantsWidth view ? view.WidthWanted : 0);
+    /// <summary>The least its header holds with its title whole, Options at its least: known once it has been laid out.</summary>
+    public double HeaderWhole => headerRow.LeastFirstWhole + header.Padding.Left + header.Padding.Right;
+
+    /// <summary>The least its place may be: its header's (<see cref="HeaderLeast"/>); for a view that wants a width of its
+    /// own (<see cref="IWantsWidth"/>), that width with the header's title whole (<see cref="HeaderWhole"/>), kept only where
+    /// the frame has the room (<see cref="DockHost"/>). In whole units, as the dock gives its places, so a least a screen of
+    /// two pixels a point measures to a half is never given less.</summary>
+    public double LeastWidth => Math.Ceiling(body.Content is IWantsWidth view ? Math.Max(HeaderWhole, view.WidthWanted) : HeaderLeast);
 
     /// <summary>Its <see cref="LeastWidth"/> as it was last told.</summary>
     private double toldLeast;
@@ -269,22 +289,56 @@ internal sealed class ToolPane : DockPanel
     /// its place is held to it.</summary>
     public event EventHandler? LeastChanged;
 
+    /// <summary>What it takes above and below its window's view (its header, and its tabs where they show), however short
+    /// its place: known once it has been laid out.</summary>
+    public double HeaderHigh { get; private set; }
+
+    /// <summary>The least height its place may be: its header's (<see cref="HeaderHigh"/>) and what its view keeps in reach
+    /// where it says (<see cref="IWantsHeight"/>), held where the side has the room (<see cref="DockHost"/>).</summary>
+    public double LeastHeight => HeaderHigh + (body.Content is IWantsHeight view ? view.HeightLeast : 0);
+
+    /// <summary>The most height its place has anything to show in, its header with what its view says it shows
+    /// (<see cref="IWantsHeight"/>); infinity where the view says nothing, showing all it is given.</summary>
+    public double MostHeight => body.Content is IWantsHeight { HeightWanted: var wanted } && double.IsFinite(wanted) ? HeaderHigh + wanted : double.PositiveInfinity;
+
+    /// <summary>Whether what its view shows past its least comes whole or not at all (<see cref="IWantsHeight.WantedWhole"/>).</summary>
+    public bool MostWhole => body.Content is IWantsHeight { WantedWhole: true };
+
+    /// <summary>Its <see cref="LeastHeight"/>, <see cref="MostHeight"/> and <see cref="MostWhole"/> as they were last told.</summary>
+    private (double Least, double Most, bool Whole) toldHeights;
+
+    /// <summary>Its <see cref="LeastHeight"/> or <see cref="MostHeight"/> changed as it was laid out, told once that layout
+    /// is done, so its side shares its height again.</summary>
+    public event EventHandler? HeightsChanged;
+
     protected override Size MeasureOverride(Size availableSize)
     {
+        // Measured whole first, as a short place's own measure cuts what it reads of them.
+        double around = 0;
+        foreach (Control part in (Control[])[header, tabStrip, band])
+        {
+            part.Measure(new Size(availableSize.Width, double.PositiveInfinity));
+            around += part.IsVisible ? part.DesiredSize.Height : 0;
+        }
+        HeaderHigh = around;
         Size measured = base.MeasureOverride(availableSize);
         if (Math.Abs(LeastWidth - toldLeast) > 0.5)
         {
             toldLeast = LeastWidth;
             UiThread.Post(() => LeastChanged?.Invoke(this, EventArgs.Empty));
         }
+        if (Math.Abs(LeastHeight - toldHeights.Least) > 0.5 || !Alike(MostHeight, toldHeights.Most) || MostWhole != toldHeights.Whole)
+        {
+            toldHeights = (LeastHeight, MostHeight, MostWhole);
+            UiThread.Post(() => HeightsChanged?.Invoke(this, EventArgs.Empty));
+        }
         return measured;
+
+        static bool Alike(double one, double other) => one == other || Math.Abs(one - other) <= 0.5;
     }
 
-    /// <summary>Its view wants another width: measured again, its <see cref="LeastWidth"/> is told.</summary>
-    private void OnWidthWanted(object? sender, EventArgs e) => InvalidateMeasure();
-
-    /// <summary>What it takes above and below its window's view (its header, its tabs), as last laid out.</summary>
-    public double Around => body.Content is Control shown && shown.Bounds.Height > 0 ? Math.Max(0, Bounds.Height - shown.Bounds.Height) : 0;
+    /// <summary>Its view wants another width or height: measured again, its <see cref="LeastWidth"/> and heights are told.</summary>
+    private void OnWanted(object? sender, EventArgs e) => InvalidateMeasure();
 
     public ToolWindow? Window { get; private set; }
 
@@ -295,8 +349,21 @@ internal sealed class ToolPane : DockPanel
         set
         {
             close.IsVisible = value;
-            headerRow.KeepsStartWhole = value && AutoHides;
+            KeepStart();
         }
+    }
+
+    /// <summary>Whether what follows the title is a view chooser, one button naming the view shown (the Explorer's), which
+    /// is read to know what the window shows; tabs with no room go behind Hidden Tabs instead.</summary>
+    private bool NamesView => tools.Content is Button;
+
+    /// <summary>What Options holds too goes before what follows the title gives a letter where that names the view shown, or
+    /// where Close stands beside the pin; and the name of the view is cut last, once the title is at its least.</summary>
+    private void KeepStart()
+    {
+        headerRow.KeepsStartWhole = NamesView || (Closes && AutoHides);
+        ShrinkingRow.SetKeepsWidth(tools, NamesView);
+        ShrinkingRow.SetLeast(tools, NamesView ? ((Button)tools.Content!).MinWidth : 0);
     }
 
     /// <summary>Whether it stands over the editors beside its edge (<see cref="DockHost.Peek"/>): its header then offers
@@ -338,7 +405,7 @@ internal sealed class ToolPane : DockPanel
             {
                 hide.Content = value ? pinGlyph : hideGlyph;
                 ActionTips.Set(hide, AppActions.HideToolWindow, value ? DockingWords.AutoHide : DockingWords.Hide);
-                headerRow.KeepsStartWhole = value && Closes;
+                KeepStart();
             }
         }
     }
@@ -363,7 +430,11 @@ internal sealed class ToolPane : DockPanel
         }
         if (body.Content is IWantsWidth was)
         {
-            was.WidthWantedChanged -= OnWidthWanted;
+            was.WidthWantedChanged -= OnWanted;
+        }
+        if (body.Content is IWantsHeight wasHigh)
+        {
+            wasHigh.HeightWantedChanged -= OnWanted;
         }
         Window = window;
         body.Content = null;
@@ -379,7 +450,11 @@ internal sealed class ToolPane : DockPanel
             body.Content = window.Content;
             if (window.Content is IWantsWidth wants)
             {
-                wants.WidthWantedChanged += OnWidthWanted;
+                wants.WidthWantedChanged += OnWanted;
+            }
+            if (window.Content is IWantsHeight wantsHigh)
+            {
+                wantsHigh.HeightWantedChanged += OnWanted;
             }
             ShownWords.Set(title, TextBlock.TextProperty, window.Title);
             if (window.HeaderTools?.Parent is ContentControl holder)
@@ -389,6 +464,7 @@ internal sealed class ToolPane : DockPanel
             tools.Content = window.HeaderTools;
         }
         tools.IsVisible = tools.Content is not null;
+        KeepStart();
         if (own is not null)
         {
             buttons.Children.Remove(own);
@@ -400,11 +476,29 @@ internal sealed class ToolPane : DockPanel
             ShrinkingRow.SetGoesWhole(own, true);
             buttons.Children.Insert(0, own);
         }
-        expandAll.IsVisible = window?.ExpandAll is not null;
-        collapseAll.IsVisible = window?.CollapseAll is not null;
+        ShowTreeButtons();
         GreyTreeButtons();
         IsVisible = window is not null;
         FollowEdge();
+    }
+
+    /// <summary>The width from which a header has the buttons of a tree its window doesn't declare them for: beside the tabs of the
+    /// Commit window as wide as it comes they would send Hide and Stashes away.</summary>
+    private const double TreeButtonsFrom = 400;
+
+    /// <summary>Expand All and Collapse All in the header where the window declares them, or shows a tree and is as wide as they
+    /// take; its Options hold them at any width (<see cref="DockHost.OptionsOf"/>).</summary>
+    private void ShowTreeButtons()
+    {
+        bool room = Window is { CollapseAll: null, HasTree: true } && Bounds.Width >= TreeButtonsFrom;
+        expandAll.IsVisible = room || Window?.ExpandAll is not null;
+        collapseAll.IsVisible = room || Window?.CollapseAll is not null;
+    }
+
+    protected override void OnSizeChanged(SizeChangedEventArgs e)
+    {
+        base.OnSizeChanged(e);
+        ShowTreeButtons();
     }
 
     /// <summary>Expand All and Collapse All greyed while the window shows no tree (a page of none), their tips saying why, as
@@ -475,12 +569,9 @@ internal sealed class ToolPane : DockPanel
         return tab;
     }
 
-    /// <summary>The windows whose tabs have no room in the strip, in its order, which its last button lists.</summary>
-    public IReadOnlyList<ToolWindow> HiddenTabs =>
-        [.. tabRow.Tabs.Where(tabRow.IsGone).Select(tab => tabs.First(t => t.Value == tab).Key)];
-
-    /// <summary>The menu of the tabs out of sight, each opening its window as its tab would.</summary>
-    private void ShowHiddenTabs() => host.ListHidden(hiddenTabs, HiddenTabs, window => host.Show(window.Id), PlacementMode.TopEdgeAlignedRight);
+    /// <summary>The rows of tabs at its foot, each with the place it names: its own, and that beside it.</summary>
+    public IEnumerable<(FittingTabs Row, ToolAnchor Place)> Rows(ToolAnchor own) =>
+        !tabStrip.IsVisible ? [] : Beside is { } beside ? [(tabRow, own), (beside.Row, beside.Place)] : [(tabRow, own)];
 
     /// <summary>A window's tab, made the first time.</summary>
     private Border TabOf(ToolWindow window)
@@ -489,7 +580,7 @@ internal sealed class ToolPane : DockPanel
         {
             return made;
         }
-        Border tab = WindowTabs.Of(window, down: false, () => host.Show(window.Id));
+        Border tab = WindowTabs.Of(window, down: false, () => host.ShowPressed(window.Id));
         tab.PointerPressed += (_, e) =>
         {
             if (!e.GetCurrentPoint(tab).Properties.IsLeftButtonPressed)
@@ -498,7 +589,7 @@ internal sealed class ToolPane : DockPanel
             }
             if (Window != window)
             {
-                host.Show(window.Id);
+                host.ShowPressed(window.Id);
             }
             host.Drag.Begin(window, e, tab);
             e.Handled = true;
@@ -512,9 +603,9 @@ internal sealed class ToolPane : DockPanel
     /// <summary>A header button's action, run on the window the pane shows.</summary>
     private void Ask(string action)
     {
-        if (Window is { } window && host.Actions is { } actions)
+        if (Window is { } window)
         {
-            host.Request?.Invoke(action, actions.Context().In(window));
+            host.Ask(window, action);
         }
     }
 
@@ -534,8 +625,9 @@ internal sealed class ToolPane : DockPanel
 }
 
 /// <summary>A tool window's view that would stand no narrower than a width of its own (the Properties window's widest
-/// name): its place keeps that width where the frame has the room beside the editors and the other side, and lays the view
-/// out narrower where it has not, never past the window's edge (<see cref="ToolPane.LeastWidth"/>).</summary>
+/// name), nor than its header with the window's title whole: its place keeps that width where the frame has the room beside
+/// the editors and the other side, and lays the view out narrower where it has not, never past the window's edge (<see
+/// cref="ToolPane.LeastWidth"/>).</summary>
 public interface IWantsWidth
 {
     /// <summary>The width it would stand no narrower than; 0 for none.</summary>
@@ -543,4 +635,23 @@ public interface IWantsWidth
 
     /// <summary>It wants another width now.</summary>
     event EventHandler? WidthWantedChanged;
+}
+
+/// <summary>A tool window's view whose height has bounds of its own while it shares its side with another, one over the
+/// other: the least it keeps in reach (its bars and a few rows of what it shows), and the most it has anything to show in
+/// (an empty state's words, a short tree's rows), past which the other place takes the room (<see cref="ToolPane.LeastHeight"/>,
+/// <see cref="ToolPane.MostHeight"/>). Each is read as the view would stand whole, never as its place cut it.</summary>
+public interface IWantsHeight
+{
+    /// <summary>The height it keeps in reach however short its side; 0 for none.</summary>
+    double HeightLeast { get; }
+
+    /// <summary>The height it has anything to show in; infinity where it shows all it is given.</summary>
+    double HeightWanted { get; }
+
+    /// <summary>Whether what it shows past its least comes whole or not at all (words a cut would halve), never in part.</summary>
+    bool WantedWhole { get; }
+
+    /// <summary>It wants another least or most now.</summary>
+    event EventHandler? HeightWantedChanged;
 }

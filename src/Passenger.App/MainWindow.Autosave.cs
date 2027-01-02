@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Threading;
+using Passenger.App.Database;
 using Passenger.App.Editors;
 using Passenger.App.Workspace;
 using Passenger.Core;
@@ -14,6 +15,9 @@ namespace Passenger.App;
 public partial class MainWindow
 {
     private readonly DispatcherTimer idleSave = new();
+
+    /// <summary>Whether the window closes, all asked and answered.</summary>
+    private bool savesNoMore;
 
     /// <summary>Whether changed files are saved without being asked; off for a screenshot, which only looks.</summary>
     public bool Autosaves { get; set; } = true;
@@ -51,11 +55,11 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Saves before anything else hears of the close (but one refused to an agent's input, <see cref="CloseRefused"/>, or
-    /// asked about first, <see cref="ConfirmFirst"/>), a save still landing holding it (<see cref="CloseLandedAsync"/>), and asks about
-    /// what it would lose or stop: text no file takes (<see cref="CloseUnsavedAsync"/>), programs Hot Reload changed, runs Detach let go of
-    /// and database changes not written (<see cref="CloseHeldAsync"/>, <see cref="CloseLetGoAsync"/>, <see cref="CloseDatabaseAsync"/>). Where
-    /// the system ends the session it asks of the text alone, and of nothing where it asked Passenger to end (<see cref="SystemEnd.Asked"/>).</summary>
+    /// <summary>Saves before anything else hears of the close (but one refused to an agent's input, <see cref="CloseRefused"/>, or asked about
+    /// first, <see cref="ConfirmFirst"/>), a save still landing holding it (<see cref="CloseLandedAsync"/>) unless it is a share's whose text is kept, and asks about what it would lose or
+    /// stop: text no file takes (<see cref="CloseUnsavedAsync"/>), a repository Git changes or files a change writes (<see cref="FinishedAsync"/>), programs Hot Reload changed, runs Detach let go of, database changes
+    /// not written and a class diagram not saved (<see cref="CloseAskedAsync"/>). The system's end of the session it asks
+    /// only of text Local History does not keep (<see cref="KeepUnsavedAtEnd"/>), its end of Passenger of nothing (<see cref="SystemEnd.Asked"/>).</summary>
     protected override void OnClosing(WindowClosingEventArgs e)
     {
         if (CloseRefused())
@@ -69,47 +73,83 @@ public partial class MainWindow
             IdeErrors.Observe(asking);
             return;
         }
+        // Nobody is at an agent's own IDE to ask, nor does the system's shutdown wait for an answer: its close stops them unasked.
+        bool system = SystemEnd.Ends(e);
         // Passenger's quit (File, Exit; Restart to Update) and the system's (the application menu's Quit) keep each solution.
         bool quit = PassengerApp.Quitting || e.CloseReason is WindowCloseReason.ApplicationShutdown or WindowCloseReason.OSShutdown;
+        // What is typed in place and not entered goes into its file first, or the window stays open saying why it can't.
+        if (system)
+        {
+            // The system waits for nothing: a form's item, which its designer tries first, is let go of.
+            TakeTypedCell();
+        }
+        else if (TakeTyped() is { } making)
+        {
+            e.Cancel = true;
+            IdeErrors.Observe(CloseAskedAsync(() => making, quit));
+            return;
+        }
         if (Autosaves && !(Editors.SaveAll(new HashSet<OpenDocument>(conflicted.Concat(leftUnsaved))) && conflicted.Count == 0))
         {
-            if (!SystemEnd.Asked)
+            // The session ends with the text kept for the next start; only one that is not is worth holding it up.
+            if (!(system && KeepUnsavedAtEnd()) && !SystemEnd.Asked)
             {
                 e.Cancel = true;
                 IdeErrors.Observe(CloseUnsavedAsync(quit));
                 return;
             }
-            IdeErrors.Write($"The system ended Passenger with changes no file took: {string.Join(", ", Editors.Documents.Where(d => d.IsModified).Select(d => d.Path))}");
         }
-        if (Editors.Documents.Select(d => d.Landing).OfType<Task<bool>>().Where(t => !t.IsCompleted).ToList() is { Count: > 0 } landing)
+        List<OpenDocument> landing = [.. Editors.Documents.Where(d => d.Landing is { IsCompleted: false })];
+        // A share whose host is away would hold the close for as long as the system tries it: its text is kept, for the next start.
+        if (landing.Count > 0 && !(landing.All(d => ShareFiles.Is(d.Path)) && NotKeptAtClose(landing).Count == 0))
         {
             e.Cancel = true;
-            IdeErrors.Observe(CloseLandedAsync(landing, quit));
+            IdeErrors.Observe(CloseLandedAsync([.. landing.Select(d => d.Landing!)], quit));
             return;
         }
-        // Nobody is at an agent's own IDE to ask, nor does the system's shutdown wait for an answer: its close stops them unasked.
-        bool system = SystemEnd.Asked || e.CloseReason == WindowCloseReason.OSShutdown;
+        if (!system && (closeWaits?.Work ?? LeftHalfDone(quit)) is { } work)
+        {
+            e.Cancel = true;
+            IdeErrors.Observe(closeWaits is { } waits ? StopAskedAsync(work, waits.Stops, quit) : CloseAskedAsync(() => FinishedAsync(work, quit), quit));
+            return;
+        }
         if (!system && AsksOfHeld)
         {
             e.Cancel = true;
-            IdeErrors.Observe(CloseHeldAsync(HeldByLeaving(), quit));
+            IdeErrors.Observe(CloseAskedAsync(() => StopHeldAskedAsync(HeldByLeaving(), quit ? WindowWords.StopAndQuit : WindowWords.StopAndClose, quit ? Quitting : LeavingWindow), quit));
             return;
         }
         // The containers of runs Detach let go of: stopped with the folder, or left running as the person's.
         if (!system && AsksOfLetGo)
         {
             e.Cancel = true;
-            IdeErrors.Observe(CloseLetGoAsync(quit));
+            IdeErrors.Observe(CloseAskedAsync(() => LetGoAskedAsync(quit ? Quitting : LeavingWindow), quit));
             return;
         }
         // A table's changes not submitted and a console's open transaction: written, or dropped, as the person answers.
         if (!system && AsksOfDatabase)
         {
             e.Cancel = true;
-            IdeErrors.Observe(CloseDatabaseAsync(quit));
+            IdeErrors.Observe(CloseAskedAsync(() => DatabaseAskedAsync(quit ? DatabaseWords.AsPassengerQuits : DatabaseWords.AsWindowCloses), quit));
+            return;
+        }
+        if (!system && HoldsNewDiagram)
+        {
+            e.Cancel = true;
+            IdeErrors.Observe(CloseAskedAsync(() => DiagramAskedAsync(), quit));
+            return;
+        }
+        // Last, as what it agrees to ends with the window and nothing more is asked.
+        if (!system && AsksOfTerminal)
+        {
+            e.Cancel = true;
+            IdeErrors.Observe(CloseAskedAsync(() => TerminalAskedAsync(quit ? Quitting : LeavingWindow), quit));
             return;
         }
         quitting = quit;
+        savesNoMore = true;
+        unsavedTexts!.Stop();
+        SystemEnd.Closing(e);
         base.OnClosing(e);
     }
 
@@ -142,16 +182,22 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>File, Save (the file shown as it is pressed) or Save All: each changed file first gets what Settings
-    /// ask of a save (Run eslint --fix on save, then Prettier's Run on save, or a GDScript's Reformat on save, else
-    /// Reformat on save), which an explicit save runs and autosave never does, each one undoable edit. The files are saved
-    /// whatever came of those, a file Reformat on save left as it was said once. An agent's ide_action that ran it answers
+    /// <summary>File, Save (the file shown as it is pressed, its form's others with a design) or Save All: each changed file
+    /// first gets what Settings ask of a save (Run eslint --fix on save, then Prettier's Run on save, or a GDScript's Reformat
+    /// on save, else Reformat on save), which an explicit save runs and autosave never does, each one undoable edit. All are saved
+    /// whatever came of those, a file Reformat on save left as it was said once, and what runs then takes the edits that wait. An agent's ide_action that ran it answers
     /// once its saves have landed (<see cref="ActionWork.Unseen"/>), the person seeing nothing of it.</summary>
     private async Task SaveExplicitly(bool all)
     {
         using Working underWay = work.Unseen(all ? AppActions.SaveAll : AppActions.Save);
+        // An agent's ide_action saves too, whose C# waits for its run_hot_reload.
+        bool persons = !AgentActs;
         OpenDocument? pressed = all ? null : Editors.Active?.Saves;
-        List<OpenDocument> saving = all ? [.. Editors.Documents.Where(d => d.IsModified)] : pressed is { IsModified: true } ? [pressed] : [];
+        if (pressed is not null)
+        {
+            TakeUnsavedOnceGone(pressed);
+        }
+        List<OpenDocument> saving = all ? [.. Editors.Documents.Where(d => d.IsModified)] : pressed is { IsModified: true } ? [pressed, .. FormUnsaved(pressed)] : FormUnsaved(pressed);
         Words? held = await Editors.ClearAsync([.. saving.Select(d => d.Path)]);
         if (held is not null)
         {
@@ -202,18 +248,23 @@ public partial class MainWindow
         {
             Cue(SoundCue.SaveRefused);
         }
+        else if (persons && (all || pressed is not null && ReachesPrograms(pressed.Path) || saving.Any(d => ReachesPrograms(d.Path))))
+        {
+            SavedByPerson();
+        }
         if (ActionWork.Heard is not null)
         {
             await EditorArea.LandedAsync(saving.Select(d => d.Path), null);
         }
-        AskSaveFormatting(saving);
+        AskHotReload(saving);
         // Not held while the person is asked, so a screenshot or a test finds the question.
         await SaveReadOnlyAsync(saving);
     }
 
     /// <summary>Saves every changed file but those awaiting a File Cache Conflict answer, unless this window does not
-    /// autosave; whether nothing was left unsaved.</summary>
-    private bool Autosave() => !Autosaves || (Editors.SaveAll(conflicted) && conflicted.Count == 0);
+    /// autosave or closes: text its share never took is kept for the next start by then, and the pause or the leaving that
+    /// saves may come after. Whether nothing was left unsaved.</summary>
+    private bool Autosave() => savesNoMore || !Autosaves || (Editors.SaveAll(conflicted) && conflicted.Count == 0);
 
     /// <summary>Whether one of Passenger's own windows has the focus (this one, a dialog over it, another window).</summary>
     private bool OwnWindowActive() =>

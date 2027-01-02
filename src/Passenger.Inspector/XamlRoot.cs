@@ -20,7 +20,7 @@ internal sealed record XamlRoot(string Type, string? Class, IReadOnlyDictionary<
     public XamlResources Resources { get; private init; } = XamlResources.Empty;
 
     /// <summary>The classes its Classes attribute names.</summary>
-    public IReadOnlySet<string> Classes => new HashSet<string>(
+    public HashSet<string> Classes => new HashSet<string>(
         Attributes.GetValueOrDefault("Classes")?.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [], StringComparer.Ordinal);
 
     public static XamlRoot Read(string text)
@@ -121,7 +121,7 @@ internal enum XamlOrigin
 /// (a style's TargetType, a template's DataType) by the type's name, how many dictionaries it merges, and its theme
 /// dictionaries' keys. A key given by another markup extension is not known here, so such an entry reads as written by no
 /// text.</summary>
-internal sealed record XamlResources(IReadOnlySet<string> Keys, IReadOnlySet<string> Types, int Merged, IReadOnlySet<string> Themes)
+internal sealed record XamlResources(HashSet<string> Keys, HashSet<string> Types, int Merged, HashSet<string> Themes)
 {
     /// <summary>XAML's own namespace, x:Key's.</summary>
     private const string XamlNamespace = "http://schemas.microsoft.com/winfx/2006/xaml";

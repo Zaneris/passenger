@@ -55,6 +55,10 @@ public static class FrameworkNames
     /// whole.</summary>
     public static bool UsesWindowsForms(IEnumerable<string> references) => references.Any(r => Is(r, WindowsForms) || Is(r, WindowsDesktop));
 
+    /// <summary>The Windows desktop framework whose main assembly this is, as .NET Framework's projects reference it: WPF's
+    /// PresentationFramework, System.Windows.Forms; null for any other.</summary>
+    public static string? DesktopOf(string assembly) => Is(assembly, "PresentationFramework") ? Wpf : Is(assembly, "System.Windows.Forms") ? WindowsForms : null;
+
     /// <summary>A target framework as a project names it: net10.0 for an assets file's <c>.NETCoreApp,Version=v10.0</c> or a
     /// package's <c>.NETCoreApp10.0</c>; any other as it is.</summary>
     public static string Short(string framework)
@@ -100,11 +104,24 @@ public static class FrameworkNames
     /// other framework or none.</summary>
     public static int? Major(string? framework) => VersionOf(framework)?.Major;
 
-    /// <summary>Whether a target framework is .NET Framework's (net48, net472, <c>.NETFramework,Version=v4.8</c>), which
-    /// Passenger never runs: it runs CoreCLR's alone.</summary>
+    /// <summary>Whether a target framework is .NET Framework's (net48, net472, <c>.NETFramework,Version=v4.8</c>), whose
+    /// programs Passenger runs and tests on Windows but never debugs: its debugger and tools are CoreCLR's alone.</summary>
     public static bool IsNetFramework(string framework) =>
         framework.StartsWith(NetFramework, StringComparison.OrdinalIgnoreCase)
         || (framework.Length > Net.Length && framework.StartsWith(Net, StringComparison.OrdinalIgnoreCase) && framework[Net.Length..].All(char.IsAsciiDigit));
+
+    /// <summary>The version of .NET Framework a target framework is for, as its reference assemblies' folder names it: v4.8 of
+    /// net48 and <c>.NETFramework,Version=v4.8</c>, v4.7.2 of net472; null for any other framework.</summary>
+    public static string? NetFrameworkVersion(string framework)
+    {
+        const string versioned = ",Version=";
+        if (framework.IndexOf(versioned, StringComparison.OrdinalIgnoreCase) is >= 0 and int at)
+        {
+            return IsNetFramework(framework) ? framework[(at + versioned.Length)..].Split(',')[0] : null;
+        }
+        return IsNetFramework(framework) && !framework.StartsWith(NetFramework, StringComparison.OrdinalIgnoreCase)
+            ? "v" + string.Join('.', framework[Net.Length..].AsEnumerable()) : null;
+    }
 
     /// <summary>A short name's start: .NET's from net5.0, .NET Framework's below.</summary>
     private const string Net = "net";

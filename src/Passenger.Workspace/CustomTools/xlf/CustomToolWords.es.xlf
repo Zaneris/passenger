@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="es" original="../CustomToolWords.resx">
+    <body>
+      <trans-unit id="NotXml">
+        <source>It isn't well-formed XML</source>
+        <target state="translated" state-qualifier="leveraged-mt">No es XML bien formado</target>
+        <note>Why no code was made of a .settings file (a project's settings); shown as an error at the line it stops at.</note>
+      </trans-unit>
+      <trans-unit id="NotSettings">
+        <source>It isn't a settings file: its first element is no SettingsFile</source>
+        <target state="translated" state-qualifier="leveraged-mt">No es un archivo de configuración: su primer elemento no es SettingsFile</target>
+        <note>Why no code was made of a .settings file; SettingsFile is the XML element's name, not translated.</note>
+      </trans-unit>
+      <trans-unit id="SettingLacks">
+        <source>A setting needs a Name, a Type and a Scope</source>
+        <target state="translated" state-qualifier="leveraged-mt">Una opción necesita Name, Type y Scope</target>
+        <note>Why no code was made of a .settings file: a Setting element lacks one of the three attributes, whose names aren't translated.</note>
+      </trans-unit>
+      <trans-unit id="NoSettingName">
+        <source>{name} can't be a setting's name in code</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} no puede ser el nombre de una opción en el código</target>
+        <note>Why no code was made of a .settings file: the setting's name ({name}, as written) is no identifier.</note>
+      </trans-unit>
+      <trans-unit id="SettingTwice">
+        <source>Two settings are named {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Dos opciones se llaman {name}</target>
+        <note>Why no code was made of a .settings file: names that differ only in letter case count as one.</note>
+      </trans-unit>
+      <trans-unit id="NeitherTrueNorFalse">
+        <source>{attribute} is {value}, which is neither true nor false</source>
+        <target state="translated" state-qualifier="leveraged-mt">{attribute} es {value}, que no es ni true ni false</target>
+        <note>Why no code was made of a .settings file: an attribute ({attribute}, as Roaming) holds another value ({value}).</note>
+      </trans-unit>
+      <trans-unit id="NotResources">
+        <source>It isn't a .resx file: its first element is no root</source>
+        <target state="translated" state-qualifier="leveraged-mt">No es un archivo .resx: su primer elemento no es root</target>
+        <note>Why no code was made of a .resx file; root is the XML element's name, not translated.</note>
+      </trans-unit>
+      <trans-unit id="ResourceLacksName">
+        <source>A resource needs a name</source>
+        <target state="translated" state-qualifier="leveraged-mt">Un recurso necesita un nombre</target>
+        <note>Why no code was made of a .resx file: a data element has no name.</note>
+      </trans-unit>
+      <trans-unit id="ResourceTwice">
+        <source>Two resources are named {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Dos recursos se llaman {name}</target>
+        <note>Why no code was made of a .resx file: names that differ only in letter case count as one.</note>
+      </trans-unit>
+      <trans-unit id="DataSetOnWindows">
+        <source>.NET Framework makes a typed DataSet's code, on Windows alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET Framework crea el código de un DataSet con tipo, solo en Windows</target>
+        <note>Why no code was made of a typed DataSet (.xsd) on macOS or Linux; its code stays as it was.</note>
+      </trans-unit>
+      <trans-unit id="DataSetProvider">
+        <source>.NET Framework doesn't know the data provider {provider}: build the project first, so it is taken from its libraries</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET Framework no conoce el proveedor de datos {provider}: compila antes el proyecto para tomarlo de sus bibliotecas</target>
+        <note>Why no code was made of a typed DataSet (.xsd): it reads its data through an ADO.NET provider ({provider}, as MySql.Data.MySqlClient) that comes with a package, which the project's last build has not laid beside its program.</note>
+      </trans-unit>
+      <trans-unit id="TemplateTookLong">
+        <source>it ran for {time} and was ended</source>
+        <target state="translated" state-qualifier="leveraged-mt">se ejecutó durante {time} y se terminó</target>
+        <note>Why no text was made of a T4 template (.tt), after "The code of Model.tt wasn't made:"; {time} as 5 minutes.</note>
+      </trans-unit>
+      <trans-unit id="TemplateHeldMuch">
+        <source>it took {memory} of memory and was ended</source>
+        <target state="translated" state-qualifier="leveraged-mt">ocupó {memory} de memoria y se terminó</target>
+        <note>Why no text was made of a T4 template (.tt), after "The code of Model.tt wasn't made:"; {memory} as 28 GB.</note>
+      </trans-unit>
+      <trans-unit id="TemplateEnded">
+        <source>its run ended with no answer</source>
+        <target state="translated" state-qualifier="leveraged-mt">su ejecución terminó sin respuesta</target>
+        <note>Why no text was made of a T4 template (.tt), after "The code of Model.tt wasn't made:": the process that ran it ended, as a template that ends its own process has it.</note>
+      </trans-unit>
+      <trans-unit id="NoLibrary">
+        <source>the library {library} is neither among those of the project's last build nor .NET's, so build the project first if it is the project's</source>
+        <target state="translated" state-qualifier="leveraged-mt">la biblioteca {library} no está entre las de la última compilación del proyecto ni entre las de .NET; si es del proyecto, compílalo antes</target>
+        <note>Why no text was made of a T4 template (.tt), after "The code of Model.tt wasn't made:", and in Problems at the template: {library} is the library's name, as EntityFramework, which the template asks for.</note>
+      </trans-unit>
+      <trans-unit id="OlderEntityFramework">
+        <source>it is a template of Entity Framework 4 or 5, which reads its model by a part of .NET Framework that .NET doesn't have; those of Entity Framework 6 run</source>
+        <target state="translated" state-qualifier="leveraged-mt">es una plantilla de Entity Framework 4 o 5, que lee su modelo con una parte de .NET Framework que .NET no tiene; las de Entity Framework 6 se ejecutan</target>
+        <note>Why no code was made of a T4 template (.tt), after "The code of Model.tt wasn't made:": it makes the classes of a model of an older Entity Framework.</note>
+      </trans-unit>
+      <trans-unit id="NoConfiguration">
+        <source>{project} has no App.config, so {setting} can't be changed there once the program is built</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} no tiene App.config, así que {setting} no se puede cambiar allí una vez compilado el programa</target>
+        <note>The status bar, once the code of a .settings file was made with a new setting ({setting}) of the application's: such a setting is changed after a build in the program's App.config alone, a file the project hasn't. App.config is the file's name.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

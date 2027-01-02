@@ -66,7 +66,7 @@ public sealed class TestCatalog<THandle>
     {
         if (!canonical.TryGetValue(path, out string? made))
         {
-            canonical[path] = made = FoundPaths.Askable(path) ? PathNames.Canonical(path) : path;
+            canonical[path] = made = FoundPaths.Canonical(path);
         }
         return made;
     }

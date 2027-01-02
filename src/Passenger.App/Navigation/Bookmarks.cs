@@ -23,6 +23,20 @@ public sealed record BookmarksState : IStateDocument<BookmarksState>
 
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned];
 
+    /// <summary>By file and line; a digit both use is the person's, the folder's bookmark kept without it.</summary>
+    public static BookmarksState Joined(BookmarksState own, BookmarksState shared, BookmarksState last, Joining joining)
+    {
+        List<KeptBookmark> joined = Joining.Entries(own.Bookmarks, shared.Bookmarks, last.Bookmarks, b => (b.Path, b.Line));
+        HashSet<char> digits = [];
+        return new BookmarksState { Bookmarks = [.. joined.Select(b => b.Mnemonic is { } digit && !digits.Add(digit) ? Undigited(b, digit) : b)] };
+
+        KeptBookmark Undigited(KeptBookmark bookmark, char digit)
+        {
+            joining.Stays(StateWords.BookmarkNumbered(Words.Verbatim(digit.ToString())));
+            return bookmark with { Mnemonic = null };
+        }
+    }
+
     /// <summary>One without a file is left out, and a line before the first is the first.</summary>
     public BookmarksState Clamped() => this with
     {
@@ -31,15 +45,15 @@ public sealed record BookmarksState : IStateDocument<BookmarksState>
 }
 
 /// <summary>A bookmark as kept: its file, its line from zero and a numbered one's digit.</summary>
-public sealed record KeptBookmark(string Path, int Line, char? Mnemonic = null);
+public sealed record KeptBookmark([property: KeptPath] string Path, int Line, char? Mnemonic = null);
 
 /// <summary>Bookmarks: lines marked to come back to, Toggle Bookmark on the caret's line, Next and Previous across
-/// every file in the order they were set, and the numbered ones each gone to by its digit. A bookmark in an open file
+/// every file, and the numbered ones each gone to by its digit. A bookmark in an open file
 /// moves with its line, by an anchor in its text.</summary>
 public sealed class BookmarkStore : AnchoredMarks<Bookmark>
 {
-    /// <summary>Every bookmark, in the order they were set.</summary>
-    public IReadOnlyList<Bookmark> All => Marks;
+    /// <summary>Every bookmark by its file, then its line: the order Next and Previous go in and the window lists them in.</summary>
+    public IReadOnlyList<Bookmark> All => [.. Marks.OrderBy(b => b.Path, NameOrder.Instance).ThenBy(b => b.Line)];
 
     public IReadOnlyList<int> LinesIn(string path) => [.. Marks.Where(b => b.Path == path).Select(b => b.Line)];
 
@@ -157,8 +171,8 @@ public sealed class BookmarkStore : AnchoredMarks<Bookmark>
         {
             return null;
         }
-        List<Bookmark> ordered = [.. Marks.OrderBy(b => b.Path, StringComparer.Ordinal).ThenBy(b => b.Line)];
-        int Compare(Bookmark b) => b.Path == path ? b.Line.CompareTo(line) : string.CompareOrdinal(b.Path, path);
+        IReadOnlyList<Bookmark> ordered = All;
+        int Compare(Bookmark b) => b.Path == path ? b.Line.CompareTo(line) : NameOrder.Instance.Compare(b.Path, path);
         return step > 0
             ? ordered.FirstOrDefault(b => Compare(b) > 0) ?? ordered[0]
             : ordered.LastOrDefault(b => Compare(b) < 0) ?? ordered[^1];

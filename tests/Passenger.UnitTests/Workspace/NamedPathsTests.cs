@@ -37,6 +37,7 @@ public sealed class NamedPathsTests : IDisposable
     [Fact]
     public void A_path_a_workspaces_file_names_on_another_computer_is_asked_for_only_once_trusted() => Cases.AllApart<NamedPathsTests>(
         ("A solution's projects and items, in either of its formats", test => test.A_solutions_projects_and_items()),
+        ("A solution's web site", test => test.A_solutions_web_site()),
         ("A solution filter's solution and projects", test => test.A_solution_filters_solution()),
         ("The projects of launch profiles beside a solution", test => test.Launch_profiles_projects()),
         ("A shared project's items file, and what one here names", test => test.A_shared_projects_files()),
@@ -71,6 +72,17 @@ public sealed class NamedPathsTests : IDisposable
             Assert.Equal((false, true), SolutionModel.Load(solution)!.Projects.Where(p => p.Name == "Far").Select(p => (p.Exists, p.IsElsewhere)).Single());
             there = Write(share, "one/Further/Far.csproj", Project);
         }
+    }
+
+    private void A_solutions_web_site()
+    {
+        string there = Path.GetDirectoryName(Write(share, "one/Site/Web.config", "<configuration><system.web /></configuration>"))!;
+        string solution = Write(shop, "App.sln", $"Microsoft Visual Studio Solution File, Format Version 12.00\nProject(\"{{E24C65DC-7377-472B-9ABA-BC803B73C61A}}\") = \"Site\", \"{there}\", \"{Id(1)}\"\nEndProject\nGlobal\nEndGlobal\n");
+        Assert.Empty(SolutionModel.Load(solution)!.WebSites);
+        Assert.Equal([("Site", false, true)], SolutionModel.Load(solution)!.Projects.Select(p => (p.Name, p.Exists, p.IsElsewhere)));
+        WorkspaceTrust.Trust([shop]);
+        Assert.True(NamedPaths.Look(), "The site is not looked for once its solution's folder is trusted");
+        Assert.Equal([there], SolutionModel.Load(solution)!.WebSites.Select(site => site.Folder));
     }
 
     private void A_solution_filters_solution()

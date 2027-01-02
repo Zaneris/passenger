@@ -29,8 +29,8 @@
     <comment>Settings | General | Language: the choice that follows the system, naming the language it comes to in that language's own name.</comment>
   </data>
   <data name="LanguageName" xml:space="preserve">
-    <value>{language, select, en {English} de {German} es {Spanish} fr {French} hi {Hindi} it {Italian} ja {Japanese} pa {Punjabi} pt {Brazilian Portuguese} tr {Turkish} zh_Hans {Simplified Chinese} other {}}</value>
-    <comment>Settings | General | Language: a language Passenger can be read in, named as the Unicode CLDR names it in a list of languages, by its tag: en English, de German, es Spanish, fr French, hi Hindi, it Italian, ja Japanese, pa Punjabi, pt Brazilian Portuguese, tr Turkish, zh_Hans Simplified Chinese. The translation into a language names that language as it names itself (in German: de {Deutsch}), and every other as it names them.</comment>
+    <value>{language, select, en {English} de {German} es {Spanish} fr {French} hi {Hindi} it {Italian} ja {Japanese} pa {Punjabi} pt {Brazilian Portuguese} ru {Russian} tr {Turkish} zh_Hans {Simplified Chinese} other {}}</value>
+    <comment>Settings | General | Language: a language Passenger can be read in, named as the Unicode CLDR names it in a list of languages, by its tag: en English, de German, es Spanish, fr French, hi Hindi, it Italian, ja Japanese, pa Punjabi, pt Brazilian Portuguese, ru Russian, tr Turkish, zh_Hans Simplified Chinese. The translation into a language names that language as it names itself (in German: de {Deutsch}), and every other as it names them.</comment>
   </data>
   <data name="LanguageNamedInBoth" xml:space="preserve">
     <value>{own} — {yours}</value>
@@ -184,9 +184,29 @@
     <value>Short sounds for what the caret comes to and for what ends, each turned on below. While a screen reader runs, they play only while the system says one does (VoiceOver, Narrator, NVDA, JAWS or Orca), so a person who sees the screen hears none.</value>
     <comment>Settings row note: SoundCues.</comment>
   </data>
+  <data name="KeepRecentSolutionsLabel" xml:space="preserve">
+    <value>Keep recent solutions</value>
+    <comment>Settings row label: KeepRecentSolutions, whether Passenger keeps the folders, solutions and projects opened lately.</comment>
+  </data>
+  <data name="KeepRecentSolutionsNote" xml:space="preserve">
+    <value>The solutions, projects and folders you open, listed on the Welcome screen, in {menu} and {os, select, windows {in the taskbar's jump list} mac {in the Dock's menu} other {in the desktop's recently used files}}. Off, Passenger clears the list once you apply it, keeps nothing new, and reopens nothing as it starts.</value>
+    <comment>Settings row note: KeepRecentSolutions. {menu} is the File menu's Recent Solutions submenu, as the menu names it; {os} says this system's own list of recent files (windows, mac, or other for Linux's desktops), the others left unsaid.</comment>
+  </data>
+  <data name="RecentSolutionsUnkept" xml:space="preserve">
+    <value>Recent solutions aren't kept, so none are reopened</value>
+    <comment>Why Reopen projects on startup is greyed: Keep recent solutions is off, so Passenger knows nothing to reopen.</comment>
+  </data>
   <data name="ReopenProjectsOnStartupLabel" xml:space="preserve">
     <value>Reopen projects on startup</value>
     <comment>Settings row label: ReopenProjectsOnStartup.</comment>
+  </data>
+  <data name="ShowReadmeOnOpenLabel" xml:space="preserve">
+    <value>Show README when opening a folder</value>
+    <comment>Settings row label: ShowReadmeOnOpen.</comment>
+  </data>
+  <data name="ShowReadmeOnOpenNote" xml:space="preserve">
+    <value>When a folder or solution opens with no kept tabs, show its top README in the preview until you close it.</value>
+    <comment>Settings row note: ShowReadmeOnOpen.</comment>
   </data>
   <data name="ConfirmBeforeClosingLabel" xml:space="preserve">
     <value>Confirm before closing</value>
@@ -211,6 +231,14 @@
   <data name="CheckForUpdatesNote" xml:space="preserve">
     <value>Passenger asks GitHub for its latest release when it starts and once a day. When a newer one is out, an installed Passenger downloads it, checks it against the SHA-256 the release gives, and installs it when it restarts; a copy built from source says in the status bar that it is out. Nothing is sent but the requests, which name Passenger and its version.</value>
     <comment>Settings row note: CheckForUpdates.</comment>
+  </data>
+  <data name="GetPreviewReleasesLabel" xml:space="preserve">
+    <value>Get preview releases</value>
+    <comment>Settings row label: GetPreviewReleases. A preview release is a version of Passenger published before it is finished (1.0.0-preview.1).</comment>
+  </data>
+  <data name="GetPreviewReleasesNote" xml:space="preserve">
+    <value>A preview is a version of Passenger published before it is finished, for people who want to try what comes next. On, Passenger offers the newest preview or release, whichever is newer; off, releases alone. Until you set it, it is on in a preview and off in a release, so a preview is updated to the next ones and then to the finished release.</value>
+    <comment>Settings row note: GetPreviewReleases.</comment>
   </data>
   <data name="AlwaysSelectOpenedFileLabel" xml:space="preserve">
     <value>Always select opened file</value>
@@ -356,6 +384,14 @@
     <value>Typing an opening bracket or quote writes its closer after the caret; with the caret still right before it, Tab steps over it. Before a closer you typed yourself, or once the caret has left the pair, Tab indents as ever.</value>
     <comment>Settings row note: TabStepsOverClosers.</comment>
   </data>
+  <data name="IndentPastedLabel" xml:space="preserve">
+    <value>Indent pasted code to where it lands</value>
+    <comment>Settings row label: IndentPasted.</comment>
+  </data>
+  <data name="IndentPastedNote" xml:space="preserve">
+    <value>The lines of a pasted block move together to the level of the line it is pasted at. One Undo takes that back, a second the paste. {action} never moves them.</value>
+    <comment>Settings row note: IndentPasted. {action} is the title of the action that pastes text as it is on the clipboard, Paste as Plain Text.</comment>
+  </data>
   <data name="CompletionParenthesesLabel" xml:space="preserve">
     <value>Add parentheses to a method chosen from completion</value>
     <comment>Settings row label: CompletionParentheses.</comment>
@@ -379,6 +415,18 @@
   <data name="OpenFormsInDesignerNote" xml:space="preserve">
     <value>A Windows Forms form or user control opened from the {explorer}, {goToFile} or the system shows its design and the {toolbox}, its code a key away ({viewCode}). Opened at a place in its code (a declaration, a search result, a breakpoint), it shows its code. Off, a form opens as its code.</value>
     <comment>Settings row note: OpenFormsInDesigner; {explorer} and {toolbox} are the tool windows' titles (Explorer, Toolbox), {goToFile} and {viewCode} the actions' (Go to File, View Code).</comment>
+  </data>
+  <data name="AnalyzeForAotLabel" xml:space="preserve">
+    <value>Check native AOT apps after each build</value>
+    <comment>Settings row label: AnalyzeForAot, on the Build page. Native AOT is .NET's own name.</comment>
+  </data>
+  <data name="AnalyzeForAotNote" xml:space="preserve">
+    <value>After a build, an app to be published with native AOT is looked through in the background, its packages too, for what won''t work once published. Nothing is published. It takes at most a quarter of this machine''s memory, or 2 GB where that is more, and tells less of an app that needs more than that. It stops as soon as you build, run, test or debug.</value>
+    <comment>Settings row note: AnalyzeForAot.</comment>
+  </data>
+  <data name="AnalyzeForAotWords" xml:space="preserve">
+    <value>native aot ahead of time publish trimming ilc compiler analysis background memory slow packages ready</value>
+    <comment>Settings' search: the words that find the row “Check native AOT apps after each build”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="SolutionWideAnalysisLabel" xml:space="preserve">
     <value>Solution-wide analysis</value>
@@ -407,6 +455,10 @@
   <data name="TypeHintsLabel" xml:space="preserve">
     <value>Show type name hints</value>
     <comment>Settings row label: TypeHints.</comment>
+  </data>
+  <data name="InterceptorHintsLabel" xml:space="preserve">
+    <value>Show interceptor hints</value>
+    <comment>Settings row label: InterceptorHints, a mark after each C# call a source generator's interceptor method runs in place of.</comment>
   </data>
   <data name="SignpostsLabel" xml:space="preserve">
     <value>Show signposts above types and members</value>
@@ -463,6 +515,46 @@
   <data name="SoftWrapIndentLabel" xml:space="preserve">
     <value>Use the original line's indent for wrapped fragments</value>
     <comment>Settings row label: SoftWrapIndent.</comment>
+  </data>
+  <data name="ShowCodeMapLabel" xml:space="preserve">
+    <value>Show code map</value>
+    <comment>Settings row label: ShowCodeMap, the wider scroll bar drawing the file's lines as coloured blocks.</comment>
+  </data>
+  <data name="ShowCodeMapNote" xml:space="preserve">
+    <value>The file's lines drawn as colored blocks beside the scroll bar: a click takes the editor there.</value>
+    <comment>Settings: the note under Show code map.</comment>
+  </data>
+  <data name="CodeMapWidthLabel" xml:space="preserve">
+    <value>Code map width</value>
+    <comment>Settings row label: CodeMapWidth.</comment>
+  </data>
+  <data name="CodeMapOff" xml:space="preserve">
+    <value>The code map is off</value>
+    <comment>Why a code map row is greyed.</comment>
+  </data>
+  <data name="LittleWords" xml:space="preserve">
+    <value>turn switch on off make set enable disable to the a an my i how do for of in with or and is it</value>
+    <comment>Settings' search: little words a person types that say nothing of which setting they mean, passed over, apart by spaces; give your language's own (its articles, prepositions, “turn off”, “make”), none that names a setting.</comment>
+  </data>
+  <data name="Closest" xml:space="preserve">
+    <value>Nothing matches every word. The closest:</value>
+    <comment>Over the settings a search shows where none holds every word typed, but some come near to it.</comment>
+  </data>
+  <data name="IndentationLabel" xml:space="preserve">
+    <value>Indentation and trailing spaces</value>
+    <comment>Settings row label: where indentation and the spaces at the ends of lines are decided, which no setting does.</comment>
+  </data>
+  <data name="IndentationWords" xml:space="preserve">
+    <value>indent indentation indenting size width tabs or spaces tab trailing spaces whitespace end of line strip trim remove editorconfig</value>
+    <comment>Settings' search: the words that find the row “Indentation and trailing spaces”, apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="IndentationNote" xml:space="preserve">
+    <value>An .editorconfig decides these for the files under it: indent_style, indent_size, tab_width and trim_trailing_whitespace. Without one, a file goes on as it is indented already, and spaces at the ends of its lines stay.</value>
+    <comment>Settings row note: Indentation and trailing spaces. The names with underscores are keys of an .editorconfig, never translated.</comment>
+  </data>
+  <data name="MakeFile" xml:space="preserve">
+    <value>Make {file}</value>
+    <comment>A button that makes a file the folder does not have yet; {file} is its name (.editorconfig).</comment>
   </data>
   <data name="ShowWhitespacesLabel" xml:space="preserve">
     <value>Show whitespaces</value>
@@ -681,12 +773,12 @@
     <comment>Settings row label: HotReload.</comment>
   </data>
   <data name="HotReloadOnSaveLabel" xml:space="preserve">
-    <value>Apply changes when a file is saved</value>
+    <value>Apply changes to the running program when you save</value>
     <comment>Settings row label: HotReloadOnSave.</comment>
   </data>
-  <data name="XamlHotReloadOnSaveLabel" xml:space="preserve">
-    <value>Apply XAML and form design changes to the running app when their file is saved</value>
-    <comment>Settings row label: XamlHotReloadOnSave.</comment>
+  <data name="HotReloadOnSaveNote" xml:space="preserve">
+    <value>C#, Razor, XAML and form designs alike. A save you make yourself, never an autosave, and one that restarts nothing. A program run under dotnet watch takes every save, an autosave too.</value>
+    <comment>Settings row note: HotReloadOnSave. "dotnet watch" is a command and stays as written.</comment>
   </data>
   <data name="RestartOnRudeEditLabel" xml:space="preserve">
     <value>Always restart for a change it cannot apply</value>
@@ -861,8 +953,16 @@
     <comment>Settings row label: TerminalFontFamily.</comment>
   </data>
   <data name="TerminalShellLabel" xml:space="preserve">
-    <value>Shell path</value>
-    <comment>Settings row label: TerminalShell.</comment>
+    <value>Shell</value>
+    <comment>Settings row label: TerminalShell, the program the terminal starts (its path or name, and its arguments), named for the program as Godot executable and Unity Editor are.</comment>
+  </data>
+  <data name="TerminalShellNote" xml:space="preserve">
+    <value>The shells this computer has are listed to choose from; any program and its arguments can be typed instead. Empty, the terminal starts the one Passenger finds.</value>
+    <comment>Settings row note: TerminalShell, an editable drop-down of the installed shells (/etc/shells on macOS and Linux; PowerShell, cmd and WSL's distributions on Windows).</comment>
+  </data>
+  <data name="ShellNotThere" xml:space="preserve">
+    <value>There is no {program} on this computer, so the terminal can't start it</value>
+    <comment>Settings | Terminal, under the Shell row: the program its line names is neither at that path nor on the PATH. {program} is the program as written, kept in every language.</comment>
   </data>
   <data name="BrowserNote" xml:space="preserve">
     <value>The browser a web app's page opens in once it listens, as its launch profile's launchBrowser asks: a program (on macOS an app bundle too) with any arguments to give it before the page's address; a run configuration may name its own. Debug drives it, on a profile of Passenger's own, to debug a Blazor app's WebAssembly components, which takes a Chromium browser. Empty, pages open in the system's default browser, and Debug drives the first of Chrome, Edge, Chromium and Brave found where they install, else on the PATH.</value>
@@ -972,6 +1072,14 @@
     <value>Whether a new diff or merge wraps the lines wider than its panes. A diff's or a merge's own Settings changes it for that one alone.</value>
     <comment>Settings row note: DiffSoftWrap.</comment>
   </data>
+  <data name="ShowChangedLinesLabel" xml:space="preserve">
+    <value>Show how many lines each change adds and removes</value>
+    <comment>Settings row label: ShowChangedLines.</comment>
+  </data>
+  <data name="ShowChangedLinesNote" xml:space="preserve">
+    <value>As “+12 −3” beside each file in the Commit window, in a commit's and a stash's files, and in a diff's bar. A file that isn't text says none.</value>
+    <comment>Settings row note: ShowChangedLines.</comment>
+  </data>
   <data name="ChangesAtCheckoutLabel" xml:space="preserve">
     <value>Uncommitted changes at a checkout</value>
     <comment>Settings row label: ChangesAtCheckout.</comment>
@@ -979,6 +1087,14 @@
   <data name="ChangesAtCheckoutNote" xml:space="preserve">
     <value>What checking out a branch or a commit does with changes not yet committed: you are asked, or they are brought along, or stashed, then unstashed as the branch they were left on is checked out again, or left in the stash list. Where the branch checked out changes a file they change too, git cannot bring them, and you are asked. The question's Don't ask again sets this. An agent's checkout brings them unless it asks for a stash.</value>
     <comment>Settings row note: ChangesAtCheckout.</comment>
+  </data>
+  <data name="KeepLocalHistoryLabel" xml:space="preserve">
+    <value>Keep Local History</value>
+    <comment>Settings row label: KeepLocalHistory, whether Local History keeps each version of the open folder's files.</comment>
+  </data>
+  <data name="KeepLocalHistoryNote" xml:space="preserve">
+    <value>Each version of the open folder's files as it is saved, changed by another program, deleted or moved, with labels, for 5 days of activity, shown in {menu}. Text not saved yet is kept too, in case Passenger or the system ends first. Off, Local History keeps nothing new, and what it kept is still there to read and put back.</value>
+    <comment>Settings row note: KeepLocalHistory. {menu} is the File menu's Local History submenu, as the menu names it.</comment>
   </data>
   <data name="SoundCuesNever" xml:space="preserve">
     <value>Play sound cues is Never</value>
@@ -1026,7 +1142,7 @@
   </data>
   <data name="NothingToRestore" xml:space="preserve">
     <value>Only a built-in template you changed goes back to how Passenger carries it</value>
-    <comment>Why Live Templates' Restore Default is greyed: the template chosen is your own, or a built-in one as it came.</comment>
+    <comment>Settings | Live Templates: why the icon button Restore This Template is greyed: the template chosen is the person's own, which has no carried form to go back to, or one of Passenger's own templates as Passenger carries it.</comment>
   </data>
   <data name="NoShortcutGiven" xml:space="preserve">
     <value>Press the shortcut first</value>
@@ -1320,16 +1436,24 @@
     <value>save saving refused read-only held locked write failed</value>
     <comment>Settings' search: the words that find the sound cue row “A save refused”, after the words that find every sound cue's row, apart by spaces; add your language's own words for it.</comment>
   </data>
+  <data name="KeepRecentSolutionsWords" xml:space="preserve">
+    <value>recent solutions projects folders list welcome screen jump list dock recently used history privacy remember forget clear</value>
+    <comment>Settings' search: the words that find the row “Keep recent solutions”, apart by spaces; add your language's own words for it.</comment>
+  </data>
   <data name="ReopenProjectsOnStartupWords" xml:space="preserve">
     <value>reopen last solution project folder startup start launch welcome screen recent</value>
     <comment>Settings' search: the words that find the row “Reopen projects on startup”, apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="ShowReadmeOnOpenWords" xml:space="preserve">
+    <value>readme markdown preview open folder solution startup empty</value>
+    <comment>Settings' search: the words that find the row “Show README when opening a folder”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="ConfirmBeforeClosingWords" xml:space="preserve">
     <value>confirm ask prompt question before closing close quit exit window are you sure accidental</value>
     <comment>Settings' search: the words that find the row “Confirm before closing”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="SaveOnDeactivationWords" xml:space="preserve">
-    <value>autosave files switching to a different application or the built-in terminal focus frame deactivation</value>
+    <value>autosave save automatically files switching to a different application or the built-in terminal focus frame deactivation</value>
     <comment>Settings' search: the words that find the row “Save when leaving the IDE”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="ChordWaitSecondsWords" xml:space="preserve">
@@ -1339,6 +1463,10 @@
   <data name="CheckForUpdatesWords" xml:space="preserve">
     <value>updates check new version release newer download github automatic install restart</value>
     <comment>Settings' search: the words that find the row “Check for updates”, apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="GetPreviewReleasesWords" xml:space="preserve">
+    <value>preview previews prerelease pre-release beta early updates new version release newer</value>
+    <comment>Settings' search: the words that find the row “Get preview releases”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="AlwaysSelectOpenedFileWords" xml:space="preserve">
     <value>explorer solution view tree follow track sync locate active file tab autoscroll from source</value>
@@ -1361,7 +1489,7 @@
     <comment>Settings' search: the words that find the row “Font family”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="EditorFontSizeWords" xml:space="preserve">
-    <value>font size text</value>
+    <value>font size text bigger larger smaller increase decrease</value>
     <comment>Settings' search: the words that find the row “Font size”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="MarkdownFontSizeWords" xml:space="preserve">
@@ -1404,6 +1532,10 @@
     <value>auto close closing end tags markup xml xaml html razor blazor msbuild elements</value>
     <comment>Settings' search: the words that find the row “Close tags on '&gt;' and '&lt;/'”, apart by spaces; add your language's own words for it.</comment>
   </data>
+  <data name="IndentPastedWords" xml:space="preserve">
+    <value>paste reindent indentation level block format on paste clipboard</value>
+    <comment>Settings' search: the words that find the row “Indent pasted code to where it lands”, apart by spaces; add your language's own words for it.</comment>
+  </data>
   <data name="TabStepsOverClosersWords" xml:space="preserve">
     <value>tab out jump outside closing bracket parenthesis brace quote typing smart keys</value>
     <comment>Settings' search: the words that find the row “Tab steps over a closing bracket or quote typed for you”, apart by spaces; add your language's own words for it.</comment>
@@ -1444,6 +1576,10 @@
     <value>inlay hints type names var lambda parameters new inferred</value>
     <comment>Settings' search: the words that find the row “Show type name hints”, apart by spaces; add your language's own words for it.</comment>
   </data>
+  <data name="InterceptorHintsWords" xml:space="preserve">
+    <value>inlay hints interceptors intercepted calls source generators generated</value>
+    <comment>Settings' search: the words that find the row “Show interceptor hints”, apart by spaces; add your language's own words for it.</comment>
+  </data>
   <data name="SignpostsWords" xml:space="preserve">
     <value>signposts code vision lens usages references implementations overrides inheritors authors git blame hints above declarations</value>
     <comment>Settings' search: the words that find the row “Show signposts above types and members”, apart by spaces; add your language's own words for it.</comment>
@@ -1477,8 +1613,16 @@
     <comment>Settings' search: the words that find the row “Cognitive complexity: red from”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="SoftWrapIndentWords" xml:space="preserve">
-    <value>soft wrap wrapped indent indentation fragments</value>
+    <value>soft wrap word wrap wrapped indent indentation fragments</value>
     <comment>Settings' search: the words that find the row “Use the original line's indent for wrapped fragments”, apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="ShowCodeMapWords" xml:space="preserve">
+    <value>code map minimap overview scroll bar scrollbar blocks</value>
+    <comment>Settings' search: the words that find the row “Show code map”, apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="CodeMapWidthWords" xml:space="preserve">
+    <value>code map minimap width size pixels</value>
+    <comment>Settings' search: the words that find the row “Code map width”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="ShowWhitespacesWords" xml:space="preserve">
     <value>whitespace spaces tabs dots arrows invisible characters appearance</value>
@@ -1533,12 +1677,8 @@
     <comment>Settings' search: the words that find the row “Hot Reload when running (dotnet watch)”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="HotReloadOnSaveWords" xml:space="preserve">
-    <value>hot reload save apply changes debug edit and continue</value>
-    <comment>Settings' search: the words that find the row “Apply changes when a file is saved”, apart by spaces; add your language's own words for it.</comment>
-  </data>
-  <data name="XamlHotReloadOnSaveWords" xml:space="preserve">
-    <value>hot reload xaml axaml save apply changes running app avalonia wpf windows forms winforms designer design run debug</value>
-    <comment>Settings' search: the words that find the row “Apply XAML and form design changes to the running app when their file is saved”, apart by spaces; add your language's own words for it.</comment>
+    <value>hot reload save apply changes running program debug run edit and continue c# razor blazor xaml axaml avalonia wpf windows forms winforms designer design</value>
+    <comment>Settings' search: the words that find the row “Apply changes to the running program when you save”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="RestartOnRudeEditWords" xml:space="preserve">
     <value>hot reload rude edit restart ask always never dotnet watch</value>
@@ -1625,8 +1765,8 @@
     <comment>Settings' search: the words that find the row “Font family”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="TerminalShellWords" xml:space="preserve">
-    <value>shell zsh bash powershell program</value>
-    <comment>Settings' search: the words that find the row “Shell path”, apart by spaces; add your language's own words for it.</comment>
+    <value>shell zsh bash powershell program path</value>
+    <comment>Settings' search: the words that find the row “Shell”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="GodotExecutableWords" xml:space="preserve">
     <value>godot godot4 engine game editor executable path program dotnet mono csharp c# scene environment variable</value>
@@ -1677,12 +1817,20 @@
     <comment>Settings' search: the words that find the row “Highlighting differences”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="DiffSoftWrapWords" xml:space="preserve">
-    <value>diff merge soft wrap wrapping wrapped long lines conflicts git vcs</value>
+    <value>diff merge soft wrap word wrap wrapping wrapped long lines conflicts git vcs</value>
     <comment>Settings' search: the words that find the row “Soft-wrap diffs and merges”, apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="ShowChangedLinesWords" xml:space="preserve">
+    <value>lines added removed changed count number size diff stat numstat commit files git vcs plus minus</value>
+    <comment>Settings' search: the words that find the row “Show how many lines each change adds and removes”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="ChangesAtCheckoutWords" xml:space="preserve">
     <value>checkout check out switch branch revision uncommitted changes local modifications stash shelve discard bring carry keep smart git vcs</value>
     <comment>Settings' search: the words that find the row “Uncommitted changes at a checkout”, apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="KeepLocalHistoryWords" xml:space="preserve">
+    <value>local history versions revisions saves changes revert label backup undo files privacy disk</value>
+    <comment>Settings' search: the words that find the row “Keep Local History”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="FoldFileHeaderWords" xml:space="preserve">
     <value>{pageWords} comments licence license copyright top</value>
@@ -2104,57 +2252,25 @@
     <value>browser browsers chrome edge firefox safari chromium brave open page url launch web app blazor webassembly wasm debug debugger</value>
     <comment>Settings' search: the words that find the row “Browser”, apart by spaces; add your language's own words for it.</comment>
   </data>
-  <data name="TurnOn" xml:space="preserve">
-    <value>Turn On</value>
-    <comment>A first-time question's answer that turns what it asks about on (Test Continuously?, Tidy C# Files as You Save?).</comment>
-  </data>
   <data name="NotNow" xml:space="preserve">
     <value>Not Now</value>
     <comment>A first-time question's answer that leaves what it asks about off for now.</comment>
   </data>
-  <data name="ContinuousTestingTitle" xml:space="preserve">
-    <value>Test Continuously?</value>
-    <comment>The first-time question asked as tests first run in a repository: its title.</comment>
-  </data>
   <data name="ContinuousTestingAsked" xml:space="preserve">
-    <value>Passenger can build this repository's tests in a folder of its own as you save, and run again only the tests that run what changed, each line showing whether its tests pass. It takes a little more memory than the tests take, and tests that write to a database, files or containers do so at each save. {place} changes it later.</value>
-    <comment>The first-time question Test Continuously?: its words, {place} the Settings page that changes it (Settings | Build, Run and Debug | Unit Tests).</comment>
-  </data>
-  <data name="SaveFormattingTitle" xml:space="preserve">
-    <value>Tidy C# Files as You Save?</value>
-    <comment>The first-time question asked at the first save of a C# file in a repository: its title.</comment>
+    <value>Run the tests a change affects each time you save? Tests that write to a database, files or containers will do so at each save.</value>
+    <comment>A question Passenger asks once in a repository, in a banner over the results of the first tests run there; answered by Test Continuously or Not Now.</comment>
   </data>
   <data name="SaveFormattingAsked" xml:space="preserve">
-    <value>Passenger can tidy each C# file as you save it, before writing it, each change one step of Undo; autosave never does. What you choose applies in every folder, and {place} changes it later.</value>
-    <comment>The first-time question Tidy C# Files as You Save?: its words, {place} the Settings page that changes it (Settings | Editor | Saving).</comment>
-  </data>
-  <data name="RunWithHotReloadTitle" xml:space="preserve">
-    <value>Run with Hot Reload?</value>
-    <comment>The first-time question asked at the first Run or Debug in a repository of a program Hot Reload reaches: its title.</comment>
+    <value>Reformat each C# file as you save it, in every folder?</value>
+    <comment>A question Passenger asks once in a repository, in a banner over the editors, after a whole C# file was reformatted by hand; answered by Reformat on Save or Not Now.</comment>
   </data>
   <data name="RunWithHotReloadAsked" xml:space="preserve">
-    <value>Passenger can run your programs with Hot Reload: a save applies your changes to the program as it runs, without starting it again, and a change it cannot apply starts it again. Debugging applies them as it always does. It applies to Run in every folder, and {place} changes it later.</value>
-    <comment>The first-time question Run with Hot Reload?: its words, {place} the Settings page that changes it (Settings | Build, Run and Debug | Hot Reload).</comment>
+    <value>This program runs without Hot Reload, so what you saved is not in it yet. Run with Hot Reload from now on, in every folder?</value>
+    <comment>A question Passenger asks once in a repository, in a banner over a running program's console, as C# it runs is first saved; answered by Run Again with Hot Reload or Not Now.</comment>
   </data>
   <data name="RunWithHotReloadYes" xml:space="preserve">
-    <value>Run with Hot Reload</value>
-    <comment>The first-time question Run with Hot Reload?: its answer that turns it on and runs.</comment>
-  </data>
-  <data name="CommitSigningTitle" xml:space="preserve">
-    <value>Sign Your Commits?</value>
-    <comment>The first-time question asked at the first commit git's configuration signs nothing of: its title.</comment>
-  </data>
-  <data name="CommitSigningAsked" xml:space="preserve">
-    <value>Git signs none of your commits, and a signature shows a commit is yours.</value>
-    <comment>The first-time question Sign Your Commits?: its words where no key was found.</comment>
-  </data>
-  <data name="CommitSigningYes" xml:space="preserve">
-    <value>Set Up…</value>
-    <comment>The first-time question Sign Your Commits?: its answer that opens Commit Signing…</comment>
-  </data>
-  <data name="GodotScriptEditorTitle" xml:space="preserve">
-    <value>Make Passenger Godot's Script Editor?</value>
-    <comment>The first-time question asked as the first Godot project opens: its title.</comment>
+    <value>Run Again with Hot Reload</value>
+    <comment>The Yes of the question whether programs run with Hot Reload: a link in its banner, which turns it on and starts the program again.</comment>
   </data>
   <data name="GodotScriptEditorAsked" xml:space="preserve">
     <value>Godot's editor can open its C# scripts and its other scripts in Passenger, at their line, in the window on their project.</value>
@@ -2164,25 +2280,9 @@
     <value>Write Settings</value>
     <comment>The first-time question Make Passenger Godot's Script Editor?: its answer that writes Godot's editor settings.</comment>
   </data>
-  <data name="DecidedByEditorConfig" xml:space="preserve">
-    <value>{label}: this file's .editorconfig sets {set}, which every save follows.</value>
-    <comment>A first-time question (Tidy C# Files as You Save?): under it, in place of a setting's box, why the setting is not its to choose; {label} the setting's row, {set} the .editorconfig line as key = value.</comment>
-  </data>
   <data name="OpenFolderToChoose" xml:space="preserve">
     <value>Open a folder to choose this for its repository</value>
     <comment>Settings: why a first-time question's row (Test continuously) is greyed while the window has no folder open.</comment>
-  </data>
-  <data name="CommitSigningWhere" xml:space="preserve">
-    <value>your global git config ({file}) or this repository's own (.git/config)</value>
-    <comment>The first-time question Sign Your Commits?: where Set Up… may set signing, {file} the global git config's path.</comment>
-  </data>
-  <data name="CommitSigningNoKey" xml:space="preserve">
-    <value>Git signs none of your commits, and a signature shows a commit is yours. Passenger found no SSH or GPG key of yours: make one with ssh-keygen -t ed25519, then Set Up… signs your commits with it, set in {where}, as you choose there.</value>
-    <comment>The first-time question Sign Your Commits?: its words where no key of the person's was found; {where} is CommitSigningWhere.</comment>
-  </data>
-  <data name="CommitSigningKey" xml:space="preserve">
-    <value>Git signs none of your commits, and a signature shows a commit is yours. Passenger found your {kind, select, ssh {SSH} other {GPG}} key {key}: Set Up… signs your commits with it, set in {where}, as you choose there.</value>
-    <comment>The first-time question Sign Your Commits?: its words naming the key found, {kind} ssh or gpg, {key} the key as shown; {where} is CommitSigningWhere.</comment>
   </data>
   <data name="SettingsTitle" xml:space="preserve">
     <value>Settings</value>
@@ -2301,7 +2401,7 @@
     <comment>Settings row label: Soft-wrap these files (Editor).</comment>
   </data>
   <data name="SoftWrapFilesWords" xml:space="preserve">
-    <value>soft wrap wrapping long lines width markdown text files masks</value>
+    <value>soft wrap word wrap wrapping long lines width markdown text files masks</value>
     <comment>Settings' search: the words that find the row “Soft-wrap these files”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="NoFiles" xml:space="preserve">
@@ -2317,7 +2417,7 @@
     <comment>Settings row label: Save when idle for, a number of seconds after it (Editor | Saving).</comment>
   </data>
   <data name="SaveWhenIdleWords" xml:space="preserve">
-    <value>autosave files idle inactive seconds</value>
+    <value>autosave save automatically files idle inactive seconds</value>
     <comment>Settings' search: the words that find the row “Save when idle for”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="PostfixWords" xml:space="preserve">
@@ -2325,7 +2425,7 @@
     <comment>Settings' search: the words that find the page Postfix Completion beside its templates' names and descriptions, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="LiveTemplatesWords" xml:space="preserve">
-    <value>live templates c# shortcut abbreviation snippet expand tab surround with generation availability mnemonic variables macros</value>
+    <value>live templates c# xaml shortcut abbreviation snippet expand tab surround with generation availability mnemonic variables macros</value>
     <comment>Settings' search: the words that find the page Live Templates beside its templates' abbreviations and descriptions, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="OpenBuildWindowOnBuildLabel" xml:space="preserve">
@@ -2992,13 +3092,17 @@
     <value>{group} {shortcuts} keymap shortcut</value>
     <comment>Settings' search: the words that find an action's row on the Keymap page beside its title: its group ({group}) and its shortcuts ({shortcuts}), apart by spaces; add your language's own words for it.</comment>
   </data>
-  <data name="Warning" xml:space="preserve">
-    <value>Warning</value>
-    <comment>Settings | Keymap: the title of the question asked where a shortcut given is already another action's.</comment>
+  <data name="TakeItFrom" xml:space="preserve">
+    <value>Take It from {action}</value>
+    <comment>The Keyboard and Mouse Shortcut dialogs' button in OK's place where the shortcut pressed already runs another action: it gives the shortcut to the action the dialog is for, taking it from {action}, an action's name (Save).</comment>
   </data>
-  <data name="ShortcutConflict" xml:space="preserve">
-    <value>This shortcut is already assigned to other actions. Do you want to remove the other assignments?</value>
-    <comment>Settings | Keymap: the question asked where a shortcut given is already another action's; Remove takes it from them.</comment>
+  <data name="TakeItFromActions" xml:space="preserve">
+    <value>{count, plural, one {Take It from # Action} other {Take It from # Actions}}</value>
+    <comment>As TakeItFrom, where several actions have the shortcut, listed over the button.</comment>
+  </data>
+  <data name="PressTheKeys" xml:space="preserve">
+    <value>Press the keys</value>
+    <comment>A keyboard shortcut's field while it is empty: the keys pressed in it are the shortcut.</comment>
   </data>
   <data name="EditShortcuts" xml:space="preserve">
     <value>Edit Shortcuts</value>
@@ -3263,7 +3367,7 @@
   </data>
   <data name="Downloads" xml:space="preserve">
     <value>{count} downloads</value>
-    <comment>Settings | VS Code themes: a theme's row, how many times its extension was downloaded, written short (12K, 1.2M).</comment>
+    <comment>Settings | VS Code themes: a theme's row, how many times its extension was downloaded (12,345).</comment>
   </data>
   <data name="Rated" xml:space="preserve">
     <value>rated {rating}</value>
@@ -3296,6 +3400,10 @@
   <data name="ThemeFileTypes" xml:space="preserve">
     <value>Passenger and VS Code themes</value>
     <comment>Settings | Appearance | Add from File…: the file picker's kind of file (*.json, *.vsix).</comment>
+  </data>
+  <data name="OlderCopyInUse" xml:space="preserve">
+    <value>{name}'s newest copy needs a newer Passenger, so its copy of {date} is in use</value>
+    <comment>Settings | Appearance: under the theme or code colour scheme chosen whose source's main branch holds it in a form this Passenger does not read; {date} is the day of the earlier copy from the source's history in its place.</comment>
   </data>
   <data name="NotKeptYet" xml:space="preserve">
     <value>{source}, not kept yet</value>
@@ -3341,6 +3449,30 @@
     <value>Everywhere</value>
     <comment>Settings | Live Templates: a place a template is offered, everywhere.</comment>
   </data>
+  <data name="PlaceXamlElements" xml:space="preserve">
+    <value>XAML elements</value>
+    <comment>Settings | Live Templates: a place a template is offered, short, as its Availability says it.</comment>
+  </data>
+  <data name="PlaceXamlElementsLong" xml:space="preserve">
+    <value>In XAML around any elements</value>
+    <comment>Settings | Live Templates | Availability configuration: a place a template is offered.</comment>
+  </data>
+  <data name="PlaceXamlOneElement" xml:space="preserve">
+    <value>one XAML element</value>
+    <comment>Settings | Live Templates: a place a template is offered, short, as its Availability says it.</comment>
+  </data>
+  <data name="PlaceXamlOneElementLong" xml:space="preserve">
+    <value>In XAML around one element, for what holds one child only</value>
+    <comment>Settings | Live Templates | Availability configuration: a place a template is offered.</comment>
+  </data>
+  <data name="PlaceAvaloniaElements" xml:space="preserve">
+    <value>Avalonia XAML elements</value>
+    <comment>Settings | Live Templates: a place a template is offered, short, as its Availability says it.</comment>
+  </data>
+  <data name="PlaceAvaloniaElementsLong" xml:space="preserve">
+    <value>In Avalonia's XAML around any elements</value>
+    <comment>Settings | Live Templates | Availability configuration: a place a template is offered.</comment>
+  </data>
   <data name="Nowhere" xml:space="preserve">
     <value>nowhere</value>
     <comment>Settings | Live Templates: a template's Availability where it is offered nowhere.</comment>
@@ -3365,9 +3497,53 @@
     <value>Delete Template</value>
     <comment>Settings | Live Templates: the − button's tip.</comment>
   </data>
-  <data name="RestoreDefault" xml:space="preserve">
-    <value>Restore Default</value>
-    <comment>Settings | Live Templates: the button giving a built-in template its shipped form back.</comment>
+  <data name="RestoreTemplate" xml:space="preserve">
+    <value>Restore This Template</value>
+    <comment>Settings | Live Templates: the icon button giving the chosen built-in template its shipped form back.</comment>
+  </data>
+  <data name="RepositorySetsNoneHere" xml:space="preserve">
+    <value>This repository sets none of this page's settings</value>
+    <comment>Settings, under This repository: why a page's Restore Defaults is greyed: the repository's .passenger/settings.json sets none of the settings its rows show, so there is nothing to take out of it.</comment>
+  </data>
+  <data name="NothingToApply" xml:space="preserve">
+    <value>Nothing has changed since Settings opened or was last applied</value>
+    <comment>Settings: why Apply is greyed: no setting differs from those put in force when the dialog opened or Apply was last chosen.</comment>
+  </data>
+  <data name="ValueRefusedIn" xml:space="preserve">
+    <value>{place} holds a value Settings refuses; its row says why</value>
+    <comment>Settings: why OK and Apply are greyed: a row holds a value that can't be put in force. {place} is that row's place in Settings, as Settings | Editor | Font family.</comment>
+  </data>
+  <data name="RestoreDefaults" xml:space="preserve">
+    <value>Restore Defaults</value>
+    <comment>Settings: the button at a page's heading putting back every setting of the page (whatever a search shows) as a fresh Passenger has them, until Apply or OK; under This repository it takes them out of the repository's .passenger/settings.json instead. On a narrow page it stands as its icon alone, these words then in its tip.</comment>
+  </data>
+  <data name="RestoreDefaultsTakesOut" xml:space="preserve">
+    <value>Restore Defaults takes this page's settings out of {file}, so your own are in force here again</value>
+    <comment>Settings, under This repository: the tip of a page's Restore Defaults while it can act: it removes the page's settings from the repository's settings file. {file} is that file by its way from the open folder (./.passenger/settings.json), kept as written in every language.</comment>
+  </data>
+  <data name="TemplatesAsCarried" xml:space="preserve">
+    <value>Passenger's own templates are as it carries them</value>
+    <comment>Settings | Live Templates: why the page's Restore Defaults is greyed: it brings back only Passenger's own templates, and none of them is changed; the person's own templates stay through it.</comment>
+  </data>
+  <data name="RepositoryTemplatesAsCarried" xml:space="preserve">
+    <value>Only Passenger's own templates come back, and this repository changes none of them</value>
+    <comment>Settings | Live Templates, under This repository: why the page's Restore Defaults is greyed: the repository's .passenger/settings.json changes none of Passenger's own templates; templates the repository adds of its own stay through a restore.</comment>
+  </data>
+  <data name="ComplexityYellowAboveRed" xml:space="preserve">
+    <value>Yellow begins at {yellow, number}, above where red begins at {red, number}, so no score would be yellow</value>
+    <comment>Settings | Editor | Analysis and Hints, under the Cognitive complexity rows: why Settings refuses their values: the score from which a function's complexity shows yellow is above the one from which it shows red.</comment>
+  </data>
+  <data name="SymbolServerNotHttps" xml:space="preserve">
+    <value>{address} is no HTTPS address: symbols are downloaded only over HTTPS, or over http from this computer</value>
+    <comment>Settings | Build, Run and Debug | Debugger, under Symbol servers: why Settings refuses the list: an address in it is neither HTTPS nor on this computer. {address} is the address as written, kept in every language.</comment>
+  </data>
+  <data name="VimKeyUnknown" xml:space="preserve">
+    <value>There is no key {key} here: the keys are {keys}, a space between each</value>
+    <comment>Settings | Editor | Typing, under Vim mode's Ctrl keys: why Settings refuses the value kept in settings.json: it names a key that is none of those listed. {key} and {keys} are Vim's names of keys (&lt;C-r&gt;), kept as written in every language.</comment>
+  </data>
+  <data name="NothingToRestoreHere" xml:space="preserve">
+    <value>Every setting on this page is at its default</value>
+    <comment>Settings: why a page's Restore Defaults is greyed: none of the settings its rows show differs from a fresh Passenger's.</comment>
   </data>
   <data name="Reformat" xml:space="preserve">
     <value>Reformat</value>
@@ -3525,6 +3701,78 @@
     <value>When a trusted folder with .NET projects opens, Passenger looks for the AI agents installed on this computer, by their commands and their own settings files, and offers once to connect those that aren't. It reads those files alone and sends nothing anywhere. Off, Passenger doesn't look, and this page lists no agents.</value>
     <comment>Settings row note: OfferAgents.</comment>
   </data>
+  <data name="ScopeYou" xml:space="preserve">
+    <value>You</value>
+    <comment>Settings' choice of whose settings its pages show and change: the person's own, in force in every folder where the repository sets none.</comment>
+  </data>
+  <data name="ScopeRepository" xml:space="preserve">
+    <value>This repository</value>
+    <comment>Settings' choice of whose settings its pages show and change: those of the repository the window's folder is in, kept in its .passenger/settings.json over the person's own.</comment>
+  </data>
+  <data name="UnityPage" xml:space="preserve">
+    <value>Unity</value>
+    <comment>A Settings page's name, Unity's own.</comment>
+  </data>
+  <data name="UnityPageAbout" xml:space="preserve">
+    <value>The Unity editor New Project makes Unity projects with, and Passenger's package for the editor in the open project</value>
+    <comment>What the Unity page is for, said first on it.</comment>
+  </data>
+  <data name="UnityEditorLabel" xml:space="preserve">
+    <value>Unity editor</value>
+    <comment>A Settings row's label: the Unity editor's executable.</comment>
+  </data>
+  <data name="UnityEditorWords" xml:space="preserve">
+    <value>Unity editor executable path Hub version New Project</value>
+    <comment>Words a search of Settings finds the Unity editor's row by.</comment>
+  </data>
+  <data name="UnityEditorNote" xml:space="preserve">
+    <value>Empty for the newest Unity {version} or later that Unity Hub knows of, wherever it is installed. A project you open runs on the editor of the version it was last opened with.</value>
+    <comment>Under the Unity editor's row; {version} the least Unity version.</comment>
+  </data>
+  <data name="UnityEditorChosen" xml:space="preserve">
+    <value>Unity {version}, at {path}</value>
+    <comment>Under the Unity editor's row: the editor New Project uses.</comment>
+  </data>
+  <data name="UnityEditorsInstalled" xml:space="preserve">
+    <value>installed: {editors}</value>
+    <comment>Under the Unity editor's row, after the editor used: every editor Unity Hub installed or was given, each version with its folder.</comment>
+  </data>
+  <data name="UnityPackageLabel" xml:space="preserve">
+    <value>Passenger's package</value>
+    <comment>A Settings row's label: Passenger's package for the Unity editor.</comment>
+  </data>
+  <data name="UnityPackageWords" xml:space="preserve">
+    <value>Unity package Passenger External Script Editor installed version</value>
+    <comment>Words a search of Settings finds the Unity package's row by.</comment>
+  </data>
+  <data name="UnityPackageNoProject" xml:space="preserve">
+    <value>Passenger carries its package {version}, which it installs in a Unity project open in its window</value>
+    <comment>The Unity package's row's note where the window has no Unity project open.</comment>
+  </data>
+  <data name="UnityPackageInstalled" xml:space="preserve">
+    <value>{project} has Passenger's package {version}, as Passenger carries it</value>
+    <comment>The Unity package's row's note where the open project has the package Passenger carries.</comment>
+  </data>
+  <data name="UnityPackageOlder" xml:space="preserve">
+    <value>{project} has an earlier Passenger's package, which installing brings to {version}</value>
+    <comment>The Unity package's row's note where the open project has an earlier package, under the action's link that installs it.</comment>
+  </data>
+  <data name="UnityPackageMissing" xml:space="preserve">
+    <value>{project} has no Passenger's package; installing it brings {version}</value>
+    <comment>The Unity package's row's note where the open project has none, under the action's link that installs it.</comment>
+  </data>
+  <data name="RepositorySets" xml:space="preserve">
+    <value>{file} sets {setting} = {value}</value>
+    <comment>Under a Settings row, what the repository's own settings set over the setting: {file} its settings file by its way from the open folder (./.passenger/settings.json), {setting} the setting's name in that file, {value} its value as JSON writes it; each kept as written in every language.</comment>
+  </data>
+  <data name="AndMoreSet" xml:space="preserve">
+    <value>{count, plural, one {and # more} other {and # more}}</value>
+    <comment>Under a Settings row, after the first lines saying what .editorconfig files set over the setting: how many more lines there are.</comment>
+  </data>
+  <data name="UnityPackageNewer" xml:space="preserve">
+    <value>{project} has Passenger's package {newer}, later than the {version} this Passenger carries, which leaves it as it is</value>
+    <comment>The Unity package's row's note where the open project has a later package than Passenger carries.</comment>
+  </data>
   <data name="GuidesOff" xml:space="preserve">
     <value>Off</value>
     <comment>Settings | Editor | Indentation guides: the choice that shows no guides.</comment>
@@ -3572,5 +3820,49 @@
   <data name="UnitColumns" xml:space="preserve">
     <value>columns</value>
     <comment>Settings: the unit after the default line length's number box, a count of columns, as “Line length (columns)” counts them.</comment>
+  </data>
+  <data name="ContinuousTestingYes" xml:space="preserve">
+    <value>Test Continuously</value>
+    <comment>The Yes of the question whether to run the tests a change affects at each save: a link in its banner.</comment>
+  </data>
+  <data name="SaveFormattingYes" xml:space="preserve">
+    <value>Reformat on Save</value>
+    <comment>The Yes of the question whether each save reformats C# files: a link in its banner.</comment>
+  </data>
+  <data name="QuestionLeft" xml:space="preserve">
+    <value>Nothing was changed; it stays in {place}</value>
+    <comment>The status bar, after Not Now to a question Passenger asked by itself, or its closing: {place} is where it can be turned on whenever wanted (Settings | Editor | Saving, or an action in the menus). The question is not asked again.</comment>
+  </data>
+  <data name="OpenPage" xml:space="preserve">
+    <value>open {place}</value>
+    <comment>What a click on the status bar's words does, worded after &quot;Click to&quot;: opens the page of Settings {place} names.</comment>
+  </data>
+  <data name="StickyLinesLabel" xml:space="preserve">
+    <value>Show sticky lines</value>
+    <comment>Settings row label: StickyLines, the first lines of the blocks the code in sight is inside (its class, method, if), which stay at the editor's top as it scrolls.</comment>
+  </data>
+  <data name="StickyLinesNote" xml:space="preserve">
+    <value>The type, member and blocks you are inside stay at the editor's top as you scroll. Click one to go to it.</value>
+    <comment>Settings: the note under Show sticky lines.</comment>
+  </data>
+  <data name="StickyLinesWords" xml:space="preserve">
+    <value>sticky lines scroll pinned headers scope enclosing blocks class method top</value>
+    <comment>Settings' search: the words that find the row “Show sticky lines”, apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="StickyLineCountLabel" xml:space="preserve">
+    <value>Maximum sticky lines</value>
+    <comment>Settings row label: StickyLineCount, the most lines that stay at the editor's top.</comment>
+  </data>
+  <data name="StickyLineCountNote" xml:space="preserve">
+    <value>The member you are in always shows, then the innermost blocks. They never take more than a third of the editor.</value>
+    <comment>Settings: the note under Maximum sticky lines; where there are more than that, the member (a method, a property) keeps its place and the outermost of the rest are left out.</comment>
+  </data>
+  <data name="StickyLineCountWords" xml:space="preserve">
+    <value>sticky lines scroll limit number pinned headers</value>
+    <comment>Settings' search: the words that find the row “Maximum sticky lines”, apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="StickyLinesOff" xml:space="preserve">
+    <value>Sticky lines are off</value>
+    <comment>Why the row Maximum sticky lines is greyed.</comment>
   </data>
 </root>

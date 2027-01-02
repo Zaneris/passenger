@@ -1,11 +1,9 @@
-using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
-using Avalonia.VisualTree;
 using Passenger.App.Tables;
 using Passenger.Core;
 using Passenger.Editor;
@@ -20,11 +18,11 @@ public sealed class MeasuredRow<TNode> : Observable, ITreeRow
     private readonly MeasuredTree<TNode> tree;
 
     /// <summary>The words the rows under it are still to fit: none where it, or a row above it, fits them.</summary>
-    private readonly string[] words;
+    private readonly TypedWords words;
     private List<MeasuredRow<TNode>>? below;
     private bool expanded;
 
-    internal MeasuredRow(MeasuredTree<TNode> tree, TNode node, int depth, string[] words)
+    internal MeasuredRow(MeasuredTree<TNode> tree, TNode node, int depth, TypedWords words)
     {
         this.tree = tree;
         this.words = words;
@@ -49,6 +47,9 @@ public sealed class MeasuredRow<TNode> : Observable, ITreeRow
         get => expanded;
         internal set => Set(ref expanded, value);
     }
+
+    /// <summary>Whether the filter alone opened it, to show what it holds: closed again once the filter is cleared.</summary>
+    internal bool ByFilter { get; set; }
 }
 
 /// <summary>What a measured tree's rows show beside their columns (<see cref="MeasuredTree{TNode}"/>), each none where the
@@ -78,7 +79,7 @@ public sealed record TreeLook<TNode>
     /// <summary>A row's Enter and double click: false where its node stands for nothing to go to.</summary>
     public Func<MeasuredRow<TNode>, bool>? Open { get; init; }
 
-    /// <summary>The window's items for a chosen node, at the head of its menu, before Copy.</summary>
+    /// <summary>The window's items for a chosen node, at the head of its menu.</summary>
     public Func<TNode, IReadOnlyList<Control>>? Menu { get; init; }
 
     /// <summary>The least the name's column keeps, the table scrolling sideways past it where its place is narrower than its
@@ -125,7 +126,7 @@ public sealed class MeasuredTree<TNode>
 
     /// <summary>The nodes open, as their rows last stood: a row a listing leaves out keeps whether it was open.</summary>
     private readonly HashSet<TNode> open = new(ReferenceEqualityComparer.Instance);
-    private string[] words = [];
+    private TypedWords words = TypedWords.None;
 
     /// <summary>A tree of nodes, each with its <paramref name="children"/>, in <paramref name="columns"/>: the first its name,
     /// the rest numbers of the widths declared (<see cref="TableColumn{T}.Width"/>), sorted by their values.</summary>
@@ -148,15 +149,10 @@ public sealed class MeasuredTree<TNode>
         {
             Setters = { new Setter(ContentControl.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch) },
         });
-        // Copy's keys go on past the window's keymap to the list, as an editor's own action's do.
         TreeKeys.Attach<MeasuredRow<TNode>>(List, Toggle, row => this.look.Open?.Invoke(row) == true,
-            new ListActs { Keys = e => AppActions.Presses(EditorActions.Copy, e) && Chosen is { } chosen && CopyFrom(chosen) });
+            new ListActs { Copied = row => Copied(((MeasuredRow<TNode>)row).Node) });
         ListMenus.Attach(List, () => Chosen is not { } chosen ? [] :
-        [
-            .. this.look.Menu?.Invoke(chosen) ?? [],
-            ListMenus.Keyed(TableWords.Copy, EditorActions.Copy, () => CopyFrom(chosen)),
-        ]);
-        MeasuredTrees.Copies.AddOrUpdate(List, () => Chosen is { } chosen ? Copied(chosen) : null);
+            this.look.Menu?.Invoke(chosen) ?? []);
         // Its rows' words are said in the language in force, which may change while it shows them.
         ShownWords.Follow(List, ListAgain);
     }
@@ -196,14 +192,14 @@ public sealed class MeasuredTree<TNode>
             open.Clear();
         }
         nodes = shown;
-        first = leading is null ? null : new MeasuredRow<TNode>(this, leading, 0, []);
+        first = leading is null ? null : new MeasuredRow<TNode>(this, leading, 0, TypedWords.None);
         ListAgain();
     }
 
     /// <summary>Lists the rows the filter's words fit (every row for none), those open open again.</summary>
     public void Filter(string text)
     {
-        words = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        words = TypedWords.Of(text);
         ListAgain();
     }
 
@@ -222,6 +218,7 @@ public sealed class MeasuredTree<TNode>
         if (row.IsExpanded || row.Expands)
         {
             row.IsExpanded = !row.IsExpanded;
+            row.ByFilter = false;
             Rows.Follow(row, () => TreeRows<MeasuredRow<TNode>>.Shown(row.Below, r => r.Below));
         }
     }
@@ -233,6 +230,7 @@ public sealed class MeasuredTree<TNode>
         while (left.TryPop(out MeasuredRow<TNode>? row))
         {
             row.IsExpanded = row.Expands;
+            row.ByFilter = false;
             foreach (MeasuredRow<TNode> under in row.Below)
             {
                 left.Push(under);
@@ -249,7 +247,7 @@ public sealed class MeasuredTree<TNode>
         bool keys = List.IsKeyboardFocusWithin;
         foreach (MeasuredRow<TNode> row in Every())
         {
-            row.IsExpanded = false;
+            row.IsExpanded = row.ByFilter = false;
         }
         Relist();
         if (holder is not null && List.SelectedItem is null)
@@ -307,12 +305,6 @@ public sealed class MeasuredTree<TNode>
         return row;
     }
 
-    private bool CopyFrom(TNode node)
-    {
-        IdeErrors.Observe(ClipboardText.CopyAsync(List, Copied(node)));
-        return true;
-    }
-
     /// <summary>A node's cells as Copy writes them: their words between tabs.</summary>
     public string Copied(TNode node) => string.Join('\t', columns.Select(column => column.Text(node)));
 
@@ -320,7 +312,7 @@ public sealed class MeasuredTree<TNode>
 
     /// <summary>A level's rows in order, those the words leave: a node whose full name holds every word, with every row under
     /// it, and a node holding such a node, opened down to it; a node open before open again.</summary>
-    internal List<MeasuredRow<TNode>> Level(IReadOnlyList<TNode> level, int depth, string[] narrowing)
+    internal List<MeasuredRow<TNode>> Level(IReadOnlyList<TNode> level, int depth, TypedWords narrowing)
     {
         List<MeasuredRow<TNode>> listed = [];
         foreach (TNode node in Ordered(level))
@@ -330,8 +322,9 @@ public sealed class MeasuredTree<TNode>
             {
                 continue;
             }
-            MeasuredRow<TNode> row = new(this, node, depth, fits ? [] : narrowing);
+            MeasuredRow<TNode> row = new(this, node, depth, fits ? TypedWords.None : narrowing);
             row.IsExpanded = (!fits || open.Contains(node)) && row.Expands;
+            row.ByFilter = row.IsExpanded && !open.Contains(node);
             listed.Add(row);
         }
         return listed;
@@ -341,10 +334,10 @@ public sealed class MeasuredTree<TNode>
 
     private string FullName(TNode node) => look.FullName?.Invoke(node) ?? Name(node);
 
-    private bool Fits(TNode node, string[] narrowing) => narrowing.All(word => FullName(node).Contains(word, StringComparison.OrdinalIgnoreCase));
+    private bool Fits(TNode node, TypedWords narrowing) => narrowing.Fit(FullName(node));
 
     /// <summary>Whether a node holds a node the words fit, each node read once for the words listed.</summary>
-    private bool Holds(TNode node, string[] narrowing)
+    private bool Holds(TNode node, TypedWords narrowing)
     {
         if (!holds.TryGetValue(node, out bool held))
         {
@@ -371,10 +364,11 @@ public sealed class MeasuredTree<TNode>
         return sorted.ThenBy(Name, Collation.Shown);
     }
 
-    /// <summary>The rows made again from the top for the words and the order, those open before open again, a lone one open.</summary>
+    /// <summary>The rows made again from the top for the words and the order, those open before open again, but what the filter
+    /// alone opened, a lone one open.</summary>
     private void ListAgain()
     {
-        foreach (MeasuredRow<TNode> row in Every())
+        foreach (MeasuredRow<TNode> row in Every().Where(row => !row.ByFilter))
         {
             if (row.IsExpanded)
             {
@@ -389,6 +383,7 @@ public sealed class MeasuredTree<TNode>
         top = Level(nodes, 0, words);
         if (top is [{ Expands: true } lone])
         {
+            lone.ByFilter |= !lone.IsExpanded && !words.IsEmpty;
             lone.IsExpanded = true;
         }
         Relist();
@@ -400,7 +395,7 @@ public sealed class MeasuredTree<TNode>
     {
         TNode? chosen = Chosen;
         IEnumerable<MeasuredRow<TNode>> shown = TreeRows<MeasuredRow<TNode>>.Shown(top, row => row.Below);
-        Rows.Show(first is { } leading && words.Length == 0 ? [leading, .. shown] : [.. shown]);
+        Rows.Show(first is { } leading && words.IsEmpty ? [leading, .. shown] : [.. shown]);
         List.SelectedItem = chosen is null ? null : Rows.FirstOrDefault(row => ReferenceEquals(row.Node, chosen));
     }
 
@@ -503,15 +498,4 @@ public sealed class MeasuredTree<TNode>
             }
         });
     }
-}
-
-/// <summary>Copy over a measured tree: the chosen row's cells between tabs, for the window's Copy wherever the tree has the keys.</summary>
-public static class MeasuredTrees
-{
-    /// <summary>Each tree's list and what Copy writes of it now, null with no row chosen.</summary>
-    internal static readonly ConditionalWeakTable<TreeList, Func<string?>> Copies = [];
-
-    /// <summary>What Copy writes from the tree the keys are in, or null where they are in none or no row is chosen.</summary>
-    public static string? CopiedFrom(Visual focused) =>
-        focused.FindAncestorOfType<TreeList>(includeSelf: true) is { } list && Copies.TryGetValue(list, out Func<string?>? copied) ? copied() : null;
 }

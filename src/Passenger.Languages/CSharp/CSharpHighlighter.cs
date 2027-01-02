@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 using Passenger.Core;
 using Passenger.Editor;
@@ -14,7 +15,7 @@ namespace Passenger.Languages.CSharp;
 /// stands; a parse classifies the lines last asked for on its worker. Edits made since that tree was parsed are mapped
 /// back to find the tree's text and forward again to place its colours, so a word being typed keeps its colour and
 /// typing never flashes plain. A key costs the UI thread the lines it changed, whatever the size of the file.</summary>
-public sealed class CSharpHighlighter : IHighlighter, IBraceMatcher, IFoldFinder, IDisposable
+public sealed class CSharpHighlighter : IHighlighter, IBraceMatcher, IMemberTeller, IFoldFinder, IDisposable
 {
     private readonly TextDocument document;
     private CSharpParseOptions options;
@@ -475,6 +476,31 @@ public sealed class CSharpHighlighter : IHighlighter, IBraceMatcher, IFoldFinder
         }
         (int from, _) = CarriedSpans.Back(sinceTree, static b => b.Edits, offset, offset);
         return CSharpClassifier.DepthAt(tree.GetRoot(), from);
+    }
+
+    /// <summary>Whether a line's first token is in a member's own words, before its body, accessors or value, read from the
+    /// newest parse as <see cref="DepthAt"/> is; a type, a namespace and a statement (a local function's too) are none.</summary>
+    public bool? BeginsMember(TextSnapshot snapshot, int line)
+    {
+        if (tree is null || !ReferenceEquals(snapshot, text.Snapshot))
+        {
+            return null;
+        }
+        int start = TextNavigation.IndentEnd(snapshot, snapshot.GetLine(line));
+        (int from, _) = CarriedSpans.Back(sinceTree, static b => b.Edits, start, start);
+        SyntaxNode root = tree.GetRoot();
+        for (SyntaxNode? node = root.FindToken(Math.Clamp(from, 0, root.FullSpan.End)).Parent; node is not null; node = node.Parent)
+        {
+            switch (node)
+            {
+                case StatementSyntax or AccessorListSyntax or ArrowExpressionClauseSyntax or EqualsValueClauseSyntax:
+                case BaseTypeDeclarationSyntax or BaseNamespaceDeclarationSyntax or DelegateDeclarationSyntax or EnumMemberDeclarationSyntax or GlobalStatementSyntax:
+                    return false;
+                case MemberDeclarationSyntax:
+                    return true;
+            }
+        }
+        return false;
     }
 
     public bool ClosesWhole(TextSnapshot snapshot, int offset) =>

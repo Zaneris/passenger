@@ -405,27 +405,21 @@ public static class PassengerApp
 
     /// <summary>Once every window has closed: writes the state's changes still waiting, of the store's documents and any other
     /// (<see cref="State.StateStore.LandWaiting"/>), as the system may give no longer; waits, for at most each one's limit, for
-    /// what they started to end (<see cref="MainWindow.Ended"/>), then installs an update made ready, but where the system
-    /// ends Passenger, which would cut it short, and last writes what changed meanwhile. It needs no UI thread.</summary>
+    /// what they started to end (<see cref="MainWindow.Ended"/>), then installs an update made ready (<see
+    /// cref="MainWindow.InstallUpdate"/>), and last writes what changed meanwhile. It needs no UI thread.</summary>
     public static void End()
     {
         State.StateStore.LandWaiting();
-        if (!SystemEnd.Asked)
-        {
-            updates?.HoldRelaysForUpdate();
-        }
+        updates?.HoldRelaysForUpdate();
         Task[] ending;
         lock (Ending)
         {
             ending = [.. Ending];
         }
         // Main's last act before the process ends, with no loop left to await on; a save still landing is never cut short.
-        Task ended = Task.WhenAll([.. ending, FileText.AllLanded()]);
+        Task ended = Task.WhenAll([.. ending, FileText.AllLanded(), History.LocalHistory.AllLanded()]);
         Synchronously.Run(() => SystemEnd.Asked ? SystemEnd.EndedInTime(ended) : ended);
-        if (!SystemEnd.Asked)
-        {
-            updates?.InstallUpdate();
-        }
+        updates?.InstallUpdate();
         State.StateStore.LandWaiting();
     }
 

@@ -44,6 +44,8 @@ public sealed class FindInFilesScopeTests : IClassFixture<FindInFilesScopeTests.
         Flow.StepApart("Replace in Files from a folder's menu changes only the files under it", () => new FindInFilesScopeTests(shop), t => t.Replace_in_files_from_a_folders_menu_changes_only_the_files_under_it());
         Flow.StepApart("changing the scope cannot replace files from the previous search before the next search finishes", () => new FindInFilesScopeTests(shop), t => t.Changing_the_scope_cannot_replace_files_from_the_previous_search_before_the_next_search_finishes());
         Flow.StepApart("Replace All pressed as the scope changes replaces in the new scope alone", () => new FindInFilesScopeTests(shop), t => t.Replace_all_pressed_as_the_scope_changes_replaces_in_the_new_scope_alone());
+        Flow.StepApart("Replace in Files from an unloaded project's row changes that project's files alone and with it gone from the solution the scope kept names it and finds nothing", () => new FindInFilesScopeTests(shop), t => t.Replace_in_files_from_an_unloaded_projects_row_changes_that_projects_files_alone_and_with_it_gone_from_the_solution_the_scope_kept_names_it_and_finds_nothing());
+        Flow.StepApart("each project's row a compose project's too and several rows together search what those projects hold and no other's", () => new FindInFilesScopeTests(shop), t => t.Each_projects_row_a_compose_projects_too_and_several_rows_together_search_what_those_projects_hold_and_no_others());
         Flow.StepApart("a projects scope and the solutions search a file linked in from outside the folder and a packages code replacing only the linked one", () => new FindInFilesScopeTests(shop), t => t.A_projects_scope_and_the_solutions_search_a_file_linked_in_from_outside_the_folder_and_a_packages_code_replacing_only_the_linked_one());
         Flow.StepApart("the scope and the mask come back when find opens again and after a restart", () => new FindInFilesScopeTests(shop), t => t.The_scope_and_the_mask_come_back_when_find_opens_again_and_after_a_restart());
     }
@@ -194,6 +196,111 @@ public sealed class FindInFilesScopeTests : IClassFixture<FindInFilesScopeTests.
         window.Close();
     }
 
+    /// <summary>#3801: an unloaded project's row takes that project, never the first of those loaded: its folder's files are
+    /// found and replaced, no other's. The scope is kept, and once the solution no longer names the project Find in Files still
+    /// opens on it by its name, says that it isn't there and finds nothing, so a Replace All changes no other project.</summary>
+    private void Replace_in_files_from_an_unloaded_projects_row_changes_that_projects_files_alone_and_with_it_gone_from_the_solution_the_scope_kept_names_it_and_finds_nothing()
+    {
+        string lib = Full("Lib/Lib.csproj");
+        string[] others = ["App/Main.cs", "App/Models/Order.cs", "App/Plugins/Plugin.cs", "docs/total.md"];
+        Dictionary<string, string> before = others.ToDictionary(f => f, f => File.ReadAllText(Full(f)));
+        MainWindow window = Keeping(folder);
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        window.SetUnloaded(lib, unloaded: true);
+        Ui.Settle();
+        FindInFilesPopup popup = FromMenu(window, ProjectRow(window, lib), "Replace in Files…");
+        Assert.True((popup.ScopeKind, popup.Project) == (SearchScopeKind.Project, lib),
+            $"Replace in Files on the unloaded Lib's row opened on {popup.ScopeKind} {popup.Project}: Replace All there changes a project nobody chose");
+        Search(popup, "total");
+        Assert.Equal(["Money.cs", "Money.g.cs"], Found(popup));
+        // An agent naming it searches it so too, told what that covers.
+        Passenger.App.Mcp.FindInFilesResult asked = Ui.Await(new Passenger.App.Mcp.PassengerTools(window).FindInFiles("total", project: "Lib"), "an agent's code_find_text in the unloaded Lib");
+        Assert.Equal(["Money.cs", "Money.g.cs"], asked.Matches.Select(m => Path.GetFileName(m.Path)).Order(StringComparer.Ordinal));
+        popup.Replacement = "sum";
+        popup.RequestReplace();
+        Ui.WaitFor(() => File.ReadAllText(Full("Lib/Money.cs")).Contains("sum", StringComparison.Ordinal), () => $"the replacement in Lib: {window.Status}");
+        Untouched("Replace All in the unloaded Lib");
+        Ui.Press(window, "ESCAPE");
+        Ui.WaitFor(() => window.Popup is null, "Replace in Files to close");
+        window.Close();
+
+        string solution = File.ReadAllText(Full("Shop.slnx"));
+        File.WriteAllText(Full("Shop.slnx"), solution.Replace("  <Project Path=\"Lib/Lib.csproj\" />\n", string.Empty, StringComparison.Ordinal));
+        try
+        {
+            window = Keeping(folder);
+            window.OpenFile(Full("App/Main.cs"));
+            Ui.Settle();
+            popup = Find(window);
+            Assert.True((popup.ScopeKind, popup.Project) == (SearchScopeKind.Project, lib),
+                $"With Lib gone from the solution, the scope kept opened on {popup.ScopeKind} {popup.Project}, another project in its place");
+            Search(popup, "total");
+            Assert.Empty(Found(popup));
+            Assert.Equal(WorkspaceWords.ProjectNotHere("Lib").Shown, popup.Status);
+            Untouched("A search in a project that is gone");
+            window.Close();
+        }
+        finally
+        {
+            File.WriteAllText(Full("Shop.slnx"), solution);
+        }
+
+        void Untouched(string what)
+        {
+            foreach ((string file, string text) in before)
+            {
+                Assert.True(File.ReadAllText(Full(file)) == text, $"{what} changed {file}, which is not Lib's");
+            }
+        }
+    }
+
+    /// <summary>#3801: every row the Explorer shows as a project is searched as that project: a Docker Compose project's, no
+    /// project MSBuild loads, by the files it names; and several rows chosen together by what each project holds, a project
+    /// nested in one's folder and what lies beside a compose project at the solution's top left to themselves; a solution
+    /// folder of loose files alone by those files.</summary>
+    private void Each_projects_row_a_compose_projects_too_and_several_rows_together_search_what_those_projects_hold_and_no_others()
+    {
+        string yard = PathNames.Canonical(TestFolders.Create("scope-yard-"));
+        try
+        {
+            TestFolders.Write(yard, "Yard.slnx", "<Solution>\n  <Project Path=\"App/App.csproj\" />\n  <Project Path=\"App/Plugins/Plugins.csproj\" />\n  <Project Path=\"docker-compose.dcproj\" />\n"
+                + "  <Folder Name=\"/Solution Items/\">\n    <File Path=\"notes.txt\" />\n    <File Path=\"LICENSE\" />\n  </Folder>\n</Solution>\n");
+            TestFolders.Write(yard, "notes.txt", "the total\n");
+            TestFolders.Write(yard, "LICENSE", "no such word\n");
+            TestFolders.Write(yard, "App/App.csproj", TestProjects.Library());
+            TestFolders.Write(yard, "App/Main.cs", "class Main { int total; }\n");
+            TestFolders.Write(yard, "App/Plugins/Plugins.csproj", TestProjects.Library());
+            TestFolders.Write(yard, "App/Plugins/Plugin.cs", "class Plugin { int total; }\n");
+            TestFolders.Write(yard, "docker-compose.dcproj", "<Project Sdk=\"Microsoft.Docker.Sdk\">\n  <ItemGroup>\n    <None Include=\"docker-compose.yml\" />\n  </ItemGroup>\n</Project>\n");
+            TestFolders.Write(yard, "docker-compose.yml", "services: {}\n# total\n");
+            TestFolders.Write(yard, "docs/total.md", "total\n");
+            MainWindow window = Ui.OpenFolder(yard, languageServer: false);
+            ExplorerNode app = ProjectRow(window, Path.Combine(yard, "App", "App.csproj"));
+            ExplorerNode compose = ProjectRow(window, Path.Combine(yard, "docker-compose.dcproj"));
+            Holds([compose], "docker-compose.yml");
+            Holds([app], "Main.cs");
+            Holds([app, compose], "docker-compose.yml", "Main.cs");
+            Holds([window.ExplorerView.Tree.Root!.Children!.Single(r => r.Kind == NodeKind.SolutionFolder)], "notes.txt");
+            FindInFilesPopup popup = FromMenu(window, compose, "Replace in Files…");
+            Assert.True(popup.Project == compose.Path, $"Replace in Files on the Docker Compose project's row opened on {popup.Project}");
+            window.Close();
+
+            void Holds(IReadOnlyList<ExplorerNode> rows, params string[] files)
+            {
+                Passenger.App.Workspace.FilesFound found = Ui.Await(window.FindInFilesAsync(new Passenger.Text.SearchQuery("total"), window.ScopeOf(rows)!, CancellationToken.None), "the search of the rows");
+                string[] names = [.. found.Matches.Select(m => m.Name).Distinct().Order(StringComparer.OrdinalIgnoreCase)];
+                Assert.True(names.SequenceEqual(files), $"Find in Files on {string.Join(" and ", rows.Select(r => r.Name))} searched [{string.Join(", ", names)}], not [{string.Join(", ", files)}] alone");
+            }
+        }
+        finally
+        {
+            TestFolders.Delete(yard);
+        }
+    }
+
+    /// <summary>The Explorer's row of a project, at the solution's top.</summary>
+    private static ExplorerNode ProjectRow(MainWindow window, string project) => window.ExplorerView.Tree.Root!.Children!.Single(r => r.Path == project);
+
     /// <summary>Replace All acts on the query and scope as they stand, though the matches shown for a moment after the
     /// scope changes are still the last search's.</summary>
     private void Replace_all_pressed_as_the_scope_changes_replaces_in_the_new_scope_alone()
@@ -295,9 +402,9 @@ public sealed class FindInFilesScopeTests : IClassFixture<FindInFilesScopeTests.
             popup.RequestReplace();
             Ui.WaitFor(() => window.Status?.StartsWith("Nothing replaced", StringComparison.Ordinal) == true, () => $"Replace All in the generator's code: {window.Status}");
             Assert.Equal("Nothing replaced; not replaced: Drawer.g.cs (generated by the build, which writes it again)", window.Status);
-            Exception refused = Assert.ThrowsAny<Exception>(() => Ui.Await(new Passenger.App.Mcp.PassengerTools(window).ReplaceInFiles("emitted", "made", wholeWords: true), "an agent's replace_in_files"));
+            Exception refused = Assert.ThrowsAny<Exception>(() => Ui.Await(new Passenger.App.Mcp.PassengerTools(window).ReplaceInFiles("emitted", "made", wholeWords: true), "an agent's code_edit"));
             Assert.True(refused.Message.Contains("Drawer.g.cs (generated by the build, which writes it again)", StringComparison.Ordinal),
-                $"An agent's replace_in_files in the generator's code answered \"{refused.Message}\", not that it left Drawer.g.cs as generated");
+                $"An agent's code_edit in the generator's code answered \"{refused.Message}\", not that it left Drawer.g.cs as generated");
             Assert.True(File.ReadAllText(emitted) == "partial class Drawer { int emitted; }\n", $"Replace in Files wrote the generator's Drawer.g.cs in obj, which the next build writes again: {File.ReadAllText(emitted)}");
             window.Close();
         }

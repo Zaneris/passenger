@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Host;
 
@@ -21,9 +22,33 @@ public sealed record PackageOutcome(bool Done, IReadOnlyList<string> Changed, IR
     /// <summary>The files of a change that failed that were saved while it ran, which it left as saved rather than put back.</summary>
     public IReadOnlyList<string> Meanwhile { get; init; } = [];
 
+    /// <summary>What it came to, in words: done, with what it left unrestored, refused, or failed with what became of its files.</summary>
+    public Words Ending => this switch
+    {
+        { Done: true, Unrestored: { } unrestored } => Clauses.Then(PackagesWords.ChangeDone(Name), unrestored),
+        { Done: true, Along: { } along } => Clauses.Then(PackagesWords.ChangeDone(Name), along),
+        { Done: true, Kept: { } kept } => Clauses.Then(PackagesWords.ChangeDone(Name), kept),
+        { Done: true } => PackagesWords.ChangeDone(Name),
+        { Refused: { } why } => PackagesWords.ChangeRefused(Name, why),
+        { Left: { } left } => PackagesWords.ChangeFailedLeftLog(Name, left),
+        _ => PackagesWords.ChangeFailedLog(Name),
+    };
+
+    /// <summary>The Unity project manifest a change of a Unity project's packages wrote, which Unity resolves; null for a
+    /// change of a .NET project's.</summary>
+    public string? Manifest { get; init; }
+
     /// <summary>The projects the change reached that do not restore with it, and why, as it stands done all the same; null
     /// where every one does.</summary>
     public Words? Unrestored { get; init; }
+
+    /// <summary>For a package referenced where its central versions are the frameworks' own, that each stays at the one it is
+    /// given there, not the one asked for; null for any other change.</summary>
+    public Words? Kept { get; init; }
+
+    /// <summary>For a package's last reference taken out under central package management, what became of its central version:
+    /// taken out with it, or left, and why; null for any other change.</summary>
+    public Words? Along { get; init; }
 
     /// <summary>The file whose central version alone the change moved, writing no reference; null for any other change.</summary>
     public Words? Central { get; init; }
@@ -59,7 +84,7 @@ public sealed record PackageOutcome(bool Done, IReadOnlyList<string> Changed, IR
             return null;
         }
         Words why = Refused ?? (Said.LastOrDefault(l => l.English.Trim().Length > 0) is { } last ? Trimmed(last) : otherwise);
-        return Left is { } left ? Clauses.Then(why.TrimmedEnd('.'), left) : why;
+        return Left is { } left ? Clauses.Then(why.WithoutFullStop(), left) : why;
     }
 
     /// <summary>A line said without the white space around it, where it is a program's own.</summary>
@@ -81,7 +106,7 @@ public enum LockUse
 /// <summary>Adds, updates and removes a project's packages through dotnet add and remove package, so the SDK checks the
 /// package fits and writes a central version where it belongs, none in a folder not trusted. What the command says goes
 /// to the log.</summary>
-public sealed class PackageManager
+public sealed class PackageManager(RestoreTurns restores)
 {
     /// <summary>How many times a command is run that found its project file in another program's hands.</summary>
     private const int Attempts = 3;
@@ -90,11 +115,21 @@ public sealed class PackageManager
     private const string InUse = "being used by another process";
 
     private Process? running;
+
+    /// <summary>What ends a command's wait for its turn (<see cref="Stop"/>).</summary>
+    private CancellationTokenSource? waits;
+
     private bool stopped;
+
+    /// <summary>Gives a command the open solution's properties (<see cref="WorkspaceModel.GiveSolution"/>); null for none.</summary>
+    public Action<ProcessStartInfo>? GiveSolution { get; set; }
 
     /// <summary>A line the command printed, for the NuGet window's log; raised on the UI thread in the order heard, each
     /// before the command's run returns.</summary>
     public event EventHandler<Words>? Line;
+
+    /// <summary>Says a line of a change Passenger makes itself, as a command's.</summary>
+    public void Say(Words line) => Line?.Invoke(this, line);
 
     /// <summary>Adds a package at a version, or moves it to that version when the project has it: in locked mode, which
     /// dotnet add package's own restore keeps to, written without it, then restored.</summary>
@@ -172,6 +207,7 @@ public sealed class PackageManager
     {
         UiThread.Check();
         stopped = true;
+        waits?.Cancel();
         if (running is { } change)
         {
             ChildProcesses.Kill(change);
@@ -204,6 +240,23 @@ public sealed class PackageManager
             Line?.Invoke(this, Refusals.Untrusted);
             return false;
         }
+        // Each command restores but one told not to, which writes the project a restore reads.
+        using CancellationTokenSource left = new();
+        waits = left;
+        IDisposable turn;
+        try
+        {
+            turn = await restores.TakeAsync(null, left.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        finally
+        {
+            waits = null;
+        }
+        using IDisposable mine = turn;
         for (int attempt = 1; ; attempt++)
         {
             // Each run its own start: a child's is its own once it has started.
@@ -219,6 +272,7 @@ public sealed class PackageManager
             }
             start.RedirectStandardOutput = true;
             start.RedirectStandardError = true;
+            GiveSolution?.Invoke(start);
             if (together is not null)
             {
                 start.Environment[MSBuildNames.RestoreGraphProjectInput] = string.Join(';', together.Select(PropertySwitch.Escaped));

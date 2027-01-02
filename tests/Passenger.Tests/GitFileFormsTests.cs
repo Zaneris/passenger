@@ -101,8 +101,8 @@ public sealed class GitFileFormsTests : IDisposable
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         Ui.Landed(() => window.Vcs.Changes.Any(c => c.Name == "image.png"), "image.png listed as changed");
         IDiffHost? diff = Ui.Landed(window.ShowDiffAsync(window.Vcs.Changes.Single(c => c.Name == "image.png").Path), "Show Diff on image.png");
-        Assert.True(diff is null, $"Show Diff on a binary file opened a diff of {diff?.View?.Left.Document.Snapshot.Length} and {diff?.View?.Right.Document.Snapshot.Length} characters");
-        Assert.Equal("Binary files differ: image.png is 10 bytes now and 8 bytes in the last commit", window.Status);
+        Assert.True(diff is { View: null }, $"Show Diff on a binary file opened a diff of {diff?.View?.Left.Document.Snapshot.Length} and {diff?.View?.Right.Document.Snapshot.Length} characters");
+        OpenDiffs.Saying(window, new BinaryChange(8, 10, Same: false).Said("image.png"), "Show Diff on image.png");
         window.Close();
     }
 
@@ -162,7 +162,7 @@ public sealed class GitFileFormsTests : IDisposable
     }
 
     /// <summary>A file whose only change is a UTF-8 byte order mark added, and one saved again as UTF-16, each listed as
-    /// modified: Show Diff and an agent's vcs_status with its path say the mark added and the encoding changed, where
+    /// modified: Show Diff and an agent's git_status with its path say the mark added and the encoding changed, where
     /// each said no differences, so neither change is committed unseen.</summary>
     private void Show_diff_and_vcs_status_of_a_file_changed_only_in_its_byte_order_mark_or_its_encoding_say_what_changed()
     {
@@ -181,14 +181,14 @@ public sealed class GitFileFormsTests : IDisposable
             IDiffHost diff = Ui.Landed(window.ShowDiffAsync(Changed(window, name)), $"Show Diff on {name}")!;
             Ui.Landed(() => OpenDiffs.ViewOf(diff).Said == said, $"Show Diff saying \"{said}\" of {name}, where it says \"{OpenDiffs.ViewOf(diff).Said}\"");
             diff.Close();
-            Assert.Equal(said, Ui.Await(agent.VcsStatus(name), $"vcs_status of {name}"));
+            Assert.Equal(said, Ui.Await(agent.GitStatus(path: name), $"git_status of {name}"));
         }
         window.Close();
     }
 
     /// <summary>Under core.autocrlf=input, which stores CRLF as LF: a file committed with LF and edited with CRLF line
     /// ends, which git takes as one line changed, shows that line alone in Show Diff (closed, then open and edited again in
-    /// the diff), in Compare with Revision and in an agent's vcs_status, where each said its separators changed too; while
+    /// the diff), in Compare with Revision and in an agent's git_status, where each said its separators changed too; while
     /// a file beside it git stores as written (-text), turned from LF to CRLF, still says its separators changed, and to an
     /// agent git's own diff of its lines after it.</summary>
     private void Under_core_autocrlf_input_a_CRLF_files_diff_shows_only_its_edited_lines_and_a_file_stored_as_written_its_separators()
@@ -210,7 +210,7 @@ public sealed class GitFileFormsTests : IDisposable
         string lines = Changed(window, "lines.txt");
         Saying(window.ShowDiffAsync(lines), "1 difference", "Show Diff on lines.txt, not open");
         Saying(window.CompareWithAsync(lines, commit, GitHashes.Short(commit)!, lines), "1 difference", "Compare with Revision on lines.txt");
-        Assert.Equal("--- a/lines.txt\n+++ b/lines.txt\n@@ -1,5 +1,5 @@\n one\n-two\n+TWO\n three\n four\n five\n", Ui.Await(agent.VcsStatus("lines.txt"), "vcs_status of lines.txt"));
+        Assert.Equal("--- a/lines.txt\n+++ b/lines.txt\n@@ -1,5 +1,5 @@\n one\n-two\n+TWO\n three\n four\n five\n", Ui.Await(agent.GitStatus(path: "lines.txt"), "git_status of lines.txt"));
 
         window.OpenFile(lines);
         Ui.Settle();
@@ -228,9 +228,9 @@ public sealed class GitFileFormsTests : IDisposable
         // Stored as written, its lines differ by their CRs, which git's own diff keeps for git apply.
         string gits = Git("diff", "--", "kept.txt");
         gits = gits[gits.IndexOf("--- ", StringComparison.Ordinal)..];
-        string? said = Ui.Await(agent.VcsStatus("kept.txt"), "vcs_status of kept.txt") as string;
+        string? said = Ui.Await(agent.GitStatus(path: "kept.txt"), "git_status of kept.txt") as string;
         Assert.True(said == $"Line separators changed: 3 lines from LF to CRLF\n{gits}",
-            $"vcs_status of kept.txt, stored as written, its LF breaks now CRLF, is not its words then git's own diff:\n{said}\ngit's:\n{gits}");
+            $"git_status of kept.txt, stored as written, its LF breaks now CRLF, is not its words then git's own diff:\n{said}\ngit's:\n{gits}");
         window.Close();
     }
 

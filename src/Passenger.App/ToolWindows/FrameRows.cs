@@ -1,5 +1,8 @@
+using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Avalonia.VisualTree;
 using Passenger.Core;
 using Passenger.Dap;
 using Passenger.Editor;
@@ -11,6 +14,7 @@ namespace Passenger.App.ToolWindows;
 public sealed class FrameRow : Observable, ITreeRow
 {
     private bool expanded;
+    private Words? pass;
 
     private FrameRow(DapStackFrame? frame, IReadOnlyList<DapStackFrame> folded, int depth)
     {
@@ -37,6 +41,14 @@ public sealed class FrameRow : Observable, ITreeRow
     {
         get => expanded;
         internal set => Set(ref expanded, value);
+    }
+
+    /// <summary>Which run of a Blazor component the stop at this frame is in (<see cref="Debugging.BlazorPass"/>), said after its
+    /// method; null for any other.</summary>
+    public Words? Pass
+    {
+        get => pass;
+        internal set => Set(ref pass, value);
     }
 
     /// <summary>A stack's rows: each frame of the person's code a row, and each run of two or more frames outside it
@@ -68,44 +80,82 @@ public sealed class FrameRow : Observable, ITreeRow
     /// <see cref="FrameHints.Subtle"/>: built for debugging, or under the folders it was given as theirs) with a source to show.</summary>
     public static bool IsOwn(DapStackFrame frame) => frame.PresentationHint != FrameHints.Subtle && frame.Source?.Path is not null;
 
+    /// <summary>A frame's method as every list of frames and every sentence names it: its type and name
+    /// ("OrderBook.TotalOn"), what tells it apart from the frames beside it, in its file's language.</summary>
+    public static Words NameOf(DapStackFrame frame) => frame.ShortName?.Said is { } named ? Written(frame, named) : WholeNameOf(frame);
+
+    /// <summary>A frame's method whole, its namespace and its parameters with it, its module left out, in its file's language.</summary>
+    public static Words WholeNameOf(DapStackFrame frame) =>
+        frame.NameWords?.Said ?? Written(frame, Words.Verbatim(ModuleOf(frame) is { } module ? frame.Name[(module.Length + 1)..] : frame.Name));
+
+    /// <summary>A frame as an agent and a copied stack name it: its module, then its method whole (<see cref="WholeNameOf"/>).</summary>
+    public static string ModuleNameOf(DapStackFrame frame) => ModuleOf(frame) is { } module ? $"{module}!{WholeNameOf(frame).English}" : WholeNameOf(frame).English;
+
+    /// <summary>A method's name, which the debugger writes in C#, as the language of the frame's file writes it.</summary>
+    private static Words Written(DapStackFrame frame, Words named) =>
+        named.IsVerbatim && VisualBasicNames.IsFile(frame.Source?.Path) ? Words.Verbatim(VisualBasicNames.Method(named.English)) : named;
+
     /// <summary>A frame's row as every list of frames shows it (the Debug window's Frames, a Godot error's stack): its
-    /// method, then its file and line (<paramref name="place"/>; its module where it has none) muted, a frame not of the
-    /// person's code faded (<see cref="IsOwn"/>); a run folded is its chevron, opened and closed by <paramref name="toggle"/>,
-    /// and what it stands for (<paramref name="folded"/>), muted. Its place gives way first, then its method's name.</summary>
+    /// method (<see cref="NameOf"/>), then its file and line (<paramref name="place"/>; its module where it has none) muted,
+    /// a frame not of the person's code faded (<see cref="IsOwn"/>); a run folded is its chevron, opened and closed by
+    /// <paramref name="toggle"/>, and what it stands for (<paramref name="folded"/>), muted. Short of room its place goes
+    /// whole, never cut, before its method's name gives a letter; both stand whole in its tip.</summary>
     public static Control View(Func<DapStackFrame, string?> place, Func<FrameRow, Words> folded, Action<FrameRow> toggle)
     {
         RowExpander chevron = RowExpander.Of(toggle);
         TextBlock method = new() { VerticalAlignment = VerticalAlignment.Center };
+        TextBlock pass = ListRow.BesideText();
         TextBlock where = ListRow.BesideText();
-        ShrinkingRow row = new() { Height = ListRow.Height, Children = { chevron, method, where } };
+        ShrinkingRow.SetKeepsWidth(method, true);
+        ShrinkingRow.SetGoesWhole(pass, true);
+        ShrinkingRow.SetGoesWhole(where, true);
+        ShrinkingRow row = new() { Height = ListRow.Height, Children = { chevron, method, pass, where } };
         return row.Showing<FrameRow>(shown =>
         {
             chevron.Expands = shown.Expands;
             chevron.IsOpen = shown.IsExpanded;
             row.Margin = ListRow.Indent(shown.Depth);
             method.Classes.Set(StyleClasses.Muted, shown.Frame is null);
+            ShownWords.Set(pass, TextBlock.TextProperty, shown.Pass == Debugging.DebuggingWords.PassDrawingPage ? Debugging.DebuggingWords.PassDrawingPageShort : shown.Pass);
+            pass.IsVisible = shown.Pass is not null;
             if (shown.Frame is not { } frame)
             {
                 ShownWords.Set(method, TextBlock.TextProperty, folded(shown));
-                ShownWords.Set(row, ToolTip.TipProperty, Words.Verbatim(string.Join('\n', shown.Folded.Select(f => f.Name))));
+                ShownWords.Set(row, ToolTip.TipProperty, Words.Verbatim(string.Join('\n', shown.Folded.Select(ModuleNameOf))));
+                ShownWords.Set(row, AutomationProperties.NameProperty, null);
                 where.Tag = null;
                 where.Text = string.Empty;
                 ListRow.Dim(row, false);
                 return;
             }
-            ShownWords.Set(row, ToolTip.TipProperty, null);
-            // A frame shows as its method, its module after: the module tells user code from the framework's.
-            string name = frame.Name;
-            string module = ModuleOf(frame) ?? string.Empty;
-            if (module.Length > 0)
-            {
-                name = name[(module.Length + 1)..];
-            }
-            ShownWords.Set(method, TextBlock.TextProperty, frame.NameWords?.Said ?? Words.Verbatim(name));
+            ShownWords.Set(method, TextBlock.TextProperty, NameOf(frame));
             where.Tag = frame;
-            where.Text = place(frame) ?? module;
+            ShowPlace(row, where, frame, place, shown.Pass);
             ListRow.Dim(row, !IsOwn(frame));
         });
+    }
+
+    /// <summary>Says again the place each row of a list of frames names, whose code an edit may have moved.</summary>
+    internal static void ShowPlacesAgain(Visual list, Func<DapStackFrame, string?> place)
+    {
+        foreach (TextBlock where in list.GetVisualDescendants().OfType<TextBlock>())
+        {
+            if (where is { Tag: DapStackFrame frame, Parent: ShrinkingRow row })
+            {
+                ShowPlace(row, where, frame, place, (row.DataContext as FrameRow)?.Pass);
+            }
+        }
+    }
+
+    /// <summary>A frame's place in its row, and in its tip and what a screen reader hears of it, which hold it where the row
+    /// has no room for it.</summary>
+    private static void ShowPlace(ShrinkingRow row, TextBlock where, DapStackFrame frame, Func<DapStackFrame, string?> place, Words? pass)
+    {
+        where.Text = place(frame) ?? ModuleOf(frame) ?? string.Empty;
+        Words[] at = where.Text.Length > 0 ? [Words.Verbatim(where.Text)] : [];
+        Words[] about = pass is null ? [] : [pass == Debugging.DebuggingWords.PassInBrowser ? pass.Capitalized() : SharedWords.Explained(pass.Capitalized(), Debugging.DebuggingWords.PassAbout)];
+        ShownWords.Set(row, ToolTip.TipProperty, Words.Joined("\n", [WholeNameOf(frame), .. at, .. about]));
+        ShownWords.Set(row, AutomationProperties.NameProperty, Words.Joined(", ", [NameOf(frame), .. pass is null ? [] : new[] { pass }, .. at]));
     }
 
     /// <summary>What a run folded says it stands for: how many frames, and whose code they are, .NET's or each library's

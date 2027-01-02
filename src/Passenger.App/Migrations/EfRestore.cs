@@ -46,7 +46,7 @@ public sealed record EfRestore(string? Runtime, string? Design, IReadOnlyList<Ef
         try
         {
             using FileStream stream = new(assets, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            using JsonDocument read = JsonDocument.Parse(stream);
+            using JsonDocument read = Utf8Json.Read(stream);
             if (JsonMembers.Object(read.RootElement, "targets") is not { } targets)
             {
                 return null;

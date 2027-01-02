@@ -1,0 +1,337 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="ru" original="../ProjectWords.resx">
+    <body>
+      <trans-unit id="NetFrameworkOnWindowsAlone">
+        <source>.NET Framework ({framework}) runs only on Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET Framework ({framework}) работает только в Windows</target>
+        <note>Why a project's program or tests cannot run here, off Windows: its target framework ({framework}, as net48) is .NET Framework's, after its name and "cannot run here:".</note>
+      </trans-unit>
+      <trans-unit id="RunsOnlyOnWindows">
+        <source>{desktop, select, wpf {WPF runs} other {WPF and Windows Forms run}} only on Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">{desktop, select, wpf {WPF работает} other {WPF и Windows Forms работают}} только в Windows</target>
+        <note>Why a project's program cannot run here: the Windows desktop UI it uses (wpf: WPF, other: both), after its name and "cannot run here:".</note>
+      </trans-unit>
+      <trans-unit id="FormsForDotnet">
+        <source>on macOS and Linux Windows Forms runs for .NET {oldest} and {newest} alone, with the package {package}</source>
+        <target state="translated" state-qualifier="leveraged-mt">на macOS и Linux Windows Forms работает только для .NET {oldest} и {newest}, с пакетом {package}</target>
+        <note>Why a Windows Forms app cannot run here, on macOS or Linux: it targets another .NET than those the package runs apps of ({oldest} and {newest}, as 10 and 11); after its name and "cannot run here:".</note>
+      </trans-unit>
+      <trans-unit id="FormsLacksPackage">
+        <source>on macOS and Linux Windows Forms runs with the package {package}, which the project doesn't have yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">на macOS и Linux Windows Forms работает с пакетом {package}, которого в проекте пока нет</target>
+        <note>Why a Windows Forms app was not started or published on macOS or Linux: its project doesn't reference the package, which Passenger offered to add; after its name and "cannot run here:".</note>
+      </trans-unit>
+      <trans-unit id="FilterCannotKeep">
+        <source>{filter} cannot keep {project}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось добавить {project} в {filter}: {why}</target>
+        <note>Why a solution filter's list did not take a project: the JSON edit's own words.</note>
+      </trans-unit>
+      <trans-unit id="FilterCannotLetGo">
+        <source>{filter} cannot let go of {project}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось убрать {project} из {filter}: {why}</target>
+        <note>Why a solution filter's list did not drop a project: the JSON edit's own words.</note>
+      </trans-unit>
+      <trans-unit id="NameNeeded">
+        <source>A name is needed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Нужно имя</target>
+        <note>Why a solution folder was not made or renamed: no name was given.</note>
+      </trans-unit>
+      <trans-unit id="NotFolderName">
+        <source>{name} is not a solution folder name</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} не является именем папки решения</target>
+        <note>Why a solution folder was not made or renamed: the name holds a character Visual Studio refuses, or is . or ..</note>
+      </trans-unit>
+      <trans-unit id="NotAFilter">
+        <source>{file} does not read as a solution filter</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} не читается как фильтр решений</target>
+        <note>Why a solution filter was not changed: it does not read.</note>
+      </trans-unit>
+      <trans-unit id="NoSolutionFolder">
+        <source>The solution has no folder {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">В решении нет папки {folder}</target>
+        <note>Why a solution's file was not changed: the solution folder named is not there.</note>
+      </trans-unit>
+      <trans-unit id="AlreadyThere">
+        <source>{name} is already there</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} уже существует</target>
+        <note>Why a solution folder was not made or renamed: one of that name is there.</note>
+      </trans-unit>
+      <trans-unit id="AlreadyInSolution">
+        <source>{project} is already in the solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} уже входит в решение</target>
+        <note>Why a project was not put in a solution: it is in it.</note>
+      </trans-unit>
+      <trans-unit id="NotInSolution">
+        <source>{project} is not in the solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} не входит в решение</target>
+        <note>Why a project was not taken out of a solution: it is not in it.</note>
+      </trans-unit>
+      <trans-unit id="AlreadyInFolder">
+        <source>{file} is already in {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} уже находится в {folder}</target>
+        <note>Why a file was not put in a solution folder: it is in it.</note>
+      </trans-unit>
+      <trans-unit id="FileNeedsFolder">
+        <source>{file} needs a solution folder: a solution lists no file at its top</source>
+        <target state="translated" state-qualifier="leveraged-mt">Файлу {file} нужна папка решения: на верхнем уровне решения файлов не бывает</target>
+        <note>Why a file of a solution folder was not moved out of every folder.</note>
+      </trans-unit>
+      <trans-unit id="FolderIntoItself">
+        <source>{folder} cannot go into itself</source>
+        <target state="translated" state-qualifier="leveraged-mt">Папку {folder} нельзя переместить в саму себя</target>
+        <note>Why a solution folder was not moved: it would go into itself or a folder it holds.</note>
+      </trans-unit>
+      <trans-unit id="NotInFolder">
+        <source>{file} is not in {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} не находится в {folder}</target>
+        <note>Why a file was not taken out of a solution folder: it is not in it.</note>
+      </trans-unit>
+      <trans-unit id="NamedAtTop">
+        <source>A project named {project} is in the solution''s top already, which can hold only one of a name: put it in another solution folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">Проект с именем {project} уже есть в корне решения, где может быть только один проект с таким именем: поместите его в другую папку решения</target>
+        <note>Why a project was not put at a .slnx solution's top: another of its file name is there.</note>
+      </trans-unit>
+      <trans-unit id="NamedInFolder">
+        <source>A project named {project} is in the solution folder {folder} already, which can hold only one of a name: put it in another solution folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">Проект с именем {project} уже есть в папке решения {folder}, где может быть только один проект с таким именем: поместите его в другую папку решения</target>
+        <note>Why a project was not put in a .slnx solution's folder: another of its file name is there.</note>
+      </trans-unit>
+      <trans-unit id="AlreadyReferences">
+        <source>{project} already references {referenced}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} уже ссылается на {referenced}</target>
+        <note>Why a project reference or package was not added: the project references it.</note>
+      </trans-unit>
+      <trans-unit id="ProjectNotXml">
+        <source>the project does not read as XML</source>
+        <target state="translated" state-qualifier="leveraged-mt">проект не читается как XML</target>
+        <note>Why a package was not added for some frameworks: the project file does not read.</note>
+      </trans-unit>
+      <trans-unit id="ReferencesForAlready">
+        <source>it references {package} for {framework} already</source>
+        <target state="translated" state-qualifier="leveraged-mt">он уже ссылается на {package} для {framework}</target>
+        <note>Why a package was not added for some frameworks: a framework's group references it.</note>
+      </trans-unit>
+      <trans-unit id="FileNotXml">
+        <source>the file does not read as XML</source>
+        <target state="translated" state-qualifier="leveraged-mt">файл не читается как XML</target>
+        <note>Why a property's value was not set where an element sets it: the file does not read.</note>
+      </trans-unit>
+      <trans-unit id="NoGroupSetsAt">
+        <source>no property group sets it at line {line}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ни одна группа свойств не задаёт его в строке {line}</target>
+        <note>Why a property's value was not set where an element sets it: none sets it at that line.</note>
+      </trans-unit>
+      <trans-unit id="SetUnderCondition">
+        <source>it is set under a condition</source>
+        <target state="translated" state-qualifier="leveraged-mt">оно задано при условии</target>
+        <note>Why a property's value was not set where an element sets it: it is set under a condition.</note>
+      </trans-unit>
+      <trans-unit id="SetAsNotVersion">
+        <source>it is set as {value}, not a version</source>
+        <target state="translated" state-qualifier="leveraged-mt">оно задано как {value}, а это не версия</target>
+        <note>Why a package's version was not set where an element sets it: it is written as more than a value.</note>
+      </trans-unit>
+      <trans-unit id="SetAsNothing">
+        <source>it is set as nothing, not a version</source>
+        <target state="translated" state-qualifier="leveraged-mt">оно пустое, а должно содержать версию</target>
+        <note>Why a package's version was not set where an element sets it: it is empty.</note>
+      </trans-unit>
+      <trans-unit id="DoesNotReference">
+        <source>{project} does not reference {referenced}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} не ссылается на {referenced}</target>
+        <note>Why a project reference was not removed: the project does not have it.</note>
+      </trans-unit>
+      <trans-unit id="ImportsAlready">
+        <source>{project} imports {items} already</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} уже импортирует {items}</target>
+        <note>Why a shared project's import was not added: the project imports it.</note>
+      </trans-unit>
+      <trans-unit id="DoesNotImport">
+        <source>{project} does not import {items}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} не импортирует {items}</target>
+        <note>Why a shared project's import was not removed: the project does not import it.</note>
+      </trans-unit>
+      <trans-unit id="NotXml">
+        <source>{file} does not read as XML</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} не читается как XML</target>
+        <note>Why a project file was not changed: it does not read.</note>
+      </trans-unit>
+      <trans-unit id="ChangedMeanwhile">
+        <source>{file} changed meanwhile</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} за это время изменился</target>
+        <note>Why a project file was not changed: its text on disk is no longer the one the change was made for.</note>
+      </trans-unit>
+      <trans-unit id="NotProjectFile">
+        <source>{file} is not a project file</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} не является файлом проекта</target>
+        <note>Why a project file was not changed: its root is no Project element.</note>
+      </trans-unit>
+      <trans-unit id="KindCompose">
+        <source>Docker Compose project</source>
+        <target state="translated" state-qualifier="leveraged-mt">проект Docker Compose</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, Docker Compose project"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="KindShared">
+        <source>shared project</source>
+        <target state="translated" state-qualifier="leveraged-mt">общий проект</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, shared project"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="KindDatabase">
+        <source>database project</source>
+        <target state="translated" state-qualifier="leveraged-mt">проект базы данных</target>
+        <note>A project's kind, as a clause: a project of SQL files built into a database's schema (.sqlproj). Said after its name to a screen reader ("Shop, database project"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="KindAspireHost">
+        <source>Aspire AppHost</source>
+        <target state="translated" state-qualifier="leveraged-mt">AppHost Aspire</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, Aspire AppHost"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="KindTest">
+        <source>test project</source>
+        <target state="translated" state-qualifier="leveraged-mt">тестовый проект</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, test project"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="KindGodotGame">
+        <source>Godot game</source>
+        <target state="translated" state-qualifier="leveraged-mt">игра Godot</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, Godot game"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="KindFunctions">
+        <source>Azure Functions app</source>
+        <target state="translated" state-qualifier="leveraged-mt">приложение Azure Functions</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, Azure Functions app"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="KindMaui">
+        <source>.NET MAUI app</source>
+        <target state="translated" state-qualifier="leveraged-mt">приложение .NET MAUI</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, .NET MAUI app"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="KindMobile">
+        <source>mobile app</source>
+        <target state="translated" state-qualifier="leveraged-mt">мобильное приложение</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, mobile app"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="KindBlazorClient">
+        <source>Blazor client, run in the browser</source>
+        <target state="translated" state-qualifier="leveraged-mt">клиент Blazor, работает в браузере</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop.Client, Blazor client, run in the browser"), and made a sentence in its row's tip. The project of a Blazor Web App whose code runs in the browser.</note>
+      </trans-unit>
+      <trans-unit id="KindBlazor">
+        <source>Blazor app</source>
+        <target state="translated" state-qualifier="leveraged-mt">приложение Blazor</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, Blazor app"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="KindAvalonia">
+        <source>Avalonia app</source>
+        <target state="translated" state-qualifier="leveraged-mt">приложение Avalonia</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, Avalonia app"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="KindWpf">
+        <source>WPF app</source>
+        <target state="translated" state-qualifier="leveraged-mt">приложение WPF</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, WPF app"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="KindWindowsForms">
+        <source>Windows Forms app</source>
+        <target state="translated" state-qualifier="leveraged-mt">приложение Windows Forms</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, Windows Forms app"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="KindWebApp">
+        <source>web app</source>
+        <target state="translated" state-qualifier="leveraged-mt">веб-приложение</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, web app"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="KindWebApi">
+        <source>web API</source>
+        <target state="translated" state-qualifier="leveraged-mt">веб-API</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, web API"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="KindDesktop">
+        <source>desktop app</source>
+        <target state="translated" state-qualifier="leveraged-mt">настольное приложение</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, desktop app"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="KindConsole">
+        <source>console app</source>
+        <target state="translated" state-qualifier="leveraged-mt">консольное приложение</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, console app"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="KindLibrary">
+        <source>class library</source>
+        <target state="translated" state-qualifier="leveraged-mt">библиотека классов</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, class library"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="NamedOfKind">
+        <source>{name}, {kind}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}, {kind}</target>
+        <note>What a screen reader names a project's row by: {name} the project's name, {kind} its kind (a clause such as "console app").</note>
+      </trans-unit>
+      <trans-unit id="SharedStillTakes">
+        <source>{projitems} would still take {file} as {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{projitems} всё равно включит {file} как {type}</target>
+        <note>Why a shared project's items could not be changed, said as a sentence of its own or after a colon; {projitems} the .projitems file's name. {file} the file's name; {type} the item type that takes it (Compile).</note>
+      </trans-unit>
+      <trans-unit id="LinkedByImport">
+        <source>{file} is linked by a file {project} imports, not by {project} itself</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} подключён файлом, который импортирует {project}, а не самим {project}</target>
+        <note>Why a file a project links from outside its folder could not be taken out of it, said after a colon; {project} the project file's name (Lib.csproj), {file} the file's name.</note>
+      </trans-unit>
+      <trans-unit id="SharedNotXml">
+        <source>{projitems} does not read as XML: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{projitems} не читается как XML: {why}</target>
+        <note>Why a shared project's items could not be changed, said as a sentence of its own or after a colon; {projitems} the .projitems file's name. {why} why, a sentence.</note>
+      </trans-unit>
+      <trans-unit id="NetFrameworkUnsupported">
+        <source>{project} is built for .NET Framework {version}, which is no longer supported. Passenger supports {least} and later</source>
+        <target state="translated" state-qualifier="leveraged-mt">Проект {project} собирается для .NET Framework {version}, поддержка которого закончилась. Passenger поддерживает версию {least} и новее</target>
+        <note>A row of Problems, for information alone: the project still builds and runs. {version} and {least} are .NET Framework versions (4.5.2, 4.7).</note>
+      </trans-unit>
+      <trans-unit id="TestsOfVisualStudio">
+        <source>{project}'s tests need {library}, which comes only with Visual Studio. The packages {framework} and {adapter} hold the same types, and run its tests</source>
+        <target state="translated" state-qualifier="leveraged-mt">Тестам проекта {project} нужна сборка {library}, которая поставляется только с Visual Studio. Пакеты {framework} и {adapter} содержат те же типы и запускают его тесты</target>
+        <note>A row of Problems, an error, for an old MSTest project: {library} is an assembly's name, {framework} and {adapter} NuGet packages' names.</note>
+      </trans-unit>
+      <trans-unit id="DataToolsUnbuilt">
+        <source>{project} is a database project of the format from before the SDK Microsoft.Build.Sql, and lacks the import of Microsoft.Common.props that such a project begins with, which Passenger builds it by. With that import first in the project, as Visual Studio writes it, it is built</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} — проект базы данных в формате, который был до SDK Microsoft.Build.Sql, и в нём нет импорта Microsoft.Common.props, с которого начинается такой проект и через который Passenger его собирает. С этим импортом в начале проекта, как его пишет Visual Studio, проект собирается</target>
+        <note>A row of Problems, an error, what a build says, and what its row in the Explorer says under the pointer, for an old database project (.sqlproj); {project} is its name. Microsoft.Common.props is a file every MSBuild project imports, Microsoft.Build.Sql the name of an MSBuild SDK.</note>
+      </trans-unit>
+      <trans-unit id="WorkflowsUnbuilt">
+        <source>{project} holds workflows of Workflow 3 (.xoml), which .NET Framework builds only with its own compiler of 2012, all of the project's code with them, so Passenger doesn't build it. Workflows of Workflow 4 (.xaml) are built</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} содержит рабочие процессы Workflow 3 (.xoml), которые .NET Framework собирает только собственным компилятором 2012 года вместе со всем кодом проекта, поэтому Passenger его не собирает. Рабочие процессы Workflow 4 (.xaml) собираются</target>
+        <note>A row of Problems, an error, and what a build says, for an old project of Windows Workflow Foundation 3; {project} is its name. Workflow 3 and Workflow 4 are versions of Windows Workflow Foundation; .xoml and .xaml are their files' extensions.</note>
+      </trans-unit>
+      <trans-unit id="OfficeAddInUnmade">
+        <source>{project} is an Office add-in (VSTO), which Passenger doesn't make: the manifests Office loads it by, and libraries its code is built on, come only with Visual Studio</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} — надстройка Office (VSTO), которую Passenger не создаёт: манифесты, по которым Office её загружает, и библиотеки, на которых построен её код, поставляются только с Visual Studio</target>
+        <note>A row of Problems, a warning, what a build says, and what its row in the Explorer says under the pointer; {project} is its name. VSTO is the name such projects go by (Visual Studio Tools for Office).</note>
+      </trans-unit>
+      <trans-unit id="ExtensionUnmade">
+        <source>{project} is an extension for Visual Studio. Its code is built, but not the .vsix it is installed from: the license of the tools that make one allows them only with Microsoft's own editors</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} — расширение для Visual Studio. Его код собирается, но файл .vsix, из которого оно устанавливается, — нет: лицензия инструментов, которые его создают, разрешает их только с редакторами самой Microsoft</target>
+        <note>A row of Problems, a warning, what a build says, and what its row in the Explorer says under the pointer; {project} is its name, .vsix the extension of the file it is installed from.</note>
+      </trans-unit>
+      <trans-unit id="SharePointUnmade">
+        <source>{project} is a SharePoint project. Its code is built, but not the package it is deployed by (.wsp), which is left to Visual Studio's own tools</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} — проект SharePoint. Его код собирается, но пакет, которым он развёртывается (.wsp), — нет: он оставлен собственным инструментам Visual Studio</target>
+        <note>A row of Problems, a warning, what a build says, and what its row in the Explorer says under the pointer; {project} is its name, .wsp the package's extension.</note>
+      </trans-unit>
+      <trans-unit id="FileGone">
+        <source>{project} is in the solution, but its file {file} isn''t there. Passenger passes over it and builds the rest</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} есть в решении, но его файла {file} нет на месте. Passenger пропускает его и собирает остальное</target>
+        <note>A row of Problems, a warning; {project} is the project's name, {file} its file's path. The rest is the solution's other projects.</note>
+      </trans-unit>
+      <trans-unit id="NotBuiltWithSolution">
+        <source>{project} isn''t built with the solution. MSBuild builds a project of its kind only where {solution} says so</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} не собирается вместе с решением. MSBuild собирает проект такого вида, только если это указано в {solution}</target>
+        <note>A row of Problems, a warning; {project} is the project's name, {solution} the solution's file name. Its kind is such as a database project.</note>
+      </trans-unit>
+      <trans-unit id="SetupUnbuilt">
+        <source>{project} is a setup project (.vdproj), which only an extension of Visual Studio's builds. Passenger passes over it and builds the rest</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} — проект установки (.vdproj), который собирает только расширение Visual Studio. Passenger пропускает его и собирает остальное</target>
+        <note>A row of Problems, a warning, what a build says, and what its row in the Explorer says under the pointer; {project} is its name, .vdproj its file's extension. The rest is the solution's other projects.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

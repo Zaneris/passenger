@@ -99,7 +99,8 @@ public static class ClrDebugExtensions
             (ICorDebug? CorDebug, int Hr) result = await startup.Answered.Task.ConfigureAwait(false);
             if (result.CorDebug is not { } corDebug)
             {
-                throw new DebuggerException(result.Hr == DebuggingLibraries.ComponentMissing && Core.DotnetProcesses.RuntimeFolder(pid) is { } runtime
+                // Whatever dbgshim answers: one library refused is a component missing to x64's, an unspecified error to Arm64's.
+                throw new DebuggerException(Core.DotnetProcesses.RuntimeFolder(pid) is { } runtime
                     && DebuggingLibraries.Refused(runtime) is { } refused
                     ? refused
                     : DebuggerWords.RuntimeNotHeld(pid.ToString(System.Globalization.CultureInfo.InvariantCulture), Described(result.Hr)));

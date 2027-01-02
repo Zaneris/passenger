@@ -167,6 +167,16 @@ public sealed partial class CodeEditor
         }
     }
 
+    /// <summary>The host's layout of a pasted block (<see cref="PastedFlat"/>): <paramref name="edits"/>, sorted and apart, in
+    /// <paramref name="asked"/>, made as <see cref="FormatTyped"/>'s are, the carets kept on what they stood at.</summary>
+    public void FormatPasted(TextSnapshot asked, IReadOnlyList<TextEdit> edits)
+    {
+        if (edits.Count > 0)
+        {
+            JoinFormatting(asked, edits, TextEditing.MapThrough(selections, edits));
+        }
+    }
+
     /// <summary>The host's formatting of what the last key typed, joined to its step of Undo or Vim's insert session, the
     /// carets <paramref name="after"/>; made only while the text stands as <paramref name="asked"/> and no key has been
     /// pressed since.</summary>

@@ -15,6 +15,9 @@ public static class PortablePdbs
     /// <summary>The kind of custom debug information that holds a document's embedded text.</summary>
     private static readonly Guid EmbeddedSource = new("0E8A571B-6926-466E-B4AD-8AB04611F5FE");
 
+    private static readonly Guid Sha256Kind = new("8829D00F-11B8-4213-878B-770E8597AC16");
+    private static readonly Guid Sha1Kind = new("FF1816EC-AA5E-4D10-87F7-6F4963833460");
+
     /// <summary>The most a document's embedded text unpacks to, 64 MB: as large as the editor opens a file as text
     /// (<c>OpenDocument.LargestText</c>). A PDB from a package or a symbol server saying more is read as embedding none.</summary>
     public const int MostEmbedded = 64 * 1024 * 1024;
@@ -26,6 +29,10 @@ public static class PortablePdbs
 
     /// <summary>The signature before an embedded PDB's length and its deflated bytes, "MPDB".</summary>
     private const uint EmbeddedPdbSignature = 0x4244504D;
+
+    /// <summary>The first bytes of a PDB in Windows' own format, a multi-stream file of pages, as DebugType full and pdbonly write
+    /// it on Windows.</summary>
+    public static ReadOnlySpan<byte> WindowsMagic => "Microsoft C/C++ MSF 7.00\r\n\u001aDS\0\0\0"u8;
 
     /// <summary>Each document of the PDB at <paramref name="pdb"/> whose name <paramref name="named"/> takes and whose text it
     /// embeds, by its name as the PDB records it; none where the PDB is not there, is being written, or is no portable one.</summary>
@@ -73,6 +80,20 @@ public static class PortablePdbs
         return text.ReadToEnd();
     }
 
+    /// <summary>The hash of a document's text a PDB records, by the debug protocol's name of its algorithm and in hex; null for one it
+    /// records none of, or of an algorithm the protocol does not name.</summary>
+    public static (string Algorithm, string Hash)? ChecksumOf(MetadataReader reader, DocumentHandle document)
+    {
+        Document read = reader.GetDocument(document);
+        if (read.Hash.IsNil || read.HashAlgorithm.IsNil)
+        {
+            return null;
+        }
+        Guid algorithm = reader.GetGuid(read.HashAlgorithm);
+        string? named = algorithm == Sha256Kind ? "SHA256" : algorithm == Sha1Kind ? "SHA1" : null;
+        return named is null ? null : (named, Convert.ToHexString(reader.GetBlobBytes(read.Hash)));
+    }
+
     /// <summary>Whether a PDB's reader embeds a text of one of its documents, read or not.</summary>
     public static bool EmbedsText(MetadataReader reader, DocumentHandle document) => EmbeddedBlob(reader, document) is not null;
 
@@ -114,6 +135,10 @@ public static class PortablePdbs
     public static MetadataReaderProvider? Embedded(PEReader module, DebugDirectoryEntry entry) =>
         UnpacksPast(module, entry) ? null : module.ReadEmbeddedPortablePdbDebugDirectoryData(entry);
 
+    /// <summary>The file name of the PDB an image names, <paramref name="named"/> being a path of the system that built it, whose separators
+    /// may be neither of this one's.</summary>
+    public static string FileNamed(string named) => named[(named.LastIndexOfAny(['/', '\\']) + 1)..];
+
     /// <summary>A module's portable PDB as System.Reflection.Metadata finds it, the file beside it its CodeView entry names,
     /// else the one embedded; where that says it unpacks past <see cref="MostEmbeddedPdb"/>, the file beside it alone, of the
     /// module's id. <paramref name="open"/> gives a file's stream, null where it is not there.</summary>
@@ -128,8 +153,7 @@ public static class PortablePdbs
         foreach (DebugDirectoryEntry entry in entries.Where(e => e.IsPortableCodeView))
         {
             CodeViewDebugDirectoryData named = module.ReadCodeViewDebugDirectoryData(entry);
-            // The path is the building system's, either separator its own.
-            string beside = Path.Combine(Path.GetDirectoryName(path) ?? string.Empty, named.Path[(named.Path.LastIndexOfAny(['/', '\\']) + 1)..]);
+            string beside = Path.Combine(Path.GetDirectoryName(path) ?? string.Empty, FileNamed(named.Path));
             if (open(beside) is not { } stream)
             {
                 continue;

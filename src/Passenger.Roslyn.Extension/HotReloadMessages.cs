@@ -51,7 +51,7 @@ public sealed record HotReloadActiveStatement(
 /// held stopped for the update, or running; the edits its runtime can take (as it says them now), the modules it has
 /// loaded whose code can be edited (by their MVIDs) and, paused or held, the statements its threads are in. A .NET MAUI
 /// app's carries its XAML files' texts (<see cref="Markup"/>, empty while none was edited), whose code MAUI's source
-/// generator writes; any other program's, none.</summary>
+/// generator writes; any other program's, none. The folders its modules were loaded from are this machine's own.</summary>
 public sealed record HotReloadEmit(
     [property: JsonPropertyName("session")] int Session,
     [property: JsonPropertyName("paused")] bool Paused,
@@ -61,7 +61,8 @@ public sealed record HotReloadEmit(
     [property: JsonPropertyName("activeStatements")] IReadOnlyList<HotReloadActiveStatement> ActiveStatements,
     [property: JsonPropertyName("locked")] IReadOnlyList<HotReloadLockedModule> Locked,
     [property: JsonPropertyName("originals")] IReadOnlyList<HotReloadOriginal> Originals,
-    [property: JsonPropertyName("markup")] IReadOnlyList<HotReloadMarkup>? Markup = null);
+    [property: JsonPropertyName("markup")] IReadOnlyList<HotReloadMarkup>? Markup = null,
+    [property: JsonPropertyName("folders")] IReadOnlyList<string>? Folders = null);
 
 /// <summary>A XAML file of a .NET MAUI app, whose code MAUI's source generator writes: its text as the editor has it, and the
 /// text the app holds, which MAUI's patch of its open pages is made from.</summary>
@@ -119,11 +120,21 @@ public sealed record HotReloadModuleUpdate(
     [property: JsonPropertyName("lines")] IReadOnlyList<HotReloadLines> Lines,
     [property: JsonPropertyName("activeStatements")] IReadOnlyList<HotReloadStatementUpdate> ActiveStatements,
     [property: JsonPropertyName("requiredCapabilities")] IReadOnlyList<string> RequiredCapabilities,
-    [property: JsonPropertyName("firstChanges")] IReadOnlyList<HotReloadFirstChange> FirstChanges);
+    [property: JsonPropertyName("firstChanges")] IReadOnlyList<HotReloadFirstChange> FirstChanges)
+{
+    /// <summary>The project the module is built from, by its project file.</summary>
+    [JsonPropertyName("project")]
+    public string? Project { get; init; }
+
+    /// <summary>The project's files the update's edits are in.</summary>
+    [JsonPropertyName("files")]
+    public IReadOnlyList<string> Files { get; init; } = [];
+}
 
 /// <summary>An edit the update could not take, or a warning about one: Roslyn's id (ENC0020 for a rude edit, CS1002 for a
 /// compile error) and words, whether it stops the update, whether restarting the program would take it, and its place
-/// (lines and columns from zero; no path for one of the whole project); Passenger's own words keyed (<see cref="Worded"/>).</summary>
+/// (lines and columns from zero; no path for one of the whole project); Passenger's own words keyed (<see cref="Worded"/>),
+/// and what is the log's alone (<see cref="Detail"/>): an exception of Roslyn's with its stack.</summary>
 public sealed record HotReloadProblem(
     [property: JsonPropertyName("id")] string Id,
     [property: JsonPropertyName("message")] string Message,
@@ -135,7 +146,8 @@ public sealed record HotReloadProblem(
     [property: JsonPropertyName("endLine")] int EndLine,
     [property: JsonPropertyName("endColumn")] int EndColumn,
     [property: JsonPropertyName("project")] string? Project,
-    [property: JsonPropertyName("wording")] Wording? Worded = null);
+    [property: JsonPropertyName("wording")] Wording? Worded = null,
+    [property: JsonPropertyName("detail")] string? Detail = null);
 
 /// <summary>What the edits come to: "none" (nothing to apply), "ready" (updates to apply, then commit or discard) or
 /// "blocked" (problems stop it; nothing is pending), the updates, the problems, the documents whose edits make them, and

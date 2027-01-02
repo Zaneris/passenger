@@ -82,6 +82,11 @@ public sealed class IdeKeys(Window main, KeymapDispatcher keys, PopupHost popups
     /// <summary>A key's action that throws is reported as an IDE error, never the IDE's end.</summary>
     private void OnKeyDown(TopLevel window, KeyEventArgs e)
     {
+        if (HeldDrag.Ends(window, e))
+        {
+            e.Handled = true;
+            return;
+        }
         Pressing = window;
         PressedWith = e.KeyModifiers;
         popups.WorkIn(window);
@@ -164,12 +169,13 @@ public sealed class IdeKeys(Window main, KeymapDispatcher keys, PopupHost popups
         return dismissed(window);
     }
 
-    /// <summary>Whether the element with the keys, one it is inside or the window takes the key itself.</summary>
+    /// <summary>Whether the element with the keys, one it is inside or the window takes the key itself, a list's row its own
+    /// (<see cref="ListKeys.TakesKey"/>).</summary>
     private static bool TakenThere(TopLevel window, object? focused, KeyEventArgs e)
     {
         for (Visual? at = focused as Visual ?? window; at is not null; at = at.GetVisualParent())
         {
-            if (at is IOwnKeys owner && owner.TakesKey(e))
+            if (at is IOwnKeys owner && owner.TakesKey(e) || at is ListBox list && ListKeys.TakesKey(list, focused, e))
             {
                 return true;
             }

@@ -96,6 +96,14 @@
     <value>{app}'s inspector speaks version {version, number} of Passenger's protocol, not {wanted, number}</value>
     <comment>Why the Live Visual Tree could not look at an app: the app's inspector is of another Passenger.</comment>
   </data>
+  <data name="LeaveOutPartsTip" xml:space="preserve">
+    <value>Leave Out Template Parts: list the app's own controls without the parts their templates make</value>
+    <comment>The Live Visual Tree window: the tip of the toggle that leaves out the parts control templates make.</comment>
+  </data>
+  <data name="MadeByNoTemplates" xml:space="preserve">
+    <value>The Live Visual Tree tells no template parts of {app}</value>
+    <comment>Why Leave Out Template Parts is greyed: the app or game followed is of a framework whose tree names no parts made by a template. {app} is its name.</comment>
+  </data>
   <data name="SelectElementTip" xml:space="preserve">
     <value>Select Element: point at a control in the app, or a node in the game, and click it</value>
     <comment>The Live Visual Tree window: its Select Element button's tip.</comment>
@@ -127,6 +135,10 @@
   <data name="HideCharts" xml:space="preserve">
     <value>Hide charts</value>
     <comment>The Live Visual Tree window: the link hiding a game's monitors' charts.</comment>
+  </data>
+  <data name="NoRoomForCharts" xml:space="preserve">
+    <value>No room to show the charts now</value>
+    <comment>The Live Visual Tree window: a muted line where a game's monitors' charts would stand, while they are asked for and the window is too short for a row of them; they show once it has the room.</comment>
   </data>
   <data name="FilterProperties" xml:space="preserve">
     <value>Filter properties</value>
@@ -296,8 +308,16 @@
     <value>Choose a node in the tree.</value>
     <comment>The Live Visual Tree window: the details pane of a game engine's scene (a Godot game's, a Unity Editor's Play mode) while no node is chosen.</comment>
   </data>
+  <data name="StartedWithRun" xml:space="preserve">
+    <value>{app} was started with Run</value>
+    <comment>The Live Visual Tree window: a line over the tree of an app no debugger is on, before a link that debugs it. {app} is its configuration's name; Run is the action.</comment>
+  </data>
+  <data name="RunsUnderWatch" xml:space="preserve">
+    <value>{app} runs under dotnet watch, so its windows and controls can't be shown here. Debug it to see them.</value>
+    <comment>The Live Visual Tree window, in the tree's place, before a link that debugs it: {app} is the configuration's name. dotnet watch is a command.</comment>
+  </data>
   <data name="NothingShown" xml:space="preserve">
-    <value>Debug an Avalonia, WPF, WinUI, .NET MAUI or Windows Forms app to see its windows and controls here, or run a Godot game or play the Unity Editor connected here to see its scene.</value>
+    <value>Run or debug an Avalonia, WPF, WinUI, .NET MAUI or Windows Forms app to see its windows and controls here, or run a Godot game or play the Unity Editor connected here to see its scene.</value>
     <comment>The Live Visual Tree window: what it says while it follows no app.</comment>
   </data>
   <data name="WaitingForMonitors" xml:space="preserve">
@@ -417,8 +437,8 @@
     <comment>The Live Visual Tree window: Select Element turned off in a game.</comment>
   </data>
   <data name="PickHeadless" xml:space="preserve">
-    <value>Select Element: {game} runs headless, with no window to click in: a click an agent gives at a point (app_click) picks among its {among, select, in3D {3D nodes (in a game drawing nothing, those with a collision shape alone)} other {2D nodes and controls}} there</value>
-    <comment>The Live Visual Tree window: Select Element turned on in a game with no window; app_click is an agent's tool.</comment>
+    <value>Select Element: {game} runs headless, with no window to click in: a click an agent gives at a point (ui_use) picks among its {among, select, in3D {3D nodes (in a game drawing nothing, those with a collision shape alone)} other {2D nodes and controls}} there</value>
+    <comment>The Live Visual Tree window: Select Element turned on in a game with no window; ui_use is an agent's tool.</comment>
   </data>
   <data name="PickInWindow" xml:space="preserve">
     <value>Select Element: click a node in {game}'s window, which picks among its {among, select, in3D {3D nodes (in a game drawing nothing, those with a collision shape alone)} other {2D nodes and controls}}</value>

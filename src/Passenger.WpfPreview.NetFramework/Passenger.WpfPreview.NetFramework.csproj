@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- WPF's previewer (src/Passenger.WpfPreview) for a project on .NET Framework, from the same sources: one program, the
+       inspector it reads an element's properties by in it, as it is put into the copy of the build it draws, beside the
+       project's assemblies (Xaml/NetFrameworkPreviewer.cs). Carried under wpfpreview/netframework/ on Windows. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- The oldest .NET Framework Passenger takes an app on. -->
+    <TargetFramework>net47</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>Passenger.WpfPreview</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <!-- Made to run as a 32-bit process where the app does. -->
+    <Prefer32Bit>false</Prefer32Bit>
+  </PropertyGroup>
+  <Import Project="../Passenger.Inspector.NetFramework/Wpf.props" />
+  <ItemGroup>
+    <Compile Include="../Passenger.Inspector.NetFramework.Wpf/*.cs" LinkBase="WpfNetFramework" />
+    <Compile Include="../Passenger.WpfPreview/*.cs" Exclude="../Passenger.WpfPreview/ProjectAssemblies.cs" LinkBase="Preview" />
+    <Compile Include="../Passenger.Core/RuntimeVariables.cs" Link="RuntimeVariables.cs" />
+    <Compile Include="../Passenger.Core/PreviewWire.cs" Link="PreviewWire.cs" />
+    <Compile Include="../Passenger.Core/PreviewLanguage.cs" Link="PreviewLanguage.cs" />
+    <Compile Include="../Passenger.Core/PreviewRequests.cs" Link="PreviewRequests.cs" />
+  </ItemGroup>
+</Project>

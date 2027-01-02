@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.App.ToolWindows;
@@ -46,6 +47,9 @@ public sealed record PropertyBreak(bool On, Action Turn, Words? WhyNot);
 public interface IPropertyList
 {
     PropertyColumns Columns { get; }
+
+    /// <summary>The least it stands in with no word of what it says in place of rows cut; 0 while it lists rows.</summary>
+    double WordsLeast { get; }
 }
 
 /// <summary>A list of properties as every one shows it, the Live Visual Tree's running element's, a form's component's, a
@@ -54,7 +58,7 @@ public interface IPropertyList
 /// (<see cref="FilterIn"/>); its rows <see cref="PropertyRow"/>s laid out by its <see cref="Columns"/>; one menu of a row
 /// (<see cref="PropertyActs"/>: Copy Value, Go to Source, Reset where the list writes the value, Break When Value Changes
 /// where a running app gives it) and one set of its keys: Enter and F2 edit the value where it is written here, Enter else
-/// going where it is set, as F4 does. The list's owner hands it every row (<see cref="Show"/>), which it narrows.</summary>
+/// going where it is set, as F4 does; a double click edits it too, and does nothing to one only read here. The list's owner hands it every row (<see cref="Show"/>), which it narrows.</summary>
 public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
 {
     private readonly TextBlock title = new() { Classes = { StyleClasses.PaneTitle }, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
@@ -66,9 +70,14 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
     private readonly Func<T, bool> atDefault;
     private readonly Func<T, double> before;
     private readonly Func<T, PropertyActs> acts;
+    private readonly Func<T, int> depthOf;
     private IReadOnlyList<T> all = [];
     private Func<T, T, bool> alike = (_, _) => false;
     private Words? said;
+
+    /// <summary>Whether the row open stands only as it is open: the rows handed in since have another, or none, of its name, or what
+    /// is filtered by leaves it out.</summary>
+    private bool outstays;
 
     /// <summary>Whether the list says whose properties it shows, over them.</summary>
     private readonly bool titled;
@@ -76,13 +85,13 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
     /// <summary>The filter, what leaves the rest of its line to the Defaults toggle, and the toggle.</summary>
     private readonly Control[] filtering;
 
-    /// <summary>A list of rows in <paramref name="list"/> (a <see cref="TreeList"/> where a value opens to its parts), each
-    /// known by its property's name (<paramref name="nameOf"/>), shown as <paramref name="shownOf"/> says where that differs;
-    /// <paramref name="atDefault"/> the rows Defaults hides, <paramref name="before"/> the width before a row's name (an indent,
-    /// a chevron, a breakpoint's dot), <paramref name="acts"/> what a row offers; <paramref name="titled"/> where the list says
-    /// whose properties it shows.</summary>
+    /// <summary>A list of rows in <paramref name="list"/> (a <see cref="TreeList"/> where a value opens to its parts, a row
+    /// <paramref name="depthOf"/> deep), each known by <paramref name="nameOf"/>, shown as <paramref name="shownOf"/> says;
+    /// <paramref name="atDefault"/> the rows Defaults hides, <paramref name="before"/> the width before a row's name, <paramref name="acts"/>
+    /// what a row offers, <paramref name="titled"/> where the list says whose properties it shows, <paramref name="steady"/> the name
+    /// its width is held to (<see cref="PropertyColumns.Steady"/>).</summary>
     public PropertyList(ListBox list, Func<T, string> nameOf, Func<T, bool> atDefault, Func<T, double> before, Func<T, PropertyActs> acts, bool titled = true,
-        Func<T, string>? shownOf = null)
+        Func<T, string>? shownOf = null, Func<T, int>? depthOf = null, string? steady = null)
     {
         List = list;
         this.nameOf = nameOf;
@@ -90,7 +99,8 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
         this.atDefault = atDefault;
         this.before = before;
         this.acts = acts;
-        Columns = new PropertyColumns(list);
+        this.depthOf = depthOf ?? (_ => 0);
+        Columns = new PropertyColumns(list) { Steady = steady is null ? null : (steady, ListRow.Indent(0).Left + RowExpander.Column) };
         list.Classes.Add(StyleClasses.Tree);
         list.ItemsSource = Rows;
         this.titled = titled;
@@ -114,9 +124,12 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
         ListFilter.Over(filter, list);
         Keys = new ListActs
         {
-            Open = () => Chosen(a => (a.Edit ?? a.GoToSource)?.Invoke()),
+            Open = () => Chosen(a => a.Edit?.Invoke()),
+            Enter = () => Chosen(a => (a.Edit ?? a.GoToSource)?.Invoke()),
             Source = () => Chosen(a => a.GoToSource?.Invoke()),
             Edit = () => Chosen(a => a.Edit?.Invoke()),
+            Copied = row => row is T own ? acts(own).Value : null,
+            CopyTitle = WinForms.FormWords.CopyValue,
         };
         // A tree's keys are its rows' too, which its owner gives it with these (TreeKeys.Attach).
         if (list is not TreeList)
@@ -142,19 +155,26 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
         Children.Insert(Children.IndexOf(Body), under);
     }
 
+    /// <summary>The rows whose names widen a list held to a steady name's width; null for none.</summary>
+    public Func<T, bool>? Widens { get; init; }
+
     /// <summary>The name column every row lays out by.</summary>
     public PropertyColumns Columns { get; }
 
     /// <summary>The rows shown: those the filter and the Defaults toggle leave of the rows handed in.</summary>
     public ObservableCollection<T> Rows { get; } = [];
 
-    /// <summary>The line of the title, which takes what the list puts beside it (<see cref="BesideTitle"/>) and, unless its
+    /// <summary>The line of the title, which takes what the list puts beside it (<see cref="UnderTitle"/>) and, unless its
     /// owner puts them elsewhere, the filter and the Defaults toggle.</summary>
     public ToolFlow Top { get; }
 
-    /// <summary>Puts a part on the title's line, after the title and ahead of the filter (a form's Properties and Events).</summary>
-    public void BesideTitle(Control part)
+    /// <summary>Puts a part on a line under the title, however short that is, ahead of the filter (a form's Properties and
+    /// Events), so the rows stand still from one title to the next.</summary>
+    public void UnderTitle(Control part)
     {
+        ToolFlow.SetBreaksUnder(part, double.PositiveInfinity);
+        // The title has its line alone: what filled the rest of it would take one of its own under a title as wide as the list.
+        Top.Children.RemoveAt(1);
         int at = Top.Children.IndexOf(filter);
         Top.Children.Insert(at < 0 ? Top.Children.Count : at, part);
     }
@@ -206,15 +226,30 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
     /// <summary>What the list says in place of rows; null while it lists some.</summary>
     public string? Said => placeholder.IsVisible ? placeholder.Text : null;
 
+    public double WordsLeast => placeholder.IsVisible ? placeholder.Least : 0;
+
+    /// <summary>The name of the row open to be typed in, null for none: whatever is shown meanwhile, that row stays the one it is,
+    /// its field never taken from under what is typed (#4334).</summary>
+    public Func<string?> Open { get; init; } = () => null;
+
+    /// <summary>A row let go of shows as the rows handed in have it, or goes where they have none of its name.</summary>
+    public void LetGo()
+    {
+        if (outstays && Open() is null)
+        {
+            Narrow();
+        }
+    }
+
     /// <summary>The row chosen, or null.</summary>
     public T? Chosen() => List.SelectedItem as T;
 
     /// <summary>Whose properties the list shows, over them; null for none.</summary>
-    public void Title(string? whose) => title.Text = whose;
+    public void Title(Words? whose) => ShownWords.Set(title, TextBlock.TextProperty, whose);
 
     /// <summary>The rows to show, narrowed by the filter and the Defaults toggle. Where the same properties stay in the same order
     /// their rows are kept, only a row <paramref name="same"/> finds changed handed its new value, so a read again never takes an
-    /// editor from under a press; the chosen row stays chosen. True where the rows were kept so.</summary>
+    /// editor from under a press; the chosen row stays chosen, and the one open (<see cref="Open"/>) open. True where the rows were kept so.</summary>
     /// <param name="instead">What the list says in place of rows (nothing chosen, why none show), or null.</param>
     public bool Show(IReadOnlyList<T> rows, Func<T, T, bool> same, Words? instead = null)
     {
@@ -225,41 +260,111 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
         return Narrow();
     }
 
+    /// <summary>Every row shown, nothing filtered by.</summary>
+    public void ShowAll()
+    {
+        TypedText.Set(filter, string.Empty);
+        ShowsDefaults = true;
+    }
+
     /// <summary>The rows handed in, narrowed as the filter and the Defaults toggle say.</summary>
     private bool Narrow()
     {
         string typed = filter.Text?.Trim() ?? string.Empty;
         bool all = ShowsDefaults;
-        List<T> shown = [.. this.all.Where(row => (all || !atDefault(row)) && (typed.Length == 0 || shownOf(row).Contains(typed, StringComparison.OrdinalIgnoreCase)))];
-        Columns.Fit(shown.Select(row => (shownOf(row), before(row))));
+        T? open = Open() is { } name ? Rows.FirstOrDefault(r => nameOf(r) == name) : null;
+        outstays = false;
+        List<T> shown = [];
+        int? matched = null;
+        foreach (T row in typed.Length == 0 ? this.all : Ranked(typed))
+        {
+            // The parts of a value whose own name matches show with it.
+            matched = matched < depthOf(row) ? matched : TypedWords.Of(typed).Fit(shownOf(row)) ? depthOf(row) : null;
+            bool passes = matched is not null && (all || !atDefault(row));
+            if (passes || open is not null && nameOf(row) == nameOf(open))
+            {
+                shown.Add(row);
+                outstays |= !passes;
+            }
+        }
+        int at = open is null ? -1 : shown.FindIndex(row => nameOf(row) == nameOf(open));
+        outstays |= open is not null && (at < 0 || !alike(open, shown[at]));
+        if (open is not null && at < 0)
+        {
+            at = Math.Min(Rows.IndexOf(open), shown.Count);
+            shown.Insert(at, open);
+        }
+        Columns.Fit(shown.Select(row => (shownOf(row), before(row))), Widens is null ? null : shown.Where(Widens).Select(row => (shownOf(row), before(row))));
         string? chosen = Chosen() is { } was ? nameOf(was) : null;
+        Control? field = open is null ? null : List.ContainerFromItem(open);
         bool kept = shown.Count == Rows.Count && shown.Select(nameOf).SequenceEqual(Rows.Select(nameOf), StringComparer.Ordinal);
+        bool lost = false;
         if (kept)
         {
+            object? held = List.IsKeyboardFocusWithin ? (TopLevel.GetTopLevel(List)?.FocusManager?.GetFocusedElement() as Control)?.DataContext : null;
             for (int i = 0; i < shown.Count; i++)
             {
-                if (!ReferenceEquals(shown[i], Rows[i]) && !alike(Rows[i], shown[i]))
+                if (i != at && !ReferenceEquals(shown[i], Rows[i]) && !alike(Rows[i], shown[i]))
                 {
+                    lost |= ReferenceEquals(held, Rows[i]);
                     Rows[i] = shown[i];
                 }
             }
         }
         else
         {
-            Rows.Clear();
-            foreach (T row in shown)
+            if (open is null)
             {
-                Rows.Add(row);
+                Rows.Clear();
+            }
+            for (int i = Rows.Count - 1; i >= 0; i--)
+            {
+                if (!ReferenceEquals(Rows[i], open))
+                {
+                    Rows.RemoveAt(i);
+                }
+            }
+            for (int i = 0; i < shown.Count; i++)
+            {
+                if (i != at)
+                {
+                    Rows.Insert(i, shown[i]);
+                }
             }
         }
         if (chosen is not null && (Chosen() is not { } now || nameOf(now) != chosen) && Rows.FirstOrDefault(r => nameOf(r) == chosen) is { } again)
         {
             List.SelectedItem = again;
         }
-        placeholder.Say(said ?? (Rows.Count == 0 && this.all.Count > 0 ? SharedWords.NothingMatches : null));
+        if (field is not null)
+        {
+            // Far from where it stood, its row is kept by the list's panel only as the list's tab stop, which the rows gone took with them.
+            KeyboardNavigation.SetTabOnceActiveElement(List, field);
+        }
+        if (lost)
+        {
+            // Handed its new value, the row the keys were in is another: it has them still, so the next key goes on from there.
+            ListKeys.Hold(List);
+        }
+        // Words in the rows' place would take the field from under what is typed: they wait until it is let go of.
+        outstays |= open is not null && said is not null;
+        placeholder.Say(open is not null ? null : said ?? (Rows.Count == 0 && this.all.Count > 0 ? SharedWords.NothingMatches : null));
         placeholder.IsVisible = placeholder.Text is { Length: > 0 };
         List.IsVisible = !placeholder.IsVisible;
         return kept;
+    }
+
+    /// <summary>The rows with those the filter's words name nearest first (<see cref="ListFilter.Rank"/>), a value's parts with it.</summary>
+    private IEnumerable<T> Ranked(string typed)
+    {
+        List<(T Row, int Rank)> ranked = [];
+        int rank = 0;
+        foreach (T row in all)
+        {
+            rank = depthOf(row) == 0 ? ListFilter.Rank(shownOf(row), typed) : rank;
+            ranked.Add((row, rank));
+        }
+        return ranked.OrderBy(r => r.Rank).Select(r => r.Row);
     }
 
     private void Chosen(Action<PropertyActs> run)
@@ -270,7 +375,7 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
         }
     }
 
-    /// <summary>The chosen row's menu: Copy Value, Go to Source where the value is set somewhere to go, Reset where the list
+    /// <summary>The chosen row's menu, before its Copy Value: Go to Source where the value is set somewhere to go, Reset where the list
     /// writes it, Break When Value Changes where a running app gives it, and the list's own.</summary>
     private IReadOnlyList<Control> Menu()
     {
@@ -279,7 +384,7 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
             return [];
         }
         PropertyActs offered = acts(row);
-        List<Control> items = [ListMenus.Item(WinForms.FormWords.CopyValue, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, offered.Value)))];
+        List<Control> items = [];
         if (offered.GoToSource is { } go)
         {
             items.Add(ListMenus.Source(go));

@@ -18,9 +18,12 @@ public sealed record ProjectEvaluation(string? AssetsFile, string? PackageRoot, 
     public CSharpParseOptions? Parsing { get; init; }
 
     /// <summary>The target framework chosen of a multi-targeted project's, as the project names it: the one its XAML is read
-    /// against and previewed from (<see cref="TargetPath"/> and <see cref="Parsing"/> are that framework's); null for a
-    /// project of one.</summary>
+    /// against (<see cref="Parsing"/> is that framework's); null for a project of one.</summary>
     public string? TargetFramework { get; init; }
+
+    /// <summary>The target framework whose build its XAML is previewed from (<see cref="TargetPath"/> is that framework's):
+    /// the one chosen where Passenger runs it; null for a project of one.</summary>
+    public string? PreviewFramework { get; init; }
 
     /// <summary>The reference pack of each shared framework that framework references, as the SDK names it.</summary>
     public IReadOnlyList<ReferencePack> Packs { get; init; } = [];
@@ -51,6 +54,121 @@ public sealed record ProjectInputs(
 {
     public string Folder => Path.GetDirectoryName(ProjectPath)!;
 
+    /// <summary>Whether its code is C#, which is read as it stands: a site's where it holds no file of Visual Basic.</summary>
+    public bool IsCSharp => Site is { } site ? !site.HoldsBasic : ProjectPath.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>What a web site of no project file is read with (<see cref="OfSite"/>); null for a project.</summary>
+    public SiteInputs? Site { get; init; }
+
+    /// <summary>The assembly ASP.NET compiles a site's App_Code into, by which its pages name what is there.</summary>
+    private const string SiteAssembly = "App_Code";
+
+    /// <summary>A web site of no project file, by its Web.config: the reference assemblies of the .NET Framework it names, those in its
+    /// Bin, and its own C#, App_Code's and its pages', as it stands.</summary>
+    public static ProjectInputs OfSite(string configPath)
+    {
+        string folder = Path.GetDirectoryName(configPath)!;
+        string? named = null;
+        try
+        {
+            named = Pages.PageConfig.Read(File.ReadAllText(configPath), folder, folder)?.TargetFramework;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // Read again as it is written; a site that names none is 4.0's.
+        }
+        string framework = "net" + (named ?? "4.0").Replace(".", string.Empty, StringComparison.Ordinal);
+        IReadOnlyList<string> bin = BinOf(folder);
+        IReadOnlyList<string>? restored = RestoredFramework(folder, framework);
+        return new ProjectInputs(configPath, SiteAssembly, framework, [.. restored ?? WindowsFramework(), .. bin], [], SourceFilesOf(folder), [], null, [])
+        {
+            Site = new SiteInputs(BinStamp(bin), ProjectFolders.Under(folder).Any(f => FilesIn(f, "*.vb").Count > 0))
+            {
+                Lacks = restored is null ? NetFrameworkBuilds.Referenced.FirstOrDefault(f => Ordered(f) >= Ordered(framework)) ?? NetFrameworkBuilds.Referenced[^1] : null,
+            },
+        };
+    }
+
+    /// <summary>Whether a site has other assemblies than as it was read, which no watcher tells: its Bin's, or .NET Framework's, which a
+    /// restore brought since. False for a project.</summary>
+    public bool IsBehindBin => Site is { } site && (BinStamp(BinOf(Folder)) != site.Bin || site.Lacks is not null && RestoredFramework(Folder, TargetFramework!) is not null);
+
+    private static IReadOnlyList<string> BinOf(string folder)
+    {
+        try
+        {
+            string[] bins = [.. Directory.EnumerateDirectories(folder).Where(d => Path.GetFileName(d).Equals("bin", StringComparison.OrdinalIgnoreCase))];
+            List<string> found = [.. bins.SelectMany(d => FilesIn(d, "*.dll")).Order(StringComparer.Ordinal)];
+            // One that isn't there yet, by where Visual Studio copies it from (Vendor.dll.refresh), which it does as the site is built.
+            foreach (string refresh in bins.SelectMany(d => FilesIn(d, "*.dll.refresh")).Order(StringComparer.Ordinal))
+            {
+                string name = Path.GetFileNameWithoutExtension(refresh);
+                if (!found.Any(f => Path.GetFileName(f).Equals(name, StringComparison.OrdinalIgnoreCase)) && File.ReadAllText(refresh).Trim('\0', '\r', '\n', ' ') is { Length: > 0 } from
+                    && Path.GetFullPath(Path.Combine(folder, from.Replace('\\', Path.DirectorySeparatorChar))) is var assembly && FoundPaths.Askable(assembly) && File.Exists(assembly))
+                {
+                    found.Add(PathNames.Canonical(assembly));
+                }
+            }
+            return found;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
+
+    private static string BinStamp(IEnumerable<string> bin) => string.Join('|', bin.Select(f => $"{f}:{FileStamp.Of(f)}"));
+
+    /// <summary>The reference assemblies of the .NET Framework a site is compiled for, which a restore put in the package cache: its
+    /// version's or the nearest after it; null where none is there. None of an older version, which lacks what the site may use.</summary>
+    private static IReadOnlyList<string>? RestoredFramework(string folder, string framework)
+    {
+        string cache = NuGetSettings.PackageCache(folder);
+        int asked = Ordered(framework);
+        try
+        {
+            foreach (string name in NetFrameworkBuilds.Referenced.Where(f => Ordered(f) >= asked))
+            {
+                string package = Path.Combine(cache, (NetFrameworkBuilds.ReferencesPackage + name).ToLowerInvariant());
+                foreach (string version in Directory.Exists(package) ? VersionOrder.NewestFirst(Directory.EnumerateDirectories(package)) : [])
+                {
+                    string assemblies = Path.Combine(version, "build", FrameworkNames.NetFramework, FrameworkNames.NetFrameworkVersion(name)!);
+                    if (Directory.Exists(assemblies))
+                    {
+                        return [.. FilesIn(assemblies, "*.dll"), .. FilesIn(Path.Combine(assemblies, "Facades"), "*.dll")];
+                    }
+                }
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // As a cache that holds none.
+        }
+        return null;
+    }
+
+    /// <summary>On Windows, the assemblies of the .NET Framework that is part of it, by which a site is read until a restore brings its
+    /// version's; none elsewhere.</summary>
+    private static IEnumerable<string> WindowsFramework()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return [];
+        }
+        string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows), runtime = FrameworkRuntimes.Version4;
+        return ((string[])["Framework64", "Framework"]).Select(bits => Path.Combine(windows, "Microsoft.NET", bits, runtime)).Where(Directory.Exists).Take(1)
+            .SelectMany(d => FilesIn(d, "System*.dll").Append(Path.Combine(d, "mscorlib.dll")));
+    }
+
+    /// <summary>A .NET Framework's short name as a number that orders it: 480 of net48, 472 of net472.</summary>
+    private static int Ordered(string framework) => int.TryParse(framework.AsSpan(3), NumberStyles.None, CultureInfo.InvariantCulture, out int digits)
+        ? digits < 10 ? digits * 100 : digits < 100 ? digits * 10 : digits : 0;
+
+    /// <summary>Whether it is built for .NET Framework, as its restore or, for one of the format from before the SDK, its project
+    /// file says.</summary>
+    public bool IsNetFramework => TargetFramework is { } framework ? FrameworkNames.IsNetFramework(framework) : PropertyValue(MSBuildNames.TargetFrameworkVersion) is not null
+        || PropertyValue(MSBuildNames.TargetFramework) is { } named && FrameworkNames.IsNetFramework(named);
+
     /// <summary>Whether the project references a package, by its id.</summary>
     public bool Uses(string package) => Packages.Contains(package, StringComparer.OrdinalIgnoreCase);
 
@@ -65,8 +183,12 @@ public sealed record ProjectInputs(
     public CSharpParseOptions? Parsing { get; init; }
 
     /// <summary>The target framework chosen of a multi-targeted project's (<see cref="ProjectEvaluation.TargetFramework"/>),
-    /// whose restore it is read from and whose build alone is previewed; null for a project of one.</summary>
+    /// whose restore it is read from; null for a project of one.</summary>
     public string? ChosenFramework { get; init; }
+
+    /// <summary>The target framework whose build alone is previewed (<see cref="ProjectEvaluation.PreviewFramework"/>); null
+    /// for a project of one.</summary>
+    public string? PreviewFramework { get; init; }
 
     /// <summary>The C# its builds write for it to compile outside its own folders (<see cref="ProjectEvaluation.Made"/>).</summary>
     public IReadOnlyList<string> Made { get; init; } = [];
@@ -75,7 +197,8 @@ public sealed record ProjectInputs(
     public IReadOnlyDictionary<string, string> PackageFolders { get; init; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The shared frameworks its restore says it references, a profile's own name kept
-    /// (<c>Microsoft.NETCore.App</c>, <c>Microsoft.WindowsDesktop.App.WPF</c>).</summary>
+    /// (<c>Microsoft.NETCore.App</c>, <c>Microsoft.WindowsDesktop.App.WPF</c>), and WPF's or Windows Forms' where its project
+    /// references .NET Framework's assembly of it, as one of the format from before the SDK does.</summary>
     public IReadOnlyList<string> FrameworkReferences { get; init; } = [];
 
     /// <summary>The project a library's own XAML is read for (<see cref="Library"/>), whose restore resolved the library;
@@ -160,7 +283,10 @@ public sealed record ProjectInputs(
                 string pack = named?.Name ?? PackOf(shared, read);
                 references.AddRange(FrameworkAssemblies(dotnet, read, pack, named?.Version, ProfileOf(shared, pack), places));
             }
+            references.AddRange(NetFrameworkAssemblies(read, places));
         }
+        references.AddRange(Elements(project, MSBuildNames.Reference).Select(r => ProjectItems.Value(r, MSBuildNames.HintPath)).OfType<string>()
+            .Select(hint => ProjectItems.PathOf(folder, hint)).OfType<ItemPath>().Where(p => !p.Glob && FoundPaths.Askable(p.Path) && File.Exists(p.Path)).Select(p => p.Path));
         // The project file's own references, should the project not be restored yet.
         foreach (XElement reference in Elements(project, MSBuildNames.ProjectReference))
         {
@@ -204,8 +330,10 @@ public sealed record ProjectInputs(
             PackageFolders = folders,
             TargetPath = evaluation?.TargetPath is { Length: > 0 } built ? built : null,
             Parsing = evaluation?.Parsing,
-            FrameworkReferences = read?.FrameworkReferences ?? [],
+            FrameworkReferences = [.. read?.FrameworkReferences ?? [], .. Elements(project, MSBuildNames.Reference)
+                .Select(r => FrameworkNames.DesktopOf((r.Attribute("Include")?.Value ?? string.Empty).Split(',')[0].Trim())).OfType<string>()],
             ChosenFramework = chosen,
+            PreviewFramework = evaluation?.PreviewFramework,
             Made = evaluation?.Made ?? [],
         };
     }
@@ -538,6 +666,23 @@ public sealed record ProjectInputs(
         return [];
     }
 
+    /// <summary>.NET Framework's reference assemblies for a target of it, WPF's and Windows Forms' among them: those the
+    /// restore brought (<c>Microsoft.NETFramework.ReferenceAssemblies.net48</c>), as a package's or, for a project of the format
+    /// from before the SDK, as a download; none for .NET's targets, or before the restore.</summary>
+    private static IEnumerable<string> NetFrameworkAssemblies(Assets read, PackagePlaces places)
+    {
+        if (FrameworkNames.NetFrameworkVersion(read.Framework) is not { } version)
+        {
+            return [];
+        }
+        IEnumerable<string> packages = read.Folders.Where(f => IsNetFramework(f.Key)).Select(f => f.Value)
+            .Concat(read.Downloads.Where(d => IsNetFramework(d.Id)).SelectMany(d => read.PackageFolders.Select(f => Path.Combine(f, d.Id.ToLowerInvariant(), d.Version.ToLowerInvariant()))));
+        return packages.Select(p => Path.Combine(p, "build", FrameworkNames.NetFramework, version)).FirstOrDefault(f => places.Askable(f) && Directory.Exists(f)) is { } folder
+            ? [.. FilesIn(folder, "*.dll"), .. FilesIn(Path.Combine(folder, "Facades"), "*.dll")] : [];
+
+        static bool IsNetFramework(string package) => package.StartsWith("Microsoft.NETFramework.ReferenceAssemblies.", StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>The managed assemblies a pack's <c>data/FrameworkList.xml</c> lists, of a profile where one is named, that are
     /// in the pack; none for a pack that lists none.</summary>
     private static IReadOnlyList<string> Listed(string pack, string? profile)
@@ -549,12 +694,14 @@ public sealed record ProjectInputs(
             .Select(p => Path.Combine(pack, p.Replace('/', Path.DirectorySeparatorChar))).Where(File.Exists)];
     }
 
-    /// <summary>The project's builds of the chosen framework, newest first: in the evaluated output path, its own bin/ or an
-    /// artifacts folder above it, each with its dependencies file beside it, none a reference assembly.</summary>
+    /// <summary>The project's builds of the framework previewed, newest first: in the evaluated output path, its own bin/ or an
+    /// artifacts folder above it, each with its dependencies file beside it (.NET Framework's builds, an .exe among them, have
+    /// none), none a reference assembly.</summary>
     public IReadOnlyList<string> Builds()
     {
-        string name = AssemblyName + ".dll";
-        string? chosen = ChosenFramework;
+        string? chosen = PreviewFramework;
+        bool netFramework = chosen is null ? IsNetFramework : FrameworkNames.IsNetFramework(chosen);
+        string[] names = netFramework ? [AssemblyName + ".exe", AssemblyName + ".dll"] : [AssemblyName + ".dll"];
         List<string> found = [];
         if (TargetPath is { } evaluated && File.Exists(evaluated))
         {
@@ -563,18 +710,18 @@ public sealed record ProjectInputs(
         string bin = Path.Combine(Folder, "bin");
         if (Directory.Exists(bin))
         {
-            found.AddRange(Directory.EnumerateFiles(bin, name, SearchOption.AllDirectories).Where(f => chosen is null || InFolderOf(f, chosen, bin)));
+            found.AddRange(names.SelectMany(name => Directory.EnumerateFiles(bin, name, SearchOption.AllDirectories)).Where(f => chosen is null || InFolderOf(f, chosen, bin)));
         }
         string project = Path.GetFileNameWithoutExtension(ProjectPath);
         foreach (string at in FoldersUp.From(Folder))
         {
             if (FoldersUp.Found(at, Path.Combine("artifacts", "bin", project)) is { } artifacts && Directory.Exists(artifacts))
             {
-                found.AddRange(Directory.EnumerateFiles(artifacts, name, SearchOption.AllDirectories).Where(f => chosen is null || InFolderOf(f, chosen, artifacts)));
+                found.AddRange(names.SelectMany(name => Directory.EnumerateFiles(artifacts, name, SearchOption.AllDirectories)).Where(f => chosen is null || InFolderOf(f, chosen, artifacts)));
                 break;
             }
         }
-        return [.. found.Where(f => File.Exists(Path.ChangeExtension(f, ".deps.json"))
+        return [.. found.Where(f => (netFramework || File.Exists(Path.ChangeExtension(f, ".deps.json")))
                 && !f.Contains($"{Path.DirectorySeparatorChar}ref{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .OrderByDescending(File.GetLastWriteTimeUtc)];
     }
@@ -633,4 +780,13 @@ public sealed record ProjectInputs(
         }
         return false;
     }
+}
+
+/// <summary>What a web site of no project file is read with beside a project's inputs: its Bin as it was read
+/// (<see cref="ProjectInputs.IsBehindBin"/>), and whether it holds Visual Basic, which isn't read.</summary>
+public sealed record SiteInputs(string Bin, bool HoldsBasic)
+{
+    /// <summary>The framework (net48) whose reference assemblies no restore has brought yet, by which its controls are known; null once
+    /// they are there.</summary>
+    public string? Lacks { get; init; }
 }

@@ -1,7 +1,7 @@
 //! A call's record and its return's, as the hooks take them: what the plan says to copy of each value, the method's limit
 //! of calls a second, and the thread's open calls kept whether or not it records.
 
-use crate::layout::{NO_POSITION, function, header, holding, plan, plan_flags, record_flags, record_kind, state, value_kind};
+use crate::layout::{NO_POSITION, function, header, holding, plan, plan_flags, record_flags, record_kind, state, thread, value_kind};
 use crate::plans::{self, Functions};
 use crate::region::Region;
 use crate::ring::{Copied, Head, Ring};
@@ -140,6 +140,11 @@ impl Calls {
         self.region.u8(self.plan_of(entry) + plan::FLAGS) & plan_flags::HAS_THIS != 0
     }
 
+    /// Whether the function at `entry` was compiled with a loop laid twice.
+    fn lays_loops_twice(&self, entry: usize) -> bool {
+        self.region.u8(self.plan_of(entry) + plan::FLAGS) & plan_flags::LOOPS_TWICE != 0
+    }
+
     /// Whether the function at `entry` is a state machine's MoveNext.
     fn is_state_machine(&self, entry: usize) -> bool {
         self.region.u32(entry + function::FLAGS) as u8 & plan_flags::STATE_MACHINE != 0
@@ -179,14 +184,23 @@ impl Calls {
         }
         let recorded = if self.is_turn(entry) { r.state() & state::RECORDING != 0 && by_person() && self.records(entry, now) } else { self.records(entry, now) };
         // A call left out adds no depth to what it calls, so it is opened only where its return would close another.
-        if !recorded && self.threads.passes_unopened(slot, index) {
+        // One whose loops are laid twice is opened always: the debugger asks which threads run it.
+        if !recorded && !self.lays_loops_twice(entry) && self.threads.passes_unopened(slot, index) {
             return;
         }
         self.threads.settle(slot, frame, &|handle| heap.let_go(handle));
         let depth = self.threads.depth_now(slot);
-        let position = if recorded { self.record_call(entry, index, depth, moment(), read, heap) } else { NO_POSITION };
+        let position = if recorded { self.last(slot, self.record_call(entry, index, depth, moment(), read, heap)) } else { NO_POSITION };
         let open = Open { position, address: frame, function: index, depth, recorded: position != NO_POSITION, this: 0, holds: holding::NOTHING, held: 0 };
         self.threads.push(slot, open);
+    }
+
+    /// Keeps a record's position as the thread's newest, by which what its code reads stands among its calls.
+    fn last(&self, slot: Slot, position: u64) -> u64 {
+        if position != NO_POSITION {
+            self.region.set_u64(slot.0 + thread::LAST, position);
+        }
+        position
     }
 
     /// A recorded call's record, its values read by `read` and copied as its plan says: its position, NO_POSITION where
@@ -277,7 +291,7 @@ impl Calls {
                 collections: self.collections(),
                 flags: 0,
             };
-            position = self.ring.write(&head, &copied).unwrap_or(NO_POSITION);
+            position = self.last(slot, self.ring.write(&head, &copied).unwrap_or(NO_POSITION));
             if position != NO_POSITION {
                 // A collection during the run moves the object: its address as the run began then holds another's bytes.
                 let handle = heap.hold(machine);
@@ -306,7 +320,7 @@ impl Calls {
     /// known), and its builder's task where its plan names the builder, whose value a completed run's task holds; the
     /// record names the object where the run began.
     #[inline(never)]
-    fn suspended(&self, call: Open, moment: impl FnOnce() -> Moment, heap: &dyn Heap) {
+    fn suspended(&self, slot: Slot, call: Open, moment: impl FnOnce() -> Moment, heap: &dyn Heap) {
         let r = self.region;
         let now = self.machine_now(&call, heap);
         if call.position == NO_POSITION || call.this == 0 {
@@ -339,7 +353,7 @@ impl Calls {
             collections: self.collections(),
             flags: 0,
         };
-        self.ring.write(&head, &copied[..count]);
+        self.last(slot, self.ring.write(&head, &copied[..count]).unwrap_or(NO_POSITION));
     }
 
     /// A call of function `index` returning on `slot`, recorded where its call was: `moment` and `value`, where its value
@@ -351,18 +365,18 @@ impl Calls {
         let r = self.region;
         let entry = plans::entry(r, index);
         if self.is_state_machine(entry) {
-            self.suspended(call, moment, heap);
+            self.suspended(slot, call, moment, heap);
             return;
         }
         if call.recorded {
-            self.record_return(entry, call, moment, value, heap);
+            self.record_return(slot, entry, call, moment, value, heap);
         }
     }
 
     /// A recorded call's return: `moment`, and its value where the method returns one, as `value` finds it. Kept apart
     /// from `leave`, so the return of a call left out takes none of the stack its copy does.
     #[inline(never)]
-    fn record_return(&self, entry: usize, call: Open, moment: impl FnOnce() -> Moment, value: impl FnOnce() -> Option<Range>, heap: &dyn Heap) {
+    fn record_return(&self, slot: Slot, entry: usize, call: Open, moment: impl FnOnce() -> Moment, value: impl FnOnce() -> Option<Range>, heap: &dyn Heap) {
         let r = self.region;
         let planned = r.u64(header::PLANS_OFFSET) as usize + r.u32(entry + function::PLAN) as usize;
         // A runtime-async method returns its task or, where its awaits suspended it, its value: its bytes alone are kept.
@@ -380,7 +394,7 @@ impl Calls {
             }
             None => &copied[..0],
         };
-        self.closed(record_kind::RETURN, call, moment, values);
+        self.closed(slot, record_kind::RETURN, call, moment, values);
     }
 
     /// The newest open call on `slot` left by an exception unwinding its frame, where `matches` says the frame is its, or
@@ -391,12 +405,12 @@ impl Calls {
                 heap.let_go(call.held);
             }
             if call.recorded {
-                self.closed(record_kind::UNWOUND, call, moment, &[]);
+                self.closed(slot, record_kind::UNWOUND, call, moment, &[]);
             }
         }
     }
 
-    fn closed(&self, kind: u8, call: Open, moment: Moment, values: &[Copied]) {
+    fn closed(&self, slot: Slot, kind: u8, call: Open, moment: Moment, values: &[Copied]) {
         let head = Head {
             kind,
             depth: call.depth,
@@ -408,7 +422,7 @@ impl Calls {
             collections: self.collections(),
             flags: 0,
         };
-        self.ring.write(&head, values);
+        self.last(slot, self.ring.write(&head, values).unwrap_or(NO_POSITION));
     }
 }
 
@@ -442,7 +456,7 @@ pub fn copy(kind: u8, size: u32, value_size: u32, range: Range, object_bytes: u3
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::layout::{aligned, module, plan_flags, record, thread, value};
+    use crate::layout::{aligned, module, plan_flags, record, value};
     use crate::ring::tests::{TestRegion, records, region};
 
     /// A region whose module 0x7000 plans method 1 (static, an int and a string, returning an int) and method 2 (an

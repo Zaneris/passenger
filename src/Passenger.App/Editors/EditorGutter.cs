@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using Passenger.App.Debugging;
 using Passenger.App.Navigation;
+using Passenger.App.Profiling;
 using Passenger.App.Testing;
 using Passenger.App.Vcs;
 using Passenger.App.Workspace;
@@ -8,8 +9,8 @@ using Passenger.Editor;
 
 namespace Passenger.App.Editors;
 
-/// <summary>An editor's gutter columns, fixed and always these: Git blame and the bookmarks left of the line numbers, the
-/// marks (the debugger's, the tests', run icons, colours), the change bars, the coverage measured and a run's errors
+/// <summary>An editor's gutter columns, fixed and always these: Git blame, a recording's time and the bookmarks left of the
+/// line numbers, the marks (the debugger's, the tests', run icons, colours), the change bars, the coverage measured and a run's errors
 /// pinned right of them, each reading the file the editor shows.</summary>
 public sealed class EditorGutter
 {
@@ -20,13 +21,16 @@ public sealed class EditorGutter
         Editor = editor;
         Bookmarks = new BookmarkColumn(editor);
         Changes = new ChangeColumn(editor);
-        editor.SetGutterColumns([Blame, Bookmarks], [Marks, Changes, Coverage, Pins]);
+        editor.SetGutterColumns([Blame, Times, Bookmarks], [Marks, Changes, Coverage, Pins]);
         Gutters.AddOrUpdate(editor, this);
     }
 
     public CodeEditor Editor { get; }
 
     public BlameColumn Blame { get; } = new();
+
+    /// <summary>The shares of a recording's time.</summary>
+    public TimeColumn Times { get; } = new();
 
     public BookmarkColumn Bookmarks { get; }
 
@@ -49,6 +53,7 @@ public sealed class EditorGutter
     {
         Marks.Show(document);
         Blame.Show(document);
+        Times.Show(document);
         Pins.Show(document);
         Coverage.Show(document);
     }
@@ -58,6 +63,7 @@ public sealed class EditorGutter
     {
         Marks.Show(null);
         Blame.Show(null);
+        Times.Show(null);
         Pins.Show(null);
         Coverage.Show(null);
     }

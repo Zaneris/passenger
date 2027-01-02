@@ -29,20 +29,24 @@ public sealed class WpfXamlHotReloadTests : IClassFixture<RestoredFolders>, IDis
 
     private readonly string folder = string.Empty;
 
-    public WpfXamlHotReloadTests(RestoredFolders folders)
+    public WpfXamlHotReloadTests(RestoredFolders folders) : this(folders, onFramework: false)
+    {
+    }
+
+    private WpfXamlHotReloadTests(RestoredFolders folders, bool onFramework)
     {
         this.folders = folders;
         if (!OperatingSystem.IsWindows())
         {
             return;
         }
-        folder = PathNames.Canonical(folders.Take("wpfreload-", made =>
+        folder = PathNames.Canonical(folders.Take(onFramework ? "wpfreload48-" : "wpfreload-", made =>
         {
             foreach (string file in Directory.GetFiles(Debuggees.Source("WpfTreeApp")))
             {
                 File.Copy(file, Path.Combine(made, Path.GetFileName(file)));
             }
-            return WpfApp.Project(made, "WpfTreeApp");
+            return onFramework ? WpfApp.FrameworkProject(made, "WpfTreeApp") : WpfApp.Project(made, "WpfTreeApp");
         }));
     }
 
@@ -64,6 +68,12 @@ public sealed class WpfXamlHotReloadTests : IClassFixture<RestoredFolders>, IDis
     public void A_wpf_apps_saved_xaml_applies_running_or_debugged_keeping_what_it_added_and_its_own_elements()
     {
         Flow.StepApart("a debugged WPF app's saved XAML shows in its window, and an element WPF has not is refused at its line", () => new WpfXamlHotReloadTests(folders), t => t.A_debugged_wpf_apps_saved_xaml_shows_in_its_window_and_an_element_wpf_has_not_is_refused_at_its_line());
+        Flow.StepApart("so does a WPF app's debugged on .NET Framework", () => new WpfXamlHotReloadTests(folders, onFramework: true), t => t.A_debugged_wpf_apps_saved_xaml_shows_in_its_window_and_an_element_wpf_has_not_is_refused_at_its_line());
+        foreach ((string app, bool framework, bool debugged) in ((string, bool, bool)[])[("debugged", false, true), ("running", false, false), ("debugged .NET Framework", true, true)])
+        {
+            Flow.StepApart($"a control a {app} WPF app adds shows in the tree, and one it makes after its XAML was saved is as saved",
+                () => new WpfXamlHotReloadTests(folders, framework), t => t.A_control_a_wpf_app_adds_shows_in_the_tree_and_one_made_after_its_xaml_was_saved_is_as_saved(debugged));
+        }
         Flow.StepApart("a running WPF app's saved XAML shows in its window, and its new button runs the window's handler", () => new WpfXamlHotReloadTests(folders), t => t.A_running_wpf_apps_saved_xaml_shows_in_its_window_and_its_new_button_runs_the_windows_handler());
         Flow.StepApart("a running WPF app's saved resource dictionary reaches what uses its resources", () => new WpfXamlHotReloadTests(folders), t => t.A_running_wpf_apps_saved_resource_dictionary_reaches_what_uses_its_resources());
         Flow.StepApart("what a running WPF app added in code stays through a saved edit and a refused one", () => new WpfXamlHotReloadTests(folders), t => t.What_a_running_wpf_app_added_in_code_stays_through_a_saved_edit_and_a_refused_one());
@@ -113,6 +123,76 @@ public sealed class WpfXamlHotReloadTests : IClassFixture<RestoredFolders>, IDis
             }
             window.Close();
         }
+    }
+
+    /// <summary>A UserControl the app adds in code, shown by the tree with nothing asked of it; its XAML saved with another text
+    /// reaches it, and the next one the app makes from its build's XAML too.</summary>
+    private void A_control_a_wpf_app_adds_shows_in_the_tree_and_one_made_after_its_xaml_was_saved_is_as_saved(bool debugged)
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        string badge = Path.Combine(folder, "Badge.xaml");
+        File.WriteAllText(badge, """
+            <UserControl x:Class="WpfTreeApp.Badge" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                <TextBlock Text="as built" />
+            </UserControl>
+
+            """);
+        File.WriteAllText(badge + ".cs", "namespace WpfTreeApp;\n\npublic partial class Badge : System.Windows.Controls.UserControl\n{\n    public Badge() => InitializeComponent();\n}\n");
+        string code = Path.Combine(folder, "App.xaml.cs");
+        const string Commands = "        if (words is [\"rebind\"])";
+        string app = File.ReadAllText(code);
+        Assert.Contains(Commands, app, StringComparison.Ordinal);
+        File.WriteAllText(code, app.Replace(Commands, "        if (words is [\"badge\"])\n        {\n            ((System.Windows.Controls.Panel)window.Content).Children.Add(new Badge());\n            return;\n        }\n" + Commands,
+            StringComparison.Ordinal));
+        MainWindow window = Ui.OpenFolder(folder, 1400, 900, languageServer: false);
+        try
+        {
+            Ui.Launched(window, debugged ? window.DebugAsync() : window.RunAsync(), "the app to build and start", TimeSpan.FromMinutes(4));
+            Assert.True(window.Perform(AppActions.ShowLiveTree), $"The Live Visual Tree did not show: {Ui.Said(window)}");
+            Ui.WaitFor(() => window.LiveTree.Rows.Any(r => r.Element.Name == "Counter"), $"the Live Visual Tree to show the app ({window.Status})", TimeSpan.FromMinutes(2));
+            Add();
+            Shown("as built");
+            Assert.Null(window.OpenFile(badge));
+            Typing.Replace(window, "as built", "as saved");
+            Ui.Run(window, AppActions.SaveAll);
+            Ui.WaitFor(() => Texts().SequenceEqual(["as saved"]), () => $"the saved text to reach the control, not {string.Join(", ", Texts())} ({window.Status})");
+            Add();
+            Shown("as saved", "as saved");
+        }
+        finally
+        {
+            if (window.Debugger.IsDebugging || window.Runner.IsRunning)
+            {
+                Ui.Run(window, AppActions.Stop);
+                Ui.WaitFor(() => !window.Debugger.IsDebugging && !window.Runner.IsRunning, "the app to end");
+            }
+            window.Close();
+        }
+
+        void Add()
+        {
+            if (debugged)
+            {
+                Ui.TypeToDebugged(window, "badge");
+            }
+            else
+            {
+                Ui.TypeToRun(window, "badge");
+            }
+        }
+
+        // The rows first, as asking the app for its tree is what a change it told of leads to.
+        void Shown(params string[] texts)
+        {
+            Ui.WaitFor(() => window.LiveTree.Rows.Count(r => r.Element.Type == "Badge") == texts.Length,
+                () => $"the tree to show {texts.Length} of the controls among {string.Join(", ", window.LiveTree.Rows.Select(r => $"{r.Element.Type}#{r.Element.Name}"))} ({window.Status})");
+            Ui.WaitFor(() => Texts().SequenceEqual(texts), () => $"the controls to say {string.Join(", ", texts)}, not {string.Join(", ", Texts())}");
+        }
+
+        IEnumerable<string?> Texts() =>
+            AppTree.Walk(Ui.Await((window.LiveApp ?? window.Session.RunApp)!.AgentTreeAsync([]), "the app's tree").Roots)
+                .Where(w => w.Element is { Type: "TextBlock", Text: "as built" or "as saved" }).Select(w => w.Element.Text);
     }
 
     /// <summary>Under Run, with no debugger, a save of the window's XAML puts its edits into the running window, said in the
@@ -236,7 +316,8 @@ public sealed class WpfXamlHotReloadTests : IClassFixture<RestoredFolders>, IDis
 
             Typing.Replace(window, Counter, $"<TextBlok Text=\"typo\" />\n{Counter}");
             Ui.Run(window, AppActions.SaveAll);
-            Ui.WaitFor(() => window.Status?.Contains("TextBlok", StringComparison.Ordinal) == true, () => $"the status bar to say why the edit did not apply ({window.Status})");
+            Ui.WaitFor(() => window.HotReloadWaits?.English.Contains("TextBlok", StringComparison.Ordinal) == true, () => $"the flame to say why the edit waits ({window.HotReloadWaits})");
+            Assert.DoesNotContain("TextBlok", window.Status ?? string.Empty, StringComparison.Ordinal);
             HoldsWhatItAdded(app);
         }
         finally
@@ -311,7 +392,8 @@ public sealed class WpfXamlHotReloadTests : IClassFixture<RestoredFolders>, IDis
             window.OpenFile(Xaml);
             Typing.Replace(window, Counter, $"<TextBlok Text=\"typo\" />\n{Counter}");
             Ui.Run(window, AppActions.SaveAll);
-            Ui.WaitFor(() => window.Status?.Contains("TextBlok", StringComparison.Ordinal) == true, () => $"the status bar to say why the edit did not apply ({window.Status})");
+            Ui.WaitFor(() => window.HotReloadWaits?.English.Contains("TextBlok", StringComparison.Ordinal) == true, () => $"the flame to say why the edit waits ({window.HotReloadWaits})");
+            Assert.DoesNotContain("TextBlok", window.Status ?? string.Empty, StringComparison.Ordinal);
             Beats(app, "Found", "finds True, beat ");
         }
         finally

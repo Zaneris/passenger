@@ -44,6 +44,11 @@ public sealed class ConflictsDialog : IdeWindow
     private readonly Button acceptTheirs;
     private readonly Button mergeButton;
 
+    /// <summary>Why the last thing pressed here did nothing, at the footer's left, until another file is chosen or another
+    /// button pressed: the status bar, which says it too, is behind the dialog.</summary>
+    private readonly TextBlock problem = new WrappingWords { Classes = { StyleClasses.Error }, VerticalAlignment = VerticalAlignment.Center };
+    private bool filling;
+
     /// <param name="merge">Opens the merge window on a file, done when it closes.</param>
     public ConflictsDialog(VcsController vcs, Func<GitConflict, Task> merge)
     {
@@ -67,8 +72,15 @@ public sealed class ConflictsDialog : IdeWindow
             SelectionMode = SelectionMode.Multiple,
         };
         ReusedRows.Use(list, Row);
-        list.SelectionChanged += (_, _) => UpdateButtons();
-        ListKeys.Act(list, new ListActs { Open = () => IdeErrors.Observe(MergeAsync()) });
+        list.SelectionChanged += (_, _) =>
+        {
+            if (!filling)
+            {
+                Say(null);
+            }
+            UpdateButtons();
+        };
+        ListKeys.Act(list, new ListActs { Open = () => IdeErrors.Observe(MergeAsync()), Copied = row => (row as ConflictRow)?.Conflict.Path });
         Border table = new()
         {
             Classes = { StyleClasses.Framed },
@@ -87,7 +99,7 @@ public sealed class ConflictsDialog : IdeWindow
             Children = { acceptYours, acceptTheirs, mergeButton },
         };
         Button close = DialogFooter.Cancel(Close, SharedWords.Close);
-        Content = DialogFooter.Page(new DockPanel { [DialogFooter.InsetProperty] = true, Children = { description, actions, table } }, DialogFooter.Bar(DialogFooter.Listed(close)));
+        Content = DialogFooter.Page(new DockPanel { [DialogFooter.InsetProperty] = true, Children = { description, actions, table } }, DialogFooter.Bar(DialogFooter.Listed(close), problem));
 
         EventHandler changed = (_, _) => Fill();
         EventHandler busy = (_, _) => UpdateButtons();
@@ -107,6 +119,12 @@ public sealed class ConflictsDialog : IdeWindow
 
     /// <summary>What the dialog says is under way, over the list.</summary>
     public string Description => description.Text ?? string.Empty;
+
+    /// <summary>Why the last thing pressed did nothing, as the dialog says it; empty where it did, or nothing was.</summary>
+    public string Problem => problem.Text ?? string.Empty;
+
+    /// <summary>Says why what was pressed here did nothing; null once that is past.</summary>
+    public void Say(Words? why) => problem[ShownWords.TextProperty] = why;
 
     /// <summary>The columns' titles: Name, then yours and theirs with their branches.</summary>
     public IReadOnlyList<string> Columns => [VcsWords.NameLabel.Shown, yoursColumn.Text ?? string.Empty, theirsColumn.Text ?? string.Empty];
@@ -131,15 +149,22 @@ public sealed class ConflictsDialog : IdeWindow
         IReadOnlyList<ConflictRow> chosen = Chosen;
         if (chosen.Count > 0)
         {
-            await vcs.AcceptAsync([.. chosen.Select(r => r.Conflict)], yours);
+            Say(null);
+            Say((await vcs.AcceptAsync([.. chosen.Select(r => r.Conflict)], yours)).Problem);
         }
     }
 
-    /// <summary>Merge...: the merge window on the file chosen, done once it closes.</summary>
+    /// <summary>Merge...: the merge window on the file chosen, done once it closes; one with nothing to merge line by line said
+    /// so here (<see cref="Say"/>), by what opens it, as several chosen are.</summary>
     public async Task MergeAsync()
     {
-        if (Chosen is [{ CanMerge: true } row] && !vcs.IsBusy)
+        if (Chosen.Count > 1)
         {
+            Say(VcsWords.MergesOneFile);
+        }
+        else if (Chosen is [{ } row] && !vcs.IsBusy)
+        {
+            Say(null);
             await merge(row.Conflict);
         }
     }
@@ -157,8 +182,9 @@ public sealed class ConflictsDialog : IdeWindow
         ShownWords.Set(yoursColumn, TextBlock.TextProperty, sides.YoursColumn);
         ShownWords.Set(theirsColumn, TextBlock.TextProperty, sides.TheirsColumn);
         HashSet<string> chosen = [.. Chosen.Select(r => r.Conflict.Path)];
+        filling = true;
         rows.Clear();
-        foreach (GitConflict conflict in vcs.Conflicts.OrderBy(c => c.Path, StringComparer.Ordinal))
+        foreach (GitConflict conflict in vcs.Conflicts.OrderBy(c => c.Path, NameOrder.Instance))
         {
             string folder = vcs.Repository is { } repository ? ChangedFileRow.Folder(repository.Relative(conflict.Path)) : string.Empty;
             rows.Add(new ConflictRow(conflict, folder, Change(sides.YoursHas(conflict)), Change(sides.TheirsHas(conflict))));
@@ -168,6 +194,7 @@ public sealed class ConflictsDialog : IdeWindow
         {
             list.SelectedIndex = 0;
         }
+        filling = false;
         UpdateButtons();
     }
 

@@ -383,6 +383,16 @@ The next save makes it {asked}, as the .editorconfig asks: {said}</source>
         <target state="translated" state-qualifier="leveraged-mt">検索するプロジェクトがありません</target>
         <note>Why Find in Files cannot search its Project scope: none is chosen.</note>
       </trans-unit>
+      <trans-unit id="ProjectNotHere">
+        <source>{project} is not among the projects here: choose another</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} はここのプロジェクトにありません: 別のプロジェクトを選んでください</target>
+        <note>Why Find in Files cannot search its Project scope: the project it names is no project of the open folder any more. {project} is the project's name.</note>
+      </trans-unit>
+      <trans-unit id="SearchedByFolder">
+        <source>unloaded: its folder's files alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">アンロード済み: フォルダー内のファイルのみ</target>
+        <note>After an unloaded project's name in Find in Files' list of projects: what a search in it covers, the files in the project's folder, not files it links in from elsewhere.</note>
+      </trans-unit>
       <trans-unit id="DirectoryNotFound">
         <source>Directory is not found</source>
         <target state="translated" state-qualifier="leveraged-mt">ディレクトリが見つかりません</target>

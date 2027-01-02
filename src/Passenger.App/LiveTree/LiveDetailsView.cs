@@ -29,9 +29,10 @@ public enum LiveTreePage
 /// followed: its type, #name and its XAML (a link to it) on one line, then its .classes, why it has no XAML and its binding
 /// failures, then its properties with each value's source, the styles that apply and those that do not with why, and its
 /// layout's boxes; a game's node its properties alone, each value edited in place. The properties' filter stands beside the
-/// pages' tabs, or, where there are no pages to choose, on the heading's first line, so the rows take the room. The view
-/// only shows; <see cref="LiveTreeController"/> asks the app.</summary>
-public sealed class LiveDetailsView : DockPanel
+/// pages' tabs, or, where there are no pages to choose, on the heading's first line, so the rows take the room. With nothing
+/// chosen it says so alone, and asks no more height than those words. The view only shows; <see cref="LiveTreeController"/>
+/// asks the app.</summary>
+public sealed class LiveDetailsView : DockPanel, Docking.IWantsHeight
 {
     private readonly StackPanel heading;
 
@@ -76,7 +77,10 @@ public sealed class LiveDetailsView : DockPanel
             GoToSource = value.Place is { } place ? () => GoToRequested?.Invoke(this, place) : null,
             Edit = value.Place is null ? () => EditChosen(value) : null,
             Break = new PropertyBreak(Watched?.Invoke(value) == true, () => BreakRequested?.Invoke(this, value), WhyNotBreak?.Invoke()),
-        }, titled: false);
+        }, titled: false)
+        {
+            Open = () => editing,
+        };
         columns = listed.Columns;
         ReusedRows.Use(properties, PropertyRow);
         styles = new StackPanel { Margin = new Thickness(ListRow.TextStart, Gaps.Tight, ListRow.TextStart, Gaps.Wide), Spacing = Gaps.Wide };
@@ -103,6 +107,29 @@ public sealed class LiveDetailsView : DockPanel
         PlaceFilter();
         ShowPage(LiveTreePage.Properties);
         ShowDetails(null, null);
+    }
+
+    /// <summary>With nothing chosen, its words alone, read whole; else all its place has.</summary>
+    public double HeightWanted { get; private set; } = double.PositiveInfinity;
+
+    double Docking.IWantsHeight.HeightLeast => 0;
+
+    /// <summary>With nothing chosen its words come whole or not at all.</summary>
+    public bool WantedWhole => Details is null;
+
+    public event EventHandler? HeightWantedChanged;
+
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        // Read whole first, as a short place's own measure cuts its words.
+        heading.Measure(new Size(availableSize.Width, double.PositiveInfinity));
+        double wanted = Details is null ? heading.DesiredSize.Height : double.PositiveInfinity;
+        if (wanted != HeightWanted && !(Math.Abs(wanted - HeightWanted) <= 0.5))
+        {
+            HeightWanted = wanted;
+            HeightWantedChanged?.Invoke(this, EventArgs.Empty);
+        }
+        return base.MeasureOverride(availableSize);
     }
 
     /// <summary>The filter beside the pages' tabs while they offer a choice, else on the heading's first line.</summary>
@@ -272,6 +299,8 @@ public sealed class LiveDetailsView : DockPanel
             Details = details;
             return;
         }
+        // Read again as the app moves another value of it, the element is the one a value is typed for still.
+        bool another = Details is null || details is null || Details.Id != details.Id;
         Details = details;
         // The first line stays while an element is shown, so the filter on it keeps the keys as the element is read again.
         foreach (Control line in heading.Children.Where(c => c != titleLine || details is null).ToList())
@@ -296,7 +325,7 @@ public sealed class LiveDetailsView : DockPanel
             return;
         }
         pages.IsVisible = true;
-        editing = null;
+        editing = another ? null : editing;
         foreach (LiveTreePage page in tabs.Keys)
         {
             tabs[page].IsVisible = !PropertiesAlone || page == LiveTreePage.Properties;
@@ -436,6 +465,7 @@ public sealed class LiveDetailsView : DockPanel
                 ValueSet?.Invoke(this, new PropertySet(value, editor.Text ?? string.Empty));
             }
             Show(value);
+            listed.LetGo();
             ListKeys.Hold(properties);
         };
         editor.LostFocus += (_, _) =>
@@ -445,6 +475,8 @@ public sealed class LiveDetailsView : DockPanel
                 editing = null;
                 Editing = null;
                 Show(value);
+                // Once the keys have gone where they go: the row may leave the list with them.
+                UiThread.Post(listed.LetGo);
             }
         };
         PropertiesRefreshed += () =>

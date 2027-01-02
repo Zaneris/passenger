@@ -213,7 +213,7 @@ public sealed class AspireFunctionsTests : IClassFixture<AspireFunctionsApp>, ID
             Assert.Fail($"The request ended without stopping at the function's breakpoint, answered {Ui.Await(request, "the request's end")}");
         }
         DebugSession session = Assert.IsType<DebugSession>(tab.Session);
-        DapStackFrame top = Assert.IsType<DapStackFrame>(Ui.Await(session.StackTraceAsync(session.StoppedThread!.Value), "the worker's stack").FirstOrDefault());
+        LiveFrame top = Assert.IsType<LiveFrame>(Ui.Await(session.StackTraceAsync(session.StoppedThread!.Value), "the worker's stack").FirstOrDefault());
         Assert.Equal(line + 1, top.Line);
         Assert.True(PathNames.Same(project.Function, top.Source!.Path!), $"The worker stopped in {top.Source.Path}, not the function's file");
         Ui.WaitFor(() => window.BottomPanel.Debug.Tree.Rows.Any(row => row.Name == "answer" && row.Value == "42"), "the function's local in the Variables");

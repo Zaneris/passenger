@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.Operations;
 namespace Passenger.Analyzers;
 
 /// <summary>PSG0017: words a person reads written in the code as a string that reaches their words by way of strings: a
-/// literal or interpolation with a sentence in it, English a member marked [EnglishOnly] writes, an enum's value named, a
+/// literal or interpolation with a sentence or a title in it (<see cref="Symbols.IsPhrase"/>), English a member marked [EnglishOnly] writes, an enum's value named, a
 /// moment written as text or a type's own ToString, kept in a member, variable, parameter, return, tuple element, list or
 /// what a delegate returns, whose value, however many such steps on, is made Words, given to a control's words or listed by
 /// a control, where PSG0012 sees only the value itself. Followed through the compilation by assignment, initializer,
@@ -101,7 +101,7 @@ public sealed class WordsThroughStrings : DiagnosticAnalyzer
                     Said(from, person);
                     break;
                 case IInvocationOperation { TargetMethod: { Name: "Verbatim", ContainingType: { } type } } verbatim when Symbols.Same(type, words) && verbatim.Arguments.Length == 1:
-                    Said(verbatim.Arguments[0].Value, person);
+                    Said(verbatim.Arguments[0].Value, person, verbatim: true);
                     break;
                 case IInvocationOperation { TargetMethod: { Name: "SetTip" or "SetName" or "SetHelpText" } method } given
                     when method.ContainingType.Name is "ToolTip" or "AutomationProperties" && given.Arguments.Length > 1:
@@ -280,8 +280,9 @@ public sealed class WordsThroughStrings : DiagnosticAnalyzer
             return string.Join(" → ", way);
         }
 
-        /// <summary>A value that becomes a person's words, where <paramref name="person"/> says a person reads them there.</summary>
-        private void Said(IOperation value, bool person)
+        /// <summary>A value that becomes a person's words, where <paramref name="person"/> says a person reads them there;
+        /// <paramref name="verbatim"/> where it is given to Words.Verbatim.</summary>
+        private void Said(IOperation value, bool person, bool verbatim = false)
         {
             if (!person)
             {
@@ -289,7 +290,11 @@ public sealed class WordsThroughStrings : DiagnosticAnalyzer
             }
             foreach (Node node in Sources(value).Nodes)
             {
-                said.TryAdd(node, 0);
+                // A constant itself given as Words or a control's words is PSG0012's to say.
+                if (verbatim || node.Symbol is not (IFieldSymbol { IsConst: true } or ILocalSymbol { IsConst: true }))
+                {
+                    said.TryAdd(node, 0);
+                }
             }
             // An object a control shows, or lists, is shown by its ToString.
             if ((Unwrapped(value).Type is INamedTypeSymbol { SpecialType: SpecialType.None } shown ? OwnToString(shown) ?? OwnToString(ItemOf(shown)) : null) is { } own)
@@ -445,14 +450,14 @@ public sealed class WordsThroughStrings : DiagnosticAnalyzer
                         return;
                     case { ConstantValue: { HasValue: true, Value: string text } } when operation is ILiteralOperation or IBinaryOperation:
                         // A constant, however many literals are joined to make it, is one text.
-                        if (Sentence(text))
+                        if (Symbols.IsPhrase(text))
                         {
                             texts.Add((operation.Syntax.GetLocation(), Quoted(text), Resourced));
                         }
                         return;
                     case IInterpolatedStringOperation interpolated:
                         string shown = string.Concat(interpolated.Parts.Select(p => p is IInterpolatedStringTextOperation { Text.ConstantValue.Value: string t } ? t : "{}"));
-                        if (Sentence(shown))
+                        if (Symbols.IsPhrase(shown))
                         {
                             texts.Add((operation.Syntax.GetLocation(), Quoted(shown), Resourced));
                         }
@@ -608,11 +613,6 @@ public sealed class WordsThroughStrings : DiagnosticAnalyzer
             IRecursivePatternOperation { DeclaredSymbol: { } symbol } => symbol,
             _ => null,
         }).OfType<ISymbol>();
-
-        /// <summary>Whether text holds words a person reads rather than a name, a path or an identifier: words apart, a hole of an
-        /// interpolation among them ("in {}"), one of them a word of lower-case letters ("UTF-8 BOM" and "Count = 3" are names).</summary>
-        private static bool Sentence(string text) => text.Trim().Contains(' ')
-            && text.Split(' ', '\n').Any(word => word.Trim(',', '.', ':', ';', '(', ')', '!', '?').Length > 1 && word.Trim(',', '.', ':', ';', '(', ')', '!', '?').All(char.IsLower));
 
         private bool Fails(INamedTypeSymbol type) => compilation.GetTypeByMetadataName("System.Exception") is { } exception && Derives(type, exception);
 

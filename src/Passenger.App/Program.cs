@@ -38,10 +38,17 @@ internal static class Program
     private static int Start(string[] args)
     {
         StartedAt = Stopwatch.GetTimestamp();
+        ChildProcesses.TakeInterruptBack();
+        Lsp.RoslynServerFolder.LendCompiler();
         // Windows writes a program of no console in its ANSI code page, which lacks most of Passenger's languages: UTF-8.
         if (OperatingSystem.IsWindows())
         {
             Console.OutputEncoding = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+        }
+        if (args is [LaunchOptions.VersionFlag])
+        {
+            Console.WriteLine($"Passenger {Product.Named}");
+            return 0;
         }
         // Run by git as an interactive rebase's sequence editor, first, as git's other helpers share its environment.
         if (Passenger.Vcs.RebaseTodo.Write(args) is int written)
@@ -95,14 +102,17 @@ internal static class Program
             _ = Database.AzureSignIn.StandIn;
             _ = Database.CloudHosts.Localhost;
             _ = OpenVsx.Registry;
+            _ = Packages.UnityRegistries.StandIn;
             _ = Mobile.AndroidLicences.Repository;
             _ = SymbolKey.StandIns;
             _ = Discord.DiscordIpc.Default;
             _ = ThemeSource.Repository.Reached;
+            _ = ThemeSource.Repository.HistoryAddress;
             _ = Containers.BuildKitChecks.ByDefault;
             _ = SystemMotion.Named;
             _ = SystemLanguages.Named;
             _ = SystemContrast.Named;
+            _ = SystemTheme.NamedDark;
             _ = Debugging.BrowserRun.Proxy;
             Mcp.McpProxy.CheckVariable();
             _ = Mcp.McpHost.StartsLanguageServer;
@@ -112,6 +122,7 @@ internal static class Program
             _ = Lsp.RoslynServerFolder.ServerFrom;
             _ = Web.WebServerPackages.Named;
             _ = Editors.TypingPauses.Diagnostics;
+            _ = History.UnsavedTexts.PauseFor(0);
             _ = Mcp.AgentCall.Every;
             _ = Mcp.WorktreeRoom.Idle;
             _ = Mcp.WorktreeRoom.Resting;
@@ -131,6 +142,11 @@ internal static class Program
         }
 
         Options = options;
+        // A window's start is accepted here, a --language's once its letters are known to be drawn (App).
+        if (options is { Mcp: McpMode.None, Headless: false, Screenshot: null, Language: null })
+        {
+            LetCommandGo();
+        }
         if (options.Mcp != McpMode.Attach)
         {
             LeaveStartingFolder();
@@ -195,6 +211,17 @@ internal static class Program
         // What the windows ended (debuggers, Roslyn's servers) has a moment; then an update made ready installs, last of all.
         PassengerApp.End();
         return code;
+    }
+
+    /// <summary>Lets the passenger-ide command that waits in a terminal go (<see cref="Launcher.CommandWait"/>). Its output,
+    /// which ends with it, is Passenger's no longer: a shell in the Terminal would write there in place of its own.</summary>
+    public static void LetCommandGo()
+    {
+        if (OperatingSystem.IsWindows() && Launcher.CommandWait.LetGo())
+        {
+            Kernel32.SetStdHandle(Kernel32.StdOutputHandle, 0);
+            Kernel32.SetStdHandle(Kernel32.StdErrorHandle, 0);
+        }
     }
 
     /// <summary>Whether the start shows a person its window, as <see cref="Start"/> goes on to decide it: none for an agent

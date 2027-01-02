@@ -11,60 +11,65 @@ namespace Passenger.App;
 public partial class MainWindow
 {
     /// <summary>What a stash did to a file: the head it was made on's text beside the stash's, both read-only; a new file it
-    /// put away beside an empty side.</summary>
-    public async Task<IDiffHost?> ShowStashDiffAsync(StashInfo stash, FileChange file)
+    /// put away beside an empty side. Read in the repository the stash is of.</summary>
+    public async Task<IDiffHost?> ShowStashDiffAsync(StashInfo stash, FileChange file, VcsController vcs)
     {
-        VcsController vcs = session.Vcs;
         if (vcs.Repository is null)
         {
             status.Text = vcs.NoRepository;
             return null;
         }
         bool untracked = file.Kind is ChangeKind.Unversioned;
-        FileVersion? before = untracked || file.Kind is ChangeKind.Added ? null : await vcs.VersionAsync($"{stash.Commit}^1", file.From ?? file.Path, file.Path);
-        FileVersion? after = file.Kind is ChangeKind.Deleted ? null : await vcs.VersionAsync(untracked ? $"{stash.Commit}^3" : stash.Commit, file.Path, file.Path);
-        if (before is { IsBinary: true } || after is { IsBinary: true })
+        string from = file.From ?? file.Path;
+        StashSaid said = stash.Said;
+        Words title = VcsWords.StashDiffTitle(file.Name, said.Message);
+        DiffContent waiting = DiffContent.Waiting(title, DiffKey(stash.Commit, from, file.Path), file.Path, () => ShowStashDiffAsync(stash, file, vcs));
+        return await ReadDiffAsync(waiting, follows: false, async show =>
         {
-            status.Text = VcsWords.StashBinary(file.Name);
-            return null;
-        }
-        StashSaid said = StashSaid.Of(stash.Message);
-        TextDocument stashed = new(after?.Text ?? string.Empty);
-        TextSnapshot text = stashed.Snapshot;
-        string head = before?.Text ?? string.Empty;
-        FileDiff diff = await BackgroundWork.Run(() => FileDiff.Compare(head, text));
-        Words left = untracked || file.Kind is ChangeKind.Added ? VcsWords.NotThereBefore : said.Branch is { } branch ? VcsWords.BranchAsItWas(branch) : VcsWords.BeforeTheStash;
-        return ShowDiff(new DiffContent(VcsWords.StashDiffTitle(file.Name, said.Message), $"{stash.Commit}\n{file.From ?? file.Path}\n{file.Path}", file.Path, null,
-            () => Diffs.ForFile(file.Name, diff, stashed, null, (left, VcsWords.Stashed), file.From ?? file.Path, file.Path,
-                (before is null ? null : VersionPlace($"{GitHashes.Short(stash.Commit)}^1", file.From ?? file.Path),
-                    after is null ? null : VersionPlace(untracked ? $"{GitHashes.Short(stash.Commit)}^3" : GitHashes.Short(stash.Commit)!, file.Path)))));
+            Task<FileVersion?> was = untracked || file.Kind is ChangeKind.Added ? Task.FromResult<FileVersion?>(null) : vcs.VersionAsync($"{stash.Commit}^1", from, file.Path);
+            Task<FileVersion?> put = file.Kind is ChangeKind.Deleted ? Task.FromResult<FileVersion?>(null) : vcs.VersionAsync(untracked ? $"{stash.Commit}^3" : stash.Commit, file.Path, file.Path);
+            (FileVersion? before, FileVersion? after) = (await was, await put);
+            if (before is { IsBinary: true } || after is { IsBinary: true })
+            {
+                show(waiting.Saying(VcsWords.StashBinary(file.Name)));
+                return;
+            }
+            TextDocument stashed = new(after?.Text ?? string.Empty);
+            FileDiff diff = await ComparedAsync(before?.Text ?? string.Empty, stashed.Snapshot);
+            Words left = untracked || file.Kind is ChangeKind.Added ? VcsWords.NotThereBefore : said.Branch is { } branch ? VcsWords.BranchAsItWas(branch) : VcsWords.BeforeTheStash;
+            show(new DiffContent(title, waiting.Key, file.Path, null,
+                () => Diffs.ForFile(file.Name, diff, stashed, null, (left, VcsWords.Stashed), from, file.Path,
+                    (before is null ? null : VersionPlace($"{GitHashes.Short(stash.Commit)}^1", from),
+                        after is null ? null : VersionPlace(untracked ? $"{GitHashes.Short(stash.Commit)}^3" : GitHashes.Short(stash.Commit)!, file.Path)))));
+        });
     }
 
-    /// <summary>Drop… of a stash in the Commit window: dropped once the person agrees (<see cref="DropStashAsync"/>).</summary>
-    public async Task AskDropStashAsync(StashInfo stash)
+    /// <summary>Drop of a stash wherever they are listed, the one place that asks: dropped once the person agrees
+    /// (<see cref="DropStashAsync"/>), what it came to said in the status bar. Whether they agreed.</summary>
+    public async Task<bool> AskDropStashAsync(StashInfo stash, VcsController vcs)
     {
-        StashSaid said = StashSaid.Of(stash.Message);
-        if (await ConfirmAsync(VcsWords.DropStashTitle, VcsWords.DropStashAsked(said.Message, GitHashes.Short(stash.Commit)), VcsWords.DropAnswer, null, lasting: false))
+        if (await ConfirmAsync(VcsWords.DropStashTitle, VcsWords.DropStashAsked(stash.Said.Message, GitHashes.Short(stash.Commit)), VcsWords.DropAnswer, null, lasting: false))
         {
-            await DropStashAsync(stash);
+            await DropStashAsync(stash, vcs);
+            return true;
         }
+        return false;
     }
 
     /// <summary>A stash dropped, kept as one command of global Undo, whose Undo stores its commit back at the top of the list
-    /// and whose Redo drops it again; whether it was dropped.</summary>
-    public async Task<bool> DropStashAsync(StashInfo stash)
+    /// and whose Redo drops it again, the person's and an agent's alike; in the repository the stash is of.</summary>
+    public async Task<VcsOutcome> DropStashAsync(StashInfo stash, VcsController vcs)
     {
-        VcsController vcs = session.Vcs;
         VcsOutcome dropped = await vcs.DropStashAsync(stash);
-        if (!dropped.Succeeded || vcs != session.Vcs)
+        if (!dropped.Succeeded || !IsOfFolder(vcs))
         {
-            return dropped.Succeeded;
+            return dropped;
         }
-        string name = StashSaid.Of(stash.Message).Message;
+        string name = stash.Said.Message;
         using CommandHistory.Recording made = Editors.Commands.Record(VcsWords.DropStashNamed(name));
         made.Also(new CommandHistory.Part(VcsWords.TheStash(name), _ => null, async redo => redo
             ? (await vcs.StashNowAsync(stash) is { } now ? (await vcs.DropStashAsync(now)).Problem : null)
             : await vcs.StashNowAsync(stash) is null ? await vcs.RestoreStashAsync(stash) : null));
-        return true;
+        return dropped;
     }
 }

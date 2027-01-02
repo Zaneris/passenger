@@ -392,6 +392,16 @@
         <target state="translated" state-qualifier="leveraged-mt">将 .NET 添加到 Shell 的 PATH…</target>
         <note>The title of the action app.dotnet.addToPath, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="TakeOutDotnetLines">
+        <source>Take Old .NET Lines out of the Shell's Startup File…</source>
+        <target state="translated" state-qualifier="leveraged-mt">从 Shell 启动文件中移除旧的 .NET 行…</target>
+        <note>The title of the action app.dotnet.takeOutLines, as the menus, Find Action and its tips show it: lines an earlier Passenger wrote there.</note>
+      </trans-unit>
+      <trans-unit id="DotnetInUse">
+        <source>Show the .NET in Use</source>
+        <target state="translated" state-qualifier="leveraged-mt">显示正在使用的 .NET</target>
+        <note>The title of the action app.dotnet.inUse, as the menus, Find Action and its tips show it: the status bar then says which .NET installation Passenger uses, and why.</note>
+      </trans-unit>
       <trans-unit id="AddCommand">
         <source>Add the {command} Command…</source>
         <target state="translated" state-qualifier="leveraged-mt">添加 {command} 命令…</target>
@@ -757,6 +767,16 @@
         <target state="translated" state-qualifier="leveraged-mt">将数据库更新到 {migration}</target>
         <note>Update Database to Chosen Migration's title; {migration} is the migration chosen in the Migrations window.</note>
       </trans-unit>
+      <trans-unit id="RollBackToNamed">
+        <source>Roll Back to {migration} ({count, number} taken back)…</source>
+        <target state="translated" state-qualifier="leveraged-mt">回滚到 {migration}（撤回 {count, number} 个）…</target>
+        <note>Update Database to Chosen Migration's title where it takes back migrations the database has: the {count} applied after {migration}. A question comes first.</note>
+      </trans-unit>
+      <trans-unit id="UpdateDatabaseOf">
+        <source>Update {database}</source>
+        <target state="translated" state-qualifier="leveraged-mt">更新 {database}</target>
+        <note>Update Database's title in a menu where the database is known; {database} is it by its name: grove.db (SQLite, Grove.Web).</note>
+      </trans-unit>
       <trans-unit id="ScriptMigrations">
         <source>Script Migrations…</source>
         <target state="translated" state-qualifier="leveraged-mt">为迁移生成脚本…</target>
@@ -1042,6 +1062,16 @@
         <target state="translated" state-qualifier="leveraged-mt">添加 Docker 支持…</target>
         <note>The title of the action app.explorer.addDockerSupport, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="UpgradeFramework">
+        <source>Upgrade Projects to a Newer .NET…</source>
+        <target state="translated" state-qualifier="leveraged-mt">将项目升级到更新的 .NET…</target>
+        <note>The title of the action app.explorer.upgradeFramework, as the menus, Find Action and its tips show it: projects of .NET Framework written in today's project format and, where the person wants it, moved to modern .NET, and projects of an older .NET moved to a newer one.</note>
+      </trans-unit>
+      <trans-unit id="FormsAnywhere">
+        <source>Run Windows Forms Apps on macOS and Linux…</source>
+        <target state="translated" state-qualifier="leveraged-mt">在 macOS 和 Linux 上运行 Windows Forms 应用…</target>
+        <note>The title of the action app.explorer.formsAnywhere, as the menus, Find Action and its tips show it: the solution's Windows Forms apps are changed to run on macOS and Linux too.</note>
+      </trans-unit>
       <trans-unit id="AddDockerCompose">
         <source>Add Docker Compose…</source>
         <target state="translated" state-qualifier="leveraged-mt">添加 Docker Compose…</target>
@@ -1062,6 +1092,16 @@
         <target state="translated" state-qualifier="leveraged-mt">管理 NuGet 包</target>
         <note>The title of the action app.explorer.manageNuGet, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="UpdatePackage">
+        <source>Update Package</source>
+        <target state="translated" state-qualifier="leveraged-mt">更新包</target>
+        <note>The title of the action app.explorer.updatePackage, as a package's menu in the Explorer shows it: the package moved to its newest version in that project.</note>
+      </trans-unit>
+      <trans-unit id="ShowInNuGet">
+        <source>Show in NuGet</source>
+        <target state="translated" state-qualifier="leveraged-mt">在 NuGet 中显示</target>
+        <note>The title of the action app.explorer.showInNuGet, as a package's menu in the Explorer shows it: the NuGet window with that package chosen.</note>
+      </trans-unit>
       <trans-unit id="ManageNuGetForSolution">
         <source>Manage NuGet Packages for Solution</source>
         <target state="translated" state-qualifier="leveraged-mt">管理解决方案的 NuGet 包</target>
@@ -1072,10 +1112,25 @@
         <target state="translated" state-qualifier="leveraged-mt">管理用户机密</target>
         <note>The title of the action app.explorer.manageUserSecrets, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="ManageUserSecretsNamed">
+        <source>Manage User Secrets of {project}</source>
+        <target state="translated" state-qualifier="leveraged-mt">管理 {project} 的用户机密</target>
+        <note>The title of the action app.explorer.manageUserSecrets as Find Action, the main menu and its tips show it where one project is meant.</note>
+      </trans-unit>
       <trans-unit id="EditProjectFile">
         <source>Edit Project File</source>
         <target state="translated" state-qualifier="leveraged-mt">编辑项目文件</target>
         <note>The title of the action app.explorer.editProjectFile, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ProjectProperties">
+        <source>Project Properties…</source>
+        <target state="translated" state-qualifier="leveraged-mt">项目属性…</target>
+        <note>The title of the action app.explorer.projectProperties, as Find Action and its tips show it: a project's settings in a form.</note>
+      </trans-unit>
+      <trans-unit id="ProjectPropertiesInMenu">
+        <source>Properties…</source>
+        <target state="translated" state-qualifier="leveraged-mt">属性…</target>
+        <note>Project Properties' name in a project row's menu.</note>
       </trans-unit>
       <trans-unit id="EditSolutionFile">
         <source>Edit Solution File</source>
@@ -1101,6 +1156,11 @@
         <source>Exclude from Project</source>
         <target state="translated" state-qualifier="leveraged-mt">从项目中排除</target>
         <note>The title of the action app.explorer.excludeFromProject, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RunCustomTool">
+        <source>Run Custom Tool</source>
+        <target state="translated" state-qualifier="leveraged-mt">运行自定义工具</target>
+        <note>The title of the action app.explorer.runCustomTool, as the menus, Find Action and its tips show it: the code of the files chosen in the Explorer, or of the one shown, made again by the custom tool their project names (a .settings file's class). Named as Visual Studio names it in each language.</note>
       </trans-unit>
       <trans-unit id="CompareFiles">
         <source>Compare Files</source>
@@ -1167,25 +1227,50 @@
         <target state="translated" state-qualifier="leveraged-mt">生成所选项目</target>
         <note>The title of the action app.build.selected, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="BuildNamed">
+        <source>Build {project}</source>
+        <target state="translated" state-qualifier="leveraged-mt">生成 {project}</target>
+        <note>The title of the action app.build.selected as Find Action, the main menu and its tips show it where one project is meant: that project built.</note>
+      </trans-unit>
       <trans-unit id="RebuildSelected">
         <source>Rebuild Selected Projects</source>
         <target state="translated" state-qualifier="leveraged-mt">重新生成所选项目</target>
         <note>The title of the action app.build.rebuildSelected, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RebuildNamed">
+        <source>Rebuild {project}</source>
+        <target state="translated" state-qualifier="leveraged-mt">重新生成 {project}</target>
+        <note>The title of the action app.build.rebuildSelected as Find Action, the main menu and its tips show it where one project is meant.</note>
       </trans-unit>
       <trans-unit id="CleanSelected">
         <source>Clean Selected Projects</source>
         <target state="translated" state-qualifier="leveraged-mt">清理所选项目</target>
         <note>The title of the action app.build.cleanSelected, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="CleanNamed">
+        <source>Clean {project}</source>
+        <target state="translated" state-qualifier="leveraged-mt">清理 {project}</target>
+        <note>The title of the action app.build.cleanSelected as Find Action, the main menu and its tips show it where one project is meant: its build's output deleted.</note>
+      </trans-unit>
       <trans-unit id="Publish">
         <source>Publish…</source>
         <target state="translated" state-qualifier="leveraged-mt">发布…</target>
         <note>The title of the action app.build.publish, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="PublishNamed">
+        <source>Publish {project}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">发布 {project}…</target>
+        <note>The title of the action app.build.publish as Find Action, the main menu and its tips show it where one project is meant.</note>
+      </trans-unit>
       <trans-unit id="PublishAgain">
         <source>Publish Again</source>
         <target state="translated" state-qualifier="leveraged-mt">再次发布</target>
         <note>The title of the action app.build.publishAgain, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="PublishAgainNamed">
+        <source>Publish {project} Again ({profile})</source>
+        <target state="translated" state-qualifier="leveraged-mt">再次发布 {project}（{profile}）</target>
+        <note>The title of the action app.build.publishAgain where there is something to publish again: the project, and in parentheses what it was last published with (a publish profile's name, a folder, or an export's preset or platform).</note>
       </trans-unit>
       <trans-unit id="RunProgram">
         <source>Run</source>
@@ -1267,6 +1352,11 @@
         <target state="translated" state-qualifier="leveraged-mt">全部停止</target>
         <note>The title of the action app.stopAll, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="StopWork">
+        <source>Stop Background Work</source>
+        <target state="translated" state-qualifier="leveraged-mt">停止后台工作</target>
+        <note>The title of the action app.stopWork, as the menus, Find Action and its tips show it: it ends what the status bar says is under way that is no program and no build (an import, a push).</note>
+      </trans-unit>
       <trans-unit id="Rerun">
         <source>Rerun</source>
         <target state="translated" state-qualifier="leveraged-mt">重新运行</target>
@@ -1281,6 +1371,16 @@
         <source>Stop Program in Run Window</source>
         <target state="translated" state-qualifier="leveraged-mt">停止“运行”窗口中的程序</target>
         <note>The title of the action app.runWindow.stop, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DebugWindowRerun">
+        <source>Rerun Program in Debug Window</source>
+        <target state="translated" state-qualifier="leveraged-mt">重新运行“调试”窗口中的程序</target>
+        <note>The title of the action app.debugWindow.rerun, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DebugWindowStop">
+        <source>Stop Program in Debug Window</source>
+        <target state="translated" state-qualifier="leveraged-mt">停止“调试”窗口中的程序</target>
+        <note>The title of the action app.debugWindow.stop, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="EditConfigurations">
         <source>Edit Configurations…</source>
@@ -1326,11 +1426,6 @@
         <source>Run Tool Window</source>
         <target state="translated" state-qualifier="leveraged-mt">运行工具窗口</target>
         <note>The title of the action showing the Run tool window, where Run alone runs a program.</note>
-      </trans-unit>
-      <trans-unit id="ShowAspire">
-        <source>Aspire Tool Window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aspire 工具窗口</target>
-        <note>The title of the action showing the Aspire tool window.</note>
       </trans-unit>
       <trans-unit id="AspireRefresh">
         <source>Refresh Aspire Resources</source>
@@ -1511,6 +1606,11 @@
         <source>Go to Implementation</source>
         <target state="translated" state-qualifier="leveraged-mt">转到实现</target>
         <note>The title of the action app.code.goToImplementation, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="GoToInterceptor">
+        <source>Go to Interceptor</source>
+        <target state="translated" state-qualifier="leveraged-mt">转到拦截器</target>
+        <note>The title of the action app.code.goToInterceptor, as the menus, Find Action and its tips show it: it goes from a call to the interceptor (a method a source generator writes) that takes its place as the code compiles.</note>
       </trans-unit>
       <trans-unit id="GoToTypeDeclaration">
         <source>Go to Type Declaration</source>
@@ -2132,10 +2232,25 @@
         <target state="translated" state-qualifier="leveraged-mt">固定到行</target>
         <note>The title of the action app.debug.pinToLine, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="GoToPin">
+        <source>Go to Pinned Value…</source>
+        <target state="translated" state-qualifier="leveraged-mt">转到固定的值…</target>
+        <note>The title of the action app.debug.goToPin, as the menus, Find Action and its tips show it: lists the values pinned to lines, to go to one.</note>
+      </trans-unit>
+      <trans-unit id="UnpinAll">
+        <source>Unpin All Values</source>
+        <target state="translated" state-qualifier="leveraged-mt">取消固定所有值</target>
+        <note>The title of the action app.debug.unpinAll, as the menus, Find Action and its tips show it: takes away every value pinned to a line.</note>
+      </trans-unit>
       <trans-unit id="UnpinFromLine">
         <source>Unpin from Line</source>
         <target state="translated" state-qualifier="leveraged-mt">从行取消固定</target>
         <note>Pin to Line's title on an expression pinned to the caret's line already.</note>
+      </trans-unit>
+      <trans-unit id="WhenChanged">
+        <source>When Did This Change?</source>
+        <target state="translated" state-qualifier="leveraged-mt">这是何时更改的？</target>
+        <note>The title of the action app.debug.whenDidThisChange, and of the item of a value's menu, as the menus, Find Action and its tips show it: goes back through the program's recorded calls to where the value last changed.</note>
       </trans-unit>
       <trans-unit id="MarkObject">
         <source>Mark Object</source>
@@ -2417,6 +2532,11 @@
         <target state="translated" state-qualifier="leveraged-mt">为 XAML 预览生成</target>
         <note>The title of the action app.xaml.buildForPreview, which the XAML preview's link shows too.</note>
       </trans-unit>
+      <trans-unit id="AddDesignData">
+        <source>Add Design-Time Data</source>
+        <target state="translated" state-qualifier="leveraged-mt">添加设计时数据</target>
+        <note>The title of the action app.editor.addDesignData, a button on the XAML preview's bar too: it writes Design.DataContext, the data a page is drawn with while it is designed, into the page.</note>
+      </trans-unit>
       <trans-unit id="MarkdownPreview">
         <source>Markdown Preview</source>
         <target state="translated" state-qualifier="leveraged-mt">Markdown 预览</target>
@@ -2477,6 +2597,66 @@
         <target state="translated" state-qualifier="leveraged-mt">下移</target>
         <note>The title of the action app.design.moveDown, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="FormAlignLefts">
+        <source>Align Left Edges</source>
+        <target state="translated" state-qualifier="leveraged-mt">左边缘对齐</target>
+        <note>The title of the action app.design.alignLefts, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FormAlignCenters">
+        <source>Align Centers in a Column</source>
+        <target state="translated" state-qualifier="leveraged-mt">中心纵向对齐成列</target>
+        <note>The title of the action app.design.alignCenters, as the menus, Find Action and its tips show it. The controls stand one above another, their centers on one vertical line.</note>
+      </trans-unit>
+      <trans-unit id="FormAlignRights">
+        <source>Align Right Edges</source>
+        <target state="translated" state-qualifier="leveraged-mt">右边缘对齐</target>
+        <note>The title of the action app.design.alignRights, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FormAlignTops">
+        <source>Align Top Edges</source>
+        <target state="translated" state-qualifier="leveraged-mt">上边缘对齐</target>
+        <note>The title of the action app.design.alignTops, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FormAlignMiddles">
+        <source>Align Centers in a Row</source>
+        <target state="translated" state-qualifier="leveraged-mt">中心横向对齐成行</target>
+        <note>The title of the action app.design.alignMiddles, as the menus, Find Action and its tips show it. The controls stand side by side, their centers on one horizontal line.</note>
+      </trans-unit>
+      <trans-unit id="FormAlignBottoms">
+        <source>Align Bottom Edges</source>
+        <target state="translated" state-qualifier="leveraged-mt">下边缘对齐</target>
+        <note>The title of the action app.design.alignBottoms, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FormSameWidth">
+        <source>Make Same Width</source>
+        <target state="translated" state-qualifier="leveraged-mt">使宽度相同</target>
+        <note>The title of the action app.design.sameWidth, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FormSameHeight">
+        <source>Make Same Height</source>
+        <target state="translated" state-qualifier="leveraged-mt">使高度相同</target>
+        <note>The title of the action app.design.sameHeight, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FormSameSize">
+        <source>Make Same Width and Height</source>
+        <target state="translated" state-qualifier="leveraged-mt">使宽度和高度相同</target>
+        <note>The title of the action app.design.sameSize, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FormSpaceAcross">
+        <source>Space Evenly Across</source>
+        <target state="translated" state-qualifier="leveraged-mt">横向均匀分布</target>
+        <note>The title of the action app.design.spaceAcross, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FormSpaceDown">
+        <source>Space Evenly Down</source>
+        <target state="translated" state-qualifier="leveraged-mt">纵向均匀分布</target>
+        <note>The title of the action app.design.spaceDown, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FormTabOrder">
+        <source>Tab Order</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tab 键顺序</target>
+        <note>The title of the action app.design.tabOrder, as the menus, Find Action and its tips show it: the order the Tab key goes through a form's controls.</note>
+      </trans-unit>
       <trans-unit id="SvgPreview">
         <source>SVG Preview</source>
         <target state="translated" state-qualifier="leveraged-mt">SVG 预览</target>
@@ -2492,10 +2672,25 @@
         <target state="translated" state-qualifier="leveraged-mt">关闭解决方案</target>
         <note>The title of the action app.closeSolution, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="SwitchSolution">
+        <source>Switch Solution…</source>
+        <target state="translated" state-qualifier="leveraged-mt">切换解决方案…</target>
+        <note>The action opening the title bar's list of the solutions open and the recent ones, the keys in it.</note>
+      </trans-unit>
       <trans-unit id="RestoreDefaultLayout">
         <source>Restore Default Layout</source>
         <target state="translated" state-qualifier="leveraged-mt">还原默认布局</target>
         <note>The title of the action app.window.restoreDefaultLayout, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RenameTerminalTab">
+        <source>Rename Terminal Tab…</source>
+        <target state="translated" state-qualifier="leveraged-mt">重命名终端选项卡…</target>
+        <note>The title of the action app.terminal.renameTab, as Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ClearConsole">
+        <source>Clear Console</source>
+        <target state="translated" state-qualifier="leveraged-mt">清除控制台</target>
+        <note>The title of the action app.console.clear, as Find Action, a console's button and its menu show it: empties the console with the keys, or the terminal's buffer.</note>
       </trans-unit>
       <trans-unit id="NewTerminalSession">
         <source>New Terminal Session</source>
@@ -2632,10 +2827,30 @@
         <target state="translated" state-qualifier="leveraged-mt">在所有项目中更新 NuGet 包</target>
         <note>The title of the action app.nuget.updateEverywhere, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="NuGetRemoveUnreferenced">
+        <source>Remove Unreferenced…</source>
+        <target state="translated" state-qualifier="leveraged-mt">移除未引用的包…</target>
+        <note>The title of the action app.nuget.removeUnreferenced, as Find Action and the NuGet window's button show it: takes the versions of packages no project references out of Directory.Packages.props, once asked.</note>
+      </trans-unit>
       <trans-unit id="NuGetUpdateSelected">
         <source>Update Selected NuGet Packages</source>
         <target state="translated" state-qualifier="leveraged-mt">更新所选 NuGet 包</target>
         <note>The title of the action app.nuget.updateSelected, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackagesRefresh">
+        <source>Refresh Unity Packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">刷新 Unity 包</target>
+        <note>The title of the action app.unity.packages.refresh, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackagesUpdateAll">
+        <source>Update All Unity Packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">更新所有 Unity 包</target>
+        <note>The title of the action app.unity.packages.updateAll, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="LiveTreeParts">
+        <source>Leave Out Template Parts</source>
+        <target state="translated" state-qualifier="leveraged-mt">省略模板部件</target>
+        <note>The title of the action app.liveTree.leaveOutParts, a choice turned on and off: the Live Visual Tree lists the app's own controls without the parts their templates make.</note>
       </trans-unit>
       <trans-unit id="LiveTreeRefresh">
         <source>Refresh Live Visual Tree</source>
@@ -2682,6 +2897,11 @@
         <target state="translated" state-qualifier="leveraged-mt">分支…</target>
         <note>The title of the action app.vcs.branches, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="DeleteGoneBranches">
+        <source>Delete Local Branches Gone from Remote…</source>
+        <target state="translated" state-qualifier="leveraged-mt">删除远程上已不存在的本地分支…</target>
+        <note>The title of the action app.vcs.deleteGoneBranches, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
       <trans-unit id="NextChange">
         <source>Next Change</source>
         <target state="translated" state-qualifier="leveraged-mt">下一个更改</target>
@@ -2696,6 +2916,11 @@
         <source>Rollback Lines</source>
         <target state="translated" state-qualifier="leveraged-mt">回滚行</target>
         <note>The title of the action app.vcs.rollbackLines, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="Rollback">
+        <source>Rollback…</source>
+        <target state="translated" state-qualifier="leveraged-mt">回滚…</target>
+        <note>A changed file's menu item in the Commit window: put it back as the last commit has it, once the person agrees.</note>
       </trans-unit>
       <trans-unit id="Stage">
         <source>Stage</source>
@@ -2716,6 +2941,26 @@
         <source>Diff Settings</source>
         <target state="translated" state-qualifier="leveraged-mt">差异设置</target>
         <note>The title of the action app.vcs.diffSettings, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="NextDifference">
+        <source>Next Difference</source>
+        <target state="translated" state-qualifier="leveraged-mt">下一个差异</target>
+        <note>A diff's button: to the change after.</note>
+      </trans-unit>
+      <trans-unit id="PreviousDifference">
+        <source>Previous Difference</source>
+        <target state="translated" state-qualifier="leveraged-mt">上一个差异</target>
+        <note>A diff's button: to the change before.</note>
+      </trans-unit>
+      <trans-unit id="AcceptLeftSide">
+        <source>Accept Left Side</source>
+        <target state="translated" state-qualifier="leveraged-mt">接受左侧</target>
+        <note>The merge window's arrow on the left side's change.</note>
+      </trans-unit>
+      <trans-unit id="AcceptRightSide">
+        <source>Accept Right Side</source>
+        <target state="translated" state-qualifier="leveraged-mt">接受右侧</target>
+        <note>The merge window's arrow on the right side's change.</note>
       </trans-unit>
       <trans-unit id="DiffJumpToSource">
         <source>Jump to Source</source>
@@ -2941,6 +3186,11 @@
         <source>Open Diagram as Text</source>
         <target state="translated" state-qualifier="leveraged-mt">以文本形式打开图</target>
         <note>The title of the action app.dependencyMap.diagramText: the class diagram's .cd file opened in the editor as its XML.</note>
+      </trans-unit>
+      <trans-unit id="MoveTeamFilesIn">
+        <source>Move Team Files into .passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">将团队文件移入 .passenger</target>
+        <note>The title of the action app.moveTeamFilesIn, as Find Action and its tips show it: moves passenger-runs.json and passenger-layers.json, which Git tracks at the folder's top, into the folder's .passenger.</note>
       </trans-unit>
     </body>
   </file>

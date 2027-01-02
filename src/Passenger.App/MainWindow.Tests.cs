@@ -50,7 +50,7 @@ public partial class MainWindow
             Sessions = [.. Bottom.TestTree.Sessions.Select(s => new Testing.KeptTestSession { Name = s.Name, Tests = [.. s.Tests], Left = [.. s.Left] })],
             Session = Bottom.TestTree.Shown?.Name,
         });
-        Bottom.Tests.ActionRequested += (_, action) => Request(action);
+        Bottom.Tests.ActionRequested += (_, action) => Request(action, TestsContext());
         Bottom.Tests.ActionItem = id => RowMenuItem(id, TestsContext);
         Bottom.Tests.GoToRequested += (_, node) => IdeErrors.Observe(GoToWrittenAsync(node.Written));
     }
@@ -72,7 +72,7 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Where the Unit Tests window's row menu runs its actions: on the rows chosen, as with the keys in the window.</summary>
+    /// <summary>Where the Unit Tests window's buttons and row menu run their actions: on the rows chosen, as with the keys there.</summary>
     private ActionContext TestsContext() => ToolContext(ToolWindowIds.Tests, Bottom.Tests);
 
     /// <summary>A session's test runner says what it does in the status bar and the Unit Tests window while it is the
@@ -140,7 +140,7 @@ public partial class MainWindow
             {
                 string label = ended.Aborted ? "Tests Broken Off" : ended.Outcomes.Any(o => o.State == Testing.TestState.Failed) ? "Tests Failed" : "Tests Passed";
                 next.LocalHistory?.Label(label, system: true);
-                Bottom.Tests.ShowFirstFailure(tests.RunMethods);
+                Bottom.Tests.ShowOutcome(tests.RunMethods, tests.RanAlone);
             }
         };
     }
@@ -182,17 +182,14 @@ public partial class MainWindow
     }
 
     /// <summary>A run of tests shown in the Unit Tests window; what stopped it, if anything, in the status bar.</summary>
-    private void RunTests(Func<Task<Words?>> run)
+    private void RunTests(Func<Task<Words?>> run, bool covering = false)
     {
         if (Folder is null)
         {
             return;
         }
         ShowToolWindow(ToolWindowIds.Tests);
-        AskContinuousTesting();
         ProjectSession running = session;
-        bool covering = coverageAsked;
-        coverageAsked = false;
         IdeErrors.Observe(Go());
 
         async Task Go()
@@ -208,44 +205,78 @@ public partial class MainWindow
                 IdeErrors.Report(error);
                 problem = Testing.TestingWords.CouldNotRun(RefusedException.Of(error));
             }
-            if (session == running && !running.IsEnded && problem is not null)
+            if (session != running || running.IsEnded)
+            {
+                return;
+            }
+            if (problem is not null)
             {
                 Say(problem, StatusPlace.Window(Dock, ToolWindowIds.Tests));
                 Bottom.Tests.Tell(problem);
+                return;
             }
+            AskContinuousTesting();
             ShowMeasured(covering && problem is null, running);
         }
     }
 
-    /// <summary>The menu on a test's run icon: run or debug that test, or all of its class's; on an outline's example row,
-    /// run or debug that row alone.</summary>
+    /// <summary>Runs tests in a way, given it and how a controller's runs take it (debugged, covered): until one fails, the failed
+    /// one's output is shown; with coverage, what was measured.</summary>
+    private void RunTests(Testing.TestWay way, Func<Testing.TestController, string, Task<Words?>> run)
+    {
+        if (Folder is not { } workspace)
+        {
+            return;
+        }
+        ProjectSession running = session;
+        RunTests(async () =>
+        {
+            Words? problem = await run(running.Tests, workspace);
+            if (way == Testing.TestWay.UntilFailure && session == running && !running.IsEnded && running.Tests.FirstFailed(running.Tests.RunMethods) is { } failed)
+            {
+                Bottom.Tests.Choose(failed);
+            }
+            return problem;
+        }, covering: way == Testing.TestWay.Cover);
+    }
+
+    /// <summary>The menu on a test's run icon: every way to run that test, or all of its class's; on an outline's example row,
+    /// that row alone.</summary>
     private void ShowTestMenu(CodeEditor editor, OpenDocument document, int line)
     {
         if (testGutter.RowAt(document, line) is ({ } outline, { } row))
         {
             IReadOnlyList<Passenger.Workspace.Gherkin.ExampleRow> rows = testGutter.RowsOf(document);
-            string shown = $"{outline.Method} [{row.Shown}]";
-            MenuFlyout rowMenu = new();
-            rowMenu.Items.Add(ToolWindows.ListMenus.Item(Testing.TestingWords.RunNamed(shown), () => RunRowAt(outline, row, rows, document.Path, debug: false)));
-            rowMenu.Items.Add(ToolWindows.ListMenus.Item(Testing.TestingWords.DebugNamed(shown), () => RunRowAt(outline, row, rows, document.Path, debug: true)));
-            TestMarkMenu = rowMenu;
-            rowMenu.Placement = Avalonia.Controls.PlacementMode.Pointer;
-            rowMenu.ShowAt(editor, showAtPointer: true);
-            return;
+            Show($"{outline.Method} [{row.Shown}]", way => RunRowAt(outline, row, rows, document.Path, way));
         }
-        if (testGutter.At(document, line) is not { } chosen)
+        else if (testGutter.At(document, line) is { } chosen)
         {
-            return;
+            Show(chosen.Method ?? TypeNames.Short(chosen.Type), way => RunTestsAt(chosen, document.Path, way));
         }
-        string name = chosen.Method ?? TypeNames.Short(chosen.Type);
-        MenuFlyout menu = new();
-        menu.Items.Add(ToolWindows.ListMenus.Item(Testing.TestingWords.RunNamed(name), () => RunTestsAt(chosen, document.Path, debug: false)));
-        menu.Items.Add(ToolWindows.ListMenus.Item(Testing.TestingWords.DebugNamed(name), () => RunTestsAt(chosen, document.Path, debug: true)));
-        menu.Items.Add(ToolWindows.ListMenus.Item(Testing.TestingWords.RunNamedUntilFailure(name), () => RunTestsAt(chosen, document.Path, debug: false, untilFailure: true)));
-        menu.Items.Add(ToolWindows.ListMenus.Item(Testing.TestingWords.RunNamedWithCoverage(name), () => RunTestsAt(chosen, document.Path, debug: false, cover: true)));
-        TestMarkMenu = menu;
-        menu.Placement = Avalonia.Controls.PlacementMode.Pointer;
-        menu.ShowAt(editor, showAtPointer: true);
+
+        void Show(string name, Action<Testing.TestWay> run)
+        {
+            MenuFlyout menu = new() { Placement = Avalonia.Controls.PlacementMode.Pointer };
+            foreach (MenuItem item in Testing.TestActs.Items(name, run, NeedsTestBuild(actions!.Context())))
+            {
+                menu.Items.Add(item);
+            }
+            TestMarkMenu = menu;
+            menu.ShowAt(editor, showAtPointer: true);
+        }
+    }
+
+    /// <summary>The ways to run the test a line of a file holds, as the code's own menu offers them: an example row alone, a
+    /// method, or its class's; none where it holds no test.</summary>
+    private IEnumerable<Control> TestItemsAt(OpenDocument document, int line)
+    {
+        if (testGutter.RowAt(document, line) is ({ } outline, { } row))
+        {
+            IReadOnlyList<Passenger.Workspace.Gherkin.ExampleRow> rows = testGutter.RowsOf(document);
+            return Testing.TestActs.Items($"{outline.Method} [{row.Shown}]", way => RunRowAt(outline, row, rows, document.Path, way), NeedsTestBuild(actions!.Context()));
+        }
+        return TestAt(document, line) is not { } test ? []
+            : Testing.TestActs.Items(test.Method ?? TypeNames.Short(test.Type), way => RunTestsAt(test, document.Path, way), NeedsTestBuild(actions!.Context()));
     }
 
     /// <summary>A test's run icon's menu last opened.</summary>
@@ -254,85 +285,44 @@ public partial class MainWindow
     /// <summary>Run (or Debug) Unit Tests in context: the Unit Tests window's chosen rows when it has the keys, the
     /// projects chosen in the Explorer (a solution folder's, those under it) when it has them, else the test method or
     /// class at the editor's caret, an outline's example row alone where the caret is on it, as its mark's menu runs it.</summary>
-    private void RunTestsInContext(ActionContext context, bool debug, bool untilFailure = false, bool cover = false)
+    private void RunTestsInContext(ActionContext context, Testing.TestWay way)
     {
-        if (!untilFailure && ChosenProjects(context) is { } projects)
+        if (ChosenProjects(context) is { } projects)
         {
-            RunProjectTests(projects, Explorer.Selected?.Name is { } named ? Words.Verbatim(named) : Testing.TestingWords.ProjectsChosen, debug, cover);
+            RunProjectTests(projects, Explorer.Selected is { } named ? Words.Verbatim(named is { Kind: Passenger.App.Explorer.NodeKind.Project, Path: { } of } ? session.ProjectShown(of) : named.Name) : Testing.TestingWords.ProjectsChosen, way);
             return;
         }
         if (ChosenTests(context) is { } chosen)
         {
-            if (untilFailure)
-            {
-                RunUntilFailure(chosen);
-                return;
-            }
-            RunTests(() => session.Tests.RunAsync(Folder!, chosen, debug, cover: cover));
+            RunTests(way, (tests, workspace) => way == Testing.TestWay.UntilFailure ? tests.RunUntilFailureAsync(workspace, chosen)
+                : tests.RunAsync(workspace, chosen, debug: way == Testing.TestWay.Debug, cover: way == Testing.TestWay.Cover));
             return;
         }
-        if (!untilFailure && context.File is { } feature && testGutter.RowAt(feature, context.Caret.Line) is ({ } outline, { } row))
+        if (context.File is { } feature && testGutter.RowAt(feature, context.Caret.Line) is ({ } outline, { } row))
         {
-            RunRowAt(outline, row, testGutter.RowsOf(feature), feature.Path, debug, cover);
+            RunRowAt(outline, row, testGutter.RowsOf(feature), feature.Path, way);
             return;
         }
         if (TestAtCaret(context) is { } test && context.File is { } file)
         {
-            RunTestsAt(test, file.Path, debug, untilFailure, cover);
+            RunTestsAt(test, file.Path, way);
         }
     }
 
-    /// <summary>Run Until Failure: runs tests until one fails, and shows the failed one's output.</summary>
-    private void RunUntilFailure(IReadOnlyList<Testing.TestNode> chosen)
-    {
-        if (Folder is null || chosen.Count == 0)
-        {
-            return;
-        }
-        ProjectSession running = session;
-        string workspace = Folder;
-        RunTests(async () =>
-        {
-            Words? problem = await running.Tests.RunUntilFailureAsync(workspace, chosen);
-            if (session == running && !running.IsEnded && running.Tests.FirstFailed(chosen) is { } failed)
-            {
-                Bottom.Tests.Choose(failed);
-            }
-            return problem;
-        });
-    }
-
-    /// <summary>Runs (or debugs) a test method, or every test of a type, of the projects the file is in, as the tree has
+    /// <summary>Runs, in a way, a test method, or every test of a type, of the projects the file is in, as the tree has
     /// them once the run's build has ended and its tests are found: a test only a runner finds (an attribute of the
     /// project's own) runs with them, and a base type's tests as every derived type's, which the runner says are on its
     /// lines of the file.</summary>
-    private void RunTestsAt(Testing.DeclaredPlace place, string path, bool debug, bool untilFailure = false, bool cover = false)
+    private void RunTestsAt(Testing.DeclaredPlace place, string path, Testing.TestWay way)
     {
         (string type, string? method) = (place.Type, place.Method);
-        if (Folder is null)
-        {
-            return;
-        }
         ProjectSession running = session;
-        string workspace = Folder;
         IReadOnlySet<string>? projects = null;
         // A runner's lines, and a feature's code-behind's, are its compiler's: taken to the editor's, as its marks are.
         Passenger.Lsp.ServerLines? compiled = CSharp.ServerPlaces.Compiled(path, CSharp.ServerPlaces.TextOf(Editors, path));
-        RunTests(async () =>
-        {
-            // A method at the caret names its tests, a type's are its group.
-            Func<Testing.TestNode, bool>? named = method is null ? null : _ => true;
-            if (!untilFailure)
-            {
-                return await running.Tests.RunMatchingAsync(workspace, Matches, None, debug, cover, named);
-            }
-            Words? stopped = await running.Tests.RunUntilFailureAsync(workspace, Matches, None, named);
-            if (session == running && !running.IsEnded && running.Tests.FirstFailed(running.Tests.RunMethods) is { } failed)
-            {
-                Bottom.Tests.Choose(failed);
-            }
-            return stopped;
-        });
+        // A method at the caret names its tests, a type's are its group.
+        Func<Testing.TestNode, bool>? named = method is null ? null : _ => true;
+        RunMatching(way, Matches, None, named);
 
         bool Matches(Testing.TestNode test) =>
             (test.FullName is { } name && Testing.TestsAtCaret.Matches(name, type, method)
@@ -342,22 +332,25 @@ public partial class MainWindow
         Words None(Words? unfound) => Refusals.NoTestOf(method ?? type, unfound);
     }
 
-    /// <summary>Runs (or debugs) one example row of an outline: the row of the outline's test, as the tree has it once the
+    /// <summary>Runs, in a way, the tests a match takes once the run's build has ended and its tests are found.</summary>
+    private void RunMatching(Testing.TestWay way, Func<Testing.TestNode, bool> match, Func<Words?, Words> none, Func<Testing.TestNode, bool>? named = null) =>
+        RunTests(way, (tests, workspace) => way == Testing.TestWay.UntilFailure ? tests.RunUntilFailureAsync(workspace, match, none, named)
+            : tests.RunMatchingAsync(workspace, match, none, debug: way == Testing.TestWay.Debug, cover: way == Testing.TestWay.Cover, named));
+
+    /// <summary>Runs, in a way, one example row of an outline: the row of the outline's test, as the tree has it once the
     /// run's build has ended and its tests are found, whose arguments are the row's.</summary>
     private void RunRowAt(Testing.DeclaredPlace outline, Passenger.Workspace.Gherkin.ExampleRow row, IReadOnlyList<Passenger.Workspace.Gherkin.ExampleRow> rows,
-        string path, bool debug, bool cover = false)
+        string path, Testing.TestWay way)
     {
-        if (Folder is null)
-        {
-            return;
-        }
-        ProjectSession running = session;
-        string workspace = Folder;
         Passenger.Lsp.ServerLines? compiled = CSharp.ServerPlaces.Compiled(path, CSharp.ServerPlaces.TextOf(Editors, path));
-        RunTests(() => running.Tests.RunPickedAsync(workspace, methods => [.. methods
+        RunTests(way, (tests, workspace) => way == Testing.TestWay.UntilFailure ? tests.RunPickedUntilFailureAsync(workspace, Row, None)
+            : tests.RunPickedAsync(workspace, Row, None, named: true, debug: way == Testing.TestWay.Debug, cover: way == Testing.TestWay.Cover));
+
+        List<Testing.TestNode> Row(IReadOnlyList<Testing.TestNode> methods) => [.. methods
             .Where(test => test.Places.Any(at => PathNames.Same(at.Path, path) && outline.Holds(at.EditorLine(compiled))))
-            .SelectMany(test => test.Children.Where(c => c.Item is not null && Testing.TestGutter.Ran(c, row, rows)))],
-            unfound => Refusals.NoTestOf($"{outline.Method} [{row.Shown}]", unfound), named: true, debug, cover));
+            .SelectMany(test => test.Children.Where(c => c.Item is not null && Testing.TestGutter.Ran(c, row, rows)))];
+
+        Words None(Words? unfound) => Refusals.NoTestOf($"{outline.Method} [{row.Shown}]", unfound);
     }
 
     /// <summary>A test host a runner would start, started under the debugger as a plan of its own (the runner built it, and
@@ -402,7 +395,7 @@ public partial class MainWindow
         Words? unattached;
         try
         {
-            (_, unattached) = await running.Debug.X86HostAsync(DotnetProcesses.Runs32Bit(processId), work.Of(AppActions.RunTests), cancel);
+            (_, unattached) = await running.Debug.HostAsync(DotnetProcesses.ProcessorOf(processId), work.Of(AppActions.RunTests), cancel);
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
         {

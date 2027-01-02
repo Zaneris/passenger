@@ -459,6 +459,7 @@ public sealed class Keymap
     private readonly Dictionary<MouseShortcut, string> byMouse = [];
     private readonly Dictionary<MouseShortcut, string> byDrag = [];
     private readonly Dictionary<string, List<MouseShortcut>> mouseByAction = [];
+    private readonly Dictionary<string, Shortcut[]> inPlace = [];
 
     public Keymap(string name) => Name = name;
 
@@ -552,6 +553,14 @@ public sealed class Keymap
     public Keymap Own(string action, params string[] shortcuts) =>
         Set(action, shortcuts.Where(t => !MouseShortcut.IsMouse(t)).Select(Shortcut.Parse), shortcuts.Where(MouseShortcut.IsMouse).Select(MouseShortcut.Parse));
 
+    /// <summary>Gives an action keys that the one place it acts in takes itself, whatever they run elsewhere (a diff's F7): shown
+    /// as its keys and taken from no other action. Keys a person gives it (<see cref="Set"/>) go in their place.</summary>
+    public Keymap InPlace(string action, params string[] shortcuts)
+    {
+        inPlace[action] = [.. shortcuts.Select(Shortcut.Parse)];
+        return this;
+    }
+
     /// <summary>The clicks an action runs from, or the drags, as it is one or the other.</summary>
     private Dictionary<MouseShortcut, string> PressesOf(string action) => EditorActions.IsDrag(action) ? byDrag : byMouse;
 
@@ -568,7 +577,10 @@ public sealed class Keymap
     public IEnumerable<string> Actions => byAction.Keys;
 
     public IReadOnlyList<Shortcut> ShortcutsFor(string action) =>
-        byAction.TryGetValue(action, out List<Shortcut>? list) ? list : [];
+        byAction.TryGetValue(action, out List<Shortcut>? list) ? list : inPlace.GetValueOrDefault(action) ?? [];
+
+    /// <summary>Whether an action's keys are those its one place takes itself (<see cref="InPlace"/>), which run another action elsewhere.</summary>
+    public bool ActsInPlace(string action) => inPlace.ContainsKey(action) && !byAction.ContainsKey(action);
 
     public string? ActionFor(Shortcut shortcut) => byShortcut.GetValueOrDefault(shortcut);
 

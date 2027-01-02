@@ -3,6 +3,7 @@ using Passenger.App.Run;
 using Passenger.App.State;
 using Passenger.App.Workspace;
 using Passenger.App.Xaml;
+using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Text;
 using Passenger.Workspace;
@@ -29,6 +30,10 @@ public partial class MainWindow
     /// <summary>What the last MAUI page's preview was chosen to be drawn as, which each MAUI preview opened since starts as.</summary>
     private MauiLook mauiLook = MauiLook.AsBuilt;
 
+    /// <summary>The theme the last preview was chosen to be drawn in, dark or light, which each opened since starts in; null
+    /// for the app's own.</summary>
+    private bool? previewDark;
+
     /// <summary>The preview of a file while it is kept: shown, or hidden since.</summary>
     public XamlPreview? PreviewOf(OpenDocument document) => previews.TryGetValue(document, out ShownPreview? shown) ? shown.Preview : null;
 
@@ -43,6 +48,14 @@ public partial class MainWindow
             WhyNot = context => WhyNotPreview(context, PaneKind.Xaml)
                 ?? (ProjectModel.Owning(session.Projects, context.File!.Path) is null ? Refusals.PreviewIsFor(PaneKind.Xaml) : Untrusted()),
             Words = ["preview", "build", "framework"],
+        });
+        actions!.Add(new IdeAction(A.AddDesignData, ActionTitles.AddDesignData, ActionGroups.Editor, context => IdeErrors.Observe(AddDesignDataAsync(context.File!)))
+        {
+            WhyNot = context => WhyNotPreview(context, PaneKind.Xaml)
+                ?? (PreviewOf(context.File!)?.Missing is not { } missing ? Refusals.NoDesignDataToAdd
+                    : missing.Add is null ? XamlWords.BlankData(Words.Verbatim(missing.Type))
+                    : context.File!.ReadOnlyWhy),
+            Words = ["preview", "data context", "binding", "blank"],
         });
         Editors.HasXamlPreview = document => session.Xaml.For(document) is { IsLibrary: false };
         Editors.XamlPaneOf = document => session.Xaml.For(document) is { IsLibrary: false } xaml ? PaneFor(document, xaml) : null;
@@ -59,11 +72,22 @@ public partial class MainWindow
         Editors.ForEachEditor(editor => editor.SelectionChanged += (_, _) => OutlineAtCaret(editor));
         Closed += (_, _) =>
         {
+            apart.Dispose();
             foreach (OpenDocument document in previews.Keys.ToList())
             {
                 EndPreview(document);
             }
         };
+    }
+
+    /// <summary>The completion list closed: what a preview's text does not load for, held back while a word was half typed, is
+    /// said once that rests.</summary>
+    private void PreviewsTyped()
+    {
+        foreach (ShownPreview kept in previews.Values)
+        {
+            kept.Pane.Typed();
+        }
     }
 
     /// <summary>The previews follow a session's XAML from now: the last session's end with it, and its own are made as its
@@ -95,7 +119,13 @@ public partial class MainWindow
             }
         });
         buildRun.BuildFinished += (_, outcome) => WhileBound(next, () => PreviewsBuilt(outcome));
-        buildRun.LettingGo = () => Task.WhenAll(previews.Values.Select(shown => shown.Preview.LetGoForBuildAsync()));
+        apart.LetGo();
+        next.TrustChanged += (_, _) => WhileBound(next, apart.LetGo);
+        buildRun.LettingGo = () =>
+        {
+            apart.LetGo();
+            return Task.WhenAll(previews.Values.Select(shown => shown.Preview.LetGoForBuildAsync()));
+        };
         FollowPreviews();
     }
 
@@ -150,18 +180,38 @@ public partial class MainWindow
         {
             return kept.Pane;
         }
-        XamlPreview preview = new(document) { ProgramsRunning = ProgramsRunning, Look = mauiLook };
-        XamlPreviewPane pane = new(preview, action => actions![action]!.Title);
-        pane.LookChosen += (_, look) => mauiLook = look;
+        XamlPreview preview = new(document) { ProgramsRunning = ProgramsRunning, Look = mauiLook, Dark = previewDark };
+        XamlPreviewPane pane = new(preview, action => actions![action]!.Title) { Completing = () => assist.IsCompletionOpen && Editors.Active == shown };
+        pane.LookChosen += (_, _) => (mauiLook, previewDark) = (preview.Look, preview.Dark);
         pane.ElementChosen += (_, element) => ChooseInEditor(pane, element);
+        pane.PlaceChosen += (_, at) => GoInEditor(pane, at);
         pane.ActionRequested += (_, action) => Request(action);
         preview.Changed += (_, _) => OutlineAtCaret(pane, preview);
+        preview.PartsTold += (_, _) =>
+        {
+            if (Editors.Groups.FirstOrDefault(g => g.Side == pane) is { } group)
+            {
+                preview.CaretAt(group.Editor.Selections.Primary.Caret);
+            }
+        };
+        preview.PartPressed += (_, part) =>
+        {
+            // Pressed where no element of the text is drawn (a MAUI page's tab): the caret goes to the page it shows.
+            if (Editors.Groups.FirstOrDefault(g => g.Side == pane) is { } group && group.Editor.Selections.Primary.Caret is var caret && (caret < part.Whole.Start || caret >= part.Whole.End))
+            {
+                ChooseInEditor(pane, part);
+            }
+        };
         Debounce typing = new(PreviewSettle, () =>
         {
             preview.Update();
             return Task.CompletedTask;
         });
-        EventHandler<DocumentChangedEventArgs> changed = (_, _) => typing.Restart();
+        EventHandler<DocumentChangedEventArgs> changed = (_, _) =>
+        {
+            typing.Restart();
+            pane.Typed();
+        };
         shown.Text.Changed += changed;
         previews[shown] = new(preview, pane, typing, changed);
         IdeErrors.Observe(preview.StartAsync());
@@ -175,6 +225,10 @@ public partial class MainWindow
             && previews.TryGetValue(shown, out ShownPreview? kept) && kept.Pane == pane)
         {
             pane.ShowOutline(kept.Preview.ElementAround(editor.Selections.Primary.Caret));
+            if (!choosingInEditor)
+            {
+                kept.Preview.CaretAt(editor.Selections.Primary.Caret);
+            }
         }
     }
 
@@ -187,6 +241,9 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>Whether the caret is being put on an element pressed in a preview, whose press says itself which part shows.</summary>
+    private bool choosingInEditor;
+
     /// <summary>An element clicked in a preview: its start tag selected in the editor beside it, the caret at its start.</summary>
     private void ChooseInEditor(XamlPreviewPane pane, PreviewElement element)
     {
@@ -194,8 +251,37 @@ public partial class MainWindow
         {
             return;
         }
+        choosingInEditor = true;
         group.Editor.Selections = SelectionSet.Single(new Selection(element.Tag.End, element.Tag.Start));
+        choosingInEditor = false;
         // The preview alone keeps the keys: the editor behind it takes the caret, which the Properties window follows.
+        group.FocusShown();
+    }
+
+    /// <summary>The place a preview's error speaks of clicked: the caret goes there in the editor beside it.</summary>
+    private void GoInEditor(XamlPreviewPane pane, int at)
+    {
+        if (Editors.Groups.FirstOrDefault(g => g.Side == pane) is not { } group)
+        {
+            return;
+        }
+        TextSnapshot text = group.Editor.Document.Snapshot;
+        group.Editor.GoTo(text.GetPosition(Math.Min(at, text.Length)));
+        group.FocusShown();
+    }
+
+    /// <summary>Add Design-Time Data: the page read as it stands and given its data as one change.</summary>
+    private async Task AddDesignDataAsync(OpenDocument document)
+    {
+        TextSnapshot text = document.Text.Snapshot;
+        if (session.Xaml.For(document) is not { } xaml || await xaml.FileAsync() is not { } file
+            || await BackgroundWork.Run(() => Passenger.Xaml.Features.DesignData.Missing(file)) is not { Add: { } add }
+            || document.Text.Snapshot != text || Editors.Groups.FirstOrDefault(g => g.Active == document) is not { } group)
+        {
+            return;
+        }
+        group.Editor.ApplyEdits(LineEndings.Fit(text, [add], document.LineEnding));
+        // The button that asked goes with what it offered: the keys go to the page, where Undo takes it back.
         group.FocusShown();
     }
 
@@ -226,8 +312,8 @@ public partial class MainWindow
         }
         // A library's views are drawn in a program that runs them, whose build builds the library too.
         ProjectModel project = owning.IsRunnable ? owning : ProgramsOf(owning).FirstOrDefault() ?? owning;
-        string? framework = session.Frameworks.Of(project);
-        if (work.Begin(A.BuildForPreview, framework is null ? WindowWords.BuildingForPreview(project.Name) : WindowWords.BuildingForFramework(project.Name, framework))
+        string? framework = session.Frameworks.PreviewedOf(project);
+        if (work.Begin(A.BuildForPreview, framework is null ? WindowWords.BuildingForPreview(project.Shown) : WindowWords.BuildingForFramework(project.Shown, framework))
             is not { } working)
         {
             Say(work.Busy(A.BuildForPreview));

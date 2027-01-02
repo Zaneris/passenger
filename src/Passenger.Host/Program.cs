@@ -54,6 +54,11 @@ public static partial class Sdks
         try
         {
             VisualStudioInstance? found = Query(folder, everyRuntime: false);
+            if (found is not null && TooOld(found.Version, folder) is { } old)
+            {
+                problem = old;
+                return null;
+            }
             problem = found is not null ? null
                 : Query(folder, everyRuntime: true) is { } newer ? $"the .NET SDK {newer.Version} {HostWords.NewerSdk} ({Environment.Version}), for {folder}"
                 : $"no .NET SDK this host's runtime ({Environment.Version}) can load was found for {folder}";
@@ -67,8 +72,8 @@ public static partial class Sdks
     }
 
     /// <summary>The version of the SDK in a folder the host is named, read from its .version file as the locator reads an
-    /// SDK's; null with why where it holds no MSBuild, or is newer than this host's runtime loads, which the app then starts
-    /// the host on the machine's newest for (<see cref="HostWords.NewerSdk"/>).</summary>
+    /// SDK's; null with why where it holds no MSBuild, is older than the host reads projects with, or is newer than this
+    /// host's runtime loads, which the app then starts the host on the machine's newest for (<see cref="HostWords.NewerSdk"/>).</summary>
     public static Version? Named(string sdk, out string? problem)
     {
         string version = Path.Combine(sdk, ".version");
@@ -82,9 +87,13 @@ public static partial class Sdks
             int.Parse(read.Groups[3].ValueSpan, CultureInfo.InvariantCulture));
         problem = named.Major > Environment.Version.Major || (named.Major == Environment.Version.Major && named.Minor > Environment.Version.Minor)
             ? $"the .NET SDK {named} {HostWords.NewerSdk} ({Environment.Version}), for {sdk}"
-            : null;
+            : TooOld(named, sdk);
         return problem is null ? named : null;
     }
+
+    /// <summary>Why an SDK's MSBuild is too old to read projects with (<see cref="HostWords.LeastSdk"/>); null where it is not.</summary>
+    private static string? TooOld(Version sdk, string place) =>
+        sdk < new Version(HostWords.LeastSdk) ? $"the .NET SDK {sdk} {HostWords.OlderSdk} ({HostWords.LeastSdk}), for {place}" : null;
 
     [GeneratedRegex(@"^(\d+)\.(\d+)\.(\d+)", RegexOptions.Multiline)]
     private static partial Regex SdkVersion();

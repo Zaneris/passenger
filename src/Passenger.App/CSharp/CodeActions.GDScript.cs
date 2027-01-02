@@ -318,11 +318,12 @@ internal sealed partial class CodeActions
     /// (<see cref="RefactorOutcome.Anyway"/>); null where the name there is no member or local of a script's.</summary>
     internal async Task<RefactorOutcome?> GDScriptRenameAsync(OpenDocument document, int offset, string name, bool anyway = false, Patience? patience = null)
     {
+        TextSnapshot named = document.Text.Snapshot;
         if (!IsGDScript(document) || await GDScriptsAsync(document) is not ({ } scripts, { } own, var folder))
         {
             return null;
         }
-        string old = TextNavigation.WordAt(document.Text.Snapshot, offset) is { Length: > 0 } word ? document.Text.Snapshot.GetText(word) : name;
+        string old = TextNavigation.WordAt(named, offset) is { Length: > 0 } word ? named.GetText(word) : name;
         Words title = Renaming;
         if (document.ReadOnlyWhy is { } readOnly)
         {

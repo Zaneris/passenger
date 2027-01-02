@@ -132,6 +132,7 @@ public sealed class ContainerEngine
     public static ContainerEngine Shared { get; } = new();
 
     /// <summary>WSL Containers' name, as messages give it.</summary>
+    [VerbatimWords("a program's name")]
     public const string WslContainers = "WSL Containers";
 
     /// <summary>WSL Containers' own command, which is also the runtime's name Aspire's orchestrator is told.</summary>
@@ -517,7 +518,7 @@ public sealed class ContainerEngine
             {
                 EngineCli.Wslc => ContainerWords.NoWslcCommand(WslContainers),
                 EngineCli.Automatic when search && OperatingSystem.IsWindows() => ContainerWords.NoDockerCommandOrWslc(WslContainers),
-                _ => ContainerWords.NoDockerCommand,
+                _ => Refusals.OrInShell(ContainerWords.NoDockerCommand),
             }, null, null, null, null, null, null) { IsWslc = chosen == EngineCli.Wslc };
         }
         if (IsWslc(cli))

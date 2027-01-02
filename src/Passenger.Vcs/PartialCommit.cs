@@ -9,6 +9,10 @@ namespace Passenger.Vcs;
 /// change of <see cref="FileDiff.Hunks"/> whole, or a part of one chosen line by line (<see cref="LinesChosen"/>).</summary>
 public sealed record PartialCommit(FileDiff Diff, IReadOnlyList<DiffHunk> Hunks, string? From = null)
 {
+    /// <summary>The encoding the file is read in where its editor has one, chosen or found, in which its bytes make the text the
+    /// changes are of; null to find it from them.</summary>
+    public Encoding? ReadAs { get; init; }
+
     /// <summary>The last commit's text with just the chosen changes, retaining each side's line separators.</summary>
     public string Content()
     {
@@ -17,26 +21,36 @@ public sealed record PartialCommit(FileDiff Diff, IReadOnlyList<DiffHunk> Hunks,
         LineStarts newStarts = new(after);
         StringBuilder content = new();
         int copied = 0;
+        bool bare = false;
         foreach (DiffHunk hunk in Hunks.OrderBy(h => h.OldStart).ThenBy(h => h.NewStart))
         {
             int start = Offset(oldStarts, Diff.Head.Length, hunk.OldStart);
             int end = Offset(oldStarts, Diff.Head.Length, hunk.OldStart + hunk.OldCount);
             int added = Offset(newStarts, after.Length, hunk.NewStart);
             int addedEnd = Offset(newStarts, after.Length, hunk.NewStart + hunk.NewCount);
-            if (hunk.NewCount == 0 && added == after.Length && after.Length > 0 && after[^1] != '\n' && start > 0)
-            {
-                start -= Diff.Head[start - 1] == '\n' ? start > 1 && Diff.Head[start - 2] == '\r' ? 2 : 1 : 0;
-            }
-            content.Append(Diff.Head, copied, start - copied);
-            if (hunk.OldCount == 0 && start == Diff.Head.Length && start > 0 && Diff.Head[^1] != '\n' && added > 0)
-            {
-                content.Append(after[added - 1] == '\n' && added > 1 && after[added - 2] == '\r' ? "\r\n" : "\n");
-            }
-            content.Append(after, added, addedEnd - added);
+            bare |= hunk.NewCount == 0 && added == after.Length && after.Length > 0 && after[^1] != '\n';
+            Append(Diff.Head, copied, start - copied);
+            Append(after, added, addedEnd - added);
             copied = end;
         }
-        content.Append(Diff.Head, copied, Diff.Head.Length - copied);
+        Append(Diff.Head, copied, Diff.Head.Length - copied);
+        // The last lines deleted from a file that ends in no break leave it ending in none, unless one of them stays.
+        if (bare && copied == Diff.Head.Length && content.Length > 0 && content[^1] == '\n')
+        {
+            content.Length -= content.Length > 1 && content[^2] == '\r' ? 2 : 1;
+        }
         return content.ToString();
+
+        // A line that ended its own text in no break ends in one where others follow it.
+        void Append(string text, int from, int count)
+        {
+            if (count > 0 && content.Length > 0 && content[^1] != '\n')
+            {
+                string broken = text.Contains('\n') ? text : after;
+                content.Append(broken.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n");
+            }
+            content.Append(text, from, count);
+        }
     }
 
     /// <summary>The changes of <paramref name="next"/>, another text of the file against the same last commit, that the
@@ -183,19 +197,27 @@ public sealed record PartialCommit(FileDiff Diff, IReadOnlyList<DiffHunk> Hunks,
     /// <paramref name="head"/> taken in, so a staged change the commit left out stays staged. Where both changed the same
     /// lines of the last commit, the committed lines are taken. Null where the three can't be read alike: UTF-16 or UTF-32
     /// (by a byte order mark) in one but not all, or a wide text that does not read back byte for byte.</summary>
-    public static byte[]? Restaged(byte[] head, byte[] staged, byte[] committed)
+    public static byte[]? Restaged(byte[] head, byte[] staged, byte[] committed) =>
+        Merged([head, staged, committed], texts => Restaged(texts[0], texts[1], texts[2]));
+
+    /// <summary>What the index is to hold of a file once the chosen changes are staged on top of what it held or, with
+    /// <paramref name="stages"/> false, taken out of it, line by line (<see cref="StagedLines"/>), each text as git keeps
+    /// it: the last commit's, the index's and the <paramref name="file"/>'s the changes are of. Null where they can't be read
+    /// alike, or their lines are not those the changes are of.</summary>
+    public byte[]? Staged(byte[] head, byte[] held, byte[] file, bool stages) =>
+        Merged([head, held, file], texts => StagedLines.Of(texts[0], texts[1], texts[2], Diff.Hunks, Hunks, stages));
+
+    /// <summary>Texts as git keeps them merged by their lines; null where they can't be read alike.</summary>
+    private static byte[]? Merged(byte[][] texts, Func<string[][], List<string>?> merge)
     {
-        Encoding? wide = Wide(head);
-        if (Wide(staged)?.CodePage != wide?.CodePage || Wide(committed)?.CodePage != wide?.CodePage)
+        Encoding? wide = Wide(texts[0]);
+        // Latin-1 gives each byte a character of its own, so a UTF-8 or 8-bit text splits at its line feeds and comes back whole.
+        Encoding reading = wide ?? Encoding.Latin1;
+        if (!texts.All(bytes => Wide(bytes)?.CodePage == wide?.CodePage && reading.GetBytes(reading.GetString(bytes)).AsSpan().SequenceEqual(bytes)))
         {
             return null;
         }
-        // Latin-1 gives each byte a character of its own, so a UTF-8 or 8-bit text splits at its line feeds and comes back whole.
-        Encoding reading = wide ?? Encoding.Latin1;
-        return Read(head) is { } before && Read(staged) is { } kept && Read(committed) is { } taken
-            ? reading.GetBytes(string.Concat(Restaged(before, kept, taken))) : null;
-
-        string[]? Read(byte[] bytes) => reading.GetString(bytes) is var text && reading.GetBytes(text).AsSpan().SequenceEqual(bytes) ? Lines(text) : null;
+        return merge([.. texts.Select(bytes => Lines(reading.GetString(bytes)))]) is { } merged ? reading.GetBytes(string.Concat(merged)) : null;
     }
 
     /// <summary><see cref="Restaged(byte[], byte[], byte[])"/> over lines that keep their breaks. Changes of the two
@@ -256,18 +278,11 @@ public sealed record PartialCommit(FileDiff Diff, IReadOnlyList<DiffHunk> Hunks,
     /// (<see cref="Parts"/>, lines added together one part) that shares lines of the last commit with one of
     /// <paramref name="changes"/> (by their lines there) put back as the last commit has it. Null where the two can't be
     /// read alike, as <see cref="Restaged(byte[], byte[], byte[])"/>.</summary>
-    public static byte[]? Unstaged(byte[] head, byte[] staged, IReadOnlyList<DiffHunk> changes)
+    public static byte[]? Unstaged(byte[] head, byte[] staged, IReadOnlyList<DiffHunk> changes) =>
+        Merged([head, staged], texts => Unstaged(texts[0], texts[1], changes));
+
+    private static List<string> Unstaged(string[] before, string[] held, IReadOnlyList<DiffHunk> changes)
     {
-        Encoding? wide = Wide(head);
-        if (Wide(staged)?.CodePage != wide?.CodePage)
-        {
-            return null;
-        }
-        Encoding reading = wide ?? Encoding.Latin1;
-        if (Read(head) is not { } before || Read(staged) is not { } held)
-        {
-            return null;
-        }
         List<string> lines = [];
         int at = 0;
         foreach (DiffHunk part in LineDiff.Hunks(before, held).SelectMany(Parts))
@@ -278,9 +293,7 @@ public sealed record PartialCommit(FileDiff Diff, IReadOnlyList<DiffHunk> Hunks,
             at = End(part);
         }
         lines.AddRange(before.AsSpan(at));
-        return reading.GetBytes(string.Concat(lines));
-
-        string[]? Read(byte[] bytes) => reading.GetString(bytes) is var text && reading.GetBytes(text).AsSpan().SequenceEqual(bytes) ? Lines(text) : null;
+        return lines;
     }
 
     /// <summary>A text's encoding where it is UTF-16 or UTF-32, by its byte order mark; null for any other.</summary>
@@ -296,13 +309,14 @@ public sealed record PartialCommit(FileDiff Diff, IReadOnlyList<DiffHunk> Hunks,
         (false, false) => hunk.OldStart == start,
     };
 
-    /// <summary>A text's lines, each with the break that ends it.</summary>
+    /// <summary>A text's lines, each with the break that ends it: a line feed, or a carriage return in a text of those alone.</summary>
     private static string[] Lines(string text)
     {
         List<string> lines = [];
+        char ending = text.Contains('\n', StringComparison.Ordinal) ? '\n' : '\r';
         for (int start = 0; start < text.Length;)
         {
-            int feed = text.IndexOf('\n', start);
+            int feed = text.IndexOf(ending, start);
             int end = feed < 0 ? text.Length : feed + 1;
             lines.Add(text[start..end]);
             start = end;

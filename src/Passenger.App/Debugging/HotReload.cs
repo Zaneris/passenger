@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Globalization;
 using Passenger.App.CSharp;
 using Passenger.App.Editors;
 using Passenger.App.Run;
@@ -43,6 +42,9 @@ public sealed record ProgramBuild(string Name, string Project, WorkspaceModel Wo
     /// <summary>A launch plan's, where it names its project and was worked out in a workspace; null otherwise.</summary>
     public static ProgramBuild? Of(Run.LaunchPlan? plan) =>
         plan is { Project: { } project, Workspace: { } workspace } ? new ProgramBuild(plan.Name, project, workspace) : null;
+
+    /// <summary>The projects whose code the pages the program serves run in the browser (<see cref="ProjectModel.InBrowser"/>).</summary>
+    public IReadOnlyList<ProjectModel> InBrowser() => Workspace.Projects.FirstOrDefault(p => PathNames.Same(p.Path, Project))?.InBrowser(Workspace.Projects) ?? [];
 }
 
 /// <summary>Hot Reload of one debugging session (Edit and Continue): Roslyn's own Edit and Continue service, in the language
@@ -96,6 +98,7 @@ public sealed class HotReload
         this.server = server;
         this.editors = editors;
         this.reads = reads;
+        Browser = new BrowserHalf(path => ServerPlaces.TextOf(editors, path)?.ToString(), path => originals.GetValueOrDefault(path));
     }
 
     /// <summary>Whether it only keeps the edits for the programs of a build still to start (<see cref="Kept"/>), beginning no
@@ -142,10 +145,21 @@ public sealed class HotReload
     public bool Changed => edits != settled;
 
     /// <summary>The files holding the edits <see cref="Changed"/> says of, each once.</summary>
-    public IEnumerable<string> Waiting => lastEdits.Where(file => file.Value > settled).Select(file => file.Key);
+    public IEnumerable<string> Waiting => lastEdits.Where(file => file.Value > settled).Select(file => file.Key).Union(Browser.Waiting, PathNames.Comparer);
 
     /// <summary>Whether the program has taken an update from it, even one it took only in part.</summary>
     public bool Updated { get; private set; }
+
+    /// <summary>The half of a web program its pages run in the browser, which takes the server's updates after it.</summary>
+    internal BrowserHalf Browser { get; }
+
+    /// <summary>The files whose edits the server alone runs: the browser keeps their old code until the program restarts.</summary>
+    public IReadOnlyList<string> KeptInBrowser => Browser.Kept;
+
+    /// <summary>What a program's pages keep of their old code in the browser, said of the files that hold the edits:
+    /// <paramref name="applied"/> where the server runs them now.</summary>
+    internal static Words BrowserKeeps(IReadOnlyList<string> files, bool applied) =>
+        applied ? DebuggingWords.AppliedOnServerAlone(Named(files), DebuggingWords.RestartLink) : DebuggingWords.BrowserKeepsOld(Named(files), DebuggingWords.RestartLink);
 
     /// <summary>A restart for the edits Roslyn last read was declined: they are not applied, or asked about, again until the
     /// next edit.</summary>
@@ -221,6 +235,24 @@ public sealed class HotReload
     /// once Roslyn is asked waits for the next update, the built lines keeping the text Roslyn compiled until <see cref="Over"/>.</summary>
     public async Task<HotReloadOutcome> ApplyAsync(IReadOnlyList<HotReloadMarkup>? markup = null)
     {
+        int asked = edits;
+        HotReloadOutcome outcome = await ApplyOnceAsync(markup);
+        unapplied = outcome.Result is HotReloadResult.Applied or HotReloadResult.NothingToApply ? null : (asked, outcome);
+        return outcome;
+    }
+
+    /// <summary>The last apply where the program took none of its edits, and how many there had been.</summary>
+    private (int Edits, HotReloadOutcome Outcome)? unapplied;
+
+    /// <summary>Why the edits still wait, where an apply took none of them and none has been made since.</summary>
+    public Words? WhyWaiting => Changed && unapplied is { } last && last.Edits == edits ? last.Outcome.Said : null;
+
+    /// <summary>Whether a save is to ask for the edits: not again for those the program could not take as they are, but for
+    /// code that did not compile, which a change elsewhere may have mended.</summary>
+    public bool AsksAtSave => Changed && !(unapplied is { } last && last.Edits == edits && last.Outcome.Result != HotReloadResult.Errors);
+
+    private async Task<HotReloadOutcome> ApplyOnceAsync(IReadOnlyList<HotReloadMarkup>? markup)
+    {
         UiThread.Check();
         Stopwatch took = Stopwatch.StartNew();
         string? why = WhyNot?.Shown;
@@ -270,9 +302,10 @@ public sealed class HotReload
         {
             return new HotReloadOutcome(HotReloadResult.Failed, DebuggingWords.DebuggerCouldNotSay(failed.Why));
         }
+        HotReloadOutcome outcome;
         try
         {
-            return await ApplyAsync(program, state, session, roslyn, took, markup);
+            outcome = await ApplyAsync(program, state, session, roslyn, took, markup);
         }
         finally
         {
@@ -281,7 +314,65 @@ public sealed class HotReload
                 await ReleaseAsync(program);
             }
         }
+        // The pages are reached through the server, so only once it runs on.
+        return await InBrowserAsync(outcome);
     }
+
+    /// <summary>What an apply the server took came to in both halves, the browser's sent its part: the files both run now, those
+    /// the browser takes once both run on, and those whose old code it keeps, each said as it is.</summary>
+    private async Task<HotReloadOutcome> InBrowserAsync(HotReloadOutcome outcome)
+    {
+        if (outcome.Result is not (HotReloadResult.Applied or HotReloadResult.NothingToApply))
+        {
+            return outcome;
+        }
+        BrowserEdits took = await Browser.SendAsync();
+        (IReadOnlyList<string> kept, IReadOnlyList<string> waits) = (Browser.Kept, Browser.Waiting);
+        IReadOnlyList<string> starts = took.Pages == 0 ? took.Files : [];
+        if (kept.Count + waits.Count + took.Files.Count == 0)
+        {
+            return outcome;
+        }
+        List<Words> said = [];
+        List<string> whole = [.. outcome.Files.Where(f => !kept.Concat(waits).Concat(starts).Contains(PathNames.Canonical(f), PathNames.Comparer))];
+        if (outcome.Result == HotReloadResult.Applied && whole.Count > 0)
+        {
+            Words applied = took.Pages > 0 && kept.Count + waits.Count == 0 ? outcome.Said
+                : DebuggingWords.CSharpAppliedTo(Numbers.Words(outcome.Took.TotalMilliseconds, 0), Named(whole), outcome.Methods - outcome.BrowserMethods);
+            said.Add(took.Pages > 0 ? DebuggingWords.AppliedInPagesToo(applied, took.Pages) : applied);
+        }
+        if (starts.Count > 0)
+        {
+            said.Add(DebuggingWords.BrowserTakesAsItStarts(Named(starts)));
+        }
+        if (waits.Count > 0)
+        {
+            said.Add(DebuggingWords.BrowserTakesAsItGoesOn(Named(waits)));
+        }
+        if (kept.Count > 0)
+        {
+            said.Add(BrowserKeeps(kept, applied: outcome.Result == HotReloadResult.Applied && !outcome.AsItLoads));
+        }
+        return outcome with { Said = said.Count == 0 ? outcome.Said : said.Aggregate(Clauses.Then), KeptInBrowser = kept, RunInBrowser = took.Files };
+    }
+
+    /// <summary>Sends the browser's half what waited for both to run on: the files it runs now and in how many pages, or, where
+    /// it could not take them, what it keeps, in words; null where nothing waited.</summary>
+    internal async Task<(BrowserEdits Took, Words Said)?> GoneOnAsync()
+    {
+        if (Browser.Waiting.Count == 0)
+        {
+            return null;
+        }
+        IReadOnlyList<string> before = Browser.Waiting;
+        BrowserEdits took = await Browser.SendAsync();
+        List<string> kept = [.. Browser.Kept.Where(f => before.Contains(f, PathNames.Comparer))];
+        return kept.Count > 0 ? (took, BrowserKeeps(kept, applied: true))
+            : took.Files.Count == 0 ? null
+            : (took, took.Pages > 0 ? DebuggingWords.BrowserTook(Named(took.Files), took.Pages) : DebuggingWords.BrowserTakesAsItStarts(Named(took.Files)));
+    }
+
+    private static string Named(IEnumerable<string> files) => string.Join(", ", files.Select(Path.GetFileName));
 
     /// <summary>Lets the program held for an update go on; a debugger gone meanwhile has let it go already.</summary>
     private static async Task ReleaseAsync(DebugSession program)
@@ -296,12 +387,28 @@ public sealed class HotReload
         }
     }
 
+    /// <summary>The first edited project whose module was built with a PDB in Windows' own format, by name; null for none. Roslyn
+    /// reads one through a native reader that ends the language server where it fails.</summary>
+    private async Task<string?> WindowsPdbAsync(HotReloadStateResponse state)
+    {
+        string[] waiting = [.. Waiting];
+        ProjectModel[] edited = [.. (reads()?.Projects ?? []).Where(p => waiting.Any(file => PathNames.IsUnder(file, p.Folder)))];
+        (string Project, string Pdb)[] built = [.. edited.SelectMany(project => state.Modules
+            .Where(m => m.Path is not null && Path.GetFileNameWithoutExtension(m.Path).Equals(project.Evaluated?.AssemblyName is { Length: > 0 } named ? named : project.Name, StringComparison.OrdinalIgnoreCase))
+            .Select(m => (project.Name, Path.ChangeExtension(m.Path!, ".pdb"))))];
+        return built.Length == 0 ? null : await BackgroundWork.Run(() => built.FirstOrDefault(b => FoundPaths.Askable(b.Pdb) && FileKinds.Begins(b.Pdb, PortablePdbs.WindowsMagic)).Project);
+    }
+
     private async Task<HotReloadOutcome> ApplyAsync(DebugSession program, HotReloadStateResponse state, int session, RoslynSession roslyn, Stopwatch took,
         IReadOnlyList<HotReloadMarkup>? markup)
     {
         if (state.Capabilities is not { } capabilities)
         {
             return new HotReloadOutcome(HotReloadResult.Failed, state.CapabilitiesUnknown is { } unknown ? unknown.Said : DebuggingWords.RuntimeDidNotSay);
+        }
+        if (await WindowsPdbAsync(state) is { } unread)
+        {
+            return new HotReloadOutcome(HotReloadResult.Failed, DebuggingWords.HotReloadWindowsPdb(unread));
         }
         bool paused = program.State == DebugState.Paused;
         HotReloadEmitted emitted;
@@ -315,7 +422,8 @@ public sealed class HotReload
                 [.. state.ActiveStatements.Select(s => new HotReloadActiveStatement(s.Module, s.Token, s.Version, s.ILOffset, s.Document,
                     s.StartLine, s.StartColumn, s.EndLine, s.EndColumn, s.Flags))],
                 [.. state.Modules.Where(m => !m.Editable).Select(m => new HotReloadLockedModule(m.Mvid, m.WhyNot?.Format ?? $"{m.Name} cannot be edited"))],
-                Ungiven(), markup));
+                Ungiven(), markup,
+                [.. state.Modules.Select(m => m.Path).OfType<string>().Where(FoundPaths.Askable).Select(Path.GetDirectoryName).OfType<string>().Distinct(PathNames.Comparer)]));
         }
         catch (LanguageServerFailed failed)
         {
@@ -327,10 +435,15 @@ public sealed class HotReload
         }
         Func<string, TextSnapshot?> texts = ServerPlaces.Texts(editors);
         List<Problem> problems = [.. emitted.Problems.Select(p => ToProblem(p, texts))];
+        foreach (string detail in emitted.Problems.Select(p => p.Detail).OfType<string>())
+        {
+            IdeLog.Write(IdeLog.Debugger, $"Hot Reload: {detail}");
+        }
         switch (emitted.Status)
         {
             case "none":
                 settled = read;
+                Browser.Keep([]);
                 return new HotReloadOutcome(HotReloadResult.NothingToApply, NothingApplied(problems))
                 {
                     Problems = problems,
@@ -374,10 +487,18 @@ public sealed class HotReload
         Updated = true;
         int methods = emitted.Updates.Sum(u => u.UpdatedMethods.Count);
         List<string> files = [.. emitted.ChangedDocuments];
-        string ms = took.ElapsedMilliseconds.ToString(CultureInfo.InvariantCulture);
+        Words ms = Numbers.Words(took.ElapsedMilliseconds);
+        IReadOnlyList<ProjectModel> inBrowser = programBuild?.InBrowser() ?? [];
+        List<HotReloadModuleUpdate> halves = [.. emitted.Updates.Where(u => u.Project is { } project && inBrowser.Any(p => PathNames.Same(p.Path, PathNames.Canonical(project))) && ChangesCode(u))];
+        if (halves.Count > 0)
+        {
+            Browser.Add(inBrowser[0].RunFramework, halves);
+        }
         return new HotReloadOutcome(HotReloadResult.Applied, files.Count == 0 ? DebuggingWords.CSharpApplied(ms, methods)
             : DebuggingWords.CSharpAppliedTo(ms, string.Join(", ", files.Select(Path.GetFileName)), methods))
         {
+            BrowserMethods = halves.Sum(u => u.UpdatedMethods.Count),
+            AsItLoads = applied.Modules.Any(m => m.Message is not null),
             Problems = problems,
             Files = files,
             Modules = [.. emitted.Updates.Select(u => u.Name)],
@@ -388,6 +509,9 @@ public sealed class HotReload
             Generated = [.. (emitted.Generated ?? []).Select(g => (PathNames.Canonical(g.Markup), g.Document, g.Text))],
         };
     }
+
+    /// <summary>Whether an update changes what a module's code does, not only where its lines are.</summary>
+    private static bool ChangesCode(HotReloadModuleUpdate update) => update.UpdatedMethods.Count > 0 || update.UpdatedTypes.Count > 0;
 
     /// <summary>Ends Roslyn's session with the debugging session's end.</summary>
     public void End()
@@ -420,7 +544,7 @@ public sealed class HotReload
     /// ENC1008, whose edits wait for a build), in its words: why an edit made did not reach the program.</summary>
     internal static Words NothingApplied(IEnumerable<Problem> problems)
     {
-        List<Words> said = [.. problems.Select(p => (p.Worded ?? Words.Verbatim(p.Message)).TrimmedEnd('.')).DistinctBy(p => p.English, StringComparer.Ordinal)];
+        List<Words> said = [.. problems.Select(p => (p.Worded ?? Words.Verbatim(p.Message)).WithoutFullStop()).DistinctBy(p => p.English, StringComparer.Ordinal)];
         return said.Count == 0 ? DebuggingWords.NoChangesToApply : DebuggingWords.NoChangesToApplyBecause(said.Take(2).Aggregate(Clauses.Then), Math.Max(0, said.Count - 2));
     }
 

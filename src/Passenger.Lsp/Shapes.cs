@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Passenger.Core;
 
 namespace Passenger.Lsp;
@@ -123,6 +124,30 @@ public static class Shapes
             default:
                 return string.Empty;
         }
+    }
+
+    /// <summary>A workspace edit without what it changes in some files; the edit itself where it changes none of them.</summary>
+    public static JsonElement Without(JsonElement edit, Func<string, bool> left)
+    {
+        if (!WorkspaceEdit(edit).Any(f => left(DocumentUris.ToPath(f.Uri))) || JsonNode.Parse(edit.GetRawText()) is not JsonObject kept)
+        {
+            return edit;
+        }
+        if (kept["documentChanges"] is JsonArray changes)
+        {
+            foreach (JsonNode? change in changes.Where(c => c?["textDocument"]?["uri"]?.GetValue<string>() is { } uri && left(DocumentUris.ToPath(uri))).ToArray())
+            {
+                changes.Remove(change);
+            }
+        }
+        if (kept["changes"] is JsonObject files)
+        {
+            foreach (string uri in files.Select(f => f.Key).Where(u => left(DocumentUris.ToPath(u))).ToArray())
+            {
+                files.Remove(uri);
+            }
+        }
+        return JsonSerializer.SerializeToElement(kept, Json.Options);
     }
 
     /// <summary>A workspace edit as the edits it makes to each file, whichever of its two forms it

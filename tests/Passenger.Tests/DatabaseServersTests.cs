@@ -29,7 +29,7 @@ namespace Passenger.Tests;
 /// second server's schema (SQL Server's a second database) compared with it and made as it is by the script, and SQL
 /// Server 2025's vectors read, shown, written and made again, each through its own driver. Skipped, naming the image, where
 /// the engine lacks it, as it is never pulled.</summary>
-public sealed class DatabaseServersTests
+public sealed partial class DatabaseServersTests
 {
     private const string Password = "Passenger-db-7c1d";
     private const string SshPassword = "Passenger-ssh-4e2a";
@@ -379,6 +379,17 @@ public sealed class DatabaseServersTests
                 Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTable is { Reading: false, Rows.RowCount: 3 }, "products' rows");
                 DatabaseTableTab data = window.EditorArea.Active!.DatabaseTable!;
                 CellGrid grid = window.GetVisualDescendants().OfType<CellGrid>().Single(g => g.Name == "DatabaseTabResults");
+                // A price that is no number is gone to at Submit, nothing asked of the server.
+                Write(window, grid, (0, 2), "cheap");
+                Words? unfit = data.Shown!.WhyUnfit(0, 2);
+                Assert.True(unfit is not null, $"cheap fits a price of the type {data.Schema!.Columns.Single(c => c.Name == "price").Type}");
+                Hearing heard = ActionWork.Hear();
+                Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
+                Assert.Equal((true, Refusals.UnfitAt(1, unfit!)), heard.Outcome);
+                heard.Ran();
+                Ui.Settle();
+                Assert.True(grid.Caret == (0, 2) && data is { Reading: false, Edits.IsEmpty: false } && window.Status == Refusals.UnfitAt(1, unfit!).Shown, $"Submit left the grid at {grid.Caret}, saying {window.Status}");
+                Assert.True(window.Perform(EditorActions.Undo), "Undo did not run in the table");
                 Write(window, grid, (0, 1), "green tea");
                 grid.Choose((2, 0), (2, 0));
                 Assert.True(window.Perform(AppActions.DatabaseDeleteRows), "Delete Rows did not run");
@@ -395,6 +406,19 @@ public sealed class DatabaseServersTests
                 // Count Matching Rows asks the server in its own SQL.
                 Assert.True(window.Perform(AppActions.DatabaseTableCount), $"Count Matching Rows did not run: {window.Status}");
                 Ui.WaitFor(() => data is { Reading: false } && data.Said.English == DatabaseWords.RowsCount(3).English, () => data.Said.English, TimeSpan.FromMinutes(1));
+                if (kind == DatabaseKind.Postgres)
+                {
+                    // A commit whose trigger ends its session, so that the connection breaks in it each time: whether it was written isn't known, and the changes are kept to compare.
+                    Execute(kind, connection, "CREATE FUNCTION breaks() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN PERFORM pg_terminate_backend(pg_backend_pid()); PERFORM pg_sleep(60); RETURN NULL; END'");
+                    Execute(kind, connection, "CREATE CONSTRAINT TRIGGER breaks AFTER UPDATE ON products DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION breaks()");
+                    Write(window, grid, (0, 1), "unknown");
+                    Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
+                    Ui.WaitFor(() => !data.Reading, () => data.Said.English, TimeSpan.FromMinutes(1));
+                    Assert.StartsWith(DatabaseWords.WriteUnknown("false", Words.Verbatim("|")).English.Split('|')[0], data.Said.English, StringComparison.Ordinal);
+                    Assert.False(data.Edits.IsEmpty, "The changes not known to be written are gone, with nothing to compare");
+                    Assert.True(window.Perform(AppActions.DatabaseRevert), "Revert did not run");
+                    Execute(kind, connection, "DROP TRIGGER breaks ON products");
+                }
 
                 // A console in manual commit holds its transaction until Commit or Rollback.
                 window.EditorArea.Activate(sql);
@@ -409,6 +433,70 @@ public sealed class DatabaseServersTests
                 Assert.True(window.Perform(AppActions.DatabaseCommit), "Commit did not run");
                 Ui.WaitFor(() => !console.InTransaction && !console.Running, () => console.Said.English);
                 Assert.Equal(["oolong", "coffee", "water"], Names(kind, connection));
+                if (kind == DatabaseKind.SqlServer)
+                {
+                    // A BEGIN TRAN in a batch is counted inside the console's transaction, and Commit writes what both hold.
+                    Run(window, "BEGIN TRAN UPDATE products SET name = 'matcha' WHERE id = 1");
+                    Assert.True(console.InTransaction, console.Said.English);
+                    Assert.True(window.Perform(AppActions.DatabaseCommit), "Commit did not run");
+                    Ui.WaitFor(() => !console.InTransaction && !console.Running, () => console.Said.English);
+                    Assert.Equal(["matcha", "coffee", "water"], Names(kind, connection));
+                    Execute(kind, connection, "UPDATE products SET name = 'oolong' WHERE id = 1");
+                }
+                // A change of schema commits by itself in MySQL alone; what follows it can be taken back in every one.
+                Replace(window, "CREATE TABLE seen (id int); UPDATE products SET name = 'lost' WHERE id = 2");
+                Assert.True(window.Perform(AppActions.DatabaseRunFile), "Run SQL File did not run");
+                Ui.WaitFor(() => !console.Running && console.Results.Count > 0 && console.InTransaction, () => console.Said.English, TimeSpan.FromMinutes(1));
+                Assert.True(console.Results.All(r => r.Error is null), console.Said.English);
+                Words committed = DatabaseWords.EndedInRun(Words.Verbatim(string.Empty), "schema", 1, kind.Engine.Title);
+                Assert.True(console.Said.English.Contains(committed.English, StringComparison.Ordinal) == (kind == DatabaseKind.MySql), console.Said.English);
+                Assert.True(window.Perform(AppActions.DatabaseRollback), "Rollback did not run");
+                Ui.WaitFor(() => !console.InTransaction && !console.Running, () => console.Said.English);
+                Assert.Equal(["oolong", "coffee", "water"], Names(kind, connection));
+                if (kind == DatabaseKind.MySql)
+                {
+                    // It commits before a change of schema that then fails too, but not before one it can't read.
+                    Replace(window, "UPDATE products SET name = 'still water' WHERE id = 4; CREATE TABLE seen (id int)");
+                    Assert.True(window.Perform(AppActions.DatabaseRunFile), "Run SQL File did not run");
+                    Ui.WaitFor(() => !console.Running && console.Results.Count == 2, () => console.Said.English, TimeSpan.FromMinutes(1));
+                    Assert.True(console.Results[1].Error is not null && !console.InTransaction, console.Said.English);
+                    Assert.Contains(committed.English, console.Said.English, StringComparison.Ordinal);
+                    Run(window, "UPDATE products SET name = 'lost' WHERE id = 2");
+                    Run(window, "CREATE TABLE (");
+                    Assert.True(console.Results[0].Error is not null && console.InTransaction, console.Said.English);
+                    Assert.True(window.Perform(AppActions.DatabaseRollback), "Rollback did not run");
+                    Ui.WaitFor(() => !console.InTransaction && !console.Running, () => console.Said.English);
+                    Assert.Equal(["oolong", "coffee", "still water"], Names(kind, connection));
+                    Execute(kind, connection, "UPDATE products SET name = 'water' WHERE id = 4");
+                    // The person's own savepoints, and a routine's, take back what follows them alone: the transaction goes on.
+                    Execute(kind, connection, "CREATE PROCEDURE step_back() BEGIN SAVEPOINT own; UPDATE products SET price = 0 WHERE id = 1; ROLLBACK TO own; END");
+                    Replace(window, "UPDATE products SET name = 'decaf' WHERE id = 2; SAVEPOINT a; UPDATE products SET name = 'lost' WHERE id = 4; ROLLBACK TO a; CALL step_back()");
+                    Assert.True(window.Perform(AppActions.DatabaseRunFile), "Run SQL File did not run");
+                    Ui.WaitFor(() => !console.Running && console.Results.Count == 5, () => console.Said.English, TimeSpan.FromMinutes(1));
+                    Assert.True(console.Results.All(r => r.Error is null) && console.InTransaction, console.Said.English);
+                    Assert.True(window.Perform(AppActions.DatabaseCommit), "Commit did not run");
+                    Ui.WaitFor(() => !console.InTransaction && !console.Running, () => console.Said.English);
+                    Assert.Equal(["oolong", "decaf", "water"], Names(kind, connection));
+                    Execute(kind, connection, "UPDATE products SET name = 'coffee' WHERE id = 2");
+                    Execute(kind, connection, "DROP PROCEDURE step_back");
+                    Execute(kind, connection, "DROP TABLE seen");
+                }
+                if (kind == DatabaseKind.Postgres)
+                {
+                    // It rolls back a commit after an error without a word, which is never said to have committed.
+                    Run(window, "UPDATE products SET name = 'lost' WHERE id = 2");
+                    Run(window, "SELECT nothing FROM products");
+                    Assert.NotNull(console.Results[0].Error);
+                    Assert.True(window.Perform(AppActions.DatabaseCommit), "Commit did not run");
+                    Ui.WaitFor(() => !console.InTransaction && !console.Running, () => console.Said.English);
+                    Assert.NotEqual(DatabaseWords.Committed(1, 1).English, console.Said.English);
+                    Assert.Equal(["oolong", "coffee", "water"], Names(kind, connection));
+                }
+                else
+                {
+                    LoseADeadlock(window, console, kind, connection);
+                    Assert.Equal(["oolong", "coffee", "water"], Names(kind, connection));
+                }
                 window.GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "ConsoleCommit").SelectedIndex = 0;
 
                 // The table exports as CSV read from the server; its rows copied as inserts and pasted into the console write them again.
@@ -466,6 +554,9 @@ public sealed class DatabaseServersTests
                 import.File = Path.Combine(folder, "bad.csv");
                 Ui.WaitFor(() => !import.IsReading && import.Columns.Count == 4 && import.Columns.All(c => c.Into is not null), () => import.Problem);
                 Ui.ClickButton(import, "Import");
+                // The third row's qty is asked about first; written as it is, each server refuses a row of its own.
+                Ui.WaitFor(() => import.OwnedWindows.OfType<ChoiceDialog>().Any(d => d.IsVisible), () => $"the question about a row that doesn't fit: {import.Problem}", TimeSpan.FromMinutes(1));
+                Ui.ClickButton(import.OwnedWindows.OfType<ChoiceDialog>().Single(d => d.IsVisible), DatabaseWords.WriteAsTheyAre(1).Shown);
                 string refused = $"Row {(kind == DatabaseKind.Postgres ? 3 : 2).ToString(CultureInfo.InvariantCulture)} of bad.csv was refused, so nothing was written: ";
                 Ui.WaitFor(() => told.Any(t => t.StartsWith(refused, StringComparison.Ordinal)), () => string.Join("; ", told), TimeSpan.FromMinutes(1));
                 Assert.Equal("2", Said(kind, connection, "SELECT COUNT(*) FROM items"));
@@ -981,8 +1072,11 @@ public sealed class DatabaseServersTests
     /// writes them, and the table made in another database by Compare Schemas' script and by its DDL, each the same.</summary>
     private static void Vectors(MainWindow window, string connection, string server, string folder, List<string> told, ListBox tree)
     {
-        Ui.WaitFor(() => MadeVectors(connection), () => $"{SqlServerVectorsImage} to take connections and hold the embeddings, its log ending {Docker.Said("logs", "--tail", "5", server)}",
-            TimeSpan.FromMinutes(3));
+        // That image's server crashes as it starts now and then, its core dump named in its log.
+        bool crashed = false;
+        Ui.WaitFor(() => MadeVectors(connection) || (crashed = Docker.Said("logs", server)?.Contains("core.sqlservr.", StringComparison.Ordinal) == true),
+            () => $"{SqlServerVectorsImage} to take connections and hold the embeddings, its log ending {Docker.Said("logs", "--tail", "5", server)}", TimeSpan.FromMinutes(3));
+        Assert.SkipWhen(crashed, $"{SqlServerVectorsImage} crashed in its container, so the vectors' step was not run; every step before it was");
         string copy = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(connection) { InitialCatalog = "labcopy" }.ConnectionString;
         MadeByHand(window, DatabaseKind.SqlServer, "Vectors", connection);
         MadeByHand(window, DatabaseKind.SqlServer, "Copy", copy);
@@ -1432,7 +1526,7 @@ public sealed class DatabaseServersTests
     {
         Tab<ComboBox>(window, "DatabaseFilterColumn").SelectedItem = column;
         ComboBox comparisons = Tab<ComboBox>(window, "DatabaseFilterOperator");
-        comparisons.SelectedItem = comparisons.Items.OfType<ComboBoxItem>().Single(i => Ui.WordsOf(i) == comparison);
+        Ui.Choose(comparisons, comparison);
         TextBox value = Tab<TextBox>(window, "DatabaseFilterValue");
         value.Text = words;
         value.Focus();
@@ -1453,6 +1547,367 @@ public sealed class DatabaseServersTests
         Ui.WaitFor(() => !dialog.IsVisible && !window.Database.Busy && window.Database.Sources.Any(s => s.Name == name),
             () => $"{Field<TextBlock>("DatabaseConnectionError").Text} {window.Database.Said}", TimeSpan.FromMinutes(1));
     }
+
+    /// <summary>A console's database drop-down: its rows, the runs and completion that follow the choice, one refused while a
+    /// statement runs or a transaction is open, each console keeping its own, and a kept one there as the window opens again.
+    /// SQL Server's connection names no database, PostgreSQL's and MySQL's do.</summary>
+    [AvaloniaTheory]
+    [InlineData(DatabaseKind.Postgres, PostgresImage)]
+    [InlineData(DatabaseKind.MySql, MySqlImage)]
+    [InlineData(DatabaseKind.MySql, MariaDbImage)]
+    [InlineData(DatabaseKind.SqlServer, SqlServerImage)]
+    public void A_console_runs_and_completes_in_the_database_its_drop_down_chooses(DatabaseKind kind, string image)
+    {
+        Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
+        Assert.SkipWhen(Docker.Said("image", "inspect", image) is null, $"The engine lacks {image}, which this test never pulls: pull it to run the test");
+        string name = $"ptest{Environment.ProcessId.ToString(CultureInfo.InvariantCulture)}dbpick{kind}{(image == MariaDbImage ? "maria" : string.Empty)}".ToLowerInvariant();
+        (int port, string[] environment) = kind switch
+        {
+            DatabaseKind.Postgres => (5432, (string[])["POSTGRES_PASSWORD=" + Password, "POSTGRES_DB=shop"]),
+            DatabaseKind.MySql when image == MySqlImage => (3306, ["MYSQL_ROOT_PASSWORD=" + Password, "MYSQL_DATABASE=shop"]),
+            DatabaseKind.MySql => (3306, ["MARIADB_ROOT_PASSWORD=" + Password, "MARIADB_DATABASE=shop"]),
+            _ => (1433, ["ACCEPT_EULA=Y", "MSSQL_SA_PASSWORD=" + Password]),
+        };
+        try
+        {
+            Docker.Run(["run", "-d", "--name", name, "--label", Docker.RunLabel, "-p", $"127.0.0.1::{port}", .. environment.SelectMany(e => new[] { "-e", e }), image]);
+            int published = Published(name, port);
+            string connection = kind switch
+            {
+                DatabaseKind.Postgres => $"Host=127.0.0.1;Port={published};Database=shop;Username=postgres;Password={Password}",
+                DatabaseKind.MySql => $"Server=127.0.0.1;Port={published};Database=shop;User ID=root;Password={Password}",
+                _ => $"Server=127.0.0.1,{published};User ID=sa;Password={Password};TrustServerCertificate=True",
+            };
+            Ui.WaitFor(() => TakesConnections(kind, connection), $"{image} to take connections", TimeSpan.FromMinutes(3));
+            // Each database holds one table the other lacks: a console on a server-level connection reads the connection's own.
+            foreach (string database in (string[])["alpha", "beta"])
+            {
+                Execute(kind, connection, $"CREATE DATABASE {database}");
+                Execute(kind, InDatabase(kind, connection, database), $"CREATE TABLE {database}_items (id int PRIMARY KEY, label varchar(20))");
+            }
+            (string current, string own) = kind switch
+            {
+                DatabaseKind.Postgres => ("SELECT current_database()", "shop"),
+                DatabaseKind.MySql => ("SELECT DATABASE()", "shop"),
+                _ => ("SELECT DB_NAME()", "master"),
+            };
+            string ownRow = kind == DatabaseKind.SqlServer ? DatabaseWords.NoConsoleDatabase.Shown : DatabaseWords.ConsoleDatabaseDefault(Words.Verbatim(own)).Shown;
+
+            string folder = TestFolders.Create("database-picker");
+            TestFolders.Write(folder, "Shop.csproj", TestProjects.Console());
+            TestFolders.Write(folder, "Program.cs", "System.Console.WriteLine(1);");
+            TestFolders.Write(folder, "appsettings.json", $$$"""{"ConnectionStrings":{"Server":"{{{connection}}}"}}""");
+            // Two more consoles' files, one for a second console on the connection and one for a connection made by hand.
+            TestFolders.Write(folder, "second.sql", string.Empty);
+            TestFolders.Write(folder, "hand.sql", string.Empty);
+            string state = TestFolders.Create("database-picker-state");
+            MainWindow window = Ui.Keeping(folder, state);
+            try
+            {
+                window.ShowToolWindow(ToolWindowIds.Database);
+                Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy, () => window.Database.Said.English);
+                window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Server"));
+                Assert.True(window.Perform(AppActions.DatabaseConsole), "Open Query Console did not run");
+                Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console is not null, "the console with its results under it");
+                SqlConsoleView view = window.EditorArea.ActiveGroup.Console!;
+                SqlConsole console = view.Console!;
+                ComboBox databases = window.GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "ConsoleDatabase");
+                Assert.True(databases.IsVisible, "The database drop-down is not shown for a connection of this server");
+
+                // Before the connection was opened the drop-down holds only the database the connection opens, chosen.
+                List<string> Rows(ComboBox box) => [.. box.Items.Select(i => i!.ToString()!)];
+                Assert.Equal([ownRow], Rows(databases));
+                Assert.Equal(0, databases.SelectedIndex);
+                // Opened, it reads the server's databases as the person's own opening of the connection, and lists them below it.
+                databases.IsDropDownOpen = true;
+                Ui.WaitFor(() => Rows(databases).Contains("beta") && !window.Database.Busy, () => $"{window.Database.Said.English}: {string.Join(", ", Rows(databases))}",
+                    TimeSpan.FromMinutes(1));
+                databases.IsDropDownOpen = false;
+                Assert.Equal(ownRow, Rows(databases)[0]);
+                Assert.Contains("alpha", Rows(databases));
+                // A connection naming its database lists it only as the first row; one naming none opens master, an ordinary row too.
+                int listed = Rows(databases).Count(r => r == own);
+                Assert.True(listed == (kind == DatabaseKind.SqlServer ? 1 : 0), $"The database {own} is listed {listed} times below the first row");
+
+                foreach (string database in (string[])["beta", "alpha"])
+                {
+                    string other = database == "beta" ? "alpha" : "beta";
+                    databases.SelectedIndex = Rows(databases).IndexOf(database);
+                    Assert.Equal(database, console.Database);
+                    Run(window, current);
+                    Assert.True(console.Results is [{ Error: null }], console.Said.English);
+                    Assert.Equal(database, console.Results[0].Sets[0].Cell(0, 0));
+                    // What is said of the run names the database chosen, in its history too.
+                    Words nothing = Words.Verbatim(string.Empty);
+                    Assert.EndsWith(DatabaseWords.RanWithin(nothing, database).English, console.Said.English, StringComparison.Ordinal);
+                    Assert.Equal(database, console.RanOn?.Chosen);
+                    // Completion offers this database's table and not the other's, each read through a connection of its own.
+                    Replace(window, "SELECT * FROM ");
+                    window.KeyTextInput(database[..1]);
+                    Ui.WaitFor(() => window.Assist.CompletionLabels.Contains($"{database}_items"), () => $"{database}'s table, where the list shows {string.Join(", ", window.Assist.CompletionLabels.Take(8))}");
+                    Assert.DoesNotContain($"{other}_items", window.Assist.CompletionLabels);
+                    Ui.Press(window, "ESCAPE");
+                    // The unknown-name marks follow it too: the other database's table is unknown here, this one's is known.
+                    Replace(window, $"SELECT * FROM {database}_items; SELECT * FROM {other}_items");
+                    Passenger.App.Workspace.OpenDocument file = window.EditorArea.Active!;
+                    Ui.WaitFor(() => file.Markers.Any(m => m.Message.Contains($"{other}_items", StringComparison.Ordinal)),
+                        () => $"{other}_items marked unknown in {database}, where the marks are {string.Join("; ", file.Markers.Select(m => m.Message))}");
+                    Assert.DoesNotContain(file.Markers, m => m.Message.Contains($"{database}_items", StringComparison.Ordinal));
+                }
+
+                // Not while a statement runs: it stays in the database it began in.
+                string sleep = kind switch { DatabaseKind.Postgres => "SELECT pg_sleep(30)", DatabaseKind.MySql => "SELECT SLEEP(30)", _ => "WAITFOR DELAY '00:00:30'" };
+                Replace(window, sleep);
+                Assert.True(window.Perform(AppActions.DatabaseRun), "Run Statement did not run");
+                Ui.WaitFor(() => console.Running, "the long statement to run");
+                Assert.Equal(Refusals.SqlRunning.English, window.Database.SetDatabase(console, "beta")?.English);
+                Assert.Equal("alpha", console.Database);
+                console.Stop();
+                Ui.WaitFor(() => !console.Running, () => console.Said.English, TimeSpan.FromMinutes(1));
+
+                // Two consoles on one connection, each in a database of its own, keep each to it however they are used in turn.
+                DatabaseSource server = window.Database.Sources.Single(s => s.Name == "Server");
+                SqlConsole twin = window.Database.Bind(Path.Combine(folder, "second.sql"), server)!;
+                Assert.Null(window.Database.SetDatabase(twin, "beta"));
+                foreach (SqlConsole each in (SqlConsole[])[console, twin, console, twin])
+                {
+                    Assert.Null(window.EditorArea.Open(each.Path));
+                    Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console == each, "the console of the file opened");
+                    string chosen = each.Database!;
+                    Run(window, current);
+                    Assert.Equal(chosen, each.Results[0].Sets[0].Cell(0, 0));
+                    Replace(window, "SELECT * FROM ");
+                    window.KeyTextInput(chosen[..1]);
+                    string rival = chosen == "alpha" ? "beta" : "alpha";
+                    Ui.WaitFor(() => window.Assist.CompletionLabels.Contains($"{chosen}_items"), () => $"{chosen}'s table in its console, where the list shows {string.Join(", ", window.Assist.CompletionLabels.Take(8))}");
+                    Assert.DoesNotContain($"{rival}_items", window.Assist.CompletionLabels);
+                    Ui.Press(window, "ESCAPE");
+                }
+                Assert.Equal(("alpha", "beta"), (console.Database, twin.Database));
+                Assert.Null(window.EditorArea.Open(console.Path));
+                Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console == console, "the first console again");
+
+                // The first row returns the console to the database its connection opens.
+                databases.SelectedIndex = 0;
+                Assert.Null(console.Database);
+                Run(window, current);
+                Assert.Equal(own, console.Results[0].Sets[0].Cell(0, 0));
+
+                // In manual commit a transaction stays in the database it began in: a change is refused until it ends.
+                window.GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "ConsoleCommit").SelectedIndex = 1;
+                databases.SelectedIndex = Rows(databases).IndexOf("beta");
+                Run(window, current);
+                Assert.True(console.InTransaction, "A statement in manual commit opened no transaction");
+                Assert.Equal(Refusals.TransactionOpen.English, window.Database.SetDatabase(console, "alpha")?.English);
+                Assert.Equal("beta", console.Database);
+                Assert.True(window.Perform(AppActions.DatabaseCommit), "Commit did not run");
+                Ui.WaitFor(() => !console.InTransaction && !console.Running, () => console.Said.English, TimeSpan.FromMinutes(1));
+                databases.SelectedIndex = Rows(databases).IndexOf("alpha");
+                Assert.Equal("alpha", console.Database);
+                Run(window, current);
+                Assert.Equal("alpha", console.Results[0].Sets[0].Cell(0, 0));
+                if (kind != DatabaseKind.Postgres)
+                {
+                    // A USE takes the session held to another, and the drop-down with it: the next statement runs where it says, a server that doesn't tell of it asked.
+                    if (kind == DatabaseKind.MySql)
+                    {
+                        Run(window, "SET SESSION session_track_schema = OFF");
+                        Assert.True(console.Results is [{ Error: null }], console.Said.English);
+                    }
+                    Run(window, "USE beta");
+                    Assert.Equal(("beta", "beta"), (console.Database, Rows(databases)[databases.SelectedIndex]));
+                    Run(window, current);
+                    Assert.Equal("beta", console.Results[0].Sets[0].Cell(0, 0));
+                    // Back to the connection's own, which is its first row, the console still runs.
+                    Run(window, $"USE {own}");
+                    Run(window, current);
+                    Assert.Equal(own, console.Results is [{ Sets: [var there] }] ? there.Cell(0, 0) : console.Said.English);
+                    Assert.Equal(kind == DatabaseKind.SqlServer ? own : null, console.Database);
+                    // And back to where the session was opened, which is a move all the same.
+                    Run(window, "USE alpha");
+                    Assert.Equal(("alpha", "alpha"), (console.Database, Rows(databases)[databases.SelectedIndex]));
+                }
+                Assert.True(window.Perform(AppActions.DatabaseCommit), "Commit did not run");
+                Ui.WaitFor(() => !console.InTransaction && !console.Running, () => console.Said.English, TimeSpan.FromMinutes(1));
+                // The question asked before a change on production names the database it changes.
+                Words nowhere = Words.Verbatim(string.Empty);
+                window.GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "ConsoleCommit").SelectedIndex = 0;
+                if (kind != DatabaseKind.Postgres)
+                {
+                    // In automatic commit a run that goes to another is said to have ended there, and the next begins in the one chosen.
+                    databases.SelectedIndex = Rows(databases).IndexOf("alpha");
+                    Replace(window, $"USE beta; {current}");
+                    Assert.True(window.Perform(AppActions.DatabaseRunFile), "Run SQL File did not run");
+                    Ui.WaitFor(() => !console.Running, () => console.Said.English, TimeSpan.FromMinutes(1));
+                    Assert.EndsWith(DatabaseWords.RanWithin(nowhere, "beta").English, console.Said.English, StringComparison.Ordinal);
+                    Assert.Equal("alpha", console.Database);
+                    Run(window, current);
+                    Assert.Equal("alpha", console.Results[0].Sets[0].Cell(0, 0));
+                }
+                window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Server"));
+                Assert.True(window.Perform(AppActions.DatabaseProduction), "Production Connection did not run");
+                databases.SelectedIndex = Rows(databases).IndexOf("beta");
+                Replace(window, "DELETE FROM beta_items WHERE id = 1");
+                Assert.True(window.Perform(AppActions.DatabaseRun), "Run Statement did not run");
+                Ui.WaitFor(() => window.OwnedWindows.OfType<ConfirmDialog>().Any(d => d.IsVisible), "the question before a change on production");
+                ConfirmDialog asked = window.OwnedWindows.OfType<ConfirmDialog>().Single(d => d.IsVisible);
+                Assert.Contains(asked.GetVisualDescendants().OfType<TextBlock>(), b => b.Text?.Contains(DatabaseWords.ConnectionInDatabase("Server", "beta").Shown, StringComparison.Ordinal) == true);
+                Ui.Press(asked, "ENTER");
+                Ui.WaitFor(() => console.Said == DatabaseWords.NotRun, () => console.Said.English);
+                Assert.True(window.Perform(AppActions.DatabaseProduction), "Production Connection did not run");
+                // So does the one before every row of a table, its number known or not.
+                Replace(window, "DELETE FROM beta_items");
+                Execute(kind, InDatabase(kind, connection, "beta"), "INSERT INTO beta_items VALUES (1, 'one')");
+                Assert.True(window.Perform(AppActions.DatabaseRun), "Run Statement did not run");
+                Ui.WaitFor(() => window.OwnedWindows.OfType<ConfirmDialog>().Any(d => d.IsVisible), "the question before every row is deleted");
+                asked = window.OwnedWindows.OfType<ConfirmDialog>().Single(d => d.IsVisible);
+                Assert.Contains(asked.GetVisualDescendants().OfType<TextBlock>(), b => b.Text?.Contains(DatabaseWords.EveryRowWithin(nowhere, "beta").Shown.Trim(), StringComparison.Ordinal) == true);
+                Ui.Press(asked, "ENTER");
+                Ui.WaitFor(() => console.Said == DatabaseWords.NotRun && !asked.IsVisible, () => console.Said.English);
+
+                if (kind == DatabaseKind.SqlServer)
+                {
+                    // A batch that goes to another database first reaches that one's table, whatever the console's own of the name holds: asked about with no number.
+                    Execute(kind, InDatabase(kind, connection, "alpha"), "CREATE TABLE orders (id int)");
+                    Execute(kind, InDatabase(kind, connection, "beta"), "CREATE TABLE orders (id int); INSERT INTO orders VALUES (1), (2)");
+                    databases.SelectedIndex = Rows(databases).IndexOf("alpha");
+                    foreach ((string batch, Words question) in ((string, Words)[])[
+                        ("USE beta; DELETE FROM orders", DatabaseWords.EveryRowUncounted("true", "orders")),
+                        ("EXEC('SELECT 1'); DELETE FROM beta.dbo.orders", DatabaseWords.EveryRowUncounted("true", "beta.dbo.orders")),
+                        ("DELETE FROM beta.dbo.orders", DatabaseWords.EveryRow("true", 2, "beta.dbo.orders")),
+                    ])
+                    {
+                        Replace(window, batch);
+                        Assert.True(window.Perform(AppActions.DatabaseRunFile), "Run SQL File did not run");
+                        Ui.WaitFor(() => window.OwnedWindows.OfType<ConfirmDialog>().Any(d => d.IsVisible) || !console.Running && console.Said != DatabaseWords.NotRun, $"the question before {batch}");
+                        asked = window.OwnedWindows.OfType<ConfirmDialog>().SingleOrDefault(d => d.IsVisible)!;
+                        Assert.True(asked is not null, $"{batch} ran with nothing asked: {console.Said.English}");
+                        Assert.Contains(asked.GetVisualDescendants().OfType<TextBlock>(), b => b.Text?.Contains(question.Shown, StringComparison.Ordinal) == true);
+                        Ui.Press(asked, "ENTER");
+                        Ui.WaitFor(() => console.Said == DatabaseWords.NotRun && !asked.IsVisible, () => console.Said.English);
+                    }
+                    Assert.Equal("2", Said(kind, InDatabase(kind, connection, "beta"), "SELECT COUNT(*) FROM orders"));
+                    databases.SelectedIndex = Rows(databases).IndexOf("beta");
+                }
+
+                // The choice is let go as the console moves to another connection, and kept over a restart for one made by hand.
+                MadeByHand(window, kind, "Hand", connection);
+                string handFile = Path.Combine(folder, "hand.sql");
+                DatabaseSource hand = window.Database.Sources.Single(s => s.Name == "Hand");
+                SqlConsole kept = window.Database.Bind(handFile, hand)!;
+                Assert.Null(window.Database.SetDatabase(kept, "beta"));
+                Assert.NotNull(window.Database.Bind(handFile, server));
+                Assert.Null(kept.Database);
+                Assert.NotNull(window.Database.Bind(handFile, hand));
+                Assert.Null(kept.Database);
+                Assert.Null(window.Database.SetDatabase(kept, "beta"));
+                window.Close();
+                window = Ui.Keeping(folder, state);
+                window.ShowToolWindow(ToolWindowIds.Database);
+                Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy && window.Database.Sources.Any(s => s.Name == "Hand"), () => window.Database.Said.English);
+                Assert.Equal("beta", window.Database.ConsoleOf(handFile)?.Database);
+                Assert.Null(window.EditorArea.Open(handFile));
+                Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console?.Path == handFile, "the kept console");
+                SqlConsoleView reopened = window.EditorArea.ActiveGroup.Console!;
+                ComboBox shown = window.GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "ConsoleDatabase");
+                Assert.Equal("beta", Rows(shown)[shown.SelectedIndex]);
+                Run(window, current);
+                Assert.Equal("beta", reopened.Console!.Results[0].Sets[0].Cell(0, 0));
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+        finally
+        {
+            Docker.Remove(name);
+        }
+    }
+
+    /// <summary>A MySQL or MariaDB server keeping names in lowercase, as on Windows, and a connection that names its database with capitals (#4304): only a
+    /// USE of another moves the console, its session held over a Commit, and no question of Passenger's stands between the person's statements.</summary>
+    [AvaloniaTheory]
+    [InlineData(MySqlImage)]
+    [InlineData(MariaDbImage)]
+    public void A_console_in_manual_commit_moves_only_by_a_USE_of_another_database_and_asks_nothing_between_its_statements(string image)
+    {
+        Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
+        Assert.SkipWhen(Docker.Said("image", "inspect", image) is null, $"The engine lacks {image}, which this test never pulls: pull it to run the test");
+        string maker = image == MariaDbImage ? "MARIADB" : "MYSQL";
+        string name = $"ptest{Environment.ProcessId.ToString(CultureInfo.InvariantCulture)}dbcase{maker}".ToLowerInvariant();
+        try
+        {
+            Docker.Run("run", "-d", "--name", name, "--label", Docker.RunLabel, "-p", "127.0.0.1::3306", "-e", $"{maker}_ROOT_PASSWORD={Password}", "-e", $"{maker}_DATABASE=MyShop",
+                image, "--lower-case-table-names=1");
+            string connection = $"Server=127.0.0.1;Port={Published(name, 3306)};Database=MyShop;User ID=root;Password={Password}";
+            Ui.WaitFor(() => TakesConnections(DatabaseKind.MySql, connection), $"{image} to take connections", TimeSpan.FromMinutes(3));
+            Execute(DatabaseKind.MySql, connection, "CREATE DATABASE Other");
+            string folder = TestFolders.Create("database-case");
+            TestFolders.Write(folder, "Shop.csproj", TestProjects.Console());
+            TestFolders.Write(folder, "Program.cs", "System.Console.WriteLine(1);");
+            TestFolders.Write(folder, "appsettings.json", $$$"""{"ConnectionStrings":{"Server":"{{{connection}}}"}}""");
+            MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+            try
+            {
+                window.ShowToolWindow(ToolWindowIds.Database);
+                Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy, () => window.Database.Said.English);
+                window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Server"));
+                Assert.True(window.Perform(AppActions.DatabaseConsole), "Open Query Console did not run");
+                Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console is not null, "the console with its results under it");
+                SqlConsole console = window.EditorArea.ActiveGroup.Console!.Console!;
+                window.GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "ConsoleCommit").SelectedIndex = 1;
+
+                Ran("CREATE TEMPORARY TABLE kept (id int)", null);
+                Assert.True(window.Perform(AppActions.DatabaseCommit), "Commit did not run");
+                Ui.WaitFor(() => !console.InTransaction && !console.Running, () => console.Said.English, TimeSpan.FromMinutes(1));
+                Ran("INSERT INTO kept VALUES (1), (2), (3)", null);
+                Ran("SELECT ROW_COUNT()", null);
+                Assert.Equal("3", console.Results[0].Sets[0].Cell(0, 0));
+                Ran("USE Other", "other");
+                Ran("USE MYSHOP", null);
+                Ran("SELECT COUNT(*) FROM kept", null);
+                Assert.Equal("3", console.Results[0].Sets[0].Cell(0, 0));
+
+                void Ran(string statement, string? within)
+                {
+                    Run(window, statement);
+                    Assert.True(console.Results is [{ Error: null }], $"{statement}: {console.Said.English}");
+                    Assert.Equal((statement, within), (statement, console.Database));
+                }
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+        finally
+        {
+            Docker.Remove(name);
+        }
+    }
+
+    /// <summary>Whether the server takes a connection, as it does once it has made its own databases.</summary>
+    private static bool TakesConnections(DatabaseKind kind, string connection)
+    {
+        try
+        {
+            Execute(kind, connection, "SELECT 1");
+            return true;
+        }
+        catch (Exception unready) when (unready is DbException or IOException or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>The connection's string opening another database of its server.</summary>
+    private static string InDatabase(DatabaseKind kind, string connection, string database) => kind switch
+    {
+        DatabaseKind.Postgres => new Npgsql.NpgsqlConnectionStringBuilder(connection) { Database = database }.ConnectionString,
+        DatabaseKind.MySql => new MySqlConnector.MySqlConnectionStringBuilder(connection) { Database = database }.ConnectionString,
+        _ => new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(connection) { InitialCatalog = database }.ConnectionString,
+    };
 
     private static void Replace(MainWindow window, string statement)
     {
@@ -1605,7 +2060,7 @@ public sealed class DatabaseServersTests
                 grid.Choose((Row("milk"), named), (Row("milk"), named));
                 Assert.True(window.Perform(AppActions.DatabaseDeleteRows), "Delete Rows did not run");
                 Write(window, grid, (data.Shown!.RowCount - 1, named), "water");
-                Assert.Equal("2 documents changed, 1 document deleted, 1 document added pending", data.EditsSaid.English);
+                Assert.Equal(DatabaseWords.ChangesPending(Words.Verbatim("2 documents changed, 1 document deleted, 1 document added")).English, data.EditsSaid.English);
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
                 Ui.WaitFor(() => data.Edits.IsEmpty && !data.Reading, () => data.Said.English);
                 Assert.Equal(MongoDB.Bson.BsonType.Int32, Order("tea")!["qty"].BsonType);
@@ -1636,10 +2091,10 @@ public sealed class DatabaseServersTests
                     new MongoDB.Driver.CreateIndexOptions { Unique = true, Name = "one_name" }));
                 Write(window, grid, (data.Shown!.RowCount - 1, named), "juice");
                 Write(window, grid, (data.Shown!.RowCount - 1, named), "tea");
-                Assert.Equal("2 documents added pending", data.EditsSaid.English);
+                Assert.Equal(DatabaseWords.ChangesPending(Words.Verbatim("2 documents added")).English, data.EditsSaid.English);
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
                 Ui.WaitFor(() => !data.Reading && data.Said.English.Contains("Written before it: 1 document added", StringComparison.Ordinal), () => data.Said.English);
-                Assert.Equal("1 document added pending", data.EditsSaid.English);
+                Assert.Equal(DatabaseWords.ChangesPending(Words.Verbatim("1 document added")).English, data.EditsSaid.English);
                 Assert.NotNull(Order("juice"));
                 Assert.True(window.Perform(AppActions.DatabaseRevert), "Revert did not run");
                 orders.DeleteOne(new MongoDB.Bson.BsonDocument("name", "juice"));
@@ -1649,7 +2104,7 @@ public sealed class DatabaseServersTests
                 orders.InsertMany([
                     MongoDB.Bson.BsonDocument.Parse("{ name: 'most', qty: 2147483647 }"),
                     MongoDB.Bson.BsonDocument.Parse("{ name: 'huge', price: NumberDecimal('1E+100') }"),
-                    MongoDB.Bson.BsonDocument.Parse("{ name: 'exact', price: NumberDecimal('2.50') }"),
+                    MongoDB.Bson.BsonDocument.Parse("{ name: 'exact', price: NumberDecimal('2.50'), due: ISODate('2026-01-01T00:00:00Z') }"),
                 ]);
                 Ui.Await(data.ReadAgainAsync(), "the orders read again");
                 Ui.WaitFor(() => !data.Reading && data.Rows?.RowCount == 6, () => $"the orders with a Decimal128 of 1E+100 read ({data.Said.English})");
@@ -1665,7 +2120,13 @@ public sealed class DatabaseServersTests
                 Ui.WaitFor(() => data.Edits.IsEmpty && !data.Reading, () => data.Said.English);
                 Assert.True(Order("exact")!["price"] is MongoDB.Bson.BsonDecimal128 { Value: var written } && written.ToString() == "2.75",
                     $"A Decimal128 written as {Order("exact")!["price"].BsonType} {Order("exact")!["price"]}");
-                orders.DeleteMany(new MongoDB.Bson.BsonDocument("name", new MongoDB.Bson.BsonDocument("$in", new MongoDB.Bson.BsonArray { "most", "huge", "exact" })));
+                // What is typed into a new document is of the kind the others hold there: digits a name, a date a date.
+                Write(window, grid, (data.Shown!.RowCount - 1, named), "02134");
+                Write(window, grid, (data.Shown.RowCount - 2, Array.IndexOf(data.Rows.Columns, "due")), "2027-01-01");
+                Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
+                Ui.WaitFor(() => data.Edits.IsEmpty && !data.Reading, () => data.Said.English);
+                Assert.Equal(MongoDB.Bson.BsonType.DateTime, Order("02134")?["due"].BsonType);
+                orders.DeleteMany(new MongoDB.Bson.BsonDocument("name", new MongoDB.Bson.BsonDocument("$in", new MongoDB.Bson.BsonArray { "most", "huge", "exact", "02134" })));
                 Ui.Await(data.ReadAgainAsync(), "the orders read again");
 
                 // A console of MongoDB's shell: a find and a pipeline, the documents' tree beside the rows.
@@ -1800,7 +2261,7 @@ public sealed class DatabaseServersTests
                 // Tea and toast share an id in two partitions: each is its own row and its own change.
                 Write(window, grid, (Row("tea"), qty), "7");
                 Write(window, grid, (Row("toast"), qty), "0");
-                Assert.Equal("2 documents changed pending", data.EditsSaid.English);
+                Assert.Equal(DatabaseWords.ChangesPending(Words.Verbatim("2 documents changed")).English, data.EditsSaid.English);
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
                 Ui.WaitFor(() => data.Edits.IsEmpty && !data.Reading, () => data.Said.English);
                 Assert.Equal((7, 0), (Qty("1", "drink"), Qty("1", "food")));
@@ -1818,18 +2279,21 @@ public sealed class DatabaseServersTests
                 // A submission an insert's conflict stops partway keeps what it did not write waiting, saying what it wrote.
                 int idAt = Array.IndexOf(data.Rows.Columns, "id");
                 int categoryAt = Array.IndexOf(data.Rows.Columns, "category");
-                foreach ((string key, string item) in (ReadOnlySpan<(string, string)>)[("9", "juice"), ("2", "again")])
+                foreach ((string key, string item) in (ReadOnlySpan<(string, string)>)[("9", "02134"), ("2", "again")])
                 {
                     Write(window, grid, (data.Shown!.RowCount - 1, idAt), key);
                     Write(window, grid, (data.Shown.RowCount - 2, categoryAt), "drink");
                     Write(window, grid, (data.Shown.RowCount - 2, named), item);
                 }
-                Assert.Equal("2 documents added pending", data.EditsSaid.English);
+                Assert.Equal(DatabaseWords.ChangesPending(Words.Verbatim("2 documents added")).English, data.EditsSaid.English);
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
                 Ui.WaitFor(() => !data.Reading && data.Said.English.Contains("Written before it: 1 document added", StringComparison.Ordinal), () => data.Said.English);
-                Assert.Equal("1 document added pending", data.EditsSaid.English);
+                Assert.Equal(DatabaseWords.ChangesPending(Words.Verbatim("1 document added")).English, data.EditsSaid.English);
                 Assert.True(window.Perform(AppActions.DatabaseRevert), "Revert did not run");
-                Ui.Await(orders.DeleteItemAsync<Dictionary<string, object>>("9", new Microsoft.Azure.Cosmos.PartitionKey("drink")), "juice taken out");
+                // Digits in a field of names stay the name they are.
+                object kept = Ui.Await(orders.ReadItemAsync<Dictionary<string, object>>("9", new Microsoft.Azure.Cosmos.PartitionKey("drink")), "the document written").Resource["name"];
+                Assert.Equal("02134", kept);
+                Ui.Await(orders.DeleteItemAsync<Dictionary<string, object>>("9", new Microsoft.Azure.Cosmos.PartitionKey("drink")), "it taken out");
 
                 // An item whose partition value is null and one that has none are each found in its own partition.
                 Ui.Await(orders.CreateItemAsync(new Dictionary<string, object?> { ["id"] = "n1", ["category"] = null, ["name"] = "nil", ["qty"] = 1 },
@@ -2004,13 +2468,14 @@ public sealed class DatabaseServersTests
                 Assert.Equal("Paris", (string?)keys.HashGet("user:1", "city"));
                 Assert.True(window.Perform(AppActions.DatabaseRevert), "Revert did not run");
 
-                // Stop while EXEC waits on the server, writes held a moment: the transaction it then commits is said written, none left pending.
+                // Stop while the transaction waits on the server, writes held until then: what it then commits is said written, none left pending.
                 Ui.Await(hash.ReadAgainAsync(), "user:1 read again");
                 Write(window, Grid(), (RowOf(hash, "city"), 1), "Turin");
-                keys.Execute("CLIENT", "PAUSE", "3000", "WRITE");
+                keys.Execute("CLIENT", "PAUSE", "60000", "WRITE");
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
-                Ui.PumpUntil(() => hash.Reading, "the submission under way", TimeSpan.FromSeconds(2));
+                Ui.PumpUntil(() => ((string?)keys.Execute("CLIENT", "LIST"))?.Contains(" flags=xb ", StringComparison.Ordinal) == true, "the transaction to wait on the server");
                 Ui.Click(Tab<Button>(window, "DatabaseTableCancel"), settle: false);
+                keys.Execute("CLIENT", "UNPAUSE");
                 Ui.WaitFor(() => !hash.Reading, () => hash.Said.English);
                 Assert.True(hash.Edits.IsEmpty && hash.Said.English.Contains("written; stopped before the table was read again", StringComparison.Ordinal)
                     && (string?)keys.HashGet("user:1", "city") == "Turin",
@@ -2218,14 +2683,14 @@ public sealed class DatabaseServersTests
                 grid.Choose((Row("milk"), named), (Row("milk"), named));
                 Assert.True(window.Perform(AppActions.DatabaseDeleteRows), "Delete Items did not run");
                 Write(window, grid, (data.Shown.RowCount - 1, Array.IndexOf(data.Rows.Columns, "id")), "0004");
-                Write(window, grid, (data.Shown.RowCount - 2, named), "water");
-                Assert.Equal("2 items changed, 1 item deleted, 1 item added pending", data.EditsSaid.English);
+                Write(window, grid, (data.Shown.RowCount - 2, named), "02134");
+                Assert.Equal(DatabaseWords.ChangesPending(Words.Verbatim("2 items changed, 1 item deleted, 1 item added")).English, data.EditsSaid.English);
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
                 Ui.WaitFor(() => data.Edits.IsEmpty && !data.Reading, () => data.Said.English);
                 Assert.Equal("7", Order("1")!["qty"].N);
                 Assert.Equal("decaf", Order("2")!["note"].S);
                 Assert.Null(Order("3"));
-                Assert.Equal("water", Order("0004")!["name"].S);
+                Assert.Equal("02134", Order("0004")!["name"].S);
                 Ui.Await(dynamo.UpdateItemAsync(new Amazon.DynamoDBv2.Model.UpdateItemRequest
                 {
                     TableName = "orders", Key = new() { ["id"] = new Amazon.DynamoDBv2.Model.AttributeValue { S = "2" } }, UpdateExpression = "SET qty = :q",
@@ -2276,7 +2741,7 @@ public sealed class DatabaseServersTests
                 Assert.True(window.Perform(AppActions.DatabaseDeleteRows), "Delete Items did not run");
                 Write(window, blobbed, (blobs.Shown!.RowCount - 1, b), "0x0708");
                 Write(window, blobbed, (blobs.Shown.RowCount - 2, v), "c");
-                Assert.Equal("1 item changed, 1 item deleted, 1 item added pending", blobs.EditsSaid.English);
+                Assert.Equal(DatabaseWords.ChangesPending(Words.Verbatim("1 item changed, 1 item deleted, 1 item added")).English, blobs.EditsSaid.English);
                 Submitted(blobs);
                 Amazon.DynamoDBv2.Model.AttributeValue Bytes(params byte[] bytes) => new() { B = new MemoryStream(bytes) };
                 Assert.Equal("z", Ui.Await(dynamo.GetItemAsync("blobs", new() { ["b"] = Bytes(1, 2, 3) }), "the first blob").Item["v"].S);
@@ -2290,7 +2755,7 @@ public sealed class DatabaseServersTests
                 bulked.Choose((0, k), (99, k));
                 Assert.True(window.Perform(AppActions.DatabaseDeleteRows), "Delete Items did not run");
                 Write(window, bulked, (bulk.Shown!.RowCount - 1, k), "extra");
-                Assert.Equal("100 items deleted, 1 item added pending", bulk.EditsSaid.English);
+                Assert.Equal(DatabaseWords.ChangesPending(Words.Verbatim("100 items deleted, 1 item added")).English, bulk.EditsSaid.English);
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
                 Ui.WaitFor(() => !bulk.Reading && bulk.Said.English == Refusals.TooManyItemChanges(101, 100).English, () => bulk.Said.English);
                 Assert.Equal((true, false), (Held("bulk", "k", new() { S = first }), Held("bulk", "k", new() { S = "extra" })));
@@ -3172,6 +3637,37 @@ public sealed class DatabaseServersTests
             names.Add(reader.GetString(0));
         }
         return [.. names];
+    }
+
+    /// <summary>A console in manual commit chosen as a deadlock's victim, which its server rolls back whole: it says so, and its
+    /// next statement can be taken back as any other.</summary>
+    private static void LoseADeadlock(MainWindow window, SqlConsole console, DatabaseKind kind, string connection)
+    {
+        using DbConnection other = Opened(kind, connection);
+        using DbCommand command = other.CreateCommand();
+        // MySQL gives up the one that changed the fewest rows, SQL Server the one of lower priority.
+        command.CommandText = kind == DatabaseKind.SqlServer ? "SET DEADLOCK_PRIORITY HIGH; BEGIN TRANSACTION; UPDATE products SET price = 9 WHERE id = 1"
+            : "CREATE TABLE weight (id int); START TRANSACTION; INSERT INTO weight VALUES (1), (2), (3), (4), (5), (6), (7), (8), (9); UPDATE products SET price = 9 WHERE id = 1";
+        command.ExecuteNonQuery();
+        Run(window, "UPDATE products SET name = 'lost' WHERE id = 2");
+        Assert.True(console.InTransaction, console.Said.English);
+        using DbCommand across = other.CreateCommand();
+        across.CommandText = "UPDATE products SET price = 9 WHERE id = 2";
+        Task<int> crossing = Waiting.Apart(() => across.ExecuteNonQueryAsync());
+        Run(window, "UPDATE products SET name = 'lost' WHERE id = 1");
+        Assert.True(console.Results[0].Error is not null && !console.InTransaction, $"After a deadlock took its transaction the console says {console.Said.English}");
+        Assert.EndsWith(DatabaseWords.EndedInRun(Words.Verbatim(string.Empty), "undone", 1, kind.Engine.Title).English, console.Said.English, StringComparison.Ordinal);
+        Ui.Await(crossing, "the other connection's change, once the console's gave way");
+        command.CommandText = "ROLLBACK";
+        command.ExecuteNonQuery();
+        Run(window, "UPDATE products SET name = 'lost' WHERE id = 4");
+        Assert.True(console.InTransaction && console.Results is [{ Error: null }], console.Said.English);
+        Assert.True(window.Perform(AppActions.DatabaseRollback), "Rollback did not run");
+        Ui.WaitFor(() => !console.InTransaction && !console.Running, () => console.Said.English);
+        if (kind == DatabaseKind.MySql)
+        {
+            Execute(kind, connection, "DROP TABLE weight");
+        }
     }
 
     /// <summary>Whether the server takes a connection, making the shop's tables in it the first time it does.</summary>

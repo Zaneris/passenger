@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis.CSharp;
 using Passenger.Core;
+using Passenger.Text;
 using Passenger.Xaml.Dialects;
 using Passenger.Xaml.Metadata;
 using Passenger.Xaml.Syntax;
@@ -47,9 +48,15 @@ public sealed class XamlProjectBuilder
     /// (<see cref="AssemblyTypes.MadeOutside"/>), as the load read them: whole types, and members of the C#'s types.</summary>
     private IReadOnlyList<MadeOutsideCode> beyond = [];
     private ProjectInputs inputs;
-    private List<(ProjectInputs Inputs, List<string> Files)> referenced = [];
+    private List<ProjectInputs> referenced = [];
+
+    /// <summary>What each XAML file of a project referenced that the project's own come to says; null for one not there.</summary>
+    private readonly Dictionary<string, XamlFileSummary?> theirs = new(StringComparer.Ordinal);
     private IReadOnlyList<AssemblyTypes> assemblies = [];
     private IReadOnlySet<string> themeKeys = new HashSet<string>();
+
+    /// <summary>The builds read for projects of other languages than C#, with when each was made (<see cref="LastBuilds"/>).</summary>
+    private Dictionary<AssemblyTypes, DateTime> lastBuilds = [];
     private IReadOnlyList<string> assets = [];
     private XamlProject? built;
 
@@ -85,6 +92,11 @@ public sealed class XamlProjectBuilder
     public static XamlProjectBuilder? For(string projectPath, WorkloadFolders? dotnet, CSharpParseOptions unevaluated, Action<Exception>? failed = null,
         Func<string, ProjectEvaluation?>? evaluations = null)
     {
+        if (Path.GetFileName(projectPath).Equals(Pages.PageConfig.FileName, StringComparison.OrdinalIgnoreCase))
+        {
+            // A web site of no project file, by its configuration.
+            return new XamlProjectBuilder(ProjectInputs.OfSite(projectPath), PagesDialect.Instance, dotnet, unevaluated, failed, evaluations);
+        }
         ProjectInputs inputs = ProjectInputs.Read(projectPath, dotnet, evaluations?.Invoke(projectPath));
         return DialectOf(inputs) is { } dialect ? new XamlProjectBuilder(inputs, dialect, dotnet, unevaluated, failed, evaluations) : null;
     }
@@ -114,11 +126,11 @@ public sealed class XamlProjectBuilder
         }
     }
 
-    /// <summary>The dialect a project's XAML is in, by the framework it references: MAUI's for a project that says
-    /// <c>UseMaui</c> or references MAUI's controls (whose Avalonia handlers bring Avalonia's package too, and whose Windows
-    /// head the Windows App SDK's), Avalonia's for one that references its package, WinUI's for one that references the
-    /// Windows App SDK's WinUI (<c>UseWinUI</c>, which the project file says before a restore), WPF's for one whose restore
-    /// references WPF's shared framework (<c>UseWPF</c>, likewise); null for any other.</summary>
+    /// <summary>The dialect a project's XAML is in, by the framework it references: MAUI's for <c>UseMaui</c> or MAUI's controls
+    /// (whose Avalonia handlers bring Avalonia's package, its Windows head the Windows App SDK's), Avalonia's for its package,
+    /// WinUI's for the Windows App SDK's WinUI (<c>UseWinUI</c>, said before a restore), WPF's for WPF's shared framework
+    /// (<c>UseWPF</c>, likewise) or .NET Framework's assembly of it; none's but its types for a web application of .NET
+    /// Framework's (<see cref="PagesDialect"/>); null for any other.</summary>
     public static XamlDialect? DialectOf(ProjectInputs inputs)
     {
         if (inputs.Uses("Microsoft.Maui.Controls") || string.Equals(inputs.PropertyValue(MSBuildNames.UseMaui), "true", StringComparison.OrdinalIgnoreCase))
@@ -134,8 +146,8 @@ public sealed class XamlProjectBuilder
             return WinUIDialect.Instance;
         }
         bool wpf = FrameworkNames.UsesWpf(inputs.FrameworkReferences)
-            || string.Equals(inputs.PropertyValue("UseWPF"), "true", StringComparison.OrdinalIgnoreCase);
-        return wpf ? WpfDialect.Instance : null;
+            || string.Equals(inputs.PropertyValue(MSBuildNames.UseWPF), "true", StringComparison.OrdinalIgnoreCase);
+        return wpf ? WpfDialect.Instance : inputs is { IsNetFramework: true, ReadFor: null } && Pages.PageConfig.IsSite(inputs.Folder) ? PagesDialect.Instance : null;
     }
 
     /// <summary>Whether a file is one of the project's XAML files.</summary>
@@ -151,25 +163,28 @@ public sealed class XamlProjectBuilder
         {
             inputs = inputs.ReadFor is { } readFor
                 ? ProjectInputs.Read(readFor, dotnet, evaluations?.Invoke(readFor)).Library(inputs.AssemblyName, inputs.Folder) ?? inputs
-                : ProjectInputs.Read(inputs.ProjectPath, dotnet, evaluations?.Invoke(inputs.ProjectPath));
+                : inputs.Site is not null ? ProjectInputs.OfSite(inputs.ProjectPath) : ProjectInputs.Read(inputs.ProjectPath, dotnet, evaluations?.Invoke(inputs.ProjectPath));
             // A library's XAML reads its own assembly's internal types, as its compiler did.
             string? library = inputs.LibraryAssembly;
             assemblies = [.. inputs.References.AsParallel().AsOrdered().Select(r => r == library ? AssemblyTypes.Own(r) : AssemblyTypes.Get(r)).OfType<AssemblyTypes>()];
-            themeKeys = ThemeKeys(assemblies, Dialect.ThemeFiles(inputs.References));
             referenced = [];
             CollectReferences(inputs, new HashSet<string>(PathNames.Comparer) { inputs.ProjectPath });
+            lastBuilds = LastBuilds();
+            assemblies = [.. assemblies, .. lastBuilds.Keys];
+            themeKeys = ThemeKeys(assemblies, Dialect.ThemeFiles(inputs.References));
             beyond = [.. new[] { Reading(() => Beyond(inputs, own: true, ParsingOf(inputs))) }
-                .Concat(referenced.Select(r => Reading(() => Beyond(r.Inputs, own: false, ParsingOf(r.Inputs))))).OfType<MadeOutsideCode>()];
+                .Concat(referenced.Select(r => Reading(() => Beyond(r, own: false, ParsingOf(r))))).OfType<MadeOutsideCode>()];
             written = Written();
             sources.Clear();
             List<(string Path, ProjectInputs Project)> cs = [.. inputs.SourceFiles.Select(f => (f, inputs))];
-            cs.AddRange(referenced.SelectMany(r => r.Inputs.SourceFiles.Select(f => (f, r.Inputs))));
+            cs.AddRange(referenced.SelectMany(r => r.SourceFiles.Select(f => (f, r))));
             foreach (SourceTypes read in cs.AsParallel().Select(f => Reading(() => SourceTypes.Read(f.Path, open?.Invoke(f.Path) ?? ReadText(f.Path), f.Project.AssemblyName,
                 ParsingOf(f.Project)))).OfType<SourceTypes>())
             {
                 sources[read.Path] = read;
             }
             files.Clear();
+            theirs.Clear();
             assets = [.. Dialect.AssetItems.SelectMany(inputs.Items).Distinct(StringComparer.Ordinal)];
             List<string> xaml = [.. XamlFilesUnder(inputs.Folder)];
             XamlProject shell = Make();
@@ -182,6 +197,21 @@ public sealed class XamlProjectBuilder
             }
             return built = Make();
         }
+    }
+
+    /// <summary>The newest build of each project whose own code is not read, one of another language than C#, with when it was made: of
+    /// this one and those it references. What they declare is known as of it.</summary>
+    private Dictionary<AssemblyTypes, DateTime> LastBuilds()
+    {
+        Dictionary<AssemblyTypes, DateTime> builds = [];
+        foreach (ProjectInputs project in new[] { inputs }.Concat(referenced).Where(p => p.ReadFor is null && !p.IsCSharp))
+        {
+            if (project.Builds() is [{ } newest, ..] && AssemblyTypes.Get(newest) is { } made)
+            {
+                builds[made] = File.GetLastWriteTime(newest);
+            }
+        }
+        return builds;
     }
 
     /// <summary>One file read as the project loads; null for one the reader trips on, said to <see cref="failed"/>, so the
@@ -197,6 +227,20 @@ public sealed class XamlProjectBuilder
         {
             failed?.Invoke(error);
             return null;
+        }
+    }
+
+    /// <summary>Whether a site's Bin changed since it was read (<see cref="ProjectInputs.IsBehindBin"/>).</summary>
+    public bool IsBehindBin
+    {
+        get
+        {
+            ProjectInputs read;
+            lock (gate)
+            {
+                read = inputs;
+            }
+            return read.IsBehindBin;
         }
     }
 
@@ -242,7 +286,7 @@ public sealed class XamlProjectBuilder
         {
             lock (gate)
             {
-                return [inputs.ProjectPath, .. referenced.Select(r => r.Inputs.ProjectPath)];
+                return [inputs.ProjectPath, .. referenced.Select(r => r.ProjectPath)];
             }
         }
     }
@@ -299,12 +343,17 @@ public sealed class XamlProjectBuilder
         [.. inputs.Made.Where(File.Exists).Select(path => Reading(() => SourceTypes.Attributing(path, SourceTypes.AssemblyAttributesOf(path, ReadText(path), ParsingOf(inputs)))))
             .OfType<SourceTypes>().Where(w => w.Attributes.Count > 0)];
 
-    /// <summary>A XAML file's text changed: its summary is made again; a file deleted goes.</summary>
+    /// <summary>A XAML file's text changed: its summary is made again; a file deleted goes, and one merged from a project
+    /// referenced (<see cref="Merges"/>) is read from the disk again.</summary>
     public XamlProject XamlChanged(string path, string? text, XmlTree? tree = null)
     {
         lock (gate)
         {
-            if (text is null && tree is null && !File.Exists(path))
+            if (theirs.Remove(path))
+            {
+                // Read again as the project is made.
+            }
+            else if (text is null && tree is null && !File.Exists(path))
             {
                 files.Remove(path);
             }
@@ -336,7 +385,7 @@ public sealed class XamlProjectBuilder
 
     /// <summary>Which project compiles a C# file, of this one and those it references; null for none.</summary>
     private ProjectInputs? Compiling(string path) =>
-        new[] { inputs }.Concat(referenced.Select(r => r.Inputs)).FirstOrDefault(project => project.Compiles(path));
+        new[] { inputs }.Concat(referenced).FirstOrDefault(project => project.Compiles(path));
 
     /// <summary>What a project's C# files are parsed with: what its evaluation says, else what a project with none takes.</summary>
     private CSharpParseOptions ParsingOf(ProjectInputs project) => project.Parsing ?? unevaluated;
@@ -366,9 +415,55 @@ public sealed class XamlProjectBuilder
     /// <summary>The project after a XAML file changed: its types kept unless the files' classes changed.</summary>
     private XamlProject Remake() => built is null || ClassesSaid() != classes ? Make() : With(built.Types);
 
-    private XamlProject With(TypeSystem types) =>
-        new(inputs, types, Dialect, new Dictionary<string, XamlFileSummary>(files, StringComparer.Ordinal), assets, themeKeys,
-            [.. referenced.Select(r => (r.Inputs.AssemblyName, r.Inputs.Folder))]);
+    private XamlProject With(TypeSystem types)
+    {
+        Dictionary<string, XamlFileSummary> own = new(files, StringComparer.Ordinal);
+        IReadOnlyList<(string AssemblyName, string Folder)> beside = [.. referenced.Select(r => (r.AssemblyName, r.Folder))];
+        IReadOnlySet<string> unread = new[] { inputs }.Concat(referenced).Where(p => p.ReadFor is null && !p.IsCSharp).Select(p => p.AssemblyName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, DateTime> built = lastBuilds.ToDictionary(b => b.Key.Name, b => b.Value, StringComparer.OrdinalIgnoreCase);
+        XamlProject alone = new(inputs, types, Dialect, own, assets, themeKeys, beside) { LastBuilds = built, Unread = unread };
+        return beside.Count == 0 ? alone : new XamlProject(inputs, types, Dialect, own, assets, themeKeys, beside) { Merged = MergedBy(alone), LastBuilds = built, Unread = unread };
+    }
+
+    /// <summary>The files of the projects referenced that the project's own include, and those they do in turn, each read from
+    /// the disk once until it changes there.</summary>
+    private Dictionary<string, XamlFileSummary> MergedBy(XamlProject project)
+    {
+        Dictionary<string, XamlFileSummary> found = new(StringComparer.Ordinal);
+        Stack<string> included = new(files.Values.SelectMany(f => f.Includes));
+        while (included.TryPop(out string? path))
+        {
+            if (found.ContainsKey(path) || project.IsOwn(path))
+            {
+                continue;
+            }
+            if (!theirs.TryGetValue(path, out XamlFileSummary? summary))
+            {
+                theirs[path] = summary = File.Exists(path)
+                    ? Reading(() => XamlFileSummary.Of(path, XmlTree.Parse(ReadText(path)), project.ResolveSource)) : null;
+            }
+            if (summary is null)
+            {
+                continue;
+            }
+            found[path] = summary;
+            foreach (string next in summary.Includes)
+            {
+                included.Push(next);
+            }
+        }
+        return found;
+    }
+
+    /// <summary>Whether a XAML file is one of a project referenced that this one's resources are merged from, or would be were
+    /// it there.</summary>
+    public bool Merges(string path)
+    {
+        lock (gate)
+        {
+            return theirs.ContainsKey(path);
+        }
+    }
 
     /// <summary>What the XAML files say of their classes, to tell when the type system must be made again.</summary>
     private string ClassesSaid() =>
@@ -426,7 +521,7 @@ public sealed class XamlProjectBuilder
                 continue;
             }
             ProjectInputs read = ProjectInputs.Read(project, dotnet, evaluations?.Invoke(project));
-            referenced.Add((read, [.. XamlFilesUnder(read.Folder)]));
+            referenced.Add(read);
             CollectReferences(read, seen);
         }
     }
@@ -475,17 +570,14 @@ public sealed class XamlProjectBuilder
 
     /// <summary>Whether a XAML file of a project's own folders, as <paramref name="open"/> gives an open one's text, else as
     /// on disk, may use a C# symbol (<see cref="Features.CodeSymbol.MayBeIn"/>).</summary>
-    public static bool XamlHolds(string projectPath, Features.CodeSymbol symbol, Func<string, string?> open)
+    public static bool XamlHolds(string projectPath, Features.CodeSymbol symbol, Func<string, string?> open) =>
+        XamlIn(projectPath).Any(file => symbol.MayBeIn(open(file) ?? ReadText(file)));
+
+    /// <summary>The XAML files of a project's own folders, whichever dialect it is of.</summary>
+    public static IEnumerable<string> XamlIn(string projectPath)
     {
-        IEnumerable<string> extensions = AvaloniaDialect.Instance.Extensions.Concat(WpfDialect.Instance.Extensions);
-        foreach (string file in ProjectFolders.Under(Path.GetDirectoryName(projectPath)!).SelectMany(f => ProjectInputs.FilesIn(f, "*")))
-        {
-            if (extensions.Contains(Path.GetExtension(file).ToLowerInvariant()) && symbol.MayBeIn(open(file) ?? ReadText(file)))
-            {
-                return true;
-            }
-        }
-        return false;
+        HashSet<string> extensions = [.. AvaloniaDialect.Instance.Extensions, .. WpfDialect.Instance.Extensions];
+        return ProjectFolders.Under(Path.GetDirectoryName(projectPath)!).SelectMany(f => ProjectInputs.FilesIn(f, "*")).Where(f => extensions.Contains(Path.GetExtension(f).ToLowerInvariant()));
     }
 
     /// <summary>The project's own XAML files: those in its own folders (<see cref="ProjectFolders.Under"/>).</summary>
@@ -497,7 +589,7 @@ public sealed class XamlProjectBuilder
     {
         try
         {
-            return File.ReadAllText(path);
+            return FileText.Load(path)?.Text ?? string.Empty;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {

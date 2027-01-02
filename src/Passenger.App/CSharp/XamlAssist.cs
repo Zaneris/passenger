@@ -139,15 +139,7 @@ internal sealed partial class XamlAssist : LanguageAssist
         return true;
     }
 
-    public override async Task<bool> DefinitionAsync(int offset)
-    {
-        if (context.XamlCurrent is not { } xaml)
-        {
-            return false;
-        }
-        await XamlGoTo(xaml, offset);
-        return true;
-    }
+    public override async Task<Action?> DefinitionAsync(int offset) => context.XamlCurrent is { } xaml ? await XamlGoTo(xaml, offset) : null;
 
     /// <summary>Where Go to Declaration goes from a XAML name, every place had at once: the project's source or XAML, a
     /// library's type decompiled (read only), the theme's XAML from its Source Link, a localized string's entry in each
@@ -207,8 +199,8 @@ internal sealed partial class XamlAssist : LanguageAssist
     }
 
     /// <summary>Any XAML or XML file, of a project Passenger reads or not, by Passenger's own layout.</summary>
-    public override async Task<CodeActions.Reformatted?> FormatAsync(OpenDocument document, TextRange? within) =>
-        LaysOut(document.Path) ? await ReformatMarkupAsync(document, within, ActionTitles.Reformat) : null;
+    public override async Task<CodeActions.Reformatted?> FormatAsync(OpenDocument document, TextRange? within, Words what) =>
+        LaysOut(document.Path) ? await ReformatMarkupAsync(document, within, what) : null;
 
     /// <summary>Whether Reformat Code lays a file out by Passenger's own layout of XAML and XML: a file of a language read
     /// as XML (XAML, an MSBuild file, a NuGet.config, a .resx, an .xlf, any XML).</summary>
@@ -292,12 +284,15 @@ internal sealed partial class XamlAssist : LanguageAssist
             }
             xamlOffered.Clear();
             List<CompletionItem> items = [];
+            // Each attribute's kind, which the list's filters narrow by as a member list's after its dot.
+            Dictionary<CompletionItem, MemberKinds> kinds = [];
             foreach (XamlItem offered in list?.Items ?? [])
             {
                 // Beside an expression's code, the markup extensions its name may still become come first.
                 CompletionItem item = new() { Label = offered.Label, Kind = KindOf(offered.Kind), Said = offered.Detail, SortText = code is null ? null : "!" + offered.Label };
                 xamlOffered[item] = offered;
                 items.Add(item);
+                kinds[item] = MemberKindOf(offered.Kind);
             }
             foreach ((CompletionItem item, XamlItem offered) in code?.Items ?? [])
             {
@@ -309,6 +304,7 @@ internal sealed partial class XamlAssist : LanguageAssist
             {
                 Own = this,
                 WordCharacters = list?.WordCharacters ?? string.Empty,
+                KindOf = item => kinds.GetValueOrDefault(item),
             });
         }
         catch (OperationCanceledException)
@@ -366,34 +362,41 @@ internal sealed partial class XamlAssist : LanguageAssist
 
     /// <summary>Go to Declaration in XAML: straight to the one place a name leads, or the places to choose from (a localized
     /// string's generated property and each language's entry of its key).</summary>
-    private async Task XamlGoTo(XamlDocument xaml, int offset)
+    private async Task<Action> XamlGoTo(XamlDocument xaml, int offset)
     {
         if ((await ExpressionPlaceAsync(xaml, offset) ?? await CodePlaceAsync(xaml, offset)) is { } expression)
         {
-            if (expression.Place is { } place)
-            {
-                context.Navigate(place);
-            }
-            if (expression.Said is { } said)
-            {
-                context.Say(said);
-            }
-            return;
+            return () => ArriveAt(expression);
         }
-        if (await XamlSymbolAt(xaml, offset, Refusals.NoDeclaration) is not { } found)
+        if (await XamlSymbolAt(xaml, offset, null) is not { } found)
         {
-            return;
+            return () => context.Say(Refusals.NoDeclaration);
         }
         IReadOnlyList<XamlTarget> targets = [.. found.Symbol.Targets, .. await XamlLocalizedTargetsAsync(found.File, offset)];
         if (targets.Count == 1)
         {
-            await Arrive(targets[0], found.File);
-            return;
+            ((string Path, TextPosition Position)? Place, Words? Said) only = await XamlPlaceAsync(targets[0], found.File);
+            return () =>
+            {
+                if (only.Place is not { } place || !context.GoesToUses(Declared.Served([place], ServerPlaces.Texts(context.Editors)), offset, () => ArriveAt(only)))
+                {
+                    ArriveAt(only);
+                }
+            };
         }
         List<Choice> choices = [.. targets.Select(t => new Choice(Words.Verbatim(t.Name), t.Path is { } path ? Words.Verbatim(Path.GetFileName(path))
             : t.Kind == XamlTargetKind.Theme ? AssistWords.Theme : Words.Verbatim(t.Type?.Origin.AssemblyName ?? string.Empty), t))];
-        popups.ShowModal(new ChoicePopup(AssistWords.DeclarationsOf(Words.Verbatim(found.Symbol.Name)), choices), offset, ActionTitles.GoToDeclaration,
+        IReadOnlyList<LspLocation> written = Declared.Served([.. targets.Where(t => t is { Path: not null, Range: not null }).Select(t => (t.Path!, PositionIn(t.Path!, t.Range!.Value.Start)))],
+            ServerPlaces.Texts(context.Editors));
+        void Offer() => popups.ShowModal(new ChoicePopup(AssistWords.DeclarationsOf(Words.Verbatim(found.Symbol.Name)), choices), offset, ActionTitles.GoToDeclaration,
             choice => choice?.Value is XamlTarget target ? Arrive(target, found.File) : Task.CompletedTask);
+        return () =>
+        {
+            if (!context.GoesToUses(written, offset, Offer))
+            {
+                Offer();
+            }
+        };
     }
 
     /// <summary>Where in the theme library's own XAML (Fluent's) a control's theme, a part of its template, or a
@@ -528,14 +531,15 @@ internal sealed partial class XamlAssist : LanguageAssist
     }
 
     /// <summary>Goes where a XAML name leads (<see cref="XamlPlaceAsync"/>), saying in the status bar what there is to say.</summary>
-    internal async Task Arrive(XamlTarget target, XamlFile? file = null)
+    internal async Task Arrive(XamlTarget target, XamlFile? file = null) => ArriveAt(await XamlPlaceAsync(target, file));
+
+    private void ArriveAt(((string Path, TextPosition Position)? Place, Words? Said) reached)
     {
-        ((string Path, TextPosition Position)? place, Words? said) = await XamlPlaceAsync(target, file);
-        if (place is { } found)
+        if (reached.Place is { } found)
         {
             context.Navigate(found);
         }
-        if (said is not null)
+        if (reached.Said is { } said)
         {
             context.Say(said);
         }
@@ -564,25 +568,29 @@ internal sealed partial class XamlAssist : LanguageAssist
         {
             return ((path, target.Range is { } range ? PositionIn(path, range.Start) : new TextPosition(0, 0)), null);
         }
-        if (target.Type is { } type)
+        // A library's own XAML is asked of the project it is read for.
+        return target.Type is { } type ? await TypePlaceAsync(type, target.Member, file?.Types.AssemblyName, file is null ? null : file.Project.Inputs.ReadFor ?? file.Path) : (null, null);
+    }
+
+    /// <summary>Where a type or a member of it is declared, as a file named <paramref name="from"/> of the project whose assembly is
+    /// <paramref name="own"/> names it: its source, generated code's copy, a library's, else decompiled; and why where it is none.</summary>
+    internal async Task<((string Path, TextPosition Position)? Place, Words? Said)> TypePlaceAsync(ClrType type, ClrMember? member, string? own, string? from)
+    {
+        // The project's own types: those its C# declares, those generated code alone declares, and its build's.
+        if ((type.Origin.AssemblyPath is null || type.Origin.AssemblyName == own) && await GeneratedPlaceAsync(type, member) is { } generated)
         {
-            // The project's own types: those its C# declares, those generated code alone declares, and its build's.
-            if ((type.Origin.AssemblyPath is null || type.Origin.AssemblyName == file?.Types.AssemblyName) && await GeneratedPlaceAsync(type, target.Member) is { } generated)
-            {
-                return (generated, null);
-            }
-            if (type.Origin.Place is { } declared)
-            {
-                return ((declared.Path, ServerPlaces.PositionOf(context.Editors, declared.Path, new LspPosition(declared.Line, declared.Column))), null);
-            }
-            if (file is not null && await LibraryPlaceAsync(type, target.Member, file) is { } served)
-            {
-                return (served, null);
-            }
-            (string Path, TextPosition Position)? opened = await BackgroundWork.Run(() => LibrarySources.Decompile(type, target.Member));
-            return opened is { } decompiled ? (decompiled, null) : (null, AssistWords.NotDecompiled(Words.Verbatim(type.FullName), Words.Verbatim(type.Origin.AssemblyName)));
+            return (generated, null);
         }
-        return (null, null);
+        if (type.Origin.Place is { } declared)
+        {
+            return ((declared.Path, ServerPlaces.PositionOf(context.Editors, declared.Path, new LspPosition(declared.Line, declared.Column))), null);
+        }
+        if (from is not null && await LibraryPlaceAsync(type, member, from) is { } served)
+        {
+            return (served, null);
+        }
+        (string Path, TextPosition Position)? opened = await BackgroundWork.Run(() => LibrarySources.Decompile(type, member));
+        return opened is { } decompiled ? (decompiled, null) : (null, AssistWords.NotDecompiled(Words.Verbatim(type.FullName), Words.Verbatim(type.Origin.AssemblyName)));
     }
 
     /// <summary>Whether a XAML name leads to a library's type or member, which <see cref="LibraryPlaceAsync"/> asks the C#
@@ -595,9 +603,9 @@ internal sealed partial class XamlAssist : LanguageAssist
     /// server reads on from as it reads C#. Null where no server can say (none runs, it has yet to load the folder, or it
     /// runs without Passenger's extension) or the compilation of the file's project has no such type: Passenger's own
     /// decompiled copy goes there in its place.</summary>
-    private async Task<(string Path, TextPosition Position)?> LibraryPlaceAsync(ClrType type, ClrMember? member, XamlFile file)
+    private async Task<(string Path, TextPosition Position)?> LibraryPlaceAsync(ClrType type, ClrMember? member, string from)
     {
-        if (await LibraryDeclaredAsync(type, member, file) is not { } place)
+        if (await LibraryDeclaredAsync(type, member, from) is not { } place)
         {
             return null;
         }
@@ -607,7 +615,7 @@ internal sealed partial class XamlAssist : LanguageAssist
 
     /// <summary>Where the C# language server declares a library's type or member a XAML file names (<see
     /// cref="LibraryPlaceAsync"/>), in the server's lines.</summary>
-    private async Task<LspLocation?> LibraryDeclaredAsync(ClrType type, ClrMember? member, XamlFile file)
+    private async Task<LspLocation?> LibraryDeclaredAsync(ClrType type, ClrMember? member, string from)
     {
         string? kind = member?.Kind switch
         {
@@ -617,9 +625,8 @@ internal sealed partial class XamlAssist : LanguageAssist
             MemberKind.Event => "E",
             _ => null,
         };
-        // A library's own XAML is asked of the project it is read for.
         return context.CSharp is { } csharp
-            ? await csharp.LibraryDeclaredAsync(file.Project.Inputs.ReadFor ?? file.Path, type.FullName, kind is null ? null : member!.Name, kind)
+            ? await csharp.LibraryDeclaredAsync(from, type.FullName, kind is null ? null : member!.Name, kind)
             : null;
     }
 
@@ -684,7 +691,9 @@ internal sealed partial class XamlAssist : LanguageAssist
     /// type or member of the folder's C# or a library's where its C# and XAML use it.</summary>
     private async Task XamlUsages(XamlDocument xaml, int offset, bool inPopup)
     {
-        if ((await ExpressionUsesAsync(xaml, offset) ?? await CodeUsesAsync(xaml, offset)) is { } coded)
+        // The name asked of, wherever what is typed meanwhile moves it.
+        using AskedPlace asked = context.Asked(xaml.Document, offset);
+        if ((await ExpressionUsesAsync(xaml, offset) ?? await CodeUsesAsync(xaml, asked.Offset)) is { } coded)
         {
             if (coded.Uses.Count == 0)
             {
@@ -692,11 +701,11 @@ internal sealed partial class XamlAssist : LanguageAssist
             }
             else
             {
-                context.ShowUsages(AssistWords.UsagesOf(Words.Verbatim(coded.Name)), coded.Uses, inPopup ? offset : null);
+                context.ShowUsages(asked, AssistWords.UsagesOf(Words.Verbatim(coded.Name)), coded.Uses, inPopup);
             }
             return;
         }
-        if (await XamlSymbolAt(xaml, offset, AssistWords.NoUsagesFound) is not { } found)
+        if (await XamlSymbolAt(xaml, asked.Offset, AssistWords.NoUsagesFound) is not { } found)
         {
             return;
         }
@@ -711,7 +720,7 @@ internal sealed partial class XamlAssist : LanguageAssist
             context.Say(AssistWords.NoUsagesFound);
             return;
         }
-        context.ShowUsages(AssistWords.UsagesOf(Words.Verbatim(symbol.Name)), usages, inPopup ? offset : null);
+        context.ShowUsages(asked, AssistWords.UsagesOf(Words.Verbatim(symbol.Name)), usages, inPopup);
     }
 
     /// <summary>What Find Usages finds in XAML, said where it finds nothing else.</summary>
@@ -748,7 +757,7 @@ internal sealed partial class XamlAssist : LanguageAssist
         {
             usages.AddRange(await DeclaredUsesAsync(declared));
         }
-        else if (symbol.Targets.FirstOrDefault(t => NamesLibrary(t, file)) is { Type: { } type } library && await LibraryDeclaredAsync(type, library.Member, file) is { } served)
+        else if (symbol.Targets.FirstOrDefault(t => NamesLibrary(t, file)) is { Type: { } type } library && await LibraryDeclaredAsync(type, library.Member, file.Project.Inputs.ReadFor ?? file.Path) is { } served)
         {
             usages.AddRange(await DeclaredUsesAsync(new SourcePlace(DocumentUris.ToPath(served.Uri), served.Range.Start.Line, served.Range.Start.Character)));
         }
@@ -769,8 +778,8 @@ internal sealed partial class XamlAssist : LanguageAssist
     ];
 
     /// <summary>The usages of the C# symbol declared at a place of the folder's code, as Find Usages finds them from its
-    /// declaration: the server's, from the file as the editor has it, with XAML's; none from a server not loaded.</summary>
-    private async Task<IReadOnlyList<LspLocation>> DeclaredUsesAsync(SourcePlace declared)
+    /// declaration: the server's, from the file as the editor has it, with XAML's and Web Forms pages'; none from a server not loaded.</summary>
+    internal async Task<IReadOnlyList<LspLocation>> DeclaredUsesAsync(SourcePlace declared)
     {
         if (context.CSharp?.Session is not { IsLoaded: true } session || context.Editors.TextOf(declared.Path) is not { } text)
         {
@@ -782,7 +791,8 @@ internal sealed partial class XamlAssist : LanguageAssist
         {
             LspDocument server = open is not null && context.CSharp?.For(open)?.Lsp is { } attached ? attached : shown = session.Open(declared.Path, new TextDocument(text.ToString()));
             int offset = server.OffsetOf(new LspPosition(declared.Line, declared.Column));
-            return [.. await server.ReferencesAsync(offset), .. await CodeUsesAsync(await server.SymbolAtAsync(offset), declared.Path)];
+            Roslyn.Extension.NamedSymbol? named = await server.SymbolAtAsync(offset);
+            return [.. await server.ReferencesAsync(offset), .. await CodeUsesAsync(named, declared.Path), .. await context.Languages.Pages.CodeUsesAsync(named)];
         }
         catch (LanguageServerFailed)
         {
@@ -792,6 +802,24 @@ internal sealed partial class XamlAssist : LanguageAssist
         {
             shown?.Dispose();
         }
+    }
+
+    /// <summary>What a page or a view names of the folder's C# at a place, and where that is used; null for a place that names nothing of it.</summary>
+    internal async Task<(string Name, IReadOnlyList<LspLocation> Uses)?> NamedUsesAsync(INamesCode names, OpenDocument document, int offset) =>
+        await names.NamedAtAsync(document, offset) is not (string name, _, { } declared) ? null
+            : !PathNames.Same(declared.Path, document.Path) ? (name, await DeclaredUsesAsync(declared))
+            : await names.CodeAsync(document) is { } code ? (name, [.. (await code.UsesAtAsync(context, offset)).Select(u => Location(document.Path, u.Start, u.End))]) : null;
+
+    /// <summary>Those uses shown for the file shown; false for a place that names nothing of the folder's C#.</summary>
+    internal async Task<bool> ShowNamedUsesAsync(INamesCode names, OpenDocument shown, int offset, bool inPopup)
+    {
+        using AskedPlace asked = context.Asked(shown, offset);
+        if (await NamedUsesAsync(names, shown, offset) is not (string name, { } uses))
+        {
+            return false;
+        }
+        context.ShowFound(asked, name, uses, inPopup);
+        return true;
     }
 
     /// <summary>Whether XAML may use what a C# file declares: a project holding or referencing the file's may hold XAML
@@ -811,7 +839,7 @@ internal sealed partial class XamlAssist : LanguageAssist
 
     /// <summary>Where the XAML of the projects that can use it (<see cref="UsedAs"/>) uses a C# symbol the server named, as
     /// places for the Find window (<see cref="XamlService.UsesAsync"/>): a binding's path, a handler, a type in a tag or a
-    /// value, <c>x:Static</c>'s member, an attribute's property or event; a field generated for an element, that element's
+    /// value, <c>x:Static</c>'s member, an attribute's property or event, an element making one by its constructor; a field generated for an element, that element's
     /// name and reads (<see cref="ElementFieldUsesAsync"/>), its class's XAML found from <paramref name="near"/>, a file of
     /// its project, <paramref name="reading"/> told as it is read. None for a symbol XAML never names, or no XAML read.</summary>
     internal async Task<IReadOnlyList<LspLocation>> CodeUsesAsync(Roslyn.Extension.NamedSymbol? named, string near, Action<Words>? reading = null)
@@ -850,7 +878,7 @@ internal sealed partial class XamlAssist : LanguageAssist
     /// its text as the rename's request found it (<paramref name="asked"/>), by path; or why the rename cannot follow its
     /// uses. None for a symbol XAML never names, or with no XAML Passenger reads.</summary>
     internal async Task<(IReadOnlyList<(string Path, IReadOnlyList<LspTextEdit> Edits)> Files, Words? Problem)> CodeRenameAsync(Roslyn.Extension.NamedSymbol? named,
-        string name, Asked asked, Patience? patience = null)
+        string name, Asked? asked, Patience? patience = null)
     {
         // Only what the folder's code declares is renamed: a library's symbol is the library's.
         if (named is not { Path: not null } || context.Xaml?.Invoke() is not { } xaml || context.CSharp is not { } csharp
@@ -859,7 +887,7 @@ internal sealed partial class XamlAssist : LanguageAssist
             return ([], null);
         }
         Dictionary<string, TextSnapshot> held = new(PathNames.Comparer);
-        foreach ((OpenDocument document, ChangeTracker tracker) in asked.Trackers)
+        foreach ((OpenDocument document, ChangeTracker tracker) in asked?.Trackers ?? new Dictionary<OpenDocument, ChangeTracker>())
         {
             held[document.Path] = tracker.Snapshot;
         }
@@ -1031,14 +1059,14 @@ internal sealed partial class XamlAssist : LanguageAssist
         }
         if (await ExpressionRenamedAsync(xaml, caret) is ({ } read, var declared))
         {
-            actions.AskRename(xaml.Document, context.WordStart(caret), read, async (_, name, patience) => declared is not null
+            actions.AskRename(xaml.Document, AssistContext.WordStart(xaml.Document.Text.Snapshot, caret), read, async (_, name, patience) => declared is not null
                 ? await actions.RenameDeclaredAsync(declared, read, name, actions.RenameSettings.RenameFiles, patience)
                 : await XamlRenameAsync(xaml.Document.Path, read, name, patience) ?? RefactorOutcome.Refused(Unread(xaml.Document.Path)));
             return;
         }
         if (await CodeRenamedAsync(xaml, caret) is ({ } coded, var declaring))
         {
-            actions.AskRename(xaml.Document, context.WordStart(caret), coded, async (at, name, patience) => declaring is not null
+            actions.AskRename(xaml.Document, AssistContext.WordStart(xaml.Document.Text.Snapshot, caret), coded, async (at, name, patience) => declaring is not null
                 ? await actions.RenameDeclaredAsync(declaring, coded, name, actions.RenameSettings.RenameFiles, patience)
                 : await CodeRenameAsync(xaml, at.Offset, coded, name));
             return;
@@ -1439,6 +1467,16 @@ internal sealed partial class XamlAssist : LanguageAssist
                 Range = TextRange.FromBounds(f.Entry!.NameStart, f.Entry.NameEnd),
             })];
     }
+
+    /// <summary>The kind of member a XAML item names, which completion's filters narrow by: a property, an attached property or
+    /// an event; none for anything else (an element, a value).</summary>
+    private static MemberKinds MemberKindOf(XamlItemKind kind) => kind switch
+    {
+        XamlItemKind.Property => MemberKinds.Properties,
+        XamlItemKind.AttachedProperty => MemberKinds.AttachedProperties,
+        XamlItemKind.Event => MemberKinds.Events,
+        _ => MemberKinds.None,
+    };
 
     /// <summary>The protocol's kind for a XAML item, which gives its badge its letter and colour.</summary>
     private static CompletionItemKind KindOf(XamlItemKind kind) => kind switch

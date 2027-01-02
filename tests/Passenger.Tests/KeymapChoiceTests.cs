@@ -301,11 +301,8 @@ public sealed class KeymapChoiceTests : IDisposable
             Choose(dialog, VSCode);
             KeyboardShortcutDialog keys = AddKeyboardShortcut(dialog, AppActions.SplitDown);
             Ui.Press(keys, $"{Cmd} P");
-            Assert.Equal([$"{goToFile} in Main Menu | Navigate"], keys.Conflicts);
-            Ui.Click(keys.OkButton);
-            ConfirmDialog warning = Asked(dialog);
-            Ui.Click(Button(warning, "Remove"));
-            Ui.WaitFor(() => !warning.IsVisible, "the warning to close");
+            Assert.Equal([$"{goToFile} in {Passenger.Core.PlacePath.Of("Main Menu", "Navigate").English}"], keys.Conflicts);
+            KeymapTests.TakeIt(dialog, keys);
             Assert.Equal([vsCodes], dialog.ShortcutsShown(AppActions.SplitDown));
             Assert.Empty(dialog.ShortcutsShown(AppActions.GoToFile));
             Assert.True(dialog.ShowsChanged(AppActions.GoToFile), "Go to File, which lost Cmd+P, is not shown as changed");
@@ -343,10 +340,13 @@ public sealed class KeymapChoiceTests : IDisposable
         try
         {
             SettingsDialog dialog = Settings(window);
-            foreach (string keymap in SettingsDialog.KeymapChoices.Select(DefaultKeymaps.NameOf))
+            foreach (KeymapPreset preset in SettingsDialog.KeymapChoices)
             {
+                string keymap = DefaultKeymaps.NameOf(preset);
                 Choose(dialog, keymap);
-                List<(string Action, string Keys)> shown = [.. window.Actions.All.SelectMany(a => dialog.ShortcutsShown(a.Id).Select(k => (a.Id, k)))];
+                // A diff's keys are the diff's alone while it has the keys, whatever they run elsewhere.
+                Keymap standard = AppActions.Keymap(preset, new Dictionary<string, string[]>());
+                List<(string Action, string Keys)> shown = [.. window.Actions.All.Where(a => !standard.ActsInPlace(a.Id)).SelectMany(a => dialog.ShortcutsShown(a.Id).Select(k => (a.Id, k)))];
                 Assert.True(shown.Count > 150, $"{keymap} shows only {shown.Count} shortcuts on the Keymap page");
                 foreach (IGrouping<string, (string Action, string Keys)> same in shown.GroupBy(s => s.Keys).Where(g => g.Count() > 1))
                 {
@@ -1008,12 +1008,6 @@ public sealed class KeymapChoiceTests : IDisposable
         KeyboardShortcutDialog dialog = settings.OwnedWindows.OfType<KeyboardShortcutDialog>().Single(w => w.IsVisible);
         Ui.WaitFor(() => dialog.Keys.First.IsFocused, "the first keystroke's field to take the keys");
         return DialogButtonsTests.Check(dialog);
-    }
-
-    private static ConfirmDialog Asked(SettingsDialog settings)
-    {
-        Ui.WaitFor(() => settings.OwnedWindows.OfType<ConfirmDialog>().Any(w => w.IsVisible), "the warning that the shortcut is assigned to other actions");
-        return DialogButtonsTests.Check(settings.OwnedWindows.OfType<ConfirmDialog>().Single(w => w.IsVisible));
     }
 
     private static Button Button(Window window, string content) =>

@@ -4,15 +4,16 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Passenger.Languages.CSharp;
 
-/// <summary>What a usage of a symbol does there, by which usages are grouped.</summary>
+/// <summary>What a usage of a symbol does there, by which usages are grouped, in the order they are listed: what uses it
+/// first, its declaration last.</summary>
 public enum UsageKind
 {
-    Declaration,
     Write,
     Read,
     Invocation,
     Import,
     Other,
+    Declaration,
 }
 
 /// <summary>Tells from a file's syntax what each usage of a symbol is: its declaration, a write (assigned, incremented,
@@ -58,13 +59,29 @@ public static class UsageKinds
         return expression.Parent switch
         {
             InvocationExpressionSyntax invocation when invocation.Expression == expression => UsageKind.Invocation,
-            AssignmentExpressionSyntax assignment when assignment.Left == expression => UsageKind.Write,
+            _ when IsAssigned(expression) => UsageKind.Write,
             PrefixUnaryExpressionSyntax or PostfixUnaryExpressionSyntax
                 when expression.Parent.Kind() is SyntaxKind.PreIncrementExpression or SyntaxKind.PreDecrementExpression
                     or SyntaxKind.PostIncrementExpression or SyntaxKind.PostDecrementExpression => UsageKind.Write,
             ArgumentSyntax argument when argument.RefKindKeyword.Kind() is SyntaxKind.OutKeyword or SyntaxKind.RefKeyword => UsageKind.Write,
             _ when IsInType(expression) => UsageKind.Other,
             _ => UsageKind.Read,
+        };
+    }
+
+    /// <summary>Whether an expression is what an assignment writes: its left side, or a part of the tuple there, or of a
+    /// foreach's, that a value is taken apart into, however deep the tuple nests.</summary>
+    private static bool IsAssigned(ExpressionSyntax expression)
+    {
+        while (expression.Parent is ArgumentSyntax { Parent: TupleExpressionSyntax tuple })
+        {
+            expression = tuple;
+        }
+        return expression.Parent switch
+        {
+            AssignmentExpressionSyntax assignment => assignment.Left == expression,
+            ForEachVariableStatementSyntax loop => loop.Variable == expression,
+            _ => false,
         };
     }
 
@@ -101,12 +118,18 @@ public static class UsageKinds
         SingleVariableDesignationSyntax designation => designation.Identifier == token,
         ForEachStatementSyntax loop => loop.Identifier == token,
         LocalFunctionStatementSyntax function => function.Identifier == token,
+        IndexerDeclarationSyntax indexer => indexer.ThisKeyword == token,
+        OperatorDeclarationSyntax @operator => @operator.OperatorToken == token,
+        CatchDeclarationSyntax caught => caught.Identifier == token,
+        FromClauseSyntax from => from.Identifier == token,
+        LetClauseSyntax let => let.Identifier == token,
+        JoinClauseSyntax join => join.Identifier == token,
+        JoinIntoClauseSyntax into => into.Identifier == token,
+        QueryContinuationSyntax into => into.Identifier == token,
         _ => false,
     };
 
-    /// <summary>Whether a name stands for a type where one is written (a declaration's type, a base list, a cast).</summary>
-    private static bool IsInType(ExpressionSyntax expression) => expression.Parent is
-        VariableDeclarationSyntax or ParameterSyntax or BaseTypeSyntax or TypeArgumentListSyntax or ObjectCreationExpressionSyntax
-        or CastExpressionSyntax or PropertyDeclarationSyntax or MethodDeclarationSyntax or TypeOfExpressionSyntax or ArrayTypeSyntax
-        or NullableTypeSyntax or AttributeSyntax or DefaultExpressionSyntax;
+    /// <summary>Whether a name stands for a type where one is written (a declaration's type, a foreach's, a base list, a
+    /// cast), which neither reads nor writes anything.</summary>
+    private static bool IsInType(ExpressionSyntax expression) => SyntaxFacts.IsInTypeOnlyContext(expression) || expression.Parent is DefaultExpressionSyntax or ExplicitInterfaceSpecifierSyntax;
 }

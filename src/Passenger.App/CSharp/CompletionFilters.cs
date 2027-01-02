@@ -7,7 +7,8 @@ using Passenger.Lsp;
 namespace Passenger.App.CSharp;
 
 /// <summary>The kinds of member a completion list can be narrowed to, an item's kind by what it names
-/// (<see cref="Of"/>): a field takes in a constant and an enum's member, a method no extension method.</summary>
+/// (<see cref="MemberKindsOf.Of"/>, or the list's own <see cref="CodeCompletion.Completion.KindOf"/>): a field takes in a
+/// constant and an enum's member, a method no extension method, a property no attached property (XAML's).</summary>
 [Flags]
 internal enum MemberKinds
 {
@@ -17,12 +18,14 @@ internal enum MemberKinds
     ExtensionMethods = 4,
     Fields = 8,
     Events = 16,
+    AttachedProperties = 32,
 }
 
 internal static class MemberKindsOf
 {
     /// <summary>Every kind, in the order the filters stand.</summary>
-    public static readonly MemberKinds[] All = [MemberKinds.Properties, MemberKinds.Methods, MemberKinds.ExtensionMethods, MemberKinds.Fields, MemberKinds.Events];
+    public static readonly MemberKinds[] All =
+        [MemberKinds.Properties, MemberKinds.AttachedProperties, MemberKinds.Methods, MemberKinds.ExtensionMethods, MemberKinds.Fields, MemberKinds.Events];
 
     /// <summary>The kind of member an item names; none for what is no member (a keyword, a type, a template).</summary>
     public static MemberKinds Of(CompletionItem item) => item.Names == Roslyn.Extension.CompletionKind.ExtensionMethod
@@ -40,6 +43,7 @@ internal static class MemberKindsOf
     public static string ActionOf(MemberKinds kind) => kind switch
     {
         MemberKinds.Properties => AppActions.CompletionProperties,
+        MemberKinds.AttachedProperties => AppActions.CompletionAttachedProperties,
         MemberKinds.Methods => AppActions.CompletionMethods,
         MemberKinds.ExtensionMethods => AppActions.CompletionExtensionMethods,
         MemberKinds.Fields => AppActions.CompletionFields,
@@ -53,6 +57,7 @@ internal static class MemberKindsOf
     public static Words Named(MemberKinds kind) => kind switch
     {
         MemberKinds.Properties => AssistWords.FilterProperties,
+        MemberKinds.AttachedProperties => AssistWords.FilterAttachedProperties,
         MemberKinds.Methods => AssistWords.FilterMethods,
         MemberKinds.ExtensionMethods => AssistWords.FilterExtensionMethods,
         MemberKinds.Fields => AssistWords.FilterFields,
@@ -63,6 +68,7 @@ internal static class MemberKindsOf
     public static (string Letter, string Brush) Badge(MemberKinds kind) => KindBadges.Of(kind switch
     {
         MemberKinds.Properties => BadgeKind.Property,
+        MemberKinds.AttachedProperties => BadgeKind.AttachedProperty,
         MemberKinds.Methods => BadgeKind.Method,
         MemberKinds.ExtensionMethods => BadgeKind.ExtensionMethod,
         MemberKinds.Fields => BadgeKind.Field,
@@ -71,8 +77,8 @@ internal static class MemberKindsOf
 }
 
 /// <summary>The completion list's filters by the kind of member its items name, under a list of a type's members of more
-/// than one kind (after its dot): a toggle a kind, showing the badge its items show, any of them on at once, none on
-/// showing every item. They leave the keys with the editor, and each list opens with them off.</summary>
+/// than one kind (after its dot, or XAML's attributes): a toggle a kind, showing the badge its items show, any of them on
+/// at once, none on showing every item. They leave the keys with the editor, and each list opens with them off.</summary>
 internal sealed class CompletionFilters : StackPanel
 {
     private readonly Dictionary<MemberKinds, ToggleButton> toggles = [];

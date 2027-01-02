@@ -41,6 +41,15 @@ public static class PopupFrame
     /// <summary>Every width a popup may have.</summary>
     public static IReadOnlyList<double> Widths { get; } = [Narrow, Medium, Wide, Widest];
 
+    /// <summary>The most a card or a list of code at the editor's size is wide: one of the widths, which holds its code at
+    /// Passenger's own size, grown with the code's size in force, so a line breaks where it did however large it is read.</summary>
+    public static double ForCode(double width) =>
+        Application.Current?.TryGetResource(CodeFonts.SizeKey, null, out object? found) == true && found is double size
+            ? width * Math.Max(1, size / Settings.AppSettings.OwnCodeSize) : width;
+
+    /// <summary>The most a card's words are wide beside its code, a width they read at whatever the code's size.</summary>
+    public static double CardWords => Medium - CardInset.Left - CardInset.Right;
+
     /// <summary>The narrowest of the widths up to <paramref name="widest"/> that holds <paramref name="natural"/>, else
     /// <paramref name="widest"/>: the width of a popup sized by what it holds.</summary>
     public static double Fitting(double natural, double widest = Wide) =>
@@ -220,6 +229,12 @@ public sealed class ResizeGrip : Control
         from = (e.GetPosition(top), popup.Bounds.Width, grows.Bounds.Height, grows.Bounds.Height + spare);
         e.Pointer.Capture(this);
         e.Handled = true;
+        (double width, double height) = (popup.Width, grows.Height);
+        Passenger.Editor.HeldDrag.Begin(this, () =>
+        {
+            from = null;
+            (popup.Width, grows.Height) = (width, height);
+        });
     }
 
     protected override void OnPointerMoved(PointerEventArgs e)

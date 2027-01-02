@@ -39,9 +39,9 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         OpenDocument main = window.EditorArea.Active!;
         try
         {
-            Flow.Step("typing a tag offers the controls, then a control's properties, then the values of the one chosen", () =>
+            Flow.Step("typing a tag offers the controls, then a control's attributes, narrowed by kind, then the values of the one chosen", () =>
             {
-                Typing_a_tag_offers_the_controls_then_a_controls_properties_and_then_the_values_of_the_one_chosen(window);
+                Typing_a_tag_offers_the_controls_then_a_controls_attributes_narrowed_by_kind_then_the_values_of_the_one_chosen(window);
                 ResetShared(window, main);
             });
             Flow.Step("a value chosen with nothing typed from the list its property opened leaves the caret after it to type on", () =>
@@ -317,7 +317,8 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
     }
 
     /// <summary>A view model's property that only XAML binds counts its binding as a usage in its signpost, as Show Usages'
-    /// title does, and a press on the signpost lists it (#2964); a binding written in the XAML alone is counted too (#3116).</summary>
+    /// title does, and a press on the signpost lists it (#2964); a binding written in the XAML alone is counted too (#3116), and an
+    /// element making a type is a usage of its constructor, listed from there (#3562).</summary>
     private void A_property_bound_from_xaml_counts_its_binding_in_its_signpost_as_show_usages_does_and_the_signposts_press_lists_it()
     {
         MainWindow window = app.Open(app.PathOf("ViewModels/MainViewModel.cs"));
@@ -348,6 +349,24 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Typing.Replace(window, "<TextBlock Text=\"{Binding #Go.Content}\" />", "<TextBlock Text=\"{Binding Greeting}\" />");
         window.OpenFile(app.PathOf("ViewModels/MainViewModel.cs"));
         Ui.WaitFor(() => Counted() == "2 usages", () => $"Greeting's signpost counting the binding just written in MainWindow.axaml: it says '{Counted()}'");
+
+        // Owner's own new() is the constructor's first use, the element its second; the type named in a value alone is none.
+        const string Unwritten = "    public string Name { get; set; } = \"Ada\";";
+        const string Written = "    public Person() { }\n" + Unwritten;
+        Typing.Replace(window, Unwritten, Written);
+        window.OpenFile(app.PathOf("MainWindow.axaml"));
+        Typing.Replace(window, "<TextBlock Text=\"{Binding Greeting}\" />", "<ContentControl Tag=\"{x:Type vm:Person}\"><vm:Person Age=\"1\"></vm:Person></ContentControl>");
+        window.OpenFile(app.PathOf("ViewModels/MainViewModel.cs"));
+        string Made() => SaidAbove(window, "public Person()");
+        Ui.WaitFor(() => Made() == "2 usages", () => $"the signpost over Person's constructor counting the element that makes one: it says '{Made()}'");
+        Ui.PlaceAfter(editor, "public Pers");
+        Ui.Run(window, AppActions.ShowUsages);
+        Ui.WaitFor(() => window.Assist.AtLine is Passenger.App.Navigation.UsagesPopup, () => $"Show Usages of Person's constructor ({window.Status})");
+        IReadOnlyList<Passenger.App.ToolWindows.Usage> making = ((Passenger.App.Navigation.UsagesPopup)window.Assist.AtLine!).Rows;
+        Assert.True(making.Count(r => Path.GetFileName(r.Path) == "MainWindow.axaml") == 1,
+            $"Show Usages of Person's constructor lists {string.Join("; ", making.Select(r => $"{Path.GetFileName(r.Path)}:{r.Line + 1}"))}");
+        Ui.Press(window, "ESCAPE");
+        Typing.Replace(window, Written, Unwritten);
         window.Close();
     }
 
@@ -587,6 +606,30 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         OpenDocument main = window.EditorArea.Active!;
         try
         {
+            // View models a preview can't make, each its own way, in the build the previews draw.
+            app.Write("ViewModels/Unmade.cs", """
+                namespace Gallery.ViewModels;
+
+                public class NeedingModel(string name)
+                {
+                    public string Greeting { get; set; } = name;
+                }
+
+                public class FailingModel
+                {
+                    public FailingModel() => throw new System.InvalidOperationException("No shop is open");
+
+                    public string Greeting { get; set; } = "Hello";
+                }
+
+                public class HangingModel
+                {
+                    public HangingModel() => System.Threading.Thread.Sleep(System.Threading.Timeout.Infinite);
+
+                    public string Greeting { get; set; } = "Hello";
+                }
+
+                """);
             Ui.Run(window, AppActions.Build);
             Ui.Settle();
             Flow.Step("the preview draws a window from the last build, follows its text as it is typed and draws styles as their PreviewWith", () =>
@@ -607,6 +650,12 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
             });
             Flow.Step("an Avalonia preview outlines the caret's element, and a click on one selects its start tag", () =>
                 An_avalonia_preview_outlines_the_carets_element_and_a_click_on_one_selects_its_start_tag(window));
+            Flow.Step("an Avalonia preview is drawn dark, light or in the app's own theme and at the zoom its bar chooses, by the previewer that runs", () =>
+                An_avalonia_preview_is_drawn_in_the_theme_and_at_the_zoom_its_bar_chooses(window));
+            Flow.Step("an Avalonia preview offers a page's bindings design-time data, and says why it draws without where none can be made", () =>
+                An_avalonia_preview_offers_design_time_data_and_says_why_it_draws_without(window));
+            Flow.Step("an Avalonia preview shows the tab pressed or holding the caret, and keeps it as the page is edited", () =>
+                An_avalonia_preview_shows_the_tab_pressed_or_holding_the_caret_and_keeps_it_as_the_page_is_edited(window));
             Flow.Step("an Avalonia preview draws its root at a phone's and a tablet's size beside its design size", () =>
             {
                 An_avalonia_preview_draws_its_root_at_a_phones_and_a_tablets_size_beside_its_design_size(window);
@@ -616,6 +665,8 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
             });
             Flow.Step("the Properties window shows what the caret's element sets itself beside its preview, whose header brings it back", () =>
                 The_Properties_window_shows_what_the_carets_element_sets_itself_beside_its_preview_whose_header_brings_it_back(window));
+            Flow.Step("a XAML element's values are edited in the Properties window, its page left as it is written but for them", () =>
+                A_xaml_elements_values_are_edited_in_the_Properties_window_its_page_left_as_it_is_written_but_for_them(window));
         }
         finally
         {
@@ -717,7 +768,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         ("Two.axaml", Panel("Two", "#2E9E5B")),
         ("Two.axaml.cs", PanelCode("Two")));
 
-    private static void Typing_a_tag_offers_the_controls_then_a_controls_properties_and_then_the_values_of_the_one_chosen(MainWindow window)
+    private static void Typing_a_tag_offers_the_controls_then_a_controls_attributes_narrowed_by_kind_then_the_values_of_the_one_chosen(MainWindow window)
     {
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "<StackPanel Margin=\"12\" Spacing=\"8\">");
@@ -736,6 +787,19 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("Click"), "a Button's events among its attributes");
         Assert.Contains("Command", window.Assist.CompletionLabels);
         Assert.Contains("Canvas.Left", window.Assist.CompletionLabels);
+        // The attributes narrow by kind as a C# member list does, by the same keys, attached properties a kind of their own (#3009).
+        Assert.True(window.Assist.CompletionFilters.SequenceEqual(["Properties", "Attached properties", "Events"]),
+            $"A Button's attributes offer the filters [{string.Join(", ", window.Assist.CompletionFilters)}], not its properties, attached properties and events");
+        Ui.Press(window, Ui.Shortcut(AppActions.CompletionAttachedProperties));
+        Ui.Settle();
+        IReadOnlyList<(string Label, string Letter)> attached = window.Assist.CompletionBadges;
+        Assert.True(attached.Any(r => r.Label == "Canvas.Left") && attached.All(r => r.Letter == "a" && r.Label.Contains('.', StringComparison.Ordinal)),
+            $"Attached properties alone left [{string.Join(", ", attached.Select(r => $"{r.Label} {r.Letter}"))}], each to show its own badge");
+        Ui.Press(window, Ui.Shortcut(AppActions.CompletionEvents));
+        Ui.Settle();
+        Assert.True(window.Assist.CompletionLabels.Contains("Click") && window.Assist.CompletionLabels.Contains("Canvas.Left") && !window.Assist.CompletionLabels.Contains("Command"),
+            $"Attached properties and events turned on left [{string.Join(", ", window.Assist.CompletionLabels)}], with a property among them or Click or Canvas.Left gone");
+        Assert.EndsWith("<Button C|", CaretLine(editor), StringComparison.Ordinal);
         Ui.Press(window, "ESCAPE");
         Ui.Press(window, "BACK_SPACE");
         window.KeyTextInput("H");
@@ -911,6 +975,12 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Replace(editor, nested, "{Binding Greeting}");
         Replace(editor, "Contnt=\"Go\"", "Content=\"Go\"");
         Ui.WaitFor(() => document.Markers.Count == 0, "the file, put back as it was, no longer marked");
+        // The whole page typed over with no element in it, which only a build found (#3637), is marked too.
+        string whole = document.Text.Snapshot.ToString();
+        Replace(editor, whole, "30");
+        Ui.WaitFor(() => document.Markers.Any(m => m.Kind == MarkerKind.Error && m.Range == new TextRange(0, 2)), "a page of no element marked as an error");
+        Replace(editor, "30", whole);
+        Ui.WaitFor(() => document.Markers.Count == 0, "the page, put back, no longer marked");
     }
 
     private void An_interface_typed_as_its_own_base_or_in_a_cycle_beside_open_xaml_leaves_the_xaml_checked_and_the_ide_running(MainWindow window)
@@ -1761,6 +1831,11 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Ui.Settle();
         Assert.Equal("Palette.axaml", window.EditorArea.Active?.Name);
         Assert.Contains("<SolidColorBrush x:Key=\"|Accent\" Color=\"#3574F0\" />", CaretLine(window.EditorArea.CodeEditor), StringComparison.Ordinal);
+        // Asked on one of the two, its uses are meant (#3871), not the two again.
+        Ui.Run(window, AppActions.GoToDeclaration);
+        Ui.WaitFor(() => window.EditorArea.Active?.Name != "Palette.axaml" || window.Assist.AtLine is Passenger.App.Navigation.UsagesPopup,
+            () => $"the resource's uses, where the list offers [{string.Join(", ", window.Assist.Offered)}] ({window.Status})");
+        Ui.Press(window, "ESCAPE");
 
         window.OpenFile(app.PathOf("MainWindow.axaml"));
         Ui.Settle();
@@ -1783,7 +1858,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         CodeEditor xaml = window.EditorArea.CodeEditor;
         Assert.Contains("<Button Name=\"|Go\"", CaretLine(xaml), StringComparison.Ordinal);
 
-        Ui.Run(window, AppActions.FindUsages);
+        Ui.FindUsagesAtCaret(window);
         Ui.Settle();
         Ui.WaitFor(() => window.Find.Rows.Count > 0, "the usages in the Find window");
         IReadOnlyList<string> found = [.. window.Find.Rows.Where(r => r.Usage is not null).Select(r => r.Label)];
@@ -2136,15 +2211,22 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
 
     /// <summary>The one file of a library's code among the usages the Find window lists, which declares their symbol; null
     /// where there is none, or more.</summary>
-    private static string? DeclaredIn(MainWindow window) =>
-        window.Find.Rows.Where(r => r.Usage is not null && Passenger.Lsp.MetadataAsSource.Holds(r.Usage.Path)).Select(r => r.Usage!.Path).Distinct(StringComparer.Ordinal).ToList()
+    private static string? DeclaredIn(MainWindow window)
+    {
+        // Several declarations stand closed under their group.
+        while (window.Find.Rows.FirstOrDefault(r => r is { Expands: true, IsExpanded: false }) is { } closed)
+        {
+            window.Find.Expand(closed);
+        }
+        return window.Find.Rows.Where(r => r.Usage is not null && Passenger.Lsp.MetadataAsSource.Holds(r.Usage.Path)).Select(r => r.Usage!.Path).Distinct(StringComparer.Ordinal).ToList()
             is [{ } only] ? only : null;
+    }
 
     /// <summary>The usages Find Usages lists from the caret, each as its file's name, its line and its code.</summary>
     internal static IReadOnlyList<string> FoundUsages(MainWindow window)
     {
         int searches = window.Find.Searches.Count;
-        Ui.Run(window, AppActions.FindUsages);
+        Ui.FindUsagesAtCaret(window);
         Ui.WaitFor(() => window.Find.Searches.Count > searches, "the usages in the Find window");
         return [.. window.Find.Rows.Where(r => r.Usage is not null).Select(r => $"{Path.GetFileName(r.Usage!.Path)}:{r.Usage.Line + 1} {r.Label}")];
     }
@@ -2671,14 +2753,40 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         window.KeyTextInput(" Background=\"#E2A33F\"");
         Ui.WaitFor(() => Below() == orange, "the preview drawing the panel's new background once typing paused", TimeSpan.FromSeconds(30));
 
+        // A word half typed: the picture keeps still and nothing is said while its completion list is open, then why is said over its foot.
+        Passenger.App.Xaml.XamlPreviewPane pane = window.PreviewPaneOf(document)!;
+        Point? stood = frame.TranslatePoint(default, window);
+        Ui.PlaceAfter(editor, "<StackPanel");
+        editor.Focus();
+        window.KeyTextInput(" ");
+        foreach (char typed in "Orient")
+        {
+            window.KeyTextInput(typed.ToString());
+        }
+        Ui.WaitFor(() => window.Assist.IsCompletionOpen && preview.Error is not null, () => $"the list open over the half typed name, which does not load ({preview.Status})", TimeSpan.FromSeconds(30));
+        Ui.Settle();
+        Assert.True(pane.ErrorShown is null && frame.TranslatePoint(default, window) == stood && Below() == orange, $"As a word was typed the preview moved, faded or said '{pane.ErrorShown}'");
+        Ui.Press(window, "ESCAPE");
+        Ui.WaitFor(() => pane.ErrorShown is not null, "the preview saying why the XAML does not load once the list closed", TimeSpan.FromSeconds(30));
+        Assert.True(frame.TranslatePoint(default, window) == stood && Below() != orange && pane.HeaderSaid is null, $"Saying why moved the picture, left it unfaded or was said in the header too: '{pane.HeaderSaid}'");
+        int half = editor.Document.Snapshot.GetLineFromOffset(editor.Selections.Primary.Caret);
+        Assert.True(document.Markers.Any(m => m.Told.Shown == pane.ErrorShown && editor.Document.Snapshot.GetLineFromOffset(m.Range.Start) == half),
+            $"The preview says '{pane.ErrorShown}' where the code's mark on the line says {string.Join("; ", document.Markers.Select(m => m.Told.Shown))}");
+        editor.GoTo(new TextPosition(0, 0));
+        Ui.Click(pane.ErrorPlace);
+        Assert.Equal(half, editor.CaretPosition.Line);
+        Replace(editor, " Orient", string.Empty);
+        Ui.WaitFor(() => pane.ErrorShown is null && Below() == orange, "the picture as it was once the word is gone", TimeSpan.FromSeconds(30));
+
         // The host reads the lone '\r' in the window's tag as a line's end, which the editor reads inside the line.
         Replace(editor, "d:DesignWidth=\"800\" d:DesignHeight", "d:DesignWidth=\"800\"\r d:DesignHeight");
+        Ui.WaitFor(() => preview.Error is null && preview.Frame is not null, "the window drawn again", TimeSpan.FromSeconds(30));
         Replace(editor, "</StackPanel>", "</StackPane>");
         Ui.WaitFor(() => preview.Error is not null, "the previewer saying why the XAML did not load", TimeSpan.FromSeconds(30));
         Assert.Equal(13, editor.Document.Snapshot.GetLineFromOffset(editor.Document.Snapshot.ToString().IndexOf("</StackPane>", StringComparison.Ordinal)));
         Assert.Contains("(line 14, column ", preview.Error?.English, StringComparison.Ordinal);
         Assert.DoesNotContain("15", preview.Error?.English, StringComparison.Ordinal);
-        Assert.Equal(orange, Below());
+        Assert.NotNull(preview.Frame);
         Replace(editor, "</StackPane>", "</StackPanel>");
         Ui.WaitFor(() => preview.Error is null, "the error gone once the XAML loads again", TimeSpan.FromSeconds(30));
 
@@ -2767,24 +2875,38 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
             () => $"the title's own values in the Properties window, where it shows {window.XamlValuesShown?.Shown.Element}");
         Passenger.App.Xaml.XamlValues values = window.XamlValuesShown!;
         Assert.True(window.DockHost.IsShown(ToolWindowIds.Properties) && window.PropertiesWindow.Shown == values, "The Properties window did not come beside the preview with the title's values");
-        Assert.Equal([("Name", "Title", "Local"), ("Text", "{Binding Greeting}", "Binding · Greeting")], values.Shown.Values.Select(v => (v.Property, v.Value, v.From.English)));
+        Assert.Equal([("Name", "Title", ""), ("Text", "{Binding Greeting}", "Binding · Greeting")], values.Shown.Values.Select(v => (v.Property, v.Value, v.From.English)));
 
         Ui.PlaceAfter(editor, "<Button Name=\"G");
         Ui.WaitFor(() => values.Shown.Element == "Button #Go", () => $"the button's own values in the Properties window, not {values.Shown.Element}'s");
-        Assert.Equal([("Name", "Go", "Local"), ("Content", "Go", "Local"), ("Background", "{StaticResource Accent}", "Resource · Accent")], values.Shown.Values.Select(v => (v.Property, v.Value, v.From.English)));
+        Assert.Equal([("Name", "Go", ""), ("Content", "Go", ""), ("Background", "{StaticResource Accent}", "Resource · Accent")], values.Shown.Values.Select(v => (v.Property, v.Value, v.From.English)));
+        // Those it could be given stand after them until Defaults hides them.
+        Assert.True(values.Rows.Take(3).All(r => r.IsSet) && values.Rows.Skip(3).Any(r => r.Property == "IsEnabled") && !values.Rows.Skip(3).Any(r => r.IsSet),
+            $"The button's properties are not those it sets, then the rest: {string.Join(", ", values.Rows.Take(6).Select(r => r.Property))}…");
+        values.List.ShowsDefaults = false;
         // The widest name, measured in the list's own font, has its value beside it, as every narrower one has.
         Ui.WaitFor(() => values.GetVisualDescendants().OfType<Passenger.App.LiveTree.PropertyRow>().Count(r => r.IsEffectivelyVisible) == 3,
             "the button's three rows in the Properties window");
         Assert.All(values.GetVisualDescendants().OfType<Passenger.App.LiveTree.PropertyRow>().Where(r => r.IsEffectivelyVisible),
             row => Assert.False(row.Stacked, $"{row.Label.Text}'s value dropped to the line under its name in a list {row.Bounds.Width} wide"));
-        // The one list of the Properties window: its filter, and Go to Source, F4 and the row's link to where the value is written.
+        // A click on a value never takes the keys to the code, where what is typed next would replace the page.
+        Assert.Equal("MainWindow.axaml:12", values.Place.Content as string);
+        editor.GoTo(new TextPosition(11, 30));
+        Ui.WaitFor(() => values.Shown.Element == "Button #Go", "the caret still in the button");
+        Selection stood = editor.Selections.Primary;
+        Avalonia.Controls.ListBox listed = values.List.List;
+        Ui.DoubleClick((Avalonia.Controls.Control)listed.ContainerFromItem(values.Rows[1])!, new Point(listed.Bounds.Width - 30, 8));
+        Assert.True(editor.Selections.Primary == stood && !editor.IsKeyboardFocusWithin, $"A double click on a value put the caret at {editor.CaretPosition} and {(editor.IsKeyboardFocusWithin ? "gave" : "left")} the code the keys");
+        Ui.WaitFor(() => values.RowOf("Content")?.Box is { IsVisible: true, IsKeyboardFocusWithin: true }, "the value double-clicked to be typed over in its row");
+        Ui.Press(window, "Escape");
+        Ui.Click(values.Place);
+        Assert.True(editor.CaretPosition == new TextPosition(11, 9) && editor.IsKeyboardFocusWithin, $"The link beside the element's name went to {editor.CaretPosition}");
+        // The one list of the Properties window: its filter, and Go to Source and F4 to where the value is written.
         values.List.Filter.Text = "back";
         Ui.WaitFor(() => values.Rows.Select(v => v.Property).SequenceEqual(["Background"]), () => $"the filter to leave Background alone, not {string.Join(", ", values.Rows.Select(v => v.Property))}");
         values.List.List.SelectedItem = values.Rows[0];
         Ui.Settle();
-        Assert.Equal(["Copy Value", "Go to Source"], values.List.List.ContextMenu?.ItemsSource?.OfType<Avalonia.Controls.MenuItem>().Select(m => m.Header as string) ?? []);
-        Passenger.App.LiveTree.PropertyRow background = values.GetVisualDescendants().OfType<Passenger.App.LiveTree.PropertyRow>().Single(r => r.IsEffectivelyVisible);
-        Assert.Equal("MainWindow.axaml:12", background.Place?.Content as string);
+        Assert.Equal(["Go to Source", "Reset", "Copy Value"], Ui.MenuOf(values.List.List).Select(m => m.Header as string));
         Passenger.App.ListKeys.Hold(values.List.List);
         Ui.Press(window, "F4");
         Assert.EndsWith("Background=\"{StaticResource Accent}\" />", editor.Document.Snapshot.GetLineText(editor.Document.Snapshot.GetLineFromOffset(editor.Selections.Primary.Caret)), StringComparison.Ordinal);
@@ -2853,6 +2975,263 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Assert.True(values.Shown.Element is null && window.PropertiesWindow.Shown is null, "The Properties window still shows an element's values with neither the XAML workspace nor its preview on");
     }
 
+    /// <summary>The caret's element edited in the Properties window beside its preview (#3633): what the preview draws it with
+    /// stands beside what it doesn't set; a value typed or chosen goes into the page alone, the keys staying in the window, two
+    /// quickly after one another both landing; one that can't be read stays in its row, the page untouched; a resource is
+    /// edited as its own text; and Undo in the page puts each back, its row with it.</summary>
+    private static void A_xaml_elements_values_are_edited_in_the_Properties_window_its_page_left_as_it_is_written_but_for_them(MainWindow window)
+    {
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        string original = editor.Document.Snapshot.ToString();
+        string Text() => editor.Document.Snapshot.ToString();
+        Ui.PlaceAfter(editor, "<Button Name=\"G");
+        window.ApplySettings(window.Settings with { XamlWorkspace = true });
+        Passenger.App.Xaml.XamlValues values = window.XamlValuesShown!;
+        values.List.ShowsDefaults = true;
+        Passenger.App.Xaml.XamlValue? Row(string property) => values.Rows.FirstOrDefault(r => r.Property == property);
+        Ui.WaitFor(() => values.Shown.Element == "Button #Go" && Row("IsEnabled") is { IsSet: false, Value: "True" },
+            () => $"the button's IsEnabled as its preview draws it, not \"{Row("IsEnabled")?.Value}\" of {values.Shown.Element} ({window.PreviewOf(window.EditorArea.Active!)?.Status})", TimeSpan.FromSeconds(60));
+
+        void Give(string property, string text)
+        {
+            values.List.List.SelectedItem = Row(property);
+            values.RowOf(property);
+            Passenger.App.ListKeys.Hold(values.List.List);
+            Ui.Press(window, "Enter");
+            Ui.WaitFor(() => values.RowOf(property)?.Box is { IsVisible: true, IsKeyboardFocusWithin: true }, () => $"{property}'s value to be typed over in its row");
+            window.KeyTextInput(text);
+            Ui.Press(window, "Enter");
+        }
+
+        Give("Content", "Stop <b>");
+        string stopped = original.Replace("Content=\"Go\"", "Content=\"Stop &lt;b>\"", StringComparison.Ordinal);
+        Ui.WaitFor(() => Text() == stopped, () => $"the button's Content alone changed in the page, which is now:\n{Text()}");
+        Assert.True(values.List.List.IsKeyboardFocusWithin && !editor.IsKeyboardFocusWithin, "A value entered took the keys from the Properties window");
+        Ui.WaitFor(() => Row("Content")?.Value == "Stop <b>", () => $"Content's row to say what the page does, not {Row("Content")?.Value}");
+
+        // Neither waits for the preview to draw the one before, and a property just set stays where the person set it.
+        int stood = values.Rows.IndexOf(Row("Width")!);
+        Give("Width", "120");
+        Give("Height", "40");
+        const string Accent = "Background=\"{StaticResource Accent}\"";
+        string sized = stopped.Replace(Accent, Accent + " Width=\"120\" Height=\"40\"", StringComparison.Ordinal);
+        Ui.WaitFor(() => Text() == sized, () => $"both sizes in the page, which is now:\n{Text()}");
+        Ui.WaitFor(() => Row("Width") is { IsSet: true } && Row("Height") is { IsSet: true }, "both sizes' rows to say they are set");
+        Assert.Equal(stood, values.Rows.IndexOf(Row("Width")!));
+
+        Give("Width", "wide");
+        Ui.WaitFor(() => values.Refused?.Property == "Width", "a width that is no number to be refused");
+        Ui.WaitFor(() => values.RowOf("Width")?.Box is { IsVisible: true, Text: "wide" }, "the width refused to stay in its box");
+        Assert.True(Text() == sized && values.RowOf("Width")!.GetVisualDescendants().OfType<WrappingWords>().Any(w => w.IsVisible && w.Text is { Length: > 0 }), "A width refused changed the page, or its row does not say why");
+        Ui.Press(window, "Escape");
+        Assert.True(values.Refused is null && values.RowOf("Width")!.Value.Text == "120", $"Escape left the width at {values.RowOf("Width")!.Value.Text}");
+
+        // A resource's row offers no choice, which would throw it away; its text is edited, and a slip in it refused.
+        Assert.False(values.RowOf("Background")!.GetVisualDescendants().OfType<Avalonia.Controls.Button>().Any(b => b.IsVisible && b.Content is ShrinkingRow), "A resource's row offers the colour picker");
+        Give("Background", "{StaticResource Accent");
+        Ui.WaitFor(() => values.Refused?.Property == "Background", "a markup extension with no closing brace to be refused");
+        Assert.Equal(sized, Text());
+        Ui.Press(window, "Escape");
+
+        A_value_typed_stays_in_its_box_whatever_the_rows_round_it_do(window, values);
+        Assert.Equal(sized, Text());
+
+        Avalonia.Controls.ComboBox enabled = values.RowOf("IsEnabled")!.GetVisualDescendants().OfType<Avalonia.Controls.ComboBox>().Single(c => c.IsVisible);
+        enabled.Focus();
+        enabled.SelectedItem = "False";
+        Ui.WaitFor(() => Text() == sized.Replace(" Height=\"40\"", " Height=\"40\" IsEnabled=\"False\"", StringComparison.Ordinal), () => $"IsEnabled in the page, which is now:\n{Text()}");
+
+        editor.Focus();
+        for (int undone = 0; undone < 4; undone++)
+        {
+            Ui.Press(window, Ui.Command("Z"));
+        }
+        Assert.Equal(original, Text());
+        Ui.WaitFor(() => Row("Content")?.Value == "Go" && Row("Width") is { IsSet: false }, () => $"Undo in the page to put the rows back, where Content says {Row("Content")?.Value}");
+        window.ApplySettings(window.Settings with { XamlWorkspace = false });
+        Assert.True(window.Perform(AppActions.XamlPreview) && window.PreviewOf(window.EditorArea.Active!) is null, "XAML Preview stayed on");
+        Ui.Settle();
+    }
+
+    /// <summary>A value being typed for an element stays in its box, with its caret and the keys, as the element's other rows come and
+    /// go (the Defaults toggle, its types read again with a property more) and as the page comes to set its property no more, and
+    /// nothing of it is written until it is entered (#4334). Where its types have no such property any more, the half of it typed is
+    /// not written as the row is left, and the window says so. The page is left as it was.</summary>
+    private static void A_value_typed_stays_in_its_box_whatever_the_rows_round_it_do(MainWindow window, Passenger.App.Xaml.XamlValues values)
+    {
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        string Text() => editor.Document.Snapshot.ToString();
+        string page = Text();
+        Avalonia.Controls.TextBox Open(string property)
+        {
+            values.List.List.SelectedItem = values.Rows.First(r => r.Property == property);
+            values.RowOf(property);
+            Passenger.App.ListKeys.Hold(values.List.List);
+            Ui.Press(window, "Enter");
+            Ui.WaitFor(() => values.RowOf(property)?.Box is { IsVisible: true, IsKeyboardFocusWithin: true }, () => $"{property}'s value to be typed over in its row");
+            return values.RowOf(property)!.Box;
+        }
+        void Stands(Avalonia.Controls.TextBox box, string typed, string written, string after)
+        {
+            Ui.Settle();
+            Assert.True(box is { IsEffectivelyVisible: true, IsKeyboardFocusWithin: true } && box.Text == typed && box.CaretIndex == typed.Length,
+                $"{after}, the value being typed {(box.IsEffectivelyVisible ? "stayed open" : "was closed")}, {(box.IsKeyboardFocusWithin ? "with" : "without")} the keys, saying '{box.Text}' with the caret at {box.CaretIndex}, not '{typed}'");
+            Assert.True(Text() == written, $"{after}, what was typed so far went into the page:\n{Text()}");
+        }
+
+        values.List.ShowsDefaults = false;
+        Avalonia.Controls.TextBox box = Open("Height");
+        window.KeyTextInput("5");
+        int listed = values.Rows.Count;
+        values.List.ShowsDefaults = true;
+        Assert.True(values.Rows.Count > listed, "Defaults brought no rows");
+        Stands(box, "5", page, "As the other properties' rows came");
+        values.List.ShowsDefaults = false;
+        string without = page.Replace(" Height=\"40\"", string.Empty, StringComparison.Ordinal);
+        Replace(editor, " Height=\"40\"", string.Empty);
+        Ui.WaitFor(() => values.Shown.Values.All(v => v.Property != "Height"), "the Properties window to read that the page sets no height");
+        window.KeyTextInput("5");
+        Stands(box, "55", without, "As the page set no height any more");
+        Ui.Press(window, "Enter");
+        Ui.WaitFor(() => Text().Contains(" Height=\"55\"", StringComparison.Ordinal), () => $"the height entered whole in the page, which is now:\n{Text()}");
+        values.List.ShowsDefaults = true;
+        Ui.WaitFor(() => values.Rows.Any(r => r is { Property: "Height", IsSet: true, Value: "55" }), "the height's row to say what was entered");
+
+        // Its box just opened, nothing typed: the same, and what is typed next is the value.
+        box = Open("Height");
+        values.List.ShowsDefaults = false;
+        Ui.Settle();
+        Assert.True(box is { IsEffectivelyVisible: true, IsKeyboardFocusWithin: true, Text: "55" }, "A box just opened was closed as the rows round it went");
+        window.KeyTextInput("6");
+        Assert.Equal("6", box.Text);
+        Ui.Press(window, "Escape");
+        values.List.ShowsDefaults = true;
+
+        // The element's types read again without the property: half a value is not written for it, and the window says so.
+        box = Open("MinHeight");
+        window.KeyTextInput("1");
+        string entered = Text();
+        Passenger.App.Xaml.ListedElement target = values.Target!;
+        IReadOnlyList<Passenger.App.Xaml.XamlValue> left = [.. values.Rows.Where(r => r.Property != "MinHeight")];
+        values.Show(values.Shown.Element, left, (target.Document, target.Name), (target.Place.Offset, 1));
+        Stands(box, "1", entered, "As the element's type had no MinHeight any more");
+        values.List.List.SelectedItem = values.Rows[0];
+        Passenger.App.ListKeys.Hold(values.List.List);
+        Ui.Settle();
+        Assert.True(Text() == entered && values.Rows.All(r => r.Property != "MinHeight"), $"Half a value of a property the element has no more went into the page, or its row stayed:\n{Text()}");
+        string why = Passenger.Xaml.Features.XamlDiagnosticWords.CannotResolveProperty(property: "MinHeight", type: target.Name).Shown;
+        Assert.Contains(values.GetVisualDescendants().OfType<WrappingWords>(), w => w.IsEffectivelyVisible && w.Text == Passenger.App.Xaml.XamlWords.NotWritten(text: Words.Verbatim("1"), why: Words.Verbatim(why)).Shown);
+
+        editor.Focus();
+        Ui.Press(window, Ui.Command("Z"));
+        Ui.Press(window, Ui.Command("Z"));
+        Ui.WaitFor(() => Text() == page && values.Rows.Any(r => r is { Property: "Height", IsSet: true, Value: "40" }), () => $"Undo to put the height back, where the page is now:\n{Text()}");
+    }
+
+    /// <summary>The bar's themes and its zoom (#3634): it starts in the app's own theme, here the system's, and a choice draws the
+    /// frame in it with no other previewer; zoomed, the previewer draws at the zoom, scrolled where it is larger than the pane,
+    /// and Fit Zoom brings the whole back.</summary>
+    private static void An_avalonia_preview_is_drawn_in_the_theme_and_at_the_zoom_its_bar_chooses(MainWindow window)
+    {
+        OpenDocument document = window.EditorArea.Active!;
+        Passenger.App.Xaml.XamlPreview preview = window.PreviewOf(document) ?? throw new InvalidOperationException("XAML Preview showed no preview beside the file");
+        Passenger.App.Xaml.XamlPreviewPane pane = window.PreviewPaneOf(document)!;
+        Ui.WaitFor(() => preview.Frame is not null && preview.TakesThemes, () => $"the first frame, and the inspector that sets its theme ({preview.Status} {preview.Error})", TimeSpan.FromSeconds(60));
+        bool Dark() => Ui.Pixel(window, pane.Frame.TranslatePoint(new Point(preview.FrameSize.Width / 2, preview.FrameSize.Height - 20), window)!.Value) is { R: < 100, G: < 100, B: < 100 };
+        bool system = Themes.SystemDark == true;
+        Assert.True(pane.ThemeChooser is { IsVisible: true, SelectedIndex: 0 }, "The preview does not start in the app's own theme");
+        foreach ((int chosen, bool dark) in ((int, bool)[])[(0, system), (2, true), (1, false), (2, true), (0, system)])
+        {
+            pane.ThemeChooser.SelectedIndex = chosen;
+            Ui.WaitFor(() => Dark() == dark, () => $"the window's ground {(dark ? "dark" : "light")} with the theme's choice {chosen} ({preview.Status} {preview.Error})", TimeSpan.FromSeconds(30));
+        }
+
+        double fitted = pane.Zoom;
+        Assert.True(fitted < 1, $"The window is shown at {fitted}, where this pane has no room for all of it");
+        pane.Focus();
+        Ui.Press(window, Ui.Command("SLASH"));
+        void Drawn(double zoom) => Ui.WaitFor(() => pane.Zoom == zoom && Math.Abs(preview.Scaling - (window.RenderScaling * zoom)) < 0.01 && DrawnAt(preview, new Size(800, 450))
+                && Math.Abs(preview.Frame!.PixelSize.Width - (800 * preview.Scaling)) <= 2,
+            () => $"the frame drawn at {zoom:P0}; the pane is at {pane.Zoom:P0}, the previewer at {preview.Scaling}, its frame {preview.Frame?.PixelSize}", TimeSpan.FromSeconds(30));
+        Drawn(1);
+        Point middle = pane.TranslatePoint(new Point(pane.Bounds.Width / 2, pane.Bounds.Height / 2), window)!.Value;
+        window.MouseWheel(middle, new Vector(0, 1), (RawInputModifiers)Keystroke.Command);
+        Drawn(1.25);
+        Assert.Equal(Numbers.Percent(125, 0).Shown, pane.GetVisualDescendants().OfType<Avalonia.Controls.TextBlock>().Single(t => t.Name == "ZoomShown").Text);
+        double left = pane.Frame.TranslatePoint(default, window)!.Value.X;
+        window.MouseWheel(middle, new Vector(-1, 0));
+        Ui.WaitFor(() => pane.Frame.TranslatePoint(default, window)!.Value.X < left, "a frame larger than the pane scrolled");
+        pane.Fit();
+        Ui.WaitFor(() => Math.Abs(pane.Zoom - fitted) < 0.001 && Math.Abs(preview.Scaling - (window.RenderScaling * fitted)) < 0.01, () => $"the whole frame in the pane again, not at {pane.Zoom:P0}");
+    }
+
+    /// <summary>A page whose bindings name their type and have no data (#3634): the bar's button writes Avalonia's own design-time
+    /// data into it as one change, from which the bound text is drawn. Where the type takes arguments nothing is offered, and
+    /// one that throws or never ends as it is made leaves the page drawn without, each saying so.</summary>
+    private static void An_avalonia_preview_offers_design_time_data_and_says_why_it_draws_without(MainWindow window)
+    {
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        OpenDocument document = window.EditorArea.Active!;
+        Passenger.App.Xaml.XamlPreview preview = window.PreviewOf(document) ?? throw new InvalidOperationException("XAML Preview showed no preview beside the file");
+        Passenger.App.Xaml.XamlPreviewPane pane = window.PreviewPaneOf(document)!;
+        double Title() => preview.Elements.FirstOrDefault(e => editor.Document.Snapshot.ToString()[e.Tag.Start..].StartsWith("<TextBlock Name=\"Title\"", StringComparison.Ordinal))?.Box.Height ?? -1;
+        string written = editor.Document.Snapshot.ToString();
+        Ui.WaitFor(() => pane.AddData.IsVisible, () => $"design-time data offered ({preview.Status}; {preview.Missing})", TimeSpan.FromSeconds(60));
+        Ui.Click(pane.AddData);
+        Ui.WaitFor(() => editor.Document.Snapshot.ToString() != written, "the data written into the page");
+        string given = editor.Document.Snapshot.ToString();
+        Assert.Contains("Title=\"Gallery\">\n    <Design.DataContext>\n        <vm:MainViewModel />\n    </Design.DataContext>\n    <StackPanel", given, StringComparison.Ordinal);
+        Ui.Run(window, EditorActions.Undo);
+        Assert.True(editor.Document.Snapshot.ToString() == written, "One Undo left some of the data written");
+        Ui.Run(window, EditorActions.Redo);
+        Assert.Equal(given, editor.Document.Snapshot.ToString());
+        Ui.WaitFor(() => !pane.AddData.IsVisible && preview.Error is null && preview.Status.English == Passenger.App.Xaml.XamlWords.Live.English, () => $"the page drawn from its data ({preview.Status} {preview.Error})", TimeSpan.FromSeconds(30));
+
+        // Drawn all the same, the bar saying what it is without.
+        void DrawnSaying(string model, Words said)
+        {
+            Ui.WaitFor(() => pane.DataSaid == said.Shown && preview.Status.English == Passenger.App.Xaml.XamlWords.Live.English && preview.Error is null && Title() >= 0,
+                () => $"the page of a {model} drawn, saying \"{said.English}\", not \"{pane.DataSaid}\" ({preview.Status} {preview.Error})", TimeSpan.FromSeconds(60));
+        }
+        Replace(editor, "<vm:MainViewModel />", "<vm:FailingModel />");
+        DrawnSaying("FailingModel", Passenger.App.Xaml.XamlWords.DataFailed(Words.Verbatim("FailingModel"), Words.Verbatim("No shop is open")));
+        preview.DataLimit = TimeSpan.FromSeconds(3);
+        Replace(editor, "<vm:FailingModel />", "<vm:HangingModel />");
+        DrawnSaying("HangingModel", Passenger.App.Xaml.XamlWords.DataHung(Words.Verbatim("HangingModel"), Durations.Words(preview.DataLimit)));
+        preview.DataLimit = TimeSpan.FromSeconds(20);
+        Replace(editor, "<vm:HangingModel />", "<vm:MainViewModel />");
+        Assert.Equal(given, editor.Document.Snapshot.ToString());
+        Ui.WaitFor(() => pane.DataSaid is null && preview.Status.English == Passenger.App.Xaml.XamlWords.Live.English && preview.Error is null, () => $"data that can be made drawn from again ({preview.Status} {preview.Error})", TimeSpan.FromSeconds(60));
+
+        for (int undone = 0; undone < 8 && editor.Document.Snapshot.ToString() != written; undone++)
+        {
+            Ui.Run(window, EditorActions.Undo);
+        }
+        Assert.Equal(written, editor.Document.Snapshot.ToString());
+        Replace(editor, "x:DataType=\"vm:MainViewModel\"", "x:DataType=\"vm:NeedingModel\"");
+        DrawnSaying("NeedingModel", Passenger.App.Xaml.XamlWords.BlankData(Words.Verbatim("NeedingModel")));
+        Assert.False(pane.AddData.IsVisible, "Data that can't be made is offered");
+        Ui.Run(window, EditorActions.Undo);
+        Ui.WaitFor(() => pane.AddData.IsVisible, "data offered again");
+    }
+
+    /// <summary>The page given tabs, an expander and more tabs beside its own content, then put back (<see cref="PreviewPartsFlow"/>).</summary>
+    private static void An_avalonia_preview_shows_the_tab_pressed_or_holding_the_caret_and_keeps_it_as_the_page_is_edited(MainWindow window)
+    {
+        OpenDocument document = window.EditorArea.Active!;
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        string original = document.Text.Snapshot.ToString();
+        int from = original.IndexOf("<StackPanel", StringComparison.Ordinal);
+        int to = original.IndexOf("</StackPanel>", StringComparison.Ordinal) + "</StackPanel>".Length;
+        string parts = PreviewPartsFlow.Content("{Binding #Kept.SelectedIndex, Mode=TwoWay}", "{Binding #Letters.Text}");
+        // The page's own panel stays beside the parts: its code names the button in it.
+        editor.ApplyEdits([new TextEdit(from, to - from, $"<DockPanel>\n{original[from..to].Replace("<StackPanel", "<StackPanel DockPanel.Dock=\"Right\"", StringComparison.Ordinal)}\n{parts}\n</DockPanel>")]);
+        PreviewPartsFlow.Check(window, document, window.PreviewOf(document)!, window.PreviewPaneOf(document)!, editor);
+        Ui.Run(window, EditorActions.Undo);
+        Assert.Equal(original, document.Text.Snapshot.ToString());
+        Ui.Settle();
+    }
+
     /// <summary>An Avalonia preview draws its root at a phone's and a tablet's size beside its design's (#1549): chosen
     /// beside the preview's title, the frame takes the size chosen as the root lays itself out there, the file's text stays as
     /// written, and Design size brings the design's back.</summary>
@@ -2885,12 +3264,12 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
     }
 
     /// <summary>Whether the frame is a root of this size in the window's units drawn at the scale it was: a frame drawn
-    /// smaller for a narrow pane is whole pixels, and Avalonia rounds its layout up to whole pixels, so it stands up to two
-    /// pixels past the size times its scale, which read back in units is several units at a small scale.</summary>
+    /// smaller for a narrow pane is whole pixels, and Avalonia rounds its layout up to whole pixels at each level, so it stands
+    /// up to two pixels past those the size times its scale takes, which read back in units is several units at a small scale.</summary>
     internal static bool DrawnAt(Passenger.App.Xaml.XamlPreview preview, Size wanted) =>
         preview.Frame is { } frame && preview.FrameSize.Width > 0 && preview.FrameSize.Height > 0
-        && Math.Abs(frame.PixelSize.Width - (wanted.Width * frame.PixelSize.Width / preview.FrameSize.Width)) <= 2
-        && Math.Abs(frame.PixelSize.Height - (wanted.Height * frame.PixelSize.Height / preview.FrameSize.Height)) <= 2;
+        && Math.Abs(frame.PixelSize.Width - Math.Ceiling(wanted.Width * frame.PixelSize.Width / preview.FrameSize.Width)) <= 2
+        && Math.Abs(frame.PixelSize.Height - Math.Ceiling(wanted.Height * frame.PixelSize.Height / preview.FrameSize.Height)) <= 2;
 
     /// <summary>An app still on Avalonia 11, whose package carries its previewer under tools/netstandard2.0 where Avalonia
     /// 12's are under tools/net8.0 and later, and whose Directory.Build.props moves its obj and bin folders, previews as
@@ -3373,8 +3752,8 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Assert.True(window.Perform(AppActions.XamlPreview) && window.PreviewOf(document) is null, "XAML Preview stayed on");
     }
 
-    /// <summary>A previewer of the test's own on the preview's port, the real one stopped as it starts: what Passenger sends
-    /// it is kept, and it answers each load as Avalonia's previewer does, with a frame of a new window as wide as the load's
+    /// <summary>A previewer of the test's own on the preview's port, the real one stopped as it starts, taken by the session id
+    /// that one was given, as where the system doesn't say whose a connection is: what Passenger sends it is kept, and it answers each load as Avalonia's previewer does, with a frame of a new window as wide as the load's
     /// number says (<see cref="WidthOf"/>), drawn at the scale last asked; a load after the first it meets first with a frame
     /// of the window the load replaces, as one drawn before the load reached it, and answers a moment later.</summary>
     private sealed class StandInPreviewer : IDisposable
@@ -3383,14 +3762,16 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         private static readonly TimeSpan Replacing = TimeSpan.FromSeconds(2);
 
         private readonly Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection connection;
+        private readonly string session;
         private readonly List<object> heard = [];
         private readonly List<Task> sent = [];
         private int loads;
         private long sequence;
         private double dpi = 96;
 
-        private StandInPreviewer(Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection connection)
+        private StandInPreviewer(Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection connection, string session)
         {
+            this.session = session;
             this.connection = connection;
             connection.OnMessage += (_, message) => Answer(message);
         }
@@ -3418,12 +3799,15 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         public static StandInPreviewer InPlaceOf(MainWindow window, OpenDocument document)
         {
             int port = 0;
+            string session = string.Empty;
+            TcpPeers.NamesNoOne = true;
             void OnStarted(object? sender, ChildStart start)
             {
                 if (start.Command.Contains("Avalonia.Designer.HostApp", StringComparison.Ordinal)
                     && System.Text.RegularExpressions.Regex.Match(start.Command, @"tcp-bson://127\.0\.0\.1:(\d+)/") is { Success: true } named)
                 {
                     OwnProcess.Of(start.ProcessId).Suspend("The previewer");
+                    session = System.Text.RegularExpressions.Regex.Match(start.Command, "--session-id ([0-9a-f]+)").Groups[1].Value;
                     Volatile.Write(ref port, int.Parse(named.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture));
                 }
             }
@@ -3440,11 +3824,11 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
             Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection? made = null;
             Ui.AwaitPumped(Waiting.Apart(async () => made = await new Avalonia.Remote.Protocol.BsonTcpTransport().Connect(System.Net.IPAddress.Loopback, port)),
                 "the stand-in's connection to the preview's port");
-            return new StandInPreviewer(made!);
+            return new StandInPreviewer(made!, session);
         }
 
         /// <summary>Says its session started, as Avalonia's previewer does once it has set itself up.</summary>
-        public void Begin() => Send(new Avalonia.Remote.Protocol.Designer.StartDesignerSessionMessage { SessionId = "stand-in" });
+        public void Begin() => Send(new Avalonia.Remote.Protocol.Designer.StartDesignerSessionMessage { SessionId = session });
 
         /// <summary>On the connection's thread, in the order Passenger sent them.</summary>
         private void Answer(object message)
@@ -3509,6 +3893,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
             }
             Ui.Await(Task.WhenAll(sending), "what the stand-in sent");
             connection.Dispose();
+            TcpPeers.NamesNoOne = false;
         }
     }
 

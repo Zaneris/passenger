@@ -5,11 +5,12 @@ using Passenger.Workspace;
 
 namespace Passenger.App.Run;
 
-/// <summary>A folder's run configurations: those its projects generate, each with the person's changes put over it, then
-/// its runs of several parts the team keeps (its solution's multi-project launch profiles, read from the files beside it,
-/// <see cref="SolutionLaunch"/>, then the folder's <see cref="RunsFile"/>, the files their store), then the person's own
-/// (kept with the folder's state, their paths relative to the folder there), and the one chosen in the toolbar, which Run,
-/// Debug and Profile launch. A UI-thread object of its <see cref="ProjectSession"/>.</summary>
+/// <summary>A folder's run configurations: those its projects generate, each with the person's changes put over it, its runs
+/// of several parts the team keeps (its solution's multi-project launch profiles, read from the files beside it, <see
+/// cref="SolutionLaunch"/>, then the folder's <see cref="RunsFile"/>, the files their store), and the person's own (kept with
+/// the folder's state, their paths relative to the folder there), in the order every list shows them
+/// (<see cref="ListedConfiguration.Ordered"/>), and the one chosen in the toolbar, which Run, Debug and Profile launch. A
+/// UI-thread object of its <see cref="ProjectSession"/>.</summary>
 public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? workspace = null)
 {
     /// <summary>Where Edit Configurations is in the menus, as a message sends a person to a configuration.</summary>
@@ -24,6 +25,10 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
     /// by what it was read from: a batch of evaluations landing gives the solution anew, its projects as evaluated.</summary>
     private (string Solution, IReadOnlyList<Passenger.Host.Stamp> Read, Dictionary<string, int> Places)? listed;
     private StateDocument<RunConfigurationsState>? kept;
+
+    /// <summary>Where the secret values of the configurations are kept apart from them, where they are kept in the folder's
+    /// .passenger (<see cref="RunSecretsState"/>); null where they are kept whole.</summary>
+    private StateDocument<RunSecretsState>? secrets;
 
     /// <summary>The person's changes to generated configurations by their names, paths full (<see cref="ConfigurationEdit"/>);
     /// those whose configuration is not made now are kept as they are.</summary>
@@ -64,7 +69,7 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
         }
     }
 
-    /// <summary>Every configuration: the generated ones, then the folder's own.</summary>
+    /// <summary>Every configuration, in the order each list of them shows (<see cref="ListedConfiguration.Ordered"/>).</summary>
     public IReadOnlyList<RunConfiguration> All { get; private set; } = [];
 
     /// <summary>The person's own, in their order.</summary>
@@ -115,9 +120,10 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
 
     /// <summary>Takes the folder's own, the changes to generated ones, the one chosen and Run Anything's command lines from
     /// the store, which keeps each change from now; the one chosen before stays chosen when the store names none.</summary>
-    public void Keep(StateDocument<RunConfigurationsState> document, IReadOnlyList<ProjectModel> projects)
+    public void Keep(StateDocument<RunConfigurationsState> document, StateDocument<RunSecretsState>? apart, IReadOnlyList<ProjectModel> projects)
     {
-        RunConfigurationsState read = document.Value;
+        secrets = apart;
+        RunConfigurationsState read = apart is null ? document.Value : apart.Value.Into(document.Value);
         own = [.. read.Configurations.Select(FromStore)];
         edits = new(read.Edits.Where(e => e.Value is JsonObject).Select(e => KeyValuePair.Create(e.Key, ConfigurationEdit.Mapped((JsonObject)e.Value!, Full))),
             StringComparer.OrdinalIgnoreCase);
@@ -170,9 +176,30 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
         return first;
     }
 
+    /// <summary>One of the person's own told why the launch profile it names cannot run here, where it can't: it runs its
+    /// project itself, without it, as it always has; one naming another program than the profile's runs that, and needs no
+    /// telling.</summary>
+    public static RunConfiguration Told(RunConfiguration own, IReadOnlyList<ProjectModel> projects)
+    {
+        Words? why = own is { Kind: RunKind.Project, LaunchProfile.Length: > 0 } && projects.FirstOrDefault(p => PathNames.Same(p.Path, own.Project)) is { } project
+            && LaunchProfile.Read(project).FirstOrDefault(p => p.Name == own.LaunchProfile) is { Unsupported: { } unsupported } profile
+            && (own.Program.Length == 0 || own.Program == RunConfiguration.From(project, profile).Program) ? unsupported : null;
+        return own.WithoutProfile?.English == why?.English ? own : own with { WithoutProfile = why };
+    }
+
     /// <summary>Why a configuration cannot launch here among the projects loaded now, as the toolbar's menu greys it; null
     /// when it can.</summary>
-    public Words? WhyNotHere(RunConfiguration configuration) => configuration.WhyNotHere(projects);
+    public Words? WhyNotHere(RunConfiguration configuration) => WhyNotHere(configuration, All);
+
+    /// <summary><see cref="WhyNotHere(RunConfiguration)"/> of one among <paramref name="all"/>, whose names those it runs before
+    /// and after itself are: as Edit Configurations has them.</summary>
+    public Words? WhyNotHere(RunConfiguration configuration, IReadOnlyList<RunConfiguration> all) =>
+        configuration.WhyNotHere(projects) ?? (configuration.HasSteps ? RunSteps.Of(configuration, all, projects).Problem : null);
+
+    /// <summary>Why the configuration chosen cannot launch here (<see cref="WhyNotHere"/>), which Run greys with as its start
+    /// refuses it, and Debug and Profile where the debugger's own refusal (<see cref="RunConfiguration.NotDebugged"/>) says
+    /// nothing first; null with none chosen, or one that can.</summary>
+    public Words? ChosenWhyNotHere => Chosen is { } chosen ? WhyNotHere(chosen) : null;
 
     /// <summary>Makes the list from the launch files as they stand, each parsed again only once its stamp moved; <paramref
     /// name="asKept"/>, as last read instead (<see cref="ConfigureAsKept"/>).</summary>
@@ -191,7 +218,8 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
             (Profiles, IReadOnlyList<Words> problems) = Solution is { } solution ? Read(solution, generated.Select(g => g.Name).Concat(own.Select(o => o.Name))) : ([], []);
             (FileRuns, Words? fileProblem) = folder is not null ? ReadRuns(folder, generated.Select(g => g.Name).Concat(Profiles.Select(p => p.Name)).Concat(own.Select(o => o.Name))) : ([], null);
             ProfileProblems = fileProblem is null ? problems : [.. problems, fileProblem];
-            All = [.. generated, .. Profiles, .. FileRuns, .. own];
+            own = [.. own.Select(o => Told(o, projects))];
+            All = ListedConfiguration.Ordered(generated, [.. Profiles, .. FileRuns], own, c => c);
         }
         // With none picked, an AppHost's before its services', then the first program the solution lists, as Visual Studio's.
         Chosen = All.FirstOrDefault(c => string.Equals(c.Name, keep, StringComparison.OrdinalIgnoreCase)) ?? All.FirstOrDefault(c => c.Aspire)
@@ -246,7 +274,7 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
     /// configuration is (<paramref name="taken"/>), which its file's name for it stays; with why the file does not read.</summary>
     private static (IReadOnlyList<RunConfiguration> Runs, Words? Problem) ReadRuns(string folder, IEnumerable<string> taken)
     {
-        (IReadOnlyList<RunsFileRun> read, Words? problem) = RunsFile.Read(folder);
+        (IReadOnlyList<RunsFileRun> read, Words? problem) = RunsFile.Read(folder, State.TeamFiles.Of(folder, RunsFile.FileName));
         return (Named(read.Select(OfRun), taken), problem);
     }
 
@@ -272,6 +300,8 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
         Name = run.Name,
         Kind = RunKind.Projects,
         Starts = [.. run.Parts],
+        Before = [.. run.Before],
+        After = [.. run.After],
         Shared = true,
         RunRead = run,
     };
@@ -282,6 +312,8 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
     public static RunsFileRun ToRun(RunConfiguration configuration, string? shown) => new(
         configuration.RunRead is { } read && configuration.Name == shown ? read.Name : configuration.Name, [.. configuration.Starts])
     {
+        Before = [.. configuration.Before],
+        After = [.. configuration.After],
         Read = configuration.RunRead?.Read,
         Index = configuration.RunRead?.Index ?? -1,
     };
@@ -549,43 +581,112 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
         }
     }
 
-    private void Write() => kept?.Set(new RunConfigurationsState
+    private void Write()
     {
-        Configurations = [.. own.Select(ForStore)],
-        Edits = new(edits.Select(e => KeyValuePair.Create(e.Key, (JsonNode?)ConfigurationEdit.Mapped(e.Value, Relative))), StringComparer.OrdinalIgnoreCase),
-        Selected = preferred ?? Chosen?.Name,
-        RecentCommands = [.. commands],
-    });
+        RunConfigurationsState state = new()
+        {
+            Configurations = [.. own.Select(ForStore)],
+            Edits = new(edits.Select(e => KeyValuePair.Create(e.Key, (JsonNode?)ConfigurationEdit.Mapped(e.Value, Relative))), StringComparer.OrdinalIgnoreCase),
+            Selected = preferred ?? Chosen?.Name,
+            RecentCommands = [.. commands],
+        };
+        if (secrets is null)
+        {
+            kept?.Set(state);
+            return;
+        }
+        (RunConfigurationsState shared, RunSecretsState apart) = RunSecretsState.Split(state);
+        kept?.Set(shared);
+        secrets.Set(apart);
+    }
 
-    /// <summary>A configuration as the store keeps it: its project and every file it names (compose files, env files, a
-    /// Dockerfile, a context, the projects chosen for services) relative to the folder, so a hand edit reads plainly.</summary>
-    private RunConfiguration ForStore(RunConfiguration configuration) => folder is null ? configuration : configuration with
+    /// <summary>A configuration as the store keeps it: its project and every file it names relative to the folder
+    /// (<see cref="WithPaths"/>), so a hand edit reads plainly.</summary>
+    private RunConfiguration ForStore(RunConfiguration configuration) => folder is null ? configuration : WithPaths(configuration, Relative);
+
+    private RunConfiguration FromStore(RunConfiguration configuration) => folder is null ? configuration : WithPaths(configuration, Full);
+
+    /// <summary>A configuration with each path it names mapped: its project, a script, compose files, env files, a Dockerfile, a
+    /// context, the projects chosen for services and those of its parts.</summary>
+    private static RunConfiguration WithPaths(RunConfiguration configuration, Func<string, string> path) => configuration with
     {
-        Project = Relative(configuration.Project),
-        LinkedAppHosts = [.. configuration.LinkedAppHosts.Select(Relative)],
-        ComposeFiles = [.. configuration.ComposeFiles.Select(Relative)],
-        EnvFiles = [.. configuration.EnvFiles.Select(Relative)],
-        Dockerfile = Relative(configuration.Dockerfile),
-        Context = Relative(configuration.Context),
-        ServiceProjects = configuration.ServiceProjects.ToDictionary(p => p.Key, p => Relative(p.Value)),
-        Starts = [.. configuration.Starts.Select(s => s with { Project = Relative(s.Project), Folder = Relative(s.Folder), ComposeFiles = [.. s.ComposeFiles.Select(Relative)] })],
+        Project = path(configuration.Project),
+        ScriptFile = path(configuration.ScriptFile),
+        LinkedAppHosts = [.. configuration.LinkedAppHosts.Select(path)],
+        ComposeFiles = [.. configuration.ComposeFiles.Select(path)],
+        EnvFiles = [.. configuration.EnvFiles.Select(path)],
+        Dockerfile = path(configuration.Dockerfile),
+        Context = path(configuration.Context),
+        ServiceProjects = configuration.ServiceProjects.ToDictionary(p => p.Key, p => path(p.Value)),
+        Starts = [.. configuration.Starts.Select(s => s with { Project = path(s.Project), Folder = path(s.Folder), ComposeFiles = [.. s.ComposeFiles.Select(path)] })],
     };
 
-    private RunConfiguration FromStore(RunConfiguration configuration) => folder is null ? configuration : configuration with
+    /// <summary>Has the person's own configurations, and their changes to generated ones, name the files and folders moved
+    /// where they are now, a working folder too, the one of the name <paramref name="only"/> alone where given: the names of
+    /// those that changed, for the command that moved them to take back.</summary>
+    public IReadOnlyList<string> Follow(IReadOnlyList<(string From, string To)> moves, string? only = null)
     {
-        Project = Full(configuration.Project),
-        LinkedAppHosts = [.. configuration.LinkedAppHosts.Select(Full)],
-        ComposeFiles = [.. configuration.ComposeFiles.Select(Full)],
-        EnvFiles = [.. configuration.EnvFiles.Select(Full)],
-        Dockerfile = Full(configuration.Dockerfile),
-        Context = Full(configuration.Context),
-        ServiceProjects = configuration.ServiceProjects.ToDictionary(p => p.Key, p => Full(p.Value)),
-        Starts = [.. configuration.Starts.Select(s => s with { Project = Full(s.Project), Folder = Full(s.Folder), ComposeFiles = [.. s.ComposeFiles.Select(Full)] })],
-    };
+        UiThread.Check();
+        List<string> followed = [];
+        List<RunConfiguration> now = [.. own.Select(c => Asked(c.Name) ? Followed(c) : c)];
+        foreach ((string name, JsonObject edit) in edits.Where(e => Asked(e.Key)).ToList())
+        {
+            JsonObject mapped = ConfigurationEdit.Mapped(edit, Now);
+            string? at = All.FirstOrDefault(c => c.Generated && string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase)) is { } made ? WorksFrom(made) : null;
+            ConfigurationEdit.MapWorkingFolder(mapped, typed => WorkingFolder(typed, at));
+            if (!JsonNode.DeepEquals(edit, mapped))
+            {
+                edits[name] = mapped;
+                followed.Add(name);
+            }
+        }
+        if (followed.Count > 0)
+        {
+            own = now;
+            Configure(projects, picked ? preferred : null);
+            Write();
+        }
+        return followed;
+
+        bool Asked(string name) => only is null || string.Equals(name, only, StringComparison.OrdinalIgnoreCase);
+
+        string Now(string path) => path.Length == 0 ? path : PathNames.AfterMoves(path, moves);
+
+        RunConfiguration Followed(RunConfiguration was)
+        {
+            RunConfiguration after = WithPaths(was, Now) with { WorkingDirectory = WorkingFolder(was.WorkingDirectory, WorksFrom(was)) };
+            if (ConfigurationEdit.Same(was, after))
+            {
+                return was;
+            }
+            followed.Add(was.Name);
+            return after;
+        }
+
+        // As it was typed where that still names it: from a folder that moved with it, or neither did. One with a variable stays.
+        string WorkingFolder(string typed, string? from)
+        {
+            if (from is null || typed.Length == 0 || typed.AsSpan().ContainsAny('$', '%'))
+            {
+                return typed;
+            }
+            string there = Now(Path.TrimEndingDirectorySeparator(Path.GetFullPath(typed, from)));
+            string fromNow = Now(from);
+            return PathNames.Same(Path.TrimEndingDirectorySeparator(Path.GetFullPath(typed, fromNow)), there) ? typed
+                : Path.IsPathRooted(typed) ? there : PathNames.Slashed(Path.GetRelativePath(fromNow, there));
+        }
+    }
+
+    /// <summary>The folder a configuration's working folder is typed from: its project's, or the open folder for a shell
+    /// command; null where it names none.</summary>
+    private string? WorksFrom(RunConfiguration configuration) => configuration.IsShell ? folder
+        : configuration.Project.Length == 0 ? null
+        : configuration.UnityEditor || configuration.UnityPlayer || configuration.WebSite ? configuration.Project
+        : Path.GetDirectoryName(configuration.Project);
 
     private string Relative(string path) => folder is not null && path.Length > 0 && PathNames.Relative(path, folder) is { } relative ? relative : path;
 
-    private string Full(string path) => folder is null || path.Length == 0 ? path : PathNames.Canonical(Path.Combine(folder, path));
+    private string Full(string path) => folder is null || path.Length == 0 ? path : FoundPaths.Canonical(Path.Combine(folder, path));
 }
 
 /// <summary>The run configuration chosen at a moment (<see cref="RunConfigurations.Held"/>): its name, the name kept as the

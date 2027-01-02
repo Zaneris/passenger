@@ -19,6 +19,13 @@ public sealed class Banner : Border
     private TextBlock words;
     private readonly Line line;
 
+    /// <summary>Why it says what it says, null for no more to say; and whether it is to be told aloud, null for always.</summary>
+    private Words? reason;
+    private Func<bool>? tells;
+
+    /// <summary>Whether it says something no screen reader was told, as it stood in no window then.</summary>
+    private bool untold;
+
     public Banner()
         : this(wraps: false)
     {
@@ -93,12 +100,17 @@ public sealed class Banner : Border
     }
 
     /// <summary>The warning's mark beside words that warn, at their top and a step before them.</summary>
-    public static PathIcon WarningMark()
+    public static PathIcon WarningMark() => Mark(IconKeys.Problems, TokenKeys.Warning);
+
+    /// <summary>The mark beside words that are only to be known, where <see cref="WarningMark"/> would stand beside a warning's.</summary>
+    public static PathIcon InfoMark() => Mark(IconKeys.Info, TokenKeys.Editor_Info);
+
+    private static PathIcon Mark(string icon, string brush)
     {
-        PathIcon warning = new() { VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 0, Gaps.Normal, 0) };
-        warning.Bind(PathIcon.DataProperty, warning.GetResourceObservable(IconKeys.Problems));
-        warning.Bind(PathIcon.ForegroundProperty, warning.GetResourceObservable(TokenKeys.Warning));
-        return warning;
+        PathIcon mark = new() { VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 0, Gaps.Normal, 0) };
+        mark.Bind(PathIcon.DataProperty, mark.GetResourceObservable(icon));
+        mark.Bind(PathIcon.ForegroundProperty, mark.GetResourceObservable(brush));
+        return mark;
     }
 
     /// <summary>Styled as the Border it is.</summary>
@@ -108,12 +120,15 @@ public sealed class Banner : Border
     public string? Said => IsVisible ? words.Text : null;
 
     /// <summary>Shows the banner saying <paramref name="said"/>, or hides it for null. It comes by itself, so a screen reader
-    /// is told new words once they have stood where the person can see them, and each link says them as its help.</summary>
-    public void Say(Words? said)
+    /// is told new words once they have stood where the person can see them, and each link says them as its help. The reason
+    /// (<paramref name="why"/>) is its tip and told after them; <paramref name="tells"/>, asked as it would be told, says no
+    /// where another place told the same.</summary>
+    public void Say(Words? said, Words? why = null, Func<bool>? tells = null)
     {
+        (reason, this.tells) = (why, tells);
         string? before = Said;
         ShownWords.Set(words, TextBlock.TextProperty, said);
-        ShownWords.Set(words, ToolTip.TipProperty, words is WrappingWords ? null : said);
+        ShownWords.Set(words, ToolTip.TipProperty, said is null ? null : why ?? (words is WrappingWords ? null : said));
         foreach (Control link in line.Children.OfType<Button>())
         {
             ShownWords.Set(link, AutomationProperties.HelpTextProperty, said);
@@ -122,7 +137,24 @@ public sealed class Banner : Border
         // A failure's words are told at once as every error's are (WrappingWords).
         if (Said is { } now && now != before && !words.Classes.Contains(StyleClasses.Error))
         {
-            Announcer.Of(TopLevel.GetTopLevel(this))?.TellOnceStood(() => IsEffectivelyVisible ? ShownWords.Of(words, TextBlock.TextProperty) : null, this);
+            Tell();
+        }
+    }
+
+    private void Tell()
+    {
+        Announcer? announcer = Announcer.Of(TopLevel.GetTopLevel(this));
+        untold = announcer is null;
+        announcer?.TellOnceStood(() => IsEffectivelyVisible && ShownWords.Of(words, TextBlock.TextProperty) is { } said && tells?.Invoke() != false
+            ? reason is { } why ? SharedWords.Sentences(said.WithoutFullStop(), why) : said : null, this);
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        if (untold && Said is not null)
+        {
+            Tell();
         }
     }
 

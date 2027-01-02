@@ -107,6 +107,16 @@
         <target state="translated" state-qualifier="leveraged-mt">El inspector de {app} habla la versión {version, number} del protocolo de Passenger, no la {wanted, number}</target>
         <note>Why the Live Visual Tree could not look at an app: the app's inspector is of another Passenger.</note>
       </trans-unit>
+      <trans-unit id="LeaveOutPartsTip">
+        <source>Leave Out Template Parts: list the app's own controls without the parts their templates make</source>
+        <target state="translated" state-qualifier="leveraged-mt">Omitir partes de plantillas: muestra los controles propios de la aplicación sin las partes que crean sus plantillas</target>
+        <note>The Live Visual Tree window: the tip of the toggle that leaves out the parts control templates make.</note>
+      </trans-unit>
+      <trans-unit id="MadeByNoTemplates">
+        <source>The Live Visual Tree tells no template parts of {app}</source>
+        <target state="translated" state-qualifier="leveraged-mt">El árbol visual dinámico no indica partes de plantillas de {app}</target>
+        <note>Why Leave Out Template Parts is greyed: the app or game followed is of a framework whose tree names no parts made by a template. {app} is its name.</note>
+      </trans-unit>
       <trans-unit id="SelectElementTip">
         <source>Select Element: point at a control in the app, or a node in the game, and click it</source>
         <target state="translated" state-qualifier="leveraged-mt">Seleccionar elemento: señale un control en la aplicación, o un nodo en el juego, y haga clic en él</target>
@@ -146,6 +156,11 @@
         <source>Hide charts</source>
         <target state="translated" state-qualifier="leveraged-mt">Ocultar gráficos</target>
         <note>The Live Visual Tree window: the link hiding a game's monitors' charts.</note>
+      </trans-unit>
+      <trans-unit id="NoRoomForCharts">
+        <source>No room to show the charts now</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ahora no hay espacio para mostrar los gráficos</target>
+        <note>The Live Visual Tree window: a muted line where a game's monitors' charts would stand, while they are asked for and the window is too short for a row of them; they show once it has the room.</note>
       </trans-unit>
       <trans-unit id="FilterProperties">
         <source>Filter properties</source>
@@ -357,9 +372,19 @@
         <target state="translated" state-qualifier="leveraged-mt">Elija un nodo en el árbol.</target>
         <note>The Live Visual Tree window: the details pane of a game engine's scene (a Godot game's, a Unity Editor's Play mode) while no node is chosen.</note>
       </trans-unit>
+      <trans-unit id="StartedWithRun">
+        <source>{app} was started with Run</source>
+        <target state="translated" state-qualifier="leveraged-mt">{app} se inició con Ejecutar</target>
+        <note>The Live Visual Tree window: a line over the tree of an app no debugger is on, before a link that debugs it. {app} is its configuration's name; Run is the action.</note>
+      </trans-unit>
+      <trans-unit id="RunsUnderWatch">
+        <source>{app} runs under dotnet watch, so its windows and controls can't be shown here. Debug it to see them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{app} se ejecuta con dotnet watch, así que sus ventanas y controles no se pueden mostrar aquí. Depúrelo para verlos.</target>
+        <note>The Live Visual Tree window, in the tree's place, before a link that debugs it: {app} is the configuration's name. dotnet watch is a command.</note>
+      </trans-unit>
       <trans-unit id="NothingShown">
-        <source>Debug an Avalonia, WPF, WinUI, .NET MAUI or Windows Forms app to see its windows and controls here, or run a Godot game or play the Unity Editor connected here to see its scene.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Depure una aplicación de Avalonia, WPF, WinUI, .NET MAUI o Windows Forms para ver aquí sus ventanas y controles, o ejecute un juego de Godot o ponga en modo Play el editor de Unity conectado aquí para ver su escena.</target>
+        <source>Run or debug an Avalonia, WPF, WinUI, .NET MAUI or Windows Forms app to see its windows and controls here, or run a Godot game or play the Unity Editor connected here to see its scene.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ejecute o depure una aplicación de Avalonia, WPF, WinUI, .NET MAUI o Windows Forms para ver aquí sus ventanas y controles, o ejecute un juego de Godot o ponga en modo Play el editor de Unity conectado aquí para ver su escena.</target>
         <note>The Live Visual Tree window: what it says while it follows no app.</note>
       </trans-unit>
       <trans-unit id="WaitingForMonitors">
@@ -508,9 +533,9 @@
         <note>The Live Visual Tree window: Select Element turned off in a game.</note>
       </trans-unit>
       <trans-unit id="PickHeadless">
-        <source>Select Element: {game} runs headless, with no window to click in: a click an agent gives at a point (app_click) picks among its {among, select, in3D {3D nodes (in a game drawing nothing, those with a collision shape alone)} other {2D nodes and controls}} there</source>
-        <target state="translated" state-qualifier="leveraged-mt">Seleccionar elemento: {game} se ejecuta sin interfaz gráfica, sin ventana en la que hacer clic: un clic que da un agente en un punto (app_click) elige entre sus {among, select, in3D {nodos 3D (en un juego que no dibuja nada, solo los que tienen forma de colisión)} other {nodos 2D y controles}} allí</target>
-        <note>The Live Visual Tree window: Select Element turned on in a game with no window; app_click is an agent's tool.</note>
+        <source>Select Element: {game} runs headless, with no window to click in: a click an agent gives at a point (ui_use) picks among its {among, select, in3D {3D nodes (in a game drawing nothing, those with a collision shape alone)} other {2D nodes and controls}} there</source>
+        <target state="translated" state-qualifier="leveraged-mt">Seleccionar elemento: {game} se ejecuta sin interfaz gráfica, sin ventana en la que hacer clic: un clic que da un agente en un punto (ui_use) elige entre sus {among, select, in3D {nodos 3D (en un juego que no dibuja nada, solo los que tienen forma de colisión)} other {nodos 2D y controles}} allí</target>
+        <note>The Live Visual Tree window: Select Element turned on in a game with no window; ui_use is an agent's tool.</note>
       </trans-unit>
       <trans-unit id="PickInWindow">
         <source>Select Element: click a node in {game}'s window, which picks among its {among, select, in3D {3D nodes (in a game drawing nothing, those with a collision shape alone)} other {2D nodes and controls}}</source>

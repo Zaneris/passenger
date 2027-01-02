@@ -183,6 +183,12 @@ public static class AppActions
     // Passenger's own package written into the folder's Unity project, which links its editor to the window: no key of Rider's.
     public const string UnityPackage = "app.unity.package";
 
+    // The Unity Packages window over the folder's Unity project's manifest, listed again and every update it lists made:
+    // no keys of Rider's.
+    public const string ShowUnityPackages = "app.unity.showPackages";
+    public const string UnityPackagesRefresh = "app.unity.packages.refresh";
+    public const string UnityPackagesUpdateAll = "app.unity.packages.updateAll";
+
     // C# script templates for Godot's Attach Script dialog written in the project's style: no key of Rider's.
     public const string GodotScriptTemplates = "app.godot.scriptTemplates";
 
@@ -206,6 +212,10 @@ public static class AppActions
 
     // The .NET found where no PATH names it put on the person's shell's PATH: no key of Rider's.
     public const string AddDotnetToPath = "app.dotnet.addToPath";
+
+    // Lines Passenger 0.5 wrote into a shell's startup file, which outweigh another .NET, taken out, and the .NET in use said: no keys of Rider's.
+    public const string TakeOutDotnetLines = "app.dotnet.takeOutLines";
+    public const string DotnetInUse = "app.dotnet.inUse";
 
     // The passenger-ide command on macOS, linked in ~/.local/bin and taken away again: no keys of Rider's.
     public const string AddCommand = "app.command.add";
@@ -430,17 +440,25 @@ public static class AppActions
     public const string AddExistingItem = "app.explorer.addExistingItem";
     public const string AddReference = "app.explorer.addReference";
     public const string AddDockerSupport = "app.explorer.addDockerSupport";
+    public const string UpgradeFramework = "app.explorer.upgradeFramework";
+    public const string FormsAnywhere = "app.explorer.formsAnywhere";
     public const string AddDockerCompose = "app.explorer.addDockerCompose";
     public const string AddAspireOrchestration = "app.explorer.addAspireOrchestration";
     public const string ManageNuGet = "app.explorer.manageNuGet";
+    public const string UpdatePackage = "app.explorer.updatePackage";
+    public const string ShowInNuGet = "app.explorer.showInNuGet";
     public const string ManageNuGetForSolution = "app.explorer.manageNuGetForSolution";
     public const string ManageUserSecrets = "app.explorer.manageUserSecrets";
     public const string EditProjectFile = "app.explorer.editProjectFile";
+
+    // Rider's keymaps give a project's Properties no keys.
+    public const string ProjectProperties = "app.explorer.projectProperties";
     public const string EditSolutionFile = "app.explorer.editSolutionFile";
     public const string UnloadProject = "app.explorer.unloadProject";
     public const string ReloadProject = "app.explorer.reloadProject";
     public const string IncludeInProject = "app.explorer.includeInProject";
     public const string ExcludeFromProject = "app.explorer.excludeFromProject";
+    public const string RunCustomTool = "app.explorer.runCustomTool";
     public const string CompareFiles = "app.explorer.compareFiles";
     public const string CopyPath = "app.explorer.copyPath";
     public const string RevealInFileManager = "app.explorer.reveal";
@@ -486,11 +504,16 @@ public static class AppActions
     public const string ProfileHere = "app.profile.here";
     public const string Stop = "app.stop";
     public const string StopAll = "app.stopAll";
+    // What the status bar says is under way that is no program and no build, ended by the bar's own Stop: no key of Rider's.
+    public const string StopWork = "app.stopWork";
     public const string Rerun = "app.rerun";
     // The Run window's own Rerun and Stop, of the program it shows (the part whose tab is chosen, else its console's), as its
     // console's buttons run them, beside Rerun and Stop of every run: no keys of Rider's.
     public const string RunWindowRerun = "app.runWindow.rerun";
     public const string RunWindowStop = "app.runWindow.stop";
+    // The Debug window's, of the program whose tab it shows. Rerun's and Stop's keys run a window's own while it has them (KeysIn).
+    public const string DebugWindowRerun = "app.debugWindow.rerun";
+    public const string DebugWindowStop = "app.debugWindow.stop";
     public const string EditConfigurations = "app.editConfigurations";
 
     // Rider's RunAnything (Ctrl tapped twice in every keymap), ChooseRunConfiguration and ChooseDebugConfiguration, bound as
@@ -499,6 +522,11 @@ public static class AppActions
     public const string RunAnything = "app.runAnything";
     public const string ChooseRunConfiguration = "app.chooseRunConfiguration";
     public const string ChooseDebugConfiguration = "app.chooseDebugConfiguration";
+
+    // Where the log, span or metric chosen in the Run or Debug window's Telemetry is written.
+    public const string GoToTelemetrySource = "app.telemetry.goToSource";
+    public const string FindTelemetrySites = "app.telemetry.findSites";
+    public const string CaptureTelemetry = "app.telemetry.capture";
 
     // Where the chosen configuration's app runs (a device, an emulator or a simulator), the widget beside the configuration's.
     public const string ChooseRunTarget = "app.chooseRunTarget";
@@ -511,6 +539,10 @@ public static class AppActions
     public const string ShowBuild = "app.showBuild";
     public const string ShowRun = "app.showRun";
     public const string ShowAspire = "app.showAspire";
+
+    // The Hierarchy and Local History windows, by Rider's ActivateHierarchyToolWindow, which has no keys, and none of Rider's.
+    public const string ShowHierarchyWindow = "app.showHierarchy";
+    public const string ShowLocalHistoryWindow = "app.showLocalHistory";
     public const string AspireRefresh = "app.aspire.refresh";
     public const string AspireDiscover = "app.aspire.discover";
     public const string AspireCommand = "app.aspire.command";
@@ -536,6 +568,9 @@ public static class AppActions
     public const string ShowFind = "app.showFind";
     public const string ToggleSolutionAnalysis = "app.toggleSolutionAnalysis";
 
+    // Passenger's own: the team files an earlier Passenger kept at a folder's top, which Git tracks, moved into its .passenger; no keys.
+    public const string MoveTeamFilesIn = "app.moveTeamFilesIn";
+
     // Problems' Refresh: the disk looked at again, projects whose packages or references changed loaded again, the solution
     // analyzed anew. No keys of Rider's.
     public const string RefreshProblems = "app.problems.refresh";
@@ -545,6 +580,7 @@ public static class AppActions
     public const string RestartCSharpServer = "app.restartCSharpServer";
     public const string ShowDebug = "app.showDebug";
     public const string ShowCodeMetrics = "app.showCodeMetrics";
+    public const string ShowCodeQuality = "app.showCodeQuality";
     public const string HideToolWindow = "app.hideToolWindow";
     public const string CloseToolWindow = "app.closeToolWindow";
     public const string DockToolWindow = "app.dockToolWindow";
@@ -557,6 +593,9 @@ public static class AppActions
     public const string Rename = "app.code.rename";
     public const string GoToDeclaration = "app.code.goToDeclaration";
     public const string GoToImplementation = "app.code.goToImplementation";
+
+    // From a call to the interceptor a source generator writes in its place; Rider binds no key to it.
+    public const string GoToInterceptor = "app.code.goToInterceptor";
 
     // Rider's GotoTypeDeclaration, and GotoSuperMethod and GotoImplementation, which it names Base Symbols and Derived
     // Symbols; its Go to Implementation is ReSharperGotoImplementation.
@@ -607,6 +646,7 @@ public static class AppActions
     public const string CompletionExtensionMethods = "app.code.completion.extensionMethods";
     public const string CompletionFields = "app.code.completion.fields";
     public const string CompletionEvents = "app.code.completion.events";
+    public const string CompletionAttachedProperties = "app.code.completion.attachedProperties";
 
     // Rider's SurroundWith (its Visual Studio keymaps clear its own keys and give theirs to SurroundWithLiveTemplate, which
     // it is here), EditorCompleteStatement, OptimizeImports (named Optimize Imports in C# too; its id says usings, which
@@ -692,6 +732,8 @@ public static class AppActions
     public const string StepBack = "app.debug.stepBack";
     public const string StepForward = "app.debug.stepForward";
     public const string ShowLiveStop = "app.debug.showLiveStop";
+    // Back to where the chosen row's value, or the expression at the caret, last changed.
+    public const string WhenChanged = "app.debug.whenDidThisChange";
     public const string MuteBreakpoints = "app.debug.muteBreakpoints";
 
     // Just My Code on or off, the setting's, from the Debug window or Find Action, which Rider's keymaps give no keys.
@@ -788,8 +830,11 @@ public static class AppActions
     // keymaps take from it; VS Code's give the keys alone, their Alt-click adding a caret.
     public const string QuickEvaluate = "app.debug.quickEvaluate";
 
-    // The expression at the caret pinned after its line, its value read again at each stop, which Rider's keymaps give no keys.
+    // The expression at the caret pinned after its line, its value read again at each stop, the pins listed and all taken away,
+    // which Rider's keymaps give no keys.
     public const string PinToLine = "app.debug.pinToLine";
+    public const string GoToPin = "app.debug.goToPin";
+    public const string UnpinAll = "app.debug.unpinAll";
     public const string ShowContextMenu = "app.contextMenu";
 
     // Unit tests, run where the caret or the Unit Tests window's selection is.
@@ -844,7 +889,7 @@ public static class AppActions
     public const string CreateFake = "app.code.createFake";
     public const string FillArgumentsWithDoubles = "app.code.fillArgumentsWithDoubles";
 
-    // The Dependency Map window at the caret, the Explorer's row or the solution, which Rider's keymaps give no keys.
+    // The Dependency Map at the caret, the Explorer's row or the solution, which Rider's keymaps give no keys.
     public const string ShowDependencyMap = "app.showDependencyMap";
     // Every level the Dependency Map shows read again from the code: no key of Rider's.
     public const string DependencyMapReadAgain = "app.dependencyMap.readAgain";
@@ -906,6 +951,9 @@ public static class AppActions
     /// <summary>The XAML file's project built for what its preview draws alone: no key of Rider's.</summary>
     public const string BuildForPreview = "app.editor.buildForPreview";
 
+    /// <summary>The previewed page given design-time data for its bindings: no key of Rider's.</summary>
+    public const string AddDesignData = "app.editor.addDesignData";
+
     // A Markdown file's preview beside its editor, under View and on the editor's tab strip: the Visual Studio keymaps and
     // their parents give IntelliJ's Editor and Preview layout (TextEditorWithPreview.Layout.EditorAndPreview) no keys; its
     // VSCode keymaps give it Ctrl+K, V (Cmd+K, V on macOS).
@@ -935,6 +983,22 @@ public static class AppActions
     public const string FormSendToBack = "app.design.sendToBack";
     public const string FormMoveUp = "app.design.moveUp";
     public const string FormMoveDown = "app.design.moveDown";
+
+    // Several controls chosen in a design lined up, made alike or spaced out by the one chosen last. No keymap of Rider's has them.
+    public const string FormAlignLefts = "app.design.alignLefts";
+    public const string FormAlignCenters = "app.design.alignCenters";
+    public const string FormAlignRights = "app.design.alignRights";
+    public const string FormAlignTops = "app.design.alignTops";
+    public const string FormAlignMiddles = "app.design.alignMiddles";
+    public const string FormAlignBottoms = "app.design.alignBottoms";
+    public const string FormSameWidth = "app.design.sameWidth";
+    public const string FormSameHeight = "app.design.sameHeight";
+    public const string FormSameSize = "app.design.sameSize";
+    public const string FormSpaceAcross = "app.design.spaceAcross";
+    public const string FormSpaceDown = "app.design.spaceDown";
+
+    // The order the Tab key goes through a design's controls, shown on them and given by pressing them in turn.
+    public const string FormTabOrder = "app.design.tabOrder";
     public const string ShowToolbox = "app.showToolbox";
     public const string ShowProperties = "app.showProperties";
 
@@ -947,15 +1011,23 @@ public static class AppActions
     // Rider's Close Solution (CloseProject) and Restore Default Layout (RiderRestoreDefaultLayout, in Window > Layout
     // Settings): no keys there either; both Visual Studio keymaps take IntelliJ's Shift+F12 off its layout action.
     public const string CloseSolution = "app.closeSolution";
+
+    // Rider's Manage Recent Projects shows its own dialog; the title bar's list is Passenger's.
+    public const string SwitchSolution = "app.switchSolution";
     public const string RestoreDefaultLayout = "app.window.restoreDefaultLayout";
 
     // The terminal: a shell per tab in the open folder, and its New Session: no key of Rider's outside its terminal.
     public const string ShowTerminal = "app.showTerminal";
     public const string NewTerminalSession = "app.terminal.newSession";
+    public const string RenameTerminalTab = "app.terminal.renameTab";
+
+    // Rider's Clear All of a console, its terminal's Clear Buffer: no keys in its keymaps (the terminal's own Cmd+K on the Mac).
+    public const string ClearConsole = "app.console.clear";
 
     // The tool windows' frame, and a tree's Expand All and Collapse All in its header: no keys of Rider's there.
     public const string MaximizeToolWindow = "app.window.maximize";
     public const string HideAllToolWindows = "app.window.hideAll";
+    public const string MoreToolWindows = "app.window.more";
 
     // Rider's HideSideWindows, the left and right tool windows hidden and brought back: Ctrl+B (Cmd+B on the Mac) in its VS
     // Code keymaps alone. Its JumpToLastWindow, the tool window that last had the keys given them again: Ctrl+Alt+Backspace
@@ -1006,7 +1078,9 @@ public static class AppActions
     public const string NuGetUpdateAll = "app.nuget.updateAll";
     public const string NuGetUpdateEverywhere = "app.nuget.updateEverywhere";
     public const string NuGetUpdateSelected = "app.nuget.updateSelected";
+    public const string NuGetRemoveUnreferenced = "app.nuget.removeUnreferenced";
     public const string LiveTreeRefresh = "app.liveTree.refresh";
+    public const string LiveTreeParts = "app.liveTree.leaveOutParts";
 
     // The breakpoints' windows, the window's to show.
     public const string EditBreakpoint = "app.breakpoints.edit";
@@ -1021,9 +1095,11 @@ public static class AppActions
     public const string Commit = "app.vcs.commit";
     public const string Push = "app.vcs.push";
     public const string Branches = "app.vcs.branches";
+    public const string DeleteGoneBranches = "app.vcs.deleteGoneBranches";
     public const string NextChange = "app.vcs.nextChange";
     public const string PreviousChange = "app.vcs.previousChange";
     public const string RollbackLines = "app.vcs.rollbackLines";
+    public const string Rollback = "app.vcs.rollback";
     // Rider's Git.Stage.Add, which takes ChangesView.AddUnversioned's keys ($default's Ctrl+Alt+A); Unstage takes them
     // where what they act on is staged whole, as the change's own button turns.
     public const string Stage = "app.vcs.stage";
@@ -1032,6 +1108,13 @@ public static class AppActions
 
     // Rider's Diff.ShowSettingsPopup, a diff's Settings: $default's Ctrl+Shift+D, none in its VS Code keymaps.
     public const string DiffSettings = "app.vcs.diffSettings";
+
+    // Rider's NextDiff and PreviousDiff, and a merge's Diff.ApplyLeftSide and Diff.ApplyRightSide: keys a diff or a merge
+    // takes for itself, whatever the keymap gives them elsewhere (Keymap.InPlace).
+    public const string NextDifference = "app.vcs.nextDifference";
+    public const string PreviousDifference = "app.vcs.previousDifference";
+    public const string AcceptLeftSide = "app.vcs.acceptLeftSide";
+    public const string AcceptRightSide = "app.vcs.acceptRightSide";
 
     // Rider's EditSource in a diff, Jump to Source: F4 there, as in every list, no key of the keymap's (which would take F4
     // from the lists).
@@ -1142,7 +1225,8 @@ public static class AppActions
         DatabaseDeleteRows => EditorActions.DeleteLine,
         DatabaseRevert => RollbackLines,
         DatabaseShowDdl => GoToDeclaration,
-        DatabaseRunStop => Stop,
+        DatabaseRunStop or RunWindowStop or DebugWindowStop => Stop,
+        RunWindowRerun or DebugWindowRerun => KeysIn(Rerun),
         DatabaseHistory when HistoryKeyHolder(Preset) is { } holder => holder,
         CancelBuild when Preset is KeymapPreset.IntelliJ or KeymapPreset.Emacs => Build,
         OpenInBrowser when Preset != KeymapPreset.VisualStudio => NextErrorInSolution,
@@ -1212,6 +1296,9 @@ public static class AppActions
         bool mac = OperatingSystem.IsMacOS();
         keymap.Bind(StepBack, mac ? "control meta OPEN_BRACKET" : "alt OPEN_BRACKET")
             .Bind(StepForward, mac ? "control meta CLOSE_BRACKET" : "alt CLOSE_BRACKET");
+        // F8 off the Mac alone, whose Visual Studio keymap of Rider's hasn't got it.
+        keymap.InPlace(NextDifference, mac ? ["F7"] : ["F7", "F8"]).InPlace(PreviousDifference, mac ? ["shift F7"] : ["shift F7", "shift F8"])
+            .InPlace(AcceptLeftSide, mac ? "control meta RIGHT" : "control alt R").InPlace(AcceptRightSide, mac ? "control meta LEFT" : "control alt A");
         // Rider's Console.History.Browse and Console.Transaction.Commit: $default's, the Mac's with Cmd for Ctrl, as KeysIn says.
         bool commandKey = OperatingSystem.IsMacOS() && preset != KeymapPreset.Emacs;
         keymap.Bind(DatabaseCommit, commandKey ? "meta alt shift ENTER" : "control alt shift ENTER");
@@ -1389,7 +1476,7 @@ public static class AppActions
     private static readonly (string Filter, string Key)[] CompletionFilterKeys =
     [
         (CompletionProperties, "alt P"), (CompletionMethods, "alt M"), (CompletionExtensionMethods, "alt X"), (CompletionFields, "alt F"),
-        (CompletionEvents, "alt E"),
+        (CompletionEvents, "alt E"), (CompletionAttachedProperties, "alt A"),
     ];
 
     private static Keymap Base(KeymapPreset preset)

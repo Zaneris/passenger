@@ -43,6 +43,11 @@ public sealed class PackageSourcesTests : NuGetFeedsFolder
             t.A_feeds_search_on_another_host_that_asks_for_credentials_is_refused_and_never_sent_the_feeds_credentials();
             OpenWindows.CloseAll();
         });
+        Flow.StepApart<PackageSourcesTests>("a package's icon is asked only of a feed that listed it, a private feed's with its credentials, a folder feed's read from its package", t =>
+        {
+            t.A_packages_icon_is_asked_only_of_a_feed_that_listed_it_a_private_feeds_with_its_credentials_a_folder_feeds_read_from_its_package();
+            OpenWindows.CloseAll();
+        });
         Flow.StepApart<PackageSourcesTests>("installing from the private feed restores with its credentials which nothing logs", t =>
         {
             t.Installing_from_the_private_feed_restores_with_its_credentials_which_nothing_logs();
@@ -51,6 +56,11 @@ public sealed class PackageSourcesTests : NuGetFeedsFolder
         Flow.StepApart<NuGetIsolationTests>("the NuGet window on a test's folder finds no feed, audit source or mapping in effect but the run's clearing file above it", t =>
         {
             t.The_nuget_window_on_a_test_folder_finds_no_feed_audit_source_or_mapping_in_effect_but_the_runs_clearing_file_above_it();
+            OpenWindows.CloseAll();
+        });
+        Flow.StepApart<PackageSourcesTests>("a feed only the folder names is asked once the folder is trusted, the person's own before", t =>
+        {
+            t.A_feed_only_the_folder_names_is_asked_once_the_folder_is_trusted_and_the_persons_own_before();
             OpenWindows.CloseAll();
         });
         Flow.Step("deleting a feed says first which patterns lose it and which another feed takes, and Undo brings the file back", () =>
@@ -262,6 +272,67 @@ public sealed class PackageSourcesTests : NuGetFeedsFolder
         }
     }
 
+    /// <summary>In a folder not trusted a search asks the feeds whose address the person's own nuget.config names, and says of each
+    /// other, a folder of packages too, that it waits; the trust has them asked, and once it is taken back they are not. On Windows,
+    /// where the person's file is never a test's to write, all of them wait.</summary>
+    private void A_feed_only_the_folder_names_is_asked_once_the_folder_is_trusted_and_the_persons_own_before()
+    {
+        using StandInFeed own = new();
+        own.Add("Passenger.Own", "1.0.0");
+        string named = $"<add key=\"mine\" value=\"{own.Index}\" protocolVersion=\"3\" allowInsecureConnections=\"true\" />";
+        string With(string text) => text.Insert(text.IndexOf("<clear />", StringComparison.Ordinal) + "<clear />".Length, named);
+        File.WriteAllText(config, With(File.ReadAllText(config)));
+        string? personal = OperatingSystem.IsWindows() ? null : Path.Combine(Environment.GetEnvironmentVariable("DOTNET_CLI_HOME")!, ".nuget", "NuGet", "NuGet.Config");
+        string? was = personal is null ? null : File.ReadAllText(personal);
+        if (personal is not null)
+        {
+            File.WriteAllText(personal, With(was!));
+        }
+        string root = Core.PathNames.Canonical(folder);
+        using IDisposable asked = WorkspaceTrust.Ask(root);
+        try
+        {
+            MainWindow window = Ui.OpenFolder(root, languageServer: false);
+            Ui.WaitFor(() => window.AskingTrust is { IsVisible: true }, "the trust question");
+            Ui.ClickButton(window.AskingTrust!, WindowWords.OpenWithoutTrusting.English);
+            window.Perform(AppActions.ShowNuGet);
+            NuGetView nuget = window.NuGet;
+            Ui.Landed(() => nuget.PackageSources.Feeds.Count == 3, "the folder's package sources read");
+            string[] waiting = personal is null ? ["mine", "local", "private"] : ["local", "private"];
+            Found(personal is null ? [] : ["Passenger.Own"]);
+            FeedSearch said = Ui.Await(((FeedSet)window.Session.Packages.Chosen(FeedSet.All)).SearchEachAsync("passenger", false, CancellationToken.None), "what each feed says of a search");
+            Assert.Equal(waiting.Select(name => (name, NuGetWords.WaitsForTrust)), said.Failed);
+            Assert.True(feed.Requests.Count == 0 && (personal is not null || own.Requests.Count == 0), "A feed only the folder names was asked before the folder was trusted");
+
+            Ui.ClickButton(window, window.Actions[AppActions.TrustFolder]!.Title.English);
+            Ui.Landed(() => nuget.Rows.Count == 4, () => $"the search made again once the folder is trusted: {string.Join(", ", Ids(nuget))}");
+            Assert.True(feed.Requests.Count > 0, "The trust had the folder's feed asked nothing");
+
+            WorkspaceTrust.TakeBack(root);
+            Ui.WaitFor(() => !window.Session.Trusted, "the folder's trust taken back");
+            Ui.Settle();
+            int before = feed.Requests.Count;
+            Found(personal is null ? [] : ["Passenger.Own"]);
+            Assert.Equal(before, feed.Requests.Count);
+            window.Close();
+
+            void Found(string[] ids)
+            {
+                nuget.Query = "passenger";
+                Task searched = nuget.RefreshAsync();
+                Ui.Landed(() => searched.IsCompleted, "the search");
+                Assert.Equal(ids, Ids(nuget));
+            }
+        }
+        finally
+        {
+            if (personal is not null)
+            {
+                File.WriteAllText(personal, was);
+            }
+        }
+    }
+
     /// <summary>A window on the project's folder, its nuget.config the one above it, where the folder's watcher does not reach,
     /// as it never reaches the person's own NuGet.Config: open in a tab, the file shows a feed the Sources tab adds there as
     /// the add ends, so what is typed and saved in that tab keeps the feed.</summary>
@@ -309,6 +380,38 @@ public sealed class PackageSourcesTests : NuGetFeedsFolder
         Assert.True(feed.Requests.Any(r => r.Path == "/v3/index.json" && r.Authorized), "The private feed's own service index was not read with its credentials");
         Assert.True(elsewhere.Requests.Count > 0 && elsewhere.Requests.All(r => r.Authorization is null),
             $"The other host was sent [{string.Join(", ", elsewhere.Requests.Select(r => r.Authorization ?? "nothing"))}] for the private feed's search");
+        window.Close();
+    }
+
+    /// <summary>A package icon from its feeds. A v3 feed is asked at the version's <c>icon</c> path in its flat container, with
+    /// the feed's credentials. A folder feed returns the file the package manifest names. Only a feed that listed the package
+    /// is asked. A file past the icon size limit is not an icon.</summary>
+    private void A_packages_icon_is_asked_only_of_a_feed_that_listed_it_a_private_feeds_with_its_credentials_a_folder_feeds_read_from_its_package()
+    {
+        byte[] ofPrivate = TestPictures.Png(32, 32, 200, 30, 120);
+        byte[] ofSample = TestPictures.Png(32, 32, 20, 140, 220);
+        feed.Add("Passenger.Private", "3.1.0", ofPrivate);
+        feed.Add("Passenger.Private", "3.0.0", new byte[PackageIconFiles.Most + 1]);
+        File.WriteAllBytes(Path.Combine(folder, "feed", "Passenger.Sample.1.1.0.nupkg"), StandInFeed.Package("Passenger.Sample", "1.1.0", icon: ofSample));
+        MainWindow window = Open();
+        FeedSet feeds = window.NuGet.Feed as FeedSet ?? throw new Xunit.Sdk.XunitException($"The NuGet window searches {window.NuGet.Feed.Name}, not the folder's feeds together");
+        byte[]? Icon(string id, string version, string listedBy) =>
+            Ui.Await(feeds.IconAsync(id, version, [listedBy], CancellationToken.None), $"the icon of {id} {version} from {listedBy}");
+        (string Path, bool Authorized)[] Asked() => [.. feed.Requests.Where(r => r.Path.EndsWith("/icon", StringComparison.Ordinal)).Select(r => (r.Path, r.Authorized))];
+
+        Assert.Equal(ofPrivate, Icon("Passenger.Private", "3.1.0", "private"));
+        Assert.Equal([("/flat/passenger.private/3.1.0/icon", true)], Asked());
+
+        // The folder packages are read locally. The private feed receives no request.
+        int requests = feed.Requests.Count;
+        Assert.Equal(ofSample, Icon("Passenger.Sample", "1.1.0", "local"));
+        Assert.Null(Icon("Passenger.Sample", "1.0.0", "local"));
+        Assert.Null(Icon("Passenger.Private", "3.1.0", "local"));
+        Assert.Equal(requests, feed.Requests.Count);
+
+        Assert.Null(Icon("Passenger.Private", "3.0.0", "private"));
+        Assert.Null(Icon("Passenger.Private", "9.9.9", "private"));
+        Assert.Equal(3, Asked().Length);
         window.Close();
     }
 
@@ -446,7 +549,7 @@ public sealed class CredentialProviderTests : NuGetFeedsFolder
           [ "$type" = "Request" ] || continue
           case "$method" in
             Handshake) payload='{"ResponseCode":"Success","ProtocolVersion":"2.0.0"}' ;;
-            GetOperationClaims) payload='{"ResponseCode":"Success","Claims":["Authentication"]}' ;;
+            GetOperationClaims) payload='{"Claims":["Authentication"]}' ;;
             GetAuthenticationCredentials) payload='{"ResponseCode":"Success","Username":"{{{user}}}","Password":"{{{password}}}","AuthenticationTypes":["Basic"]}' ;;
             Close) exit 0 ;;
             *) payload='{"ResponseCode":"Success"}' ;;

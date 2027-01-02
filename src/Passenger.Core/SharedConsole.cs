@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using Microsoft.Win32.SafeHandles;
 
 namespace Passenger.Core;
 
@@ -16,6 +17,10 @@ namespace Passenger.Core;
 public static unsafe partial class SharedConsole
 {
     private const uint Utf8CodePage = 65001;
+
+    /// <summary>CreateFile's GENERIC_READ and GENERIC_WRITE.</summary>
+    private const uint GenericRead = 0x80000000;
+    private const uint GenericWrite = 0x40000000;
 
     private const uint CtrlC = 0;
     private const uint CtrlBreak = 1;
@@ -48,6 +53,52 @@ public static unsafe partial class SharedConsole
     /// own that shares this process's console, with what it started there: no other process on the console hears it, and a
     /// group so made hears no Ctrl+C. False where that program is not on this console, its group gone among them.</summary>
     public static bool Break(int group) => Holds((uint)group) && GenerateConsoleCtrlEvent(CtrlBreak, (uint)group);
+
+    /// <summary>Starts a program by <paramref name="start"/> on the console another process of this user's is on, given the
+    /// console's input, output and error as handles it may inherit: this process leaves its own console for that one and
+    /// that one again once the program is on it, passing over its Ctrl+C meanwhile, and makes itself another when it next
+    /// needs one. Its standard handles stay as they were. What Windows refuses, this throws.</summary>
+    [VerbatimWords("a system call's refusal reaching a terminal's console, which the debugger's failure quotes")]
+    public static T On<T>(int process, Func<(nint In, nint Out, nint Error), T> start)
+    {
+        lock (Gate)
+        {
+            nint input = Kernel32.GetStdHandle(Kernel32.StdInputHandle);
+            nint output = Kernel32.GetStdHandle(Kernel32.StdOutputHandle);
+            nint error = Kernel32.GetStdHandle(Kernel32.StdErrorHandle);
+            attached = null;
+            _ = FreeConsole();
+            try
+            {
+                if (!SetConsoleCtrlHandler(&PassOver, add: true) || !AttachConsole((uint)process))
+                {
+                    throw new Win32Exception(Marshal.GetLastPInvokeError(), "The terminal's console could not be joined");
+                }
+                using SafeFileHandle read = Opened("CONIN$");
+                using SafeFileHandle write = Opened("CONOUT$");
+                using SafeFileHandle errors = Opened("CONOUT$");
+                return start((read.DangerousGetHandle(), write.DangerousGetHandle(), errors.DangerousGetHandle()));
+            }
+            finally
+            {
+                _ = FreeConsole();
+                Kernel32.SetStdHandle(Kernel32.StdInputHandle, input);
+                Kernel32.SetStdHandle(Kernel32.StdOutputHandle, output);
+                Kernel32.SetStdHandle(Kernel32.StdErrorHandle, error);
+            }
+        }
+    }
+
+    /// <summary>The console's input or its screen, by the name Windows gives each, as a handle a program may inherit.</summary>
+    private static SafeFileHandle Opened(string name)
+    {
+        SafeFileHandle opened = Kernel32.CreateFile(name, GenericRead | GenericWrite, FileShare.ReadWrite, IntPtr.Zero, FileMode.Open, 0, IntPtr.Zero);
+        if (opened.IsInvalid || !Kernel32.SetHandleInformation(opened.DangerousGetHandle(), Kernel32.Inherited, Kernel32.Inherited))
+        {
+            throw new Win32Exception(Marshal.GetLastPInvokeError());
+        }
+        return opened;
+    }
 
     /// <summary>Whether a process is attached to this process's console.</summary>
     private static bool Holds(uint process)
@@ -144,6 +195,10 @@ public static unsafe partial class SharedConsole
     [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool AttachConsole(uint processId);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool FreeConsole();
 
     [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

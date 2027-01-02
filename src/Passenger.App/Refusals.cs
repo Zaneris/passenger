@@ -1,8 +1,10 @@
 using System.Globalization;
+using System.Runtime.InteropServices;
 using Passenger.App.Mobile;
 using Passenger.App.Settings;
 using Passenger.Core;
 using Passenger.Dap;
+using Passenger.Host;
 using Passenger.Text;
 using Passenger.Vcs;
 using Passenger.Workspace;
@@ -40,6 +42,10 @@ public static partial class Refusals
     /// <summary>The folder open is not trusted, so Passenger runs none of its code (<see cref="WorkspaceTrust"/>): no build,
     /// run, debug, test, profile, restore, Hot Reload, C# language server or previewer of its.</summary>
     public static Words Untrusted => WorkspaceTrust.Untrusted;
+
+    /// <summary>The share the folder open lies on isn't answering (<see cref="RemoteVolume"/>), so nothing builds, runs or asks
+    /// Git there until it does.</summary>
+    public static Words ShareAway(string share) => RemoteVolumeWords.NotAnswering(share);
 
     /// <summary>The folder open is not trusted, so an agent's package search asks none of the feeds its nuget.config names,
     /// which may be any server.</summary>
@@ -117,6 +123,7 @@ public static partial class Refusals
         { Asked: { } asked } => SdkAskedNotInstalled(asked, GlobalJsonShown(missing, folder)),
         { CannotRunIn: { } place } => SdkCannotRunIn(PathNames.Shown(place, folder), missing.RuntimeLacked ?? string.Empty),
         { NoHost: true } => NoDotnet,
+        { TooOld: { } old } => SdkOlderThanRead(old, HostWords.LeastSdk),
         { ForOtherProcessor: true } => OnlyNativeSdk,
         { NoneInstalled: true } => OnlyRuntimeInstalled,
         _ => NoSdkFound(ChildResult.FirstLineOf(missing.Said)),
@@ -167,6 +174,10 @@ public static partial class Refusals
     /// (<see cref="ShellEnvironment.Unread"/>), which may name one.</summary>
     public static Words DotnetNotFound => ShellEnvironment.Unread ? SdkNotFoundShellUnread : NoDotnet;
 
+    /// <summary>A program not found, in the words of the search for it, and that the login shell's environment, which may
+    /// name it, could not be read where it was not (<see cref="ShellEnvironment.Unread"/>).</summary>
+    public static Words OrInShell(Words notFound) => ShellEnvironment.Unread ? NotFoundShellUnread(notFound) : notFound;
+
     /// <summary>What .NET the machine or the folder lacks, as the banner, an action's refusal and an agent say it; null with
     /// nothing lacking.</summary>
     public static Words? Dotnet(DotnetWant want, string? folder) => want.Lack switch
@@ -196,6 +207,9 @@ public static partial class Refusals
 
     /// <summary>The person's shell PATH is theirs: Add .NET to the Shell's PATH is the person's, in the banner or the Tools menu.</summary>
     public static Words AgentChangesPath => AgentChangesPathAt(MainMenu.PlaceOf("Tools", ActionTitles.AddDotnetToPath));
+
+    /// <summary>An agent's Take Old .NET Lines out of the Shell's Startup File: the file is the person's.</summary>
+    public static Words AgentTakesOutLines => AgentChangesPathAt(MainMenu.PlaceOf("Tools", ActionTitles.TakeOutDotnetLines));
 
     /// <summary>A remote's branch, which Git's Fetch brings up to date where Update brings a local branch.</summary>
     public static Words FetchedNotUpdated(string branch) => FetchedNotUpdatedBy(branch, MainMenu.PlaceOf("Git", ActionTitles.Fetch));
@@ -241,9 +255,9 @@ public static partial class Refusals
     public static Words OnPathAlready(string root) => OnShellPathAlready(PathNames.Shown(root, null));
 
     /// <summary>No run configuration to run, debug or profile (the <paramref name="verb"/>): the folder has no SDK to
-    /// load its projects with (<see cref="NoSdk"/>), or no executable project.</summary>
-    public static Words NothingTo(string verb, MissingSdk? missing, string? folder) =>
-        missing is null ? NoExecutableProjectTo(verb) : NoSdk(missing, folder);
+    /// load its projects with (<see cref="NoSdk"/>), some are not read yet (<paramref name="reading"/>), or none is executable.</summary>
+    public static Words NothingTo(string verb, MissingSdk? missing, string? folder, bool reading) =>
+        missing is not null ? NoSdk(missing, folder) : reading ? NothingReadTo(verb) : NoExecutableProjectTo(verb);
 
     /// <summary>A Godot game's GoDotTest tests asked to run where no scene of the game calls GoTest.RunTests, so a run would
     /// start Godot and run none until stopped: said before it starts.</summary>
@@ -306,6 +320,10 @@ public static partial class Refusals
     /// the C# language server, which reads the step definitions, holds none of the project's.</summary>
     public static Words StepsUnmatched(string project, string loadError) => StepsUnmatchedLoadFailed(project, loadError);
 
+    /// <summary>A feature's diagnostics where a project compiling it (<paramref name="project"/>) is loaded and references
+    /// neither Reqnroll nor SpecFlow, so it holds no step definitions.</summary>
+    public static Words StepsUnmatched(string project) => StepsUnmatchedNoReqnroll(project);
+
     /// <summary>A service of a run of services (each named as it is shown) that the run has not started, or that has ended.</summary>
     public static Words NotRunning(string service, string run) => ServiceNotRunning(service, run);
 
@@ -353,6 +371,11 @@ public static partial class Refusals
     /// <summary>A NuGet package's file shown read-only, as its banner says it.</summary>
     public static Words PackagesFileReadOnly(string package) => PackagesFileShownReadOnly(package);
 
+    /// <summary>Why a .NET Framework program is not debugged on this system: null on Windows, where it is, and elsewhere that
+    /// it is compiled there and runs on Windows alone (<see cref="Run.RunConfiguration.NotDebugged"/>).</summary>
+    public static Words? NetFrameworkUndebugged(string name, string framework) =>
+        OperatingSystem.IsWindows() ? null : NetFrameworkDebuggedOnWindows(name, framework);
+
     /// <summary>A file of a package Unity fetched into a project's Library (<see cref="Unity.UnityPackageCache"/>), which
     /// Unity keeps as fetched.</summary>
     public static Words OfUnityPackage(string name, string package) => NamedOfUnityPackage(name, package);
@@ -380,7 +403,7 @@ public static partial class Refusals
     public static Words ChangedAsRead(string old, string file) => NotRenamed(old, FileChangedAsRead(file));
 
     /// <summary>An agent's act in Godot's editor from its own Passenger (<c>--mcp</c>), which no editor of the person's reaches.</summary>
-    public static Words GodotEditorOfPerson => GodotEditorOfPersonBy(Mcp.McpTools.GodotEditor);
+    public static Words GodotEditorOfPerson => GodotEditorOfPersonBy(Mcp.McpTools.EngineEdit);
 
     /// <summary>An agent's act in Godot's editor on a project whose editor is not connected: what puts Passenger's addon in the
     /// project (<paramref name="addon"/> false), or what opens the editor, a configuration of the folder's where one does.</summary>
@@ -393,6 +416,46 @@ public static partial class Refusals
 
     /// <summary>An agent's act in Godot's editor whose addon is older than one that takes it.</summary>
     public static Words GodotAddonOlder(string project, int version) => GodotAddonOlderAt(project, version.ToString(CultureInfo.InvariantCulture));
+
+    /// <summary>An agent's act in an engine's editor where the open folder holds no project of Godot's or Unity's.</summary>
+    public static Words NoEngineProject => NoEngineProjectFor(Mcp.McpTools.EngineEdit);
+
+    /// <summary>An agent's act in an engine's editor naming no scene, in a folder holding a Godot project and a Unity one,
+    /// whose editors each take such an act: the engine is told by the scene's path alone.</summary>
+    public static Words EngineProjectUnnamed => EngineProjectUnnamedFor(Mcp.McpTools.EngineEdit);
+
+    /// <summary>An agent's act in the Unity Editor from its own Passenger (<c>--mcp</c>), which no editor of the person's reaches.</summary>
+    public static Words UnityEditorOfPerson => UnityEditorOfPersonBy(Mcp.McpTools.EngineEdit);
+
+    /// <summary>An agent's act in the Unity Editor on a project whose editor is not connected: what puts Passenger's package in
+    /// the project (<paramref name="package"/> false), else what opens the editor.</summary>
+    public static Words NoUnityEditor(string project, bool package) => package ? NoUnityEditorConnected(project, MainMenu.PlaceOf("Tools", ActionTitles.UnityOpen))
+        : NoUnityPackageIn(project, MainMenu.PlaceOf("Tools", ActionTitles.UnityPackage));
+
+    /// <summary>An agent's act in the Unity Editor whose package is older than one that takes it.</summary>
+    public static Words UnityPackageOlder(string project, int version) =>
+        UnityPackageOlderAt(project, version.ToString(CultureInfo.InvariantCulture), MainMenu.PlaceOf("Tools", ActionTitles.UnityPackage));
+
+    /// <summary>Why a profiled Play mode has none of Unity's frames: the project's copy of the package records none.</summary>
+    public static Words UnityPackageRecordsNoFrames(string project, int version) =>
+        UnityPackageRecordsNoFramesAt(project, version.ToString(CultureInfo.InvariantCulture), MainMenu.PlaceOf("Tools", ActionTitles.UnityPackage));
+
+    /// <summary>Why Unity <paramref name="version"/> exports no player of a platform for Passenger, as its build support says
+    /// (<see cref="UnityPlatforms.Judge"/>); null where it builds a CoreCLR one.</summary>
+    public static Words? UnityPlayerRefused(UnityPlatformSupport support, string version) => support.Support switch
+    {
+        UnityPlayerSupport.NotInstalled => UnityModuleMissing(platform: support.Platform.Name, module: support.Module ?? string.Empty, version: version),
+        UnityPlayerSupport.OtherBackend => UnityPlayerOnBackend(version: version, platform: support.Platform.Name, backends: Plural.Listed(Words.Names(support.Backends))),
+        UnityPlayerSupport.NoCoreClr => UnityPlayerNoCoreClr(version: version, platform: support.Platform.Name),
+        UnityPlayerSupport.Unlisted => UnityBuildSupportUnlisted(version: version, platform: support.Platform.Name),
+        _ => null,
+    };
+
+    /// <summary>An export of a Unity project whose copy of Passenger's package is not this Passenger's.</summary>
+    public static Words UnityPackageExports(string project) => UnityPackageExportsOlder(project: project, install: MainMenu.PlaceOf("Tools", ActionTitles.UnityPackage));
+
+    /// <summary>An agent's act in the Unity Editor while it plays, whose scenes the ui_ tools reach then.</summary>
+    public static Words UnityEditorPlays(string project) => UnityEditorPlaysFor(Mcp.McpTools.EngineEdit, project);
 
     /// <summary>A C# game's export Godot would build and carry none of the C# of, for want of the solution Godot takes it from
     /// (<see cref="GodotProject.SolutionTaken"/>): one naming its project, or before Godot 4.6 one of the game's C# name, which
@@ -433,15 +496,26 @@ public static partial class Refusals
     public static Words? NeedsLines(ActionContext context) =>
         context.Shown is not { } shown ? NoFile : shown.HoldsText ? null : ShownWithNoLines(shown.Name, shown.ShownAs ?? Words.Verbatim(string.Empty));
 
-    /// <summary>A 32-bit program debugged where the debugger's 32-bit host, which a release downloads the first time one is
-    /// (<see cref="Debugging.X86DebuggerSource"/>), could not be had, and why: its download failed, did not match the
-    /// release's SHA256SUMS, or would not unpack.</summary>
-    public static Words X86DebuggerMissing(Words why) => X86DebuggerMissingBecause(DotnetProcesses.RunsAs32Bit, why);
+    /// <summary>A program of another <paramref name="processor"/> debugged where the debugger's host for that one, which a
+    /// release downloads the first time one is (<see cref="Debugging.DebuggerHosts"/>), could not be had, and why: its download
+    /// failed, did not match the release's SHA256SUMS, or would not unpack.</summary>
+    public static Words DebuggerHostMissing(Architecture processor, Words why) =>
+        X86DebuggerMissingBecause(processor is Architecture.X86 ? DotnetProcesses.RunsAs32Bit : DotnetProcesses.RunsAsX64, why);
 
     /// <summary>A 32-bit x86 program whose x86 .NET installation, in <paramref name="root"/>, lacks what it runs on, each by
     /// the installer that brings it and its version (<see cref="Run.X86Programs.Installers"/>).</summary>
     public static Words X86RuntimeMissing(string root, IReadOnlyList<(string Installer, string Version)> lacking) => X86RuntimeLacking(
         DotnetProcesses.RunsAs32Bit, PathNames.Shown(root, null), Plural.Listed(Words.Names(lacking.Select(l => $"{l.Installer} {l.Version}"))));
+
+    /// <summary>An x64 program run by emulation whose x64 .NET installation, in <paramref name="root"/>, lacks what it runs on,
+    /// as <see cref="X86RuntimeMissing"/> says it of an x86 one's.</summary>
+    public static Words X64RuntimeMissing(string root, IReadOnlyList<(string Installer, string Version)> lacking) => X64RuntimeLacking(
+        DotnetProcesses.RunsAsX64, PathNames.Shown(root, null), Plural.Listed(Words.Names(lacking.Select(l => $"{l.Installer} {l.Version}"))));
+
+    /// <summary>A program whose runtime none of the .NET installations looked in (<paramref name="looked"/>) has, each framework
+    /// lacking by its name and version (<see cref="Run.X86Programs.Installers"/>).</summary>
+    public static Words RuntimeMissing(IReadOnlyList<(string Name, string Version)> lacking, IReadOnlyList<string> looked) => RuntimeLacking(
+        Plural.Listed(Words.Names(Run.X86Programs.Installers(lacking).Select(l => $"{l.Installer} {l.Version}"))), Plural.Listed(Words.Names(looked.Select(root => PathNames.Shown(root, null)))));
 
     /// <summary>An Android app run where this machine (<paramref name="host"/>, "Linux on Arm64") builds none.</summary>
     public static Words AndroidBuiltElsewhere(Words host) => AndroidBuiltOnlyOn(AndroidHosts.Builders, AndroidHosts.Why(host));
@@ -449,12 +523,6 @@ public static partial class Refusals
     /// <summary>The Android workload listed no device or emulator, with how to get one: the SDK's avdmanager named where the SDK
     /// has it (<paramref name="avdManager"/>).</summary>
     public static Words NoAndroidTarget(string? avdManager) => avdManager is null ? NoAndroidDeviceOrEmulator : NoAndroidDeviceOrEmulatorMade(avdManager);
-
-    /// <summary>A checkout's question of uncommitted changes, where git would refuse to carry them to <paramref name="to"/>:
-    /// the files it would write over there, or git's own words where it named none.</summary>
-    public static Words CannotBring(string to, IReadOnlyList<string> files, string said) => files.Count == 0
-        ? GitCannotBringSaying(to, said)
-        : GitCannotBringOver(to, FilesNamed(files));
 
     /// <summary>Why <paramref name="what"/> (a checkout, a cherry-pick, a revert, a merge) was not made where nobody could be
     /// asked of the uncommitted changes in its way: the files git would write over, or git's own words where it named none.</summary>

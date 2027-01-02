@@ -1,0 +1,322 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="tr" original="../StepWords.resx">
+    <body>
+      <trans-unit id="UpgradeAbout">
+        <source>{projects, plural, one {# project changes} other {# projects change}}{left, plural, =0 {} one {, # stays as it is} other {, # stay as they are}}. Nothing is written until you choose Upgrade, and one Undo takes it all back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{projects, plural, one {# proje değişir} other {# proje değişir}}{left, plural, =0 {} one {, # proje olduğu gibi kalır} other {, # proje olduğu gibi kalır}}. Siz Yükselt’i seçene kadar hiçbir şey yazılmaz ve tek bir Geri Al hepsini geri alır.</target>
+        <note>Over the list of projects in Upgrade Projects to a Newer .NET: how many it converts and how many it can't.</note>
+      </trans-unit>
+      <trans-unit id="UpgradeNone">
+        <source>None of these projects can be upgraded; each says why.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bu projelerin hiçbiri yükseltilemiyor; her biri nedenini söylüyor.</target>
+        <note>Over the list of projects in Upgrade Projects to a Newer .NET, where it can convert none.</note>
+      </trans-unit>
+      <trans-unit id="Looking">
+        <source>Looking at the projects…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Projeler okunuyor…</target>
+        <note>In Upgrade Projects to a Newer .NET, while the projects are read.</note>
+      </trans-unit>
+      <trans-unit id="Upgrade">
+        <source>Upgrade</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yükselt</target>
+        <note>The button that converts the projects ticked.</note>
+      </trans-unit>
+      <trans-unit id="UpgradeCommand">
+        <source>Upgrade to a newer .NET</source>
+        <target state="translated" state-qualifier="leveraged-mt">Daha Yeni Bir .NET’e Yükselt</target>
+        <note>What Undo and Local History name the conversion of projects.</note>
+      </trans-unit>
+      <trans-unit id="NothingTicked">
+        <source>No project is ticked</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hiçbir proje işaretli değil</target>
+        <note>Why Convert is greyed: every project is left out.</note>
+      </trans-unit>
+      <trans-unit id="UpgradeTakes">
+        <source>This upgrades projects for .NET Framework, or for a single .NET older than {release}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bu, .NET Framework için ya da {release} öncesi tek bir .NET için olan projeleri yükseltir</target>
+        <note>Why Upgrade Projects to a Newer .NET is greyed, on a project or with no such project in the solution. {release} is such as .NET 10.</note>
+      </trans-unit>
+      <trans-unit id="UpgradeHost">
+        <source>{project} is loaded by another program, which sets the .NET it is for</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} başka bir program tarafından yüklenir; hangi .NET için olduğunu o belirler</target>
+        <note>Why Upgrade Projects to a Newer .NET is greyed on a Godot game or an Azure Functions app that runs in its host.</note>
+      </trans-unit>
+      <trans-unit id="AtLine">
+        <source>Line {line, number}: {what}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Satır {line, number}: {what}</target>
+        <note>Something to look at in a project, or why it stays as it is, with the line of its project file.</note>
+      </trans-unit>
+      <trans-unit id="AtFileLine">
+        <source>{file}, line {line, number}: {what}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}, satır {line, number}: {what}</target>
+        <note>Something to look at in a project's code, with its file and line.</note>
+      </trans-unit>
+      <trans-unit id="MoreInProblems">
+        <source>{count, plural, one {# more} other {# more}}, all listed in Problems once this closes</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# tane daha} other {# tane daha}}; bu pencere kapanınca hepsi Sorunlar’da listelenir</target>
+        <note>After the first few things to look at in a project. Problems is Passenger's window of that name.</note>
+      </trans-unit>
+      <trans-unit id="ReleaseLabel">
+        <source>Move to</source>
+        <target state="translated" state-qualifier="leveraged-mt">Geçilecek sürüm</target>
+        <note>The label of the choice between .NET 10 and later, over the projects being upgraded.</note>
+      </trans-unit>
+      <trans-unit id="ReleaseLongTerm">
+        <source>{release} (long-term support)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{release} (uzun süreli destek)</target>
+        <note>A .NET release offered to move projects to, such as .NET 10.</note>
+      </trans-unit>
+      <trans-unit id="ShowDiffOf">
+        <source>Show what changes in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} dosyasında neyin değiştiğini göster</target>
+        <note>The tip of a link naming a file the conversion writes.</note>
+      </trans-unit>
+      <trans-unit id="DiffTitle">
+        <source>{file} upgraded</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}, yükseltilmiş</target>
+        <note>The title of the diff of a file the conversion would write.</note>
+      </trans-unit>
+      <trans-unit id="DiffNow">
+        <source>Now</source>
+        <target state="translated" state-qualifier="leveraged-mt">Şimdi</target>
+        <note>The left side of a diff of a file the conversion would write: as it is.</note>
+      </trans-unit>
+      <trans-unit id="DiffThen">
+        <source>Upgraded</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yükseltilmiş</target>
+        <note>The right side of a diff of a file the conversion would write: as it would be.</note>
+      </trans-unit>
+      <trans-unit id="ChangedSince">
+        <source>{file} changed since it was looked at: look again</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} okunduğundan beri değişti: yeniden bakın</target>
+        <note>Why the conversion wrote nothing.</note>
+      </trans-unit>
+      <trans-unit id="NotConverted">
+        <source>Nothing was upgraded: {problem}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hiçbir şey yükseltilmedi: {problem}</target>
+        <note>The status bar, where a conversion was refused or failed and was taken back.</note>
+      </trans-unit>
+      <trans-unit id="Converted">
+        <source>{count, plural, one {# project} other {# projects}} upgraded, building…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# proje} other {# proje}} yükseltildi, derleniyor…</target>
+        <note>The status bar once the projects are converted and their build starts.</note>
+      </trans-unit>
+      <trans-unit id="ConvertedBuilt">
+        <source>{count, plural, one {# project upgraded and built} other {# projects upgraded and built}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# proje yükseltildi ve derlendi} other {# proje yükseltildi ve derlendi}}</target>
+        <note>The status bar once the converted projects have built.</note>
+      </trans-unit>
+      <trans-unit id="ConvertedNotBuilt">
+        <source>{count, plural, one {# project} other {# projects}} upgraded, but the build failed: see the Build window, or Undo to go back</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# proje} other {# proje}} yükseltildi ama derleme başarısız oldu: Derleme penceresine bakın veya geri dönmek için Geri Al’ı kullanın</target>
+        <note>The status bar once the converted projects failed to build.</note>
+      </trans-unit>
+      <trans-unit id="ClassicBanner">
+        <source>{count, plural, one {{project} is} other {# projects are}} in the format from before .NET''s SDK, which builds here as it is.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{project}} other {# proje}} .NET SDK öncesindeki biçimde; burada olduğu gibi derlenir.</target>
+        <note>A banner over the editor on a solution with such projects, which need no converting; a link after it converts them.</note>
+      </trans-unit>
+      <trans-unit id="UnsupportedBanner">
+        <source>{count, plural, one {{project} is for {release}, which Microsoft no longer supports.} other {# projects are for versions of .NET that Microsoft no longer supports.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{project}, Microsoft’un artık desteklemediği {release} için.} other {# proje, Microsoft’un artık desteklemediği .NET sürümleri için.}}</target>
+        <note>A banner over the editor on a solution with such projects; a link after it upgrades them. {release} is such as .NET 8 or .NET Core 3.1.</note>
+      </trans-unit>
+      <trans-unit id="FormsBanner">
+        <source>{count, plural, one {Should {project} run on macOS and Linux too? Its Windows build stays as it is.} other {Should the # Windows Forms apps here run on macOS and Linux too? Their Windows builds stay as they are.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{project} macOS ve Linux’ta da çalışsın mı? Windows derlemesi olduğu gibi kalır.} other {Buradaki # Windows Forms uygulaması macOS ve Linux’ta da çalışsın mı? Windows derlemeleri olduğu gibi kalır.}}</target>
+        <note>A banner over the editor, asked once of each solution with Windows Forms apps; links after it show what would change, put it off and say no.</note>
+      </trans-unit>
+      <trans-unit id="FormsBannerOlder">
+        <source>{count, plural, one {Should {project} run on macOS and Linux too? It moves to a newer .NET for that.} other {Should the # Windows Forms apps here run on macOS and Linux too? Those for an older .NET move to a newer one for that.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{project} macOS ve Linux’ta da çalışsın mı? Bunun için daha yeni bir .NET’e geçer.} other {Buradaki # Windows Forms uygulaması macOS ve Linux’ta da çalışsın mı? Bunun için daha eski bir .NET için olanlar daha yenisine geçer.}}</target>
+        <note>The same banner where an app is for an older .NET than can run there, .NET Framework among them.</note>
+      </trans-unit>
+      <trans-unit id="FormsBannerTip">
+        <source>Later you find this in the Tools menu: {action}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bunu daha sonra Araçlar menüsünde bulursunuz: {action}</target>
+        <note>The tip of the banner that asks whether a solution's Windows Forms apps are to run on macOS and Linux too. {action} is that action's title, which stays there whatever is answered.</note>
+      </trans-unit>
+      <trans-unit id="FormsShowChanges">
+        <source>Show What Changes…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nelerin Değişeceğini Göster…</target>
+        <note>A link of the banner over a solution's Windows Forms apps: opens the look at what would change for them to run on macOS and Linux too, which writes nothing.</note>
+      </trans-unit>
+      <trans-unit id="FormsLater">
+        <source>Remind Me Later</source>
+        <target state="translated" state-qualifier="leveraged-mt">Daha Sonra Hatırlat</target>
+        <note>A link of the banner over a solution's Windows Forms apps: it asks again as the solution is opened a week later.</note>
+      </trans-unit>
+      <trans-unit id="FormsNo">
+        <source>No</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hayır</target>
+        <note>A link of the banner over a solution's Windows Forms apps, its question whether they are to run on macOS and Linux too: not asked again for this solution.</note>
+      </trans-unit>
+      <trans-unit id="FormsAfterUpgrade">
+        <source>What macOS and Linux need is shown next, once the projects have built.</source>
+        <target state="translated" state-qualifier="leveraged-mt">macOS ve Linux için gerekenler, projeler derlenince ardından gösterilir.</target>
+        <note>After the sentences on what an upgrade to a newer .NET comes to, where it was begun to have Windows Forms apps run on macOS and Linux too: a second look follows it.</note>
+      </trans-unit>
+      <trans-unit id="FormsMake">
+        <source>Change</source>
+        <target state="translated" state-qualifier="leveraged-mt">Değiştir</target>
+        <note>The button that writes what the look at running Windows Forms apps on macOS and Linux shows.</note>
+      </trans-unit>
+      <trans-unit id="FormsCommand">
+        <source>Run Windows Forms on macOS and Linux</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows Forms’u macOS ve Linux’ta çalıştır</target>
+        <note>The name of the change, as Undo says it, that has the solution's Windows Forms apps run on macOS and Linux too.</note>
+      </trans-unit>
+      <trans-unit id="FormsAbout">
+        <source>{files, plural, one {# file changes} other {# files change}}{code, plural, =0 {, and no code} other {, # of them code}}.{places, plural, =0 {} one { # place in the code works only on Windows, listed below.} other { # places in the code work only on Windows, listed below.}} Nothing is written before you choose Change, and one Undo takes it all back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files, plural, one {# dosya değişir} other {# dosya değişir}}{code, plural, =0 {, kod değişmez} one {, # tanesi koddur} other {, # tanesi koddur}}.{places, plural, =0 {} one { Koddaki # yer yalnızca Windows’ta çalışır ve aşağıda listelenir.} other { Koddaki # yer yalnızca Windows’ta çalışır ve aşağıda listelenir.}} Siz Değiştir’i seçene kadar hiçbir şey yazılmaz ve tek bir Geri Al hepsini geri alır.</target>
+        <note>What the look comes to, under its title: how many files change, Directory.Build.props among them, how many of those are code (which only a move from an older .NET changes), and how many places of their code work only on Windows.</note>
+      </trans-unit>
+      <trans-unit id="FormsMoves">
+        <source>{project} moves to {release}, which the package serves</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project}, paketin desteklediği {release} sürümüne geçer</target>
+        <note>A change listed before a Windows Forms app is made to run on macOS and Linux, which may be left out: it is for an older .NET than the package it is given. {release} is such as .NET 10.</note>
+      </trans-unit>
+      <trans-unit id="FormsMovesWhy">
+        <source>Microsoft no longer supports {from}; the build for Windows moves too</source>
+        <target state="translated" state-qualifier="leveraged-mt">Microsoft artık {from} sürümünü desteklemiyor; Windows derlemesi de geçer</target>
+        <note>Why, beside that change. {from} is such as .NET 8 or .NET Core 3.1.</note>
+      </trans-unit>
+      <trans-unit id="FormsNone">
+        <source>{places, plural, =0 {These apps run on macOS and Linux as they are, or say why not.} one {Nothing to change; # place in the code works only on Windows.} other {Nothing to change; # places in the code work only on Windows.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{places, plural, =0 {Bu uygulamalar macOS ve Linux’ta olduğu gibi çalışır veya neden çalışmadığını söyler.} one {Değişecek bir şey yok; koddaki # yer yalnızca Windows’ta çalışır.} other {Değişecek bir şey yok; koddaki # yer yalnızca Windows’ta çalışır.}}</target>
+        <note>The same where no project file has to change.</note>
+      </trans-unit>
+      <trans-unit id="FormsNoApp">
+        <source>No Windows Forms app of modern .NET is in the solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">Çözümde modern .NET için bir Windows Forms uygulaması yok</target>
+        <note>Why the command is greyed: none of the solution's projects is a Windows Forms app on modern .NET.</note>
+      </trans-unit>
+      <trans-unit id="FormsPackage">
+        <source>{package} {version} added</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} {version} eklendi</target>
+        <note>A change to an app's project: the package that has it run on macOS and Linux; {package} is Passenger.WindowsForms.</note>
+      </trans-unit>
+      <trans-unit id="FormsPackageWhy">
+        <source>It brings what Windows Forms runs over on macOS and Linux, and adds nothing to the build for Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows Forms’un macOS ve Linux’ta üzerinde çalıştığı parçaları getirir; Windows derlemesine bir şey eklemez</target>
+        <note>Why that package is added.</note>
+      </trans-unit>
+      <trans-unit id="FormsTargeting">
+        <source>{property} set</source>
+        <target state="translated" state-qualifier="leveraged-mt">{property} ayarlandı</target>
+        <note>A change to a project: an MSBuild property; {property} is EnableWindowsTargeting.</note>
+      </trans-unit>
+      <trans-unit id="FormsTargetingShared">
+        <source>{property} set for all projects, in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{property}, {file} içinde tüm projeler için ayarlandı</target>
+        <note>The same change made once for every project of the solution; {file} is Directory.Build.props.</note>
+      </trans-unit>
+      <trans-unit id="FormsTargetingWhy">
+        <source>.NET builds a project for Windows on macOS and Linux only where it says so</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET, Windows için olan bir projeyi macOS ve Linux’ta yalnızca proje bunu belirtirse derler</target>
+        <note>Why that property is set.</note>
+      </trans-unit>
+      <trans-unit id="FormsTargetingOwn">
+        <source>{project} says no to it itself</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} buna kendisi hayır diyor</target>
+        <note>Why one project is changed although a file sets the property for all: its own file sets it to false.</note>
+      </trans-unit>
+      <trans-unit id="FormsTargetingEach">
+        <source>.NET builds a project for Windows on macOS and Linux only where it says so; these projects share no one file that could say it for all</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET, Windows için olan bir projeyi macOS ve Linux’ta yalnızca proje bunu belirtirse derler; bu projelerin hepsi adına bunu belirtebilecek ortak bir dosyası yok</target>
+        <note>Why the property is set in each project: the solution's projects take different Directory.Build.props files, or don't all lie below the solution.</note>
+      </trans-unit>
+      <trans-unit id="FormsWorkflow">
+        <source>A GitHub workflow that builds, tests and publishes for Windows, macOS and Linux</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows, macOS ve Linux için derleyen, test eden ve yayımlayan bir GitHub iş akışı</target>
+        <note>A change that may be left out: a file .github/workflows/build.yml.</note>
+      </trans-unit>
+      <trans-unit id="FormsWorkflowWhy">
+        <source>GitHub runs it on each push once you commit it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Commit ettikten sonra GitHub bunu her push’ta çalıştırır</target>
+        <note>What that file does.</note>
+      </trans-unit>
+      <trans-unit id="FormsServes">
+        <source>On macOS and Linux Windows Forms runs for .NET {oldest} and {newest}, and this app is for {framework}</source>
+        <target state="translated" state-qualifier="leveraged-mt">macOS ve Linux’ta Windows Forms .NET {oldest} ve {newest} için çalışır, bu uygulama ise {framework} için</target>
+        <note>Why an app stays for Windows alone: {oldest} and {newest} are 10 and 11, {framework} its target framework, as net8.0-windows.</note>
+      </trans-unit>
+      <trans-unit id="FormsUpgradeFirst">
+        <source>On macOS and Linux Windows Forms runs for .NET {oldest} and {newest}, not for .NET Framework: use {action} first</source>
+        <target state="translated" state-qualifier="leveraged-mt">macOS ve Linux’ta Windows Forms .NET {oldest} ve {newest} için çalışır, .NET Framework için çalışmaz: önce “{action}” komutunu kullanın</target>
+        <note>Why an app of .NET Framework stays for Windows alone, and why the command is greyed where the solution has only such apps. {action} is the command that moves it, named as in the menus, without a period after it.</note>
+      </trans-unit>
+      <trans-unit id="FormsWithWpf">
+        <source>{project} uses WPF, which runs only on Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project}, yalnızca Windows’ta çalışan WPF’yi kullanıyor</target>
+        <note>Why an app stays for Windows alone: it, or a library it is built with, uses WPF beside Windows Forms.</note>
+      </trans-unit>
+      <trans-unit id="FormsHeldBy">
+        <source>{project}, which it is built with, is left out</source>
+        <target state="translated" state-qualifier="leveraged-mt">Birlikte derlendiği {project} dışarıda bırakıldı</target>
+        <note>Why an app stays as it is: a library of the solution it is built with was left out of the change, by its box in the same dialog.</note>
+      </trans-unit>
+      <trans-unit id="FormsUnread">
+        <source>Its project file couldn''t be read</source>
+        <target state="translated" state-qualifier="leveraged-mt">Proje dosyası okunamadı</target>
+        <note>Why a project stays as it is.</note>
+      </trans-unit>
+      <trans-unit id="FormsDatabases">
+        <source>On macOS and Linux its SQL Server LocalDB databases are SQLite files. While you develop, one that is attached by its file lies beside that file. In an app published for a Mac it lies in the person''s own data, as any other database does on both systems. What a Windows machine holds stays there</source>
+        <target state="translated" state-qualifier="leveraged-mt">macOS ve Linux’ta SQL Server LocalDB veritabanları SQLite dosyalarıdır. Geliştirme sırasında, dosyasıyla eklenen veritabanı o dosyanın yanında durur. Mac için yayımlanan bir uygulamada ise, iki sistemdeki diğer tüm veritabanları gibi, kişinin kendi verilerinde durur. Bir Windows makinesindekiler orada kalır</target>
+        <note>Something to know of a Windows Forms app that is made to run on macOS and Linux: where its databases will lie, which on Windows LocalDB keeps.</note>
+      </trans-unit>
+      <trans-unit id="FormsDatabaseMissing">
+        <source>Its database file {file} isn''t in the project: put it there and have it copied to the output folder, where the app finds it on macOS and Linux</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} veritabanı dosyası projede yok: oraya koyun ve çıktı klasörüne kopyalanmasını sağlayın; uygulama onu macOS ve Linux’ta orada bulur</target>
+        <note>Something to look at in the same app. {file} is as its connection string has it, such as C:\Users\Ann\Documents\shop.mdf.</note>
+      </trans-unit>
+      <trans-unit id="FormsNotLookedAt">
+        <source>Not all of its code could be looked at, as C# support isn''t running for it or its packages aren''t there: its build says what works only on Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">C# desteği onun için çalışmadığından veya paketleri bulunmadığından kodunun tamamına bakılamadı: yalnızca Windows’ta çalışanları derlemesi söyler</target>
+        <note>A note on a project whose code the look at Windows-only code couldn't read.</note>
+      </trans-unit>
+      <trans-unit id="FormsDiffTitle">
+        <source>{file} as it will be</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}, olacağı hâliyle</target>
+        <note>The title of a window comparing a file with what the change makes of it.</note>
+      </trans-unit>
+      <trans-unit id="FormsDiffThen">
+        <source>After</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sonra</target>
+        <note>Over the side of that comparison that shows the file as the change leaves it; the other is Now.</note>
+      </trans-unit>
+      <trans-unit id="FormsNotMade">
+        <source>Nothing was changed: {problem}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hiçbir şey değiştirilmedi: {problem}</target>
+        <note>What is said where the change couldn't be written.</note>
+      </trans-unit>
+      <trans-unit id="FormsMade">
+        <source>{count, plural, one {# file} other {# files}} changed, building…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# dosya} other {# dosya}} değiştirildi, derleniyor…</target>
+        <note>What the status bar says as the change is written and its projects are built.</note>
+      </trans-unit>
+      <trans-unit id="FormsBuilt">
+        <source>{count, plural, one {# file} other {# files}} changed. It builds for Windows, macOS and Linux, and Run starts the app here</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# dosya} other {# dosya}} değiştirildi. Windows, macOS ve Linux için derleniyor ve Çalıştır, uygulamayı burada başlatır</target>
+        <note>What the status bar says once the change is written and every app has built for the three systems.</note>
+      </trans-unit>
+      <trans-unit id="FormsBuildsFor">
+        <source>{project} builds for {system}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project}, {system} için derleniyor</target>
+        <note>A line of the Build window after the change: {system} is Windows, macOS or Linux.</note>
+      </trans-unit>
+      <trans-unit id="FormsBuildsNotFor">
+        <source>{project} doesn''t build for {system}: see above, or Undo to go back</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project}, {system} için derlenmiyor: yukarıya bakın veya geri dönmek için Geri Al’ı kullanın</target>
+        <note>The same line where that build failed, and what the status bar then says.</note>
+      </trans-unit>
+      <trans-unit id="FormsNotBuilt">
+        <source>{count, plural, one {# file} other {# files}} changed, but the build failed: see the Build window, or Undo to go back</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# dosya} other {# dosya}} değiştirildi ama derleme başarısız oldu: Derleme penceresine bakın veya geri dönmek için Geri Al’ı kullanın</target>
+        <note>What it says where the build failed.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

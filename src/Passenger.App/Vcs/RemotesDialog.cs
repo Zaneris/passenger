@@ -10,7 +10,7 @@ namespace Passenger.App.Vcs;
 
 /// <summary>Manage Remotes…: the repository's remotes, each by its name and its URL (a password or token in it masked),
 /// with a push URL of its own said beside it; Add Remote…, Edit Remote… (a double-click or Enter too) and Remove Remote…
-/// act through the window, which asks and says what each does, and the list is read again after each.</summary>
+/// (Delete too) act through the window, which asks and says what each does, and the list is read again after each.</summary>
 public sealed class RemotesDialog : IdeWindow
 {
     private readonly Func<Task<IReadOnlyList<RemoteInfo>>> read;
@@ -40,17 +40,11 @@ public sealed class RemotesDialog : IdeWindow
         list = new ListBox { Classes = { StyleClasses.Tree }, ItemsSource = rows };
         ReusedRows.Use(list, Row);
         list.SelectionChanged += (_, _) => UpdateButtons();
-        ListKeys.Act(list, new ListActs { Open = () => Run(EditChosenAsync) });
+        ListKeys.Act(list, new ListActs { Open = () => Run(EditChosenAsync), Remove = () => Run(RemoveChosenAsync), Copied = row => (row as RemoteInfo)?.Name });
         Border table = new() { Classes = { StyleClasses.Framed }, ClipToBounds = true, Child = new Panel { Children = { list, empty } } };
         AddButton = ActionButton(VcsWords.AddRemoteButton, () => Run(() => AfterAsync(edit(null))));
         editButton = ActionButton(VcsWords.EditRemoteButton, () => Run(EditChosenAsync));
-        removeButton = ActionButton(VcsWords.RemoveRemoteButton, () => Run(async () =>
-        {
-            if (list.SelectedItem is RemoteInfo chosen)
-            {
-                await AfterAsync(remove(chosen));
-            }
-        }));
+        removeButton = ActionButton(VcsWords.RemoveRemoteButton, () => Run(RemoveChosenAsync));
         StackPanel actions = new()
         {
             [DockPanel.DockProperty] = Dock.Right,
@@ -132,6 +126,14 @@ public sealed class RemotesDialog : IdeWindow
         if (list.SelectedItem is RemoteInfo chosen)
         {
             await AfterAsync(edit(chosen));
+        }
+    }
+
+    private async Task RemoveChosenAsync()
+    {
+        if (list.SelectedItem is RemoteInfo chosen)
+        {
+            await AfterAsync(remove(chosen));
         }
     }
 

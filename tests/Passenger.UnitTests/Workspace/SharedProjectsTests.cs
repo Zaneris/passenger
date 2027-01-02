@@ -187,6 +187,13 @@ public sealed class SharedProjectsTests : IDisposable
         string swapped = ProjectEdits.WithItemsMoved(Globbed, ItemsFile, [(At("Greeting.cs"), At("Swap.cs")), (At("Extra.cs"), At("Greeting.cs")), (At("Swap.cs"), At("Extra.cs"))])!;
         Assert.Equal(Globbed.Replace("Greeting.cs;$(MSBuildThisFileDirectory)Extra.cs", "Extra.cs;$(MSBuildThisFileDirectory)Greeting.cs", StringComparison.Ordinal), swapped);
         Assert.Null(ProjectEdits.WithItemsMoved(Globbed, ItemsFile, [(At("Models/Order.cs"), At("Models/Sale.cs"))]));
+
+        // A folder that left a project takes its own wildcard and what is said of its files with it (#4229).
+        string app = Path.Combine(root, "App", "App.csproj"), went = Path.Combine(root, "Api", "Models");
+        Directory.CreateDirectory(Path.GetDirectoryName(app)!);
+        File.WriteAllText(app, "<Project>\n  <ItemGroup>\n    <Compile Include=\"Keep.cs\" />\n    <Compile Include=\"Models\\**\\*.cs\" />\n    <None Update=\"Models\\a.json\" CopyToOutputDirectory=\"Always\" />\n  </ItemGroup>\n</Project>\n");
+        Assert.True(ProjectEdits.MoveItems(app, [(Path.Combine(root, "App", "Models"), went)]) && SharedProjects.Leave(app, [went], path => [Path.Combine(path, "a.json")]), "The project kept what left it");
+        Assert.Equal("<Project>\n  <ItemGroup>\n    <Compile Include=\"Keep.cs\" />\n  </ItemGroup>\n</Project>\n", File.ReadAllText(app));
     }
 
     private void Its_items_follow_a_file_renamed_within_its_folder_one_moved_out_and_one_moved_in()

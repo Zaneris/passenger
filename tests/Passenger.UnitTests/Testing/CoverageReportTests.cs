@@ -39,6 +39,7 @@ public class CoverageReportTests
         ("what a run measured of code with no branches says its lines alone", What_a_run_measured_of_code_with_no_branches_says_its_lines_alone),
         ("the cobertura written gives the rates and each lines branches taken", The_cobertura_written_gives_the_rates_and_each_lines_branches_taken),
         ("a reports lines read as the editors past breaks only the compiler counts", A_reports_lines_read_as_the_editors_past_breaks_only_the_compiler_counts),
+        ("a lines mark stands where the line does once the file changed and nowhere where it changed itself", A_lines_mark_stands_where_the_line_does_once_the_file_changed_and_nowhere_where_it_changed_itself),
         ("the places a test counted read as the lines they stand for", The_places_a_test_counted_read_as_the_lines_they_stand_for),
         ("a files change reaches only the tests that ran a line it changed or stood beside", A_files_change_reaches_only_the_tests_that_ran_a_line_it_changed_or_stood_beside),
         ("a tests lines are carried to where they stand once another tests run maps the file again", A_tests_lines_are_carried_to_where_they_stand_once_another_tests_run_maps_the_file_again),
@@ -92,6 +93,22 @@ public class CoverageReportTests
         ServerLines compiled = ServerLines.Of(TextSnapshot.From("a\u2028b\n" + string.Concat(Enumerable.Repeat("c\n", 6)) + "x\u2028y\u2028z\nend\n"));
         Assert.Equal(new[] { new CoveredLine(8, 2, 2, 1), new CoveredLine(40, 0, 0, 0) }, CoverageReport.Placed(measured, compiled));
         Assert.Same(measured, CoverageReport.Placed(measured, null));
+    }
+
+    /// <summary>Lines 9 and 11 of a file measured as it read then (#4249): with two lines put in above, at 11 and 13; with the first's text
+    /// changed, the second alone; none in a file whose text as it was measured isn't known.</summary>
+    private static void A_lines_mark_stands_where_the_line_does_once_the_file_changed_and_nowhere_where_it_changed_itself()
+    {
+        string[] text = [.. Enumerable.Range(1, 12).Select(n => $"line {n}")];
+        CoverageReport report = Read(Signed(taken: 0, last: 1));
+        Assert.Empty(report.Marks(Measure, TestReachState.LinesOf(string.Join('\n', text))));
+        report.Measured = new Dictionary<string, MeasuredFile> { [Measure] = new(report.In(Measure), TestReachState.LinesOf(string.Join('\n', text))) };
+        Assert.Equal([9, 11], report.Marks(Measure, TestReachState.LinesOf(string.Join('\n', text))).Select(l => l.Line));
+        Assert.Equal([11, 13], report.Marks(Measure, TestReachState.LinesOf("new\nnew\n" + string.Join('\n', text))).Select(l => l.Line));
+        Assert.Equal(11, report.LineNow(Measure, 9, TestReachState.LinesOf("new\nnew\n" + string.Join('\n', text))));
+        text[8] = "changed";
+        Assert.Equal(8, report.LineNow(Measure, 9, TestReachState.LinesOf(string.Join('\n', text))));
+        Assert.Equal([11], report.Marks(Measure, TestReachState.LinesOf(string.Join('\n', text))).Select(l => l.Line));
     }
 
     /// <summary>Two modules' maps, one count of the first standing for lines 3 to 5 less a nested count's 4, another for 4, a

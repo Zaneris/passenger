@@ -26,12 +26,35 @@ public sealed class McpProcessesTests : McpRig, IClassFixture<RestoredFolders>
 
     /// <summary>Passengers on one state as one flow, each step one test's check in an instance of its own: a change one
     /// makes one change set named for it in another and in one started after, and a Passenger killed while it loads,
-    /// runs, profiles, debugs and builds leaving none of it running.</summary>
+    /// runs, profiles, debugs and builds leaving none of it running, and one a shell's script started in the background
+    /// stopping a program as any does.</summary>
     [Fact]
     public async Task A_change_one_Passenger_makes_is_one_named_change_set_in_another_and_a_killed_one_leaves_nothing_running()
     {
         await Flow.StepApartAsync("a change one passenger makes is one change set named for it in another on the same state and in one started after", () => new McpProcessesTests(restored), t => t.A_change_one_passenger_makes_is_one_change_set_named_for_it_in_another_on_the_same_state_and_in_one_started_after());
+        await Flow.StepApartAsync("a program a Passenger started in the background by a shell runs hears it is asked to end", () => new McpProcessesTests(restored), t => t.A_program_a_Passenger_started_in_the_background_by_a_shell_runs_hears_it_is_asked_to_end());
         await Flow.StepApartAsync("a Passenger killed while it loads runs profiles debugs and builds a project leaves none of it running", () => new McpProcessesTests(restored), t => t.A_Passenger_killed_while_it_loads_runs_profiles_debugs_and_builds_a_project_leaves_none_of_it_running());
+    }
+
+    /// <summary>A shell's script starts what it runs with <c>&amp;</c> with SIGINT ignored, which every program inherits:
+    /// Stop's asking still reaches the program (it says so as it shuts down), rather than being waited out.</summary>
+    private async Task A_program_a_Passenger_started_in_the_background_by_a_shell_runs_hears_it_is_asked_to_end()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+        await TakeFolderAsync();
+        (string source, string helper) = SnapshotSum();
+        string heard = Path.Combine(Folder, "heard.txt");
+        ResetSum(source, helper, ("Program.cs", $"using ManualResetEventSlim asked = new();\nConsole.CancelKeyPress += (_, e) => {{ e.Cancel = true; asked.Set(); }};\n"
+            + $"File.WriteAllText(@\"{Folder}/up.txt\", \"up\");\nasked.Wait();\nFile.WriteAllText(@\"{heard}\", \"asked\");\n"));
+        // As tools/mcp.sh starts it: what a shell runs in the background has the null device for input but where given another.
+        await using McpClient client = await Start(["-c", "exec 3<&0; \"$0\" \"$@\" <&3 3<&- & exec 3<&-; wait $!", Product.Program, "--mcp", Folder], languageServer: false, executable: "/bin/sh");
+        await Call(client, McpTools.RunStart, new() { ["waitSeconds"] = 0 });
+        await Until(() => File.Exists(Path.Combine(Folder, "up.txt")), "the program to listen for Ctrl+C");
+        await Call(client, McpTools.RunStop);
+        Assert.True(File.Exists(heard), "The program never heard it was asked to end: Stop waited its whole limit out, then killed it");
     }
 
     /// <summary>An agent's windowless Passenger over the person's folder keeps its Local History in the person's store: what
@@ -69,9 +92,9 @@ public sealed class McpProcessesTests : McpRig, IClassFixture<RestoredFolders>
         McpClient client = Await(Waiting.Apart(() => Start(["--mcp", taken], languageServer: false)), "the agent's Passenger starting");
         try
         {
-            Await(Waiting.Apart(() => Call(client, McpTools.Open, new() { ["path"] = "Notes.txt" })), "the agent opening Notes.txt");
-            Await(Waiting.Apart(() => Call(client, McpTools.AppType, new() { ["app"] = "ide", ["text"] = "second " })), "the agent typing");
-            Await(Waiting.Apart(() => Call(client, McpTools.SaveAll)), "the agent saving");
+            Await(Waiting.Apart(() => Call(client, McpTools.IdeOpen, new() { ["path"] = "Notes.txt" })), "the agent opening Notes.txt");
+            Await(Waiting.Apart(() => Call(client, McpTools.UiUse, new() { ["action"] = "type", ["app"] = "ide", ["text"] = "second " })), "the agent typing");
+            Await(Waiting.Apart(() => Call(client, McpTools.CodeSaveAll)), "the agent saving");
         }
         finally
         {
@@ -131,7 +154,7 @@ public sealed class McpProcessesTests : McpRig, IClassFixture<RestoredFolders>
         try
         {
             Assert.Equal(PathNames.Canonical(Path.GetDirectoryName(log)!), PathNames.Canonical(window.LocalHistory!.Root));
-            Await(Waiting.Apart(() => Call(client, McpTools.Workspace)), "the agent's Passenger to have the folder open");
+            Await(Waiting.Apart(() => Call(client, McpTools.IdeWorkspace)), "the agent's Passenger to have the folder open");
             bool saving = true;
             Task<int> labelling = Waiting.Apart(async () =>
             {
@@ -139,7 +162,7 @@ public sealed class McpProcessesTests : McpRig, IClassFixture<RestoredFolders>
                 while (Volatile.Read(ref saving) && put < 500)
                 {
                     put++;
-                    await Call(client, McpTools.LocalHistoryLabel, new() { ["name"] = $"agent {put}" });
+                    await Call(client, McpTools.HistoryLabel, new() { ["name"] = $"agent {put}" });
                 }
                 return put;
             });
@@ -184,16 +207,16 @@ public sealed class McpProcessesTests : McpRig, IClassFixture<RestoredFolders>
         McpClient watching = await Start(["--mcp", folder], languageServer: false);
         await using (watching)
         {
-            await Call(watching, McpTools.Open, new() { ["path"] = "Notes.txt" });
+            await Call(watching, McpTools.IdeOpen, new() { ["path"] = "Notes.txt" });
             await using (McpClient editing = await Start(["--mcp", folder], languageServer: false))
             {
-                await Call(editing, McpTools.Edit, new() { ["path"] = "Notes.txt", ["oldText"] = "notes", ["newText"] = "notes kept" });
+                await Call(editing, McpTools.CodeEdit, new() { ["path"] = "Notes.txt", ["oldText"] = "notes", ["newText"] = "notes kept" });
                 string[] made = await Titles(editing);
                 Assert.True(made is ["Change"], $"The Passenger that made the change lists [{string.Join(", ", made)}]");
             }
             // A file made after the change is heard after it: kept in the folder's history, the change has been heard too.
             File.WriteAllText(Path.Combine(folder, "Heard.txt"), "heard\n");
-            await Until(async () => (await Call(watching, McpTools.LocalHistory)).GetProperty("rows").EnumerateArray()
+            await Until(async () => (await Call(watching, McpTools.HistoryList)).GetProperty("rows").EnumerateArray()
                 .Any(r => r.GetProperty("files").EnumerateArray().Any(f => f.GetString() == "Heard.txt")), "the other Passenger to hear the changes on disk");
             string[] heard = await Titles(watching);
             Assert.True(heard is ["Change"], $"The Passenger that heard the change lists [{string.Join(", ", heard)}], not the one change set of the edit");
@@ -203,7 +226,7 @@ public sealed class McpProcessesTests : McpRig, IClassFixture<RestoredFolders>
         Assert.True(read is ["Change"], $"A Passenger started after both lists [{string.Join(", ", read)}], not the one change set of the edit");
 
         async Task<string[]> Titles(McpClient client) =>
-            [.. (await Call(client, McpTools.LocalHistory, new() { ["path"] = "Notes.txt" })).GetProperty("rows").EnumerateArray().Select(r => r.GetProperty("title").GetString()!)];
+            [.. (await Call(client, McpTools.HistoryList, new() { ["path"] = "Notes.txt" })).GetProperty("rows").EnumerateArray().Select(r => r.GetProperty("title").GetString()!)];
     }
 
     /// <summary>Passenger killed outright (SIGKILL, TerminateProcess), as a crash ends it, while it runs (and has profiled)
@@ -244,15 +267,15 @@ public sealed class McpProcessesTests : McpRig, IClassFixture<RestoredFolders>
         {
             client = await Connect(passenger, ["--mcp", Folder]);
             int load = await WrittenId("load.pid", "the language server's load of the project");
-            await Call(client, McpTools.Run, new() { ["configuration"] = "Sum: Ran", ["arguments"] = "run", ["waitSeconds"] = 1 });
+            await Call(client, McpTools.RunStart, new() { ["configuration"] = "Sum: Ran", ["arguments"] = "run", ["waitSeconds"] = 1 });
             int run = await WrittenId("run.pid", "the program Run started");
             // The Run console is Run's program's, so the profiler attaches to it rather than start another there.
-            await Call(client, McpTools.Profile, new() { ["attach"] = true, ["seconds"] = 1 });
+            await Call(client, McpTools.RunProfile, new() { ["attach"] = true, ["seconds"] = 1 });
             await Call(client, McpTools.DebugStart, new() { ["configuration"] = "Sum: Debugged", ["arguments"] = "debug", ["waitSeconds"] = 1 });
             int debugged = await WrittenId("debug.pid", "the program debugged");
             File.WriteAllText(Path.Combine(Folder, "linger"), string.Empty);
             // The build never ends: the test gives its call up once it has seen the step start.
-            building = Result(client, McpTools.Build, giveUp: giveUp);
+            building = Result(client, McpTools.ProjectBuild, giveUp: giveUp);
             int build = await WrittenId("build.pid", "the build's step");
             await Call(client, McpTools.TerminalRun, new()
             {

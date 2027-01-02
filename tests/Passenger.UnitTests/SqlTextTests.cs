@@ -177,6 +177,36 @@ public sealed class SqlTextTests
         }, row => Assert.Equal((row.Alone, row.Usual), (Reads(row.Kind, row.Sql, false), Reads(row.Kind, row.Sql, true))), row => row.Sql);
 
         static bool Reads(DatabaseKind kind, string sql, bool usual) => SqlText.Runs(sql, kind).All(run => SqlText.EffectOf(run, kind, usual) == SqlEffect.Reads);
+        // A table condition may neither leave the parentheses supplied by the grid nor hide the rest of its query.
+        Cases.Each(new (DatabaseKind Kind, string Sql, bool Allowed)[]
+        {
+            (DatabaseKind.SqlServer, "DepartmentId = 3 AND ([Cancelled] = 0 OR [Cancelled] IS NULL)", true),
+            (DatabaseKind.Sqlite, "Name IN ('a;b', 'x -- y', ')') AND Id BETWEEN 2 AND 5", true),
+            (DatabaseKind.Postgres, "name LIKE $$a;--%$$", true),
+            (DatabaseKind.MySql, "`order` IS NOT NULL", true),
+            (DatabaseKind.ClickHouse, "item IN ('bolt', 'nut')", true),
+            (DatabaseKind.DuckDb, "item IN (SELECT item FROM 'sales.csv' WHERE sold > 3)", true),
+            (DatabaseKind.Netezza, "qty > 1 AND item IS NOT NULL", true),
+            (DatabaseKind.Redshift, "qty BETWEEN 10 AND 20", true),
+            (DatabaseKind.Snowflake, "name LIKE 'A%'", true),
+            (DatabaseKind.Sqlite, "Id = 1; SELECT 2", false),
+            (DatabaseKind.Sqlite, "Id = 1) UNION SELECT (2", false),
+            (DatabaseKind.Sqlite, "Id = 1; DELETE FROM Products", false),
+            (DatabaseKind.Sqlite, "Id = 1 --", false),
+            (DatabaseKind.SqlServer, "Id = 1 /*", false),
+            (DatabaseKind.SqlServer, "Id = 1\nGO\nSELECT 2", false),
+            (DatabaseKind.SqlServer, "Id = NEXT VALUE FOR dbo.ids", false),
+            (DatabaseKind.Postgres, "id = nextval('ids')", false),
+            (DatabaseKind.MySql, "Id = 1 # trailing", false),
+            (DatabaseKind.MySql, "Id = 1 /*! OR 2 */", false),
+            (DatabaseKind.Snowflake, "Id = 1 // trailing", false),
+            (DatabaseKind.Sqlite, "Name = 'unfinished", false),
+            (DatabaseKind.MongoDb, "Id = 1", false),
+            (DatabaseKind.Cassandra, "Id = 1", false),
+            (DatabaseKind.DynamoDb, "Id = 1", false),
+            (DatabaseKind.Redis, "Id = 1", false),
+            (DatabaseKind.CosmosDb, "Id = 1", false),
+        }, row => Assert.Equal(row.Allowed, SqlText.ReadCondition(row.Sql, row.Kind)), row => $"{row.Kind} table filter {row.Sql}");
         // Every kind of statement each engine running in Passenger's own process has, an agent's query taking the reads alone.
         Cases.Each(new (DatabaseKind Kind, SqlEffect Effect, string[] Statements)[]
         {
@@ -226,7 +256,29 @@ public sealed class SqlTextTests
             ("Netezza's BEGIN begins and ROLLBACK rolls back a transaction", DatabaseKind.Netezza, "BEGIN", SqlTransaction.Begin),
             ("Netezza's ROLLBACK", DatabaseKind.Netezza, "ROLLBACK", SqlTransaction.Rollback),
             ("Netezza's END is no commit", DatabaseKind.Netezza, "END", null),
+            ("SQL Server's BEGIN TRAN with its name", DatabaseKind.SqlServer, "BEGIN TRAN moves", SqlTransaction.Begin),
+            ("SQL Server's BEGIN TRAN with a statement after it, nothing between them", DatabaseKind.SqlServer, "BEGIN TRAN\nUPDATE t SET a = 1", null),
         }, row => Assert.Equal(row.Transaction, SqlText.TransactionOf(row.Sql, row.Kind)), row => row.Holds);
+        Cases.Each(new (string Holds, DatabaseKind Kind, string Sql, SqlTransaction? Unheld)[]
+        {
+            ("statements alone", DatabaseKind.Postgres, "UPDATE t SET a = 1; SELECT 1", null),
+            ("a BEGIN with its COMMIT", DatabaseKind.MySql, "START TRANSACTION; UPDATE t SET a = 1; COMMIT", null),
+            ("a BEGIN with PostgreSQL's END", DatabaseKind.Postgres, "BEGIN; UPDATE t SET a = 1; END", null),
+            ("a BEGIN left open", DatabaseKind.Sqlite, "BEGIN; UPDATE t SET a = 1", SqlTransaction.Begin),
+            ("a second BEGIN left open", DatabaseKind.Postgres, "BEGIN; DELETE FROM t; ROLLBACK; BEGIN; DELETE FROM t", SqlTransaction.Begin),
+            ("a ROLLBACK to a savepoint ends nothing", DatabaseKind.Postgres, "BEGIN; SAVEPOINT s; DELETE FROM t; ROLLBACK TO s", SqlTransaction.Begin),
+            ("a ROLLBACK with no BEGIN", DatabaseKind.MySql, "DELETE FROM t; ROLLBACK", SqlTransaction.Rollback),
+            ("a COMMIT with no BEGIN loses nothing", DatabaseKind.Postgres, "DELETE FROM t; COMMIT", null),
+            ("a transaction MySQL committed with a change of schema", DatabaseKind.MySql, "BEGIN; CREATE TABLE u (a INT)", null),
+            ("a transaction a PREPARE TRANSACTION leaves for another session", DatabaseKind.Postgres, "BEGIN; DELETE FROM t; PREPARE TRANSACTION 'x'", null),
+            ("SQL Server's batch left open", DatabaseKind.SqlServer, "BEGIN TRAN\nUPDATE t SET a = 1", SqlTransaction.Begin),
+            ("SQL Server's batches, the last of them committing", DatabaseKind.SqlServer, "BEGIN TRAN\nGO\nUPDATE t SET a = 1\nGO\nCOMMIT", null),
+            ("SQL Server's COMMIT or ROLLBACK, whichever it comes to", DatabaseKind.SqlServer,
+                "BEGIN TRY BEGIN TRAN; DELETE FROM t; COMMIT; END TRY BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; END CATCH", null),
+            ("SQL Server's BEGIN TRAN in another, ended once", DatabaseKind.SqlServer, "BEGIN TRAN; BEGIN TRAN; DELETE FROM t; COMMIT", SqlTransaction.Begin),
+            ("a procedure made, whose transaction isn't run", DatabaseKind.SqlServer, "CREATE PROCEDURE p AS BEGIN TRAN; DELETE FROM t", null),
+            ("ClickHouse has none", DatabaseKind.ClickHouse, "BEGIN; SELECT 1", null),
+        }, row => Assert.Equal(row.Unheld, SqlText.Unheld(SqlText.Runs(row.Sql, row.Kind), row.Kind)), row => row.Holds);
         const string Folder = "/work/shop";
         static string In(string relative) => "'" + Path.Join(Folder, relative).Replace("'", "''", StringComparison.Ordinal) + "'";
         Cases.Each(new (string Holds, string Sql, string Rooted)[]
@@ -297,6 +349,44 @@ public sealed class SqlTextTests
             ("a schema's table named whole, quoted", DatabaseKind.Postgres,
                 "ALTER TABLE \"public\".\"products\" ADD COLUMN \"price\" numeric(6,2);\nCREATE VIEW \"public\".\"cheap\" AS SELECT products.id FROM products WHERE products.price < 3 AND price > 1", []),
         }, row => Assert.Equal(row.Marked, SqlChecks.Of(row.Sql, row.Kind, row.Kind == DatabaseKind.Postgres ? served : shop).Select(p => row.Sql[p.Start..p.End])), row => row.Holds);
+        Cases.Each(new (DatabaseKind Kind, string Sql, string At, SqlChecks.ObjectName? Target)[]
+        {
+            (DatabaseKind.SqlServer, "EXEC [dbo].[Get Items] @id = 2", "Get Items", new(null, "dbo", "Get Items", true)),
+            (DatabaseKind.SqlServer, "EXECUTE @result = sales.SubmitOrder", "SubmitOrder", new(null, "SALES", "SUBMITORDER", true)),
+            (DatabaseKind.SqlServer, "SELECT dbo.GetBalance(c.Id) FROM Customers c", "GetBalance", new(null, "DBO", "GETBALANCE", true)),
+            (DatabaseKind.SqlServer, "CREATE VIEW [dbo].[OpenInvoices] AS\nSELECT * FROM dbo.GetInvoices(NULL)\nGO", "GetInvoices", new(null, "DBO", "GETINVOICES", true)),
+            (DatabaseKind.SqlServer, "SELECT * FROM [Shop].[dbo].[Order Details]", "Order Details", new("Shop", "dbo", "Order Details", false)),
+            (DatabaseKind.Postgres, "SELECT * FROM Sales.\"Mixed Case\" AS m", "Mixed Case", new(null, "sales", "Mixed Case", false)),
+            (DatabaseKind.MySql, "CALL `shop`.`rebuild`()", "rebuild", new(null, "shop", "rebuild", true)),
+            (DatabaseKind.Sqlite, "SELECT * FROM products p JOIN cheap c ON p.Id=c.Id", "cheap", new(null, null, "CHEAP", false)),
+            (DatabaseKind.DuckDb, "SELECT * FROM main.sales", "sales", new(null, "MAIN", "SALES", false)),
+            (DatabaseKind.ClickHouse, "SELECT * FROM shop.OpenOrders", "OpenOrders", new(null, "shop", "OpenOrders", false)),
+            (DatabaseKind.Netezza, "SELECT * FROM MYDB..ORDERS", "ORDERS", new("MYDB", null, "ORDERS", false)),
+            (DatabaseKind.Redshift, "SELECT * FROM Sales.Orders", "Orders", new(null, "sales", "orders", false)),
+            (DatabaseKind.Snowflake, "SELECT * FROM sales.orders", "orders", new(null, "SALES", "ORDERS", false)),
+            (DatabaseKind.Sqlite, "WITH active AS (SELECT * FROM products) SELECT * FROM active a", "active a", null),
+            (DatabaseKind.SqlServer, "SELECT c.Balance FROM Customers c", "Balance", null),
+            (DatabaseKind.SqlServer, "EXEC @command", "command", null),
+            (DatabaseKind.SqlServer, "SELECT * FROM products WHERE (id > 1)", "WHERE", null),
+            (DatabaseKind.SqlServer, "SELECT 'EXEC dbo.Fake' -- FROM Ghost", "Fake", null),
+            (DatabaseKind.SqlServer, "SELECT 1 -- FROM Ghost", "Ghost", null),
+        }, row => Assert.Equal(row.Target, SqlChecks.ObjectAt(row.Sql, row.Sql.IndexOf(row.At, StringComparison.Ordinal) + 1, row.Kind)),
+            row => $"{row.Kind} declaration of {row.At} in {row.Sql}");
+        Cases.Each(new (DatabaseKind Kind, string Table, string? Other)[]
+        {
+            (DatabaseKind.SqlServer, "Shop.dbo.Orders", "Shop"),
+            (DatabaseKind.SqlServer, "[Old Shop]..[Orders]", "Old Shop"),
+            (DatabaseKind.SqlServer, "REPORTS.dbo.Orders", null),
+            (DatabaseKind.SqlServer, "sales.Orders", null),
+            (DatabaseKind.MySql, "Shop.Orders", "Shop"),
+            (DatabaseKind.ClickHouse, "shop.Orders", "shop"),
+            (DatabaseKind.Postgres, "sales.orders", null),
+        }, row =>
+        {
+            string sql = $"SELECT * FROM {row.Table}";
+            SqlChecks.ObjectName name = Assert.IsType<SqlChecks.ObjectName>(SqlChecks.ObjectAt(sql, sql.Length - 2, row.Kind));
+            Assert.Equal(row.Other, name.OtherDatabase("Reports", row.Kind));
+        }, row => $"{row.Kind} database of {row.Table} from Reports");
         SqlCatalog schemas = new([new SqlTableInfo("other", "orders", [("id", "integer")]), new SqlTableInfo("other", "items", [("id", "integer")]),
             new SqlTableInfo("public", "orders", [("id", "integer")]), new SqlTableInfo("public", "orders_2026", [("id", "integer")]) { IsPartition = true }]);
         Cases.Each(new (string Holds, string? Default, string[] Inserts)[]
@@ -305,6 +395,17 @@ public sealed class SqlTextTests
             ("where the session says no schema of several, each table written with its own", null, ["other.orders", "public.orders"]),
         }, row => Assert.Equal(row.Inserts, SqlCompletions.At("SELECT * FROM ord", 17, DatabaseKind.Postgres, schemas with { Default = row.Default }).Items
             .Where(i => i.Kind == SqlCompletions.Kind.Table && i.Label.StartsWith("orders", StringComparison.Ordinal)).Select(i => i.Insert)), row => row.Holds);
+        SqlCatalog garden = new([new SqlTableInfo("main", "Trees", [("Id", "INTEGER"), ("Label", "TEXT")]), new SqlTableInfo("main", "Plots", [("Id", "INTEGER"), ("Length", "REAL")])]);
+        Cases.Each(new (string Holds, string Sql, string[] Columns)[]
+        {
+            ("a SELECT with no table yet offers every table's columns that begin as typed", "SELECT Name, L", ["Label", "Length"]),
+            ("a name two tables have is offered once", "SELECT i", ["Id"]),
+            ("nothing typed offers no column", "SELECT ", []),
+            ("no column stands after a star", "SELECT * L", []),
+            ("a statement that is no SELECT offers none", "DROP L", []),
+            ("a table named after FROM offers its own alone", "SELECT * FROM Trees WHERE L", ["Id", "Label"]),
+        }, row => Assert.Equal(row.Columns, SqlCompletions.At(row.Sql, row.Sql.Length, DatabaseKind.Sqlite, garden).Items
+            .Where(i => i.Kind == SqlCompletions.Kind.Column).Select(i => i.Label)), row => row.Holds);
         SqlCatalog netezza = new([new SqlTableInfo("ADMIN", "ORDERS", [("ID", "INTEGER"), ("TOTAL", "NUMERIC(10,2)")]),
             new SqlTableInfo("SALES", "CUSTOMERS", [("ID", "INTEGER")]), new SqlTableInfo("SALES", "ORDERS", [("ID", "INTEGER")])],
             Default: "SALES", Database: "MYDB", DatabaseDefaultSchema: "ADMIN");
@@ -491,18 +592,180 @@ public sealed class SqlTextTests
             ("dates", DatabaseKind.Sqlite, ["2024-05-01", "1999-12-31"], "DATE"),
             ("dates and times, one with its zone", DatabaseKind.Postgres, ["2024-05-01 13:45:00", "2024-05-01T13:45:00Z"], "timestamptz"),
             ("text where they agree on nothing else", DatabaseKind.SqlServer, ["1", "two"], "nvarchar(max)"),
+            ("postal codes, whose zeros a number would drop", DatabaseKind.SqlServer, ["00501", "10001"], "nvarchar(max)"),
+            ("phone numbers with their plus", DatabaseKind.Postgres, ["+420777123456"], "text"),
+            ("fractions and zeros, numbers all the same", DatabaseKind.MySql, ["0", "0.5", "-0.25"], "DECIMAL(3,2)"),
         }, row => Assert.Equal(row.Type, ImportTypes.Proposed(row.Values, row.Kind)), row => row.Holds);
         Cases.Each(new (string Text, Type Type, object? Value)[]
         {
             ("yes", typeof(bool), true),
+            ("On", typeof(bool), true),
+            ("y", typeof(bool), true),
+            ("off", typeof(bool), false),
+            ("n", typeof(bool), false),
+            ("tr", typeof(bool), null),
             (" 42 ", typeof(int), 42),
             ("2.50", typeof(decimal), 2.50m),
+            ("2024-05-01 13:45:00 +02:00", typeof(DateTime), null),
+            ("2024-05-01T13:45:00Z", typeof(DateTime), new DateTime(2024, 5, 1, 13, 45, 0, DateTimeKind.Utc)),
             ("2024-05-01 13:45:00", typeof(DateTime), new DateTime(2024, 5, 1, 13, 45, 0, DateTimeKind.Utc)),
+            // Read one way: the year first, or the month a word. Any other is the database's to read.
+            ("2024-5-1", typeof(DateOnly), new DateOnly(2024, 5, 1)),
+            ("2024/05/01", typeof(DateTime), new DateTime(2024, 5, 1, 0, 0, 0, DateTimeKind.Utc)),
+            ("1 May 2024", typeof(DateOnly), new DateOnly(2024, 5, 1)),
+            ("May 1, 2024 13:45", typeof(DateTime), new DateTime(2024, 5, 1, 13, 45, 0, DateTimeKind.Utc)),
+            ("2024-13-05", typeof(DateOnly), null),
+            ("03.04.2025", typeof(DateTime), null),
+            ("03/04/2025", typeof(DateOnly), null),
+            ("03-04-2025 10:00", typeof(DateTimeOffset), null),
+            ("25.04.2025", typeof(DateOnly), null),
+            ("3 Apr 25", typeof(DateOnly), null),
+            ("May 2024", typeof(DateTime), null),
+            ("10:30", typeof(DateTime), null),
+            ("12:30", typeof(TimeSpan), new TimeSpan(12, 30, 0)),
+            ("9", typeof(TimeSpan), null),
+            ("1130", typeof(TimeSpan), null),
+            ("49:00:00", typeof(TimeSpan), null),
             ("AQL/", typeof(byte[]), new byte[] { 1, 2, 255 }),
             ("0x0aff", typeof(byte[]), new byte[] { 10, 255 }),
             ("forty", typeof(int), null),
             ("300", typeof(byte), null),
+            ("1234567890123456789012345678.0123456789", typeof(decimal), null),
+            ("0.0000000001234567890123456789", typeof(decimal), 0.0000000001234567890123456789m),
         }, row => Assert.Equal(row.Value, ImportTypes.TryConvert(row.Text, row.Type, out object value) ? value : null), row => $"{row.Text} as {row.Type.Name}");
+        // A file's column is read in one order, told by any day past 12, asked where none is, and in none where its rows tell both.
+        Cases.Each(new (string Holds, string?[] Column, bool? DayFirst, bool Asked, string?[] Read)[]
+        {
+            ("a day past 12 first", ["03.04.2025", null, "25.04.2025 10:30"], true, false, ["2025-04-03", null, "2025-04-25 10:30"]),
+            ("a day past 12 second", ["03/04/2025", "04/25/2025"], false, false, ["2025-03-04", "2025-04-25"]),
+            ("none", ["03.04.2025", "2025-04-25"], null, true, [null, null]),
+            ("the same either way", ["03.03.2025"], null, false, [null]),
+            ("both", ["25.04.2025", "04.25.2025", "03.04.2025"], null, false, [null, null, null]),
+            ("no day at all", ["tomorrow", "", null], null, false, [null, null, null]),
+            ("two kinds of separator", ["03.04/2025"], null, false, [null]),
+            ("no day either way", ["00.05.2025", "01/02/0000"], null, false, [null, null]),
+        }, row =>
+        {
+            DateOrder order = new();
+            Array.ForEach(row.Column, order.See);
+            Assert.Equal((row.DayFirst, row.Asked), (order.DayFirst, order.IsAsked));
+            Assert.Equal(row.Read, row.Column.Select(text => order.DayFirst is { } first ? DatedText.YearBefore(text, first) : null));
+        }, row => row.Holds);
+        Cases.Each(new (DatabaseKind Kind, string Sql, bool May)[]
+        {
+            (DatabaseKind.MySql, "CREATE TABLE seen (id int)", true),
+            (DatabaseKind.MySql, "LOCK TABLES seen WRITE", true),
+            (DatabaseKind.MySql, "CALL tidy()", true),
+            (DatabaseKind.MySql, "UPDATE seen SET id = 1", false),
+            (DatabaseKind.MySql, "SAVEPOINT a", false),
+            (DatabaseKind.MySql, "SELECT id FROM seen", false),
+            (DatabaseKind.Postgres, "CREATE TABLE seen (id int)", false),
+        }, row => Assert.Equal(row.May, SqlText.MayCommit(row.Sql, row.Kind)), row => $"{row.Kind}: {row.Sql}");
+        // Sent as written, never taken for the console's own COMMIT.
+        Assert.True(SqlText.Prepares("prepare transaction 'x'", DatabaseKind.Postgres) && SqlText.TransactionOf("PREPARE TRANSACTION 'x'", DatabaseKind.Postgres) is null);
+        Assert.False(SqlText.Prepares("PREPARE transactions AS SELECT 1", DatabaseKind.Postgres));
+        // What completion writes for a name is what the database reads as it: quoted where the word is reserved there, and nowhere else.
+        Cases.Each(new (DatabaseKind Kind, string Name, string Written)[]
+        {
+            (DatabaseKind.SqlServer, "Order", "[Order]"), (DatabaseKind.SqlServer, "User", "[User]"), (DatabaseKind.SqlServer, "Key", "[Key]"), (DatabaseKind.SqlServer, "Status", "Status"),
+            (DatabaseKind.MySql, "order", "`order`"), (DatabaseKind.MySql, "key", "`key`"), (DatabaseKind.MySql, "user", "user"),
+            (DatabaseKind.Postgres, "order", "\"order\""), (DatabaseKind.Postgres, "user", "\"user\""), (DatabaseKind.Postgres, "key", "key"), (DatabaseKind.Postgres, "Status", "\"Status\""),
+            (DatabaseKind.Sqlite, "Group", "\"Group\""), (DatabaseKind.Sqlite, "Key", "Key"), (DatabaseKind.DuckDb, "table", "\"table\""), (DatabaseKind.DuckDb, "name", "name"),
+        }, row => Assert.Equal(row.Written, SqlCompletions.Quoted(row.Name, row.Kind)), row => $"{row.Kind}: {row.Name}");
+        // The tables whose every row a text's statements reach, each named as written, one read beside others in brackets.
+        Cases.Each(new (DatabaseKind Kind, string Sql, string Tables)[]
+        {
+            (DatabaseKind.Sqlite, "update Trees set Name = 'where'", "Trees"),
+            (DatabaseKind.Sqlite, "UPDATE Trees SET Name = 'Oak' -- WHERE Id = 1", "Trees"),
+            (DatabaseKind.Sqlite, "UPDATE Trees SET Name = 'Oak' WHERE Id = 1; DELETE FROM main.\"Old trees\"", "main.\"Old trees\""),
+            (DatabaseKind.Sqlite, "UPDATE Trees SET Height = (SELECT max(h) FROM Seen WHERE Id = 1)", "Trees"),
+            (DatabaseKind.Sqlite, "UPDATE OR IGNORE Trees SET Name = 'Oak'", "Trees"),
+            (DatabaseKind.Sqlite, "INSERT INTO Trees VALUES (1) ON CONFLICT DO UPDATE SET Name = 'Oak'", ""),
+            (DatabaseKind.Sqlite, "CREATE TRIGGER t AFTER UPDATE ON Trees BEGIN DELETE FROM Seen; END", ""),
+            (DatabaseKind.Sqlite, "UPDATE Trees", ""),
+            (DatabaseKind.Sqlite, "SELECT 'DELETE FROM Trees'", ""),
+            (DatabaseKind.Postgres, "WITH gone AS (DELETE FROM trees RETURNING *) SELECT * FROM gone WHERE id = 1", "trees"),
+            (DatabaseKind.Postgres, "WITH old AS (SELECT id FROM trees WHERE id < 3) UPDATE trees SET name = 'oak'", "trees"),
+            (DatabaseKind.Postgres, "UPDATE ONLY public.trees SET name = s.name FROM seen s", "[public.trees]"),
+            (DatabaseKind.Postgres, "EXPLAIN UPDATE trees SET name = 'oak'", ""),
+            (DatabaseKind.Postgres, "EXPLAIN ANALYZE UPDATE trees SET name = 'oak'", "trees"),
+            (DatabaseKind.Postgres, "SELECT * FROM trees FOR UPDATE", ""),
+            (DatabaseKind.MySql, "DELETE FROM trees LIMIT 10", ""),
+            (DatabaseKind.MySql, "UPDATE trees t JOIN seen s ON s.id = t.id SET t.name = s.name", ""),
+            (DatabaseKind.MySql, "UPDATE `trees` SET name = 'oak' # WHERE id = 1", "`trees`"),
+            (DatabaseKind.MySql, "INSERT INTO trees VALUES (1) ON DUPLICATE KEY UPDATE name = 'oak'", ""),
+            (DatabaseKind.SqlServer, "UPDATE Trees SET Name = CASE WHEN Id = 1 THEN 'a' ELSE 'b' END WHERE Id < 3", ""),
+            (DatabaseKind.SqlServer, "DELETE FROM dbo.Trees SELECT * FROM Seen WHERE Id = 1", "dbo.Trees"),
+            (DatabaseKind.SqlServer, "DECLARE @n int SET @n = 1 UPDATE [Trees] SET Name = 'a' SET @n = 2", "[Trees]"),
+            (DatabaseKind.SqlServer, "WITH d AS (SELECT * FROM Trees WHERE Id > 3) DELETE FROM d", ""),
+            (DatabaseKind.SqlServer, "DELETE FROM Archive..Trees; DELETE far...Trees", "Archive..Trees, far...Trees"),
+            (DatabaseKind.SqlServer, "DELETE TOP (10) FROM Trees", ""),
+            (DatabaseKind.SqlServer, "DELETE FROM @seen", ""),
+            (DatabaseKind.SqlServer, "UPDATE STATISTICS Trees", ""),
+            (DatabaseKind.SqlServer, "MERGE Trees t USING Seen s ON t.Id = s.Id WHEN MATCHED THEN UPDATE SET Name = s.Name WHEN NOT MATCHED BY SOURCE THEN DELETE;", ""),
+            (DatabaseKind.MongoDb, "db.trees.deleteMany({})", ""),
+        }, row => Assert.Equal(row.Tables, string.Join(", ", SqlWholeTables.Of(row.Sql, row.Kind).Select(w => w.Alone ? w.Named : $"[{w.Named}]"))), row => $"{row.Kind}: {row.Sql}");
+        // Its rows are counted apart only where nothing before it in its run may have its name mean another table.
+        Cases.Each(new (DatabaseKind Kind, string Sql, bool Counts)[]
+        {
+            (DatabaseKind.SqlServer, "DELETE FROM Orders", true),
+            (DatabaseKind.SqlServer, "-- all of them\nDELETE FROM dbo.Orders; PRINT 'done'", true),
+            (DatabaseKind.SqlServer, "DELETE FROM Archive..Orders", true),
+            (DatabaseKind.SqlServer, "DELETE FROM [other server].Archive.dbo.Orders", false),
+            (DatabaseKind.SqlServer, "DELETE FROM far...Orders", false),
+            (DatabaseKind.SqlServer, "USE Archive; DELETE FROM Orders", false),
+            (DatabaseKind.SqlServer, "USE Archive DELETE FROM Orders", false),
+            (DatabaseKind.SqlServer, "EXEC Chooses 'Archive' UPDATE Orders SET Paid = 1", false),
+            (DatabaseKind.SqlServer, "INSERT INTO Orders SELECT * FROM New DELETE Orders", false),
+            (DatabaseKind.SqlServer, "BEGIN TRAN; DELETE FROM Orders", false),
+            (DatabaseKind.MySql, "DELETE FROM archive.orders", true),
+            (DatabaseKind.MySql, "USE archive; DELETE FROM orders", false),
+            (DatabaseKind.Postgres, "WITH made AS (INSERT INTO orders VALUES (1) RETURNING id) DELETE FROM orders", false),
+            (DatabaseKind.Postgres, "DELETE FROM orders USING customers", false),
+        }, row => Assert.Equal(row.Counts, Assert.Single(SqlWholeTables.Of(row.Sql, row.Kind)).Counts), row => $"{row.Kind}: {row.Sql}");
+        Cases.Each(new (DatabaseKind Kind, string Sql, bool Commits)[]
+        {
+            (DatabaseKind.Postgres, "COMMIT", true),
+            (DatabaseKind.Postgres, "CREATE TABLE seen (id int)", false),
+            (DatabaseKind.MySql, "CREATE TABLE seen (id int)", true),
+            (DatabaseKind.SqlServer, "DELETE FROM Trees COMMIT", true),
+            (DatabaseKind.SqlServer, "DELETE FROM Trees -- COMMIT", false),
+        }, row => Assert.Equal(row.Commits, SqlText.Commits(row.Sql, row.Kind)), row => $"{row.Kind}: {row.Sql}");
+        // Only what is surely no value of the type doesn't fit: what a server may read, or a type unknown, is left to the database.
+        Cases.Each(new (DatabaseKind Kind, string Type, string[] Fit, string[] Unfit)[]
+        {
+            (DatabaseKind.Sqlite, "REAL", ["2", " -2.5e3 ", ".5"], ["tall", "", "1,5", "NaN", "0x10", "true"]),
+            (DatabaseKind.Sqlite, "INTEGER", ["2", "2.5"], ["two"]),
+            (DatabaseKind.Sqlite, "DECIMAL(10,2)", ["2"], ["two"]),
+            (DatabaseKind.Sqlite, "BOOLEAN", ["Y", "false", "1", "on", "off"], ["maybe", "tr", "o", "fal"]),
+            (DatabaseKind.Postgres, "boolean", ["tr", "off", "n"], ["o", "maybe"]),
+            (DatabaseKind.Sqlite, "DATE", ["soon", ""], []),
+            (DatabaseKind.Sqlite, "STRING", ["tall"], []),
+            (DatabaseKind.Sqlite, "", ["tall"], []),
+            (DatabaseKind.Postgres, "integer", ["2", "1_000", "0x1F"], ["2.5", "two", ""]),
+            (DatabaseKind.Postgres, "numeric(10,2)", ["2.5", "NaN", "-inf"], ["two"]),
+            (DatabaseKind.Postgres, "timestamp(3) with time zone", ["now", "8 January 1999", "infinity"], ["soon", ""]),
+            (DatabaseKind.Postgres, "uuid", ["{a0eebc999c0b4ef8bb6d6bb9bd380a11}", "a0ee-bc99-9c0b-4ef8-bb6d-6bb9-bd38-0a11"], ["a0eebc99"]),
+            (DatabaseKind.Postgres, "integer[]", ["{1,2}", "two"], []),
+            (DatabaseKind.Postgres, "positive_int", ["two"], []),
+            (DatabaseKind.MySql, "int unsigned", ["2", "2.0", "1e3"], ["2.5", "two"]),
+            (DatabaseKind.MySql, "tinyint(1)", ["true", "0", "5"], ["maybe"]),
+            (DatabaseKind.MySql, "year", ["two"], []),
+            (DatabaseKind.SqlServer, "bit", ["true", "0"], ["maybe"]),
+            (DatabaseKind.SqlServer, "datetime2(7)", ["2024-05-01", "1 May 2024"], ["soon", ""]),
+            (DatabaseKind.SqlServer, "money", ["$5", "five"], []),
+            (DatabaseKind.DuckDb, "DECIMAL(18,3)", ["2.5"], ["two"]),
+            (DatabaseKind.DuckDb, "UINTEGER", ["2"], ["2.5"]),
+            (DatabaseKind.DuckDb, "DOUBLE[]", ["[1, 2]"], []),
+            (DatabaseKind.MongoDb, "int", ["two"], []),
+        }, row =>
+        {
+            ColumnFit fit = new(row.Kind, "c", row.Type);
+            Assert.True(fit.Fits(null), "NULL doesn't fit");
+            Assert.DoesNotContain(row.Fit, text => !fit.Fits(text));
+            Assert.DoesNotContain(row.Unfit, text => fit.Fits(text));
+        }, row => $"{row.Kind} {row.Type}");
+        Assert.False(new ColumnFit(DatabaseKind.Postgres, "data", "bytea", inFile: true).Fits("not Base64!"), "A file's text that is no Base64 fits a column of bytes");
         Cases.Each(new (string Holds, string[] File, bool Named, int?[] Into)[]
         {
             ("by name, case aside, a column the table lacks passed over", ["NAME", "id", "extra"], true, [1, 0, null]),
@@ -596,6 +859,23 @@ public sealed class SqlTextTests
             Assert.Equal(row.Statements, found.SelectMany(d => d.Statements));
             Assert.Empty(SchemaCompare.Differences(new SchemaShape(row.Kind, row.Schema, [products], []), new SchemaShape(row.Kind, row.Schema, [products with { Columns = [.. products.Columns.Reverse()] }], [])));
         }, row => row.Holds);
+        // A view kept as the statement that made it is made again with all of it past its name, and told apart by it.
+        Cases.Each(new (DatabaseKind Kind, string Source, string Target, string[] Statements)[]
+        {
+            (DatabaseKind.Sqlite, "CREATE VIEW v(a,b) AS SELECT x,y FROM t", "CREATE VIEW v AS SELECT x,y FROM t", ["DROP VIEW \"v\"", "CREATE VIEW \"v\"(a,b) AS SELECT x,y FROM t"]),
+            (DatabaseKind.Sqlite, "CREATE VIEW v(a, b) AS SELECT x,y FROM t", "create view \"v\" (a,b)  as select x,y from t", ["DROP VIEW \"v\"", "CREATE VIEW \"v\"(a, b) AS SELECT x,y FROM t"]),
+            (DatabaseKind.Sqlite, "CREATE VIEW v AS SELECT x FROM t", "create view \"v\"  as select x from t", []),
+            (DatabaseKind.SqlServer, "CREATE VIEW dbo.v WITH SCHEMABINDING AS SELECT x FROM dbo.t", "CREATE VIEW dbo.v AS SELECT x FROM dbo.t",
+                ["CREATE OR ALTER VIEW [dbo].[v] WITH SCHEMABINDING AS SELECT x FROM dbo.t"]),
+            (DatabaseKind.SqlServer, "CREATE OR ALTER VIEW [dbo].[v] ([a], [b]) WITH SCHEMABINDING, VIEW_METADATA\nAS SELECT x, y FROM dbo.t", "CREATE VIEW v([a], [c]) AS SELECT x, y FROM dbo.t",
+                ["CREATE OR ALTER VIEW [dbo].[v] ([a], [b]) WITH SCHEMABINDING, VIEW_METADATA\nAS SELECT x, y FROM dbo.t"]),
+            (DatabaseKind.SqlServer, "CREATE VIEW dbo.v WITH SCHEMABINDING AS SELECT x FROM dbo.t", "create or alter view v with schemabinding as select x from dbo.t", []),
+        }, row =>
+        {
+            string schema = row.Kind == DatabaseKind.Sqlite ? string.Empty : "dbo";
+            Assert.Equal(row.Statements, SchemaCompare.Differences(new SchemaShape(row.Kind, schema, [], [new ViewShape("v", row.Source)]), new SchemaShape(row.Kind, schema, [], [new ViewShape("v", row.Target)]))
+                .SelectMany(d => d.Statements));
+        }, row => row.Source);
         TableShape keyed = new("notes", [new("id", "int", false), new("code", "varchar(10)", false), new("flag", "int", false, "((0))")], ["id"], [], []) { PrimaryKeyName = "PK_a" };
         TableShape keyedThere = new("notes", [new("id", "int", false), new("code", "varchar(10)", false), new("flag", "int", false, "((1))")], ["code"], [], [])
         {

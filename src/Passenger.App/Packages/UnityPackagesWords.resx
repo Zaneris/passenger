@@ -1,0 +1,371 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="UnityRegistry" xml:space="preserve">
+    <value>Unity Registry</value>
+    <comment>Unity's own registry as the Unity Packages window names it among the registries a project's packages come from; Unity is a name.</comment>
+  </data>
+  <data name="AllRegistries" xml:space="preserve">
+    <value>All Registries</value>
+    <comment>The Unity Packages window's registry choice that searches every registry the project's manifest names.</comment>
+  </data>
+  <data name="RegistriesSearched" xml:space="preserve">
+    <value>Registries searched</value>
+    <comment>The accessible name of the Unity Packages window's choice of the registries a search asks.</comment>
+  </data>
+  <data name="RegistriesSearchedTip" xml:space="preserve">
+    <value>The registries searched and checked for updates: every one the project's manifest names, or one of them</value>
+    <comment>The tip of the Unity Packages window's choice of registries.</comment>
+  </data>
+  <data name="SearchPackages" xml:space="preserve">
+    <value>Search Unity packages</value>
+    <comment>The Unity Packages window's search field: its placeholder.</comment>
+  </data>
+  <data name="Searching" xml:space="preserve">
+    <value>Searching {registries}…</value>
+    <comment>The Unity Packages window's status while it asks registries; {registries} names them.</comment>
+  </data>
+  <data name="NothingFound" xml:space="preserve">
+    <value>No package on the registries matches the search</value>
+    <comment>The Unity Packages window's list and status where no registry found a package.</comment>
+  </data>
+  <data name="NoSearch" xml:space="preserve">
+    <value>{registry} offers no search: type a package's whole name to find it</value>
+    <comment>Why a registry found nothing: it answers neither of the npm protocol's searches; {registry} its name or address.</comment>
+  </data>
+  <data name="NotWebAddress" xml:space="preserve">
+    <value>{registry} is no web address</value>
+    <comment>Why a registry the Unity project's manifest names is not asked: its address is not http or https.</comment>
+  </data>
+  <data name="PackageDocument" xml:space="preserve">
+    <value>{package}'s document</value>
+    <comment>What an answer too large to read is: a package's document from its Unity registry; {package} its name.</comment>
+  </data>
+  <data name="SearchAnswer" xml:space="preserve">
+    <value>{registry}'s search</value>
+    <comment>What an answer too large to read is: a Unity registry's search; {registry} its address.</comment>
+  </data>
+  <data name="NotInRegistry" xml:space="preserve">
+    <value>There is no package {package} in {registry}</value>
+    <comment>Why a package's versions are unknown: its registry answers that it has no such package.</comment>
+  </data>
+  <data name="UnreadAnswer" xml:space="preserve">
+    <value>{registry} answered with no package's document</value>
+    <comment>Why a package's versions are unknown: its registry's answer does not read as a package's document.</comment>
+  </data>
+  <data name="NoManifest" xml:space="preserve">
+    <value>{file} is missing</value>
+    <comment>Why a Unity project's packages are not listed or changed: its package manifest is missing; {file} its path.</comment>
+  </data>
+  <data name="ManifestUnwritten" xml:space="preserve">
+    <value>Packages/manifest.json could not be written: {why}</value>
+    <comment>Why a Unity package change failed: the manifest could not be written; Packages/manifest.json is a path, kept as written.</comment>
+  </data>
+  <data name="PassengerWrites" xml:space="preserve">
+    <value>Passenger writes the lines of {packages} in {file}</value>
+    <comment>The Unity Packages window's log: the manifest lines Passenger writes for a change; {packages} the packages, {file} the manifest.</comment>
+  </data>
+  <data name="UpdateAllTip" xml:space="preserve">
+    <value>Update the {count, plural, one {# package} other {# packages}} listed, one change of the manifest</value>
+    <comment>The tip of the Unity Packages window's Update All.</comment>
+  </data>
+  <data name="UpdatingAll" xml:space="preserve">
+    <value>Updating {count, plural, one {# Unity package} other {# Unity packages}}</value>
+    <comment>The work's stage while Update All writes the Unity manifest.</comment>
+  </data>
+  <data name="UpdateAllNamed" xml:space="preserve">
+    <value>Update {count, plural, one {# Unity package} other {# Unity packages}}</value>
+    <comment>Update All's change as Undo and Local History name it.</comment>
+  </data>
+  <data name="Adding" xml:space="preserve">
+    <value>Adding {package} {version}</value>
+    <comment>The work's stage while a Unity package is added to the manifest.</comment>
+  </data>
+  <data name="Moving" xml:space="preserve">
+    <value>Moving {package} to {version}</value>
+    <comment>The work's stage while a Unity package's version is changed in the manifest.</comment>
+  </data>
+  <data name="Removing" xml:space="preserve">
+    <value>Removing {package}</value>
+    <comment>The work's stage while a Unity package's line is taken out of the manifest.</comment>
+  </data>
+  <data name="AddNamed" xml:space="preserve">
+    <value>Add Unity package {package} {version}</value>
+    <comment>A Unity package added, as Undo and Local History name the change.</comment>
+  </data>
+  <data name="MoveNamed" xml:space="preserve">
+    <value>Move Unity package {package} to {version}</value>
+    <comment>A Unity package's version changed, as Undo and Local History name the change.</comment>
+  </data>
+  <data name="RemoveNamed" xml:space="preserve">
+    <value>Remove Unity package {package}</value>
+    <comment>A Unity package taken out of the manifest, as Undo and Local History name the change.</comment>
+  </data>
+  <data name="AddPackage" xml:space="preserve">
+    <value>Add</value>
+    <comment>The button that adds the chosen Unity package to the project's manifest at the chosen version.</comment>
+  </data>
+  <data name="BroughtInBy" xml:space="preserve">
+    <value>Brought in by {packages}</value>
+    <comment>The chosen Unity package's details: the packages that depend on it, where the manifest names none of it.</comment>
+  </data>
+  <data name="DependsOn" xml:space="preserve">
+    <value>Depends on {packages}</value>
+    <comment>The chosen Unity package's details: the packages it depends on, each with its version.</comment>
+  </data>
+  <data name="FromRegistry" xml:space="preserve">
+    <value>From {registry}</value>
+    <comment>The chosen Unity package's details: the registry it comes from.</comment>
+  </data>
+  <data name="FromEditor" xml:space="preserve">
+    <value>Built into the Unity editor</value>
+    <comment>The chosen Unity package's details: one that comes with the editor itself.</comment>
+  </data>
+  <data name="Embedded" xml:space="preserve">
+    <value>Embedded in {folder}, the project's own</value>
+    <comment>The chosen Unity package's details: one whose folder lies in the project's Packages folder; {folder} that folder.</comment>
+  </data>
+  <data name="FromFolder" xml:space="preserve">
+    <value>From the folder {path}</value>
+    <comment>The chosen Unity package's details: one the manifest takes from a folder; {path} as the manifest writes it.</comment>
+  </data>
+  <data name="FromTarball" xml:space="preserve">
+    <value>From the tarball {path}</value>
+    <comment>The chosen Unity package's details: one the manifest takes from a tarball; {path} as the manifest writes it.</comment>
+  </data>
+  <data name="FromGit" xml:space="preserve">
+    <value>From the Git repository {address}</value>
+    <comment>The chosen Unity package's details: one the manifest takes from a Git repository; {address} as the manifest writes it.</comment>
+  </data>
+  <data name="NeedsEditor" xml:space="preserve">
+    <value>{version} needs Unity {least} or newer; the project's editor is {editor}</value>
+    <comment>Why the chosen version of a Unity package is not added: it needs a newer editor than the project's.</comment>
+  </data>
+  <data name="BuiltinTag" xml:space="preserve">
+    <value>built-in</value>
+    <comment>A Unity package row's tag: it comes with the editor.</comment>
+  </data>
+  <data name="EmbeddedTag" xml:space="preserve">
+    <value>embedded</value>
+    <comment>A Unity package row's tag: its folder lies in the project's Packages folder.</comment>
+  </data>
+  <data name="LocalTag" xml:space="preserve">
+    <value>local</value>
+    <comment>A Unity package row's tag: the manifest takes it from a folder or tarball.</comment>
+  </data>
+  <data name="GitTag" xml:space="preserve">
+    <value>Git</value>
+    <comment>A Unity package row's tag: the manifest takes it from a Git repository; Git is a name.</comment>
+  </data>
+  <data name="TakenAtRefresh" xml:space="preserve">
+    <value>Unity takes the change as its editor next refreshes</value>
+    <comment>What a Unity package change came to where no Unity editor is linked to the window.</comment>
+  </data>
+  <data name="Resolved" xml:space="preserve">
+    <value>The Unity editor resolved the packages</value>
+    <comment>What a Unity package change came to once the linked Unity editor resolved the manifest.</comment>
+  </data>
+  <data name="ResolveRefused" xml:space="preserve">
+    <value>The Unity editor did not resolve the packages: {why}</value>
+    <comment>What a Unity package change came to where the linked Unity editor refused to resolve; {why} its words.</comment>
+  </data>
+  <data name="RegistryUnanswered" xml:space="preserve">
+    <value>{registry} did not answer: {why}</value>
+    <comment>Why a Unity registry found nothing or gave no versions: no answer came; {registry} its name as the registry choice shows it, {why} what kept the answer from coming.</comment>
+  </data>
+  <data name="UnresolvedTag" xml:space="preserve">
+    <value>unresolved</value>
+    <comment>A Unity package row's tag: the manifest asks for it, or for another version of it, and Unity has yet to resolve the manifest again.</comment>
+  </data>
+  <data name="AskedResolved" xml:space="preserve">
+    <value>The manifest asks for {asked}; Unity keeps {resolved} until its editor next resolves the packages</value>
+    <comment>A Unity package's details and its row's tip, where the manifest asks for a version Unity has yet to resolve; {asked} what it asks for, {resolved} what the lock file says Unity resolved.</comment>
+  </data>
+  <data name="AskedUnresolved" xml:space="preserve">
+    <value>The manifest asks for {asked}; Unity fetches it as its editor next resolves the packages</value>
+    <comment>A Unity package's details and its row's tip, where the manifest names a package Unity has not resolved yet; {asked} the version, address or path the manifest gives.</comment>
+  </data>
+  <data name="InstalledAt" xml:space="preserve">
+    <value>{version} installed</value>
+    <comment>A Unity package's details: the version the project has of it, which its version choice may move.</comment>
+  </data>
+  <data name="ResolvedAbove" xml:space="preserve">
+    <value>{asked} asked for, {resolved} resolved, as another package needs</value>
+    <comment>A Unity package's details where Unity resolved a newer version than the manifest asks for, another package depending on it; {asked} and {resolved} versions.</comment>
+  </data>
+  <data name="UnresolvedCount" xml:space="preserve">
+    <value>{count, plural, one {# change} other {# changes}} for Unity to resolve</value>
+    <comment>The Unity Packages window's status beside its packages' count: how many manifest changes Unity has yet to resolve (packages added, moved or taken out).</comment>
+  </data>
+  <data name="HeldBackCount" xml:space="preserve">
+    <value>{count, number, integer} held back</value>
+    <comment>The Unity Packages window's Updates status beside how many updates are available: how many of the packages listed have a newer version that needs a newer editor.</comment>
+  </data>
+  <data name="RegistriesTab" xml:space="preserve">
+    <value>Registries</value>
+    <comment>The Unity Packages window's tab of the registries the project's manifest names.</comment>
+  </data>
+  <data name="ScopedRegistriesTitle" xml:space="preserve">
+    <value>Scoped registries</value>
+    <comment>The title over the Registries tab's table: registries Unity asks for the packages of given names alone (Unity's own term: scoped registries).</comment>
+  </data>
+  <data name="NoScopedRegistries" xml:space="preserve">
+    <value>This project names no registry of its own</value>
+    <comment>In place of the Registries tab's rows where the manifest names no scoped registry.</comment>
+  </data>
+  <data name="RegistryNameColumn" xml:space="preserve">
+    <value>Name</value>
+    <comment>A scoped registry's name: its column's title and its field's label.</comment>
+  </data>
+  <data name="RegistryAddressColumn" xml:space="preserve">
+    <value>URL</value>
+    <comment>A scoped registry's web address: its column's title and its field's label.</comment>
+  </data>
+  <data name="RegistryScopesColumn" xml:space="preserve">
+    <value>Scopes</value>
+    <comment>The names or namespaces of the packages a scoped registry is asked for: their column's title and their field's label (Unity's own term).</comment>
+  </data>
+  <data name="AddRegistry" xml:space="preserve">
+    <value>Add Registry</value>
+    <comment>The Registries tab's button that adds a scoped registry to the project's manifest.</comment>
+  </data>
+  <data name="EditRegistry" xml:space="preserve">
+    <value>Edit Registry</value>
+    <comment>The Registries tab's button that changes a row's scoped registry.</comment>
+  </data>
+  <data name="RemoveRegistry" xml:space="preserve">
+    <value>Remove Registry</value>
+    <comment>The Registries tab's button that takes a row's scoped registry out of the manifest, and its question's button.</comment>
+  </data>
+  <data name="RemovingRegistry" xml:space="preserve">
+    <value>Removing Registry</value>
+    <comment>The title of the question before a scoped registry is taken out of the manifest.</comment>
+  </data>
+  <data name="RemoveRegistryQuestion" xml:space="preserve">
+    <value>Remove the registry {registry} from this project?</value>
+    <comment>The question before a scoped registry is taken out of the manifest.</comment>
+  </data>
+  <data name="OthersFrom" xml:space="preserve">
+    <value>Every other package comes from {registry}</value>
+    <comment>Under the Registries tab's table: the registry of each package no scope matches; {registry} its name, Unity Registry where the manifest names no other.</comment>
+  </data>
+  <data name="LoginsFrom" xml:space="preserve">
+    <value>Logins are the ones Unity keeps in {file}, each sent only to the registry it is kept for</value>
+    <comment>Under the Registries tab's table: where a registry's login is read from; {file} the path of Unity's settings file, .upmconfig.toml.</comment>
+  </data>
+  <data name="LoginHeld" xml:space="preserve">
+    <value>{file} holds a login for this registry</value>
+    <comment>The tip of the lock on a scoped registry's row; {file} the path of Unity's settings file.</comment>
+  </data>
+  <data name="LoginWanted" xml:space="preserve">
+    <value>{registry} asks for a login, and Passenger found none for it in {file}</value>
+    <comment>Why a Unity registry gave no answer: it wants a login; {file} the path of Unity's settings file, where the person keeps one.</comment>
+  </data>
+  <data name="LoginRefused" xml:space="preserve">
+    <value>{registry} refused the login {file} holds for it</value>
+    <comment>Why a Unity registry gave no answer: it refused the login sent; {file} the path of Unity's settings file.</comment>
+  </data>
+  <data name="NewRegistry" xml:space="preserve">
+    <value>New registry</value>
+    <comment>The title of the dialog that adds a scoped registry.</comment>
+  </data>
+  <data name="EditingRegistry" xml:space="preserve">
+    <value>Editing: {registry}</value>
+    <comment>The title of the dialog that changes a scoped registry.</comment>
+  </data>
+  <data name="ScopesNote" xml:space="preserve">
+    <value>A scope is a package's name or a namespace: com.example is for every package whose name begins with com.example. The closest scope decides.</value>
+    <comment>Under a scoped registry's fields: what a scope is; com.example is an example, kept as written.</comment>
+  </data>
+  <data name="RegistryNeedsName" xml:space="preserve">
+    <value>A registry needs a name</value>
+    <comment>Why the scoped registry dialog's OK does nothing: no name.</comment>
+  </data>
+  <data name="RegistryNamedAlready" xml:space="preserve">
+    <value>This project has a registry named {registry} already</value>
+    <comment>Why the scoped registry dialog's OK does nothing: the name is taken.</comment>
+  </data>
+  <data name="RegistryNeedsAddress" xml:space="preserve">
+    <value>A registry needs a web address: http or https</value>
+    <comment>Why the scoped registry dialog's OK does nothing: its URL is missing or no web address.</comment>
+  </data>
+  <data name="RegistryAddressLogin" xml:space="preserve">
+    <value>A login doesn't belong in the URL, which everyone with the project reads: Unity keeps it in .upmconfig.toml</value>
+    <comment>Why the scoped registry dialog's OK does nothing: its URL holds a user name or password; .upmconfig.toml is a file's name.</comment>
+  </data>
+  <data name="RegistryNeedsScopes" xml:space="preserve">
+    <value>A registry needs a scope: the packages it is for</value>
+    <comment>Why the scoped registry dialog's OK does nothing: no scope.</comment>
+  </data>
+  <data name="NoScope" xml:space="preserve">
+    <value>{scope} is no scope: a package's name or a namespace, with no wildcard</value>
+    <comment>Why the scoped registry dialog's OK does nothing: a scope holds a character no package's name has.</comment>
+  </data>
+  <data name="PassengerWritesRegistry" xml:space="preserve">
+    <value>Passenger writes the registry {registry} in {file}</value>
+    <comment>The Unity Packages window's log: the scoped registry Passenger writes or takes out; {file} the manifest.</comment>
+  </data>
+  <data name="AddRegistryNamed" xml:space="preserve">
+    <value>Add Unity registry {registry}</value>
+    <comment>A scoped registry added, as Undo and Local History name the change.</comment>
+  </data>
+  <data name="ChangeRegistryNamed" xml:space="preserve">
+    <value>Change Unity registry {registry}</value>
+    <comment>A scoped registry changed, as Undo and Local History name the change.</comment>
+  </data>
+  <data name="RemoveRegistryNamed" xml:space="preserve">
+    <value>Remove Unity registry {registry}</value>
+    <comment>A scoped registry taken out, as Undo and Local History name the change.</comment>
+  </data>
+  <data name="PinPackage" xml:space="preserve">
+    <value>Pin at this version</value>
+    <comment>A box in the chosen Unity package's details: whether the manifest pins it (Unity's pinnedPackages).</comment>
+  </data>
+  <data name="PinPackageTip" xml:space="preserve">
+    <value>Unity takes this very version, even where another suits the editor or another package better</value>
+    <comment>The tip of the box that pins a Unity package, and of its row's tag.</comment>
+  </data>
+  <data name="PinnedTag" xml:space="preserve">
+    <value>pinned</value>
+    <comment>The tag on a Unity package's row whose version the manifest pins.</comment>
+  </data>
+  <data name="LoadTests" xml:space="preserve">
+    <value>Load its tests</value>
+    <comment>A box in the chosen Unity package's details: whether the Test Framework loads the package's own tests (Unity's testables).</comment>
+  </data>
+  <data name="LoadTestsTip" xml:space="preserve">
+    <value>Unity's Test Framework lists and runs the tests the package comes with</value>
+    <comment>The tip of the box that has a Unity package's tests loaded; Test Framework is a Unity package's name.</comment>
+  </data>
+  <data name="PinNamed" xml:space="preserve">
+    <value>Pin Unity package {package}</value>
+    <comment>A Unity package pinned, as Undo and Local History name the change, and as its work is shown.</comment>
+  </data>
+  <data name="UnpinNamed" xml:space="preserve">
+    <value>Unpin Unity package {package}</value>
+    <comment>A Unity package pinned no more, as Undo and Local History name the change, and as its work is shown.</comment>
+  </data>
+  <data name="TestNamed" xml:space="preserve">
+    <value>Load the tests of Unity package {package}</value>
+    <comment>A Unity package's tests loaded, as Undo and Local History name the change, and as its work is shown.</comment>
+  </data>
+  <data name="UntestNamed" xml:space="preserve">
+    <value>No longer load the tests of Unity package {package}</value>
+    <comment>A Unity package's tests loaded no more, as Undo and Local History name the change, and as its work is shown.</comment>
+  </data>
+  <data name="TagsUnread" xml:space="preserve">
+    <value>The versions of {repository} could not be read: {why}</value>
+    <comment>Why a Unity package from a Git repository offers no versions: its tags could not be read; {repository} its address, {why} git's words.</comment>
+  </data>
+</root>

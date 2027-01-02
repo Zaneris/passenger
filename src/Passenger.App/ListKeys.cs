@@ -90,13 +90,91 @@ public static class ListKeys
         }
     }
 
-    /// <summary>Does on the list's chosen row what its Enter does (<see cref="ListActs.Enter"/>, else
-    /// <see cref="ListActs.Open"/>), as a filter's Enter does over it; nothing where its rows do nothing by Enter.</summary>
-    public static void Enter(ListBox list)
+    /// <summary>Gives every list Copy on a row, which copies what the rows chosen name (<see cref="Copied"/>): its key, and a
+    /// menu with it where its owner gives none, as a row first takes the keys. Added once.</summary>
+    public static void Install()
     {
-        if (list.SelectedItem is not null && given.TryGetValue(list, out ListActs? acts) && (acts.Enter ?? acts.Open) is { } act)
+        InputElement.KeyDownEvent.AddClassHandler<ListBox>((list, e) =>
         {
-            act();
+            if (WithKeys(e.Source) == list && AppActions.Presses(EditorActions.Copy, e))
+            {
+                Copy(list);
+                e.Handled = true;
+            }
+        });
+        InputElement.GotFocusEvent.AddClassHandler<ListBox>((list, e) =>
+        {
+            if (WithKeys(e.Source) == list)
+            {
+                ToolWindows.ListMenus.AttachWhereNone(list);
+            }
+        });
+    }
+
+    /// <summary>Whether a key on a list's row is one its menu shows for the row, F2 or F4, which the list hears ahead of the keymap,
+    /// whatever action the keymap in force gives it (Rename's F2 in VS Code's).</summary>
+    public static bool TakesKey(ListBox list, object? focused, KeyEventArgs e) =>
+        e.KeyModifiers == KeyModifiers.None && e.Key is SourceKey or EditKey && WithKeys(focused) == list && given.TryGetValue(list, out ListActs? acts)
+            && (e.Key == SourceKey ? acts.Source : acts.Edit) is not null;
+
+    /// <summary>The list one of whose rows has the keys, or which has them itself; null where a field, words or an editor of a
+    /// row's own has.</summary>
+    public static ListBox? WithKeys(object? focused) =>
+        focused is Visual inside and not (TextBox or SelectableWords or CodeEditor) ? inside.FindAncestorOfType<ListBox>(includeSelf: true) : null;
+
+    /// <summary>What one of the editor's actions does on a list's chosen rows, however it is asked for: Copy and Select All in
+    /// every list that can, Delete and Backspace as its Remove key (<see cref="ListActs.Remove"/>). Null for one no row takes.</summary>
+    public static Action? Edits(ListBox list, string action) => action switch
+    {
+        EditorActions.Copy => () => Copy(list),
+        EditorActions.SelectAll when list.SelectionMode.HasFlag(SelectionMode.Multiple) => list.SelectAll,
+        EditorActions.Delete or EditorActions.Backspace when given.TryGetValue(list, out ListActs? acts) => acts.Remove,
+        _ => null,
+    };
+
+    /// <summary>Why an action a list's rows take (<see cref="Edits"/>) greys: no row is chosen for it.</summary>
+    public static Words? WhyNotEdits(ListBox list, string action) =>
+        action != EditorActions.SelectAll && list.SelectedIndex < 0 ? Refusals.NoRowChosen : null;
+
+    /// <summary>What Copy writes of a list's chosen rows, a line each in their order: what each names, as the list says
+    /// (<see cref="ListActs.Copied"/>), else the first words its row shows. Null with none chosen.</summary>
+    public static string? Copied(ListBox list)
+    {
+        Func<object, string?>? named = given.TryGetValue(list, out ListActs? acts) ? acts.Copied : null;
+        string[] rows = [.. list.Selection.SelectedIndexes.Where(at => at < list.ItemCount && list.Items[at] is not null)
+            .Select(at => named?.Invoke(list.Items[at]!) ?? Shown(list.ContainerFromIndex(at))).OfType<string>()];
+        return rows.Length == 0 ? null : string.Join(Environment.NewLine, rows);
+    }
+
+    /// <summary>The files the chosen rows of the list with the keys name (<see cref="ListActs.Files"/>), each once; null where no
+    /// list naming files has them.</summary>
+    public static IReadOnlyList<string>? FilesNamed(object? focused) => WithKeys(focused) is { } list ? FilesOf(list) : null;
+
+    /// <summary>The files a list's chosen rows name; null for a list whose rows name none.</summary>
+    public static IReadOnlyList<string>? FilesOf(ListBox list) => given.TryGetValue(list, out ListActs? acts) && acts.Files is { } file
+        ? [.. list.Selection.SelectedItems.OfType<object>().Select(file).OfType<string>().Distinct(PathNames.Comparer)] : null;
+
+    private static string? Shown(Control? row) => row?.GetVisualDescendants().OfType<TextBlock>().Where(words => words.IsEffectivelyVisible)
+        .Select(words => words.Inlines is { Count: > 0 } inlines ? inlines.Text : words.Text).FirstOrDefault(words => !string.IsNullOrWhiteSpace(words));
+
+    /// <summary>What Copy is called on a list's rows: its own words for what it copies, else Copy.</summary>
+    public static Words CopyTitle(ListBox list) => (given.TryGetValue(list, out ListActs? acts) ? acts.CopyTitle : null) ?? SharedWords.Copy;
+
+    /// <summary>Copies what a list's chosen rows name (<see cref="Copied"/>).</summary>
+    public static void Copy(ListBox list)
+    {
+        if (Copied(list) is { } copied)
+        {
+            IdeErrors.Observe(ClipboardText.CopyAsync(list, copied));
+        }
+    }
+
+    /// <summary>Enter in a filter acts on the chosen row as the list's Enter does, unless the filter has its own action.</summary>
+    public static void EnterFromFilter(ListBox list)
+    {
+        if (list.SelectedItem is not null && given.TryGetValue(list, out ListActs? acts))
+        {
+            (acts.FilterEnter ?? acts.Enter ?? acts.Open)?.Invoke();
         }
     }
 
@@ -126,6 +204,19 @@ public static class ListKeys
     /// of the item it showed, where that is chosen, else as <see cref="Hold(ListBox, bool, NavigationMethod)"/> does: so the next key goes on
     /// from where the person was, a Shift range's end rather than its start.</summary>
     public static bool Hold(RowWithKeys had, NavigationMethod method = NavigationMethod.Unspecified) => Hold(had.List, had, chooseFirst: false, method);
+
+    /// <summary>Gives a list that has the keys other rows (<paramref name="change"/>), as letters typed on it narrow it: the
+    /// first of them chosen with the keys, the list itself holding them for as long as it shows none, so what is typed next
+    /// is still heard on it.</summary>
+    public static void Change(ListBox list, Action change)
+    {
+        // A list takes no keys itself but here, its rows holding them.
+        list.Focusable = true;
+        list.Focus();
+        change();
+        list.SelectedIndex = -1;
+        list.Focusable = !Hold(list, chooseFirst: true);
+    }
 
     /// <summary>A row out of sight has no container to take the keys until it is brought into view; given them as by Tab
     /// (<paramref name="method"/>), the row draws the ring round it.</summary>
@@ -263,6 +354,13 @@ public sealed record RowWithKeys(ListBox List, Control Row, object? Item)
     public int? Index => Row.IsEffectivelyVisible && List.IndexFromContainer(Row) is int at and >= 0 && Equals(List.ItemFromContainer(Row), Item) ? at : null;
 }
 
+/// <summary>A row found that names a file, whose popup's menu then has what can be done with it (<see cref="ListActs.Files"/>).</summary>
+public interface INamesFile
+{
+    /// <summary>The file's path; null for a row of none (a tool window's).</summary>
+    string? NamedFile { get; }
+}
+
 /// <summary>What a list's chosen row does by the keys and a double click (<see cref="ListKeys.Act"/>), each null where its
 /// rows do nothing by it; each runs on the list's chosen row.</summary>
 public sealed record ListActs
@@ -274,6 +372,9 @@ public sealed record ListActs
     /// double click goes on doing <see cref="Open"/>.</summary>
     public Action? Enter { get; init; }
 
+    /// <summary>Enter while typing a filter, where acting on the first match needs a different choice than on the list.</summary>
+    public Action? FilterEnter { get; init; }
+
     /// <summary>F4: goes to what the row stands for in the code or the file.</summary>
     public Action? Source { get; init; }
 
@@ -282,6 +383,17 @@ public sealed record ListActs
 
     /// <summary>Delete, and Backspace (a Mac keyboard's Delete), and the keymap's Delete keys: takes the chosen row out.</summary>
     public Action? Remove { get; init; }
+
+    /// <summary>What Copy writes of a row (a file's path, a commit's hash, a problem's message), null for one the list has no
+    /// words of its own for; a list choosing several rows gives it, as those out of sight show none.</summary>
+    public Func<object, string?>? Copied { get; init; }
+
+    /// <summary>The file a row names, null for a row of none (a group's): where given, the list's menu has what can be done with
+    /// a file (<see cref="MainWindow.FileItems"/>), and the keys of an action on a file act on the rows chosen.</summary>
+    public Func<object, string?>? Files { get; init; }
+
+    /// <summary>What the menu calls Copy where its words say what it copies (Copy Path); Copy where none.</summary>
+    public Words? CopyTitle { get; init; }
 
     /// <summary>Any key, modifiers held or not, before the others: true where it was the list's (Space flipping a row's
     /// box, an action's keys).</summary>

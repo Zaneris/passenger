@@ -3,6 +3,7 @@ using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Containers;
 using Passenger.App.Debugging;
+using Passenger.App.Profiling;
 using Passenger.App.Run;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
@@ -84,6 +85,16 @@ public sealed class SolutionLaunchProfileTests(RestoredFolders folders) : IClass
             Assert.True(Ui.LinksIn(build.Links, made) is [{ Target: FolderLink { Path: var shown } }] && PathNames.Same(shown, assembly),
                 $"What the build made is not a link showing {assembly} in the file manager: {made}");
 
+            // Each is what the folder runs, by its process and its plan, and Attach Profiler takes the one whose tab is shown.
+            Assert.Equal(window.RunParts.Select(r => (RunningKind.Run, r.Name, r.Plan!.Project, r.ProcessId)), window.Session.Running.Select(p => (p.Kind, p.Name, p.Project, p.Process)));
+            Assert.Equal(2, window.Session.Running.Select(p => p.Process).OfType<int>().Distinct().Count());
+            window.BottomPanel.RunWindow.ShowPart(window.RunParts[1]);
+            Ui.Launched(window, window.AttachProfilerAsync(), "the profiler to attach to the part shown");
+            Assert.Equal(window.RunParts[1].ProcessId, window.Profiling?.ProcessId);
+            SnapshotRead read = Ui.Await(window.SnapshotAsync(), "the part's snapshot", TimeSpan.FromMinutes(2));
+            Assert.True(read.Snapshot is not null, read.Message.English);
+            Assert.True(window.RunParts.All(r => r.IsRunning), $"The profiler's snapshot of one part ended another: {Runs(window)}");
+
             Ui.Run(window, AppActions.Stop);
             Ui.WaitFor(() => window.RunParts.All(r => !r.IsRunning) && !window.IsRunning, () => $"Stop to end both projects ({Runs(window)})", TimeSpan.FromMinutes(1));
         }
@@ -162,7 +173,7 @@ public sealed class SolutionLaunchProfileTests(RestoredFolders folders) : IClass
             int? apiProcess = api.ProcessId;
             int? workerProcess = worker.ProcessId;
             Ui.Click(window.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().First(b => b.Name == "runPart3Tab"));
-            Ui.Click(worker.Console.GetVisualDescendants().OfType<Avalonia.Controls.Button>().First(b => Avalonia.Controls.ToolTip.GetTip(b) is "Rerun Program in Run Window" && b.IsEffectivelyVisible));
+            Ui.Click(worker.Console.GetVisualDescendants().OfType<Avalonia.Controls.Button>().First(b => b.Name == AppActions.RunWindowRerun && b.IsEffectivelyVisible));
             Ui.WaitFor(() => worker.IsRunning && worker.ProcessId != workerProcess && Text(worker).Contains("Worker up", StringComparison.Ordinal),
                 () => $"Worker's Rerun to start it again in its tab ({Runs(window)}; {window.Status})", TimeSpan.FromMinutes(2));
             Assert.True(api.IsRunning && api.ProcessId == apiProcess, $"Worker's restart ended Api, which was to run on: {Runs(window)}");

@@ -292,7 +292,7 @@ public partial class ManagedDebugger
         {
             return $"new {CSharpTypeNames.WithoutTypeArguments(called.DeclaringType)}({parameters})";
         }
-        return $"{FrameNames.WrittenName(called.Name, called.WrittenIn)}({parameters})";
+        return $"{CSharpOperators.Named(called.Name, called.ReturnType) ?? FrameNames.WrittenName(called.Name, called.WrittenIn)}({parameters})";
     }
 
     /// <summary>A lambda's source on one line, cut short when long.</summary>
@@ -458,18 +458,29 @@ public partial class ManagedDebugger
         {
             throw new DebuggerException(DebuggerWords.CallNotSteppable);
         }
-        ThreadInfo threadInfo = SteppingThread(threadId);
-        if (_stepper is not null || _stepAfterEvaluation is not null || EvalStatus.Abandoned.ContainsKey(threadId))
+        ICorDebugThread thread = SteppingThread(threadId).Thread;
+        if (_stepper is not null || _stepAfterEvaluation is not null || _stepFromPlace is not null || EvalStatus.Abandoned.ContainsKey(threadId))
         {
             throw new DebuggerException(DebuggerWords.StepUnderWay);
         }
-        ICorDebugThread thread = threadInfo.Thread;
         if (TopFrame(thread) is not ICorDebugILFrame frame || RangeOf(frame) != plan.Frame)
         {
             throw new DebuggerException(DebuggerWords.FrameLeftForCall);
         }
+        if (MeetsPlaceFirst(threadId, () => StepInto(thread, plan)))
+        {
+            Continue(clearVariables: true);
+            return;
+        }
+        await StepInto(thread, plan).ConfigureAwait(false);
+    }
+
+    /// <summary>Begins a Smart Step Into of a thread standing in its plan's statement, and lets the program go.</summary>
+    private async Task StepInto(ICorDebugThread thread, StepInPlan plan)
+    {
         ForgetReturnedValues();
         BeginPersonsStep(thread);
+        Pin(plan.Module, plan.MethodToken);
         ICorDebugFunctionBreakpoint breakpoint = plan.Module.Module.GetFunctionFromToken(plan.MethodToken).ILCode.CreateBreakpoint(plan.EntryOffset);
         breakpoint.Activate(true);
         _smartStep = new SmartStep(plan, breakpoint);
@@ -539,7 +550,8 @@ public partial class ManagedDebugger
     }
 
     /// <summary>Whether a caller's frame is in the call at an IL offset. A caller's IP names the IL its call's instruction
-    /// is compiled in, from the IL after the call before it: the call is the first one from there.</summary>
+    /// is compiled in, from the IL after the call before it: the call is the first one from there. Where the recorder moved the
+    /// method's IL it may name a place before the calls of libraries that came between, whose results were handed over since.</summary>
     private bool InCallAt(ICorDebugFrame frame, int callOffset)
     {
         if (frame is not ICorDebugILFrame caller || FindModule(caller.Function.Module) is not { } module)
@@ -547,9 +559,14 @@ public partial class ManagedDebugger
             return false;
         }
         int ip = caller.IP.pnOffset;
+        bool moved = Moved(module, caller.Function.Token);
         return module.MetadataReader.CallSites(caller.Function.Token, ip, callOffset + 1, module.MetadataReader.VersionOf(caller))
-            .FirstOrDefault(call => call.Kind != ModuleMetadataReader.CallKind.Delegate) is { } first && first.Offset == callOffset;
+            .FirstOrDefault(call => call.Kind != ModuleMetadataReader.CallKind.Delegate && (!moved || call.Offset == callOffset || call.Token >> 24 == MethodOfItsOwn))
+            is { } first && first.Offset == callOffset;
     }
+
+    /// <summary>The table of a token of a method the module declares itself.</summary>
+    private const int MethodOfItsOwn = 0x06;
 
     private void EndSmartStep()
     {

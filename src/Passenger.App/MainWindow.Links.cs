@@ -39,6 +39,7 @@ public partial class MainWindow
         // Every debugged program's console, each session's own, as it is made, and each part's of a run of several.
         Bottom.Debug.ConsoleLinkClicked += (_, target) => OpenLink(target);
         Bottom.RunWindow.LinkClicked += (_, target) => OpenLink(target);
+        BindTelemetry(Bottom.RunWindow.Telemetry, ToolWindowIds.Run);
         Bottom.Tests.LinkClicked += (_, target) => OpenLink(target);
         // The project folder the Run window's program and the Debug window's came from is looked in first.
         Bottom.Run.Links.Follow(() => session, () => buildRun.RunProject);
@@ -184,25 +185,35 @@ public partial class MainWindow
         {
             return new WebLink(uri);
         }
-        return FoundPaths.OfFileAddress(uri) is { } path ? new ProgramFileLink(path) : null;
+        return FileOf(uri);
     }
+
+    /// <summary>A file address' file or folder on this machine, at the lines its fragment names (#L240-L263); null for another's.</summary>
+    private static ProgramFileLink? FileOf(Uri address) =>
+        FoundPaths.OfFileAddress(address) is { } path ? new ProgramFileLink(path, LinkedLines.OfFragment(address.Fragment)) : null;
 
     /// <summary>What an address written in a file's comment or string opens (<see cref="DocumentDecorations.Addresses"/>), its
     /// editor's Go to Declaration following it: a web address in the browser, a file address on this machine its file or
     /// folder once followed, as a program's link in the terminal (<see cref="ProgramLink"/>), so drawing it asks nothing of
     /// the disk; null for any other, which stays text.</summary>
     public static readonly Func<string, object?> WrittenLink = address => WebAddresses.Parse(address) is not { } uri ? null
-        : uri.IsFile ? (FoundPaths.OfFileAddress(uri) is { } path ? new ProgramFileLink(path) : null)
+        : uri.IsFile ? FileOf(uri)
         : new WebLink(uri);
 
     /// <summary>Opens a path a program linked, once clicked: its file in the editor, else its folder in the file manager,
-    /// as the disk has them, asked off the window's thread; one that is neither is said in the status bar.</summary>
-    private async Task OpenProgramFileAsync(string path)
+    /// as the disk has them, asked off the window's thread; one that is neither is said in the status bar. A name there is none of
+    /// may have its lines written after it (File.cs:240, or a #L240 an agent escaped as part of the name).</summary>
+    private async Task OpenProgramFileAsync(string path, LinkedLines? lines)
     {
         (string? file, bool folder) = await BackgroundWork.Run(() => File.Exists(path) ? (PathNames.Canonical(path), false) : ((string?)null, Directory.Exists(path)));
+        if (file is null && !folder && lines is null && LinkedLines.After(path) is ({ } before, { } after))
+        {
+            file = await FoundPaths.FileAsync(before);
+            lines = after;
+        }
         if (file is not null)
         {
-            OpenLink(new FileLink(file, default));
+            OpenLink(new FileLink(file, lines?.From ?? default) { Last = lines?.Last });
         }
         else if (folder)
         {
@@ -215,7 +226,7 @@ public partial class MainWindow
     }
 
     /// <summary>Opens what a link names: a file at its line and column in the editor, a folder in the person's file
-    /// manager, an address in the browser, or a breakpoint in the Breakpoints window.</summary>
+    /// manager, an address a program serves on this machine in the browser Settings names and any other in the system's, or a breakpoint in the Breakpoints window.</summary>
     public void OpenLink(LinkTarget target)
     {
         UiThread.Check();
@@ -233,6 +244,10 @@ public partial class MainWindow
                 }
                 if (Editors.Active is { } active && PathNames.Same(active.Path, file.Path))
                 {
+                    if (file.Last is { } last)
+                    {
+                        Editors.CodeEditor.ShowLines(file.Position.Line, last);
+                    }
                     Editors.CodeEditor.Focus();
                 }
                 break;
@@ -243,14 +258,21 @@ public partial class MainWindow
                 // A run's dashboard login as its AppHost writes it, opened signed in, its token on no command line.
                 OpenDashboard(signedIn);
                 break;
+            case WebLink web when WebAddress.OnItsOwnMachine(web.Address):
+                // What a program serves here, opened as its page is from Requests, Containers and Aspire.
+                BrowsePage(web.Address);
+                break;
             case WebLink web:
                 Browse(web.Address);
                 break;
             case ProgramFileLink named:
-                IdeErrors.Observe(OpenProgramFileAsync(named.Path));
+                IdeErrors.Observe(OpenProgramFileAsync(named.Path, named.Lines));
                 break;
             case BreakpointLink breakpoint:
                 ShowBreakpoints(breakpoint.Breakpoint);
+                break;
+            case RestartLink:
+                RestartForBrowser();
                 break;
         }
     }

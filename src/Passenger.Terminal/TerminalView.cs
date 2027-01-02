@@ -19,7 +19,7 @@ namespace Passenger.Terminal;
 /// the mouse). The size follows the control's, in whole cells. Web addresses and stack frames are drawn as links, opened
 /// by a click (one that drags selects instead); file paths are drawn as text, underlined faintly under the pointer and as
 /// links while Cmd (Ctrl elsewhere) is held. Cmd+click (Ctrl+click) opens either.</summary>
-public sealed partial class TerminalView : Control
+public sealed partial class TerminalView : Control, IDrawsText
 {
     public static readonly StyledProperty<double> FontSizeProperty =
         AvaloniaProperty.Register<TerminalView, double>(nameof(FontSize), 13);
@@ -117,7 +117,7 @@ public sealed partial class TerminalView : Control
         AddHandler(TextInputMethodClientRequestedEvent, (_, e) => e.Client = InputMethod);
     }
 
-    /// <summary>The terminal's menu: Copy, Paste and Clear Buffer, with their keys.</summary>
+    /// <summary>The terminal's menu: Copy, Paste, Select All and Clear Buffer, with their keys.</summary>
     private ContextMenu Menu()
     {
         bool mac = OperatingSystem.IsMacOS();
@@ -128,7 +128,9 @@ public sealed partial class TerminalView : Control
         paste.Click += (_, _) => Core.UnawaitedWork.Observe(PasteAsync());
         MenuItem clear = new() { [ShownWords.HeaderProperty] = TerminalWords.ClearBuffer, InputGesture = mac ? new KeyGesture(Key.K, KeyModifiers.Meta) : null };
         clear.Click += (_, _) => ClearBuffer();
-        ContextMenu menu = new() { Items = { copy, paste, new Separator(), clear } };
+        MenuItem all = new() { [ShownWords.HeaderProperty] = TerminalWords.SelectAll };
+        all.Click += (_, _) => SelectAll();
+        ContextMenu menu = new() { Items = { copy, paste, all, new Separator(), clear } };
         menu.Opening += (_, _) =>
         {
             copy.IsEnabled = SelectedText.Length > 0;
@@ -313,6 +315,21 @@ public sealed partial class TerminalView : Control
         active = (toLine, toColumn);
         InvalidateVisual();
         FollowAccessibleText();
+    }
+
+    /// <summary>Selects the scrollback and the screen to the last line with text.</summary>
+    public void SelectAll()
+    {
+        if (session?.Screen is not { } screen)
+        {
+            return;
+        }
+        long last = screen.ScreenTop + screen.Rows - 1;
+        while (last > screen.FirstLine && screen.TextOf(last, last) is [] or [{ Length: 0 }])
+        {
+            last--;
+        }
+        Select(screen.FirstLine, 0, last, screen.Columns - 1);
     }
 
     public void ClearSelection()
@@ -772,11 +789,19 @@ public sealed partial class TerminalView : Control
         {
             return;
         }
+        e.Handled = true;
+        if (inputMethod?.Keeps(e.Text, Write) != true)
+        {
+            Write(e.Text);
+        }
+    }
+
+    private void Write(string text)
+    {
         inputMethod?.Committed();
         ForgetComposed();
         Typed();
-        session.Write(e.Text);
-        e.Handled = true;
+        session?.Write(text);
         FollowInputMethod();
     }
 

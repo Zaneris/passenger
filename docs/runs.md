@@ -8,10 +8,11 @@ configuration runs in the terminal), saying where it stands; a tab's Rerun resta
 on, and its Stop ends that part alone. Debug debugs each .NET project set to Start, and a Compose part's .NET services as
 its files' own configuration debugs them, each in a Debug tab of its own.
 
-Where a run holds only .NET projects of the solution, each with nothing but its action and launch profile, it is kept in
-the solution's `.slnLaunch` (the person's own in `.slnLaunch.user`), as Visual Studio writes and reads it. Any other run
-is kept whole in the folder's `passenger-runs.json`, at its top, which the team shares (the person's own with their other
-configurations): one run is kept in one file, never half in each. Passenger moves a run between the two as its parts
+Where a run holds only .NET projects of the solution, each with nothing but its action and launch profile and nothing
+run before or after them, it is kept in the solution's `.slnLaunch` (the person's own in `.slnLaunch.user`), as Visual Studio writes and reads it. Any other run
+is kept whole in the folder's `passenger-runs.json`, in its [`.passenger`](passenger-folder.md), which the team shares once
+it commits it (the person's own with their other configurations): one run is kept in one file, never half in each. One an
+earlier Passenger kept at the folder's top is read there until it moves in. Passenger moves a run between the two as its parts
 change, and follows the files and folders its parts name as they move.
 
 ## Format 1
@@ -36,7 +37,7 @@ change, and follows the files and folders its parts name as they move.
 
 - `passengerRuns` is the format's version, `1`. A Passenger refuses a file of a later format, saying so.
 - Each run has a `name` and its `parts`, in the order they start.
-- A part's kind is the member naming what it runs, each path from the folder `passenger-runs.json` is in, in forward slashes:
+- A part's kind is the member naming what it runs, each path from the folder the runs are of, in forward slashes:
   - `project`, a .NET project's file, started as its own run configuration starts it (the person's changes to it
     included), in its `launchProfile` (its first that runs here where none is named);
   - `script`, a script of the package.json `package` names, run by the package's own package manager, with any
@@ -60,6 +61,9 @@ change, and follows the files and folders its parts name as they move.
 - `environment` gives the part's variables, over its own run configuration's for a .NET project.
 - `browser` is a page opened once something answers there; a .NET project also opens its own as its launch profile says.
 - `name` names the part's console; without one, a part is named for what it runs.
+- A run's `before` and `after` name other run configurations of the folder, run one after another before its parts start
+  and once they have ended: one before that ends with another exit code than 0, or is stopped, keeps the run from starting.
+  Only a run configuration of one program on this machine is run so (a project's, a script's, a shell command's).
 - Members Passenger does not know are kept as written, and comments and trailing commas are read as JSON with comments
   reads them.
 

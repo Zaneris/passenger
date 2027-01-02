@@ -77,8 +77,14 @@ PROCESS_ALONE_SOLO_CAP_SECONDS = 180.0
 # A test's start/result as the VSTest console logger or xUnit v3 verbose reporter writes it.
 _TEST_PREFIX = "(?:" + re.escape(trx.PREFIX) + "|" + re.escape(shards.UNIT_PREFIX) + ")"
 ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+# What a test process tells its machine lacks, before its first test (tests/Passenger.Tests/MachineNeeds.cs).
+MACHINE_LACKS = re.compile(r"This machine: .+?(?=\s*$)")
 XUNIT_V3_STARTING = re.compile(r"^\s+(?P<name>" + _TEST_PREFIX + r".+?)\s+\[STARTING\]\s*$")
 XUNIT_V3_RESULT = re.compile(r"^\s+(?P<name>" + _TEST_PREFIX + r".+?)\s+\[(?P<outcome>FINISHED|FAIL|SKIP)\](?:\s|$)")
+# What xUnit's console runner (xunit.v3.runner.inproc.console, ConsoleRunner.Run) writes as a test program ends with a thread
+# still running, and what its VSTest adapter (TestProcessLauncherAdapter.GetAssemblyInfo) makes of that line behind the
+# JSON the program describes itself by, on a loaded machine: a catastrophic failure, before any test is started.
+UNREAD_DESCRIPTION = ("Test process did not return valid JSON", "foreground threads to exit")
 # Local-only resource groups (kept out of test-shards.py so CI shard dealing is unchanged).
 LOCAL_TOGETHER = {
     "the container engine": frozenset({
@@ -516,7 +522,11 @@ class Process:
     """One test runner process, using xUnit v3 directly when no custom filter is given, else dotnet test."""
 
     def __init__(self, label, classes, chosen, folder, scale, shown, filter_classes=True, direct_lane=None,
-                 methods=None, env_extra=None, hang_seconds=None):
+                 methods=None, env_extra=None, hang_seconds=None, tried=False):
+        self.given = {"label": label, "classes": classes, "chosen": chosen, "folder": folder, "scale": scale, "shown": shown,
+                      "filter_classes": filter_classes, "direct_lane": direct_lane, "methods": methods, "env_extra": env_extra,
+                      "hang_seconds": hang_seconds}
+        self.tried = tried
         if not classes:
             raise ValueError(f"{label} has no test classes to run")
         self.label = label
@@ -596,6 +606,8 @@ class Process:
                     sys.stdout.flush()
                 clean = ANSI_ESCAPE.sub("", line)
                 self.log.write(clean)
+                if not self.shown and (lack := MACHINE_LACKS.search(clean)):
+                    say_once(lack[0])
                 now = time.monotonic()
                 if started := XUNIT_V3_STARTING.match(clean):
                     self.log.flush()
@@ -709,6 +721,23 @@ class Process:
 
     def minutes(self):
         return (time.monotonic() - self.started) / 60
+
+    def never_began(self):
+        """Whether it has ended with no test begun for the one reason a second start mends: xUnit's adapter refused what the
+        test program said of itself (UNREAD_DESCRIPTION). Once alone, and never any other end with no test run."""
+        if self.tried or self.hung or self.process.poll() in (None, 0) or any(self.counts().values()):
+            return False
+        with self._lock:
+            if self.running or self.last_ended:
+                return False
+        with open(self.log_path, encoding="utf-8", errors="replace") as file:
+            said = file.read()
+        return all(words in said for words in UNREAD_DESCRIPTION)
+
+    def again(self):
+        """The process started a second time, what the first left kept beside its folder."""
+        os.replace(self.folder, self.folder + "-unbegun")
+        return Process(**self.given, tried=True)
 
 
 class _StopSignal(BaseException):
@@ -1075,6 +1104,18 @@ def keep_awake():
         subprocess.Popen(["caffeinate", "-is", "-w", str(os.getpid())], stdin=subprocess.DEVNULL)
 
 
+_said = set()
+_saying = threading.Lock()
+
+
+def say_once(line):
+    """Prints a line every process tells alike, the first time one does."""
+    with _saying:
+        if line not in _said:
+            _said.add(line)
+            print(f"  {line}", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("filter", nargs="?", default="", help="dotnet test's --filter, as `just test Editing` gives it")
@@ -1102,6 +1143,8 @@ def main():
     os.environ["DOTNET_CLI_USE_MSBUILD_SERVER"] = "0"
     os.environ["MSBUILDUSESERVER"] = "0"
     os.environ[SALT] = os.environ.get(SALT, "") + RUN_SALT
+    if not shutil.which("dotnet"):
+        sys.exit("test-run: no dotnet is on the PATH: put the folder of a .NET with the SDK global.json asks for first on it")
     given = arguments.filter.strip()
     lane = arguments.lane
     chosen = shards.both(given, shards.lane_filter(lane))
@@ -1360,10 +1403,20 @@ def main():
         while active:
             time.sleep(0.25)
             finished = []
-            for process in active:
+            for process in list(active):
                 process.check_hang()
                 if process.process.poll() is not None:
                     code = process.end()
+                    if process.never_began():
+                        print(f"  {process.label} ended with no test begun, xUnit's adapter having refused the test program's "
+                              "description of itself: started again", flush=True)
+                        with defer_signals():
+                            second = process.again()
+                            processes[processes.index(process)] = second
+                            active[active.index(process)] = second
+                            if process in proc_res:
+                                proc_res[second] = proc_res.pop(process)
+                        continue
                     counts = process.counts()
                     failed_any |= code != 0 or process.hung
                     print(f"  {process.label} ended after {process.minutes():.1f} minutes: {counts['Passed']} passed, "
@@ -1397,7 +1450,13 @@ def main():
                                         direct_lane=direct_lane, hang_seconds=hang_seconds)
                 processes.append(alone_process)
             alone_process.wait_with_watchdog()
-            failed_any |= alone_process.end() != 0 or alone_process.hung
+            code = alone_process.end()
+            if alone_process.never_began():
+                with defer_signals():
+                    alone_process = processes[-1] = alone_process.again()
+                alone_process.wait_with_watchdog()
+                code = alone_process.end()
+            failed_any |= code != 0 or alone_process.hung
     except KeyboardInterrupt:
         print("\ntest-run: stopped", file=sys.stderr)
         return 130
@@ -1430,6 +1489,10 @@ def main():
         if os.path.isdir(hangs) and os.listdir(hangs):
             print(f"{process.label} hung: what it left (the hung tests' report, and blame's dumps but on macOS) is in "
                   f"{os.path.relpath(hangs, ROOT)}")
+    if twice := [process for process in processes if process.tried]:
+        print(f"test-run: {plural(len(twice), 'process')} had to be started twice, as no test had begun in the first (xUnit's adapter "
+              "read its console runner's waiting line as JSON): "
+              + ", ".join(f"{process.label} ({os.path.relpath(process.folder, ROOT)}-unbegun)" for process in twice))
     if malformed_trx:
         shown_bad = ", ".join(os.path.relpath(f, ROOT) for f in malformed_trx)
         print(f"test-run: {plural(len(malformed_trx), 'malformed .trx file')} could not be read: {shown_bad}")

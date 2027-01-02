@@ -28,7 +28,7 @@ public sealed class DockingTests
         Flow.StepApart<DockingTests>("a drop above the first lower button of a stripe with no upper ones docks in its upper group", t => t.A_drop_above_the_first_lower_button_of_a_stripe_with_no_upper_ones_docks_in_its_upper_group());
         Flow.StepApart<DockingTests>("a header dragged onto the bottom right docks the window there beside the bottom left one", t => t.A_header_dragged_onto_the_bottom_right_docks_the_window_there_beside_the_bottom_left_one());
         Flow.StepApart<DockingTests>("a stripe button dropped between two of its places lands between them past a window off the stripe and its own place", t => t.A_stripe_button_dropped_between_two_of_its_places_lands_between_them_past_a_window_off_the_stripe_and_its_own_place());
-        Flow.StepApart<DockingTests>("a right click on a stripe lists the windows of the icons place or of the place nearest its empty space (true)", t => t.A_right_click_on_a_stripe_lists_the_windows_of_the_icons_place_or_of_the_place_nearest_its_empty_space(true));
+        Flow.StepApart<DockingTests>("a right click on the right stripe lists every window as switches", t => t.A_right_click_on_a_stripe_lists_every_window_as_switches(right: true));
         Flow.StepApart<DockingTests>("a window unchecked on its stripes checklist leaves the stripe open or not and comes back checked or from View", t => t.A_window_unchecked_on_its_stripes_checklist_leaves_the_stripe_open_or_not_and_comes_back_checked_or_from_View());
         Flow.StepApart<DockingTests>("a stripe whose every icon was unchecked stays and its checklist puts one back", t => t.A_stripe_whose_every_icon_was_unchecked_stays_and_its_checklist_puts_one_back());
     }
@@ -55,10 +55,12 @@ public sealed class DockingTests
     public void The_layout_left_is_the_one_the_window_opens_on_until_Restore_Default_Layout()
     {
         Flow.StepApart<DockingTests>("the persons window opens on the layout they left with each windows change", t => t.The_persons_window_opens_on_the_layout_they_left_with_each_windows_change());
+        Flow.StepApart<DockingTests>("a window that came by itself goes back with what it came for and no layout keeps it until the person does anything in it", t => t.A_window_that_came_by_itself_goes_back_with_what_it_came_for_and_no_layout_keeps_it_until_the_person_does_anything_in_it());
         Flow.StepApart<DockingTests>("areas kept on a larger screen leave the editor its share of a smaller window and come back on a larger", t => t.Areas_kept_on_a_larger_screen_leave_the_editor_its_share_of_a_smaller_window_and_come_back_on_a_larger());
         Flow.StepApart<DockingTests>("a wide window runs its sides the whole height by itself until it is narrow again each layout keeping its sizes through a restart", t => t.A_wide_window_runs_its_sides_the_whole_height_by_itself_until_it_is_narrow_again_each_layout_keeping_its_sizes_through_a_restart());
         Flow.StepApart<DockingTests>("a place with every window off the stripe is on its stripes checklist through a restart until Restore Default Layout", t => t.A_place_with_every_window_off_the_stripe_is_on_its_stripes_checklist_through_a_restart_until_Restore_Default_Layout());
         Flow.StepApart<DockingTests>("Restore Default Layout puts every tool window back where it first was docked at its first size", t => t.Restore_Default_Layout_puts_every_tool_window_back_where_it_first_was_docked_at_its_first_size());
+        Flow.StepApart<DockingTests>("a sides two windows share its height by what each shows and a drag between them stands for them", t => t.A_sides_two_windows_share_its_height_by_what_each_shows_and_a_drag_between_them_stands_for_them());
         Flow.StepApart<DockingTests>("a hidden tool windows view is built only as it is first shown and a console shows what was written before", t => t.A_hidden_tool_windows_view_is_built_only_as_it_is_first_shown_and_a_console_shows_what_was_written_before());
         Flow.StepApart<DockingTests>("Find in the Run console finds in its output and Replace greys there", t => t.Find_in_the_Run_console_finds_in_its_output_and_Replace_greys_there());
     }
@@ -126,11 +128,13 @@ public sealed class DockingTests
     {
         MainWindow window = Open();
         DockHost dock = window.DockHost;
+        dock.RestoreDefault();
         dock.Move(dock[ToolWindowIds.Hierarchy], ToolAnchor.RightBottom);
+        dock.SetOnStripe(ToolWindowIds.Hierarchy, true);
         foreach (ToolWindow other in dock.Windows.Where(w => w.Id != ToolWindowIds.Hierarchy
             && w.Anchor is ToolAnchor.RightTop or ToolAnchor.RightBottom or ToolAnchor.BottomRight).ToList())
         {
-            dock.Move(other, ToolAnchor.LeftBottom);
+            dock.SetOnStripe(other.Id, false);
         }
         Ui.Settle();
         string[] right = [.. Stripe(window, right: true).Select(b => (string)b.Tag!)];
@@ -502,6 +506,54 @@ public sealed class DockingTests
         window.Close();
     }
 
+    /// <summary>#3686: Debug, come for a program over Run, which the person had open, goes back as the program ends and Run is
+    /// there again; meanwhile the layout kept is the person's. A press in it, a move or an area sized makes it theirs, as a
+    /// window open already is; one hidden is not offered again, one gone back by itself is.</summary>
+    private void A_window_that_came_by_itself_goes_back_with_what_it_came_for_and_no_layout_keeps_it_until_the_person_does_anything_in_it()
+    {
+        MainWindow window = Open();
+        DockHost dock = window.DockHost;
+        dock.Show(ToolWindowIds.Run);
+        bool Kept(string id) => dock.Capture().Windows[id].Shown;
+        bool Shown(string id) => dock.IsShown(id);
+        dock.Come(ToolWindowIds.Debug);
+        Ui.Settle();
+        Assert.True(Shown(ToolWindowIds.Debug) && !Shown(ToolWindowIds.Run) && !Kept(ToolWindowIds.Debug) && Kept(ToolWindowIds.Run), "Debug did not come over Run, or the layout keeps it as the person's");
+        dock.Go(ToolWindowIds.Debug);
+        Ui.Settle();
+        Assert.True(!Shown(ToolWindowIds.Debug) && Shown(ToolWindowIds.Run) && Kept(ToolWindowIds.Run), "Debug did not go back, or Run did not stand in its place again");
+
+        Cases.Each<(string How, Action Does)>(
+        [
+            ("pressed in", () => Ui.Click(dock[ToolWindowIds.Debug].Content.GetVisualAncestors().OfType<DockPanel>().First(p => p.Classes.Contains(StyleClasses.ToolPane)))),
+            ("moved", () => dock.Move(dock[ToolWindowIds.Debug], ToolAnchor.BottomRight)),
+            ("opened by hand", () => dock.Show(ToolWindowIds.Debug)),
+        ], row =>
+        {
+            dock.Hide(ToolWindowIds.Debug);
+            dock.Come(ToolWindowIds.Debug);
+            Ui.Settle();
+            Assert.False(Kept(ToolWindowIds.Debug), "Debug came by itself and the layout keeps it");
+            row.Does();
+            Ui.Settle();
+            Assert.True(Kept(ToolWindowIds.Debug), $"{row.How}, Debug is not kept as the person's");
+            dock.Go(ToolWindowIds.Debug);
+            Assert.True(Shown(ToolWindowIds.Debug), $"{row.How}, Debug went all the same");
+        });
+        dock.Come(ToolWindowIds.Debug);
+        dock.Go(ToolWindowIds.Debug);
+        Assert.True(Shown(ToolWindowIds.Debug), "Debug, open as the program started, went as it ended");
+
+        dock.Offer(ToolWindowIds.Properties);
+        dock.Go(ToolWindowIds.Properties);
+        dock.Offer(ToolWindowIds.Properties);
+        Assert.True(Shown(ToolWindowIds.Properties), "Properties, gone back by itself, was not offered again");
+        dock.Hide(ToolWindowIds.Properties);
+        dock.Offer(ToolWindowIds.Properties);
+        Assert.False(Shown(ToolWindowIds.Properties), "Properties was offered again though the person hid it");
+        window.Close();
+    }
+
     private void Areas_kept_on_a_larger_screen_leave_the_editor_its_share_of_a_smaller_window_and_come_back_on_a_larger()
     {
         string settings = TestFolders.Create("settings-");
@@ -633,6 +685,67 @@ public sealed class DockingTests
 
     private static Rect Placed(Visual within, Visual control) => new(control.TranslatePoint(default, within) ?? default, control.Bounds.Size);
 
+    /// <summary>The Properties window with nothing to list, under another window at the right with the Run window open below,
+    /// takes its words' height alone, whole or not at all, at every height down to the smallest, the window over it the rest,
+    /// the bottom area keeping its height; a drag of the divider between them stands as the window is resized, is forgotten
+    /// once another window takes the upper place, and is forgotten by Restore Default Layout, a window's own kept one too.</summary>
+    private void A_sides_two_windows_share_its_height_by_what_each_shows_and_a_drag_between_them_stands_for_them()
+    {
+        MainWindow window = Open();
+        DockHost dock = window.DockHost;
+        dock.Show(ToolWindowIds.Run);
+        dock.Show(ToolWindowIds.Hierarchy);
+        dock.Show(ToolWindowIds.Properties);
+        Passenger.App.ToolWindows.PropertiesView properties = window.PropertiesWindow;
+        Control upper = dock[ToolWindowIds.Hierarchy].Content;
+        Ui.Settle();
+        double bottom = dock.RowDefinitions[2].ActualHeight;
+        double whole = 0;
+        foreach (double high in (double[])[800, 600, MainWindow.SmallestHeight])
+        {
+            window.Width = MainWindow.SmallestWidth;
+            window.Height = high;
+            Ui.Settle();
+            Control words = properties.GetVisualDescendants().OfType<Passenger.App.ToolWindows.EmptyState>().Single(e => e.IsEffectivelyVisible);
+            whole = whole > 0 ? whole : words.Bounds.Height;
+            Assert.True(properties.Bounds.Height <= whole + 1 && (properties.Bounds.Height <= 1 || properties.Bounds.Height >= whole - 1) && upper.Bounds.Height >= properties.Bounds.Height - 1,
+                $"At 960 by {high} the Properties window, listing nothing, is {properties.Bounds.Height:0} px tall for {whole:0} px of words, the window over it {upper.Bounds.Height:0}, "
+                + "where the words take their height whole or not at all, up to half the side, and the window over them the rest");
+            Assert.True(Math.Abs(dock.RowDefinitions[2].ActualHeight - Math.Min(bottom, (dock.Bounds.Height - 1) * 0.75)) < 1,
+                $"At 960 by {high} the bottom area is {dock.RowDefinitions[2].ActualHeight:0} px tall, where it keeps its {bottom:0} as far as the editors' share allows");
+        }
+
+        window.Height = 700;
+        Ui.Settle();
+        Point divider = Ui.Centre(properties.GetVisualAncestors().OfType<Grid>().First(side => side.IsVisualAncestorOf(upper)).Children.OfType<HairlineDivider>().Single().Splitter, window);
+        Ui.Drag(window, divider, divider - new Point(0, 120));
+        Ui.Settle();
+        double share = upper.Bounds.Height / (upper.Bounds.Height + properties.Bounds.Height);
+        window.Height = 800;
+        Ui.Settle();
+        Assert.True(properties.Bounds.Height > 150 && Math.Abs((upper.Bounds.Height / (upper.Bounds.Height + properties.Bounds.Height)) - share) < 0.03,
+            $"The divider dragged 120 px up left the Properties window {properties.Bounds.Height:0} px tall in a taller window, the share {share:P0} not kept");
+
+        dock.Show(ToolWindowIds.Coverage);
+        Ui.Settle();
+        Assert.True(properties.Bounds.Height < 150, $"With Coverage over it the Properties window kept the split dragged for Hierarchy, {properties.Bounds.Height:0} px tall for its words");
+
+        // A window keeping the person's drag as its own, as the Live Visual Tree keeps one for each kind of app.
+        ToolWindow coverage = dock[ToolWindowIds.Coverage];
+        coverage.HalfDragged += (_, kept) => coverage.Half = kept;
+        divider = Ui.Centre(properties.GetVisualAncestors().OfType<Grid>().First(side => side.IsVisualAncestorOf(coverage.Content)).Children.OfType<HairlineDivider>().Single().Splitter, window);
+        Ui.Drag(window, divider, divider - new Point(0, 120));
+        Ui.Settle();
+        Assert.True(coverage.Half is not null && properties.Bounds.Height > 150, $"The divider dragged 120 px up under Coverage left the Properties window {properties.Bounds.Height:0} px tall, Coverage keeping {coverage.Half}");
+        Assert.True(window.Perform(AppActions.RestoreDefaultLayout), "Restore Default Layout did not run");
+        dock.Show(ToolWindowIds.Coverage);
+        dock.Show(ToolWindowIds.Properties);
+        Ui.Settle();
+        Assert.True(coverage.Half is null && properties.Bounds.Height < 150,
+            $"After Restore Default Layout the Properties window, listing nothing, is {properties.Bounds.Height:0} px tall under Coverage, which keeps {coverage.Half}, where every drag is forgotten");
+        window.Close();
+    }
+
     private void Restore_Default_Layout_puts_every_tool_window_back_where_it_first_was_docked_at_its_first_size()
     {
         string settings = TestFolders.Create("settings-");
@@ -664,7 +777,7 @@ public sealed class DockingTests
         restore.Command!.Execute(null);
         Ui.Settle();
         Assert.Equal(first, dock.Windows.ToDictionary(w => w.Id, w => (w.Anchor, w.Order, w.Mode)));
-        Assert.All(dock.Windows, w => Assert.Equal(w.InEditorAtFirst ? ToolMode.Editor : ToolMode.Docked, w.Mode));
+        Assert.All(dock.Windows, w => Assert.Equal(ToolMode.Docked, w.Mode));
         Assert.Empty(window.OwnedWindows);
         Assert.Equal([ToolWindowIds.Explorer], dock.Windows.Where(w => w.IsShown).Select(w => w.Id));
         Assert.Contains(Button(window, ToolWindowIds.Debug), Stripe(window, right: false));
@@ -869,45 +982,20 @@ public sealed class DockingTests
         }
     }
 
-    private void A_right_click_on_a_stripe_lists_the_windows_of_the_icons_place_or_of_the_place_nearest_its_empty_space(bool right)
+    private void A_right_click_on_a_stripe_lists_every_window_as_switches(bool right)
     {
         MainWindow window = Open();
         try
         {
             DockHost dock = window.DockHost;
-            ToolAnchor upper = right ? ToolAnchor.RightTop : ToolAnchor.LeftTop;
-            ToolAnchor lower = right ? ToolAnchor.RightBottom : ToolAnchor.LeftBottom;
-            ToolAnchor bottom = right ? ToolAnchor.BottomRight : ToolAnchor.BottomLeft;
-            dock.Move(dock[ToolWindowIds.Explorer], upper);
-            dock.Move(dock[ToolWindowIds.Structure], lower);
-            dock.Move(dock[ToolWindowIds.Run], bottom);
+            dock.Move(dock[ToolWindowIds.Run], right ? ToolAnchor.BottomRight : ToolAnchor.BottomLeft);
             Ui.Settle();
-            Control stripe = StripeBar(window, right);
-            foreach (ToolAnchor place in (ToolAnchor[])[upper, lower, bottom])
-            {
-                ToolWindow first = dock.Windows.Where(w => w.Anchor == place).OrderBy(w => w.Order).First();
-                Ui.RightClick(Button(window, first.Id));
-                Assert.Equal(Titles(dock, place), Listed(dock.StripeMenu));
-                dock.StripeMenu!.Close();
-            }
-            // Halfway between two places' nearest icons is the boundary between their lists.
-            double upperEnd = PlaceButtons(window, dock, upper).Max(b => Ui.Centre(b, stripe).Y);
-            double lowerStart = PlaceButtons(window, dock, lower).Min(b => Ui.Centre(b, stripe).Y);
-            double lowerEnd = PlaceButtons(window, dock, lower).Max(b => Ui.Centre(b, stripe).Y);
-            double bottomStart = PlaceButtons(window, dock, bottom).Min(b => Ui.Centre(b, stripe).Y);
-            foreach ((double y, ToolAnchor place) in new[]
-            {
-                (((upperEnd + lowerStart) / 2) - 2, upper),
-                (((upperEnd + lowerStart) / 2) + 2, lower),
-                (((lowerEnd + bottomStart) / 2) - 2, lower),
-                (((lowerEnd + bottomStart) / 2) + 2, bottom),
-            })
-            {
-                Ui.RightClick(stripe, new Point(4, y));
-                Assert.True(Titles(dock, place).SequenceEqual(Listed(dock.StripeMenu)),
-                    $"A right click on the stripe's empty space at {y:0} listed [{string.Join(", ", Listed(dock.StripeMenu))}], not {ToolWindow.Name(place)}'s windows");
-                dock.StripeMenu!.Close();
-            }
+            string[] every = [.. dock.Windows.Select(w => w.Title.Shown).Order(Passenger.Core.Collation.Shown)];
+            Ui.RightClick(Button(window, ToolWindowIds.Run));
+            Assert.Equal(every, Listed(dock.WindowsMenu));
+            dock.WindowsMenu!.Close();
+            Ui.RightClick(StripeBar(window, right), new Point(4, StripeBar(window, right).Bounds.Height / 2));
+            Assert.Equal(every, Listed(dock.WindowsMenu));
         }
         finally
         {
@@ -925,21 +1013,20 @@ public sealed class DockingTests
             Ui.Settle();
             ToolWindow structure = dock[ToolWindowIds.Structure];
             Ui.RightClick(Button(window, ToolWindowIds.Structure));
-            Assert.True(Checked(dock.StripeMenu, structure.Title.English), "Structure, on its stripe, is not checked on its place's checklist");
-            Ui.Choose(dock.StripeMenu, structure.Title.English);
+            Assert.True(Checked(dock.WindowsMenu, structure.Title.English), "Structure, on its stripe, is not checked on its place's checklist");
+            Ui.Choose(dock.WindowsMenu, structure.Title.English);
             Assert.True(!dock.IsShown(ToolWindowIds.Structure) && StripeButton(window, ToolWindowIds.Structure) is null,
                 "Structure, open and unchecked on its stripe's checklist, stayed open or kept its stripe icon");
             Assert.Equal(structure.Anchor, dock[ToolWindowIds.Structure].Anchor);
 
-            ToolWindow neighbour = dock.Windows.First(w => w.Anchor == structure.Anchor && w != structure);
-            Ui.RightClick(Button(window, neighbour.Id));
-            Assert.False(Checked(dock.StripeMenu, structure.Title.English), "Structure, off its stripe, is still checked on its place's checklist");
-            Ui.Choose(dock.StripeMenu, structure.Title.English);
+            Ui.RightClick(Button(window, ToolWindowIds.Explorer));
+            Assert.False(Checked(dock.WindowsMenu, structure.Title.English), "Structure, off its stripe, is still checked on its place's checklist");
+            Ui.Choose(dock.WindowsMenu, structure.Title.English);
             Assert.True(StripeButton(window, ToolWindowIds.Structure) is not null && !dock.IsShown(ToolWindowIds.Structure),
                 "Structure, checked again, did not come back to its stripe hidden");
 
             Ui.RightClick(Button(window, ToolWindowIds.Structure));
-            Ui.Choose(dock.StripeMenu, structure.Title.English);
+            Ui.Choose(dock.WindowsMenu, structure.Title.English);
             Assert.Null(StripeButton(window, ToolWindowIds.Structure));
             NativeMenu tools = Ui.Submenu(Ui.Submenu(window.MenuBar, "View"), MainMenu.ToolWindows);
             tools.Items.OfType<NativeMenuItem>().Single(i => i.Header == structure.Title.English).Command!.Execute(null);
@@ -962,10 +1049,10 @@ public sealed class DockingTests
             window.KeepLayout();
             DockHost dock = window.DockHost;
             ToolAnchor emptied = dock[ToolWindowIds.Structure].Anchor;
-            foreach (ToolWindow each in dock.Windows.Where(w => w.Anchor == emptied).ToList())
+            foreach (ToolWindow each in dock.Windows.Where(w => w.Anchor == emptied && !w.IsClosed).ToList())
             {
                 Ui.RightClick(Button(window, each.Id));
-                Ui.Choose(dock.StripeMenu, each.Title.English);
+                Ui.Choose(dock.WindowsMenu, each.Title.English);
             }
             Assert.DoesNotContain(window.DockHost.GetVisualDescendants().OfType<ToggleButton>(), b => b.Tag is string id && dock[id].Anchor == emptied);
             window.Close();
@@ -979,16 +1066,13 @@ public sealed class DockingTests
                 dock = next.DockHost;
                 Assert.DoesNotContain(dock.GetVisualDescendants().OfType<ToggleButton>(), b => b.Tag is string id && dock[id].Anchor == emptied);
                 Ui.RightClick(Button(next, ToolWindowIds.Explorer));
-                MenuItem place = dock.StripeMenu!.Items.OfType<MenuItem>().SingleOrDefault(i => Equals(i.Header, ToolWindow.Name(emptied).English))
-                    ?? throw new Xunit.Sdk.XunitException($"The left stripe's checklist does not offer {ToolWindow.Name(emptied)}, whose windows are all off it: [{string.Join(", ", Listed(dock.StripeMenu))}]");
-                Assert.Equal(Titles(dock, emptied), place.Items.OfType<MenuItem>().Select(i => (string)i.Header!));
-                Assert.All(place.Items.OfType<MenuItem>(), i => Assert.False(i.IsChecked));
-                Ui.Choose(dock.StripeMenu, ToolWindow.Name(emptied).English, "Structure");
+                Assert.All(dock.Windows.Where(w => w.Anchor == emptied), w => Assert.False(Checked(dock.WindowsMenu, w.Title.English), $"{w.Title}, taken off its stripe before the restart, is ticked"));
+                Ui.Choose(dock.WindowsMenu, dock[ToolWindowIds.Structure].Title.English);
                 Assert.NotNull(StripeButton(next, ToolWindowIds.Structure));
 
                 dock.RestoreDefault();
                 Ui.Settle();
-                Assert.All(dock.Windows, w => Assert.False(w.IsClosed, $"{w.Title} stayed off its stripe after Restore Default Layout"));
+                Assert.All(dock.Windows, w => Assert.True(w.IsClosed == w.Comes.Waits, $"{w.Title}, waiting for its first use {w.Comes.Waits}, is off its stripe {w.IsClosed} after Restore Default Layout"));
             }
             finally
             {
@@ -1014,16 +1098,15 @@ public sealed class DockingTests
             for (int taken = 0; taken < dock.Windows.Count && Icons(stripe).FirstOrDefault() is { } icon; taken++)
             {
                 Ui.RightClick(icon);
-                Ui.Choose(dock.StripeMenu, dock[(string)icon.Tag!].Title.English);
+                Ui.Choose(dock.WindowsMenu, dock[(string)icon.Tag!].Title.English);
             }
             Assert.Empty(Icons(stripe));
             Assert.True(dock.ColumnDefinitions[6].ActualWidth == 40 && stripe.IsEffectivelyVisible,
                 $"The right stripe, every icon unchecked, takes {dock.ColumnDefinitions[6].ActualWidth:0.#} units: its checklist is out of reach");
 
             Ui.RightClick(stripe, new Point(stripe.Bounds.Width / 2, 60));
-            string title = Listed(dock.StripeMenu).FirstOrDefault()
-                ?? throw new Xunit.Sdk.XunitException("A right click on the emptied stripe lists no window to put back");
-            Ui.Choose(dock.StripeMenu, title);
+            string title = dock[ToolWindowIds.Database].Title.English;
+            Ui.Choose(dock.WindowsMenu, title);
             ToolWindow back = dock.Windows.Single(w => w.Title.English == title);
             Assert.True(StripeButton(window, back.Id) is { IsEffectivelyVisible: true } && !back.IsClosed,
                 $"{title}, checked on the emptied stripe's checklist, has no icon on it");
@@ -1044,10 +1127,10 @@ public sealed class DockingTests
         {
             // Run, the place's first, goes down past its own place.
             DropBetween(window, ToolWindowIds.Run, ToolWindowIds.Tests, ToolWindowIds.Build);
-            // Debug, off the stripe, stands before Aspire in the place's order; Problems comes from below.
+            // Debug, off the stripe, stands between Find and Tests in the place's order; Problems comes from below.
             window.DockHost.SetOnStripe(ToolWindowIds.Debug, false);
             Ui.Settle();
-            DropBetween(window, ToolWindowIds.Problems, ToolWindowIds.Aspire, ToolWindowIds.Tests);
+            DropBetween(window, ToolWindowIds.Problems, ToolWindowIds.Find, ToolWindowIds.Tests);
         }
         finally
         {
@@ -1067,16 +1150,12 @@ public sealed class DockingTests
             $"{id} dropped between {above} and {below} stands in [{string.Join(", ", shown)}]");
     }
 
-    /// <summary>The titles of a place's windows in their order, as its checklist lists them.</summary>
-    private static IEnumerable<string> Titles(DockHost dock, ToolAnchor place) =>
-        dock.Windows.Where(w => w.Anchor == place).OrderBy(w => w.Order).Select(w => w.Title.English);
-
     /// <summary>What a stripe's checklist lists, its windows' titles.</summary>
     private static List<string> Listed(ContextMenu? menu) =>
-        [.. (menu ?? throw new Xunit.Sdk.XunitException("The right click opened no checklist")).Items.OfType<MenuItem>().TakeWhile(i => i.ToggleType == MenuItemToggleType.CheckBox).Select(i => (string)i.Header!)];
+        [.. (menu ?? throw new Xunit.Sdk.XunitException("The right click opened no checklist")).Items.OfType<MenuItem>().Select(i => MenuChoice.NameOf(i)!)];
 
     private static bool Checked(ContextMenu? menu, string title) =>
-        (menu ?? throw new Xunit.Sdk.XunitException("The right click opened no checklist")).Items.OfType<MenuItem>().Single(i => Equals(i.Header, title)).IsChecked;
+        (menu ?? throw new Xunit.Sdk.XunitException("The right click opened no checklist")).Items.OfType<MenuItem>().Single(i => MenuChoice.NameOf(i) == title).IsChecked;
 
     /// <summary>A place's stripe icons, shown.</summary>
     private static IEnumerable<ToggleButton> PlaceButtons(MainWindow window, DockHost dock, ToolAnchor place) =>

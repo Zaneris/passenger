@@ -11,18 +11,9 @@ namespace Passenger.App.CSharp;
 /// Aspire service's address, which goes to the AppHost adding it) comes first.</summary>
 internal sealed class LinkAssist(AssistContext context) : LanguageAssist
 {
-    public override async Task<bool> DefinitionAsync(int offset)
-    {
-        if (context.Editors.Active is not { } shown || LinkIn(shown, offset) is not { } link || await context.Languages.DeclaresAsync(shown, offset))
-        {
-            return false;
-        }
-        if (context.Editors.Active == shown)
-        {
-            context.Follow(link.Target);
-        }
-        return true;
-    }
+    public override async Task<Action?> DefinitionAsync(int offset) =>
+        context.Editors.Active is { } shown && LinkIn(shown, offset) is { } link && !await context.Languages.DeclaresAsync(shown, offset)
+            ? () => context.Follow(link.Target) : null;
 
     public override async Task<bool> HoverAsync(IHoverCard card, OpenDocument document, int offset, CancellationToken cancel)
     {

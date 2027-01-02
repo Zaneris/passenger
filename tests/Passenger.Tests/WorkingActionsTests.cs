@@ -143,6 +143,30 @@ public sealed class WorkingActionsTests : WorkingActionsFolders, IClassFixture<R
             Ui.WaitFor(() => builds.Count == 1, "the build to end once Cancel Build stopped it");
         }
         Assert.True(builds is [true], "Cancel Build left the build to run to its end");
+
+        // Where one key builds and cancels, it cancels a build that waits for its projects too, before dotnet has begun (#4303).
+        TaskCompletionSource evaluated = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        window.ApplySettings(window.Settings with { Keymap = Passenger.Editor.KeymapPreset.IntelliJ });
+        try
+        {
+            string project = PathNames.Canonical(Path.Combine(Folder, "Hello", "Hello.csproj"));
+            Ui.Settle();
+            Task held = window.Session.Models.HoldEvaluation(project, evaluated.Task);
+            File.AppendAllText(project, "<!-- changed -->\n");
+            string key = Ui.Shortcut(AppActions.Build);
+            Assert.Equal(AppActions.Build, AppActions.KeysIn(AppActions.CancelBuild));
+            Ui.Press(window, key, settle: false);
+            Ui.PumpUntil(() => window.IsBuilding && held.IsCompleted, "the key to build, its project's read held");
+            Assert.False(window.Builder.IsRunning, "dotnet began with the project yet to be read, so this shows nothing");
+            Ui.Press(window, key, settle: false);
+            Ui.PumpUntil(() => !window.IsBuilding, "the same key to cancel the build that waits");
+            Assert.Single(builds);
+        }
+        finally
+        {
+            evaluated.TrySetResult();
+            window.ApplySettings(window.Settings with { Keymap = Passenger.Editor.KeymapPreset.VisualStudio });
+        }
         window.Close();
     }
 

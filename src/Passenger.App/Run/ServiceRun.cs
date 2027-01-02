@@ -200,6 +200,14 @@ public abstract class ServiceRun : Telemetry.ITelemetryRun
         return HoldsChangedAsync(cancel);
     }
 
+    /// <summary>Holds nothing at its start from now, nor attaches again to what was attached to as it ran.</summary>
+    protected void HoldNothing()
+    {
+        holds.Clear();
+        ownHolds.Clear();
+        AttachedRunning.Clear();
+    }
+
     /// <summary>The service of this run by its name, or null.</summary>
     public virtual IRunService? ServiceNamed(string name) => Services.FirstOrDefault(s => s.Name == name);
 

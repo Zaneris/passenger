@@ -40,38 +40,23 @@ public sealed class GitCommandLineTests : IDisposable
         TaskScheduler.UnobservedTaskException += finalized;
         try
         {
-            (Task? Ended, bool Missing, Exception? Failed) run = await HeadlessUnitTestSession.GetOrStartForAssembly(typeof(GitCommandLineTests).Assembly).Dispatch(() =>
+            Task? ends = null;
+            bool missing = false;
+            await OpenWindows.InAppApartAsync(() =>
             {
-                // As every window test starts and ends (TestsLeaveNothingBehind), its window closed however the run ends.
-                BackgroundWork.Forget();
-                OpenWindows.Watch();
-                try
-                {
-                    MainWindow window = Ui.OpenFolder(folder, languageServer: false);
-                    Ui.Landed(() => window.Vcs.Branch == "main", "the branch read as the working tree opened");
-                    TestFolders.Delete(folder);
-                    Task read = window.Vcs.RefreshAsync();
-                    Ui.AwaitPumped(read, "the status asked for once the folder was gone");
-                    bool missing = window.Vcs.GitMissing;
-                    // Asked again as the window closes, never come back to.
-                    UnawaitedWork.Dismiss(window.Vcs.RefreshAsync());
-                    window.Close();
-                    return (window.Ended, missing, (Exception?)null);
-                }
-                catch (Exception failed)
-                {
-                    OpenWindows.CloseAll();
-                    return (null, false, failed);
-                }
-            }, TestContext.Current.CancellationToken);
-            // Off the window's thread, where the session ends a run: a test ending there holds it in the runner's wait for the next.
-            await Task.Yield();
-            if (run.Failed is not null)
-            {
-                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(run.Failed);
-            }
-            Assert.False(run.Missing, "With the working tree's folder deleted, the window says git is not installed");
-            Task ended = run.Ended ?? throw new InvalidOperationException("The window closed with no end to wait for");
+                MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+                Ui.Landed(() => window.Vcs.Branch == "main", "the branch read as the working tree opened");
+                TestFolders.Delete(folder);
+                Task read = window.Vcs.RefreshAsync();
+                Ui.AwaitPumped(read, "the status asked for once the folder was gone");
+                missing = window.Vcs.GitMissing;
+                // Asked again as the window closes, never come back to.
+                UnawaitedWork.Dismiss(window.Vcs.RefreshAsync());
+                window.Close();
+                ends = window.Ended;
+            });
+            Assert.False(missing, "With the working tree's folder deleted, the window says git is not installed");
+            Task ended = ends ?? throw new InvalidOperationException("The window closed with no end to wait for");
             Assert.True(await Waiting.Within(ended, MainWindow.EndLimit + TimeSpan.FromSeconds(5).Scaled(), TestContext.Current.CancellationToken, scaled: false),
                 "The window closed without ending what it started within its limit, so the IDE's process would not end");
             // A task nobody came back for is heard of when the collector finalizes it.

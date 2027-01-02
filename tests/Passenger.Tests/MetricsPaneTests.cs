@@ -1,7 +1,10 @@
 using System.Diagnostics.Metrics;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Telemetry;
+using Passenger.Core;
 using Passenger.Profiler;
 
 namespace Passenger.Tests;
@@ -46,6 +49,96 @@ public sealed class MetricsPaneTests
             t.A_count_there_before_the_pane_read_it_is_said_by_its_change_and_one_the_program_tells_below_zero_as_it_is();
             OpenWindows.CloseAll();
         });
+        Flow.StepApart<MetricsPaneTests>("an instrument of many sets of tags shows a few and the rest as asked", t =>
+        {
+            t.An_instrument_of_many_sets_of_tags_shows_a_few_and_the_rest_as_asked();
+            OpenWindows.CloseAll();
+        });
+        Flow.StepApart<MetricsPaneTests>("a program with more histograms than are read has it said", t =>
+        {
+            t.A_program_with_more_histograms_than_are_read_has_it_said();
+            OpenWindows.CloseAll();
+        });
+    }
+
+    /// <summary>An instrument measured with sixty sets of tags shows a few, the rest in reach a page at a time, none of its
+    /// rows moved as another set comes, the keys staying on what Show More brought; a set with a secret in it shows none of
+    /// it; and past the most series read no more are kept, which is said.</summary>
+    private void An_instrument_of_many_sets_of_tags_shows_a_few_and_the_rest_as_asked()
+    {
+        MetricsPane pane = new() { SeparateSeries = true };
+        Window window = new() { Width = MainWindow.SmallestWidth, Height = 400, Content = pane };
+        window.Show();
+        try
+        {
+            pane.ShowFed("shop", Words.Verbatim(string.Empty), Words.Verbatim(string.Empty));
+            pane.Feed([.. Enumerable.Range(1, 60).Select(order => Order($"order={order:00}")), Order("api_key=sensitive-value")]);
+            Ui.Settle();
+            Assert.Equal(61, pane.Charted.Count);
+            Assert.DoesNotContain(pane.Charted.Keys, title => title.Contains("sensitive-value", StringComparison.Ordinal));
+            Sparkline[] few = Lines();
+            Assert.InRange(few.Length, 1, 20);
+
+            Button more = More()!;
+            more.BringIntoView();
+            Ui.Settle();
+            Ui.Click(more);
+            Ui.Settle();
+            Sparkline[] shown = Lines();
+            Assert.InRange(shown.Length, few.Length + 1, 60);
+            Assert.Equal(few, shown.Take(few.Length));
+            Assert.True(More()!.Focus());
+            Ui.Press(window, "Enter");
+            Assert.Null(More());
+            Assert.Equal(61, Lines().Length);
+
+            // A set of tags that would sort before every other comes last, so nothing moves under the pointer.
+            pane.Feed([Order("a=1")]);
+            Ui.Settle();
+            Assert.Equal(shown, Lines().Take(shown.Length));
+
+            Assert.Null(pane.LeftOut);
+            pane.Feed([.. Enumerable.Range(0, LiveMetrics.MaxTimeSeries + 50).Select(order => Order($"late={order}"))]);
+            Ui.Settle();
+            Assert.Equal(LiveMetrics.MaxTimeSeries, pane.Charted.Count);
+            Assert.Equal(TelemetryWords.SeriesLimit(LiveMetrics.MaxTimeSeries), pane.LeftOut);
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        Sparkline[] Lines() => [.. pane.GetVisualDescendants().OfType<Sparkline>()];
+        Button? More() => pane.GetVisualDescendants().OfType<Button>().SingleOrDefault(button => button.Name == "metricsMoreSeries" && button.IsEffectivelyVisible);
+        static MetricReading Order(string tags) => new("Orders", "orders.pending", string.Empty, MetricKind.Gauge, tags, 1, null);
+    }
+
+    /// <summary>A program with more histograms' series than its runtime was asked to tell of has it said that some are left
+    /// out, by the runtime's own word.</summary>
+    private void A_program_with_more_histograms_than_are_read_has_it_said()
+    {
+        using Meter shop = new("Passenger.Tests.Histograms");
+        Histogram<int> sizes = shop.CreateHistogram<int>("shop.sizes");
+        MetricsPane pane = new() { Paused = (_, _) => false, SeparateSeries = true };
+        try
+        {
+            pane.Show("shop", Environment.ProcessId);
+            Ui.WaitFor(() =>
+            {
+                for (int store = 0; store < 3 * LiveMetrics.MaxHistograms; store++)
+                {
+                    sizes.Record(store, new KeyValuePair<string, object?>("store", store));
+                }
+                return pane.LeftOut is not null;
+            }, () => $"the histograms left out to be said (charting {string.Join(", ", pane.Charted.Keys)})", TimeSpan.FromMinutes(1));
+            Assert.Equal(TelemetryWords.HistogramLimit(LiveMetrics.MaxHistograms), pane.LeftOut);
+            pane.Stop();
+            Ui.Settle();
+        }
+        finally
+        {
+            pane.Stop();
+        }
     }
 
     private void A_program_paused_in_the_debugger_is_said_to_be_and_read_once_it_runs()

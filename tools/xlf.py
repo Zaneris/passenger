@@ -38,12 +38,13 @@ KEPT = ["Passenger", ".NET", "C#", "F#", "NuGet", "MSBuild", "Roslyn", "Git", "G
         "Chrome", "Chromium", "MCP", "SDK", "Dockerfile", "dotnet", "Mac Catalyst", "Windows Forms", "Open VSX"]
 # The owner's names: DB Deck in each language, and words step back debugging is never called.
 DB_DECK = {"de": "DB-Deck", "fr": "Pont BDD", "es": "Cubierta BD", "it": "Ponte DB", "pt": "Convés BD",
-           "zh-Hans": "数据库工作台", "hi": "DB डेक", "pa": "DB ਡੈੱਕ", "ja": "DB デッキ", "tr": "DB Güvertesi"}
+           "zh-Hans": "数据库工作台", "hi": "DB डेक", "pa": "DB ਡੈੱਕ", "ja": "DB デッキ", "tr": "DB Güvertesi", "ru": "Панель БД"}
 NEVER = {"de": ["verlaufsbezogenes Debuggen", "Verlaufsdebugging", "historisches Debugging"], "fr": ["débogage historique"],
          "es": ["depuración histórica", "depuración del historial"], "it": ["debug cronologico", "debug storico"],
          "pt": ["depuração histórica", "depuração de histórico"], "zh-Hans": ["历史调试", "历史记录调试"],
          "hi": ["ऐतिहासिक डीबगिंग"], "pa": ["ਇਤਿਹਾਸਕ ਡੀਬੱਗਿੰਗ"], "ja": ["履歴デバッグ", "ヒストリカル デバッグ"],
-         "tr": ["geçmiş hata ayıklama", "geçmişe dönük hata ayıklama", "tarihsel hata ayıklama"]}
+         "tr": ["geçmiş hata ayıklama", "geçmişe dönük hata ayıklama", "tarihsel hata ayıklama"],
+         "ru": ["историческая отладка"]}
 CJK = re.compile(r"[㐀-鿿豈-﫿]")
 # Japanese words: kana (the long vowel mark among them) and the Han characters CJK reads.
 JAPANESE = re.compile(r"[\u3041-\u309f\u30a0-\u30ff㐀-鿿豈-﫿]")
@@ -415,7 +416,7 @@ def walk_counts(parts, name):
 
 
 def neutral_files(words, root):
-    return sorted(os.path.relpath(p, root) for p in words.neutral_files() if os.path.relpath(p, root).startswith("src" + os.sep))
+    return sorted(os.path.relpath(p, root) for p in words.neutral_files() if os.path.relpath(p, root).startswith(("src" + os.sep, "tools" + os.sep)))
 
 
 def xlf_of(root, resx, lang):
@@ -617,7 +618,7 @@ def main():
         sys.exit(f"{args.lang} is no language tag")
     words = words_module(root)
     words.ROOT = root
-    words.FOLDERS = [os.path.join(root, "src"), os.path.join(root, "tests", "Passenger.UnitTests")]
+    words.FOLDERS = [os.path.join(root, "src"), os.path.join(root, "tools", "Passenger.WindowsForms.Build"), os.path.join(root, "tests", "Passenger.UnitTests")]
     {"status": command_status, "export": command_export, "import": command_import, "check": command_check}[args.command](root, words, args)
 
 

@@ -69,6 +69,10 @@ public sealed class DockHost : Grid
     private double rightWidth = DefaultRight;
     private double bottomHeight = DefaultBottom;
 
+    /// <summary>The window lifted (<see cref="Lift"/>), and the share of the frame's height it stands at then.</summary>
+    private ToolWindow? lifted;
+    private const double LiftedShare = 0.5;
+
     /// <summary>The areas' sizes in the layout the IDE starts with.</summary>
     private const double DefaultLeft = 300;
 
@@ -140,9 +144,9 @@ public sealed class DockHost : Grid
         Place(leftEdge, 0, 0, rowSpan: 4);
         Place(rightEdge, 0, 6, rowSpan: 4);
         Place(bottomEdge, 3, 1, columnSpan: 5);
-        leftDivider = Divider(GridResizeDirection.Columns);
-        rightDivider = Divider(GridResizeDirection.Columns);
-        bottomDivider = Divider(GridResizeDirection.Rows);
+        leftDivider = Divider(GridResizeDirection.Columns, leftArea);
+        rightDivider = Divider(GridResizeDirection.Columns, rightArea);
+        bottomDivider = Divider(GridResizeDirection.Rows, bottomArea);
         Place(leftArea, 0, 1);
         Place(leftDivider, 0, 2);
         Place(center, 0, 3);
@@ -167,6 +171,13 @@ public sealed class DockHost : Grid
                 Remember();
                 Fit();
             };
+            pane.HeightsChanged += (_, _) =>
+            {
+                Remember();
+                Fit();
+                SplitSide(leftArea);
+                SplitSide(rightArea);
+            };
             (Grid area, int slot) = Area(anchor);
             if (area == bottomArea)
             {
@@ -187,21 +198,17 @@ public sealed class DockHost : Grid
             area.Children.Add(pane);
             area.Children.Add(pane.Edge);
         }
-        foreach ((Grid side, ToolAnchor top, ToolAnchor under) in ((Grid, ToolAnchor, ToolAnchor)[])[(leftArea, ToolAnchor.LeftTop, ToolAnchor.LeftBottom), (rightArea, ToolAnchor.RightTop, ToolAnchor.RightBottom)])
+        foreach (Grid side in (Grid[])[leftArea, rightArea])
         {
             HairlineDivider halves = new(GridResizeDirection.Rows) { [Grid.RowProperty] = 1, BetweenPanels = true };
-            double? from = null;
-            halves.Splitter.DragStarted += (_, _) => from = panes[top].Bounds.Height;
-            halves.Splitter.DragCompleted += (_, _) => DraggedHalves(panes[top], panes[under], from);
-            side.Children.Add(halves);
-            // A half asked of the side is measured against the side's height.
-            side.SizeChanged += (_, _) =>
+            halves.Splitter.DragCompleted += (_, _) =>
             {
-                if (panes[top].Window?.Half is not null || panes[under].Window?.Half is not null)
-                {
-                    Split(side, panes[top], panes[under], rows: true);
-                }
+                SplitSide(side);
+                TookArea(side);
             };
+            side.Children.Add(halves);
+            // Its halves are shared by its height.
+            side.SizeChanged += (_, _) => SplitSide(side);
         }
         bottomArea.Children.Add(new HairlineDivider(GridResizeDirection.Columns) { [Grid.ColumnProperty] = 1, BetweenPanels = true });
         peekPane = new ToolPane(this) { Peeking = true };
@@ -214,6 +221,12 @@ public sealed class DockHost : Grid
                 gripFrom = (e.GetPosition(this), over.Anchor is ToolAnchor.BottomLeft or ToolAnchor.BottomRight ? peekFrame.Bounds.Height : peekFrame.Bounds.Width);
                 e.Pointer.Capture(peekGrip);
                 e.Handled = true;
+                (Point At, double Size) from = gripFrom.Value;
+                HeldDrag.Begin(this, () =>
+                {
+                    ResizePeek(from, from.At);
+                    gripFrom = null;
+                });
             }
         };
         peekGrip.PointerMoved += (_, e) =>
@@ -343,6 +356,10 @@ public sealed class DockHost : Grid
             if (value != titledTabs)
             {
                 titledTabs = value;
+                foreach (ToolAnchor anchor in Enum.GetValues<ToolAnchor>())
+                {
+                    Reorder(anchor);
+                }
                 Layout();
             }
         }
@@ -377,7 +394,7 @@ public sealed class DockHost : Grid
     /// stopped serving the folder stays shown in its layout, to come back.</summary>
     public void EditorTabClosed(ToolWindow window)
     {
-        if (window is { Mode: ToolMode.Editor, IsShown: true, Unserved: null })
+        if (window is { Mode: ToolMode.Editor, IsShown: true, IsOnStripe: true })
         {
             window.IsShown = false;
             PassActive(window);
@@ -393,23 +410,59 @@ public sealed class DockHost : Grid
     /// <summary>Docks a window where it was let go, at a point on the screen, as a drag of its icon docks it.</summary>
     public void DropAt(ToolWindow window, PixelPoint at) => drag.Drop(window, this.PointToClient(at));
 
+    /// <summary>The tool windows' own windows, those that float among them.</summary>
+    public IEnumerable<Window> OwnWindows => floats.Values;
+
     /// <summary>The editor area's place in the frame, where a window dropped goes into an editor tab.</summary>
     internal Rect EditorBounds => center.Bounds;
 
     /// <summary>The windows the stripes, the places' tabs and the edges name: those serving the open folder but those closed
     /// off them.</summary>
-    private List<ToolWindow> OnStripes => [.. Served.Where(w => !w.IsClosed)];
+    private List<ToolWindow> OnStripes => [.. windows.Where(w => w.IsOnStripe)];
 
-    /// <summary>The windows that serve the open folder (<see cref="ToolWindow.Unserved"/>), which alone the stripes, the places,
-    /// their tabs, the edges and the stripes' checklists show, and which alone are shown, peeked or brought.</summary>
+    /// <summary>The windows that serve the open folder (<see cref="ToolWindow.Unserved"/>), which alone More Tool Windows lists,
+    /// and which alone are shown, peeked or brought.</summary>
     internal IEnumerable<ToolWindow> Served => windows.Where(w => w.Unserved is null);
 
     /// <summary>Why a window serves nothing in the open folder (<see cref="ToolWindow.Unserved"/>), null where it serves it:
     /// asked of each window as it is added, and of all again at <see cref="Serve"/>.</summary>
     public Func<ToolWindow, Words?>? WhyUnserved { get; set; }
 
-    /// <summary>Asks each window again whether it serves the open folder (<see cref="WhyUnserved"/>): one that stops leaves
-    /// the stripes, its place, its tabs and its edge, put away from over the editors, its own window or editor tab closed
+    /// <summary>What the open folder holds and has running, for which a window waiting for its first use may stand already
+    /// (<see cref="ToolWindowComes.Holds"/>), asked with <see cref="WhyUnserved"/>.</summary>
+    public Func<FolderHolds>? Holds { get; set; }
+
+    private bool IsHeld(ToolWindow window) => ((Holds?.Invoke() ?? FolderHolds.None) & window.Comes.Holds) != FolderHolds.None;
+
+    /// <summary>The window left its folder: each tool window that keeps what it found there lets go of it
+    /// (<see cref="ToolWindow.Leaves"/>).</summary>
+    public void LeaveFolder()
+    {
+        foreach (ToolWindow window in windows)
+        {
+            window.Leaves.Leave();
+        }
+    }
+
+    /// <summary>What windows wait for was begun by the person (<see cref="ToolWindowComes"/>): each comes to its stripe where
+    /// the layout has it, hidden, the keys left where they are, and stays until they close it; one they closed stays off.</summary>
+    public void Used(ToolWindowComes with)
+    {
+        List<ToolWindow> came = [.. Served.Where(w => w.Comes == with && w is { Waits: true, Held: false })];
+        if (came.Count == 0)
+        {
+            return;
+        }
+        foreach (ToolWindow window in came)
+        {
+            window.KeptClosed = false;
+        }
+        Layout();
+        Tell();
+    }
+
+    /// <summary>Asks each window again whether it serves the open folder (<see cref="WhyUnserved"/>), or stands for what it
+    /// holds (<see cref="Holds"/>): one that stops leaves the stripes, its place, its tabs and its edge, put away from over the editors, its own window or editor tab closed
     /// quietly, shown or not as its layout keeps it; one that serves again comes back where it stood.</summary>
     public void Serve()
     {
@@ -417,19 +470,20 @@ public sealed class DockHost : Grid
         foreach (ToolWindow window in windows)
         {
             Words? why = WhyUnserved?.Invoke(window);
-            if (why == window.Unserved)
+            bool held = IsHeld(window);
+            if (why == window.Unserved && held == window.Held)
             {
                 continue;
             }
-            bool served = why is null;
-            bool was = window.Unserved is null;
-            window.Unserved = why;
-            changed |= served != was;
-            if (served == was || !window.IsShown)
+            (bool served, bool stood) = (window.Unserved is null, window.IsOnStripe);
+            (window.Unserved, window.Held) = (why, held);
+            bool stands = window.IsOnStripe;
+            changed |= stands != stood || served != why is null;
+            if (stands == stood || !window.IsShown)
             {
                 continue;
             }
-            if (!served)
+            if (!stands)
             {
                 if (peeked == window)
                 {
@@ -444,7 +498,7 @@ public sealed class DockHost : Grid
                 TakeOutOfItsOwnPlace(window);
                 if (Active == window)
                 {
-                    Active = Served.FirstOrDefault(w => w.IsShown);
+                    Active = OnStripes.FirstOrDefault(w => w.IsShown);
                 }
             }
             else if (window.Mode == ToolMode.Editor)
@@ -482,18 +536,25 @@ public sealed class DockHost : Grid
         DockLayout? over = null;
         foreach (ToolWindow window in windows)
         {
-            (bool shown, bool closed) = (window.IsShown && window != peeked, window.IsClosed);
+            (bool shown, bool closed) = (Stays(window), ClosedToKeep(window));
             if (window.Told is var told && told == (shown, closed))
             {
                 continue;
             }
             DockedWindow standard = (over ??= Default()).Windows[window.Id];
             window.OpenedByHand = told.Shown == shown ? window.OpenedByHand : !settled || shown != standard.Shown;
-            window.ClosedByHand = told.Closed == closed ? window.ClosedByHand : !settled || closed != standard.Closed;
+            window.ClosedByHand = told.Closed == closed ? window.ClosedByHand : !settled || closed != standard.Closed || (closed && window.Comes.Waits);
             window.Told = (shown, closed);
         }
         LayoutChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>Whether a window is closed in the layout as the person has it: as it was before it came by itself.</summary>
+    private static bool ClosedToKeep(ToolWindow window) => window.Visit?.WasClosed == true || window.KeptClosed;
+
+    /// <summary>Whether a window is open in the layout as the person has it: shown in its place, not over the editors nor come by
+    /// itself (<see cref="Come"/>), or standing back for one that did.</summary>
+    private bool Stays(ToolWindow window) => window.IsShown ? window != peeked && window.Visit is null : windows.Any(w => w.Visit?.InPlaceOf == window);
 
     /// <summary>Marks a window just moved, or given another View Mode, as put there by hand
     /// (<see cref="ToolWindow.PlacedByHand"/>), but where the default puts it there itself.</summary>
@@ -520,22 +581,25 @@ public sealed class DockHost : Grid
     public void Add(ToolWindow window)
     {
         window.GotKeys += (_, _) => LastWithKeys = window;
-        window.Order = windows.Count(w => w.Anchor == window.Anchor);
         window.Unserved = WhyUnserved?.Invoke(window);
+        window.KeptClosed = window.Comes.Waits;
+        window.Held = IsHeld(window);
+        window.Told = (false, window.KeptClosed);
         windows.Add(window);
         window.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(ToolWindow.Half))
             {
-                Split(leftArea, panes[ToolAnchor.LeftTop], panes[ToolAnchor.LeftBottom], rows: true);
-                Split(rightArea, panes[ToolAnchor.RightTop], panes[ToolAnchor.RightBottom], rows: true);
+                SplitSide(leftArea);
+                SplitSide(rightArea);
             }
         };
-        if (window.InEditorAtFirst)
+        firstPlaces[window.Id] = new DockedWindow(window.Anchor, 0, window.OpenAtFirst) { Mode = window.Mode, Closed = window.KeptClosed };
+        OrderFirst(window.Anchor);
+        foreach (ToolWindow each in windows.Where(w => w.Anchor == window.Anchor))
         {
-            window.Mode = ToolMode.Editor;
+            each.Order = firstPlaces[each.Id].Order;
         }
-        firstPlaces[window.Id] = new DockedWindow(window.Anchor, window.Order, window.OpenAtFirst) { Mode = window.Mode };
         if (window.ShowAction(this) is { } shows)
         {
             Actions?.Add(shows);
@@ -552,25 +616,57 @@ public sealed class DockHost : Grid
         }
     }
 
+    /// <summary>Gives a place's windows their first order, in which one that comes or goes moves none that is always there
+    /// (<see cref="ToolWindow.IsAlwaysThere"/>): the bottom area's, which stand on their stripe's foot, have the others before
+    /// them, those of a program debugged first of all, as they come and go most; a side's, and every place's titled tabs,
+    /// which run from their start, have them after.</summary>
+    private void OrderFirst(ToolAnchor anchor)
+    {
+        bool onFoot = !titledTabs && anchor is (ToolAnchor.BottomLeft or ToolAnchor.BottomRight);
+        int order = 0;
+        foreach (ToolWindow window in windows.Where(w => firstPlaces[w.Id].Anchor == anchor)
+            .OrderBy(w => w.IsAlwaysThere == onFoot ? 1 : 0).ThenBy(w => onFoot && w.Comes == ToolWindowComes.WithDebugging ? 0 : 1).ToList())
+        {
+            firstPlaces[window.Id] = firstPlaces[window.Id] with { Order = order++ };
+        }
+    }
+
+    /// <summary>Gives a place's windows the first order its look has (<see cref="OrderFirst"/>), where they stand in the one before
+    /// it: one the person put elsewhere, or an earlier version's layout, keeps every order there.</summary>
+    private void Reorder(ToolAnchor anchor)
+    {
+        Dictionary<string, DockedWindow> before = Default().Windows;
+        OrderFirst(anchor);
+        ToolWindow[] there = [.. windows.Where(w => w.Anchor == anchor)];
+        if (there.All(w => w.PlacedByHand != true && before[w.Id].Anchor == anchor && before[w.Id].Order == w.Order))
+        {
+            Dictionary<string, DockedWindow> now = Default().Windows;
+            foreach (ToolWindow window in there)
+            {
+                window.Order = now[window.Id].Order;
+            }
+        }
+    }
+
     /// <summary>Restore Default Layout: every window back in its default place (<see cref="Default"/>), docked (or among the
-    /// editors where it starts there), open only if the default opens it, and the areas at their default sizes, halves
-    /// shared alike.</summary>
+    /// editors where the theme has it), open only if the default opens it, and the areas at their default sizes, halves
+    /// shared by what they show, every drag between them forgotten, each window's own kept ones too.</summary>
     public void RestoreDefault()
     {
-        foreach (Grid area in (Grid[])[leftArea, rightArea])
+        halvedBy.Clear();
+        foreach (ToolWindow window in windows)
         {
-            area.RowDefinitions[0].Height = area.RowDefinitions[2].Height = new GridLength(1, GridUnitType.Star);
+            window.ForgetHalves();
         }
         bottomArea.ColumnDefinitions[0].Width = bottomArea.ColumnDefinitions[2].Width = new GridLength(1, GridUnitType.Star);
         Apply(Default());
         LayoutChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>The default layout: the theme's (<see cref="UseDefault"/>) laid over each window's place as it was added,
-    /// the theme's windows first at each place it names, then the rest in their order, those it puts among the editors
-    /// as editor tabs, their icons where Passenger puts them; under a theme naming its windows by titled tabs, those it
-    /// names alone at the places' feet, the rest closed until each opens; one window docked open in each place, the first
-    /// in its order.</summary>
+    /// <summary>The default layout: the theme's (<see cref="UseDefault"/>) laid over each window's place as it was added, its
+    /// windows first at each place it names, those it puts among the editors as editor tabs, one docked open in each place.
+    /// Closed are the ones that wait for their first use (<see cref="ToolWindowComes"/>), and under titled tabs all others, but
+    /// for those the theme names or opens.</summary>
     public DockLayout Default()
     {
         Dictionary<string, DockedWindow> places = new(firstPlaces);
@@ -588,7 +684,7 @@ public sealed class DockHost : Grid
                     places[id] = new DockedWindow(anchor, order++, shown)
                     {
                         Mode = firstPlaces[id].Mode,
-                        Closed = namedAlone && !shown && !theme.Places.Any(t => t.Id == id) && !theme.InEditor.Contains(id),
+                        Closed = (namedAlone || firstPlaces[id].Closed) && !shown && !theme.Places.Any(t => t.Id == id) && !theme.InEditor.Contains(id),
                     };
                 }
             }
@@ -606,7 +702,7 @@ public sealed class DockHost : Grid
         }
         return new DockLayout
         {
-            Windows = places.ToDictionary(p => p.Key, p => p.Value with { PlacedByHand = false, OpenedByHand = false, ClosedByHand = false }),
+            Windows = places.ToDictionary(p => p.Key, p => p.Value with { Came = false, PlacedByHand = false, OpenedByHand = false, ClosedByHand = false }),
             LeftWidth = themed?.LeftWidth ?? DefaultLeft,
             RightWidth = themed?.RightWidth ?? DefaultRight,
             BottomHeight = themed?.BottomHeight ?? DefaultBottom,
@@ -653,6 +749,7 @@ public sealed class DockHost : Grid
             return;
         }
         DockLayout now = Capture();
+        string[] visiting = [.. windows.Where(w => w.Visit is not null).Select(w => w.Id)];
         DockLayout after = Default();
         Dictionary<string, DockedWindow> placed = new(now.Windows);
         // Only the windows serving the folder take the new default; the others keep their places for when they serve.
@@ -667,7 +764,10 @@ public sealed class DockHost : Grid
                 Anchor = window.PlacedByHand == false ? next.Anchor : standing.Anchor,
                 Mode = window.PlacedByHand == false ? next.Mode : standing.Mode,
                 Closed = closed,
-                Shown = !closed && (window.OpenedByHand == false ? next.Shown : standing.Shown),
+                // Taken off by the default itself, it waits for its next use.
+                Came = standing.Came == true && !(closed && !standing.Closed),
+                // One closed yet shown stands for what the folder holds.
+                Shown = (!closed || standing is { Closed: true, Shown: true }) && (window.OpenedByHand == false ? next.Shown : standing.Shown),
             };
         }
         foreach (IGrouping<ToolAnchor, ToolWindow> place in windows.GroupBy(w => placed[w.Id].Anchor))
@@ -705,6 +805,10 @@ public sealed class DockHost : Grid
                 wideNow.BottomHeight == WideOf(before).BottomHeight ? WideOf(after).BottomHeight : wideNow.BottomHeight) : null,
         });
         LayoutChanged?.Invoke(this, EventArgs.Empty);
+        foreach (string id in visiting)
+        {
+            Come(id);
+        }
 
         static bool Follows(ToolWindow window) => window is { PlacedByHand: false, Unserved: null };
     }
@@ -730,12 +834,21 @@ public sealed class DockHost : Grid
     /// windowed one already open stays where it is, and one opened comes without the keys (an agent's asking).</summary>
     public void ShowBehind([IdentifierOf(typeof(ToolWindowIds))] string id) => Show(id, forward: false);
 
-    /// <summary>Shows a window as <see cref="Show(string)"/> does, but never in the place of one that is to stay in view
+    /// <summary>Shows a window as <see cref="Come(string)"/> does, but never in the place of one that is to stay in view
     /// (<see cref="PlaceBeside"/>).</summary>
-    public void ShowBeside([IdentifierOf(typeof(ToolWindowIds))] string id, [IdentifierOf(typeof(ToolWindowIds))] params IReadOnlyList<string> stays)
+    public void ComeBeside([IdentifierOf(typeof(ToolWindowIds))] string id, [IdentifierOf(typeof(ToolWindowIds))] params IReadOnlyList<string> stays)
     {
         PlaceBeside(id, stays);
-        Show(id);
+        Come(id);
+    }
+
+    /// <summary>Has the bottom area stand at half the frame's height or more while a window docked there shows, as something
+    /// came to it that wants the room (a recording's rows), until the person sizes the area: the size they gave it is kept,
+    /// and comes back with the window hidden.</summary>
+    public void Lift([IdentifierOf(typeof(ToolWindowIds))] string id)
+    {
+        lifted = this[id];
+        Fit();
     }
 
     /// <summary>Moves a docked window out of a place where one that is to stay in view stands docked open, to the nearest
@@ -747,7 +860,7 @@ public sealed class DockHost : Grid
         {
             return;
         }
-        List<ToolWindow> kept = [.. stays.Select(s => this[s]).Where(w => w != window && w is { IsShown: true, Unserved: null, Mode: ToolMode.Docked } && w != peeked)];
+        List<ToolWindow> kept = [.. stays.Select(s => this[s]).Where(w => w != window && w is { IsShown: true, IsOnStripe: true, Mode: ToolMode.Docked } && w != peeked)];
         if (kept.All(w => w.Anchor != window.Anchor))
         {
             return;
@@ -759,8 +872,77 @@ public sealed class DockHost : Grid
         }
     }
 
-    /// <summary>Shows a window behind, where the layout keeps it, as what it serves first comes (a design's Toolbox and
-    /// Properties, a running app's element chosen), once in the layout: hidden, closed or moved after, it stays as the person
+    /// <summary>Shows a window for what it serves now (a program started under the debugger), as <see cref="Show(string)"/> does,
+    /// but as a visit: it goes back once that is over (<see cref="Go"/>), unless the person did anything in it or with it by
+    /// then, and no layout keeps it. One open already stays the person's.</summary>
+    public void Come([IdentifierOf(typeof(ToolWindowIds))] string id) => Come(id, forward: !AgentAsks.Beside);
+
+    private void Come(string id, bool forward)
+    {
+        ToolWindow window = this[id];
+        ToolWindow? there = window.Mode is ToolMode.Docked
+            ? windows.FirstOrDefault(w => w != window && w != peeked && w.Anchor == window.Anchor && w is { IsShown: true, Mode: ToolMode.Docked }) : null;
+        coming = window.IsShown && window != peeked ? window.Visit : new ToolVisit(there?.Visit is { } before ? before.InPlaceOf : there, window is { KeptClosed: true, Waits: false });
+        try
+        {
+            Show(id, forward);
+        }
+        finally
+        {
+            coming = null;
+        }
+    }
+
+    /// <summary>The visit the show under way begins, or null.</summary>
+    private ToolVisit? coming;
+
+    /// <summary>A window that came by itself goes back, what it came for being over: hidden, the window whose place it took
+    /// there again, and offered anew the next time (<see cref="Offer"/>). One the person opened, moved, sized or worked in
+    /// stays.</summary>
+    public void Go([IdentifierOf(typeof(ToolWindowIds))] string id)
+    {
+        ToolWindow window = this[id];
+        if (window.Visit is not { } visit)
+        {
+            return;
+        }
+        window.Offered = false;
+        if (visit.WasClosed)
+        {
+            window.KeptClosed = true;
+        }
+        if (window.Mode is ToolMode.Docked && visit.InPlaceOf is { IsOnStripe: true, Mode: ToolMode.Docked } back && back.Anchor == window.Anchor)
+        {
+            Show(back.Id, forward: false);
+        }
+        else
+        {
+            Hide(id);
+        }
+    }
+
+    /// <summary>The person did something in a window that came by itself, or with it (a press, a key or a turn of the wheel in
+    /// it, a drag of its edge): it is theirs from now.</summary>
+    internal void Took(ToolWindow window)
+    {
+        if (window.Visit is not null && !AgentAsks.Inputting)
+        {
+            window.Visit = null;
+            Tell();
+        }
+    }
+
+    /// <summary>The person sized an area: the windows docked open in it are theirs (<see cref="Took"/>).</summary>
+    private void TookArea(Grid area)
+    {
+        foreach (ToolWindow sized in windows.Where(w => w is { IsShown: true, Mode: ToolMode.Docked } && Area(w.Anchor).Area == area).ToList())
+        {
+            Took(sized);
+        }
+    }
+
+    /// <summary>Shows a window behind, where the layout keeps it, as what it serves comes (a design's Toolbox and
+    /// Properties, a running app's element chosen), as a visit (<see cref="Come"/>): hidden, closed or moved after, it stays as the person
     /// leaves it, and one closed off its stripe already stays closed, but for one the default layout closes, which joins its
     /// place's foot. A window docked open in its place stays: it goes to the nearest place where none is
     /// (<see cref="Nearest"/>), else waits to be offered again. Restore Default Layout offers it again.</summary>
@@ -784,7 +966,7 @@ public sealed class DockHost : Grid
         window.Offered = true;
         if (window is { IsShown: false } && !closed)
         {
-            ShowBehind(id);
+            Come(id, forward: false);
             return;
         }
         Tell();
@@ -792,7 +974,7 @@ public sealed class DockHost : Grid
 
     /// <summary>Whether a window other than one is docked open in a place.</summary>
     private bool DockedOpen(ToolAnchor anchor, ToolWindow other) =>
-        Served.Any(w => w != other && w.Anchor == anchor && w is { IsShown: true, Mode: ToolMode.Docked } && w != peeked);
+        OnStripes.Any(w => w != other && w.Anchor == anchor && w is { IsShown: true, Mode: ToolMode.Docked } && w != peeked);
 
     /// <summary>The places nearest one, in turn: itself, its area's other half, then the halves of the area beside it, the
     /// one that meets it first: a side's the bottom area's at that side, the bottom area's the side over it, its lower half
@@ -815,21 +997,32 @@ public sealed class DockHost : Grid
         {
             return;
         }
+        // What an agent starts waits behind the window the person has the keys in, its own button the way to it.
+        if (AgentAsks.Beside && window is { IsShown: false, Mode: ToolMode.Docked } && windows.Any(w => w != window && w.Anchor == window.Anchor && w.Mode == ToolMode.Docked && HasKeys(w)))
+        {
+            Stand(window);
+            Layout();
+            Tell();
+            return;
+        }
         Shown(window);
-        window.IsClosed = false;
+        Stand(window);
         if (peeked == window)
         {
             // Shown in its place, a window over the editors docks there.
             PeekAt(null);
         }
+        bool left = false;
         if (window.Mode == ToolMode.Docked)
         {
             foreach (ToolWindow other in windows.Where(w => w.Anchor == window.Anchor && w != window && w.Mode == ToolMode.Docked))
             {
+                left |= HasKeys(other);
                 other.IsShown = false;
             }
         }
         window.IsShown = true;
+        window.Visit = coming;
         Active = window;
         if (window.Mode == ToolMode.Editor)
         {
@@ -847,6 +1040,48 @@ public sealed class DockHost : Grid
             UpdateLayout();
             window.TakeKeys();
         }
+        else if (left)
+        {
+            KeysLeft?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>Has a window the person shows or moves on its stripe from now on, but for one that stands for what the folder
+    /// holds (<see cref="ToolWindowComes.OfFolder"/>), which the layout leaves waiting.</summary>
+    private static void Stand(ToolWindow window)
+    {
+        if (window is not { Waits: true, Held: true, Comes.OfFolder: true })
+        {
+            window.KeptClosed = false;
+        }
+    }
+
+    /// <summary>The keys were in a window that was hidden: whoever holds the file shown gives them to it, so what is typed next
+    /// goes somewhere.</summary>
+    public event EventHandler? KeysLeft;
+
+    /// <summary>Whether a window shown has the keys: something in its view, or its header or tabs round it.</summary>
+    private static bool HasKeys(ToolWindow window) => window is { IsShown: true, Made: { } view } && TopLevel.GetTopLevel(view)?.FocusManager?.GetFocusedElement() is Visual focused
+        && (view == focused || (view.FindAncestorOfType<ToolPane>() ?? view).IsVisualAncestorOf(focused));
+
+    /// <summary>Shows a window as a press on its button or its tab does: in its place (<see cref="Show(string)"/>), with the
+    /// keys as its action gives them (<see cref="ToolWindow.TakeKeys"/>), which an agent's press leaves where they are.</summary>
+    public void ShowPressed([IdentifierOf(typeof(ToolWindowIds))] string id)
+    {
+        Show(id);
+        if (this[id].IsShown && !AgentAsks.Beside && !AgentAsks.Inputting)
+        {
+            UpdateLayout();
+            this[id].TakeKeys();
+        }
+    }
+
+    /// <summary>Shows a window behind as an agent asks for it by name, the agent told where it waits behind one the person has
+    /// the keys in.</summary>
+    internal void ShowForAgent([IdentifierOf(typeof(ToolWindowIds))] string id)
+    {
+        ShowBehind(id);
+        AgentAsks.LeavesKeys(held: this[id] is { IsShown: false, Unserved: null });
     }
 
     /// <summary>Brings a window into view as the person asks for it (<see cref="Bring"/>) and gives it the keys
@@ -855,7 +1090,7 @@ public sealed class DockHost : Grid
     {
         if (AgentAsks.Beside)
         {
-            ShowBehind(id);
+            ShowForAgent(id);
             return;
         }
         if (this[id].Unserved is not null)
@@ -907,7 +1142,7 @@ public sealed class DockHost : Grid
     private void PeekOver(ToolWindow window)
     {
         Shown(window);
-        window.IsClosed = false;
+        Stand(window);
         foreach (ToolWindow other in windows.Where(w => (w.Anchor == window.Anchor && w.Mode == ToolMode.Docked) || w == peeked).Where(w => w != window))
         {
             other.IsShown = false;
@@ -1007,7 +1242,7 @@ public sealed class DockHost : Grid
         }
         else
         {
-            Show(window.Id);
+            ShowPressed(window.Id);
         }
     }
 
@@ -1058,16 +1293,65 @@ public sealed class DockHost : Grid
         {
             return;
         }
-        window.IsClosed = !on;
+        if (window.Waits && !on)
+        {
+            // It stood by itself: closed so, it stays off whatever comes, as any window the person closes.
+            (window.Came, window.ClosedByHand) = (true, true);
+        }
+        window.KeptClosed = !on;
         Layout();
         Tell();
     }
 
-    /// <summary>The checklist a stripe opened of its windows at a place, while it is open.</summary>
-    public ContextMenu? StripeMenu { get; internal set; }
+    /// <summary>The list of the tool windows open now, whatever opened it (<see cref="ListWindows"/>).</summary>
+    public ContextMenu? WindowsMenu { get; private set; }
 
-    /// <summary>The menu a place's titled tabs opened of those with no room in their strip, while it is open.</summary>
-    public ContextMenu? HiddenTabsMenu { get; internal set; }
+    /// <summary>Opens the list of the tool windows (<see cref="ToolWindowRows"/>) at a control, to open one, or as
+    /// <paramref name="switches"/> to put them on the bar or take them off; opened from the keys, its first row has them.</summary>
+    internal void ListWindows(Control at, PlacementMode placement, bool switches, bool byKeys = false)
+    {
+        ContextMenu menu = ToolWindowRows.Menu(this, switches);
+        menu.Placement = placement;
+        WindowsMenu?.Close();
+        WindowsMenu = menu;
+        menu.Closed += (_, _) => WindowsMenu = WindowsMenu == menu ? null : WindowsMenu;
+        menu.Open(at);
+        if (byKeys)
+        {
+            // Posted: its rows are laid out by then.
+            UiThread.Post(() => MenuKeys.TakeFirst(menu.Items));
+        }
+    }
+
+    /// <summary>Says once, in the tip of the left stripe's More Tool Windows, that the windows without an icon are there, until
+    /// the first press or key anywhere in the window; false, saying nothing, where every window has its icon or no stripe
+    /// shows.</summary>
+    public bool PointOutMore()
+    {
+        if (!leftStripe.ShowsMore || Served.All(w => w.IsOnStripe) || TopLevel.GetTopLevel(this) is not { } top)
+        {
+            return false;
+        }
+        leftStripe.PointOutMore(top);
+        return true;
+    }
+
+    /// <summary>More Tool Windows as its action opens it, from its button on the bar, or in the row of tabs that has it
+    /// (<see cref="FollowMore"/>); false where the frame shows neither.</summary>
+    public bool ShowMore()
+    {
+        if (leftStripe.ShowsMore)
+        {
+            leftStripe.ShowMore(byKeys: true);
+            return true;
+        }
+        if (Rows().FirstOrDefault(row => row.Row.HasMore).Row is { More: { } more })
+        {
+            ListWindows(more, PlacementMode.TopEdgeAlignedRight, switches: false, byKeys: true);
+            return true;
+        }
+        return false;
+    }
 
     /// <summary>Closes the window a floating window shows in, keeping where it stood, or its tab among the editors.</summary>
     private void TakeOutOfItsOwnPlace(ToolWindow window)
@@ -1083,9 +1367,25 @@ public sealed class DockHost : Grid
         }
     }
 
+    /// <summary>Hides a window, the keys it had going to the file shown (<see cref="KeysLeft"/>); one with the person's keys
+    /// stays for an attached agent's call.</summary>
     public void Hide([IdentifierOf(typeof(ToolWindowIds))] string id)
     {
-        if (this[id] is { IsShown: true } window)
+        bool left = HasKeys(this[id]);
+        if (AgentAsks.LeavesKeys(left))
+        {
+            return;
+        }
+        TakeAway(this[id]);
+        if (left)
+        {
+            KeysLeft?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    private void TakeAway(ToolWindow window)
+    {
+        if (window.IsShown)
         {
             Remember();
             if (maximized?.Window == window)
@@ -1105,7 +1405,7 @@ public sealed class DockHost : Grid
     {
         if (Active == hidden)
         {
-            Active = Served.FirstOrDefault(w => w.IsShown);
+            Active = OnStripes.FirstOrDefault(w => w.IsShown);
         }
     }
 
@@ -1121,7 +1421,7 @@ public sealed class DockHost : Grid
         ToolWindow? beside = TabLeftShown(window);
         if (shown)
         {
-            Hide(window.Id);
+            TakeAway(window);
         }
         window.Mode = mode;
         Placed(window);
@@ -1152,6 +1452,7 @@ public sealed class DockHost : Grid
         {
             return;
         }
+        Took(target);
         Remember();
         maximized = (target, leftWidth, rightWidth, bottomHeight);
         double width = Bounds.Width - Stripes - 80;
@@ -1218,7 +1519,7 @@ public sealed class DockHost : Grid
         {
             Hide(over.Id);
         }
-        List<ToolWindow> open = [.. Served.Where(w => w.IsShown && w.Mode == ToolMode.Docked && which(w))];
+        List<ToolWindow> open = [.. OnStripes.Where(w => w.IsShown && w.Mode == ToolMode.Docked && which(w))];
         foreach (ToolWindow window in open)
         {
             Hide(window.Id);
@@ -1309,15 +1610,16 @@ public sealed class DockHost : Grid
         Tell();
     }
 
+    /// <summary>A press on a window's stripe button, or its row in More: shown with the keys, or hidden where it shows.</summary>
     public void Toggle([IdentifierOf(typeof(ToolWindowIds))] string id)
     {
-        if (this[id].IsShown)
+        if (IsShown(id))
         {
             Hide(id);
         }
         else
         {
-            Show(id);
+            ShowPressed(id);
         }
     }
 
@@ -1332,8 +1634,11 @@ public sealed class DockHost : Grid
         return true;
     }
 
-    /// <summary>Whether a window shows: open, and serving the open folder.</summary>
-    public bool IsShown([IdentifierOf(typeof(ToolWindowIds))] string id) => this[id] is { IsShown: true, Unserved: null };
+    /// <summary>Whether a window shows: open, and standing in the open folder (<see cref="ToolWindow.IsOnStripe"/>).</summary>
+    public bool IsShown([IdentifierOf(typeof(ToolWindowIds))] string id) => this[id] is { IsShown: true, IsOnStripe: true };
+
+    /// <summary>Whether somebody sees a window's view: shown, or looked at apart by an agent (<see cref="ToolWindow.IsSeen"/>).</summary>
+    public bool IsSeen([IdentifierOf(typeof(ToolWindowIds))] string id) => IsShown(id) || this[id].IsLookedAt;
 
     /// <summary>The windows shown docked at these places, in their order, each with the place that shows it.</summary>
     internal IEnumerable<(ToolWindow Window, Control Place)> ShownAt(IEnumerable<ToolAnchor> places) =>
@@ -1343,12 +1648,16 @@ public sealed class DockHost : Grid
     /// place it leaves to the tab beside it (<see cref="TabLeftShown"/>).</summary>
     public void Move(ToolWindow window, ToolAnchor anchor, int? index = null)
     {
+        if (window.Held)
+        {
+            Stand(window);
+        }
         bool shown = window.IsShown;
         ToolWindow? beside = window.Anchor != anchor ? TabLeftShown(window) : null;
         // A window among the editors moved to a place docks there, the place it last stood in left as it stands.
         if (window.Mode == ToolMode.Editor)
         {
-            Hide(window.Id);
+            TakeAway(window);
             window.Mode = ToolMode.Docked;
         }
         Remember();
@@ -1386,12 +1695,13 @@ public sealed class DockHost : Grid
         // Each layout's sizes: the one standing's as they stand, the other's as kept apart.
         (double left, double right, double bottom) = wide ? apart!.Value : standing;
         AreaSizes? wideSizes = (wide ? standing : apart) is { } kept ? new AreaSizes(kept.Left, kept.Right, kept.Bottom) : null;
-        // A window over the editors is kept as hidden, its place's state.
-        Dictionary<string, DockedWindow> placed = windows.ToDictionary(w => w.Id, w => new DockedWindow(w.Anchor, w.Order, w.IsShown && w != peeked)
+        // A window over the editors, or one that came by itself, is kept as hidden, its place's state.
+        Dictionary<string, DockedWindow> placed = windows.ToDictionary(w => w.Id, w => new DockedWindow(w.Anchor, w.Order, Stays(w))
         {
             Mode = w.Mode,
-            Closed = w.IsClosed,
-            Offered = w.Offered,
+            Closed = ClosedToKeep(w),
+            Came = w.Came,
+            Offered = w.Offered && w.Visit is null,
             PlacedByHand = w.PlacedByHand,
             OpenedByHand = w.OpenedByHand,
             ClosedByHand = w.ClosedByHand,
@@ -1423,31 +1733,40 @@ public sealed class DockHost : Grid
             sight.Forget();
         }
         others = layout.Windows.Where(w => Find(w.Key) is null).ToDictionary();
+        KeepsEarlierBar = layout.Windows.Any(w => w.Value.Came is null && Find(w.Key) is not null);
         foreach (ToolWindow window in windows)
         {
-            if (layout.Windows.GetValueOrDefault(window.Id) is { } placed)
+            if ((layout.Windows.GetValueOrDefault(window.Id) ?? PlaceBefore(layout, window)) is { } placed)
             {
                 window.Anchor = placed.Anchor;
                 window.Order = placed.Order;
                 window.IsShown = placed.Shown;
+                window.Visit = null;
                 window.Mode = placed.Mode;
-                window.IsClosed = placed.Closed && !placed.Shown;
+                // One kept closed yet open stood for what a folder held, and waits for one that holds it again.
+                window.KeptClosed = placed.Closed && (!placed.Shown || (placed.Came == false && window.Comes.Waits));
+                window.Came = placed.Came ?? true;
                 window.Offered = placed.Offered;
                 (window.PlacedByHand, window.OpenedByHand, window.ClosedByHand) = (placed.PlacedByHand, placed.OpenedByHand, placed.ClosedByHand);
+                if (placed.Came is null && !window.KeptClosed && window.Comes.Waits)
+                {
+                    // On its stripe in an earlier version's layout, it stays there whatever this one's default says.
+                    window.ClosedByHand = true;
+                }
                 window.WindowBounds = placed.Bounds is [int x, int y, int width, int height] ? new PixelRect(x, y, width, height) : null;
             }
         }
         // Two shown in one place keep the first serving the folder.
         foreach (IGrouping<ToolAnchor, ToolWindow> place in windows.Where(w => w.IsShown && w.Mode == ToolMode.Docked).GroupBy(w => w.Anchor))
         {
-            foreach (ToolWindow extra in place.OrderBy(w => w.Unserved is null ? 0 : 1).ThenBy(w => w.Order).Skip(1))
+            foreach (ToolWindow extra in place.OrderBy(w => w.IsOnStripe ? 0 : 1).ThenBy(w => w.Order).Skip(1))
             {
                 extra.IsShown = false;
             }
         }
         foreach (ToolWindow window in windows)
         {
-            window.Told = (window.IsShown, window.IsClosed);
+            window.Told = (window.IsShown, window.KeptClosed);
         }
         Renumber();
         (double Left, double Right, double Bottom) was = wide ? apart!.Value : (leftWidth, rightWidth, bottomHeight);
@@ -1457,20 +1776,20 @@ public sealed class DockHost : Grid
             : null;
         (leftWidth, rightWidth, bottomHeight) = wide ? wideSizes ?? across : across;
         apart = wide ? across : wideSizes;
-        Active = Served.FirstOrDefault(w => w.IsShown);
+        Active = OnStripes.FirstOrDefault(w => w.IsShown);
         Layout();
-        foreach (ToolWindow tabbed in Served.Where(w => w is { Mode: ToolMode.Editor, IsShown: true }))
+        foreach (ToolWindow tabbed in OnStripes.Where(w => w is { Mode: ToolMode.Editor, IsShown: true }))
         {
             EditorTabs?.Show(tabbed, false);
         }
         // A floating window kept open opens again once the IDE's own window is there to float over.
-        foreach (ToolWindow floating in Served.Where(w => w.IsShown && w.Mode is ToolMode.Floating or ToolMode.Windowed))
+        foreach (ToolWindow floating in OnStripes.Where(w => w.IsShown && w.Mode is ToolMode.Floating or ToolMode.Windowed))
         {
             if (TopLevel.GetTopLevel(this) is null)
             {
                 AttachedToVisualTree += (_, _) =>
                 {
-                    if (floating is { IsShown: true, Unserved: null, Mode: ToolMode.Floating or ToolMode.Windowed })
+                    if (floating is { IsShown: true, IsOnStripe: true, Mode: ToolMode.Floating or ToolMode.Windowed })
                     {
                         Float(floating, forward: true);
                     }
@@ -1486,6 +1805,49 @@ public sealed class DockHost : Grid
     }
 
 
+    /// <summary>Whether the layout is an earlier version's still, whose bar the person arranged: Restore Default Layout, or its
+    /// button in What's New, lays this one's.</summary>
+    public bool KeepsEarlierBar { get; private set; }
+
+    /// <summary>A layout of an earlier version whose bar the person never arranged (<see cref="DockLayout.ArrangesBar"/>), with
+    /// the bar as the default has it now: what was open stays open, on its stripe, and every area its size, so only icons
+    /// change; the other windows that wait for their first use wait.</summary>
+    internal DockLayout WithBarNow(DockLayout kept)
+    {
+        DockLayout now = Default();
+        return kept with
+        {
+            Windows = kept.Windows.Where(w => Find(w.Key) is null).Concat(windows.Select(window =>
+            {
+                DockedWindow standard = now.Windows[window.Id];
+                DockedWindow? was = kept.Windows.GetValueOrDefault(window.Id) ?? PlaceBefore(kept, window);
+                bool shown = was?.Shown ?? standard.Shown;
+                ToolMode mode = shown && was is not null ? was.Mode : standard.Mode;
+                bool closed = standard.Closed && !shown;
+                return KeyValuePair.Create(window.Id, standard with
+                {
+                    Anchor = was?.Anchor ?? standard.Anchor,
+                    Shown = shown,
+                    Mode = mode,
+                    Bounds = was?.Bounds,
+                    Closed = closed,
+                    Came = !closed,
+                    Offered = was?.Offered == true,
+                    PlacedByHand = mode != standard.Mode,
+                    OpenedByHand = shown != standard.Shown,
+                    ClosedByHand = closed != standard.Closed,
+                });
+            })).ToDictionary(),
+        };
+    }
+
+    /// <summary>Where a layout of an earlier version has the windows that are one now (<see cref="ToolWindowIds.Joined"/>), taken
+    /// as the one's place: where one stands open among the editors, else where the first open is, else the first still on its
+    /// stripe; null for a window that never was several.</summary>
+    private static DockedWindow? PlaceBefore(DockLayout layout, ToolWindow window) =>
+        ToolWindowIds.Joined.Where(j => j.Now == window.Id).Select(j => layout.Windows.GetValueOrDefault(j.Former)).OfType<DockedWindow>()
+            .OrderBy(place => place switch { { Shown: true, Mode: ToolMode.Editor } => 0, { Shown: true } => 1, { Closed: false } => 2, _ => 3 }).FirstOrDefault();
+
     /// <summary>The stripes' and the edge tabs' tips said again with the keymap in force, which a change of keymap or
     /// shortcut has replaced.</summary>
     public void FollowKeys()
@@ -1497,13 +1859,13 @@ public sealed class DockHost : Grid
 
     internal void Layout()
     {
-        if (peeked is { } over && !(titledTabs && over is { IsShown: true, IsClosed: false, Unserved: null, Mode: ToolMode.Docked }))
+        if (peeked is { } over && !(titledTabs && over is { IsShown: true, IsOnStripe: true, Mode: ToolMode.Docked }))
         {
             PeekAt(null);
         }
         foreach ((ToolAnchor anchor, ToolPane pane) in panes)
         {
-            pane.Show(Served.FirstOrDefault(w => w.Anchor == anchor && w.IsShown && w.Mode == ToolMode.Docked && w != peeked));
+            pane.Show(OnStripes.FirstOrDefault(w => w.Anchor == anchor && w.IsShown && w.Mode == ToolMode.Docked && w != peeked));
             pane.Closes = closesOffStripe;
             pane.AutoHides = titledTabs;
         }
@@ -1518,9 +1880,9 @@ public sealed class DockHost : Grid
         // After the places, so a window docked from over the editors has left them.
         peekPane.Show(peeked);
         peekPane.Closes = closesOffStripe;
-        Split(leftArea, panes[ToolAnchor.LeftTop], panes[ToolAnchor.LeftBottom], rows: true);
-        Split(rightArea, panes[ToolAnchor.RightTop], panes[ToolAnchor.RightBottom], rows: true);
-        Split(bottomArea, panes[ToolAnchor.BottomLeft], panes[ToolAnchor.BottomRight], rows: false);
+        SplitSide(leftArea);
+        SplitSide(rightArea);
+        SplitAcross(bottomArea, panes[ToolAnchor.BottomLeft], panes[ToolAnchor.BottomRight]);
         leftStripe.Fill(OnStripes);
         rightStripe.Fill(OnStripes);
         FillEdges();
@@ -1531,7 +1893,7 @@ public sealed class DockHost : Grid
     /// <summary>Under titled tabs, the windows of a place showing none are named along the frame's edge, those of a bottom
     /// place at the end of the other bottom place's foot while that shows one (<see cref="NamedBeside"/>), so no row of the
     /// edge stands under it for them; none under stripe icons. Each place names what its foot had in sight, its windows
-    /// among the editors or floating too, as its foot does, the rest behind its Hidden Tool Windows.</summary>
+    /// among the editors or floating too, as its foot does, the rest behind More Tool Windows.</summary>
     private void FillEdges()
     {
         List<ToolWindow> edged = [.. OnStripes.Where(w => AtEdge(w.Anchor, ShownIn))];
@@ -1539,6 +1901,7 @@ public sealed class DockHost : Grid
         {
             edge.Fill(edged, peeked, sights);
         }
+        FollowMore();
     }
 
     /// <summary>Whether a place's windows are named along the frame's edge, each place showing the pane <paramref name="shown"/>
@@ -1557,18 +1920,25 @@ public sealed class DockHost : Grid
     private ToolAnchor? NamedBeside(ToolAnchor anchor) =>
         titledTabs && Across(anchor) is { } other && panes[anchor].Window is not null && panes[other].Window is null && OnStripes.Any(w => w.Anchor == other) ? other : null;
 
-    /// <summary>Hidden Tool Windows' menu, the one way a place's tabs with no room are reached, at its foot or wherever a
-    /// place showing none is named: each window by its icon and name, opening as its tab would.</summary>
-    internal void ListHidden(Control button, IReadOnlyList<ToolWindow> hidden, Action<ToolWindow> open, PlacementMode placement)
+    /// <summary>Every row of titled tabs that shows, at a foot or along an edge, with the place it names, the bottom area's first,
+    /// whose windows are there whatever the sides show.</summary>
+    private IEnumerable<(FittingTabs Row, ToolAnchor Place)> Rows()
     {
-        ContextMenu menu = new() { Placement = placement };
-        foreach (ToolWindow window in hidden)
+        ToolAnchor[] order = [ToolAnchor.BottomLeft, ToolAnchor.BottomRight, ToolAnchor.LeftTop, ToolAnchor.LeftBottom, ToolAnchor.RightTop, ToolAnchor.RightBottom];
+        return panes.SelectMany(pane => pane.Value.Rows(pane.Key)).Concat(((EdgeTabs[])[leftEdge, rightEdge, bottomEdge]).SelectMany(edge => edge.Rows))
+            .Where(row => row.Row.IsVisible).OrderBy(row => Array.IndexOf(order, row.Place));
+    }
+
+    /// <summary>Under titled tabs, one row always ends with More Tool Windows, whether its tabs fit or not: the first
+    /// (<see cref="Rows"/>). Another shows it only while its own do not fit.</summary>
+    private void FollowMore()
+    {
+        bool first = titledTabs;
+        foreach ((FittingTabs row, _) in Rows())
         {
-            menu.Items.Add(ToolWindows.ListMenus.Item(window.Title, () => open(window), icon: window.Icon));
+            row.MoreStays = first;
+            first = false;
         }
-        HiddenTabsMenu = menu;
-        menu.Closed += (_, _) => HiddenTabsMenu = HiddenTabsMenu == menu ? null : HiddenTabsMenu;
-        menu.Open(button);
     }
 
     /// <summary>Puts a window in its place: one over the editors docks there, one among the editors leaves them.</summary>
@@ -1599,6 +1969,15 @@ public sealed class DockHost : Grid
             }
             menu.Items.Add(new Separator());
         }
+        if (window.HasTree)
+        {
+            if (window.ExpandAll is not null || window.CollapseAll is null)
+            {
+                menu.Items.Add(ToolWindows.ListMenus.Item(DockingWords.ExpandAll, () => Ask(window, AppActions.ExpandAll)));
+            }
+            menu.Items.Add(ToolWindows.ListMenus.Item(DockingWords.CollapseAll, () => Ask(window, AppActions.CollapseAll)));
+            menu.Items.Add(new Separator());
+        }
         // Where the window stands and how it is shown are each one value among several, the one in force ticked.
         menu.Items.Add(ToolWindows.ListMenus.Sub(DockingWords.ViewMode, new[] { (ToolMode.Docked, DockingWords.Docked), (ToolMode.Floating, DockingWords.Floating), (ToolMode.Windowed, DockingWords.Windowed), (ToolMode.Editor, DockingWords.InEditor) }
             .Select(each => MenuChoice.Of(each.Item2, window.Mode == each.Item1, () => SetMode(window, each.Item1)))));
@@ -1625,6 +2004,15 @@ public sealed class DockHost : Grid
         return menu;
     }
 
+    /// <summary>Asks for an action on a window, from its header or its Options.</summary>
+    internal void Ask(ToolWindow window, string action)
+    {
+        if (Actions is { } actions)
+        {
+            Request?.Invoke(action, actions.Context().In(window));
+        }
+    }
+
     /// <summary>Opens a window's Options (<see cref="OptionsOf"/>) at the pointer, or down from a control at its end; a click
     /// elsewhere that closes it does what it does there too, so another window's Options opens its menu.</summary>
     internal MenuFlyout ShowOptions(ToolWindow window, Control at, bool atPointer)
@@ -1637,46 +2025,6 @@ public sealed class DockHost : Grid
         menu.Closed += (_, _) => OpenOptions = OpenOptions == menu ? null : OpenOptions;
         menu.ShowAt(at, atPointer);
         return menu;
-    }
-
-    /// <summary>The menu a right click on a place's foot or edge, beside its tabs, opened of its side's closed windows, while
-    /// it is open.</summary>
-    public ContextMenu? ClosedMenu { get; internal set; }
-
-    /// <summary>Under titled tabs, a right click on the room beside a place's tabs, at its foot or along the edge: its side's
-    /// windows closed off their places, each by its icon and name, opening as View › Tool Windows opens it, so it joins its
-    /// foot; the place's own first, then those of the other place of its area under that place's name. None closed, no menu.</summary>
-    internal void ListClosed(Control at, ToolAnchor place)
-    {
-        List<Control> Closed(ToolAnchor anchor) => [.. Served.Where(w => w.Anchor == anchor && w.IsClosed).OrderBy(w => w.Order)
-            .Select(window => (Control)ToolWindows.ListMenus.Item(window.Title, () => Activate(window.Id), icon: window.Icon))];
-        ToolAnchor other = place switch
-        {
-            ToolAnchor.LeftTop => ToolAnchor.LeftBottom,
-            ToolAnchor.LeftBottom => ToolAnchor.LeftTop,
-            ToolAnchor.RightTop => ToolAnchor.RightBottom,
-            ToolAnchor.RightBottom => ToolAnchor.RightTop,
-            _ => Across(place)!.Value,
-        };
-        List<Control> items = Closed(place);
-        List<Control> beside = Closed(other);
-        if (beside.Count > 0)
-        {
-            if (items.Count > 0)
-            {
-                items.Add(new Separator());
-            }
-            items.Add(ToolWindows.ListMenus.Sub(ToolWindow.Name(other), beside));
-        }
-        if (items.Count == 0)
-        {
-            return;
-        }
-        ContextMenu menu = new() { ItemsSource = items };
-        ClosedMenu?.Close();
-        ClosedMenu = menu;
-        menu.Closed += (_, _) => ClosedMenu = ClosedMenu == menu ? null : ClosedMenu;
-        menu.Open(at);
     }
 
     /// <summary>Shows the stripes and the edges' tabs that stand (<see cref="Standing"/>), every stripe while a window is
@@ -1808,14 +2156,15 @@ public sealed class DockHost : Grid
         }
     }
 
-    /// <summary>The open areas' sizes in a frame, each side's least with them, and the room there across and down, the
-    /// editors' part of it across.</summary>
-    private readonly record struct Areas(double Left, double Right, double Bottom, double LeastLeft, double LeastRight, double Between, double Across, double Down);
+    /// <summary>The open areas' sizes in a frame, each side's least across with them, the height the sides hold their halves'
+    /// leasts in over the bottom area, and the room there across and down, the editors' part of it across.</summary>
+    private readonly record struct Areas(double Left, double Right, double Bottom, double LeastLeft, double LeastRight, double Sides, double Between, double Across, double Down);
 
     /// <summary>The sizes of the areas showing a pane (<paramref name="shown"/>), fitted to the frame between its stripes and
-    /// over its foot: on one smaller than they were kept on (a laptop's, after a monitor's), the sides shrink alike, and the
-    /// bottom, until the editor keeps its share, or what it shows needs (<see cref="EditorsNeed"/>) where the sides can give
-    /// it that, neither below its least (all within the frame, <see cref="Within"/>). Maximised, a window may take all of it.</summary>
+    /// over its foot: on one smaller than they were kept on, the sides shrink alike, and the bottom, until the editor keeps its
+    /// share, or what it shows needs (<see cref="EditorsNeed"/>) where the sides can give it that, neither side below its least
+    /// (<see cref="DockShares.Within"/>), the bottom shorter still, down to its own least, until each side holds its halves'
+    /// (<see cref="SideLeast"/>). Maximised, a window may take all of it.</summary>
     private Areas Fitted(Func<ToolAnchor, ToolPane?> shown, double stripes, double foot)
     {
         double Least(ToolAnchor place) => shown(place)?.LeastWidth ?? 0;
@@ -1829,13 +2178,14 @@ public sealed class DockHost : Grid
         double down = Math.Max(0, Bounds.Height - foot - apart);
         double left = Open(ToolAnchor.LeftTop, ToolAnchor.LeftBottom) ? leftWidth : 0;
         double right = Open(ToolAnchor.RightTop, ToolAnchor.RightBottom) ? rightWidth : 0;
-        double bottom = bottomOpen ? bottomHeight : 0;
+        bool lifts = maximized is null && lifted is not null && (shown(ToolAnchor.BottomLeft)?.Window == lifted || shown(ToolAnchor.BottomRight)?.Window == lifted);
+        double bottom = !bottomOpen ? 0 : lifts ? Math.Max(bottomHeight, down * LiftedShare) : bottomHeight;
         double between = Math.Max(across * share, wide && bottomOpen ? Least(ToolAnchor.BottomLeft) + Least(ToolAnchor.BottomRight) + apart : 0);
         double leastLeft = Math.Max(Least(ToolAnchor.LeftTop), Least(ToolAnchor.LeftBottom));
         double leastRight = Math.Max(Least(ToolAnchor.RightTop), Least(ToolAnchor.RightBottom));
         if (across > 0)
         {
-            (leastLeft, leastRight) = Within(across - between, (leastLeft, Math.Max(HeaderLeast(ToolAnchor.LeftTop), HeaderLeast(ToolAnchor.LeftBottom))),
+            (leastLeft, leastRight) = DockShares.Within(across - between, (leastLeft, Math.Max(HeaderLeast(ToolAnchor.LeftTop), HeaderLeast(ToolAnchor.LeftBottom))),
                 (leastRight, Math.Max(HeaderLeast(ToolAnchor.RightTop), HeaderLeast(ToolAnchor.RightBottom))));
             between = Math.Max(0, Math.Min(between, across - leastLeft - leastRight));
         }
@@ -1858,19 +2208,24 @@ public sealed class DockHost : Grid
                 (left, right) = (Math.Max(leastLeft, left - (leastRight - right)), leastRight);
             }
         }
+        // Under the sides, the bottom area gives way to their leasts down to its own, as the editors' share gives way to theirs.
+        double sides = maximized is null && !wide
+            ? Math.Max(SideLeast(shown(ToolAnchor.LeftTop), shown(ToolAnchor.LeftBottom)), SideLeast(shown(ToolAnchor.RightTop), shown(ToolAnchor.RightBottom))) : 0;
+        double bottomLeast = Math.Max(shown(ToolAnchor.BottomLeft)?.LeastHeight ?? 0, shown(ToolAnchor.BottomRight)?.LeastHeight ?? 0);
         if (down > 0)
         {
             bottom = Math.Min(bottom, down * (1 - share));
+            bottom = Math.Max(Math.Min(bottom, down - sides), Math.Min(bottom, bottomLeast));
         }
         // Whole units, the editors taking what the sides leave, so the grid's rounding of each never adds up past the frame.
-        return new Areas(Math.Floor(left), Math.Floor(right), bottom, leastLeft, leastRight, between, across, down);
+        return new Areas(Math.Floor(left), Math.Floor(right), bottom, leastLeft, leastRight, sides, between, across, down);
     }
 
-    /// <summary>Gives the open areas their sizes, fitted to the frame (<see cref="Fitted"/>); a splitter stops at their leasts
-    /// and the editors' share too, and, wide, at the room the bottom area's headers take at their least.</summary>
+    /// <summary>Gives the open areas their sizes, fitted to the frame (<see cref="Fitted"/>); a splitter stops at their leasts,
+    /// across and down, and the editors' share too, and, wide, at the room the bottom area's headers take at their least.</summary>
     private void Fit()
     {
-        (double left, double right, double bottom, double leastLeft, double leastRight, double between, double across, double down) =
+        (double left, double right, double bottom, double leastLeft, double leastRight, double sides, double between, double across, double down) =
             Fitted(ShownIn, Stripes, RowDefinitions[3].Height.Value);
         double apart = Between;
         double share = maximized is null ? EditorShare : 0;
@@ -1886,7 +2241,7 @@ public sealed class DockHost : Grid
         ColumnDefinitions[5].MinWidth = Math.Min(leastRight, right);
         bottomArea.ColumnDefinitions[0].MinWidth = Least(ToolAnchor.BottomLeft);
         bottomArea.ColumnDefinitions[2].MinWidth = Least(ToolAnchor.BottomRight);
-        RowDefinitions[0].MinHeight = down * share;
+        RowDefinitions[0].MinHeight = Math.Max(down * share, Math.Min(sides, down - bottom));
         RowDefinitions[1].Height = new GridLength(bottomOpen ? apart : 0);
         RowDefinitions[2].Height = new GridLength(bottom);
         // A closed area's divider, over the editor's edge, would drag an empty area open.
@@ -1902,7 +2257,7 @@ public sealed class DockHost : Grid
 
     /// <summary>Where a window let go over a place will stand, between the stripes and edges that stand then
     /// (<see cref="Standing"/>): the place it leaves goes to the tab beside it or closes, an area it opens takes its size, and
-    /// it has the whole of its area where the area's other half shows nothing, else its half as they stand split.</summary>
+    /// it has the whole of its area where the area's other half shows nothing, else its half as they would share it.</summary>
     internal Rect LandingOf(ToolWindow window, ToolAnchor to)
     {
         // The pane of what a place shows then, the window's own known by the one it stands in now.
@@ -1926,11 +2281,22 @@ public sealed class DockHost : Grid
             return area;
         }
         bool across = holder == bottomArea;
-        double Along(ToolAnchor place) => panes[place].Window is null ? 0 : across ? panes[place].Bounds.Width : panes[place].Bounds.Height;
         double whole = Math.Max(0, (across ? area.Width : area.Height) - Between);
-        double part = whole * (Along(to) > 0 && Along(other) > 0 ? Along(to) / (Along(to) + Along(other)) : 0.5);
+        double part = across ? whole * Split() : Half();
         double at = slot > 0 ? whole + Between - part : 0;
         return across ? new Rect(area.X + at, area.Y, part, area.Height) : new Rect(area.X, area.Y + at, area.Width, part);
+
+        double Split() => panes[to].Window is not null && panes[other].Window is not null && panes[to].Bounds.Width + panes[other].Bounds.Width is > 0 and double both
+            ? panes[to].Bounds.Width / both : 0.5;
+
+        // As SplitSide shares the side between the two once they stand there.
+        double Half()
+        {
+            ToolWindow beside = panes[other].Window is { } shown && shown != window ? shown : TabLeftShown(window)!;
+            (DockShares.Place its, DockShares.Place others) = (Place(Shown(to)!, window), Place(panes[other], beside));
+            return slot > 0 ? whole - DockShares.Halves(whole, others, its, Asked(holder, beside, window)).Top
+                : DockShares.Halves(whole, its, others, Asked(holder, window, beside)).Top;
+        }
     }
 
     /// <summary>The window over the editors beside its edge, as wide (or, from the foot, as high) as its area is kept,
@@ -1988,82 +2354,101 @@ public sealed class DockHost : Grid
     /// wants (<see cref="ToolPane.LeastWidth"/>).</summary>
     private double Least(ToolAnchor anchor) => panes[anchor] is { Window: not null } pane ? pane.LeastWidth : 0;
 
-    /// <summary>The sides' leasts within the room the editors' share leaves them: where both don't fit, what each view wants
-    /// beyond its header's least gives way alike, down to its header's, which the editors' share gives way to in turn.</summary>
-    private static (double Left, double Right) Within(double room, (double Least, double Header) left, (double Least, double Header) right)
-    {
-        double over = left.Least + right.Least - room;
-        double wanted = left.Least - left.Header + (right.Least - right.Header);
-        if (over <= 0 || wanted <= 0)
-        {
-            return (left.Least, right.Least);
-        }
-        double kept = Math.Max(0, 1 - (over / wanted));
-        return (left.Header + ((left.Least - left.Header) * kept), right.Header + ((right.Least - right.Header) * kept));
-    }
 
-    /// <summary>A side's two halves: both shown share it as a window in one asks (<see cref="ToolWindow.Half"/>), else as the
-    /// person last split it while both were; one shown fills it.</summary>
-    private void Split(Grid area, ToolPane first, ToolPane second, bool rows)
+
+    /// <summary>The bottom area's two places, side by side: both shown share it as the person last split it while both
+    /// were; one shown fills it.</summary>
+    private void SplitAcross(Grid area, ToolPane first, ToolPane second)
     {
         bool a = first.Window is not null;
         bool b = second.Window is not null;
-        GridLength firstHalf = rows ? area.RowDefinitions[0].Height : area.ColumnDefinitions[0].Width;
-        GridLength secondHalf = rows ? area.RowDefinitions[2].Height : area.ColumnDefinitions[2].Width;
-        bool kept = a && b && firstHalf is { IsStar: true, Value: > 0 } && secondHalf is { IsStar: true, Value: > 0 };
-        GridLength Star(bool on, GridLength was) => kept ? was : on ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
-        if (rows && a && b && (Asked(first, area) ?? Mirrored(Asked(second, area))) is (GridLength top, GridLength under))
-        {
-            if (firstHalf != top || secondHalf != under)
-            {
-                area.RowDefinitions[0].Height = top;
-                area.RowDefinitions[2].Height = under;
-            }
-            area.RowDefinitions[1].Height = new GridLength(Around > 0 ? Around : Math.Min(Hairlines.Width, area.RowDefinitions[1].Height.Value));
-            area.Children.OfType<HairlineDivider>().Single().IsVisible = true;
-            return;
-        }
-        if (rows)
-        {
-            area.RowDefinitions[0].Height = Star(a, firstHalf);
-            area.RowDefinitions[1].Height = new GridLength(a && b ? Between : 0);
-            area.RowDefinitions[2].Height = Star(b, secondHalf);
-        }
-        else
-        {
-            area.ColumnDefinitions[0].Width = Star(a, firstHalf);
-            area.ColumnDefinitions[1].Width = new GridLength(a && b ? Between : 0);
-            area.ColumnDefinitions[2].Width = Star(b, secondHalf);
-        }
+        ColumnDefinitions columns = area.ColumnDefinitions;
+        bool kept = a && b && columns[0].Width is { IsStar: true, Value: > 0 } && columns[2].Width is { IsStar: true, Value: > 0 };
+        columns[0].Width = kept ? columns[0].Width : new GridLength(a ? 1 : 0, GridUnitType.Star);
+        columns[1].Width = new GridLength(a && b ? Between : 0);
+        columns[2].Width = kept ? columns[2].Width : new GridLength(b ? 1 : 0, GridUnitType.Star);
         area.Children.OfType<HairlineDivider>().Single().IsVisible = a && b;
     }
 
-    /// <summary>The split a half's window asks of its side, its half's and the other's (<see cref="ToolWindow.Half"/>): a
-    /// height it needs, with what its place takes round its view, while under half the side, else half each; a share as
-    /// asked; null for none.</summary>
-    private static (GridLength, GridLength)? Asked(ToolPane pane, Grid area) => pane.Window?.Half switch
-    {
-        { IsStar: true, Value: > 0 and < 1 } share => (new GridLength(share.Value, GridUnitType.Star), new GridLength(1 - share.Value, GridUnitType.Star)),
-        { IsAbsolute: true, Value: > 0 } needs when needs.Value + pane.Around < area.Bounds.Height / 2 => (new GridLength(needs.Value + pane.Around), GridLength.Star),
-        { IsAbsolute: true } => (GridLength.Star, GridLength.Star),
-        _ => null,
-    };
+    /// <summary>The split the person dragged between a side's halves, the share of the side the upper one took, for the two
+    /// windows it was dragged between: it stands while both stand there, and goes once either leaves.</summary>
+    private readonly Dictionary<Grid, (ToolWindow Top, ToolWindow Under, double Share)> halvedBy = [];
 
-    private static (GridLength, GridLength)? Mirrored((GridLength First, GridLength Second)? asked) => asked is { } halves ? (halves.Second, halves.First) : null;
+    /// <summary>The height each side's upper half was last given, which a drag of its divider changes.</summary>
+    private readonly Dictionary<Grid, double> givenTop = [];
 
-    /// <summary>The person dragged the split between a side's halves: each half's window hears its share; a press that moved
-    /// nothing tells nothing.</summary>
-    private static void DraggedHalves(ToolPane first, ToolPane second, double? from)
+    /// <summary>A side's two halves, one over the other: one shown fills it; both shown share it as the person dragged it
+    /// for them (a window's own kept share first, <see cref="ToolWindow.Half"/>), else by what each view needs, each held at
+    /// its least (<see cref="DockShares.Halves"/>, <see cref="ToolPane.LeastHeight"/>). A drag of its divider stops at either
+    /// least, and each window hears the share it was left at.</summary>
+    private void SplitSide(Grid side)
     {
-        double whole = first.Bounds.Height + second.Bounds.Height;
-        if (from is not double began || whole <= 0 || Math.Abs(first.Bounds.Height - began) < 1)
+        (ToolPane top, ToolPane under) = side == leftArea ? (panes[ToolAnchor.LeftTop], panes[ToolAnchor.LeftBottom]) : (panes[ToolAnchor.RightTop], panes[ToolAnchor.RightBottom]);
+        RowDefinitions rows = side.RowDefinitions;
+        HairlineDivider divider = side.Children.OfType<HairlineDivider>().Single();
+        double room = side.Bounds.Height - Between;
+        if (top.Window is not { } upper || under.Window is not { } lower)
         {
+            halvedBy.Remove(side);
+            givenTop.Remove(side);
+            Rows(rows, (top.Window is null ? 0 : 1, GridUnitType.Star, 0), (under.Window is null ? 0 : 1, GridUnitType.Star, 0), 0);
+            divider.IsVisible = false;
             return;
         }
-        double share = first.Bounds.Height / whole;
-        first.Window?.DraggedHalf(share);
-        second.Window?.DraggedHalf(1 - share);
+        divider.IsVisible = true;
+        if (halvedBy.TryGetValue(side, out (ToolWindow Top, ToolWindow Under, double Share) was) && (was.Top, was.Under) != (upper, lower))
+        {
+            halvedBy.Remove(side);
+        }
+        // A divider the person moved, by a drag or its keys, no longer stands at the height it was given.
+        if (room > 0 && givenTop.TryGetValue(side, out double given) && rows[0].Height is { IsAbsolute: true } now && Math.Abs(now.Value - given) > 0.5)
+        {
+            double share = Math.Clamp(now.Value / room, 0, 1);
+            halvedBy[side] = (upper, lower, share);
+            givenTop[side] = now.Value;
+            upper.DraggedHalf(share);
+            lower.DraggedHalf(1 - share);
+        }
+        if (room <= 0)
+        {
+            // Before the first layout there is no side: its halves are shared once there is.
+            givenTop.Remove(side);
+            Rows(rows, (1, GridUnitType.Star, 0), (1, GridUnitType.Star, 0), Between);
+            return;
+        }
+        (double high, double leastTop, double leastUnder) = DockShares.Halves(room, Place(top, upper), Place(under, lower), Asked(side, upper, lower));
+        Rows(rows, (high, GridUnitType.Pixel, leastTop), (1, GridUnitType.Star, leastUnder), Between);
+        givenTop[side] = high;
+
+        static void Rows(RowDefinitions rows, (double Size, GridUnitType Unit, double Least) first, (double Size, GridUnitType Unit, double Least) second, double between)
+        {
+            rows[0].Height = new GridLength(first.Size, first.Unit);
+            rows[0].MinHeight = first.Least;
+            rows[1].Height = new GridLength(between);
+            rows[2].Height = new GridLength(second.Size, second.Unit);
+            rows[2].MinHeight = second.Least;
+        }
     }
+
+    /// <summary>The upper half's share of a side as the person split it for its two windows, a window's own kept share first
+    /// (<see cref="ToolWindow.Half"/>); null where they never did.</summary>
+    private double? Asked(Grid side, ToolWindow upper, ToolWindow lower) => upper.Half ?? (1 - lower.Half)
+        ?? (halvedBy.TryGetValue(side, out (ToolWindow Top, ToolWindow Under, double Share) kept) && (kept.Top, kept.Under) == (upper, lower) ? kept.Share : null);
+
+    /// <summary>What a side's place holds showing a window, as its halves are shared by: one it does not show yet by what its
+    /// view says where it is built.</summary>
+    private static DockShares.Place Place(ToolPane pane, ToolWindow window) =>
+        pane.Window == window ? new(pane.LeastHeight, pane.HeaderHigh, pane.MostHeight, pane.MostWhole)
+        : window.Made is IWantsHeight view ? new(pane.HeaderHigh + view.HeightLeast, pane.HeaderHigh, pane.HeaderHigh + view.HeightWanted, view.WantedWhole)
+        : new(pane.HeaderHigh, pane.HeaderHigh, double.PositiveInfinity);
+
+    /// <summary>The least a side needs for what its halves show (null for none): both their leasts and what stands between
+    /// them, or the one shown's.</summary>
+    private double SideLeast(ToolPane? top, ToolPane? under) => (top, under) switch
+    {
+        (not null, not null) => top.LeastHeight + under.LeastHeight + Between,
+        _ => (top ?? under)?.LeastHeight ?? 0,
+    };
 
     /// <summary>Keeps the size the person dragged an area to (its definition no longer the size it was given), kept
     /// while the area is closed. While a window is maximised, the sizes kept are the ones it gives back.</summary>
@@ -2075,7 +2460,10 @@ public sealed class DockHost : Grid
         }
         leftWidth = Dragged(ColumnDefinitions[1].Width, given.Left, leftWidth);
         rightWidth = Dragged(ColumnDefinitions[5].Width, given.Right, rightWidth);
-        bottomHeight = Dragged(RowDefinitions[2].Height, given.Bottom, bottomHeight);
+        if (Dragged(RowDefinitions[2].Height, given.Bottom, -1) is > 0 and double sized)
+        {
+            (bottomHeight, lifted) = (sized, null);
+        }
 
         static double Dragged(GridLength now, double given, double kept) => now.IsAbsolute && now.Value > 40 && now.Value != given ? now.Value : kept;
     }
@@ -2112,12 +2500,13 @@ public sealed class DockHost : Grid
     }
 
     /// <summary>An area's divider: a tool window's ground beside the editor's, told apart by shade, so no line.</summary>
-    private HairlineDivider Divider(GridResizeDirection direction)
+    private HairlineDivider Divider(GridResizeDirection direction, Grid area)
     {
         HairlineDivider divider = new(direction, drawn: false);
         divider.Splitter.DragCompleted += (_, _) =>
         {
             Remember();
+            TookArea(area);
             Tell();
         };
         return divider;

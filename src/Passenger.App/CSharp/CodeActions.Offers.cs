@@ -14,7 +14,7 @@ namespace Passenger.App.CSharp;
 internal sealed record Offer(Choice Row, bool Fixes, Func<Task> Make)
 {
     /// <summary>Stands at the list's end, after the fixes and refactorings and all that joins them, and opens no list alone:
-    /// an offer to open a chooser (a colour's picker), which fixes nothing.</summary>
+    /// an offer to open a chooser (a colour's picker), or to have a warning said no more, neither of which fixes anything.</summary>
     public bool Last { get; init; }
 }
 
@@ -103,7 +103,7 @@ internal sealed record OffersAsked(OpenDocument File, Selection At)
 }
 
 /// <summary>What is offered at a place, found one way for all that shows it: Show Fixes and Refactorings' list, the mark at
-/// the caret's line (<see cref="FixMarks"/>), a problem's card (<see cref="QuickInfo"/>), and an agent's code_actions, which
+/// the caret's line (<see cref="FixMarks"/>), a problem's card (<see cref="QuickInfo"/>), and an agent's code_fixes, which
 /// takes the server's part of it.</summary>
 internal sealed partial class CodeActions
 {
@@ -270,17 +270,20 @@ internal sealed partial class CodeActions
             }
             if (joined.Listed.Count > 0)
             {
-                popups.Join(popup, [.. joined.Listed.Select(o => o.Row with { Value = o })]);
+                Choice[] rows = [.. joined.Listed.Select(o => o.Row with { Value = o })], last = [.. rows.Where(r => r.Value is Offer { Last: true })];
+                popups.Join(popup, [.. rows.Except(last)]);
+                popups.Join(popup, last);
+                popup.Last = [.. last, .. popup.Last];
             }
             compiled |= joined.Compiled;
-            if (compiled && popup.Titles.Count > 0)
+            if (compiled && !popup.IsEmpty)
             {
                 popup.Coming = null;
             }
             later = joined.Later;
         }
         popup.Coming = null;
-        if (popup.Titles.Count == 0 && popups.Modal == popup)
+        if (popup.IsEmpty && popups.Modal == popup)
         {
             popups.CloseModal();
             context.Say(none);
@@ -321,9 +324,9 @@ internal sealed partial class CodeActions
             return asked.Cancel.IsCancellationRequested || (own.Count == 0 && lsp is null) ? null : new Offers(title, own, none);
         }
         serving ??= ServedOnceAsync(lsp, current, asked);
-        bool csharp = current is CSharpDocument { Lsp.IsRazor: false };
+        bool csharp = current is CSharpDocument { Lsp.IsCSharp: true };
         Task<IReadOnlyList<EditorFix>> pulls = all && csharp ? PullsIntoInterfacesAsync(lsp, file, asked.At) : NoFixes;
-        // Passenger's own refactorings are C#'s, never a Razor file's.
+        // Passenger's own refactorings are C#'s, never a Razor or Visual Basic file's.
         Task<IReadOnlyList<OwnRefactoring>> fitting = csharp && asked.Refactorings.Count > 0 ? FittingAsync(asked.Refactorings, lsp, caret) : Task.FromResult<IReadOnlyList<OwnRefactoring>>([]);
         IReadOnlyList<LintFix> linted = [];
         Served served = new([], null);
@@ -383,8 +386,8 @@ internal sealed partial class CodeActions
 
     /// <summary>A language server's actions offered by their own titles, as it writes them.</summary>
     private IEnumerable<Offer> ServerOffers(IEnumerable<ServerOffer> offered, OffersAsked asked) => offered
-        .Select(a => new Offer(new Choice(Words.Verbatim(a.Action.Title), CodeActionKinds.Shown(a.Action.Kind), a), a.Fixes,
-            () => Carry(asked.File, a.Action, asked.At.Caret, Words.Verbatim(a.Action.Title), asked.Action, null)));
+        .Select(a => new Offer(new Choice(ServerTitles.Shown(a.Action.Title), CodeActionKinds.Shown(a.Action.Kind), a), a.Fixes,
+            () => Carry(asked.File, a.Action, asked.At.Caret, ServerTitles.Shown(a.Action.Title), asked.Action, null)) { Last = CodeActionKinds.Silences(a.Action) });
 
     /// <summary>What a person's list offers at once where the C# file's project has yet to compile, as a load ends:
     /// Passenger's own fixes and the usings the project's kept types offer, saying what is coming, while the server's
@@ -434,7 +437,7 @@ internal sealed partial class CodeActions
             }
             IdeErrors.Observe(binding.LearnAsync(found.Binding));
             return asked.Cancel.IsCancellationRequested ? new Joining([], null)
-                : new Joining([.. ServerOffers(found.Actions.Where(a => a.Disabled is null && listed.Add(a.Title)).Select(a => new ServerOffer(a, false)), asked)], null);
+                : new Joining([.. ServerOffers(found.Actions.Where(a => a.Disabled is null && !CodeActionKinds.PartsFile(a, asked.File.Path) && listed.Add(a.Title)).Select(a => new ServerOffer(a, false)), asked)], null);
         }
 
         async Task<Joining> OwnLaterAsync()
@@ -470,7 +473,10 @@ internal sealed partial class CodeActions
             if (firstPart)
             {
                 firstPart = false;
-                IdeErrors.Observe(imports.RefreshAsync(lsp, file.Path));
+                if (context.CSharp is { } service)
+                {
+                    IdeErrors.Observe(service.AskNamesAsync(file, lsp));
+                }
             }
             return new Joining([.. ServerOffers(next.Listed.Where(o => listed.Add(o.Action.Title)), asked)], next.Later is { } later ? ServerLaterAsync(later) : null) { Gone = gone };
         }
@@ -482,16 +488,13 @@ internal sealed partial class CodeActions
         };
     }
 
-    /// <summary>The project's types as the last session kept them (<see cref="ImportIndex"/>).</summary>
-    private readonly ImportIndex imports = new();
-
     /// <summary>The server's refactoring providers found binding, as sessions before kept them (<see cref="BindingRefactorings"/>).</summary>
     private readonly BindingRefactorings binding = new();
 
     /// <summary>The namespaces whose using the kept types of a file's project offer for the name at the caret.</summary>
     private async Task<IReadOnlyList<string>> IndexedUsingsAsync(string? project, OpenDocument file, int caret)
     {
-        if (project is null || file.Syntax is not { } syntax || await imports.OfAsync(project) is not { } index)
+        if (project is null || file.Syntax is not { } syntax || context.CSharp is not { } csharp || await csharp.Imports.OfAsync(project) is not { } index)
         {
             return [];
         }
@@ -531,7 +534,7 @@ internal sealed partial class CodeActions
     }
 
     private Offer OwnOffer(OpenDocument file, EditorFix fix, bool fixes) =>
-        new(new Choice(fix.Title, fix.Detail, fix), fixes && fix.Opens is null, () => ApplyOwnFix(file, fix)) { Last = fix.Opens is not null };
+        new(new Choice(fix.Title, fix.Detail, fix), fixes && (fix.Opens is null || fix.Answers), () => ApplyOwnFix(file, fix)) { Last = fix.Opens is not null && !fix.Answers };
 
     /// <summary>Passenger's own fixes found at a place, each a fix of a problem where one is shown there or over what it
     /// changes, with those of the line's other problems after them, nearest the place first.</summary>
@@ -554,11 +557,49 @@ internal sealed partial class CodeActions
         (OpenDocument file, int offset) = (place.File, place.At.Caret);
         await context.Languages.ReadyAsync(file);
         List<Offer> own = OwnOffers(place, OwnFixes(file, offset));
+        own.AddRange((await ServedFixesAsync(file, offset)).Select(f => OwnOffer(file, f, fixes: true)));
         if (EditorFixesAsked is { } asked)
         {
             own.AddRange((await asked(file, offset)).Select(f => OwnOffer(file, f, fixes: false)));
         }
         return own;
+    }
+
+    /// <summary>C#'s fixes for the problems of the code in a page's or a view's markup on the line of a place.</summary>
+    private async Task<IReadOnlyList<EditorFix>> ServedFixesAsync(OpenDocument file, int offset)
+    {
+        TextSnapshot text = file.Text.Snapshot;
+        if (context.Languages.NamesCode(file) is not { } names || await names.CodeAsync(file) is not { } code)
+        {
+            return [];
+        }
+        List<EditorFix> fixes = [];
+        foreach (string title in (await code.FixesAsync(context, offset)).Select(f => f.Title))
+        {
+            EditorFix fix = new(Words.Verbatim(title), Words.Verbatim(string.Empty), new TextRange(offset, 0), string.Empty) { Elsewhere = (_, _) => ServedFixAsync(names, file, offset, title) };
+            fixes.Add(fix with { Again = now => now == text ? fix : null });
+        }
+        return fixes;
+    }
+
+    /// <summary>One of those fixes made, asked for anew so that it is of all files as they stand.</summary>
+    private async Task<RefactorOutcome> ServedFixAsync(INamesCode names, OpenDocument file, int offset, string title)
+    {
+        Words named = Words.Verbatim(title);
+        using Asked asked = WorkspaceEdits.Track(context.Editors);
+        Dictionary<string, int?> versions = context.Languages.Xaml.CSharpVersions();
+        TextSnapshot read = file.Text.Snapshot;
+        if (await names.CodeAsync(file) is not { } code || (await code.FixesAsync(context, offset)).FirstOrDefault(f => f.Title == title) is not { } fix || code.Text != read.ToString())
+        {
+            return RefactorOutcome.Refused(AssistWords.NoLongerFits(named));
+        }
+        List<Roslyn.Extension.XamlCodeEdit> written = [.. fix.Written];
+        foreach (string space in fix.Namespaces)
+        {
+            (int at, string line) = names.ImportOf(code.Text, space);
+            written.Add(new Roslyn.Extension.XamlCodeEdit(at, at, line + "\n"));
+        }
+        return await ApplyEditAsync(XamlAssist.EditOf(file.Path, read, written.OrderBy(w => w.Start), fix.Files, versions), asked, named, named);
     }
 
     /// <summary>The problems a file's text is marked with on the line of an offset.</summary>
@@ -606,6 +647,7 @@ internal sealed partial class CodeActions
             : [.. problems.Where(p => !Touches(p.Key, range)).OrderBy(p => Distance(p.Key, caret)).Take(MostBeyond)];
         Diagnostic[] touched = [.. problems.Where(p => Touches(p.Key, range)).SelectMany(p => p)];
         TextSnapshot text = lsp.Text.Snapshot;
+        string path = DocumentUris.ToPath(lsp.Uri);
         return PartAsync(lsp.CodeActionsInParts && !whole ? Roslyn.Extension.CodeActionParts.First : null, [], new int[others.Length + 1]);
 
         // Each range's part is asked as of the actions its own parts before listed (counted, the caret's first).
@@ -616,7 +658,7 @@ internal sealed partial class CodeActions
             IReadOnlyList<CodeAction>[] beside = ReferenceEquals(lsp.Text.Snapshot, text)
                 ? await Task.WhenAll(others.Select((p, i) => lsp.CodeActionsAsync(p.Key, [.. p], part, counted[i + 1], cancel)))
                 : [.. others.Select(_ => (IReadOnlyList<CodeAction>)[])];
-            IReadOnlyList<ServerOffer> listed = [.. Listed([mine, .. beside], others, touched).Where(o => !before.Any(b => b.Action.Title == o.Action.Title))];
+            IReadOnlyList<ServerOffer> listed = [.. Listed([mine, .. beside], others, touched).Where(o => !before.Any(b => b.Action.Title == o.Action.Title) && !CodeActionKinds.PartsFile(o.Action, path))];
             int[] now = [counted[0] + ClientCommands.Counted(mine), .. beside.Select((b, i) => counted[i + 1] + ClientCommands.Counted(b))];
             return new Served(listed, part is null or Roslyn.Extension.CodeActionParts.Last ? null : LaterAsync(part.Value + 1, [.. before, .. listed], now));
         }
@@ -635,7 +677,9 @@ internal sealed partial class CodeActions
     }
 
     /// <summary>A server's answers over a range (the first) and for each of the line's other problems as one list: the
-    /// range's own, then before those of them that fix nothing, the others' fixes not listed already.</summary>
+    /// range's own, then before those of them that fix nothing, the others' fixes not listed already; each fix-all, which only
+    /// asks how far to go, after what is made where it stands; and what mends nothing, only handing a warning on or having it
+    /// said no more, after what does.</summary>
     private static List<ServerOffer> Listed(IReadOnlyList<CodeAction>[] answers, IGrouping<TextRange, Diagnostic>[] others, Diagnostic[] touched)
     {
         List<ServerOffer> offers = [.. answers[0].Where(a => a.Disabled is null).Select(a => new ServerOffer(a, CodeActionKinds.Fixes(a, touched)))];
@@ -650,6 +694,14 @@ internal sealed partial class CodeActions
             }
             offers.Insert(next++, new ServerOffer(action, true));
         }
+        ServerOffer[] wide = [.. offers.Where(o => ClientCommands.IsFixAll(o.Action))];
+        offers.RemoveAll(o => ClientCommands.IsFixAll(o.Action));
+        offers.InsertRange(offers.FindLastIndex(o => o.Fixes) + 1, wide.Where(o => o.Fixes));
+        offers.AddRange(wide.Where(o => !o.Fixes));
+        ServerOffer[] on = [.. offers.Where(o => CodeActionKinds.HandsOn(o.Action))], silences = [.. offers.Where(o => CodeActionKinds.Silences(o.Action))];
+        offers.RemoveAll(o => on.Contains(o) || silences.Contains(o));
+        offers.InsertRange(offers.FindLastIndex(o => o.Fixes) + 1, on);
+        offers.AddRange(silences);
         return offers;
     }
 
@@ -679,6 +731,13 @@ internal sealed partial class CodeActions
         public bool Flying => !stop.IsCancellationRequested && whole is not { IsCompleted: true };
 
         public void Begin(Func<CancellationToken, Task<Served>> ask) => Answer = AnsweredAsync(ask);
+
+        /// <summary>Done once all of the answer has come, or none will.</summary>
+        public async Task EndedAsync()
+        {
+            await Answer.Ended();
+            await whole!.Ended();
+        }
 
         private async Task<Served> AnsweredAsync(Func<CancellationToken, Task<Served>> ask)
         {
@@ -724,6 +783,16 @@ internal sealed partial class CodeActions
     /// <summary>The questions of the server in flight (<see cref="Flight"/>), a few at most.</summary>
     private readonly List<Flight> flights = [];
 
+    /// <summary>Whether any part of a question's answer is still to come, which the next to ask the same would share.</summary>
+    public bool IsAsking => flights.Any(static f => f.Flying);
+
+    /// <summary>Lets go of a question once it is answered: kept until the next was asked, it would hold its file, closed since.</summary>
+    private async Task LandedAsync(Flight flight)
+    {
+        await flight.EndedAsync();
+        flights.Remove(flight);
+    }
+
     /// <summary>The server's answer to what <paramref name="asked"/> asks at its place, with the problems the file shows on
     /// the caret's line: the one already being worked out for the same question of the same text, else a new one.</summary>
     private Task<Served> ServedOnceAsync(LspDocument lsp, IServerDocument current, OffersAsked asked)
@@ -749,6 +818,7 @@ internal sealed partial class CodeActions
             // Its fault is each asker's own to hear, and no one's once all have stopped waiting.
             UnawaitedWork.Dismiss(flight.Answer);
             flights.Add(flight);
+            IdeErrors.Observe(LandedAsync(flight));
         }
         return flight.Join(!asked.Quietly, asked.Cancel);
     }

@@ -17,27 +17,64 @@ internal interface IStatementPlace
 
     /// <summary>The form's resource manager as its code makes one.</summary>
     object Resources();
+
+    /// <summary>Whether the code's locals are made as it makes them (a list's items, a tree's nodes, a grid's cell styles); in a
+    /// running app those its own InitializeComponent made stand, and one its code changes is said not to be read.</summary>
+    bool MakesLocals => false;
+
+    /// <summary>A method the code calls on an object ended; nothing to do where the code runs as its app runs it.</summary>
+    void Called(object on, string method)
+    {
+    }
+
+    /// <summary>What stands for a component known not to be made as its field's type; null for one to make.</summary>
+    object? Standing(string field) => null;
+
+    /// <summary>Whether an object stands for one that could not be made, which has not all that its type has.</summary>
+    bool StandsFor(object made) => false;
 }
 
 /// <summary>Designer code's statements run against a form's objects as its compiled InitializeComponent runs them: components
 /// and the code's locals made, properties set along their dotted paths, methods called, handlers hooked. Each name the code
-/// writes is the form's, a component's or a local's, as <paramref name="named"/> finds it.</summary>
+/// writes is the form's, a component's or a local's, as <paramref name="named"/> finds it. A form is laid out as its app lays
+/// it out at 100% (96 DPI), scaled as it loads where its code was written at another font or screen, and what an edit
+/// changes is written back in the code's units, so opening it anywhere changes no line of it.</summary>
 internal sealed class Statements(Control root, Dictionary<string, object> made, Values values, Func<string, object?> named, IStatementPlace place)
 {
+    /// <summary>The locals the code declared with no value yet (<c>Label label1;</c>), which a later assignment makes.</summary>
+    private readonly HashSet<string> declared = new(StringComparer.Ordinal);
+
     /// <summary>One statement run.</summary>
     public void Run(DesignerStatement statement)
     {
         switch (statement.Act)
         {
+            case DesignerAct.Other when statement.Target.Length > 0 && statement.Value is { Kind: DesignerValueKinds.Declared }:
+                declared.Add(statement.Target);
+                return;
+            case DesignerAct.Assign when statement.Target.Length == 0 && statement.Member is { } local && declared.Contains(local)
+                && statement.Value is { Kind: DesignerValueKinds.New, Type: { } making } component && typeof(IComponent).IsAssignableFrom(values.Type(making)):
+                // A component made as a local of InitializeComponent, of no field.
+                made[local] = place.Made(values.Type(making), local, component);
+                return;
             case DesignerAct.Other when statement.Target.Length > 0 && statement.Value is { Kind: DesignerValueKinds.New, Type: { } manager }
                 && typeof(System.Resources.ResourceManager).IsAssignableFrom(values.Type(manager)):
                 made[statement.Target] = place.Resources();
                 return;
+            case DesignerAct.Other when place.MakesLocals && statement is { Target.Length: > 0, Value: { } held }:
+                made[statement.Target] = held is { Kind: DesignerValueKinds.New, Type: { } kind } && typeof(IComponent).IsAssignableFrom(values.Type(kind))
+                    ? place.Made(values.Type(kind), statement.Target, held) : values.Of(held) ?? throw new DesignerException(DesignerSays.MadeNull(statement.Target));
+                return;
             case DesignerAct.Create when statement.Target == "components":
                 // The class's container is made once, by the form itself: the surface's own, or the app's.
                 return;
+            case DesignerAct.Create when place.Standing(statement.Target) is { } standing:
+                made[statement.Target] = standing;
+                return;
             case DesignerAct.Create when statement.Value is { Kind: DesignerValueKinds.New, Type: { } written } created:
                 made[statement.Target] = place.Made(values.Type(written), statement.Target, created);
+                return;
+            case DesignerAct.Assign or DesignerAct.Call or DesignerAct.Hook when Lacks(statement):
                 return;
             case DesignerAct.Assign:
                 (object at, string last) = Reached(statement);
@@ -52,6 +89,7 @@ internal sealed class Statements(Control root, Dictionary<string, object> made, 
             case DesignerAct.Call:
                 (object on, string method) = Reached(statement);
                 values.Call(on, method, statement.Arguments ?? []);
+                place.Called(on, method);
                 return;
             case DesignerAct.Hook:
                 (object hooked, string name) = Walked(Owner(statement), statement.Member!);
@@ -68,6 +106,10 @@ internal sealed class Statements(Control root, Dictionary<string, object> made, 
                 throw new DesignerException(DesignerSays.StatementUnread);
         }
     }
+
+    /// <summary>Whether a statement is of a member that what stands for its component has not.</summary>
+    private bool Lacks(DesignerStatement statement) =>
+        statement.Target.Length > 0 && named(statement.Target) is { } owner && place.StandsFor(owner) && owner.GetType().GetMember(statement.Member!.Split('.')[0]).Length == 0;
 
     private object Owner(DesignerStatement statement) =>
         statement.Target.Length == 0 ? root : named(statement.Target) ?? throw new DesignerException(DesignerSays.UsedBeforeMade(statement.Target));

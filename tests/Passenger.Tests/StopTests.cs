@@ -48,6 +48,9 @@ public sealed class StopTests : IClassFixture<StopTests.Orders>
             Flow.Step("a program still running at the limit is ended and its console says so", () => A_program_is_ended_at_the_limit(window));
             Flow.Step("a host in the terminal shuts down as it does in the Run window", () => A_host_shuts_down_in_the_terminal(window));
             Flow.Step("a part restarted alone is ended at once as its Rerun is pressed again, the others running on", () => A_part_is_restarted_at_once(window));
+            Flow.Step("a Stop as a run's first program is attached to for Hot Reload starts none after it", () => A_Stop_as_a_part_is_attached_to_starts_no_other(window));
+            Flow.Step("what runs after a program under dotnet watch has ended takes no Hot Reload from it", () => Nothing_after_a_watched_program_is_reloaded(window));
+            Flow.Step("a test run's build stopped as it gets ready builds nothing", () => A_build_stopped_as_it_gets_ready_builds_nothing(window));
             Flow.Step("the parts of a run end at once as their folder closes", () => A_runs_parts_end_with_their_folder(window));
         }
         finally
@@ -337,6 +340,64 @@ public sealed class StopTests : IClassFixture<StopTests.Orders>
         return parts;
 
         RunPart Part(string name) => new(string.Empty, ProjectLaunchAction.Start, string.Empty) { Kind = RunPartKind.Command, Command = command, Name = name };
+    }
+
+    private void A_Stop_as_a_part_is_attached_to_starts_no_other(MainWindow window)
+    {
+        window.ApplySettings(window.Settings with { HotReload = true });
+        try
+        {
+            string project = PathNames.Canonical(orders.PathOf("Orders.csproj"));
+            RunPart Part(string name) => new(project, ProjectLaunchAction.Start, string.Empty) { Kind = RunPartKind.Project, Name = name };
+            window.Session.Configurations.SetOwnRuns([new RunConfiguration { Name = "Reloaded", Kind = RunKind.Projects, Starts = [Part("first"), Part("second")] }]);
+            Assert.True(window.SelectConfiguration("Reloaded"));
+            Task<Words?> starting = window.RunAsync();
+            PartRun[] Parts() => [.. window.RunParts.Where(p => p.Run == "Reloaded")];
+            Ui.PumpUntil(() => starting.IsCompleted || Parts() is [{ ProcessId: not null }, _], "the first program to start, held for its debugger", TimeSpan.FromMinutes(3));
+            Assert.True(!starting.IsCompleted && Parts()[1].State == PartState.Waiting, $"The second program didn't wait for the first's attach: {Ui.Said(window)}");
+            Ui.Run(window, AppActions.Stop);
+            Ui.WaitFor(() => starting.IsCompleted && !window.Builds.IsRunning, () => $"the run to end: {string.Join(", ", Parts().Select(p => $"{p.Name} {p.State}"))}", TimeSpan.FromMinutes(1));
+            Assert.All(Parts(), part => Assert.Equal(PartState.Ended, part.State));
+            Assert.False(Parts()[1].HasRun, "Stop, pressed as the first program was attached to, started the second");
+        }
+        finally
+        {
+            window.ApplySettings(window.Settings with { HotReload = false });
+        }
+    }
+
+    private void Nothing_after_a_watched_program_is_reloaded(MainWindow window)
+    {
+        window.ApplySettings(window.Settings with { HotReload = true });
+        try
+        {
+            Assert.True(window.SelectConfiguration(Host));
+            Ui.Launched(window, window.RunAsync(), "the host to start under dotnet watch", TimeSpan.FromMinutes(3));
+            Ui.PumpUntil(() => Shown(window).Contains(Orders.Up, StringComparison.Ordinal), "the host to be up", TimeSpan.FromMinutes(2));
+            Assert.True(window.Builds.WatchesHotReload, "The host didn't run under dotnet watch");
+            Ui.Run(window, AppActions.Stop);
+            Ui.WaitFor(() => !window.Builds.IsRunning, "the host and dotnet watch to end", TimeSpan.FromMinutes(1));
+
+            StartParts(window);
+            Assert.True(window.Builds.IsRunning && !window.Builds.WatchesHotReload, "Commands run after a watched program ended counted as run under dotnet watch");
+            Assert.NotNull(window.Actions.WhyNot(AppActions.ApplyHotReloadChanges, window.Actions.Context()));
+            Ui.Run(window, AppActions.Stop);
+            Ui.Run(window, AppActions.Stop);
+            Ui.WaitFor(() => !window.Builds.IsRunning, "the commands to end", TimeSpan.FromMinutes(1));
+        }
+        finally
+        {
+            window.ApplySettings(window.Settings with { HotReload = false });
+        }
+    }
+
+    private void A_build_stopped_as_it_gets_ready_builds_nothing(MainWindow window)
+    {
+        using CancellationTokenSource stop = new();
+        Task<BuildOutcome> built = window.Builds.BuildTestsAsync([PathNames.Canonical(orders.PathOf("Orders.csproj"))], stop.Token);
+        Assert.True(window.Builds.IsBuilding && !window.Session.Builder.IsRunning, "The build was past getting ready as it was stopped");
+        stop.Cancel();
+        Assert.Equal(BuildStatus.Stopped, Ui.Await(built, "the build to end", TimeSpan.FromMinutes(2)).Status);
     }
 
     private void A_debugged_host_shuts_down(MainWindow window, bool paused, string configuration)

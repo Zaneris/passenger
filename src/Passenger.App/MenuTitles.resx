@@ -136,10 +136,6 @@
     <value>Open Solution Windows</value>
     <comment>The submenu Open Solution Windows, in the main menu or a context menu.</comment>
   </data>
-  <data name="New" xml:space="preserve">
-    <value>New</value>
-    <comment>The submenu New, in the main menu or a context menu.</comment>
-  </data>
   <data name="GoTo" xml:space="preserve">
     <value>Go To</value>
     <comment>The submenu Go To, in the main menu or a context menu.</comment>

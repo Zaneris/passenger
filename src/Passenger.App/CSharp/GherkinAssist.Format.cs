@@ -10,14 +10,14 @@ internal sealed partial class GherkinAssist
     /// <summary>Reformat Code of a .feature file (<see cref="GherkinFormatter"/>) by its .editorconfig's <c>gherkin_*</c> keys
     /// and its indentation as they stand (<see cref="OpenDocument.ReadConventions"/>), only the lines <paramref name="within"/>
     /// touches when given, as one undoable edit.</summary>
-    public override Task<CodeActions.Reformatted?> FormatAsync(OpenDocument document, TextRange? within)
+    public override Task<CodeActions.Reformatted?> FormatAsync(OpenDocument document, TextRange? within, Words what)
     {
         if (!IsFeature(document))
         {
             return Task.FromResult<CodeActions.Reformatted?>(null);
         }
         document.ReadConventions();
-        return ReformatAsync(document, within, ActionTitles.Reformat);
+        return ReformatAsync(document, within, what);
     }
 
     /// <summary>A .feature file, or the lines <paramref name="within"/> touches, laid out by its conventions as last read.</summary>

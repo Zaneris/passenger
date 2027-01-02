@@ -19,7 +19,7 @@ public partial class MainWindow
             string name = RepositoryFiles.NameOf(file);
             Row(id, ActionTitles.NewRepositoryFile(name), row => IdeErrors.Observe(AddRepositoryFileAsync(id, NewGoesIn(row)!, file)),
                 row => NewGoesIn(row) is { } into ? row.KeptOutOf(into) : WindowWords.NothingNewGoesIn(row.Name),
-                row => NewGoesIn(row) is { } into && File.Exists(Path.Combine(into, name)) ? ActionTitles.OpenRepositoryFile(name) : ActionTitles.RepositoryFileInMenu(name));
+                row => NewGoesIn(row) is { } into && RemoteVolume.FileThere(Path.Combine(into, name)) ? ActionTitles.OpenRepositoryFile(name) : ActionTitles.RepositoryFileInMenu(name));
         }
     }
 

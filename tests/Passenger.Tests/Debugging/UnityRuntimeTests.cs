@@ -225,7 +225,7 @@ public class UnityRuntimeTests(ITestOutputHelper testOutputHelper)
     {
         if (!OperatingSystem.IsMacOS())
         {
-            Assert.Skip("Unity 7's alpha is installed and its runtimes' layout known on macOS alone");
+            Assert.Skip("Unity 7 is installed and its runtimes' layout known on macOS alone");
         }
         string? unity = Passenger.Workspace.UnityEditors.Installed().FirstOrDefault(e => e.Version.StartsWith("7000.", StringComparison.Ordinal))?.Folder;
         if (unity is null)

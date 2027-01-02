@@ -492,6 +492,21 @@
         <target state="translated" state-qualifier="leveraged-mt">{editor} erstellt und führt ein Spiel hier höchstens auf .NET {major} aus, dem von {root}, älter als das .NET {own} von Passenger</target>
         <note>Under a C# Godot game's framework; {editor} is Godot's editor, {root} the .NET folder.</note>
       </trans-unit>
+      <trans-unit id="FormsElsewhere">
+        <source>For macOS and Linux too</source>
+        <target state="translated" state-qualifier="leveraged-mt">Auch für macOS und Linux</target>
+        <note>A checkbox among a Windows Forms template's options in New Project, on from the start: the app runs, and a control library builds, on macOS and Linux as well as on Windows.</note>
+      </trans-unit>
+      <trans-unit id="FormsElsewhereServes">
+        <source>{package} runs apps there for .NET {oldest} and {newest} alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} führt Apps dort nur für .NET {oldest} und {newest} aus</target>
+        <note>Under that checkbox, greyed, where the target framework chosen is another; {package} is Passenger.WindowsForms, {oldest} and {newest} as 10 and 11, there: macOS and Linux.</note>
+      </trans-unit>
+      <trans-unit id="FormsAlone">
+        <source>Without the package {package} this app runs only on Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ohne das Paket {package} läuft diese App nur unter Windows</target>
+        <note>Under a Windows Forms template on macOS or Linux, where the checkbox For macOS and Linux too is off.</note>
+      </trans-unit>
       <trans-unit id="WindowsOnlyNote">
         <source>{app} runs only on Windows: Passenger builds the project here for its code help, and Run, Debug and Profile need Windows</source>
         <target state="translated" state-qualifier="leveraged-mt">{app} läuft nur unter Windows: Passenger erstellt das Projekt hier für seine Codehilfe, und Ausführen, Debuggen und Profilerstellung erfordern Windows</target>
@@ -762,20 +777,30 @@
         <target state="translated" state-qualifier="leveraged-mt">Eine leere Textdatei</target>
         <note>Passenger's own item template's description.</note>
       </trans-unit>
+      <trans-unit id="SqlFileTitle">
+        <source>SQL File</source>
+        <target state="translated" state-qualifier="leveraged-mt">SQL-Datei</target>
+        <note>The name of one of Passenger's own item templates, a title: in New Item's list and heading, and Add's menu, of a database project (.sqlproj).</note>
+      </trans-unit>
+      <trans-unit id="SqlFileDescription">
+        <source>An empty SQL file, built into the project's database</source>
+        <target state="translated" state-qualifier="leveraged-mt">Eine leere SQL-Datei, die in die Datenbank des Projekts eingeht</target>
+        <note>Passenger's own item template's description, of a file a database project (.sqlproj) is built from.</note>
+      </trans-unit>
       <trans-unit id="DesktopItemName">
         <source>{kind, select, Form {Form} FormsUserControl {User Control} Window {Window} Page {Page} WpfUserControl {User Control} ResourceDictionary {Resource Dictionary} other {Form}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{kind, select, Form {Formular} FormsUserControl {Benutzersteuerelement} Window {Fenster} Page {Seite} WpfUserControl {Benutzersteuerelement} ResourceDictionary {Ressourcenwörterbuch} other {Formular}}</target>
-        <note>The name of one of Passenger's own item templates of a Windows Forms project (Form, FormsUserControl) or a WPF one (Window, Page, WpfUserControl, ResourceDictionary), a title: in New Item's list and heading and Add | New's menu. Form, User Control, Window, Page and Resource Dictionary are the frameworks' own kinds of element.</note>
+        <note>The name of one of Passenger's own item templates of a Windows Forms project (Form, FormsUserControl) or a WPF one (Window, Page, WpfUserControl, ResourceDictionary), a title: in New Item's list and heading and Add's menu. Form, User Control, Window, Page and Resource Dictionary are the frameworks' own kinds of element.</note>
       </trans-unit>
       <trans-unit id="DesktopItemDescription">
-        <source>{kind, select, Form {A Windows Forms form: its code and its designer's file, in the namespace of its folder} FormsUserControl {A Windows Forms user control: its code and its designer's file, in the namespace of its folder} Window {A WPF window: its XAML and its code-behind, in the namespace of its folder} Page {A WPF page: its XAML and its code-behind, in the namespace of its folder} WpfUserControl {A WPF user control: its XAML and its code-behind, in the namespace of its folder} other {A WPF resource dictionary in a XAML file of its own}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{kind, select, Form {Ein Windows Forms-Formular: sein Code und seine Designer-Datei, im Namespace seines Ordners} FormsUserControl {Ein Windows Forms-Benutzersteuerelement: sein Code und seine Designer-Datei, im Namespace seines Ordners} Window {Ein WPF-Fenster: sein XAML und sein Code-Behind, im Namespace seines Ordners} Page {Eine WPF-Seite: ihr XAML und ihr Code-Behind, im Namespace ihres Ordners} WpfUserControl {Ein WPF-Benutzersteuerelement: sein XAML und sein Code-Behind, im Namespace seines Ordners} other {Ein WPF-Ressourcenwörterbuch in einer eigenen XAML-Datei}}</target>
+        <source>{kind, select, Form {A Windows Forms form: its code and its designer's file} FormsUserControl {A Windows Forms user control: its code and its designer's file} Window {A WPF window: its XAML and its code-behind, in the namespace of its folder} Page {A WPF page: its XAML and its code-behind, in the namespace of its folder} WpfUserControl {A WPF user control: its XAML and its code-behind, in the namespace of its folder} other {A WPF resource dictionary in a XAML file of its own}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, Form {Ein Windows Forms-Formular: sein Code und seine Designer-Datei} FormsUserControl {Ein Windows Forms-Benutzersteuerelement: sein Code und seine Designer-Datei} Window {Ein WPF-Fenster: sein XAML und sein Code-Behind, im Namespace seines Ordners} Page {Eine WPF-Seite: ihr XAML und ihr Code-Behind, im Namespace ihres Ordners} WpfUserControl {Ein WPF-Benutzersteuerelement: sein XAML und sein Code-Behind, im Namespace seines Ordners} other {Ein WPF-Ressourcenwörterbuch in einer eigenen XAML-Datei}}</target>
         <note>New Item's description of one of Passenger's own item templates of a Windows Forms or WPF project, by its kind as DesktopItemName names it.</note>
       </trans-unit>
       <trans-unit id="OwnItemName">
         <source>{kind, select, Interface {Interface} Record {Record} Struct {Struct} Enum {Enum} TextFile {Text File} other {Class}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{kind, select, Interface {Schnittstelle} Record {Record} Struct {Struct} Enum {Enumeration} TextFile {Textdatei} other {Klasse}}</target>
-        <note>The name of one of Passenger's own item templates, a title: in New Item's list and heading, Add | New's menu and New Class/Interface's kinds. Interface, Record, Struct, Enum and Class are kinds of C# type.</note>
+        <note>The name of one of Passenger's own item templates, a title: in New Item's list and heading, Add's menu and New Class/Interface's kinds. Interface, Record, Struct, Enum and Class are kinds of C# type.</note>
       </trans-unit>
       <trans-unit id="ListFailed">
         <source>dotnet new list failed: {why}</source>
@@ -802,15 +827,200 @@
         <target state="translated" state-qualifier="leveraged-mt">{stage}…</target>
         <note>Under New Project's template list while a workload installs: the stage it is at.</note>
       </trans-unit>
+      <trans-unit id="WinUIPackagingLabel">
+        <source>Packaging</source>
+        <target state="translated" state-qualifier="leveraged-mt">Paketierung</target>
+        <note>The label of the Packaging option of Passenger's own WinUI App template in New Project: how Windows runs the app.</note>
+      </trans-unit>
+      <trans-unit id="WinUIPackaged">
+        <source>Packaged (MSIX)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Gepackt (MSIX)</target>
+        <note>A choice of the Packaging option of Passenger's own WinUI App template: the app registered from its build as a development MSIX package; MSIX is the format's name.</note>
+      </trans-unit>
+      <trans-unit id="WinUIUnpackaged">
+        <source>Unpackaged</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nicht gepackt</target>
+        <note>A choice of the Packaging option of Passenger's own WinUI App template: the app run as a plain program.</note>
+      </trans-unit>
       <trans-unit id="WinUIPackagingDescription">
         <source>How Windows runs the app</source>
         <target state="translated" state-qualifier="leveraged-mt">Wie Windows die App ausführt</target>
         <note>What the Packaging option of Passenger's own WinUI App template is for: whether Windows runs the app as a package or as a plain program.</note>
       </trans-unit>
+      <trans-unit id="ComponentTitle">
+        <source>Razor Component</source>
+        <target state="translated" state-qualifier="leveraged-mt">Razor-Komponente</target>
+        <note>The name of Passenger's Razor component in New Item and Add, as dotnet new names its own.</note>
+      </trans-unit>
+      <trans-unit id="ComponentDescription">
+        <source>A component of a Blazor app, or a page of it where it has a route</source>
+        <target state="translated" state-qualifier="leveraged-mt">Eine Komponente einer Blazor-App, oder eine Seite davon, wenn sie eine Route hat</target>
+        <note>New Item's Razor component: what it makes.</note>
+      </trans-unit>
+      <trans-unit id="ComponentRoute">
+        <source>Route</source>
+        <target state="translated" state-qualifier="leveraged-mt">Route</target>
+        <note>New Item's Razor component: the label of the address the page answers at, such as /orders.</note>
+      </trans-unit>
+      <trans-unit id="ComponentRouteNote">
+        <source>The address it answers at as a page, such as /orders; empty for a component other pages show</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Adresse, unter der sie als Seite antwortet, etwa /orders; leer für eine Komponente, die andere Seiten anzeigen</target>
+        <note>New Item's Razor component: the tip of Route. "/orders" is an example address and stays as written.</note>
+      </trans-unit>
+      <trans-unit id="ComponentMode">
+        <source>Render mode</source>
+        <target state="translated" state-qualifier="leveraged-mt">Rendermodus</target>
+        <note>New Item's Razor component: the label of the list of Blazor's render modes the project allows, such as InteractiveServer.</note>
+      </trans-unit>
+      <trans-unit id="ComponentModeOwnNone">
+        <source>None of its own</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kein eigener</target>
+        <note>New Item's Razor component: the choice of no render mode, the list's first.</note>
+      </trans-unit>
+      <trans-unit id="ComponentModeNone">
+        <source>Runs as the page that shows it does; a page with none is sent whole from the server</source>
+        <target state="translated" state-qualifier="leveraged-mt">Läuft wie die Seite, die sie anzeigt; eine Seite ohne Modus wird fertig vom Server gesendet</target>
+        <note>New Item's Razor component: under Render mode on None of its own: what it comes to.</note>
+      </trans-unit>
+      <trans-unit id="ComponentModeBrowser">
+        <source>Runs in the browser</source>
+        <target state="translated" state-qualifier="leveraged-mt">Läuft im Browser</target>
+        <note>New Item's Razor component: under Render mode on InteractiveWebAssembly: what it comes to.</note>
+      </trans-unit>
+      <trans-unit id="ComponentModeAuto">
+        <source>Runs on the server at first and in the browser on later visits</source>
+        <target state="translated" state-qualifier="leveraged-mt">Läuft zuerst auf dem Server und bei späteren Besuchen im Browser</target>
+        <note>New Item's Razor component: under Render mode on InteractiveAuto: what it comes to.</note>
+      </trans-unit>
+      <trans-unit id="ComponentCodeBehind">
+        <source>Code in a file of its own ({extension})</source>
+        <target state="translated" state-qualifier="leveraged-mt">Code in eigener Datei ({extension})</target>
+        <note>New Item's Razor component: a box; {extension} is .razor.cs.</note>
+      </trans-unit>
+      <trans-unit id="ComponentStyles">
+        <source>Styles of its own ({extension})</source>
+        <target state="translated" state-qualifier="leveraged-mt">Eigene Stile ({extension})</target>
+        <note>New Item's Razor component: a box; {extension} is .razor.css.</note>
+      </trans-unit>
+      <trans-unit id="ComponentScript">
+        <source>JavaScript of its own ({extension})</source>
+        <target state="translated" state-qualifier="leveraged-mt">Eigenes JavaScript ({extension})</target>
+        <note>New Item's Razor component: a box; {extension} is .razor.js.</note>
+      </trans-unit>
+      <trans-unit id="NeedsServer">
+        <source>Needs a server to answer with it, and this project runs in the browser</source>
+        <target state="translated" state-qualifier="leveraged-mt">Braucht einen Server, der damit antwortet, und dieses Projekt läuft im Browser</target>
+        <note>Why New Item lists a template greyed (a Razor page, a controller, a view) in a Blazor client's project.</note>
+      </trans-unit>
+      <trans-unit id="RenderModeNone">
+        <source>Pages are sent whole from the server, and nothing on them runs C# as it is clicked</source>
+        <target state="translated" state-qualifier="leveraged-mt">Seiten werden fertig vom Server gesendet, und bei Klicks darauf läuft kein C#</target>
+        <note>New Solution, under a Blazor Web App's Interactive render mode on None: what it comes to.</note>
+      </trans-unit>
+      <trans-unit id="RenderModeServer">
+        <source>Runs on the server, over a connection each open page keeps</source>
+        <target state="translated" state-qualifier="leveraged-mt">Läuft auf dem Server, über eine Verbindung, die jede offene Seite hält</target>
+        <note>New Solution, under a Blazor Web App's Interactive render mode on Server: what it comes to.</note>
+      </trans-unit>
+      <trans-unit id="RenderModeWebAssembly">
+        <source>Runs in the browser; adds a second project, {client}, for what runs there</source>
+        <target state="translated" state-qualifier="leveraged-mt">Läuft im Browser; fügt ein zweites Projekt, {client}, für das hinzu, was dort läuft</target>
+        <note>New Solution, under a Blazor Web App's Interactive render mode on WebAssembly: what it comes to; {client} the second project's name.</note>
+      </trans-unit>
+      <trans-unit id="RenderModeAuto">
+        <source>Runs on the server at first and in the browser on later visits; adds a second project, {client}, for what runs there</source>
+        <target state="translated" state-qualifier="leveraged-mt">Läuft zuerst auf dem Server und bei späteren Besuchen im Browser; fügt ein zweites Projekt, {client}, für das hinzu, was dort läuft</target>
+        <note>New Solution, under a Blazor Web App's Interactive render mode on Auto: what it comes to; {client} the second project's name.</note>
+      </trans-unit>
+      <trans-unit id="InteractivityPerPage">
+        <source>Each page or component that is to be interactive says so with {directive}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Jede Seite oder Komponente, die interaktiv sein soll, sagt es mit {directive}</target>
+        <note>New Solution, under a Blazor Web App's Interactivity location on Per page/component: what it comes to; {directive} Razor's own @rendermode.</note>
+      </trans-unit>
+      <trans-unit id="InteractivityGlobal">
+        <source>Every page is interactive, set once in App.razor</source>
+        <target state="translated" state-qualifier="leveraged-mt">Jede Seite ist interaktiv, einmal in App.razor festgelegt</target>
+        <note>New Solution, under a Blazor Web App's Interactivity location on Global: what it comes to. "App.razor" is a file and stays as written.</note>
+      </trans-unit>
+      <trans-unit id="ConfigureForHttpsNote">
+        <source>Serves the app over HTTPS as you develop, with .NET's development certificate. With individual accounts it always does.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Stellt die App schon beim Entwickeln über HTTPS bereit, mit dem Entwicklungszertifikat von .NET. Mit einzelnen Konten geschieht das immer.</target>
+        <note>The tip of New Project's Configure for HTTPS, on or off. "Individual accounts" is the choice of authentication with accounts kept in the app.</note>
+      </trans-unit>
       <trans-unit id="ConfigureForHttps">
         <source>Configure for HTTPS</source>
         <target state="translated" state-qualifier="leveraged-mt">Für HTTPS konfigurieren</target>
         <note>New Project's option of a web template whose host file names its HTTPS switch (disableHttpsSymbol) but gives it no name of its own: on, the project is made to serve HTTPS.</note>
+      </trans-unit>
+      <trans-unit id="UnityScriptDescription">
+        <source>{kind, select, MonoBehaviour {A MonoBehaviour, a component a GameObject runs} ScriptableObject {A ScriptableObject, data the project keeps as an asset} Editor {A custom Editor: the Inspector of the type the script's name gives without Editor} other {An EditorWindow, a window of the Unity editor's own opened from its Window menu}}, with its .meta, as Unity's own template writes it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, MonoBehaviour {Ein MonoBehaviour, eine Komponente, die ein GameObject ausführt} ScriptableObject {Ein ScriptableObject, Daten, die das Projekt als Asset hält} Editor {Ein eigener Editor: der Inspector des Typs, den der Name des Skripts ohne Editor nennt} other {Ein EditorWindow, ein Fenster des Unity-Editors selbst, geöffnet über dessen Menü Window}}, mit seiner .meta, wie Unitys eigene Vorlage es schreibt</target>
+        <note>A Unity script template's description in New Item; MonoBehaviour, ScriptableObject, Editor, EditorWindow, GameObject and Inspector are Unity's own names, kept as written.</note>
+      </trans-unit>
+      <trans-unit id="UnityScriptName">
+        <source>{kind, select, MonoBehaviour {MonoBehaviour Script} ScriptableObject {ScriptableObject Script} Editor {Custom Editor Script} other {Editor Window Script}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, MonoBehaviour {MonoBehaviour-Skript} ScriptableObject {ScriptableObject-Skript} Editor {Skript für eigenen Editor} other {Skript für Editorfenster}}</target>
+        <note>The name of a Unity script template, a title: in New Item's list and Add's menu; MonoBehaviour and ScriptableObject are Unity's own class names, kept as written.</note>
+      </trans-unit>
+      <trans-unit id="UnityTemplateLabel">
+        <source>Template</source>
+        <target state="translated" state-qualifier="leveraged-mt">Vorlage</target>
+        <note>The label of a Unity project's Template option in New Project: which of the Unity editor's own templates the project starts from.</note>
+      </trans-unit>
+      <trans-unit id="UnityEmptyTemplate">
+        <source>Empty</source>
+        <target state="translated" state-qualifier="leveraged-mt">Leer</target>
+        <note>The choice of a Unity project's Template option in New Project that starts from no template.</note>
+      </trans-unit>
+      <trans-unit id="UnityTemplateDescription">
+        <source>The Unity editor's own template the project starts from, if any</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die eigene Vorlage des Unity-Editors, mit der das Projekt beginnt, falls eine</target>
+        <note>A Unity project's Template option in New Project, which offers the editor's templates and the choice of none.</note>
+      </trans-unit>
+      <trans-unit id="UnityProjectDescription">
+        <source>A Unity 7 project your Unity editor makes, with nothing shown, from one of its own templates, with Passenger's package for the editor and Unity's compilation through MSBuild</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ein Unity 7-Projekt, das dein Unity-Editor ohne Anzeige aus einer seiner eigenen Vorlagen erstellt, mit dem Paket von Passenger für den Editor und Unitys Kompilierung über MSBuild</target>
+        <note>Passenger's own Unity project template's description in New Project.</note>
+      </trans-unit>
+      <trans-unit id="UnityFoundVersion">
+        <source>the Unity editor found</source>
+        <target state="translated" state-qualifier="leveraged-mt">der gefundene Unity-Editor</target>
+        <note>Stands for the Unity editor's version while it is still looked for.</note>
+      </trans-unit>
+      <trans-unit id="UnityMakesEmpty">
+        <source>Unity {editor} makes {name}, an empty project, with Passenger's package in its Packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {editor} erstellt {name}, ein leeres Projekt, mit dem Paket von Passenger in seinem Packages</target>
+        <note>The line saying what Create does for a Unity project of no template; {editor} the editor's version, {name} the project's.</note>
+      </trans-unit>
+      <trans-unit id="UnityDrawsNothing">
+        <source>An empty project has no render pipeline: its cameras draw nothing until you add one</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ein leeres Projekt hat keine Render-Pipeline: Seine Kameras zeichnen nichts, bis du eine hinzufügst</target>
+        <note>Under the Unity project's description in New Project, where its Template is Empty. A render pipeline is the part of Unity that draws, a package the person adds.</note>
+      </trans-unit>
+      <trans-unit id="UnityMakesFrom">
+        <source>Unity {editor} makes {name} from {template}, with Passenger's package in its Packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {editor} erstellt {name} aus {template}, mit dem Paket von Passenger in seinem Packages</target>
+        <note>The line saying what Create does for a Unity project; {editor} the editor's version, {template} the template's archive.</note>
+      </trans-unit>
+      <trans-unit id="WritingUnityPackage">
+        <source>Writing Passenger's package into {name}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Das Paket von Passenger wird in {name} geschrieben…</target>
+        <note>Create's stage of a Unity project, once the editor made it.</note>
+      </trans-unit>
+      <trans-unit id="UnityMaking">
+        <source>Unity {editor} is making {name} with nothing shown: a template's packages come from Unity's registry first…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {editor} erstellt {name} ohne Anzeige: Die Pakete einer Vorlage kommen zuerst aus Unitys Registry…</target>
+        <note>Create's stage of a Unity project while the editor makes it; {editor} its version.</note>
+      </trans-unit>
+      <trans-unit id="UnityNotMade">
+        <source>Unity made no project {name}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity hat kein Projekt {name} erstellt: {why}</target>
+        <note>Why Create made no Unity project; {why} is Unity's own words.</note>
+      </trans-unit>
+      <trans-unit id="UnityTakingPackage">
+        <source>Unity {editor} is opening {name} with nothing shown, to take in Passenger's package…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {editor} öffnet {name} ohne Anzeige, um das Paket von Passenger aufzunehmen…</target>
+        <note>Create's stage of a Unity project once Passenger's package is written into it; {editor} the editor's version.</note>
       </trans-unit>
     </body>
   </file>

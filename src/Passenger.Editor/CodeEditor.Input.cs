@@ -32,6 +32,9 @@ public sealed partial class CodeEditor
     /// composing none.</summary>
     private string Composition => inputMethod?.Composition ?? string.Empty;
 
+    /// <summary>Whether the input method is composing text.</summary>
+    public bool IsComposing => Composition.Length > 0;
+
     /// <summary>The text the input method is composing at the primary caret, drawn there; empty when it is composing none
     /// or composes on Vim's command line.</summary>
     private string Preedit => vim?.CommandLine is null ? Composition : string.Empty;
@@ -242,7 +245,7 @@ public sealed partial class CodeEditor
             int at = OffsetAt(point.Position);
             if (!selections.Items.Any(s => !s.IsEmpty && s.Start <= at && at <= s.End))
             {
-                SetSelections(SelectionSet.Single(at), reveal: false);
+                PlaceCaret(at);
             }
             ContextMenuRequested?.Invoke(this, point.Position);
             e.Handled = true;
@@ -284,6 +287,14 @@ public sealed partial class CodeEditor
         }
         if (left && point.Position.X >= GutterWidth && ClickSwatch(point.Position))
         {
+            e.Handled = true;
+            return;
+        }
+        // A hint's own gesture runs on it, but where the gesture also drags it runs as a click, on its release (Click).
+        if (dragged is null && ClickedHint(point.Position, clicked) is { } hint)
+        {
+            HintClicked?.Invoke(this, hint);
+            drag = default;
             e.Handled = true;
             return;
         }
@@ -358,7 +369,7 @@ public sealed partial class CodeEditor
         }
         else if (clicked is not null)
         {
-            SetSelections(SelectionSet.Single(offset), reveal: false);
+            PlaceCaret(offset);
             ActionRequested?.Invoke(this, clicked);
             drag = default;
             e.Handled = true;
@@ -384,15 +395,37 @@ public sealed partial class CodeEditor
             drag = new Drag(DragMode.Characters, extend ? primary.Anchor : offset, point.Position);
             LeanFor(point.Position, offset);
             nextWrapLeaning = beforeWrap ? [offset] : null;
-            SetSelections(SelectionSet.Single(extend ? new Selection(primary.Anchor, offset) : Selection.At(offset)), reveal: false);
+            if (extend)
+            {
+                SetSelections(SelectionSet.Single(new Selection(primary.Anchor, offset)), reveal: false);
+            }
+            else
+            {
+                PlaceCaret(offset);
+            }
         }
         e.Pointer.Capture(this);
         e.Handled = true;
     }
 
+    /// <summary>The caret put where a press is, the place it left told of where that is far (<see cref="TellLeft"/>): as the
+    /// press lands, so a drag from there leaves the same place and what it selects leaves none.</summary>
+    private void PlaceCaret(int offset)
+    {
+        int from = selections.Primary.Caret;
+        SetSelections(SelectionSet.Single(offset), reveal: false);
+        TellLeft(from);
+    }
+
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
+        if (drag.Mode == DragMode.None && e.Source is CodeMap or StickyRows)
+        {
+            // The text goes on under the map and the sticky lines: a pointer over them is over no code.
+            LeaveText();
+            return;
+        }
         Point position = e.GetPosition(this);
         RestartHover(position);
         Cursor = position.X < GutterWidth || drag.Mode == DragMode.Gutter ? Cursor.Default : IbeamCursor;
@@ -418,6 +451,12 @@ public sealed partial class CodeEditor
         if (overshoot != 0)
         {
             ScrollTo(scroll + new Vector(0, overshoot));
+        }
+        if (drag.Mode == DragMode.Gutter && position.Y < StickyHeight)
+        {
+            // A mark dragged up to the sticky lines goes to the lines in sight below them, a row at a time.
+            ScrollTo(scroll - new Vector(0, metrics.LineHeight));
+            position = position.WithY(StickyHeight);
         }
         TextSnapshot text = document.Snapshot;
         int offset = OffsetAt(position, out bool beforeWrap);
@@ -472,6 +511,12 @@ public sealed partial class CodeEditor
     private void Click(Drag released, string action)
     {
         SelectionSet before = released.Before ?? selections;
+        if (ClickedHint(released.Start, action) is { } hint)
+        {
+            SetSelections(before, reveal: false);
+            HintClicked?.Invoke(this, hint);
+            return;
+        }
         bool inside = before.Items.Any(s => !s.IsEmpty && s.Start <= released.Anchor && released.Anchor <= s.End);
         SetSelections(inside ? before : SelectionSet.Single(released.Anchor), reveal: false);
         if (ClickRuns?.Invoke(action) != true)
@@ -483,6 +528,12 @@ public sealed partial class CodeEditor
     protected override void OnPointerExited(PointerEventArgs e)
     {
         base.OnPointerExited(e);
+        LeaveText();
+    }
+
+    /// <summary>The pointer is no longer over the text or the gutter: what followed it there ends.</summary>
+    private void LeaveText()
+    {
         if (overGutter)
         {
             overGutter = false;
@@ -568,15 +619,15 @@ public sealed partial class CodeEditor
             return;
         }
         int offset = OffsetAt(hoverAt);
-        // Past the end of a row is not over any code.
+        // Past the end of a row is over no code, but a hint the row ends with is still over its own.
         RowSpan span = RowSpanOf(text, line, row);
         LineView view = ViewOf(text, span);
-        if (hoverAt.X - TextLeft + scroll.X > span.Indent + XWith(view, GapsOn(span), span.Length, afterHints: false) + metrics.CharWidth)
+        InlayHint? hint = HintUnder(hoverAt);
+        if (hint is null && hoverAt.X - TextLeft + scroll.X > span.Indent + XWith(view, GapsOn(span), span.Length, afterHints: false) + metrics.CharWidth)
         {
             return;
         }
         hovering = true;
-        InlayHint? hint = HintUnder(hoverAt);
         TextRange under = TextNavigation.WordAt(text, offset);
         restedWord = hint is null && under.Length > 0 && TextNavigation.IsWholeWord(text, under) ? (text, under) : null;
         Hovered?.Invoke(this, new HoverEventArgs(offset, hoverAt, hint));

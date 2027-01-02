@@ -1,6 +1,7 @@
 using System.Globalization;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Languages.CSharp;
 using Passenger.Lsp;
 using Passenger.Text;
 
@@ -31,8 +32,11 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
             }
             try
             {
-                Go(await CopiedAsync(await lsp.ImplementationAsync(offset)), offset, AssistWords.Implementations, AssistWords.NoImplementations,
-                    without: context.Editors.Active is { } shown ? context.DeclaredWithout(shown) : null);
+                if (context.Editors.Active is { } shown && await AssistContext.AsAskedAsync(shown, async () => await CopiedAsync(await lsp.ImplementationAsync(offset))) is { } found
+                    && context.Editors.Active == shown)
+                {
+                    Go(found, offset, AssistWords.Implementations, AssistWords.NoImplementations, without: context.DeclaredWithout(shown), titled: _ => AssistWords.Implementations);
+                }
             }
             catch (LanguageServerFailed failed)
             {
@@ -57,17 +61,20 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
         using IDisposable held = BackgroundWork.Scope();
         try
         {
-            if (context.Ask(what) is { } lsp)
+            if (context.Ask(what) is { } lsp && context.Editors.Active is { } file)
             {
                 TextDocument asked = Editor.Document;
                 string name = context.NameAt(offset);
-                IReadOnlyList<RelatedSymbols.Target> found = await find(lsp, offset);
+                if (await AssistContext.AsAskedAsync(file, async () => await find(lsp, offset)) is not { } found)
+                {
+                    return;
+                }
                 IReadOnlyList<LspLocation> places = await CopiedAsync([.. found.Select(t => t.Location)]);
                 // The editor shows another file now: the places were for the one it showed.
                 if (Editor.Document == asked)
                 {
                     Go(places, offset, name.Length > 0 ? AssistWords.RelatedOf(what, Words.Verbatim(name)) : what, none, [.. found.Select(t => t.Name is { } named ? Words.Verbatim(named) : null)],
-                        declaring && context.Editors.Active is { } shown ? context.DeclaredWithout(shown) : null);
+                        declaring && context.Editors.Active is { } shown ? context.DeclaredWithout(shown) : null, now => AssistWords.RelatedOf(what, Words.Verbatim(now)));
                 }
             }
         }
@@ -91,52 +98,48 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
     /// has not taken in yet.</summary>
     public async Task ServerUsagesAsync(int offset, bool inPopup)
     {
-        int asked = offset;
         if (context.Editors.Active is not { } shown)
         {
             return;
         }
-        IReadOnlyList<(string Path, string Project)> untaken;
-        using (ChangeTracker waited = new(shown.Text))
-        {
-            untaken = await context.UntakenAsync(shown, () => waited.MapOffset(offset));
-            offset = waited.MapOffset(offset);
-        }
-        if (context.Ask(ActionTitles.FindUsages) is not { } lsp)
+        // The name asked of, wherever what is typed meanwhile moves it.
+        using AskedPlace asked = context.Asked(shown, offset);
+        IReadOnlyList<(string Path, string Project)> untaken = await context.UntakenAsync(shown, () => asked.Offset);
+        // Gone to another file before its server could be asked: that file's would answer of it.
+        if (context.Editors.Active != shown || context.Ask(ActionTitles.FindUsages) is not { } lsp)
         {
             return;
         }
         try
         {
-            IReadOnlyList<LspLocation> served = await lsp.ReferencesAsync(offset);
             // What it reads beside the server's places (a project's XAML) is said as its work's stage, gone once read.
             Action<Words?> stages = context.Work?.Waits(inPopup ? AppActions.ShowUsages : AppActions.FindUsages, context.Say) ?? (_ => { });
-            IReadOnlyList<LspLocation> beside;
+            IReadOnlyList<LspLocation> usages;
             try
             {
-                beside = await context.Languages.UsedBesideServerAsync(shown, lsp, offset, served, stages);
+                usages = await context.Languages.UsesAsync(lsp, asked, stages);
             }
             finally
             {
                 stages(null);
             }
-            IReadOnlyList<LspLocation> usages = [.. served, .. beside];
             // A project that may use it did not load: what was found, none too, is said to be without its uses.
-            Words? without = context.UsesWithout(shown);
+            Words? without = context.UsesWithout(shown.Path, NameReach.Everywhere);
             if (usages.Count == 0)
             {
                 context.Say(without is null ? AssistWords.NoUsagesFound : Clauses.Then(AssistWords.NoUsagesFound, without.Uncapitalized()));
                 return;
             }
-            int start = context.WordStart(offset);
-            int end = offset;
-            while (end < Editor.Document.Snapshot.Length && AssistContext.IsIdentifierChar(Editor.Document.Snapshot[end]))
+            TextSnapshot text = shown.Text.Snapshot;
+            int start = AssistContext.WordStart(text, asked.Offset);
+            int end = asked.Offset;
+            while (end < text.Length && AssistContext.IsIdentifierChar(text[end]))
             {
                 end++;
             }
-            string name = Editor.Document.Snapshot.GetText(start, end - start);
+            string name = text.GetText(start, end - start);
             Words? untakenNote = untaken.Count > 0 ? Refusals.Untaken([.. untaken.Select(u => Path.GetFileName(u.Path))]) : null;
-            context.ShowUsages(name.Length > 0 ? AssistWords.UsagesOf(Words.Verbatim(name)) : AssistWords.UsagesOfSymbol, usages, inPopup ? asked : null,
+            context.ShowUsages(asked, name.Length > 0 ? AssistWords.UsagesOf(Words.Verbatim(name)) : AssistWords.UsagesOfSymbol, usages, inPopup,
                 untakenNote is null ? without : without is null ? untakenNote : Clauses.Then(untakenNote, without.Uncapitalized()));
         }
         catch (LanguageServerFailed failed)
@@ -145,9 +148,14 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
         }
     }
 
-    /// <summary>Where a declaration's answer leads: its page opened, else its places (<see cref="Go(IReadOnlyList{LspLocation}, int, Words, Words, IReadOnlyList{Words?}?)"/>).</summary>
-    public void Go(Declared declared, int offset)
+    /// <summary>Where a declaration's answer leads, <paramref name="onItself"/> to its usages where it was asked on the
+    /// declaration itself (<see cref="AssistContext.GoesToUses"/>): its page opened, else its places (<see cref="Go(IReadOnlyList{LspLocation}, int, Words, Words, IReadOnlyList{Words?}?, Words?, Func{string, Words}?)"/>).</summary>
+    public void Go(Declared declared, int offset, bool onItself = false)
     {
+        if (onItself && context.GoesToUses(declared.Places, offset, () => Go(declared, offset)))
+        {
+            return;
+        }
         if (declared.Page is { } page)
         {
             context.Browse(page);
@@ -158,8 +166,9 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
 
     /// <summary>Straight to the one place, else the places to choose from, in a popup or kept in the Find window; the status
     /// bar says <paramref name="none"/> when there are none. What the places went without (<paramref name="without"/>: a
-    /// project that may add to them did not load) is said with them, in the list and the status bar.</summary>
-    public void Go(IReadOnlyList<LspLocation> locations, int offset, Words title, Words none, IReadOnlyList<Words?>? names = null, Words? without = null)
+    /// project that may add to them did not load) is said with them, in the list and the status bar. Kept, they are the
+    /// declarations found from the symbol at the offset, titled by its name as <paramref name="titled"/> says.</summary>
+    public void Go(IReadOnlyList<LspLocation> locations, int offset, Words title, Words none, IReadOnlyList<Words?>? names = null, Words? without = null, Func<string, Words>? titled = null)
     {
         if (locations.Count == 0)
         {
@@ -175,7 +184,7 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
         }
         else if (context.KeepsPlaces())
         {
-            context.ShowUsages(title, locations, popupAt: null, without);
+            context.ShowUsages(title, locations, popupAt: null, without, context.Editors.Active is { } shown ? AssistContext.Listed(shown, offset, titled ?? (_ => title)) : null, declares: true);
         }
         else
         {

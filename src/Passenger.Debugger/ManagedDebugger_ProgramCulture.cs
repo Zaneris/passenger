@@ -53,7 +53,7 @@ public partial class ManagedDebugger
     /// <summary>How the program's culture writes numbers on a thread, read in the frame given; null where no culture is set
     /// for it yet (the user's is made as the program first asks for it) or one cannot be read.</summary>
     internal NumberFormatInfo? ProgramNumberFormat(ThreadId threadId, FrameStackDepth stackDepth) =>
-        ProgramNumberFormat(() => GetIlFrameForThreadIdAndStackDepth(threadId, stackDepth), CurrentCultureFields);
+        ProgramNumberFormat(() => GetIlFrameForThreadIdAndStackDepth(threadId, stackDepth), CurrentCultureFields, _process?.GetThread(threadId.Value));
 
     /// <summary>How the program's culture writes numbers on a thread a recording read values of, as the program holds it at
     /// the stop: the thread's own where it still runs, else, its own gone with it, the one a thread that sets none takes (the
@@ -89,8 +89,9 @@ public partial class ManagedDebugger
     }
 
     /// <summary>How the program's culture writes numbers, read in the frame <paramref name="frameOf"/> gives from the first of
-    /// <paramref name="fields"/> (of <see cref="CurrentCultureFields"/>) that holds one; null where none does or it cannot be read.</summary>
-    private NumberFormatInfo? ProgramNumberFormat(Func<ICorDebugFrame> frameOf, IReadOnlyList<string> fields)
+    /// <paramref name="fields"/> (of <see cref="CurrentCultureFields"/>) that holds one, <paramref name="thread"/>'s own first where the
+    /// runtime keeps it in the thread (<see cref="DebuggedRuntime.ThreadCulture"/>); null where none does or it cannot be read.</summary>
+    private NumberFormatInfo? ProgramNumberFormat(Func<ICorDebugFrame> frameOf, IReadOnlyList<string> fields, ICorDebugThread? thread = null)
     {
         try
         {
@@ -101,22 +102,24 @@ public partial class ManagedDebugger
             }
             ICorDebugClass cultureClass = coreLib.Module.GetClassFromToken(cultureType);
             ICorDebugFrame frame = frameOf();
-            ICorDebugObjectValue? culture = fields
+            ICorDebugObjectValue? threads = Runtime.ThreadCulture is { } held && thread is not null && thread.TryGetObject(out ICorDebugValue? its) is Cor.S_OK
+                ? its.UnwrapDebugValueToObjectOrNull()?.FieldNamed(held)?.UnwrapDebugValueToObjectOrNull() : null;
+            ICorDebugObjectValue? culture = threads ?? fields
                 .Select(field => cultureClass.FieldNamed(field) is { IsNil: false } token && cultureClass.TryGetStaticFieldValue(token, frame, out ICorDebugValue? value) is Cor.S_OK
                     ? value.UnwrapDebugValueToObjectOrNull()
                     : null)
                 .FirstOrDefault(found => found is not null);
-            if (culture is null || culture.OwnField("_name")?.UnwrapDebugValue() is not ICorDebugStringValue { String: { } name })
+            if (culture is null || culture.OwnField(Runtime.Field("_name"))?.UnwrapDebugValue() is not ICorDebugStringValue { String: { } name })
             {
                 return null;
             }
             // The user's overrides (Windows' regional settings) are this user's, the debugger's too.
-            bool overridden = culture.OwnField("_cultureData")?.UnwrapDebugValue() is ICorDebugObjectValue data && data.OwnField("_bUseOverrides")?.UnwrapDebugValue() is ICorDebugGenericValue flag
+            bool overridden = culture.OwnField(Runtime.Field("_cultureData"))?.UnwrapDebugValue() is ICorDebugObjectValue data && data.OwnField(Runtime.Field("_bUseOverrides"))?.UnwrapDebugValue() is ICorDebugGenericValue flag
                 && flag.GetValueAsBytes() is [not 0, ..];
             NumberFormatInfo numbers = (NumberFormatInfo)new CultureInfo(name, overridden).NumberFormat.Clone();
-            if (culture.OwnField("_numInfo")?.UnwrapDebugValue() is ICorDebugObjectValue held and not ICorDebugStringValue)
+            if (culture.OwnField(Runtime.Field("_numInfo"))?.UnwrapDebugValue() is ICorDebugObjectValue own and not ICorDebugStringValue)
             {
-                Copy(held, numbers);
+                Copy(own, numbers);
             }
             return NumberFormatInfo.ReadOnly(numbers);
         }
@@ -132,25 +135,25 @@ public partial class ManagedDebugger
 
     /// <summary>The program's NumberFormatInfo's values in place of the culture's: each field read as the type its property
     /// sets, one not read (a runtime naming it otherwise) left as the culture has it.</summary>
-    private static void Copy(ICorDebugObjectValue held, NumberFormatInfo numbers)
+    private void Copy(ICorDebugObjectValue held, NumberFormatInfo numbers)
     {
         foreach ((string field, Action<NumberFormatInfo, string> set) in NumberTexts)
         {
-            if (held.OwnField(field)?.UnwrapDebugValue() is ICorDebugStringValue { String: { } text })
+            if (held.OwnField(Runtime.Field(field))?.UnwrapDebugValue() is ICorDebugStringValue { String: { } text })
             {
                 set(numbers, text);
             }
         }
         foreach ((string field, Action<NumberFormatInfo, int> set) in NumberCounts)
         {
-            if (held.OwnField(field)?.UnwrapDebugValue() is ICorDebugGenericValue { Size: 4 } count)
+            if (held.OwnField(Runtime.Field(field))?.UnwrapDebugValue() is ICorDebugGenericValue { Size: 4 } count)
             {
                 set(numbers, BitConverter.ToInt32(count.GetValueAsBytes()));
             }
         }
         foreach ((string field, Action<NumberFormatInfo, int[]> set) in NumberGroups)
         {
-            if (held.OwnField(field)?.UnwrapDebugValue() is ICorDebugArrayValue sizes)
+            if (held.OwnField(Runtime.Field(field))?.UnwrapDebugValue() is ICorDebugArrayValue sizes)
             {
                 set(numbers, [.. Enumerable.Range(0, sizes.Count).Select(at => BitConverter.ToInt32(((ICorDebugGenericValue)sizes.GetElementAtPosition(at)).GetValueAsBytes()))]);
             }

@@ -31,6 +31,17 @@ public static class MSBuildNames
     public const string SdksPath = "MSBuildSDKsPath";
     public const string LoadMicrosoftTargetsReadOnly = "MSBuildLoadMicrosoftTargetsReadOnly";
 
+    // The files MSBuild's own props and targets read beside their own, wherever a project's build names one.
+    public const string AfterCommonProps = "CustomAfterMicrosoftCommonProps";
+    public const string BeforeCommonTargets = "CustomBeforeMicrosoftCommonTargets";
+    public const string AfterCommonTargets = "CustomAfterMicrosoftCommonTargets";
+
+    /// <summary>The folder beside the app that holds the files a build of .NET Framework's older projects is given by those.</summary>
+    public const string NetFrameworkFolder = "netframework";
+
+    /// <summary>The folder in an older project's obj its restore goes to where it names no PackageReference, by those files.</summary>
+    public const string RestoredApart = "passenger";
+
     /// <summary>"true" lets a project that references a framework the SDK marks Windows-only restore and build off Windows
     /// (NETSDK1100).</summary>
     public const string EnableWindowsTargeting = "EnableWindowsTargeting";
@@ -40,6 +51,9 @@ public static class MSBuildNames
 
     /// <summary>The design-time targets Razor's generator runs in, which the design-time builds are given.</summary>
     public const string RazorDesignTimeTargets = "RazorDesignTimeTargets";
+
+    /// <summary>Set to "true", a build only reads a project: the targets that make its output pass their work over.</summary>
+    public const string DesignTimeBuild = "DesignTimeBuild";
 
     // The solution's, which a build of it gives every project.
     public const string SolutionDir = "SolutionDir";
@@ -64,6 +78,10 @@ public static class MSBuildNames
     public const string RuntimeIdentifiers = "RuntimeIdentifiers";
     public const string RuntimeFrameworkVersion = "RuntimeFrameworkVersion";
     public const string PlatformTarget = "PlatformTarget";
+
+    /// <summary>The kinds a project in the format from before .NET's SDK names, as Visual Studio tells its flavours.</summary>
+    public const string ProjectTypeGuids = "ProjectTypeGuids";
+
     public const string SelfContained = "SelfContained";
     public const string Language = "Language";
     public const string Nullable = "Nullable";
@@ -92,6 +110,26 @@ public static class MSBuildNames
     public const string DefineConstants = "DefineConstants";
     public const string LangVersion = "LangVersion";
 
+    // The compiler's switches and what a build makes besides an assembly, as a project sets them.
+    public const string AllowUnsafeBlocks = "AllowUnsafeBlocks";
+    public const string TreatWarningsAsErrors = "TreatWarningsAsErrors";
+    public const string GenerateDocumentationFile = "GenerateDocumentationFile";
+    public const string ApplicationIcon = "ApplicationIcon";
+
+    /// <summary>Visual Basic's check of every conversion ("On", "Off").</summary>
+    public const string OptionStrict = "OptionStrict";
+
+    // Who made a project's assembly and package, and what it is.
+    public const string Authors = "Authors";
+    public const string Company = "Company";
+    public const string Description = "Description";
+    public const string Copyright = "Copyright";
+    public const string PackageLicenseExpression = "PackageLicenseExpression";
+    public const string PackageProjectUrl = "PackageProjectUrl";
+
+    /// <summary>The items naming the assemblies a project opens its internals to.</summary>
+    public const string InternalsVisibleTo = "InternalsVisibleTo";
+
     // The items a project lists its files by. Compile is also the target that compiles them, after CoreCompile.
     public const string Compile = "Compile";
     public const string CoreCompile = "CoreCompile";
@@ -102,21 +140,51 @@ public static class MSBuildNames
     public const string Page = "Page";
     public const string Resource = "Resource";
     public const string ApplicationDefinition = "ApplicationDefinition";
+    public const string SplashScreen = "SplashScreen";
     public const string Folder = "Folder";
+    public const string COMFileReference = "COMFileReference";
+    public const string COMReference = "COMReference";
+    public const string EntityDeploy = "EntityDeploy";
 
     /// <summary>The item types that are files: those a project's folder views list.</summary>
     public static IReadOnlyList<string> FileItemTypes { get; } =
         [Compile, None, Content, EmbeddedResource, AdditionalFiles, Page, Resource, ApplicationDefinition, Folder];
 
+    // A database project's (.sqlproj): the SQL its model is built from, its scripts, its renames and its extensions' settings.
+    public const string Build = "Build";
+    public const string PreDeploy = "PreDeploy";
+    public const string PostDeploy = "PostDeploy";
+    public const string PrePlan = "PrePlan";
+    public const string RefactorLog = "RefactorLog";
+    public const string BuildExtensionConfiguration = "BuildExtensionConfiguration";
+    public const string DeploymentExtensionConfiguration = "DeploymentExtensionConfiguration";
+
+    /// <summary>The item types that are files in a database project alone, whose SDK declares none as such: in another
+    /// project one may be anything.</summary>
+    public static IReadOnlyList<string> DatabaseItemTypes { get; } =
+        [Build, PreDeploy, PostDeploy, PrePlan, RefactorLog, BuildExtensionConfiguration, DeploymentExtensionConfiguration];
+
     // What a file item may say of itself: the file it is shown under, where it is shown, and its path made whole.
     public const string DependentUpon = "DependentUpon";
+
+    // The custom tool an item's code is made by as it is saved, the file it last wrote and the namespace asked of it.
+    public const string Generator = "Generator";
+    public const string LastGenOutput = "LastGenOutput";
+    public const string CustomToolNamespace = "CustomToolNamespace";
     public const string Link = "Link";
     public const string LinkBase = "LinkBase";
     public const string Visible = "Visible";
     public const string FullPath = "FullPath";
 
+    // A namespace all of a Visual Basic project's files are read in.
+    public const string Import = "Import";
+
     // What a project says it is to the tools that read it (a project Unity generated says Unity).
     public const string ProjectCapability = "ProjectCapability";
+
+    // An option a project gives its runtime, which its runtimeconfig.json carries: its name and its Value.
+    public const string RuntimeHostConfigurationOption = "RuntimeHostConfigurationOption";
+    public const string Value = "Value";
 
     // What a project references: packages (every project's, or downloaded alone; their versions, under central package
     // management in PackageVersion items), projects and shared frameworks, and the frameworks the SDK knows with their
@@ -167,6 +235,8 @@ public static class MSBuildNames
     public const string ProjectDir = "ProjectDir";
     public const string AssemblyName = "AssemblyName";
     public const string OutputType = "OutputType";
+    public const string UseWindowsForms = "UseWindowsForms";
+    public const string UseWPF = "UseWPF";
     public const string UseArtifactsOutput = "UseArtifactsOutput";
     public const string ArtifactsPath = "ArtifactsPath";
     public const string OutputPath = "OutputPath";
@@ -228,6 +298,9 @@ public static class MSBuildNames
     public const string DockerLaunchBrowser = "DockerLaunchBrowser";
     public const string DockerComposeProjectName = "DockerComposeProjectName";
 
+    /// <summary>Whether a program's build lets its runtime call startup hooks (<see cref="RuntimeSwitches.StartupHooks"/>).</summary>
+    public const string StartupHookSupport = "StartupHookSupport";
+
     // A publish and its profile's (.pubxml).
     public const string PublishProfile = "PublishProfile";
     public const string LastUsedBuildConfiguration = "LastUsedBuildConfiguration";
@@ -235,7 +308,31 @@ public static class MSBuildNames
     public const string PublishSingleFile = "PublishSingleFile";
     public const string PublishReadyToRun = "PublishReadyToRun";
     public const string PublishTrimmed = "PublishTrimmed";
+    public const string DeleteExistingFiles = "DeleteExistingFiles";
+
+    /// <summary>The file Passenger's targets write what they published of an older project in (src/Passenger.NetFramework).</summary>
+    public const string PassengerPublishedList = "PassengerPublishedList";
     public const string PublishAot = "PublishAot";
+
+    // What gives an assembly its strong name.
+    public const string SignAssembly = "SignAssembly";
+    public const string AssemblyOriginatorKeyFile = "AssemblyOriginatorKeyFile";
+
+    // What signs an application ClickOnce installs, and its version.
+    public const string SignManifests = "SignManifests";
+    public const string ManifestKeyFile = "ManifestKeyFile";
+    public const string ManifestCertificateThumbprint = "ManifestCertificateThumbprint";
+    public const string ApplicationVersion = "ApplicationVersion";
+    public const string ApplicationRevision = "ApplicationRevision";
+
+    /// <summary>"true" where System.Text.Json may still work out types as it runs, which trimming and native AOT turn off.</summary>
+    public const string JsonReflection = "JsonSerializerIsReflectionEnabledByDefault";
+
+    /// <summary>"true" for a library whose author holds it to native AOT, and so what it references.</summary>
+    public const string IsAotCompatible = "IsAotCompatible";
+
+    /// <summary>"true" where trimming is an SDK's own doing, as Blazor WebAssembly's, and its warnings are nobody's to mend.</summary>
+    public const string SuppressTrimAnalysisWarnings = "SuppressTrimAnalysisWarnings";
     public const string PublishDir = "PublishDir";
     public const string PublishUrl = "PublishUrl";
     public const string WebPublishMethod = "WebPublishMethod";

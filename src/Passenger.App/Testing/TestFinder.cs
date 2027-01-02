@@ -299,16 +299,19 @@ public sealed class TestFinder
         return Owner(path) is { } project ? own.GetValueOrDefault(project.Path) ?? NoAttributes : NoAttributes;
     }
 
+    /// <summary>Every test attribute any project derives from a framework's (<see cref="AttributesOf"/>).</summary>
+    public IEnumerable<string> OwnAttributes => own.Values.SelectMany(names => names);
+
     /// <summary>Whether a project holds tests: it says it is a test project or references a test adapter, or references a
     /// framework's own package (<see cref="TestFrameworks.OwnPackages"/>), or Unity generated it for a test assembly.</summary>
     public static bool HoldsTests(ProjectModel project) =>
-        project.Exists && (project.IsTestProject || project.IsUnityTests || project.Packages.Any(p => TestFrameworks.OwnPackages.Contains(p.Name)));
+        project.Exists && (project.IsTestProject || project.IsUnityTests || project.PackageNames.Any(TestFrameworks.OwnPackages.Contains));
 
     /// <summary>Whether a test project's tests are found by its runner alone: it references no framework whose tests its
     /// code marks with attributes (<see cref="TestFrameworks.MarksTests"/>), its framework finding them by convention, so none
     /// is listed before it runs.</summary>
     public static bool FoundByRunnerAlone(ProjectModel project) =>
-        !project.IsScriptGame && !project.IsUnityTests && !project.Packages.Any(p => TestFrameworks.MarksTests(p.Name));
+        !project.IsScriptGame && !project.IsUnityTests && !project.PackageNames.Any(TestFrameworks.MarksTests) && project.TestsOfVisualStudio is null;
 
     /// <summary>Reads the workspace's test projects, and its Godot projects that carry GUT (<paramref name="godot"/> their
     /// folders), those read before again only where their files changed.</summary>
@@ -678,10 +681,14 @@ public sealed class TestFinder
         IReadOnlySet<string> attributes = reading.Project is { } project && own.TryGetValue(project, out IReadOnlySet<string>? derived) ? derived : reading.Attributes;
         if (reading.Gut is { } gut)
         {
-            return GutScripts.Read(FileText.Decoded(File.ReadAllBytes(file)), gut, file, attributes, GutScripts.ConfigOf(gut)).Tests;
+            return GutScripts.Read(TextOf(file, File.ReadAllBytes(file)), gut, file, attributes, GutScripts.ConfigOf(gut)).Tests;
         }
         return Parse(file, reading.Project is { } its && readWith.TryGetValue(its, out CSharpParseOptions? symbols) ? symbols : reading.Symbols, attributes, kept);
     });
+
+    /// <summary>A closed file's text as the editor would read it: one with no byte order mark that is no UTF-8 in its .editorconfig's
+    /// 8-bit encoding, else the system's. One that looks binary declares nothing.</summary>
+    private static string TextOf(string file, byte[] bytes) => FileText.FromBytes(bytes, configured: () => EditorConfig.For(file).Charset)?.Text ?? string.Empty;
 
     /// <summary>A closed C# file's tests: those the cache kept where the file and what it is read with are as they were,
     /// else parsed from the bytes its stamp was taken of, and kept. A worker's.</summary>
@@ -695,7 +702,7 @@ public sealed class TestFinder
             return read;
         }
         Interlocked.Increment(ref parsed);
-        FileTests tests = TestsAtCaret.Read(FileText.Decoded(bytes), symbols, attributes);
+        FileTests tests = TestsAtCaret.Read(TextOf(file, bytes), symbols, attributes);
         kept?.Keep(file, stamp, with, tests);
         return tests;
     }

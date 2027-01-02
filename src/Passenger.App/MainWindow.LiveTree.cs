@@ -26,7 +26,7 @@ public partial class MainWindow
     public Godot.GodotUnkeptPanel? Unkept => liveTree!.Unkept;
 
     /// <summary>The inspector in the debugged app told of the property breakpoints as they are now: what an agent's
-    /// breakpoint_set waits for.</summary>
+    /// debug_breakpoint waits for.</summary>
     internal Task PropertyWatches => liveTree!.Watching;
 
     /// <summary>A debugged app's binding values in its .axaml files.</summary>
@@ -47,13 +47,24 @@ public partial class MainWindow
     private void AddLiveTree()
     {
         liveTree = new LiveTreeController(new LiveTreeParts(Dock, actions!, text => Say(text), why => Refuse(why), NavigateTo, Editors, async (name, changes) => await Assist.ApplyFileChangesAsync(name, changes),
-            (popup, from) => popups.Show(popup, popups.PointIn(from, new Avalonia.Point(0, from.Bounds.Height + 4))), () => popups.Close(), list => ShowProperties(list), LetGoOfProperties, UnityMessengerPlay));
+            popups.ShowUnder, () => popups.Close(), list => ShowProperties(list, running: true), LetGoOfProperties, UnityMessengerPlay, name => IdeErrors.Observe(DebugRunAsync(name))));
+        Bottom.RunWindow.PartShown += (_, _) => session.RunShownChanged();
         bindingValues = new BindingValuesController(Editors, liveTree);
         godotValues = new Godot.GodotLiveValues(Editors, liveTree) { On = settings.GodotLiveValues };
         overlays = new OverlaysCommands(new OverlaysParts(Bottom, actions!, text => Say(text), why => Refuse(why)));
         overlays.Bind(session);
         gameAudio = new Godot.GameAudioCommands(new Godot.GameAudioParts(Bottom.Debug.GameAudio, actions!, text => Say(text), why => Refuse(why), () => AgentsOwn));
         gameAudio.Bind(session);
+    }
+
+    /// <summary>The app the Live Visual Tree shows from a run debugged instead: what stopped it, if anything, goes to the
+    /// status bar.</summary>
+    private async Task DebugRunAsync(string name)
+    {
+        if (await buildRun.DebugRunAsync(name) is { } problem)
+        {
+            Say(problem);
+        }
     }
 
     /// <summary>The audio of the Godot game a Debug tab debugs, muted from the Debug window.</summary>

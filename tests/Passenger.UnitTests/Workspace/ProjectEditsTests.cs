@@ -466,6 +466,32 @@ public sealed class ProjectEditsTests : IDisposable
         Assert.Null(ProjectEdits.AddItems(lib, [new(MSBuildNames.Compile, Path.Combine(root, "Lib", "Draft.cs"), Wildcarded: true)]));
         Assert.True(File.ReadAllText(lib) == "<Project Sdk=\"Microsoft.NET.Sdk\">\n</Project>\n",
             $"A file the SDK's wildcard takes back once its Remove goes was named again, so the SDK finds it twice:\n{File.ReadAllText(lib)}");
+
+        const string Program = "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <OutputType>Exe</OutputType>\n  </PropertyGroup>\n  <ItemGroup>\n"
+            + "    <Compile Include=\"Domain.fs\" />\n    <Compile Include=\"Program.fs\" />\n  </ItemGroup>\n</Project>\n";
+        Write("Fs/Fs.fsproj", Program);
+        string fs = Path.Combine(root, "Fs", "Fs.fsproj");
+        Assert.Null(ProjectEdits.AddItems(fs, [new(MSBuildNames.Compile, Path.Combine(root, "Fs", "Util.fs")), new(MSBuildNames.Compile, Path.Combine(root, "Fs", "More.fs"))]));
+        Assert.True(File.ReadAllText(fs) == Program.Replace("    <Compile Include=\"Program.fs\" />", "    <Compile Include=\"Util.fs\" />\n    <Compile Include=\"More.fs\" />\n    <Compile Include=\"Program.fs\" />", StringComparison.Ordinal),
+            $"An F# program's new files went after the file F# runs as the program, where F# compiles nothing:\n{File.ReadAllText(fs)}");
+
+        const string Declaring = "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <ItemGroup>\n    <Compile Include=\"Notes.fs\" />\n    <Compile Include=\"Main.fs\" />\n  </ItemGroup>\n</Project>\n";
+        Write("Fx/Fx.fsproj", Declaring);
+        Write("Fx/Main.fs", "module Main\n\n[<EntryPoint>]\nlet main _ = 0\n");
+        Write("Fx/Notes.fs", "module Notes\n\nlet note = 1\n");
+        string fx = Path.Combine(root, "Fx", "Fx.fsproj");
+        Assert.Null(ProjectEdits.AddItems(fx, [new(MSBuildNames.Compile, Path.Combine(root, "Fx", "Util.fs")), new(MSBuildNames.None, Path.Combine(root, "Fx", "build.fsx"))]));
+        Assert.True(File.ReadAllText(fx) == Declaring.Replace("    <Compile Include=\"Main.fs\" />", "    <Compile Include=\"Util.fs\" />\n    <Compile Include=\"Main.fs\" />", StringComparison.Ordinal)
+            .Replace("  </ItemGroup>\n</Project>", "  </ItemGroup>\n  <ItemGroup>\n    <None Include=\"build.fsx\" />\n  </ItemGroup>\n</Project>", StringComparison.Ordinal),
+            $"A new file went after the file declaring the entry point:\n{File.ReadAllText(fx)}");
+
+        Write("Fl/Lib.fs", "module Lib\n\n// [<EntryPoint>] would make it a program\nlet value = 1\n");
+
+        const string Library = "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <ItemGroup>\n    <Compile Include=\"Lib.fs\" />\n  </ItemGroup>\n</Project>\n";
+        Write("Fl/Fl.fsproj", Library);
+        string fl = Path.Combine(root, "Fl", "Fl.fsproj");
+        Assert.Null(ProjectEdits.AddItems(fl, [new(MSBuildNames.Compile, Path.Combine(root, "Fl", "Util.fs"))]));
+        Assert.Equal(Library.Replace("    <Compile Include=\"Lib.fs\" />", "    <Compile Include=\"Lib.fs\" />\n    <Compile Include=\"Util.fs\" />", StringComparison.Ordinal), File.ReadAllText(fl));
     }
 
     /// <summary>The paths a project's items name, as XML reads them: each Include, then each DependentUpon.</summary>

@@ -38,11 +38,11 @@ public sealed class ActionPopup : SearchPopup<IdeAction>
         Show([.. runnable, .. runs[false]], NavigationWords.NoActionsMatch);
     }
 
-    /// <summary>An action's row: its title, greyed where it cannot run with why in its tip, as a menu's item greyed says
+    /// <summary>An action's row: its title as it is where it was asked (the project it means named), greyed where it cannot run with why in its tip, as a menu's item greyed says
     /// it, its group, and its shortcuts at the right.</summary>
     protected override Control Row()
     {
-        TextBlock title = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        FoundName title = new();
         TextBlock group = new() { Classes = { StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Wide, 0, 0, 0) };
         group.Classes.Add(StyleClasses.Muted);
         // Its keys stay whole, a shortcut cut short naming none.
@@ -52,7 +52,7 @@ public sealed class ActionPopup : SearchPopup<IdeAction>
         ShrinkingRow row = new() { Height = ListRow.Height, Margin = ListRow.Inset, Background = Brushes.Transparent, Children = { title, group, keys } };
         return row.Showing<IdeAction>(action =>
         {
-            ShownWords.Set(title, TextBlock.TextProperty, action.Title);
+            ShownWords.Set(title, TextBlock.TextProperty, action.TitleWhere(context));
             // Listed, so it can be found, but greyed: it cannot run here.
             Words? why = actions.WhyNot(action.Id, context);
             title.Classes.Set(StyleClasses.Muted, why is not null);

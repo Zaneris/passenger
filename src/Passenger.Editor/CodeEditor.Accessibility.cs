@@ -83,7 +83,8 @@ public sealed partial class CodeEditor
             editor.WrapOnScreen();
             (int firstRow, int lastRow) = editor.RowsInView;
             double height = editor.metrics.LineHeight;
-            Rect shown = new(editor.Bounds.Size);
+            double pinned = editor.StickyHeight;
+            Rect shown = new(0, pinned, editor.Bounds.Width, Math.Max(0, editor.Bounds.Height - pinned));
             List<RowSpan> onScreen = editor.RowsOnScreen(text, firstRow, lastRow, rowsAsked, rowsAskedAt);
             List<Rect> rows = [];
             for (int i = 0; i < onScreen.Count; i++)
@@ -127,13 +128,15 @@ public sealed partial class CodeEditor
             }
         }
 
-        public override int OffsetAt(Point point) => editor.OffsetAt(point);
+        /// <summary>A sticky line's own place where one is under the point, never that of the line it covers.</summary>
+        public override int OffsetAt(Point point) => editor.sticky.LineAt(point) is int line && line < LineCount ? Line(line).Start : editor.OffsetAt(point);
 
         public override TextRange Shown
         {
             get
             {
-                (int first, int last) = editor.LinesShown;
+                (_, int last) = editor.LinesShown;
+                int first = Math.Min(editor.LineAtY(editor.StickyHeight), last);
                 return TextRange.FromBounds(Line(first).Start, Line(last).EndIncludingBreak);
             }
         }

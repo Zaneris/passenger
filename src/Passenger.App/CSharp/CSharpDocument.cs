@@ -49,7 +49,7 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
         }
     }
 
-    /// <summary>Whether the file's text goes too deep to read (<see cref="CSharpParsing.TooDeep"/>), as its note says: the
+    /// <summary>Whether the file's text goes too deep to read (<see cref="AssistWords.CSharpTooDeep"/>), as its note says: the
     /// server is never given it, as its parser has no such bound and its process would end.</summary>
     public bool TooDeep { get; private set; }
 
@@ -161,7 +161,7 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
             {
                 return;
             }
-            Contexts = service.InProjectsOrder(document.Path, CSharpService.Offered([.. found.ProjectContexts.Where(c => !c.IsMiscellaneous)]));
+            Contexts = service.InProjectsOrder(document.Path, [.. found.ProjectContexts.Where(c => !c.IsMiscellaneous)]);
             ProjectContext? kept = lsp.Context is { } chosen ? Contexts.FirstOrDefault(c => c.Label == chosen.Label) : null;
             // Its project's framework chosen, else the one chosen for it alone, else the server's own unless that is one not offered.
             ProjectContext? now = service.ChosenContext(document.Path, Contexts) ?? kept
@@ -335,7 +335,7 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
         {
             TooDeep = false;
             readAgain = true;
-            Show(diagnostics.Take([], DiagnosticMarks.Marker));
+            Show(diagnostics.Take([], service.Names.Mark));
             service.FileProblemsChanged(document);
             service.Reconnect();
         }
@@ -357,10 +357,31 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
             Range = new LspRange(lines.PositionOf(at), lines.PositionOf(Math.Min(at + 1, lines.Text.Length))),
             Severity = DiagnosticSeverity.Information,
             Source = "Passenger",
-            Message = CSharpParsing.TooDeep,
+            Message = AssistWords.CSharpTooDeep.English,
+            Worded = AssistWords.CSharpTooDeep,
         };
-        Show(diagnostics.Take([note], DiagnosticMarks.Marker));
+        Show(diagnostics.Take([note], service.Names.Mark));
         service.FileProblemsChanged(document);
+    }
+
+    /// <summary>Asks for the namespaces the names in what was found are written short by, where one may be.</summary>
+    private void LearnNames(LspDocument lsp, IReadOnlyList<Diagnostic> found)
+    {
+        if (found.FirstOrDefault(d => d.Worded is null && ShortNames.MayHold(d.Message)) is { } named)
+        {
+            service.LearnNames(document.Path, named.Message);
+            IdeErrors.Observe(service.AskNamesAsync(document, lsp));
+        }
+    }
+
+    /// <summary>Draws the diagnostics it has again, as more namespaces are known (<see cref="CSharpService.Names"/>).</summary>
+    public void ShowAgain()
+    {
+        if (diagnostics.Placed.Count > 0)
+        {
+            Show(diagnostics.Take(diagnostics.Placed, service.Names.Mark, diagnostics.Late.Count));
+            service.FileProblemsChanged(document);
+        }
     }
 
     /// <summary>The markers a report gave the file, or for one that changed none (null), those the text carries already,
@@ -386,7 +407,7 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
         {
             return;
         }
-        diagnostics.Pull(delay, cancel => PullAsync(lsp, cancel), service.FilePulling());
+        diagnostics.Pull(delay, cancel => PullAsync(lsp, cancel), service.FilePulling(document.Path));
     }
 
     /// <summary>The file's inlay hints asked for again with its diagnostics: the kinds the editors show changed.</summary>
@@ -409,17 +430,29 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
         }
     }
 
-    /// <summary>The file's inlay hints of the kinds the editors show, for the text as it stands, none asked for while they
-    /// show neither; whether the hints shown answer the text.</summary>
+    /// <summary>The file's inlay hints of the kinds the editors show, for the text as it stands, the server's none asked for
+    /// while they show neither; its intercepted calls' (<see cref="InterceptedHints"/>) while those are shown, the marks
+    /// standing kept where the server can't say; with its Godot paths', shown whatever the hints are set to. Whether the
+    /// hints shown answer the text.</summary>
     private async Task<bool> ShowHintsAsync(LspDocument lsp, CancellationToken cancel)
     {
-        if (!service.AsksHints)
+        int version = document.Text.Version;
+        bool interceptors = service.Interceptors;
+        if (!service.AsksHints && !interceptors)
         {
             // A path's node is what the text before it comes to, shown whatever the hints of the server's kinds are set to.
-            document.InlayHints = HintList.Of(GodotHints(document.Text.Version));
+            document.InlayHints = HintList.Of(GodotHints(version));
             return true;
         }
-        (IReadOnlyList<LspInlayHint> hints, int hinted) = await lsp.InlayHintsAsync(cancel);
+        // Sent from the thread pool, so its request costs the window's thread nothing but the wait.
+        Task<IReadOnlyList<Roslyn.Extension.Place>?>? intercepting = interceptors ? BackgroundWork.Run(() => InterceptedCallsAsync(lsp, cancel), cancel) : null;
+        Task<(IReadOnlyList<LspInlayHint>, int)> asking = service.AsksHints ? lsp.InlayHintsAsync(cancel) : Task.FromResult<(IReadOnlyList<LspInlayHint>, int)>(([], version));
+        if (intercepting is not null)
+        {
+            await Task.WhenAll(asking, intercepting);
+        }
+        (IReadOnlyList<LspInlayHint> hints, int hinted) = await asking;
+        IReadOnlyList<Roslyn.Extension.Place>? intercepted = intercepting is null ? [] : await intercepting;
         if (cancel.IsCancellationRequested || hinted != document.Text.Version)
         {
             return false;
@@ -433,8 +466,18 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
         TextSnapshot text = document.Text.Snapshot;
         bool razor = lsp.IsRazor;
         IReadOnlyList<InlayHint> godot = GodotHints(hinted);
-        HintList shown = await BackgroundWork.Run(() => Shown(text, syntax, razor, hints, godot), cancel);
+        IReadOnlyList<InlayHint> standing = intercepted is null ? document.InlayHints : [];
+        HintList shown = await BackgroundWork.Run(() => Shown(text, syntax, razor, hints, godot, intercepted ?? [], InterceptedStanding(standing)), cancel);
         if (cancel.IsCancellationRequested || hinted != document.Text.Version)
+        {
+            return false;
+        }
+        if (interceptors && !service.Interceptors)
+        {
+            // Turned off as they were asked for: the other hints land, the marks not.
+            shown = HintList.Of([.. shown.Where(hint => hint.Data is not InterceptedCall)]);
+        }
+        else if (intercepted is null && document.InlayHints != standing)
         {
             return false;
         }
@@ -447,10 +490,11 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
     /// longer answer it. A library's code shows none (<see cref="LspDocument.IsLibraryCode"/>).</summary>
     private async Task<IReadOnlyList<Diagnostic>?> ShowPulledAsync(LspDocument lsp, CancellationToken cancel)
     {
-        if (await diagnostics.PulledAsync(lsp, cancel, DiagnosticPull.Own) is not { } found)
+        if (await diagnostics.PulledAsync(lsp, cancel, DiagnosticPull.Own) is not { } pulled)
         {
             return null;
         }
+        IReadOnlyList<Diagnostic> found = service.Referenced(pulled, document.Path, document.ProjectContext);
         if (!lsp.IsRazor && !lsp.IsLibraryCode)
         {
             // The compiler's own findings of a file are worked out from its project's compilation.
@@ -459,13 +503,14 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
         int version = document.Text.Version;
         // Read as the findings are asked (AspireFindingsAsync reads it before it awaits): a later change pulls again.
         pulledAs = AspireRole;
-        IReadOnlyList<Diagnostic> own = lsp.IsLibraryCode ? found : [.. found, .. await ShownFindingsAsync(lsp, cancel)];
+        IReadOnlyList<Diagnostic> own = lsp.IsLibraryCode ? found : AotFolded([.. found, .. await ShownFindingsAsync(lsp, cancel)]);
         if (cancel.IsCancellationRequested || version != document.Text.Version || Lsp != lsp)
         {
             return null;
         }
         IReadOnlyList<Diagnostic> carried = lsp.PullsProjectWide ? diagnostics.Late : [];
-        Show(diagnostics.Take([.. own, .. carried], DiagnosticMarks.Marker, carried.Count));
+        Show(diagnostics.Take([.. own, .. carried], service.Names.Mark, carried.Count));
+        LearnNames(lsp, own);
         ShowGodotMarks();
         service.FileProblemsChanged(document);
         return own;
@@ -480,10 +525,14 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
         IReadOnlyList<Diagnostic> configuration = await ConfigurationFindingsAsync([.. aspire, .. compose], cancel);
         IReadOnlyList<Diagnostic> localization = await LocalizationFindingsAsync(cancel);
         IReadOnlyList<Diagnostic> godot = await GodotFindingsAsync(cancel);
+        IReadOnlyList<Diagnostic> unity = await UnityFindingsAsync(cancel);
         IReadOnlyList<Diagnostic> classes = await StylesheetFindingsAsync(lsp, cancel);
         IReadOnlyList<Diagnostic> layers = await LayerFindingsAsync(lsp, cancel);
+        IReadOnlyList<Diagnostic> aot = await AotFindingsAsync(lsp, cancel);
         IReadOnlyList<Diagnostic> steps = await StepFindingsAsync(lsp, cancel);
-        return [.. aspire, .. compose, .. configuration, .. localization, .. godot, .. classes, .. layers, .. steps];
+        IReadOnlyList<Diagnostic> blazor = await BlazorFindingsAsync(lsp, cancel);
+        IReadOnlyList<Diagnostic> binding = await BindingFindingsAsync(lsp, cancel);
+        return [.. aspire, .. compose, .. configuration, .. localization, .. godot, .. unity, .. classes, .. layers, .. aot, .. steps, .. blazor, .. binding];
     }
 
     /// <summary>What the project's whole analysis reports in the file, shown with its <paramref name="own"/> diagnostics once
@@ -496,7 +545,8 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
         {
             return;
         }
-        Show(diagnostics.Take([.. own, .. late], DiagnosticMarks.Marker, late.Count));
+        Show(diagnostics.Take([.. own, .. late], service.Names.Mark, late.Count));
+        LearnNames(lsp, late);
         service.FileProblemsChanged(document);
     }
 
@@ -512,9 +562,9 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
 
     /// <summary>Passenger's own diagnostics of the file for the text as it stands, as its pull marks them, none in a library's
     /// code: Aspire's, its reads of configuration keys nothing gives (<see cref="ConfigurationFindingsAsync"/>), of localized
-    /// strings a language lacks (<see cref="LocalizationFindingsAsync"/>), what its Godot scenes say of it, its uses breaking
-    /// the folder's layer rules and its step definitions taking more or fewer parameters than their steps give
-    /// (<see cref="StepFindingsAsync"/>); an agent's <c>diagnostics</c> lists them.</summary>
+    /// strings a language lacks (<see cref="LocalizationFindingsAsync"/>), what its Godot scenes say of it, the names its Unity
+    /// project lacks (<see cref="UnityFindingsAsync"/>), its uses breaking the folder's layer rules, its step definitions taking
+    /// more or fewer parameters than their steps give, a Blazor component's mistakes of where it runs and names <c>[Bind]</c> has no property for; an agent's <c>diagnostics</c> lists them.</summary>
     internal async Task<IReadOnlyList<Diagnostic>> PassengerFindingsAsync(LspDocument lsp, CancellationToken cancel)
     {
         if (lsp.IsLibraryCode)
@@ -523,7 +573,8 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
         }
         IReadOnlyList<Diagnostic> aspire = await AspireFindingsAsync(lsp, cancel);
         return [.. aspire, .. await ConfigurationFindingsAsync(aspire, cancel), .. await LocalizationFindingsAsync(cancel), .. await GodotFindingsAsync(cancel),
-            .. await LayerFindingsAsync(lsp, cancel), .. await StepFindingsAsync(lsp, cancel)];
+            .. await UnityFindingsAsync(cancel), .. await LayerFindingsAsync(lsp, cancel), .. await AotFindingsAsync(lsp, cancel), .. await StepFindingsAsync(lsp, cancel),
+            .. await BlazorFindingsAsync(lsp, cancel), .. await BindingFindingsAsync(lsp, cancel)];
     }
 
     /// <summary>The file's diagnostics pulled and shown now, Aspire's with them, as a typing pause's pull shows them: for an
@@ -539,13 +590,17 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
 
     /// <summary>The hints shown of those the server gave for a text: parameter names but those that say nothing, and
     /// types where <see cref="TypeHints"/> puts them (by the text's <paramref name="syntax"/>), each kept with the
-    /// server's own for its hover card; with the scenes' hints of GetNode paths (<paramref name="godot"/>). Reads nothing
-    /// but what it is given, so it runs off the UI thread.</summary>
-    private static HintList Shown(TextSnapshot text, ParsedText? syntax, bool razor, IReadOnlyList<LspInlayHint> hints, IReadOnlyList<InlayHint> godot)
+    /// server's own for its hover card; with the scenes' hints of GetNode paths (<paramref name="godot"/>), the intercepted
+    /// calls' found (<paramref name="intercepted"/>) and those kept standing where the server couldn't say
+    /// (<paramref name="kept"/>). Reads nothing but what it is given, so it runs off the UI thread.</summary>
+    private static HintList Shown(TextSnapshot text, ParsedText? syntax, bool razor, IReadOnlyList<LspInlayHint> hints, IReadOnlyList<InlayHint> godot,
+        IReadOnlyList<Roslyn.Extension.Place> intercepted, IEnumerable<InlayHint> kept)
     {
         ServerLines lines = ServerLines.Of(text);
-        List<InlayHint> shown = new(hints.Count + godot.Count);
+        List<InlayHint> shown = new(hints.Count + godot.Count + intercepted.Count);
         shown.AddRange(godot);
+        shown.AddRange(InterceptedHints(lines, intercepted));
+        shown.AddRange(kept);
         foreach (LspInlayHint hint in hints)
         {
             string label = hint.Label.Trim();

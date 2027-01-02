@@ -67,25 +67,45 @@
         <target state="translated" state-qualifier="leveraged-mt">प्रून करें</target>
         <note>Prune's question's answer that prunes.</note>
       </trans-unit>
-      <trans-unit id="RemoveVolumeTitle">
-        <source>Remove Volume</source>
-        <target state="translated" state-qualifier="leveraged-mt">वॉल्यूम निकालें</target>
-        <note>A volume's Remove question's title.</note>
-      </trans-unit>
       <trans-unit id="RemoveVolumeAsks">
         <source>Remove the volume {volume} and the data it holds? This cannot be undone.</source>
         <target state="translated" state-qualifier="leveraged-mt">वॉल्यूम {volume} और उसमें रखा डेटा निकालें? इसे पूर्ववत नहीं किया जा सकता।</target>
         <note>A volume's Remove question.</note>
       </trans-unit>
+      <trans-unit id="RemoveImageAsks">
+        <source>Remove the image {image}? If it was built on this machine, only another build brings it back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">इमेज {image} हटाएँ? अगर इसे इसी मशीन पर बिल्ड किया गया था, तो केवल एक और बिल्ड ही इसे वापस लाता है।</target>
+        <note>An image's Remove question: one pulled from a registry can be pulled again, one built here cannot.</note>
+      </trans-unit>
+      <trans-unit id="RemoveTitle">
+        <source>{what, select, volume {Remove Volume} image {Remove Image} project {Remove Compose Project} service {Remove Service} other {Remove Container}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what, select, volume {वॉल्यूम निकालें} image {इमेज हटाएँ} project {Compose प्रोजेक्ट हटाएँ} service {सर्विस हटाएँ} other {कंटेनर हटाएँ}}</target>
+        <note>The title of Remove's question for a volume, an image, a container, a Compose project's service, or a whole Compose project.</note>
+      </trans-unit>
+      <trans-unit id="RemoveContainerAsks">
+        <source>{running, select, true {Stop and remove the container {container}?} other {Remove the container {container}?}} What was written inside it goes with it. Its volumes stay.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{running, select, true {कंटेनर {container} को रोककर हटाएँ?} other {कंटेनर {container} हटाएँ?}} उसके भीतर लिखा गया सब कुछ उसके साथ चला जाएगा। उसके वॉल्यूम बने रहेंगे।</target>
+        <note>A container's Remove question; running says whether it runs now.</note>
+      </trans-unit>
+      <trans-unit id="RemoveServiceAsks">
+        <source>{count, plural, one {Stop and remove the container of {service}, {containers}? What was written inside it goes with it. Its volumes stay.} other {Stop and remove the containers of {service}, {containers}? What was written inside them goes with them. Their volumes stay.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{service} का कंटेनर {containers} रोककर हटाएँ? उसके भीतर लिखा गया सब कुछ उसके साथ चला जाएगा। उसके वॉल्यूम बने रहेंगे।} other {{service} के कंटेनर {containers} रोककर हटाएँ? उनके भीतर लिखा गया सब कुछ उनके साथ चला जाएगा। उनके वॉल्यूम बने रहेंगे।}}</target>
+        <note>Remove's question for a Compose service: its containers' names listed.</note>
+      </trans-unit>
+      <trans-unit id="RemoveProjectAsks">
+        <source>{count, plural, one {Take down the Compose project {project}? Its container {containers}, what was written inside it and its networks go. Its volumes stay.} other {Take down the Compose project {project}? Its containers {containers}, what was written inside them and its networks go. Its volumes stay.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Compose प्रोजेक्ट {project} हटाएँ? उसका कंटेनर {containers}, उसके भीतर लिखा गया सब कुछ और उसके नेटवर्क चले जाएँगे। उसके वॉल्यूम बने रहेंगे।} other {Compose प्रोजेक्ट {project} हटाएँ? उसके कंटेनर {containers}, उनके भीतर लिखा गया सब कुछ और उसके नेटवर्क चले जाएँगे। उसके वॉल्यूम बने रहेंगे।}}</target>
+        <note>Remove's question for a whole Compose project: its containers' names listed.</note>
+      </trans-unit>
       <trans-unit id="Remove">
         <source>Remove</source>
         <target state="translated" state-qualifier="leveraged-mt">निकालें</target>
-        <note>A volume's Remove question's answer that removes it.</note>
+        <note>Remove's question's answer that removes it: a volume, an image, a container, a Compose project.</note>
       </trans-unit>
       <trans-unit id="NotRemoved">
         <source>Not removed</source>
         <target state="translated" state-qualifier="leveraged-mt">नहीं निकाला गया</target>
-        <note>A volume's Remove question was answered no.</note>
+        <note>Remove's question was answered no.</note>
       </trans-unit>
       <trans-unit id="NotInspected">
         <source>{name} could not be inspected: {why}</source>
@@ -302,6 +322,26 @@
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{configuration} Compose प्रोजेक्ट {project} के {containers} को बदल देगी: Compose इसे इस रन के लिए Passenger की सेटिंग्स के साथ फिर से बनाता है।} other {{configuration} Compose प्रोजेक्ट {project} के {containers} को बदल देगी: Compose इन्हें इस रन के लिए Passenger की सेटिंग्स के साथ फिर से बनाता है।}}</target>
         <note>The question's first paragraph: {containers} lists the containers, {count} how many.</note>
       </trans-unit>
+      <trans-unit id="NotSeenTitle">
+        <source>Some of the containers may be your own</source>
+        <target state="translated" state-qualifier="leveraged-mt">कुछ कंटेनर आपके अपने हो सकते हैं</target>
+        <note>The title of the question before a run whose Compose project may have containers of the person's own, where the engine didn't say.</note>
+      </trans-unit>
+      <trans-unit id="MightReplace">
+        <source>{configuration} makes the containers of the Compose project {project} again with Passenger's settings for this run. Whether any of them are yours couldn't be seen: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{configuration} Compose प्रोजेक्ट {project} के कंटेनर इस रन के लिए Passenger की सेटिंग्स के साथ फिर से बनाती है। इनमें से कोई आपका अपना है या नहीं, यह देखा नहीं जा सका: {why}</target>
+        <note>The question's first paragraph where the engine didn't say whose the containers are; {why} the engine's own words.</note>
+      </trans-unit>
+      <trans-unit id="RunAllTheSame">
+        <source>Run All the Same</source>
+        <target state="translated" state-qualifier="leveraged-mt">फिर भी चलाएँ</target>
+        <note>The button that agrees to that question (Cancel is its default); RunAllTheSameThen names it.</note>
+      </trans-unit>
+      <trans-unit id="RunAllTheSameThen">
+        <source>Run All the Same runs it, and its containers are then the run's: Stop removes them. Cancel runs nothing and leaves them as they are.</source>
+        <target state="translated" state-qualifier="leveraged-mt">“फिर भी चलाएँ” इसे चलाता है, और फिर इसके कंटेनर इस रन के होते हैं: रोकें उन्हें निकाल देता है। रद्द करें कुछ नहीं चलाता और उन्हें जैसे हैं वैसे छोड़ देता है।</target>
+        <note>The question's second paragraph, on what each answer does.</note>
+      </trans-unit>
       <trans-unit id="ReplaceThem">
         <source>Replace Them</source>
         <target state="translated" state-qualifier="leveraged-mt">इन्हें बदलें</target>
@@ -316,6 +356,11 @@
         <source>No container, project, image, volume or network is chosen in the Containers window</source>
         <target state="translated" state-qualifier="leveraged-mt">कंटेनर विंडो में कोई कंटेनर, प्रोजेक्ट, इमेज, वॉल्यूम या नेटवर्क नहीं चुना गया है</target>
         <note>A container action refused: nothing is chosen.</note>
+      </trans-unit>
+      <trans-unit id="RunsAlready">
+        <source>{name} is running already</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} पहले से चल रहा है</target>
+        <note>Why Start is greyed over a container, a service or a Compose project all of which runs; {name} is its name.</note>
       </trans-unit>
       <trans-unit id="ComposeFilesElsewhere">
         <source>{project}'s compose files are not on this computer</source>

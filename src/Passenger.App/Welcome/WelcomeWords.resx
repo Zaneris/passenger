@@ -76,6 +76,14 @@
     <value>Remove from Recent Solutions</value>
     <comment>A recent solution's row menu item.</comment>
   </data>
+  <data name="RecentNotKeptTitle" xml:space="preserve">
+    <value>Recent solutions aren't kept</value>
+    <comment>While Keep recent solutions is off: the Welcome page's list says it first, File | Recent Solutions shows it greyed, and the Welcome page's search greys saying it.</comment>
+  </data>
+  <data name="RecentListedOnce" xml:space="preserve">
+    <value>The solutions, projects and folders you open are listed here once {place} is on</value>
+    <comment>While Keep recent solutions is off, under the words saying so: on the Welcome page's list, and the tip of File | Recent Solutions' greyed item. {place} is that row's place in Settings.</comment>
+  </data>
   <data name="NoRecent" xml:space="preserve">
     <value>No recent solutions yet
 The solutions, projects and folders you open are listed here</value>
@@ -88,6 +96,10 @@ The solutions, projects and folders you open are listed here</value>
   <data name="RemoveMissing" xml:space="preserve">
     <value>Remove Missing</value>
     <comment>A link beside the Welcome page's Recent solutions heading, there while any of them is marked Missing: takes all of those marked off the list.</comment>
+  </data>
+  <data name="OpenThere" xml:space="preserve">
+    <value>Open There</value>
+    <comment>A link on the Welcome page under what it says of the window's folder renamed or moved by another program (FolderMoved): opens the folder where it is now.</comment>
   </data>
   <data name="OtherWorktrees" xml:space="preserve">
     <value>Other worktrees of {repository}</value>
@@ -123,7 +135,19 @@ The solutions, projects and folders you open are listed here</value>
   </data>
   <data name="KeepDefaults" xml:space="preserve">
     <value>Keep the Defaults</value>
-    <comment>The first start's link leaving every choice as it is.</comment>
+    <comment>The first start's button on its first question, leaving every choice as it is.</comment>
+  </data>
+  <data name="SkipRest" xml:space="preserve">
+    <value>Skip the Rest</value>
+    <comment>The first start's button from its second question on, in place of KeepDefaults: what was chosen stays, and the questions left aren't asked.</comment>
+  </data>
+  <data name="StartPassenger" xml:space="preserve">
+    <value>Start</value>
+    <comment>The first start's button on its last question, once everything is chosen: begins working in Passenger.</comment>
+  </data>
+  <data name="QuestionOf" xml:space="preserve">
+    <value>{at, number} of {count, number}</value>
+    <comment>At the foot of the first start's page: which question it is, of how many (1 of 3).</comment>
   </data>
   <data name="VimOverKeys" xml:space="preserve">
     <value>Vim mode over these keys</value>

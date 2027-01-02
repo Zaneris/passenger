@@ -403,8 +403,8 @@ public sealed class GoDotTestFolder : IAsyncLifetime
     }
 }
 
-/// <summary>An agent testing a Godot game's GoDotTest tests: tests_list names both from the code before any build, and
-/// tests_run runs them in the game, its answer the tally and the failure with its exception at its line; debugged, it
+/// <summary>An agent testing a Godot game's GoDotTest tests: test_list names both from the code before any build, and
+/// test_run runs them in the game, its answer the tally and the failure with its exception at its line; debugged, it
 /// stops at a breakpoint in the test and goes on to the run's end. Without a Godot 4 .NET build each skips saying why.</summary>
 [Collection(ProcessAlone.Name)]
 public sealed class McpGoDotTestTests : McpRig, IClassFixture<GoDotTestFolder>
@@ -422,29 +422,29 @@ public sealed class McpGoDotTestTests : McpRig, IClassFixture<GoDotTestFolder>
     {
         await using McpClient client = await Start(["--mcp", game.Folder], languageServer: false,
             environment: new() { [Passenger.App.Godot.GodotUserFolders.HomeVariable] = game.Folder + "-home" });
-        string listed = Text(await Result(client, McpTools.TestsList));
+        string listed = Text(await Result(client, McpTools.TestList));
         Assert.True(listed.Contains("Spinner.Tests.SpinnerTest.Adds", StringComparison.Ordinal) && listed.Contains("Spinner.Tests.SpinnerTest.Spins", StringComparison.Ordinal),
-            $"tests_list did not name both GoDotTest tests from the code: {listed}");
+            $"test_list did not name both GoDotTest tests from the code: {listed}");
 
-        JsonElement ran = await Call(client, McpTools.TestsRun);
-        Assert.True(ran.GetProperty("summary").GetString()!.StartsWith("Tests passed: 1, failed: 1 of 2", StringComparison.Ordinal), $"tests_run told the game's tests ran otherwise: {ran}");
+        JsonElement ran = await Call(client, McpTools.TestRun);
+        Assert.True(ran.GetProperty("summary").GetString()!.StartsWith("Tests passed: 1, failed: 1 of 2", StringComparison.Ordinal), $"test_run told the game's tests ran otherwise: {ran}");
         JsonElement failure = Assert.Single(ran.GetProperty("failures").EnumerateArray());
         Assert.Equal("Spinner.Tests.SpinnerTest.Spins", failure.GetProperty("test").GetString());
         string details = failure.GetProperty("details").GetString()!;
         Assert.True(details.Contains("two turns are not three", StringComparison.Ordinal)
             && details.Contains($"SpinnerTest.cs:line {GoDotTestGame.Line("throw new InvalidOperationException(\"two turns") + 1}", StringComparison.Ordinal),
-            $"tests_run's failure lacks its exception at its line: {details}");
+            $"test_run's failure lacks its exception at its line: {details}");
 
         int turns = GoDotTestGame.Line("int turns = 2;") + 1;
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "test/SpinnerTest.cs", ["line"] = turns });
-        JsonElement paused = await Call(client, McpTools.TestsRun, new() { ["filter"] = "Spins", ["debug"] = true });
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "test/SpinnerTest.cs", ["line"] = turns });
+        JsonElement paused = await Call(client, McpTools.TestRun, new() { ["filter"] = "Spins", ["debug"] = true });
         JsonElement stop = paused.GetProperty("debugger");
         Assert.True(stop.GetProperty("state").GetString() == "paused" && stop.GetProperty("location").GetString()!.StartsWith($"{Path.Combine("test", "SpinnerTest.cs")}:{turns}:", StringComparison.Ordinal),
-            $"tests_run with debug did not stop at the breakpoint in the test: {paused}");
+            $"test_run with debug did not stop at the breakpoint in the test: {paused}");
         List<string> answers = [];
         for (int stops = 0; stop.GetProperty("state").GetString() == "paused" && stops < 4; stops++)
         {
-            stop = await Call(client, McpTools.DebugContinue);
+            stop = await Call(client, McpTools.DebugStep, new() { ["kind"] = "continue" });
             answers.Add(stop.GetRawText());
         }
         Assert.True(stop.GetProperty("state").GetString() == "not debugging", $"Going on from the stops did not end the debugged run:\n{string.Join("\n", answers)}");

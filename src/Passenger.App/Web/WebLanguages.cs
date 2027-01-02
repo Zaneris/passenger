@@ -34,22 +34,26 @@ public enum WebServerKind
 
     /// <summary>Godot's own GDScript server, in its editor, reached over TCP (<see cref="Godot.GodotScripts"/>).</summary>
     GDScript,
+
+    /// <summary>FsAutoComplete, F#'s language server, carried beside the app and run on the folder's .NET in a folder trusted
+    /// (<see cref="FSharpServer"/>): .fs, .fsi and .fsx.</summary>
+    FSharp,
 }
 
 /// <summary>A web language server lost, as the status bar says it, with what starts it again when it was left stopped for
 /// ending too often; null when it was started again at once.</summary>
 public sealed record WebServerLost(Words Said, Action? StartAgain);
 
-/// <summary>JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles, YAML and GDScript for the open folder: each kind's
-/// language server (the npm packages carried under <c>web/</c>, <see cref="WebServerPackages"/>, run through ChildProcesses on the runtime its lockfile
-/// says, Node.js, Bun or Deno, or the one Settings chooses; GDScript's in Godot's editor, one for each Godot project a
-/// script is open in, the person's joined, a headless one started only when asked, <see cref="AskGodot"/>, never in a
-/// folder not trusted) started as the first file that needs it opens, every open file of its languages kept in step with
-/// it (a <see cref="WebDocument"/> each), and ended with the folder. Without a runtime to run them, each file says why in
-/// its banner and the status bar, keeping its colours. A server that ends or stops answering is started again with its
-/// files, a few times at most, then left stopped until a person starts it again. The project's own TypeScript serves
-/// where the folder is trusted (<see cref="WorkspaceTrust"/>), a Yarn Plug'n'Play project's with its .pnp.cjs
-/// (<see cref="YarnPnp"/>), else the carried one. A UI-thread object: a server's words cross through <see cref="UiThread"/>.</summary>
+/// <summary>JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles, YAML, GDScript and F# for the open folder: each kind's
+/// language server (the npm packages carried under <c>web/</c>, <see cref="WebServerPackages"/>, run through ChildProcesses
+/// on the runtime its lockfile says, Node.js, Bun or Deno, or the one Settings chooses; GDScript's in Godot's editor, one for
+/// each Godot project a script is open in, the person's joined, a headless one started only when asked, <see cref="AskGodot"/>,
+/// never in a folder not trusted; F#'s on the folder's .NET once it is trusted, <see cref="FSharpServer"/>) started as the
+/// first file that needs it opens, every open file of its languages kept in step with it (a <see cref="WebDocument"/> each),
+/// and ended with the folder. Without a runtime to run them, each file says why in its banner and the status bar, keeping
+/// its colours. A server that ends or stops answering is started again with its files, a few times at most, then left
+/// stopped until a person starts it again. The project's own TypeScript serves where the folder is trusted, a Yarn
+/// Plug'n'Play project's with its .pnp.cjs, else the carried one. A UI-thread object: its words cross through UiThread.</summary>
 public sealed class WebLanguages : IAsyncDisposable
 {
     private readonly string folder;
@@ -121,7 +125,7 @@ public sealed class WebLanguages : IAsyncDisposable
         linting = Linting(now);
         asksDockerHub = now.DockerHubTags;
         trusted = WorkspaceTrust.Trusts(folder);
-        Schemas = new JsonSchemas(() => settings().DownloadJsonSchemas, () => WorkspaceTrust.Trusts(folder));
+        Schemas = new JsonSchemas(() => settings().DownloadJsonSchemas, NamedByTrustedAsync);
         Tools = new FolderTools(folder, settings, FindNodeAsync);
         Prettier = new PrettierService(folder, settings, FindNodeAsync);
         Checks = new Containers.EngineChecks(engine ?? (() => Containers.ContainerEngine.Shared), now.BuildKitChecks);
@@ -147,6 +151,9 @@ public sealed class WebLanguages : IAsyncDisposable
 
     /// <summary>The stylesheets the folder's pages link, whose classes an HTML file's are checked against.</summary>
     public PageStylesheets? Stylesheets { get; init; }
+
+    /// <summary>Where F#'s server keeps its state for the folder, in Passenger's cache, never the folder's own.</summary>
+    public required string FSharpState { get; init; }
 
     /// <summary>The variables a Godot editor started for GDScript runs with beyond the IDE's own: a test's user folders.</summary>
     public IReadOnlyDictionary<string, string> GodotEnvironment { get; init; } = new Dictionary<string, string>();
@@ -271,7 +278,37 @@ public sealed class WebLanguages : IAsyncDisposable
     public static string Name(WebServerKind kind) => WebServers.Of(kind).Name;
 
     /// <summary>Gives an open file its server's features, now or once the server has started (starting it if it has not).</summary>
-    public void Attach(OpenDocument document) => Attach(document, CarriedMarks.None);
+    public void Attach(OpenDocument document)
+    {
+        UiThread.Check();
+        // A schema refused to a file of another folder is one a trusted file now names: the servers told so ask for it again.
+        string? text = null;
+        if (AsksSchemas(document) && WorkspaceTrust.Trusts(folder) && WorkspaceTrust.Trusts(document.Path)
+            && Schemas.TakeHeldBack(uri => (text ??= document.Text.Snapshot.ToString()).Contains(uri, StringComparison.Ordinal)))
+        {
+            foreach ((ServerPlace place, NodeServer server) in servers.Where(s => WebServers.Of(s.Key.Kind).AsksSchemas).ToList())
+            {
+                Replace(place, server);
+            }
+        }
+        Attach(document, CarriedMarks.None);
+    }
+
+    private static bool AsksSchemas(OpenDocument document) => LanguageOf(document.Path) is { } language && WebServers.Of(language.Kind).AsksSchemas;
+
+    /// <summary>Whether a schema's address may be asked for, on any thread: the folder is trusted, and so is an open file that names
+    /// it. A server doesn't say which file asks, so one no open file names, as a schema's own reference to another, is asked for only
+    /// while every open file that takes schemas is trusted.</summary>
+    private async Task<bool> NamedByTrustedAsync(string uri)
+    {
+        if (!WorkspaceTrust.Trusts(folder))
+        {
+            return false;
+        }
+        (string Path, Text.TextSnapshot Text)[] open = await UiThread.InvokeAsync(() => documents.Keys.Where(AsksSchemas).Select(d => (d.Path, d.Text.Snapshot)).ToArray());
+        ILookup<bool, string> naming = open.Where(d => d.Text.ToString().Contains(uri, StringComparison.Ordinal)).Select(d => d.Path).ToLookup(WorkspaceTrust.Trusts);
+        return naming.Contains(true) || (!naming.Contains(false) && open.All(d => WorkspaceTrust.Trusts(d.Path)));
+    }
 
     /// <summary><see cref="Attach(OpenDocument)"/>, the marks of Passenger's own reading its last server had shown as that one
     /// showed them (<see cref="WebDocument.Carried"/>): beside the new one's, and a GDScript's until the new one speaks.</summary>
@@ -287,6 +324,7 @@ public sealed class WebLanguages : IAsyncDisposable
         WebDocument features = new(document, language.Kind, configuration ? Language.JsonWithComments : language.LanguageId, before)
         {
             Stylesheets = Stylesheets, GodotProject = place.Project, AskServer = language.Kind == WebServerKind.GDScript ? () => AskGodot(document) : null,
+            HintsShown = () => (settings().ParameterHints, settings().TypeHints),
             Configuration = configuration,
         };
         documents[document] = features;
@@ -413,7 +451,8 @@ public sealed class WebLanguages : IAsyncDisposable
     private static (ToolConfiguration, string?, string) Linting(AppSettings settings) => (settings.Eslint, settings.EslintPackage, settings.EslintFiles);
 
     /// <summary>What a file's banner says: why its language server cannot run (no Node.js), offering to start one left
-    /// stopped again; else what it lacks that an install brings (<see cref="LackOf"/>), offering that install; else nothing.</summary>
+    /// stopped again, but nothing where the folder's trust holds it back, which the window's banner says with Trust Folder;
+    /// else what it lacks that an install brings (<see cref="LackOf"/>), offering that install; else nothing.</summary>
     private void Announce(OpenDocument document)
     {
         if (!documents.TryGetValue(document, out WebDocument? features))
@@ -423,8 +462,8 @@ public sealed class WebLanguages : IAsyncDisposable
         if (ServerOf(document) is { Problem: { } problem } server)
         {
             ServerPlace place = PlaceOf(features);
-            document.Notice = Notice(Language.ForPath(document.Path), problem);
-            document.NoticeAction = server.LeftStopped ? new NoticeAction(WebWords.StartItAgain, () => StartAgain(place)) : null;
+            document.Notice = problem == Refusals.Untrusted ? null : Notice(Language.ForPath(document.Path), problem);
+            document.NoticeAction = document.Notice is not null && server.LeftStopped ? new NoticeAction(WebWords.StartItAgain, () => StartAgain(place)) : null;
             return;
         }
         if (LackOf(features, document) is not { } lack)
@@ -656,19 +695,28 @@ public sealed class WebLanguages : IAsyncDisposable
     }
 
     /// <summary>What the status bar says of a file's server while it cannot answer (starting, no Node.js); null once it can.</summary>
-    public string? StateOf(OpenDocument document) => ServerOf(document) is { Session: null } server ? server.State.Shown : null;
+    public Words? StateOf(OpenDocument document) => ServerOf(document) is { Session: null } server ? server.State : null;
 
     /// <summary>What the status bar says of a file's running server worth saying: for a script, the TypeScript it runs,
     /// the project's own or, marked so, the one Passenger carries; null otherwise.</summary>
-    public string? DetailOf(OpenDocument document) =>
+    public Words? DetailOf(OpenDocument document) =>
         LanguageOf(document.Path) is not { Kind: WebServerKind.TypeScript } || ServerOf(document)?.Session is not { } running ? null
-        : trusted && ownTypeScript is { Native: true, Unserved: null } native ? $"TypeScript {native.Version}"
+        : trusted && ownTypeScript is { Native: true, Unserved: null } native ? Words.Verbatim($"TypeScript {native.Version}")
         : running.Server.TypeScript is { } typescript
-            ? typescript.Source == "bundled" || !trusted || ownTypeScript is not { Unserved: null } ? WebWords.TypeScriptCarried(typescript.Version).Shown : $"TypeScript {typescript.Version}"
+            ? typescript.Source == "bundled" || !trusted || ownTypeScript is not { Unserved: null } ? WebWords.TypeScriptCarried(typescript.Version) : Words.Verbatim($"TypeScript {typescript.Version}")
             : null;
 
     /// <summary>Whether a file's server cannot start (no Node.js, one too old, a server missing), so none will answer for it.</summary>
     public bool CannotStart(OpenDocument document) => ServerOf(document) is { Problem: not null };
+
+    /// <summary>The server answering for a file once it runs, which says how the projects it loads itself stand (F#'s,
+    /// <see cref="LanguageServer.ProjectLoadOf"/>); null while none does.</summary>
+    public LanguageServer? RunningServerOf(OpenDocument document) => ServerOf(document)?.Session?.Server;
+
+    /// <summary>Why no server checks a file: its server cannot start, as <see cref="CannotStart"/> finds, or checks only what a
+    /// project compiles, and none compiles this one; null where one may.</summary>
+    public Words? WhyUnchecked(OpenDocument document) =>
+        ServerOf(document)?.Problem ?? (For(document) is { Uncompiled: true } ? WebWords.CompiledByNoProject(document.Name) : null);
 
     /// <summary>What the status bar says when a command (<paramref name="what"/>) asks a file's server before it can answer.</summary>
     public Words Unready(Words what, OpenDocument document) =>
@@ -740,8 +788,8 @@ public sealed class WebLanguages : IAsyncDisposable
     }
 
     /// <summary>The folder came to be trusted: TypeScript's server, running or starting, starts again on the project's own
-    /// TypeScript, ESLint and Prettier check and format its files from now on, and the servers whose files name schemas not
-    /// downloaded till then start again, which ask for them.</summary>
+    /// TypeScript, F#'s starts, ESLint and Prettier check and format its files from now on, and the servers whose files
+    /// name schemas not downloaded till then start again, which ask for them.</summary>
     public void Trust()
     {
         UiThread.Check();
@@ -752,8 +800,8 @@ public sealed class WebLanguages : IAsyncDisposable
         trusted = true;
         Tools.Reset();
         IdeErrors.Observe(Prettier.ResetAsync());
-        bool asksAgain = Schemas.TakeHeldBack();
-        foreach ((ServerPlace place, NodeServer server) in servers.Where(s => s.Key.Kind == WebServerKind.TypeScript || (asksAgain && WebServers.Of(s.Key.Kind).AsksSchemas)).ToList())
+        bool asksAgain = Schemas.TakeHeldBack(_ => true);
+        foreach ((ServerPlace place, NodeServer server) in servers.Where(s => WebServers.Of(s.Key.Kind) is var kind && (kind.RunsFolders || (asksAgain && kind.AsksSchemas))).ToList())
         {
             Replace(place, server);
         }
@@ -761,8 +809,8 @@ public sealed class WebLanguages : IAsyncDisposable
     }
 
     /// <summary>The folder's trust was taken back: ESLint and Prettier end, TypeScript's server starts again on Passenger's
-    /// own TypeScript, and a GDScript server on a headless Godot editor, which loads the project's native extensions, ends
-    /// for one on the person's own editor where it runs.</summary>
+    /// own TypeScript, F#'s ends, and a GDScript server on a headless Godot editor, which loads the project's native
+    /// extensions, ends for one on the person's own editor where it runs.</summary>
     public void Untrust()
     {
         UiThread.Check();
@@ -773,7 +821,7 @@ public sealed class WebLanguages : IAsyncDisposable
         trusted = false;
         Tools.Reset();
         IdeErrors.Observe(Prettier.ResetAsync());
-        foreach ((ServerPlace place, NodeServer server) in servers.Where(s => s.Key.Kind == WebServerKind.TypeScript
+        foreach ((ServerPlace place, NodeServer server) in servers.Where(s => WebServers.Of(s.Key.Kind).RunsFolders
             || s.Key.Kind == WebServerKind.GDScript && (godotAsked.Contains(s.Key) || GodotHeadlessAtOpen)).ToList())
         {
             godotAsked.Remove(place);
@@ -819,9 +867,13 @@ public sealed class WebLanguages : IAsyncDisposable
             Missing = () => Missing(kind),
             Command = node => Starting(kind, node),
             Refused = kind.Refuses,
-            Elsewhere = kind.Package is null ? () => GodotStart(place) : null,
+            Elsewhere = kind.Elsewhere is { } elsewhere ? () => elsewhere(this, place.Project) : null,
             Configure = language => ConfigureAsync(kind, language),
-            Listen = started => started.Server.TypeScriptVersion += (_, _) => UiThread.Post(() => StateChanged?.Invoke(this, EventArgs.Empty)),
+            Listen = started =>
+            {
+                started.Server.TypeScriptVersion += (_, _) => UiThread.Post(() => StateChanged?.Invoke(this, EventArgs.Empty));
+                started.Server.ProjectLoadsChanged += (_, _) => UiThread.Post(() => ProjectsLoaded(place));
+            },
             Started = started => Started(place, started),
             Unavailable = () => Unavailable(place),
             Unasked = () => Unasked(place),
@@ -838,13 +890,35 @@ public sealed class WebLanguages : IAsyncDisposable
         return made;
     }
 
+    /// <summary>The projects a place's server loads itself moved on: what they compile of its files is looked at again.</summary>
+    private void ProjectsLoaded(ServerPlace place)
+    {
+        bool changed = false;
+        foreach (WebDocument features in Of(place))
+        {
+            changed |= features.ProjectsLoaded();
+        }
+        if (changed)
+        {
+            StateChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
     /// <summary>A project's GDScript server, on the Godot Settings names as its start begins: the person's editor's, or a
     /// headless editor's once one was asked for.</summary>
-    private Func<CancellationToken, Task<LanguageSession>> GodotStart(ServerPlace place)
+    internal Func<CancellationToken, Task<LanguageSession>> GodotStart(string? project)
     {
+        ServerPlace place = new(WebServerKind.GDScript, project);
         (string? setting, IReadOnlyDictionary<string, string> environment) = (settings().GodotExecutable, GodotEnvironment);
         bool headless = (godotAsked.Contains(place) || GodotHeadlessAtOpen) && WorkspaceTrust.Trusts(place.Project ?? folder);
         return cancel => Godot.GodotScripts.StartAsync(place.Project, setting, environment, LogFolder, headless, cancel);
+    }
+
+    /// <summary>F#'s server, made as its start begins: on the folder's .NET where the folder is trusted then, else none.</summary>
+    internal Func<CancellationToken, Task<LanguageSession>> FSharpStart()
+    {
+        (bool trusts, string state) = (trusted, FSharpState);
+        return cancel => FSharpServer.StartAsync(folder, trusts, state, LogFolder, cancel);
     }
 
     /// <summary>Godot's server of a script's project asked for, for what Passenger's own reading of it has no answer for:

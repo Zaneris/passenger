@@ -4,8 +4,8 @@ using Passenger.Core;
 namespace Passenger.Terminal;
 
 /// <summary>Shell integration's marks (OSC 133) for each shell Passenger's terminal starts, set up through the shell's own
-/// startup after the person's: A as each prompt begins, carrying the shell's own mark (<see cref="IsOwn"/>), C as a command
-/// runs, D with its exit status as it ends, which the screen reads (<see cref="TerminalScreen.Command"/>). zsh through
+/// startup after the person's: A as each prompt begins, carrying the shell's own mark (<see cref="IsOwn"/>) and its folder, C
+/// as a command runs (zsh and fish with its line), D with its exit status as it ends, which the screen reads. zsh through
 /// Passenger's .zshenv (<see cref="FirstOnPath.ZshEnv"/>), its hooks put first at the first prompt; bash through
 /// PROMPT_COMMAND, its runs through PS0 from bash 4.4; fish through its events after its configuration (-C); PowerShell by
 /// wrapping the prompt its profile left (-NoExit -Command), a run told by its history; cmd through PROMPT, which marks
@@ -22,6 +22,21 @@ public static class ShellMarks
 
     /// <summary>The option of a prompt's mark that carries the shell's own (OSC 133's application id).</summary>
     private const string OwnOption = "aid=";
+
+    /// <summary>What a prompt's mark gives the shell's folder after, last in it, as a folder's name may hold a ';'.</summary>
+    private const string FolderOption = ";cwd=";
+
+    /// <summary>What a run's mark gives the command's line after, last in it.</summary>
+    private const string LineOption = ";cmdline=";
+
+    /// <summary>The folder a prompt's mark says its shell is in, or null.</summary>
+    public static string? FolderIn(ReadOnlySpan<char> options) => After(options, FolderOption);
+
+    /// <summary>The line a run's mark says was run, or null where its shell gives none.</summary>
+    public static string? LineIn(ReadOnlySpan<char> options) => After(options, LineOption);
+
+    private static string? After(ReadOnlySpan<char> options, string option) =>
+        options.IndexOf(option, StringComparison.Ordinal) is >= 0 and int at && options[(at + option.Length)..] is { IsEmpty: false } said ? said.ToString() : null;
 
     /// <summary>A mark of its own for a shell Passenger starts, which it writes with each prompt and nothing on another
     /// machine knows: what tells this machine's prompt from one a shell elsewhere (an ssh session's) draws, whatever marks
@@ -51,10 +66,10 @@ public static class ShellMarks
     /// in PROMPT_COMMAND changes it, then given back to what follows there (through &amp;&amp;, so an ERR trap runs no second
     /// time); PS0 saying a command runs where bash has it (4.4 on); each prompt carrying the shell's own mark.</summary>
     private static string BashMarks(string own) => $$"""
-        {{BashTakeOut(BashVariable)}}__passenger_marks() { printf '\033]133;D;%s\007\033]133;A;{{OwnOption}}{{own}}\007' "$1"; return "$1"; }
+        {{BashTakeOut(BashVariable)}}__passenger_marks() { printf '\033]133;D;%s\007\033]133;A;{{OwnOption}}{{own}}{{FolderOption}}%s\007' "$1" "${PWD//[[:cntrl:]]/?}"; return "$1"; }
         PROMPT_COMMAND='__passenger_marks "$?" && :'"${PROMPT_COMMAND:+;$PROMPT_COMMAND}"
         if [ "${BASH_VERSINFO[0]}" -gt 4 ] || { [ "${BASH_VERSINFO[0]}" -eq 4 ] && [ "${BASH_VERSINFO[1]}" -ge 4 ]; }; then PS0='\e]133;C\a'"${PS0-}"; fi
-        printf '\033]133;A;{{OwnOption}}{{own}}\007'
+        printf '\033]133;A;{{OwnOption}}{{own}}{{FolderOption}}%s\007' "${PWD//[[:cntrl:]]/?}"
         unset {{BashVariable}}
 
         """;
@@ -97,11 +112,11 @@ public static class ShellMarks
         __passenger_status=$?
         [ -n "${__passenger_ran-}" ] && printf '\033]133;D;%s\007' "$__passenger_status"
         __passenger_ran=
-        printf '\033]133;A%s\007' "${__passenger_own:+;{{OwnOption}}$__passenger_own}"
+        printf '\033]133;A%s{{FolderOption}}%s\007' "${__passenger_own:+;{{OwnOption}}$__passenger_own}" "${PWD//[[:cntrl:]]/?}"
         }
         __passenger_marks_preexec() {
         __passenger_ran=1
-        printf '\033]133;C\007'
+        printf '\033]133;C{{LineOption}}%.200s\007' "${${1-}//[[:cntrl:]]/ }"
         }
         precmd_functions=(__passenger_marks_precmd ${precmd_functions-})
         preexec_functions+=(__passenger_marks_preexec)
@@ -116,8 +131,8 @@ public static class ShellMarks
         """;
 
     private static string FishMarks(string own) =>
-        $"function __passenger_marks_prompt --on-event fish_prompt; printf '\\e]133;A;{OwnOption}{own}\\a'; end; "
-        + "function __passenger_marks_preexec --on-event fish_preexec; printf '\\e]133;C\\a'; end; "
+        $"function __passenger_marks_prompt --on-event fish_prompt; printf '\\e]133;A;{OwnOption}{own}{FolderOption}%s\\a' (string replace -ra '[[:cntrl:]]' '?' -- $PWD); end; "
+        + $"function __passenger_marks_preexec --on-event fish_preexec; printf '\\e]133;C{LineOption}%.200s\\a' (string replace -ra '[[:cntrl:]]' ' ' -- (string split -m1 \\n -- $argv[1])[1]); end; "
         + "function __passenger_marks_postexec --on-event fish_postexec; printf '\\e]133;D;%s\\a' $status; end";
 
     /// <summary>PowerShell's prompt wrapped: a command line its history gained since the last prompt ran, failed where $?
@@ -130,10 +145,10 @@ public static class ShellMarks
         + "if ($last -ne $global:__PassengerSeen) { $global:__PassengerSeen = $last; $s = if ($ok) { 0 } elseif ($code) { $code } else { 1 }; "
         + "$marks = $esc + ']133;C' + $bel + $esc + ']133;D;' + $s + $bel }; "
         + "$global:LASTEXITCODE = $code; if (-not $ok) { Write-Error 'failed' -ErrorAction Ignore }; "
-        + $"$marks + $esc + ']133;A;{OwnOption}{own}' + $bel + (& $global:__PassengerPrompt) }}";
+        + $"$marks + $esc + ']133;A;{OwnOption}{own}{FolderOption}' + $ExecutionContext.SessionState.Path.CurrentFileSystemLocation.ProviderPath + $bel + (& $global:__PassengerPrompt) }}";
 
     /// <summary>cmd's prompt mark, before its prompt.</summary>
-    private static string CmdMark(string own) => $"$E]133;A;{OwnOption}{own}$E\\";
+    private static string CmdMark(string own) => $"$E]133;A;{OwnOption}{own}{FolderOption}$P$E\\";
 
     /// <summary>The program and arguments a shell starts with, and its environment, set up to mark its commands where Passenger
     /// knows how (<paramref name="zshStartup"/> the folder of Passenger's .zshenv), its prompts with its own mark

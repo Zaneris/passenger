@@ -6,6 +6,16 @@ using Passenger.Core;
 
 namespace Passenger.App.ToolWindows;
 
+/// <summary>A window on the frame (<see cref="RunWindowFrame"/>), whose toolbar the main window greys as its actions are.</summary>
+public interface IRunWindow
+{
+    /// <summary>The toolbar's buttons, each with the action it asks for.</summary>
+    IReadOnlyList<(Button Button, string Action)> ToolbarActions { get; }
+
+    /// <summary>What the actions act on changed: another row chosen, or the rows read again.</summary>
+    event EventHandler? ActionsChanged;
+}
+
 /// <summary>The frame the windows that list a run's services (Containers, Aspire) are built on, one layout in both: their
 /// toolbar of action buttons along the top (<see cref="ToolBars.Top"/>), the rows with their empty words over them, and
 /// beside them (<see cref="PaneSplit"/>) the chosen row's tabs, those of <see cref="RunWindows.Tabs"/> the window has in

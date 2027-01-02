@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.App.Editors;
+using Passenger.App.Navigation;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Lsp;
@@ -11,12 +12,12 @@ namespace Passenger.App;
 
 /// <summary>The status bar's path: the active file's folders and name, then, where the navigation bar over the editor
 /// does not name them (<see cref="Passenger.App.Editors.EditorArea.NamesWhereInBar"/>), the type and member the caret
-/// is in, from the language server's outline (asked again as editing pauses, and as the bar is turned off); a click on a
+/// is in, from the file's outline (<see cref="ProjectSession.OutlineOf"/>, asked again as editing pauses, and as the bar is turned off); a click on a
 /// member goes to it, on the file or a folder shows it in the Explorer.</summary>
 public partial class MainWindow
 {
     private readonly PathCrumbs breadcrumbs = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Avalonia.Thickness(0, 0, 18, 0) };
-    private IReadOnlyList<DocumentSymbol> outline = [];
+    private Outline<SymbolRow> outline = Outline<SymbolRow>.Empty;
     private string? outlined;
     private Debounce? outlineAgain;
     private int outlining;
@@ -42,7 +43,7 @@ public partial class MainWindow
         outlineAgain = new Debounce(TypingPauses.Outline, OutlineAsync);
         Editors.ActiveChanged += (_, _) =>
         {
-            outline = [];
+            outline = Outline<SymbolRow>.Empty;
             outlined = null;
             ShowBreadcrumbs();
             OutlineLater();
@@ -50,7 +51,7 @@ public partial class MainWindow
         Editors.CaretMoved += (_, _) => ShowBreadcrumbs();
         Editors.NavigationBarChanged += (_, _) =>
         {
-            outline = [];
+            outline = Outline<SymbolRow>.Empty;
             outlined = null;
             ShowBreadcrumbs();
             OutlineWhenUnseen();
@@ -90,7 +91,7 @@ public partial class MainWindow
     private async Task OutlineAsync()
     {
         int asked = ++outlining;
-        if (Editors.Active is not { } document || session.CSharp?.For(document)?.Lsp is not { } lsp)
+        if (Editors.Active is not { } document || session.CSharp?.For(document)?.Lsp is null || session.OutlineOf(document) is not { } source)
         {
             return;
         }
@@ -99,7 +100,7 @@ public partial class MainWindow
             // The bar names them now: the server came to have the file it outlines.
             if (outlined is not null)
             {
-                outline = [];
+                outline = Outline<SymbolRow>.Empty;
                 outlined = null;
                 ShowBreadcrumbs();
             }
@@ -107,7 +108,7 @@ public partial class MainWindow
         }
         try
         {
-            IReadOnlyList<DocumentSymbol> found = await lsp.OutlineAsync();
+            Outline<SymbolRow> found = await source.ReadAsync(document.Path, null, CancellationToken.None);
             if (asked == outlining && Editors.Active == document && !Editors.NamesWhereInBar(document))
             {
                 outline = found;
@@ -131,17 +132,14 @@ public partial class MainWindow
             wanted.AddRange(FileCrumbs(document.Path));
             if (outlined == document.Path && !Editors.NamesWhereInBar(document))
             {
-                ServerLines lines = ServerLines.Of(document.Text.Snapshot);
-                int line = lines.PositionOf(Editors.CodeEditor.Selections.Primary.Caret).Line;
-                IReadOnlyList<DocumentSymbol> level = outline;
-                while (OutlineHolding(level, line) is { } symbol)
+                int first = wanted.Count;
+                for (int at = outline.InnermostAt(Editors.CodeEditor.CaretPosition); at >= 0; at = outline.ParentOf(at))
                 {
                     // The namespace is the file's own context; the path names what is in it.
-                    if (symbol.Kind != SymbolKind.Namespace)
+                    if (outline.Rows[at] is { Kind: not SymbolKind.Namespace } row)
                     {
-                        wanted.Add(new Crumb(symbol.Name, document.Path, lines.Text.GetPosition(lines.OffsetOf(symbol.SelectionRange.Start)), Muted: false));
+                        wanted.Insert(first, new Crumb(row.Name, document.Path, row.Position, Muted: false));
                     }
-                    level = symbol.Children ?? [];
                 }
             }
         }
@@ -161,7 +159,7 @@ public partial class MainWindow
             Crumb part = wanted[i];
             between.IsVisible = i > 0;
             crumb.IsVisible = true;
-            crumb.Content = part.Target is null ? part.Text : NameOf(part.Text);
+            crumb.Content = part.Text;
             crumb.Classes.Set(StyleClasses.Faint, part.Muted);
         }
         for (int i = wanted.Count; i < crumbButtons.Count; i++)
@@ -192,22 +190,6 @@ public partial class MainWindow
         fileCrumbs = (path, Folder, [.. made]);
         return fileCrumbs.Parts;
     }
-
-    /// <summary>The symbol of a level of the outline whose lines hold a line, the first; null for none.</summary>
-    private static DocumentSymbol? OutlineHolding(IReadOnlyList<DocumentSymbol> level, int line)
-    {
-        for (int i = 0; i < level.Count; i++)
-        {
-            if (level[i].Range.Start.Line <= line && line <= level[i].Range.End.Line)
-            {
-                return level[i];
-            }
-        }
-        return null;
-    }
-
-    /// <summary>A member's name as the path shows it: without the base types its outline name may give after " : ".</summary>
-    private static string NameOf(string name) => name.IndexOf(" : ", StringComparison.Ordinal) is var colon and >= 0 ? name[..colon] : name;
 
     /// <summary>A button of the path and the mark before it, which a click on reads the part shown there when clicked.</summary>
     private void AddCrumbButton()

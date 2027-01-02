@@ -116,6 +116,21 @@ Commit penceresinde seçilen dosyayı izler; korumak için sekmeyi sabitleyin ve
         <target state="translated" state-qualifier="leveraged-mt">Bu dosyada birleştirme çakışmaları var</target>
         <note>The banner over a file Git has in conflict, before its Merge… link.</note>
       </trans-unit>
+      <trans-unit id="UnsavedHere">
+        <source>Text typed here at {when} was not saved</source>
+        <target state="translated" state-qualifier="leveraged-mt">Buraya yazılan metin ({when}) kaydedilmedi</target>
+        <note>The banner over a file as it opens where Passenger or the system ended before what was typed in it was saved, before its links; {when} is its time of day, or its date and time where that was another day.</note>
+      </trans-unit>
+      <trans-unit id="PutUnsavedBack">
+        <source>Put It Back</source>
+        <target state="translated" state-qualifier="leveraged-mt">Geri Getir</target>
+        <note>The link of the banner over a file with text never saved: puts that text in the editor again, unsaved.</note>
+      </trans-unit>
+      <trans-unit id="CompareUnsaved">
+        <source>Compare</source>
+        <target state="translated" state-qualifier="leveraged-mt">Karşılaştır</target>
+        <note>The link of the banner over a file with text never saved: shows that text beside the file as it is now.</note>
+      </trans-unit>
       <trans-unit id="BannerApart">
         <source>{first}  ·  {then}</source>
         <target state="translated" state-qualifier="leveraged-mt">{first}  ·  {then}</target>
@@ -176,6 +191,21 @@ Commit penceresinde seçilen dosyayı izler; korumak için sekmeyi sabitleyin ve
         <target state="translated" state-qualifier="leveraged-mt">{at, number}/{count, number}+</target>
         <note>The Find bar's count where it stopped counting: the match shown and how many it found, with more past them.</note>
       </trans-unit>
+      <trans-unit id="MatchHeard">
+        <source>{at, number} of {count, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, number} sonuçtan {at, number}.</target>
+        <note>What a screen reader is told of the match the Find bar shows: which one and how many there are (2 of 5); its line follows (MatchOnLine).</note>
+      </trans-unit>
+      <trans-unit id="MatchHeardOfMore">
+        <source>{at, number} of more than {count, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, number} sonuçtan fazlası içinde {at, number}.</target>
+        <note>What a screen reader is told of the match the Find bar shows where it stopped counting: which one, and how many it found with more past them.</note>
+      </trans-unit>
+      <trans-unit id="MatchOnLine">
+        <source>{match}, line {line, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{match}, {line, number}. satır</target>
+        <note>What a screen reader is told of the match the Find bar shows: {match} is which one of how many (MatchHeard, MatchHeardOfMore), {line} its line's number; the line's text follows after a colon.</note>
+      </trans-unit>
       <trans-unit id="Replaced">
         <source>Replaced {count, number}</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, number} değiştirildi</target>
@@ -199,12 +229,12 @@ Commit penceresinde seçilen dosyayı izler; korumak için sekmeyi sabitleyin ve
       <trans-unit id="AFilesName">
         <source>A file's name</source>
         <target state="translated" state-qualifier="leveraged-mt">Bir dosyanın adı</target>
-        <note>The field of the list of hidden tabs while empty: what to type to narrow it.</note>
+        <note>The field of the list of hidden tabs while empty: what to type to find an open tab.</note>
       </trans-unit>
-      <trans-unit id="NoHiddenTabHolds">
-        <source>No hidden tab's name holds it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hiçbir gizli sekmenin adı bunu içermiyor</target>
-        <note>The list of hidden tabs when no tab's name holds what is typed.</note>
+      <trans-unit id="OpenTabs">
+        <source>Open Tabs</source>
+        <target state="translated" state-qualifier="leveraged-mt">Açık Sekmeler</target>
+        <note>The title of the list of hidden tabs once a name is typed, which looks through every open tab.</note>
       </trans-unit>
       <trans-unit id="LoadingFont">
         <source>Loading the font…</source>
@@ -400,6 +430,31 @@ Commit penceresinde seçilen dosyayı izler; korumak için sekmeyi sabitleyin ve
         <source>SVG preview</source>
         <target state="translated" state-qualifier="leveraged-mt">SVG önizlemesi</target>
         <note>An SVG file's preview's name for a screen reader.</note>
+      </trans-unit>
+      <trans-unit id="MermaidUnread">
+        <source>This diagram doesn't read. Line {line, number}, column {column, number}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bu diyagram okunamıyor. Satır {line, number}, sütun {column, number}: {why}</target>
+        <note>Why a Mermaid diagram in a Markdown preview shows its code, or its last picture, instead; {line} and {column} count from 1 in the diagram's own text, {why} is the Mermaid reader's words, in English.</note>
+      </trans-unit>
+      <trans-unit id="MermaidUndrawn">
+        <source>This diagram isn't drawn: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bu diyagram çizilmedi: {why}</target>
+        <note>Why a Mermaid diagram in a Markdown preview shows its code, or its last picture, instead; {why} is the failure's words.</note>
+      </trans-unit>
+      <trans-unit id="MermaidTooLarge">
+        <source>This diagram is too large to draw here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bu diyagram burada çizilemeyecek kadar büyük</target>
+        <note>Why a Mermaid diagram in a Markdown preview shows its code instead of its picture.</note>
+      </trans-unit>
+      <trans-unit id="MermaidDiagramName">
+        <source>Mermaid diagram</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mermaid diyagramı</target>
+        <note>A Mermaid diagram's name in a Markdown preview, for a screen reader.</note>
+      </trans-unit>
+      <trans-unit id="MermaidDiagramOf">
+        <source>Mermaid diagram: {words}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mermaid diyagramı: {words}</target>
+        <note>A Mermaid diagram's name in a Markdown preview, for a screen reader; {words} are the words drawn in it, a comma between them.</note>
       </trans-unit>
       <trans-unit id="NavigationBar">
         <source>Navigation bar</source>
@@ -680,6 +735,16 @@ Commit penceresinde seçilen dosyayı izler; korumak için sekmeyi sabitleyin ve
         <source>Details</source>
         <target state="translated" state-qualifier="leveraged-mt">Ayrıntılar</target>
         <note>What a Markdown file's &lt;details&gt; element with no &lt;summary&gt; shows as its title, as a browser does.</note>
+      </trans-unit>
+      <trans-unit id="WaitingForShare">
+        <source>Waiting for {share}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{share} bekleniyor…</target>
+        <note>The status bar while a file opened from a network share is looked for, and an empty split whose files are on one: {share} is the share (\\server\code).</note>
+      </trans-unit>
+      <trans-unit id="ShareAway">
+        <source>{share} couldn't be reached</source>
+        <target state="translated" state-qualifier="leveraged-mt">{share} konumuna ulaşılamadı</target>
+        <note>Why a file on a network share could not be saved, after a colon, and what an empty split says whose files are on one that did not answer: {share} is the share (\\server\code).</note>
       </trans-unit>
     </body>
   </file>

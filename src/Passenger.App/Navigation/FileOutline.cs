@@ -39,6 +39,17 @@ public abstract class FileOutline
     /// <summary>A language server's document's outline: its types and members, a member's type after its name.</summary>
     public static FileOutline Served(LspDocument lsp) => new ServerOutline(lsp);
 
+    /// <summary>The outline of rows Passenger read from a text itself (<see cref="OutlinePart"/>), each spanning the lines from
+    /// where its part starts to where it ends, its rows leading to <paramref name="path"/>.</summary>
+    internal static Outline<SymbolRow> OfParts(IReadOnlyList<OutlinePart> roots, TextSnapshot text, string path, Outline<SymbolRow>? before, CancellationToken cancel) =>
+        Outline<SymbolRow>.Of<OutlinePart>(roots, part => part.Children, (part, depth) =>
+        {
+            int start = Math.Clamp(part.Start, 0, text.Length);
+            SymbolRow row = new(part.Name, part.Detail, null, part.Kind, path, text.GetPosition(start), depth,
+                text.GetLineFromOffset(Math.Clamp(part.End, start, text.Length)));
+            return (row, row.Position.Line, row.EndLine ?? row.Position.Line);
+        }, before, cancel);
+
     private sealed class ServerOutline(LspDocument lsp) : FileOutline
     {
         public override async Task<Outline<SymbolRow>> ReadAsync(string path, Outline<SymbolRow>? before, CancellationToken cancel)
@@ -49,4 +60,11 @@ public abstract class FileOutline
             return await BackgroundWork.Run(() => ToolWindows.StructureView.OutlineOf(symbols, path, lines, before, cancel), cancel);
         }
     }
+}
+
+/// <summary>A row of an outline Passenger reads itself, as it will be made: its name, what follows it, what it is, where it
+/// starts and ends in the text, and the rows under it.</summary>
+internal sealed record OutlinePart(string Name, string? Detail, SymbolKind Kind, int Start, int End)
+{
+    public List<OutlinePart> Children { get; } = [];
 }

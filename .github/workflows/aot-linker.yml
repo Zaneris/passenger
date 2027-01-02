@@ -1,0 +1,158 @@
+# The package Passenger.AotLinker, whole, by hand only (Actions > AOT linker > Run workflow): its linker built from LLVM's own release for each
+# processor, once for each version of it, the package packed, and apps published with it for each .NET it serves run and attacked, on the oldest
+# Windows here, the newest, and Arm64. To run as well for each preview of .NET that comes: what it needs new is named by these tests or breaks them.
+name: AOT linker
+
+on:
+  workflow_dispatch:
+  # From nuget.yml, which pushes the package once all of this has passed.
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aot-linker-${{ github.workflow }}-${{ github.ref }}
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  AVALONIA_TELEMETRY_OPTOUT: 1
+
+jobs:
+  linker:
+    name: Linker (${{ matrix.for }})
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            for: win-x64
+          - os: windows-11-arm
+            for: win-arm64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Everything it is built from is in that folder, LLVM's release by its SHA-256.
+      - name: The one built before
+        id: before
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: linker
+          key: aot-linker-${{ matrix.for }}-${{ hashFiles('src/Passenger.AotLinker/linker/**') }}
+
+      # The address of LLVM's sources stands here, as this build alone fetches them, to make our own linker: nothing of Passenger's does or names it to
+      # a person, which RefusalsTests holds src to. Which release, and its SHA-256, build.py says.
+      - name: Build it
+        if: steps.before.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          version=$(python src/Passenger.AotLinker/linker/build.py --version | tr -d '\r')
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/llvm.tar.xz" "https://github.com/llvm/llvm-project/releases/download/llvmorg-$version/llvm-project-$version.src.tar.xz"
+          python src/Passenger.AotLinker/linker/build.py "$RUNNER_TEMP/llvm.tar.xz" "$RUNNER_TEMP/llvm" linker
+
+      - name: Keep it for the next run
+        if: steps.before.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: linker
+          key: ${{ steps.before.outputs.cache-primary-key }}
+
+      - name: Hand it on
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.for }}
+          path: linker/
+          if-no-files-found: error
+          retention-days: 1
+
+  pack:
+    needs: linker
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: .NET
+        uses: ./.github/actions/dotnet
+
+      - name: The linkers
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: linkers
+
+      - name: Pack
+        shell: bash
+        run: |
+          rustup target add x86_64-pc-windows-msvc aarch64-pc-windows-msvc
+          cp linkers/win-x64/LLVM-LICENSE.txt linkers/
+          dotnet pack src/Passenger.AotLinker -c Release -o packed -p:ContinuousIntegrationBuild=true "-p:LinkersFolder=$(cygpath -w "$PWD/linkers")"
+          ls -l packed
+          python tools/check-package.py packed/*.nupkg
+
+      - name: Keep it
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Passenger.AotLinker
+          path: packed/
+          if-no-files-found: error
+
+  test:
+    needs: pack
+    name: Test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+          # Two Windows with no C++ runtime, in containers.
+          - os: windows-2022
+            bare: ltsc2022
+          - os: windows-11-arm
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: .NET
+        uses: ./.github/actions/dotnet
+
+      - name: The package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Passenger.AotLinker
+          path: packed
+
+      # Not every machine has it running as a job begins.
+      - name: The container engine
+        if: matrix.bare
+        shell: pwsh
+        run: |
+          foreach ($try in 1..40) {
+            docker version 2>&1 | Out-Null
+            if ($LASTEXITCODE -eq 0) { docker version; exit 0 }
+            Start-Service docker -ErrorAction Continue
+            Start-Sleep 3
+          }
+          Get-Service docker
+          Write-Output "::error::The container engine didn't come, so no Windows without a C++ runtime can be tried"
+          exit 1
+
+      # The package's name is given, so none of them skips for want of it: the changed return address does on a machine without shadow stacks, and the
+      # Windows without a C++ runtime on any but windows-2022.
+      - name: Publish with it, run and attack
+        shell: bash
+        env:
+          PASSENGER_AOT_SERVER_CORE: ${{ matrix.bare && format('mcr.microsoft.com/windows/servercore:{0}', matrix.bare) }}
+          PASSENGER_AOT_NANO_SERVER: ${{ matrix.bare && format('mcr.microsoft.com/windows/nanoserver:{0}', matrix.bare) }}
+        run: |
+          dotnet build tests/Passenger.AotLinkerTests -c Release
+          export PASSENGER_AOT_PACKAGE="$(cygpath -w "$(ls "$PWD"/packed/*.nupkg)")"
+          artifacts/bin/Passenger.AotLinkerTests/release/Passenger.AotLinkerTests.exe -showLiveOutput

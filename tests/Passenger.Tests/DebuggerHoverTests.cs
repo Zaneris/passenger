@@ -264,7 +264,7 @@ public sealed class DebuggerHoverTests : IClassFixture<DebuggerHoverTests.People
 
     /// <summary>The pointer rested on the start of some text of the editor's, a name the stopped frame has a local of, and the
     /// hover it started read: the card shows no value of it.</summary>
-    private static void NotEvaluated(MainWindow window, string text, string where)
+    internal static void NotEvaluated(MainWindow window, string text, string where)
     {
         CodeEditor editor = window.EditorArea.CodeEditor;
         int at = editor.Document.Snapshot.ToString().IndexOf(text, StringComparison.Ordinal) + 1;
@@ -281,7 +281,7 @@ public sealed class DebuggerHoverTests : IClassFixture<DebuggerHoverTests.People
         {
             editor.Hovered -= heard;
         }
-        string word = text[..text.IndexOf('.', StringComparison.Ordinal)];
+        string word = text[..text.IndexOfAny(['.', ' '])];
         Assert.True(window.Assist.HoverValues is null && window.Assist.HoverText?.Contains($"{word} =", StringComparison.Ordinal) != true,
             $"{word} rested on in {where} was evaluated in the stopped frame, which ran it in the program and showed the frame's value under another's name: "
             + $"{Shown(window.Assist.HoverValues)}, \"{window.Assist.HoverText}\"");

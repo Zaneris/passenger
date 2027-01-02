@@ -33,6 +33,46 @@ public sealed class AccessibleTextTests : IDisposable
         Flow.StepApart<AccessibleTextTests>("soft wrap and folds leave the file's lines as they are and change only where they are drawn", t => t.Soft_wrap_and_folds_leave_the_files_lines_as_they_are_and_change_only_where_they_are_drawn());
         Flow.StepApart<AccessibleTextTests>("the editor is a document named by its file whose value follows the caret from line to line", t => t.The_editor_is_a_document_named_by_its_file_whose_value_follows_the_caret_from_line_to_line());
         Flow.StepApart<AccessibleTextTests>("the terminal's lines read from its scrollback as kept and output is told as the lines it changed", t => t.The_terminals_lines_read_from_its_scrollback_as_kept_and_output_is_told_as_the_lines_it_changed());
+        Flow.StepApart<AccessibleTextTests>("a line of a console or a terminal that shows a secret is found whole for a picture to paint over", t => t.A_line_of_a_console_or_a_terminal_that_shows_a_secret_is_found_whole_for_a_picture_to_paint_over());
+    }
+
+    /// <summary>What an agent's picture of Passenger paints over of the views that draw their own text: the line holding a
+    /// secret alone, over every row it wrapped onto, in a console as in the terminal, and none of a file the agent reads.</summary>
+    private void A_line_of_a_console_or_a_terminal_that_shows_a_secret_is_found_whole_for_a_picture_to_paint_over()
+    {
+        const string Connection = "Server=db;User Id=shop;Password=hunter2secret";
+        Func<string, string> masking = Passenger.App.Containers.ContainerSecrets.Masking();
+        EditorRig rig = new($"Starting\n{Connection}\nReady\n");
+        AccessibleText console = rig.Editor.AccessibleText;
+        Rect line = Assert.Single(console.BoundsOf(console.LineAt(console.Line(1).Start)));
+        Passenger.Inspector.Box place = Assert.Single(Passenger.App.Mcp.AppSecrets.DrawnIn(rig.Window, masking, _ => false));
+        Point at = rig.Editor.TranslatePoint(line.TopLeft, rig.Window)!.Value;
+        Assert.True(Math.Abs(place.X - at.X) < 1 && Math.Abs(place.Y - at.Y) < 1 && Math.Abs(place.Width - line.Width) < 1,
+            $"The console's line that shows a password, drawn at {at} {line.Size}, is painted over at {place}");
+        Assert.Empty(Passenger.App.Mcp.AppSecrets.DrawnIn(rig.Window, masking, _ => true));
+
+        TerminalSession session = new(30, 6);
+        TerminalView view = new() { Session = session };
+        Window window = new() { Width = 500, Height = 200, Content = view };
+        window.Show();
+        try
+        {
+            Ui.Settle();
+            // Wrapped inside its password's name, which neither of its rows holds whole.
+            const string Start = "Server=db;User Id=";
+            string user = new('s', session.Screen.Columns - Start.Length - ";Pass".Length);
+            session.Say($"one\r\n{Start}{user};Password=hunter2secret\r\nthree\r\n");
+            Ui.Settle();
+            AccessibleText text = view.AccessibleText;
+            double[] rows = [.. new[] { 1, 2 }.Select(row => text.BoundsOf(text.LineAt(text.Line(row).Start))[0].Y)];
+            Assert.True(!text.Read(text.LineAt(text.Line(1).Start)).Contains("Password=", StringComparison.Ordinal), "The terminal's line did not wrap where this checks it");
+            double[] painted = [.. Passenger.App.Mcp.AppSecrets.DrawnIn(window, masking, _ => false).Select(p => p.Y)];
+            Assert.True(painted.Order().SequenceEqual(rows.Order()), $"The terminal's wrapped line that shows a password, on the rows at {string.Join(" and ", rows)}, is painted over at {string.Join(" and ", painted)}");
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     private void The_editors_text_reads_by_range_line_word_and_character_and_tells_what_a_key_changed()

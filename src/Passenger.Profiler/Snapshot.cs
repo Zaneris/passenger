@@ -11,7 +11,7 @@ namespace Passenger.Profiler;
 /// found the thread in it (Total) and in it and no deeper (Self). Callees are told apart by what they are, their name,
 /// module and code (overloads that read alike, or one name in two modules, are two); most nodes have one, which is kept
 /// without a table; the callees are listed once, when first asked for, the tree being whole by then.</summary>
-public sealed class CallNode(string name, string module, CallNode? parent, MethodCode? code = null)
+public sealed class CallNode(string name, string module, CallNode? parent, MethodCode? code = null, ProfiledName? called = null)
 {
     /// <summary>The callee while there is one.</summary>
     private CallNode? only;
@@ -25,19 +25,19 @@ public sealed class CallNode(string name, string module, CallNode? parent, Metho
     /// <summary>Its method's name as the trace gives it, or a thread's in English.</summary>
     public string Name { get; internal set; } = name;
 
-    /// <summary>A thread's name in words, said in the person's language (<see cref="ThreadWords.Main"/>); null for a
-    /// method, whose name is its code's.</summary>
+    /// <summary>A thread's name in words, said in the person's language (<see cref="ThreadWords.Main"/>), a type's as C#
+    /// writes it, or a game's kind of work; null for a method, whose name is its code's.</summary>
     public Words? NameWords { get; internal set; }
 
-    /// <summary>A method the compiler made of a lambda, a local function or top-level statements, as its code names it
-    /// (<see cref="ProfiledNames"/>); null for a thread or any other method.</summary>
-    public Words? Written => NameWords is null ? ProfiledNames.Written(Name) : null;
+    /// <summary>Its method as its code names it (<see cref="ProfiledNames"/>); null for what is no .NET method: a thread, a
+    /// type, a native frame, a GDScript function.</summary>
+    public ProfiledName? Called { get; } = called;
 
-    /// <summary>Its name as a person reads it: a thread's in their language, a method's as its code names it.</summary>
-    public string NameShown => NameWords?.Shown ?? Written?.Shown ?? Name;
+    /// <summary>Its whole name as a person reads it: a thread's in their language, a method's with its type's namespace.</summary>
+    public Words Whole => NameWords ?? Called?.Whole ?? Words.Verbatim(Name);
 
-    /// <summary>Its name as an agent reads it: a thread's or a method's as its code names it, in English.</summary>
-    public string NameSaid => Written?.English ?? Name;
+    /// <summary>Its name as an agent reads it: a thread's or a method's as its code names it, whole and in English.</summary>
+    public string NameSaid => Called?.Whole.English ?? Name;
 
     /// <summary>Whether it is the thread that runs the program's entry point.</summary>
     public bool RunsMain { get; internal set; }
@@ -51,6 +51,23 @@ public sealed class CallNode(string name, string module, CallNode? parent, Metho
     /// (<see cref="GameProfile.CallRoots"/>); none for a sampled frame.</summary>
     public ScriptFunction? Script { get; internal set; }
     public CallNode? Parent { get; } = parent;
+
+    /// <summary>Where in its method its samples were, as <see cref="HotSpot.Offsets"/> says it, of this call of it alone.</summary>
+    public IReadOnlyDictionary<int, int> Offsets => offsets ?? (IReadOnlyDictionary<int, int>)None;
+
+    private static readonly Dictionary<int, int> None = [];
+    private Dictionary<int, int>? offsets;
+
+    /// <summary>Counts samples at an offset of its method; none for -1.</summary>
+    internal void At(int il, int samples)
+    {
+        if (il >= 0)
+        {
+            offsets ??= [];
+            offsets[il] = offsets.GetValueOrDefault(il) + samples;
+        }
+    }
+
     public int Total { get; internal set; }
     public int Self { get; internal set; }
 
@@ -63,11 +80,16 @@ public sealed class CallNode(string name, string module, CallNode? parent, Metho
     /// <summary>The children, the heaviest first, as the call tree lists them.</summary>
     public IReadOnlyList<CallNode> Ordered => ordered ??= children is not null ? Sorted(children) : only is not null ? [only] : [];
 
-    internal CallNode Child(string method, string module, MethodCode? code)
+    /// <summary>What it calls that is no .NET method: a thread under them all, a GDScript function.</summary>
+    internal CallNode Child(string method, string module, MethodCode? code) => Callee(new ProfiledFrame(method, module, code, null, -1, 0));
+
+    /// <summary>The method it calls, a node made the first time.</summary>
+    internal CallNode Callee(ProfiledFrame called)
     {
+        (string method, string module, MethodCode? code) = (called.Method, called.Module, called.Code);
         if (children is null && (only is null || (only.Name == method && only.Module == module && only.Code == code)))
         {
-            return only ??= new CallNode(method, module, this, code);
+            return only ??= new CallNode(method, module, this, code, called.Called);
         }
         if (children is null)
         {
@@ -76,7 +98,7 @@ public sealed class CallNode(string name, string module, CallNode? parent, Metho
         }
         if (!children.TryGetValue((method, module, code), out CallNode? child))
         {
-            children[(method, module, code)] = child = new CallNode(method, module, this, code);
+            children[(method, module, code)] = child = new CallNode(method, module, this, code, called.Called);
             ordered = null;
         }
         return child;
@@ -109,25 +131,57 @@ public sealed class CallTree(IReadOnlyList<CallNode> tops)
 /// anywhere on the stack, counted once however deep it recurses (Total).</summary>
 public sealed record HotSpot(string Name, string Module, int Self, int Total)
 {
-    /// <summary>A method the compiler made of a lambda, a local function or top-level statements, as its code names it
-    /// (<see cref="ProfiledNames"/>); null for any other.</summary>
-    public Words? Written => ProfiledNames.Written(Name);
+    /// <summary>The method as its code names it (<see cref="ProfiledNames"/>); null for a native frame.</summary>
+    public ProfiledName? Called { get; init; }
 
-    /// <summary>Its name as an agent reads it: as its code names it, in English.</summary>
-    public string NameSaid => Written?.English ?? Name;
+    /// <summary>Its name as an agent reads it: as its code names it, whole and in English.</summary>
+    public string NameSaid => Called?.Whole.English ?? Name;
 
     /// <summary>Where the method is: its module's file and its metadata token, which <see cref="MethodSources"/> finds
     /// its source by; none for a native frame.</summary>
     public MethodCode? Code { get; init; }
+
+    /// <summary>Where in the method the samples were, by the IL offset each frame of it was at, with how many; none for the
+    /// framework's code and what no map places (<see cref="CodeMaps"/>).</summary>
+    public IReadOnlyDictionary<int, int> Offsets { get; init; } = new Dictionary<int, int>();
 }
 
-/// <summary>A managed method by its module's file and metadata token.</summary>
-public readonly record struct MethodCode(string ModuleFile, int Token);
+/// <summary>A line of the person's own code by its file and number (from one), with its method and its samples: in it and
+/// in what it called of no code of theirs (Self), and with it anywhere on the stack (Total).</summary>
+public sealed record OwnLine(HotSpot Spot, string File, int Line)
+{
+    /// <summary>Whether its method's lines are told apart (<see cref="MethodLines.Exact"/>), else the line its method begins at.</summary>
+    public required bool Exact { get; init; }
+
+    /// <summary>The hash of its file's text as it was built, whose lines its line counts (<see cref="MethodLines.Checksum"/>); null for none.</summary>
+    public (string Algorithm, string Hash)? Checksum { get; init; }
+}
+
+/// <summary>A managed method by its module's file and metadata token, with the build of the module the trace ran, as its
+/// PDB's id names it, none where the trace tells none: the file may have been built again since.</summary>
+public readonly record struct MethodCode(string ModuleFile, int Token, Guid Build = default);
+
+/// <summary>A frame the run's stacks hold: its method as the trace names it (<see cref="Snapshot.Pretty"/>), its module's
+/// name, where its code is, and the method as its code names it, neither of these for a native frame; the IL offset it was
+/// at, -1 where that is not told; and the number of the method's first frame, which stands for all of its frames.</summary>
+internal readonly record struct ProfiledFrame(string Method, string Module, MethodCode? Code, ProfiledName? Called, int Il, int Of);
 
 /// <summary>A type the program allocated: about how many bytes and objects (the runtime reports an allocation tick each
 /// 100 KB or so, naming the type and stack that crossed it), and the stacks that allocated it, the allocating method
 /// first and its callers below, weighed in kilobytes.</summary>
-public sealed record AllocatedType(string Name, long Bytes, int Ticks, CallNode BackTraces);
+public sealed record AllocatedType(string Name, long Bytes, int Ticks, CallNode BackTraces)
+{
+    /// <summary>What stands for a type the runtime named none for.</summary>
+    internal static Words Unknown => ProfilerWords.UnknownType;
+
+    /// <summary>The type as C# writes it, whole: "System.Collections.Generic.List&lt;string&gt;".</summary>
+    public Words Whole { get; } = Name == Unknown.English ? Unknown : Words.Verbatim(ProfiledNames.TypeOf(Name));
+
+    /// <summary>The type by its own name: "List&lt;string&gt;".</summary>
+    public Words Written { get; } = WrittenOf(Name);
+
+    internal static Words WrittenOf(string traced) => traced == Unknown.English ? Unknown : Words.Verbatim(TypeNames.Short(ProfiledNames.TypeOf(traced)));
+}
 
 /// <summary>A garbage collection: its number, generation, why, when it began and how long the program was paused.</summary>
 public sealed record Collection(int Number, int Generation, string Reason, double AtMs, double PauseMs);
@@ -188,7 +242,7 @@ public sealed record ThreadLine(int Id, string Name, int Samples, IReadOnlyList<
 /// caught at one stack, about once a millisecond (<see cref="SampleMs"/> says how often). Each distinct stack is kept
 /// once and a thread's samples as runs at one stack, so what a run holds grows with where its threads went rather than
 /// with how long they were watched; any interval of it (<see cref="Within"/>) has the same views.</summary>
-public sealed class Snapshot
+public sealed partial class Snapshot
 {
     /// <summary>EventPipe's sampler: every managed thread's stack, each millisecond.</summary>
     public const string SampleProvider = "Microsoft-DotNETCore-SampleProfiler";
@@ -203,10 +257,8 @@ public sealed class Snapshot
     /// <summary>Each thread's runs, in time.</summary>
     private readonly IReadOnlyList<(int Thread, SampleRun[] Runs)> runs;
     private readonly IReadOnlyList<int[]> stacks;
-    private readonly IReadOnlyList<(string Method, string Module)> frames;
+    private readonly IReadOnlyList<ProfiledFrame> frames;
 
-    /// <summary>Each frame's module file and token, beside <see cref="frames"/>.</summary>
-    private readonly IReadOnlyList<MethodCode?> codes;
     /// <summary>What the runtime says of each thread it named (".NET Finalizer"), by the thread's id.</summary>
     private readonly IReadOnlyDictionary<int, string> threadNames;
     private readonly IReadOnlyList<AllocationTick> ticks;
@@ -216,14 +268,16 @@ public sealed class Snapshot
     private readonly AsyncRecord? tasks;
     private readonly Lazy<IReadOnlyList<ThreadLine>> timeline;
 
-    private Snapshot(IReadOnlyList<(int Thread, SampleRun[] Runs)> runs, IReadOnlyList<int[]> stacks, IReadOnlyList<(string Method, string Module)> frames,
-        IReadOnlyList<MethodCode?> codes, IReadOnlyDictionary<int, string> threadNames, IReadOnlyList<AllocationTick> ticks, IReadOnlyList<Collection> collections,
+    /// <summary>The thread Unity runs a game's C# on, which leads the threads: the editor's own, waiting, are sampled far oftener.</summary>
+    private readonly int? engineMain;
+
+    private Snapshot(IReadOnlyList<(int Thread, SampleRun[] Runs)> runs, IReadOnlyList<int[]> stacks, IReadOnlyList<ProfiledFrame> frames,
+        IReadOnlyDictionary<int, string> threadNames, IReadOnlyList<AllocationTick> ticks, IReadOnlyList<Collection> collections,
         IReadOnlyList<UiFrame> uiFrames, GameProfile? game, AsyncRecord? tasks, double sampleMs, double startMs, double endMs, string trace, Snapshot? whole)
     {
         this.runs = runs;
         this.stacks = stacks;
         this.frames = frames;
-        this.codes = codes;
         this.threadNames = threadNames;
         this.ticks = ticks;
         allCollections = collections;
@@ -251,8 +305,10 @@ public sealed class Snapshot
         }
         Samples = samples;
         SampleMs = sampleMs;
-        (All, HotSpots, IReadOnlyDictionary<int, CallNode> byId) = Build(counted);
-        Threads = All.Ordered;
+        engineMain = whole is not null ? whole.engineMain : game is { Kind: FrameEngine.Unity } ? EngineMain() : null;
+        (All, Methods, IReadOnlyDictionary<int, CallNode> byId) = Build(counted);
+        HotSpots = [.. Methods.Where(m => m.Self > 0)];
+        Threads = engineMain is null ? All.Ordered : [.. All.Ordered.OrderByDescending(t => t.RunsMain)];
         Collections = [.. collections.Where(c => c.AtMs >= startMs && c.AtMs <= endMs)];
         UiFrames = whole is null ? uiFrames : [.. uiFrames.Where(f => f.StartMs >= startMs && f.StartMs <= endMs)];
         GameFrames = game is null ? [] : whole is null ? game.Frames : [.. game.Frames.Where(f => f.EndMs > startMs && f.StartMs < endMs)];
@@ -278,7 +334,7 @@ public sealed class Snapshot
     /// any other program.</summary>
     public IReadOnlyList<UiFrame> UiFrames { get; }
 
-    /// <summary>A Godot game's own frame profile, the whole run's, recorded beside the samples (<see cref="GameRecording"/>);
+    /// <summary>A game's own frame profile, the whole run's, recorded beside the samples (<see cref="GameRecording"/>);
     /// null for any other program.</summary>
     public GameProfile? Game => game;
 
@@ -315,16 +371,73 @@ public sealed class Snapshot
 
     private bool? asyncRecorded;
 
+    /// <summary>The program that ran, by its assembly's name, and the runtime configuration it was started on, which says what
+    /// its build had turned off; null where it is not known: a snapshot opened from its file, a program in a container.</summary>
+    public (string Program, RuntimeConfig On)? Configured
+    {
+        get => ReferenceEquals(Whole, this) ? configured : Whole.Configured;
+        internal set => configured = value;
+    }
+
+    private (string Program, RuntimeConfig On)? configured;
+
+    /// <summary>What the program's own assembly was built as; null where it is not known: a snapshot opened from its file, a
+    /// program in a container.</summary>
+    public ProfiledBuild? BuiltAs
+    {
+        get => ReferenceEquals(Whole, this) ? builtAs : Whole.BuiltAs;
+        internal set => builtAs = value;
+    }
+
+    private ProfiledBuild? builtAs;
+
+    /// <summary>Whether it is the program's whole run, from its start to its own end, no one stopping it; null for a snapshot
+    /// opened from its file, which does not say.</summary>
+    public bool? RanWhole
+    {
+        get => ReferenceEquals(Whole, this) ? ranWhole : Whole.RanWhole;
+        internal set => ranWhole = value;
+    }
+
+    private bool? ranWhole;
+
+    /// <summary>What is kept of it beside its trace, under a name the person gave it.</summary>
+    public SnapshotFacts Facts(string? name) => new()
+    {
+        Name = name,
+        LengthMs = Whole.Duration.TotalMilliseconds,
+        Configuration = BuiltAs?.Configuration,
+        Optimized = BuiltAs?.Optimized,
+        Whole = RanWhole,
+    };
+
+    /// <summary>Told what was kept of it as it was recorded, for one opened from its file.</summary>
+    public void Recall(SnapshotFacts kept)
+    {
+        BuiltAs ??= kept.Optimized is bool optimized ? new ProfiledBuild(kept.Configuration, optimized) : null;
+        RanWhole ??= kept.Whole;
+    }
+
+    /// <summary>Whether the profiler was attached to the program as it ran, rather than having started it.</summary>
+    public bool Attached
+    {
+        get => ReferenceEquals(Whole, this) ? attached : Whole.Attached;
+        internal set => attached = value;
+    }
+
+    private bool attached;
+
     /// <summary>What the read of the async operations left out past its room, the whole run's; null where it kept them all.</summary>
     public AsyncCut? AsyncLeftOut => Whole.tasks?.Cut;
 
-    /// <summary>A Godot game's frames in the stretch, in order, as Godot's own profiler measured them, one that only ends as it
+    /// <summary>A game's frames in the stretch, in order, as its engine's own profiler measured them, one that only ends as it
     /// begins or begins as it ends left out; none for any other program.</summary>
     public IReadOnlyList<GameFrame> GameFrames { get; }
 
     /// <summary>The call tree of the stretch: a root per thread, then, for a Godot game, its GDScript and Godot's own work in
-    /// the stretch's frames (<see cref="GameProfile.CallRoots"/>).</summary>
-    public CallTree Calls() => new(game is null || GameFrames.Count == 0 ? Threads
+    /// the stretch's frames (<see cref="GameProfile.CallRoots"/>). Unity's frames stay apart, as Unity times the same C# the
+    /// threads' samples hold.</summary>
+    public CallTree Calls() => new(game is not { Kind: FrameEngine.Godot } || GameFrames.Count == 0 ? Threads
         : [.. Threads, .. game.CallRoots(GameFrames, Samples > 0 ? Joined(GameFrames).FrameMs : [], SampleMs)]);
 
     /// <summary>Every thread under one root, whose total is every sample: what the flame graph spans.</summary>
@@ -335,6 +448,9 @@ public sealed class Snapshot
 
     /// <summary>The methods by their own samples, the heaviest first.</summary>
     public IReadOnlyList<HotSpot> HotSpots { get; }
+
+    /// <summary>Every method caught, those with no samples of their own after the <see cref="HotSpots"/>.</summary>
+    public IReadOnlyList<HotSpot> Methods { get; }
 
     /// <summary>Each thread's samples in time, the busiest thread first.</summary>
     public IReadOnlyList<ThreadLine> Timeline => timeline.Value;
@@ -378,16 +494,19 @@ public sealed class Snapshot
         Snapshot whole = Whole;
         double from = Math.Max(whole.StartMs, Math.Min(fromMs, toMs));
         double to = Math.Min(whole.EndMs, Math.Max(fromMs, toMs));
-        return new Snapshot(whole.runs, whole.stacks, whole.frames, whole.codes, whole.threadNames, whole.ticks, whole.allCollections, whole.allUiFrames, whole.game, whole.tasks, whole.SampleMs, from, to, whole.TracePath, whole);
+        return new Snapshot(whole.runs, whole.stacks, whole.frames, whole.threadNames, whole.ticks, whole.allCollections, whole.allUiFrames, whole.game, whole.tasks, whole.SampleMs, from, to, whole.TracePath, whole);
     }
 
     /// <summary>A run of one thread built without a trace, from the stacks it was caught at, each frame a method's full name
     /// as the runtime writes it (its parameters' types in full) with its module and code, from where it was caught to the
     /// thread's first, and how many samples caught it there, one a millisecond; no frames for passes of the sampler that
-    /// caught no .NET code. A Godot game's has its frames beside them (<paramref name="game"/>).</summary>
-    internal static Snapshot Of(IReadOnlyList<((string Method, string Module, MethodCode? Code)[] Frames, int Samples)> caught, GameProfile? game = null)
+    /// caught no .NET code. A Godot game's has its frames beside them (<paramref name="game"/>). <paramref name="offsetOf"/> says the IL
+    /// offset a frame was at, by its stack's place among those of any frames and its own in it.</summary>
+    internal static Snapshot Of(IReadOnlyList<((string Method, string Module, MethodCode? Code)[] Frames, int Samples)> caught, GameProfile? game = null,
+        Func<int, int, int>? offsetOf = null)
     {
-        FrameTable table = new();
+        using DeclaredMethods declared = new();
+        FrameTable table = new(declared);
         List<int[]> stacks = [];
         List<SampleRun> taken = [];
         Passes passes = default;
@@ -396,13 +515,13 @@ public sealed class Snapshot
             double at = passes.Count;
             if (frames.Length > 0)
             {
-                stacks.Add([.. frames.Select(f => table.Number(f.Method, f.Module, Pretty(f.Method), f.Code))]);
+                stacks.Add([.. frames.Select((f, i) => table.Number(f.Method, f.Module, f.Code, Pretty(f.Method), offsetOf?.Invoke(stacks.Count, i) ?? -1))]);
                 taken.Add(new SampleRun(at, at + samples - 1, stacks.Count - 1, samples));
             }
             passes = new Passes(passes.Count + samples, 0, at + samples - 1);
         }
         (int, SampleRun[])[] runs = [(1, [.. taken])];
-        return new Snapshot(runs, stacks, table.Named, table.Codes, new Dictionary<int, string>(), [], [], [], game, null, Period(runs, passes), 0, passes.LastMs, string.Empty, null);
+        return new Snapshot(runs, stacks, table.Frames, new Dictionary<int, string>(), [], [], [], game, null, Period(runs, passes), 0, passes.LastMs, string.Empty, null);
     }
 
     /// <summary>When a method was on a sampled stack, first to last, or null when it never was: what the timeline shows
@@ -444,10 +563,10 @@ public sealed class Snapshot
             {
                 continue;
             }
-            for (int at = Sorted.FirstAtOrAfter(played, static f => f.EndMs, run.FromMs); at < played.Count && played[at].StartMs <= run.ToMs; at++)
+            for (int at = Sorted.FirstAtOrAfter(played, static f => f.PlayedToMs, run.FromMs); at < played.Count && played[at].StartMs <= run.ToMs; at++)
             {
-                // A frame's end is the next one's start at the soonest: a sample there is the next one's.
-                int inside = run.Within(played[at].StartMs, played[at].EndMs - Apart);
+                // A frame's end is the next one's start at the soonest: a sample there is the next one's. The editor's part is no game's.
+                int inside = run.Within(played[at].StartMs, played[at].PlayedToMs - Apart);
                 perFrame[at] += inside * SampleMs;
                 counted[run.Stack] = counted.GetValueOrDefault(run.Stack) + inside;
                 samples += inside;
@@ -460,18 +579,88 @@ public sealed class Snapshot
             HashSet<int> once = [];
             for (int i = 0; i <= entered[stack]; i++)
             {
-                (int Self, int Total) spot = spots.GetValueOrDefault(caught[i]);
-                spots[caught[i]] = (spot.Self + (i == 0 ? count : 0), spot.Total + (once.Add(caught[i]) ? count : 0));
+                int method = frames[caught[i]].Of;
+                (int Self, int Total) spot = spots.GetValueOrDefault(method);
+                spots[method] = (spot.Self + (i == 0 ? count : 0), spot.Total + (once.Add(method) ? count : 0));
             }
         }
         IReadOnlyList<HotSpot> called = [.. spots
             .Where(s => !GameProfile.EntersFromEngine(frames[s.Key].Method))
-            .Select(s => new HotSpot(frames[s.Key].Method, frames[s.Key].Module, s.Value.Self, s.Value.Total) { Code = codes[s.Key] })
+            .Select(s => new HotSpot(frames[s.Key].Method, frames[s.Key].Module, s.Value.Self, s.Value.Total) { Code = frames[s.Key].Code, Called = frames[s.Key].Called })
             .OrderByDescending(s => s.Self)
             .ThenByDescending(s => s.Total)
             .ThenBy(s => s.Name, StringComparer.Ordinal)];
         return new GameJoin(called, perFrame, samples, SampleMs);
     }
+
+    /// <summary>The time of the stretch by the lines of the person's own code (<paramref name="own"/>, its methods' lines): in
+    /// each line, a library's time counted to the line that called it, and with the line anywhere on the stack; the most
+    /// first.</summary>
+    public IReadOnlyList<OwnLine> LinesOf(IReadOnlyDictionary<MethodCode, MethodLines> own)
+    {
+        Dictionary<(int Method, int Line), (int Self, int Total)> lines = [];
+        HashSet<(int, int)> once = [];
+        foreach ((int stack, int count) in Caught())
+        {
+            once.Clear();
+            foreach (int caught in stacks[stack])
+            {
+                ProfiledFrame frame = frames[caught];
+                if (frame.Code is not { } code || !own.TryGetValue(code, out MethodLines? written))
+                {
+                    continue;
+                }
+                (int, int) line = (frame.Of, written.LineAt(frame.Il));
+                if (once.Add(line))
+                {
+                    (int Self, int Total) so = lines.GetValueOrDefault(line);
+                    lines[line] = (so.Self + (once.Count == 1 ? count : 0), so.Total + count);
+                }
+            }
+        }
+        return [.. lines.Select(l => (Frame: frames[l.Key.Method], l.Key.Line, l.Value.Self, l.Value.Total))
+            .Select(l => new OwnLine(new HotSpot(l.Frame.Method, l.Frame.Module, l.Self, l.Total) { Code = l.Frame.Code, Called = l.Frame.Called }, own[l.Frame.Code!.Value].File, l.Line) { Exact = own[l.Frame.Code!.Value].Exact, Checksum = own[l.Frame.Code!.Value].Checksum })
+            .OrderByDescending(l => l.Spot.Self).ThenByDescending(l => l.Spot.Total).ThenBy(l => l.File, StringComparer.Ordinal).ThenBy(l => l.Line)];
+    }
+
+    /// <summary>The methods of some modules the stretch caught, with their samples: in each and in what it called of none of
+    /// theirs (Self), and with it anywhere on the stack (Total); the modules by their files, in any letter case.</summary>
+    internal IReadOnlyList<HotSpot> MethodsOf(IReadOnlySet<string> modules)
+    {
+        Dictionary<int, (int Self, int Total)> spots = [];
+        HashSet<int> once = [];
+        foreach ((int stack, int count) in Caught())
+        {
+            once.Clear();
+            foreach (int caught in stacks[stack])
+            {
+                ProfiledFrame frame = frames[caught];
+                if (frame.Code is { } code && modules.Contains(code.ModuleFile) && once.Add(frame.Of))
+                {
+                    (int Self, int Total) so = spots.GetValueOrDefault(frame.Of);
+                    spots[frame.Of] = (so.Self + (once.Count == 1 ? count : 0), so.Total + count);
+                }
+            }
+        }
+        return [.. spots.Select(s => new HotSpot(frames[s.Key].Method, frames[s.Key].Module, s.Value.Self, s.Value.Total) { Code = frames[s.Key].Code, Called = frames[s.Key].Called })];
+    }
+
+    /// <summary>How many samples of the stretch caught each stack, whichever thread was at it.</summary>
+    private Dictionary<int, int> Caught()
+    {
+        Dictionary<int, int> counted = [];
+        foreach (SampleRun run in runs.SelectMany(t => t.Runs))
+        {
+            if (run.Within(StartMs, EndMs) is > 0 and int inside)
+            {
+                counted[run.Stack] = counted.GetValueOrDefault(run.Stack) + inside;
+            }
+        }
+        return counted;
+    }
+
+    /// <summary>The modules' methods the stretch's stacks hold that may be the person's own, none of the framework's.</summary>
+    public IEnumerable<MethodCode> Candidates => frames.Select(f => f.Code).OfType<MethodCode>().Distinct().Where(c => !MethodSources.OfFramework(c.ModuleFile));
 
     /// <summary>How far short of a frame's end its samples stop, in milliseconds: past <see cref="SampleRun.Within"/>'s
     /// tolerance, far short of a sample's step.</summary>
@@ -502,11 +691,12 @@ public sealed class Snapshot
     }
 
     /// <summary>The call trees (a root per thread under one for all) and hot spots of each thread's samples at each stack.</summary>
-    private (CallNode All, IReadOnlyList<HotSpot> HotSpots, IReadOnlyDictionary<int, CallNode> Threads) Build(Dictionary<(int Thread, int Stack), int> counted)
+    private (CallNode All, IReadOnlyList<HotSpot> Methods, IReadOnlyDictionary<int, CallNode> Threads) Build(Dictionary<(int Thread, int Stack), int> counted)
     {
         CallNode all = new(ProfilerWords.AllThreads.English, string.Empty, null) { NameWords = ProfilerWords.AllThreads };
         Dictionary<int, CallNode> threads = [];
         Dictionary<int, (int Self, int Total)> spots = [];
+        Dictionary<int, Dictionary<int, int>?> offsets = [];
         // The stack a frame was last counted for, so a recursive method's total counts each stack once.
         int[] countedFor = new int[frames.Count];
         int stamp = 0;
@@ -524,36 +714,57 @@ public sealed class Snapshot
             // From the thread's first frame to where it was caught.
             for (int i = caught.Length - 1; i >= 0; i--)
             {
-                (string method, string module) = frames[caught[i]];
-                node = node.Child(method, module, codes[caught[i]]);
+                node = node.Callee(frames[caught[i]]);
                 node.Total += count;
+                node.At(frames[caught[i]].Il, count);
             }
             node.Self += count;
             stamp++;
             for (int i = 0; i < caught.Length; i++)
             {
-                int frame = caught[i];
+                ProfiledFrame at = frames[caught[i]];
+                int frame = at.Of;
                 (int Self, int Total) spot = spots.GetValueOrDefault(frame);
                 bool first = countedFor[frame] != stamp;
                 countedFor[frame] = stamp;
                 spots[frame] = (spot.Self + (i == 0 ? count : 0), spot.Total + (first ? count : 0));
+                if (at.Il >= 0 && first)
+                {
+                    ref Dictionary<int, int>? within = ref CollectionsMarshal.GetValueRefOrAddDefault(offsets, frame, out _);
+                    within ??= [];
+                    within[at.Il] = within.GetValueOrDefault(at.Il) + count;
+                }
             }
         }
-        // The thread the program's entry point runs on is named its main thread.
+        // The thread the program's entry point runs on is named its main thread, as is the one Unity runs a game's C# on.
+        CallNode? played = engineMain is int main ? threads.GetValueOrDefault(main) : null;
         foreach (CallNode thread in all.Children)
         {
-            if (RunsEntryPoint(thread, 4) && thread.NameWords is { } named)
+            if ((played is null ? RunsEntryPoint(thread, 4) : thread == played) && thread.NameWords is { } named)
             {
                 thread.NameWords = ThreadWords.Told(ThreadWords.Main, named);
                 thread.Name = thread.NameWords.English;
                 thread.RunsMain = true;
             }
         }
-        IReadOnlyList<HotSpot> hot = [.. spots.Where(s => s.Value.Self > 0)
-            .Select(s => new HotSpot(frames[s.Key].Method, frames[s.Key].Module, s.Value.Self, s.Value.Total) { Code = codes[s.Key] })
+        IReadOnlyList<HotSpot> methods = [.. spots
+            .Select(s => new HotSpot(frames[s.Key].Method, frames[s.Key].Module, s.Value.Self, s.Value.Total)
+            {
+                Code = frames[s.Key].Code,
+                Called = frames[s.Key].Called,
+                Offsets = offsets.GetValueOrDefault(s.Key) ?? [],
+            })
             .OrderByDescending(s => s.Self)
             .ThenBy(s => s.Name, StringComparer.Ordinal)];
-        return (all, hot, threads);
+        return (all, methods, threads);
+    }
+
+    /// <summary>The thread the engine entered C# on the most, by its samples; null where it was caught on none.</summary>
+    private int? EngineMain()
+    {
+        bool[] entered = [.. stacks.Select(s => s.Any(f => GameProfile.EntersFromEngine(frames[f].Method)))];
+        (int Thread, int Samples) most = runs.Select(t => (t.Thread, Samples: t.Runs.Where(r => entered[r.Stack]).Sum(r => r.Count))).OrderByDescending(t => t.Samples).FirstOrDefault();
+        return most.Samples > 0 ? most.Thread : null;
     }
 
     /// <summary>A thread's name in words: by its id, and by what the runtime calls it where it named it.</summary>
@@ -563,7 +774,8 @@ public sealed class Snapshot
         return threadNames.TryGetValue(thread, out string? info) ? ThreadWords.Told(numbered, Words.Verbatim(info)) : numbered;
     }
 
-    /// <summary>The timeline's rows: each thread sampled in the stretch, with its runs there, the busiest first.</summary>
+    /// <summary>The timeline's rows: each thread sampled in the stretch, with its runs there, the busiest first, after Unity's
+    /// main thread.</summary>
     private IReadOnlyList<ThreadLine> Lines(IReadOnlyDictionary<int, CallNode> byId)
     {
         List<ThreadLine> lines = [];
@@ -578,7 +790,7 @@ public sealed class Snapshot
                 lines.Add(new ThreadLine(thread, name.English, samples, held) { NameWords = name, Label = named is { RunsMain: true } ? ThreadWords.Main : name });
             }
         }
-        return [.. lines.OrderByDescending(t => t.Samples)];
+        return [.. lines.OrderByDescending(t => t.Id == engineMain).ThenByDescending(t => t.Samples)];
     }
 
     /// <summary>The types some allocation ticks name, with their back traces.</summary>
@@ -589,14 +801,14 @@ public sealed class Snapshot
         {
             if (!allocated.TryGetValue(tick.Type, out (long Bytes, int Ticks, CallNode Root) so))
             {
-                so = (0, 0, new CallNode(tick.Type, string.Empty, null));
+                so = (0, 0, new CallNode(tick.Type, string.Empty, null) { NameWords = AllocatedType.WrittenOf(tick.Type) });
             }
             int kilobytes = (int)Math.Max(1, tick.Bytes / 1024);
             so.Root.Total += kilobytes;
             CallNode at = so.Root;
             foreach (int frame in stacks[tick.Stack])
             {
-                at = at.Child(frames[frame].Method, frames[frame].Module, codes[frame]);
+                at = at.Callee(frames[frame]);
                 at.Total += kilobytes;
             }
             at.Self += kilobytes;
@@ -682,13 +894,17 @@ public sealed class Snapshot
         return kept + text.Length - read;
     }
 
-    /// <summary>Reads a .nettrace file EventPipe wrote: the samples' stacks, named from the run's own method load events, each
-    /// named and kept once, a thread's samples in a row at one stack one run; the allocation ticks, the collections, an Avalonia
-    /// app's frames, and the async operations, held to <paramref name="asyncRoom"/> bytes (a test's own), else to what
-    /// <see cref="HeapGraph.Room"/> gives once the trace's index is open. A trace cut short holds what was written before its
-    /// break (<see cref="CutShort"/>); one TraceEvent cannot read at all throws what <see cref="TraceFailures.Of"/> names.</summary>
+    /// <summary>Reads a snapshot's file: the recording of a program on .NET Framework (<see cref="Snapshots.IsHeld"/>), else a
+    /// .nettrace file EventPipe wrote, its stacks named from the run's own method load events, its async operations held to
+    /// <paramref name="asyncRoom"/> bytes (a test's own), else to what <see cref="HeapGraph.Room"/> gives once the trace's index is
+    /// open. One cut short holds what was written before its break (<see cref="CutShort"/>); one TraceEvent cannot read at all
+    /// throws what <see cref="TraceFailures.Of"/> names.</summary>
     public static Snapshot Read(string nettrace, long? asyncRoom = null)
     {
+        if (Snapshots.IsHeld(nettrace))
+        {
+            return ReadHeld(nettrace);
+        }
         if (new FileInfo(nettrace).Length == 0)
         {
             return OfFrames(nettrace);
@@ -709,7 +925,8 @@ public sealed class Snapshot
                 TraceLog.CreateFromEventTraceLogFile(source, etlx, new TraceLogOptions { ContinueOnError = true });
             }
             using TraceLog log = new(etlx);
-            FrameNames names = new(log);
+            using DeclaredMethods declared = new();
+            FrameNames names = new(log, declared, through.Maps);
             List<int[]> stacks = [];
             Dictionary<int[], int> distinct = new(StackComparer.Instance);
             Dictionary<int[], int>.AlternateLookup<ReadOnlySpan<int>> found = distinct.GetAlternateLookup<ReadOnlySpan<int>>();
@@ -722,7 +939,7 @@ public sealed class Snapshot
             List<AllocationTick> ticks = [];
             List<Collection> collections = [];
             Profiler.UiFrames.Reader uiFrames = new();
-            AsyncReader tasks = new(data => stacks[Stack(data)], names.Named, names.Codes, asyncRoom ?? HeapGraph.Room.AtHand().Bytes);
+            AsyncReader tasks = new(data => stacks[Stack(data)], names.Frames, asyncRoom ?? HeapGraph.Room.AtHand().Bytes);
             (int Number, int Generation, string Reason, double At)? collecting = null;
             double? suspended = null;
             Passes passes = default;
@@ -735,7 +952,7 @@ public sealed class Snapshot
                     switch (data.EventName)
                     {
                         case "GC/AllocationTick":
-                            string type = data.PayloadByName("TypeName") as string is { Length: > 0 } typed ? typed : "(unknown type)";
+                            string type = data.PayloadByName("TypeName") as string is { Length: > 0 } typed ? typed : AllocatedType.Unknown.English;
                             if (!types.TryGetValue(type, out string? known))
                             {
                                 types[type] = known = type;
@@ -778,21 +995,22 @@ public sealed class Snapshot
                         threads[threadId] = info;
                     }
                 }
-                int stack = Stack(data);
-                double at = data.TimeStampRelativeMSec;
-                if (taken.Count > 0 && taken[^1] is { } run && run.Stack == stack && at >= run.FromMs && at - run.ToMs <= LongestGap)
-                {
-                    taken[^1] = new SampleRun(run.FromMs, Math.Max(run.ToMs, at), stack, run.Count + 1);
-                }
-                else
-                {
-                    taken.Add(new SampleRun(at, at, stack, 1));
-                }
+                AddSample(taken, data.TimeStampRelativeMSec, Stack(data));
             }
-            (int Thread, SampleRun[] Runs)[] kept = [.. runs.Select(t => (t.Key, t.Value.ToArray()))];
             IReadOnlyList<UiFrame> drawn = uiFrames.Frames();
             DateTime began = log.SessionStartTime.ToUniversalTime();
             GameProfile? game = GameProfile.ReadBeside(nettrace, at => (at - began).TotalMilliseconds);
+            if (game is { Kind: FrameEngine.Unity })
+            {
+                // Passenger's own package in the editor, reading Unity's frames among it, is none of the game's work.
+                bool[] ours = [.. stacks.Select(s => s.Any(f => names.Frames[f].Method.StartsWith(GameProfile.UnityPackage, StringComparison.Ordinal)))];
+                foreach (List<SampleRun> taken in runs.Values)
+                {
+                    taken.RemoveAll(r => ours[r.Stack]);
+                }
+                ticks.RemoveAll(t => ours[t.Stack]);
+            }
+            (int Thread, SampleRun[] Runs)[] kept = [.. runs.Where(t => t.Value.Count > 0).Select(t => (t.Key, t.Value.ToArray()))];
             // The run spans every kind of event it holds, so one of few samples or none still holds its frames, allocations and GCs.
             IEnumerable<double> marks = ticks.Select(t => t.AtMs).Concat(collections.Select(c => c.AtMs)).Concat(tasks.Marks);
             IEnumerable<GameFrame> played = game?.Frames ?? [];
@@ -800,7 +1018,7 @@ public sealed class Snapshot
             IEnumerable<double> ends = kept.Select(t => t.Runs.Max(r => r.ToMs)).Concat(drawn.Select(f => f.EndMs)).Concat(played.Select(f => f.EndMs)).Concat(marks);
             double first = starts.DefaultIfEmpty(0).Min();
             double end = ends.DefaultIfEmpty(0).Max();
-            return new Snapshot(kept, stacks, names.Named, names.Codes, threads, ticks, collections, drawn, game, tasks.Finish(end), Period(kept, passes), first, end, nettrace, null)
+            return new Snapshot(kept, stacks, names.Frames, threads, ticks, collections, drawn, game, tasks.Finish(end), Period(kept, passes), first, end, nettrace, null)
             {
                 cutShort = cutShort,
                 lostEvents = through.Lost,
@@ -841,9 +1059,22 @@ public sealed class Snapshot
         }
     }
 
+    /// <summary>A sample added to its thread's runs: the last one longer where it caught the same stack soon after.</summary>
+    private static void AddSample(List<SampleRun> taken, double at, int stack, double longestGap = LongestGap)
+    {
+        if (taken.Count > 0 && taken[^1] is { } run && run.Stack == stack && at >= run.FromMs && at - run.ToMs <= longestGap)
+        {
+            taken[^1] = new SampleRun(run.FromMs, Math.Max(run.ToMs, at), stack, run.Count + 1);
+        }
+        else
+        {
+            taken.Add(new SampleRun(at, at, stack, 1));
+        }
+    }
+
     /// <summary>What a trace's read through once, with only a mark listening, found: why it stops short of its end, or null
-    /// for a whole one; whether it gave any event; when it began; and how many events the runtime dropped from it.</summary>
-    private readonly record struct ReadThrough(string? CutShort, bool AnyEvent, DateTime Began, long Lost = 0);
+    /// for a whole one; whether it gave any event; when it began; its maps of compiled code; and how many events the runtime dropped from it.</summary>
+    private readonly record struct ReadThrough(string? CutShort, bool AnyEvent, DateTime Began, CodeMaps Maps, long Lost = 0);
 
     /// <summary>A trace read through once: TraceEvent's index of it holds what came before a break and says nothing of one.
     /// A trace cut within its header, its Trace block unread (its pointer size unknown), is no snapshot: what TraceEvent
@@ -854,14 +1085,16 @@ public sealed class Snapshot
         using EventPipeEventSource source = new(trace);
         bool anyEvent = false;
         source.AllEvents += _ => anyEvent = true;
+        CodeMaps maps = new();
+        maps.Hear(source);
         try
         {
             source.Process();
-            return new ReadThrough(null, anyEvent, source.SessionStartTime.ToUniversalTime(), source.EventsLost);
+            return new ReadThrough(null, anyEvent, source.SessionStartTime.ToUniversalTime(), maps, source.EventsLost);
         }
         catch (Exception broken) when (TraceFailures.Broken(broken) && source.PointerSize != 0)
         {
-            return new ReadThrough(broken.Message, anyEvent, source.SessionStartTime.ToUniversalTime(), source.EventsLost);
+            return new ReadThrough(broken.Message, anyEvent, source.SessionStartTime.ToUniversalTime(), maps, source.EventsLost);
         }
     }
 
@@ -896,7 +1129,7 @@ public sealed class Snapshot
         IReadOnlyList<GameFrame> played = game?.Frames ?? [];
         double first = played.Select(f => f.StartMs).DefaultIfEmpty(0).Min();
         double end = played.Select(f => f.EndMs).DefaultIfEmpty(0).Max();
-        return new Snapshot([], [], [], [], new Dictionary<int, string>(), [], [], [], game, null, Period([], default), first, end, nettrace, null);
+        return new Snapshot([], [], [], new Dictionary<int, string>(), [], [], [], game, null, Period([], default), first, end, nettrace, null);
     }
 
     /// <summary>Stacks compared by their frames, so one caught again is the one kept, and looked up by a walk's frames
@@ -923,34 +1156,41 @@ public sealed class Snapshot
         }
     }
 
-    /// <summary>The frames a run's stacks are numbered into, each method once by what it is, its full name (its parameters'
+    /// <summary>The frames a run's stacks are numbered into, each method once, or once for each place in it, by what it is, its full name (its parameters'
     /// types in full) in its module, and shown by its short name (<see cref="Pretty"/>): overloads that read alike stay two.
     /// A trace can name one module in lower case for some of its code and as written for the rest, so a module is told
     /// apart ignoring case, and named as written where the trace ever does.</summary>
-    internal sealed class FrameTable
+    internal sealed class FrameTable(DeclaredMethods declared)
     {
         private readonly Dictionary<(string Method, string Module), int> numbers = new(FrameKeys.Instance);
+        private readonly Dictionary<(int Of, int Il), int> places = [];
 
-        public List<(string Method, string Module)> Named { get; } = [];
+        public List<ProfiledFrame> Frames { get; } = [];
 
-        /// <summary>Each frame's module file and token, beside <see cref="Named"/>.</summary>
-        public List<MethodCode?> Codes { get; } = [];
-
-        /// <summary>The number of a method's frame, by its full name and module, numbered the first time.</summary>
-        public int Number(string full, string module, string shown, MethodCode? code)
+        /// <summary>The number of a method's frame at an IL offset (-1 for one not told), by its full name and module, numbered
+        /// the first time.</summary>
+        public int Number(string full, string module, MethodCode? code, string shown, int il)
         {
             if (!numbers.TryGetValue((full, module), out int number))
             {
-                numbers[(full, module)] = number = Named.Count;
-                Named.Add((shown, module));
-                Codes.Add(code);
+                numbers[(full, module)] = number = Frames.Count;
+                Frames.Add(new ProfiledFrame(shown, module, code, ProfiledNames.Of(full, code is { } at ? declared.Of(at) : null), il, number));
+                places[(number, il)] = number;
+                return number;
             }
-            else if (Named[number].Module != module && Named[number].Module == Named[number].Module.ToLowerInvariant())
+            else if (Frames[number] is var known && known.Module != module && known.Module == known.Module.ToLowerInvariant())
             {
-                Named[number] = (shown, module);
-                Codes[number] = code ?? Codes[number];
+                for (int i = 0; i < Frames.Count; i++)
+                {
+                    Frames[i] = Frames[i].Of == number ? Frames[i] with { Module = module, Code = code ?? Frames[i].Code } : Frames[i];
+                }
             }
-            return number;
+            if (!places.TryGetValue((number, il), out int placed))
+            {
+                places[(number, il)] = placed = Frames.Count;
+                Frames.Add(Frames[number] with { Il = il });
+            }
+            return placed;
         }
 
         /// <summary>A frame's key: its method's full name exactly, its module's name ignoring case.</summary>
@@ -970,39 +1210,39 @@ public sealed class Snapshot
     /// code address is numbered once, each method's name made once, and a walk's frames are written into a buffer it keeps.
     /// A frame is a method and its module; runs of unnamed native frames are one, and the runtime's GC poll at the leaf
     /// (where the sampler stops a busy loop) is left to its caller.</summary>
-    private sealed class FrameNames(TraceLog log)
+    private sealed class FrameNames(TraceLog log, DeclaredMethods declared, CodeMaps maps)
     {
         private readonly TraceCallStacks callStacks = log.CallStacks;
         private readonly TraceCodeAddresses addresses = log.CodeAddresses;
-        private readonly FrameTable table = new();
+        private readonly FrameTable table = new(declared);
         private readonly Dictionary<string, string> natives = new(StringComparer.Ordinal);
 
-        /// <summary>Per code address, its frame's number and one more: none until a walk came to it.</summary>
-        private int[] byAddress = new int[log.CodeAddresses.Count];
+        /// <summary>Per code address, its frame's number and one more, as the place a call returns to and, apart, as the one
+        /// a thread was caught at: none until a walk came to it.</summary>
+        private readonly int[][] byAddress = [new int[log.CodeAddresses.Count], new int[log.CodeAddresses.Count]];
 
         /// <summary>Per method, its name as shown.</summary>
         private string?[] byMethod = new string?[log.CodeAddresses.Methods.Count];
 
         private int[] walked = new int[128];
 
-        public List<(string Method, string Module)> Named => table.Named;
-
-        /// <summary>Each frame's module file and token, beside <see cref="Named"/>.</summary>
-        public List<MethodCode?> Codes => table.Codes;
+        public List<ProfiledFrame> Frames => table.Frames;
 
         /// <summary>A stack's frames from where it was caught to its thread's first, good until the next walk.</summary>
         public ReadOnlySpan<int> Walk(CallStackIndex stack)
         {
             int count = 0;
             string? previous = null;
+            string? called = null;
             for (CallStackIndex at = stack; at != CallStackIndex.Invalid; at = callStacks.Caller(at))
             {
-                int frame = Frame(callStacks.CodeAddressIndex(at));
-                string method = Named[frame].Method;
+                int frame = Frame(callStacks.CodeAddressIndex(at), returns: at != stack, called);
+                string method = Frames[frame].Method;
                 if ((previous == method && method.StartsWith('[')) || (count == 0 && method.Contains("<PollGC>", StringComparison.Ordinal)))
                 {
                     continue;
                 }
+                called = method;
                 if (count == walked.Length)
                 {
                     Array.Resize(ref walked, walked.Length * 2);
@@ -1013,17 +1253,19 @@ public sealed class Snapshot
             return walked.AsSpan(0, count);
         }
 
-        /// <summary>The number of a code address's frame, named and numbered into the table the first time.</summary>
-        private int Frame(CodeAddressIndex address)
+        /// <summary>The number of a code address's frame, named and numbered into the table the first time; where a call
+        /// <paramref name="returns"/> there, at the call of what it <paramref name="called"/>.</summary>
+        private int Frame(CodeAddressIndex address, bool returns, string? called)
         {
             int index = (int)address;
-            if (index >= byAddress.Length)
+            ref int[] numbered = ref byAddress[returns ? 0 : 1];
+            if (index >= numbered.Length)
             {
-                Array.Resize(ref byAddress, Math.Max(index + 1, byAddress.Length * 2));
+                Array.Resize(ref numbered, Math.Max(index + 1, numbered.Length * 2));
             }
-            if (byAddress[index] > 0)
+            if (numbered[index] > 0)
             {
-                return byAddress[index] - 1;
+                return numbered[index] - 1;
             }
             MethodIndex methodIndex = addresses.MethodIndex(address);
             TraceModuleFile? moduleFile = addresses.ModuleFile(address);
@@ -1031,12 +1273,12 @@ public sealed class Snapshot
             string? full = addresses.Methods.FullMethodName(methodIndex) is { Length: > 0 } named ? named : null;
             string method = full is null ? Native(module) : Method(methodIndex, full);
             int token = full is null ? 0 : addresses.Methods.MethodToken(methodIndex);
-            MethodCode? code = methodIndex != MethodIndex.Invalid && token != 0
-                && (addresses.ModuleFiles[addresses.Methods.MethodModuleFileIndex(methodIndex)]?.FilePath ?? (moduleFile is null ? string.Empty : moduleFile.FilePath)) is { Length: > 0 } file
-                ? new MethodCode(file, token)
-                : null;
-            int number = table.Number(full ?? method, module, method, code);
-            byAddress[index] = number + 1;
+            TraceModuleFile? loaded = methodIndex != MethodIndex.Invalid && token != 0 ? addresses.ModuleFiles[addresses.Methods.MethodModuleFileIndex(methodIndex)] ?? moduleFile : null;
+            MethodCode? code = loaded is { FilePath.Length: > 0 } ? new MethodCode(loaded.FilePath, token, loaded.PdbSignature) : null;
+            int il = code is not { } own || MethodSources.OfFramework(own.ModuleFile) || maps.IlAt(addresses.Address(address), returns) is not { } stretch ? -1
+                : returns ? declared.CallIn(own, stretch, called is null ? null : FrameName.Of(called)?.Method) : stretch.Il;
+            int number = table.Number(full ?? method, module, code, method, il);
+            numbered[index] = number + 1;
             return number;
         }
 

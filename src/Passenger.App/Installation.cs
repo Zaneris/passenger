@@ -22,6 +22,9 @@ public static partial class Installation
         (".slnx", "Passenger.slnx", DesktopWords.SolutionKind),
         (".slnf", "Passenger.slnf", DesktopWords.SolutionFilterKind),
         (".csproj", "Passenger.csproj", DesktopWords.ProjectKind),
+        (".vbproj", "Passenger.vbproj", DesktopWords.VisualBasicProjectKind),
+        (".fsproj", "Passenger.fsproj", DesktopWords.FSharpProjectKind),
+        (DatabaseProjects.Extension, "Passenger.sqlproj", DesktopWords.DatabaseProjectKind),
     ];
 
     /// <summary>Each type's extension and its name in a language: the person's as Settings keeps it at the install or update

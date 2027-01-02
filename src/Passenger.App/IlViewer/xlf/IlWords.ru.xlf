@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="ru" original="../IlWords.resx">
+    <body>
+      <trans-unit id="CompiledCode">
+        <source>Compiled code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Скомпилированный код</target>
+        <note>The accessible name of the Compiled Code window's code.</note>
+      </trans-unit>
+      <trans-unit id="Il">
+        <source>IL</source>
+        <target state="translated" state-qualifier="leveraged-mt">IL</target>
+        <note>The Compiled Code window's tab showing the method's IL.</note>
+      </trans-unit>
+      <trans-unit id="LowLevelCSharp">
+        <source>Low-Level C#</source>
+        <target state="translated" state-qualifier="leveraged-mt">Низкоуровневый C#</target>
+        <note>The Compiled Code window's tab showing the code as low-level C#.</note>
+      </trans-unit>
+      <trans-unit id="NeedsBuild">
+        <source>Build the project to see the compiled code for {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Соберите проект, чтобы увидеть скомпилированный код для {file}</target>
+        <note>The window's words where the project has no build output yet.</note>
+      </trans-unit>
+      <trans-unit id="NoPdb">
+        <source>This build has no matching portable PDB: build with portable or embedded debug information</source>
+        <target state="translated" state-qualifier="leveraged-mt">У этой сборки нет подходящего файла Portable PDB: соберите проект с отладочной информацией в формате portable или embedded</target>
+        <note>The window's words where the build's PDB is missing or another kind.</note>
+      </trans-unit>
+      <trans-unit id="Unread">
+        <source>Could not read the compiled code: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось прочитать скомпилированный код: {why}</target>
+        <note>A failed read; {why} is the reader's own words.</note>
+      </trans-unit>
+      <trans-unit id="NoMethods">
+        <source>No compiled methods map to {file} in this build</source>
+        <target state="translated" state-qualifier="leveraged-mt">В этой сборке с файлом {file} не сопоставлено ни одного скомпилированного метода</target>
+        <note>The window's words where no method of the build is written in the file.</note>
+      </trans-unit>
+      <trans-unit id="Reading">
+        <source>Reading compiled code…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Чтение скомпилированного кода…</target>
+        <note>The window's words while it reads the build's output.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotOpen">
+        <source>Could not open {name}. Try refreshing Compiled Code.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось открыть {name}. Попробуйте обновить «Скомпилированный код».</target>
+        <note>A link to a symbol that no longer opens.</note>
+      </trans-unit>
+      <trans-unit id="NotCSharp">
+        <source>Open a C# file to see its compiled code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Откройте файл C#, чтобы увидеть его скомпилированный код</target>
+        <note>The window's words where the editor shows no C# file.</note>
+      </trans-unit>
+      <trans-unit id="NoProject">
+        <source>Open a C# file that belongs to a loaded project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Откройте файл C#, принадлежащий загруженному проекту</target>
+        <note>The window's words where the C# file is in no loaded project.</note>
+      </trans-unit>
+      <trans-unit id="NoOutputPath">
+        <source>Waiting for the project to provide its build output path</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ожидание, пока проект предоставит путь к результатам сборки</target>
+        <note>The window's words while the project's evaluation is not in.</note>
+      </trans-unit>
+      <trans-unit id="Stack">
+        <source>Stack   pop {pop} · push {push}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Стек   pop {pop} · push {push}</target>
+        <note>An opcode's tip: how many values it takes off the stack and puts on it.</note>
+      </trans-unit>
+      <trans-unit id="Varies">
+        <source>varies</source>
+        <target state="translated" state-qualifier="leveraged-mt">зависит от вызова</target>
+        <note>An opcode's stack count where it depends on the call.</note>
+      </trans-unit>
+      <trans-unit id="Nop">
+        <source>Performs no operation.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не выполняет никаких действий.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Add">
+        <source>Adds the top two stack values.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Складывает два верхних значения стека.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Sub">
+        <source>Subtracts the top value from the value below it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Вычитает верхнее значение из расположенного под ним.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Mul">
+        <source>Multiplies the top two stack values.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Умножает два верхних значения стека.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Div">
+        <source>Divides the second stack value by the top value.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Делит второе значение стека на верхнее.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Ldfld">
+        <source>Loads an instance field's value.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Загружает значение поля экземпляра.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Stfld">
+        <source>Stores a value in an instance field.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сохраняет значение в поле экземпляра.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Ldsfld">
+        <source>Loads a static field's value.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Загружает значение статического поля.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Stsfld">
+        <source>Stores a value in a static field.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сохраняет значение в статическом поле.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Ldstr">
+        <source>Pushes a reference to the literal string.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Помещает в стек ссылку на строковый литерал.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Ldnull">
+        <source>Pushes a null reference.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Помещает в стек пустую ссылку.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Newobj">
+        <source>Creates an object by calling its constructor.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Создаёт объект, вызывая его конструктор.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Dup">
+        <source>Duplicates the value on top of the stack.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Дублирует значение на вершине стека.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Pop">
+        <source>Discards the value on top of the stack.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Отбрасывает значение на вершине стека.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Ret">
+        <source>Returns to the caller, with the result for a non-void method.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Возвращает управление вызывающему коду с результатом для метода, не возвращающего void.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Ldc">
+        <source>Pushes a numeric constant onto the stack.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Помещает числовую константу в стек.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Ldarga">
+        <source>Pushes the address of an argument.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Помещает в стек адрес аргумента.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Ldarg">
+        <source>Pushes the value of an argument.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Помещает в стек значение аргумента.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Ldloca">
+        <source>Pushes the address of a local variable.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Помещает в стек адрес локальной переменной.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Ldloc">
+        <source>Pushes the value of a local variable.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Помещает в стек значение локальной переменной.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Stloc">
+        <source>Stores the top stack value in a local variable.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сохраняет верхнее значение стека в локальной переменной.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Call">
+        <source>Invokes the specified member.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Вызывает указанный метод.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Branch">
+        <source>Transfers control to another IL offset.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Передаёт управление по другому смещению IL.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="CondBranch">
+        <source>Chooses a branch target based on the stack values.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Выбирает цель перехода по значениям стека.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Throw">
+        <source>Raises an exception.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Вызывает исключение.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Meta">
+        <source>Modifies how the next instruction is executed.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Изменяет способ выполнения следующей инструкции.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Stale">
+        <source>This is the code of a build before the file's last change: build to see it as the file is now.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Это код сборки до последнего изменения файла: соберите проект, чтобы увидеть его в текущем виде.</target>
+        <note>The banner over the compiled code where the file was changed (saved or not) since the build it shows.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

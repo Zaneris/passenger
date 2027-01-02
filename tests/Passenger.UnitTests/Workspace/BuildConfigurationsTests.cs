@@ -120,6 +120,28 @@ public class BuildConfigurationsTests
         Assert.Equal(["-c", "Release", "-p:Platform=x64"], chosen.BuildArgumentsFor(Game));
         Assert.Empty(chosen.BuildArgumentsFor("/work"));
         Assert.Equal("Release", chosen.BuildPropertiesOf(Game)["Configuration"]);
+
+        // In a solution, a project's build is given what the solution's own gives it, and that build nothing of it.
+        WorkspaceModel inSolution = plain with { Solution = new SolutionModel(Solution, Path.GetFileNameWithoutExtension(Solution), [game]) };
+        string[] given = [.. new[]
+        {
+            (MSBuildNames.SolutionDir, Path.GetDirectoryName(Solution) + Path.DirectorySeparatorChar), (MSBuildNames.SolutionPath, Solution), (MSBuildNames.SolutionName, Path.GetFileNameWithoutExtension(Solution)),
+            (MSBuildNames.SolutionFileName, Path.GetFileName(Solution)), (MSBuildNames.SolutionExt, Path.GetExtension(Solution)),
+        }.Select(p => $"{p.Item1}={p.Item2}")];
+        Assert.Equal(given.Select(g => "-p:" + g), inSolution.BuildArgumentsFor(Game));
+        Assert.Equal(given.Select(g => "--property:" + g), inSolution.BuildArgumentsFor(Game, watched: true));
+        Assert.Equal(["-c", "Debug", .. given.Select(g => "-p:" + g)], inSolution.PublishArgumentsFor(Game, "Debug"));
+        Assert.Equal(given, inSolution.GivenAlone(Game).Select(p => $"{p.Key}={p.Value}"));
+        Assert.All((string[])[Solution, "/work", "/state/without-gone/1/Work.slnf"], t => Assert.Empty(inSolution.BuildArgumentsFor(t)));
+        Assert.Empty(inSolution.BuiltWith(Game));
+
+        // A restore has them by its environment, and so has a command that takes no property.
+        Assert.Equal(given, inSolution.RestoredWith.Select(p => $"{p.Key}={p.Value}"));
+        Assert.Equal("Release", (inSolution with { Build = chosen.Build }).RestoredWith["Configuration"]);
+        System.Diagnostics.ProcessStartInfo start = new("dotnet");
+        inSolution.GiveSolution(start);
+        Assert.All(inSolution.SolutionProperties, p => Assert.Equal(p.Value, start.Environment[p.Key]));
+        Assert.Empty(plain.RestoredWith);
     }
 
     /// <summary>What Hot Reload checks a program's build by: the configuration and platform each workspace builds a project

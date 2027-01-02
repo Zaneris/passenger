@@ -91,7 +91,7 @@ public static partial class OpenApiSources
     /// its build writes none.</summary>
     public static async Task<OpenApiDocument?> FromBuildAsync(ProjectModel project, WorkspaceModel? workspace, CancellationToken cancel)
     {
-        IReadOnlyDictionary<string, string> properties = await LaunchPlan.EvaluateAsync(project, LaunchPlan.FrameworkOf(string.Empty, project),
+        IReadOnlyDictionary<string, string> properties = await LaunchPlan.EvaluateAsync(project, project.TargetFrameworks.Count > 1 ? project.DotnetFor(project.RunFramework) : null,
             [MSBuildNames.OpenApiDocumentsDirectory, MSBuildNames.BaseIntermediateOutputPath], workspace, cancel);
         string? folder = properties.GetValueOrDefault(MSBuildNames.OpenApiDocumentsDirectory) ?? properties.GetValueOrDefault(MSBuildNames.BaseIntermediateOutputPath);
         if (folder is null)

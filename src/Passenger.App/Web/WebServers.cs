@@ -10,12 +10,26 @@ namespace Passenger.App.Web;
 /// <summary>A served web language's language server, every fact of it its entry's alone (<see cref="WebServers.All"/>):
 /// the files it serves by their <see cref="Language"/>'s service, its name, where it is carried and how it starts, what it
 /// is told and asked, how its pushes follow a change, and how its words and calls read as they are typed. A server with
-/// no <see cref="Package"/> lives in Godot's editor rather than the carried archive (<see cref="Godot.GodotScripts"/>).</summary>
+/// no <see cref="Package"/> starts <see cref="Elsewhere"/> rather than from the carried archive.</summary>
 public sealed record WebServer(WebServerKind Kind, LanguageService Service, string Name)
 {
     /// <summary>The npm package it is in the carried archive, whose package.json says which Node.js it needs; null for one
     /// served elsewhere.</summary>
     public string? Package { get; init; }
+
+    /// <summary>How one with no package starts for a project (null for the folder), read as its start begins: GDScript's in Godot's editor
+    /// (<see cref="Godot.GodotScripts"/>), F#'s on the folder's .NET (<see cref="FSharpServer"/>); null for one on Node.js.</summary>
+    internal Func<WebLanguages, string?, Func<CancellationToken, Task<LanguageSession>>>? Elsewhere { get; init; }
+
+    /// <summary>Whether it runs code of the folder's own (a project's TypeScript, an F# project's build), so it starts again
+    /// as the folder comes to be trusted and as its trust is taken back.</summary>
+    public bool RunsFolders { get; init; }
+
+    /// <summary>Whether what it names a module is a value's object, a data file having no modules.</summary>
+    public bool NamesObjects { get; init; }
+
+    /// <summary>Whether its files show the inlay hints it answers.</summary>
+    public bool ShowsHints { get; init; }
 
     /// <summary>The script of its package that runs it, below the package's folder.</summary>
     public IReadOnlyList<string> Script { get; init; } = [];
@@ -55,8 +69,8 @@ public sealed record WebServer(WebServerKind Kind, LanguageService Service, stri
     public bool ShowsSignatures { get; init; }
 
     /// <summary>A character of its language's names beyond an identifier's: CSS's and HTML's '-' (background-color, data-id),
-    /// JavaScript's '$', a Dockerfile's flags' '-', YAML's keys' '-' and '.', GDScript's by Godot's identifier rule, and in
-    /// JSON the quotes a property's name is written in.</summary>
+    /// JavaScript's '$', a Dockerfile's flags' '-', YAML's keys' '-' and '.', GDScript's by Godot's identifier rule, F#'s
+    /// prime (x'), and in JSON the quotes a property's name is written in.</summary>
     public Func<char, bool> WordChar { get; init; } = _ => false;
 
     /// <summary>A character of its language's names by a rule of its own, in place of an identifier's or a word's; null
@@ -91,6 +105,7 @@ public static class WebServers
             },
             Pushes = new PushPace(EachText: false, TimeSpan.FromMilliseconds(200), QuietWhenClean: true),
             AwaitsPush = true,
+            RunsFolders = true,
             // It reads its project before its first push.
             PushLimit = () => Waits.Of(TimeSpan.FromSeconds(15)),
             ShowsSignatures = true,
@@ -142,6 +157,7 @@ public static class WebServers
                 await server.NotifyAsync("json/schemaAssociations", new[] { JsonSchemas.Notification });
             },
             AsksSchemas = true,
+            NamesObjects = true,
             WordChar = c => c is '"' or '-' or '.' or '@' or '/',
         },
         new(WebServerKind.Dockerfile, LanguageService.Dockerfile, "Dockerfile")
@@ -168,17 +184,32 @@ public static class WebServers
             // Has it ask Passenger for a schema named over HTTP rather than download it.
             Configure = server => server.NotifyAsync("yaml/registerContentRequest", new { }),
             AsksSchemas = true,
+            NamesObjects = true,
             Pushes = new PushPace(EachText: false, TimeSpan.FromMilliseconds(200)),
             AwaitsPush = true,
             WordChar = c => c is '-' or '.',
         },
         new(WebServerKind.GDScript, LanguageService.GDScript, "GDScript")
         {
+            Elsewhere = (web, project) => web.GodotStart(project),
             Configure = null,
             AwaitsPush = true,
             ShowsSignatures = true,
             WordChar = GDScriptTokenizer.MayContinueIdentifier,
             NameChar = GDScriptTokenizer.MayContinueIdentifier,
+        },
+        new(WebServerKind.FSharp, LanguageService.FSharp, "F#")
+        {
+            Elsewhere = (web, _) => web.FSharpStart(),
+            RunsFolders = true,
+            // Told its settings as it starts.
+            Configure = null,
+            AwaitsPush = true,
+            // It loads its projects through MSBuild, and checks what the file depends on, before its first push.
+            PushLimit = () => Waits.Of(TimeSpan.FromSeconds(45)),
+            ShowsSignatures = true,
+            ShowsHints = true,
+            WordChar = c => c == '\'',
         },
     ];
 

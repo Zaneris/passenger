@@ -175,41 +175,74 @@ public static partial class RouteRequests
     /// <summary>The .http file a project's generated requests go to: the one beside it named for it.</summary>
     public static string FileFor(string project) => Path.Combine(Path.GetDirectoryName(project)!, Path.GetFileNameWithoutExtension(project) + ".http");
 
-    /// <summary>A route's request as the gutter writes it into its project's .http file: a separator naming its handler,
-    /// a variable for each route value the file does not set yet, the method and the URL from the project's address with
-    /// each route value as a <c>{{variable}}</c>, an Accept header, and its JSON body (<paramref name="body"/>, shaped from
-    /// the body's type). A file made for it begins with the address variable, at <paramref name="address"/>.</summary>
-    public static string Entry(WebRoute route, string? body, string existing, string? address)
+    /// <summary>Whether a route's request holds something the person may want to change before it goes: a body, or a value in
+    /// its path, its query, its headers or a form.</summary>
+    public static bool Asks(WebRoute route) => route.Kind != RouteKinds.SignalR
+        && (route.BodyType is not null || route.Parameters.Any(p => p.Source is "route" or "query" or "body" or "header" or "form"));
+
+    /// <summary>The request made up for a route no file has one for, in none itself (its line -1): to <paramref name="address"/>,
+    /// each value of its path, query, headers and form one its type takes, those it may do without turned off, with its JSON
+    /// body (<paramref name="body"/>, shaped from the body's type). <paramref name="file"/> is the .http file it would be
+    /// saved in.</summary>
+    public static RequestDraft Made(WebRoute route, string? body, string file, string address)
     {
-        StringBuilder written = new();
-        string host = HostVariable(route.Project);
-        HashSet<string> set = HttpFile.Preamble(written, existing, host, address);
-        written.Append("# ").Append(route.Kind).Append(": ").Append(route.Handler).Append('\n');
-        foreach (RouteParameter parameter in route.Parameters.Where(p => p.Source is "route" or "query"))
+        (int Start, int Length)? value = null;
+        StringBuilder path = new();
+        int from = 0;
+        foreach (Match braced in Parameter().Matches(route.Template))
         {
-            if (set.Add(parameter.Name))
-            {
-                written.Append('@').Append(parameter.Name).Append(" = ").Append(SampleValue(parameter)).Append('\n');
-            }
+            path.Append(route.Template, from, braced.Index - from);
+            string name = NameIn(braced.Value);
+            string made = Uri.EscapeDataString(SampleValue(route.Parameters.FirstOrDefault(p => p.Source == "route" && p.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) ?? new RouteParameter(name, "route")));
+            value ??= (path.Length, made.Length);
+            path.Append(made);
+            from = braced.Index + braced.Length;
         }
-        string path = Parameter().Replace(route.Template, match => "{{" + NameIn(match.Value) + "}}");
-        // The query a route takes: a page's handler as it is, each query parameter as the variable just set.
-        List<string> asked = [.. route.Query is { } named ? [named] : Array.Empty<string>(),
-            .. route.Parameters.Where(p => p.Source == "query").Select(p => $"{Uri.EscapeDataString(p.Name)}={{{{{p.Name}}}}}")];
-        string query = route.Kind == RouteKinds.SignalR ? "?negotiateVersion=1" : asked.Count > 0 ? "?" + string.Join("&", asked) : string.Empty;
+        path.Append(route.Template, from, route.Template.Length - from);
+        List<(bool On, string Key, string Value)> query = [];
         if (route.Kind == RouteKinds.SignalR)
         {
-            path = path.TrimEnd('/') + "/negotiate";
+            path = new StringBuilder(path.ToString().TrimEnd('/') + "/negotiate");
+            query.Add((true, "negotiateVersion", "1"));
         }
-        written.Append(MethodOf(route)).Append(" {{").Append(host).Append("}}").Append(path).Append(query).Append('\n');
-        written.Append("Accept: ").Append(route.Kind is RouteKinds.RazorPage or RouteKinds.Blazor ? "text/html" : "application/json").Append('\n');
-        if (body is not null)
+        // A page's handler as the route names it, then each value its query takes.
+        query.AddRange(RequestQuery.Split("?" + route.Query).Pairs.Select(p => (true, p.Key, p.Value)));
+        query.AddRange(Sampled("query"));
+        List<(bool On, string Key, string Value)> headers = [(true, "Accept", route.Kind is RouteKinds.RazorPage or RouteKinds.Blazor ? "text/html" : "application/json")];
+        headers.AddRange(route.Parameters.Where(p => p.Source == "header").Select(p => (!p.Optional, p.Name, SampleValue(p))));
+        string form = RequestQuery.Join(string.Empty, Sampled("form").Where(p => p.On).Select(p => new KeyValuePair<string, string>(p.Key, p.Value))).TrimStart('?');
+        if (route.BodyType is not null || form.Length > 0)
         {
-            written.Append("Content-Type: application/json\n\n").Append(body).Append('\n');
+            headers.Add((true, "Content-Type", route.BodyType is not null ? "application/json" : "application/x-www-form-urlencoded"));
         }
-        written.Append("\n###\n");
+        string url = RequestQuery.Join(address.TrimEnd('/') + path, query.Where(p => p.On).Select(p => new KeyValuePair<string, string>(p.Key, p.Value)));
+        EndpointRequest request = new(file, -1, string.Empty, MethodOf(route), url, [.. headers.Where(h => h.On).Select(h => new KeyValuePair<string, string>(h.Key, h.Value))], body ?? form, []);
+        return new RequestDraft(request, address, query, headers) { PathValue = value };
+
+        IEnumerable<(bool On, string Key, string Value)> Sampled(string source) =>
+            route.Parameters.Where(p => p.Source == source && !IsFile(p)).Select(p => (!p.Optional, Uri.EscapeDataString(p.Name), Uri.EscapeDataString(SampleValue(p))));
+    }
+
+    /// <summary>Whether a form's value is an uploaded file, which no made-up text stands for.</summary>
+    private static bool IsFile(RouteParameter parameter) => parameter.Type?.StartsWith("IFormFile", StringComparison.Ordinal) == true;
+
+    /// <summary>A request as it is written at the end of its project's .http file: a comment naming it, its host the project's
+    /// address variable where it goes to <paramref name="address"/>, its parts as it has them. The file begins with that
+    /// variable where it sets none.</summary>
+    public static string Entry(EndpointRequest request, string project, string existing, string address)
+    {
+        StringBuilder written = new();
+        string host = HostVariable(project);
+        HttpFile.Preamble(written, existing, host, address);
+        EndpointRequest kept = Hosted(request, project, address);
+        written.Append("# ").Append(request.Method).Append(' ').Append(PathOf(kept.Url) ?? kept.Url).Append('\n').Append(HttpFileEdit.Written(kept, "\n")).Append("\n###\n");
         return written.ToString();
     }
+
+    /// <summary>A request as <see cref="Entry"/> writes it: sent to its project's address variable where it names
+    /// <paramref name="address"/>.</summary>
+    public static EndpointRequest Hosted(EndpointRequest request, string project, string address) =>
+        SameHost(request.Url, address) ? request with { Url = WithHost(request.Url, "{{" + HostVariable(project) + "}}") } : request;
 
     /// <summary>A parameter's name in a template's braces: <c>{*rest:int=1?}</c>'s is rest.</summary>
     private static string NameIn(string braced) => braced.Trim('{', '}').TrimStart('*').Split(':', '=', '?')[0];
@@ -231,17 +264,32 @@ public static partial class RouteRequests
     public static string WithHost(string url, string address)
     {
         string trimmed = url.Trim();
-        string root = address.TrimEnd('/');
-        if (trimmed.StartsWith("{{", StringComparison.Ordinal) && trimmed.IndexOf("}}", StringComparison.Ordinal) is int close and > 0)
+        string rest = trimmed[HostLength(trimmed)..];
+        return address.TrimEnd('/') + (rest.Length == trimmed.Length && !rest.StartsWith('/') ? "/" + rest : rest);
+    }
+
+    /// <summary>Whether two URLs name one host, a <c>{{variable}}</c> by its name.</summary>
+    public static bool SameHost(string url, string other) =>
+        url.Trim() is var one && other.Trim() is var two && one.AsSpan(0, HostLength(one)).Equals(two.AsSpan(0, HostLength(two)), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>A URL without the name and password before its host.</summary>
+    public static string WithoutCredentials(string url) =>
+        url.AsSpan(0, HostLength(url)).LastIndexOf('@') is >= 0 and int at && url.IndexOf("://", StringComparison.Ordinal) is > 0 and int scheme && scheme < at
+            ? string.Concat(url.AsSpan(0, scheme + 3), url.AsSpan(at + 1)) : url;
+
+    /// <summary>How much of a URL its leading <c>{{variable}}</c> or <c>scheme://host</c> is; none of one that names no host.</summary>
+    public static int HostLength(string url)
+    {
+        if (url.StartsWith("{{", StringComparison.Ordinal) && url.IndexOf("}}", StringComparison.Ordinal) is int close and > 0)
         {
-            return root + trimmed[(close + 2)..];
+            return close + 2;
         }
-        if (trimmed.IndexOf("://", StringComparison.Ordinal) is int scheme and > 0)
+        if (url.IndexOf("://", StringComparison.Ordinal) is int scheme and > 0)
         {
-            int authorityEnd = trimmed.IndexOfAny(['/', '?', '#'], scheme + 3);
-            return root + (authorityEnd < 0 ? string.Empty : trimmed[authorityEnd..]);
+            int end = url.IndexOfAny(['/', '?', '#'], scheme + 3);
+            return end < 0 ? url.Length : end;
         }
-        return root + (trimmed.StartsWith('/') ? trimmed : "/" + trimmed);
+        return 0;
     }
 
     /// <summary>The address a program serves first, by the URLs it was given (ASP.NET Core's <c>ASPNETCORE_URLS</c> or a

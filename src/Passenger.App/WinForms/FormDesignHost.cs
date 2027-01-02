@@ -1,16 +1,19 @@
 using System.Diagnostics;
 using System.Text.Json;
+using Passenger.App.Packages;
 using Passenger.App.Run;
 using Passenger.App.Xaml;
 using Passenger.Core;
 
 namespace Passenger.App.WinForms;
 
-/// <summary>Windows Forms' designer (src/Passenger.WinFormsDesigner, under <c>winformsdesigner/</c> on Windows) in a process
-/// of its own, started as WPF's previewer is (<see cref="ChildPreviewHost.CommandAsync"/>) on a copy of the project's last
-/// build (the state's <c>previews/</c>, so a build never meets its assemblies locked), or on its own configuration where the
-/// project has no build to draw from, and spoken to as a previewer is (<see cref="PreviewerProcess{TReply}"/>): each request
-/// a JSON line, the newest waiting while one is drawn; each answer one, told on the window's thread.</summary>
+/// <summary>Windows Forms' own designer in a process of its own (src/Passenger.WinFormsDesigner, under
+/// <c>winformsdesigner/</c>), on a copy of the project's last build (the state's <c>previews/</c>, so a build never meets its
+/// assemblies locked), or with none where the project has no build to draw from: on Windows started as WPF's previewer is
+/// (<see cref="ChildPreviewHost.CommandAsync"/>), elsewhere through the forms host beside the app, on the Windows Forms it
+/// carries (<see cref="ChildProcesses.FormsCommand"/>). It is spoken to as a previewer is
+/// (<see cref="PreviewerProcess{TReply}"/>): each request a JSON line, the newest waiting while one is drawn; each answer one,
+/// told on the window's thread.</summary>
 internal sealed class FormDesignHost : IDisposable
 {
     private readonly PreviewerLog log;
@@ -34,20 +37,21 @@ internal sealed class FormDesignHost : IDisposable
     public PreviewedBuild? Build { get; private set; }
 
     /// <summary>The designer of <paramref name="form"/> (its file's name, as the log names it) started on a copy of the
-    /// project's build at <paramref name="built"/> (null for none), answering through <paramref name="answered"/> and saying
+    /// project's build at <paramref name="built"/> (null for none), offering what the Windows Forms the project is compiled
+    /// against has, its reference assembly at <paramref name="forms"/> (null for one not known), with the licences in <paramref name="licences"/>, answering through <paramref name="answered"/> and saying
     /// how it ended through <paramref name="ended"/>; null, having said why through <paramref name="say"/>, where it could
     /// not start.</summary>
-    public static async Task<FormDesignHost?> StartAsync(string form, string? built, Action<Words> say, Action<FormDesignReply> answered, Action<Words> ended)
+    public static async Task<FormDesignHost?> StartAsync(string form, string? built, string? forms, IReadOnlyList<string> licences, Action<Words> say, Action<FormDesignReply> answered, Action<Words> ended)
     {
         if (!File.Exists(Program))
         {
-            say(FormWords.DesignerMissing);
+            say(FormWords.DesignerMissing(Words.Verbatim(Path.GetFileName(Path.GetDirectoryName(Program)) + "/")));
             return null;
         }
         FormDesignHost host = new(form, answered, ended);
         try
         {
-            if (await host.RunAsync(built, say) is { } refused)
+            if (await host.RunAsync(built, forms, licences, say) is { } refused)
             {
                 host.Dispose();
                 say(FormWords.CouldNotStart(refused));
@@ -64,7 +68,7 @@ internal sealed class FormDesignHost : IDisposable
     }
 
     /// <summary>The designer started on a copy of the build, else on its own configuration; null once started, else why not.</summary>
-    private async Task<Words?> RunAsync(string? built, Action<Words> say)
+    private async Task<Words?> RunAsync(string? built, string? forms, IReadOnlyList<string> licences, Action<Words> say)
     {
         string? assembly = null;
         if (built is not null && await ChildPreviewHost.CopyAsync(say, built) is { } copied)
@@ -72,8 +76,15 @@ internal sealed class FormDesignHost : IDisposable
             Build = copied.Build;
             shadow = copied.Shadow;
             assembly = Path.Combine(copied.Shadow, Path.GetFileName(built));
+            await BackgroundWork.Run(() => LicenceFiles.Bring(licences, copied.Shadow));
+            if (OperatingSystem.IsWindows())
+            {
+                await BackgroundWork.Run(() => X86Programs.TakePreferenceOff(copied.Shadow));
+            }
         }
-        (ProcessStartInfo? start, Words? refused) = await ChildPreviewHost.CommandAsync(Program, assembly, []);
+        string[] compiled = forms is null ? [] : ["--forms", forms];
+        (ProcessStartInfo? start, Words? refused) = OperatingSystem.IsWindows() ? await ChildPreviewHost.CommandAsync(Program, assembly, PackageFolders.All, compiled)
+            : (ChildProcesses.FormsCommand(Program, [.. assembly is null ? [] : new[] { "--assembly", assembly }, .. PackageFolders.All.SelectMany(f => new[] { "--packages", f }), .. compiled], shadow), null);
         if (start is null)
         {
             return refused;

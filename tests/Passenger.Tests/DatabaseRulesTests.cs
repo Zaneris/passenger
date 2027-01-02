@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
@@ -68,6 +69,72 @@ public sealed class DatabaseRulesTests
         }
         Assert.True(found.Count == 0, $"These branch on a kind of database outside its engine, so one more engine would need them changed too: read what differs "
             + $"off the kind's engine (DatabaseKind.Engine) in place of each:\n{string.Join('\n', found)}");
+    }
+
+    /// <summary>Several connections may have one name, so a connection's bare name is read only where it is made, kept, changed or
+    /// looked for: anywhere else it is said by <see cref="DatabaseSource.Named"/>, told apart, chosen from a list by
+    /// <see cref="DatabaseSource.Choice"/>, with its engine, and found by its id or through <see cref="ConnectionNames.By"/>.</summary>
+    [Fact]
+    public void A_connection_is_named_told_apart_and_never_looked_for_by_its_name_alone()
+    {
+        MethodInfo name = typeof(DatabaseSource).GetProperty(nameof(DatabaseSource.Name))!.GetMethod!;
+        MethodInfo choice = typeof(DatabaseWords).GetMethod(nameof(DatabaseWords.ConnectionChoice))!;
+        HashSet<string> reads =
+        [
+            "ConnectionNames.By", "ConnectionNames.ToldApart", "DatabaseConnectionDialog..ctor", "DatabaseController.Keep", "DatabaseController.OpenConsoleAsync",
+            "DatabaseController.Replace", "DatabaseDdl.CopyOf", "DatabaseExplorer.Show", "MainWindow.RenameDatabaseConnectionAsync", "SqlConsole.IsNamedFor",
+        ];
+        List<string> found = [];
+        foreach (Type type in typeof(DatabaseSource).Assembly.GetTypes().Where(t => BuiltCalls.Outermost(t) != typeof(DatabaseSource)))
+        {
+            foreach (MethodBase method in BuiltCalls.Declared(type))
+            {
+                foreach (MethodBase called in BuiltCalls.Of(method).Select(c => c.Called).Where(c => c.Equals(name) || c.Equals(choice)))
+                {
+                    string member = BuiltCalls.WrittenIn(method);
+                    if (called.Equals(choice) || !reads.Contains(member))
+                    {
+                        found.Add($"{member} calls {called.Name}");
+                    }
+                }
+            }
+        }
+        Assert.True(found.Count == 0, $"These say or look for a database connection by its bare name, which another may have, so a statement may reach another database than the one named: "
+            + $"say {nameof(DatabaseSource.Named)}, list {nameof(DatabaseSource.Choice)}, and find one by its id or {nameof(ConnectionNames)}.{nameof(ConnectionNames.By)}:\n{string.Join('\n', found.Distinct())}");
+    }
+
+    /// <summary>A connection's kept secret is read only where <see cref="LoginServers.Check"/> let its login go, or by what keeps it.</summary>
+    [Fact]
+    public void A_connections_kept_secret_is_read_only_once_its_login_belongs_where_it_goes()
+    {
+        CancellationToken cancel = TestContext.Current.CancellationToken;
+        string read = $"{nameof(Passenger.Core.SystemCredentials)}.{nameof(Passenger.Core.SystemCredentials.Read)}(";
+        // Each keeps one, or lays what is kept under what the person typed into the connection's own settings.
+        HashSet<string> keeping = ["DatabaseController.KeepSecret", "DatabaseController.AsGiven", "DatabaseController.WithStored", "DatabaseConnectionDialog.DatabaseConnectionDialog"];
+        List<string> found = [];
+        foreach ((string relative, string file) in SourceFiles.CSharp())
+        {
+            string text = File.ReadAllText(file);
+            if (!relative.StartsWith("src/Passenger.App/Database/", StringComparison.Ordinal) || !text.Contains(read, StringComparison.Ordinal))
+            {
+                continue;
+            }
+            foreach (InvocationExpressionSyntax call in CSharpSyntaxTree.ParseText(text, cancellationToken: cancel).GetRoot(cancel).DescendantNodes().OfType<InvocationExpressionSyntax>()
+                .Where(c => c.ToString().StartsWith(read, StringComparison.Ordinal) && c.ArgumentList.Arguments[0].ToString() is var service
+                    && (service.StartsWith(nameof(DatabaseController), StringComparison.Ordinal) || Path.GetFileName(file).StartsWith(nameof(DatabaseController), StringComparison.Ordinal))))
+            {
+                MemberDeclarationSyntax member = call.Ancestors().OfType<MemberDeclarationSyntax>().First();
+                string name = $"{call.Ancestors().OfType<TypeDeclarationSyntax>().First().Identifier.ValueText}."
+                    + (member is MethodDeclarationSyntax method ? method.Identifier.ValueText : member is ConstructorDeclarationSyntax made ? made.Identifier.ValueText : member.Kind().ToString());
+                bool checkedFirst = member.DescendantNodes().OfType<InvocationExpressionSyntax>()
+                    .Any(c => c.Expression.ToString() == $"{nameof(LoginServers)}.{nameof(LoginServers.Check)}" && c.SpanStart < call.SpanStart);
+                if (!checkedFirst && !keeping.Contains(name))
+                {
+                    found.Add($"{relative} (line {call.GetLocation().GetLineSpan().StartLinePosition.Line + 1}) {name}");
+                }
+            }
+        }
+        Assert.True(found.Count == 0, $"A connection's kept password is read without {nameof(LoginServers)}.{nameof(LoginServers.Check)} before it, so a shared file may have it sent anywhere:\n{string.Join('\n', found)}");
     }
 
     /// <summary>Every kind has its engine, in <see cref="DatabaseKind"/>'s order, which kept connections and the connection

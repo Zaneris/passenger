@@ -10,7 +10,7 @@ public static class RecorderLayout
     /// <summary>"PREC", read as a little-endian number.</summary>
     public const uint Magic = 0x43455250;
 
-    public const uint Version = 7;
+    public const uint Version = 11;
 
     /// <summary>The header's size, the module table following it.</summary>
     public const int HeaderSize = 4096;
@@ -79,6 +79,18 @@ public static class RecorderLayout
         /// <summary>u32: the functions the program compiled of its planned methods that the recorder hooked none of, its
         /// function table full, each counted once: their calls are not recorded.</summary>
         public const int Unhooked = 200;
+        /// <summary>u64: where the ring of what the methods' code reads begins, 0 where it isn't kept (<see cref="Read"/>).</summary>
+        public const int ReadsOffset = 208;
+        /// <summary>u64: that ring's size, a power of two.</summary>
+        public const int ReadsSize = 216;
+        /// <summary>u64: the position its next chunk begins at, counted from the first.</summary>
+        public const int ReadsHead = 224;
+        /// <summary>u64: where the plan of the method a step over goes through lies, 0 for none: the references its calls return are read
+        /// alone, as only the step lists what they point to.</summary>
+        public const int Stepped = 232;
+        /// <summary>u8: the recorder's: not 0 from an exception's unwind entering a method of the person's until a finally or a handler
+        /// of one has said its locals.</summary>
+        public const int Thrown = 240;
     }
 
     /// <summary>The header's <see cref="Header.State"/> flags.</summary>
@@ -90,6 +102,9 @@ public static class RecorderLayout
         Recording = 1,
         /// <summary>The recorder's: it took the region and hooks the planned methods.</summary>
         Loaded = 2,
+        /// <summary>The recorder's: it lays each loop that reads twice, of which a method's <see cref="Plan.Wanted"/> and
+        /// <see cref="Plan.Pinned"/> say which runs.</summary>
+        LoopsTwice = 4,
     }
 
     /// <summary>A module's entry in the module table: its image's base address (u64), how many methods its plan covers
@@ -109,14 +124,29 @@ public static class RecorderLayout
 
     /// <summary>A method's plan: its <see cref="PlanFlags"/> (u8), how many values a call has (u8, its this first), what its
     /// return is (u8, a <see cref="ValueKind"/>, <see cref="ValueKind.Skip"/> for none) and the size the kind reads (u8),
-    /// then each value's kind and size (two u8).</summary>
+    /// whether the method's loops hand over what they read as the recorder wants them (u8, its own, a <see cref="Told"/> of the
+    /// debugger's until it compiles the method) and as the debugger does, whose breakpoint one holds (u8), then each value's kind and size (two u8).</summary>
     public static class Plan
     {
         public const int Flags = 0;
         public const int Count = 1;
         public const int Return = 2;
         public const int ReturnSize = 3;
-        public const int Values = 4;
+        public const int Wanted = 4;
+        public const int Pinned = 5;
+        public const int Values = 6;
+    }
+
+    /// <summary>The library's structs none of whose methods but its constructors writes to its this: the recorder hands none over after a call of one.</summary>
+    public const string Keeps = "System.Nullable`1 System.ReadOnlySpan`1 System.Span`1 System.ReadOnlyMemory`1 System.Memory`1 System.Collections.Generic.KeyValuePair`2 System.Collections.Immutable.ImmutableArray`1 System.DateTime System.DateTimeOffset System.DateOnly System.TimeOnly System.TimeSpan System.Guid System.Decimal System.Boolean System.Char System.Byte System.SByte System.Int16 System.UInt16 System.Int32 System.UInt32 System.Int64 System.UInt64 System.IntPtr System.UIntPtr System.Single System.Double System.Index System.Range System.Threading.CancellationToken";
+
+    /// <summary>What a method's symbols say its lines need of what its code reads: all of it; nothing where the code has but one way,
+    /// none of its locals having a name; nothing at all, its code one line besides.</summary>
+    public enum Told : byte
+    {
+        All = 0,
+        Ways = 1,
+        Nothing = 2,
     }
 
     [Flags]
@@ -124,6 +154,9 @@ public static class RecorderLayout
     {
         None = 0,
         Recorded = 1,
+        /// <summary>Nothing says which lines its calls came to: the debugger's, as an update gives a method other code, which the
+        /// recorder then leaves as it is; and the recorder's, of a method whose code it can't move.</summary>
+        Untold = 2,
         HasThis = 4,
         /// <summary>A runtime-async method's, whose values the recorder copies as bytes alone: a resumption enters it with
         /// its arguments' places holding what they last held, and it returns its task or its value.</summary>
@@ -135,7 +168,63 @@ public static class RecorderLayout
         /// <summary>A library's method marking a turn of a program's main loop, its call recorded only where the person's own
         /// code made it: one any other code made is neither recorded nor counted against its limit.</summary>
         Turn = 32,
+        /// <summary>The recorder's, set as it compiles a method of which it lays a loop twice, before any of that code runs.</summary>
+        LoopsTwice = 64,
+        /// <summary>The recorder's, set as it compiles a method whose IL it moved: what one of its instructions reads is handed over
+        /// between it and the next.</summary>
+        Moved = 128,
     }
+
+    /// <summary>The ring of reads (#3794), in chunks each one thread's: a chunk's position (u64), its thread (u32) and how many of
+    /// its bytes are written (u32), then its records. A record says what was read (u32: its place in the method's IL shifted by
+    /// two, with a <see cref="ReadKind"/>), of how many words (u32), then the words; one of <see cref="OfCall"/> says whose the
+    /// next are instead: the position of a call's record, how many collections had begun, and the position of the newest record of a
+    /// call the thread had written.</summary>
+    public static class Read
+    {
+        public const int Chunk = 4096;
+        public const int Position = 0;
+        public const int Thread = 8;
+        public const int Used = 12;
+        public const int ChunkHeader = 16;
+        public const int What = 0;
+        public const int Words = 4;
+        public const int Header = 8;
+        public const int Mark = 32;
+        public const uint OfCall = uint.MaxValue;
+        /// <summary>A record of no words: an exception came to the call, whose code goes on elsewhere, if at all.</summary>
+        public const uint Thrown = uint.MaxValue - 4;
+    }
+
+    /// <summary>How a value read was copied.</summary>
+    public enum ReadKind : byte
+    {
+        /// <summary>A number, a bool, a char or an enum, in one word.</summary>
+        Whole = 0,
+        /// <summary>An object's first bytes, its type's pointer first; no words for null.</summary>
+        Reference = 1,
+        /// <summary>The bytes of a struct or a fraction, or of what a call returned a reference to, and what lies past them; no words for
+        /// a reference to nothing.</summary>
+        Bytes = 2,
+        /// <summary>The code back in the copy of a loop that hands its reads over, at the loop's head: how many of its locals follow,
+        /// each a record whose place is the local's number.</summary>
+        Back = 3,
+    }
+
+    /// <summary>The variable of a debugged program by which a test says what of its code's reads is recorded (reads.rs): nothing where
+    /// it is <see cref="ReadsNone"/>, as of a .NET before 9, and all where it is <see cref="ReadsPlain"/>, but its loops begin in
+    /// their plain copies.</summary>
+    [IdentifierHome]
+    public const string ReadsVariable = "PASSENGER_READS";
+
+    /// <inheritdoc cref="ReadsVariable"/>
+    public const string ReadsNone = "none";
+
+    /// <inheritdoc cref="ReadsVariable"/>
+    public const string ReadsPlain = "plain";
+
+    /// <summary>The default size of the ring of reads.</summary>
+    public const long DefaultReadsSize = 16L << 20;
 
     /// <summary>How the recorder copies one of a call's values.</summary>
     public enum ValueKind : byte
@@ -172,17 +261,19 @@ public static class RecorderLayout
 
     /// <summary>A thread's slot: its OS thread id (u32), whether it is taken (u32), how many open calls it holds (u32), how
     /// many calls deeper than it holds are open (u32), the runtime's id of the thread (u64 at 16), the frame's address of
-    /// the first of those deeper calls (u64, the recorder's alone: a call made no lower ends them); then its open calls,
+    /// the first of those deeper calls (u64, the recorder's alone: a call made no lower ends them) and the position of the
+    /// newest record of a call it wrote (u64, the recorder's alone too); then its open calls,
     /// the outermost first, each <see cref="Frame.Size"/>.</summary>
     public static class Thread
     {
-        public const int HeaderSize = 32;
+        public const int HeaderSize = 40;
         public const int OsThread = 0;
         public const int Taken = 4;
         public const int Depth = 8;
         public const int Deeper = 12;
         public const int ThreadId = 16;
         public const int DeeperFrame = 24;
+        public const int Last = 32;
     }
 
     /// <summary>An open call in a thread's slot: its call record's position (u64; <see cref="NoPosition"/> for one not

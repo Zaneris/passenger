@@ -102,6 +102,18 @@ Follows the file chosen in the Commit window; pin the tab or edit in it to keep 
     <value>This file has merge conflicts</value>
     <comment>The banner over a file Git has in conflict, before its Merge… link.</comment>
   </data>
+  <data name="UnsavedHere" xml:space="preserve">
+    <value>Text typed here at {when} was not saved</value>
+    <comment>The banner over a file as it opens where Passenger or the system ended before what was typed in it was saved, before its links; {when} is its time of day, or its date and time where that was another day.</comment>
+  </data>
+  <data name="PutUnsavedBack" xml:space="preserve">
+    <value>Put It Back</value>
+    <comment>The link of the banner over a file with text never saved: puts that text in the editor again, unsaved.</comment>
+  </data>
+  <data name="CompareUnsaved" xml:space="preserve">
+    <value>Compare</value>
+    <comment>The link of the banner over a file with text never saved: shows that text beside the file as it is now.</comment>
+  </data>
   <data name="BannerApart" xml:space="preserve">
     <value>{first}  ·  {then}</value>
     <comment>The banner over a file saying more than one thing of it: where it comes from, its conflict, a notice, its encoding.</comment>
@@ -150,6 +162,18 @@ Follows the file chosen in the Commit window; pin the tab or edit in it to keep 
     <value>{at, number}/{count, number}+</value>
     <comment>The Find bar's count where it stopped counting: the match shown and how many it found, with more past them.</comment>
   </data>
+  <data name="MatchHeard" xml:space="preserve">
+    <value>{at, number} of {count, number}</value>
+    <comment>What a screen reader is told of the match the Find bar shows: which one and how many there are (2 of 5); its line follows (MatchOnLine).</comment>
+  </data>
+  <data name="MatchHeardOfMore" xml:space="preserve">
+    <value>{at, number} of more than {count, number}</value>
+    <comment>What a screen reader is told of the match the Find bar shows where it stopped counting: which one, and how many it found with more past them.</comment>
+  </data>
+  <data name="MatchOnLine" xml:space="preserve">
+    <value>{match}, line {line, number}</value>
+    <comment>What a screen reader is told of the match the Find bar shows: {match} is which one of how many (MatchHeard, MatchHeardOfMore), {line} its line's number; the line's text follows after a colon.</comment>
+  </data>
   <data name="Replaced" xml:space="preserve">
     <value>Replaced {count, number}</value>
     <comment>What the Find bar's Replace All came to, in its count's place: how many matches it replaced.</comment>
@@ -168,11 +192,11 @@ Follows the file chosen in the Commit window; pin the tab or edit in it to keep 
   </data>
   <data name="AFilesName" xml:space="preserve">
     <value>A file's name</value>
-    <comment>The field of the list of hidden tabs while empty: what to type to narrow it.</comment>
+    <comment>The field of the list of hidden tabs while empty: what to type to find an open tab.</comment>
   </data>
-  <data name="NoHiddenTabHolds" xml:space="preserve">
-    <value>No hidden tab's name holds it</value>
-    <comment>The list of hidden tabs when no tab's name holds what is typed.</comment>
+  <data name="OpenTabs" xml:space="preserve">
+    <value>Open Tabs</value>
+    <comment>The title of the list of hidden tabs once a name is typed, which looks through every open tab.</comment>
   </data>
   <data name="LoadingFont" xml:space="preserve">
     <value>Loading the font…</value>
@@ -329,6 +353,26 @@ Follows the file chosen in the Commit window; pin the tab or edit in it to keep 
   <data name="SvgPreviewName" xml:space="preserve">
     <value>SVG preview</value>
     <comment>An SVG file's preview's name for a screen reader.</comment>
+  </data>
+  <data name="MermaidUnread" xml:space="preserve">
+    <value>This diagram doesn't read. Line {line, number}, column {column, number}: {why}</value>
+    <comment>Why a Mermaid diagram in a Markdown preview shows its code, or its last picture, instead; {line} and {column} count from 1 in the diagram's own text, {why} is the Mermaid reader's words, in English.</comment>
+  </data>
+  <data name="MermaidUndrawn" xml:space="preserve">
+    <value>This diagram isn't drawn: {why}</value>
+    <comment>Why a Mermaid diagram in a Markdown preview shows its code, or its last picture, instead; {why} is the failure's words.</comment>
+  </data>
+  <data name="MermaidTooLarge" xml:space="preserve">
+    <value>This diagram is too large to draw here</value>
+    <comment>Why a Mermaid diagram in a Markdown preview shows its code instead of its picture.</comment>
+  </data>
+  <data name="MermaidDiagramName" xml:space="preserve">
+    <value>Mermaid diagram</value>
+    <comment>A Mermaid diagram's name in a Markdown preview, for a screen reader.</comment>
+  </data>
+  <data name="MermaidDiagramOf" xml:space="preserve">
+    <value>Mermaid diagram: {words}</value>
+    <comment>A Mermaid diagram's name in a Markdown preview, for a screen reader; {words} are the words drawn in it, a comma between them.</comment>
   </data>
   <data name="NavigationBar" xml:space="preserve">
     <value>Navigation bar</value>
@@ -553,5 +597,13 @@ Follows the file chosen in the Commit window; pin the tab or edit in it to keep 
   <data name="DetailsSummary" xml:space="preserve">
     <value>Details</value>
     <comment>What a Markdown file's &lt;details&gt; element with no &lt;summary&gt; shows as its title, as a browser does.</comment>
+  </data>
+  <data name="WaitingForShare" xml:space="preserve">
+    <value>Waiting for {share}…</value>
+    <comment>The status bar while a file opened from a network share is looked for, and an empty split whose files are on one: {share} is the share (\\server\code).</comment>
+  </data>
+  <data name="ShareAway" xml:space="preserve">
+    <value>{share} couldn't be reached</value>
+    <comment>Why a file on a network share could not be saved, after a colon, and what an empty split says whose files are on one that did not answer: {share} is the share (\\server\code).</comment>
   </data>
 </root>

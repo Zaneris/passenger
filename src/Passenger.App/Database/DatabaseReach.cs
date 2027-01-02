@@ -118,6 +118,13 @@ internal static class DatabaseReach
         await command.ExecuteNonQueryAsync(cancel);
     }
 
+    /// <summary>Has nothing in this process take the engine's lock off a file until the connection that has it open is disposed (<see cref="HeldFiles"/>).</summary>
+    internal static void Keep(DbConnection connection, string file)
+    {
+        IDisposable held = HeldFiles.Hold(file);
+        connection.Disposed += (_, _) => held.Dispose();
+    }
+
     /// <summary>A SQLite connection's hold: no extension loaded, a file's schema running only SQL's innocuous functions, and
     /// its authorizer refusing a database attached (VACUUM INTO's too) outside <paramref name="reach"/>, and a pragma
     /// moving where it writes or what its schema runs.</summary>
@@ -126,7 +133,16 @@ internal static class DatabaseReach
         connection.EnableExtensions(false);
         await SetAsync(connection, "PRAGMA trusted_schema = OFF", cancel);
         // An open connection always has its handle.
-        int set = SQLitePCL.raw.sqlite3_set_authorizer(connection.Handle!, (_, action, first, second, _, _) => Authorized(action, first.utf8_to_string(), second.utf8_to_string(), reach), null!);
+        int set = SQLitePCL.raw.sqlite3_set_authorizer(connection.Handle!, (_, action, first, second, _, _) =>
+        {
+            string? named = first.utf8_to_string();
+            int answer = Authorized(action, named, second.utf8_to_string(), reach);
+            if (answer == SQLitePCL.raw.SQLITE_OK && action == SQLitePCL.raw.SQLITE_ATTACH && named is not (null or "" or ":memory:"))
+            {
+                Keep(connection, Path.GetFullPath(named));
+            }
+            return answer;
+        }, null!);
         if (set != SQLitePCL.raw.SQLITE_OK)
         {
             throw new DatabaseClientException(Words.Verbatim(SQLitePCL.raw.sqlite3_errstr(set).utf8_to_string()));

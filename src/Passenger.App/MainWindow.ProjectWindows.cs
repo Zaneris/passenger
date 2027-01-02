@@ -33,13 +33,13 @@ public partial class MainWindow
 
     /// <summary>A launch's files opened in front, the command line's or another Passenger's handed over (<see cref="OnceOpen"/>,
     /// over a folder's kept tabs), the person's own: the caret put in the last and the keys given to its editor, a
-    /// snapshot (.nettrace) opened in the Profiler.</summary>
+    /// snapshot opened in the Profiler.</summary>
     internal void TakeLaunch(IReadOnlyList<string> files, Text.TextPosition? caret)
     {
         UiThread.Check();
         foreach (string file in files)
         {
-            if (file.EndsWith(".nettrace", StringComparison.OrdinalIgnoreCase))
+            if (Passenger.Profiler.Snapshots.Is(file))
             {
                 IdeErrors.Observe(OpenSnapshotAsync(file));
             }
@@ -190,7 +190,7 @@ public partial class MainWindow
     /// not reopen it.</summary>
     private void ForgetOpen()
     {
-        if (keepsWorkspace && remembered is { } open)
+        if (KeepsRecent && remembered is { } open)
         {
             state!.Recent.Set(state.Recent.Value.Closed(open));
         }

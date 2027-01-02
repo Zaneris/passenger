@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
@@ -38,6 +39,8 @@ public sealed class RunInspection : IExtensionWorkspaceMessageHandler<Inspection
         ImmutableArray<DiagnosticAnalyzer> host = AnalyzersOf(solution.AnalyzerReferences, message.Id);
         List<InspectionPlace> places = [];
         HashSet<(string, int, int)> seen = [];
+        // By project, each of its frameworks alike; an analyzer throws on threads of its own.
+        ConcurrentDictionary<string, string> threw = new(StringComparer.Ordinal);
         int projects = 0;
         foreach (Project project in solution.Projects.Where(p => p.Language == LanguageNames.CSharp))
         {
@@ -51,7 +54,8 @@ public sealed class RunInspection : IExtensionWorkspaceMessageHandler<Inspection
             Compilation forced = compilation.WithOptions(set
                 .WithSpecificDiagnosticOptions(set.SpecificDiagnosticOptions.SetItem(message.Id, ReportDiagnostic.Warn))
                 .WithSyntaxTreeOptionsProvider(new Forced(set.SyntaxTreeOptionsProvider, message.Id)));
-            CompilationWithAnalyzers analyzed = forced.WithAnalyzers(analyzers, new CompilationWithAnalyzersOptions(project.AnalyzerOptions, onAnalyzerException: null,
+            CompilationWithAnalyzers analyzed = forced.WithAnalyzers(analyzers, new CompilationWithAnalyzersOptions(project.AnalyzerOptions, onAnalyzerException: (failed, _, _) =>
+                threw.TryAdd(EditorConfigKeys.NameOf(project), $"{failed.GetType().Name}: {failed.Message}"),
                 concurrentAnalysis: true, logAnalyzerExecutionTime: false, reportSuppressedDiagnostics: false));
             foreach (Diagnostic diagnostic in await analyzed.GetAnalyzerDiagnosticsAsync(cancellationToken).ConfigureAwait(false))
             {
@@ -65,7 +69,8 @@ public sealed class RunInspection : IExtensionWorkspaceMessageHandler<Inspection
                     SeverityOf(set, tree, diagnostic.Descriptor, cancellationToken), EditorConfigKeys.NameOf(project)));
             }
         }
-        return new InspectionFound([.. places.OrderBy(p => p.Path, StringComparer.Ordinal).ThenBy(p => p.At.Line).ThenBy(p => p.At.Character)], projects);
+        return new InspectionFound([.. places.OrderBy(p => p.Path, StringComparer.Ordinal).ThenBy(p => p.At.Line).ThenBy(p => p.At.Character)], projects,
+            [.. threw.OrderBy(t => t.Key, StringComparer.OrdinalIgnoreCase).Select(t => new InspectionThrew(t.Key, t.Value))]);
     }
 
     /// <summary>The analyzers of these references that report the rule, as their own lists say.</summary>

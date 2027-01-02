@@ -6,12 +6,14 @@ using Avalonia.Media;
 using Passenger.App.MSBuild;
 using Passenger.App.Mobile;
 using Passenger.App.Run;
+using Passenger.App.Settings;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Text;
 using Passenger.Vcs;
 using Passenger.Workspace;
+using Passenger.Workspace.WinForms;
 
 namespace Passenger.App.Templates;
 
@@ -42,6 +44,10 @@ public sealed record CreatedProjects(string? Solution, IReadOnlyList<string> Pro
     /// <summary>Whether it is a Godot game (<see cref="OwnTemplates.GodotGame"/>): a GDScript one, no project of a solution,
     /// opened as its folder; either offered Passenger as Godot's script editor once open.</summary>
     public bool Game { get; init; }
+
+    /// <summary>Whether it is a Unity project (<see cref="OwnTemplates.UnityProject"/>): its folder alone, no project of a
+    /// solution, opened as its folder.</summary>
+    public bool Unity { get; init; }
 }
 
 /// <summary>How a new service runs, set up with it: as its own launch profiles say, in a container its Dockerfile or the
@@ -61,12 +67,13 @@ public enum ProjectSetup
 public delegate Task<(bool Installed, Words Said, string? ToRun)> WorkloadInstall(IReadOnlyList<string> ids, Action<Words> stages, Action<string> lines, CancellationToken stop);
 
 /// <summary>The New Project dialog, for New Solution and Add, New Project: the template families read ahead down the
-/// left (<see cref="TemplateFamilies"/>) under a search; on the right the names, where it goes, the family's Type, the
-/// framework, the language and the Type's options (a value set kept by a Type that has it), or a Type's package to
-/// install. A later read fills in, the choice kept. Create refuses a name taken or a folder not empty, saying why; else
-/// it runs dotnet new, takes Accelerate's tools out, makes New Solution's folder a Git repository with the files chosen
-/// (<see cref="RepositoryFiles"/>) and closes with it (<see cref="Created"/>), or removes what it made; Passenger's own
-/// Godot game it writes itself, refusing it, saying how to get Godot, where no Godot is found.</summary>
+/// left (<see cref="TemplateFamilies"/>) under a search; on the right the family's Type, or its package to install, the
+/// names, where it goes, the framework, the language and the Type's options (a value set kept by a Type that has it), and
+/// last what most people leave as it is, the solution's format and its Git repository. A later read fills in, the choice
+/// kept. Create refuses a name taken or a folder not empty, saying why; else it runs dotnet new, takes Accelerate's tools
+/// out, makes New Solution's folder a Git repository with the files chosen (<see cref="RepositoryFiles"/>) and closes with
+/// it (<see cref="Created"/>), or removes what it made; Passenger's own Godot game it writes itself, refusing it, saying
+/// how to get Godot, where no Godot is found.</summary>
 public sealed class NewProjectDialog : IdeWindow
 {
     private readonly ProjectTarget? target;
@@ -122,6 +129,9 @@ public sealed class NewProjectDialog : IdeWindow
     private string? picked;
     private readonly ComboBox language = new FormDropDown();
     private readonly Control languageRow;
+
+    /// <summary>The framework's row, which a Unity project, built by Unity's own SDK, does not show.</summary>
+    private readonly Control frameworkRow;
     private readonly TemplateOptions options = new();
     private readonly TextBlock command = FormRows.Note();
     private readonly Control details;
@@ -192,6 +202,10 @@ public sealed class NewProjectDialog : IdeWindow
     /// dialog opens (<see cref="GodotEditorDotnet.TargetsOf"/>); null where nothing here says.</summary>
     private readonly Task<GodotEditorDotnet.GameTargets?> targets;
 
+    /// <summary>The Unity editor a Unity project is made with and the project templates it carries, found off the window's
+    /// thread as New Solution opens (<see cref="UnityNewProjects"/>): the one Settings names, else the newest that makes one.</summary>
+    private readonly Task<(UnityEditor? Editor, IReadOnlyList<string> Arguments, IReadOnlyList<UnityProjectTemplate> Templates)> unityFound;
+
     /// <summary>A test's hold of the next Create once dotnet new has made its project: what ends it, and what is told it is held.</summary>
     private (Task Release, TaskCompletionSource Reached)? madeHold;
 
@@ -210,10 +224,10 @@ public sealed class NewProjectDialog : IdeWindow
     /// <param name="folder">The directory offered: where a solution goes, or the project's folder in the solution.</param>
     /// <param name="target">The solution a project is added to; null for New Solution.</param>
     /// <param name="containers">Why no container can be set up here, asked off the window's thread; null for no question.</param>
-    /// <param name="godot">The Godot Settings names for a Godot game, its command line; null for the one found.</param>
+    /// <param name="godot">The Godot Settings names for a Godot game, its command line, null for the one found; <paramref name="unity"/> its Unity editor for a Unity project.</param>
     /// <param name="recent">The templates something was made from lately, the newest first (<see cref="Recent"/>); <paramref name="repository"/> what New Solution made for Git last.</param>
     public NewProjectDialog(string folder, ProjectTarget? target, Task<Words?>? containers = null, string? godot = null, IReadOnlyList<string>? recent = null,
-        RepositoryChoices? repository = null)
+        RepositoryChoices? repository = null, string? unity = null)
     {
         Recent = recent ?? [];
         RepositoryChoices chosen = repository ?? new RepositoryChoices();
@@ -224,6 +238,12 @@ public sealed class NewProjectDialog : IdeWindow
         godotFound = BackgroundWork.Run(() => GodotLaunch.Found(godot));
         runtimes = BackgroundWork.Run(() => DotnetMachine.Read().Installation?.Runtimes ?? []);
         targets = BackgroundWork.Run(async () => await godotFound is { } found ? GodotEditorDotnet.TargetsOf(found, folder) : null);
+        unityFound = BackgroundWork.Run(() =>
+        {
+            (string Program, IReadOnlyList<string> Arguments)? chosen = GodotLaunch.Chosen(unity);
+            UnityEditor? editor = target is null ? UnityNewProjects.EditorFor(chosen?.Program) : null;
+            return (editor, chosen?.Arguments ?? [], editor is null ? [] : UnityNewProjects.TemplatesOf(editor));
+        });
         ToolButtons.Grey(create, TemplateWords.ChooseTemplate);
         FormRows.Scope(this);
         this.target = target;
@@ -290,6 +310,7 @@ public sealed class NewProjectDialog : IdeWindow
         language.SelectionChanged += (_, _) => Retarget();
 
         StackPanel fields = new() { Spacing = FormRows.Between };
+        StackPanel last = new() { Spacing = FormRows.Between };
         projectRow = Row(TemplateWords.ProjectName, projectName);
         sameRow = Row(null, sameDirectory);
         if (target is null)
@@ -301,7 +322,8 @@ public sealed class NewProjectDialog : IdeWindow
             fields.Children.Add(projectRow);
             fields.Children.Add(Row(TemplateWords.SolutionDirectory, folderRow, [where]));
             fields.Children.Add(sameRow);
-            fields.Children.Add(formatRow);
+            last.Children.Add(Rule());
+            last.Children.Add(formatRow);
             createRepository.IsChecked = repositoryWanted;
             createRepository.IsCheckedChanged += (_, _) =>
             {
@@ -311,8 +333,8 @@ public sealed class NewProjectDialog : IdeWindow
                     ShowRepository();
                 }
             };
-            fields.Children.Add(Row(null, createRepository));
-            fields.Children.Add(Row(null, new Border { Classes = { StyleClasses.Framed }, Child = repositoryList }, [repositoryNote]));
+            last.Children.Add(Row(null, createRepository));
+            last.Children.Add(Row(null, new Border { Classes = { StyleClasses.Framed }, Child = repositoryList }, [repositoryNote]));
             repositoryNote.IsVisible = false;
         }
         else
@@ -320,6 +342,7 @@ public sealed class NewProjectDialog : IdeWindow
             fields.Children.Add(projectRow);
             fields.Children.Add(Row(TemplateWords.ProjectDirectory, folderRow, [where]));
         }
+        last.IsVisible = target is null;
         languageRow = Row(TemplateWords.LanguageLabel, language);
         setup.ItemsSource = setups;
         setup.SelectionChanged += (_, _) =>
@@ -332,12 +355,14 @@ public sealed class NewProjectDialog : IdeWindow
         };
         setupRow = Row(TemplateWords.SetUp, setup);
         frameworkNote.IsVisible = false;
+        frameworkRow = Row(TemplateWords.TargetFramework, framework, [frameworkNote]);
         details = new StackPanel
         {
             Spacing = FormRows.Between,
-            Children = { Row(TemplateWords.TargetFramework, framework, [frameworkNote]), languageRow, options.Panel, setupRow, Row(null, new StackPanel { Spacing = Gaps.Tight, Children = { setupNote, installSetup } }), options.Folded, Row(null, command) },
+            Children = { Rule(), frameworkRow, languageRow, options.Panel, setupRow, Row(null, new StackPanel { Spacing = Gaps.Tight, Children = { setupNote, installSetup } }), options.Folded, Row(null, command) },
         };
         options.Changed += ShowCommand;
+        options.Changed += ShowNote;
         install.Click += (_, _) => IdeErrors.Observe(InstallAsync());
         installSetup.Click += (_, _) =>
         {
@@ -356,7 +381,7 @@ public sealed class NewProjectDialog : IdeWindow
         {
             [DialogFooter.InsetProperty] = true,
             Spacing = FormRows.Between,
-            Children = { new StackPanel { Children = { heading, description, windowsNote }, Margin = new Thickness(0, 0, 0, Gaps.Normal) }, fields, Rule(), typeRow, details, offer, installOutput },
+            Children = { new StackPanel { Children = { heading, description, windowsNote }, Margin = new Thickness(0, 0, 0, Gaps.Normal) }, typeRow, offer, installOutput, fields, details, last },
         };
         Border rightPane = new() { Child = new ScrollViewer { Content = right } };
 
@@ -400,6 +425,7 @@ public sealed class NewProjectDialog : IdeWindow
             IdeErrors.Observe(AskEngineAsync(containers));
         }
         IdeErrors.Observe(ShowGodotAsync());
+        IdeErrors.Observe(ShowUnityAsync());
         if (target is null)
         {
             IdeErrors.Observe(AskGitAsync());
@@ -528,7 +554,11 @@ public sealed class NewProjectDialog : IdeWindow
     public string? RepositoryNote => repositoryNote.IsVisible ? repositoryNote.Text : null;
 
     /// <summary>The solution's format: "slnx" or "sln", as dotnet new sln takes it.</summary>
-    public string SolutionFormat => format.SelectedItem as string is { } chosen ? chosen.TrimStart('.') : catalog?.SolutionFormat ?? "sln";
+    public string SolutionFormat
+    {
+        get => format.SelectedItem as string is { } chosen ? chosen.TrimStart('.') : catalog?.SolutionFormat ?? "sln";
+        set => format.SelectedItem = "." + value;
+    }
 
     /// <summary>The framework chosen; one the template does not offer is not taken.</summary>
     public string? Framework
@@ -552,6 +582,9 @@ public sealed class NewProjectDialog : IdeWindow
 
     /// <summary>The link that opens the template's options waiting under More options.</summary>
     public Button MoreOptions => options.MoreOptions;
+
+    /// <summary>The template's options, as they are shown.</summary>
+    public TemplateOptions Options => options;
 
     /// <summary>How the project made is to run, set up once it is open: none for a template that is no service.</summary>
     public ProjectSetup Setup
@@ -607,10 +640,14 @@ public sealed class NewProjectDialog : IdeWindow
     private bool ProjectNamed => ProjectName.Length > 0 && ProjectName != projectGiven;
 
     /// <summary>The name dotnet new is given: a solution template's is the solution's.</summary>
-    private string NameGiven => template is { IsSolution: true } || ScriptGame ? SolutionName : ProjectName;
+    private string NameGiven => template is { IsSolution: true } || FolderAlone ? SolutionName : ProjectName;
 
     /// <summary>Whether the template chosen makes a Godot game of GDScript, which is its folder alone, no project of a solution.</summary>
     private bool ScriptGame => template is { GodotGame: true } && Language == OwnTemplates.GDScript;
+
+    /// <summary>Whether the template chosen makes its folder alone, no project of a solution: a Godot game of GDScript or a
+    /// Unity project.</summary>
+    private bool FolderAlone => ScriptGame || template is { UnityProject: true };
 
     /// <summary>The Create button, for a click on it.</summary>
     public Button CreateButton => create;
@@ -646,6 +683,10 @@ public sealed class NewProjectDialog : IdeWindow
         {
             await godotFound;
         }
+        if (template.UnityProject)
+        {
+            await unityFound;
+        }
         if (WhyNot() is { } refused)
         {
             Fail(refused);
@@ -676,13 +717,9 @@ public sealed class NewProjectDialog : IdeWindow
             {
                 WorkspaceTrust.Trust(PathNames.Canonical(plan.Root));
             }
-            if (plan.Solution is not null && !template.IsSolution)
+            if (plan.Solution is not null && !template.IsSolution && !IsSolutionLast(plan) && !await MakeSolutionAsync(plan, writes, cancel.Token))
             {
-                Stage(TemplateWords.CreatingSolution(SolutionName));
-                if (!await MakeSolutionAsync(plan, writes, cancel.Token))
-                {
-                    return;
-                }
+                return;
             }
             if (template.GodotGame)
             {
@@ -696,6 +733,18 @@ public sealed class NewProjectDialog : IdeWindow
                 }
                 return;
             }
+            if (template.UnityProject)
+            {
+                (string Heading, string Text)? unityIgnores = Gives(RepositoryFile.GitIgnore) ? ("Unity", UnityNewProjects.Ignores) : null;
+                if (await MakeUnityProjectAsync(plan, writes, cancel.Token) is { } unity && await MakeRepositoryAsync(plan, writes, unityIgnores, cancel.Token))
+                {
+                    Created = unity;
+                    creating = null;
+                    Close(Created);
+                }
+                return;
+            }
+            IReadOnlyList<string> there = SolutionsIn(plan.ProjectFolder);
             if (template.OwnProject)
             {
                 Stage(TemplateWords.WritingOwn(NameGiven, template.Shown));
@@ -721,6 +770,16 @@ public sealed class NewProjectDialog : IdeWindow
                 hold.Reached.TrySetResult();
                 await hold.Release.WaitAsync(cancel.Token);
             }
+            if (!template.IsSolution && !template.OwnProject && (target is not null || plan.Solution is not null) && !there.Contains(OwnSolution(plan), PathNames.Comparer)
+                && File.Exists(OwnSolution(plan)) && (IsSolutionLast(plan) || plan.Solution is null || !PathNames.Same(OwnSolution(plan), plan.Solution)))
+            {
+                // A template of two projects brings the command line a solution of its own, a second beside the one they go in.
+                await FileText.WhileHeldAsync(() => File.Delete(OwnSolution(plan)));
+            }
+            if (IsSolutionLast(plan) && !await MakeSolutionAsync(plan, writes, cancel.Token))
+            {
+                return;
+            }
             List<string> projects = ProjectsIn(plan.ProjectFolder);
             if (projects.Count == 0)
             {
@@ -733,6 +792,18 @@ public sealed class NewProjectDialog : IdeWindow
             {
                 await FailedAsync(TemplateWords.NotCreated(NameGiven, CSharp.WorkspaceEdits.Unwritten(unwritten, notLanded)), writes);
                 return;
+            }
+            if (IsElsewhere)
+            {
+                TemplateVariant made = Variant();
+                foreach (string project in projects)
+                {
+                    if (await writes.During(() => BackgroundWork.Run(() => FormsTemplates.Write(project, made), cancel.Token), project) is { } unwrittenHere)
+                    {
+                        await FailedAsync(TemplateWords.NotCreated(NameGiven, unwrittenHere), writes);
+                        return;
+                    }
+                }
             }
             List<(string Project, CentralPackages Central)> central = [];
             foreach (string project in projects)
@@ -753,7 +824,7 @@ public sealed class NewProjectDialog : IdeWindow
                 foreach (string project in projects)
                 {
                     Stage(TemplateWords.Restoring(Path.GetFileNameWithoutExtension(project)));
-                    if (await writes.During(() => ProjectTemplates.RestoreAsync(project, plan.Root, cancel.Token, windowsTargeting: template.WindowsOnly is not null), Path.Combine(Path.GetDirectoryName(project)!, "obj")) is { } said)
+                    if (await writes.During(() => ProjectTemplates.RestoreAsync(project, plan.Root, cancel.Token, windowsTargeting: template.WindowsOnly is not null || template.IsForms && !OperatingSystem.IsWindows()), Path.Combine(Path.GetDirectoryName(project)!, "obj")) is { } said)
                     {
                         unrestored ??= TemplateWords.DidNotRestore(Path.GetFileNameWithoutExtension(project), said);
                     }
@@ -766,7 +837,6 @@ public sealed class NewProjectDialog : IdeWindow
                 madeSolution = SolutionIn(plan.Root);
                 if (madeSolution is null)
                 {
-                    Stage(TemplateWords.CreatingSolution(SolutionName));
                     if (!await MakeSolutionAsync(plan, writes, cancel.Token))
                     {
                         return;
@@ -1001,9 +1071,128 @@ public sealed class NewProjectDialog : IdeWindow
         }
     }
 
+    /// <summary>Passenger's own Unity project beside dotnet new's templates, from the templates the Unity editor found carries,
+    /// as far as they are read yet (<see cref="OwnTemplates.UnityProject"/>).</summary>
+    private TemplateFamily UnityFamily()
+    {
+        ProjectTemplate project = OwnTemplates.UnityProject(unityFound.IsCompletedSuccessfully ? unityFound.Result.Templates : []);
+        return new TemplateFamily(project.Name, [project]);
+    }
+
+    /// <summary>Once the Unity editor is found and its templates read, the Unity project listed again with them, and the
+    /// template chosen shown again for a Unity project's words.</summary>
+    private async Task ShowUnityAsync()
+    {
+        await unityFound;
+        if (target is null && catalog is not null && creating is null)
+        {
+            families = TemplateFamilies.With([.. families.Where(f => !f.Types.Any(t => t.UnityProject))], UnityFamily());
+            Filter(searched: false);
+        }
+        if (template is { UnityProject: true })
+        {
+            Retarget();
+        }
+    }
+
+    /// <summary>Why a Unity project cannot be made here: no Unity editor that makes one, named with the version it takes;
+    /// null while the editor is still looked for, or it can.</summary>
+    private Words? UnityWhyNot() => template is not { UnityProject: true } || !unityFound.IsCompletedSuccessfully ? null
+        : unityFound.Result.Editor is not { } editor ? Refusals.NoUnityEditorMakes(SupportedVersions.Unity.Least, SettingsDialog.PlaceOf(SettingsDialog.UnityPage))
+        : UnityNewProjects.Makes(editor) ? null
+        : Refusals.UnityEditorTooOld(editor.Version, SupportedVersions.Unity.Least);
+
+    /// <summary>The template archive the Unity project chosen is cloned from; null for an empty one.</summary>
+    private string? UnityArchive()
+    {
+        TemplateOption? chosen = Variant().Options.FirstOrDefault(o => o.Name == OwnTemplates.UnityTemplate);
+        string? value = chosen is null ? null : options.ValueOf(chosen);
+        return unityFound.IsCompletedSuccessfully ? unityFound.Result.Templates.FirstOrDefault(t => t.Name == value)?.Archive : null;
+    }
+
+    /// <summary>What Create does for a Unity project, as the dialog says it.</summary>
+    private Words UnityCommand()
+    {
+        Words editor = unityFound.IsCompletedSuccessfully && unityFound.Result.Editor is { } found
+            ? Words.Verbatim(found.Version.Length > 0 ? found.Version : found.Executable) : TemplateWords.UnityFoundVersion;
+        string? archive = UnityArchive();
+        return archive is null ? TemplateWords.UnityMakesEmpty(editor: editor, name: NameGiven) : TemplateWords.UnityMakesFrom(editor: editor, name: NameGiven, template: Path.GetFileName(archive));
+    }
+
+    /// <summary>A Unity project made by the Unity editor found, headless (<see cref="UnityNewProjects.Arguments"/>), in the plan's
+    /// folder, from the template chosen; then Passenger's package written into its Packages, which a template's clone replaces,
+    /// and the project opened by the editor again, headless, so it takes the package in as the project's own; what was made,
+    /// or null, what Create made removed and why said, when it could not be made. Stopped, the editor is ended with what it
+    /// started.</summary>
+    private async Task<CreatedProjects?> MakeUnityProjectAsync(Plan plan, Writes writes, CancellationToken cancel)
+    {
+        (UnityEditor? found, IReadOnlyList<string> given, _) = await unityFound;
+        UnityEditor editor = found!;
+        string name = NameGiven;
+        string folder = plan.ProjectFolder;
+        string version = editor.Version.Length > 0 ? editor.Version : editor.Executable;
+        string log = Path.Combine(folder, "Logs", UnityNewProjects.LogName);
+        Stage(TemplateWords.UnityMaking(editor: version, name: name));
+        if (await RunUnityAsync(UnityNewProjects.Arguments(folder, UnityArchive(), log)) is { } unmade)
+        {
+            await FailedAsync(TemplateWords.UnityNotMade(name, unmade), writes);
+            return null;
+        }
+        Stage(TemplateWords.WritingUnityPackage(name));
+        string? unwritten = await writes.During(() => BackgroundWork.Run(() =>
+        {
+            try
+            {
+                foreach ((string file, string text) in Unity.UnityPackageFiles.Carried)
+                {
+                    string into = Path.Combine(UnityPackage.FolderIn(folder), file);
+                    Directory.CreateDirectory(Path.GetDirectoryName(into)!);
+                    FileText.SaveNew(into, text);
+                }
+                return null;
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                return error.Message;
+            }
+        }, cancel));
+        if (unwritten is not null)
+        {
+            await FailedAsync(TemplateWords.NotCreated(name, unwritten), writes);
+            return null;
+        }
+        Stage(TemplateWords.UnityTakingPackage(editor: version, name: name));
+        if (await RunUnityAsync(UnityNewProjects.OpenArguments(folder, log)) is { } untaken)
+        {
+            await FailedAsync(TemplateWords.UnityNotMade(name, untaken), writes);
+            return null;
+        }
+        return new CreatedProjects(null, [], PathNames.Canonical(folder), ProjectSetup.None) { Unity = true };
+
+        // The editor run to its end with these arguments, given the user folders a test names: null once it made a project, else why not.
+        async Task<Words?> RunUnityAsync(IReadOnlyList<string> arguments)
+        {
+            System.Diagnostics.ProcessStartInfo start = ChildProcesses.Command(editor.Executable, [.. given, .. arguments], folder);
+            foreach ((string variable, string value) in UnityUserFolders.OfVariable() ?? new Dictionary<string, string>())
+            {
+                start.Environment[variable] = value;
+            }
+            ChildResult ran = await writes.During(() =>
+            {
+                Task<ChildResult> run = ChildProcesses.RunAsync(start, limit: UnityNewProjects.Longest, cancel: cancel);
+                BackgroundWork.Track(run);
+                return run;
+            });
+            cancel.ThrowIfCancellationRequested();
+            return ran.Succeeded && await BackgroundWork.Run(() => UnityProject.IsProject(folder)) ? null
+                : await BackgroundWork.Run(() => UnityNewProjects.WhyNotMade(log)) ?? ran.Worded;
+        }
+    }
+
     /// <summary>dotnet new sln for the plan's solution; false, what Create made removed and why said, when it failed.</summary>
     private async Task<bool> MakeSolutionAsync(Plan plan, Writes writes, CancellationToken cancel)
     {
+        Stage(TemplateWords.CreatingSolution(SolutionName));
         ChildResult solution = await writes.During(() => RunAsync(["sln", "--name", SolutionName, "--output", plan.Root, .. FormatArguments()], plan.Root, cancel));
         if (!solution.Succeeded)
         {
@@ -1131,13 +1320,26 @@ public sealed class NewProjectDialog : IdeWindow
         string root = Path.Combine(folder, SolutionName);
         string solution = Path.Combine(root, $"{SolutionName}.{SolutionFormat}");
         return template is { IsSolution: true } ? new Plan(root, solution, root)
-            : ScriptGame ? new Plan(root, null, root)
+            : FolderAlone ? new Plan(root, null, root)
             : new Plan(root, solution, SameDirectory ? root : Path.Combine(root, ProjectName));
     }
 
+    /// <summary>The solution a template of several projects writes for the command line, by the name it gives it: the project's, in
+    /// its folder. No other file of a solution's is taken for it, which another program may have put there.</summary>
+    private string OwnSolution(Plan plan) => Path.Combine(plan.ProjectFolder, $"{ProjectName}.sln");
+
+    /// <summary>Whether the solution is made once the project is: where it is the very file a template of several projects writes,
+    /// a .sln in the project's folder by its name, dotnet new would refuse to write over it.</summary>
+    private bool IsSolutionLast(Plan plan) => plan.Solution is { } solution && template is { IsSolution: false, OwnProject: false, GodotGame: false, UnityProject: false }
+        && PathNames.Same(OwnSolution(plan), solution);
+
+    /// <summary>The solution files at a folder's top; none in one not there yet.</summary>
+    private static IReadOnlyList<string> SolutionsIn(string folder) =>
+        Directory.Exists(folder) ? [.. Directory.EnumerateFiles(folder).Where(f => Path.GetExtension(f).ToLowerInvariant() is ".sln" or ".slnx")] : [];
+
     /// <summary>The solution file a solution template made at its top, the one of the solution's name first.</summary>
     private string? SolutionIn(string root) =>
-        Directory.EnumerateFiles(root).Where(f => Path.GetExtension(f).ToLowerInvariant() is ".sln" or ".slnx")
+        SolutionsIn(root)
             .OrderBy(f => Path.GetFileNameWithoutExtension(f).Equals(SolutionName, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
             .ThenBy(f => f, StringComparer.Ordinal).FirstOrDefault();
 
@@ -1161,11 +1363,15 @@ public sealed class NewProjectDialog : IdeWindow
         {
             return godot;
         }
+        if (UnityWhyNot() is { } unity)
+        {
+            return unity;
+        }
         if (target is null && ProjectNames.Problem(SolutionName, "Solution", namesCode: false) is { } solution)
         {
             return solution;
         }
-        if (!template.IsSolution && !ScriptGame && ProjectNames.Problem(ProjectName, "Project", namesCode: Variant().Language is not ("F#" or "VB")) is { } project)
+        if (!template.IsSolution && !FolderAlone && ProjectNames.Problem(ProjectName, "Project", namesCode: Variant().Language is not ("F#" or "VB")) is { } project)
         {
             return project;
         }
@@ -1228,6 +1434,9 @@ public sealed class NewProjectDialog : IdeWindow
 
     private IEnumerable<string> FormatArguments() =>
         catalog is { SolutionFormats.Count: > 1 } ? ["--format", SolutionFormat] : [];
+
+    /// <summary>Whether a Windows Forms project is made for macOS and Linux too (<see cref="FormsTemplates"/>).</summary>
+    private bool IsElsewhere => template?.IsForms == true && options.Value(FormsTemplates.Elsewhere) == "true";
 
     private TemplateVariant Variant() => template!.Variant(Language, Framework);
 
@@ -1471,6 +1680,10 @@ public sealed class NewProjectDialog : IdeWindow
         }
         families = TemplateFamilies.With(TemplateFamilies.With([.. read.Families.Select(f => target is null ? f : f.Projects()).OfType<TemplateFamily>()], GodotFamily(read)),
             WinUIFamily(read));
+        if (target is null)
+        {
+            families = TemplateFamilies.With(families, UnityFamily());
+        }
         setting = true;
         string? formatWas = format.SelectedItem as string;
         List<string> formats = [.. read.SolutionFormats.Select(f => $".{f}")];
@@ -1484,8 +1697,9 @@ public sealed class NewProjectDialog : IdeWindow
     }
 
     /// <summary>Lists the families the search finds, under Recent the templates made from lately that it finds. A search
-    /// typed opens the family chosen, or else the first row found, on the Type it names; a read shown keeps the Type
-    /// chosen, else its family, else takes the first row, the newest of Recent where it has any.</summary>
+    /// typed opens the family that answers it best (<see cref="TemplateFamily.Best"/>), the one chosen where none does better, on
+    /// the Type it names; a read shown keeps the Type chosen, else its family, else takes the first row, the newest of Recent
+    /// where it has any.</summary>
     private void Filter(bool searched)
     {
         string[] words = Query.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -1498,8 +1712,10 @@ public sealed class NewProjectDialog : IdeWindow
                 found.Add(each);
                 if (types.Count > 0)
                 {
-                    // The Type chosen in it last, if the search names it too, else the first it names.
-                    named[each.Name] = types.FirstOrDefault(t => typeOf.TryGetValue(each.Name, out string? last) && KnownBy(t) == last) ?? types[0];
+                    // The Type whose whole short name is searched for, else the one chosen in it last, if the search names it too, else the one that answers best.
+                    (int rank, ProjectTemplate? best) = each.Best(words);
+                    named[each.Name] = (rank == 0 ? best : null) ?? types.FirstOrDefault(t => typeOf.TryGetValue(each.Name, out string? last) && KnownBy(t) == last)
+                        ?? (best is not null && types.Contains(best) ? best : types[0]);
                 }
             }
         }
@@ -1524,6 +1740,11 @@ public sealed class NewProjectDialog : IdeWindow
             if (at < 0 && lastChosen is not null)
             {
                 at = found.FindIndex(f => f.Name == lastChosen.Family);
+            }
+            if (searched && words.Length > 0 && found.Count > 0)
+            {
+                int best = found.Min(f => f.Best(words).Rank);
+                at = at >= 0 && found[at].Best(words).Rank == best ? at : found.FindIndex(f => f.Best(words).Rank == best);
             }
             at = at >= 0 ? first + at : found.Count > 0 ? shown.FindIndex(r => r.Family is not null) : -1;
         }
@@ -1658,23 +1879,39 @@ public sealed class NewProjectDialog : IdeWindow
         setting = false;
         ToolButtons.Grey(framework, frameworks.Count > 1 ? null : TemplateWords.OneFramework);
         languageRow.IsVisible = template.Languages.Count > 1;
+        frameworkRow.IsVisible = !template.UnityProject;
         GreyCreate();
         ShownWords.Set(heading, TextBlock.TextProperty, Words.Verbatim(template.Shown));
         ShownWords.Set(description, TextBlock.TextProperty, Variant().Description);
-        Words? windows = template.WindowsOnly is { } desktop ? TemplateWords.WindowsOnlyNote(desktop)
-            : GodotWhyNot() ?? (template.GodotGame && !ScriptGame ? GodotTargets?.WhyNot(Framework) : null);
-        ShownWords.Set(windowsNote, TextBlock.TextProperty, windows);
-        windowsNote.IsVisible = windows is not null;
         Words? frameworkSaid = GodotDotnetSaid();
         ShownWords.Set(frameworkNote, TextBlock.TextProperty, frameworkSaid);
         frameworkNote.IsVisible = frameworkSaid is not null;
-        // A GDScript game is its folder alone: no project to name, nor a solution's format.
-        projectRow.IsVisible = !template.IsSolution && !ScriptGame;
-        sameRow.IsVisible = target is null && !template.IsSolution && !ScriptGame;
-        formatRow?.IsVisible = !template.IsSolution && !ScriptGame;
-        options.Show(Variant());
+        // A GDScript game and a Unity project are their folders alone: no project to name, nor a solution's format.
+        projectRow.IsVisible = !template.IsSolution && !FolderAlone;
+        sameRow.IsVisible = target is null && !template.IsSolution && !FolderAlone;
+        formatRow?.IsVisible = !template.IsSolution && !FolderAlone;
+        options.ProjectName = ProjectName;
+        options.Show(Variant(), refuses: option => FormsTemplates.WhyNot(option, Variant(), Framework));
+        ShowNote();
         ShowSetup();
         ShowWhere();
+    }
+
+    /// <summary>What a person is to know of the template before Create, under its description: the system it runs on alone, what
+    /// it lacks here, or that an empty Unity project draws nothing.</summary>
+    private void ShowNote()
+    {
+        if (template is null)
+        {
+            return;
+        }
+        Words? note = template.WindowsOnly is { } desktop ? TemplateWords.WindowsOnlyNote(desktop)
+            : template.IsForms && FormsTemplates.IsApp(Variant()) && !OperatingSystem.IsWindows() && !IsElsewhere
+                ? FormsPackage.Serves(Framework ?? string.Empty) ? TemplateWords.FormsAlone(FormsPackage.Id) : TemplateWords.FormsElsewhereServes(package: FormsPackage.Id, oldest: FormsPackage.Oldest, newest: FormsPackage.Newest)
+            : GodotWhyNot() ?? UnityWhyNot() ?? (template.GodotGame && !ScriptGame ? GodotTargets?.WhyNot(Framework) : null)
+                ?? (template.UnityProject && unityFound.IsCompletedSuccessfully && UnityArchive() is null ? TemplateWords.UnityDrawsNothing : null);
+        ShownWords.Set(windowsNote, TextBlock.TextProperty, note);
+        windowsNote.IsVisible = note is not null;
     }
 
     /// <summary>The set-up offered for the template chosen: the one chosen last for a service, none and greyed with why for
@@ -1776,6 +2013,7 @@ public sealed class NewProjectDialog : IdeWindow
     private void ShowCommand() =>
         ShownWords.Set(command, TextBlock.TextProperty, template is null ? null
             : template.GodotGame ? GameCommand()
+            : template.UnityProject ? UnityCommand()
             : template.OwnProject ? Packaged ? TemplateWords.WinUIWritesPackaged(NameGiven, WinUIApps.WindowsAppSdk) : TemplateWords.WinUIWrites(NameGiven, WinUIApps.WindowsAppSdk)
             : Words.Verbatim("dotnet new " + string.Join(' ', Arguments(null).Select(ChildProcesses.Quote))));
 
@@ -1799,6 +2037,7 @@ public sealed class NewProjectDialog : IdeWindow
         {
             Set(projectName, SolutionName);
         }
+        options.ProjectName = ProjectName;
         ShowWhere();
     }
 

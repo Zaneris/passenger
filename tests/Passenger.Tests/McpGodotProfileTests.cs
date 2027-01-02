@@ -104,7 +104,7 @@ public sealed class GodotProfileGameFolder : IAsyncLifetime
 
 /// <summary>Agents running a Godot project's %GODOT% launch profiles with GODOT unset, the Godot Settings names taking its
 /// place: each runs the game as Passenger's own Godot configuration does, with no window and Passenger its remote debugger, its
-/// tree read through app_tree, GODOT given to the game, its own arguments kept and its --path given once; Debug stops it at
+/// tree read through ui_tree, GODOT given to the game, its own arguments kept and its --path given once; Debug stops it at
 /// a breakpoint in its script. Without a Godot 4 .NET build, each skips saying why.</summary>
 [Collection(ProcessAlone.Name)]
 [AboutMacOS]
@@ -126,7 +126,7 @@ public sealed class McpGodotProfileTests : McpRig, IClassFixture<GodotProfileGam
     public async Task A_profile_running_GODOT_on_the_project_runs_its_game_with_no_window_and_the_remote_debugger_its_tree_read_and_debugs_it_to_a_breakpoint()
     {
         await using McpClient client = await Started();
-        JsonElement ran = await Call(client, McpTools.Run, new() { ["configuration"] = Game, ["waitSeconds"] = 180 });
+        JsonElement ran = await Call(client, McpTools.RunStart, new() { ["configuration"] = Game, ["waitSeconds"] = 180 });
         Assert.True(ran.GetProperty("stillRunning").GetBoolean(), $"The game ended as it started: {ran}");
         Assert.Contains("Passenger its remote debugger", ran.GetProperty("status").GetString(), StringComparison.Ordinal);
         string said = await Ready(client);
@@ -135,24 +135,24 @@ public sealed class McpGodotProfileTests : McpRig, IClassFixture<GodotProfileGam
             : OperatingSystem.IsMacOS() ? "display [embedded]" : OperatingSystem.IsWindows() ? "display [Windows]" : "display [X11]";
         Assert.True(said.Contains(unseen, StringComparison.Ordinal), $"An agent's game did not run with no window, so it would be on the person's screen:\n{said}");
         Assert.False(said.Contains("GODOT []", StringComparison.Ordinal), $"The game was not given the GODOT its profile names:\n{said}");
-        string tree = Text(await Call(client, McpTools.AppTree));
+        string tree = Text(await Call(client, McpTools.UiTree));
         Assert.True(tree.Contains("Main#Main @", StringComparison.Ordinal) && tree.Contains("Control#Ui @", StringComparison.Ordinal),
             $"The game's tree as an agent reads it lacks its nodes:\n{tree}");
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
 
         int line = Array.FindIndex(GodotProfileGameFolder.Script.Split('\n'), l => l.Contains("frames++;", StringComparison.Ordinal)) + 1;
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Main.cs", ["line"] = line });
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Main.cs", ["line"] = line });
         JsonElement stop = await Call(client, McpTools.DebugStart, new() { ["configuration"] = Game, ["waitSeconds"] = 180 });
         await Until(async () => (stop = await Call(client, McpTools.DebugState)).GetProperty("state").GetString() == "paused", "the game to stop at the breakpoint in _Process");
         Assert.StartsWith($"Main.cs:{line}:", stop.GetProperty("location").GetString(), StringComparison.Ordinal);
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
     }
 
     [Fact]
     public async Task A_profile_running_GODOT_with_its_own_arguments_gives_them_to_the_game_with_one_path()
     {
         await using McpClient client = await Started();
-        JsonElement ran = await Call(client, McpTools.Run, new() { ["configuration"] = Tests, ["waitSeconds"] = 180 });
+        JsonElement ran = await Call(client, McpTools.RunStart, new() { ["configuration"] = Tests, ["waitSeconds"] = 180 });
         Assert.True(ran.GetProperty("stillRunning").GetBoolean(), $"The game ended as it started: {ran}");
         string said = await Ready(client);
         Assert.True(said.Contains("arguments [--run-tests --listen-trace --quit-on-finish]", StringComparison.Ordinal),
@@ -160,7 +160,7 @@ public sealed class McpGodotProfileTests : McpRig, IClassFixture<GodotProfileGam
         // The command line the Run console shows as it starts Godot.
         string started = said.Split('\n').FirstOrDefault(l => l.Contains("--listen-trace", StringComparison.Ordinal) && !l.Contains("arguments [", StringComparison.Ordinal)) ?? said;
         Assert.True(started.Split(' ').Count(a => a == "--path") == 1, $"Godot was not started with one --path: {started}");
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
     }
 
     /// <summary>The agent's Passenger on the project, GODOT taken out of its environment and the Godot found named in its
@@ -180,7 +180,7 @@ public sealed class McpGodotProfileTests : McpRig, IClassFixture<GodotProfileGam
     private async Task<string> Ready(McpClient client)
     {
         string said = string.Empty;
-        await Until(async () => (said = Text(await Call(client, McpTools.Output))).Contains("arguments [", StringComparison.Ordinal), "the game to say it is ready");
+        await Until(async () => (said = Text(await Call(client, McpTools.RunOutput))).Contains("arguments [", StringComparison.Ordinal), "the game to say it is ready");
         return said;
     }
 }

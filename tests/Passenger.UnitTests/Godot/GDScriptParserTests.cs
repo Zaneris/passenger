@@ -131,10 +131,10 @@ public class GDScriptParserTests
         string text = Nested(what);
         GDScriptTree tree = GDScriptTree.Parse(text);
         Assert.NotNull(tree.Stopped);
-        Assert.DoesNotContain(tree.Errors, e => e.Message == GDScriptParser.TooDeep);
+        Assert.DoesNotContain(tree.Errors, e => e.Message == GDScriptParser.TooDeep.English);
         GDScriptAnalysis analysis = new GDScriptAnalyzer(GDScriptProject.Alone(null)).Analyze(tree, "res://deep.gd");
         GDScriptFinding note = Assert.Single(analysis.Findings(GDScriptWarningSettings.Of(null)), f => f.IsNote);
-        Assert.Equal((GDScriptParser.TooDeep, false), (note.Message, note.IsError));
+        Assert.Equal((GDScriptParser.TooDeep, false), (note.Note, note.IsError));
         Assert.NotNull(analysis.Colours());
         Assert.NotNull(GDScriptFormatter.Format(text, new GDScriptFormatOptions()).Text);
     }

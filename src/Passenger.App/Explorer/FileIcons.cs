@@ -43,6 +43,7 @@ public static class FileIcons
             NodeKind.SolutionFolder => SolutionPlace + (node.IsExpanded ? OpenPlace : FolderPlace),
             NodeKind.Framework => IconKeys.Reference,
             NodeKind.Generators or NodeKind.Generator or NodeKind.BuildsCode => IconKeys.Wand,
+            NodeKind.TrustOffer => IconKeys.Lock,
             _ => Look(node) is { } look ? Shaped(look) : IconKeys.Explorer,
         };
 
@@ -53,6 +54,7 @@ public static class FileIcons
     {
         ProjectKind.Compose => Shaped(FileIconSet.Compose),
         ProjectKind.Shared => IconKeys.SharedProject,
+        ProjectKind.Database => IconKeys.Database,
         ProjectKind.AspireHost => IconKeys.Aspire,
         ProjectKind.Test => IconKeys.Tests,
         ProjectKind.GodotGame => Shaped(FileIconSet.Godot),
@@ -60,6 +62,7 @@ public static class FileIcons
         ProjectKind.Maui => IconKeys.MauiApp,
         ProjectKind.Mobile => IconKeys.MobileApp,
         ProjectKind.Blazor => IconKeys.BlazorApp,
+        ProjectKind.BlazorClient => IconKeys.BlazorClient,
         ProjectKind.Avalonia => IconKeys.AvaloniaApp,
         ProjectKind.Wpf => IconKeys.WpfApp,
         ProjectKind.WindowsForms => IconKeys.FormsApp,
@@ -83,7 +86,7 @@ public static class FileIcons
         : node.Kind switch
         {
             NodeKind.SolutionFolder => TokenKeys.File_SolutionFolder,
-            NodeKind.Framework or NodeKind.Generators or NodeKind.Generator or NodeKind.BuildsCode => TokenKeys.File_Plain,
+            NodeKind.Framework or NodeKind.Generators or NodeKind.Generator or NodeKind.BuildsCode or NodeKind.TrustOffer => TokenKeys.File_Plain,
             _ => TokenKeys.File_Folder,
         };
 
@@ -240,13 +243,13 @@ public static class FileIcons
     };
 
     /// <summary>A row's look in the set, or null for what it draws as a folder or a link: a plain folder, a solution
-    /// folder and a target framework.</summary>
+    /// folder, a target framework and the offer to trust the folder.</summary>
     private static FileIconLook? Look(ExplorerNode node) => node.Kind switch
     {
         // A Godot game of GDScript alone is its folder, tinted as its project.godot.
         NodeKind.Folder when node.ProjectKind == ProjectKind.GodotGame => FileIconSet.ForFile(GodotProject.FileName),
         NodeKind.Folder => FileIconSet.ForFolder(node.Name),
-        NodeKind.SolutionFolder or NodeKind.Framework or NodeKind.Generators or NodeKind.Generator or NodeKind.BuildsCode => null,
+        NodeKind.SolutionFolder or NodeKind.Framework or NodeKind.Generators or NodeKind.Generator or NodeKind.BuildsCode or NodeKind.TrustOffer => null,
         NodeKind.Dependencies or NodeKind.Package => FileIconSet.Packages,
         NodeKind.ProjectReference or NodeKind.SharedProject => FileIconSet.ForFile(Path.GetFileName(node.Referenced ?? node.Name)),
         NodeKind.AssemblyReference => FileIconSet.ForFile(Path.GetFileName(node.Referenced ?? node.Name + ".dll")),

@@ -12,7 +12,7 @@ public sealed record PageBrowser(string Line, Words Where);
 /// configuration names (<see cref="RunConfiguration.Browser"/>), else Settings' (<see cref="AppSettings.Browser"/>), else
 /// none, the system's default browser. Each is the person's, never an agent's (<see cref="AppSettings.NamingPrograms"/>),
 /// started apart from Passenger, as the browser is theirs and outlives it.</summary>
-public static class PageBrowsers
+public static partial class PageBrowsers
 {
     /// <summary>The row naming it, in Settings and in a run configuration.</summary>
     public static Words Row => SettingsWords.BrowserLabel;
@@ -79,6 +79,84 @@ public static class PageBrowsers
         (string started, IReadOnlyList<string> given) = BrowserPrograms.Opening(program, arguments, page, bundle);
         return (ChildProcesses.Command(started, given), bundle, null);
     }
+
+    /// <summary>Whether a process is the browser a page opens in, by its program: the one named, else the system's default. One
+    /// that can't be told is not. Asked on the UI thread, answered off it.</summary>
+    public static async Task<bool> IsAsync(int process, PageBrowser? browser)
+    {
+        UiThread.Check();
+        string? opens = browser is null && !OperatingSystem.IsLinux() ? SystemDefaultProgram() : null;
+        return await BackgroundWork.Run(async () =>
+        {
+            if ((OperatingSystem.IsWindows() ? Kernel32.ExecutableOf(process) : Libc.ExecutableOf(process)) is not { } running)
+            {
+                return false;
+            }
+            if (browser is null && OperatingSystem.IsLinux())
+            {
+                return await IsSystemDefaultAsync(running);
+            }
+            string? program = browser is null ? opens : Named(browser.Line)?.Program;
+            return program is not null && (OperatingSystem.IsMacOS() ? MacBundles.Of(running) is { } bundle && PathNames.Same(bundle, MacBundles.Named(program) ? program : MacBundles.Of(program) ?? program)
+                : IsProgram(program, running));
+        });
+    }
+
+    /// <summary>Whether a program's process runs it: the file itself, or, where that is a script starting it (Google Chrome's on
+    /// Linux), a program beside the script.</summary>
+    private static bool IsProgram(string program, string running) =>
+        PathNames.Canonical(program) is var named && (PathNames.Same(named, running)
+            || !OperatingSystem.IsWindows() && Path.GetDirectoryName(named) is { } beside && !Shared.Contains(beside) && PathNames.Same(beside, Path.GetDirectoryName(running)!));
+
+    /// <summary>The folders many programs share, where one beside another says nothing.</summary>
+    private static readonly string[] Shared = ["/usr/bin", "/bin", "/usr/local/bin", "/snap/bin"];
+
+    /// <summary>Whether a program is Linux's default browser, by the desktop entry xdg-settings names it by ("firefox_firefox.desktop",
+    /// "google-chrome.desktop"), which holds the program's own name or, for a snap, its folder's.</summary>
+    private static async Task<bool> IsSystemDefaultAsync(string running)
+    {
+        if (Programs.Command("xdg-settings") is not { } settings)
+        {
+            return false;
+        }
+        try
+        {
+            ChildResult asked = await ChildProcesses.RunAsync(ChildProcesses.Command(settings, ["get", "default-web-browser"]), limit: Waits.Of(TimeSpan.FromSeconds(5)));
+            string entry = Path.GetFileNameWithoutExtension(asked.Output.Trim());
+            return asked.Succeeded && entry.Length > 0 && (entry.Split(['-', '_', '.']).Contains(Path.GetFileName(running), StringComparer.OrdinalIgnoreCase)
+                || running.Split('/').Contains(entry.Split('_')[^1], StringComparer.OrdinalIgnoreCase));
+        }
+        catch (Exception error) when (ChildFailures.Of(error))
+        {
+            return false;
+        }
+    }
+
+    /// <summary>The program of the system's default browser, on macOS its app bundle; null where the system names none.</summary>
+    private static unsafe string? SystemDefaultProgram()
+    {
+        if (OperatingSystem.IsMacOS())
+        {
+            nint address = MacObjC.Send(MacObjC.Class("NSURL"), MacObjC.Selector("URLWithString:"), MacObjC.Send(MacObjC.Class("NSString"), MacObjC.Selector("stringWithUTF8String:"), "https://localhost"));
+            nint app = MacObjC.Send(MacObjC.Send(MacObjC.Class("NSWorkspace"), MacObjC.Selector("sharedWorkspace")), MacObjC.Selector("URLForApplicationToOpenURL:"), address);
+            nint path = app == 0 ? 0 : MacObjC.Send(MacObjC.Send(app, MacObjC.Selector("path")), MacObjC.Selector("UTF8String"));
+            return path == 0 ? null : System.Runtime.InteropServices.Marshal.PtrToStringUTF8(path);
+        }
+        if (!OperatingSystem.IsWindows())
+        {
+            return null;
+        }
+        const uint executable = 2;
+        char[] program = new char[1024];
+        uint length = (uint)program.Length;
+        fixed (char* room = program)
+        {
+            return AssocQueryString(0, executable, "https", null, room, ref length) == 0 ? new string(room) : null;
+        }
+    }
+
+    [System.Runtime.InteropServices.LibraryImport("shlwapi.dll", EntryPoint = "AssocQueryStringW", StringMarshalling = System.Runtime.InteropServices.StringMarshalling.Utf16)]
+    private static unsafe partial int AssocQueryString(uint flags, uint wanted, string association, string? extra, char* found, ref uint length);
 
     /// <summary>What is said when a page could not open in the browser.</summary>
     public static Words NotOpened(Uri page, Words why) => LaunchWords.NotOpenedInBrowser(page.ToString(), why);

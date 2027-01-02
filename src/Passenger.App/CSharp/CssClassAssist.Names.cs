@@ -28,14 +28,19 @@ internal sealed partial class CssClassAssist
 
     public override async Task<bool> UsagesAsync(int offset, bool inPopup)
     {
-        if (context.Editors.Active is not { } shown || !MayName(shown, offset) || await NamedAtAsync(shown, offset, CancellationToken.None) is not { } named)
+        if (context.Editors.Active is not { } shown || !MayName(shown, offset))
         {
             return false;
         }
         using ChangeTracker asked = new(shown.Text);
+        if (await NamedAtAsync(shown, offset, CancellationToken.None) is not { } named)
+        {
+            return false;
+        }
         if (await AsWorkAsync(inPopup ? AppActions.ShowUsages : AppActions.FindUsages, named, (say, cancel) => UsesAsync(shown, named, say, cancel)) is ({ } places, var note))
         {
-            context.ShowUsages(AssistWords.UsagesOf(named.Shown), places, inPopup ? asked.MapOffset(offset) : null, note);
+            context.ShowUsages(AssistWords.UsagesOf(named.Shown), places, inPopup ? asked.MapOffset(offset) : null, note,
+                new ToolWindows.ListedSymbol(named.Name, shown.Path, shown.Text.Snapshot.GetPosition(asked.MapOffset(named.Start)), now => AssistWords.UsagesOf((named with { Name = now }).Shown)));
         }
         return true;
     }
@@ -138,9 +143,13 @@ internal sealed partial class CssClassAssist
     }
 
     /// <summary>Whether a file may name a class or an id at an offset, read from the text near it: a Razor file's C# is its
-    /// server's to rename.</summary>
+    /// server's to rename, as is that in a Web Forms page's or an MVC 5 view's attribute.</summary>
     private static bool MayName(OpenDocument document, int offset)
     {
+        if (document.Language.IsCodeInMarkup(document.Text.Snapshot, offset))
+        {
+            return false;
+        }
         if (!PageStylesheets.Names(document.Path) || !RazorFiles.Is(document.Path))
         {
             return PageStylesheets.Names(document.Path);

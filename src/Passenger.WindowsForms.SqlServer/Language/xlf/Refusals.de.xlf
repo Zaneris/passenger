@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="de" original="../Refusals.resx">
+    <body>
+      <trans-unit id="Unanswered">
+        <source>SQL Server answers this on Windows. The database this app uses on macOS and Linux can't yet: {what}</source>
+        <target state="translated" state-qualifier="leveraged-mt">SQL Server beantwortet das unter Windows. Die Datenbank, die diese App unter macOS und Linux verwendet, kann es noch nicht: {what}</target>
+        <note>An app's error message, on macOS and Linux, where an SQLite file stands for its SQL Server database. {what} is the part of the app's SQL statement that isn't supported, such as "MERGE products USING orders…".</note>
+      </trans-unit>
+      <trans-unit id="NotMade">
+        <source>There is no database {name} on this computer yet: nothing has made it, and none of the app's .sql scripts says CREATE DATABASE for it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Auf diesem Computer gibt es noch keine Datenbank {name}: Nichts hat sie angelegt, und in keinem der .sql-Skripte der App steht CREATE DATABASE für sie.</target>
+        <note>Follows SQL Server's own English message that the database can't be opened. {name} is the database's name from the app's connection string. CREATE DATABASE is a word of SQL and stays as it is.</note>
+      </trans-unit>
+      <trans-unit id="NoFile">
+        <source>The app's database file {file} is neither where the app looks for it nor beside the app.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Datenbankdatei {file} der App liegt weder dort, wo die App sie sucht, noch neben der App.</target>
+        <note>An app's error message, on macOS and Linux. {file} is the path of an .mdf file from the app's connection string.</note>
+      </trans-unit>
+      <trans-unit id="NotReadable">
+        <source>{file} was made by SQL Server and can't be brought over to macOS and Linux: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} wurde von SQL Server erstellt und lässt sich nicht nach macOS und Linux übernehmen: {why}</target>
+        <note>An app's error message, on macOS and Linux. {file} is the path of an .mdf file, {why} a sentence of its own that says what is in the way.</note>
+      </trans-unit>
+      <trans-unit id="FileOfVersion">
+        <source>It is of version {version}, which can't be read. Opened once by a newer LocalDB on Windows, it becomes one that can.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sie hat die Version {version}, die nicht gelesen werden kann. Einmal mit einer neueren LocalDB unter Windows geöffnet, wird sie lesbar.</target>
+        <note>Follows a message that an .mdf file can't be brought over. {version} is the number SQL Server gives the file's own form, such as 706. LocalDB is a product of Microsoft's.</note>
+      </trans-unit>
+      <trans-unit id="FileNotClosed">
+        <source>It wasn't closed cleanly, so some of its data may still be in its .ldf file alone. Opened and detached once on Windows, it is whole.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sie wurde nicht sauber geschlossen, daher können Daten nur in ihrer .ldf-Datei stehen. Einmal unter Windows geöffnet und getrennt, ist sie vollständig.</target>
+        <note>Follows a message that an .mdf file can't be brought over. An .ldf file is SQL Server's log beside the .mdf. To detach a database is SQL Server's own word for letting its file go.</note>
+      </trans-unit>
+      <trans-unit id="FileDamaged">
+        <source>It is damaged at page {page}, and nothing of it was taken.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sie ist auf Seite {page} beschädigt, und nichts davon wurde übernommen.</target>
+        <note>Follows a message that an .mdf file can't be brought over. {page} is the number of a page, one of the equal parts SQL Server's files consist of.</note>
+      </trans-unit>
+      <trans-unit id="FileHolds">
+        <source>It holds something that isn't read yet, and nothing of it was taken: {what}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sie enthält etwas, das noch nicht gelesen wird, und nichts davon wurde übernommen: {what}</target>
+        <note>Follows a message that an .mdf file can't be brought over. {what} is SQL Server's own name for a part of the database, such as TRIGGER ADD_USER.</note>
+      </trans-unit>
+      <trans-unit id="FileHoldsOfVersion">
+        <source>It holds something that isn't read yet in a file of version {version}, and nothing of it was taken: {what}. Opened once by a newer LocalDB on Windows, it becomes one that can be read.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sie enthält etwas, das in einer Datei der Version {version} noch nicht gelesen wird, und nichts davon wurde übernommen: {what}. Einmal mit einer neueren LocalDB unter Windows geöffnet, wird sie lesbar.</target>
+        <note>Follows a message that an .mdf file can't be brought over. {version} is the number SQL Server gives the file's own form, such as 904; {what} is SQL Server's own name for a part of the database, such as SNAPSHOT_ISOLATION. LocalDB is a product of Microsoft's.</note>
+      </trans-unit>
+      <trans-unit id="Undone">
+        <source>All that this transaction had changed is undone, and nothing of it is saved.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Alle Änderungen dieser Transaktion sind rückgängig gemacht, und nichts davon ist gespeichert.</target>
+        <note>An app's error message, on macOS and Linux, where an SQLite file stands for its SQL Server database. Follows a message of what went wrong, such as a full disk. A transaction is a group of changes that are saved together or not at all.</note>
+      </trans-unit>
+      <trans-unit id="ScriptRefused">
+        <source>The app's script {file} makes it, but stopped at line {line}, and nothing of it is kept. {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Das Skript {file} der App legt sie an, ist aber in Zeile {line} stehen geblieben, und nichts davon bleibt erhalten. {why}</target>
+        <note>Follows SQL Server's own English message that the database can't be opened. {file} is a .sql file's name, {line} a line's number in it, and {why} a sentence of its own that says what isn't supported there.</note>
+      </trans-unit>
+      <trans-unit id="SeveralScripts">
+        <source>More than one of the app's scripts makes it, so none was run: {files}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mehr als ein Skript der App legt sie an, deshalb wurde keines ausgeführt: {files}</target>
+        <note>Follows SQL Server's own English message that the database can't be opened. {files} are the names of .sql files, separated by commas.</note>
+      </trans-unit>
+      <trans-unit id="ScriptLeft">
+        <source>There is no database {name} on this computer yet. The script that makes it, {file}, was left out when the app was published. The app's author can publish it with the app.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Auf diesem Computer gibt es noch keine Datenbank {name}. Das Skript, das sie anlegt, {file}, wurde beim Veröffentlichen der App weggelassen. Wer die App entwickelt, kann es mit ihr veröffentlichen.</target>
+        <note>Follows SQL Server's own English message that the database can't be opened. {name} is the database's name, {file} a .sql file's name.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

@@ -3,12 +3,14 @@ using System.Buffers;
 namespace Passenger.Text;
 
 /// <summary>Which markup a file is, for the editing that reads its tags: XML (XAML, MSBuild), or HTML, whose void
-/// elements never close and whose script and style hold text that is not markup.</summary>
+/// elements never close and whose script and style hold text that is not markup, and a Web Forms page HTML around code,
+/// which is read as spaces (<see cref="PageCode"/>).</summary>
 public enum MarkupKind
 {
     None,
     Xml,
     Html,
+    WebForms,
 }
 
 /// <summary>The indentation Enter gives a new line in markup, from the tags before the caret: a level in from the
@@ -107,6 +109,7 @@ internal static class MarkupIndent
             {
                 Span<char> s = chars.AsSpan(0, length);
                 text.CopyTo(at, s);
+                BlankCode(s, kind);
                 if (Forward(s, name, kind) is { } closed)
                 {
                     return closed;
@@ -133,6 +136,7 @@ internal static class MarkupIndent
         {
             Span<char> s = chars.AsSpan(0, text.Length);
             text.CopyTo(0, s);
+            BlankCode(s, kind);
             List<Open> open = [];
             Read(s[..at], 0, kind, null, open);
             return Forward(s, name, kind, at, open) == true;
@@ -147,7 +151,7 @@ internal static class MarkupIndent
     /// (<see cref="ClosedAfter"/>); null where it ends before saying.</summary>
     private static bool? Forward(ReadOnlySpan<char> s, ReadOnlySpan<char> name, MarkupKind kind)
     {
-        if (kind == MarkupKind.Html && RawText.Contains(name))
+        if (IsHtml(kind) && RawText.Contains(name))
         {
             return EndTagOf(s, name, 0) >= 0 ? true : null;
         }
@@ -160,7 +164,7 @@ internal static class MarkupIndent
     /// ends before saying.</summary>
     private static bool? Forward(ReadOnlySpan<char> s, ReadOnlySpan<char> name, MarkupKind kind, int from, List<Open> open)
     {
-        StringComparison names = kind == MarkupKind.Html ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        StringComparison names = IsHtml(kind) ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
         int holders = open.Count;
         int i = from;
         while (i < s.Length && s[i..].IndexOf('<') is var found and >= 0)
@@ -206,12 +210,12 @@ internal static class MarkupIndent
                 }
                 continue;
             }
-            if (s[gt - 1] == '/' || (kind == MarkupKind.Html && MarkupNames.IsVoid(tag)))
+            if (s[gt - 1] == '/' || (IsHtml(kind) && MarkupNames.IsVoid(tag)))
             {
                 continue;
             }
             open.Add(new Open(nameStart, nameEnd - nameStart, lt, gt + 1));
-            if (kind == MarkupKind.Html && RawText.Contains(tag))
+            if (IsHtml(kind) && RawText.Contains(tag))
             {
                 int close = EndTagOf(s, tag, gt + 1);
                 if (close < 0)
@@ -270,6 +274,17 @@ internal static class MarkupIndent
         return end > at + 2 ? text.GetText(at + 2, end - at - 2) : null;
     }
 
+    private static void BlankCode(Span<char> s, MarkupKind kind)
+    {
+        if (kind == MarkupKind.WebForms)
+        {
+            PageCode.Blank(s);
+        }
+    }
+
+    /// <summary>Whether a file's elements are HTML's.</summary>
+    public static bool IsHtml(MarkupKind kind) => kind is MarkupKind.Html or MarkupKind.WebForms;
+
     /// <summary>The place at the caret read forwards from the file's start, the text before it read into a pooled buffer.</summary>
     private static Place ReadWhole(TextSnapshot text, int at, MarkupKind kind, string? following)
     {
@@ -278,6 +293,7 @@ internal static class MarkupIndent
         {
             Span<char> before = chars.AsSpan(0, at);
             text.CopyTo(0, before);
+            BlankCode(before, kind);
             return Read(before, 0, kind, following);
         }
         finally
@@ -562,7 +578,7 @@ internal static class MarkupIndent
     /// the elements open there left in <paramref name="held"/> for one who asks.</summary>
     private static Place Read(ReadOnlySpan<char> s, int from, MarkupKind kind, string? following, List<Open>? held = null)
     {
-        StringComparison names = kind == MarkupKind.Html ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        StringComparison names = IsHtml(kind) ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
         List<Open> open = held ?? [];
         int i = 0;
         while (i < s.Length && s[i..].IndexOf('<') is var found and >= 0)
@@ -613,16 +629,16 @@ internal static class MarkupIndent
                 }
                 continue;
             }
-            if (kind == MarkupKind.Html)
+            if (IsHtml(kind))
             {
                 CloseImplied(s, open, name);
             }
-            if (s[gt - 1] == '/' || kind == MarkupKind.Html && MarkupNames.IsVoid(name))
+            if (s[gt - 1] == '/' || IsHtml(kind) && MarkupNames.IsVoid(name))
             {
                 continue;
             }
             open.Add(new Open(nameStart, nameEnd - nameStart, lt, gt + 1));
-            if (kind == MarkupKind.Html && RawText.Contains(name))
+            if (IsHtml(kind) && RawText.Contains(name))
             {
                 int close = EndTagOf(s, name, gt + 1);
                 if (close < 0)

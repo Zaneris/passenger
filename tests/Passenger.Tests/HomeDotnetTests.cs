@@ -1,5 +1,7 @@
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 using Passenger.App.Mcp;
 using Passenger.Core;
 using Passenger.Terminal;
@@ -24,12 +26,90 @@ public sealed class HomeDotnetTests(LinkedDotnetTests.Linked linked) : McpRig, I
         await Flow.StepApartAsync("an agents Passenger loads a project whose global json asks for the SDK only the homes dotnet folder holds", () => new HomeDotnetTests(linked), t => t.An_agents_Passenger_loads_a_project_whose_global_json_asks_for_the_SDK_only_the_homes_dotnet_folder_holds());
         await Flow.StepApartAsync("a folder the first installation serves keeps its terminals path and dotnet root as given", () => new HomeDotnetTests(linked), t => t.A_folder_the_first_installation_serves_keeps_its_terminals_path_and_dotnet_root_as_given());
         await Flow.StepApartAsync("a folder whose global json paths name an installation of its own loads and builds with it", () => new HomeDotnetTests(linked), t => t.A_folder_whose_global_json_paths_name_an_installation_of_its_own_loads_and_builds_with_it());
+        await Flow.StepApartAsync("a program a test starts by itself finds the installation a folders global json paths name", () => new HomeDotnetTests(linked), t => t.A_program_a_test_starts_by_itself_finds_the_installation_a_folders_global_json_paths_name());
         await Flow.StepApartAsync("a folder whose global json paths name an sdk and its runtime with no dotnet beside them loads and builds with them", () => new HomeDotnetTests(linked), t => t.A_folder_whose_global_json_paths_name_an_sdk_and_its_runtime_with_no_dotnet_beside_them_loads_and_builds_with_them());
         await Flow.StepApartAsync("a folder whose global json paths name a bootstrappers whole installation below it loads with it", () => new HomeDotnetTests(linked), t => t.A_folder_whose_global_json_paths_name_a_bootstrappers_whole_installation_below_it_loads_with_it(later: false));
         await Flow.StepApartAsync("a folder whose global json paths name a bootstrappers installation that rests half written ends loaded once it is whole", () => new HomeDotnetTests(linked), t => t.A_folder_whose_global_json_paths_name_a_bootstrappers_whole_installation_below_it_loads_with_it(later: true, resting: true));
         await Flow.StepApartAsync("a folder whose global json paths name a bootstrappers installation unpacked after it opened takes it once at rest", () => new HomeDotnetTests(linked), t => t.A_folder_whose_global_json_paths_name_a_bootstrappers_whole_installation_below_it_loads_with_it(later: true));
         await Flow.StepApartAsync("a folder whose global json paths hold no sdk it takes says its error message", () => new HomeDotnetTests(linked), t => t.A_folder_whose_global_json_paths_hold_no_sdk_it_takes_says_its_error_message());
     }
+
+    /// <summary>The person's DOTNET_ROOT names a .NET 10 alone, and the PATH a .NET 11 alone, which one project of the
+    /// folder needs (#3618): the folder builds with .NET 11's SDK, and each app and each test host starts on the installation
+    /// that has its runtime, run and debugged alike; one whose launch profile names a .NET without it is refused before it
+    /// starts, saying which runtime it lacks and where that was looked for.</summary>
+    [Fact]
+    public async Task Each_program_of_a_folder_starts_on_the_installation_that_has_its_runtime()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows lets a user make no link without Developer Mode");
+        string installation = Dotnet.Root();
+        DotnetInstallation held = DotnetInstallation.Read(installation);
+        (string? ten, string? eleven) = (held.Sdks.FirstOrDefault(s => s.StartsWith("10.", StringComparison.Ordinal)), held.Sdks.FirstOrDefault(s => s.StartsWith("11.", StringComparison.Ordinal)));
+        Assert.SkipWhen(ten is null || eleven is null, $"The tests' .NET in {installation} holds no .NET 10 SDK beside a .NET 11 one to make two installations of: [{string.Join(", ", held.Sdks)}]");
+        (string home, _) = Homes(linked: false);
+        string persons = Installed(Path.Combine(home, "own-dotnet"), installation, ten, host: true, major: "10");
+        // On the PATH, which comes before every place of the system's, where this machine may hold both.
+        string newer = Installed(Path.Combine(home, "newer-dotnet"), installation, eleven, host: true, major: "11");
+        string folder = PathNames.Canonical(TestFolders.Create("two-runtimes-"));
+        DeleteAtEnd(folder);
+        await TestFolders.PrepareAsync(async () =>
+        {
+            TestFolders.Write(folder, "All.slnx", "<Solution>\n" + string.Concat(((string[])["Old", "New", "Two", "Three"]).Select(name => $"  <Project Path=\"{name}/{name}.csproj\" />\n")) + "</Solution>\n");
+            const string Says = "System.Console.WriteLine($\"on .NET {System.Environment.Version.Major}\");\n";
+            foreach ((string name, string framework) in new[] { ("Old", "net10.0"), ("New", "net11.0") })
+            {
+                TestFolders.Write(folder, $"{name}/{name}.csproj", $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <OutputType>Exe</OutputType>\n    <TargetFramework>{framework}</TargetFramework>\n  </PropertyGroup>\n</Project>\n");
+                TestFolders.Write(folder, $"{name}/Program.cs", Says);
+            }
+            TestFolders.Write(folder, "Old/Properties/launchSettings.json", $$$"""
+                { "profiles": { "own": { "commandName": "Project" }, "named": { "commandName": "Project", "environmentVariables": { "{{{RuntimeVariables.Root}}}": "{{{newer}}}" } } } }
+                """);
+            foreach ((string name, string kind, string packages) in TestKinds)
+            {
+                TestFolders.Write(folder, $"{name}/{name}.csproj", $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <OutputType>{kind}</OutputType>\n    <TargetFramework>net10.0</TargetFramework>\n  </PropertyGroup>\n  <ItemGroup>\n    {packages}\n  </ItemGroup>\n</Project>\n");
+                TestFolders.Write(folder, $"{name}/RuntimeTests.cs", $"namespace {name};\n\npublic class RuntimeTests\n{{\n    [Xunit.Fact]\n    public void Runs_on_its_own_runtime() => Xunit.Assert.Equal(10, System.Environment.Version.Major);\n}}\n");
+            }
+            await Restore.RunAsync(Path.Combine(folder, "All.slnx"));
+        }, folder);
+        Dictionary<string, string?> environment = Apart(home, persons, "/bin/sh");
+        environment["PATH"] = $"{newer}:{environment["PATH"]}";
+        await using McpClient client = await Start(["--mcp", folder], environment: environment, languageServer: false);
+        string log = Path.Combine(OwnState, "logs", "passenger.log");
+        Assert.True(await Waiting.UntilAsync(async () =>
+        {
+            await Call(client, McpTools.IdeWorkspace);
+            return File.ReadLines(log).Any(line => line.Contains($"they take the .NET in {newer} from now on", StringComparison.Ordinal));
+        }, TimeSpan.FromMinutes(1).Scaled(), Cancel, TimeSpan.FromMilliseconds(500)), $"The folder, one of whose projects targets .NET 11, never took the SDK {eleven} in {newer}, which the PATH names");
+
+        foreach ((string configuration, string runtime) in new[] { ("Old: own", "on .NET 10"), ("New", "on .NET 11") })
+        {
+            string ran = (await Call(client, McpTools.RunStart, new() { ["configuration"] = configuration, ["waitSeconds"] = 120 })).ToString();
+            Assert.True(ran.Contains(runtime, StringComparison.Ordinal), $"{configuration} did not run {runtime}, with .NET 10 in {persons} alone and .NET 11 in {newer} alone: {ran}");
+        }
+        // Under Hot Reload dotnet watch, of .NET 11's SDK, builds it and starts it.
+        await Call(client, McpTools.RunStart, new() { ["configuration"] = "Old: own", ["waitSeconds"] = 0, ["hotReload"] = true });
+        string watched = string.Empty;
+        await Waiting.UntilAsync(async () => (watched = Text(await Call(client, McpTools.RunOutput))).Contains("on .NET 10", StringComparison.Ordinal), TimeSpan.FromMinutes(2), Cancel, TimeSpan.FromMilliseconds(500));
+        Assert.True(watched.Contains("on .NET 10", StringComparison.Ordinal), $"Old did not run on .NET 10 with Hot Reload: {watched}");
+        await Call(client, McpTools.RunStop);
+        string debugged = (await Call(client, McpTools.DebugStart, new() { ["configuration"] = "Old: own", ["waitSeconds"] = 120 })).ToString();
+        debugged += Text(await Call(client, McpTools.RunOutput, new() { ["of"] = "debug" }));
+        Assert.True(debugged.Contains("on .NET 10", StringComparison.Ordinal), $"Old did not run on .NET 10 under the debugger: {debugged}");
+        string summary = (await Call(client, McpTools.TestRun)).GetProperty("summary").GetString()!;
+        Assert.True(summary.StartsWith("Tests passed: 2, failed: 0 of 2", StringComparison.Ordinal), $"Tests of .NET 10 in a folder that builds with .NET 11's SDK answered: {summary}");
+
+        CallToolResult refused = await Result(client, McpTools.RunStart, new() { ["configuration"] = "Old: named", ["waitSeconds"] = 120 });
+        string lacking = App.Refusals.RuntimeMissing([("Microsoft.NETCore.App", "10.0.0")], [newer]).English;
+        Assert.True(refused.IsError == true && Text(refused).Contains(lacking, StringComparison.Ordinal), $"Old, told to run on {newer}, which has no .NET 10, answered: {Text(refused)}");
+    }
+
+    /// <summary>A project of each way tests run: xunit 2 through VSTest, xunit 3 as a Testing Platform host.</summary>
+    private static readonly (string Name, string Kind, string Packages)[] TestKinds =
+    [
+        ("Two", "Library", $"<PackageReference Include=\"Microsoft.NET.Test.Sdk\" Version=\"{TestPackages.TestSdk}\" /><PackageReference Include=\"xunit\" Version=\"{TestPackages.XunitTwo}\" />"
+            + $"<PackageReference Include=\"xunit.runner.visualstudio\" Version=\"{TestPackages.XunitTwoRunner}\" />"),
+        ("Three", "Exe", $"<PackageReference Include=\"xunit.v3\" Version=\"{TestPackages.XunitApp}\" />"),
+    ];
 
     private async Task An_agents_Passenger_loads_a_project_whose_global_json_asks_for_the_SDK_only_the_homes_dotnet_folder_holds()
     {
@@ -178,11 +258,11 @@ public sealed class HomeDotnetTests(LinkedDotnetTests.Linked linked) : McpRig, I
         KeepSettings(new System.Text.Json.Nodes.JsonObject { ["terminalShell"] = "/bin/sh" });
         await using McpClient client = await Start(["--mcp", folder], environment: Apart(home, other, "/bin/sh"), languageServer: false);
 
-        JsonElement workspace = await Call(client, McpTools.Workspace);
+        JsonElement workspace = await Call(client, McpTools.IdeWorkspace);
         JsonElement project = Assert.Single(workspace.GetProperty("projects").EnumerateArray());
         Assert.True(!workspace.TryGetProperty("sdkMissing", out _) && project.GetProperty("targetFrameworks").EnumerateArray().Select(f => f.GetString()).SequenceEqual([framework]),
             $"With the SDK {sdk} that global.json asks for in the .dotnet its paths name alone, workspace answered: {workspace}");
-        JsonElement built = await Call(client, McpTools.Build);
+        JsonElement built = await Call(client, McpTools.ProjectBuild);
         Assert.True(built.GetProperty("succeeded").GetBoolean() && File.Exists(Path.Combine(folder, "bin", "Debug", framework, "Lib.dll")),
             $"With the SDK {sdk} in the .dotnet global.json's paths name alone, the project did not build there: {built}");
 
@@ -190,6 +270,59 @@ public sealed class HomeDotnetTests(LinkedDotnetTests.Linked linked) : McpRig, I
         string[] lines = answer.Split('\n', StringSplitOptions.TrimEntries);
         Assert.True(lines.Contains(sdk) && !lines.Contains(planted),
             $"The terminal of a folder whose global.json's paths name {own} ran another dotnet than its SDK {sdk}, or the git beside that dotnet in place of the system's:\n{answer}");
+    }
+
+    /// <summary>A repository with a .NET of its own its global.json names (#3545): a program its tests start by its apphost,
+    /// as they would a command line of the repository's, runs on that .NET, by VSTest and by a Testing Platform host alike,
+    /// though Passenger's own environment names another; an apphost asks no global.json.</summary>
+    private async Task A_program_a_test_starts_by_itself_finds_the_installation_a_folders_global_json_paths_name()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows lets a user make no link without Developer Mode");
+        string installation = Dotnet.Root();
+        string sdk = DotnetInstallation.Read(installation).NewestSdk ?? throw new InvalidOperationException($"The tests' .NET in {installation} has no SDK");
+        string folder = PathNames.Canonical(TestFolders.Create("paths-tests-"));
+        DeleteAtEnd(folder);
+        string own = Installed(Path.Combine(folder, ".dotnet"), installation, sdk, host: true);
+        await TestFolders.PrepareAsync(async () =>
+        {
+            TestFolders.Write(folder, "All.slnx", "<Solution>\n  <Project Path=\"Tool/Tool.csproj\" />\n  <Project Path=\"Two/Two.csproj\" />\n  <Project Path=\"Three/Three.csproj\" />\n</Solution>\n");
+            TestFolders.Write(folder, "Tool/Tool.csproj", TestProjects.Console("<ImplicitUsings>enable</ImplicitUsings>"));
+            TestFolders.Write(folder, "Tool/Program.cs", $"Console.Write(Environment.GetEnvironmentVariable(\"{RuntimeVariables.RootFor(RuntimeInformation.ProcessArchitecture.ToString())}\"));\n");
+            foreach ((string name, string kind, string packages) in TestKinds)
+            {
+                TestFolders.Write(folder, $"{name}/{name}.csproj", $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <OutputType>{kind}</OutputType>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n"
+                    + $"    <ImplicitUsings>enable</ImplicitUsings>\n  </PropertyGroup>\n  <ItemGroup>\n    {packages}\n    <ProjectReference Include=\"../Tool/Tool.csproj\" />\n  </ItemGroup>\n</Project>\n");
+                TestFolders.Write(folder, $"{name}/ToolTests.cs", $$"""
+                    using System.Diagnostics;
+                    using Xunit;
+
+                    namespace {{name}};
+
+                    public class ToolTests
+                    {
+                        [Fact]
+                        public void The_tool_runs()
+                        {
+                            using Process tool = Process.Start(new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "Tool")) { RedirectStandardOutput = true })!;
+                            File.WriteAllText(@"{{folder}}/{{name}}.txt", tool.StandardOutput.ReadToEnd());
+                            tool.WaitForExit();
+                            Assert.Equal(0, tool.ExitCode);
+                        }
+                    }
+                    """);
+            }
+            await Restore.RunAsync(Path.Combine(folder, "All.slnx"));
+        }, folder);
+        File.WriteAllText(Path.Combine(folder, "global.json"), $$"""{ "sdk": { "version": "{{sdk}}", "rollForward": "disable", "paths": [ ".dotnet" ] } }""");
+        await using McpClient client = await Start(["--mcp", folder], environment: linked.Environment, languageServer: false);
+
+        string summary = (await Call(client, McpTools.TestRun)).GetProperty("summary").GetString()!;
+        Assert.True(summary.StartsWith("Tests passed: 2, failed: 0 of 2", StringComparison.Ordinal), $"Tests starting a program of the solution by its apphost answered: {summary}");
+        foreach (string name in (string[])["Two", "Three"])
+        {
+            string ran = File.ReadAllText(Path.Combine(folder, $"{name}.txt"));
+            Assert.True(ran == own, $"The program {name}'s test started looked for .NET in {ran}, where the folder's own is {own}");
+        }
     }
 
     /// <summary>A folder whose global.json's sdk paths name a folder beside its projects holding an SDK and the runtime it
@@ -214,11 +347,11 @@ public sealed class HomeDotnetTests(LinkedDotnetTests.Linked linked) : McpRig, I
         KeepSettings(new System.Text.Json.Nodes.JsonObject { ["terminalShell"] = "/bin/sh" });
         await using McpClient client = await Start(["--mcp", folder], environment: Apart(home, machine, "/bin/sh"), languageServer: false);
 
-        JsonElement workspace = await Call(client, McpTools.Workspace);
+        JsonElement workspace = await Call(client, McpTools.IdeWorkspace);
         JsonElement project = Assert.Single(workspace.GetProperty("projects").EnumerateArray());
         Assert.True(!workspace.TryGetProperty("sdkMissing", out _) && project.GetProperty("targetFrameworks").EnumerateArray().Select(f => f.GetString()).SequenceEqual([framework]),
             $"With the SDK {sdk} and its runtime in the .dotnet global.json's paths name, and no dotnet there, workspace answered: {workspace}");
-        JsonElement built = await Call(client, McpTools.Build);
+        JsonElement built = await Call(client, McpTools.ProjectBuild);
         Assert.True(built.GetProperty("succeeded").GetBoolean() && File.Exists(Path.Combine(folder, "bin", "Debug", framework, "Lib.dll")),
             $"With the SDK {sdk} in the .dotnet global.json's paths name and no dotnet there, the project did not build: {built}");
         string answer = Text(await Call(client, McpTools.TerminalRun, new() { ["command"] = "dotnet --version", ["waitSeconds"] = 60 }));
@@ -263,14 +396,14 @@ public sealed class HomeDotnetTests(LinkedDotnetTests.Linked linked) : McpRig, I
         await using McpClient client = await Start(["--mcp", later ? repository : folder], environment: Apart(home, machine, "/bin/sh"), languageServer: false);
         if (later)
         {
-            JsonElement before = await Call(client, McpTools.Workspace);
+            JsonElement before = await Call(client, McpTools.IdeWorkspace);
             Assert.True(before.TryGetProperty("sdkMissing", out _), $"Before the bootstrapper made its installation, workspace did not say the SDK {sdk} was missing: {before}");
             await UnpackedAsync(bootstrapped, installation, sdk, resting);
         }
         JsonElement workspace = default;
         bool loaded = await Waiting.UntilAsync(async () =>
         {
-            workspace = await Call(client, McpTools.Workspace);
+            workspace = await Call(client, McpTools.IdeWorkspace);
             return !workspace.TryGetProperty("sdkMissing", out _)
                 && workspace.GetProperty("projects").EnumerateArray().Single().GetProperty("targetFrameworks").EnumerateArray().Select(f => f.GetString()).SequenceEqual([framework]);
         }, TimeSpan.FromMinutes(1).Scaled(), Cancel, TimeSpan.FromMilliseconds(500));
@@ -331,8 +464,9 @@ public sealed class HomeDotnetTests(LinkedDotnetTests.Linked linked) : McpRig, I
 
     /// <summary>An installation at <paramref name="at"/> made of the one in <paramref name="installation"/>: its dotnet copied
     /// where <paramref name="host"/>, so the folder is its root, the rest linked but its sdk folder, which holds
-    /// <paramref name="sdk"/> alone, or nothing; its folder.</summary>
-    private static string Installed(string at, string installation, string? sdk, bool host)
+    /// <paramref name="sdk"/> alone, or nothing, and its runtimes, where <paramref name="major"/> is given those of it alone;
+    /// its folder.</summary>
+    private static string Installed(string at, string installation, string? sdk, bool host, string? major = null)
     {
         string own = Directory.CreateDirectory(at).FullName;
         foreach (string entry in Directory.EnumerateFileSystemEntries(installation))
@@ -341,6 +475,14 @@ public sealed class HomeDotnetTests(LinkedDotnetTests.Linked linked) : McpRig, I
             if (name == Dotnet.HostName && host)
             {
                 File.Copy(entry, Path.Combine(own, name));
+            }
+            else if (name == "shared" && major is not null)
+            {
+                foreach (string version in Directory.EnumerateDirectories(entry).SelectMany(framework => Directory.EnumerateDirectories(framework, major + ".*")))
+                {
+                    string shared = Directory.CreateDirectory(Path.Combine(own, name, Path.GetFileName(Path.GetDirectoryName(version)!))).FullName;
+                    Directory.CreateSymbolicLink(Path.Combine(shared, Path.GetFileName(version)), version);
+                }
             }
             else if (name != Dotnet.HostName && name != "sdk")
             {
@@ -367,7 +509,7 @@ public sealed class HomeDotnetTests(LinkedDotnetTests.Linked linked) : McpRig, I
         File.WriteAllText(Path.Combine(folder, "global.json"), $$"""{ "sdk": { "version": "{{TestProjects.Framework["net".Length..]}}.100", "paths": [ ".dotnet" ], "errorMessage": "{{Said}}" } }""");
         File.WriteAllText(Path.Combine(folder, "Lib.csproj"), TestProjects.Library());
         await using McpClient client = await Start(["--mcp", folder], environment: Apart(home, other, "/bin/sh"), languageServer: false);
-        string workspace = Text(await Call(client, McpTools.Workspace));
+        string workspace = Text(await Call(client, McpTools.IdeWorkspace));
         Assert.True(workspace.Contains(Said, StringComparison.Ordinal), $"With no SDK where global.json's paths look, workspace did not say its errorMessage: {workspace}");
     }
 
@@ -417,11 +559,11 @@ public sealed class HomeDotnetTests(LinkedDotnetTests.Linked linked) : McpRig, I
         };
         await using McpClient client = await Start(["--mcp", folder], environment: environment);
 
-        JsonElement workspace = await Call(client, McpTools.Workspace);
+        JsonElement workspace = await Call(client, McpTools.IdeWorkspace);
         JsonElement project = Assert.Single(workspace.GetProperty("projects").EnumerateArray());
         Assert.True(!workspace.TryGetProperty("sdkMissing", out _) && project.GetProperty("targetFrameworks").EnumerateArray().Select(f => f.GetString()).SequenceEqual([framework]),
             $"With the SDK {sdk} that global.json asks for in {home}/.dotnet alone, workspace answered: {workspace}");
-        JsonElement found = Assert.Single((await Call(client, McpTools.FindSymbol, new() { ["query"] = "Greeter" })).EnumerateArray());
+        JsonElement found = Assert.Single((await Call(client, McpTools.CodeFindSymbol, new() { ["query"] = "Greeter" })).EnumerateArray());
         Assert.True(found.GetProperty("path").GetString() == "Greeter.cs",
             $"With the SDK {sdk} in {home}/.dotnet alone, the C# language server did not load the project's Greeter: {found}");
     }

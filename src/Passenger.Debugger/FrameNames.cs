@@ -10,36 +10,37 @@ namespace Passenger.Debugger;
 /// <summary>A frame's method as its code names it, with the type arguments it runs with: 'Namespace.Type.Method&lt;T&gt;(
 /// ParamType paramName, ...)', each type in it as a person reads one (<see cref="TypeNames.Short"/>). A lambda the compiler made a method of is named by the method it is written in, then
 /// "lambda" (Type.Method.lambda(int a)), and a local function by that method, then its own name (Type.Method.Add(int a)),
-/// out of the types the compiler keeps their closures in. A program's top-level statements are named as such, by their
+/// out of the types the compiler keeps their closures in, and an operator as its type declares it (Type.operator +). A program's top-level statements are named as such, by their
 /// class (Program (top-level statements)), as is what is written in them (Beat(int beat) in top-level statements). The
 /// compiler's names are read as the profiler reads them (<see cref="CompilerNames"/>).</summary>
 internal static class FrameNames
 {
     private const string TopLevel = CompilerNames.TopLevel;
 
-    /// <summary>A frame's method in words, as written but where it is a program's top-level statements or written in them.</summary>
-    public static Words Of(MetadataReader reader, MethodDefinitionHandle handle, IReadOnlyList<string> typeArguments, IReadOnlyList<string> methodArguments)
+    /// <summary>A frame's method in words, as written but where it is a program's top-level statements or written in them;
+    /// <paramref name="name"/> the name to read in place of its metadata's (<see cref="ModuleMetadataReader.MethodName"/>).</summary>
+    public static Words Of(MetadataReader reader, MethodDefinitionHandle handle, IReadOnlyList<string> typeArguments, IReadOnlyList<string> methodArguments, string? name = null)
     {
+        name ??= reader.GetString(reader.GetMethodDefinition(handle).Name);
         (typeArguments, methodArguments) = (Shown(typeArguments), Shown(methodArguments));
         MethodDefinition method = reader.GetMethodDefinition(handle);
         TypeDefinitionHandle declaring = method.GetDeclaringType();
         string parameters = Parameters(reader, method, new FrameDisplayGenericContext(typeArguments, methodArguments));
-        string name = reader.GetString(method.Name);
         if (Written(reader, declaring, name, [.. typeArguments], [.. methodArguments]) is { InTopLevel: true } written)
         {
             return CompilerNames.InTopLevelStatements($"{written.Own}({parameters})");
         }
         return name == TopLevel ? CompilerNames.TopLevelStatements(TypeName(reader, declaring, typeArguments))
-            : Words.Verbatim($"{Named(reader, handle, typeArguments, methodArguments)}({parameters})");
+            : Words.Verbatim($"{Named(reader, handle, name, typeArguments, methodArguments)}({parameters})");
     }
 
     /// <summary>A frame's method as a sentence names it: as <see cref="Of"/> names it, without its parameters or its type's
     /// namespace ("Bank.Close", "Program.Main.lambda", "Program (top-level statements)", "Beat in top-level statements").</summary>
-    public static Words Short(MetadataReader reader, MethodDefinitionHandle handle, IReadOnlyList<string> typeArguments, IReadOnlyList<string> methodArguments)
+    public static Words Short(MetadataReader reader, MethodDefinitionHandle handle, IReadOnlyList<string> typeArguments, IReadOnlyList<string> methodArguments, string? name = null)
     {
+        name ??= reader.GetString(reader.GetMethodDefinition(handle).Name);
         (typeArguments, methodArguments) = (Shown(typeArguments), Shown(methodArguments));
         MethodDefinition method = reader.GetMethodDefinition(handle);
-        string name = reader.GetString(method.Name);
         if (Written(reader, method.GetDeclaringType(), name, [.. typeArguments], [.. methodArguments]) is { InTopLevel: true } written)
         {
             return CompilerNames.InTopLevelStatements(written.Own);
@@ -52,15 +53,19 @@ internal static class FrameNames
         string space = reader.GetString(reader.GetTypeDefinition(outermost).Namespace);
         string Unspaced(string named) => space.Length > 0 && named.StartsWith($"{space}.", StringComparison.Ordinal) ? named[(space.Length + 1)..] : named;
         return name == TopLevel ? CompilerNames.TopLevelStatements(Unspaced(TypeName(reader, method.GetDeclaringType(), typeArguments)))
-            : Words.Verbatim(Unspaced(Named(reader, handle, typeArguments, methodArguments)));
+            : Words.Verbatim(Unspaced(Named(reader, handle, name, typeArguments, methodArguments)));
     }
 
     /// <summary>A frame's method with its type and the type arguments they run with, before its parameters.</summary>
-    private static string Named(MetadataReader reader, MethodDefinitionHandle handle, IReadOnlyList<string> typeArguments, IReadOnlyList<string> methodArguments)
+    private static string Named(MetadataReader reader, MethodDefinitionHandle handle, string name, IReadOnlyList<string> typeArguments, IReadOnlyList<string> methodArguments)
     {
         MethodDefinition method = reader.GetMethodDefinition(handle);
         TypeDefinitionHandle declaring = method.GetDeclaringType();
-        string name = reader.GetString(method.Name);
+        if (name.StartsWith("op_", StringComparison.Ordinal))
+        {
+            string returned = method.DecodeSignature(FrameDisplaySignatureTypeProvider.Instance, new FrameDisplayGenericContext(typeArguments, methodArguments)).ReturnType;
+            name = CSharpOperators.Named(name, TypeNames.Short(returned)) ?? name;
+        }
         return Written(reader, declaring, name, [.. typeArguments], [.. methodArguments])?.Whole
             ?? $"{TypeName(reader, declaring, typeArguments)}.{name}{Arguments(methodArguments)}";
     }

@@ -64,7 +64,7 @@ public sealed class GodotUnseenTests : McpRig
     {
         KeepSettings(new System.Text.Json.Nodes.JsonObject { ["godotExecutable"] = godot.Executable });
         await using McpClient client = await Start(["--mcp", game], environment: new() { [McpProxy.StartVariable] = null, [GodotExecutables.Variable] = godot.Executable }, languageServer: false);
-        JsonElement ran = await Call(client, McpTools.Run, new() { ["configuration"] = Lonely, ["waitSeconds"] = 60 });
+        JsonElement ran = await Call(client, McpTools.RunStart, new() { ["configuration"] = Lonely, ["waitSeconds"] = 60 });
         IReadOnlyList<string> started = await godot.StartedAsync($"the game's start ({ran})");
         string unseen = !GodotExecutables.DrawsWithoutWindow("4.7.2") ? GodotExecutables.Headless : OperatingSystem.IsMacOS() ? GodotExecutables.Embedded : "--resolution";
         Assert.True(started.Contains(unseen), $"The agent's own Passenger started Godot with a window, as {string.Join(' ', started)}");
@@ -79,7 +79,7 @@ public sealed class GodotUnseenTests : McpRig
         KeepSettings(new System.Text.Json.Nodes.JsonObject { ["godotExecutable"] = godot.Executable });
         string[] calls =
         [
-            JsonSerializer.Serialize(new { jsonrpc = "2.0", id = 2, method = "tools/call", @params = new { name = McpTools.Run, arguments = new { configuration = Lonely, waitSeconds = 60 } } }),
+            JsonSerializer.Serialize(new { jsonrpc = "2.0", id = 2, method = "tools/call", @params = new { name = McpTools.RunStart, arguments = new { configuration = Lonely, waitSeconds = 60 } } }),
         ];
         (string command, string answers) = await ScreenshotAgent.WriteAsync(agent, calls);
         string picture = Path.Combine(OwnState, "unseen.png");

@@ -24,6 +24,22 @@
     <value>recording its async operations</value>
     <comment>What the profiler's session is for, said inside what its start waits for: a program's async operations recorded for the Performance Profiler's Async page ("Waiting for Api to finish starting: recording its async operations as it starts…").</comment>
   </data>
+  <data name="MeasuredGDScript" xml:space="preserve">
+    <value>GDScript, as Godot's profiler measured it</value>
+    <comment>A top row of the profiler's call tree for a Godot game: its GDScript functions under it.</comment>
+  </data>
+  <data name="ScriptsCallsIntoGodot" xml:space="preserve">
+    <value>Scripts' calls into Godot's API</value>
+    <comment>A row of the profiler for a Godot game: the engine's functions its scripts called, under it.</comment>
+  </data>
+  <data name="GodotsOwnWork" xml:space="preserve">
+    <value>Godot's own work in its frames</value>
+    <comment>A top row of the profiler's call tree for a Godot game: the frames' time in neither its GDScript nor its C#.</comment>
+  </data>
+  <data name="UnknownType" xml:space="preserve">
+    <value>(unknown type)</value>
+    <comment>What stands for a type on the profiler's Allocations page where the runtime named none.</comment>
+  </data>
   <data name="TaskOf" xml:space="preserve">
     <value>Task: {method}</value>
     <comment>An async operation the runtime names for a task it runs a delegate in (Task.Run's): "Task:" as the runtime writes it, then the delegate's method as its code names it ("lambda() in top-level statements", "Shop.Basket.Total.lambda()"). Task is .NET's type, kept as written.</comment>
@@ -491,5 +507,45 @@
   <data name="AfterKind" xml:space="preserve">
     <value>: {name}</value>
     <comment>A GC root's name on the Memory page's Paths to Roots, after its kind in bold (Static reference): a colon, then what names it.</comment>
+  </data>
+  <data name="SamplerNotStarted" xml:space="preserve">
+    <value>{name} can't be profiled: the sampler for .NET Framework did not start: {why}</value>
+    <comment>Why profiling a program on .NET Framework failed: Passenger's own sampler, a program of its own, did not start.</comment>
+  </data>
+  <data name="SamplerNotReady" xml:space="preserve">
+    <value>{name} can't be profiled: the sampler for .NET Framework was not ready in time</value>
+    <comment>Why profiling a program on .NET Framework failed.</comment>
+  </data>
+  <data name="SamplerEnded" xml:space="preserve">
+    <value>{name} can't be profiled: the sampler for .NET Framework ended as it started: {why}</value>
+    <comment>Why profiling a program on .NET Framework failed: what the sampler said, as written, or its exit code.</comment>
+  </data>
+  <data name="SamplerFailed" xml:space="preserve">
+    <value>The sampler for .NET Framework ended before the recording did: {why}</value>
+    <comment>Why a run's snapshot could not be read: what the sampler said, as written, or its exit code.</comment>
+  </data>
+  <data name="NoRecording" xml:space="preserve">
+    <value>{file} is no recording this Passenger reads</value>
+    <comment>Why a snapshot file (.heldtrace) could not be opened.</comment>
+  </data>
+  <data name="HeldCutShort" xml:space="preserve">
+    <value>the recording was not finished</value>
+    <comment>Why the snapshot of a program on .NET Framework stops short, after a sentence that says it does.</comment>
+  </data>
+  <data name="SamplerGone" xml:space="preserve">
+    <value>The sampler for .NET Framework, which takes it, has ended</value>
+    <comment>Why there is no memory snapshot, after "No memory snapshot:": it is the snapshot, taken by the program that also samples the profiled one.</comment>
+  </data>
+  <data name="HeapReaderGone" xml:space="preserve">
+    <value>What reads the program's memory ended: {why}</value>
+    <comment>Why there is no memory snapshot, after "No memory snapshot:": what Passenger's reader of it said as it ended, as written, or its exit code.</comment>
+  </data>
+  <data name="MovesUntold" xml:space="preserve">
+    <value>.NET Framework tells only a trace with an administrator's rights which objects its garbage collector moved, so new, dead and survived objects can't be told apart</value>
+    <comment>Why two memory snapshots of a .NET Framework program are compared by their types alone: over the comparison, and in the tips of its greyed buttons for new, dead and survived objects.</comment>
+  </data>
+  <data name="HeldTooLong" xml:space="preserve">
+    <value>a look at the program's threads held it for more than 5 s, so the program was let go and not looked at again</value>
+    <comment>Why the snapshot of a program on .NET Framework stops short, after a sentence that says it does.</comment>
   </data>
 </root>

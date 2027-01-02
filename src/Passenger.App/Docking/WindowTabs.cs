@@ -25,7 +25,7 @@ internal static class WindowTabs
         Control content = down
             ? new StackPanel { Spacing = Gaps.Small, HorizontalAlignment = HorizontalAlignment.Center, Children = { icon, new LayoutTransformControl { LayoutTransform = new RotateTransform(90), Child = name } } }
             : new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, VerticalAlignment = VerticalAlignment.Center, Children = { icon, name } };
-        Border tab = new() { Classes = { StyleClasses.Tab }, Tag = window.Id, Focusable = true, [ShownWords.NameProperty] = window.Title };
+        Border tab = new() { Classes = { StyleClasses.Tab }, Tag = window.Id, Focusable = true, [PressedKeys.LeavesKeysProperty] = true, [ShownWords.NameProperty] = window.Title };
         ChosenMark.Hold(tab, content);
         AutomationProperties.SetControlTypeOverride(tab, AutomationControlType.Button);
         tab.KeyDown += (_, e) =>

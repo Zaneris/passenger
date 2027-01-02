@@ -11,13 +11,13 @@ using Passenger.Vcs;
 namespace Passenger.App.Vcs;
 
 /// <summary>A changed file's line, as every list of changed files shows one (the Commit window's, a commit's in the Git
-/// log, the changes between a branch and the working tree, a folder's Local History): its icon, its name in its change's
-/// colour (struck through when deleted), the change's letter in that colour (<see cref="LetterOf"/>, so it reads without
-/// the colour), how much of it git's index holds where its list says so (<see cref="ShowStaged"/>), where a moved file came
-/// from ("← Shop.cs") or a submodule's commit moved (tagged, "1a2b3c4d → 5e6f7a8b"), and its folder, which gives way first
-/// in a narrow list, then where it came from, then the name, each ending in an ellipsis; in a list too narrow for its icon
-/// and letter, the letter and the tags go whole rather than be cut. Made once with its list's container and shown another
-/// file in place.</summary>
+/// log, a branch's beside the working tree, a folder's Local History): its icon, its name in its change's colour (struck
+/// through when deleted), the change's letter in that colour (<see cref="LetterOf"/>, so it reads without the colour), how
+/// many of its changes go in where only some do (<see cref="ShowPart"/>), how much of it git's index holds
+/// (<see cref="ShowStaged"/>), the lines it adds and removes once counted, where a moved file came from ("← Shop.cs") or a
+/// submodule's commit moved (tagged), and its folder, which gives way first in a narrow list, then where it came from,
+/// then the name, each ending in an ellipsis; in a list too narrow for its icon and letter, the letter, the tags and the
+/// lines go whole rather than be cut. Made once with its list's container and shown another file in place.</summary>
 public sealed class ChangedFileRow
 {
     /// <summary>How far the icon sits from its list's edge where nothing comes before it.</summary>
@@ -27,19 +27,22 @@ public sealed class ChangedFileRow
     private readonly TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock letter = new() { Classes = { StyleClasses.Caption, StyleClasses.Strong }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Small, 0, 0, 0) };
     private string? letterColour;
+    private readonly TextBlock part = MutedText.Of(string.Empty);
     private readonly TextBlock came = MutedText.Of(string.Empty);
     private readonly Border staged = Tags.Of(null);
     private readonly Border submodule = Tags.Of(null);
+    private readonly LinesText lines = new();
     private readonly TextBlock folder = MutedText.Of(string.Empty);
     private string? colour;
 
     public ChangedFileRow()
     {
-        foreach (TextBlock muted in (TextBlock[])[came, folder])
+        foreach (TextBlock muted in (TextBlock[])[part, came, folder])
         {
             muted.Classes.Add(StyleClasses.Caption);
             muted.Margin = new Thickness(Gaps.Normal, 0, 0, 0);
         }
+        part.IsVisible = false;
         came.IsVisible = false;
         ShrinkingRow.SetKeepsWidth(letter, true);
         ShrinkingRow.SetGoesWhole(letter, true);
@@ -51,15 +54,16 @@ public sealed class ChangedFileRow
             ShrinkingRow.SetKeepsWidth(tag, true);
             ShrinkingRow.SetGoesWhole(tag, true);
         }
-        Line = new ShrinkingRow { Height = ListRow.Height, Margin = new Thickness(Inset, 0, 0, 0), Children = { icon, name, letter, staged, submodule, came, folder } };
+        Line = new ShrinkingRow { Height = ListRow.Height, Margin = new Thickness(Inset, 0, 0, 0), Children = { icon, name, letter, part, staged, submodule, lines, came, folder } };
     }
 
     /// <summary>The line, <see cref="Inset"/> from its list's edge (none where a box comes before it).</summary>
     public ShrinkingRow Line { get; }
 
     /// <summary>Shows a file by its path and how it changed, with <paramref name="where"/> in its folder's place: its folder
-    /// (<see cref="Folder"/>), or why it is as it is.</summary>
-    public void Show(string path, ChangeKind kind, string where)
+    /// (<see cref="Folder"/>), or why it is as it is; <paramref name="changed"/> the lines the change adds and removes, null
+    /// for none, or none counted yet.</summary>
+    public void Show(string path, ChangeKind kind, string where, LinesChanged? changed = null)
     {
         icon.DataKey = FileIcons.FileKey(path);
         icon.ForegroundKey = FileIcons.FileBrushKey(path);
@@ -73,8 +77,19 @@ public sealed class ChangedFileRow
         ShownWords.Set(folder, TextBlock.TextProperty, Words.Verbatim(where));
         came.IsVisible = false;
         came[ShownWords.TipProperty] = null;
+        part.IsVisible = false;
         staged.IsVisible = false;
         submodule.IsVisible = false;
+        lines.Lines = changed;
+    }
+
+    /// <summary>Says beside the file shown how many of its changes go into the commit, its tip in whole words; nothing where
+    /// all or none do.</summary>
+    public void ShowPart(PartialCommit? going)
+    {
+        part.IsVisible = going is not null;
+        ShownWords.Set(part, TextBlock.TextProperty, going is null ? null : VcsWords.ChangesGoingIn(taken: going.Hunks.Count, all: going.Diff.Hunks.Count));
+        part[ShownWords.TipProperty] = going is null ? null : VcsWords.ChangesGoingInTip(taken: going.Hunks.Count, all: going.Diff.Hunks.Count);
     }
 
     /// <summary>Tags the file shown with how much of its change git's index holds, which a commit takes as staged: part of
@@ -88,10 +103,10 @@ public sealed class ChangedFileRow
 
     /// <summary>Shows a changed file of a repository, its folder from the repository's top (<paramref name="why"/> in its
     /// place where given) and, where it moved, where it came from (<see cref="Came"/>), the tip saying its whole old path.</summary>
-    public void Show(FileChange change, Git? repository, string? why = null)
+    public void Show(FileChange change, Git? repository, string? why = null, LinesChanged? changed = null)
     {
         string? relative = repository?.Relative(change.Path);
-        Show(change.Path, change.Kind, why ?? (relative is null ? string.Empty : Folder(relative)));
+        Show(change.Path, change.Kind, why ?? (relative is null ? string.Empty : Folder(relative)), changed);
         // A submodule is a folder, its own repository's, shown as the Explorer shows its folder.
         if (change.Submodule != SubmoduleChange.None)
         {

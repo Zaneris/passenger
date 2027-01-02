@@ -87,6 +87,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Keine Aspire-Ressource ist ausgewählt</target>
         <note>An Aspire resource's action refused: none is chosen.</note>
       </trans-unit>
+      <trans-unit id="NoAddress">
+        <source>{resource} has no address to open</source>
+        <target state="translated" state-qualifier="leveraged-mt">{resource} hat keine Adresse, die sich öffnen lässt</target>
+        <note>Why Open Link is greyed for an Aspire resource that gives no web address; {resource} is its name.</note>
+      </trans-unit>
       <trans-unit id="NoResourceChosen">
         <source>No resource is chosen in the Aspire window</source>
         <target state="translated" state-qualifier="leveraged-mt">Im Fenster „Aspire“ ist keine Ressource ausgewählt</target>

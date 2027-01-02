@@ -66,10 +66,10 @@ public partial class MainWindow
         IDisposable? beat = null;
         // A window's coming in front the system posted before it closed may land after: it holds nothing then.
         bool closed = false;
-        Opened += (_, _) => beat ??= Unseen && !closed ? WatchLag.Hold() : null;
+        Opened += (_, _) => beat ??= Unseen && !closed ? Beat() : null;
         Activated += (_, _) =>
         {
-            beat ??= closed ? null : WatchLag.Hold();
+            beat ??= closed ? null : Beat();
             IdeErrors.Observe(LookAgainAsync());
         };
         Deactivated += (_, _) =>
@@ -88,9 +88,24 @@ public partial class MainWindow
         };
     }
 
+    /// <summary>What a window in front keeps going, until let go of: the looks of a system's watcher that is behind, and the
+    /// questions of a share that is away.</summary>
+    private static IDisposable Beat() => new Beats(WatchLag.Hold(), RemoteVolume.Heed());
+
+    private sealed class Beats(params IDisposable[] beats) : IDisposable
+    {
+        public void Dispose()
+        {
+            foreach (IDisposable beat in beats)
+            {
+                beat.Dispose();
+            }
+        }
+    }
+
     /// <summary>An agent's call begins: its first, and one coming <see cref="AgentAway"/> or more after the last, looks again
     /// first, as the window coming in front does, which an agent's own IDE never does; a call meanwhile waits for the same
-    /// look. The look to wait for, done once what it found was handed to the window's thread.</summary>
+    /// look. The look to wait for, done once the window took in what it found.</summary>
     public Task AgentCalling()
     {
         UiThread.Check();
@@ -123,11 +138,19 @@ public partial class MainWindow
     /// folder they recorded whose stamp moved is listed again, and what came or went there is handed over as heard, which
     /// the task waits for, as it waits for the open files to read their conventions again where their places moved; the
     /// secrets files its configuration reads and the builds of the solution's own analyzer projects are looked at again.</summary>
-    private Task LookAgainAsync()
+    private async Task LookAgainAsync()
     {
+        ProjectSession open = session;
+        // A share whose host is away has every file said gone: it is looked at once it is back (FollowVolume).
+        if (open.Volume is { } volume && (!await BackgroundWork.Run(volume.Answers) || session != open))
+        {
+            return;
+        }
         session.Secrets.LookAgain();
         session.StaleAnalyzers.LookAgain();
-        return Task.WhenAll(SeekFolderAsync(), session.Watcher?.LookAgainAsync() ?? Task.CompletedTask, session.Vcs.WatchersLookAgainAsync(),
+        session.MissingAotTools.Back();
+        session.LookAtPackagesAgain();
+        await Task.WhenAll(SeekFolderAsync(), session.Watcher?.LookAgainAsync() ?? Task.CompletedTask, session.Vcs.WatchersLookAgainAsync(),
             session.CSharp?.Watching?.LookAgainAsync() ?? Task.CompletedTask, conventions.LookAgainAsync());
     }
 
@@ -145,6 +168,7 @@ public partial class MainWindow
         }
         // What an agent's terminal command changed is the agent's, first, as what follows may ask whose a file is.
         Mcp.AgentReach.Heard(folder, changes.Paths);
+        session.Ignored.Heard(changes.Paths, changes.Lost);
         // Lost changes may have brought anything.
         session.LocalHistory?.Noticed(changes.Paths, changes.Lost ? changes.Paths : changes.ComeOrGone);
         Godot.GodotScripts.FolderChanged(changes);
@@ -152,6 +176,7 @@ public partial class MainWindow
         session.FilesChanged(changes);
         session.Debug.FilesChanged(changes.Paths);
         session.Continuous.FilesChanged(changes.Paths, every: changes.Lost);
+        ConsolesCameOrWent(changes.Lost ? changes.Paths : changes.ComeOrGone, own: false);
         // What came or went is the index's to weigh against what the folder's read found (ProjectSession.ProjectsCameOrWent).
         string[] written = [.. changes.Written];
         (bool programsMade, bool programsWritten) = ProgramsChanged(written);
@@ -228,8 +253,8 @@ public partial class MainWindow
         {
             IdeErrors.Observe(OfferGodotTemplatesAsync());
         }
-        // A settings file, a launch profile or a compose file written: the reads of keys nothing gave are looked at again.
-        if (changes.Lost || changes.LaunchProfiles || changes.Paths.Any(p => AppSettingsFiles.Is(p, session.SettingsLoaded) || Containers.ComposeFiles.IsCompose(p)))
+        // A settings file, a launch profile, a .env or a compose file written: the reads of keys nothing gave are looked at again.
+        if (changes.Lost || changes.LaunchProfiles || changes.Paths.Any(p => AppSettingsFiles.Is(p, session.SettingsLoaded) || DotEnvFiles.Is(p) || Containers.ComposeFiles.IsCompose(p)))
         {
             session.CSharp?.ConfigurationChanged();
         }
@@ -262,14 +287,23 @@ public partial class MainWindow
             session.Xaml.LocalizationChanged();
         }
         PackageSourcesChanged(changes);
+        UnityManifestsChanged(changes);
         RestoresWritten(changes);
         session.Tests.Finder.FolderChanged(changes);
         session.Xaml.CameOrWent(changes.ComeOrGone, every: changes.Lost);
         session.Xaml.FilesChanged(changes.Paths.Concat(changes.Restored));
+        session.Pages.FilesChanged(changes.Paths);
+        session.Views.FilesChanged(changes.Paths);
+        if (changes.Lost || changes.Paths.Any(session.SiteCode.Concerns))
+        {
+            session.SiteCode.Read();
+        }
         FormFilesChanged(changes.Paths, every: changes.Lost);
         IdeErrors.Observe(XamlWrittenAsync(changes.Paths));
         session.GodotScenes.CameOrWent(changes.ComeOrGone, every: changes.Lost);
         session.GodotScenes.FilesChanged(changes.Paths);
+        session.UnityAssets.CameOrWent(changes.ComeOrGone, every: changes.Lost);
+        session.UnityAssets.FilesChanged(changes.Paths);
         session.MSBuild.FilesChanged(changes.Paths, changes.Structure);
         session.MSBuild.Restored(changes.Restored);
         session.EfProjects.Restored(changes.Restored, changes.Lost);
@@ -327,21 +361,27 @@ public partial class MainWindow
     /// else is awaited as a file deleted. With <paramref name="every"/> (changes lost) every open file is looked at so.</summary>
     private void FollowOpenFiles(IReadOnlySet<string> paths, bool every)
     {
+        if (session.Folder is { } folder && !RemoteVolume.Reaches(folder))
+        {
+            // All is read again once the share is back.
+            return;
+        }
         List<string>? come = null;
         foreach (OpenDocument document in Editors.Documents.ToList())
         {
             // A file by any spelling its names take; a folder still there is named too as a file in it changes (Windows').
             bool named = every || paths.Contains(document.Path)
-                || paths.Any(p => PathNames.Same(p, document.Path) || (PathNames.IsUnder(document.Path, p) && !Directory.Exists(p)));
-            if (File.Exists(document.Path))
+                || paths.Any(p => PathNames.Same(p, document.Path) || (PathNames.IsUnder(document.Path, p) && !RemoteVolume.FolderThere(p, unknown: true)));
+            if (RemoteVolume.FileThere(document.Path, unknown: true))
             {
+                database?.FileBack(document.Path);
                 if (FollowSpelling(document, paths, every) || named)
                 {
                     FollowDisk(document);
                 }
                 continue;
             }
-            come ??= [.. paths.Where(Directory.Exists)];
+            come ??= [.. paths.Where(p => RemoteVolume.FolderThere(p))];
             if (!FollowMove(document, come) && named)
             {
                 AwaitReturn(document);
@@ -368,7 +408,7 @@ public partial class MainWindow
     private bool FollowMove(OpenDocument document, IReadOnlyList<string> come)
     {
         string? moved = null;
-        for (string? folder = Path.GetDirectoryName(document.Path); folder is not null && !Directory.Exists(folder); folder = Path.GetDirectoryName(folder))
+        for (string? folder = Path.GetDirectoryName(document.Path); folder is not null && !RemoteVolume.FolderThere(folder, unknown: true); folder = Path.GetDirectoryName(folder))
         {
             moved = folder;
         }
@@ -385,7 +425,17 @@ public partial class MainWindow
     public void FollowWritten(IEnumerable<string> paths)
     {
         HashSet<string> written = new(paths.Select(PathNames.Canonical), StringComparer.Ordinal);
-        foreach (OpenDocument document in Editors.Documents.Where(d => written.Contains(d.Path) && File.Exists(d.Path)).ToList())
+        foreach (OpenDocument document in Editors.Documents.Where(d => written.Contains(d.Path) && RemoteVolume.FileThere(d.Path)).ToList())
+        {
+            FollowDisk(document);
+        }
+    }
+
+    /// <summary>Each open file with nothing unsaved takes the disk's text now, whether or not the folder's watcher has told of it; one with
+    /// edits is asked about as it is saved.</summary>
+    private void TakeDisk()
+    {
+        foreach (OpenDocument document in Editors.Documents.Where(d => !d.IsModified && RemoteVolume.FileThere(d.Path)).ToList())
         {
             FollowDisk(document);
         }
@@ -433,6 +483,11 @@ public partial class MainWindow
             document.Reload();
             return;
         }
+        if (ShareFiles.Is(document.Path))
+        {
+            IdeErrors.Observe(FollowShareAsync(document));
+            return;
+        }
         if (!document.ChangedOnDisk())
         {
             return;
@@ -440,6 +495,29 @@ public partial class MainWindow
         if (!document.IsModified)
         {
             document.Reload();
+        }
+        else if (conflicted.Add(document))
+        {
+            IdeErrors.Observe(ResolveConflictAsync(document));
+        }
+    }
+
+    /// <summary><see cref="FollowDisk"/> of a file on a share, read off the window's thread: what it holds is taken where nothing
+    /// was typed or saved here meanwhile.</summary>
+    private async Task FollowShareAsync(OpenDocument document)
+    {
+        using IDisposable held = BackgroundWork.Scope();
+        if (document.Landing is { IsCompleted: false } landing)
+        {
+            await landing.Ended();
+        }
+        if (await document.WrittenOnShareAsync() is not { } read || !Editors.Documents.Contains(document) || document.Landing is { IsCompleted: false })
+        {
+            return;
+        }
+        if (!document.IsModified)
+        {
+            document.Reload(read);
         }
         else if (conflicted.Add(document))
         {
@@ -459,10 +537,12 @@ public partial class MainWindow
         IDisposable held = BackgroundWork.Scope();
         IdeErrors.Observe(Task.Delay(ComeBack).ContinueWith(_ =>
         {
+            // A share that went meanwhile says nothing of its files: they are looked at again once it is back.
+            bool said = File.Exists(document.Path) || RemoteVolume.Of(document.Path)?.Answers() != false;
             UiThread.Post(() =>
             {
                 gone.Remove(document);
-                if (!Editors.Documents.Contains(document))
+                if (!said || !Editors.Documents.Contains(document))
                 {
                     return;
                 }
@@ -470,7 +550,7 @@ public partial class MainWindow
                 {
                     FollowDisk(document);
                 }
-                else if (!document.IsModified && !WentWithSave(document))
+                else if (!document.IsModified && !WentWithSave(document) && database?.ConsoleOf(document.Path) is not { FileGone: true })
                 {
                     Editors.CloseDeleted(document);
                 }
@@ -489,7 +569,15 @@ public partial class MainWindow
             bool? fromDisk = await AskConflict(document);
             if (fromDisk == true)
             {
-                document.Reload(overUnsaved: true);
+                unsavedTexts!.LetGo([document]);
+                if (!ShareFiles.Is(document.Path))
+                {
+                    document.Reload(overUnsaved: true);
+                }
+                else if (await document.WrittenOnShareAsync() is { } read)
+                {
+                    document.Reload(read);
+                }
             }
             else if (fromDisk == false)
             {

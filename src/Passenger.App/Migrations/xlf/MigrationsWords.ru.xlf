@@ -1,0 +1,1382 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="ru" original="../MigrationsWords.resx">
+    <body>
+      <trans-unit id="Going">
+        <source>{stage}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{stage}…</target>
+        <note>A stage of the Migrations window's work under way, as its progress says it ({stage}, the stage's words).</note>
+      </trans-unit>
+      <trans-unit id="ListingStage">
+        <source>Listing migrations</source>
+        <target state="translated" state-qualifier="leveraged-mt">Перечисление миграций</target>
+        <note>The stage of listing a context's migrations.</note>
+      </trans-unit>
+      <trans-unit id="AddingStage">
+        <source>Adding migration {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Добавление миграции {name}</target>
+        <note>The stage of adding a migration of that name.</note>
+      </trans-unit>
+      <trans-unit id="RemovingStage">
+        <source>Removing the last migration</source>
+        <target state="translated" state-qualifier="leveraged-mt">Удаление последней миграции</target>
+        <note>The stage of removing a context's last migration.</note>
+      </trans-unit>
+      <trans-unit id="UpdatingStage">
+        <source>{target, select, latest {Updating the database to the latest migration} none {Updating the database to before the first migration} other {Updating the database to {migration}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{target, select, latest {Обновление базы данных до последней миграции} none {Обновление базы данных до состояния перед первой миграцией} other {Обновление базы данных до {migration}}}</target>
+        <note>The stage of updating the database: to the latest migration, to before the first (none), or to the migration named.</note>
+      </trans-unit>
+      <trans-unit id="ScriptingStage">
+        <source>Scripting migrations</source>
+        <target state="translated" state-qualifier="leveraged-mt">Создание скрипта миграций</target>
+        <note>The stage of writing a SQL script of migrations.</note>
+      </trans-unit>
+      <trans-unit id="BundlingStage">
+        <source>Bundling migrations</source>
+        <target state="translated" state-qualifier="leveraged-mt">Упаковка миграций</target>
+        <note>The stage of bundling migrations into a program that applies them.</note>
+      </trans-unit>
+      <trans-unit id="NoDbContext">
+        <source>{project} has no DbContext</source>
+        <target state="translated" state-qualifier="leveraged-mt">У проекта {project} нет DbContext</target>
+        <note>A listing that found no EF Core context in the project.</note>
+      </trans-unit>
+      <trans-unit id="NoMigrations">
+        <source>{context} has no migrations</source>
+        <target state="translated" state-qualifier="leveraged-mt">У контекста {context} нет миграций</target>
+        <note>A listing of a context with no migration.</note>
+      </trans-unit>
+      <trans-unit id="MigrationsUnread">
+        <source>{context}: {count, plural, one {# migration} other {# migrations}}; the database could not be read</source>
+        <target state="translated" state-qualifier="leveraged-mt">{context}: {count, plural, one {# миграция} few {# миграции} many {# миграций} other {# миграции}}; базу данных не удалось прочитать</target>
+        <note>A listing of a context's migrations whose database could not be read, so which are applied is not known.</note>
+      </trans-unit>
+      <trans-unit id="MigrationsApplied">
+        <source>{context}: {count, plural, one {# migration} other {# migrations}}, all applied</source>
+        <target state="translated" state-qualifier="leveraged-mt">{context}: {count, plural, one {# миграция} few {# миграции} many {# миграций} other {# миграции}}, все применены</target>
+        <note>A listing of a context's migrations, every one applied to the database.</note>
+      </trans-unit>
+      <trans-unit id="MigrationsPending">
+        <source>{context}: {count, plural, one {# migration} other {# migrations}}, {pending, number} pending</source>
+        <target state="translated" state-qualifier="leveraged-mt">{context}: {count, plural, one {# миграция} few {# миграции} many {# миграций} other {# миграции}}, не применено: {pending, number}</target>
+        <note>A listing of a context's migrations, and how many the database lacks.</note>
+      </trans-unit>
+      <trans-unit id="Added">
+        <source>Added migration {name} to {context}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Миграция {name} добавлена в {context}</target>
+        <note>A migration added to a context.</note>
+      </trans-unit>
+      <trans-unit id="AddedIn">
+        <source>Added migration {name} to {context}, in {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Миграция {name} добавлена в {context}, в папку {folder}</target>
+        <note>A migration added to a context, and the project's folder its files are in.</note>
+      </trans-unit>
+      <trans-unit id="RemoveCancelled">
+        <source>Remove canceled</source>
+        <target state="translated" state-qualifier="leveraged-mt">Удаление отменено</target>
+        <note>The person cancelled Remove Last Migration's question.</note>
+      </trans-unit>
+      <trans-unit id="Removed">
+        <source>Removed the last migration of {context}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Последняя миграция контекста {context} удалена</target>
+        <note>A context's last migration removed.</note>
+      </trans-unit>
+      <trans-unit id="UpdateCancelled">
+        <source>Update canceled</source>
+        <target state="translated" state-qualifier="leveraged-mt">Обновление отменено</target>
+        <note>The person cancelled the question about rolling migrations back.</note>
+      </trans-unit>
+      <trans-unit id="Updated">
+        <source>{target, select, latest {Updated {database} to {context}'s latest migration} none {Updated {database} to before {context}'s first migration} other {Updated {database} to {context}'s {migration}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{target, select, latest {{database}: обновлено до последней миграции {context}} none {{database}: возвращено к состоянию перед первой миграцией {context}} other {{database}: обновлено до миграции {migration} контекста {context}}}</target>
+        <note>The database updated: its name (grove.db (SQLite, Grove.Web)), and to which of a context's migrations: the latest, before the first (none), or the one named.</note>
+      </trans-unit>
+      <trans-unit id="Scripted">
+        <source>{idempotent, select, yes {Scripted the migrations of {context}, idempotent, into {file}} other {Scripted the migrations of {context} into {file}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{idempotent, select, yes {Создан идемпотентный скрипт миграций {context} в {file}} other {Создан скрипт миграций {context} в {file}}}</target>
+        <note>A SQL script of a context's migrations written into a file, idempotent (yes) or not.</note>
+      </trans-unit>
+      <trans-unit id="Bundled">
+        <source>Bundled the migrations of {context} into {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Миграции {context} упакованы в {file}</target>
+        <note>A program applying a context's migrations made at that path.</note>
+      </trans-unit>
+      <trans-unit id="ReadingContexts">
+        <source>Reading the projects' contexts…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Чтение контекстов проектов…</target>
+        <note>The stage of reading which contexts the projects declare.</note>
+      </trans-unit>
+      <trans-unit id="NoEfCoreIn">
+        <source>{project} does not use EF Core: choose the startup project that runs the context</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} не использует EF Core: выберите стартовый проект, который запускает контекст</target>
+        <note>The chosen startup project's restore names no EF Core.</note>
+      </trans-unit>
+      <trans-unit id="FixFirst">
+        <source>{gap}: {fix} first</source>
+        <target state="translated" state-qualifier="leveraged-mt">{gap}: сначала выполните «{fix}»</target>
+        <note>What keeps dotnet ef from working ({gap}), and its fix's title, to run first.</note>
+      </trans-unit>
+      <trans-unit id="Stopped">
+        <source>Stopped</source>
+        <target state="translated" state-qualifier="leveraged-mt">Остановлено</target>
+        <note>A command stopped before it was done.</note>
+      </trans-unit>
+      <trans-unit id="NoEfTool">
+        <source>dotnet ef is not installed here: {fix} first</source>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet ef здесь не установлен: сначала выполните «{fix}»</target>
+        <note>dotnet ef is not found for the startup project's folder, and the fix's title to run first.</note>
+      </trans-unit>
+      <trans-unit id="FindingDatabase">
+        <source>Finding {context}'s database…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Поиск базы данных для {context}…</target>
+        <note>The stage of finding the database a context's migrations go to.</note>
+      </trans-unit>
+      <trans-unit id="MigrationsUse">
+        <source>{context}'s migrations use {connection}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Миграции {context} используют {connection}</target>
+        <note>The connection a context's migrations go to, found.</note>
+      </trans-unit>
+      <trans-unit id="BuildStartupFirst">
+        <source>Build the startup project first: its restore says which EF Core it has</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сначала соберите стартовый проект: версия EF Core станет известна после восстановления его пакетов</target>
+        <note>A fix asked for before the startup project was ever restored.</note>
+      </trans-unit>
+      <trans-unit id="FixCancelled">
+        <source>Fix canceled</source>
+        <target state="translated" state-qualifier="leveraged-mt">Исправление отменено</target>
+        <note>The person cancelled a fix's question.</note>
+      </trans-unit>
+      <trans-unit id="FixDone">
+        <source>{fix}: done</source>
+        <target state="translated" state-qualifier="leveraged-mt">{fix}: готово</target>
+        <note>A fix of what kept dotnet ef from working, done ({fix}, its title).</note>
+      </trans-unit>
+      <trans-unit id="ToolEnded">
+        <source>dotnet {verb} {noun} ended with {code}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Команда dotnet {verb} {noun} завершилась ({code})</target>
+        <note>A dotnet tool command (dotnet tool install, update or restore) that failed saying nothing, and its exit code said.</note>
+      </trans-unit>
+      <trans-unit id="ReadingVersions">
+        <source>Reading which versions of {package} and EF Core fit…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Чтение подходящих версий {package} и EF Core…</target>
+        <note>The stage of reading the package feeds for the versions of a provider and EF Core that fit together.</note>
+      </trans-unit>
+      <trans-unit id="FeedsUnread">
+        <source>The feeds could not say which versions fit: {problem}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Источники не смогли сообщить подходящие версии: {problem}</target>
+        <note>The package feeds did not answer which versions fit.</note>
+      </trans-unit>
+      <trans-unit id="NoFittingVersion">
+        <source>No version of {package} in the feeds supports EF Core {version}, and none of EF Core it supports is there</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ни одна версия {package} в источниках не поддерживает EF Core {version}, и ни одной поддерживаемой ею версии EF Core там нет</target>
+        <note>No version of a provider package fits the EF Core version, nor any EF Core it supports.</note>
+      </trans-unit>
+      <trans-unit id="PartlyAligned">
+        <source>{failed}; {changed} changed already, which Undo takes back</source>
+        <target state="translated" state-qualifier="leveraged-mt">{failed}; уже изменено: {changed}. Это можно отменить</target>
+        <note>A move of packages that failed partway ({failed}, what failed), and the projects it had changed already.</note>
+      </trans-unit>
+      <trans-unit id="FileThere">
+        <source>{file} is already there</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} уже существует</target>
+        <note>A design-time factory's file, already in the project.</note>
+      </trans-unit>
+      <trans-unit id="FactoryAdded">
+        <source>Added {file}, which reads the connection string {connection}, as {told} names it, from the configuration</source>
+        <target state="translated" state-qualifier="leveraged-mt">Добавлен {file}, читающий строку подключения {connection}, как её называет {told}, из конфигурации</target>
+        <note>A design-time factory added, reading the connection string the code names (told, where it is named).</note>
+      </trans-unit>
+      <trans-unit id="FactoryAddedUnnamed">
+        <source>Added {file}, which reads the connection string {connection}: nothing in {startup} names {context}'s connection, so give it in appsettings.json's ConnectionStrings or as ConnectionStrings__{connection}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Добавлен {file}, читающий строку подключения {connection}: в {startup} ничто не называет подключение контекста {context}, поэтому задайте его в ConnectionStrings файла appsettings.json или как ConnectionStrings__{connection}</target>
+        <note>A design-time factory added, reading a connection string of the context's name, which nothing in the startup project names.</note>
+      </trans-unit>
+      <trans-unit id="Building">
+        <source>Building {project}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сборка {project}…</target>
+        <note>The stage of building the startup project before dotnet ef runs.</note>
+      </trans-unit>
+      <trans-unit id="ReadingRun">
+        <source>Reading how {configuration} runs…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Чтение способа запуска {configuration}…</target>
+        <note>The stage of reading the run configuration that runs the startup project.</note>
+      </trans-unit>
+      <trans-unit id="RunningEf">
+        <source>{stage}: dotnet ef {verb}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{stage}: dotnet ef {verb}…</target>
+        <note>The stage of running dotnet ef for a command ({stage}, the command's own stage; {verb}, dotnet ef's verbs).</note>
+      </trans-unit>
+      <trans-unit id="FailedFix">
+        <source>{failed} ({fix} in the Migrations window)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{failed} ({fix} в окне «Миграции»)</target>
+        <note>A command that failed ({failed}, why) with the title of the fix the Migrations window offers.</note>
+      </trans-unit>
+      <trans-unit id="Unnamed">
+        <source>A migration needs a name</source>
+        <target state="translated" state-qualifier="leveraged-mt">Для миграции нужно имя</target>
+        <note>Add Migration given no name.</note>
+      </trans-unit>
+      <trans-unit id="NoClassName">
+        <source>{name} is no C# name: a migration is a class of that name</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} не является именем C#: миграция — это класс с таким именем</target>
+        <note>Add Migration given a name that is no C# class name.</note>
+      </trans-unit>
+      <trans-unit id="NotEfCore">
+        <source>{startup} does not use EF Core: choose the startup project that runs the context</source>
+        <target state="translated" state-qualifier="leveraged-mt">{startup} не использует EF Core: выберите стартовый проект, который запускает контекст</target>
+        <note>A gap: the startup project chosen has no EF Core, so it cannot run the context.</note>
+      </trans-unit>
+      <trans-unit id="ChooseStartupFix">
+        <source>Choose Startup Project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Выбрать стартовый проект</target>
+        <note>A fix's button: opens the Migrations window's startup project chooser.</note>
+      </trans-unit>
+      <trans-unit id="NoToolFor">
+        <source>dotnet ef is not installed here, and {startup} has EF Core {runtime}</source>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet ef здесь не установлен, а в {startup} используется EF Core {runtime}</target>
+        <note>A gap: no dotnet ef tool for the folder, and the EF Core version the startup project restored.</note>
+      </trans-unit>
+      <trans-unit id="UpdateGlobalFix">
+        <source>Update the Global {tool} to {runtime}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Обновить глобальный {tool} до {runtime}</target>
+        <note>A fix's button: moves the person's global tool ({tool}, its package id) to the project's EF Core version.</note>
+      </trans-unit>
+      <trans-unit id="ToolUnmatched">
+        <source>{place, select, local {The local {tool} {version}} other {The global {tool} {version}}} does not match {startup}'s EF Core {runtime}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place, select, local {Локальный {tool} {version}} other {Глобальный {tool} {version}}} не соответствует EF Core {runtime} в {startup}</target>
+        <note>A gap: the dotnet ef tool found, local to the folder or the person's global one, is of another version than the startup project's EF Core.</note>
+      </trans-unit>
+      <trans-unit id="LacksDesign">
+        <source>{startup} lacks {package}, which dotnet ef loads from the startup project</source>
+        <target state="translated" state-qualifier="leveraged-mt">В {startup} отсутствует {package}, который dotnet ef загружает из стартового проекта</target>
+        <note>A gap: the startup project lacks EF Core's Design package ({package}, its id).</note>
+      </trans-unit>
+      <trans-unit id="DesignFix">
+        <source>Add {package} {runtime}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Добавить {package} {runtime}</target>
+        <note>A fix's button: adds the Design package at the project's EF Core version.</note>
+      </trans-unit>
+      <trans-unit id="ProviderBehind">
+        <source>{provider} {version} supports {range}; {startup} has EF Core {runtime}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{provider} {version} поддерживает {range}; в {startup} используется EF Core {runtime}</target>
+        <note>A gap: a database provider's package ({provider} {version}) supports other EF Core versions ({range}, as EF Core 9) than the startup project has.</note>
+      </trans-unit>
+      <trans-unit id="AlignFix">
+        <source>Bring {provider} and EF Core into Step</source>
+        <target state="translated" state-qualifier="leveraged-mt">Согласовать {provider} и EF Core</target>
+        <note>A fix's button: moves the provider's package or EF Core's packages so they fit each other.</note>
+      </trans-unit>
+      <trans-unit id="PinFix">
+        <source>Pin the Local {tool} to {runtime}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Закрепить локальный {tool} на версии {runtime}</target>
+        <note>A fix's button: installs the folder's local dotnet ef tool ({tool}, its package id) at the project's EF Core version.</note>
+      </trans-unit>
+      <trans-unit id="NoHostRegisters">
+        <source>no host in {startup} registers it, and it has no parameterless constructor or design-time factory</source>
+        <target state="translated" state-qualifier="leveraged-mt">ни один хост в {startup} не регистрирует его, и у него нет ни конструктора без параметров, ни design-time фабрики</target>
+        <note>Why dotnet ef cannot make a context, said after "dotnet ef cannot make X:".</note>
+      </trans-unit>
+      <trans-unit id="CannotMake">
+        <source>dotnet ef cannot make {context}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet ef не может создать {context}: {why}</target>
+        <note>A gap: dotnet ef could not make the context, and why ({why}, these words or EF's own).</note>
+      </trans-unit>
+      <trans-unit id="FactoryFix">
+        <source>Add a Design-Time Factory for {context}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Добавить design-time фабрику для {context}</target>
+        <note>A fix's button: adds an IDesignTimeDbContextFactory for the context, from a template.</note>
+      </trans-unit>
+      <trans-unit id="SeveralContexts">
+        <source>The project has several contexts: choose one</source>
+        <target state="translated" state-qualifier="leveraged-mt">В проекте несколько контекстов: выберите один</target>
+        <note>A gap: dotnet ef found more than one DbContext and was told none.</note>
+      </trans-unit>
+      <trans-unit id="ChooseContextFix">
+        <source>Choose Context</source>
+        <target state="translated" state-qualifier="leveraged-mt">Выбрать контекст</target>
+        <note>A fix's button: opens the Migrations window's context chooser.</note>
+      </trans-unit>
+      <trans-unit id="NoContextFound">
+        <source>dotnet ef finds no DbContext in the project or the startup project</source>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet ef не находит DbContext в проекте или стартовом проекте</target>
+        <note>A gap: dotnet ef found no context.</note>
+      </trans-unit>
+      <trans-unit id="NoIdempotentScript">
+        <source>SQLite takes no idempotent script</source>
+        <target state="translated" state-qualifier="leveraged-mt">SQLite не поддерживает идемпотентный скрипт</target>
+        <note>A gap: an idempotent script was asked of a SQLite database, which EF Core cannot write.</note>
+      </trans-unit>
+      <trans-unit id="ScriptPlainFix">
+        <source>Script Without Idempotence</source>
+        <target state="translated" state-qualifier="leveraged-mt">Создать скрипт без идемпотентности</target>
+        <note>A fix's button and a question's answer: writes the script again without idempotence.</note>
+      </trans-unit>
+      <trans-unit id="AppliedAlready">
+        <source>{migration} is applied to the database: roll it back first, by updating the database to the migration before it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Миграция {migration} применена к базе данных: сначала откатите её, обновив базу данных до предыдущей миграции</target>
+        <note>A gap: removing a migration the database has applied, and how to roll it back.</note>
+      </trans-unit>
+      <trans-unit id="ToolsUnrestored">
+        <source>The folder's local tools are not restored</source>
+        <target state="translated" state-qualifier="leveraged-mt">Локальные инструменты папки не восстановлены</target>
+        <note>A gap: the folder's tool manifest names tools not yet restored.</note>
+      </trans-unit>
+      <trans-unit id="RestoreToolsFix">
+        <source>Restore Local Tools</source>
+        <target state="translated" state-qualifier="leveraged-mt">Восстановить локальные инструменты</target>
+        <note>A fix's button: runs dotnet tool restore.</note>
+      </trans-unit>
+      <trans-unit id="NoTool">
+        <source>dotnet ef is not installed here</source>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet ef здесь не установлен</target>
+        <note>A gap: no dotnet ef tool for the folder.</note>
+      </trans-unit>
+      <trans-unit id="EfEnded">
+        <source>dotnet ef ended with {exit}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Команда dotnet ef завершилась ({exit})</target>
+        <note>A command's failure where dotnet ef said nothing: how it ended ({exit}, as "exit code 1").</note>
+      </trans-unit>
+      <trans-unit id="ToolOlder">
+        <source>The {tool} {version} run is older than {startup}'s EF Core {runtime}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Версия запущенного {tool} ({version}) ниже версии EF Core в {startup} ({runtime})</target>
+        <note>A gap after a command: the dotnet ef tool that ran ({tool} {version}) is older than the project's EF Core.</note>
+      </trans-unit>
+      <trans-unit id="SupportsFrom">
+        <source>EF Core {version} and later</source>
+        <target state="translated" state-qualifier="leveraged-mt">EF Core {version} и новее</target>
+        <note>The EF Core versions a provider's package supports: that version or any later.</note>
+      </trans-unit>
+      <trans-unit id="SupportsOnly">
+        <source>EF Core {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">EF Core {version}</target>
+        <note>The EF Core version (or major version, as 9) a provider's package supports.</note>
+      </trans-unit>
+      <trans-unit id="SupportsRange">
+        <source>EF Core {from} to {to}</source>
+        <target state="translated" state-qualifier="leveraged-mt">EF Core {from} – {to}</target>
+        <note>The EF Core versions a provider's package supports, from one version to another.</note>
+      </trans-unit>
+      <trans-unit id="PackageMove">
+        <source>{move, select, downgrade {Downgrade {id} to {version} in {project}} other {Update {id} to {version} in {project}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{move, select, downgrade {Понизить {id} до {version} в {project}} other {Обновить {id} до {version} в {project}}}</target>
+        <note>An update of an EF Core package in a project, as one step of Undo: moving it to an older version (downgrade) or a newer one.</note>
+      </trans-unit>
+      <trans-unit id="UpdateAnyway">
+        <source>Update Anyway</source>
+        <target state="translated" state-qualifier="leveraged-mt">Обновить в любом случае</target>
+        <note>A question's answer: updates EF Core's packages and leaves the provider behind.</note>
+      </trans-unit>
+      <trans-unit id="UpdateSet">
+        <source>Update the Set to {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Обновить набор до {version}</target>
+        <note>A question's answer: moves EF Core's packages, and the provider with them, to that version.</note>
+      </trans-unit>
+      <trans-unit id="UpdateTitle">
+        <source>Update {id}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Обновить {id}</target>
+        <note>The title of the question asked before an update of an EF Core package leaves a provider behind.</note>
+      </trans-unit>
+      <trans-unit id="LeavesBehind">
+        <source>{provider} {had} supports {range}; {id} {version} leaves it behind.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{provider} {had} поддерживает {range}. Версия {version} пакета {id} несовместима с этим провайдером.</target>
+        <note>The question's first sentence: the provider's version and the EF Core versions it supports ({range}), which the update asked ({id} {version}) leaves.</note>
+      </trans-unit>
+      <trans-unit id="OfferUp">
+        <source>{provider} {up} supports it: {together} moves EF Core's packages to {version} and {provider} to {up} together.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Эту версию поддерживает {provider} {up}. Команда «{together}» обновит пакеты EF Core до версии {version}, а {provider} — до {up}.</target>
+        <note>The question's offer where a newer provider supports the EF Core asked; {together} is the answer's words (Update the Set to…).</note>
+      </trans-unit>
+      <trans-unit id="OfferNone">
+        <source>No version of {provider} in the feeds supports EF Core {version} yet.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Пока ни одна версия {provider} в источниках не поддерживает EF Core {version}.</target>
+        <note>The question's second sentence where no version of the provider supports the EF Core asked.</note>
+      </trans-unit>
+      <trans-unit id="OfferBack">
+        <source>No version of {provider} in the feeds supports EF Core {version} yet; {back} moves EF Core's packages to {newest}, the newest it supports.</source>
+        <target state="translated" state-qualifier="leveraged-mt">В источниках пакетов пока нет версии {provider} с поддержкой EF Core {version}. Команда «{back}» установит последнюю совместимую версию пакетов EF Core ({newest}).</target>
+        <note>The question's offer of EF Core's newest version the provider supports; {back} is the answer's words.</note>
+      </trans-unit>
+      <trans-unit id="OfferBackWith">
+        <source>No version of {provider} in the feeds supports EF Core {version} yet; {back} moves EF Core's packages to {newest}, the newest it supports, and {provider} to {fits}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">В источниках пакетов пока нет версии {provider} с поддержкой EF Core {version}. Команда «{back}» установит последнюю совместимую версию пакетов EF Core ({newest}) и версию {fits} пакета {provider}.</target>
+        <note>The question's offer of EF Core's newest version a newer provider ({fits}) supports; {back} is the answer's words.</note>
+      </trans-unit>
+      <trans-unit id="AnywayNote">
+        <source>{anyway} moves EF Core's packages to {version} and leaves {provider} as it is.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Команда «{anyway}» установит пакеты EF Core версии {version}. Версия {provider} останется прежней.</target>
+        <note>The question's last sentence: what the Update Anyway answer ({anyway}) does.</note>
+      </trans-unit>
+      <trans-unit id="Sentences">
+        <source>{first} {then}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{first} {then}</target>
+        <note>Two sentences said one after the other, the first ending in its own full stop.</note>
+      </trans-unit>
+      <trans-unit id="MoveFailed">
+        <source>{name} failed: the NuGet window's log says why</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: ошибка; причина — в журнале окна NuGet</target>
+        <note>An update of EF Core's packages ({name}, as Update X to Y in Z) failed.</note>
+      </trans-unit>
+      <trans-unit id="MoveDone">
+        <source>{name}: done</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: готово</target>
+        <note>An update of EF Core's packages ({name}) done.</note>
+      </trans-unit>
+      <trans-unit id="MovedWith">
+        <source>{name}: {packages} moved with it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: заодно обновлены {packages}</target>
+        <note>An update of EF Core's packages done, and the packages that moved with the one asked, each with its version.</note>
+      </trans-unit>
+      <trans-unit id="Lacking">
+        <source>{count, plural, one {{packages} has no {version} in the feeds, left as it was} other {{packages} have no {version} in the feeds, left as they were}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">В источниках нет версии {version} для {count, plural, =1 {пакета {packages}. Его версия не изменилась} one {пакетов {packages}. Их версии не изменились} few {пакетов {packages}. Их версии не изменились} many {пакетов {packages}. Их версии не изменились} other {пакетов {packages}. Их версии не изменились}}</target>
+        <note>EF Core's packages the feeds have no such version of, left as they were ({count}, how many).</note>
+      </trans-unit>
+      <trans-unit id="BehindUp">
+        <source>{provider} {had} left behind, supporting {range}: {provider} {up} supports EF Core {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{provider} {had} не обновлён и поддерживает только {range}: {provider} {up} поддерживает EF Core {version}</target>
+        <note>An update that left a provider behind, and the provider's newer version that supports the EF Core it moved to.</note>
+      </trans-unit>
+      <trans-unit id="BehindOlder">
+        <source>{provider} {had} left behind, supporting {range}: none of its versions in the feeds supports EF Core {version} yet; it supports EF Core {core}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{provider} {had} не обновлён и поддерживает только {range}: ни одна его версия в источниках пока не поддерживает EF Core {version}; он поддерживает EF Core {core}</target>
+        <note>An update that left a provider behind, none of whose versions supports the EF Core it moved to; the newest EF Core it does support.</note>
+      </trans-unit>
+      <trans-unit id="BehindOlderOther">
+        <source>{provider} {had} left behind, supporting {range}: none of its versions in the feeds supports EF Core {version} yet; {provider} {fits} supports EF Core {core}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{provider} {had} не обновлён и поддерживает только {range}: ни одна его версия в источниках пока не поддерживает EF Core {version}; {provider} {fits} поддерживает EF Core {core}</target>
+        <note>An update that left a provider behind, none of whose versions supports the EF Core it moved to; the provider's version that supports EF Core's newest it can.</note>
+      </trans-unit>
+      <trans-unit id="BehindNone">
+        <source>{provider} {had} left behind, supporting {range}: none of its versions in the feeds supports EF Core {version} yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">{provider} {had} не обновлён и поддерживает только {range}: ни одна его версия в источниках пока не поддерживает EF Core {version}</target>
+        <note>An update that left a provider behind, none of whose versions supports the EF Core it moved to.</note>
+      </trans-unit>
+      <trans-unit id="AlignUp">
+        <source>Update {id} to {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Обновить {id} до {version}</target>
+        <note>A provider's fix: its package moved to the version that supports the project's EF Core.</note>
+      </trans-unit>
+      <trans-unit id="AlignCore">
+        <source>Move EF Core to {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Перевести EF Core на {version}</target>
+        <note>A provider's fix: EF Core's packages moved to the newest version the provider supports.</note>
+      </trans-unit>
+      <trans-unit id="RemoveQuestion">
+        <source>Remove {name}? Its files are deleted and the model snapshot goes back to the migration before it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Удалить миграцию {name}? Её файлы будут удалены, а снимок модели будет восстановлен по предыдущей миграции.</target>
+        <note>Remove Last Migration's question.</note>
+      </trans-unit>
+      <trans-unit id="RemoveUnreadQuestion">
+        <source>Remove {name}? Its files are deleted and the model snapshot goes back to the migration before it. The database could not be read, so whether it has the migration is not known.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Удалить миграцию {name}? Её файлы будут удалены, а снимок модели будет восстановлен по предыдущей миграции. Базу данных не удалось прочитать, поэтому неизвестно, есть ли в ней эта миграция.</target>
+        <note>Remove Last Migration's question where the database could not be read.</note>
+      </trans-unit>
+      <trans-unit id="Remove">
+        <source>Remove</source>
+        <target state="translated" state-qualifier="leveraged-mt">Удалить</target>
+        <note>Remove Last Migration's question's answer.</note>
+      </trans-unit>
+      <trans-unit id="RollBackTitle">
+        <source>{count, plural, one {Roll Back # Migration} other {Roll Back # Migrations}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Откатить # миграцию} few {Откатить # миграции} many {Откатить # миграций} other {Откатить # миграции}}</target>
+        <note>The title of the question asked before an update rolls migrations back.</note>
+      </trans-unit>
+      <trans-unit id="RollBackQuestion">
+        <source>{target, select, none {Updating the database to before the first migration runs the Down method of {names} against it, which can lose the data they hold.} other {Updating the database to {migration} runs the Down method of {names} against it, which can lose the data they hold.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{target, select, none {Обновление базы данных до состояния перед первой миграцией выполнит для неё метод Down из {names}, что может привести к потере хранимых данных.} other {Обновление базы данных до {migration} выполнит для неё метод Down из {names}, что может привести к потере хранимых данных.}}</target>
+        <note>The question asked before an update rolls migrations back ({names}, theirs): to before the first migration (none), or to the migration named.</note>
+      </trans-unit>
+      <trans-unit id="RemoveAppliedQuestion">
+        <source>This migration is applied to the database. Rolling it back can lose the data it holds.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Эта миграция применена к базе данных. Её откат может привести к потере связанных с ней данных.</target>
+        <note>Remove Last Migration's question where the database has the migration: it is rolled back first, then removed; the migration, its context, the database and the environment follow as rows.</note>
+      </trans-unit>
+      <trans-unit id="ChangedSinceAsked">
+        <source>Nothing was rolled back or removed: what the question was about changed meanwhile</source>
+        <target state="translated" state-qualifier="leveraged-mt">Откат и удаление не выполнены: пока вопрос был открыт, условия изменились</target>
+        <note>Why Remove Last Migration did nothing after the person agreed to roll an applied migration back and remove it: the list of migrations, the context, a project or the environment changed while the question stood.</note>
+      </trans-unit>
+      <trans-unit id="ChosenSince">
+        <source>Nothing was changed: the choices or the migrations in the Migrations window are others than when this was asked for</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ничего не изменено: выбор или миграции в окне «Миграции» уже не те, что были при запросе</target>
+        <note>Why a command of the Migrations window (Update Database, Add Migration, Remove Last Migration, a script) stopped before it changed anything: while it built, read or asked, another project, startup project, context, environment or configuration was chosen, or the list of migrations was read anew.</note>
+      </trans-unit>
+      <trans-unit id="RollBackAndRemove">
+        <source>Roll Back and Remove</source>
+        <target state="translated" state-qualifier="leveraged-mt">Откатить и удалить</target>
+        <note>The answer to Remove Last Migration's question for a migration the database has: it is rolled back, then removed.</note>
+      </trans-unit>
+      <trans-unit id="MigrationLabel">
+        <source>Migration</source>
+        <target state="translated" state-qualifier="leveraged-mt">Миграция</target>
+        <note>A row's label in a question about one migration: its name.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseLabel">
+        <source>Database</source>
+        <target state="translated" state-qualifier="leveraged-mt">База данных</target>
+        <note>A row's label in a question about one migration: where the database is, as a running compose project or AppHost gives it.</note>
+      </trans-unit>
+      <trans-unit id="RollBack">
+        <source>Roll Back</source>
+        <target state="translated" state-qualifier="leveraged-mt">Откатить</target>
+        <note>The rolling back question's answer.</note>
+      </trans-unit>
+      <trans-unit id="GoOn">
+        <source>Go On</source>
+        <target state="translated" state-qualifier="leveraged-mt">Продолжить</target>
+        <note>The answer to a gap's question that leaves the gap and goes on with the command.</note>
+      </trans-unit>
+      <trans-unit id="Title">
+        <source>Migrations</source>
+        <target state="translated" state-qualifier="leveraged-mt">Миграции</target>
+        <note>The title of a question the Migrations window asks.</note>
+      </trans-unit>
+      <trans-unit id="GapQuestion">
+        <source>{reach, select, align {{gap}. Its fix reads the folder's package sources for the versions that fit, and downloads what the package cache lacks.} download {{gap}. Its fix downloads from the folder's package sources what the package cache lacks.} other {{gap}.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{reach, select, align {{gap}. Его исправление читает источники пакетов папки для поиска подходящих версий и скачивает то, чего нет в кэше пакетов.} download {{gap}. Его исправление скачивает из источников пакетов папки то, чего нет в кэше пакетов.} other {{gap}.}}</target>
+        <note>A gap asked about before a command, and what its fix reaches beyond the folder: the package sources (align, download) or nothing.</note>
+      </trans-unit>
+      <trans-unit id="RunConfigurationsNote">
+        <source>the run configuration's</source>
+        <target state="translated" state-qualifier="leveraged-mt">из конфигурации запуска</target>
+        <note>Beside an environment's name in the chooser: the one the run configuration names.</note>
+      </trans-unit>
+      <trans-unit id="PassengersOwnNote">
+        <source>Passenger's own</source>
+        <target state="translated" state-qualifier="leveraged-mt">из собственного окружения Passenger</target>
+        <note>Beside an environment's name in the chooser: the one Passenger's own environment names.</note>
+      </trans-unit>
+      <trans-unit id="DefaultNote">
+        <source>the default</source>
+        <target state="translated" state-qualifier="leveraged-mt">по умолчанию</target>
+        <note>Beside an environment's name in the chooser: ASP.NET Core's default, Development.</note>
+      </trans-unit>
+      <trans-unit id="UsedBy">
+        <source>used by {context}'s migrations</source>
+        <target state="translated" state-qualifier="leveraged-mt">используется миграциями {context}</target>
+        <note>Where DB Deck, the databases' tool window, found a connection: the context's migrations use it.</note>
+      </trans-unit>
+      <trans-unit id="UsedThrough">
+        <source>used by {context}'s migrations: {where}</source>
+        <target state="translated" state-qualifier="leveraged-mt">используется миграциями {context}: {where}</target>
+        <note>Where DB Deck, the databases' tool window, found a connection: the context's migrations use it, as a running compose project or AppHost gives it ({where}).</note>
+      </trans-unit>
+      <trans-unit id="NoEnvironmentName">
+        <source>"{name}" names no environment: an environment's name is letters and digits, with '.', '-' or '_' after the first</source>
+        <target state="translated" state-qualifier="leveraged-mt">Недопустимое имя окружения «{name}»: имя должно состоять из букв и цифр, после первого символа допускаются «.», «-» или «_»</target>
+        <note>A name typed for the environment dotnet ef runs in that is no environment's.</note>
+      </trans-unit>
+      <trans-unit id="ProjectTip">
+        <source>The project whose contexts and migrations are listed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Проект, контексты и миграции которого перечислены</target>
+        <note>The project chooser's tip.</note>
+      </trans-unit>
+      <trans-unit id="StartupTip">
+        <source>The project dotnet ef starts to make the context, as its run does</source>
+        <target state="translated" state-qualifier="leveraged-mt">Проект, который dotnet ef запускает для создания контекста, как при его запуске</target>
+        <note>The startup project chooser's tip.</note>
+      </trans-unit>
+      <trans-unit id="EnvironmentTip">
+        <source>The environment dotnet ef runs the startup project in, whose appsettings.'{Environment}'.json its configuration reads: none chosen, the one its run configuration names. A name typed is taken too.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Окружение, в котором dotnet ef запускает стартовый проект; его конфигурация читает appsettings.'{Environment}'.json. Если ничего не выбрано, берётся окружение из конфигурации запуска. Можно ввести и другое имя.</target>
+        <note>The environment chooser's tip; {Environment}, quoted, stands as written, part of a file name.</note>
+      </trans-unit>
+      <trans-unit id="ContextTip">
+        <source>The context whose migrations are listed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Контекст, миграции которого перечислены</target>
+        <note>The context chooser's tip.</note>
+      </trans-unit>
+      <trans-unit id="ProjectAlone">
+        <source>{projects, select, none {No project here uses EF Core} other {No other project here uses EF Core}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{projects, select, none {Здесь ни один проект не использует EF Core} other {Здесь больше ни один проект не использует EF Core}}</target>
+        <note>Why the project chooser is greyed, after its tip: {projects} is none where it holds no project, else other, where it holds the one chosen.</note>
+      </trans-unit>
+      <trans-unit id="StartupAlone">
+        <source>{projects, select, none {No project that loads the chosen one runs on .NET} other {No other project that loads the chosen one runs on .NET}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{projects, select, none {Ни один проект, загружающий выбранный, не работает на .NET} other {Ни один другой проект, загружающий выбранный, не работает на .NET}}</target>
+        <note>Why the startup project chooser is greyed, after its tip: {projects} is none where no project can start dotnet ef for the chosen project, else other, where one alone can.</note>
+      </trans-unit>
+      <trans-unit id="NoStartupProject">
+        <source>No project can start dotnet ef for the chosen one</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ни один проект не может запустить dotnet ef для выбранного</target>
+        <note>Why the environment chooser is greyed, after its tip: no project loading the chosen project runs on .NET, so there is no startup project to run in an environment.</note>
+      </trans-unit>
+      <trans-unit id="ContextAlone">
+        <source>{contexts, select, none {dotnet ef has listed no context of the project} other {The project has no other context}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{contexts, select, none {dotnet ef не перечислил ни одного контекста проекта} other {У проекта нет других контекстов}}</target>
+        <note>Why the context chooser is greyed, after its tip: {contexts} is none where dotnet ef has listed none of the chosen project's contexts (yet, or at all), else other, where it listed one alone.</note>
+      </trans-unit>
+      <trans-unit id="ProjectLabel">
+        <source>Project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Проект</target>
+        <note>The label before the project chooser.</note>
+      </trans-unit>
+      <trans-unit id="StartupLabel">
+        <source>Startup</source>
+        <target state="translated" state-qualifier="leveraged-mt">Стартовый проект</target>
+        <note>The label before the startup project chooser.</note>
+      </trans-unit>
+      <trans-unit id="EnvironmentLabel">
+        <source>Environment</source>
+        <target state="translated" state-qualifier="leveraged-mt">Окружение</target>
+        <note>The label before the environment chooser.</note>
+      </trans-unit>
+      <trans-unit id="ContextLabel">
+        <source>Context</source>
+        <target state="translated" state-qualifier="leveraged-mt">Контекст</target>
+        <note>The label before the context chooser.</note>
+      </trans-unit>
+      <trans-unit id="CopyId">
+        <source>Copy Id</source>
+        <target state="translated" state-qualifier="leveraged-mt">Копировать ID</target>
+        <note>A migration row's menu item: copies its id.</note>
+      </trans-unit>
+      <trans-unit id="Against">
+        <source>Against {database}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Подключение: {database}</target>
+        <note>Where the last command reached the database, as a running compose project or AppHost gives it.</note>
+      </trans-unit>
+      <trans-unit id="ModelChanged">
+        <source>{context}'s model has changes no migration covers</source>
+        <target state="translated" state-qualifier="leveraged-mt">Модель {context} содержит изменения, не покрытые миграциями</target>
+        <note>A gap: the context's model changed since its last migration.</note>
+      </trans-unit>
+      <trans-unit id="RefreshToList">
+        <source>Refresh to list the migrations, as dotnet ef reads them and the database has them</source>
+        <target state="translated" state-qualifier="leveraged-mt">Обновите список миграций: так их читает dotnet ef и так они хранятся в базе данных</target>
+        <note>The Migrations window before its first listing.</note>
+      </trans-unit>
+      <trans-unit id="NoneYet">
+        <source>{context} has no migrations</source>
+        <target state="translated" state-qualifier="leveraged-mt">У контекста {context} пока нет миграций</target>
+        <note>The Migrations window listing a context with no migration, above a link to Add Migration.</note>
+      </trans-unit>
+      <trans-unit id="Applied">
+        <source>Applied</source>
+        <target state="translated" state-qualifier="leveraged-mt">Применена</target>
+        <note>A migration the database has.</note>
+      </trans-unit>
+      <trans-unit id="Pending">
+        <source>Pending</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не применена</target>
+        <note>A migration the database lacks.</note>
+      </trans-unit>
+      <trans-unit id="NotRead">
+        <source>Not read</source>
+        <target state="translated" state-qualifier="leveraged-mt">Состояние неизвестно</target>
+        <note>A migration whose database could not be read.</note>
+      </trans-unit>
+      <trans-unit id="NoFolder">
+        <source>"{folder}" names no folder: {problem}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Недопустимый путь к папке «{folder}»: {problem}</target>
+        <note>A folder typed for a migration's files that is no path, and the system's words why.</note>
+      </trans-unit>
+      <trans-unit id="OutsideProject">
+        <source>{folder} is outside {project}: its migrations go in a folder of the project</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} находится вне {project}: его миграции должны лежать в папке проекта</target>
+        <note>A folder typed for a migration's files outside its project.</note>
+      </trans-unit>
+      <trans-unit id="AddTitle">
+        <source>Add Migration to {context}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Добавить миграцию в {context}</target>
+        <note>Add Migration's question's title.</note>
+      </trans-unit>
+      <trans-unit id="NamePlaceholder">
+        <source>AddCustomerEmail</source>
+        <target state="translated" state-qualifier="leveraged-mt">AddCustomerEmail</target>
+        <note>An example of a migration's name, a C# class name, in the empty name field.</note>
+      </trans-unit>
+      <trans-unit id="Add">
+        <source>Add</source>
+        <target state="translated" state-qualifier="leveraged-mt">Добавить</target>
+        <note>Add Migration's question's button.</note>
+      </trans-unit>
+      <trans-unit id="NameLabel">
+        <source>Name</source>
+        <target state="translated" state-qualifier="leveraged-mt">Имя</target>
+        <note>The migration's name field.</note>
+      </trans-unit>
+      <trans-unit id="NameNote">
+        <source>A C# class's name, as the migration is one</source>
+        <target state="translated" state-qualifier="leveraged-mt">Имя класса C#, поскольку миграция — это класс</target>
+        <note>The note under the migration's name field.</note>
+      </trans-unit>
+      <trans-unit id="FolderLabel">
+        <source>Output folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">Папка вывода</target>
+        <note>The folder its files go in.</note>
+      </trans-unit>
+      <trans-unit id="Into">
+        <source>Into {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">В папку {folder}</target>
+        <note>Where the migration's files go: the project's folder typed.</note>
+      </trans-unit>
+      <trans-unit id="IntoLast">
+        <source>Empty: beside its last migration, in {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Пусто: рядом с последней миграцией, в папке {folder}</target>
+        <note>Where the migration's files go with no folder typed: beside the context's last migration.</note>
+      </trans-unit>
+      <trans-unit id="IntoDefault">
+        <source>Empty: dotnet ef's default, {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Пусто: папка по умолчанию в dotnet ef — {folder}</target>
+        <note>Where the migration's files go with no folder typed and no migration before it.</note>
+      </trans-unit>
+      <trans-unit id="ScriptTitle">
+        <source>Script {context}'s Migrations</source>
+        <target state="translated" state-qualifier="leveraged-mt">Создать скрипт миграций {context}</target>
+        <note>Script Migrations' question's title.</note>
+      </trans-unit>
+      <trans-unit id="EmptyDatabase">
+        <source>The empty database</source>
+        <target state="translated" state-qualifier="leveraged-mt">Пустая база данных</target>
+        <note>The From list's first choice: the database with no migration applied.</note>
+      </trans-unit>
+      <trans-unit id="LatestMigration">
+        <source>The latest migration</source>
+        <target state="translated" state-qualifier="leveraged-mt">Последняя миграция</target>
+        <note>The To list's last choice.</note>
+      </trans-unit>
+      <trans-unit id="IdempotentChoice">
+        <source>Idempotent: each step checks the history table first</source>
+        <target state="translated" state-qualifier="leveraged-mt">Идемпотентный: каждый шаг сначала проверяет таблицу истории</target>
+        <note>Script Migrations' choice of an idempotent script.</note>
+      </trans-unit>
+      <trans-unit id="FromLabel">
+        <source>From</source>
+        <target state="translated" state-qualifier="leveraged-mt">От</target>
+        <note>The migration a script starts from.</note>
+      </trans-unit>
+      <trans-unit id="ToLabel">
+        <source>To</source>
+        <target state="translated" state-qualifier="leveraged-mt">До</target>
+        <note>The migration a script ends at.</note>
+      </trans-unit>
+      <trans-unit id="Script">
+        <source>Script</source>
+        <target state="translated" state-qualifier="leveraged-mt">Создать</target>
+        <note>Script Migrations' question's button.</note>
+      </trans-unit>
+      <trans-unit id="NoMigrationChosen">
+        <source>No migration is chosen in the Migrations window</source>
+        <target state="translated" state-qualifier="leveraged-mt">В окне «Миграции» не выбрана миграция</target>
+        <note>Why Update Database to Chosen Migration cannot run.</note>
+      </trans-unit>
+      <trans-unit id="NothingToFix">
+        <source>The Migrations window shows nothing to fix</source>
+        <target state="translated" state-qualifier="leveraged-mt">В окне «Миграции» нечего исправлять</target>
+        <note>Why Fix What Migrations Lack cannot run.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseShown">
+        <source>{context}'s migrations use {connection}, DB Deck's connection {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Для миграций {context} используется подключение {connection}. В окне «Панель БД» оно называется {name}</target>
+        <note>The context's database opened in DB Deck, the databases' tool window named as its title is: the connection its migrations use and DB Deck's name for it.</note>
+      </trans-unit>
+      <trans-unit id="ForModelChanges">
+        <source>for {context}'s model changes</source>
+        <target state="translated" state-qualifier="leveraged-mt">для изменений модели {context}</target>
+        <note>Add Migration…'s detail beside it among a context's fixes.</note>
+      </trans-unit>
+      <trans-unit id="AddTakesName">
+        <source>Add Migration takes its name: {action} with the name as input</source>
+        <target state="translated" state-qualifier="leveraged-mt">«Добавить миграцию» принимает имя: выполните действие {action}, передав имя как входные данные</target>
+        <note>An agent's Add Migration fix refused: it is to run the action ({action}, its id) with the name as input.</note>
+      </trans-unit>
+      <trans-unit id="AddAsksName">
+        <source>Add Migration: a name for {context}'s migration</source>
+        <target state="translated" state-qualifier="leveraged-mt">Добавить миграцию: имя миграции для {context}</target>
+        <note>Add Migration's fix asking the person for the migration's name.</note>
+      </trans-unit>
+      <trans-unit id="ScriptPlainTitle">
+        <source>Script Migrations</source>
+        <target state="translated" state-qualifier="leveraged-mt">Создать скрипт миграций</target>
+        <note>The title of the question asked when SQLite took no idempotent script.</note>
+      </trans-unit>
+      <trans-unit id="ScriptPlainQuestion">
+        <source>{gap}. Script them without idempotence?</source>
+        <target state="translated" state-qualifier="leveraged-mt">{gap}. Создать скрипт без идемпотентности?</target>
+        <note>The question asked when SQLite took no idempotent script ({gap}, why).</note>
+      </trans-unit>
+      <trans-unit id="EnvironmentsOffered">
+        <source>Offered: {environments}; input one, or another name, to choose it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Предлагаемые: {environments}; введите одно из них или другое имя, чтобы выбрать</target>
+        <note>An agent's answer listing the environments offered.</note>
+      </trans-unit>
+      <trans-unit id="RunsIn">
+        <source>dotnet ef runs {startup} in {environment}</source>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet ef запускает {startup} в окружении {environment}</target>
+        <note>The environment chosen for dotnet ef's runs of the startup project.</note>
+      </trans-unit>
+      <trans-unit id="PinToolTo">
+        <source>Pin {tool} to {runtime}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Закрепить {tool} на версии {runtime}</target>
+        <note>A change's name as Undo names it: the local EF Core tool pinned to a version; {tool} is its package id (dotnet-ef), {runtime} the version.</note>
+      </trans-unit>
+      <trans-unit id="AddPackageTo">
+        <source>Add {id} {version} to {project}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Добавить {id} {version} в {project}</target>
+        <note>A change's name as Undo names it: a package added to a project; {id} and {version} are the package's, {project} the project's name.</note>
+      </trans-unit>
+      <trans-unit id="AddDesignTimeFactory">
+        <source>Add a Design-Time Factory for {context}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Добавить design-time фабрику для {context}</target>
+        <note>A change's name as Undo names it: a design-time factory class added for a DbContext; {context} is the context's class name.</note>
+      </trans-unit>
+      <trans-unit id="OutputFolder">
+        <source>Output Folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">Папка вывода</target>
+        <note>The title of the system's panel that picks the folder a new migration is written into.</note>
+      </trans-unit>
+      <trans-unit id="TheContext">
+        <source>the context</source>
+        <target state="translated" state-qualifier="leveraged-mt">контекста</target>
+        <note>Script Migrations…'s title where neither the context nor its project is named yet: the words in place of the context's name.</note>
+      </trans-unit>
+      <trans-unit id="UnreachedAsWritten">
+        <source>{variable} as {run} writes it, which could not be given again to reach {where} from this machine</source>
+        <target state="translated" state-qualifier="leveraged-mt">{variable} в том виде, как её задаёт {run}: изменить её для подключения к {where} с этого компьютера не удалось</target>
+        <note>Where a migration command reached a database a running compose project gives: a connection string ({variable}, as written) kept as the run ({run}) writes it, as it could not be pointed at where the database is published ({where}).</note>
+      </trans-unit>
+      <trans-unit id="AsPublished">
+        <source>{where}, as {run} publishes it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{where}, опубликовано в {run}</target>
+        <note>Where a migration command reached a database a running compose project gives: {where} the address, {run} the run's name.</note>
+      </trans-unit>
+      <trans-unit id="ResourceDatabase">
+        <source>the database {resource} of {apphost} has</source>
+        <target state="translated" state-qualifier="leveraged-mt">база данных, которую предоставляет ресурс {resource} из {apphost}</target>
+        <note>Where a migration command reached a database an AppHost gives: {resource} the resource, {apphost} the AppHost's name.</note>
+      </trans-unit>
+      <trans-unit id="ModelUncovered">
+        <source>{context}'s model has changes no migration covers: Add Migration… makes one</source>
+        <target state="translated" state-qualifier="leveraged-mt">Модель {context} содержит изменения, не покрытые миграциями: «Добавить миграцию…» создаст миграцию</target>
+        <note>A Problems warning on a DbContext whose model has changes no migration covers: {context} its name.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseOf">
+        <source>{file} ({kind}, {place})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ({kind}, {place})</target>
+        <note>A database kept in a file, as the Migrations window names it beside the context: its file's name, its kind (SQLite), and the project or folder it is in.</note>
+      </trans-unit>
+      <trans-unit id="ItsDatabase">
+        <source>its database</source>
+        <target state="translated" state-qualifier="leveraged-mt">база данных контекста</target>
+        <note>A context's database where EF Core did not say which it is, in a sentence: Updated its database to GroveContext's latest migration.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseUnknown">
+        <source>not known: EF Core did not say</source>
+        <target state="translated" state-qualifier="leveraged-mt">неизвестна: EF Core её не назвал</target>
+        <note>Beside the label Database, where EF Core did not say which database a context opens.</note>
+      </trans-unit>
+      <trans-unit id="MadeBy">
+        <source>made by {factory}</source>
+        <target state="translated" state-qualifier="leveraged-mt">создаётся фабрикой {factory}</target>
+        <note>A link beside the context's database: the design-time factory class that makes the context for dotnet ef, in the app's place.</note>
+      </trans-unit>
+      <trans-unit id="Drops">
+        <source>drops {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">удаляет {place}</target>
+        <note>What a migration does, in its row and as a clause of a sentence: the table or column (Trees.Height) it drops, with what it holds.</note>
+      </trans-unit>
+      <trans-unit id="ChangesType">
+        <source>changes the type of {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">меняет тип {place}</target>
+        <note>What a migration does, in its row and as a clause of a sentence: the column it gives a type of another kind, which may not hold every value as it is.</note>
+      </trans-unit>
+      <trans-unit id="MayLose">
+        <source>may lose data</source>
+        <target state="translated" state-qualifier="leveraged-mt">может привести к потере данных</target>
+        <note>What EF Core warned of a migration as it was added, in its row and as a clause of a sentence.</note>
+      </trans-unit>
+      <trans-unit id="AndMore">
+        <source>{loss} and {count, number} more</source>
+        <target state="translated" state-qualifier="leveraged-mt">{loss} и ещё {count, number}</target>
+        <note>What a migration drops, in its row, where there is more than one such step: the first (drops Trees.Height), and how many more.</note>
+      </trans-unit>
+      <trans-unit id="AddedLoses">
+        <source>it {loss}: look it through before you update the database</source>
+        <target state="translated" state-qualifier="leveraged-mt">она {loss}: просмотрите её перед обновлением базы данных</target>
+        <note>Said after a migration was added, where it may lose data: what it does (drops Trees.Height, may lose data).</note>
+      </trans-unit>
+      <trans-unit id="TableHolds">
+        <source>{table}: {rows, plural, one {# row} other {# rows}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{table}: {rows, plural, one {# строка} few {# строки} many {# строк} other {# строки}}</target>
+        <note>What an update would lose: a table it drops, and how many rows it holds.</note>
+      </trans-unit>
+      <trans-unit id="ColumnHolds">
+        <source>{column}: {rows, plural, one {# row holds a value} other {# rows hold a value}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{column}: {rows, plural, one {значение есть в # строке} few {значения есть в # строках} many {значения есть в # строках} other {значения есть в # строки}}</target>
+        <note>What an update would lose: a column it drops or narrows, and how many rows hold a value in it.</note>
+      </trans-unit>
+      <trans-unit id="HoldsUnknown">
+        <source>{place}: what it holds could not be counted</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place}: содержимое не удалось подсчитать</target>
+        <note>What an update would lose: a table or column it drops or narrows, whose rows could not be counted.</note>
+      </trans-unit>
+      <trans-unit id="CountingStage">
+        <source>Counting what {database} holds</source>
+        <target state="translated" state-qualifier="leveraged-mt">Подсчёт содержимого: {database}</target>
+        <note>Update Database's stage: counting the rows of the tables and columns its migrations drop.</note>
+      </trans-unit>
+      <trans-unit id="KeepingCopy">
+        <source>Keeping a copy, {file}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сохранение копии: {file}…</target>
+        <note>Update Database's stage: the database's file copied before the update.</note>
+      </trans-unit>
+      <trans-unit id="UpdateQuestion">
+        <source>{count, plural, one {Apply # migration to this database?} other {Apply # migrations to this database?}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Применить # миграцию к этой базе данных?} few {Применить # миграции к этой базе данных?} many {Применить # миграций к этой базе данных?} other {Применить # миграции к этой базе данных?}}</target>
+        <note>Update Database's question, before a database that is not one of this machine's in Development.</note>
+      </trans-unit>
+      <trans-unit id="UpdateLosesQuestion">
+        <source>{count, plural, one {Apply # migration to this database? What it drops is gone for good: rolling back does not bring it back.} other {Apply # migrations to this database? What they drop is gone for good: rolling back does not bring it back.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Применить # миграцию к этой базе данных? Удалённое пропадёт навсегда: откат его не вернёт.} few {Применить # миграции к этой базе данных? Удалённое пропадёт навсегда: откат его не вернёт.} many {Применить # миграций к этой базе данных? Удалённое пропадёт навсегда: откат его не вернёт.} other {Применить # миграции к этой базе данных? Удалённое пропадёт навсегда: откат его не вернёт.}}</target>
+        <note>Update Database's question, where its migrations drop tables or columns that hold data.</note>
+      </trans-unit>
+      <trans-unit id="UpdateUnread">
+        <source>The database could not be read, so which of them it has already is not known.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Базу данных не удалось прочитать, поэтому неизвестно, какие из них в ней уже есть.</target>
+        <note>A sentence after Update Database's question.</note>
+      </trans-unit>
+      <trans-unit id="AppliesLabel">
+        <source>Applies</source>
+        <target state="translated" state-qualifier="leveraged-mt">Применяются</target>
+        <note>A question's row: the migrations an update of the database applies.</note>
+      </trans-unit>
+      <trans-unit id="LosesLabel">
+        <source>Loses</source>
+        <target state="translated" state-qualifier="leveraged-mt">Пропадёт</target>
+        <note>A question's row: the tables and columns an update of the database drops, with how many rows they hold.</note>
+      </trans-unit>
+      <trans-unit id="MarkedProduction">
+        <source>{database}, marked production in DB Deck</source>
+        <target state="translated" state-qualifier="leveraged-mt">{database}, в окне «Панель БД» помечена как рабочая</target>
+        <note>A question's row: the database, which the person marked production in DB Deck.</note>
+      </trans-unit>
+      <trans-unit id="MarkedReadOnly">
+        <source>{database}, marked read-only in DB Deck</source>
+        <target state="translated" state-qualifier="leveraged-mt">{database}, в окне «Панель БД» помечена как доступная только для чтения</target>
+        <note>A question's row: the database, which the person marked read-only in DB Deck.</note>
+      </trans-unit>
+      <trans-unit id="EnvironmentUnnamed">
+        <source>{environment}, which nothing in the project names</source>
+        <target state="translated" state-qualifier="leveraged-mt">{environment}: в проекте оно нигде не названо</target>
+        <note>A question's row: the environment typed in the Migrations window, which no settings file or launch profile names.</note>
+      </trans-unit>
+      <trans-unit id="KeepCopy">
+        <source>Keep a copy of it first, {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сначала сохранить её копию: {file}</target>
+        <note>A check box in Update Database's question: the database's file copied beside it before the update.</note>
+      </trans-unit>
+      <trans-unit id="CopyKept">
+        <source>a copy is kept, {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">сохранена копия: {file}</target>
+        <note>Said after an update of the database: the copy of its file kept before it.</note>
+      </trans-unit>
+      <trans-unit id="CopyStands">
+        <source>The copy from before is {file}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Прежняя копия: {file}.</target>
+        <note>A sentence after a failed update: the copy of the database's file kept before it.</note>
+      </trans-unit>
+      <trans-unit id="NotCopied">
+        <source>Nothing was updated: the copy {file} could not be made: {problem}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ничего не обновлено: не удалось создать копию {file}: {problem}</target>
+        <note>Update Database stopped, as the copy the person asked for of its file could not be made.</note>
+      </trans-unit>
+      <trans-unit id="UpdateChangedSince">
+        <source>Nothing was updated: which database the app uses changed meanwhile</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ничего не обновлено: база данных, которую использует приложение, за это время изменилась</target>
+        <note>The app's own database was to be updated, and the build before it changed which one that is.</note>
+      </trans-unit>
+      <trans-unit id="AgentNames">
+        <source>Nothing was updated. To go on, call again with the input "{target} {database}"</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ничего не обновлено. Чтобы продолжить, повторите вызов со входным значением «{target} {database}»</target>
+        <note>An agent's Update Database where a person would be asked first: how the agent goes on, by naming the database.</note>
+      </trans-unit>
+      <trans-unit id="MigrationBroke">
+        <source>{migration} failed: {problem}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось применить миграцию {migration}: {problem}.</target>
+        <note>An update of the database failed: the migration it stopped at, and why, in the database's own words. A sentence follows.</note>
+      </trans-unit>
+      <trans-unit id="RollBackBroke">
+        <source>Rolling back {migration} failed: {problem}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось откатить миграцию {migration}: {problem}.</target>
+        <note>A roll back failed: the migration it stopped at, and why, in the database's own words. A sentence follows.</note>
+      </trans-unit>
+      <trans-unit id="AppliedBefore">
+        <source>{count, plural, one {{migrations} was applied before it, and the database stands there.} other {{migrations} were applied before it, and the database stands there.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {До неё применена {migrations}, на этом база данных и остановилась.} few {До неё применены {migrations}, на этом база данных и остановилась.} many {До неё применены {migrations}, на этом база данных и остановилась.} other {До неё применены {migrations}, на этом база данных и остановилась.}}</target>
+        <note>A sentence after a failed update: the migrations that did go in before the one that failed.</note>
+      </trans-unit>
+      <trans-unit id="UndoneBefore">
+        <source>{count, plural, one {{migrations} was rolled back before it, and the database stands there.} other {{migrations} were rolled back before it, and the database stands there.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {До неё выполнен откат {migrations}, на этом база данных и остановилась.} few {До неё выполнен откат {migrations}, на этом база данных и остановилась.} many {До неё выполнен откат {migrations}, на этом база данных и остановилась.} other {До неё выполнен откат {migrations}, на этом база данных и остановилась.}}</target>
+        <note>A sentence after a failed roll back: the migrations taken back before the one that failed.</note>
+      </trans-unit>
+      <trans-unit id="NothingBefore">
+        <source>The database stands as it did before.</source>
+        <target state="translated" state-qualifier="leveraged-mt">База данных осталась прежней.</target>
+        <note>A sentence after a failed update: no migration went in.</note>
+      </trans-unit>
+      <trans-unit id="OpenMigration">
+        <source>Open {migration}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Открыть {migration}</target>
+        <note>A button beside a failed update: opens the file of the migration that failed.</note>
+      </trans-unit>
+      <trans-unit id="ShowOutput">
+        <source>Show Output</source>
+        <target state="translated" state-qualifier="leveraged-mt">Показать вывод</target>
+        <note>A button beside a failed update: shows what dotnet ef wrote, in the Build window.</note>
+      </trans-unit>
+      <trans-unit id="Broke">
+        <source>Failed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ошибка</target>
+        <note>A migration's state in its row: the last update of the database stopped at it.</note>
+      </trans-unit>
+      <trans-unit id="EnvironmentUnknown">
+        <source>No settings file or launch profile of {project} names {environment}: the app reads its plain settings, and the database they name</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ни один файл настроек или профиль запуска проекта {project} не называет окружение {environment}: приложение прочитает общие настройки и возьмёт базу данных из них</target>
+        <note>A notice in the Migrations window: the environment typed is one nothing in the startup project names, most likely a slip.</note>
+      </trans-unit>
+      <trans-unit id="OwnElsewhere">
+        <source>The app itself uses another database, {database}: {factory} makes the context for dotnet ef alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">Само приложение использует другую базу данных, {database}: {factory} создаёт контекст только для dotnet ef</target>
+        <note>A notice in the Migrations window: a design-time factory class names another database than the app's own.</note>
+      </trans-unit>
+      <trans-unit id="OwnUpToDate">
+        <source>The app itself uses another database, {database}, which has every migration: {factory} makes the context for dotnet ef alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">Само приложение использует другую базу данных, {database}, в которой есть все миграции: {factory} создаёт контекст только для dotnet ef</target>
+        <note>A notice in the Migrations window: a design-time factory class names another database than the app's own, which lacks no migration.</note>
+      </trans-unit>
+      <trans-unit id="OwnLacks">
+        <source>The app itself uses another database, {database}, which lacks {count, plural, one {# migration} other {# migrations}}: {factory} makes the context for dotnet ef alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">Само приложение использует другую базу данных, {database}, в которой {count, plural, one {не хватает # миграции} few {не хватает # миграций} many {не хватает # миграций} other {не хватает # миграции}}: {factory} создаёт контекст только для dotnet ef</target>
+        <note>A notice in the Migrations window: a design-time factory class names another database than the app's own, and how many migrations that one lacks.</note>
+      </trans-unit>
+      <trans-unit id="OwnHoldsSecret">
+        <source>Its connection string holds a password, which dotnet ef takes on its command line alone: Script Migrations makes the SQL for it</source>
+        <target state="translated" state-qualifier="leveraged-mt">В её строке подключения есть пароль, который dotnet ef принимает только в командной строке: SQL для неё создаст команда «Создать скрипт миграций»</target>
+        <note>A sentence after the notice that the app itself uses another database: why Passenger offers no button to update it.</note>
+      </trans-unit>
+      <trans-unit id="UpdateOwnFix">
+        <source>Update {database}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Обновить {database}</target>
+        <note>A button beside a notice in the Migrations window: updates the database the app itself uses to the latest migration.</note>
+      </trans-unit>
+      <trans-unit id="Narrows">
+        <source>narrows {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">сужает {place}</target>
+        <note>What a migration does, in its row and as a clause of a sentence: the column (Trees.Name) it gives a shorter length or a smaller size.</note>
+      </trans-unit>
+      <trans-unit id="FailedSentence">
+        <source>{failed}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{failed}.</target>
+        <note>Why an update failed, made a sentence where another follows it.</note>
+      </trans-unit>
+      <trans-unit id="MarkedForThePerson">
+        <source>Nothing was updated: {database}. An agent never updates a database the person marked; {action} makes the SQL for it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ничего не обновлено: {database}. Агент никогда не обновляет базу данных, помеченную пользователем; SQL для неё создаст {action}</target>
+        <note>An agent's Update Database, refused as the person marked the database production or read-only in DB Deck; {database} says so, {action} is Script Migrations' id.</note>
+      </trans-unit>
+      <trans-unit id="AddCommand">
+        <source>Add Migration {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Добавить миграцию {name}</target>
+        <note>A migration added, as Undo and Redo name it.</note>
+      </trans-unit>
+      <trans-unit id="RemoveCommand">
+        <source>Remove Migration {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Удалить миграцию {name}</target>
+        <note>The last migration removed, as Undo and Redo name it.</note>
+      </trans-unit>
+      <trans-unit id="ContextsMigrations">
+        <source>{context}'s migrations</source>
+        <target state="translated" state-qualifier="leveraged-mt">миграции {context}</target>
+        <note>What a migration added or removed changes besides its files, named in the question before Undo: It changes GroveContextModelSnapshot.cs and GroveContext's migrations.</note>
+      </trans-unit>
+      <trans-unit id="TakingApplied">
+        <source>{migration} is applied to this database. Before its files go, it is rolled back there, which can lose the data it holds.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Миграция {migration} применена к этой базе данных. Прежде чем её файлы исчезнут, там выполняется откат, что может привести к потере связанных с ней данных.</target>
+        <note>The question before Undo takes away a migration's files where the database has the migration.</note>
+      </trans-unit>
+      <trans-unit id="SetNamed">
+        <source>{provider}, {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{provider}, {folder}</target>
+        <note>A context's migrations kept for one database provider: the provider (SQLite) and the folder of the project they are in.</note>
+      </trans-unit>
+      <trans-unit id="SetLabel">
+        <source>Added to</source>
+        <target state="translated" state-qualifier="leveraged-mt">Добавляется в</target>
+        <note>Add Migration's first row: the context the new migration is added to, with its database's provider: GroveContext (SQLite).</note>
+      </trans-unit>
+      <trans-unit id="DatedIn">
+        <source>{date}, {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{date}, {folder}</target>
+        <note>Beside a migration's name in a list of files: when it was made, and the folder it is in.</note>
+      </trans-unit>
+      <trans-unit id="WaitsFor">
+        <source>Not in {database} yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ещё не в {database}</target>
+        <note>The tip of the mark on a migration's file in the Explorer that the database does not have; {database} is as the Migrations window names it: grove.db (SQLite, Grove.Web).</note>
+      </trans-unit>
+      <trans-unit id="WaitsForConflicts">
+        <source>{count, plural, one {Waiting while {files} is in conflict} other {Waiting while these are in conflict: {files}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Ожидание, пока есть конфликт в файле {files}} few {Ожидание, пока есть конфликты в файлах: {files}} many {Ожидание, пока есть конфликты в файлах: {files}} other {Ожидание, пока есть конфликты в файлах: {files}}}</target>
+        <note>The Migrations window while a merge's conflicts are unresolved, as no build can work then; {files} names them.</note>
+      </trans-unit>
+      <trans-unit id="TwoBranches">
+        <source>Two branches changed the model. Take theirs and add {migration} again on top</source>
+        <target state="translated" state-qualifier="leveraged-mt">Две ветки изменили модель. Возьмите их вариант и добавьте {migration} заново поверх него</target>
+        <note>Where a merge brought migrations of two branches together: the other side's model snapshot is taken, and one's own migration, {migration}, made anew after theirs. A button does both.</note>
+      </trans-unit>
+      <trans-unit id="TwoBranchesSeveral">
+        <source>Two branches changed the model. Take theirs, then remove yours and add them again on top: {migrations}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Две ветки изменили модель. Возьмите их вариант, затем удалите свои миграции и добавьте их заново поверх него: {migrations}</target>
+        <note>As Two branches changed the model, where several migrations are one's own; no button does it.</note>
+      </trans-unit>
+      <trans-unit id="OthersFirst">
+        <source>Resolve the other conflicts first</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сначала разрешите остальные конфликты</target>
+        <note>After Two branches changed the model, while other files are in conflict too.</note>
+      </trans-unit>
+      <trans-unit id="AddAgain">
+        <source>Take Theirs and Add {migration} Again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Взять их вариант и добавить {migration} заново</target>
+        <note>The button, and the name in Undo, of taking the other branch's model snapshot and making one's own migration anew after theirs.</note>
+      </trans-unit>
+      <trans-unit id="AddingAgainStage">
+        <source>Adding {migration} again on top</source>
+        <target state="translated" state-qualifier="leveraged-mt">Повторное добавление {migration} поверх</target>
+        <note>The stage of that step, in the status bar.</note>
+      </trans-unit>
+      <trans-unit id="ConflictOf">
+        <source>the conflict of {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">конфликт в {file}</target>
+        <note>What Undo of that step also puts back, in the question before it: that Git has the file in conflict.</note>
+      </trans-unit>
+      <trans-unit id="TwoBranchesYours">
+        <source>Two branches changed the model. Keep yours and add {migration} again on top</source>
+        <target state="translated" state-qualifier="leveraged-mt">Две ветки изменили модель. Оставьте свой вариант и добавьте {migration} заново поверх него</target>
+        <note>As Two branches changed the model, on the branch others work from: your side's model snapshot stays, and the migration the other branch brought, {migration}, is made anew after yours. A button does both.</note>
+      </trans-unit>
+      <trans-unit id="TwoBranchesYoursSeveral">
+        <source>Two branches changed the model. Keep yours, then remove theirs and add them again on top: {migrations}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Две ветки изменили модель. Оставьте свой вариант, затем удалите их миграции и добавьте их заново поверх него: {migrations}</target>
+        <note>As above, where the other branch brought several migrations; no button does it.</note>
+      </trans-unit>
+      <trans-unit id="TwoBranchesMerged">
+        <source>Two branches changed the model, and no migration holds all of it. Their merge is on {branch} already: leave both and add a migration on top, even if it comes out empty</source>
+        <target state="translated" state-qualifier="leveraged-mt">Две ветки изменили модель, и ни одна миграция не содержит её целиком. Их слияние уже в {branch}: оставьте обе и добавьте миграцию поверх, даже если она окажется пустой</target>
+        <note>Where the merge was pushed to a remote's branch ({branch}, origin/main), so others may have its migrations in their databases. A button adds a migration.</note>
+      </trans-unit>
+      <trans-unit id="AddAgainOnYours">
+        <source>Keep Yours and Add {migration} Again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Оставить свой вариант и добавить {migration} заново</target>
+        <note>The button, and the name in Undo, of keeping your side's model snapshot and making the migration the other branch brought anew after it. Yours as in Accept Yours.</note>
+      </trans-unit>
+      <trans-unit id="AddAgainUnread">
+        <source>Whether the database has {migration} is not known: it could not be read, or the last build is from before the merge. If it does, cancel and roll it back first, from the branch that made it: added again, it would not apply over itself.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Неизвестно, есть ли {migration} в базе данных: её не удалось прочитать, или последняя сборка сделана до слияния. Если есть, отмените и сначала откатите миграцию из ветки, где она создана: добавленная заново, она не применится поверх самой себя.</target>
+        <note>The question before a migration is added again, where the database was not read to have it or to lack it.</note>
+      </trans-unit>
+      <trans-unit id="AddAgainAnswer">
+        <source>Add Again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Добавить заново</target>
+        <note>That question's answer.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseStays">
+        <source>The database stays without {migrations} until it is updated again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">База данных остаётся без {migrations}, пока её не обновят снова.</target>
+        <note>A sentence after what adding a migration again came to, and in the question of an Undo or Redo and after it: the database was rolled back, which bringing the migration's files back does not change.</note>
+      </trans-unit>
+      <trans-unit id="WrittenAnew">
+        <source>dotnet ef wrote {migration} differently this time, so what was written by hand in it before is not in it now</source>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet ef в этот раз записал {migration} иначе, поэтому того, что раньше было написано в ней вручную, в ней нет</target>
+        <note>Said once a migration was added again whose file from before could not stand for the new one, with a button that compares the two.</note>
+      </trans-unit>
+      <trans-unit id="CompareBefore">
+        <source>Compare with the One Before</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сравнить с прежней</target>
+        <note>The button that shows a migration's file from before it was added again beside the new one.</note>
+      </trans-unit>
+      <trans-unit id="YoursUnread">
+        <source>Git could not give your branch's {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Git не смог выдать {file} из вашей ветки</target>
+        <note>As Git could not give the other branch's file: why that step could not begin.</note>
+      </trans-unit>
+      <trans-unit id="StandsThere">
+        <source>The database stands at {migration} already</source>
+        <target state="translated" state-qualifier="leveraged-mt">База данных уже находится на {migration}</target>
+        <note>Why Update Database to {migration} is greyed: it is the last migration the database has.</note>
+      </trans-unit>
+      <trans-unit id="TheirsUnread">
+        <source>Git could not give the other branch's {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Git не смог выдать {file} из другой ветки</target>
+        <note>Why that step could not begin.</note>
+      </trans-unit>
+      <trans-unit id="NotAddedAgain">
+        <source>{migration} was not added again: {why}. Undo puts the files back</source>
+        <target state="translated" state-qualifier="leveraged-mt">{migration} не добавлена заново: {why}. Отмена вернёт файлы на место</target>
+        <note>Where that step stopped after taking one branch's snapshot.</note>
+      </trans-unit>
+      <trans-unit id="NewTable">
+        <source>new table {table}</source>
+        <target state="translated" state-qualifier="leveraged-mt">новая таблица {table}</target>
+        <note>What a migration does, in short on its row: it makes a table. Steps are joined by commas.</note>
+      </trans-unit>
+      <trans-unit id="ColumnChanged">
+        <source>{column} changed</source>
+        <target state="translated" state-qualifier="leveraged-mt">{column}: столбец изменён</target>
+        <note>What a migration does, in short on its row: it changes a column, Trees.Row.</note>
+      </trans-unit>
+      <trans-unit id="NewIndex">
+        <source>index on {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">индекс по {place}</target>
+        <note>What a migration does, in short on its row: it makes an index on a column or a table.</note>
+      </trans-unit>
+      <trans-unit id="IndexGone">
+        <source>index on {table} dropped</source>
+        <target state="translated" state-qualifier="leveraged-mt">индекс {table} удалён</target>
+        <note>What a migration does, in short on its row: it drops an index of a table.</note>
+      </trans-unit>
+      <trans-unit id="KeysChanged">
+        <source>keys of {table} changed</source>
+        <target state="translated" state-qualifier="leveraged-mt">ключи {table} изменены</target>
+        <note>What a migration does, in short on its row: a key, a foreign key or a check of a table comes or goes.</note>
+      </trans-unit>
+      <trans-unit id="RowsChanged">
+        <source>rows of {table} changed</source>
+        <target state="translated" state-qualifier="leveraged-mt">строки {table} изменены</target>
+        <note>What a migration does, in short on its row: it writes or deletes rows of a table.</note>
+      </trans-unit>
+      <trans-unit id="OwnSql">
+        <source>SQL of its own</source>
+        <target state="translated" state-qualifier="leveraged-mt">собственный SQL</target>
+        <note>What a migration does, in short on its row: it runs SQL its author wrote.</note>
+      </trans-unit>
+      <trans-unit id="GroupCounted">
+        <source>{group}: {count, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{group}: {count, number}</target>
+        <note>A heading over the listed migrations: Pending, Applied or Not read, and how many there are.</note>
+      </trans-unit>
+      <trans-unit id="ChooseForSql">
+        <source>Choose a migration to see its SQL</source>
+        <target state="translated" state-qualifier="leveraged-mt">Выберите миграцию, чтобы увидеть её SQL</target>
+        <note>In place of the SQL beside the listed migrations while none is chosen.</note>
+      </trans-unit>
+      <trans-unit id="ReadingSql">
+        <source>Reading the SQL…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Чтение SQL…</target>
+        <note>In place of a migration's SQL while dotnet ef writes it.</note>
+      </trans-unit>
+      <trans-unit id="ReadingSqlStage">
+        <source>Reading the migrations' SQL</source>
+        <target state="translated" state-qualifier="leveraged-mt">Чтение SQL миграций</target>
+        <note>The stage of dotnet ef writing the SQL of the listed migrations, in the status bar.</note>
+      </trans-unit>
+      <trans-unit id="SqlUnbuilt">
+        <source>{migration} is in no build yet, which its SQL is read from</source>
+        <target state="translated" state-qualifier="leveraged-mt">{migration} ещё нет ни в одной сборке, а SQL читается из сборки</target>
+        <note>In place of the SQL of a migration added since the last build; a link under it refreshes, which builds.</note>
+      </trans-unit>
+      <trans-unit id="ChangesNothing">
+        <source>{migration} changes nothing in the database</source>
+        <target state="translated" state-qualifier="leveraged-mt">{migration} ничего не меняет в базе данных</target>
+        <note>In place of the SQL of a migration that has none.</note>
+      </trans-unit>
+      <trans-unit id="ContextOf">
+        <source>{context} ({provider})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{context} ({provider})</target>
+        <note>What Add Migration adds to: a context and its database's provider, "GroveContext (SQLite)", or the provider and folder where each provider's migrations are kept apart, "StockContext (SQLite, Depot.Sqlite)".</note>
+      </trans-unit>
+      <trans-unit id="OpenTable">
+        <source>Open {table} in DB Deck</source>
+        <target state="translated" state-qualifier="leveraged-mt">Открыть {table} в «Панель БД»</target>
+        <note>A button beside a failed update of the database: the table the migration stopped at, opened in DB Deck, the databases' tool window, named as its title is.</note>
+      </trans-unit>
+      <trans-unit id="NoSuchTable">
+        <source>{database} has no table {table}</source>
+        <target state="translated" state-qualifier="leveraged-mt">В {database} нет таблицы {table}</target>
+        <note>Said where a failed migration's table is asked for and the database does not have it; {database} is a connection's name.</note>
+      </trans-unit>
+      <trans-unit id="NotAddedTo">
+        <source>{count, plural, one {Not added to {sets}: dotnet ef adds to those the app is set to use} other {Not added to these: {sets}. dotnet ef adds to those the app is set to use}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Не добавляется в {sets}: dotnet ef добавляет туда, что использует приложение} few {Не добавляется сюда: {sets}. dotnet ef добавляет туда, что использует приложение} many {Не добавляется сюда: {sets}. dotnet ef добавляет туда, что использует приложение} other {Не добавляется сюда: {sets}. dotnet ef добавляет туда, что использует приложение}}</target>
+        <note>A note in Add Migration: the other providers' migrations, which don't get the new one; {sets} names them by provider and folder.</note>
+      </trans-unit>
+      <trans-unit id="SetLacks">
+        <source>{set}: lacks {migrations}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{set}: не хватает {migrations}</target>
+        <note>A quiet line under the list of migrations, where each provider's are kept apart: the provider and folder that has none of a migration another has.</note>
+      </trans-unit>
+      <trans-unit id="ReadFromFiles">
+        <source>{shown}: read from its files. The app is set to use {used}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{shown}: прочитано из файлов. Приложение настроено на {used}</target>
+        <note>A notice in the Migrations window: the migrations listed are those of the project chosen, by provider and folder, while the app uses another provider's.</note>
+      </trans-unit>
+      <trans-unit id="ReadFromFilesAlone">
+        <source>{shown}: read from its files. The app uses none of them</source>
+        <target state="translated" state-qualifier="leveraged-mt">{shown}: прочитано из файлов. Приложение не использует ни одной из этих миграций</target>
+        <note>A notice in the Migrations window: the migrations listed are those of the project chosen, by provider and folder, and the app's settings use none of them.</note>
+      </trans-unit>
+      <trans-unit id="ShowSet">
+        <source>Show {set}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Показать {set}</target>
+        <note>A button beside a notice in the Migrations window: shows the migrations the app uses, by provider and folder.</note>
+      </trans-unit>
+      <trans-unit id="NotTheApps">
+        <source>Nothing was done: the app is set to use {used}, and dotnet ef would change those and their database, not {shown}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ничего не сделано: приложение настроено на {used}, и dotnet ef изменил бы эти миграции и их базу данных, а не {shown}</target>
+        <note>A command of the Migrations window refused: the project chosen holds another provider's migrations than the app uses.</note>
+      </trans-unit>
+      <trans-unit id="NotTheAppsAlone">
+        <source>Nothing was done: the app's settings use none of the migrations of {shown}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ничего не сделано: настройки приложения не используют миграции {shown}</target>
+        <note>A command of the Migrations window refused: the project chosen holds migrations the app's settings don't use.</note>
+      </trans-unit>
+      <trans-unit id="RunningEf6">
+        <source>{stage}: ef6 {verb}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{stage}: ef6 {verb}…</target>
+        <note>The stage of running ef6, Entity Framework 6's own tool, for a command ({stage}, the command's own stage; {verb}, its verbs).</note>
+      </trans-unit>
+      <trans-unit id="Ef6NeedsWindows">
+        <source>Entity Framework 6's migrations are made and run on Windows alone, where .NET Framework runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">Миграции Entity Framework 6 создаются и выполняются только в Windows, где работает .NET Framework</target>
+        <note>Why the Migrations window does nothing with an older project on macOS or Linux.</note>
+      </trans-unit>
+      <trans-unit id="Ef6TooOld">
+        <source>Entity Framework {version} brings no tool that makes migrations outside Visual Studio: update the EntityFramework package to {least} or later</source>
+        <target state="translated" state-qualifier="leveraged-mt">В Entity Framework {version} нет инструмента, создающего миграции вне Visual Studio: обновите пакет EntityFramework до версии {least} или новее</target>
+        <note>Why the Migrations window does nothing with a project of an early Entity Framework 6; {version} and {least} are versions, EntityFramework the package's name.</note>
+      </trans-unit>
+      <trans-unit id="Ef6NotThere">
+        <source>The EntityFramework {version} package isn't on this machine: restore the project's packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">Пакета EntityFramework {version} нет на этом компьютере: восстановите пакеты проекта</target>
+        <note>Why a command of the Migrations window could not run: the package that brings its tool was not found; EntityFramework is its name.</note>
+      </trans-unit>
+      <trans-unit id="Ef6Folder">
+        <source>{context}'s migrations are made in {folder}, where its configuration has them</source>
+        <target state="translated" state-qualifier="leveraged-mt">Миграции {context} создаются в {folder}, где их держит его конфигурация</target>
+        <note>A folder asked for a new migration refused: Entity Framework 6 keeps a context's migrations in one folder.</note>
+      </trans-unit>
+      <trans-unit id="Ef6NoBundle">
+        <source>Entity Framework 6 makes no bundle: {script} writes the same as SQL</source>
+        <target state="translated" state-qualifier="leveraged-mt">Entity Framework 6 не создаёт пакетов миграций: {script} записывает то же в виде SQL</target>
+        <note>Bundle Migrations refused for an older project; {script} is another action's title, Script Migrations.</note>
+      </trans-unit>
+      <trans-unit id="RemoveFilesQuestion">
+        <source>Remove {name}? Its files are deleted.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Удалить миграцию {name}? Её файлы будут удалены.</target>
+        <note>Remove Last Migration's question in an Entity Framework 6 project, whose migrations are their files alone.</note>
+      </trans-unit>
+      <trans-unit id="RemoveFilesUnreadQuestion">
+        <source>Remove {name}? Its files are deleted. The database could not be read, so whether it has the migration is not known.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Удалить миграцию {name}? Её файлы будут удалены. Базу данных не удалось прочитать, поэтому неизвестно, есть ли в ней эта миграция.</target>
+        <note>Remove Last Migration's question in an Entity Framework 6 project where the database could not be read.</note>
+      </trans-unit>
+      <trans-unit id="Ef6WouldLose">
+        <source>the database has changes none of the project's migrations makes, and Entity Framework 6 would lose data taking them back</source>
+        <target state="translated" state-qualifier="leveraged-mt">в базе данных есть изменения, которых не делает ни одна миграция проекта, и Entity Framework 6 потерял бы данные, отменяя их</target>
+        <note>Why Entity Framework 6 stopped an update of the database, a clause: the database was changed by migrations or hands the project does not have.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

@@ -8,9 +8,10 @@ namespace Passenger.Workspace;
 /// <summary>An item written into a project's or a shared project's items file: its type, its file, where it shows in the
 /// project (its Link) for a file from outside the project's folder, whether the project's wildcards take it once nothing
 /// removes it, so a lone Remove naming it going is all it needs, and the name of the file beside it that it goes with, where
-/// it has one (a designer's code under its form).</summary>
+/// it has one (a designer's code under its form); and whether the project's wildcards take the file as it is, so the item only
+/// says more of it, by an Update.</summary>
 public sealed record AddedItem([IdentifierOf(typeof(MSBuildNames))] [property: IdentifierOf(typeof(MSBuildNames))] string Type, string Path, string? Link = null,
-    bool Wildcarded = false, string? DependentUpon = null);
+    bool Wildcarded = false, string? DependentUpon = null, bool Updates = false);
 
 /// <summary>What a file put in a project asks of it, one made there or Add Existing Item's: the item type the project gives
 /// a file of a kind in its own folder, whether it takes files of a type there only by items naming them one by one, and
@@ -18,19 +19,28 @@ public sealed record AddedItem([IdentifierOf(typeof(MSBuildNames))] [property: I
 public static class ExistingItems
 {
     /// <summary>The item type the project's own files of a kind are, most of them (<c>Compile</c> for C#, <c>AvaloniaXaml</c>
-    /// for Avalonia's markup), else the one a shared project's items file gives it (<see cref="SharedProjects.TypeOf"/>).</summary>
+    /// for Avalonia's markup), else the one a shared project's items file gives it (<see cref="SharedProjects.TypeOf"/>). A
+    /// database project's SQL is what it is built from: it has one script to run before and one after, never another.</summary>
     public static string TypeOf(ProjectModel project, string file)
     {
         string kind = System.IO.Path.GetExtension(file);
+        if (DatabaseProjects.Is(project.Path) && kind.ToLowerInvariant() is ".sql" or ".refactorlog")
+        {
+            return kind.Equals(".sql", StringComparison.OrdinalIgnoreCase) ? MSBuildNames.Build : MSBuildNames.RefactorLog;
+        }
         return Own(project).Where(i => i.Type != MSBuildNames.Folder && System.IO.Path.GetExtension(i.Path).Equals(kind, StringComparison.OrdinalIgnoreCase))
             .GroupBy(i => i.Type, StringComparer.OrdinalIgnoreCase).MaxBy(g => g.Count())?.Key ?? SharedProjects.TypeOf(file);
     }
 
     /// <summary>Whether a project takes a file of a type in its folder only as its own text says, by an item naming it or a
     /// wildcard of its own: it uses no SDK, whose wildcards would take it, or turns them off for that type, or every file of
-    /// the type its evaluation holds there is one its text takes.</summary>
+    /// the type its evaluation holds there is one its text takes. A database project's SDK has a wildcard for its SQL alone.</summary>
     public static bool ListsOneByOne(ProjectModel project, string text, [IdentifierOf(typeof(MSBuildNames))] string type)
     {
+        if (DatabaseProjects.Is(project.Path))
+        {
+            return !UsesSdk(text) || type != MSBuildNames.Build || Off(CarriedProperties.EnableDefaultSqlItems);
+        }
         if (!UsesSdk(text) || Off(CarriedProperties.EnableDefaultItems) || Off($"EnableDefault{type}Items"))
         {
             return true;
@@ -65,6 +75,12 @@ public static class ExistingItems
         }
         return needed;
     }
+
+    /// <summary>The items that put files a template makes under it (<paramref name="parent"/>) in a project whose wildcards take them:
+    /// an Update each, unless the project's text has one.</summary>
+    public static IReadOnlyList<AddedItem> Under(ProjectModel project, string text, IEnumerable<string> files, string parent) =>
+        [.. files.Select(f => (File: f, Type: TypeOf(project, f))).Where(f => !ListsOneByOne(project, text, f.Type) && !SharedProjects.Updates(text, project.Path, f.File))
+            .Select(f => new AddedItem(f.Type, f.File, DependentUpon: System.IO.Path.GetFileName(parent), Updates: true))];
 
     /// <summary>Whether a project holds a file already: an item its evaluation has, else, unevaluated, one its own text names
     /// or, where its text uses an SDK, any file in its folder.</summary>

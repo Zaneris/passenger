@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using Microsoft.CodeAnalysis.CSharp;
 using Passenger.App.Settings;
@@ -33,6 +34,17 @@ public readonly record struct StopRan(TimeSpan Time, bool SinceStart, TimeSpan? 
 {
     /// <summary>Whether the time is the program's own, the debugger's holds left out.</summary>
     public bool Own => Held is not null;
+}
+
+/// <summary>A frame of a session's live stop, which its program is asked in: only the session makes one, of what its debugger
+/// answered. A recorded moment's or a snapshot's frame, numbered apart, is a plain <see cref="DapStackFrame"/>, which no
+/// question of the program takes.</summary>
+public sealed record LiveFrame : DapStackFrame
+{
+    internal LiveFrame(DapStackFrame read)
+        : base(read)
+    {
+    }
 }
 
 /// <summary>One program under the debugger: the adapter's process (debugger/ beside the app), the
@@ -140,6 +152,13 @@ public sealed class DebugSession
     /// agent's tool call, an action it ran or its input into Passenger's windows), so the stop it comes to is the agent's.</summary>
     public bool AgentDrives { get; private set; } = AgentsFlow;
 
+    /// <summary>Whether that agent is attached beside the person (<see cref="AgentAsks.Beside"/>), so what the stop shows comes
+    /// behind what they have.</summary>
+    public bool AgentBeside { get; private set; } = AgentAsks.Beside;
+
+    /// <summary>The program is set going, or asked to stop, by whoever asks for it now.</summary>
+    private void Driven() => (AgentDrives, AgentBeside) = (AgentsFlow, AgentAsks.Beside);
+
     private static bool AgentsFlow => AgentAsks.Beside || AgentAsks.Inputting;
 
     /// <summary>The stop last taken, shown again when the continue or step that left it is refused.</summary>
@@ -177,9 +196,10 @@ public sealed class DebugSession
     /// <summary>The debug adapter the app carries, beside it in debugger/, which the helper host runs.</summary>
     public static string AdapterPath => Path.Combine(AppContext.BaseDirectory, "debugger", "Passenger.DebugAdapter.dll");
 
-    /// <summary>How the adapter starts: beside the app (in the debugger's 32-bit host for a 32-bit program, in
-    /// <paramref name="x86Host"/>), or where the program is (a container's, over docker exec).</summary>
-    private static ProcessStartInfo AdapterStart(AdapterPlace? place, bool elsewhere, string? x86Host)
+    /// <summary>How the adapter starts: beside the app (in the debugger's host for a program of another processor, in
+    /// <paramref name="adapterHost"/>), or where the program is (a container's, over docker exec). The program of the plan it
+    /// <paramref name="launches"/> on this machine is its child, and leaves what it started as one run does.</summary>
+    private static ProcessStartInfo AdapterStart(AdapterPlace? place, bool elsewhere, string? adapterHost, Run.LaunchPlan? launches)
     {
         ProcessStartInfo start;
         if (place is not null)
@@ -204,13 +224,13 @@ public sealed class DebugSession
             {
                 arguments.Add(AdapterFlags.Remote);
             }
-            // On Passenger's runtime or the x86 host's own: the program it debugs may run on another, or carry its own.
-            start = ChildProcesses.HelperCommand(path, arguments, host: x86Host);
+            // On Passenger's runtime or the host's own: the program it debugs may run on another, or carry its own.
+            start = ChildProcesses.HelperCommand(path, arguments, host: adapterHost);
         }
         start.RedirectStandardInput = true;
         start.RedirectStandardOutput = true;
         start.RedirectStandardError = true;
-        return start;
+        return launches?.Leaving(start) ?? start;
     }
 
     private DebugSession(AdapterEnd adapter, BreakpointStore breakpoints, BuiltLines lines, Action<Words> log, Action<OutputEvent> output, Func<string, int, string?, int?, int?>? columns,
@@ -308,7 +328,7 @@ public sealed class DebugSession
             return Task.CompletedTask;
         }
         Quiet = false;
-        AgentDrives = AgentsFlow;
+        Driven();
         JoinBreakpoints();
         Task sending = SendChangedAsync();
         Sending(sending);
@@ -364,6 +384,9 @@ public sealed class DebugSession
 
     public DebugState State { get; private set; } = DebugState.Starting;
 
+    /// <summary>Whether the stop paused at is the one before it shown again, as the continue or step that left it was refused.</summary>
+    public bool StoppedAgain { get; private set; }
+
     /// <summary>The thread that stopped, while paused.</summary>
     public int? StoppedThread { get; private set; }
 
@@ -413,6 +436,9 @@ public sealed class DebugSession
     /// the IDE names it.</summary>
     public IReadOnlyList<DapModule> Modules => modules;
 
+    /// <summary>How many times a module has come with its symbols, or they came after it.</summary>
+    public int SymbolsLoaded { get; private set; }
+
     /// <summary>A module loaded, unloaded, or had its symbols loaded.</summary>
     public event EventHandler? ModulesChanged;
 
@@ -430,9 +456,9 @@ public sealed class DebugSession
 
     /// <summary>Marks the object an expression's value is in a frame, answering its label ($1); one the debugger refuses
     /// throws its reason.</summary>
-    public async Task<string> MarkObjectAsync(string expression, int frameId)
+    public async Task<string> MarkObjectAsync(string expression, LiveFrame frame)
     {
-        string label = (await connection.RequestAsync<MarkObjectResponse>(DapCommands.MarkObject, new MarkObjectArguments(expression, frameId))).Label;
+        string label = (await connection.RequestAsync<MarkObjectResponse>(DapCommands.MarkObject, new MarkObjectArguments(expression, frame.Id))).Label;
         if (!marks.Contains(label))
         {
             marks.Add(label);
@@ -481,6 +507,9 @@ public sealed class DebugSession
     /// <summary>Whether Stop asks the program to end before the debugger ends it: one the debugger launched on this machine,
     /// where its plan takes that (<see cref="Run.LaunchPlan.TakesAsking"/>).</summary>
     private bool asks;
+
+    /// <summary>Whether the program is the adapter's child here and leaves what it started running as it ends by itself.</summary>
+    private bool leaves;
 
     /// <summary>Stop of the program, once pressed; null before.</summary>
     private Run.ProgramStop? stop;
@@ -548,6 +577,7 @@ public sealed class DebugSession
     /// <summary>What Passenger carries into a program it debugs, by assembly name: its inspectors and its Hot Reload and
     /// test hooks, which the debugger never takes for the user's code, however they were built.</summary>
     private static IReadOnlyList<string> Carried { get; } = [.. ((string[])[LiveTree.LiveApp.InspectorPath, LiveTree.LiveApp.WpfInspectorPath,
+        LiveTree.LiveApp.FrameworkInspectorPath(LiveTree.LiveAppKind.Wpf), LiveTree.LiveApp.FrameworkInspectorPath(LiveTree.LiveAppKind.WinForms),
         LiveTree.LiveApp.MauiInspectorPath, UpdateHandlerHook.HookPath, Testing.TestFrames.HookPath]).Select(path => Path.GetFileNameWithoutExtension(path))];
 
     /// <summary>Where the adapter keeps symbols it decompiles for assemblies that ship none, and prunes them as it starts:
@@ -557,17 +587,18 @@ public sealed class DebugSession
     /// <summary>Where an adapter in a container keeps the engine's log while PASSENGER_ENGINE_LOG asks for one.</summary>
     public const string ContainerEngineLog = "/tmp/passenger-engine.log";
 
-    /// <summary>Starts the adapter (a 32-bit program's in the 32-bit host in <paramref name="x86Host"/>) and launches a plan's
+    /// <summary>Starts the adapter (for a program of another processor, in the host in <paramref name="adapterHost"/>) and launches a plan's
     /// program under it, with the store's breakpoints. What the program writes, and the debugger's own words ("console"), go
     /// to <paramref name="output"/> on the connection's thread, in order; with <paramref name="runInTerminal"/> it runs in the
     /// terminal it starts, its output there. <paramref name="starting"/> is handed the session as it begins, so Stop can end
     /// it while it starts; with <paramref name="elsewhere"/> the program is on another machine; <paramref name="firstCall"/>, evaluated as it first calls into its .NET.</summary>
     public static Task<DebugSession> LaunchAsync(Run.LaunchPlan plan, BreakpointStore breakpoints, OwnCode own, BuiltLines lines, Action<Words> log, Action<OutputEvent> output,
         Func<RunInTerminalArguments, Task<Run.TerminalRun>>? runInTerminal = null, Func<string, int, string?, int?, int?>? columns = null, bool hotReload = false,
-        Action<DebugSession>? starting = null, bool elsewhere = false, AdapterPlace? place = null, string? x86Host = null, bool justMyCode = true,
+        Action<DebugSession>? starting = null, bool elsewhere = false, AdapterPlace? place = null, string? adapterHost = null, bool justMyCode = true,
         IReadOnlyList<string>? symbolServers = null, DapFirstCall? firstCall = null)
     {
-        return StartAsync(OwnAdapter(place, elsewhere, place is null && !elsewhere && plan.RunsAsX86, x86Host), plan.Built ?? plan.Program, DapCommands.Launch, Told(new LaunchArguments
+        bool leaves = place is null && !elsewhere && runInTerminal is null && plan.LeavesItsOwn;
+        return StartAsync(OwnAdapter(place, elsewhere, place is null && !elsewhere ? plan.RunsAs : null, adapterHost, leaves ? plan : null), plan.Built ?? plan.Program, DapCommands.Launch, Told(new LaunchArguments
         {
             Program = place?.ToProgram(plan.Program) ?? plan.Program,
             Args = plan.Arguments,
@@ -576,21 +607,22 @@ public sealed class DebugSession
             Console = runInTerminal is null ? ConsoleKinds.InternalConsole : ConsoleKinds.IntegratedTerminal,
             StopAtEntry = false,
             Unseen = plan.OnOwnDesktop ? true : null,
+            HostsNetFramework = plan.Served is null ? null : true,
             FirstCall = firstCall,
         }, justMyCode, symbolServers, hotReload, own), breakpoints, lines, log, output, runInTerminal, columns, starting, elsewhere, place,
-            profilesItself: RecorderRegion.ProfilerNamedStarting(plan.Environment), asks: plan.TakesAsking && !elsewhere && place is null);
+            profilesItself: RecorderRegion.ProfilerNamedStarting(plan.Environment), asks: plan.TakesAsking && !elsewhere && place is null, leaves: leaves);
     }
 
-    /// <summary>Starts the adapter (a 32-bit program's in the 32-bit host in <paramref name="x86Host"/>) and attaches it to a
+    /// <summary>Starts the adapter (for a program of another processor, in the host in <paramref name="adapterHost"/>) and attaches it to a
     /// running .NET process (one Attach to Process chose, or a test host VSTest started), with the store's breakpoints;
     /// <paramref name="starting"/> is handed the session as it begins. With <paramref name="hotReload"/> it was started held
     /// with DOTNET_MODIFIABLE_ASSEMBLIES=debug; with <paramref name="elsewhere"/> it is not on this machine, with <paramref
     /// name="place"/> the adapter runs where it is; <paramref name="own"/>, its user code; <paramref name="profilesItself"/>, it loads a profiler of its own; <paramref name="functionsWorker"/>, a Functions app's worker; <paramref name="firstCall"/>, evaluated as one started held first calls into its .NET.</summary>
     public static Task<DebugSession> AttachAsync(int processId, BreakpointStore breakpoints, OwnCode own, BuiltLines lines, Action<Words> log, Action<OutputEvent> output,
         Func<string, int, string?, int?, int?>? columns = null, Action<DebugSession>? starting = null, bool hotReload = false, bool elsewhere = false, AdapterPlace? place = null,
-        bool quiet = false, string? x86Host = null, bool justMyCode = true, IReadOnlyList<string>? symbolServers = null, bool heldForDebugger = false, RecorderRegion? recorder = null,
+        bool quiet = false, string? adapterHost = null, bool justMyCode = true, IReadOnlyList<string>? symbolServers = null, bool heldForDebugger = false, RecorderRegion? recorder = null,
         bool profilesItself = false, bool functionsWorker = false, DapFirstCall? firstCall = null) =>
-        StartAsync(OwnAdapter(place, elsewhere, place is null && !elsewhere && DotnetProcesses.Runs32Bit(processId), x86Host),
+        StartAsync(OwnAdapter(place, elsewhere, place is null && !elsewhere ? DotnetProcesses.ProcessorOf(processId) : null, adapterHost),
             place is null ? DebuggingWords.ProcessNamed(Words.Verbatim(processId.ToString(CultureInfo.InvariantCulture)))
                 : DebuggingWords.ProcessIn(Words.Verbatim(processId.ToString(CultureInfo.InvariantCulture)), place.Where), DapCommands.Attach,
             Told(new AttachArguments { ProcessId = processId, Recorder = recorder?.Name, FirstCall = firstCall }, justMyCode, symbolServers, hotReload ? true : null, own),
@@ -605,7 +637,7 @@ public sealed class DebugSession
         BuiltLines lines, Action<Words> log,
         Action<OutputEvent> output, Func<string, int, string?, int?, int?>? columns = null, Action<DebugSession>? starting = null, bool hotReload = false, bool quiet = false,
         bool justMyCode = true, IReadOnlyList<string>? symbolServers = null) =>
-        StartAsync(OwnAdapter(null, elsewhere: true, x86: false, x86Host: null), program, DapCommands.Attach,
+        StartAsync(OwnAdapter(null, elsewhere: true, runsAs: null, adapterHost: null), program, DapCommands.Attach,
             Told(new AttachArguments { Relay = relay.Address, RelayModules = relay.Modules, RelayToken = relay.Token }, justMyCode, symbolServers,
                 hotReload ? true : null, new OwnCode(own)),
             breakpoints, lines, log, output, null, columns, starting, elsewhere: true, place: null, quiet);
@@ -654,10 +686,10 @@ public sealed class DebugSession
         };
 
     /// <summary>Passenger's own adapter, started beside the app or where the program is (<see cref="AdapterStart"/>), forked
-    /// off the window's thread; for a 32-bit program (<paramref name="x86"/>) in the 32-bit host its caller had ready.</summary>
-    private static Func<Task<AdapterEnd>> OwnAdapter(AdapterPlace? place, bool elsewhere, bool x86, string? x86Host) =>
+    /// off the window's thread; for a program that runs as another processor's (<paramref name="runsAs"/>) in the host its caller had ready.</summary>
+    private static Func<Task<AdapterEnd>> OwnAdapter(AdapterPlace? place, bool elsewhere, Architecture? runsAs, string? adapterHost, Run.LaunchPlan? launches = null) =>
         async () => new ProcessEnd(await ChildProcesses.StartAsync(AdapterStart(place, elsewhere,
-            x86 ? x86Host ?? throw new UnreachableException($"{X86DebuggerSource.Named.English} was not made ready for a 32-bit program") : null)));
+            DebuggerHosts.Wanted(runsAs) is { } processor ? adapterHost ?? throw new UnreachableException($"No debugger's host was made ready for a program that runs as {processor}") : null, launches)));
 
     /// <summary>Opens the session: the adapter told what to start, the breakpoints sent (a quiet session's none, and no
     /// exception to stop at), then configurationDone, whose answer waits for the program's runtime however long it takes. A
@@ -665,7 +697,7 @@ public sealed class DebugSession
     private static async Task<DebugSession> StartAsync(Func<Task<AdapterEnd>> start, Words program, string request, object arguments, BreakpointStore breakpoints, BuiltLines lines,
         Action<Words> log, Action<OutputEvent> output, Func<RunInTerminalArguments, Task<Run.TerminalRun>>? runInTerminal, Func<string, int, string?, int?, int?>? columns,
         Action<DebugSession>? starting, bool elsewhere, AdapterPlace? place, bool quiet = false, DebugEngine engine = DebugEngine.Managed, bool heldForDebugger = false, RecorderRegion? recorder = null,
-        bool profilesItself = false, bool functionsWorker = false, bool asks = false)
+        bool profilesItself = false, bool functionsWorker = false, bool asks = false, bool leaves = false)
     {
         UiThread.Check();
         // A Stop meanwhile finds the tab still opening, which its session closes.
@@ -684,11 +716,13 @@ public sealed class DebugSession
             ProgramNamed = program,
             Attached = request == DapCommands.Attach,
             Relayed = arguments is AttachArguments { Relay: not null },
+            attachingTo = !elsewhere && place is null && arguments is AttachArguments { ProcessId: > 0 and int process } ? process : null,
             HeldForDebugger = heldForDebugger,
             ProfilesItself = profilesItself,
             FunctionsWorker = functionsWorker,
             recorder = recorder,
             asks = asks,
+            leaves = leaves,
         };
         session.JustMyCode = session.justMyCodeSent = arguments is LaunchArguments { JustMyCode: false } or AttachArguments { JustMyCode: false } ? false : true;
         IdeLog.Write(IdeLog.Debugger, $"[{session.connection.Name}] {request} {program.English}");
@@ -785,26 +819,28 @@ public sealed class DebugSession
 
     public Task ContinueAsync() => Resume(DapCommands.Continue);
 
-    /// <summary>Step Over; forced, past every breakpoint in what it steps over (Force Step Over).</summary>
-    public Task StepOverAsync(bool force = false) => Resume(DapCommands.Next, thread => new GoingArguments(thread, force ? true : null));
+    /// <summary>Step Over; forced, past every breakpoint in what it steps over (Force Step Over). It and the steps beside it step
+    /// <paramref name="on"/>, the thread stopped where none is given, every other running on meanwhile.</summary>
+    public Task StepOverAsync(bool force = false, int? on = null) => Resume(DapCommands.Next, thread => new GoingArguments(thread, force ? true : null), on: on);
 
     /// <summary>Step Into; forced, into code Just My Code passes by and past every breakpoint (Force Step Into).</summary>
-    public Task StepIntoAsync(bool force = false) => Resume(DapCommands.StepIn, thread => new StepInArguments(thread, Force: force ? true : null));
+    public Task StepIntoAsync(bool force = false, int? on = null) => Resume(DapCommands.StepIn, thread => new StepInArguments(thread, Force: force ? true : null), on: on);
 
     /// <summary>Smart Step Into's step: straight into one of the calls <see cref="StepInTargetsAsync"/> gave.</summary>
-    public Task StepIntoTargetAsync(int target) => Resume(DapCommands.StepIn, thread => new StepInArguments(thread, target));
+    public Task StepIntoTargetAsync(int target, int? on = null) => Resume(DapCommands.StepIn, thread => new StepInArguments(thread, target), on: on);
 
     /// <summary>The calls a frame's statement can step into, in the order they run, each placed where it is written (lines
     /// and columns from one, at the built lines), its source read as <paramref name="parsing"/> says its project compiles it.</summary>
-    public async Task<IReadOnlyList<StepInTarget>> StepInTargetsAsync(int frameId, CSharpParseOptions parsing) =>
+    public async Task<IReadOnlyList<StepInTarget>> StepInTargetsAsync(LiveFrame frame, CSharpParseOptions parsing) =>
         (await connection.RequestAsync<StepInTargetsResponse>(DapCommands.StepInTargets,
-            new StepInTargetsArguments(frameId, [.. parsing.PreprocessorSymbolNames], parsing.LanguageVersion.ToDisplayString()))).Targets;
+            new StepInTargetsArguments(frame.Id, [.. parsing.PreprocessorSymbolNames], parsing.LanguageVersion.ToDisplayString()))).Targets;
 
-    public Task StepOutAsync() => Resume(DapCommands.StepOut);
+    public Task StepOutAsync(int? on = null) => Resume(DapCommands.StepOut, on: on);
 
     /// <summary>Why Run to Cursor can't run to a file's line: one of XAML the program reads as it runs, whose breakpoints are
-    /// sent as the code that loads it; null where it can.</summary>
-    public Words? RunToWhyNot(string path) => (MauiXaml is not null || XamlAtRunTime) && IsRunTimeXaml(path) ? Refusals.NoRunToCursorInXaml : null;
+    /// sent as the code that loads it, or, given the line (from zero), one written since the build; null where it can.</summary>
+    public Words? RunToWhyNot(string path, int? line = null) => (MauiXaml is not null || XamlAtRunTime) && IsRunTimeXaml(path) ? Refusals.NoRunToCursorInXaml
+        : line is int to && !lines.IsBuilt(path, to) ? NotBuilt : null;
 
     /// <summary>Runs on to a line: a breakpoint the user never sees, gone again at the next stop (the stop shown again when the
     /// continue is refused among them, so no later run stops at a breakpoint no one set); forced, past every other breakpoint
@@ -833,7 +869,7 @@ public sealed class DebugSession
         UiThread.Check();
         if (State == DebugState.Running && disconnected is null)
         {
-            AgentDrives = AgentsFlow;
+            Driven();
             await connection.RequestAsync(DapCommands.Pause, new ThreadArguments(0));
         }
     }
@@ -897,9 +933,10 @@ public sealed class DebugSession
                 return false;
             }
         }
-        catch (DapException)
+        catch (DapException refused)
         {
             // Refused, or the adapter gone, the program with it.
+            IdeLog.Write(IdeLog.Debugger, $"[{adapter.Name}] {Program} could not be let run to its end: {refused.Reason}");
             return false;
         }
         if (State == DebugState.Paused)
@@ -945,9 +982,20 @@ public sealed class DebugSession
         {
             Ended(ExitCode);
         }
-        endAsked = true;
+        // Ended by itself, its end told as Stop's is, it leaves what it started; first, so an adapter killed as it hangs spares it.
+        endAsked = EndedAsAsked || !leaves;
+        IReadOnlyList<LeftProgram> left = endAsked ? [] : await LeaveStartedAsync(adapterRuns: true);
         await EndProcessesAsync(TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(3));
         EndStarted();
+        if (!endAsked)
+        {
+            // Now the adapter has gone, nothing holds them.
+            await LeaveStartedAsync(adapterRuns: false);
+            if (left.Count > 0)
+            {
+                say(Run.ProcessRunner.LeftRunning(left));
+            }
+        }
         if (Terminal is { } terminal)
         {
             if (stopping && !OperatingSystem.IsWindows())
@@ -958,6 +1006,9 @@ public sealed class DebugSession
         }
         End(ExitCode);
     }
+
+    /// <summary>What the program left running as it ended by itself is the person's from now on (<see cref="ChildProcesses.Leave"/>).</summary>
+    private Task<IReadOnlyList<LeftProgram>> LeaveStartedAsync(bool adapterRuns) => BackgroundWork.Run(() => ChildProcesses.Leave(adapter.Id, adapterRuns));
 
     /// <summary>The program has gone, heard other than from the adapter (a Godot game's connection, then its process, ended):
     /// the adapter says its debugging ended itself once the last of the program's output is read; one that has not within
@@ -974,7 +1025,7 @@ public sealed class DebugSession
         IdeErrors.Observe(GoneAsync());
     }
 
-    /// <summary>How long the adapter is waited for to say its debugging ended once its program has gone: past the 10 s its
+    /// <summary>How long the adapter is waited for to say its debugging ended once its program has gone: past the 3 s its
     /// engine gives the program's last output.</summary>
     public static TimeSpan AdapterSilence => Waits.Of(TimeSpan.FromSeconds(15));
 
@@ -1022,7 +1073,8 @@ public sealed class DebugSession
             return;
         }
         Detached = true;
-        await EndProcessesAsync(LetGoLimit, TimeSpan.FromSeconds(3), terminate: false);
+        // Nothing is evaluated while it still attaches, so no evaluation's rest is waited for.
+        await EndProcessesAsync(State == DebugState.Starting ? LetsGo : LetGoLimit, TimeSpan.FromSeconds(3), terminate: false);
         End(null);
     }
 
@@ -1033,7 +1085,10 @@ public sealed class DebugSession
     /// <summary>How long Detach waits for the adapter's let-go: the rest of an evaluation given up a moment before
     /// (<see cref="EvaluationLimit"/> at most), then a few seconds to run the program off its stop; within it, the adapter
     /// is never killed under a let-go, which would leave the program held.</summary>
-    internal static TimeSpan LetGoLimit => EvaluationLimit + TimeSpan.FromSeconds(5);
+    internal static TimeSpan LetGoLimit => EvaluationLimit + LetsGo;
+
+    /// <summary>How long the adapter is given to run a program off its stop as it lets it go.</summary>
+    private static readonly TimeSpan LetsGo = TimeSpan.FromSeconds(5);
 
     /// <summary>How long the adapter is given to let a program attached to go as the window closes, which waits a few seconds
     /// for its debugger (<see cref="MainWindow.EndLimit"/>) before the process goes: the let-go keeps within it, its answer and
@@ -1078,6 +1133,7 @@ public sealed class DebugSession
         // Not held: the window's end waits for these with no UI thread to come back to (MainWindow.Ended).
         Task asked = disconnected ??= BackgroundWork.Unheld(() => DisconnectAsync(terminate, letGoWithin));
         ending.TrySetResult();
+        int? waitedFor = State == DebugState.Starting ? attachingTo : null;
         return BackgroundWork.Unheld(async () =>
         {
             await Task.WhenAny(asked, Task.Delay(answer));
@@ -1085,9 +1141,17 @@ public sealed class DebugSession
             {
                 killed = true;
                 adapter.Kill();
+                // A runtime that never answered holds the adapter: what that made to wait would refuse the next attach.
+                if (waitedFor is int program)
+                {
+                    RuntimeFiles.Of(program)?.RemoveWaiting();
+                }
             }
         });
     }
+
+    /// <summary>The program of this machine it attaches to by its process id; null for any other session.</summary>
+    private int? attachingTo;
 
     private async Task DisconnectAsync(bool terminate, TimeSpan? letGoWithin)
     {
@@ -1226,7 +1290,7 @@ public sealed class DebugSession
     /// <summary>Once Stop or a start in the session's place asked the debugger to end the program, ends what the program
     /// started, which the debugger's end of the program alone leaves running (a dev server holding the port the next start
     /// needs), as a run's Stop ends all a program started: on Windows the tree under the program, whose held handle keeps
-    /// the id its children name; elsewhere what is left of the adapter's process group, which holds them.</summary>
+    /// the id its children name; and what is left of the adapter's own family, which holds them.</summary>
     private void EndStarted(Process? program = null)
     {
         if (!endAsked)
@@ -1240,7 +1304,7 @@ public sealed class DebugSession
                 ChildProcesses.Kill(ended);
             }
         }
-        else if (adapter.Id > 0)
+        if (adapter.Id > 0)
         {
             ChildProcesses.KillLeft(adapter.Id);
         }
@@ -1276,7 +1340,7 @@ public sealed class DebugSession
     /// of a hundred and more frames. A source on a share or a device has no path; a frame in a MAUI page's generated code is
     /// shown at its XAML, and a library's document, or such code no XAML place holds, is named by its file kept
     /// (<see cref="LibraryCode"/>).</summary>
-    public async Task<IReadOnlyList<DapStackFrame>> StackTraceAsync(int threadId)
+    public async Task<IReadOnlyList<LiveFrame>> StackTraceAsync(int threadId)
     {
         IReadOnlyList<DapStackFrame> read = (await connection.RequestAsync<StackTraceResponse>(DapCommands.StackTrace, new StackTraceArguments(threadId)).ConfigureAwait(false)).StackFrames;
         List<DapStackFrame> frames = [.. read.Select(Named)];
@@ -1324,7 +1388,7 @@ public sealed class DebugSession
                 PresentationHint = null,
             };
         }
-        return frames;
+        return [.. frames.Select(f => new LiveFrame(f))];
     }
 
     /// <summary>How the debugger names the inspector's call a WPF XAML breakpoint stops in, as its frame's name holds it.</summary>
@@ -1391,16 +1455,20 @@ public sealed class DebugSession
         Unrecorded ??= read.Unrecorded?.Said;
     }
 
-    /// <summary>Why this session's program can record none of its calls, whatever Settings says: another debugger's, an
-    /// app reached through the relay (whose runtime loads the relay where the recorder would load), a Functions app's worker
-    /// (<see cref="FunctionsWorker"/>), one attached to as it ran (whose runtime started without the recorder), one on
-    /// another machine, or one loading a profiler of its own (<see cref="ProfilesItself"/>); null for a program Passenger
-    /// starts here under its .NET debugger, or starts held for it to attach to (<see cref="HeldForDebugger"/>).</summary>
+    /// <summary>Why this session's program can record none of its calls, whatever Settings says: another debugger's, one its
+    /// debugger says so of as it takes hold (.NET Framework's), an app reached through the relay, a Functions app's worker
+    /// (<see cref="FunctionsWorker"/>), one attached to as it ran, one on another machine, or one loading a profiler of its
+    /// own (<see cref="ProfilesItself"/>); null for a program Passenger starts here under its .NET debugger, or starts held
+    /// for it to attach to (<see cref="HeldForDebugger"/>).</summary>
     public Words? Recordable => Engine != DebugEngine.Managed ? Refusals.RecordsDotnet
+        : neverRecorded is not null ? neverRecorded
         : Relayed ? Refusals.RecordsNoDeviceApp
         : FunctionsWorker ? Refusals.RecordsNoFunctionsWorker
         : Attached && !HeldForDebugger || Elsewhere || Place is not null ? Refusals.RecordsStartedHere
         : ProfilesItself ? Refusals.RecordsBesideProfiler : null;
+
+    /// <summary>Why the debugger said, as it took hold of the program, that none of its calls are recorded.</summary>
+    private Words? neverRecorded;
 
     /// <summary>Whether the program's environment loads a .NET profiler of its own, which its runtime loads in the recorder's
     /// place (<see cref="RecorderRegion.ProfilerNamedStarting"/>).</summary>
@@ -1473,15 +1541,18 @@ public sealed class DebugSession
     /// <summary>The debugger's long work began or ended (<see cref="Progress"/>).</summary>
     public event EventHandler? ProgressChanged;
 
+    /// <summary>What was to be done at the program's first call (<see cref="DapFirstCall"/>) failed, for this reason.</summary>
+    public event EventHandler<Words>? FirstCallFailed;
+
     /// <summary>A document's text the debugger holds, by the reference a frame's source gave.</summary>
     public async Task<string> DocumentTextAsync(int reference) =>
         (await connection.RequestAsync<SourceResponse>(DapCommands.Source, new SourceArguments(reference)).ConfigureAwait(false)).Content;
 
     /// <summary>A frame its debugger gave no source given its assembly's decompiled one, which may take a while.</summary>
-    public async Task<DapStackFrame> ResolveStackFrameAsync(int frameId)
+    public async Task<LiveFrame> ResolveStackFrameAsync(LiveFrame frame)
     {
-        DapStackFrame resolved = (await connection.RequestAsync<ResolveStackFrameResponse>(DapCommands.ResolveStackFrame, new ResolveStackFrameArguments(frameId)).ConfigureAwait(false)).StackFrame;
-        return await KeptAsync(resolved, Named(resolved)).ConfigureAwait(false);
+        DapStackFrame resolved = (await connection.RequestAsync<ResolveStackFrameResponse>(DapCommands.ResolveStackFrame, new ResolveStackFrameArguments(frame.Id)).ConfigureAwait(false)).StackFrame;
+        return new LiveFrame(await KeptAsync(resolved, Named(resolved)).ConfigureAwait(false));
     }
 
     /// <summary>The recording's moments on a thread, oldest first, with what it keeps at most and let go: all of them, or
@@ -1502,18 +1573,37 @@ public sealed class DebugSession
         connection.RequestAsync<TrendResponse>(DapCommands.Trend, asked with { ThreadId = threadId });
 
     /// <summary>What a stopped frame's method will do from where it stands: the code it won't run and the values ahead.</summary>
-    public Task<AheadResponse> AheadAsync(int frameId) =>
-        connection.RequestAsync<AheadResponse>(DapCommands.Ahead, new AheadArguments(frameId));
+    public Task<AheadResponse> AheadAsync(LiveFrame frame) =>
+        connection.RequestAsync<AheadResponse>(DapCommands.Ahead, new AheadArguments(frame.Id));
 
-    /// <summary>A recorded moment as a past stop, its frames' sources named as a stop's are; one let go throws why.</summary>
-    public async Task<SnapshotEvent> MomentAsync(int index)
+    /// <summary>A recorded moment as a past stop, a call's at one of its lines where <paramref name="line"/> says which, its frames'
+    /// sources named as a stop's are; one let go throws why.</summary>
+    public async Task<SnapshotEvent> MomentAsync(int index, int? line = null)
     {
-        SnapshotEvent moment = await connection.RequestAsync<SnapshotEvent>(DapCommands.Moment, new MomentArguments(index)).ConfigureAwait(false);
+        SnapshotEvent moment = await connection.RequestAsync<SnapshotEvent>(DapCommands.Moment, new MomentArguments(index, line)).ConfigureAwait(false);
         return moment with { Frames = [.. moment.Frames.Select(f => f with { Frame = Named(f.Frame) })] };
     }
 
-    public async Task<IReadOnlyList<DapScope>> ScopesAsync(int frameId) =>
-        (await connection.RequestAsync<ScopesResponse>(DapCommands.Scopes, new ScopesArguments(frameId))).Scopes;
+    /// <summary>What the program's symbols record of files' texts as it was built.</summary>
+    public async Task<IReadOnlyList<BuiltText>> BuiltTextsAsync(IReadOnlyList<string> paths) =>
+        (await connection.RequestAsync<BuiltTextsResponse>(DapCommands.BuiltTexts, new BuiltTextsArguments([.. paths.Select(ToProgram)])).ConfigureAwait(false)).Texts;
+
+    /// <summary>The lines the recorded call of a moment came to, their sources named as a stop's are.</summary>
+    public async Task<LinesResponse> LinesAsync(int moment)
+    {
+        LinesResponse lines = await connection.RequestAsync<LinesResponse>(DapCommands.Lines, new LinesArguments(moment)).ConfigureAwait(false);
+        return lines with { Places = [.. lines.Places.Select(Named)] };
+    }
+
+    /// <summary>Where a value shown at a stop last changed, as the recording tells it.</summary>
+    public async Task<WhenChangedResponse> WhenChangedAsync(WhenChangedArguments of)
+    {
+        WhenChangedResponse found = await connection.RequestAsync<WhenChangedResponse>(DapCommands.WhenChanged, of).ConfigureAwait(false);
+        return found.Moment is { } moment ? found with { Moment = moment with { Place = Named(moment.Place) } } : found;
+    }
+
+    public async Task<IReadOnlyList<DapScope>> ScopesAsync(LiveFrame frame) =>
+        (await connection.RequestAsync<ScopesResponse>(DapCommands.Scopes, new ScopesArguments(frame.Id))).Scopes;
 
     public async Task<IReadOnlyList<DapVariable>> VariablesAsync(int reference) =>
         (await connection.RequestAsync<VariablesResponse>(DapCommands.Variables, new VariablesArguments(reference))).Variables;
@@ -1523,22 +1613,22 @@ public sealed class DebugSession
         connection.RequestAsync<ExceptionInfoResponse>(DapCommands.ExceptionInfo, new ThreadArguments(threadId));
 
     /// <summary>Assigns a value (a C# expression) to what an expression names, in a frame.</summary>
-    public Task<SetExpressionResponse> SetExpressionAsync(string expression, string value, int frameId) =>
-        connection.RequestAsync<SetExpressionResponse>(DapCommands.SetExpression, new SetExpressionArguments(expression, value, frameId));
+    public Task<SetExpressionResponse> SetExpressionAsync(string expression, string value, LiveFrame frame) =>
+        connection.RequestAsync<SetExpressionResponse>(DapCommands.SetExpression, new SetExpressionArguments(expression, value, frame.Id));
 
     internal Task<ReadMemoryResponse> ReadMemoryAsync(string address, int count) =>
         connection.RequestAsync<ReadMemoryResponse>(DapCommands.ReadMemory, new ReadMemoryArguments(address, count));
 
-    internal Task<ResolveMemoryResponse> ResolveMemoryAsync(string expression, int frameId) =>
-        connection.RequestAsync<ResolveMemoryResponse>(DapCommands.ResolveMemory, new ResolveMemoryArguments(expression, frameId));
+    internal Task<ResolveMemoryResponse> ResolveMemoryAsync(string expression, LiveFrame frame) =>
+        connection.RequestAsync<ResolveMemoryResponse>(DapCommands.ResolveMemory, new ResolveMemoryArguments(expression, frame.Id));
 
-    /// <summary>Where the paused thread could go on from at a line of a file (from zero, the editor's), if the line is in its
+    /// <summary>Where a paused thread could go on from at a line of a file (from zero, the editor's), if the line is in its
     /// method.</summary>
-    public async Task<GotoTarget?> GotoTargetAsync(string path, int line)
+    public async Task<GotoTarget?> GotoTargetAsync(int thread, string path, int line)
     {
         DapSourceBreakpoint at = Asked(path, line, null);
         return (await connection.RequestAsync<GotoTargetsResponse>(DapCommands.GotoTargets,
-            new GotoTargetsArguments(new DapSource { Path = ToProgram(path) }, at.Line, at.Column))).Targets.FirstOrDefault();
+            new GotoTargetsArguments(new DapSource { Path = ToProgram(path) }, at.Line, at.Column, thread))).Targets.FirstOrDefault();
     }
 
     /// <summary>Set Next Statement: the paused thread goes on from a target; it stops there anew.</summary>
@@ -1587,14 +1677,15 @@ public sealed class DebugSession
 
     /// <summary>An expression's value in a frame; with <paramref name="letThreadsRun"/>, run with every thread of the program
     /// let go, which only the person asks for.</summary>
-    public Task<EvaluateResponse> EvaluateAsync(string expression, int? frameId, [IdentifierOf(typeof(EvaluateContexts))] string context, bool letThreadsRun = false) =>
-        connection.RequestAsync<EvaluateResponse>(DapCommands.Evaluate, new EvaluateArguments(expression, frameId, context, letThreadsRun ? true : null));
+    public Task<EvaluateResponse> EvaluateAsync(string expression, LiveFrame frame, [IdentifierOf(typeof(EvaluateContexts))] string context, bool letThreadsRun = false) =>
+        connection.RequestAsync<EvaluateResponse>(DapCommands.Evaluate, new EvaluateArguments(expression, frame.Id, context, letThreadsRun ? true : null));
 
     /// <summary>Sets the paused program going (a continue or a step), saying it runs at once, as the adapter takes it ahead
     /// of what the stop still reads: a request it refuses throws its reason, and the stop is shown again as it was, the
     /// program still paused there. A stop that comes before the answer (a step that ends at once) stands.
-    /// <paramref name="before"/> is sent first, the stop still there (Run to Cursor's place).</summary>
-    private async Task Resume(string command, Func<int, object>? arguments = null, Func<Task>? before = null)
+    /// <paramref name="before"/> is sent first, the stop still there (Run to Cursor's place); <paramref name="on"/> is the thread a
+    /// step moves, the one stopped where none is given.</summary>
+    private async Task Resume(string command, Func<int, object>? arguments = null, Func<Task>? before = null, int? on = null)
     {
         UiThread.Check();
         if (State != DebugState.Paused || disconnected is not null || StoppedThread is not int thread || stoppedAt is not { } at)
@@ -1603,7 +1694,7 @@ public sealed class DebugSession
         }
         int stop = stops;
         StopRan? ran = Ran;
-        AgentDrives = AgentsFlow;
+        Driven();
         SetState(DebugState.Running);
         // Sent with the request, never awaited before it: the adapter takes the two in turn, ahead of the stop's reads.
         Task placed = before?.Invoke() ?? Task.CompletedTask;
@@ -1611,7 +1702,7 @@ public sealed class DebugSession
         setGoing = Stopwatch.GetTimestamp();
         try
         {
-            await connection.RequestAsync(command, arguments?.Invoke(thread) ?? new ThreadArguments(thread));
+            await connection.RequestAsync(command, arguments?.Invoke(on ?? thread) ?? new ThreadArguments(on ?? thread));
         }
         catch (DapException) when (stops == stop && State == DebugState.Running && disconnected is null)
         {
@@ -1643,7 +1734,7 @@ public sealed class DebugSession
             return;
         }
         // Muted, none is sent and each is as no debugger has said, though Run to Cursor's place still is.
-        IEnumerable<LineBreakpoint> sending = breakpoints.Muted ? [] : breakpoints.In(path).Where(b => b.Enabled);
+        IEnumerable<LineBreakpoint> sending = LinesSending(path);
         // A WebAssembly app's own code never runs where its development server is debugged: none of it is sent.
         string? browser = Engine == DebugEngine.Managed ? BrowserProjectOf(path) : null;
         Words? neverHit = browser is not null && InBrowser is { } inBrowser && PathNames.Same(browser, inBrowser.Program) ? Run.LaunchPlan.NeverHitInBrowser(browser) : null;
@@ -1672,9 +1763,14 @@ public sealed class DebugSession
         sent[path] = Signature(path);
         int mine = Numbered(path);
         // A library's file kept for a frame is asked for at its document as the library's symbols name it.
-        string asked = Engine == DebugEngine.Managed && LibraryCode.DocumentOf(path) is { } document ? document : ToProgram(path);
+        string? document = Engine == DebugEngine.Managed ? LibraryCode.DocumentOf(path) : null;
+        DapSource? library = Engine == DebugEngine.Managed && document is null && Workspace.OpenDocument.Decompiled(path) ? await BackgroundWork.Run(() => LibraryCode.SourceOf(path)) : null;
+        if (Overtaken(path, mine))
+        {
+            return;
+        }
         SetBreakpointsResponse response = await connection.RequestAsync<SetBreakpointsResponse>(
-            DapCommands.SetBreakpoints, new SetBreakpointsArguments(new DapSource { Path = asked, Name = Path.GetFileName(path) }, requests));
+            DapCommands.SetBreakpoints, new SetBreakpointsArguments(library ?? new DapSource { Path = document ?? ToProgram(path), Name = Path.GetFileName(path) }, requests));
         if (Overtaken(path, mine))
         {
             return;
@@ -1717,7 +1813,7 @@ public sealed class DebugSession
     /// lines, bound where any of its places bound.</summary>
     private async Task SendGeneratedAsync(string path, MauiXamlCode code, TextSnapshot? text)
     {
-        IEnumerable<LineBreakpoint> sending = breakpoints.Muted ? [] : breakpoints.In(path).Where(b => b.Enabled);
+        IEnumerable<LineBreakpoint> sending = LinesSending(path);
         (MauiXamlPage? page, string? why) = code.Of(path);
         List<(LineBreakpoint Breakpoint, IReadOnlyList<(string Document, int Line)> At)> bound = [];
         List<(LineBreakpoint Breakpoint, Words Why)> unbound = [];
@@ -1884,9 +1980,13 @@ public sealed class DebugSession
         breakpointsSending.Add(request);
     }
 
+    /// <summary>A file's breakpoints that are on and this session's to take; none while muted.</summary>
+    private IEnumerable<LineBreakpoint> LinesSending(string path) =>
+        breakpoints.Muted ? [] : breakpoints.In(path).Where(b => b.Enabled && (b.Session is null || b.Session == this));
+
     /// <summary>What a file's breakpoints ask of the debugger, at their built lines, to tell a change worth sending.</summary>
     private string Signature(string path) => breakpoints.Muted ? "muted" :
-        Signatures.Of([.. breakpoints.In(path).Where(b => b.Enabled).Select(b => Signatures.Of(
+        Signatures.Of([.. LinesSending(path).Select(b => Signatures.Of(
             lines.IsBuilt(path, b.Line) ? string.Create(CultureInfo.InvariantCulture, $"{lines.ToBuilt(path, b.Line)}") : string.Create(CultureInfo.InvariantCulture, $"new {b.Line}"), b.Attribute, b.Column ?? b.AttributeColumn, b.Condition, b.HitCondition, b.LogMessage, b.Suspend,
             b.Key, b.WaitsFor?.Key, b.Temporary, b.Snapshot is null, b.Snapshot?.Captures, b.Snapshot?.Limit))]);
 
@@ -2206,6 +2306,7 @@ public sealed class DebugSession
                 : new StopRan(Stopwatch.GetElapsedTime(from, at), stops == 0, null)
             : ranBefore;
         setGoing = null;
+        StoppedAgain = heard is null;
         stops++;
         stoppedAt = stopped;
         StoppedThread = stopped.ThreadId;
@@ -2338,6 +2439,7 @@ public sealed class DebugSession
                 break;
             case DapEvents.Process:
                 ProcessEvent started = body.Read<ProcessEvent>();
+                neverRecorded ??= started.Unrecorded?.Said;
                 if (started.SystemProcessId is int processId)
                 {
                     processLocal = started.IsLocalProcess != false;
@@ -2372,7 +2474,11 @@ public sealed class DebugSession
                 {
                     modules.Add(module);
                 }
+                SymbolsLoaded += loaded.Reason != EventReasons.Removed && module.SymbolStatus == DapSymbolStatus.Loaded ? 1 : 0;
                 ModulesChanged?.Invoke(this, EventArgs.Empty);
+                break;
+            case DapEvents.FirstCallFailed:
+                FirstCallFailed?.Invoke(this, body.Read<FirstCallFailedEvent>().Why.Said);
                 break;
             case DapEvents.ProgressStart:
                 ProgressStartEvent begun = body.Read<ProgressStartEvent>();
@@ -2457,7 +2563,18 @@ public sealed class DebugSession
         if (!closed)
         {
             closed = true;
-            IdeErrors.Observe(connection.DisposeAsync().AsTask());
+            IdeErrors.Observe(LetGoAsync());
+        }
+    }
+
+    /// <summary>The adapter let go of, then a recorder's region it left named, ended before the program it was made for opened
+    /// it (<see cref="RecorderRegion.LetGoOfLeft"/>).</summary>
+    private async Task LetGoAsync()
+    {
+        await connection.DisposeAsync();
+        if (Engine == DebugEngine.Managed)
+        {
+            await BackgroundWork.Run(RecorderRegion.LetGoOfLeft);
         }
     }
 

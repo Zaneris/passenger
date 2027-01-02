@@ -47,6 +47,9 @@
 
   <ItemGroup>
     <!-- A property breakpoint's hit count is kept here, where its changes are seen, in the debugger's own words. -->
+    <Compile Include="../Passenger.Core/PreviewSwitches.cs" Link="PreviewSwitches.cs" />
+    <Compile Include="../Passenger.Core/ElementLook.cs" Link="ElementLook.cs" />
+    <Compile Include="../Passenger.Core/PreviewLanguage.cs" Link="PreviewLanguage.cs" />
     <Compile Include="../Passenger.Dap/HitCondition.cs" Link="HitCondition.cs" />
     <!-- A key pressed at its place on a US keyboard, as the editor reads one. -->
     <Compile Include="../Passenger.Editor/QwertyKeys.cs" Link="QwertyKeys.cs" />

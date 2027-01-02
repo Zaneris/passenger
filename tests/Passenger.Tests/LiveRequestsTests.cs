@@ -7,9 +7,11 @@ using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Endpoints;
 using Passenger.App.Run;
+using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Profiler;
 using Passenger.Roslyn.Extension;
+using Passenger.Workspace;
 
 namespace Passenger.Tests;
 
@@ -36,6 +38,11 @@ public sealed class LiveRequestsTests(LiveRequestsFixture fixture) : IClassFixtu
             made.SaveChanges();
         }
 
+        app.Use(async (context, next) =>
+        {
+            app.Logger.LogWarning("Serving {Path}", context.Request.Path);
+            await next();
+        });
         app.MapGet("/orders/{id:int}", (int id, Shop db) => db.Orders.Single(o => o.Id == id).Customer);
         app.MapGet("/orders", (Shop db) => string.Join(", ", db.Orders.ToList().Select(o => $"{o.Customer}: {db.Lines.Count(l => l.OrderId == o.Id)}")));
         app.MapGet("/sign-in/{name}", (string name, Shop db) =>
@@ -116,6 +123,11 @@ public sealed class LiveRequestsTests(LiveRequestsFixture fixture) : IClassFixtu
             t.The_requests_window_follows_a_web_app_Run_runs_in_the_terminal();
             OpenWindows.CloseAll();
         });
+        Flow.StepApart("the requests window follows each web app of a run of several", () => new LiveRequestsTests(fixture), t =>
+        {
+            t.The_requests_window_follows_each_web_app_of_a_run_of_several();
+            OpenWindows.CloseAll();
+        });
         Flow.StepApart("the requests window follows a web app Debug launches as it follows Run's", () => new LiveRequestsDebuggingTests(fixture), t =>
         {
             t.A_debugged_apps_requests_are_followed_as_a_run_ones_are();
@@ -158,6 +170,12 @@ public sealed class LiveRequestsTests(LiveRequestsFixture fixture) : IClassFixtu
             {
                 throw new Xunit.Sdk.XunitException($"The Requests window did not follow the running shop; it says: {window.RequestLog.Following}");
             }
+
+            // With none come yet, the list leads to the app it follows.
+            Assert.Equal([$"http://127.0.0.1:{port.Port}/"], (window.RequestLog.Addresses ?? []).Select(address => address.ToString()));
+            Ui.Settle();
+            Assert.Contains(window.Requests.GetVisualDescendants().OfType<EmptyState>().SelectMany(empty => empty.GetVisualDescendants().OfType<Button>()),
+                link => link.IsEffectivelyVisible && link.Content as string == $"http://127.0.0.1:{port.Port}/");
 
             using (HttpClient client = new())
             {
@@ -226,6 +244,24 @@ public sealed class LiveRequestsTests(LiveRequestsFixture fixture) : IClassFixtu
             LiveRequest boom = window.RequestLog.Requests.Single(r => r.Path == "/boom");
             Assert.Equal(500, boom.Status);
             Assert.Contains("No orders today", boom.Error, StringComparison.Ordinal);
+            // Chosen, it shows its exception, the place that threw a link, and what the app logged while it ran, none of another's.
+            window.Requests.Choose(boom);
+            Ui.Settle();
+            ThrownView thrown = Assert.Single(window.Requests.Details.GetVisualDescendants().OfType<ThrownView>());
+            Ui.WaitFor(() => thrown.Trace!.FrameLinks.Count > 0, "a link to where the exception was thrown");
+            Ui.WaitFor(() => boom.Messages.Any(m => m.Level == 3), "the warning the app logged as it served /boom");
+            Assert.Equal(["Serving /boom"], boom.Messages.Where(m => m.Level == 3).Select(m => m.Text));
+            Assert.Equal($"http://127.0.0.1:{port.Port}/boom", boom.Url);
+            Ui.Click(thrown.Trace!.FrameLinks[0]);
+            Ui.WaitFor(() => window.EditorArea.Active?.Path.EndsWith("Program.cs", StringComparison.Ordinal) == true
+                && window.EditorArea.CodeEditor.CaretPosition.Line == LineOf("static string Fail()"), "the line that threw, opened from the trace");
+
+            // Sent again from its row's menu, a request with nothing but its address goes at once.
+            window.Requests.Choose(one);
+            ListBox listed = window.Requests.GetVisualDescendants().OfType<ListBox>().Single(list => list.ItemCount == window.Requests.Rows.Count);
+            Ui.RightClick(listed.GetVisualDescendants().OfType<TextBlock>().First(text => text.IsEffectivelyVisible && text.Text == "/orders/2").FindAncestorOfType<ListBoxItem>()!);
+            Ui.Choose(listed.ContextMenu, EndpointWords.SendAgain.Shown);
+            Ui.WaitFor(() => window.RequestLog.Requests.Count(r => r is { Path: "/orders/2", Status: 200 }) == 2, () => $"the request sent again ({window.Status})", TimeSpan.FromMinutes(1));
 
             window.Requests.Open(one);
             Ui.WaitFor(() => window.EditorArea.Active?.Path.EndsWith("Program.cs", StringComparison.Ordinal) == true
@@ -440,6 +476,59 @@ public sealed class LiveRequestsTests(LiveRequestsFixture fixture) : IClassFixtu
             {
                 return false;
             }
+        }
+    }
+
+    /// <summary>A run of several web apps, each in a tab of its own, has the requests of each followed under its own name.</summary>
+    private void The_requests_window_follows_each_web_app_of_a_run_of_several()
+    {
+        using HeldPort first = new(), second = new();
+        string gates = TestFolders.Create("requests-several-gate-");
+        (string Name, HeldPort Port, string Gate)[] apps = [("first", first, Path.Combine(gates, "first")), ("second", second, Path.Combine(gates, "second"))];
+        MainWindow window = Ui.OpenFolder(fixture.CounterFolder, languageServer: false);
+        try
+        {
+            window.ShowToolWindow(ToolWindowIds.Requests);
+            string project = window.Configurations.FirstOrDefault(c => c.Name == "Counter: http")?.Project ?? throw new Xunit.Sdk.XunitException("No configuration of the app was found");
+            window.Session.Configurations.SetOwnRuns([new RunConfiguration
+            {
+                Name = "Several",
+                Kind = RunKind.Projects,
+                Starts = [.. apps.Select(app => new RunPart(project, ProjectLaunchAction.Start, string.Empty)
+                {
+                    Name = app.Name,
+                    Environment = new Dictionary<string, string>
+                    {
+                        [AspNetCoreVariables.Urls] = $"http://127.0.0.1:{app.Port.Port.ToString(System.Globalization.CultureInfo.InvariantCulture)}", [HeldPort.GateVariable] = app.Gate,
+                    },
+                })],
+            }]);
+            Assert.True(window.SelectConfiguration("Several"));
+            Ui.Launched(window, window.RunAsync(), "the apps to start", TimeSpan.FromMinutes(2));
+            using HttpClient client = new();
+            foreach ((string name, HeldPort port, string gate) in apps)
+            {
+                port.LetGo(gate);
+                PartRun tab = window.RunParts.Single(p => p.Name == name);
+                Ui.WaitFor(() => tab.Console.Document.Snapshot.ToString().Contains("Now listening on:", StringComparison.Ordinal), $"the {name} app to listen", TimeSpan.FromMinutes(2));
+            }
+            // Asked until heard: the window follows a program once its runtime takes a session.
+            foreach ((string name, HeldPort port, _) in apps)
+            {
+                Ui.WaitFor(() =>
+                {
+                    Get(client, $"http://127.0.0.1:{port.Port}/items/{port.Port}");
+                    return window.RequestLog.Requests.Any(r => r.Path == $"/items/{port.Port}" && r.Status == 200 && r.From == name);
+                }, () => $"a request of the {name} app, listed as its own; the window says {window.RequestLog.Following} and lists [{string.Join("; ", window.RequestLog.Requests.Select(r => $"{r.From} {r.Path} {r.Status}"))}]",
+                    TimeSpan.FromMinutes(1));
+            }
+        }
+        finally
+        {
+            window.Perform(AppActions.Stop);
+            Ui.WaitFor(() => !window.Builds.IsRunning, "the apps to stop");
+            window.Close();
+            TestFolders.Delete(gates);
         }
     }
 

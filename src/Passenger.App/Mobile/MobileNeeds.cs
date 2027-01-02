@@ -55,6 +55,7 @@ public static class MobilePlatforms
     public static IReadOnlyList<string> FrameworksOf(IEnumerable<string> frameworks) => [.. frameworks.Where(f => Of(f) is not null)];
 
     /// <summary>How a person names the platform.</summary>
+    [VerbatimWords("a platform's name")]
     public static string Named(string platform) => platform switch
     {
         FrameworkNames.Android => "Android",

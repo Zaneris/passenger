@@ -609,6 +609,10 @@ public sealed class FolderWatchTests : IDisposable
         restored.Clear();
         Ui.WaitFor(() => restored.Count > 0, "the restore written again in artifacts/obj/Late");
 
+        restored.Clear();
+        Write("src/Older/obj/passenger/project.assets.json", "{}\n");
+        Ui.WaitFor(() => restored.Contains(Path.Combine(PathNames.Canonical(folder), "src", "Older", "obj", "passenger", "project.assets.json")), "the restore an older project keeps in a folder of its own in obj");
+
         // Windows moves or deletes a watched folder only once its watch lets go; there one watch covers the tree anyway.
         if (!OperatingSystem.IsWindows())
         {
@@ -861,6 +865,8 @@ public sealed class FolderWatchTests : IDisposable
                 () => $"the file made and the one deleted unheard to be found once the window came in front, where Go to File lists {string.Join(", ", window.FileIndex.Files)}, "
                     + $"the Explorer shows {string.Join(", ", window.ExplorerView.Tree.Rows.Select(r => r.Name))} "
                     + $"and Git's status lists {string.Join(", ", window.Vcs.Changes.Select(c => $"{Path.GetRelativePath(folder, c.Path)} ({c.Kind})"))}");
+
+            AgentsCallIsAnsweredAfterWhatItsLookFound(window, "Asked.cs");
         }
         finally
         {
@@ -868,6 +874,41 @@ public sealed class FolderWatchTests : IDisposable
         }
 
         bool Listed(Passenger.Vcs.ChangeKind kind, string relative) => window.Vcs.Changes.Any(c => c.Kind == kind && PathNames.Same(c.Path, Path.Combine(folder, relative)));
+    }
+
+    /// <summary>An agent's call is answered once the window took in a file its look found, made while the watcher heard nothing:
+    /// a tool asks the window's thread above the watcher's batches, so, that thread busy, it was answered before them.</summary>
+    private void AgentsCallIsAnsweredAfterWhatItsLookFound(MainWindow window, string made)
+    {
+        Write(made, "class Asked { }\n");
+        bool taken = false;
+        EventHandler<FolderChanges> heard = (_, changes) => taken |= changes.Paths.Contains(Path.Combine(folder, made));
+        window.FolderWatcher!.Changed += heard;
+        try
+        {
+            Task look = window.AgentCalling();
+            Task<bool> answered = Waiting.Apart(async () =>
+            {
+                await look;
+                return await UiThread.InvokeAsync(() => taken);
+            });
+            Deadline busy = Deadline.In(TimeSpan.FromSeconds(1));
+            Again();
+            Assert.True(Ui.Await(answered, "the agent's call to be answered"), "An agent's call was answered before the window took in the file its look had found, which its answer then misses");
+
+            // Work of a tool's own priority, one after another, as a window loading a solution has.
+            void Again()
+            {
+                if (!answered.IsCompleted && !busy.Passed)
+                {
+                    UiThread.Post(Again);
+                }
+            }
+        }
+        finally
+        {
+            window.FolderWatcher.Changed -= heard;
+        }
     }
 
     /// <summary>An open file another program wrote in place while the window was behind it, which moves no folder's stamp
@@ -1589,7 +1630,8 @@ public sealed class FolderWatchBytesTests
 
     /// <summary>What a file made and a file deleted in a folder allocate from the change to the IDE quiet again, the least of
     /// three of each, and the quickest of them; each checked in Go to File, which then lists what a window opened on the
-    /// folder afresh lists.</summary>
+    /// folder afresh lists. The file comes in whole, moved from beside the folder: written in place, Windows tells of it
+    /// twice, and each telling may start a git of its own, whose cost has nothing to do with the folder's size.</summary>
     private static (long Made, long Deleted, TimeSpan Took) Batches(string root, int files)
     {
         MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false };
@@ -1598,6 +1640,7 @@ public sealed class FolderWatchBytesTests
         Ui.WaitFor(() => window.FileIndex.Count >= files && !window.FileIndex.IsWalking, $"the folder's {files} files indexed");
         bool heard = false;
         window.FolderWatcher!.Changed += (_, changes) => heard |= changes.Structure;
+        string beside = TestFolders.Create("watch-beside-");
         long made = long.MaxValue;
         long deleted = long.MaxValue;
         TimeSpan took = TimeSpan.MaxValue;
@@ -1605,7 +1648,9 @@ public sealed class FolderWatchBytesTests
         {
             string relative = Path.Combine("Area0", "Features", $"Made{time}.cs");
             string file = Path.Combine(root, relative);
-            made = Math.Min(made, Batch(() => File.WriteAllText(file, "class Made { }\n")));
+            string whole = Path.Combine(beside, $"Made{time}.cs");
+            File.WriteAllText(whole, "class Made { }\n");
+            made = Math.Min(made, Batch(() => File.Move(whole, file)));
             Assert.True(window.FileIndex.Files.Contains(relative), $"{relative} made is not in Go to File");
             if (time < 2)
             {
@@ -1617,6 +1662,7 @@ public sealed class FolderWatchBytesTests
         Assert.Equal(files, window.FileIndex.Count);
         Assert.Equal(FolderWatchTests.Walked(root), window.FileIndex.Files);
         window.Close();
+        TestFolders.Delete(beside);
         return (made, deleted, took);
 
         long Batch(Action change)

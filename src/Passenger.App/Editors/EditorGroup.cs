@@ -12,6 +12,8 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
+using Passenger.App.Docking;
+using Passenger.App.History;
 using Passenger.App.State;
 using Passenger.App.Tables;
 using Passenger.App.Workspace;
@@ -87,6 +89,11 @@ public sealed class EditorGroup : DockPanel
 
     /// <summary>The banner's way to the merge window, while the file shown is in conflict.</summary>
     private readonly Button mergeLink;
+
+    /// <summary>The banner's answers for a text typed in the file shown and never saved.</summary>
+    private readonly Button putBackLink;
+    private readonly Button compareLink;
+    private readonly Button hideLink;
     private EditorTab? active;
     private EditorTabsPlace tabsPlace;
 
@@ -103,10 +110,34 @@ public sealed class EditorGroup : DockPanel
     /// release notes the app carries, rendered, or of a diff's tab, in the editor's place.</summary>
     private Control? preview;
 
+    /// <summary>What a group with no tab says in the editor's place, made as it first says something.</summary>
+    private ToolWindows.EmptyState? said;
+
+    /// <summary>Has the group say why it has no tab, while it has none (the files of a split it waits for).</summary>
+    public void Say(Words words)
+    {
+        if (said is null)
+        {
+            said = new ToolWindows.EmptyState();
+            editorPlace.Children.Add(said);
+        }
+        said.Say(words);
+        FollowSaid();
+    }
+
+    /// <summary>What the group says in the editor's place, as it shows; null while it has a tab or nothing to say.</summary>
+    public string? Said => said is { IsVisible: true } shown ? shown.Text : null;
+
+    private void FollowSaid() => said?.IsVisible = tabs.Count == 0;
+
     public EditorGroup(EditorArea area)
     {
         this.area = area;
-        tabs.CollectionChanged += (_, _) => area.TabsChanged();
+        tabs.CollectionChanged += (_, _) =>
+        {
+            FollowSaid();
+            area.TabsChanged();
+        };
         Editor = new CodeEditor { IsVisible = false };
         Gutter = new EditorGutter(Editor);
         Find = new FindBar { [DockProperty] = Dock.Top };
@@ -150,6 +181,9 @@ public sealed class EditorGroup : DockPanel
         };
         tabBar.Styles.Add(MarkedEdge());
         tabBar.SizeChanged += (_, _) => FollowEdge();
+        hideLink = UnsavedLink(WindowWords.HideBanner, UnsavedAnswer.Hide, "HideUnsavedLink");
+        compareLink = UnsavedLink(EditorWords.CompareUnsaved, UnsavedAnswer.Compare, "CompareUnsavedLink");
+        putBackLink = UnsavedLink(EditorWords.PutUnsavedBack, UnsavedAnswer.PutBack, "PutUnsavedBackLink");
         bannerLink = banner.Link(null, () => active?.Document.NoticeAction?.Run());
         bannerLink.Name = "BannerLink";
         bannerLink.IsVisible = false;
@@ -208,6 +242,21 @@ public sealed class EditorGroup : DockPanel
         AddHandler(PointerPressedEvent, (_, _) => area.SetActiveGroup(this), RoutingStrategies.Tunnel, handledEventsToo: true);
     }
 
+    /// <summary>A link of the banner over a file with a text never saved, hidden until it has one.</summary>
+    private Button UnsavedLink(Words text, UnsavedAnswer answer, string name)
+    {
+        Button link = banner.Link(text, () =>
+        {
+            if (active?.Document is { LeftUnsaved: not null } document)
+            {
+                area.AnswerUnsaved(document, answer);
+            }
+        });
+        link.Name = name;
+        link.IsVisible = false;
+        return link;
+    }
+
     /// <summary>A layout's button on the tab strip of a file with a pane of its own, asking for its kind's action as its keys
     /// do, pressed while its layout is in force.</summary>
     private ToggleButton LayoutButton(ToggleButton button, PaneView view)
@@ -227,7 +276,9 @@ public sealed class EditorGroup : DockPanel
 
     /// <summary>How the file shown stands with its pane: its kind's layout, or its editor alone while another group holds
     /// the pane; null while the group shows a file with none.</summary>
-    internal PaneView? ShownView => ShownKind is { } kind ? PaneElsewhere ? PaneView.Editor : area.LayoutOf(kind).View : null;
+    internal PaneView? ShownView => active?.Document is { } shown && ShownKind is { } kind
+        ? PaneElsewhere ? PaneView.Editor : area.LayoutOf(shown, kind).View
+        : null;
 
     /// <summary>A layout's action and title for the kind of file shown: a form's code and design, else a file's editor and
     /// preview.</summary>
@@ -354,7 +405,7 @@ public sealed class EditorGroup : DockPanel
     {
         OpenDocument? document = active?.Document is { } shown && InEditor(shown) ? shown : null;
         PaneKind? kind = document is null ? null : area.KindOf(document);
-        PaneLayout layout = kind is { } of ? area.LayoutOf(of) : default;
+        PaneLayout layout = kind is { } of ? area.LayoutOf(document!, of) : default;
         Database.SqlConsole? console = document is not null && Database.SqlConsole.Speaks(document.Language) ? area.ConsoleOf?.Invoke(document) : null;
         Control? pane = kind is null || layout.View == PaneView.Editor ? null : kind switch
         {
@@ -381,7 +432,7 @@ public sealed class EditorGroup : DockPanel
         {
             page.EditorShown();
         }
-        if (area.LayoutOf(PaneKind.Markdown).View == PaneView.Editor)
+        if (pane != markdown && area.LayoutOf(PaneKind.Markdown).View == PaneView.Editor)
         {
             markdown?.Forget();
         }
@@ -706,6 +757,7 @@ public sealed class EditorGroup : DockPanel
         Editor.Indent = document.Indentation.Options;
         Editor.LineLength = LineLengthOf(document);
         Editor.ReindentsPaste = document.Language.ReindentsPaste;
+        Editor.StringsOfPaste = document.StringsOfPaste;
         Editor.ShowWhitespaces = document.ShowWhitespaces;
         // Its decorations are the file's, which every editor showing it reads.
         Editor.Show(document.Text, selections, scroll, document.SoftWrap, document.Decorations);
@@ -803,11 +855,18 @@ public sealed class EditorGroup : DockPanel
         // A diff's own bar says what it is, and a tool window is no file.
         bool file = !document.OfNoFile;
         bool conflicted = file && document.InConflict;
-        Words[] said = [.. new[] { document.IsReadOnly && file ? document.Origin : null, conflicted ? EditorWords.Conflicted : null, document.Notice, document.EncodingWarning }.OfType<Words>()];
+        UnsavedText? left = file ? document.LeftUnsaved : null;
+        Words[] said = [.. new[] { document.IsReadOnly && file ? document.Origin : null, conflicted ? EditorWords.Conflicted : null,
+            left is null ? null : EditorWords.UnsavedHere(Moments.Words(left.Time, MomentParts.InSentence)), document.Notice, document.EncodingWarning }.OfType<Words>()];
+        // What a notice over release notes offers is read whole before it is taken.
+        banner.Wraps = document is { IsReleaseNotes: true, Notice: not null };
         banner.Say(said.Length > 0 ? said.Skip(1).Aggregate(said[0], EditorWords.BannerApart) : null);
-        bannerLink.IsVisible = document.Notice is not null && document.NoticeAction is not null;
+        bannerLink.IsVisible = document.NoticeAction is not null;
         ShownWords.Set(bannerLink, ContentControl.ContentProperty, document.NoticeAction?.Text);
         mergeLink.IsVisible = conflicted;
+        // Over a file changed since, here or by another program, the text would take away what came after it.
+        putBackLink.IsVisible = left is { AsTyped: true } && document is { IsModified: false, IsReadOnly: false };
+        compareLink.IsVisible = hideLink.IsVisible = left is not null;
     }
 
     /// <summary>What the banner over the file shown says, null while it shows none.</summary>
@@ -896,7 +955,7 @@ public sealed class EditorGroup : DockPanel
     {
         int index = 0;
         bool down = tabsPlace != EditorTabsPlace.Top;
-        foreach (Control tab in tabBar.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains(StyleClasses.Tab)))
+        foreach (Control tab in TabsShown())
         {
             Point centre = tab.TranslatePoint(new Point(tab.Bounds.Width / 2, tab.Bounds.Height / 2), tabBar) ?? default;
             if (down ? at.Y > centre.Y : at.X > centre.X)
@@ -906,6 +965,31 @@ public sealed class EditorGroup : DockPanel
         }
         return index;
     }
+
+    /// <summary>The line on the strip where a tab dragged from a group would go in at an index (<see cref="IndexAt"/>), in a
+    /// surface's coordinates: a pinned tab among the pinned and another after them, as it is dropped (<see cref="Reorder"/>,
+    /// <see cref="Add"/>); null where it stands there already.</summary>
+    internal DropZone? LineAt(OpenDocument document, EditorGroup from, int index, Visual surface)
+    {
+        int fence = tabs.Count(t => t.IsPinned);
+        index = from.IsPinned(document) ? Math.Clamp(index, 0, fence) : Math.Clamp(index, fence, tabs.Count);
+        int stands = from == this ? tabs.IndexOf(tabs.First(t => t.Document == document)) : -1;
+        if (from == this && (index == stands || index == stands + 1) || tabBar.TranslatePoint(default, surface) is not { } corner)
+        {
+            return null;
+        }
+        Rect strip = new(corner, tabBar.Bounds.Size);
+        Control[] shown = [.. TabsShown()];
+        Control? beside = index < shown.Length ? shown[index] : shown.LastOrDefault();
+        bool down = tabsPlace != EditorTabsPlace.Top;
+        Point edge = beside?.TranslatePoint(index < shown.Length ? default : new Point(beside.Bounds.Width, beside.Bounds.Height), surface) ?? corner;
+        // Whole inside the strip at its ends too, where the window's edge or a panel would hide half of it.
+        const double within = DropZone.Thick / 2;
+        return DropZone.Between(strip, down ? Math.Clamp(edge.Y, strip.Y + within, strip.Bottom - within) : Math.Clamp(edge.X, strip.X + within, strip.Right - within), down);
+    }
+
+    /// <summary>The strip's tabs as they are drawn, in their order.</summary>
+    private IEnumerable<Border> TabsShown() => tabBar.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains(StyleClasses.Tab));
 
     /// <summary>Where a tab's carets are in this group: the editor's for the one shown, else as it was left.</summary>
     public SelectionSet SelectionsOf(OpenDocument document) =>
@@ -973,7 +1057,11 @@ public sealed class EditorGroup : DockPanel
             case nameof(OpenDocument.Highlighter):
                 Editor.Highlighter = document.Highlighter;
                 break;
-            case nameof(OpenDocument.Notice) or nameof(OpenDocument.NoticeAction) or nameof(OpenDocument.EncodingWarning) or nameof(OpenDocument.InConflict):
+            case nameof(OpenDocument.Notice) or nameof(OpenDocument.NoticeAction) or nameof(OpenDocument.EncodingWarning) or nameof(OpenDocument.InConflict)
+                or nameof(OpenDocument.LeftUnsaved):
+                ShowBanner(document);
+                break;
+            case nameof(OpenDocument.IsModified) when document.LeftUnsaved is not null:
                 ShowBanner(document);
                 break;
             case nameof(OpenDocument.IsReadOnly):
@@ -1027,7 +1115,7 @@ public sealed class EditorGroup : DockPanel
         // What tells it apart from another tab of its file's name, muted after the name.
         TextBlock told = new() { Classes = { StyleClasses.Muted }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         Ellipse modified = new() { Classes = { StyleClasses.Modified }, Width = 7, Height = 7 };
-        Button close = ToolButtons.Small(IconKeys.Close, SharedWords.Close);
+        Button close = ToolButtons.Small(IconKeys.Close, ToolWindows.ToolTabs.CloseTip(SharedWords.Close));
         close.Classes.Add(StyleClasses.TabClose);
         Button pin = ToolButtons.Small(IconKeys.Pin, ActionTitles.UnpinTab);
         Border production = Tags.Said(Database.DatabaseWords.ProductionTag, TokenKeys.Error);
@@ -1057,14 +1145,21 @@ public sealed class EditorGroup : DockPanel
                 Children = { icon, name, told, production, readOnly, pin, ends },
             });
         OpenDocument? Shown() => (border.DataContext as EditorTab)?.Document;
-        close.Click += (_, e) =>
+        ToolWindows.ToolTabs.OnClose(close, () =>
         {
             if (Shown() is { } document)
             {
                 area.CloseTab(this, document);
             }
-            e.Handled = true;
-        };
+        }, () =>
+        {
+            if (Shown() is { } document)
+            {
+                Show(document);
+                area.Activated(this);
+                area.RequestCloseOthers(this, document);
+            }
+        });
         pin.Click += (_, e) =>
         {
             if (Shown() is { } document)
@@ -1077,8 +1172,10 @@ public sealed class EditorGroup : DockPanel
         {
             OpenDocument document = tab.Document;
             ShownWords.Set(name, TextBlock.TextProperty, document.Titled);
-            told.Text = area.ToldApart(document);
-            told.IsVisible = told.Text is not null;
+            // A migration's says when it was made where its name alone tells it apart.
+            Words? beside = area.ConnectionOf?.Invoke(document) ?? (area.ToldApart(document) is { } apart ? Words.Verbatim(apart) : document.Migration?.When);
+            ShownWords.Set(told, TextBlock.TextProperty, beside);
+            told.IsVisible = beside is not null;
             icon.DataKey = document.IconKey;
             icon.ForegroundKey = document.IconBrushKey;
             ShownWords.Set(border, ToolTip.TipProperty, document.Tool is not null || document.DatabaseTab is not null ? document.Titled

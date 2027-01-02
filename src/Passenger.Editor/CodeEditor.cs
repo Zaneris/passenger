@@ -16,7 +16,7 @@ namespace Passenger.Editor;
 /// selections, and turns keys, typing and the mouse into edits. Lines are formatted only when they
 /// are on screen and kept while their text and colours stay the same, so a keystroke costs the one
 /// line it changed.</summary>
-public sealed partial class CodeEditor : Control
+public sealed partial class CodeEditor : Control, IDrawsText
 {
     /// <summary>The code font Passenger carries, JetBrains Mono: the editor's, the terminal's and code's wherever the
     /// window shows it, unless Settings puts another in force (<see cref="CodeFonts"/>); named through
@@ -34,6 +34,11 @@ public sealed partial class CodeEditor : Control
 
     public static readonly StyledProperty<CaretBlink> CaretBlinkProperty =
         AvaloniaProperty.Register<CodeEditor, CaretBlink>(nameof(CaretBlink), CaretBlink.Default);
+
+    /// <summary>Whether what the editor fades (the code map under the pointer) eases, or switches at once where the system
+    /// asks for less motion (Passenger.App's StillMotion styles set it off).</summary>
+    public static readonly StyledProperty<bool> EasesProperty =
+        AvaloniaProperty.Register<CodeEditor, bool>(nameof(Eases), true);
 
     public static readonly StyledProperty<double> CaretWidthProperty =
         AvaloniaProperty.Register<CodeEditor, double>(nameof(CaretWidth), Carets.DefaultWidth);
@@ -90,6 +95,8 @@ public sealed partial class CodeEditor : Control
         ClipToBounds = true;
         Cursor = IbeamCursor;
         stripe = new ErrorStripe(this);
+        codeMap = new CodeMap(this) { IsVisible = false };
+        sticky = new StickyRows(this);
         overlay = new Painted(DrawOverlay);
         activeGuide = new Painted(DrawActiveGuide);
         rulerBelow = new Painted(DrawRulerBelow);
@@ -99,9 +106,11 @@ public sealed partial class CodeEditor : Control
         VisualChildren.Add(vertical);
         VisualChildren.Add(horizontal);
         VisualChildren.Add(stripe);
+        VisualChildren.Add(codeMap);
         LogicalChildren.Add(vertical);
         LogicalChildren.Add(horizontal);
         LogicalChildren.Add(stripe);
+        LogicalChildren.Add(codeMap);
         vertical.PropertyChanged += OnScrollBarChanged;
         horizontal.PropertyChanged += OnScrollBarChanged;
         // Started only while focused: a timer running holds the editor, and all it shows, from the dispatcher.
@@ -322,6 +331,9 @@ public sealed partial class CodeEditor : Control
     /// <summary>Where a line's number is drawn, in the editor's coordinates: what a popup about the line is placed beside.</summary>
     public Point GutterPoint(int line) => new(GutterWidth, TopOf(line) + metrics.LineHeight - scroll.Y);
 
+    /// <summary>Where a line's rows begin and end down the editor, in its coordinates: what a popup about the line stands clear of.</summary>
+    public (double Top, double Foot) SpanOf(int line) => (TopOf(line) - scroll.Y, BottomOf(line) - scroll.Y);
+
     /// <summary>The middle of a host's column of the gutter at a line, in the editor's coordinates: where a click on what
     /// it draws there lands.</summary>
     public Point GutterColumnPoint(IGutterColumn column, int line)
@@ -355,6 +367,13 @@ public sealed partial class CodeEditor : Control
     {
         get => GetValue(CaretBlinkProperty);
         set => SetValue(CaretBlinkProperty, value);
+    }
+
+    /// <summary>Whether what the editor fades eases (<see cref="EasesProperty"/>).</summary>
+    public bool Eases
+    {
+        get => GetValue(EasesProperty);
+        set => SetValue(EasesProperty, value);
     }
 
     /// <summary>The line caret's width: the one in force (<see cref="Carets"/>) unless given.</summary>
@@ -394,6 +413,17 @@ public sealed partial class CodeEditor : Control
     /// <summary>Whether a pasted block takes the document's indentation; off where indentation is the text's own (Markdown's
     /// code blocks, plain text).</summary>
     public bool ReindentsPaste { get; set; } = true;
+
+    /// <summary>Whether a pasted block's lines move to the level it lands on.</summary>
+    public bool MovesPaste { get; set; } = true;
+
+    /// <summary>What strings hold of the white space beginning the lines of what was just pasted from one offset to another, as the
+    /// host tells of the file shown: it stays as it was copied.</summary>
+    public Func<int, int, PastedStrings?>? StringsOfPaste { get; set; }
+
+    /// <summary>A block with no indentation of its own was pasted, now at the level it lands on: its range, for the host to lay
+    /// out by its language's rules, joined to that step of Undo (<see cref="FormatPasted"/>).</summary>
+    public event EventHandler<TextRange>? PastedFlat;
 
     /// <summary>Whether brackets take a colour by their depth (rainbow braces), or the text's.</summary>
     public bool RainbowBraces
@@ -481,6 +511,28 @@ public sealed partial class CodeEditor : Control
     /// without, a long line cut at the edge.</summary>
     public bool ShowScrollBars { get; set; } = true;
 
+    /// <summary>Whether the view scrolls on until the last line stands at its top, which leaves room below the end of a text
+    /// being written; one only read (a console's output) stops with its last line at the bottom, and doesn't scroll while all
+    /// of it fits.</summary>
+    public bool ScrollsPastEnd { get; init; } = true;
+
+    /// <summary>How far the view scrolls down in place of its own end (<see cref="ScrollsPastEnd"/>), as whoever keeps
+    /// several views level says for each; null for its own.</summary>
+    public Func<double>? ScrollsDownTo { get; set; }
+
+    /// <summary>What <see cref="ScrollsDownTo"/> says has changed: the view is brought back within it, and its bar follows.</summary>
+    public void ScrollEndMoved()
+    {
+        if (scroll.Y > MaxScrollY)
+        {
+            ScrollTo(scroll);
+        }
+        else
+        {
+            UpdateScrollBars();
+        }
+    }
+
     /// <summary>Scrolls so the last line sits at the bottom of the view, as output follows its end; not yet laid out (a
     /// console written to while its window is hidden), once it is.</summary>
     public void ScrollToEnd()
@@ -490,11 +542,15 @@ public sealed partial class CodeEditor : Control
             pendingEnd = true;
             return;
         }
-        // Output that fits stays at its top; longer output ends clear of the sideways bar drawn over the view's foot.
-        double height = RowCount * metrics.LineHeight;
-        double bottom = height <= Viewport.Height ? 0 : height - Viewport.Height + horizontal.DesiredSize.Height;
-        ScrollTo(new Vector(0, bottom));
+        ScrollTo(new Vector(0, LastAtFoot));
     }
+
+    /// <summary>Whether the last line is in the view, or the view isn't laid out yet.</summary>
+    public bool StandsAtEnd => Bounds.Height <= 0 || pendingEnd || scroll.Y > LastAtFoot - metrics.LineHeight;
+
+    /// <summary>The view's top that puts the last line at the bottom, clear of the sideways bar drawn over the view's foot;
+    /// zero where the text fits.</summary>
+    public double LastAtFoot => Math.Max(0, (RowCount * metrics.LineHeight) - Viewport.Height + horizontal.DesiredSize.Height);
 
     /// <summary>The keymap whose gestures of the mouse pressed on an editor's text run, the window's in force: set on a
     /// window, every editor there follows it, unless it has a <see cref="Keymap"/> of its own.</summary>
@@ -530,11 +586,14 @@ public sealed partial class CodeEditor : Control
         document.Changed -= OnDocumentChanged;
         ForgetSplitBlocks();
         ForgetTypedClosers();
-        guides.Edited(0);
+        guides.Forget();
+        sought.Forget();
+        caretSeen = false;
         document = value;
         document.ChangedFirst += OnChangedFirst;
         document.Changed += OnDocumentChanged;
         lineShape++;
+        codeMap.Forget();
         // A template's places, a composition, a GoTo waiting for layout and the folds are offsets in the text left behind.
         EndSnippet();
         CancelChoices();
@@ -583,6 +642,9 @@ public sealed partial class CodeEditor : Control
             }
             toldShowing = null;
             colouring++;
+            guides.Forget();
+            sought.Forget();
+            codeMap.Forget();
             Redraw();
         }
     }
@@ -639,23 +701,88 @@ public sealed partial class CodeEditor : Control
         BringAcross(range);
     }
 
-    /// <summary>Scrolls a range that would end past the view's right edge across, to stand <see cref="LeadIn"/> characters in
-    /// from its left, or as far as its line's end lets it; one in sight stays where it is.</summary>
-    private void BringAcross(TextRange range)
+    /// <summary>How long the lines a link named stay marked.</summary>
+    private static readonly TimeSpan ShownLinesMarked = TimeSpan.FromSeconds(3);
+
+    /// <summary>The lines a link named, marked for a moment as the caret's line is; null for none.</summary>
+    private (int First, int Last)? shownLines;
+
+    private DispatcherTimer? shownLinesEnd;
+
+    /// <summary>The lines marked as a link's, while they are (<see cref="ShowLines"/>).</summary>
+    public (int First, int Last)? ShownLines => shownLines;
+
+    /// <summary>After a jump to a link's first line: as many of the lines to its last as fit brought into view, the first never out
+    /// of it, and all of them marked for a moment, without a selection that typing would replace; an edit ends the mark.</summary>
+    public void ShowLines(int first, int last)
+    {
+        last = Math.Min(last, document.Snapshot.LineCount - 1);
+        if (last <= first)
+        {
+            return;
+        }
+        shownLines = (first, last);
+        shownLinesEnd ??= new DispatcherTimer(ShownLinesMarked, DispatcherPriority.Background, (_, _) => LetGoOfShownLines());
+        shownLinesEnd.Stop();
+        shownLinesEnd.Start();
+        if (pendingGoTo is null)
+        {
+            BringLines(first, last);
+        }
+        RedrawChanged();
+    }
+
+    private void LetGoOfShownLines()
+    {
+        shownLinesEnd?.Stop();
+        if (shownLines is not null)
+        {
+            shownLines = null;
+            RedrawChanged();
+        }
+    }
+
+    /// <summary>Scrolls down until the last line's end is in sight, or the first is the first one seen.</summary>
+    private void BringLines(int first, int last)
     {
         TextSnapshot text = document.Snapshot;
-        double width = Viewport.Width - TextPadLeft - vertical.DesiredSize.Width;
+        int from = text.GetLineStart(first);
+        int end = text.GetLine(last).End;
+        double top = RowOfOffset(text, from, LeansBack(from)).Row * metrics.LineHeight;
+        double foot = (RowOfOffset(text, end, LeansBack(end)).Row + 1) * metrics.LineHeight;
+        double y = Math.Min(foot - (Viewport.Height - horizontal.DesiredSize.Height), top);
+        Span<int> lines = stackalloc int[MostStickyLines];
+        // The headings pinned over the view's first rows would stand on the first line.
+        y = Math.Min(y, top - (StickyAt(y, lines) * metrics.LineHeight));
+        if (y > scroll.Y)
+        {
+            ScrollTo(new Vector(scroll.X, y));
+        }
+    }
+
+    /// <summary>Scrolls a range that would end past the view's right edge across, to stand <see cref="LeadIn"/> characters in
+    /// from its left, or as far as its line's end lets it; one in sight stays where it is.</summary>
+    public void BringAcross(TextRange range)
+    {
+        TextSnapshot text = document.Snapshot;
+        double width = Viewport.Width - TextPadLeft - RightRoom;
         if (range.Length == 0 || Bounds.Width <= 0 || Place(text, range.End, LeansBack(range.End)).X <= scroll.X + width)
         {
             return;
         }
-        int line = text.GetLineFromOffset(range.End);
-        int lineEnd = text.GetLineStart(line) + text.GetLine(line).Length;
-        double last = Place(text, lineEnd, LeansBack(lineEnd)).X;
-        // The view's scroll reaches as far as the line it is brought to runs.
-        widestLine = Math.Max(widestLine, last);
+        double last = ReachAcross(text.GetLineFromOffset(range.End));
         double start = Place(text, range.Start, LeansBack(range.Start)).X;
         ScrollTo(new Vector(Math.Max(0, Math.Min(start - (LeadIn * metrics.CharWidth), last + (metrics.CharWidth * 4) - width)), scroll.Y));
+    }
+
+    /// <summary>Has the view scroll across as far as a line runs, drawn yet or not: where the line ends, across.</summary>
+    public double ReachAcross(int line)
+    {
+        TextSnapshot text = document.Snapshot;
+        int end = text.GetLineStart(line) + text.GetLine(line).Length;
+        double last = Place(text, end, LeansBack(end)).X;
+        widestLine = Math.Max(widestLine, last);
+        return last;
     }
 
     /// <summary>Raised as <see cref="GoTo(TextPosition)"/> takes the caret to a place, with its offset, for a view laid over the text to
@@ -666,8 +793,8 @@ public sealed partial class CodeEditor : Control
     /// text beyond them.</summary>
     private const int StillMargin = 2;
 
-    /// <summary>Whether an offset's row stands in a view whose top is at <paramref name="top"/>, clear of its edges by
-    /// <see cref="StillMargin"/> rows (fewer in a view too short for them).</summary>
+    /// <summary>Whether an offset's row stands in a view whose top is at <paramref name="top"/>, clear of the lines pinned
+    /// there and of its edges by <see cref="StillMargin"/> rows (fewer in a view too short for them).</summary>
     private bool StandsInView(int offset, double top)
     {
         if (Bounds.Height <= 0 || pendingGoTo is not null || awaitedY is not null)
@@ -676,8 +803,10 @@ public sealed partial class CodeEditor : Control
         }
         double row = RowOfOffset(document.Snapshot, offset, LeansBack(offset)).Row * metrics.LineHeight;
         double usable = Viewport.Height - horizontal.DesiredSize.Height;
-        double margin = Math.Min(StillMargin * metrics.LineHeight, Math.Max(0, (usable - metrics.LineHeight) / 2));
-        double above = top > 0 ? margin : 0;
+        Span<int> lines = stackalloc int[MostStickyLines];
+        double pinned = StickyAt(top, lines) * metrics.LineHeight;
+        double margin = Math.Min(StillMargin * metrics.LineHeight, Math.Max(0, (usable - pinned - metrics.LineHeight) / 2));
+        double above = pinned + (top > 0 ? margin : 0);
         double below = top < MaxScrollY ? margin : 0;
         return row >= top + above && row + metrics.LineHeight <= top + usable - below;
     }
@@ -746,6 +875,7 @@ public sealed partial class CodeEditor : Control
     /// decorations, which every editor showing it reads, or with ones of this editor's own.</summary>
     public void Show(TextDocument shown, SelectionSet carets, Vector offset, bool wrapped = false, DocumentDecorations? decorated = null)
     {
+        LetGoOfShownLines();
         ShowText(shown, decorated);
         softWrap = wrapped;
         if (!wrapped)
@@ -774,6 +904,7 @@ public sealed partial class CodeEditor : Control
         blink.Stop();
         hover?.Stop();
         Highlighter = null;
+        StringsOfPaste = null;
         Document = new TextDocument();
         SetHighlights([], -1);
         SetUsageHighlights([]);
@@ -794,6 +925,41 @@ public sealed partial class CodeEditor : Control
         highlights.Set(document, ranges);
         CurrentHighlight = current;
         RedrawChanged();
+    }
+
+    /// <summary>The caret jumped in the file, leaving a place (the offset given) for the host's history of places: by a jump of
+    /// Vim's, by Go to Line, or by a click, a scrollbar's mark, a pinned line or a step of Find that took it <see cref="FarLines"/> off.</summary>
+    public event EventHandler<int>? Jumped;
+
+    /// <summary>The most lines apart two places are near: the caret moved no further leaves no place, as an arrow key leaves none.</summary>
+    public const int FarLines = 10;
+
+    /// <summary>Tells of the place the caret has left (<see cref="Jumped"/>) where it now stands far from it; whether it does.</summary>
+    public bool TellLeft(int from)
+    {
+        TextSnapshot text = document.Snapshot;
+        if (Math.Abs(text.GetLineFromOffset(Math.Min(from, text.Length)) - text.GetLineFromOffset(selections.Primary.Caret)) <= FarLines)
+        {
+            return false;
+        }
+        Jumped?.Invoke(this, from);
+        return true;
+    }
+
+    /// <summary>Goes to a place asked for by its line (<see cref="GoTo(TextPosition)"/>), the place left told of however near.</summary>
+    public void JumpTo(TextPosition position)
+    {
+        int from = selections.Primary.Caret;
+        GoTo(position);
+        Jumped?.Invoke(this, from);
+    }
+
+    /// <summary>Selects a range a step of Find goes to (<see cref="Select"/>), the place it left told of where that is far.</summary>
+    public void StepTo(TextRange range)
+    {
+        int from = selections.Primary.Caret;
+        Select(range);
+        TellLeft(from);
     }
 
     /// <summary>Selects a range and scrolls it into view, as finding it does.</summary>
@@ -873,6 +1039,7 @@ public sealed partial class CodeEditor : Control
         {
             return;
         }
+        viewScrolled |= clamped.Y != scroll.Y;
         scroll = clamped;
         awaitedY = null;
         HideFoldPreview();
@@ -887,6 +1054,7 @@ public sealed partial class CodeEditor : Control
         vertical.Measure(availableSize);
         horizontal.Measure(availableSize);
         standing.Measure(availableSize);
+        sticky.Measure(availableSize);
         double width = double.IsInfinity(availableSize.Width) ? 600 : availableSize.Width;
         double height = double.IsInfinity(availableSize.Height) ? 400 : availableSize.Height;
         return new Size(width, height);
@@ -900,7 +1068,9 @@ public sealed partial class CodeEditor : Control
         vertical.Arrange(bar);
         stripe.Arrange(bar);
         standing.Arrange(new Rect(finalSize));
-        horizontal.Arrange(new Rect(GutterWidth, finalSize.Height - barHeight, Math.Max(0, finalSize.Width - GutterWidth - barWidth), barHeight));
+        sticky.Arrange(new Rect(finalSize));
+        ArrangeCodeMap(bar);
+        horizontal.Arrange(new Rect(GutterWidth, finalSize.Height - barHeight, Math.Max(0, finalSize.Width - GutterWidth - RightRoom), barHeight));
         UpdateScrollBars();
         if (pendingEnd && finalSize.Height > 0)
         {
@@ -915,6 +1085,10 @@ public sealed partial class CodeEditor : Control
                 int length = document.Snapshot.Length;
                 ScrollToPlace(Math.Min(waiting.Start, length));
                 BringAcross(TextRange.FromBounds(Math.Min(waiting.Start, length), Math.Min(waiting.End, length)));
+                if (shownLines is { } named)
+                {
+                    BringLines(named.First, Math.Min(named.Last, document.Snapshot.LineCount - 1));
+                }
             });
         }
         // The gutter's width, and with it the caret's x, follows the text's line count and the font.
@@ -1037,8 +1211,8 @@ public sealed partial class CodeEditor : Control
     /// <summary>A set of places a caret leans at, empty: the one given while it is, as most moves leave it.</summary>
     private static HashSet<int> Emptied(HashSet<int> set) => set.Count == 0 ? set : [];
 
-    /// <summary>Scrolls just enough to show <paramref name="offset"/>, keeping a few columns of room
-    /// beside it.</summary>
+    /// <summary>Scrolls just enough to show <paramref name="offset"/>, keeping room beside it (<see cref="RoomBeside"/>) and
+    /// in Vim mode the rows 'scrolloff' asks for round it (<see cref="RowsKept"/>).</summary>
     private void Reveal(int offset)
     {
         if (Bounds.Height <= 0)
@@ -1050,29 +1224,42 @@ public sealed partial class CodeEditor : Control
         double top = row * metrics.LineHeight;
         double y = scroll.Y;
         Size viewport = Viewport;
-        double usable = viewport.Height - horizontal.DesiredSize.Height;
-        if (top < y)
+        double usable = RowsHeight;
+        (int above, int below) = RowsKept;
+        if (above + below > 0)
         {
-            // Come up to a line's first row, the rows above it come into view with it.
-            int line = text.GetLineFromOffset(offset);
-            y = Rows.RowOf(line) == row ? Math.Max(0, top - (Rows.AboveOf(line) * metrics.LineHeight)) : top;
+            int least = Math.Max(0, row - above);
+            int most = Math.Max(row, Math.Min(row + below, LastVimRow(text)));
+            if (least * metrics.LineHeight < y + StickyHeight - 0.5)
+            {
+                y = TopOver(least);
+            }
+            else if ((most + 1) * metrics.LineHeight > y + usable + 0.5)
+            {
+                y = ((most + 1) * metrics.LineHeight) - usable;
+            }
+        }
+        else if (top < y || (top < y + (StickyRoom * metrics.LineHeight) && top < y + StickyHeight))
+        {
+            y = TopShowing(row, text.GetLineFromOffset(offset));
         }
         else if (top + metrics.LineHeight > y + usable)
         {
             y = top + metrics.LineHeight - usable;
         }
         double x = scroll.X;
-        double room = metrics.CharWidth * 4;
-        if (caretX - room < x)
+        (double left, double right) = RoomBeside;
+        if (caretX - left < x - (vim is null ? 0 : 0.5))
         {
-            x = Math.Max(0, caretX - room);
+            x = Math.Max(0, caretX - left);
         }
-        else if (caretX + room > x + viewport.Width - TextPadLeft - vertical.DesiredSize.Width)
+        else if (caretX + right > x + viewport.Width - TextPadLeft - RightRoom)
         {
-            x = caretX + room - (viewport.Width - TextPadLeft - vertical.DesiredSize.Width);
+            x = caretX + right - (viewport.Width - TextPadLeft - RightRoom);
         }
         widestLine = Math.Max(widestLine, caretX);
         ScrollTo(new Vector(x, y));
+        HoldClear(offset);
     }
 
     private void RestartBlink()
@@ -1089,7 +1276,9 @@ public sealed partial class CodeEditor : Control
     private void OnDocumentChanged(object? sender, DocumentChangedEventArgs e)
     {
         FollowLineShape(e);
+        LetGoOfShownLines();
         guides.Edited(e.Edits.Count > 0 ? e.Edits[0].Start : 0);
+        codeMap.Follow(e);
         // What was offered to choose among is the text left behind.
         CancelChoices();
         FollowUsages();
@@ -1174,15 +1363,21 @@ public sealed partial class CodeEditor : Control
         }
         // What the highlighter tells of brackets and strings may have moved with its colours: the guides are read again.
         guides.Recoloured(within?.Start ?? 0);
+        sought.Recoloured(within?.Start ?? 0);
+        sticky.Recolour();
         if (within is { } range)
         {
-            // Only the rows the change reached are made again, their colours asked anew; the rest stand as drawn.
+            // Only the rows the change reached are made again; the map, showing more lines than the view, paints its own.
+            codeMap.Forget(document.Snapshot.GetLineFromOffset(range.Start), document.Snapshot.GetLineFromOffset(Math.Min(range.End, document.Snapshot.Length)));
+            RefreshMap();
             if (views.Drop(document.Snapshot, range))
             {
                 RedrawChanged();
             }
             return;
         }
+        codeMap.Forget();
+        RefreshMap();
         if (views.Keep(document.Snapshot, Colours))
         {
             return;
@@ -1214,7 +1409,7 @@ public sealed partial class CodeEditor : Control
         vertical.IsVisible = ShowScrollBars && (showErrorStripe || softWrap || RowCount * metrics.LineHeight > viewport.Height);
         double maxX = MaxScrollX;
         horizontal.Maximum = maxX;
-        horizontal.ViewportSize = viewport.Width;
+        horizontal.ViewportSize = viewport.Width - MapRoom;
         horizontal.LargeChange = viewport.Width;
         horizontal.SmallChange = metrics.CharWidth * 4;
         horizontal.Value = scroll.X;
@@ -1222,8 +1417,9 @@ public sealed partial class CodeEditor : Control
         updatingBars = false;
     }
 
-    /// <summary>How far the view scrolls down: to where the last row stands at its top.</summary>
-    private double MaxScrollY => Math.Max(0, (RowCount - 1) * metrics.LineHeight);
+    /// <summary>How far the view scrolls down: to where the last row stands at its top, or at its bottom
+    /// (<see cref="ScrollsPastEnd"/>), or as far as <see cref="ScrollsDownTo"/> says.</summary>
+    private double MaxScrollY => ScrollsDownTo is { } end ? Math.Max(0, end()) : ScrollsPastEnd ? Math.Max(0, (RowCount - 1) * metrics.LineHeight) : LastAtFoot;
 
     /// <summary>A scroll's height brought within the rows: from past the last, to where the last stands at the view's foot,
     /// so as many show as fit; as it is while soft wrap waits for the width that makes them.</summary>
@@ -1246,7 +1442,7 @@ public sealed partial class CodeEditor : Control
 
     /// <summary>How far the view scrolls sideways: to the widest line drawn and a little more, or nowhere while the lines
     /// wrap to the view.</summary>
-    private double MaxScrollX => softWrap && Wraps is not null ? 0 : Math.Max(0, widestLine + TextPadLeft + metrics.CharWidth * 4 - Viewport.Width);
+    private double MaxScrollX => softWrap && Wraps is not null ? 0 : Math.Max(0, widestLine + TextPadLeft + metrics.CharWidth * 4 - Viewport.Width + MapRoom);
 
     private void RefreshStyle()
     {
@@ -1264,8 +1460,9 @@ public sealed partial class CodeEditor : Control
         annotationRuns = (ItalicRunWith(palette.Annotation), ItalicRunWith(palette.Error), ItalicRunWith(palette.ChangedValue));
         ForgetGutterLook();
         ForgetLines();
-        // The stripe paints with the palette too, so it is drawn again with the next frame.
+        // The stripe and the map paint with the palette too, so they are drawn again with the next frame.
         stripeDrawn = default;
+        codeMap.Forget();
         InvalidateArrange();
         Redraw();
     }

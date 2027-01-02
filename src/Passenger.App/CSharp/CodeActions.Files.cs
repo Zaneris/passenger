@@ -3,7 +3,6 @@ using Passenger.App.Editors;
 using Passenger.App.Godot;
 using Passenger.App.History;
 using Passenger.App.Workspace;
-using Passenger.App.Xaml;
 using Passenger.Core;
 using Passenger.Languages;
 using Passenger.Lsp;
@@ -26,6 +25,7 @@ public enum PassedOver
     Generated,
     NotTakenIn,
     Unread,
+    NotLaidOut,
     Unsaved,
 }
 
@@ -33,7 +33,7 @@ public enum PassedOver
 /// it a run takes, walked off the window's thread, and why a run cannot take it (null where it can).</summary>
 public sealed record ChosenFiles(Words Of, Func<Tidying, IReadOnlyList<string>> Files, Func<Tidying, Words?> WhyNot);
 
-/// <summary>A file a run over many files passed over, with why in the words an agent is told it.</summary>
+/// <summary>A file a run over many files passed over, or that no formatter would lay out, with why in the words an agent is told it.</summary>
 public sealed record FileLeft(string Path, PassedOver Why, Words Said);
 
 /// <summary>A file a run over many files changed, with what it did there in the status bar's words.</summary>
@@ -56,6 +56,7 @@ public sealed record FilesTidied(int Files, IReadOnlyList<FileTidied> Changed, I
                 PassedOver.Generated => AssistWords.PassedGenerated(why.Count()),
                 PassedOver.NotTakenIn => AssistWords.PassedNotTakenIn(why.Count()),
                 PassedOver.Unread => AssistWords.PassedUnread(why.Count()),
+                PassedOver.NotLaidOut => AssistWords.PassedNotLaidOut(why.Count(), why.First().Said),
                 _ => AssistWords.PassedUnsaved(why.Count()),
             });
         }
@@ -89,19 +90,14 @@ internal sealed partial class CodeActions
         _ => AppActions.OptimizeUsings,
     };
 
-    /// <summary>Whether a run takes a file, by its name: Optimize Imports a C# file, Code Cleanup a C# or XAML file, and
-    /// Reformat Code any file of a language Reformat Code lays out.</summary>
+    /// <summary>Whether a run takes a file, by its name: Optimize Imports a C# file, Reformat Code and Code Cleanup, which lays
+    /// out as it does, any file of a language Reformat Code lays out.</summary>
     public static bool Takes(Tidying kind, string path)
     {
         bool csharp = path.EndsWith(".cs", PathNames.Comparison);
-        return kind switch
-        {
-            Tidying.OptimizeImports => csharp,
-            Tidying.Cleanup => csharp || XamlService.IsXaml(path),
-            _ => csharp || XamlAssist.LaysOut(path) || GodotScriptTypes.IsScript(path) || FeatureChecks.IsFeature(path)
-                || Language.ForPath(path).Service is LanguageService.CSharp or LanguageService.TypeScript or LanguageService.Html or LanguageService.Css
-                    or LanguageService.Json or LanguageService.Yaml,
-        };
+        return csharp || kind != Tidying.OptimizeImports && (XamlAssist.LaysOut(path) || GodotScriptTypes.IsScript(path) || FeatureChecks.IsFeature(path)
+            || Language.ForPath(path) is var language && language.Told is null && language.Service is LanguageService.CSharp or LanguageService.TypeScript or LanguageService.Html or LanguageService.Css
+                or LanguageService.Json or LanguageService.Yaml or LanguageService.FSharp);
     }
 
     /// <summary>A run over <paramref name="files"/> (canonical paths of files a run takes, <see cref="Takes"/>). The C#
@@ -244,7 +240,7 @@ internal sealed partial class CodeActions
             }
             // Its text's version says whether the run changed it, never the text made into a string twice.
             int before = document.Text.Version;
-            Words? done = await TidyOneAsync(kind, document, layOut, stop);
+            Reformatted? done = await TidyOneAsync(kind, document, layOut, stop);
             if (done is null)
             {
                 left.Add(new FileLeft(document.Path, PassedOver.Unread, AssistWords.FileWhy(Words.Verbatim(relative(document.Path)), AssistWords.ServerReadsNot)));
@@ -252,9 +248,14 @@ internal sealed partial class CodeActions
             }
             if (document.Text.Version != before)
             {
-                changed.Add(new FileTidied(document.Path, done));
+                changed.Add(new FileTidied(document.Path, done.Said));
             }
-            return true;
+            if (!done.Applied || done.Why is not null)
+            {
+                // Its usings may be tidied all the same.
+                left.Add(new FileLeft(document.Path, PassedOver.NotLaidOut, AssistWords.FileWhy(Words.Verbatim(relative(document.Path)), done.Why ?? done.Said)));
+            }
+            return done.Applied;
         }
     }
 
@@ -383,12 +384,12 @@ internal sealed partial class CodeActions
         return (failed, mixed);
     }
 
-    /// <summary>An open file takes what dotnet format wrote as one undoable step: read again from disk where every break is
+    /// <summary>An open file takes what dotnet format wrote as one undoable step: read again in its encoding from disk where every break is
     /// its own, else in its own breaks over the lines that differ and saved so; joined with what the folder's watcher took
     /// of it while dotnet format ran (its steps since <paramref name="since"/>), so one Undo puts back the text before.</summary>
     private void TakeFormatted(OpenDocument open, string kept, long since)
     {
-        if (FileText.Load(open.Path)?.Text is not { } written || LineEndings.In(written, kept) is var fitted && fitted == written)
+        if (FileText.Load(open.Path, open.Encoding)?.Text is not { } written || LineEndings.In(written, kept) is var fitted && fitted == written)
         {
             open.Reload();
         }
@@ -403,29 +404,23 @@ internal sealed partial class CodeActions
         open.Text.JoinUndoSince(since);
     }
 
-    /// <summary>One file of a run, as its own command makes it, in the status bar's words; null where no language server
-    /// reads a file that needs one.</summary>
-    private async Task<Words?> TidyOneAsync(Tidying kind, OpenDocument document, bool layOut, CancellationToken stop)
+    /// <summary>One file of a run, as its own command makes it; null where no language server reads a file that needs one.</summary>
+    private async Task<Reformatted?> TidyOneAsync(Tidying kind, OpenDocument document, bool layOut, CancellationToken stop)
     {
         if (kind == Tidying.Reformat)
         {
-            return (await ReformatAsync(document, null, () => ServedAsync(document, stop), stop))?.Said;
+            return await ReformatAsync(document, null, () => ServedAsync(document, stop), stop);
         }
-        if (XamlService.IsXaml(document.Path))
+        if (kind == Tidying.Cleanup)
         {
-            Reformatted done = await context.Languages.Xaml.ReformatMarkupAsync(document, null, TitleOf(kind));
-            return !done.Applied ? done.Said : done.Changed ? AssistWords.CleanedUpReformatted : AssistWords.AlreadyClean;
+            return await CleanUpAsync(document, () => ServedAsync(document, stop), null, layOut, stop);
         }
         if (context.CSharp?.For(document)?.Lsp is not { } lsp)
         {
             return null;
         }
-        if (kind == Tidying.Cleanup)
-        {
-            return CleanedUp(await CleanUpAsync(lsp, document, layOut));
-        }
         (bool removed, bool sorted) = await TidyUsings(lsp, document);
-        return Optimized(removed, sorted);
+        return new Reformatted(true, removed || sorted, Optimized(removed, sorted));
     }
 
     /// <summary>How long a run waits for a web language's server to take a file it read without a tab.</summary>

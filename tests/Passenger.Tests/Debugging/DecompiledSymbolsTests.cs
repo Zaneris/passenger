@@ -58,7 +58,7 @@ public sealed class DecompiledSymbolsTests(ITestOutputHelper testOutputHelper) :
         {
             (string firstPath, int firstLine, _) = (await host.StepInAsync(thread).WaitForStoppedEvent()).ReadStopInfo();
             first = (firstPath, firstLine);
-            Assert.True(host.Progress is ["Decompiling System.Console", DebugSession.ProgressEnded],
+            Assert.True(host.Progress.SequenceEqual([DebuggerWords.Decompiling("System.Console").English, DebugSession.ProgressEnded]),
                 $"The step into Console.WriteLine waited for System.Console's decompile, of which the client heard: {string.Join(", ", host.Progress)}");
             DapStackFrame top = (await host.RequestAsync<StackTraceResponse>(DapCommands.StackTrace, new StackTraceArguments(thread))).StackFrames[0];
             Assert.True(top.Source is { SourceReference: > 0, Checksums.Count: > 0 }, $"The decompiled frame's source gave no reference to its text: {top.Source}");

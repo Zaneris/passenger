@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Passenger.Core;
+using Passenger.Workspace;
 
 namespace Passenger.App.Containers;
 
@@ -23,11 +24,11 @@ public static partial class ContainerSecrets
     private static readonly SearchValues<string> Anywhere =
         SearchValues.Create(["PASSWORD", "PASSWD", "SECRET", "TOKEN", "CREDENTIAL", "CONNECTIONSTRING"], StringComparison.Ordinal);
 
-    /// <summary>What makes a name a secret's as a word of it (DB_PASS, MYSQL_PW, DB_PWD, API_KEY), or its plural: a signed
-    /// URL's signature among them (an Azure SAS's sig, SharedAccessSignature, X-Amz-Signature, X-Goog-Signature).</summary>
+    /// <summary>What makes a name a secret's as a word of it (DB_PASS, MYSQL_PW, DB_PWD, API_KEY), or its plural: a
+    /// request's Cookie, which holds a session, and a signed URL's signature among them (an Azure SAS's sig, SharedAccessSignature, X-Amz-Signature, X-Goog-Signature).</summary>
     private static readonly HashSet<string>.AlternateLookup<ReadOnlySpan<char>> Whole = new HashSet<string>(StringComparer.Ordinal)
     {
-        "PASS", "PW", "PWD", "PWORD", "KEY", "AUTHORIZATION", "SIG", "SIGNATURE",
+        "PASS", "PW", "PWD", "PWORD", "KEY", "AUTHORIZATION", "COOKIE", "SIG", "SIGNATURE",
     }.GetAlternateLookup<ReadOnlySpan<char>>();
 
     /// <summary>The words that end in KEY and name no key (a word ending in KEY otherwise is one: APIKEY, ACCESSKEY).</summary>
@@ -488,6 +489,51 @@ public static partial class ContainerSecrets
         };
     }
 
+    /// <summary>A record a program told (a log, a span), each text in it masked by <paramref name="masking"/>
+    /// (<see cref="Masking"/>); the record itself where none is.</summary>
+    public static JsonElement InRecord(JsonElement record, Func<string, string> masking)
+    {
+        if (JsonNode.Parse(record.GetRawText()) is not { } told)
+        {
+            return record;
+        }
+        bool masked = false;
+        JsonNode shown = In(told);
+        return masked ? JsonSerializer.SerializeToElement(shown) : record;
+
+        JsonNode In(JsonNode node)
+        {
+            switch (node)
+            {
+                case JsonObject holder:
+                    foreach ((string name, JsonNode? value) in holder.ToList())
+                    {
+                        if (value is not null && In(value) is var made && made != value)
+                        {
+                            holder[name] = made;
+                        }
+                    }
+                    return node;
+                case JsonArray items:
+                    for (int i = 0; i < items.Count; i++)
+                    {
+                        if (items[i] is { } item && In(item) is var made && made != item)
+                        {
+                            items[i] = made;
+                        }
+                    }
+                    return node;
+                default:
+                    if (node is not JsonValue one || !one.TryGetValue(out string? text) || masking(text) is var bare && string.Equals(bare, text, StringComparison.Ordinal))
+                    {
+                        return node;
+                    }
+                    masked = true;
+                    return JsonValue.Create(bare);
+            }
+        }
+    }
+
     /// <summary>What was said with each of its lines masked (<see cref="InLine"/>); copied only from the first line
     /// masked, the text itself when none is.</summary>
     private static string InLines(string said)
@@ -615,26 +661,21 @@ public static partial class ContainerSecrets
                 yield return value;
             }
         }
-        string[] lines = [];
+        string? env = null;
         try
         {
             if (folder is not null && File.Exists(Path.Combine(folder, ".env")))
             {
-                lines = File.ReadAllLines(Path.Combine(folder, ".env"));
+                env = File.ReadAllText(Path.Combine(folder, ".env"));
             }
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
         {
             // One that cannot be read now gave Compose nothing either.
         }
-        foreach (string line in lines)
+        foreach ((_, string value) in DotEnvFiles.Readings(env).Where(v => Secret(v.Key)))
         {
-            if (EnvLine().Match(line) is { Success: true } entry && Secret(entry.Groups["name"].Value))
-            {
-                string value = entry.Groups["value"].Value.Trim();
-                yield return value.Length > 1 && value[0] is '"' or '\'' && value[^1] == value[0] ? value[1..^1]
-                    : value.IndexOf(" #", StringComparison.Ordinal) is int comment and >= 0 ? value[..comment].TrimEnd() : value;
-            }
+            yield return value;
         }
     }
 
@@ -872,10 +913,6 @@ public static partial class ContainerSecrets
     /// <summary>A URL's user information with no password (<c>https://token@host</c>), which can be a token.</summary>
     [GeneratedRegex(@"(?<scheme>\b[A-Za-z][A-Za-z0-9+.\-]*://)[^\s/@:]+@")]
     private static partial Regex UrlUser();
-
-    /// <summary>A .env file's line: <c>KEY=value</c>, after an <c>export</c> or not.</summary>
-    [GeneratedRegex(@"^\s*(?:export\s+)?(?<name>[A-Za-z_][A-Za-z0-9_.\-]*)\s*=(?<value>.*)$")]
-    private static partial Regex EnvLine();
 
     [GeneratedRegex(@"^[^\s/@]*@")]
     private static partial Regex HostAfter();

@@ -14,6 +14,12 @@ namespace Passenger.App.Agents;
 public sealed record AgentOffer(AgentState State, AgentMachine Machine, (AgentPlan? Plan, Words? Refused) Everywhere, (AgentPlan? Plan, Words? Refused) Project,
     (AgentPlan? Plan, Words? Refused) LeaveEverywhere, (AgentPlan? Plan, Words? Refused) LeaveProject)
 {
+    /// <summary>The plans that write its own rules by names of before anew (<see cref="AgentRules"/>); none where it has no such rule.</summary>
+    public IReadOnlyList<AgentPlan> Rules { get; init; } = [];
+
+    /// <summary>Whether a rule of its own that blocked a tool of Passenger's blocks none now.</summary>
+    public bool Unblocked => State.Rules.Any(found => found.Rules.Any(rule => rule.Blocks));
+
     /// <summary>Whether the agent is installed, not connected, and one click connects it: what the window offers once.</summary>
     public bool Offered => State is { Installed: true, Connected: false } && (Everywhere.Plan ?? Project.Plan) is not null;
 }
@@ -48,12 +54,15 @@ public sealed class AgentConnector(Func<string?> folder, Func<AppSettings> setti
         return BackgroundWork.Run<IReadOnlyList<AgentOffer>>(() =>
         {
             AgentMachine machine = AgentMachine.Here();
-            return [.. AgentStates.Read(machine, open).Select(state =>
+            return [.. AgentStates.Read(machine, open, McpTools.Renames).Select(state =>
             {
                 AgentVersion? told = state.Program is { } program && said.TryGetValue(program, out AgentVersion version) ? version : null;
                 return new AgentOffer(state, machine,
                     AgentPlans.Connect(state, machine, setup, AgentScope.Everywhere, open, told), AgentPlans.Connect(state, machine, setup, AgentScope.Project, open, told),
-                    AgentPlans.Disconnect(state, machine, AgentScope.Everywhere, open), AgentPlans.Disconnect(state, machine, AgentScope.Project, open));
+                    AgentPlans.Disconnect(state, machine, AgentScope.Everywhere, open), AgentPlans.Disconnect(state, machine, AgentScope.Project, open))
+                {
+                    Rules = AgentPlans.Rules(state, machine, McpTools.Renames, open),
+                };
             })];
         });
     }
@@ -115,6 +124,29 @@ public sealed class AgentConnector(Func<string?> folder, Func<AppSettings> setti
         return await AskAsync(AgentWords.DisconnectAsked(agent), text, AgentWords.Disconnect, plan.Commands.Count > 0 ? Shown(plan) : null, owner) ? await ApplyAsync(plan) : null;
     }
 
+    /// <summary>Asks whether to write the agents' own rules by names of before anew, showing each file's change, and does it on a yes;
+    /// null once done or left, else why the first that failed did.</summary>
+    public async Task<Words?> WriteRulesAsync(IReadOnlyList<AgentOffer> offers, Window owner)
+    {
+        AgentPlan[] plans = [.. offers.SelectMany(offer => offer.Rules)];
+        if (plans.Length == 0)
+        {
+            return null;
+        }
+        Words agents = Plural.Listed([.. offers.Where(offer => offer.Rules.Count > 0).Select(offer => offer.State.Surface.Name)]);
+        StackPanel files = FormRows.Asked(plans.Select(plan => AskedRow.Of(Words.Verbatim(plan.FileShown ?? string.Empty), [.. (plan.Shown ?? string.Empty).Split('\n').Select(line => Words.Verbatim(line))])));
+        if (!await AskAsync(AgentWords.RulesAnewAsked(agents), AgentWords.RulesAnewSays, AgentWords.WriteAnew, files, owner))
+        {
+            return null;
+        }
+        Words? failed = null;
+        foreach (AgentPlan plan in plans)
+        {
+            failed = await ApplyAsync(plan) is { } why ? failed ?? AgentWords.AgentNotChanged(plan.Surface.Name, why) : failed;
+        }
+        return failed;
+    }
+
     /// <summary>What a plan does, as code a person can read whole: its command lines, or the entry it writes.</summary>
     public static string Shown(AgentPlan plan) => plan.Commands.Count > 0 ? string.Join(Environment.NewLine, plan.Commands.Select(Line)) : plan.Shown ?? string.Empty;
 
@@ -148,7 +180,7 @@ public sealed class AgentConnector(Func<string?> folder, Func<AppSettings> setti
         {
             return null;
         }
-        Words title = settled.Leaves ? AgentWords.DisconnectAsked(settled.Surface.Name) : AgentWords.ConnectAsked(settled.Surface.Name);
+        Words title = settled.Title is { } named ? named : settled.Leaves ? AgentWords.DisconnectAsked(settled.Surface.Name) : AgentWords.ConnectAsked(settled.Surface.Name);
         return settled.InProject ? await writeInProject(title, file, change) : await BackgroundWork.Run(() => Write(file, change));
     }
 
@@ -177,5 +209,8 @@ public sealed class AgentConnector(Func<string?> folder, Func<AppSettings> setti
 
     /// <summary>A question only the person answers, over the window it was asked from, with what it would do shown as code.</summary>
     private static Task<bool> AskAsync(Words title, Words text, Words yes, string? code, Window owner) =>
-        new ConfirmDialog(title, text, yes, detail: code is { Length: > 0 } ? ColouredCode.Plain(code) : null) { Lasting = false, PersonsAlone = PersonsAlone }.ShowDialog<bool>(owner);
+        AskAsync(title, text, yes, code is { Length: > 0 } ? ColouredCode.Plain(code) : null, owner);
+
+    private static Task<bool> AskAsync(Words title, Words text, Words yes, Control? detail, Window owner) =>
+        new ConfirmDialog(title, text, yes, detail: detail) { Lasting = false, PersonsAlone = PersonsAlone }.AskAsync(owner);
 }

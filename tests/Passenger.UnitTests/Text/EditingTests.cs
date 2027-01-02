@@ -141,6 +141,9 @@ public class EditingTests
         ("<ul>\n    <li>|\n    <li>Two</li>\n</ul>", ">", MarkupKind.Html, "<ul>\n    <li>|</li>\n    <li>Two</li>\n</ul>"),
         ("<Grid><Button /></|>", "/", MarkupKind.Xml, "<Grid><Button /></Grid>|"),
         ("<div><p>One</|", "/", MarkupKind.Html, "<div><p>One</p>|"),
+        // What a Web Forms page's code names in angle brackets is no element.
+        ("<div><% List<string> all = Read(); %><asp:Panel runat=\"server\">|</div>", ">", MarkupKind.WebForms, "<div><% List<string> all = Read(); %><asp:Panel runat=\"server\">|</asp:Panel></div>"),
+        ("<div><% List<string> all = Read(); %></|", "/", MarkupKind.WebForms, "<div><% List<string> all = Read(); %></div>|"),
     ], row =>
     {
         (string before, string typed, MarkupKind markup, string after) = row;
@@ -156,6 +159,9 @@ public class EditingTests
         ("<br>|", ">", MarkupKind.Html),
         ("<div>|<p>Text</div>", ">", MarkupKind.Html),
         ("<Grid>|", "x", MarkupKind.Xml),
+        ("<br>|", ">", MarkupKind.WebForms),
+        ("<div><% if (a <b>|", ">", MarkupKind.WebForms),
+        ("<asp:Panel>|<% if (a < b) { %></asp:Panel>", ">", MarkupKind.WebForms),
     ], row =>
     {
         (string before, string typed, MarkupKind markup) = row;
@@ -435,6 +441,139 @@ public class EditingTests
         Assert.Equal(after, Marked.After(text, TextEditing.Paste(text, selections, clipboard, wholeLines, eol)));
     });
 
+    /// <summary>A pasted block's lines move as one to the level it lands on: the caret's on a blank line, the line's own on one
+    /// with code, what Enter would give at the left edge or before a closer; one copied from its first line's code on is
+    /// levelled by its other lines (#3683).</summary>
+    [Fact]
+    public void A_pasted_block_moves_to_the_level_it_lands_on_its_lines_keeping_their_places() => Cases.Each<(string Why, LevelReading Reading, MarkupKind Markup, string Before, string Clipboard, bool WholeLines, string After)>(
+    [
+        ("no indentation, at the caret's column", LevelReading.Brackets, MarkupKind.None, "class C\n{\n    |\n}", "void M()\n{\n    a();\n}", false, "class C\n{\n    void M()\n    {\n        a();\n    }|\n}"),
+        ("too deep, copied from its code on", LevelReading.Brackets, MarkupKind.None, "class C\n{\n    |\n}", "void M()\n            {\n                a();\n            }", false, "class C\n{\n    void M()\n    {\n        a();\n    }|\n}"),
+        ("too deep, with its own first indentation", LevelReading.Brackets, MarkupKind.None, "class C\n{\n    |\n}", "            void M()\n            {\n            }\n", false, "class C\n{\n    void M()\n    {\n    }\n|\n}"),
+        ("at the left edge of a blank line, in as Enter goes", LevelReading.Brackets, MarkupKind.None, "class C\n{\n|\n}", "int a;\nint b;", false, "class C\n{\n    int a;\n    int b;|\n}"),
+        ("before a closer", LevelReading.Brackets, MarkupKind.None, "class C\n{\n|}", "int a;\nint b;\n", true, "class C\n{\n    int a;\n    int b;\n|}"),
+        ("whole lines above a line of code", LevelReading.Brackets, MarkupKind.None, "{\n    {\n        a|();\n    }\n}", "b();\nif (c)\n{\n}\n", true, "{\n    {\n        b();\n        if (c)\n        {\n        }\n        a|();\n    }\n}"),
+        ("before a line's code, which keeps its level", LevelReading.Brackets, MarkupKind.None, "{\n    |a();\n}", "b();\nc();\n", false, "{\n    b();\n    c();\n    |a();\n}"),
+        ("statements copied from the first's code on", LevelReading.Brackets, MarkupKind.None, "{\n    |\n}", "a();\n        b();\n        c();", false, "{\n    a();\n    b();\n    c();|\n}"),
+        ("a statement going on over lines", LevelReading.Brackets, MarkupKind.None, "{\n    |\n}", "a = b\n            .C()\n            .D();", false, "{\n    a = b\n        .C()\n        .D();|\n}"),
+        ("arguments left open by the first line", LevelReading.Brackets, MarkupKind.None, "{\n    |\n}", "Call(\n            1,\n            2);", false, "{\n    Call(\n        1,\n        2);|\n}"),
+        ("after code on its line, which stays", LevelReading.Brackets, MarkupKind.None, "{\n    x = |\n}", "new C\n{\n    A = 1,\n};", false, "{\n    x = new C\n    {\n        A = 1,\n    };|\n}"),
+        ("starting with the end of a deeper block, its places kept", LevelReading.Brackets, MarkupKind.None, "{\n    {\n        |\n    }\n}", "    a();\n}\nb();", false, "{\n    {\n        a();\n    }\n    b();|\n    }\n}"),
+        ("over the lines selected", LevelReading.Brackets, MarkupKind.None, "{\n«    a();\n    b();\n»}", "c();\nd();\n", false, "{\n    c();\n    d();\n|}"),
+        ("where it stands already", LevelReading.Brackets, MarkupKind.None, "{\n    |\n}", "a();\n    b();", false, "{\n    a();\n    b();|\n}"),
+        ("one line, where the caret is", LevelReading.Brackets, MarkupKind.None, "{\n|\n}", "a();", false, "{\na();|\n}"),
+        ("elements, in an element", LevelReading.Elements, MarkupKind.Html, "<div>\n|\n</div>", "<p>\n    a\n</p>\n<br>", false, "<div>\n    <p>\n        a\n    </p>\n    <br>|\n</div>"),
+        ("elements copied from the first's '<' on", LevelReading.Elements, MarkupKind.Xml, "<A>\n    |\n</A>", "<B>\n                <C />\n            </B>", false, "<A>\n    <B>\n        <C />\n    </B>|\n</A>"),
+        ("Razor's markup", LevelReading.Elements, MarkupKind.None, "<div>\n|\n</div>", "<p>\n    a\n</p>", false, "<div>\n    <p>\n        a\n    </p>|\n</div>"),
+        ("Razor's code", LevelReading.Elements, MarkupKind.None, "@code {\n    |\n}", "void M()\n{\n}", false, "@code {\n    void M()\n    {\n    }|\n}"),
+        ("indentation that is the code's, at the caret", LevelReading.Indentation, MarkupKind.None, "def f():\n    |", "if a:\n    b()", false, "def f():\n    if a:\n        b()|"),
+        ("indentation that is the code's, at the left edge", LevelReading.Indentation, MarkupKind.None, "def f():\n    a()\n|", "def g():\n    b()", false, "def f():\n    a()\ndef g():\n    b()|"),
+        ("with a last line of non-breaking spaces, as from a web page", LevelReading.Brackets, MarkupKind.None, "{\n    |\n}", "if (a)\n{\n    b();\n}\n\u00a0\u00a0", false, "{\n    if (a)\n    {\n        b();\n    }\n\u00a0\u00a0|\n}"),
+        ("onto a line of a non-breaking space alone", LevelReading.Brackets, MarkupKind.None, "{\n|\u00a0\n}", "a();\nb();", false, "{\n    a();\n    b();|\u00a0\n}"),
+        ("below a line of non-breaking spaces", LevelReading.Brackets, MarkupKind.None, "{\n    {\n\u00a0\n|\n    }\n}", "a();\nb();", false, "{\n    {\n\u00a0\n        a();\n        b();|\n    }\n}"),
+    ], row =>
+    {
+        (TextSnapshot text, SelectionSet selections) = Marked.Parse(row.Before);
+        EditPlan pasted = TextEditing.Paste(text, selections, row.Clipboard, row.WholeLines, "\n");
+        TextSnapshot after = text.Apply(pasted.Edits);
+        List<TextEdit> moves = PastedBlock.Moves(text, pasted.Edits, after, row.WholeLines, new IndentOptions(), row.Reading, row.Markup, strings: null);
+        string? left = Marked.After(after, new EditPlan(moves, TextEditing.MapThrough(pasted.Selections, moves), EditKind.Other));
+        Assert.True(left == row.After, $"A block pasted {row.Why} came to\n{left}\nnot\n{row.After}");
+    });
+
+    /// <summary>Lines pasted with their last break before a line's code: the code has its line as it was, the caret at its
+    /// column in it, and what is typed next goes in there, never between the halves of a "\r\n"; of several carets in one
+    /// line, each block is moved once.</summary>
+    [Fact]
+    public void Lines_pasted_before_code_leave_it_its_line_and_the_caret_its_place() => Cases.Each<(string Why, string Before, string Clipboard, string After)>(
+    [
+        ("before the code", "{\n    |a();\n}", "b();\nc();\n", "{\n    b();\n    c();\n    z|a();\n}"),
+        ("within its indentation", "{\n  |  a();\n}", "b();\nc();\n", "{\n    b();\n    c();\n  z|  a();\n}"),
+        ("at the line's start", "{\n|    a();\n}", "b();\nc();\n", "{\n    b();\n    c();\nz|    a();\n}"),
+        ("one line", "{\n  |  a();\n}", "b();\n", "{\n    b();\n  z|  a();\n}"),
+        ("at two carets in its indentation", "{\n  | | a();\n}", "b();\nc();\n", "{\n    b();\n    c();\nz|    b();\n    c();\n   z| a();\n}"),
+        ("with no break at its end, at two carets in its indentation", "{\n |  | a();\n}", "b();\nc();\nd();", "{\n    b();\n    c();\n    d();z|  b();\n    c();\n    d();z| a();\n}"),
+        ("ending in white space", "{\n  |  a();\n}", "{\n\tb();\n}\n\t", "{\n    {\n        b();\n    }\n  z|  a();\n}"),
+        ("ending in the white space of the line after it", "{\n    |a();\n}", "b();\n            c();\n            ", "{\n    b();\n    c();\n    z|a();\n}"),
+    ], row =>
+    {
+        foreach (string eol in new[] { "\n", "\r\n" })
+        {
+            (TextSnapshot text, SelectionSet selections) = Marked.Parse(row.Before.Replace("\n", eol, StringComparison.Ordinal));
+            TextDocument document = new(text.ToString());
+            EditPlan pasted = TextEditing.Paste(text, selections, row.Clipboard, wholeLines: false, eol);
+            document.Edit(pasted.Edits, selections, pasted.Selections);
+            TextSnapshot put = document.Snapshot;
+            List<TextEdit> converted = PastedBlock.Conversions(text, pasted.Edits, put, new IndentOptions(), strings: null);
+            document.Edit(converted, selections, selections);
+            SelectionSet carets = TextEditing.MapThrough(pasted.Selections, converted);
+            TextSnapshot after = document.Snapshot;
+            List<TextEdit> moves = PastedBlock.Moves(text, PastedBlock.Rewritten(pasted.Edits, converted, after), after, wholeLines: false, new IndentOptions(), LevelReading.Brackets, MarkupKind.None, strings: null);
+            document.Edit(moves, carets, carets);
+            carets = TextEditing.MapThrough(carets, moves);
+            string? left = Marked.After(document.Snapshot, TextEditing.Type(document.Snapshot, carets, "z"));
+            Assert.True(left == row.After.Replace("\n", eol, StringComparison.Ordinal), $"Lines pasted {row.Why}, then z typed, came to\n{left}\nnot\n{row.After}");
+        }
+    });
+
+    [Fact]
+    public void A_pasted_block_leaves_the_lines_kept_and_is_flat_with_braces_and_no_indentation()
+    {
+        TextSnapshot text = TextSnapshot.From("{\n    \n}");
+        EditPlan pasted = TextEditing.Paste(text, SelectionSet.Single(6), "a = @\"x\ny\";\nb();", wholeLines: false, "\n");
+        TextSnapshot after = text.Apply(pasted.Edits);
+        List<TextEdit> moves = PastedBlock.Moves(text, pasted.Edits, after, wholeLines: false, new IndentOptions(), LevelReading.Brackets, MarkupKind.None, PastedStrings.Whole([2]));
+        Assert.Equal("{\n    a = @\"x\ny\";\n    b();\n}", after.Apply(moves).ToString());
+        // Copied here from a line known to stand at a column, a block is levelled by that, whatever its other lines look like.
+        EditPlan known = TextEditing.Paste(text, SelectionSet.Single(6), "a();\n            b();", wholeLines: false, "\n");
+        TextSnapshot put = text.Apply(known.Edits);
+        Assert.Equal("{\n    a();\n        b();\n}", put.Apply(PastedBlock.Moves(text, known.Edits, put, wholeLines: false, new IndentOptions(), LevelReading.Brackets, MarkupKind.None, strings: null, copied: 8)).ToString());
+        Assert.True(PastedBlock.IsFlat("void M()\n{\na();\n}"));
+        Assert.False(PastedBlock.IsFlat("void M()\n{\n    a();\n}"), "A block with an indentation of its own is taken for one with none");
+        Assert.False(PastedBlock.IsFlat("a();\nb();\nc();"), "Statements with nothing to indent are taken for a block with no indentation");
+    }
+
+    /// <summary>What a string holds is as it was copied, however the block's indentation is written and wherever it goes: a string
+    /// that keeps all its white space, and a raw one past its shared indentation (#3704).</summary>
+    [Fact]
+    public void A_block_pasted_takes_the_documents_indentation_and_its_strings_hold_what_they_held() => Cases.Each<(string Why, IndentOptions To, string Clipboard, Dictionary<int, int> Own, string After)>(
+    [
+        ("tabs into spaces", new IndentOptions(), "a(\n\t@\"x\n\ty\");\n\tb();", new() { [2] = 0 }, "a(\n    @\"x\n\ty\");\n    b();"),
+        ("two spaces into four", new IndentOptions(), "{\n  a = `x\n  y`;\n  {\n    b();\n  }\n}", new() { [2] = 0 }, "{\n    a = `x\n  y`;\n    {\n        b();\n    }\n}"),
+        ("spaces into tabs", new IndentOptions(4, UseTabs: true), "{\n    a = @\"x\n    y\";\n    b();\n}", new() { [2] = 0 }, "{\n\ta = @\"x\n    y\";\n\tb();\n}"),
+        ("a raw string, whose shared indentation is the code's", new IndentOptions(4, UseTabs: true), "{\n    a = \"\"\"\n        x\n            y\n          \n        \"\"\";\n}",
+            new() { [2] = 8, [3] = 8, [4] = 8, [5] = 8 }, "{\n\ta = \"\"\"\n\t\tx\n\t\t    y\n\t\t  \n\t\t\"\"\";\n}"),
+        ("a raw string's blank lines, shorter than what is shared", new IndentOptions(4, UseTabs: true), "a = \"\"\"\n        x\n    \n        \"\"\";", new() { [1] = 8, [2] = 4, [3] = 8 }, "a = \"\"\"\n\t\tx\n\n\t\t\"\"\";"),
+    ], row =>
+    {
+        TextSnapshot empty = TextSnapshot.From(string.Empty);
+        EditPlan pasted = TextEditing.Paste(empty, SelectionSet.Single(0), row.Clipboard, wholeLines: false, "\n");
+        TextSnapshot after = empty.Apply(pasted.Edits);
+        List<TextEdit> converted = PastedBlock.Conversions(empty, pasted.Edits, after, row.To, new PastedStrings(row.Own));
+        TextSnapshot now = after.Apply(converted);
+        Assert.Equal(row.After, now.ToString());
+        Assert.Equal(row.After, Assert.Single(PastedBlock.Rewritten(pasted.Edits, converted, now)).Text);
+        Assert.Empty(PastedBlock.Conversions(empty, pasted.Edits, after, row.To, new PastedStrings(new Dictionary<int, int>(), InText: true)));
+    });
+
+    /// <summary>A raw string goes with its block by its shared indentation alone, so what it holds past that keeps its own
+    /// characters; text pasted into one moves with them too.</summary>
+    [Fact]
+    public void A_raw_string_moves_by_its_shared_indentation_and_text_pasted_into_one_keeps_its_own()
+    {
+        IndentOptions tabs = new(4, UseTabs: true);
+        TextSnapshot text = TextSnapshot.From("{\n\t\t\n}");
+        EditPlan pasted = TextEditing.Paste(text, SelectionSet.Single(4), "a = \"\"\"\n\tx\n\t    y\n\t\n\t\"\"\";\nb();", wholeLines: false, "\n");
+        TextSnapshot after = text.Apply(pasted.Edits);
+        PastedStrings raw = new(new Dictionary<int, int> { [2] = 1, [3] = 1, [4] = 1, [5] = 1 });
+        Assert.Equal("{\n\t\ta = \"\"\"\n\t\t\tx\n\t\t\t    y\n\n\t\t\t\"\"\";\n\t\tb();\n}",
+            after.Apply(PastedBlock.Moves(text, pasted.Edits, after, wholeLines: false, tabs, LevelReading.Brackets, MarkupKind.None, raw)).ToString());
+        EditPlan json = TextEditing.Paste(text, SelectionSet.Single(4), "{\n    \"a\": 1\n}", wholeLines: false, "\n");
+        TextSnapshot put = text.Apply(json.Edits);
+        Assert.Equal("{\n\t\t{\n\t\t    \"a\": 1\n\t\t}\n}",
+            put.Apply(PastedBlock.Moves(text, json.Edits, put, wholeLines: false, tabs, LevelReading.Brackets, MarkupKind.None, new PastedStrings(new Dictionary<int, int>(), InText: true))).ToString());
+    }
+
     [Fact]
     public void Saving_trims_trailing_space_and_writes_the_final_line_break_as_asked() => Cases.All(
         ("Saving trims trailing space but on a caret line ends with a break and makes every break one", Saving_trims_trailing_space_but_on_a_caret_line_ends_with_a_break_and_makes_every_break_one),
@@ -499,7 +638,27 @@ public class EditingTests
     [Fact]
     public void Carets_merge_where_they_meet_and_offsets_follow_the_edits() => Cases.All(
         ("Carets at one place merge and a caret at a selections edge joins it but two selections that meet stay apart", Carets_at_one_place_merge_and_a_caret_at_a_selections_edge_joins_it_but_two_selections_that_meet_stay_apart),
-        ("Offsets carried through edits go before or after text inserted at them and to a removals start", Offsets_carried_through_edits_go_before_or_after_text_inserted_at_them_and_to_a_removals_start));
+        ("Offsets carried through edits go before or after text inserted at them and to a removals start", Offsets_carried_through_edits_go_before_or_after_text_inserted_at_them_and_to_a_removals_start),
+        ("A line carried through an edit goes with its code where it is broken in front of it", A_line_carried_through_an_edit_goes_with_its_code_where_it_is_broken_in_front_of_it));
+
+    /// <summary>The second line of a text carried through one edit of it (#4356).</summary>
+    private void A_line_carried_through_an_edit_goes_with_its_code_where_it_is_broken_in_front_of_it() => Cases.Each<(string text, TextEdit edit, int line)>(
+    [
+        ("{\n    a;\n}", new TextEdit(2, 4, "\n    "), 2),
+        ("{\n    a;\n}", new TextEdit(4, 2, "\n    "), 2),
+        ("{\n    a;\n}", new TextEdit(6, 0, "\n    "), 2),
+        ("{\na;\n}", new TextEdit(2, 0, "\n"), 2),
+        ("{\n    a;\n}", new TextEdit(7, 0, "\n    "), 1),
+        ("{\n    a;\n}", new TextEdit(6, 0, "b;\n    "), 1),
+        ("{\n    a;\n}", new TextEdit(2, 4, "  "), 1),
+        ("{\n    a;\n}", new TextEdit(2, 7, string.Empty), 1),
+        ("{\n    a;\n}", new TextEdit(1, 5, string.Empty), 0),
+        ("{\n    \n}", new TextEdit(6, 0, "\n    "), 1),
+    ], row =>
+    {
+        TextSnapshot before = new TextDocument(row.text).Snapshot;
+        Assert.Equal(row.line, TextEditing.MapLine(before, [row.edit], before.Apply([row.edit]), 1));
+    });
 
     private void Carets_at_one_place_merge_and_a_caret_at_a_selections_edge_joins_it_but_two_selections_that_meet_stay_apart()
     {
@@ -522,5 +681,12 @@ public class EditingTests
         Assert.Equal(8, TextEditing.MapOffset(6, edits, afterInsertions: true));
         Assert.Equal(9, TextEditing.MapOffset(9, edits, afterInsertions: false));
         Assert.Equal(TextRange.FromBounds(7, 8), TextEditing.MapRange(TextRange.FromBounds(5, 8), edits));
+
+        TextDocument document = new("zero one two three");
+        using ChangeTracker asked = new(document);
+        document.Edit([new TextEdit(0, 5, string.Empty)], SelectionSet.Single(0), SelectionSet.Single(0));
+        document.Edit([new TextEdit(0, 0, "a ")], SelectionSet.Single(0), SelectionSet.Single(0));
+        Assert.Equal(new TextRange(6, 3), asked.MapRange(new TextRange(9, 3)));
+        Assert.Null(asked.MapRange(null));
     }
 }

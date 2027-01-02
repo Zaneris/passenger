@@ -25,6 +25,9 @@ public static class TypingPauses
     /// <summary>Before the uses of what the caret rests on are asked for, or a word chosen is looked for.</summary>
     public static TimeSpan Uses => Of(TimeSpan.FromMilliseconds(300));
 
+    /// <summary>Before Parameter Info shows every overload again, the completion list gone.</summary>
+    public static TimeSpan Overloads => Of(TimeSpan.FromMilliseconds(300));
+
     /// <summary>Before what Show Fixes and Refactorings has at the caret is asked for, for the mark beside its line.</summary>
     public static TimeSpan Fixes => Of(TimeSpan.FromMilliseconds(500));
 
@@ -38,6 +41,9 @@ public static class TypingPauses
     /// <summary>Before the send icons of an .http or .rest file's requests are read again from its text.</summary>
     public static TimeSpan RequestMarks => Of(TimeSpan.FromMilliseconds(300));
 
+    /// <summary>Before the folder a ClickOnce app is published to is asked whether it has the version typed.</summary>
+    public static TimeSpan PublishedVersion => Of(TimeSpan.FromMilliseconds(400));
+
     /// <summary>Before a web project's routes are read again from its code.</summary>
     public static TimeSpan Routes => Of(TimeSpan.FromMilliseconds(400));
 
@@ -46,6 +52,9 @@ public static class TypingPauses
 
     /// <summary>Before a web language server's file has its diagnostics and colours asked for again, or ESLint checks it.</summary>
     public static TimeSpan WebChecks => Of(TimeSpan.FromMilliseconds(400));
+
+    /// <summary>Before the defaults a project's Properties shows are evaluated again, as a field they follow is typed in.</summary>
+    public static TimeSpan ProjectDefaults => Of(TimeSpan.FromMilliseconds(400));
 
     /// <summary>Before a project file is evaluated again with its text as typed.</summary>
     public static TimeSpan ProjectFile => Of(TimeSpan.FromMilliseconds(400));
@@ -65,6 +74,9 @@ public static class TypingPauses
     /// <summary>Before a Markdown, HTML or SVG preview takes the text again.</summary>
     public static TimeSpan Previews => Of(TimeSpan.FromMilliseconds(300));
 
+    /// <summary>Before a XAML preview says why the text does not load: long enough that a word being typed passes unsaid.</summary>
+    public static TimeSpan PreviewFault => Of(TimeSpan.FromMilliseconds(1000));
+
     /// <summary>Before a name or a revision typed in a Git dialog (New Tag's) is looked up in the repository.</summary>
     public static TimeSpan GitNames => Of(TimeSpan.FromMilliseconds(250));
 
@@ -74,6 +86,12 @@ public static class TypingPauses
     /// <summary>Before the dependency map asks its open levels again after the code changed.</summary>
     public static TimeSpan DependencyMap => Of(TimeSpan.FromMilliseconds(600));
 
+    /// <summary>Before a Unity shader's ShaderLab is checked again.</summary>
+    public static TimeSpan ShaderLab => Of(TimeSpan.FromMilliseconds(400));
+
+    /// <summary>Before a Unity scene's or prefab's references into an actions asset are checked again.</summary>
+    public static TimeSpan UnityAsset => Of(TimeSpan.FromMilliseconds(600));
+
     /// <summary>Before a SQL console is checked against its connection's schema again.</summary>
     public static TimeSpan SqlChecks => Of(TimeSpan.FromMilliseconds(400));
 
@@ -82,6 +100,12 @@ public static class TypingPauses
 
     /// <summary>Before a file's change bars are worked out again.</summary>
     public static TimeSpan ChangeBars => Of(TimeSpan.FromMilliseconds(120));
+
+    /// <summary>Before Find in Files, or Search Everywhere's Text group, searches the folder's files for what was typed.</summary>
+    public static TimeSpan TextSearch => Of(TimeSpan.FromMilliseconds(250));
+
+    /// <summary>Before a query result's rows are searched for what was typed over them.</summary>
+    public static TimeSpan RowFilter => Of(TimeSpan.FromMilliseconds(200));
 
     private static TimeSpan Of(TimeSpan own) => EnvironmentValues.Milliseconds(Variable, own);
 }

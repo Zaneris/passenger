@@ -20,6 +20,7 @@ public sealed class AboutDialog : IdeWindow
     public const string NoticesLink = "open-source software";
 
     /// <summary>The licence's link: its name, said as written in every language.</summary>
+    [VerbatimWords("the licence's name")]
     public const string LicenseLink = "MIT License";
 
     /// <param name="copied">What Copy and Close copies, made off the window's thread.</param>

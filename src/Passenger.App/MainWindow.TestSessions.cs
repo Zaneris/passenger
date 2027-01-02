@@ -44,7 +44,7 @@ public partial class MainWindow
         }
         if (ChosenProjects(context) is { } projects)
         {
-            return ([.. projects.Select(p => new SessionTest { Project = p })], Named(Path.GetFileNameWithoutExtension(projects[0]), projects.Count));
+            return ([.. projects.Select(p => new SessionTest { Project = p })], Named(session.ProjectShown(projects[0]), projects.Count));
         }
         if (context.File is { } file && TestAtCaret(context) is { } place)
         {

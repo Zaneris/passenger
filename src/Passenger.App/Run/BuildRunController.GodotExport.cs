@@ -151,9 +151,11 @@ public sealed partial class BuildRunController
             UnfollowWatched();
             parts.Views.Run.Fold = new GodotConsoleFold();
             session.InTerminal = null;
+            watching = false;
             ran = $"Export {request.Preset}";
+            ShowInRun(ran);
             parts.Views.Run.SetRunning(true);
-            parts.Dock.Show(ToolWindowIds.Run);
+            parts.Dock.Come(ToolWindowIds.Run);
             work.Say(BuildWords.Exporting(request.Debug ? "debug" : "release", request.Preset));
             parts.Say(BuildWords.ExportingWith(request.Preset, plan.Version ?? string.Empty));
             void OnLine(object? sender, string line)
@@ -208,6 +210,7 @@ public sealed partial class BuildRunController
         {
             string landed = PathNames.Canonical(plan.Output);
             parts.Views.Run.Say(BuildWords.Exported(request.Preset, landed));
+            session.Publishing.Built(request);
             return new BuildOutcome(BuildStatus.Succeeded, BuildWords.Exported(request.Preset, PathNames.Shown(landed, session.Folder))) { Published = Path.GetDirectoryName(landed) };
         }
         string? first = unbuilt ?? said.FirstOrDefault(l => GodotConsoleFold.IsHeader(l) && !l.Contains("no default was given", StringComparison.Ordinal));

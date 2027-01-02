@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Windows Forms inspector (src/Passenger.Inspector.WinForms) for an app on .NET Framework, as
+       src/Passenger.Inspector.NetFramework.Wpf is WPF's: carried under inspector/netframework/winforms/. -->
+  <PropertyGroup>
+    <TargetFramework>net47</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>Passenger.Inspector.WinForms</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Optimize>false</Optimize>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" PrivateAssets="all" />
+    <Using Remove="System.Net.Http" />
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="../Passenger.Inspector.WinForms/*.cs" Exclude="../Passenger.Inspector.WinForms/StartupHook.cs;../Passenger.Inspector.WinForms/Designed.cs" LinkBase="WinForms" />
+    <Compile Include="../Passenger.Inspector.NetFramework/*.cs" LinkBase="NetFramework" />
+    <Compile Include="../Passenger.Inspector/Protocol.cs" Link="Protocol.cs" />
+    <Compile Include="../Passenger.Core/PreviewSwitches.cs" Link="PreviewSwitches.cs" />
+    <Compile Include="../Passenger.Core/ElementLook.cs" Link="ElementLook.cs" />
+    <Compile Include="../Passenger.Inspector/InspectorSays.cs" Link="InspectorSays.cs" />
+    <Compile Include="../Passenger.Inspector/Connection.cs" Link="Connection.cs" />
+    <Compile Include="../Passenger.Core/ApartThreads.cs" Link="ApartThreads.cs" />
+    <Compile Include="../Passenger.Inspector/Serving.cs" Link="Serving.cs" />
+    <Compile Include="../Passenger.Inspector/ElementTrees.cs" Link="ElementTrees.cs" />
+    <Compile Include="../Passenger.Core/WindowLongs.cs" Link="WindowLongs.cs" />
+    <Compile Include="../Passenger.Core/SocketFolders.Limit.cs" Link="SocketFolders.Limit.cs" />
+    <Compile Include="../Passenger.Core/Deadline.cs" Link="Deadline.cs" />
+    <Compile Include="../Passenger.Inspector/Looking.cs" Link="Looking.cs" />
+  </ItemGroup>
+</Project>

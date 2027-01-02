@@ -40,6 +40,8 @@ public sealed class LiveTreeTests : IClassFixture<LiveTreeTests.LiveTreeProject>
     [AvaloniaFact]
     public void A_debugged_avalonia_apps_live_tree_shows_its_controls_values_and_places_as_the_app_and_its_xaml_have_them()
     {
+        Flow.Step("a tree of thousands asks only for the words of the rows in sight, each cut in the window's width however deep",
+            A_tree_of_thousands_asks_only_for_the_words_of_the_rows_in_sight_each_cut_in_the_windows_width);
         MainWindow window = Debugged();
         try
         {
@@ -56,10 +58,59 @@ public sealed class LiveTreeTests : IClassFixture<LiveTreeTests.LiveTreeProject>
             }
             window.Close();
         }
+        Flow.Step("an app started with Run shows its tree once the window is opened, asked nothing before, and Debug starts it again from there",
+            An_app_started_with_run_shows_its_tree_once_the_window_is_opened_and_debug_starts_it_again_from_there);
         Flow.Step("an inspector socket past what a socket's address holds leaves the app running and the tree saying why",
             An_inspector_socket_past_what_a_sockets_address_holds_leaves_the_app_running_and_the_tree_saying_why);
         Flow.Step("below line breaks only an XML reader counts, the details name and go to each place at the editor's line",
             Below_line_breaks_only_an_xml_reader_counts_the_details_name_and_go_to_each_place_at_the_editors_line);
+    }
+
+    /// <summary>A tree of 5,000 elements, some forty levels down, in a narrow window: the words asked for are those of the rows
+    /// in sight, once until the tree is read again; the tree scrolls sideways to none, and the deepest row's type has room.</summary>
+    private static void A_tree_of_thousands_asks_only_for_the_words_of_the_rows_in_sight_each_cut_in_the_windows_width()
+    {
+        long next = 0;
+        Element Made(string type, params Element[] held) => new(++next, type, null, [], false, true, true, held);
+        Element deep = Made("Deepest");
+        for (int level = 0; level < 40; level++)
+        {
+            deep = Made("Border", deep);
+        }
+        AppTree tree = new([Made("Window", [deep, .. Enumerable.Range(0, 5000).Select(_ => Made("TextBlock"))])]);
+        LiveTreeView view = new();
+        List<long> asked = [];
+        view.TextsWanted += (_, elements) =>
+        {
+            asked.AddRange(elements);
+            view.ShowTexts(elements, elements.ToDictionary(id => id, id => $"The words of {id}, which run on far past what so narrow a window has the room to show"));
+        };
+        Window window = new() { Width = 280, Height = 500, Content = view };
+        window.Show();
+        try
+        {
+            view.ShowTree(tree);
+            Ui.Settle();
+            Assert.True(asked.Count is > 0 and < 100 && asked.Distinct().Count() == asked.Count, $"{asked.Count} of the tree's 5,000 elements' words were asked for, {asked.Distinct().Count()} of them different");
+            Assert.All(view.Rows.Where(row => row.Says is not null), row => Assert.Contains(row.Element.Id, asked));
+            LiveTreeRow last = view.Rows.First(row => row.Element.Type == "Deepest");
+            view.Tree.ScrollIntoView(last);
+            Ui.Settle();
+            Assert.StartsWith($"The words of {last.Element.Id},", last.Says, StringComparison.Ordinal);
+            ScrollViewer scroller = view.Tree.GetVisualDescendants().OfType<ScrollViewer>().First();
+            Assert.True(scroller.Extent.Width <= scroller.Viewport.Width + 0.5, $"The tree's rows run {scroller.Extent.Width:0} wide in {scroller.Viewport.Width:0}, so it scrolls sideways");
+            TextBlock type = view.Tree.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == "Deepest");
+            Assert.True(type.TranslatePoint(new Point(type.DesiredSize.Width, 0), view.Tree) is { } end && end.X < view.Tree.Bounds.Width,
+                $"The type of a row 41 levels deep ends past a window {view.Tree.Bounds.Width:0} wide");
+            int before = asked.Count;
+            view.ShowTree(tree);
+            Ui.Settle();
+            Assert.True(asked.Count > before && asked.Count - before < 100, $"The tree read again asked for {asked.Count - before} elements' words anew");
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>The app's controls in the tree, the one chosen in the Properties window beside it (its button bringing it
@@ -75,6 +126,10 @@ public sealed class LiveTreeTests : IClassFixture<LiveTreeTests.LiveTreeProject>
         Assert.Contains(tree.Rows, r => r.Element is { Type: "StackPanel", Name: "Panel" });
         Assert.Contains(tree.Rows, r => r.Element is { Type: "TextBlock", Name: "Greeting" } && r.Element.Classes.Contains("title"));
         Assert.Contains(tree.Rows, r => r.Element is { Type: "Button", Name: "Save" });
+        Ui.WaitFor(() => Says("Greeting") == "Hello" && Says("Delete") == "Delete" && tree.Rows[0].Says == "Live Tree App",
+            () => $"the rows to say what their controls do, not {string.Join(", ", tree.Rows.Select(r => $"{r.Element.Type} {r.Says}"))}");
+        Assert.Null(Says("Panel"));
+        string? Says(string name) => tree.Rows.First(r => r.Element.Name == name).Says;
         TreeKeysCheck.Press(window, tree.Rows, tree.Rows.First(r => r.Element is { Type: "StackPanel", Name: "Panel" }), "the Live Visual Tree", enterOpens: false);
         Ui.Press(window, "Right");
 
@@ -149,6 +204,17 @@ public sealed class LiveTreeTests : IClassFixture<LiveTreeTests.LiveTreeProject>
             "the control clicked in the app to be chosen in the tree", TimeSpan.FromSeconds(30));
         Assert.Equal("ContentPresenter", window.LiveDetails.Details!.Type);
         Assert.Contains(window.LiveDetails.Details.Styles, s => s.Kind.Key == StyleKinds.TemplatedParentTheme && s.Selector.StartsWith("Button:pointerover", StringComparison.Ordinal));
+        // The parts left out: the one chosen shows its way in all the same, and goes once a control of the app's own is chosen.
+        long part = window.LiveDetails.Details.Id;
+        Ui.Click(tree.Parts);
+        Ui.Settle();
+        Assert.True(tree.Parts.IsChecked == true && (tree.Tree.SelectedItem as LiveTreeRow)?.Element.Id == part && window.LiveDetails.Details?.Id == part,
+            "Leaving out the template parts let go of the part chosen in the app");
+        Choose(window, "Greeting");
+        Ui.Click(tree.GetLogicalDescendants().OfType<Button>().Single(b => b.Name == AppActions.LiveTreeRefresh));
+        Ui.WaitFor(() => !tree.Rows.Any(r => r.Element.FromTemplate), () => $"no template part in the tree: {string.Join(", ", tree.Rows.Where(r => r.Element.FromTemplate).Select(r => r.Element.Type))}");
+        Assert.Contains(tree.Rows, r => r.Element.Name == "Save");
+        Ui.Click(tree.Parts);
         // The click that picked reached nothing in the app: one after it, on Delete, the app says it tapped, and never Save.
         Ui.TypeToDebugged(window, $"click {deleting.X + 3},{deleting.Y + 3}");
         Ui.WaitFor(() => Console(window).Contains("Tapped Delete", StringComparison.Ordinal), () => $"the app to say the click after the pick tapped Delete ({Console(window)})",
@@ -222,6 +288,9 @@ public sealed class LiveTreeTests : IClassFixture<LiveTreeTests.LiveTreeProject>
             return false;
         }, () => $"Pin's details to show the text typed into it, not {window.LiveDetails.Details?.Properties.SingleOrDefault(p => p.Name == "Text")?.Value}");
         ElementDetails box = window.LiveDetails.Details!;
+        Ui.Click(tree.GetLogicalDescendants().OfType<Button>().Single(b => b.Name == AppActions.LiveTreeRefresh));
+        Ui.Settle();
+        Assert.True(tree.Rows.First(r => r.Element.Name == "Pin").Says is null, "The password box's row says something of what was typed into it");
         Assert.Equal(dots, box.Properties.Single(p => p.Name == "Text").Value);
         Assert.True(!box.Properties.Any(p => p.Value.Contains(Typed, StringComparison.Ordinal)),
             $"The password box's details show what was typed: {string.Join(", ", box.Properties.Where(p => p.Value.Contains(Typed, StringComparison.Ordinal)).Select(p => p.Name))}");
@@ -237,6 +306,72 @@ public sealed class LiveTreeTests : IClassFixture<LiveTreeTests.LiveTreeProject>
 
         static Element? Find(IEnumerable<Element> elements, string name) =>
             elements.Select(e => e.Name == name ? e : Find(e.Children, name)).FirstOrDefault(e => e is not null);
+    }
+
+    /// <summary>An app Run started: the window does not come by itself, and the app is asked nothing till the person opens it;
+    /// then it shows the app's controls and what they say, that Run started it, and Debug, Break When Value Changes greyed for
+    /// want of the debugger. Hidden, it asks no more. Debug there ends the run and debugs the app, its tree followed under the
+    /// debugger; a run of dotnet watch, whose app carries no inspector, is named in the tree's place, offered to Debug too.</summary>
+    private void An_app_started_with_run_shows_its_tree_once_the_window_is_opened_and_debug_starts_it_again_from_there()
+    {
+        string trace = Path.Combine(TestFolders.Create("run-trace-"), "trace.txt");
+        string? was = Environment.GetEnvironmentVariable(Wire.TraceVariable);
+        MainWindow window = project.Open(null, width: 1400, height: 900, languageServer: false);
+        try
+        {
+            Environment.SetEnvironmentVariable(Wire.TraceVariable, trace);
+            Ui.Launched(window, window.RunAsync(), "the app to build and start", TimeSpan.FromMinutes(4));
+            Ui.WaitFor(() => window.Session.RunApp is { State: LiveAppState.Connected }, () => $"the app's inspector to say hello ({window.Status})", TimeSpan.FromMinutes(2));
+            Ui.Settle();
+            Assert.False(window.DockHost.IsShown(ToolWindowIds.LiveTree), "The Live Visual Tree opened by itself for an app started with Run");
+            Assert.Empty(Asked());
+
+            window.DockHost.Show(ToolWindowIds.LiveTree);
+            LiveTreeView tree = window.LiveTree;
+            Ui.WaitFor(() => tree.Rows.FirstOrDefault(r => r.Element.Name == "Delete")?.Says == "Delete", () => $"the app's tree once the window is opened ({window.LiveApp?.State} {window.LiveApp?.Problem})");
+            Assert.True(tree.BannerText == LiveTreeWords.StartedWithRun(window.LiveApp!.Name).Shown && tree.DebugLink is not null, $"Over the tree of an app started with Run it says {tree.BannerText}");
+            Assert.Equal(window.LiveApp.Name, tree.StatusLine.Split(' ')[0]);
+            Choose(window, "Save");
+            Assert.Equal(LiveTreeWords.BreakNeedsDebugger.English, window.LiveDetails.WhyNotBreak!()?.English);
+
+            window.DockHost.Hide(ToolWindowIds.LiveTree);
+            Ui.Settle();
+            int hidden = Asked().Length;
+            Ui.Hold(TimeSpan.FromSeconds(1), "the app a moment in which a hidden window might ask it something");
+            Assert.True(Asked().Length == hidden, $"The hidden window asked the app: {string.Join("; ", Asked()[hidden..])}");
+
+            window.DockHost.Show(ToolWindowIds.LiveTree);
+            LiveApp ran = window.Session.RunApp!;
+            Ui.Click(tree.DebugLink!);
+            Ui.WaitFor(() => window.Debugger.IsDebugging && window.LiveApp is { State: LiveAppState.Connected } debugged && debugged != ran && tree.Rows.Any(r => r.Element.Name == "Delete"),
+                () => $"the app debugged from the tree ({window.Status})", TimeSpan.FromMinutes(4));
+            Assert.True(ran.State == LiveAppState.Ended && !window.IsRunning, "The app Run started runs on beside the one debugged");
+            Assert.True(tree.BannerText is null && tree.DebugLink is null, $"Over the debugged app's tree it still says {tree.BannerText}");
+            Stop(window);
+
+            window.Session.InspectedRun(window.Session.RunPlan!, hotReload: true);
+            Ui.Settle();
+            Assert.Equal(LiveTreeWords.RunsUnderWatch(window.Session.RunPlan!.Name).Shown, tree.PlaceholderText);
+            window.Session.WatchedEnded();
+            Ui.Settle();
+            Assert.NotEqual(LiveTreeWords.RunsUnderWatch(window.Session.RunPlan.Name).Shown, tree.PlaceholderText);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(Wire.TraceVariable, was);
+            window.Close();
+        }
+
+        // Read while the app writes on in it, which Windows lets only a reader sharing it do.
+        string Traced()
+        {
+            using StreamReader read = new(new FileStream(trace, FileMode.Open, FileAccess.Read, FileShare.ReadWrite));
+            return read.ReadToEnd();
+        }
+
+        // What the inspector was asked of the tree, a line each.
+        string[] Asked() => !File.Exists(trace) ? [] : [.. Traced().Split('\n').Where(line => line.Contains($"] {Wire.Tree} ", StringComparison.Ordinal)
+            || line.Contains($"] {Wire.Says} ", StringComparison.Ordinal) || line.Contains($"] {Wire.Details} ", StringComparison.Ordinal) || line.Contains($"] {Wire.Values} ", StringComparison.Ordinal))];
     }
 
     /// <summary>An inspector's socket whose path is past what a Unix socket's address holds leaves the app running without

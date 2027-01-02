@@ -48,9 +48,9 @@ public sealed class MergeView : DockPanel
     private readonly IReadOnlyList<MergeChunk> chunks;
     private readonly string[]?[] simple;
 
-    /// <summary>Each change's place in the result and what is done with it, for every text the result has had, so an undo
-    /// or a redo of the result finds the changes as they were with that text.</summary>
-    private readonly Dictionary<TextSnapshot, Resolution[]> states = new(ReferenceEqualityComparer.Instance);
+    /// <summary>Each change's place in the result and what is done with it, by the step of the result's that stood last then
+    /// (<see cref="LastStep"/>), so an undo or a redo finds the changes as they were: its text is made anew, never the same one.</summary>
+    private readonly Dictionary<long, Resolution[]> states = [];
     private Resolution[] state;
     private Resolution[]? taking;
 
@@ -60,11 +60,7 @@ public sealed class MergeView : DockPanel
     private readonly Button applyNonConflicting;
     private readonly Button resolveSimple;
     private readonly Button settings;
-    private bool following;
-
-    /// <summary>The pane the others are levelled with: the one last scrolled (<see cref="DiffLines.Leads"/>).</summary>
-    private CodeEditor leader;
-    private bool softWrap;
+    private readonly LevelPanes level;
     private bool closed;
 
     public MergeView(MergeTexts texts, string name)
@@ -88,7 +84,6 @@ public sealed class MergeView : DockPanel
         Result.Show(result, SelectionSet.Single(0), default);
         Right = new CodeEditor { IsReadOnly = true, ReadOnlyWhy = Refusals.MergeSideReadOnly, ChangeBackgrounds = true };
         Right.Show(new TextDocument(texts.Right), SelectionSet.Single(0), default);
-        leader = Result;
         string language = Languages.Language.ForPath(name).Id;
         foreach (CodeEditor pane in (CodeEditor[])[Left, Result, Right])
         {
@@ -96,7 +91,7 @@ public sealed class MergeView : DockPanel
             DiffSigns.Give(pane);
         }
         state = [.. chunks.Select(c => new Resolution(c.BaseStart, c.BaseEnd, !c.LeftChanged, !c.RightChanged, false))];
-        states[started] = state;
+        states[LastStep] = state;
         leftStrip = Strip(MergeSide.Left);
         rightStrip = Strip(MergeSide.Right);
 
@@ -121,13 +116,18 @@ public sealed class MergeView : DockPanel
         applyNonConflicting = ToolButtons.Of(meeting, VcsWords.ApplyNonConflicting, ApplyNonConflicting);
         resolveSimple = ToolButtons.Of(IconKeys.Wand, VcsWords.ResolveSimple, ResolveSimpleConflicts);
         settings = DiffLines.SettingsButton(ShowSettings);
+        Looks = new PaneLooks(Left, Result, Right);
+        Looks.Changed += (_, _) => settings.ContextMenu = SettingsMenu();
         settings.ContextMenu = SettingsMenu();
         Children.Add(DiffLines.Bar(name, Step, status, [applyNonConflicting, resolveSimple, ToolWindows.ToolBars.Rule()], settings));
         Children.Add(sides);
 
-        Left.ScrollChanged += (_, _) => Follow(Left);
-        Result.ScrollChanged += (_, _) => Follow(Result);
-        Right.ScrollChanged += (_, _) => Follow(Right);
+        level = new LevelPanes([Left, Result, Right], Result, Map, () =>
+        {
+            leftStrip.Refresh();
+            rightStrip.Refresh();
+        });
+        Result.SizeChanged += (_, _) => BringWords();
         result.Changed += OnResultChanged;
         // Closed, the editors let go of their documents and colours.
         DetachedFromVisualTree += (_, _) =>
@@ -184,31 +184,15 @@ public sealed class MergeView : DockPanel
 
     public string ResultText => result.Snapshot.ToString();
 
-    /// <summary>Whether the three panes wrap the lines wider than they are (Soft-Wrap), in this merge alone: as Settings
-    /// starts a merge, until its Settings or the action's keys turn it.</summary>
-    public bool SoftWrap
-    {
-        get => softWrap;
-        set
-        {
-            if (value == softWrap)
-            {
-                return;
-            }
-            softWrap = value;
-            Left.SoftWrap = value;
-            Result.SoftWrap = value;
-            Right.SoftWrap = value;
-            settings.ContextMenu = SettingsMenu();
-        }
-    }
+    /// <summary>Whether the three panes wrap their lines and show whitespace, in this merge alone.</summary>
+    public PaneLooks Looks { get; }
 
-    /// <summary>The toolbar's Settings, whose menu is Soft-Wrap.</summary>
+    /// <summary>The toolbar's Settings, whose menu is Soft-Wrap and Show Whitespaces.</summary>
     public Button SettingsButton => settings;
 
-    private ContextMenu SettingsMenu() => DiffLines.SettingsMenu([DiffLines.SoftWrapItem(softWrap, on => SoftWrap = on)]);
+    private ContextMenu SettingsMenu() => DiffLines.SettingsMenu(Looks.Items());
 
-    /// <summary>Opens Settings' menu: whether lines wrap.</summary>
+    /// <summary>Opens Settings' menu: whether lines wrap and whitespace shows.</summary>
     public void ShowSettings() => settings.ContextMenu?.Open(settings);
 
     /// <summary>Whether anything was done to the result since the window opened.</summary>
@@ -355,6 +339,30 @@ public sealed class MergeView : DockPanel
     {
         Result.GoTo(new TextPosition(Math.Min(state[index].Start, result.Snapshot.LineCount - 1), 0));
         Result.Focus();
+        going = (index, Result.CaretPosition, Result.ScrollOffset.X);
+        BringWords();
+    }
+
+    /// <summary>The change last gone to while its words are still to be brought into view across, with where the caret and the
+    /// view then stood; null once they are, or for none.</summary>
+    private (int Index, TextPosition Caret, double Across)? going;
+
+    /// <summary>Brings the words of the change last gone to into view in the three panes, once they are laid out and its words
+    /// worked out; never where the person has moved on since.</summary>
+    private void BringWords()
+    {
+        if (going is not { } gone || Result.Bounds.Width <= 0 || words.Length != chunks.Count)
+        {
+            return;
+        }
+        going = null;
+        if (Result.CaretPosition == gone.Caret && Result.ScrollOffset.X == gone.Across)
+        {
+            MergeChunk chunk = chunks[gone.Index];
+            Resolution now = state[gone.Index];
+            DiffLines.BringAcross([(Left, chunk.Start(MergeSide.Left), chunk.End(MergeSide.Left) - chunk.Start(MergeSide.Left)), (Result, now.Start, now.End - now.Start),
+                (Right, chunk.Start(MergeSide.Right), chunk.End(MergeSide.Right) - chunk.Start(MergeSide.Right))]);
+        }
     }
 
     /// <summary>Where a change's arrow (or its X, with <paramref name="ignore"/>) is drawn on one side, in this view's
@@ -364,6 +372,9 @@ public sealed class MergeView : DockPanel
         DiffStrip strip = side == MergeSide.Left ? leftStrip : rightStrip;
         return strip.Icon(index, ignore) is { } rect ? strip.TranslatePoint(rect.Center, this) : null;
     }
+
+    /// <summary>The number of the result's step that Undo would take back next, 0 before the first.</summary>
+    private long LastStep => TextDocument.StepOf(result.NextUndo)?.Number ?? 0;
 
     private bool Done(int index) => state[index].Left && state[index].Right;
 
@@ -410,13 +421,22 @@ public sealed class MergeView : DockPanel
             }
         }
         taking = next;
-        Result.ApplyEdits(edits);
-        if (taking is not null)
+        bool changed;
+        try
+        {
+            Result.ApplyEdits(edits);
+        }
+        finally
+        {
+            // Lines that couldn't be put in are never taken for it at the next edit.
+            changed = taking is null;
+            taking = null;
+        }
+        if (!changed)
         {
             // Nothing in the text changed: only what is done with the changes did.
-            taking = null;
             state = next;
-            states[result.Snapshot] = next;
+            states[LastStep] = next;
             Show();
         }
     }
@@ -428,7 +448,7 @@ public sealed class MergeView : DockPanel
             taking = null;
             state = taken;
         }
-        else if (states.TryGetValue(e.After, out Resolution[]? known))
+        else if (e.Reason is ChangeReason.Undo or ChangeReason.Redo && states.TryGetValue(LastStep, out Resolution[]? known))
         {
             state = known;
         }
@@ -436,12 +456,13 @@ public sealed class MergeView : DockPanel
         {
             state = Moved(state, e);
         }
-        states[e.After] = state;
+        states[LastStep] = state;
         Show();
     }
 
     /// <summary>The changes' places after an edit of the result's own: those below it move with the lines it added or
-    /// took away, and one it falls in grows or shrinks with it.</summary>
+    /// took away, and one it falls in grows or shrinks with it. Of several it reaches the first has its lines, and the next
+    /// what is left of its own behind them, so no two ever hold one line.</summary>
     private static Resolution[] Moved(Resolution[] before, DocumentChangedEventArgs e)
     {
         Resolution[] after = [.. before];
@@ -455,7 +476,8 @@ public sealed class MergeView : DockPanel
             for (int i = 0; i < after.Length; i++)
             {
                 (int start, int end) = Moved(after[i].Start, after[i].End, first, last + 1, shift);
-                after[i] = after[i] with { Start = start, End = end };
+                start = Math.Max(start, i > 0 ? after[i - 1].End : 0);
+                after[i] = after[i] with { Start = start, End = Math.Max(start, end) };
             }
         }
         int lines = ThreeWayMerge.LineCount(e.After);
@@ -511,6 +533,7 @@ public sealed class MergeView : DockPanel
         status[ShownWords.TextProperty] = changes + conflicts == 0 ? VcsWords.AllConflictsResolved : VcsWords.MergeLeft(changes, conflicts);
         applyNonConflicting.IsEnabled = changes > 0;
         resolveSimple.IsEnabled = changes > 0 || Enumerable.Range(0, chunks.Count).Any(i => chunks[i].IsConflict && !Done(i) && !state[i].Taken && simple[i] is not null);
+        level.EndsMoved();
         leftStrip.Refresh();
         rightStrip.Refresh();
 
@@ -549,6 +572,7 @@ public sealed class MergeView : DockPanel
         Left.SetInlineChanges(left);
         Right.SetInlineChanges(right);
         Result.SetInlineChanges(Union(middle));
+        BringWords();
     }
 
     /// <summary>Whether the result has a change's lines as the base has them, where its words can be marked.</summary>
@@ -649,32 +673,11 @@ public sealed class MergeView : DockPanel
         : chunk.Start(side) == chunk.End(side) ? ChangeMarkKind.Deleted
         : ChangeMarkKind.Modified;
 
-    /// <summary>Keeps the three sides level as any of them scrolls: a line maps through the changes above it.</summary>
-    private void Follow(CodeEditor from)
+    /// <summary>Where a line of a pane (fractional, from zero) stands on another: a side's through the result.</summary>
+    private double Map(CodeEditor from, CodeEditor to, double line)
     {
-        leftStrip.Refresh();
-        rightStrip.Refresh();
-        if (following)
-        {
-            return;
-        }
-        following = true;
-        from = DiffLines.Leads(ref leader, from);
-        double top = DiffLines.Top(from);
-        double middle = from == Result ? top : Map(top, from == Left ? MergeSide.Left : MergeSide.Right, toResult: true);
-        if (from != Result)
-        {
-            DiffLines.ScrollTo(Result, middle, Result);
-        }
-        if (from != Left)
-        {
-            DiffLines.ScrollTo(Left, Map(middle, MergeSide.Left, toResult: false), Left);
-        }
-        if (from != Right)
-        {
-            DiffLines.ScrollTo(Right, Map(middle, MergeSide.Right, toResult: false), Right);
-        }
-        following = false;
+        double middle = from == Result ? line : Map(line, from == Left ? MergeSide.Left : MergeSide.Right, toResult: true);
+        return to == Result ? middle : Map(middle, to == Left ? MergeSide.Left : MergeSide.Right, toResult: false);
     }
 
     /// <summary>Where a line of a side (fractional, from zero) stands in the result, or a line of the result on a side.</summary>
@@ -687,20 +690,12 @@ public sealed class MergeView : DockPanel
     });
 
     /// <summary>Whether a key is the merge's own, which the IDE's keymap leaves to it: Next and Previous Difference, and
-    /// Accept Left Side and Accept Right Side (<see cref="AcceptKeys"/>).</summary>
+    /// Accept Left Side and Accept Right Side.</summary>
     public static bool TakesKey(KeyEventArgs e) => DiffLines.Step(e) != 0 || AcceptedBy(e) is not null;
 
-    /// <summary>Accept Left Side's or Accept Right Side's keys: Ctrl+Cmd+Right and Left on the Mac, Ctrl+Alt+R and A elsewhere.</summary>
-    private static Keystroke AcceptKeys(MergeSide side) => OperatingSystem.IsMacOS()
-        ? new(side == MergeSide.Left ? Key.Right : Key.Left, KeyModifiers.Control | KeyModifiers.Meta)
-        : new(side == MergeSide.Left ? Key.R : Key.A, KeyModifiers.Control | KeyModifiers.Alt);
-
-    /// <summary>The side whose Accept a key is, or null for any other key.</summary>
-    private static MergeSide? AcceptedBy(KeyEventArgs e)
-    {
-        Keystroke pressed = Keystroke.From(e);
-        return pressed == AcceptKeys(MergeSide.Left) ? MergeSide.Left : pressed == AcceptKeys(MergeSide.Right) ? MergeSide.Right : null;
-    }
+    /// <summary>The side whose Accept a key is, as the keymap in force has their keys, or null for any other key.</summary>
+    private static MergeSide? AcceptedBy(KeyEventArgs e) =>
+        AppActions.Presses(AppActions.AcceptLeftSide, e) ? MergeSide.Left : AppActions.Presses(AppActions.AcceptRightSide, e) ? MergeSide.Right : null;
 
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
@@ -719,6 +714,20 @@ public sealed class MergeView : DockPanel
     /// <summary>Accept Left Side or Accept Right Side: the change at the caret of the side with the keys taken.</summary>
     public void AcceptAtCaret(MergeSide side)
     {
+        if (AtCaret() is int index)
+        {
+            Accept(index, side);
+        }
+    }
+
+    /// <summary>Why a side has nothing to accept at the caret of the pane with the keys: no change of that side, or one taken
+    /// already; null where it has.</summary>
+    public Words? WhyNotAccept(MergeSide side) =>
+        AtCaret() is int index && chunks[index].Changed(side) && !state[index].Has(side) ? null : VcsWords.NoChangeToAccept;
+
+    /// <summary>The change at the caret of the pane with the keys, the result's where none has them; null where there is none.</summary>
+    private int? AtCaret()
+    {
         CodeEditor editor = Left.IsFocused ? Left : Right.IsFocused ? Right : Result;
         int line = editor.CaretPosition.Line;
         for (int i = 0; i < chunks.Count; i++)
@@ -728,10 +737,10 @@ public sealed class MergeView : DockPanel
                 : (chunks[i].RightStart, chunks[i].RightEnd);
             if (line >= start && (line < end || line == start))
             {
-                Accept(i, side);
-                return;
+                return i;
             }
         }
+        return null;
     }
 
     /// <summary>A change's place in the result, and its sides dealt with; <see cref="Taken"/> once a conflict's side is in.</summary>
@@ -745,7 +754,7 @@ public sealed class MergeView : DockPanel
     private DiffStrip Strip(MergeSide side) =>
         new(() => Bands(side), side, side == MergeSide.Left ? Left : Right, () => true, ignores: true, (_, ignore) => ignore
             ? (side == MergeSide.Left ? VcsWords.IgnoreLeftSide : VcsWords.IgnoreRightSide, null)
-            : (side == MergeSide.Left ? VcsWords.AcceptLeftSide : VcsWords.AcceptRightSide, KeyWords.Of(AcceptKeys(side))), (band, ignore, keys) =>
+            : (side == MergeSide.Left ? (ActionTitles.AcceptLeftSide, ActionTips.Keys(AppActions.AcceptLeftSide)) : (ActionTitles.AcceptRightSide, ActionTips.Keys(AppActions.AcceptRightSide))), (band, ignore, keys) =>
         {
             if (ignore)
             {

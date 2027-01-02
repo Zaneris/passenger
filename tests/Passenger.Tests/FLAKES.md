@@ -28,25 +28,212 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   - Outside the code: 7 (the runner, GitHub, xunit, Rosetta).
   - Unlabelled: 7.
 
+## 2027-01-02
+
+- `UiRulesTests`' `The_report_action_tips_buttons_fields_and_Settings_hold`, its step "Every action buttons tip…", at a landing on the
+  Mac: a diff's Settings and a change's Roll back in Local History named in words of their own. **The IDE's**, and the test met it by
+  chance: it looks at the tool windows as they stand, and Local History has a diff only where something had just changed a file of the
+  folder. It makes a change and a comparison itself now, so it fails every time on the old words.
+
+## 2026-12-31
+
+- `DatabaseTests`' step "in manual commit a COMMIT among a file's statements…", once on the Mac beside other agents' runs: expected
+  that nothing ran as the console's drop-down said otherwise, and the statement ran. **The test's**: it changes the console behind its
+  drop-down by force and then typed the statement; news of the connections still on its way (`SqlConsoleView.Refresh`) brought the two
+  together first, so nothing said otherwise any more. Read from the code, not seen a second time. It types and settles first now.
+- `ProjectEvaluationTests`' `The_gates_project_evaluations_hold_as_one_flow`, its step "an evaluation waiting to land gives way to input",
+  on `main`'s code on the Mac under other agents' load, and on CI's Mac before (51789159265): "Work at input's priority waited behind 1
+  landing of evaluations queued before it". **A race in the IDE**, #3740: as the host ended a round, what still waited to land was taken
+  in at once by the round's own continuation, which the window's thread runs before a key, so a busy machine, on which the round's end
+  comes before the key does, had the key wait for it. **Proven** by holding the round's end just before the input (`HoldRoundEnd`), a
+  run of each: the old landing failed with these words, passed without the end put there, and the new one passed with it. Mended on `1.0.0`
+  (64393d5c4), whose step holds the end on either side; `main` has the old landing and its step still, and can fail so again.
+
+## 2026-12-30
+
+- `MovedCodeTests`' `Debugging_goes_as_it_does_with_no_methods_code_moved` on the Mac under other agents' load at 0125cb466: ".NET 9.0.7,
+  breakpoints in either copy of a loop: Awaiting: a breakpoint stopped at turns 0". No stop was missed: the program died of the fault
+  .NET 9's and 10's own debugger has as a thread starts (SIGBUS in `PrecodeStubManager::DoTraceStub`, its crash report within the run),
+  where the entry each thread starts through lies first in a page. **The test's**: the App starts every program it records with the guard
+  against it (`UpdateHandlerHook.Placing`), the test did not. **Proven** by EdgeThread, which puts the entry there: it dies every time
+  without the guard, recorded or not and by the engine before the change too, and runs with it. The debugger's tests that record give it
+  now (`Debuggees.Recorded`), and this one says how its program ended.
+
+## 2026-12-28
+
+- `TerminalResponsivenessTests`' flood of output, GitHub's Linux, every run of it (four of four): "seq ran to the end of its
+  500 MB, line 4999999 on the screen when Ctrl+C was pressed". **The test pressed wrong**: a headless key first runs the
+  window's work until none is left, and there a frame outlasts the 1 ms the terminal leaves between slices of output, so
+  the work ended only with seq, 77 s on, Enter's press not yet returned. Given in its turn as a platform gives it, Ctrl+C
+  reached seq in 0.14 s there, which stopped 2,700 lines on, so nobody waits for it. The keys are now given so
+  (`Ui.PressInTurn`), and the looks at the window's thread before them counted with the loop as the app runs it
+  (`Ui.LoopUntil`), where one frame had run the whole flood. The step after next, never reached there before, then hung for
+  the same reason: it waited for `yes`, whose output has no end, and now waits so too.
+
+## 2026-12-27
+
+- `McpDebuggingTests`' `An_agents_debug_sessions_start_end_and_say_what_they_wait_for_on_Passengers_own_runtime`, its attach step, on
+  the Mac under other agents' load at 23c689e0b ("debug_attach failed: Already under way: Attaching to LoopingConsoleApp…"):
+  **a race in the IDE**. The word that a call is given up and the call after it reach Passenger in either order; the attach given up
+  was ended only once its word had come, so the next, come first, was refused. It waits now for that call to end or answer (#3736).
+  The step sends the next attach a second before the word, which fails each time without the mend.
+
+## 2026-12-25
+
+- `FormsWindowsTests.A_windows_function_nobody_answers_is_named_once_…` on the Ubuntu VM at 20fcc6bce ("the app never said "asked, ", but: ;
+  Connection reset by peer; it has ended with 0"): **test waited wrong**. `FormsAppRun.SaysAsync` found nothing said yet, then the app gone, and
+  gave up while the app's last words were still on their way from its output's reader; the reset is the unseen desktop's pipe, asked of the
+  pointer once the app was gone. It now hears the output to its end first where the app has ended (#3595).
+
+## 2026-12-24
+
+- `McpWorkspaceTests`' `An_agents_workspace_names_what_each_project_builds_as_written_and_finds_what_the_watcher_did_not_hear`,
+  step 3, CI 51572358454 at ad5f96d42 (Linux report shard 6): `code_find_text` found `Shop.cs:1` alone, not `Unheard.cs`.
+  **A race in the IDE**: an agent's call waits until the folder was looked at again, but what the look found has gone to
+  the window's thread below input since 7e35a121f, and the call's own work, asked above it, ran first where that thread
+  was busy. The look is done now once the window took in what was handed over (53c6a9148). **Proven** on the Ubuntu VM: a
+  step keeping the thread busy fails with only the mend taken out, and passes with it.
+- `MauiSimulatorTests`' `A_maui_apps_ios_head_debugged_on_a_simulator_stops_in_its_page_and_its_xaml_steps_evaluates_and_takes_a_hot_reload_edit_its_update_handler_called`,
+  the same run (macOS report shard 1): out of its 7.5 minutes. **The test, on a slow runner**: it first stopped a start
+  whose simulator was booting, then booted it again for the debugging: 2.6 minutes to shut down, 1.7 to boot, 3.2 to
+  build. The stopped start is a test of its own (df8185516), not run on CI yet. The class's other failure there, at
+  "Applying Hot Reload changes…", is not explained by this (#3014).
+- `DatabaseTests`' `The_database_window_finds_explores_and_opens_a_folders_databases`, step 29, on the Mac before a landing,
+  beside the servers' containers: "Failed after 0 statements: SQLite Error 19: 'FOREIGN KEY constraint failed'". **The test
+  waited wrong**: it opened a second console on a connection and waited for one of that connection in front, which the first
+  was already. Under load the second, its file still being made, came in front only later, and took the choice of manual
+  commit meant for the first, whose INSERT then ran in automatic commit. Told apart on 2026-12-24, as the step had come to
+  check the choice (2c2801b19) and failed there. **Proven** by the order forced: the old wait fails so, the new one passes.
+  A person could meet it too, gone to another tab as a console's file is made: the console comes behind now.
+
+## 2026-12-23
+
+- `FSharpTests`' `An_FSharp_solution_is_coloured_and_served_by_FsAutoComplete_once_its_folder_is_trusted`, CI
+  51353761857 (Linux report shard 3, Windows report shard 1), at d9806fc25: no test began or ended for 9 minutes, and
+  the run was ended as hung, 12 classes of it on Linux unreached. **A fault in the IDE**: F#'s server answers an edit
+  within 100 ms and Passenger took no answer sooner than 200 ms after the text, so each edit was held for its whole
+  limit, 90 s there, and the test's edits in turn outlasted the run's. No window waited on it; an agent's
+  `diagnostics` did, 30 s after every edit. It failed on both VMs before (272c7658c, which mends more its new steps
+  found: a key typed as the file was saved lost at the server, and a file closed and opened again left unmarked).
+- `NewServiceSetupTests`' `Undo_of_New_Project_takes_its_creation_back_whole_or_refuses_saying_why`, step 3, and
+  `TemplateFamiliesTests`' `New_Solution_lists_every_template_family_and_makes_the_kind_of_project_chosen`, step 3,
+  the same run on Linux and Windows: "Not found: --test-runner Microsoft.Testing.Platform", and "shows no list for
+  Test runner". **The test**: it chose and read a template's choices as plain text, and they are given words since
+  08aceae8e. Both failed on the Windows VM before (c51de2755).
+- `FolderWatchTests`' `Changes_the_watcher_lost_are_found_and_linuxs_watches_stay_within_their_limit`, step 10, the
+  same run (Windows report shard 4): "Two hundred folders apart took 200 of the system's watches through the shared
+  watchers over C:\Program Files\dotnet, …\Temp". **A fault in the IDE**: the folders had one watcher, but that of a
+  folder above them, read with everything below it for what is watched in that folder alone, as any watched file has
+  been since 0.6.0. On the Windows VM it failed so too, the watcher over the run's folder (9e0682df3).
+- `VimTests`' `Vim_mode_leaves_the_text_cursor_registers_and_visual_stretch_vim_leaves_after_the_same_keys`, seed
+  1782939988, the same run (Linux report shard 6): `:><CR>-Y` on "end -5" left the caret at column 6, Vim's at 5. **A
+  fault in the IDE**: `:>` keeps Y on the first non-blank, which a command that can't act took back. A run of the mend
+  found another (seed 1897989097): `.` after `V2<C-a>` added one, not two (both 4d301a8d0).
+- `McpWorktreesTests`'
+  `Beside_a_person_a_worktree_is_answered_about_unseen_only_while_the_agent_is_let_in_and_the_repository_trusted`, the
+  same run (Linux report shard 3): "Collection was not empty: [39673]". **The test**, by inference: it waited until
+  what answered had ended, then counted what Linux still lists, which one that has ended is until its last thread has
+  gone (a child so ended was counted on the Ubuntu VM). Not met again in 12 runs there under load (8f7c5dd76).
+- `AspireOrchestrationTests`' `New_solutions_with_Aspire_and_solution_filters_track_orchestration_projects`, step 1,
+  the same run (Windows report shard 5): "The IDE was not quiet within 225 s", a build under way. **Outside the
+  code**: the stacks it took show `dotnet build` itself standing still, SDK 11.0.101's two MSBuild nodes each in a
+  write to the pipe of the build that started them, which read nothing, and no task or compiler at work. It passed on
+  the Windows VM.
+- **Test's own**:
+  `FolderPlaceTests.One_deleted_or_moved_to_another_folder_is_not_found_though_another_was_made_beside_it` (0.6.0's
+  Linux gate, CI 51353761857), "Expected: null, Actual: …/shop2": the folder made after one was deleted was taken for
+  it. Linux gives a deleted folder's inode to the next one made, and a folder's time moves only with the kernel's
+  clock tick, so two made within one tick are one in all the disk tells. The test makes the folder again until it
+  differs. In the Ubuntu VM it failed 25 of 25 before and passed 12 of 12 after.
+- `ToolHeaderTests`' `A_tool_windows_header_keeps_its_parts_whole_and_its_options_open_their_menu`, step 1, CI
+  51353761857 (Linux report shard 2, Windows report shard 3), and on a Mac every time, at d9806fc25: "Properties's side,
+  127 wide, did not narrow as its divider was dragged to the stripe". **The test itself**: it asked every side to go below
+  120, and the Properties window has since c0dcb6d3d stopped where its title stands whole (8b4cb8836, #3517).
+- `McpReachTests`' `An_agent_reaches_the_open_folder_and_its_trusted_solutions_projects_alone_and_reads_elsewhere_only_where_its_places_lead`,
+  step 6, the same run (Linux report shard 1, Windows report shard 4): "Collections differ", `unityEditor` past the end.
+  **The test itself**: its list of the settings that name a program was written before Settings' Unity editor, which an
+  agent was refused all along (02cf4a68e).
+- `ToolWindowServesTests`' `Tool_windows_show_only_for_what_the_folder_holds_and_come_and_go_with_it`, step 1, the same run
+  (Linux report shard 4, Windows report shard 1): "Collections differ", `unityPackages` expected. **The test itself**: its
+  table of what each window serves lacked the Unity Packages window, which declares that it serves Unity projects
+  (02cf4a68e).
+- `SaidCountsTests` and `ListedNamesTests`, the same run (Linux report shard 3): "3 counts the window says beside words are
+  written as plain digits" and "1 joins offer a choice of names with " or " of their own". **The IDE**: two names of a
+  step in Unity's Undo and two refusals of Passenger's package in the Unity editor were worded by themselves
+  (81f800ef2).
+- `StopTests`' `Stop_lets_a_program_debugged_shut_down_and_ends_one_that_does_not`, step 4, CI 51235641663 (Windows
+  report shard 4), at 111d4750e: "The program did not end by being asked: Ended". **A race in the IDE**: Ctrl+Break's
+  own event from the runtime held the program by the time the debugger let it run on, which let it go in the event's
+  place and failed with access denied as the program went, so Stop took it for one that cannot be asked (9 of 60 asks on
+  the Windows VM, none of 100 since; 25ff59e9d, #3507).
+- `AspireStandInTests`' `An_Aspire_services_restart_replica_and_profile_act_on_its_own_program_saying_what_failed`, step
+  7, the same run (Linux report shard 3): "Waited 240 s for Run without Debugger of the second replica to say what it
+  did (StandIn.AppHost: apiservice-bbbbbbbb stopped)". **A race in the IDE**: the restart was done and had said so, then
+  the debug session of the program before ended and its "stopped" replaced those words for good. With that session held
+  to end last the old code fails so every time (fixed in 12c093a2c, #3507).
+- `FolderWatchBytesTests`'
+  `What_a_file_change_and_a_childs_kill_cost_stays_the_same_as_the_folder_and_the_machine_grow`, step 1, the same run
+  (Windows report shard 1): "allocated 708 KB on its way into Go to File, against 563 KB among 2,000". **The test**,
+  nothing of the folder's size: Windows tells twice of a file written in place, and each telling may start a git, some
+  156 KB (20 of 45 files on the Windows VM, none of 45 moved in whole). The file is moved in whole (58baa2ee9, #3507).
+- `DebuggerSessionEndTests`' `A_debug_session_ends_whole_however_it_ends_leaving_nothing_running`, the same run (Linux report
+  shard 6) and 49009087803: "left programs' runtime files in the run's temporary folder". **A race in the IDE**: Linux
+  shows no environment of a process for a moment as it execs, so 74 of 1,500 children on the Ubuntu VM were not followed
+  from their start, and the debugger killed 848 ms after its own had its files taken by nobody (51812cedb, #3015).
+- `MobileHeadEditsTests`' `A_heads_edits_are_named_and_made_as_one_step_of_Undo_…`, step 2, CI 50821907288 and
+  50892064217 (macOS report shard 1), and 49016381573 before them; by its like, `MauiCatalystTests` there and in
+  49568749716: "The process cannot access the file '….png' because it is being used by another process" (MAUIR0005,
+  MAUIR0001). **A race in the IDE**: its question of what an app's heads need had MAUI's Resizetizer draw the app's
+  images into obj beside the build that drew them (215b1d491, #3016).
+- `DebuggerBreakpointTests`' `A_breakpoints_condition_tracepoint_exception_type_and_mute_decide_where_a_run_stops`, step 5, CI
+  49016381573 and 49635237319 (macOS report shard 2): "The file '…/Tools/obj/Tools.csproj.nuget.g.props' already
+  exists". **The test**: it restored its projects by their folder's /var spelling, a link to /private/var, one of them
+  reached by its real path too. The folder is canonical since 18f9496b7 (#3017).
+- `DatabaseTests`' `The_database_window_finds_explores_and_opens_a_folders_databases`, step 26, CI 49635237319 (Linux
+  report shard 2) and 50412302710 (Linux report shard 4): DB Deck's "Folder files" stood where stock.duckdb was
+  expected. **The test waited wrong**: it waited for any DuckDB connection, which "Folder files" is too, offered while
+  no database file is found; the finds' order is fixed. It waits for the file by name since 18f9496b7 (#3135).
+- `LocalHistoryTests`, on a loaded Mac, in none of the six CI runs read for it:
+  `A_folders_history_lists_its_files_versions_and_puts_back_files_deleted_moved_or_brought_in`, step 2, "still lacked the folder's history", with no row at all; and
+  `A_files_versions_are_kept_newest_first_and_any_is_put_back_as_one_undoable_step_in_its_own_bytes`, step 5, "still
+  lacked the change made elsewhere while it was text". **A fault in the IDE**: a file the history first saw as the
+  watcher told of its first write began the 10 s that put off the next change made elsewhere, though nothing was kept
+  of it. Step 5 was forced (the file written again between the folder's opening and its own): it failed with the same
+  words on bfc9cad41 and passes with the mend, the test as it was. That step 2 failed of the same is inferred
+  (e5354b6e2, with a step that forces it).
+- `LaunchTests`' `A_program_held_for_an_event_or_gone_as_it_is_asked_to_end_was_asked`, on the Windows VM, in round 2:
+  "let go by more than the event that held it". Its words named the wrong cause. **A fault in the IDE**, harmless to
+  the program: Windows refuses to let go a program that is already ending of its Ctrl+Break, and the debugger took
+  that for a failure of its own (16 of 100 asks, each ended as soon as the others; f5ccf563c).
+
 ## 2026-12-22
 
 - `MauiSimulatorTests`' `A_maui_apps_ios_head_debugged_on_a_simulator_stops_in_its_page_and_its_xaml_steps_evaluates_and_takes_a_hot_reload_edit_its_update_handler_called`,
-  CI 49009087803 at dce36ba7c and 49635237319 at b0f506810 (macOS report shard 1), and, by its like alone, no report
-  having been kept, `DebuggerTests`' `Stop_and_the_windows_close_on_a_program_the_debugger_cannot_end_leave_no_failed_request_once_the_windows_loop_is_gone`,
-  CI 51193032695 at 466e6dce2 (macOS report shard 2): "Test process crashed with exit code 139", within some two seconds
-  of the test's start (xunit's adapter says so 60 s late). **A fault of the IDE that only the tests' process could die
-  of**: an editor whose window had closed still asked for a frame when its text or marks changed; the frame ran in the
-  next test's app, after the headless session had disposed the last one's fonts, and HarfBuzz was given a null one
-  (1b1018c39). With the click handler's test failed on purpose as it had failed in both Maui runs, it came in 3 rounds of
-  3 on CI's Mac (51224082748, 51226659760), each with that stack.
-- `VcsTests`' `Commits_and_branch_switches_made_outside_are_followed_by_the_bars_colours_log_and_branch`, step 6, CI
+  CI 49009087803 at dce36ba7c and 49635237319 at b0f506810 (macOS report shard 1): "Test process crashed with exit code
+  139" (SIGSEGV), within some two seconds of the test's start (xunit's adapter says so 60 s late). **The tests' own
+  fault: a window a failed test left stood on in the next tests' apps.** The click handler's test before it had failed
+  with its program paused and changed by Hot Reload, so its window saved its edits, asked whether to stop the program and
+  did not close; `OpenWindows.CloseAll` closed the question, was refused again, forgot the window and said all was well.
+  The next test on that app wrote its files back (`MadeApps.Take`), the window left took them in, and its editor laid
+  out their text with fonts the headless session had disposed with the first test's app. `CloseAll` now closes such a
+  window whatever it asks, and one that stays open fails the test that left it.
+  **Proven**: a pair of tests doing the same dies so in 3 rounds of 3 on a Mac, and lives in 3 of 3 with the mend; with
+  the click handler's test failed on purpose CI's Mac died with the same stack in every round, before fce794da1 (CI
+  51224082748, 51226659760) and after it (CI 51278749232). **Likely**: that the two first runs died of it, which kept no
+  crash report, but in each of which the click handler's test had failed shortly before.
+- `DebuggerSessionEndTests`' `Stop_and_the_windows_close_on_a_program_the_debugger_cannot_end_leave_no_failed_request_once_the_windows_loop_is_gone`,
+  CI 51193032695 at 466e6dce2 (macOS report shard 2): exit code 139 too, no crash report kept. **Open**: no test of its
+  process had failed before it, and 23 rounds of the class on CI's Mac lived. fce794da1, found on the way, mends a
+  real fault only the tests' process could die of, held by a step of `RetainedRowsTests` (an editor whose window had
+  closed still asked for a frame, which ran in the next test's app), but no crash seen is known to have come of it.
+- `VcsLogTests`' `Commits_and_branch_switches_made_outside_are_followed_by_the_bars_colours_log_and_branch`, step 6, CI
   51193032695 (Windows report shard 3), at 466e6dce2: "Waited 225 s for its end to be shown". **A race in the IDE**: a
   read took Git's state for known as it stood when it began, before the merge it then showed, so once that was aborted
   the state was as noted and its end was taken for already read (2 rounds in 40 of the same on the Windows VM, none in
   120 since; 5af70967f).
 - `McpLongAnswersTests`' `An_agents_answers_hold_to_their_limit_however_large_the_code_saying_what_they_left_out_and_how_to_read_on`,
   the same run (Linux report shard 6, Windows report shard 3): "saying: 4,772 more symbols left out: kind, within or a
-  longer query narrows them". **The test itself**: it held the exact words, which named find_symbol's new within
+  longer query narrows them". **The test itself**: it held the exact words, which named code_find_symbol's new within
   (d0f3e6ce7); it holds the numbers and the arguments named (339fc2c22).
 - `AboutMacOSRulesTests`' `A_report_class_that_reaches_macOSs_own_behaviour_is_marked_to_run_there_and_a_marked_one_reaches_it`,
   the same run (Linux report shard 4, Windows report shard 1): "LiveChangesTests reaches macOS's own behaviour, yet
@@ -284,7 +471,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   (every system's gate, and the Linux archive's and Windows installer's checks of the installed Passenger), at
   a87705673: "The tools an agent reads as each session starts take 60506 bytes". **The IDE**: the class diagram's
   landing (379cda053, #2741) gave dependencies' description its `.cd` on a list the Async page's (288227e86, #2742) had
-  left 31 bytes under 60.5 KB. profile and breakpoint_set no longer say what debug_state of processes and of snapshots
+  left 31 bytes under 60.5 KB. profile and debug_breakpoint no longer say what debug_state of processes and of snapshots
   list, which debug_state's own description says (f7fc5bb45).
 - `WordsTests`' `Words_are_said_in_the_nearest_carried_language_of_their_chain_with_its_plurals_and_numbers`, CI
   48909155019 (every system's gate), at a87705673: "1 words write a place's path by hand … ProfilingWords.resx
@@ -336,7 +523,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   48909155019 (Linux report), at a87705673: Go to Symbol's first "Twice" row's detail "Documented" where "Helper" was
   meant. **The test**: 9db35728e (#2963) gave the shared project a Documented.Twice beside Helper.Twice, two rows of
   equal rank whose order Linux put the other way; the documented one is named Doubled (af1944711).
-- `DebuggerTests`' `A_breakpoints_condition_tracepoint_exception_type_and_mute_decide_where_a_run_stops`, step 20, CI
+- `DebuggerBreakpointTests`' `A_breakpoints_condition_tracepoint_exception_type_and_mute_decide_where_a_run_stops`, step 20, CI
   48909155019 (Linux gate shard 1, its report classes; Windows report), at a87705673: "At 1200 wide the Evaluate field
   says "Evaluate expression (Enter)" with the tip …". **The test**: b4be6e47d (#2954) held the field's whole words at the
   test's 1200 wide, where macOS's keys (⇧⌘↩) fit; a probe on the Ubuntu VM measured the room 297 and the words with
@@ -371,7 +558,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 - `McpDebuggingTests`' `An_agents_debugger_stops_steps_and_binds_breakpoints_as_the_code_is_written`, step 8, CI
   48573678387 (Linux gate shard 2, its report classes), at 9810dfc14: "debug_state listed the breakpoint whose condition
   could not be evaluated as [… "line":8,"enabled":true,"status":"bound","condition":"noSuchName == 1" …], where it says
-  why it stopped". **A race in the IDE**: breakpoint_set of a condition on a new line sends the file's breakpoints twice,
+  why it stopped". **A race in the IDE**: debug_breakpoint of a condition on a new line sends the file's breakpoints twice,
   and each answer crosses from the thread pool to the window's thread on its own, so where the first's landed last the
   session held the ids of breakpoints the debugger had replaced, and passed over its word at the stop, which named the
   second's. Only a file's latest sending's answer lands now (6b49a6fe7, #2943); twelve runs of the step each on the Mac
@@ -497,7 +684,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   from the window (CodeEditor.aboveSlots → RowAbove.Words → Signposts.KeptRow → Kept → OpenDocument, as a walk from the
   window over every field found it). A slot let go lets go of its row, and the editor of them all as it takes other
   decorations (a4e8541eb).
-- `ExplorerFilesTests`' `Add_Existing_Item_takes_files_into_a_project_copied_linked_or_in_place`, step 1, CI 48178885249
+- `ExplorerProjectsTests`' `Add_Existing_Item_takes_files_into_a_project_copied_linked_or_in_place`, step 1, CI 48178885249
   (macOS report shard 2), at c4ad0bf12: "Waited 180 s for Lib to hold Extra.cs copied into Models: Added Extra.cs to
   Lib". **The test**, new in 4cca442f5, looked for the copy by a path made from the temporary folder as the runner
   spells it, /var/folders/…, a link to /private/var, where the evaluation names the file by its real path; `just test`
@@ -573,7 +760,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   after its await to the line after the loop; on the Mac that run always ended first, so the step stopped at the
   consumer's await at once. The end now stops on that await too, and PASSENGER_ENGINE_STEP_ALONE holds CI's order in the
   test (64a3c3b5a).
-- `DebuggerTests`' `A_breakpoint_stops_at_its_statement_as_lines_come_and_go_above_it_and_in_a_lambda_where_it_is_set`,
+- `DebuggerBreakpointTests`' `A_breakpoint_stops_at_its_statement_as_lines_come_and_go_above_it_and_in_a_lambda_where_it_is_set`,
   step 1, the Mac at a load above 20 (another agent's builds beside it): "The first stop's line said \"ran 231.6 ms since
   debugging began, held 244.1 ms by the debugger\" at line 4". **The test** took only a line ending at the run, where the
   IDE names the debugger's hold after it wherever the hold outlasted the run, as a loaded machine's may; it takes either
@@ -618,7 +805,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   being used by another process". **The test**: its wait for the editor's input action built its failure's words at every
   ask, reading the log Godot's editor holds open for writing with a reader that shared no writes, which Windows refuses;
   it reads the log sharing writes, and builds those words only once the wait has run out (375b06ec0).
-- `BuildRunTests`' `Hot_Reload_and_dotnet_watch_follow_each_save_and_wait_for_a_change_that_builds`, step 1, CI
+- `DotnetWatchRunTests`' `Hot_Reload_and_dotnet_watch_follow_each_save_and_wait_for_a_change_that_builds`, step 1, CI
   47494119961 (Windows report shard 3), at bd51f7654: "Waited 300 s for the Run window's Rerun to run the program under
   dotnet watch again", the Run window showing the program ending on "The process cannot access the file '…program.pid'".
   **The test**: Rerun ran the program again, and its first line's write of its id met the test's poll of that file open
@@ -708,12 +895,12 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 
 ## 2026-12-04
 
-- `DebuggerTests`' `A_breakpoint_stops_at_its_statement_as_lines_come_and_go_above_it_and_in_a_lambda_where_it_is_set`,
+- `DebuggerBreakpointTests`' `A_breakpoint_stops_at_its_statement_as_lines_come_and_go_above_it_and_in_a_lambda_where_it_is_set`,
   step 1, the lead's Mac after CI 47411511400: "A list of the 300 px Debug window is 265 px wide, ending at 1161 where
   the window ends at 1160". **The IDE**: a PaneSplit's grid rounds each share to a whole pixel on its own, so the Debug
   window's frames and values over its Timeline (#2635's "*,1,*" split, 264 wide) laid out two halves of 131.5 at 132
   each and every pane a pixel past the window; a pane split now holds its panes within its bounds (30adb7218).
-- `DebuggerTests`' `A_value_set_or_evaluated_at_a_stop_is_the_one_the_program_goes_on_with`, step 10, CI 47411511400
+- `DebuggerValueTests`' `A_value_set_or_evaluated_at_a_stop_is_the_one_the_program_goes_on_with`, step 10, CI 47411511400
   (macOS report shard 2), at cc795b991: "CodeEditor is outside its window (1225.7, 151.5 in 1200, 800)". **The IDE**: a
   value pinned to a line came after what a stop says there, so line 4's "ran 83.2 ms since debugging began, held 113.3
   ms by the debugger", which names the hold only where it outlasted the run, pushed the pin past the editor's edge; with
@@ -806,16 +993,16 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 - `SelfDebuggingTests`, CI 47411511400 (Linux gate shard 1's report lane, Windows gate shard 1's report lane), at
   cc795b991: "Expected: ""Nothing is being debugged"" Actual: "Nothing is being debugged"". **The test**: the refusal it
   reads at the stop has been Words since 7e6591b6d, which the debugger shows by their ToString, unquoted (f9d9f75be).
-- `DebuggerTests`' `A_breakpoints_condition_tracepoint_exception_type_and_mute_decide_where_a_run_stops`, step 5, CI
+- `DebuggerBreakpointTests`' `A_breakpoints_condition_tracepoint_exception_type_and_mute_decide_where_a_run_stops`, step 5, CI
   47411511400 (macOS report shard 2), at cc795b991: "The card's link … opened /private/var/…/Program.cs at line 4, where
   the frame names /var/…/Program.cs". **The test**: it compared the canonical path the window opens with its own path
   through TMPDIR's /var link; both are now canonical (f9d9f75be).
-- `DebuggerTests`' `Stepping_goes_where_it_is_asked_…` step 5 and `A_breakpoint_stops_at_its_statement_…` step 5, CI
+- `DebuggerStepTests`' `Stepping_goes_where_it_is_asked_…` step 5 and `A_breakpoint_stops_at_its_statement_…` step 5, CI
   47411511400 (macOS report shard 2), at cc795b991: "Waited 180 s for the card's first action to step back …" and
   "Waited 180 s for the Timeline's live stop …". **Passenger's build on the runner**: the macOS shards' build carried no
   recorder, cargo unfound (see the Debug relay's line), so nothing was recorded (0a79b9ffb).
 - `LinkedDotnetTests`' `Add_clr_exception_breakpoints_offers_…`, CI 47411511400 (Linux gate shard 2's report lane, macOS
-  report shard 2), at cc795b991: "app_type failed: … TextBox is not shown". **The test**: the Breakpoints window's +
+  report shard 2), at cc795b991: "ui_use failed: … TextBox is not shown". **The test**: the Breakpoints window's +
   opens a menu of the kinds it adds since 02fa217bf, so typing into the exceptions' search found it closed; the test
   chooses .NET Exception Breakpoints… from it (f9d9f75be, #2164).
 - `ContainersTests`' step 5, CI 47411511400 (Linux report shard 3), at cc795b991: "No memory snapshot: The container
@@ -863,7 +1050,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 
 ## 2026-12-03
 
-- `DebuggerTests`' `A_breakpoints_condition_tracepoint_exception_type_and_mute_decide_where_a_run_stops`, its step "a long
+- `DebuggerBreakpointTests`' `A_breakpoints_condition_tracepoint_exception_type_and_mute_decide_where_a_run_stops`, its step "a long
   recording's timeline reads what it shows and a step back costs what a short one's does", 2 of 7 runs on the lead's Mac
   at a load of 15 to 25 and 4 of 8 rounds on the Ubuntu VM under load: "A step back among 5,601 moments allocated 1135 KB
   on the window's thread, where one among a few allocated 855 KB". **The IDE**: what the Timeline reads at a stop (a
@@ -999,7 +1186,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 - `GitFileFormsTests`' `A_file_git_keeps_in_another_form_than_the_disks_shows_only_what_changed_and_rolls_back_in_its_own_form`,
   CI 45269750967 (macOS gate shard 1's job, Linux report shard 2, Windows report shard 1), at f512f7ead: "Expected: Line
   separators changed: 3 lines from LF to CRLF; Actual: Line separators changed: 3 lines from LF to CRLF\n--- a/kept.txt
-  …". **The test**: #2154 (e6ddf911e) has vcs_status follow those words with git's own diff of a file git stores as
+  …". **The test**: #2154 (e6ddf911e) has git_status follow those words with git's own diff of a file git stores as
   written, each CR in it, and changed McpTests' step to match, while this step's kept.txt (`-text`) still wanted the
   words alone; it now wants the words then git's diff (8a0648320). Its failed step left its window open over its deleted
   folder, which failed DiscordTests after it on Windows (the rig's line below).
@@ -1159,7 +1346,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   test holds the profile to that C# (296358317); it passed on the Mac and the Linux VM.
 - `HomeDotnetTests`' `The_dotnet_a_global_json_asks_for_in_the_home_folder_or_its_paths_is_the_one_a_folder_uses`, CI
   45041101576 (macOS report shard 3, on the image with Xcode 27, as its deal began just after the simulator classes),
-  at 27115546e: "find_symbol failed: ... Passenger waited 4 minutes for the C# language server to restore Lib, which has
+  at 27115546e: "code_find_symbol failed: ... Passenger waited 4 minutes for the C# language server to restore Lib, which has
   not come", the server's log saying "Could not find dotnet executable from PATH". **A race in the IDE**: an agent's
   Passenger on a runtime apart from any dotnet, given launchd's bare PATH, started its language server ahead of its
   window (`HeadStart`) before the window put the installation it found first on Passenger's PATH, and Roslyn's server
@@ -1249,7 +1436,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   race in the IDE**, the one `Migrations_run_against_the_database_…` met in CI 45016390450 below: that run was of
   f67e06a66, before the Migrations window kept its rows while its gaps stay as they were; the flow passed on the Windows
   VM since (70374013e, #689).
-- `BuildRunTests`' `With_hot_reload_edits_reach_the_running_program_a_signature_change_restarts_it_and_it_ends_with_the_window`,
+- `HotReloadRunTests`' `With_hot_reload_edits_reach_the_running_program_a_signature_change_restarts_it_and_it_ends_with_the_window`,
   CI 45016390450 (Windows gate shard 1): "Waited 150 s for dotnet watch to start the program again and watch it", the Run
   window showing dotnet watch's restart, its build, "Waiting for changes" and the program run again for the wait's 150 s.
   **Cause not found**: the program run again writes its process id first, and the wait never read an id unlike the one
@@ -1258,7 +1445,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   written again, not by an id unlike the last, and a wait that gives up says what the file holds, when it was written and
   whether the program before still runs (d0880af08, #701).
 - `McpIosSimulatorTests`' `An_ios_heads_app_an_agents_passenger_ran_on_a_simulator_it_booted_ends_…`, CI 45016390450
-  (macOS report shard 1): "The settings_set call had no answer in 120 s", its Passenger's log holding only its first line
+  (macOS report shard 1): "The ide_set call had no answer in 120 s", its Passenger's log holding only its first line
   (the folder opened ahead of its window) and nothing on its standard error. **Cause not found**: that Passenger had
   ended before the call gave up (the failure, which samples a Passenger's threads while it runs, sampled none) on a
   runner whose free memory fell to 0.9 GB of 7 in that job; a call a Passenger gone never answers now says it had ended,
@@ -1313,7 +1500,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   orchestrator ends the starter's services as their AppHost goes, after that test's own check, leaving their sockets for
   the next test's: #2095's batch 6 takes the runtime files DCP leaves (#2092).
 - `UnitTestsDebuggingTests`' `Debug_tests_stops_at_a_breakpoint_…` and `Stop_unit_tests_ends_a_debugged_run_…`, CI
-  44968934038 to 44995132904 (macOS and Linux), `DebuggerTests`'
+  44968934038 to 44995132904 (macOS and Linux), `DebuggerSessionTests`'
   `Debugged_in_the_terminal_a_program_stops_on_Mains_first_line_…`, CI 44968934038, 44970786971 and 44984656678 (macOS
   gate, Linux report), and `HotReloadTests`' `An_edit_applied_while_paused_runs_from_the_next_call_…`, CI 44989932645
   (macOS report shard 2): "left programs' runtime files … dotnet-diagnostic-…-socket". **The IDE**: Stop of a program
@@ -1342,7 +1529,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   **The IDE**: a terminal kills its shell as it closes, and PowerShell, a .NET program, killed takes none of its runtime
   files away. The terminal now takes them as it ends its shell (f89230392, #2103); neither the Mac nor the Linux VM has
   PowerShell, so the case is left to CI.
-- `DebuggerTests`' `A_debugger_killed_while_its_program_is_paused_takes_the_program_with_it`, CI 44989932645 and
+- `DebuggerSessionEndTests`' `A_debugger_killed_while_its_program_is_paused_takes_the_program_with_it`, CI 44989932645 and
   44995132904 (Linux report shard 2, macOS report shard 3): "left programs' runtime files … dotnet-diagnostic-…-socket,
   clr-debug-pipe-…-in, -out". **A race in the IDE**: the files were the debug adapter's, which the test kills a moment
   after the program stops, as a crash would; Lifeline followed a child group's runtime files only as it looked through
@@ -1470,7 +1657,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   which leaves the line unrun. With the runner's pwsh 7.6.10, a probe typing at the first marked prompt lost its command
   in 2 of 6 runs, and none of 6 once it waited for the line editor to ask where its line begins (a cursor position
   report at the prompt's end), which the test now waits for at every pwsh prompt on macOS and Linux (1d17e3d7e).
-- `TerminalTests`' `Programs_override_the_configured_cursor_and_reset_restores_it(reset: "\033[0 q")`, CI 44948517766
+- `TerminalRunTests`' `Programs_override_the_configured_cursor_and_reset_restores_it(reset: "\033[0 q")`, CI 44948517766
   (macOS report shard 3): "Assert.NotEqual() Failure: Values are equal … #ff0f131c". **The test waited wrong**, not
   #1849's marks, which /bin/sh is given none of: it read the drawn cursor as soon as the cursor stood at the start of
   the line under the command, where the shell's echo of Enter puts it before sh runs the printf asking for a block, so
@@ -1522,7 +1709,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   shard 2): "A list of many actions listed 423, saying: 1 more action left out: …". **The test read wrong**: it took
   only a plural count of what a cut list left out, and ide_actions, cut one short, said "1 more action". It takes the
   count as written, holding any other to its plural (d3efaefa5, #2070).
-- `VcsTests`' `A_renamed_and_a_moved_files_rows_in_the_Commit_window_name_where_each_came_from`, CI 44940279906 (Linux
+- `VcsMovesTests`' `A_renamed_and_a_moved_files_rows_in_the_Commit_window_name_where_each_came_from`, CI 44940279906 (Linux
   x64, report shard 2): "Expected: ("Store.cs  ← Shop.cs", …) Actual: ("Store.cs  R  ← Shop.cs", …)". **The test was
   written before the design it reads**: #1851 put each changed file's letter beside its name, and the test still read
   the row without it. It now reads the letter (R for a moved file, M for one modified) and its word on the tip and to a
@@ -1648,7 +1835,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   132 (illegal instruction) 0.8 s after Run without Debugger detached it, as its first request arrived. **Cause not
   found**, not met in 4 arm64 runs; the engine's log is now kept and read from the stopped container (921dd5120, #2050).
 
-- `BuildRunTests`' `With_hot_reload_edits_saved_one_after_another_each_reach_the_program_…`, CI 44763221323 (Windows
+- `DotnetWatchRunTests`' `With_hot_reload_edits_saved_one_after_another_each_reach_the_program_…`, CI 44763221323 (Windows
   report shard 2): "dotnet watch should have applied each of the 4 edits once", its lines holding "dotnet watch : said
   1". **The test read wrong**: dotnet watch writes "dotnet watch : " and its words to stderr in two writes, and the
   program's stdout line came between them in the Run window's text; each save was heard once and applied, and the
@@ -1688,7 +1875,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   the IDE**: on .NET 11 the engine held the runtime's tiering worker through evaluations, as .NET 11 names it ".NET
   Tiered JIT" and only the earlier name was known; both are now (a15f372d7, #1999).
 
-- `ExplorerFilesTests`' `Typing_in_a_file_while_its_folders_delete_waits_for_a_design_time_build_goes_to_the_Trash_with_it`,
+- `ExplorerWaitsTests`' `Typing_in_a_file_while_its_folders_delete_waits_for_a_design_time_build_goes_to_the_Trash_with_it`,
   CI 44625900224 (Windows report shard 4): "Lib could not be deleted: Access to the path … is denied". **A bug in the
   IDE**: the folder watcher's look at the file saved just before the move (`File.Exists`, its write time) raced the
   folder's move, and Windows refuses to move a folder while any file under it is open, even for that look (626 of 20,000
@@ -1986,14 +2173,14 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 - `McpTests`' `With_no_SHELL_the_IDEs_environment_is_read_from_the_login_shell_its_terminal_runs`, CI 43725405917 (macOS
   shard 4 of the report lane): "With no SHELL, Passenger never took a login shell's PATH, and ran a git other than the
   one its profile puts first". **The test waited wrong**: it read a file another git was rewriting. Its recording git
-  wrote `env > file`, which empties the file before env writes it, and the test read the file as vcs_status answered.
+  wrote `env > file`, which empties the file before env writes it, and the test read the file as git_status answered.
   The window reads Git again as it is first activated, a job posted as the headless window shows, which the agent's
-  first call can run ahead of; asked during vcs_status's own read, its `git status` started as vcs_status answered. The
+  first call can run ahead of; asked during git_status's own read, its `git status` started as git_status answered. The
   login shell's environment had been read: every git start waits for it (`ShellEnvironment.Ready`). A probe on the Mac
-  holding the activation back until vcs_status's read had begun read an empty file in 4 of 14 runs (13 of 20 with env's
+  holding the activation back until git_status's read had begun read an empty file in 4 of 14 runs (13 of 20 with env's
   start slowed 30 ms), and none of 20 with the recording git now writing beside the file and moving it into place
   (`EnvironmentGitAsync`) (afcf8af12, #1738).
-- `BuildRunTests`' `A_build_under_dotnet_tests_environment_ends_and_stopping_a_build_ends_its_steps_wherever_msbuild_ran_them_and_nothing_more_is_written_after`,
+- `BuildEndsTests`' `A_build_under_dotnet_tests_environment_ends_and_stopping_a_build_ends_its_steps_wherever_msbuild_ran_them_and_nothing_more_is_written_after`,
   CI 43716463750 (macOS gate, shard 1 of 2): "After Stop, the build went on writing to its output folder". **A race in
   the IDE.** Stop killed the build's own process group once, and left a step running in a node an earlier build had left
   (where the test's step ran in each of 23 logged runs on the Mac) to MSBuild, whose node, its build gone, ends the step
@@ -2005,6 +2192,29 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   empty (0 of 450 rounds left a fork), and the Build window's builds keep MSBuild's nodes their own, which Stop kills
   with what they run. The test now names, on failure, the file that grew, the process that wrote it and when against
   Stop, with the build's processes before and after (#1731).
+- `BlazorBrowserDebuggingTests`' `An_edit_applied_at_a_stop_in_the_browser_runs_there_once_the_page_goes_on_and_in_a_page_loaded_after`
+  is red on Ubuntu for three reasons, told apart by what it waited for:
+  - "the open page to say it runs the edit as it goes on", the server's tab Paused: **ASP.NET Core's own race**, 7 of 232
+    tries of the step by itself. The server stands at an unhandled ArgumentException, "The renderer does not have a
+    component with ID 0", out of `Renderer.RenderRootComponentsOnHotReload`: taking an update, it draws every live page's
+    root components again and doesn't ask whether one has ended meanwhile. A small app shows it under dotnet watch with no
+    Passenger, on .NET 10 and 11; which page meets it here is not known, and waiting until the server had answered all it was
+    asked didn't help (2 of 96). Reported as
+    dotnet/aspnetcore#71412. Not ours to mend, and the test isn't made to pass over it.
+  - "the component of the page loaded again to stop where its line is now", both tabs Running and the page's console ending
+    with "Updates applied." (run 53241892691): **the IDE.** The page was loaded again as its breakpoint was being set, which
+    .NET's debug proxy then kept for the old document alone. Found by reading the proxy, seen once in hundreds of tries. A
+    breakpoint is asked for again where the page's document came meanwhile (`PageBreakpoints`), and the edit is said to be
+    taken only once the breakpoints are in the new code.
+  - "the page's component to stop in the browser", the page's console full of "TypeError: Failed to fetch" (run 53232969880):
+    **not known.** So reads a page whose browser's network service ended (#1732, below), but such a page is loaded again and
+    the console says so, which it didn't here. The failure names what the browser said from now on.
+- `NetFrameworkTests`' `On_windows_a_profiled_net_framework_program_is_never_left_held`, twice on GitHub's Windows runner at its
+  step of a Windows Forms app: "1 samples", none of them in the app's own handler. **The test's app.** The sampler's first look
+  at a program loads what it reads by, 190 to 260 ms in the runs that passed, and after each look it leaves the program alone
+  four times as long as it held it. In those two runs the program was held for a fifth of its time by one look alone, so about
+  a second, and the app, which closed four seconds by the clock after it began, had ended by the next. It closes now once it
+  has done its work two hundred times.
 - `BlazorBrowserDebuggingTests`' `A_Blazor_Web_App_an_AppHost_starts_debugged_has_its_WebAssembly_component_stop_in_the_browser`,
   CI 43716463750 (macOS shard 1 of the report lane): "Waited 360 s for the service's page component to stop in the
   browser", both sessions running, the WebAssembly tab's console showing the page's every download of its .NET code
@@ -2159,7 +2369,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   again; and the folder of the test before was gone, as a git start there fails on macOS and Linux as a program not
   found, which the window also said as "git is not installed". Git now starts nothing in a folder that is gone and says
   so, and a start's fault is seen as it is thrown (f0015c0f6); the finalizer's path was not made to happen again here.
-- `TerminalTests`' `Enter_with_each_modifier_and_Ctrl_J_reach_a_program_as_it_asked_for_them_in_every_keymap(VSCode)`,
+- `TerminalKeysTests`' `Enter_with_each_modifier_and_Ctrl_J_reach_a_program_as_it_asked_for_them_in_every_keymap(VSCode)`,
   the Ubuntu VM (testing #1551): "Waited 60 s for a command Enter runs once the program has ended", the screen showing
   `echo after` on a row of its own and then `$ after`. **The test waited wrong**: it typed `echo after` once the program
   popped its keyboard flags, which the program does before it puts its terminal modes back (`stty` in a child) and
@@ -2225,7 +2435,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 
 ## 2026-11-11
 
-- `DebuggerTests`' `Run_to_cursor_stops_at_a_line_holding_a_false_condition_or_a_tracepoint_each_as_it_was_after`, the
+- `DebuggerBreakpointTests`' `Run_to_cursor_stops_at_a_line_holding_a_false_condition_or_a_tracepoint_each_as_it_was_after`, the
   Ubuntu VM in two agents' runs: `i` and `total` were null where 1 and 0 were expected. **A test waited wrong**: it read
   Variables as soon as the session counted the stop, before the stop's locals were listed; it waits for them at both
   stops (60236921b).
@@ -2502,7 +2712,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   volumes, so the folder was copied beside its place and the copy's own rename was refused in turn, with nothing to wait
   it out; only another volume's refusal is carried now, the rest coming in entry by entry (a09975fa2, held by
   `FolderMovesTests`, #1470).
-- `WelcomeTests`' `Clone_Repository_asks_for_the_login_…` (run 42835557169) and `VcsTests`' `Push_to_a_remote_that_asks_for_a_login_…`
+- `WelcomeTests`' `Clone_Repository_asks_for_the_login_…` (run 42835557169) and `VcsLogTests`' `Push_to_a_remote_that_asks_for_a_login_…`
   (run 42884859818), CI's Windows runner: "The IDE was not quiet within 225 s", git's askpass helper still running with its
   password prompt. **A gap in the IDE**: the IDE read a question to the helper's close of its side of the Unix socket,
   and Windows can leave that close unheard (the socket readable to select, no byte left, its pending read never ending),
@@ -2546,7 +2756,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 
 ## 2026-11-07
 
-- `DebuggerTests`' `A_watch_waiting_on_a_lock_another_thread_holds_runs_again_…`, CI's Linux runner at 4004896c7 (run
+- `DebuggerValueTests`' `A_watch_waiting_on_a_lock_another_thread_holds_runs_again_…`, CI's Linux runner at 4004896c7 (run
   42400907211): "Locked.LetGo never showed true as a watch". **A race in the test's program**: it set `LetGo` after
   leaving the lock, and the watch's end, the lock taken, can stop it before that line; it is set inside the lock now
   (dc8b33690, #1366).
@@ -2620,7 +2830,7 @@ The one-off report-lane failures of the 0.3.0 PR's CI run 41847036147 (#1268):
 
 ## 2026-10-31
 
-- `BuildRunTests`' `With_hot_reload_edits_reach_the_running_program_a_signature_change_restarts_it_and_it_ends_with_the_window`,
+- `HotReloadRunTests`' `With_hot_reload_edits_reach_the_running_program_a_signature_change_restarts_it_and_it_ends_with_the_window`,
   CI Linux x64, release run 41228013314 (d85c9858), gate (#1062): "Waited 180 s for the status bar to say the changes
   applied; the status bar says \"Hot Reload: no managed code changes to apply\"". A save writes its bytes to a temporary
   file beside its file, flushes them to disk and moves it over the file. dotnet watch gathers what changes for 200 ms
@@ -2753,7 +2963,7 @@ The one-off report-lane failures of the 0.3.0 PR's CI run 41847036147 (#1268):
   commit). It failed so on the Windows VM 2 of 2 on main; after it, 10 of 10 there and on this Mac, and XamlTests 52 of
   52 there.
 
-- `BuildRunTests`' `A_program_under_dotnet_watch_whose_build_fails_is_said_to_wait_for_a_change_naming_the_error_and_a_change_that_builds_runs_it`,
+- `DotnetWatchRunTests`' `A_program_under_dotnet_watch_whose_build_fails_is_said_to_wait_for_a_change_naming_the_error_and_a_change_that_builds_runs_it`,
   CI Windows x64, run 41154974796 (b628b1f3), report lane (#1051): "Waited 150 s for dotnet watch to build and start the
   program again once a change that builds was saved", the Run window ending "dotnet watch : mended again" and "Waiting for
   changes" on two lines. dotnet watch writes its prefix and its words to standard error in two writes, and the program it
@@ -2877,7 +3087,7 @@ The one-off report-lane failures of the 0.3.0 PR's CI run 41847036147 (#1268):
   CI Linux and macOS, run 40921064516 (7358d411), report lane: "Item: info --format json … not found". Since #636 the engine
   asks `docker info` once it knows the server's version, and the test's stand-in docker listed the commands it allows
   without it. Neither race: **the test**, which now allows it.
-- `BuildRunTests`' `With_hot_reload_edits_reach_the_running_program_a_signature_change_restarts_it_and_it_ends_with_the_window`,
+- `HotReloadRunTests`' `With_hot_reload_edits_reach_the_running_program_a_signature_change_restarts_it_and_it_ends_with_the_window`,
   CI Linux, run 40921064516 (7358d411), gate: "dotnet watch did not start the program again, for the signature changed
   while the window was held". Its last step changed the signature of `Say`, which the program's loop calls every 200 ms;
   the program called the deleted body before dotnet watch's restart and ended on the unhandled `HotReloadException`, and
@@ -2905,6 +3115,10 @@ The one-off report-lane failures of the 0.3.0 PR's CI run 41847036147 (#1268):
   loop to start took only the line just above the cursor for the loop's command, so a complaint there held it to its
   90 s. **The test** looks for the command in every line above the cursor.
 
+- `ServerWatchTests`' `Folders_moved_and_files_written_before_the_servers_watches_or_its_start_reach_it_as_they_stand`, step
+  2, on GitHub's Windows (run 53255573003): "Access to the path '…\\Leaving' is denied". **The test.** It moved a folder as
+  soon as its fifty sources were written and told of, while the language server may still read one, and Windows moves no
+  folder with a file open in it. By reading, not caught in the act. It tries again now until the folder is let go of.
 - `ServerWatchTests`' `A_thousand_files_deleted_side_by_side_in_obj_each_reach_the_server_as_gone`, the Mac in three
   processes beside FolderWatchTests, ProblemsTests and LanguageServerProjectsTests under 20 burners, 1 round in 10
   (#617): "Of the 1000 sources deleted side by side in obj, the language server was told 827 went". A watcher's record
@@ -3168,7 +3382,7 @@ The one-off report-lane failures of the 0.3.0 PR's CI run 41847036147 (#1268):
   start failed, leaving nothing running (once in four class runs on the Windows VM; a reader polling against a rename
   met 228 to 370 sharing violations in 20 s, none sharing delete). **The test's stand-in** reads the key sharing delete,
   and the wait names the status, AppHosts, consoles, Build window and programs started (a94088da).
-- `BuildRunTests`' `A_build_goes_on_through_the_language_server_starting_again_while_it_runs`, CI Linux, runs
+- `BuildWaitsTests`' `A_build_goes_on_through_the_language_server_starting_again_while_it_runs`, CI Linux, runs
   40204484945 and 40312082824: "the language server's restore left no MSBuild node", its server's load failing with
   "the project host ended". The WPF design-time hold test before it deleted its folder as its window closed while the
   project host every window shares was building it there; MSBuild in the host, its working folder gone, failed as its
@@ -3220,7 +3434,7 @@ The one-off report-lane failures of the 0.3.0 PR's CI run 41847036147 (#1268):
   that notice to its standard output; 24 burners with the tests at nice 15 failed both so. **The test** read the runtime's
   words as the program's; it reads the program's own, and a let-go that gives up is now told in the debug console
   (6822d614).
-- `MigrationsTests`' `A_missing_tool_and_Design_package_are_found_before_the_command_fixed_in_place_and_the_command_made`,
+- `MigrationsSetupTests`' `A_missing_tool_and_Design_package_are_found_before_the_command_fixed_in_place_and_the_command_made`,
   the Mac under load, twice alone and once in four loaded runs here (#532): "Undo asked 0 questions". The test clicked
   the project's row, undid, and clicked the same row again for the second undo; when the first undo came back within the
   500 ms of a double click (0.43 s here), the second press was the row's double click, which opened Shop.csproj in an
@@ -3267,7 +3481,7 @@ The one-off report-lane failures of the 0.3.0 PR's CI run 41847036147 (#1268):
   already exists", every test of the class failing in its fixture. Its gallery and XamlEditingTests' (new with #476's XAML
   localization) made their WPF apps at once, each finding the pack missing from the run's feed before copying it. Neither
   race in the IDE: **the test**'s check-then-copy, now under a lock (9fdcdcca).
-- `BuildRunTests`' `With_hot_reload_edits_reach_the_running_program_a_signature_change_restarts_it_and_it_ends_with_the_window`,
+- `HotReloadRunTests`' `With_hot_reload_edits_reach_the_running_program_a_signature_change_restarts_it_and_it_ends_with_the_window`,
   CI Linux, release run 40127831310 (07a817ff): the same "the status bar says \"Hot Reload: dotnet watch applied the
   changes\"" as release run 40088071944 below, with the 3 s the run follows dotnet watch's words doubled (0f450eb7). That
   entry misread the cause: dotnet watch said the restart within a call of the program's after "changes applied", and a
@@ -3300,7 +3514,7 @@ The one-off report-lane failures of the 0.3.0 PR's CI run 41847036147 (#1268):
   The window lists nothing again: the larger solution's server answers later, so its pauses outlast more 530 ms blinks of
   the caret, each a frame of the editor (20 to 25 KB), the whole gap. Neither race: **the test** counted the blinks; a
   pause's cost is now taken less what its blinks drew, as a blink costs at rest (`Ui.BlinkBytes`, f4051d8b).
-- `BuildRunTests`' `With_hot_reload_edits_reach_the_running_program_a_signature_change_restarts_it_and_it_ends_with_the_window`,
+- `HotReloadRunTests`' `With_hot_reload_edits_reach_the_running_program_a_signature_change_restarts_it_and_it_ends_with_the_window`,
   CI Linux, release run 40088071944 (7bb6516d): "Waited 120 s for the status bar to say dotnet watch restarts the program
   … the status bar says \"Hot Reload: dotnet watch applied the changes\"". dotnet watch did restart it, but its words came
   past the 3 s the run follows them after its first (a person's window, 10 s). Neither race: **the test** run's shortened
@@ -3653,7 +3867,7 @@ The one-off report-lane failures of the 0.3.0 PR's CI run 41847036147 (#1268):
   own session now gets 3 s times `TimeScale` (7.5 s on that runner); the run keeps 3 s, which the tests of getters
   outlasting it are built on (scaling the run's, tried first in 3f2b14c06, failed DebuggerTests' slow Message on every
   system as its 8 s getter then returned within the limit and its abort's wait).
-- `TerminalTests`' `An_address_in_the_terminal_opens_with_a_click_or_cmd_click_and_a_files_path_with_cmd_click(copyOnSelection:
+- `TerminalRunTests`' `An_address_in_the_terminal_opens_with_a_click_or_cmd_click_and_a_files_path_with_cmd_click(copyOnSelection:
   False)`, the Windows VM beside another agent's runs (the SkiaSharp 4 move's checks): "(named, 11, named, 21, True)"
   expected, nothing hovered over `notes.txt:2`. **The test waited wrong.** It pointed at the path's line as soon as the line
   read so, but cmd, through ConPTY, sends the blank line and prompt after a command's output in a frame of their own, late
@@ -3748,6 +3962,11 @@ The one-off report-lane failures of the 0.3.0 PR's CI run 41847036147 (#1268):
   none (`CSharpService.GeneratorsReadAsync`, 15 s at most); `McpWindowTests`'
   `An_agents_definition_of_what_a_restored_generator_declares_waits_for_the_server_to_read_what_its_build_wrote_again`
   holds the server's hearing of the two files (`WatchedFiles.HoldTelling`) and failed with CI's words before (#1640).
+- `AutoscrollTests`' `ScrollsTowardThePointer`, as a step of `KeymapChoiceTests`' flow, on the Mac at load 50: "Waited 135 s for
+  the text to scroll up and left toward the pointer above and left of the press, from 0, 42.98343974399997". **A race in the
+  test**: it noted where the text stood after the pointer's move, which runs the window's queued work first; the window
+  having stood still a moment, autoscroll caught up in one step there and the text was at its left end already, with nowhere
+  left to go. It is noted before the move now.
 - `McpNavigationTests`' `Definition_of_what_a_restore_brings_waits_for_its_projects_load_again_beside_a_restore_that_fails`,
   CI 43648783540 (Linux report shard 1): answered the caller's own line, `Uses/Caller.cs:5:26`. **A race in the IDE**: the
   wait for what a restore brought ended at the end of the server's next batch of loads, whichever project's: with Uses
@@ -3760,3 +3979,48 @@ The one-off report-lane failures of the 0.3.0 PR's CI run 41847036147 (#1268):
   `McpWindowTests`' `An_agents_definition_of_what_a_restore_brought_waits_for_its_projects_load_again_though_another_projects_load_ends_first`
   holds the server's hearing of Uses's files and the window's asking it to load Uses again (`WatchedFiles.HoldTelling`,
   `CSharpService.HoldReloads`) and failed with CI's words before (#1640).
+- `CodeAssistTests`' `Fixes_context_actions_templates_and_selection_do_what_they_offer_and_take_back_whole`, its step "Show
+  Fixes and Refactorings before the project has compiled opens at once…", on the Mac with other work beside it (three
+  agents' runs): "The list opened before the project compiled says '' of what is coming". **A race in the test**: the step
+  holds the server's first part of the list's own question, but the light bulb had asked the same of the same place as the
+  caret came to rest, and stops waiting once a fix has come, its later parts still being worked out, which `Ui.Settle` does
+  not wait for. Where they were (a loaded machine), the list took that question over, as it is meant to, its first part
+  come already: nothing was sent, so nothing was held, all of the list came at once and nothing was still coming. The
+  light bulb is off for the step now, so the list's question is its own.
+  The same race failed its step "Show Fixes and Refactorings pressed again while its list is asked for…" on the Mac at load
+  30 ("Waited 135 s for the server's answer to Show Fixes and Refactorings' question, held"; the flow passed run again by
+  itself): there the bulb must be lit first, so that step and the one at a warning wait until its question has been
+  answered whole (`CodeAssist.IsAskingOffers`).
+- `DataBreakpointTests`' `A_data_breakpoint_stops_where_its_field_changes_as_its_condition_allows_and_lets_the_program_go_once_removed`,
+  its first step, run 52392314756 (Windows x64, beside three other processes): at the second stop Variables showed 3 while the
+  status bar still said "Sum: running". **A race in the test**: the status bar is told a stop once it is read whole
+  (`DebugController.ShowStop`), its values show as they come, before that, and the step waited for the value, then read the
+  status. It waits for the status now. Three runs of the class alone passed.
+- `FormsWindowsTests`' `A_windows_forms_app_is_used_the_same_at_every_scale_of_a_screen`, once on 2026-12-30, Ubuntu VM, among
+  49 tests: at 1.75 a press on the title of a window behind another, and the app never said "active one"; the pointer was over
+  the right window. It took 84 s there, 21 to 25 alone. **Cause unknown**: green since in six runs alone and four whole ones.
+- `Win32AnswersTests`' `counters`, once on 2026-12-30, a Mac at full load: `Process: % Processor Time` came to more than all
+  processors have. **The test's fault**: it asked for its own program by its name alone, which is the first of all `dotnet`
+  there, and that becomes another as they come and go: one's whole past then counts as the other's growth (16,740 % once, 11 of
+  120 readings impossible while short `dotnet` ran beside it, none of 120 by its number). It finds itself by its number now, and
+  asks again where its name went to another meanwhile. That `PerformanceData` reads one program after another, first held for
+  the cause, makes no difference that can be measured.
+- `PicturesOwnRowsTests`' `A_picture_keeps_each_pixel_as_it_was_given_until_it_is_drawn_on`, row "Everything it held is
+  given back", at a landing on the Mac on 2027-01-01: "-9,216 bytes of pixels are still held after everything was given
+  back". **The test**: the pixels held are counted for the whole process, and a class of another collection gave a picture
+  of its own back meanwhile. It runs alone now, as `PicturesGivenBackTests`, which counts the same, did from the start.
+- `CommitSigningTests`' step 6, Linux, run 53171035592 on 2027-01-01: "Waited 180 s for Commit Signing's dialog to close",
+  Cancel clicked. **The dialog's fault**: it showed before the person's keys were looked for, and what came of that, a row of
+  keys or that there are none, changed its height. Found between the press and its release, Cancel moved from under the
+  pointer and heard no click. A person's press could go the same way. It shows once the keys were looked for, 2 s at most.
+- `AwayShareTests`' `A_folder_on_a_share_whose_host_goes_away_stays_as_it_is_until_the_host_says_what_became_of_it`, once on Windows
+  on 2027-01-01 (run 53181444022): its folder could not be deleted, a `git blame` running in it for 78 s. **The test's clean-up**:
+  `TestFolders.Delete` waited on the window's thread for the folder to be free, and the blame waited for that thread to be given
+  its input. The thread goes on with its work now while the clean-up waits. In the product nothing holds that thread.
+- `LocalHistoryTests`' `Passengers_sharing_a_state_keep_one_history_within_its_limits`, twice on Windows on 2027-01-01 (runs
+  53183486206 and 53186211863), 5 lines in the store's log where 4 belong. **Local History's fault**, harmless: a file shown before
+  the store had read its log was kept as shown, though the log tells of its saves, in a line nothing lists. It asks again as it
+  keeps it now.
+- `DatabaseTests`' `closing over a statement that runs says so`, once on Windows on 2027-01-01 (run 53198695563): "Committed: 1 statement"
+  where SQLite was to roll back. **The test's own**: it stopped the endless INSERT before SQLite had begun it, which takes nothing back. It
+  waits until the database's file grows now.

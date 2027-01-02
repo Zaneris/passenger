@@ -30,6 +30,7 @@ internal static class Shown
         {
             TextBox { PasswordChar: not '\0' } box => Words.Dots(box.Text),
             TextBox box => box.Text ?? string.Empty,
+            TextBlock { Inlines: { Count: > 0 } inlines } => inlines.Text,
             TextBlock block => block.Text,
             Window window => window.Title,
             HeaderedContentControl { Header: string header } => header,

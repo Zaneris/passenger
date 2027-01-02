@@ -25,7 +25,7 @@ public sealed class McpBuildConfigurationTests : McpRig
         }, folder);
         await using McpClient client = await Start(["--mcp", folder], languageServer: false);
         string said = string.Empty;
-        await Waiting.UntilAsync(async () => (said = Configured(await Call(client, McpTools.Workspace))).StartsWith("Debug|AnyCPU (", StringComparison.Ordinal),
+        await Waiting.UntilAsync(async () => (said = Configured(await Call(client, McpTools.IdeWorkspace))).StartsWith("Debug|AnyCPU (", StringComparison.Ordinal),
             TimeSpan.FromSeconds(60), Cancel, TimeSpan.FromMilliseconds(200));
         Assert.Equal($"Debug|AnyCPU (ide_action {AppActions.ChooseBuildConfiguration} with input Release|AnyCPU or Staging|AnyCPU switches it)", said);
         string listed = Text(await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.ChooseBuildConfiguration }));
@@ -33,8 +33,8 @@ public sealed class McpBuildConfigurationTests : McpRig
 
         string chose = Text(await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.ChooseBuildConfiguration, ["input"] = "staging" }));
         Assert.StartsWith("Builds, runs and tests build as Staging (AnyCPU)", chose, StringComparison.Ordinal);
-        Assert.StartsWith("Staging|AnyCPU (", Configured(await Call(client, McpTools.Workspace)), StringComparison.Ordinal);
-        JsonElement built = await Call(client, McpTools.Build);
+        Assert.StartsWith("Staging|AnyCPU (", Configured(await Call(client, McpTools.IdeWorkspace)), StringComparison.Ordinal);
+        JsonElement built = await Call(client, McpTools.ProjectBuild);
         Assert.True(built.GetProperty("succeeded").GetBoolean(), $"The build under Staging did not succeed: {built}");
         Assert.True(File.Exists(Path.Combine(folder, "bin", "Staging", TestProjects.Framework, "Hello.dll")), $"build under Staging did not build into bin/Staging: {built}");
         Assert.False(File.Exists(Path.Combine(folder, "bin", "Debug", TestProjects.Framework, "Hello.dll")), $"build under Staging built into bin/Debug: {built}");

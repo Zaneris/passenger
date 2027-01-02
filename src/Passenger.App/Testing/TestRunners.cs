@@ -66,7 +66,7 @@ public sealed class TestRunners(string folder, Func<string, CancellationToken, T
         {
             byAssembly[(assembly.Project.Path, assembly.Framework)] = platform;
         }
-        return new FoundTests([.. each[0].Tests, .. each[1].Tests, .. fromAndroid.Tests], [.. each[0].Unfound, .. each[1].Unfound, .. fromAndroid.Unfound]);
+        return new FoundTests([.. each[0].Tests, .. each[1].Tests, .. fromAndroid.Tests], [.. each[0].Unfound, .. each[1].Unfound, .. fromAndroid.Unfound]) { Said = each[0].Said };
     }
 
     private async Task<FoundTests> DiscoverWithVsTest(IReadOnlyList<TestAssembly> assemblies, Action<Words>? log, CancellationToken cancel)

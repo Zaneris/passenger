@@ -78,6 +78,14 @@ public static class Themes
             };
     }
 
+    /// <summary>Whether the system is dark, whatever theme is in force here; null where the system doesn't say.</summary>
+    public static bool? SystemDark => Application.Current?.PlatformSettings?.GetColorValues().ThemeVariant switch
+    {
+        Avalonia.Platform.PlatformThemeVariant.Dark => true,
+        Avalonia.Platform.PlatformThemeVariant.Light => false,
+        _ => null,
+    };
+
     /// <summary>Whether High Contrast is laid in the chosen theme's place: the system asks for high contrast and the
     /// settings follow it.</summary>
     public static bool InHighContrast => contrast.High && followsContrast;
@@ -322,6 +330,11 @@ public static class Themes
         {
             fetching.Remove((code, theme));
         }
+        // What came and still isn't what the theme names is said, and never fetched again by itself.
+        if (why is null && Kept(code, theme) is null && !unfetched.ContainsKey((code, theme)))
+        {
+            why = ThemeWords.FetchedIsOther(theme.Name);
+        }
         if (why is not null)
         {
             unfetched[(code, theme)] = why;
@@ -345,21 +358,17 @@ public static class Themes
         {
             return error.Why;
         }
-        (byte[]? bytes, Words? why) = await ThemeSourceReads.BytesAsync(reached, ThemeFiles.IndexFile, ThemeFiles.MostBytes, CancellationToken.None);
-        if (bytes is null)
+        ThemeHistory history = new(source);
+        (ThemeRead<ThemeIndex>? index, Words? why) = await ThemeSourceReads.IndexAsync(source, reached, history, CancellationToken.None);
+        if (index?.Read is not { } listed)
         {
-            return ThemeWords.NotFetched(name, source.Shown, why ?? Words.Verbatim(string.Empty));
-        }
-        ThemeRead<ThemeIndex> index = ThemeFiles.ReadIndex(ThemeWords.FileOf(source.Shown, ThemeFiles.IndexFile), bytes);
-        if (index.Read is not { } listed)
-        {
-            return ThemeWords.NotFetched(name, source.Shown, index.Refused ?? Words.Verbatim(string.Empty));
+            return ThemeWords.NotFetched(name, source.Shown, index?.Refused ?? why ?? Words.Verbatim(string.Empty));
         }
         // The file named as the theme is tried first, as a source's files usually are.
         IReadOnlyList<string> paths = code ? listed.CodeColours : listed.Themes;
         foreach (string path in paths.OrderBy(p => Path.GetFileNameWithoutExtension(p) == name ? 0 : 1))
         {
-            ListedTheme file = await ThemeSourceReads.FileAsync(source, reached, path, code, kinds, CancellationToken.None);
+            ListedTheme file = await ThemeSourceReads.FileAsync(source, reached, path, code, kinds, history, CancellationToken.None);
             if (file.Read.Read is { } theme && theme.Name == name && file.Bytes is { } whole)
             {
                 (Dictionary<string, byte[]> images, Words? unseen) = await ThemeSourceReads.ImagesAsync(file, reached, CancellationToken.None);

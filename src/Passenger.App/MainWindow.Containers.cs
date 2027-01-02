@@ -26,7 +26,7 @@ public partial class MainWindow
     {
         // The actions first: the window's toolbar and menu take their titles, and they act on its row chosen.
         ContainerRow? Chosen() => containersView?.Chosen;
-        Words? OneContainer(ActionContext _) => Chosen()?.Container is null ? ContainerWords.NoContainerChosen : null;
+        Words? NoShell(ActionContext _) => Chosen()?.Container is not { } container ? ContainerWords.NoContainerChosen : container.IsRunning ? null : Refusals.NotRunning(container.Name);
         foreach ((string id, Words title, string action) in (ReadOnlySpan<(string, Words, string)>)[
             (AppActions.ContainerStart, ActionTitles.ContainerStart, "start"),
             (AppActions.ContainerStop, ActionTitles.ContainerStop, "stop"),
@@ -38,7 +38,7 @@ public partial class MainWindow
             actions!.Add(new IdeAction(id, title, ActionGroups.Containers, context => IdeErrors.Observe(id == AppActions.ContainerRemove ? RemoveAsync(Chosen()!) : ContainerActAsync(id, action, Chosen()!)))
             {
                 WhyNot = _ => ContainerCommands.For(action, Chosen(), (containersView?.EngineOf(Chosen()) ?? Engine).Known) is { Words: null } refused
-                    ? refused.WhyNot ?? ContainerWords.Cannot(action, Chosen()?.Name ?? string.Empty) : null,
+                    ? refused.WhyNot ?? ContainerWords.Cannot(action, Chosen()?.Name ?? string.Empty) : ContainerCommands.NothingToDo(action, Chosen()),
                 Works = id,
             });
         }
@@ -74,7 +74,7 @@ public partial class MainWindow
             WhyNot = _ => Chosen() is { Kind: not ContainerRowKind.Group and not ContainerRowKind.Project and not ContainerRowKind.AppHost } ? null
                 : ContainerWords.NothingChosen,
         });
-        actions.Add(new IdeAction(AppActions.ContainerShell, ActionTitles.ContainerShell, ActionGroups.Containers, context => IdeErrors.Observe(OpenShellAsync(Chosen()!.Container!))) { WhyNot = OneContainer, Words = ["docker exec", "Attach"] });
+        actions.Add(new IdeAction(AppActions.ContainerShell, ActionTitles.ContainerShell, ActionGroups.Containers, context => IdeErrors.Observe(OpenShellAsync(Chosen()!.Container!))) { WhyNot = NoShell, Words = ["docker exec", "Attach"] });
         foreach (string tab in ContainersView.Pages)
         {
             // Log and Stats are every row's; the rest are a chosen row's, which a window not yet built has none of.
@@ -116,12 +116,17 @@ public partial class MainWindow
         AddServiceActions();
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Containers, ToolWindowTitles.Containers, IconKeys.Containers, MakeContainers, Docking.ToolAnchor.BottomLeft)
         {
+            Purpose = ToolWindowPurposes.Containers,
             Serves = ToolWindowServes.EveryFolder,
+            Comes = Docking.ToolWindowComes.WithContainers,
+            Leaves = Docking.ToolWindowLeaves.WithSession,
             Action = AppActions.ShowContainers,
             Menus = [new MenuPlace("Tools", 0, 5)],
             Chosen = () => containersView?.Chosen,
             ExpandAll = () => ContainersWindow.ExpandAll(),
             CollapseAll = () => ContainersWindow.CollapseAll(),
+            // Prune concerns every container, so it is the window's rather than a row's.
+            Options = () => [RowMenuItem(AppActions.ContainerPrune)],
         });
     }
 
@@ -141,6 +146,9 @@ public partial class MainWindow
         view.LinkClicked += (_, link) => OpenLink(link);
         view.Log.Console.Links.Follow(() => session, () => null);
         view.Telemetry.FollowLinks(() => session, () => null);
+        // A project's row is a container run's, whose services each have a project, or the dashboard of one program's run.
+        BindTelemetry(view.Telemetry, ToolWindowIds.Containers, () => session.ContainerRun is { } run && run.Plan.ProjectName == view.ChosenProject ? run : null,
+            () => session.Dashboards.FirstOrDefault(dashboard => dashboard.ProjectName == view.ChosenProject)?.Project);
         view.TelemetryOf = project => session.ContainerRun is { } run && run.Plan.ProjectName == project ? run.Telemetry
             : session.Dashboards.FirstOrDefault(dashboard => dashboard.ProjectName == project)?.Telemetry;
         view.UnstartedOf = project => buildRun.Containers is { } run && run.Plan.ProjectName == project ? run.Unstarted : [];
@@ -152,6 +160,7 @@ public partial class MainWindow
         view.AttachedToVisualTree += (_, _) => IdeErrors.Observe(ForgetUnmaskedCopiesAsync());
         // Added after the window marks its tool windows' buttons (ShowActionWork): its own marked as it is built.
         ActionButtons.ShowMarked(view, actions!);
+        GreyToolbar(view);
         return view;
     }
 
@@ -190,7 +199,7 @@ public partial class MainWindow
     private void CheckEngineFor(string? folder)
     {
         string[] names = [.. ComposeFiles.Names, "Dockerfile"];
-        if (folder is null || !names.Any(name => File.Exists(Path.Combine(folder, name))))
+        if (folder is null || !names.Any(name => RemoteVolume.FileThere(Path.Combine(folder, name))))
         {
             return;
         }
@@ -309,7 +318,7 @@ public partial class MainWindow
             ConfirmDialog asked = new(ContainerWords.PruneTitle, ContainerWords.PruneAsks(pruning.what), ContainerWords.Prune) { Lasting = true };
             Asked = asked;
             // The work ends as the dialog asks: the prune after it is begun again under the same id.
-            answer = asked.ShowDialog<bool>(this);
+            answer = asked.AskAsync(this);
         }
         IReadOnlyList<string> words = pruning.words;
         if (!await answer)
@@ -320,15 +329,15 @@ public partial class MainWindow
         await ContainersWindow.ActAsync(AppActions.ContainerPrune, "prune", row, words);
     }
 
-    /// <summary>Remove: a container, image or network at once, a Compose project taken down with its volumes kept, and a
-    /// volume only once asked, since its data goes with it.</summary>
+    /// <summary>Remove: an image or network at once, as each can be made again; a container, a Compose service's or a whole
+    /// Compose project, its volumes kept, and a volume only once asked, since what is written in them goes too.</summary>
     private async Task<Words?> RemoveAsync(ContainerRow row)
     {
-        if (row.Object is { Kind: "volume" } volume)
+        if (RemoveQuestion(row) is ({ } what, { } question))
         {
-            ConfirmDialog asked = new(ContainerWords.RemoveVolumeTitle, ContainerWords.RemoveVolumeAsks(volume.Name), ContainerWords.Remove) { Lasting = true };
+            ConfirmDialog asked = new(ContainerWords.RemoveTitle(what), question, ContainerWords.Remove) { Lasting = true };
             Asked = asked;
-            if (!await asked.ShowDialog<bool>(this))
+            if (!await asked.AskAsync(this))
             {
                 return ContainerWords.NotRemoved;
             }
@@ -336,7 +345,25 @@ public partial class MainWindow
         return await ContainerActAsync(AppActions.ContainerRemove, "remove", row);
     }
 
-    /// <summary>The question Prune or a volume's Remove asked last.</summary>
+    /// <summary>What Remove asks of a row first, naming what goes; null for a network, removed at once, as the next run makes
+    /// it again.</summary>
+    private static (string? What, Words? Question) RemoveQuestion(ContainerRow row)
+    {
+        Words containers = FewNames.Of([.. row.Containers.Select(c => c.Name)]);
+        return row switch
+        {
+            { Object: { Kind: "volume" } volume } => ("volume", ContainerWords.RemoveVolumeAsks(volume.Name)),
+            { Object: { Kind: "image" } image } => ("image", ContainerWords.RemoveImageAsks(image.Name)),
+            { Kind: ContainerRowKind.Project, Project: { } project } => ("project",
+                ContainerWords.RemoveProjectAsks(count: row.Containers.Count, project: project.Name, containers: containers)),
+            { Service: { } service, Project: not null } => ("service",
+                ContainerWords.RemoveServiceAsks(count: row.Containers.Count, service: service, containers: containers)),
+            { Container: { } one } => ("container", ContainerWords.RemoveContainerAsks(one.IsRunning ? "true" : "false", one.Name)),
+            _ => (null, null),
+        };
+    }
+
+    /// <summary>The question Prune or Remove asked last.</summary>
     public ConfirmDialog? Asked { get; private set; }
 
     /// <summary>Scale: how many containers a Compose service runs, asked for, then <c>docker compose up --scale</c>.</summary>
@@ -422,7 +449,7 @@ public partial class MainWindow
         {
             open.Reload(overUnsaved: true);
         }
-        OpenFile(full);
+        OpenInEditor(full, null);
     }
 
     /// <summary>Open Shell: <c>docker exec -it … sh</c> in a Terminal tab of the container's name; an image with no shell

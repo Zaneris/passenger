@@ -35,6 +35,13 @@ public sealed record DotnetProcess(int Id, string Name, string CommandLine, stri
     /// Unity editor by its project), or null.</summary>
     public string? Known { get; init; }
 
+    /// <summary>The version of .NET Framework's runtime it runs (<see cref="FrameworkRuntimes.In"/>); null for a .NET program.</summary>
+    public string? FrameworkVersion { get; init; }
+
+    /// <summary>The runtime configuration the program was started on, read from its file as that stands now; null where its
+    /// command line names its assembly by no full path, or it has none.</summary>
+    public RuntimeConfig? Configured() => Assembly is { } own && Path.IsPathFullyQualified(own) ? RuntimeConfig.OfRun(own, IsHosted ? CommandWords : []) : null;
+
     /// <summary>What the program is to a person: what it is <see cref="Known"/> by, the .dll the dotnet host runs ("Shop.Api"
     /// for "dotnet Shop.Api.dll"), else the executable's name without its extension.</summary>
     public string Program => Known ?? (IsHosted && Assembly is { } dll ? Named(dll) : Executable);
@@ -87,13 +94,7 @@ public sealed record DotnetProcess(int Id, string Name, string CommandLine, stri
 
     /// <summary>Whether a search typed into Attach to Process finds it: in its name, what it is known by, its process id, its
     /// user, its command line or its container's name.</summary>
-    public bool Matches(string search) => search.Length == 0
-        || Name.Contains(search, StringComparison.OrdinalIgnoreCase)
-        || Known?.Contains(search, StringComparison.OrdinalIgnoreCase) == true
-        || Container?.Contains(search, StringComparison.OrdinalIgnoreCase) == true
-        || Id.ToString(CultureInfo.InvariantCulture).Contains(search, StringComparison.Ordinal)
-        || User.Contains(search, StringComparison.OrdinalIgnoreCase)
-        || CommandLine.Contains(search, StringComparison.OrdinalIgnoreCase);
+    public bool Matches(string search) => TypedWords.Of(search).Fit(Name, Known, Container, Id.ToString(CultureInfo.InvariantCulture), User, CommandLine);
 
     /// <summary>A command line's words as one is joined (<see cref="ChildProcesses.Quote"/>, or Windows' own): apart by
     /// white space, a stretch in double quotes held in its word, a quote escaped by a backslash.</summary>
@@ -140,8 +141,8 @@ public sealed record DotnetProcess(int Id, string Name, string CommandLine, stri
     }
 }
 
-/// <summary>The .NET programs on this machine a debugger can attach to: CoreCLR's alone, found by what their runtime
-/// opens for a debugger (.NET Framework and Mono open neither). On macOS and Linux that is its debugger transport's pipes
+/// <summary>The .NET programs on this machine a debugger can attach to: CoreCLR's, found by what their runtime
+/// opens for a debugger (.NET Framework and Mono open neither; <see cref="OnNetFramework"/> finds the first's). On macOS and Linux that is its debugger transport's pipes
 /// in the user's temporary folder, named for the process and the time it started, so a crashed program's are told from a
 /// process given its number since; on Windows its diagnostic port's named pipe. Passenger's own process is left out,
 /// since no process debugs itself.</summary>
@@ -164,6 +165,66 @@ public static partial class DotnetProcesses
             }
         }
         return [.. found.DistinctBy(p => p.Id).OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ThenBy(p => p.Id)];
+    }
+
+    /// <summary>Every .NET Framework program a debugger can attach to now, as <see cref="List"/> gives .NET's: each process
+    /// that runs a runtime of its (<see cref="FrameworkRuntimes.In"/>), but this one and those Windows does not let be read
+    /// (another user's, an elevated one's), of which IIS's are listed all the same, saying why none attaches
+    /// (<see cref="WhyKept"/>). None off Windows.</summary>
+    public static IReadOnlyList<DotnetProcess> OnNetFramework()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return [];
+        }
+        List<DotnetProcess> found = [];
+        foreach (System.Diagnostics.Process each in System.Diagnostics.Process.GetProcesses())
+        {
+            using (each)
+            {
+                int id = each.Id;
+                if (id == Environment.ProcessId)
+                {
+                    continue;
+                }
+                if (FrameworkRuntimes.In(each) is { } version && Read(id, null) is { } program)
+                {
+                    found.Add(program with { FrameworkVersion = version });
+                }
+                else if (each.ProcessName.Equals(IisWorker, StringComparison.OrdinalIgnoreCase) && WhyKept(id) is { } kept)
+                {
+                    found.Add(new DotnetProcess(id, IisWorker + ".exe", string.Empty, string.Empty, false) { WhyNot = kept });
+                }
+            }
+        }
+        return [.. found.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ThenBy(p => p.Id)];
+    }
+
+    /// <summary>The process IIS runs a site in, as an account of the site's own.</summary>
+    private const string IisWorker = "w3wp";
+
+    /// <summary>Why Windows keeps a process that runs from this one, where it does: it runs as another account, or with an
+    /// administrator's rights. Null where this one may read it, it has gone, and off Windows.</summary>
+    public static Words? WhyKept(int id)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return null;
+        }
+        using SafeProcessHandle process = Kernel32.OpenProcess(Kernel32.ProcessQueryInformation | Kernel32.ProcessVmRead, false, (uint)id);
+        return process.IsInvalid && Marshal.GetLastPInvokeError() == Kernel32.AccessDenied ? NeedsAdministrator : null;
+    }
+
+    /// <summary>Whether a debugger, Passenger's or another's, holds a process now. A runtime takes one at a time: a second one's
+    /// attempt fails, and on macOS and Linux takes the runtime's pipes away with it, from the first debugger and from any later one.</summary>
+    public static bool IsDebugged(int id)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return RuntimeFiles.Of(id)?.Debugged == true;
+        }
+        using SafeProcessHandle process = Kernel32.OpenProcess(Kernel32.ProcessQueryInformation, false, (uint)id);
+        return !process.IsInvalid && Kernel32.CheckRemoteDebuggerPresent(process, out bool debugged) && debugged;
     }
 
     /// <summary>The program with this process id, when it is one a debugger can attach to.</summary>
@@ -262,7 +323,7 @@ public static partial class DotnetProcesses
     private const int PidVersionOffset = 32;
 
     /// <summary>The folder a .NET program's runtime keeps its files in where its environment names none.</summary>
-    internal const string RuntimeTemporary = "/tmp/";
+    public const string RuntimeTemporary = "/tmp/";
 
     /// <summary>The temporary folder process <paramref name="id"/>'s runtime keeps its files in (<see cref="RuntimeFiles"/>), as
     /// the image it runs now names it, its TMPDIR, else <see cref="RuntimeTemporary"/>, with that image; null where its
@@ -541,6 +602,10 @@ public static partial class DotnetProcesses
         return null;
     }
 
+    /// <summary>What a dump of a heap holds on Windows, as createdump.exe has it: MiniDumpWithPrivateReadWriteMemory, DataSegs,
+    /// HandleData, UnloadedModules, FullMemoryInfo, ThreadInfo, TokenInformation.</summary>
+    internal const uint WithHeap = 0x200 | 0x1 | 0x4 | 0x20 | 0x800 | 0x1000 | 0x40000;
+
     /// <summary>Writes a minidump of a Windows process's heap to <paramref name="path"/> as the runtime's createdump.exe
     /// writes one (with its private memory, where the GC heap is), through the system's dbghelp, which holds the
     /// process's threads while it writes: createdump.exe dumps only the process that started it. Throws a
@@ -550,8 +615,6 @@ public static partial class DotnetProcesses
     {
         const uint ProcessQueryInformation = 0x0400;
         const uint ProcessVmRead = 0x0010;
-        // MiniDumpWithPrivateReadWriteMemory, DataSegs, HandleData, UnloadedModules, FullMemoryInfo, ThreadInfo, TokenInformation.
-        const uint WithHeap = 0x200 | 0x1 | 0x4 | 0x20 | 0x800 | 0x1000 | 0x40000;
         using SafeProcessHandle process = Kernel32.OpenProcess(ProcessQueryInformation | ProcessVmRead, false, (uint)id);
         if (process.IsInvalid)
         {
@@ -613,6 +676,11 @@ public static partial class DotnetProcesses
         return [.. found.DistinctBy(f => f.Process.Id).OrderBy(f => f.Depth).Select(f => f.Process)];
     }
 
+    /// <summary>The program of a name among those a process started (<see cref="Under(int)"/>): the app dotnet watch runs now, which
+    /// it ends and starts again as another process; null while it runs none.</summary>
+    public static int? Under(int ancestor, string program) =>
+        Under(ancestor).FirstOrDefault(p => p.Program.Equals(program, StringComparison.OrdinalIgnoreCase))?.Id;
+
     /// <summary>What a process started, and what that started in turn, in its own process group on macOS and Linux: what a
     /// terminal's Ctrl+C would reach with it. None on Windows.</summary>
     internal static IReadOnlyList<int> UnderInGroup(int process)
@@ -660,24 +728,101 @@ public static partial class DotnetProcesses
     /// <summary>Whether a terminal's shell has the terminal to itself, no program it started running in front of it: on
     /// macOS and Linux its process group is the terminal's foreground one (a job it runs takes the terminal while it runs),
     /// on Windows it runs no program it started. Null where the system will not say (the process gone, no terminal). Off
-    /// the UI thread: on Windows each process's parent is a call into the system.</summary>
-    public static unsafe bool? ShellInFront(int shell)
+    /// the UI thread: on Windows each process it started is a call into the system.</summary>
+    public static bool? ShellInFront(int shell)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return StartedUnderWindows(shell) is { } started ? started.Count == 0 : null;
+        }
+        return TerminalOf(shell) is { } terminal ? terminal.Front == terminal.Own : null;
+    }
+
+    /// <summary>The foreground process group of a process's terminal, and its own, on macOS and Linux; null where the system
+    /// will not say (the process gone, no terminal).</summary>
+    private static unsafe (int Front, int Own)? TerminalOf(int process)
     {
         if (OperatingSystem.IsMacOS())
         {
             byte* info = stackalloc byte[BsdInfoSize];
-            if (ProcPidInfo(shell, ProcPidTbsdInfo, 0, info, BsdInfoSize) != BsdInfoSize)
-            {
-                return null;
-            }
-            uint front = *(uint*)(info + BsdTerminalGroupOffset);
-            return front == 0 ? null : front == *(uint*)(info + BsdGroupOffset);
+            return ProcPidInfo(process, ProcPidTbsdInfo, 0, info, BsdInfoSize) == BsdInfoSize && (int)*(uint*)(info + BsdTerminalGroupOffset) is > 0 and int front
+                ? (front, (int)*(uint*)(info + BsdGroupOffset)) : null;
         }
+        return ProcStat.Of(process) is { TerminalGroup: > 0 } stat ? (stat.TerminalGroup, stat.Group) : null;
+    }
+
+    /// <summary>What a terminal's shell runs that a person sees in it (<see cref="TerminalPrograms"/>): the first of the group
+    /// in front of it, and each program it started that is stopped; on Windows each it started. A few calls into the system,
+    /// so it may be asked as a window closes.</summary>
+    internal static IReadOnlyList<int> InTerminalOf(int shell)
+    {
         if (OperatingSystem.IsWindows())
         {
-            return StartedBy(shell).Count == 0;
+            return StartedUnderWindows(shell) ?? [];
         }
-        return ProcStat.Of(shell) is { TerminalGroup: > 0 } stat ? stat.TerminalGroup == stat.Group : null;
+        List<int> found = [];
+        if (TerminalOf(shell) is { } terminal && terminal.Front != terminal.Own && InGroup(terminal.Front) is { Count: > 0 } front)
+        {
+            // The group is named for the program that began it, which may have ended before the rest of its pipe.
+            found.Add(front.Contains(terminal.Front) ? terminal.Front : front.Max());
+        }
+        found.AddRange(StoppedUnder(shell).Where(id => !found.Contains(id)));
+        return found;
+    }
+
+    /// <summary>The programs a process started that a signal stopped (Ctrl+Z), on macOS and Linux.</summary>
+    private static unsafe List<int> StoppedUnder(int parent)
+    {
+        List<int> found = [];
+        if (OperatingSystem.IsMacOS())
+        {
+            const int StartedByOnly = 6;
+            int* ids = stackalloc int[256];
+            int listed = Math.Clamp(ProcListPids(StartedByOnly, (uint)parent, ids, 256 * sizeof(int)) / sizeof(int), 0, 256);
+            byte* info = stackalloc byte[ShortBsdInfoSize];
+            for (int i = 0; i < listed; i++)
+            {
+                if (ids[i] > 0 && ProcPidInfo(ids[i], ProcPidtShortBsdInfo, 0, info, ShortBsdInfoSize) == ShortBsdInfoSize && *(uint*)(info + ShortBsdStatusOffset) == StoppedStatus)
+                {
+                    found.Add(ids[i]);
+                }
+            }
+            return found;
+        }
+        foreach (int id in Processes)
+        {
+            if (id > 0 && ProcStat.Of(id) is { State: 'T' } stat && stat.Parent == parent)
+            {
+                found.Add(id);
+            }
+        }
+        return found;
+    }
+
+    /// <summary>The programs a Windows process started that still run, from one listing of the system's, each its own only
+    /// where it began no earlier, as Windows gives a gone parent's id to a later process; null where the process is gone.</summary>
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static List<int>? StartedUnderWindows(int parent)
+    {
+        using SafeProcessHandle top = Kernel32.OpenProcess(Kernel32.ProcessQueryLimitedInformation, false, (uint)parent);
+        if (top.IsInvalid || Kernel32.BeganAt(top) is not { } began)
+        {
+            return null;
+        }
+        List<int> found = [];
+        foreach ((int child, int of) in Kernel32.Processes())
+        {
+            if (of != parent || child == parent)
+            {
+                continue;
+            }
+            using SafeProcessHandle opened = Kernel32.OpenProcess(Kernel32.ProcessQueryLimitedInformation, false, (uint)child);
+            if (!opened.IsInvalid && Kernel32.BeganUnder(opened, parent, began) is not null)
+            {
+                found.Add(child);
+            }
+        }
+        return found;
     }
 
     /// <summary>Whether a program in front of a terminal's shell runs a shell on another machine (<see cref="RemoteShells.Runs"/>),
@@ -685,40 +830,24 @@ public static partial class DotnetProcesses
     /// but the shell's own (an ssh a script started is in the script's group); on Windows, whose consoles have no such group,
     /// any program the shell started or those started in turn. Null where the system will not say (the process gone, no
     /// terminal). Off the UI thread: each process is a call into the system.</summary>
-    public static unsafe bool? ElsewhereInFront(int shell)
+    public static bool? ElsewhereInFront(int shell)
     {
         if (OperatingSystem.IsWindows())
         {
             return RemoteUnderWindows(shell);
         }
-        int front;
-        int own;
-        if (OperatingSystem.IsMacOS())
-        {
-            byte* info = stackalloc byte[BsdInfoSize];
-            if (ProcPidInfo(shell, ProcPidTbsdInfo, 0, info, BsdInfoSize) != BsdInfoSize)
-            {
-                return null;
-            }
-            front = (int)*(uint*)(info + BsdTerminalGroupOffset);
-            own = (int)*(uint*)(info + BsdGroupOffset);
-        }
-        else if (ProcStat.Of(shell) is { } stat)
-        {
-            front = stat.TerminalGroup;
-            own = stat.Group;
-        }
-        else
-        {
-            return null;
-        }
-        return front <= 0 ? null : front != own && InGroup(front).Any(id => RemoteShells.Runs(ArgumentsOf(id)));
+        return TerminalOf(shell) is { } terminal ? terminal.Front != terminal.Own && InGroup(terminal.Front).Any(id => RemoteShells.Runs(ArgumentsOf(id))) : null;
     }
 
-    /// <summary>A process's arguments as it started, its program first: KERN_PROCARGS2's on macOS, /proc's on Linux; none
-    /// where they cannot be read (gone, another user's).</summary>
-    private static IReadOnlyList<string> ArgumentsOf(int id)
+    /// <summary>A process's arguments as it started, its program first: KERN_PROCARGS2's on macOS, /proc's on Linux, its
+    /// command line's words on Windows; none where they cannot be read (gone, another user's).</summary>
+    internal static IReadOnlyList<string> ArgumentsOf(int id)
     {
+        if (OperatingSystem.IsWindows())
+        {
+            using SafeProcessHandle opened = Kernel32.OpenProcess(Kernel32.ProcessQueryLimitedInformation, false, (uint)id);
+            return opened.IsInvalid || Kernel32.ExecutableOf(opened) is not { } program ? [] : [program, .. DotnetProcess.Words(Kernel32.CommandLineOf(opened) ?? string.Empty).Skip(1)];
+        }
         if (OperatingSystem.IsMacOS())
         {
             return MacStarted(id).Arguments;
@@ -761,8 +890,7 @@ public static partial class DotnetProcesses
                 {
                     continue;
                 }
-                if (Kernel32.ExecutableOf(opened) is { } program
-                    && RemoteShells.Runs([program, .. DotnetProcess.Words(Kernel32.CommandLineOf(opened) ?? string.Empty).Skip(1)]))
+                if (RemoteShells.Runs(ArgumentsOf(child)))
                 {
                     return true;
                 }
@@ -772,6 +900,10 @@ public static partial class DotnetProcesses
         }
         return false;
     }
+
+    /// <summary>Whether a process is a program, or one it started, itself or through another. Off the UI thread: each process's
+    /// parent is a call into the system.</summary>
+    public static bool IsOf(int process, int program) => process == program || Depth(process, program) is not null;
 
     /// <summary>How many parents up from a process its ancestor is, or null when it is none of its nearest few.</summary>
     private static int? Depth(int id, int ancestor)
@@ -792,8 +924,13 @@ public static partial class DotnetProcesses
         return null;
     }
 
+    /// <summary>Whether a process serves builds and outlives the one that started it: an MSBuild node, or a C# compiler
+    /// server.</summary>
+    internal static bool ServesBuilds(int id) => Describe(id) is { CommandLine: { } command }
+        && (command.Contains("/nodemode:", StringComparison.OrdinalIgnoreCase) || command.Contains("VBCSCompiler", StringComparison.Ordinal));
+
     /// <summary>The process that started a process, or null when it has gone or the system will not say.</summary>
-    private static int? ParentOf(int id)
+    internal static int? ParentOf(int id)
     {
         try
         {
@@ -1052,6 +1189,9 @@ public static partial class DotnetProcesses
     /// <summary>The BSD side's status of a process that has ended and waits for its parent (SZOMB).</summary>
     private const uint ZombieStatus = 5;
 
+    /// <summary>Its status of one a signal stopped (SSTOP).</summary>
+    private const uint StoppedStatus = 4;
+
     /// <summary>ESRCH: no process has the id, or none but a zombie, which has no task.</summary>
     private const int NoSuchProcess = 3;
 
@@ -1276,17 +1416,21 @@ public static partial class DotnetProcesses
         return new DotnetProcess(id, name, Kernel32.CommandLineOf(process) ?? string.Empty, user, mine) { ExecutablePath = executable };
     }
 
-    /// <summary>Whether a process runs as a 32-bit program on 64-bit Windows (an x86 program's apphost, or the x86 dotnet);
-    /// false where it does not, it is gone or Windows will not say, and off Windows.</summary>
-    public static bool Runs32Bit(int id)
+    /// <summary>The processor a process runs as on Windows, its own or one Windows emulates (<see cref="Kernel32.ProcessorOf"/>);
+    /// null where it is gone or Windows will not say, and off Windows.</summary>
+    public static Architecture? ProcessorOf(int id)
     {
         if (!OperatingSystem.IsWindows())
         {
-            return false;
+            return null;
         }
         using SafeProcessHandle process = Kernel32.OpenProcess(Kernel32.ProcessQueryLimitedInformation, false, (uint)id);
-        return !process.IsInvalid && Kernel32.Runs32Bit(process) == true;
+        return process.IsInvalid ? null : Kernel32.ProcessorOf(process);
     }
+
+    /// <summary>Whether a process runs as a 32-bit program on 64-bit Windows (an x86 program's apphost, or the x86 dotnet);
+    /// false where it does not, it is gone or Windows will not say, and off Windows.</summary>
+    public static bool Runs32Bit(int id) => ProcessorOf(id) is Architecture.X86;
 
     private static (string User, bool Mine) Owner(SafeProcessHandle process)
     {

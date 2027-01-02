@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 using Avalonia.Threading;
+using Microsoft.Win32.SafeHandles;
 using Passenger.Core;
 using Porta.Pty;
 
@@ -159,6 +160,10 @@ public sealed partial class TerminalSession : IAsyncDisposable
     /// <summary>The shell's process id, once it runs.</summary>
     public int? ProcessId => pty?.Pid;
 
+    /// <summary>A handle to the program's job on Windows (<see cref="IPseudoTerminal.Job"/>); null elsewhere, or for one not
+    /// running.</summary>
+    public SafeFileHandle? Job() => pty?.Job();
+
     /// <summary>How the program run reads a quoted word, once it is started.</summary>
     public ShellKind Shell { get; private set; }
 
@@ -218,20 +223,51 @@ public sealed partial class TerminalSession : IAsyncDisposable
             VerbatimCommandLine = OperatingSystem.IsWindows(),
             Environment = environment,
         };
-        pty = await PseudoTerminals.StartAsync(options);
-        IsRunning = true;
-        IPseudoTerminal started = pty;
+        Task<IPseudoTerminal?> made = SpawnAsync(options);
+        spawning = made;
+        if (await made is not { } started || closed)
+        {
+            return;
+        }
         started.Exited += (_, code) => Ended(code, started.ExitSignal);
         // Watched from its start on, a program that ends at once may have ended unheard before the line above.
         if (started.HasExited)
         {
             Ended(started.ExitCode, started.ExitSignal);
         }
-        Stream reader = pty.ReaderStream;
+        Stream reader = started.ReaderStream;
         controller = OperatingSystem.IsWindows() ? null : (reader as FileStream)?.SafeFileHandle;
-        Stream writer = pty.WriterStream;
+        Stream writer = started.WriterStream;
         ApartThreads.Start("Terminal output", () => Read(reader, started));
         ApartThreads.Start("Terminal input", () => Send(writer));
+    }
+
+    /// <summary>The start of the shell's process, which a session closed meanwhile waits out (<see cref="SpawnAsync"/>).</summary>
+    private Task? spawning;
+
+    /// <summary>Between a start's process coming and the session's close, which take the other's word for what there is to end.</summary>
+    private readonly Lock gate = new();
+
+    /// <summary>The shell's process, this session's from then on; none where the session was closed before it came, which
+    /// starts none, or ends the one just started.</summary>
+    private async Task<IPseudoTerminal?> SpawnAsync(PtyOptions options)
+    {
+        if (closed)
+        {
+            return null;
+        }
+        IPseudoTerminal made = await PseudoTerminals.StartAsync(options).ConfigureAwait(false);
+        lock (gate)
+        {
+            if (!closed)
+            {
+                pty = made;
+                IsRunning = true;
+                return made;
+            }
+        }
+        await BackgroundWork.UnheldThread(() => End(made, running: true)).ConfigureAwait(false);
+        return null;
     }
 
     /// <summary>Puts the IDE's own words on the screen, as if the shell had written them: why a program did not start, or
@@ -325,14 +361,19 @@ public sealed partial class TerminalSession : IAsyncDisposable
     {
         if (ending is null)
         {
-            closed = true;
+            IPseudoTerminal? connection;
+            bool running;
+            lock (gate)
+            {
+                closed = true;
+                connection = pty;
+                pty = null;
+                running = IsRunning;
+            }
             outgoing.CompleteAdding();
             room.Release();
-            IPseudoTerminal? connection = pty;
-            pty = null;
-            bool running = IsRunning;
             // Unheld: a shell that will not go holds it for EndingLimit, and nothing the window shows waits for it.
-            ending = connection is null ? Task.CompletedTask : BackgroundWork.UnheldThread(() => End(connection, running));
+            ending = connection is null ? spawning?.Ended() ?? Task.CompletedTask : BackgroundWork.UnheldThread(() => End(connection, running));
         }
         return new ValueTask(ending);
     }
@@ -454,7 +495,7 @@ public sealed partial class TerminalSession : IAsyncDisposable
     {
         if (OperatingSystem.IsWindows())
         {
-            string powershell = Programs.OnPath("pwsh.exe") ?? Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
+            string powershell = ShellScripts.PowerShell;
             // PSReadLine reads no variable for its history, so it is told before the first prompt reads the person's own.
             return string.IsNullOrEmpty(Environment.GetEnvironmentVariable("HISTFILE"))
                 ? (powershell, ["-NoLogo"])

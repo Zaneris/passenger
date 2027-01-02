@@ -13,35 +13,58 @@ namespace Passenger.App.ToolWindows;
 /// an item shows only the keys the keymap in force gives its action (<see cref="Keyed"/>) or those its list's row does it
 /// by (<see cref="Open"/>, <see cref="Source"/>, <see cref="Edit"/>, <see cref="Remove"/>, through <see cref="ListKeys"/>),
 /// never keys written beside it; one greyed says why in its tip (<see cref="Grey"/>); a group's heading and words in place
-/// of items are words, never a command (<see cref="Heading"/>, <see cref="Notice"/>). A list's menu is made again for the
-/// row chosen as the choice moves (<see cref="Attach"/>).</summary>
+/// of items are words, never a command (<see cref="Heading"/>, <see cref="Notice"/>). A list's menu is made for the
+/// row chosen as it opens (<see cref="Attach"/>).</summary>
 public static class ListMenus
 {
     /// <summary>F4's item in every list: what goes to the row's place in the code or the file.</summary>
     public static Words GoToSource => SharedWords.GoToSource;
 
-    /// <summary>Gives a list a right-click menu for its chosen row, so a right-click or the menu key finds it ready, and none
-    /// with nothing to offer. One open stays as it opened while the list is read again (its rows made anew, the same one
-    /// chosen), and is made again as it closes.</summary>
+    /// <summary>Gives a list a right-click menu for its chosen row, made as a right-click or the menu key opens it, for what is so
+    /// then, and none with nothing to offer. One open stays as it opened while the list is read again, and holds nothing once it
+    /// closed: its items know the file shown, which a closed one would be kept in memory by. A list's ends in what can be
+    /// done with the files its rows name, then Copy of what the rows chosen name, with its keys (<see cref="ListKeys.Copied"/>).</summary>
     public static void Attach(SelectingItemsControl list, Func<IReadOnlyList<Control>> items)
     {
-        void Make()
+        Own(list);
+        ContextMenu menu = new();
+        menu.Opening += (_, e) =>
         {
-            if (list.ContextMenu is { IsOpen: true })
+            if (!menu.IsOpen)
             {
-                return;
+                IReadOnlyList<Control> made = WithCopy(list, WithFile(list, items()));
+                menu.ItemsSource = made;
+                e.Cancel = made.Count == 0;
             }
-            IReadOnlyList<Control> made = items();
-            ContextMenu? menu = made.Count == 0 ? null : new ContextMenu { ItemsSource = made };
-            if (menu is not null)
-            {
-                menu.Closed += (_, _) => Make();
-            }
-            list.ContextMenu = menu;
-        }
-        list.SelectionChanged += (_, _) => Make();
-        Make();
+        };
+        menu.Closed += (_, _) => menu.ItemsSource = null;
+        list.ContextMenu = menu;
     }
+
+    /// <summary>The lists whose menu is given, by <see cref="Attach"/> or by their owner (<see cref="Own"/>).</summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<SelectingItemsControl, object> owned = [];
+
+    /// <summary>Says that a list's menu is its owner's to open, which offers Copy itself.</summary>
+    public static void Own(SelectingItemsControl list) => owned.AddOrUpdate(list, list);
+
+    /// <summary>Gives a list with no menu of its own one with Copy alone.</summary>
+    internal static void AttachWhereNone(ListBox list)
+    {
+        if (list.ContextMenu is null && !owned.TryGetValue(list, out _))
+        {
+            Attach(list, () => []);
+        }
+    }
+
+    /// <summary>A list's own items, then what can be done with the files its chosen rows name (<see cref="ListActs.Files"/>) but for what
+    /// stands among its own.</summary>
+    private static IReadOnlyList<Control> WithFile(SelectingItemsControl list, IReadOnlyList<Control> items) =>
+        list is not ListBox rows || ListKeys.FilesOf(rows) is not { } files || MainWindow.FileItems(rows, files, ActionsOf(items)) is not { Count: > 0 } file ? items
+        : [.. items, .. items.Count > 0 ? (Control[])[new Separator()] : [], .. file];
+
+    private static IReadOnlyList<Control> WithCopy(SelectingItemsControl list, IReadOnlyList<Control> items) =>
+        list is not ListBox { SelectedIndex: >= 0 } rows || (ListKeys.CopyTitle(rows) == SharedWords.CopyPath && ListKeys.FilesOf(rows) is { Count: > 0 }) ? items
+        : [.. items, .. items.Count > 0 ? (Control[])[new Separator()] : [], Keyed(ListKeys.CopyTitle(rows), EditorActions.Copy, () => ListKeys.Copy(rows))];
 
     /// <summary>Places a menu the menu key (Shift+F10) opens under what has the keys (a list's chosen row), where one a
     /// right-click opens stands at the pointer. Gives what puts it back where it stood, run as it closes too.</summary>
@@ -81,12 +104,34 @@ public static class ListMenus
         return item;
     }
 
+    /// <summary>The action of the editor's or the window's an item does, by its id, however its place words or runs it; none for an item
+    /// of its place's alone. What says that no command stands twice in one menu.</summary>
+    private static readonly AttachedProperty<string?> ActionProperty = AvaloniaProperty.RegisterAttached<MenuItem, string?>("Action", typeof(ListMenus));
+
+    public static string? ActionOf(MenuItem item) => item.GetValue(ActionProperty);
+
+    /// <summary>Says which action an item does (<see cref="ActionOf"/>).</summary>
+    public static MenuItem Does(MenuItem item, string action)
+    {
+        item.SetValue(ActionProperty, action);
+        return item;
+    }
+
+    /// <summary>The actions a menu's items do, its submenus' as far as they are made.</summary>
+    public static IReadOnlyList<string> ActionsOf(IEnumerable<object?> items) =>
+        [.. items.OfType<MenuItem>().SelectMany(item => (IEnumerable<string?>)[ActionOf(item), .. ActionsOf(item.Items)]).OfType<string>()];
+
     /// <summary>An item that runs an action of the editor's or the window's its place's own way, with the keys the keymap in
     /// force gives that action.</summary>
     public static MenuItem Keyed(Words header, string action, Action run, Words? whyNot = null) => KeysOf(Item(header, run, whyNot), action);
 
-    /// <summary>What Enter and a double click do on a list's row (<see cref="ListActs.Open"/>), in the list's words for it.</summary>
-    public static MenuItem Open(Words header, Action run, Words? whyNot = null) => Act(header, ListKeys.OpenKey, run, whyNot);
+    /// <summary>What Enter and a double click do on a list's row (<see cref="ListActs.Open"/>), in the list's words for it, or an action's
+    /// (<paramref name="action"/>).</summary>
+    public static MenuItem Open(Words header, Action run, Words? whyNot = null, string? action = null)
+    {
+        MenuItem item = Act(header, ListKeys.OpenKey, run, whyNot);
+        return action is null ? item : Does(item, action);
+    }
 
     /// <summary>What F4 does on a list's row (<see cref="ListActs.Source"/>): <see cref="GoToSource"/> in every list.</summary>
     public static MenuItem Source(Action run, Words? whyNot = null) => Act(GoToSource, ListKeys.SourceKey, run, whyNot);
@@ -170,8 +215,8 @@ public static class ListMenus
 
     private static MenuItem KeysOf(MenuItem item, string action)
     {
-        ActionRegistry.ShowKeys(item, AppActions.Keymap(), action);
-        return item;
+        ActionRegistry.ShowKeys(item, AppActions.Keymap(), AppActions.KeysIn(action));
+        return Does(item, action);
     }
 
     private static PathIcon Glyph(string icon)

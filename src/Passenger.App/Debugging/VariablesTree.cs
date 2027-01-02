@@ -66,6 +66,11 @@ public sealed class VariableNode(string name, string value, string? type, int re
         : IsVirtual || Name is DapRows.RawView or DapRows.StaticMembers or DapRows.Results ? DebuggingWords.GroupingRow
         : DebuggingWords.NoExpressionReaches;
 
+    /// <summary>What a recording is asked of the row's value by: its expression, or, for a value a recorded moment kept, which no
+    /// expression reaches now, the names that lead to it there; the row of what a call returned by its name for an expression.
+    /// Null for a row neither names.</summary>
+    public string? Recorded => !Captured ? Expression : Parent is not null ? Parent.Recorded is { } within ? $"{within}.{Name}" : null : NameWords is not null ? DapRows.ReturnValue : Name;
+
     /// <summary>The debugger says this row's evaluation did not end with every other thread of the program held, as it
     /// probably needs another thread to run: the person may run it again with every thread let go.</summary>
     public bool NeedsThreads { get; init; }
@@ -125,8 +130,12 @@ public sealed class VariableNode(string name, string value, string? type, int re
     /// <summary>The debugger's words in the name's place (what a call returned): the row says them in the person's language.</summary>
     public Words? NameWords { get; init; }
 
-    /// <summary>The name as its row shows it.</summary>
-    public string NameShown => NameWords?.Shown ?? Name;
+    /// <summary>The name as its row shows it, in its file's language (Visual Basic's Me).</summary>
+    public string NameShown => NameWords?.Shown ?? (InVisualBasic ? VisualBasicNames.Local(Name) : Name);
+
+    /// <summary>Whether its frame's file is Visual Basic's, whose types and values its row writes as that does. What an expression
+    /// takes, what is copied and what an agent reads stay the debugger's C#.</summary>
+    public bool InVisualBasic { get; internal set; }
 
     /// <summary>The value as the debugger read it, or why it could not, in English, as an agent reads it.</summary>
     public string Value { get; } = value;
@@ -138,12 +147,17 @@ public sealed class VariableNode(string name, string value, string? type, int re
     /// <summary>The value as its row shows it, on its one line (a query's SQL with each line break as a space), cut past
     /// <see cref="Longest"/>, the type an exception's text begins with as C# writes it; its tooltip shows its lines as they
     /// are (<see cref="Lines"/>).</summary>
-    public string Shown => LineBreaks.Replace(Cut(Failure?.Shown ?? Led(Value)), " ");
+    public string Shown => LineBreaks.Replace(Cut(Failure?.Shown ?? Written(Value, Type, InVisualBasic)), " ");
 
-    /// <summary>A value whose text begins with its type's full name and a colon (an exception's, as .NET writes it) begun
-    /// with its short name (<see cref="TypeNames.Short"/>); any other as it is.</summary>
-    private string Led(string value) => Type is { Length: > 0 } full && value.StartsWith($"{full}:", StringComparison.Ordinal) && TypeNames.Short(full) is var type && type != full
-        ? type + value[full.Length..] : value;
+    /// <summary>A value the debugger read as a row, a pin and every other place writes it, whole: one whose text begins with its
+    /// type's full name and a colon (an exception's, as .NET writes it) begun with its short name (<see cref="TypeNames.Short"/>),
+    /// and in Visual Basic's words where its frame's file is one (True, Nothing).</summary>
+    public static string Written(string value, string? type, bool inVisualBasic)
+    {
+        string led = type is { Length: > 0 } full && value.StartsWith($"{full}:", StringComparison.Ordinal) && TypeNames.Short(full) is var named && named != full
+            ? named + value[full.Length..] : value;
+        return inVisualBasic ? VisualBasicNames.Value(led, type) : led;
+    }
 
     /// <summary>The value with its lines, cut past <see cref="Longest"/>: its row's tooltip; for a value that is its type alone
     /// ({Catalog}), the type's full name.</summary>
@@ -172,7 +186,7 @@ public sealed class VariableNode(string name, string value, string? type, int re
     public string TypeLabel => Type is { Length: > 0 } full && TypeNames.Short(full) is var type
         && !Value.StartsWith(full, StringComparison.Ordinal) && Value != TypeNames.Braced(full)
         && !Value.StartsWith($"{type} {{", StringComparison.Ordinal) && !Value.StartsWith($"{type}:", StringComparison.Ordinal)
-        && !(type.EndsWith("[]", StringComparison.Ordinal) && Value.StartsWith(type[..^1], StringComparison.Ordinal)) ? $"{{{type}}} " : string.Empty;
+        && !(type.EndsWith("[]", StringComparison.Ordinal) && Value.StartsWith(type[..^1], StringComparison.Ordinal)) ? $"{{{(InVisualBasic ? VisualBasicNames.Type(type) : type)}}} " : string.Empty;
 
     public Thickness Indent => ListRow.Indent(Depth);
     public List<VariableNode>? Children { get; set; }
@@ -266,6 +280,9 @@ public sealed class VariablesTree
     /// asked of each row as it comes, which keeps its value for the next stop.</summary>
     public Func<VariableNode, bool>? Compared { get; set; }
 
+    /// <summary>Whether the rows are of a frame in a Visual Basic file, given to each row as it comes.</summary>
+    public bool InVisualBasic { get; set; }
+
     public void Show(IEnumerable<VariableNode> top)
     {
         Rows.Clear();
@@ -275,10 +292,11 @@ public sealed class VariablesTree
         }
     }
 
-    /// <summary>A row marked as a step changed it or not, before it is shown.</summary>
+    /// <summary>A row marked as a step changed it or not and by its file's language, before it is shown.</summary>
     private VariableNode Marked(VariableNode node)
     {
         node.Changed = Compared?.Invoke(node) == true;
+        node.InVisualBasic = InVisualBasic;
         return node;
     }
 
@@ -304,12 +322,41 @@ public sealed class VariablesTree
 
     public Task Toggle(VariableNode node) => node.IsExpanded ? Collapse(node) : Expand(node);
 
-    public async Task Expand(VariableNode node)
+    /// <summary>Opens a row, its members asked of the debugger the first time: once, however often it is asked before they have come.</summary>
+    public Task Expand(VariableNode node)
     {
         if (!node.HasChildren || node.IsExpanded || (node.Children is null && Load is null))
         {
-            return;
+            return Task.CompletedTask;
         }
+        if (!opening.TryGetValue(node, out Task? opened))
+        {
+            opened = OpenAsync(node);
+            if (!opened.IsCompleted)
+            {
+                opening[node] = opened;
+            }
+        }
+        return opened;
+    }
+
+    /// <summary>The rows being opened now, each until what it opens into is in.</summary>
+    private readonly Dictionary<VariableNode, Task> opening = [];
+
+    private async Task OpenAsync(VariableNode node)
+    {
+        try
+        {
+            await Open(node);
+        }
+        finally
+        {
+            opening.Remove(node);
+        }
+    }
+
+    private async Task Open(VariableNode node)
+    {
         if (node.IsLazy)
         {
             await Read(node);
@@ -340,27 +387,20 @@ public sealed class VariablesTree
     /// put in its place, where it was (in its parent's children too), once.</summary>
     private async Task Read(VariableNode lazy)
     {
-        if (lazy.ReadAs is not null || !reading.Add(lazy))
+        if (lazy.ReadAs is not null)
         {
             return;
         }
         VariableNode read;
+        // Held until the row is in, so a picture taken after a row is opened shows what it read.
+        using IDisposable held = Passenger.Core.BackgroundWork.Scope();
         try
         {
-            // Held until the row is in, so a picture taken after a row is opened shows what it read.
-            using IDisposable held = Passenger.Core.BackgroundWork.Scope();
-            try
-            {
-                read = VariableNode.Read(lazy, (await Load!(lazy.Reference)).FirstOrDefault(), null);
-            }
-            catch (DapException error)
-            {
-                read = VariableNode.Read(lazy, null, error.Why);
-            }
+            read = VariableNode.Read(lazy, (await Load!(lazy.Reference)).FirstOrDefault(), null);
         }
-        finally
+        catch (DapException error)
         {
-            reading.Remove(lazy);
+            read = VariableNode.Read(lazy, null, error.Why);
         }
         lazy.ReadAs = Marked(read);
         Replace(lazy, read);
@@ -369,6 +409,7 @@ public sealed class VariablesTree
     /// <summary>Puts a row read again in the place of the one it was, in its parent's children too.</summary>
     public void Replace(VariableNode row, VariableNode now)
     {
+        now.InVisualBasic = InVisualBasic;
         if (row.Parent?.Children is { } siblings && siblings.IndexOf(row) is >= 0 and int among)
         {
             siblings[among] = now;
@@ -379,9 +420,6 @@ public sealed class VariablesTree
             Rows[at] = now;
         }
     }
-
-    /// <summary>The lazy rows being read now, each read once.</summary>
-    private readonly HashSet<VariableNode> reading = [];
 
     public Task Collapse(VariableNode node)
     {

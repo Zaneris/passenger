@@ -46,6 +46,11 @@ internal sealed partial class CodeCompletion
         itemCard = new InfoCard(AssistWords.Documentation, context.Browse);
         popups.Add(completion);
         popups.Add(itemCard, Close);
+        tabWaited = new Debounce(Waits.Of(TabWaits), () =>
+        {
+            Close();
+            return Task.CompletedTask;
+        });
         ListKeys.Act(completion.List, new ListActs { Open = () => IdeErrors.Observe(Commit()) });
         completion.SelectedChanged += (_, _) =>
         {
@@ -184,7 +189,7 @@ internal sealed partial class CodeCompletion
             .Select(row => row.Presenter?.Child).OfType<Control>()];
 
     /// <summary>The keys the open list takes before the editor does (Up, Down, Enter, Tab, Escape, its filters' keys while
-    /// it shows them), and Tab's template after its abbreviation.</summary>
+    /// it shows them), Tab's template after its abbreviation, and a Tab held for the list on its way.</summary>
     public bool TakeKey(string action)
     {
         if (completion.IsVisible && completion.Filters.Toggle(MemberKindsOf.OfAction(action)))
@@ -230,7 +235,7 @@ internal sealed partial class CodeCompletion
                     return true;
             }
         }
-        return action == EditorActions.Indent && !Editor.IsInSnippet && TryExpandTemplate();
+        return action == EditorActions.Indent && !Editor.IsInSnippet && (TryExpandTemplate() || HoldTab());
     }
 
     private void Move(int step)
@@ -423,10 +428,7 @@ internal sealed partial class CodeCompletion
             }
             finally
             {
-                if (ReferenceEquals(asking, ask))
-                {
-                    LetGoOfAsking();
-                }
+                AskEnded(ask);
             }
         }
     }
@@ -493,6 +495,20 @@ internal sealed partial class CodeCompletion
     }
 
     private void LetGoOfAsking() => asking = null;
+
+    /// <summary>An ask over, its list open or none to come, unless another was made since.</summary>
+    private void AskEnded(Ask ask)
+    {
+        if (!ReferenceEquals(asking, ask))
+        {
+            return;
+        }
+        LetGoOfAsking();
+        if (open is null)
+        {
+            LetGoOfTab(types: true);
+        }
+    }
 
     /// <summary>Whether a list is the caret's: one caret, or carets filling a template's variable in each of its places
     /// (<see cref="CodeEditor.FillsLinkedPlaces"/>), the list asked at the primary and its item going in at each alike.</summary>
@@ -569,10 +585,7 @@ internal sealed partial class CodeCompletion
             }
             finally
             {
-                if (ReferenceEquals(asking, ask))
-                {
-                    LetGoOfAsking();
-                }
+                AskEnded(ask);
             }
         }
 
@@ -602,7 +615,7 @@ internal sealed partial class CodeCompletion
             Label = new string('m', 4 + i * 3),
             Kind = kinds[i % kinds.Length],
             Said = i % 2 == 0 ? Words.Verbatim(new string('n', 6 + i)) : null,
-        }))]);
+        }, MemberKinds.None))]);
     }
 
     /// <summary>A list a language made, shown narrowed to what has been typed.</summary>
@@ -650,11 +663,23 @@ internal sealed partial class CodeCompletion
             TextSnapshot asked = Editor.Document.Snapshot;
             // The server asked first, so it works out its list while the language finds its own items.
             Task<(CompletionList? List, int Version)> listing = lsp.CompletionAsync(caret, trigger, cancel.Token, incomplete);
+            Task<Roslyn.Extension.ComponentTaken>? taking = lsp.IsRazor && RazorCompletion.IsInTag(asked, caret) && context.CSharp is { } service && context.Editors.Active is { } page
+                ? service.ComponentTakesAsync(page.Path, lsp.PlaceOf(caret), cancel.Token) : null;
             Task<OwnItems?> finding = own is null ? Task.FromResult<OwnItems?>(null) : own(asked, caret, cancel.Token);
+            TextDocument document = Editor.Document;
+            bool waited = !finding.IsCompleted;
             await Task.WhenAll(listing, finding);
             OwnItems? named = await finding;
+            // Typed on while the language looked for its own, which then finds none: looked for again in the text as it stands.
+            for (TextSnapshot looked = asked; waited && named is null && !cancel.IsCancellationRequested && Editor.Document == document && document.Snapshot != looked;)
+            {
+                looked = document.Snapshot;
+                named = await own!(looked, Editor.Selections.Primary.Caret, cancel.Token);
+            }
             (CompletionList? list, _) = await listing;
             IReadOnlyList<CompletionItem> served = await ServedAsync(list?.Items ?? [], named, lsp, cancel.Token);
+            served = taking is null ? served : RazorCompletion.Taken(served, await taking);
+            served = lsp.IsRazor ? RazorCompletion.Fitted(served, asked, caret) : served;
             if (cancel.IsCancellationRequested)
             {
                 return;
@@ -723,6 +748,19 @@ internal sealed partial class CodeCompletion
             return (IReadOnlyList<CompletionItem>)[.. items.Where(i => !labels.Contains(mine.ByName ? NameOf(i.Label) : i.Label)
                 && (i.TextEdit is not { } replaced || lines.OffsetOf(replaced.Range.Start) == mine.Start))];
         }, cancel);
+    }
+
+    /// <summary>A list opened, or for none the one open closed.</summary>
+    public void OpenOrClose(Completion? found)
+    {
+        if (found is null)
+        {
+            Close();
+        }
+        else
+        {
+            Open(found);
+        }
     }
 
     /// <summary>The list opened of the server's items asked at <paramref name="caret"/>, its parts in order, a language's
@@ -957,7 +995,7 @@ internal sealed partial class CodeCompletion
         }
         if (opening || !sameList)
         {
-            completion.Filters.Offer(AfterDot(narrowing.List) ? narrowing.Ranked.Kinds : MemberKinds.None, fresh: opening);
+            completion.Filters.Offer(AfterDot(narrowing.List) || narrowing.List.KindOf is not null ? narrowing.Ranked.Kinds : MemberKinds.None, fresh: opening);
         }
         filtered = (narrowing.List, narrowing.Typed, narrowing.Kinds);
         bool opens = !completion.IsVisible;
@@ -965,6 +1003,10 @@ internal sealed partial class CodeCompletion
         if (opens)
         {
             Opened?.Invoke(this, EventArgs.Empty);
+        }
+        if (TakesHeldTab())
+        {
+            return;
         }
         PlaceAt(narrowing.List.Start);
         if (opening)
@@ -996,9 +1038,22 @@ internal sealed partial class CodeCompletion
     /// server's lead.</summary>
     private sealed class RankedList(Completion list)
     {
-        private readonly Lazy<(CompletionRanking Ranking, CompletionRow?[] Rows)> ranked = new(() => (new CompletionRanking([.. list.Items.Select(item =>
-            new CompletionRanking.Entry(Matched(list, item.FilterText ?? item.Label), item.FilterText is not null, item.Preselect == true, item.SortText ?? item.Label, item.MatchPriority))]),
+        private readonly Lazy<(CompletionRanking Ranking, CompletionRow?[] Rows)> ranked = new(() => (new CompletionRanking([.. list.Items.Select(item => Ranked(list, item))]),
             new CompletionRow?[list.Items.Count]));
+
+        /// <summary>An item as it is ranked: one of object's own members, which every value has, by its name alone, as the server
+        /// puts GetHashCode first for its type wherever a number is wanted.</summary>
+        private static CompletionRanking.Entry Ranked(Completion list, CompletionItem item)
+        {
+            bool everyones = item is { Kind: CompletionItemKind.Method, Label: nameof(Equals) or nameof(GetHashCode) or nameof(GetType) or nameof(ToString) };
+            return new CompletionRanking.Entry(Matched(list, item.FilterText ?? item.Label), item.FilterText is not null, item.Preselect == true && !everyones,
+                item.SortText ?? item.Label, everyones ? 0 : item.MatchPriority)
+            {
+                Behind = everyones ? 1 : item is { Kind: CompletionItemKind.Snippet, SortText: ['~', ..] } ? 2 : 0,
+                NeedsUsing = item.NeedsUsing,
+                ByWords = item.ByWords,
+            };
+        }
 
         /// <summary>The text an item or what was typed is matched by: folded, case and accents passed over, in a list of words
         /// (<see cref="Completion.OfWords"/>), else as it is written.</summary>
@@ -1007,7 +1062,7 @@ internal sealed partial class CodeCompletion
         /// <summary>The kind of member each item names, and every kind among them.</summary>
         private readonly Lazy<(MemberKinds[] Each, MemberKinds All)> kinds = new(() =>
         {
-            MemberKinds[] each = [.. list.Items.Select(MemberKindsOf.Of)];
+            MemberKinds[] each = [.. list.Items.Select(item => list.KindOf?.Invoke(item) ?? MemberKindsOf.Of(item))];
             return (each, each.Aggregate(MemberKinds.None, (all, kind) => all | kind));
         });
 
@@ -1025,7 +1080,7 @@ internal sealed partial class CodeCompletion
             for (int i = 0; i < shown.Length; i++)
             {
                 int at = shown[i];
-                made[i] = Volatile.Read(ref rows[at]) ?? Interlocked.CompareExchange(ref rows[at], Row(list.Items[at]), null) ?? rows[at]!;
+                made[i] = Volatile.Read(ref rows[at]) ?? Interlocked.CompareExchange(ref rows[at], Row(list.Items[at], kinds.Value.Each[at]), null) ?? rows[at]!;
             }
             return made;
         }
@@ -1147,6 +1202,10 @@ internal sealed partial class CodeCompletion
             if (item.AdditionalTextEdits is not { Count: > 0 } && linked.Length == 0)
             {
                 Editor.InsertSnippet(TextRange.FromBounds(start, Math.Max(start, caret)), snippet);
+                if (item.Reopens)
+                {
+                    IdeErrors.Observe(Start(null));
+                }
                 return;
             }
             insert = snippet.Text;
@@ -1182,7 +1241,7 @@ internal sealed partial class CodeCompletion
         }
         // Chosen by Enter, Tab or a click: a commit character typed is what follows the name.
         if (CallsMethods && end is null && lands && item.Kind == CompletionItemKind.Method && item.InsertTextFormat != InsertTextFormat.Snippet
-            && lsp is { IsRazor: false } && context.Current is CSharpDocument)
+            && lsp is { IsCSharp: true } && context.Current is CSharpDocument)
         {
             await CallAsync(lsp, document, place, landing.Caret);
         }
@@ -1297,7 +1356,8 @@ internal sealed partial class CodeCompletion
         }
     }
 
-    /// <summary>The list closed, said to a screen reader where it showed unless an item chosen from it closed it.</summary>
+    /// <summary>The list closed, said to a screen reader where it showed unless an item chosen from it closed it, its
+    /// filters let go of, so the next list is narrowed by none until the person turns one on.</summary>
     private void Close(bool committed)
     {
         bool shown = completion.IsVisible;
@@ -1308,6 +1368,7 @@ internal sealed partial class CodeCompletion
         open = null;
         Follow(null);
         lastAsked = null;
+        completion.Filters.Offer(MemberKinds.None, fresh: true);
         completion.IsVisible = false;
         popups.HideBeside(itemCard);
         if (shown && !committed)
@@ -1315,6 +1376,7 @@ internal sealed partial class CodeCompletion
             popups.Tell(AssistWords.CompletionClosed, Urgency.Polite, completion);
         }
         Closed?.Invoke(this, EventArgs.Empty);
+        LetGoOfTab(types: true);
     }
 
     /// <summary>The documentation beside the completion list: the chosen item's signature and summary, resolved once
@@ -1430,9 +1492,9 @@ internal sealed partial class CodeCompletion
     /// <summary>A row's badge, the letter and colour of each kind of completion (a local, a parameter, a named argument and
     /// an extension method each its own where the server says which), and the detail at its end: what the server says
     /// beside the label (an item's namespace), else the type its value has or its method returns.</summary>
-    private static CompletionRow Row(CompletionItem item)
+    private static CompletionRow Row(CompletionItem item, MemberKinds kind)
     {
-        (string letter, string brush) = KindBadges.Of(item.Names switch
+        (string letter, string brush) = KindBadges.Of(kind == MemberKinds.AttachedProperties ? BadgeKind.AttachedProperty : item.Names switch
         {
             Roslyn.Extension.CompletionKind.Local => BadgeKind.Local,
             Roslyn.Extension.CompletionKind.Parameter => BadgeKind.Parameter,
@@ -1458,6 +1520,10 @@ internal sealed partial class CodeCompletion
         /// <summary>The language whose own items these are (XAML's, an MSBuild file's), which commits, describes and badges
         /// them; null for a server's list.</summary>
         public LanguageAssist? Own { get; init; }
+
+        /// <summary>The kind of member each of a language's own items names, where its list is narrowed by kind as a member
+        /// list after its dot is (XAML's attributes: properties, attached properties, events); null to read it from the item.</summary>
+        public Func<CompletionItem, MemberKinds>? KindOf { get; init; }
 
         /// <summary>The characters beyond a name's that narrow the list rather than close it.</summary>
         public string WordCharacters { get; init; } = string.Empty;

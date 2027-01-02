@@ -187,8 +187,9 @@ internal sealed partial class CSharpAssist
         {
             return null;
         }
-        bool inString = InString(lsp.Text.Snapshot, offset);
-        if (!inString && !InLayerArgument(lsp.Text.Snapshot, offset) || await csharp.GodotAsync(document.Path, CancellationToken.None) is not { } read)
+        TextSnapshot asked = lsp.Text.Snapshot;
+        bool inString = InString(asked, offset);
+        if (!inString && !InLayerArgument(asked, offset) || await csharp.GodotAsync(document.Path, CancellationToken.None) is not { } read || lsp.Text.Snapshot != asked)
         {
             return null;
         }

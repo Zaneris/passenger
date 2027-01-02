@@ -299,10 +299,10 @@ internal sealed class Driver(Inspector inspector) : Driving<Component, Control>
                 base.WndProc(ref message);
                 return;
             }
-            Span<byte> state = stackalloc byte[256];
+            byte[] state = new byte[256];
             Native.GetKeyboardState(state);
             byte key = (byte)message.WParam;
-            state[key] = message.LParam != 0 ? (byte)(state[key] | Native.Down) : (byte)(state[key] & ~Native.Down);
+            state[key] = message.LParam != IntPtr.Zero ? (byte)(state[key] | Native.Down) : (byte)(state[key] & ~Native.Down);
             Native.SetKeyboardState(state);
         }
     }
