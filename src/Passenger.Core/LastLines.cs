@@ -46,9 +46,12 @@ public sealed class LastLines(int kept)
                 naming.Clear();
             }
         }
-        else if (line.TrimStart().StartsWith("--->", StringComparison.Ordinal) && naming.Count is > 0 and < 5)
+        else if (naming.Count > 0 && GoesOn(line))
         {
-            naming.Add(line);
+            if (naming.Count < MostNaming)
+            {
+                naming.Add(line);
+            }
         }
         else
         {
@@ -57,13 +60,28 @@ public sealed class LastLines(int kept)
         }
     }
 
+    /// <summary>The lines kept of what names an exception, whose message may have any number.</summary>
+    private const int MostNaming = 5;
+
+    /// <summary>Whether a line goes on naming the exception the lines before it began to: an inner one, the file one couldn't load,
+    /// and, in the runtime's own report of what ended the program, whatever comes before its first frame (#4294).</summary>
+    private bool GoesOn(string line)
+    {
+        ReadOnlySpan<char> trimmed = line.AsSpan().TrimStart();
+        return trimmed.StartsWith("--->", StringComparison.Ordinal) || trimmed.StartsWith("File name: ", StringComparison.Ordinal)
+            || naming[0].StartsWith(EndedBy, StringComparison.Ordinal) && !trimmed.StartsWith(EndedBy, StringComparison.Ordinal);
+    }
+
+    /// <summary>What the runtime's report of an exception that ended the program begins with.</summary>
+    private const string EndedBy = "Unhandled exception.";
+
     /// <summary>The exception the program's writing ended on, its inner ones after it, where a stack trace was the last it
     /// wrote; null where it ended on anything else.</summary>
     public string? Thrown => Naming() is { Count: > 0 } named ? string.Join(" ", named.Select(t => t.Trim())) : null;
 
     /// <summary><see cref="Thrown"/> where it is the runtime's own word of what ended the program, rather than a trace the
     /// program wrote of something it caught.</summary>
-    public string? Crash => overflow is not null || Thrown?.StartsWith("Unhandled exception.", StringComparison.Ordinal) == true ? Thrown : null;
+    public string? Crash => overflow is not null || Thrown?.StartsWith(EndedBy, StringComparison.Ordinal) == true ? Thrown : null;
 
     /// <summary>What the program last said: <see cref="Thrown"/>, else its last line; null where it wrote nothing.</summary>
     public string? Last => Thrown ?? lines.LastOrDefault();
