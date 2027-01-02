@@ -79,7 +79,7 @@ internal sealed unsafe partial class RichBox
     /// <param name="chosen">What is chosen as it is taken back and done again, where that is another than what is changed.</param>
     private void Put(string words, int called, bool typesOn = false, ((int, int) Before, (int, int) After)? chosen = null)
     {
-        words = words.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
+        words = Broken(words);
         if (start == end && start > 0 && IsUnseen(start) && IsUnseen(start - 1))
         {
             // In the middle of what isn't seen is behind it.

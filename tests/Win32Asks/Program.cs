@@ -49,6 +49,7 @@ internal static class Program
         ["sentences"] = Sentences.Ask,
         ["rich"] = Rich.Ask,
         ["rich-changes"] = Rich.AskChanges,
+        ["rich-breaks"] = RichBreaks.Ask,
         ["rich-fields"] = Rich.AskFields,
         ["rich-raised"] = Rich.AskRaised,
         ["rich-heard"] = Rich.AskHeard,

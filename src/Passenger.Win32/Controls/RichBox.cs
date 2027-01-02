@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Text;
 using SkiaSharp;
 
 namespace Passenger.Win32;
@@ -251,9 +252,26 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
         toldNeed = kept;
     }
 
+    /// <summary>What it is given with each paragraph ended as its own are: a break a plain text box only shows, two returns and a line feed, is nothing to it, and U+2028 a line's end within a paragraph.</summary>
+    private static string Broken(string given)
+    {
+        StringBuilder broken = new(given.Length);
+        for (int at = 0; at < given.Length; at++)
+        {
+            if (given.AsSpan(at).StartsWith("\r\r\n"))
+            {
+                at += 2;
+                continue;
+            }
+            at += given.AsSpan(at).StartsWith("\r\n") ? 1 : 0;
+            broken.Append(given[at] switch { '\r' or '\u2029' => '\n', '\u2028' => '\v', _ => given[at] });
+        }
+        return broken.ToString();
+    }
+
     private Piece PlainOf(string text)
     {
-        text = text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').TrimEnd('\0');
+        text = Broken(text).TrimEnd('\0');
         return new Piece(text, [(text.Length, own)], [(text.Length, Unsaid)]);
     }
 

@@ -48,7 +48,8 @@ internal sealed unsafe partial class RichBox
     {
         while (true)
         {
-            int ends = Text.AsSpan(from).IndexOf('\n');
+            // A line may end within its paragraph.
+            int ends = Text.AsSpan(from).IndexOfAny('\n', '\v', '\f');
             int to = ends < 0 ? Text.Length : from + ends;
             if (from == to || !Wraps)
             {

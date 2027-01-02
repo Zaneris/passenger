@@ -10,6 +10,7 @@ public sealed class Win32TypingAnswersTests
     [InlineData("steps")]
     [InlineData("rich")]
     [InlineData("rich-changes")]
+    [InlineData("rich-breaks")]
     [InlineData("rich-fields")]
     [InlineData("rich-raised")]
     [InlineData("rich-heard")]
