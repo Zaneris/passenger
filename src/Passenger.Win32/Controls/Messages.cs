@@ -87,7 +87,7 @@ internal static class Lvm
     public const uint GetBackColor = 0x1000, GetImageList = 0x1002, GetTextColor = 0x1023, GetTextBackColor = 0x1025, GetColumn = 0x105F, SetBackColor = 0x1001, SetImageList = 0x1003, GetItemCount = 0x1004, DeleteItem = 0x1008, DeleteAllItems = 0x1009, GetCallbackMask = 0x100A, SetCallbackMask = 0x100B, GetNextItem = 0x100C, GetItemRect = 0x100E,
         GetItemPosition = 0x1010, HitTest = 0x1012, EnsureVisible = 0x1013, Scroll = 0x1014, RedrawItems = 0x1015, Arrange = 0x1016, GetEditControl = 0x1018, DeleteColumn = 0x101C, GetStringWidth = 0x1057, GetColumnWidth = 0x101D,
         SetColumnWidth = 0x101E, GetHeader = 0x101F, SetIconSpacing = 0x1035, SetTextColor = 0x1024, SetTextBackColor = 0x1026, GetTopIndex = 0x1027, Update = 0x102A, SetItemState = 0x102B, GetItemState = 0x102C, SetItemCount = 0x102F,
-        SortItems = 0x1030, FindItem = 0x1053, GetTileViewInfo = 0x10A3, SetItemPosition = 0x1031, GetSelectedCount = 0x1032, SetExtendedStyle = 0x1036, GetExtendedStyle = 0x1037, GetSubItemRect = 0x1038, SubItemHitTest = 0x1039, SetColumnOrder = 0x103A,
+        SortItems = 0x1030, FindItem = 0x1053, GetTileViewInfo = 0x10A3, SetItemPosition = 0x1031, SetItemPositionPacked = 0x100F, GetSelectedCount = 0x1032, SetExtendedStyle = 0x1036, GetExtendedStyle = 0x1037, GetSubItemRect = 0x1038, SubItemHitTest = 0x1039, SetColumnOrder = 0x103A,
         SetSelectionMark = 0x1043, GetItem = 0x104B, GetItemText = 0x1073, SetItem = 0x104C, InsertItem = 0x104D, GetTooltips = 0x104E, SetColumn = 0x1060, InsertColumn = 0x1061, SetTooltips = 0x104A, SetItemText = 0x1074,
         SetBackImage = 0x108A, SetView = 0x108E, GetView = 0x108F, GetGroupRect = 0x1062, GetGroupState = 0x105C, InsertGroup = 0x1091, SetGroupInfo = 0x1093, RemoveGroup = 0x1096, EnableGroupView = 0x109D, RemoveAllGroups = 0x10A0, HasGroup = 0x10A1,
         SetTileViewInfo = 0x10A2, IsGroupViewEnabled = 0x10AF, SetInsertMarkColor = 0x10AA, GetInsertMarkColor = 0x10AB, SetInsertMark = 0x10A6,
@@ -97,7 +97,7 @@ internal static class Lvm
 /// <summary>A list view's styles (LVS_), extended ones (LVS_EX_) and ways to show its items (LV_VIEW_).</summary>
 internal static class ListViewStyle
 {
-    public const uint KindMask = 0x3, AlignLeft = 0x800, NoHeader = 0x4000, GridLines = 0x1, CheckBoxes = 0x4, FullRow = 0x20, OneOnly = 0x4, KeepsChosen = 0x8, SortedUp = 0x10, SortedDown = 0x20, EditsLabels = 0x200, AsksForItems = 0x1000, HeadsAreNoButtons = 0x8000,
+    public const uint KindMask = 0x3, Arranges = 0x100, AlignLeft = 0x800, NoHeader = 0x4000, GridLines = 0x1, CheckBoxes = 0x4, FullRow = 0x20, OneOnly = 0x4, KeepsChosen = 0x8, SortedUp = 0x10, SortedDown = 0x20, EditsLabels = 0x200, AsksForItems = 0x1000, HeadsAreNoButtons = 0x8000,
         CellPictures = 0x2, DragsHeads = 0x10, OpensByOne = 0x40, TellsOfItems = 0x400, ChoosesByRest = 0x8;
     public const int LargeIcons = 0, Details = 1, SmallIcons = 2, List = 3, Tiles = 4;
 }

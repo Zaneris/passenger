@@ -38,6 +38,9 @@ internal sealed unsafe partial class ListView : SystemControl
         public int Indent { get; set; }
         public int Group { get; set; } = -1;
 
+        /// <summary>Where it stands in a list that doesn't arrange its items (<see cref="ListViewLayout.IsFree"/>), once it has a place there.</summary>
+        public Point? Stands { get; set; }
+
         public string Text(int cell) => cell < Cells.Count ? Cells[cell] : string.Empty;
 
         /// <summary>The pictures and states cells beside its first have of their own, by their columns: few programs give any.</summary>
@@ -103,6 +106,9 @@ internal sealed unsafe partial class ListView : SystemControl
     /// <summary>Whether its window has had a size, as it has once it is made: a column that comes later says nothing of small icons any more.</summary>
     private bool hasStood;
 
+    /// <summary>Whether its items stood as icons once, by which rows after that don't turn it.</summary>
+    private bool hasBegun;
+
     /// <summary>Whether its items stood in rows before it showed them as icons, where Windows stands them a pixel or two aside.</summary>
     public bool IsTurned { get; private set; }
 
@@ -120,12 +126,16 @@ internal sealed unsafe partial class ListView : SystemControl
     /// <summary>How wide its columns say a name's cell is where it shows none of them, by one that came, or was sized, while it stood so; 0 where none does.</summary>
     public int ColumnsMeasure { get; private set; }
 
+    /// <summary>The same as it was in a list last, which a list seen otherwise has again as it comes back.</summary>
+    private int listMeasure;
+
     /// <summary>A column of some width says how wide a cell is: the first in a list, the last that came before its window stood among small icons.</summary>
     private void TakeMeasure(int column, bool isNew)
     {
         int width = Columns[column].Width;
         bool counts = Kind == ListViewStyle.List ? column == 0 : Kind == ListViewStyle.SmallIcons && isNew && !hasStood;
         ColumnsMeasure = counts && width > 0 ? width : ColumnsMeasure;
+        listMeasure = Kind == ListViewStyle.List ? ColumnsMeasure : listMeasure;
     }
 
     /// <summary>Its groups in their order, and whether its items stand in them.</summary>
@@ -313,10 +323,17 @@ internal sealed unsafe partial class ListView : SystemControl
     protected override bool Fills(uint message) => message is Lvm.InsertItem or Lvm.SetItem or Lvm.SetItemText or Lvm.GetItemText or Lvm.SetItemState or Lvm.GetItemState or Lvm.GetItem or Lvm.DeleteItem or Lvm.GetItemCount or Lvm.GetNextItem or Lvm.GetSelectedCount
         or Lvm.FindItem or Lvm.SortItems or Lvm.HasGroup or Lvm.IsGroupViewEnabled or Lvm.GetSelectionMark or Lvm.GetView or Lvm.GetExtendedStyle or Lvm.GetTooltips or Lvm.GetCallbackMask or Wm.SetRedraw or Wm.GetFont || (message == Lvm.SetItemCount && !IsAsked);
 
+    /// <summary>How far its items were moved to fit as it was scrolled last (<see cref="ListViewLayout.Shifted"/>).</summary>
+    private Point shifted;
+
     /// <summary>Its scroll bars there only while its items run past it.</summary>
     private void Scroll()
     {
-        (Extent? beside, Extent? down) = Settle(room => LaidIn(room) is var at ? (new Extent(at.Across.Most, at.Across.Page), new Extent(at.Down.Most, at.Down.Page)) : default);
+        ListViewLayout at = Layout;
+        // What shows stays where it is as the items are moved otherwise to fit.
+        (shownAcross, shownDown) = at.IsFree ? (shownAcross + shifted.X - at.Shifted.X, shownDown + shifted.Y - at.Shifted.Y) : (shownAcross, shownDown);
+        shifted = at.Shifted;
+        (Extent? beside, Extent? down) = Settle(room => LaidIn(room) is var laid ? (new Extent(laid.Across.Most, laid.Across.Page), new Extent(laid.Down.Most, laid.Down.Page)) : default);
         Scrolls(upright: false, beside!.Value, shownAcross = beside.Value.Within(shownAcross));
         Scrolls(upright: true, down!.Value, shownDown = down.Value.Within(shownDown));
     }
@@ -423,6 +440,8 @@ internal sealed unsafe partial class ListView : SystemControl
         Lvm.GetItemRect when Holds(w) => Place(Layout.Of((int)w), (Rect*)l, ((Rect*)l)->Left, Kind == ListViewStyle.SmallIcons ? Layout.Box : 0),
         Lvm.GetSubItemRect when Holds(w) && ((Rect*)l)->Top > 0 && Kind is not (ListViewStyle.Details or ListViewStyle.Tiles) => 0,
         Lvm.GetSubItemRect when Holds(w) => Place(Layout.CellOf((int)w, ((Rect*)l)->Top), (Rect*)l, ((Rect*)l)->Left),
+        Lvm.SetItemPosition when Holds(w) => Put((int)w, *(Point*)l),
+        Lvm.SetItemPositionPacked when Holds(w) => Put((int)w, new Point((short)l, (short)(l >> 16))),
         Lvm.GetItemPosition when Holds(w) => Positioned((int)w, (Point*)l),
         Lvm.GetTopIndex => Kind == ListViewStyle.Details && !Layout.IsGrouped ? shownDown : Kind == ListViewStyle.List ? shownAcross * Layout.PerColumn : 0,
         Lvm.GetCountPerPage => Layout.Down.Page,
@@ -450,7 +469,7 @@ internal sealed unsafe partial class ListView : SystemControl
         Lvm.GetCallbackMask or Lvm.SetCallbackMask => 0,
         Lvm.SetItemCount => 1, // how many are to come, of which nothing is seen yet
         Lvm.SetTileViewInfo => Tiled((TilesAsked*)l),
-        Lvm.RedrawItems or Lvm.Update or Lvm.Arrange or Lvm.SetItemPosition or Lvm.SetBackImage or Lvm.GetTileViewInfo or Lvm.SetInsertMark or Lvm.SetInsertMarkColor or Lvm.GetInsertMarkColor => Done(1),
+        Lvm.RedrawItems or Lvm.Update or Lvm.Arrange or Lvm.SetBackImage or Lvm.GetTileViewInfo or Lvm.SetInsertMark or Lvm.SetInsertMarkColor or Lvm.GetInsertMarkColor => Done(1),
         _ => AnswerItems(message, w, l),
     };
 
@@ -563,7 +582,8 @@ internal sealed unsafe partial class ListView : SystemControl
 
     /// <summary>The item whose corner is nearest to a point and lies no further aside of it than on, in the direction of a key; nearest of all for a key of no direction. Home and End are the first and
     /// the last, and so is one that stands alone. Only items in cells are found so.</summary>
-    private int Nearest(Point from, int key)
+    /// <param name="but">The one it is asked from, which isn't told itself.</param>
+    private int Nearest(Point from, int key, int but = -1)
     {
         if (Kind is ListViewStyle.Details or ListViewStyle.List || Count == 0)
         {
@@ -584,7 +604,7 @@ internal sealed unsafe partial class ListView : SystemControl
                 VirtualKey.Left => -across >= Math.Abs(down), VirtualKey.Right => across >= Math.Abs(down), VirtualKey.Up => -down >= Math.Abs(across), VirtualKey.Down => down >= Math.Abs(across), _ => true,
             };
             long far = (across * across) + (down * down);
-            (found, least) = isThere && far < least ? (i, far) : (found, least);
+            (found, least) = isThere && i != but && far < least ? (i, far) : (found, least);
         }
         return found;
     }
@@ -597,6 +617,22 @@ internal sealed unsafe partial class ListView : SystemControl
         *into = part switch { Icon => at.Icon with { Left = at.Icon.Left - box }, Label => at.Label, Chosen => new Rect(at.Icon.Left, at.Whole.Top, at.Label.Right, at.Whole.Bottom), _ => at.Whole };
         return 1;
     }
+
+    /// <summary>Whether it arranges its items itself (LVS_AUTOARRANGE), which then stand nowhere else whatever a program says.</summary>
+    public bool Arranges => Window.Has(ListViewStyle.Arranges);
+
+    private nint Put(int index, Point at)
+    {
+        if (!Layout.IsFree)
+        {
+            return 1;
+        }
+        At(index).Stands = at;
+        return Done(1);
+    }
+
+    /// <summary>Its items have no places of their own any more: another view is shown, or it arranges them from now on.</summary>
+    private void Unplace() => Items.ForEach(item => item.Stands = null);
 
     private nint Positioned(int index, Point* into)
     {
@@ -717,7 +753,12 @@ internal sealed unsafe partial class ListView : SystemControl
                 return Done((nint)style);
             case Lvm.SetView:
                 writing?.End(taken: true);
-                (Kind, ColumnsMeasure, IsTurned) = ((int)w, 0, IsTurned || (Kind is ListViewStyle.Details or ListViewStyle.List && (int)w != Kind));
+                if ((int)w != Kind)
+                {
+                    Unplace();
+                }
+                hasBegun |= Kind is not (ListViewStyle.Details or ListViewStyle.List);
+                (Kind, ColumnsMeasure, IsTurned) = ((int)w, (int)w == ListViewStyle.List ? listMeasure : 0, IsTurned || (!hasBegun && (int)w != Kind));
                 return Done(1);
             default:
                 return null;

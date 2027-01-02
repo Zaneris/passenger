@@ -335,6 +335,7 @@ internal sealed unsafe partial class ListView
             // Up at the very first row the heading over it comes in sight with it.
             int above = at.IsGrouped && at.RowOf(at.PlaceOf(index)) == 0 ? at.Blocks(0).Head.Height : 0;
             shownDown += whole.Top < at.Header + above ? whole.Top - above - at.Header : Math.Max(0, whole.Bottom - Client.Height);
+            shownAcross += !at.IsFree ? 0 : whole.Left < 0 ? whole.Left : Math.Max(0, whole.Right - Client.Width);
         }
         Moved();
     }
@@ -415,6 +416,13 @@ internal sealed unsafe partial class ListView
             case Wm.Timer when w == FrameTimer:
                 ReachOn();
                 return 0;
+            case Wm.StyleChanged:
+                if (Arranges)
+                {
+                    Unplace();
+                }
+                Changed();
+                return null;
             case Wm.Timer when w == HeadingTimer:
                 Desk.Mine.Stop(Window.Handle, HeadingTimer);
                 pressed?.Invoke();
@@ -495,6 +503,10 @@ internal sealed unsafe partial class ListView
     {
         ListViewLayout at = Layout;
         int here = Holds(focused) ? at.PlaceOf(focused) : -1, last = Count - 1;
+        if (at.IsFree && here >= 0 && Count > 0)
+        {
+            return NextFreely(at, key);
+        }
         if (key == VirtualKey.End && Kind == ListViewStyle.LargeIcons && here >= 0)
         {
             // Among large pictures the end is the last row, below where the keys are.
@@ -532,6 +544,20 @@ internal sealed unsafe partial class ListView
         return way < 0 ? Ordered(here > shownDown && here <= lowest ? shownDown : here - page + 1) : Ordered(here >= shownDown && here < lowest ? lowest : here + page - 1);
 
         int Ordered(int place) => at.At(Math.Clamp(place, 0, last));
+    }
+
+    /// <summary>Among items that stand anywhere: the nearest in the direction of the key, and for Home and End the uppermost and the lowest.</summary>
+    private int? NextFreely(ListViewLayout at, int key)
+    {
+        Rect from = at.Of(focused).Whole;
+        return key switch
+        {
+            VirtualKey.Home => Enumerable.Range(0, Count).MinBy(item => at.Of(item).Whole.Top),
+            VirtualKey.End => Enumerable.Range(0, Count).MaxBy(item => at.Of(item).Whole.Top),
+            >= VirtualKey.Left and <= VirtualKey.Down => Nearest(new Point(from.Left, from.Top), key, but: focused) is >= 0 and int found ? found : focused,
+            VirtualKey.PageUp or VirtualKey.PageDown => focused,
+            _ => null,
+        };
     }
 
     /// <summary>In rows of cells: the item nearest across in the next row, or in the row a page away, and the last one where that is past them all.</summary>

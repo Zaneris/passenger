@@ -432,11 +432,20 @@ parts | list box: | Windows Forms tells its rows and its parts itself, and who r
 parts | combo box: | Windows Forms tells its rows and its parts itself, and who reads the screen would hear of them twice
 parts | tabs: | Windows Forms tells its rows and its parts itself, and who reads the screen would hear of them twice
 parts | panel with two in it: part | what is beside a window in another isn't told by its number
+placed | LargeIcon: the first named anew | the name of the item the keys are at isn't unfolded, so no room is made for its third line
+placed | LargeIcon: arranged | the same
+placed | LargeIcon: moved again, and seen otherwise and back | the same
+placed | LargeIcon: narrower | the same
+placed | LargeIcon: snapped | the same
+placed | LargeIcon: arranging them from now on | the same
 group-folds | LargeIcon changed: not to be folded | a label cut to two lines moves Windows' item by a pixel
 group-folds | LargeIcon changed: a subtitle | the same
 group-folds | LargeIcon changed: no subtitle | the same
 group-folds | LargeIcon changed: a footer | the same
 group-folds | LargeIcon changed: no footer | the same
+placed | SmallIcon: moved again, and seen otherwise and back | one with a name wider than its cell takes the first cell all the same, where Windows passes over it
+placed | SmallIcon: narrower | the same
+placed | SmallIcon: snapped | the same
 theme-edges | the fonts of StartPanel. | the start menu's parts are the theme's for Windows' own desktop, and nothing here draws them
 theme-edges | the fonts of TaskBand. | the same, the taskbar's
 theme-edges | the fonts of Taskbar. | the same, the taskbar's

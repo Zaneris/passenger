@@ -63,6 +63,7 @@ internal sealed class ListViewLayout
             ListViewStyle.List => ((list.Count + PerColumn - 1) / PerColumn, PerRow), ListViewStyle.Details => (Cell.Width, Room.Width),
             // Their cells may be wider than they are, and those alone ask for no bar.
             ListViewStyle.SmallIcons or ListViewStyle.LargeIcons => (Furthest(place => place.Right) is var end && end > Room.Width ? end : 0, Room.Width),
+            _ when IsFree => (Furthest(place => place.Right) is var end && end > Room.Width ? end : 0, Room.Width),
             _ => (list.Count > 0 && Cell.Width > Room.Width ? Cell.Width : 0, Room.Width),
         };
     }
@@ -148,13 +149,15 @@ internal sealed class ListViewLayout
     }
 
     /// <summary>Where an item is said to stand: at its picture's corner, or where that would be; at its cell's for a small one.</summary>
-    public Point CornerOf(int index)
+    public Point CornerOf(int index) => IsFree && list.At(index).Stands is { } stands ? stands : CornerIn(Of(index));
+
+    private Point CornerIn((Rect Whole, Rect Icon, Rect Label) at)
     {
-        (Rect whole, Rect icon, _) = Of(index);
+        (Rect whole, Rect icon, _) = at;
         return list.Kind switch
         {
             ListViewStyle.LargeIcons => new Point(whole.Left + ((whole.Width - Box - picture.Width) / 2), whole.Top + LabelEdges),
-            ListViewStyle.Tiles => new Point(whole.Left + TileGap, whole.Top - 1),
+            ListViewStyle.Tiles => new Point(whole.Left + (IsFree ? 0 : TileGap), whole.Top - 1),
             ListViewStyle.Details or ListViewStyle.List => new Point(icon.Left, whole.Top),
             ListViewStyle.SmallIcons when HasEdges => new Point(whole.Left - (picture.Width + Box == 0 ? LabelEdges : 0), whole.Top - LabelEdges),
             _ => new Point(whole.Left, whole.Top),
@@ -298,9 +301,67 @@ internal sealed class ListViewLayout
         {
             return (0, 1);
         }
-        int foot = StandInCells(0, list.Count, 0);
+        int foot = IsFree ? StandFreely() : StandInCells(0, list.Count, 0);
         // Pictures end with the last label, and not with its cell.
         return (list.Kind switch { _ when HasCells => foot, ListViewStyle.LargeIcons when list.Count > 0 => Furthest(place => place.Bottom) + LabelEdges, ListViewStyle.SmallIcons => Furthest(place => place.Bottom), _ => foot }, Room.Height);
+    }
+
+    /// <summary>Whether each item stands where the program put it, and keeps its place whatever becomes of the others, in a list that doesn't arrange them.</summary>
+    public bool IsFree => !list.Arranges && !list.IsAsked && !IsGrouped && list.Kind is ListViewStyle.LargeIcons or ListViewStyle.SmallIcons or ListViewStyle.Tiles;
+
+    /// <summary>How far those are moved to fit (<see cref="StandFreely"/>).</summary>
+    public Point Shifted { get; private set; }
+
+    /// <summary>Stands each item at its place, and one that has none yet in the first cell nobody stands in, which is its own from then on. Where they don't all fit in the view, they are
+    /// moved to the left or up as far as it takes, or as there is room; how far down they go.</summary>
+    private int StandFreely()
+    {
+        List<Rect> taken = [];
+        for (int i = 0; i < list.Count; i++)
+        {
+            list.Steps++;
+            if (list.At(i).Stands is { } stands)
+            {
+                (Rect, Rect, Rect) cell = CellAt(i, 0, 0, grouped: false);
+                Point corner = CornerIn(cell);
+                places[i] = Moved(cell, stands.X - corner.X, stands.Y - corner.Y);
+                taken.Add(places[i].Whole);
+            }
+        }
+        (int put, int next) = (taken.Count, 0);
+        for (int i = 0; i < list.Count; i++)
+        {
+            if (list.At(i).Stands is not null)
+            {
+                continue;
+            }
+            do
+            {
+                places[i] = CellAt(i, next % PerRow * Cell.Width, next / PerRow * Cell.Height, grouped: false);
+                next++;
+            }
+            while (taken.Exists(each => Meet(each, places[i].Whole)));
+            list.At(i).Stands = CornerIn(places[i]);
+            // Of those in cells only the last may reach into the next.
+            taken.RemoveRange(put, taken.Count - put);
+            taken.Add(places[i].Whole);
+        }
+        rows.Add((int.MinValue, 0));
+        if (places.Length == 0)
+        {
+            return 0;
+        }
+        int beside = list.Kind == ListViewStyle.Tiles ? TileBeside : 0, within = list.Kind == ListViewStyle.SmallIcons ? LabelEdges : 0;
+        int left = Math.Max(0, Math.Min(places.Min(place => place.Whole.Left) - within, Furthest(place => place.Right) - Room.Width));
+        int top = Math.Max(0, Math.Min(places.Min(place => place.Whole.Top) - within, Furthest(place => place.Bottom) + beside - Room.Height));
+        Shifted = new Point(left, top);
+        for (int i = 0; i < places.Length; i++)
+        {
+            places[i] = Moved(places[i], -left, -top);
+        }
+        return Furthest(place => place.Bottom) + beside;
+
+        static bool Meet(Rect one, Rect other) => one.Left < other.Right && other.Left < one.Right && one.Top < other.Bottom && other.Top < one.Bottom;
     }
 
     /// <summary>How far its items reach to a side; small pictures in no groups need a little more than that.</summary>
@@ -343,7 +404,7 @@ internal sealed class ListViewLayout
     private (Rect, Rect, Rect) CellAt(int index, int x, int y, bool grouped) => list.Kind switch
     {
         ListViewStyle.LargeIcons => LargeAt(index, x, y),
-        ListViewStyle.Tiles => TileAt(x + (grouped || list.IsTurned ? TileGap : 0), y + (list.IsTurned ? 1 : TileGap)),
+        ListViewStyle.Tiles => TileAt(x + (grouped || list.IsTurned || IsFree ? TileGap : 0), y + (list.IsTurned ? 1 : TileGap)),
         _ => !HasEdges ? SmallAt(x, y, SmallWidth(index)) : SmallAt(x + (picture.Width + Box == 0 ? LabelEdges : 0), y + LabelEdges, SmallWidth(index)),
     };
 

@@ -11,6 +11,7 @@ public sealed class Win32ListAnswersTests
     [InlineData("parts")]
     [InlineData("small")]
     [InlineData("nearest")]
+    [InlineData("placed")]
     [InlineData("cell-places")]
     [InlineData("group-folds")]
     [InlineData("group-hands")]

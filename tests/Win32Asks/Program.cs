@@ -79,6 +79,7 @@ internal static class Program
         ["small"] = Small.Ask,
         ["nearest"] = Nearest.Ask,
         ["theme-edges"] = ThemeEdges.Ask,
+        ["placed"] = Placed.Ask,
         ["cell-places"] = CellPlaces.Ask,
         ["group-folds"] = GroupFolds.Ask,
         ["group-hands"] = GroupFolds.AskByHand,
