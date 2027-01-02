@@ -1064,17 +1064,17 @@ public sealed partial class CSharpService : IAsyncDisposable
 
     /// <summary>An open file's pull begun at its change, held until it ends: the analysis's pulls held open are let go, and
     /// none is asked again until no open file's pull is under way.</summary>
-    internal IDisposable FilePulling()
+    internal IDisposable FilePulling(string? file = null)
     {
         UiThread.Check();
         filesPulling++;
-        Step(AnalysisStepKind.FilePullBegun, count: filesPulling);
+        Step(AnalysisStepKind.FilePullBegun, file, filesPulling);
         // Taken apart first: a pull let go may end at once, leaving the list as it does.
         foreach (CancellationTokenSource held in askedPulls.Where(p => p.Value).Select(p => p.Key).ToList())
         {
             held.Cancel();
         }
-        return new FilePull(this);
+        return new FilePull(this, file);
     }
 
     /// <summary>The server said its solution moved other than by an open file's text (projects loaded, its generators asked
@@ -1099,7 +1099,7 @@ public sealed partial class CSharpService : IAsyncDisposable
     private Task FilesPulled() => filesPulling == 0 ? Task.CompletedTask
         : (filesPulled ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously)).Task;
 
-    private sealed class FilePull(CSharpService service) : IDisposable
+    private sealed class FilePull(CSharpService service, string? file) : IDisposable
     {
         private bool ended;
 
@@ -1110,7 +1110,7 @@ public sealed partial class CSharpService : IAsyncDisposable
                 return;
             }
             ended = true;
-            service.Step(AnalysisStepKind.FilePullEnded, count: service.filesPulling - 1);
+            service.Step(AnalysisStepKind.FilePullEnded, file, service.filesPulling - 1);
             if (--service.filesPulling == 0 && service.filesPulled is { } waiting)
             {
                 service.filesPulled = null;

@@ -407,7 +407,7 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
         {
             return;
         }
-        diagnostics.Pull(delay, cancel => PullAsync(lsp, cancel), service.FilePulling());
+        diagnostics.Pull(delay, cancel => PullAsync(lsp, cancel), service.FilePulling(document.Path));
     }
 
     /// <summary>The file's inlay hints asked for again with its diagnostics: the kinds the editors show changed.</summary>

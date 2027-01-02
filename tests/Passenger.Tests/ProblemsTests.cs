@@ -445,9 +445,14 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         bool Listed(int i) => problems.SolutionProblems?.Any(p => p.Path?.EndsWith($"Behind{i}.cs", StringComparison.Ordinal) == true) == true;
         Ui.WaitFor(() => Enumerable.Range(0, Behind).All(Listed), () => $"the errors of the {Behind} files in tabs behind, {Enumerable.Range(0, Behind).Count(Listed)} listed",
             TimeSpan.FromMinutes(1));
-        int most = service.AnalysisSteps().Where(s => s.At >= since && s.Kind == Passenger.App.CSharp.AnalysisStepKind.FilePullBegun)
-            .Select(s => s.Count).DefaultIfEmpty().Max();
-        Assert.True(most <= 4, $"{most} open files' pulls were under way at once after an edit with {Behind} files in tabs behind the one shown, "
+        // The files behind alone, whatever the one shown pulls as the server's word comes; one is counted ended a moment after the next has begun.
+        int under = 0, most = 0;
+        foreach (Passenger.App.CSharp.AnalysisStep step in service.AnalysisSteps().Where(s => s.At >= since && Path.GetFileName(s.Source) is { } file && file.StartsWith("Behind", StringComparison.Ordinal) && file != "BehindHelper.cs"))
+        {
+            under += step.Kind switch { Passenger.App.CSharp.AnalysisStepKind.FilePullBegun => 1, Passenger.App.CSharp.AnalysisStepKind.FilePullEnded => -1, _ => 0 };
+            most = Math.Max(most, under);
+        }
+        Assert.True(most is 1 or 2, $"{most} pulls of files behind were under way at once after an edit with {Behind} files in tabs behind the one shown, "
             + $"which are pulled one after another:\n{StepsSince(service, since, [])}");
     }
 
