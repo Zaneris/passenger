@@ -127,7 +127,50 @@ public sealed class CodeReachTests
         }),
         ("what two projects compile is reached through either, a project of the same assembly's name too, and told once", LinkedAsync),
         ("lines changed are the members they are in, and lines gone between two members are their type's", () => ChangesAsync()),
-        ("what a member calls is told in the order of its code", CallsAsync));
+        ("what a member calls is told in the order of its code", CallsAsync),
+        ("a test that comes by one who hands it on to run later says by whom, and one that comes by a call says none", HandedAsync));
+
+    /// <summary>A window's constructor makes actions of a lambda and of a method named, and calls one that it hands on as well.</summary>
+    private static async Task HandedAsync()
+    {
+        const string Code = """
+            using System;
+
+            public class Window
+            {
+                public Window() { Listed(); Called(); }
+
+                private void Listed() { Add(() => Gone()); Add(Moved); }
+
+                private void Called() { Add(() => Shown()); Shown(); }
+
+                private void Add(Action action) => Kept = action;
+
+                public Action? Kept { get; set; }
+
+                private void Gone() { }
+
+                private void Moved() { }
+
+                private void Shown() { }
+            }
+
+            public class WindowTests
+            {
+                [Fact]
+                public void Opens() => new Window();
+            }
+
+            public class FactAttribute : Attribute;
+            """;
+        using AdhocWorkspace workspace = new();
+        DependencyMapTests.Add(workspace, "Till", Till, [], ("Window.cs", Code));
+        foreach ((string member, string? by) in ((string, string?)[])[("Gone() {", "Window.Listed()"), ("Moved() {", "Window.Listed()"), ("Shown() {", null)])
+        {
+            ReachFound found = await FoundAsync(workspace.CurrentSolution, new ReachAsked(Place("Till/Window.cs", Code, member), [], 1, ["Fact"], 60, new Dictionary<string, string>()));
+            Assert.Equal(("WindowTests.Opens()", by), (Assert.Single(found.Tests).Name, found.Tests[0].By));
+        }
+    }
 
     private static async Task ReachesAsync(PathPlace of, int levels, string[] callers, string[] tests)
     {

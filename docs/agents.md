@@ -1,4 +1,29 @@
-# The names of Passenger's tools for agents
+# What agents see, and the names of Passenger's tools
+
+## What an agent can see
+
+Ask your agent how something looks and it sees what you would, by its file or its name: "how does the order page look in
+the dark?", "is anything cut off on the pay form?". It gets a picture, and beside it in words each element's name, text,
+place and line, then what is cut off, covered or too faint to read. It sees:
+
+- **Pages and forms as their text stands**, unsaved edits too: XAML pages of Avalonia, WPF and .NET MAUI, and Windows
+  Forms forms and controls
+- **Files:** SVG, HTML, Markdown with its Mermaid diagrams, pictures, fonts and class diagrams
+- **Graphs:** how a solution's projects depend on each other, a database's tables, the Git graph, an AppHost's resources
+- **Passenger's own windows:** each tool window and its pages (the profiler's flame graph, a program's metrics), the pages
+  of Settings, and a file's changes side by side
+- **Your running app**
+
+Where the view allows it, the agent can ask for another theme, size, scale or language. Your own window stays as it is: no
+tab opens and nothing takes your keys.
+
+A Godot scene and a query's plan are told in words, not drawn. A WinUI page is drawn only in its running app. A page or
+form needs a folder you trust, as its preview runs the project's code.
+
+An agent can also change a Windows Forms form by its controls' names (move them, size them, line them up, set their
+properties), each change one step of Undo.
+
+## The names of the tools
 
 Connect a coding agent to Passenger and it works through tools, each called by its name. Most of them have another name
 since 1.0.0 (preview 4 on), one that begins with its area (`code_rename`, `debug_start`), and some took over the work of

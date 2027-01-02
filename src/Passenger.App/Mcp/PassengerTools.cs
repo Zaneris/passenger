@@ -5264,6 +5264,16 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
     }
 
+    /// <summary>Where the folder's files of a missing file's name are, for an agent that left its folder out; null for none.</summary>
+    private string? Namesakes(string missing)
+    {
+        string name = Path.GetFileName(missing);
+        string[] there = [.. Session.Index.Files.Where(f => f.EndsWith(name, StringComparison.OrdinalIgnoreCase) && PathNames.Comparer.Equals(Path.GetFileName(f), name)).Take(MostNamesakes + 1).Select(Relative)];
+        return there.Length is 0 or > MostNamesakes ? null : $"{Plural.Listed(there)} {Plural.Noun(there.Length, "has", "have")} that name";
+    }
+
+    private const int MostNamesakes = 3;
+
     /// <summary>A file opened as the editor would, with no tab, held for the call (<see cref="CallFiles"/>). An agent's own
     /// file tools write to disk and ask at once, before the watcher has told the editor: an open file it has not changed
     /// takes the disk's text first, read off the UI thread and only once its length or time changed since the editor read
@@ -5286,7 +5296,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             throw new FileNotFoundException(Directory.Exists(full)
                 ? $"{Relative(full)} is a folder, not a file: workspace and code_find_text read a folder"
-                : $"No file is at {Relative(full)}: a new file is written on disk, then edited; code_find_text finds where a text is", full);
+                : $"No file is at {Relative(full)}: {(Namesakes(full) is { } there ? $"{there}; " : string.Empty)}a new file is written on disk, then edited; code_find_text finds where a text is", full);
         }
         try
         {

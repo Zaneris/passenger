@@ -372,9 +372,13 @@ internal static partial class DependencyMap
 
     /// <summary>Uses in a type's code, or one of its members', in a document, of a type or member of the solution's: by the
     /// assembly declaring it, its namespace, its type, the file its type is first declared in and its member, how, how
-    /// many times, and where first.</summary>
+    /// many times, and where first; <see cref="Handed"/> where each only hands it on to run later: a method named with no
+    /// call, or any use in a lambda.</summary>
     private sealed record Use(string FromType, string? FromMember, string? FromFile, string ToAssembly, string ToNamespace, string ToType, string? ToFile, string? ToMember,
-        string Kind, int Count, Place At);
+        string Kind, int Count, Place At)
+    {
+        public bool Handed { get; init; }
+    }
 
     /// <summary>What a document's uses are counted by: all of a <see cref="Use"/> but its count.</summary>
     private readonly record struct UseKey(string FromType, string? FromMember, string ToAssembly, string ToNamespace, string ToType, string? ToFile, string? ToMember, string Kind);
@@ -390,7 +394,10 @@ internal static partial class DependencyMap
     {
         private readonly List<DeclaredType> types = [];
         private readonly List<DeclaredMember> members = [];
-        private readonly Dictionary<UseKey, (int Count, Place At)> uses = [];
+        private readonly Dictionary<UseKey, (int Count, Place At, bool Handed)> uses = [];
+
+        /// <summary>How many lambdas of the member read stand around the node visited.</summary>
+        private int lambdas;
 
         /// <summary>Told of each use as it is read: where it is written, the type whose code uses, and what it uses.</summary>
         public Action<TextSpan, INamedTypeSymbol, ISymbol>? Heard { get; init; }
@@ -431,7 +438,7 @@ internal static partial class DependencyMap
         }
 
         public DocumentDependencies Found() => new(types, members,
-            [.. uses.Select(u => new Use(u.Key.FromType, u.Key.FromMember, path, u.Key.ToAssembly, u.Key.ToNamespace, u.Key.ToType, u.Key.ToFile, u.Key.ToMember, u.Key.Kind, u.Value.Count, u.Value.At))]);
+            [.. uses.Select(u => new Use(u.Key.FromType, u.Key.FromMember, path, u.Key.ToAssembly, u.Key.ToNamespace, u.Key.ToType, u.Key.ToFile, u.Key.ToMember, u.Key.Kind, u.Value.Count, u.Value.At) { Handed = u.Value.Handed })]);
 
         public override void Visit(SyntaxNode? node)
         {
@@ -484,16 +491,20 @@ internal static partial class DependencyMap
             {
                 Note(node);
             }
+            bool later = node is AnonymousFunctionExpressionSyntax;
+            lambdas += later ? 1 : 0;
             base.Visit(node);
+            lambdas -= later ? 1 : 0;
         }
 
         private void Within(INamedTypeSymbol now, ISymbol? declared, SyntaxNode node)
         {
             cancel.ThrowIfCancellationRequested();
             (INamedTypeSymbol? outerType, ISymbol? outerMember) = (type, member);
-            (type, member) = (now, declared);
+            int outerLambdas = lambdas;
+            (type, member, lambdas) = (now, declared, 0);
             base.Visit(node);
-            (type, member) = (outerType, outerMember);
+            (type, member, lambdas) = (outerType, outerMember, outerLambdas);
         }
 
         private void Declare(INamedTypeSymbol owner, ISymbol declared, SyntaxNode node)
@@ -637,7 +648,9 @@ internal static partial class DependencyMap
             }
             UseKey key = new(Id(type!), member is null ? null : Id(member), assembly, Space(owner), Id(owner), FileOf(owner),
                 target is INamedTypeSymbol ? null : Id(target), kind);
-            uses[key] = uses.TryGetValue(key, out (int Count, Place At) had) ? (had.Count + 1, had.At) : (1, PlaceOf(Location.Create(model.SyntaxTree, span)));
+            bool handed = lambdas > 0 || target is IMethodSymbol && kind == DependencyKinds.Uses;
+            uses[key] = uses.TryGetValue(key, out (int Count, Place At, bool Handed) had) ? (had.Count + 1, had.At, had.Handed && handed)
+                : (1, PlaceOf(Location.Create(model.SyntaxTree, span)), handed);
         }
 
         /// <summary>What a binding found, or its first candidate where it found several or none fitting.</summary>

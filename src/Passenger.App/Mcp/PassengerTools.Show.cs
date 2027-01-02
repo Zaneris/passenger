@@ -123,7 +123,7 @@ public sealed partial class PassengerTools
         }
         if (!there)
         {
-            throw new FileNotFoundException(Path.HasExtension(path) ? $"No file is at {Relative(full)}: code_find_text finds where a text is"
+            throw new FileNotFoundException(Path.HasExtension(path) ? $"No file is at {Relative(full)}: {Namesakes(full) ?? "code_find_text finds where a text is"}"
                 : $"No file, tool window or connection is named {path}. A tool window's page goes after its name (profiler flame graph); the tool windows: {string.Join(", ", window.ToolWindowNames)}{(window.Instead(path, Beside) is { } instead ? $". {instead}" : string.Empty)}", full);
         }
         // An agent's own file tools write to disk and ask at once: what is open takes it first.

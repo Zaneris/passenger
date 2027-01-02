@@ -34,6 +34,9 @@ public sealed partial class PassengerTools
     /// <summary>The most types an answer names one test in.</summary>
     private const int MostRunsIn = 5;
 
+    /// <summary>How many tests that reach something by one hand-over alone are told in a line of their own, and how many of them it names.</summary>
+    private const int Crowd = 6, CrowdNamed = 3;
+
     /// <summary>The most projects of several frameworks an answer names.</summary>
     private const int MostFrameworks = 5;
 
@@ -243,8 +246,17 @@ public sealed partial class PassengerTools
             lines.AddRange(pages.Take(MostReachListed).Select(p => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{p.Path}:{p.Line}:{p.Column} {p.Text}")));
         }
         told.UnionWith(callers.Take(MostReachListed).Select(c => c.Name));
-        Part([.. found.Tests.Where(Here)], "Tests that reach it by the calls in the code, each with the way from it down to what is told above", MostReachListed, t =>
+        ILookup<string, ReachedMember> crowds = found.Tests.Where(Here).Where(t => t.By is not null).ToLookup(t => t.By!);
+        Part([.. found.Tests.Where(Here).Where(t => t.By is null || crowds[t.By].Count() < Crowd)], "Tests that reach it by the calls in the code, each with the way from it down to what is told above", MostReachListed, t =>
             $"{TestNamed(t)} {PlaceOf(t, t.At)}{Down(t)}");
+
+        // What many tests go through (a window's constructor) hands on what any of them might do, and tells of none that it does.
+        lines.AddRange(crowds.Where(c => c.Count() >= Crowd).Select(c =>
+            $"{Numbers.Said(c.Count())} tests come to it only by {c.Key}, which hands {HandedBy(c.First())} on to run later, so nothing here says that they run it: "
+            + $"{string.Join(", ", c.Take(CrowdNamed).Select(TestNamed))} and {Numbers.Said(c.Count() - CrowdNamed)} more; {McpTools.CodeUsages} of {c.Key} lists them"));
+
+        // The one below it on the way down.
+        static string HandedBy(ReachedMember test) => test.Through!.SkipWhile(name => name != test.By).ElementAt(1);
 
         bool Here(ReachedMember member) => inside is null || member.Path is { } path && PathNames.Within(path, inside);
 

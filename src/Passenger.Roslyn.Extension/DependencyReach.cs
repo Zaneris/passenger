@@ -35,6 +35,9 @@ internal static partial class DependencyMap
 
         public int Times { get; init; }
 
+        /// <summary>Whether it only hands the one below on to run later (<see cref="Use.Handed"/>).</summary>
+        public bool Hands { get; init; }
+
         /// <summary>The types deriving from a test's that run it, where its own runs none (<see cref="Climb.RunsInAsync"/>).</summary>
         public IReadOnlyList<string>? RunsIn { get; init; }
 
@@ -83,11 +86,13 @@ internal static partial class DependencyMap
         static ReachedMember Said(Node node)
         {
             List<string> between = [];
+            string? by = null;
             for (Node? below = node.Through; below is not null; below = below.Through)
             {
                 between.Add(below.Name);
+                by ??= below.Hands ? below.Name : null;
             }
-            return new ReachedMember(node.Name, node.Kind, node.Path, node.At, node.Lines.Last, node.Use, node.Times, node.Level, between.Count == 0 ? null : between, node.RunsIn);
+            return new ReachedMember(node.Name, node.Kind, node.Path, node.At, node.Lines.Last, node.Use, node.Times, node.Level, between.Count == 0 ? null : between, node.RunsIn, by);
         }
     }
 
@@ -261,7 +266,12 @@ internal static partial class DependencyMap
                 }
                 if (Declared(project, read, use.FromType, use.FromMember) is { } user)
                 {
-                    reached[key] = user = user with { Level = level, Through = below, Use = use.At, Times = use.Count };
+                    reached[key] = user = user with
+                    {
+                        Level = level, Through = below, Use = use.At, Times = use.Count,
+                        // Called in one place, it is called, whatever else hands it on.
+                        Hands = use.Handed && read.Uses.All(u => u.Handed || (u.FromType, u.FromMember, u.ToType, u.ToMember) != (use.FromType, use.FromMember, use.ToType, use.ToMember)),
+                    };
                     // What a type says of itself (its bases, its attributes) is not what its every user runs.
                     if (user.Member is not null)
                     {

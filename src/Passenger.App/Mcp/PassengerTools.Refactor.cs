@@ -100,7 +100,8 @@ public sealed partial class PassengerTools
         }
         if (path is null || line is null || column is null)
         {
-            throw new ArgumentException($"{named} needs the place it works on: path, line and column", nameof(path));
+            throw new ArgumentException($"{named} needs the place it works on: path, line and column"
+                + (named == "safe_delete" ? $"; a whole file is deleted on disk, and {McpTools.HistoryRevert} takes back one that was added" : string.Empty), nameof(path));
         }
         (OpenDocument document, LspDocument lsp) = await CSharpOnly(path, named, cancel);
         if (document.ReadOnlyWhy is { } readOnly)

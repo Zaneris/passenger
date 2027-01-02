@@ -98,11 +98,42 @@ public sealed class McpUsagesTests : McpRig
         Assert.DoesNotContain(changed, line => line.Contains("Nothing_of_it", StringComparison.Ordinal));
         Assert.Contains(changed, line => line.Contains("Notes.md", StringComparison.Ordinal));
 
+        // Tests that only make a till, which hands the price on as an action, are one line, not one each as if they ran it.
+        File.WriteAllText(Path.Combine(folder, Path.GetDirectoryName(checks)!, "TillChecks.cs"), $$"""
+            using System;
+            using Shop;
+
+            namespace Checks;
+
+            public class Till
+            {
+                public Till() => Rings = () => new Price().Of("till");
+
+                public Action Rings { get; }
+            }
+
+            public class TillChecks
+            {
+            {{string.Concat(Enumerable.Range(1, 7).Select(i => $"    [Fact] public void Opens_{i}() => new Till();\n"))}}
+            }
+            """);
+        string[] handed = [];
+        Assert.True(await Waiting.UntilAsync(async () => (handed = Lines(await Asked(new() { ["symbol"] = "Price.Of", ["direction"] = "reach" }))).Any(line => line.Contains("TillChecks.Opens_1", StringComparison.Ordinal)),
+            TimeSpan.FromMinutes(1), Cancel, TimeSpan.FromMilliseconds(200)), $"Tests of a till that hands the price on are told as: {string.Join('\n', handed)}");
+        string crowd = Assert.Single(handed, line => line.Contains("TillChecks.Opens_", StringComparison.Ordinal));
+        Assert.True(crowd.StartsWith("7 ", StringComparison.Ordinal) && crowd.Contains("Till.Till()", StringComparison.Ordinal) && handed.Any(line => line.StartsWith("SaleChecks.All_are_added ", StringComparison.Ordinal)),
+            $"Seven tests by one hand-over, and one that calls, are told as: {string.Join('\n', handed)}");
+
         foreach ((string, object?)[] wrong in ((string, object?)[][])[[("symbol", "Price.Rounded"), ("changes", true)], [("symbol", "Price.Rounded"), ("levels", 3)], [("symbol", "Price.Rounded"), ("direction", "callers"), ("levels", 90)]])
         {
             CallToolResult refused = await Result(client, McpTools.CodeUsages, wrong.ToDictionary(w => w.Item1, w => w.Item2));
             Assert.True(refused.IsError == true, $"{string.Join(", ", wrong)} is answered: {Text(refused)}");
         }
+
+        // A file named without its folder is told where it is, and safe_delete of a whole file what does it.
+        CallToolResult bare = await Result(client, McpTools.CodeRead, new() { ["path"] = "Price.cs" }), whole = await Result(client, McpTools.CodeRefactor, new() { ["kind"] = "safe_delete", ["path"] = price });
+        Assert.True(bare.IsError == true && Text(bare).Contains(price, StringComparison.Ordinal), $"A file named without its folder is answered: {Text(bare)}");
+        Assert.True(whole.IsError == true && Text(whole).Contains(McpTools.HistoryRevert, StringComparison.Ordinal), $"safe_delete of a file is answered: {Text(whole)}");
 
         // An agent that learned the names before is told the one that does their work.
         foreach (string former in McpTools.Former.Keys)
