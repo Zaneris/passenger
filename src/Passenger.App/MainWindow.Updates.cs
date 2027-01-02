@@ -537,23 +537,28 @@ public partial class MainWindow
         downloadingRelease = release;
         readyRelease = null;
         byHand = null;
-        ShowDownloading(release, 0);
+        if (keepsSettings)
+        {
+            (updater.Unpatched, updater.Altered) = (state!.Updates.Value.Unpatched, state.Updates.Value.Altered);
+        }
+        ShowDownloading(release, 0, 0);
         CancellationToken cancel = mine.Token;
         // Progress posted before the download ended can land after its outcome, which it must not cover.
-        Action<int> progress = UiThread.Marshal<int>(percent =>
+        Action<(int Percent, long Size)> shown = UiThread.Marshal<(int Percent, long Size)>(come =>
         {
             if (UpdatesOwner is { } owner && owner.downloading == mine && !cancel.IsCancellationRequested)
             {
-                owner.ShowDownloading(release, percent);
+                owner.ShowDownloading(release, come.Percent, come.Size);
             }
         });
         // Not BackgroundWork: a download of minutes would hold every screenshot; its progress lands as it goes.
-        Task<UpdateOutcome> running = BackgroundWork.Unheld(() => updater.DownloadAsync(release, progress, cancel), cancel);
+        Task<UpdateOutcome> running = BackgroundWork.Unheld(() => updater.DownloadAsync(release, percent => shown((percent, updater.Downloading)), cancel), cancel);
         downloadTask = running;
         UpdateOutcome? outcome = null;
         try
         {
             outcome = await running;
+            UpdatesOwner.KeepUnpatched(updater);
         }
         catch (OperationCanceledException)
         {
@@ -582,6 +587,15 @@ public partial class MainWindow
         if (outcome is not null)
         {
             UpdatesOwner.Downloaded(release, outcome);
+        }
+    }
+
+    /// <summary>Keeps the release a patch failed to make here and the version no patch fits, so no later start tries one in vain.</summary>
+    private void KeepUnpatched(Updater updater)
+    {
+        if (keepsSettings && state!.Updates.Value is var kept && (kept.Unpatched, kept.Altered) != (updater.Unpatched, updater.Altered))
+        {
+            state.Updates.Set(kept with { Unpatched = updater.Unpatched, Altered = updater.Altered });
         }
     }
 
@@ -857,16 +871,17 @@ public partial class MainWindow
             Lines([.. SecurityTip(release, UpdatesWords.InstallAsSoonAsYouCan), .. why is null ? [] : new[] { why }, opens, Words.Verbatim(link.ToString())]));
     }
 
-    /// <summary>The download's progress, then, once it has all come (100), its check, which takes a while for a disk image.</summary>
-    private void ShowDownloading(LatestRelease release, int percent)
+    /// <summary>The download's progress, of how much where that is known, then, once it has all come (100), its check, which takes
+    /// a while for a disk image or a patch.</summary>
+    private void ShowDownloading(LatestRelease release, int percent, long size)
     {
         shownRelease = release;
         bool security = release.Security is not null;
         Notice(UpdateNotice.Downloading, security ? IconKeys.Lock : IconKeys.ArrowDown, security ? TokenKeys.StatusBar_Warning : TokenKeys.StatusBar_Link,
             (percent < 100, security) switch
             {
-                (true, true) => UpdatesWords.DownloadingSecurity(release.Version, percent),
-                (true, false) => UpdatesWords.DownloadingRelease(release.Version, percent),
+                (true, true) => size > 0 ? UpdatesWords.DownloadingSecurityOf(release.Version, percent, Sizes.Words(size)) : UpdatesWords.DownloadingSecurity(release.Version, percent),
+                (true, false) => size > 0 ? UpdatesWords.DownloadingReleaseOf(release.Version, percent, Sizes.Words(size)) : UpdatesWords.DownloadingRelease(release.Version, percent),
                 (false, true) => UpdatesWords.CheckingSecurity(release.Version),
                 _ => UpdatesWords.CheckingRelease(release.Version),
             },

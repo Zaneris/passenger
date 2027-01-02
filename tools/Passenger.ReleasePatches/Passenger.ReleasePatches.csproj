@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Lists a release's files and makes and proves its patches (tools/release-patches.sh), by the very code an installed
+       Passenger takes them with: a tool of the release, never part of the app. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Passenger.ReleasePatches</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Passenger.Core/Passenger.Core.csproj" />
+  </ItemGroup>
+</Project>

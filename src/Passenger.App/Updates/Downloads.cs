@@ -24,15 +24,24 @@ public static partial class Releases
         return FileText.Decoded(text.GetBuffer().AsSpan(0, (int)text.Length));
     }
 
-    /// <summary>Downloads a release's file to a path, reporting the percent done, and gives its SHA-256 in lowercase hex. The
-    /// file is the caller's to remove when this throws.</summary>
-    public static async Task<string> DownloadAsync(ReleaseFile file, string path, Action<int>? progress, CancellationToken cancel)
+    /// <summary>A file of the release whole in memory, with its SHA-256 in lowercase hex, held to <paramref name="most"/> bytes;
+    /// throws as <see cref="ReadTextAsync"/> does.</summary>
+    public static async Task<(byte[] Bytes, string Sha256)> ReadBytesAsync(ReleaseFile file, long most, CancellationToken cancel)
     {
-        await using FileStream into = new(path, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true);
-        return await DownloadAsync(file, into, long.MaxValue, progress, cancel).ConfigureAwait(false);
+        using MemoryStream bytes = new();
+        string sha256 = await DownloadAsync(file, bytes, most, progress: null, cancel).ConfigureAwait(false);
+        return (bytes.ToArray(), sha256);
     }
 
-    /// <summary>A release's file on disk, downloaded before, its SHA-256 given as <see cref="DownloadAsync(ReleaseFile, string, Action{int}?, CancellationToken)"/>
+    /// <summary>Downloads a release's file to a path, reporting the percent done, and gives its SHA-256 in lowercase hex. The
+    /// file is the caller's to remove when this throws.</summary>
+    public static async Task<string> DownloadAsync(ReleaseFile file, string path, Action<int>? progress, CancellationToken cancel, long most = long.MaxValue)
+    {
+        await using FileStream into = new(path, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true);
+        return await DownloadAsync(file, into, most, progress, cancel).ConfigureAwait(false);
+    }
+
+    /// <summary>A release's file on disk, downloaded before, its SHA-256 given as <see cref="DownloadAsync(ReleaseFile, string, Action{int}?, CancellationToken, long)"/>
     /// gives one.</summary>
     public static async Task<string> Sha256Async(string path, CancellationToken cancel)
     {

@@ -497,6 +497,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Скачивание Passenger {version}: {percent, number}%</target>
         <note>The update notice while a release downloads; {version} is its version, {percent} how much has come, in percent.</note>
       </trans-unit>
+      <trans-unit id="DownloadingReleaseOf">
+        <source>Downloading Passenger {version}: {percent, number}% of {size}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Скачивание Passenger {version}: {percent, number}% из {size}</target>
+        <note>The update notice while a release downloads; {version} is its version, {percent} how much has come, in percent, {size} how much is downloaded in all (23 MB).</note>
+      </trans-unit>
+      <trans-unit id="DownloadingSecurityOf">
+        <source>Downloading security update Passenger {version}: {percent, number}% of {size}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Скачивание обновления безопасности Passenger {version}: {percent, number}% из {size}</target>
+        <note>The update notice while a security update downloads; {version} is its version, {percent} how much has come, in percent, {size} how much is downloaded in all (23 MB).</note>
+      </trans-unit>
       <trans-unit id="DownloadingSecurity">
         <source>Downloading security update Passenger {version}: {percent, number}%</source>
         <target state="translated" state-qualifier="leveraged-mt">Скачивание обновления безопасности Passenger {version}: {percent, number}%</target>

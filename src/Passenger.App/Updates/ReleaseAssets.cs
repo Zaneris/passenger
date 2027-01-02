@@ -203,17 +203,29 @@ public static class ReleaseAssets
     /// tried again for a while.</summary>
     private static async Task RenameAsync(string unpacking, string folder, string marker, CancellationToken cancel)
     {
+        await WaitingAsync(() =>
+        {
+            try
+            {
+                Directory.Move(unpacking, folder);
+            }
+            catch (IOException) when (File.Exists(Path.Combine(folder, marker)))
+            {
+                // Another Passenger's landed while this one unpacked: theirs stays, and this one goes.
+            }
+        }, cancel).ConfigureAwait(false);
+    }
+
+    /// <summary>A rename of something just written, tried again for a while on Windows, where a virus scanner holds each file just
+    /// written a moment.</summary>
+    internal static async Task WaitingAsync(Action rename, CancellationToken cancel)
+    {
         Deadline until = Deadline.In(RenameTried);
         while (true)
         {
             try
             {
-                Directory.Move(unpacking, folder);
-                return;
-            }
-            catch (IOException) when (File.Exists(Path.Combine(folder, marker)))
-            {
-                // Another Passenger's landed while this one unpacked: theirs stays, and this one goes.
+                rename();
                 return;
             }
             catch (Exception refused) when (refused is IOException or UnauthorizedAccessException && OperatingSystem.IsWindows() && !until.Passed)

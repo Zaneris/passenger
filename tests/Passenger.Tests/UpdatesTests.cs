@@ -105,6 +105,8 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         Flow.StepApart("with Check for updates off nothing is downloaded and turning it off drops a download made", () => new UpdatesTests(images), t => t.With_Check_for_updates_off_nothing_is_downloaded_and_turning_it_off_drops_a_download_made());
         Flow.StepApart("a copy its installer or disk image did not put in place never downloads an update", () => new UpdatesTests(images), t => t.A_copy_its_installer_or_disk_image_did_not_put_in_place_never_downloads_an_update());
         Flow.StepApart("an installed Passenger downloads a newer release in the background checks it and offers Restart to Update", () => new UpdatesTests(images), t => t.An_installed_Passenger_downloads_a_newer_release_in_the_background_checks_it_and_offers_Restart_to_Update());
+        Flow.StepApart("an update comes as a patch from the version installed and installs as a whole one does", () => new UpdatesTests(images), t => t.An_update_comes_as_a_patch_from_the_version_installed_and_installs_as_a_whole_one_does());
+        Flow.StepApart("a patch that does not give the release leads to the whole download once and for all", () => new UpdatesTests(images), t => t.A_patch_that_does_not_give_the_release_leads_to_the_whole_download_once_and_for_all());
         Flow.StepApart("a new version removes what earlier versions downloaded from their releases but a running Passenger of one keeps its own", () => new UpdatesTests(images), t => t.A_new_version_removes_what_earlier_versions_downloaded_from_their_releases_but_a_running_Passenger_of_one_keeps_its_own());
     }
 
@@ -1250,6 +1252,80 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         }
     }
 
+    /// <summary>An update whose release carries a patch from the version installed downloads that alone, the notice saying how much
+    /// it is, and puts the release together from it and the install (#4345): what is ready, and what an install puts in place, is
+    /// the release as a whole download's is.</summary>
+    private void An_update_comes_as_a_patch_from_the_version_installed_and_installs_as_a_whole_one_does()
+    {
+        using IDisposable theme = TestsTheme();
+        InstalledCopy copy = InstalledCopy.Make(images, TestFolders.Create("installed-"));
+        string newer = Bumped(1, 0);
+        IReadOnlyDictionary<string, byte[]> update = copy.Patched(newer);
+        github.Answer = Release($"v{newer}", files: update);
+        github.Hold(copy.PatchName);
+        MainWindow window = Started(copy.Updater());
+        window.WatchForUpdates();
+        string size = Sizes.Words(update[copy.PatchName].Length).Shown;
+        Ui.PumpUntil(() => Notice(window) is { } shown && shown.EndsWith(size, StringComparison.Ordinal), $"the status bar to say that {size} are downloaded, the patch's own size");
+        Assert.False(copy.Holds(newer), $"v{newer} was ready to install before its patch had all come");
+        github.Let();
+        Ui.WaitFor(() => Notice(window) == $"Restart to update to Passenger {newer}", () => $"the status bar to offer Restart to Update once v{newer} was made of its patch: {UpdatesSaid(window)}");
+        Assert.True(copy.Holds(newer), $"The status bar offers Restart to Update, but v{newer} is not where it installs from");
+        Assert.True(github.RequestsFor(copy.Package(newer)).Length == 0 && github.RequestsFor(copy.PatchName).Length == 1 && github.RequestsFor(ReleaseSums.Name).Length == 1,
+            $"An update by a patch asked for the whole package {github.RequestsFor(copy.Package(newer)).Length} times, the patch {github.RequestsFor(copy.PatchName).Length} and the sums {github.RequestsFor(ReleaseSums.Name).Length}: {UpdatesSaid(window)}");
+        window.Close();
+        Ended(window);
+        if (copy.InstalledVersion is null)
+        {
+            // Windows' Update.exe installs once this process has ended, which a test's does not: the real one is tried in the VM.
+            return;
+        }
+        window.InstallUpdate();
+        Assert.True(copy.InstalledVersion == newer, $"The release made of a patch left {copy.InstalledVersion} installed, not {newer}: {UpdatesSaid(window)}");
+        Assert.True(!OperatingSystem.IsMacOS() || copy is AppBundle { } app && app.SignatureHolds(), "The app made of a patch is not whole: its signature does not hold");
+    }
+
+    /// <summary>A patch that does not give the release is given up for the whole download, nothing of it left and why in the log, and
+    /// is not tried again for that release at a later start (#4345).</summary>
+    private void A_patch_that_does_not_give_the_release_leads_to_the_whole_download_once_and_for_all()
+    {
+        using IDisposable theme = TestsTheme();
+        InstalledCopy copy = InstalledCopy.Make(images, TestFolders.Create("installed-"));
+        string newer = Bumped(1, 0);
+        github.Answer = Release($"v{newer}", files: copy.Patched(newer, damaged: true));
+        MainWindow window = Started(copy.Updater());
+        window.WatchForUpdates();
+        Ui.WaitFor(() => Notice(window) == $"Restart to update to Passenger {newer}", () => $"the status bar to offer Restart to Update once v{newer} had downloaded whole: {UpdatesSaid(window)}");
+        Assert.True(copy.Holds(newer) && github.RequestsFor(copy.PatchName).Length == 1 && github.RequestsFor(copy.Package(newer)).Length == 1,
+            $"A patch that fails asked for it {github.RequestsFor(copy.PatchName).Length} times and for the whole package {github.RequestsFor(copy.Package(newer)).Length} times");
+        Assert.Contains(Ui.IdeLog().Split('\n'), line => line.Contains($"Updates: Passenger {newer} is downloaded whole, as its patch from ", StringComparison.Ordinal));
+        window.ApplySettings(window.Settings with { CheckForUpdates = false });
+        Ui.WaitFor(() => !copy.Holds(newer), "the download dropped as Check for updates went off");
+        window.ApplySettings(window.Settings with { CheckForUpdates = true });
+        window.Close();
+        Ended(window);
+
+        window = Started(copy.Updater());
+        window.WatchForUpdates();
+        Ui.WaitFor(() => Notice(window) == $"Restart to update to Passenger {newer}", () => $"the next start to offer v{newer}, downloaded whole: {UpdatesSaid(window)}");
+        Assert.True(github.RequestsFor(copy.PatchName).Length == 1, "A patch that failed here was tried again at the next start");
+        window.Close();
+        Ended(window);
+
+        // No patch fits an install with a changed file: one is asked for in vain, and none at the release after.
+        foreach (string version in (string[])[Bumped(2, 0), Bumped(3, 0)])
+        {
+            github.Answer = Release($"v{version}", files: copy.Patched(version));
+            File.AppendAllText(copy.AFile, "\n");
+            window = Started(copy.Updater());
+            window.WatchForUpdates();
+            Ui.WaitFor(() => Notice(window) == $"Restart to update to Passenger {version}", () => $"v{version} downloaded whole over an install with a changed file: {UpdatesSaid(window)}");
+            Assert.True(github.RequestsFor(copy.PatchName).Length == 2, $"An install with a changed file had asked for patches {github.RequestsFor(copy.PatchName).Length - 1} times by v{version}, not once");
+            window.Close();
+            Ended(window);
+        }
+    }
+
     /// <summary>The window watching for updates hands the watch, with all it held, to a window left open whenever it closes
     /// (#2804): closed by hand during its download, the window in front takes the download over, which lands there as
     /// Restart to Update with nothing downloaded again; and closed first in a quit for Restart to Update, the window left
@@ -1537,6 +1613,15 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         Ended(window);
         window.InstallUpdate();
         Assert.True(copy.InstalledVersion is null || copy.InstalledVersion == Product.Version, $"The refused update was installed, as {copy.InstalledVersion}");
+
+        string unnamed = Bumped(2, 0);
+        github.Answer = Release($"v{unnamed}", files: new Dictionary<string, byte[]>(copy.Update(unnamed)) { [ReleaseSums.Name] = Encoding.UTF8.GetBytes($"{new string('0', 64)}  another\n") });
+        window = Started(copy.Updater());
+        window.WatchForUpdates();
+        Ui.WaitFor(() => Notice(window) == $"Passenger {unnamed} not installed", $"v{unnamed}, whose sums don't name its package, to be refused");
+        Assert.True(copy.Downloaded().Count == 0 && github.RequestsFor(copy.Package(unnamed)).Length == (copy.Package(unnamed) == copy.Package(newer) ? 1 : 0), "A package its release's sums don't name was downloaded");
+        window.Close();
+        Ended(window);
     }
 
     /// <summary>The Mac refusing the disk image just downloaded for a moment is waited out: hdiutil refuses one another
@@ -3010,6 +3095,36 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         /// <summary>The package itself, of those files.</summary>
         public abstract string Package(string version);
 
+        /// <summary>The version installed as a release's folder, and the newer one's, as a patch is made between them.</summary>
+        protected abstract (string From, string Older, string Newer) Folders(string version);
+
+        /// <summary><see cref="Update"/> with the release's list of files and its patch from the version installed, which
+        /// <paramref name="damaged"/> has a byte changed in its streams, its SHA-256 given as it then is.</summary>
+        public IReadOnlyDictionary<string, byte[]> Patched(string version, bool damaged = false)
+        {
+            string system = Releases.ThisSystem;
+            (string from, string older, string newer) = Folders(version);
+            ReleasedFiles list = ReleasedFiles.Of(newer, version, system);
+            using MemoryStream patch = new();
+            ReleasePatch.Make(patch, list, newer, ReleasedFiles.Of(older, from, system), older, TestFolders.Create("patching-"), 2, CancellationToken.None);
+            byte[] made = patch.ToArray();
+            if (damaged)
+            {
+                made[^20] ^= 1;
+            }
+            PatchName = ReleasePatch.NameFor(system, from);
+            Dictionary<string, byte[]> files = new(Update(version)) { [ReleasedFiles.NameFor(system)] = list.ToJson(), [PatchName] = made };
+            string sums = Encoding.UTF8.GetString(files[ReleaseSums.Name]);
+            files[ReleaseSums.Name] = Encoding.UTF8.GetBytes(sums + string.Concat(((string[])[ReleasedFiles.NameFor(system), PatchName]).Select(name => $"{Convert.ToHexStringLower(SHA256.HashData(files[name]))}  {name}\n")));
+            return files;
+        }
+
+        /// <summary>A file of the install, which a patch from it reads.</summary>
+        public abstract string AFile { get; }
+
+        /// <summary>The patch among the files <see cref="Patched"/> gave last.</summary>
+        public string PatchName { get; private set; } = string.Empty;
+
         /// <summary>Whether this version is downloaded and waiting to install.</summary>
         public abstract bool Holds(string version);
 
@@ -3052,6 +3167,8 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         public string Bundle { get; }
 
         public string Executable => Path.Combine(Bundle, "Contents", "MacOS", "Passenger");
+
+        public override string AFile => Executable;
 
         public string Staging { get; }
 
@@ -3106,6 +3223,13 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             string sums = $"{Convert.ToHexStringLower(SHA256.HashData(bytes))}  {Package(version)}\n"
                 + $"{Convert.ToHexStringLower(SHA256.HashData((byte[])[1, 2, 3]))}  Passenger-windows-x64.exe\n";
             return new Dictionary<string, byte[]> { [Package(version)] = bytes, ["SHA256SUMS"] = Encoding.UTF8.GetBytes(sums) };
+        }
+
+        protected override (string From, string Older, string Newer) Folders(string version)
+        {
+            string newer = Path.Combine(TestFolders.Create("release-"), "Passenger.app");
+            Make(newer, version);
+            return (InstalledVersion!, Bundle, newer);
         }
 
         /// <summary>An app of this version made ready under the folder downloads go to, whatever it is named there: not while
@@ -3260,6 +3384,8 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
 
         public override string? InstalledVersion => null;
 
+        public override string AFile => Path.Combine(current, "Library.dll");
+
         /// <summary>The install's current\ folder, which the installed version runs from.</summary>
         public string Current => current;
 
@@ -3274,6 +3400,24 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             new VelopackUpdater(new TestVelopackLocator("PassengerIDE", running, packages, current, root, update ?? Path.Combine(root, "Update.exe"), channel), log);
 
         public override string Package(string version) => $"PassengerIDE-{version}-{channel}-full.nupkg";
+
+        protected override (string From, string Older, string Newer) Folders(string version)
+        {
+            string older = Unpacked(running), newer = Unpacked(version);
+            foreach (string file in Directory.EnumerateFiles(Path.Combine(older, "lib", "app")))
+            {
+                File.Copy(file, Path.Combine(current, Path.GetFileName(file)), overwrite: true);
+            }
+            return (running, older, newer);
+
+            string Unpacked(string of)
+            {
+                string folder = TestFolders.Create("package-");
+                using ZipArchive package = new(new MemoryStream(VelopackPackages.Full(of, channel)));
+                package.ExtractToDirectory(folder);
+                return folder;
+            }
+        }
 
         public override IReadOnlyDictionary<string, byte[]> Update(string version)
         {
@@ -3290,7 +3434,11 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
                     ["Size"] = package.Length,
                 }),
             };
-            return new Dictionary<string, byte[]> { [$"releases.{channel}.json"] = Encoding.UTF8.GetBytes(feed.ToJsonString()), [Package(version)] = package };
+            string sums = $"{Convert.ToHexStringLower(SHA256.HashData(package))}  {Package(version)}\n";
+            return new Dictionary<string, byte[]>
+            {
+                [$"releases.{channel}.json"] = Encoding.UTF8.GetBytes(feed.ToJsonString()), [Package(version)] = package, [ReleaseSums.Name] = Encoding.UTF8.GetBytes(sums),
+            };
         }
 
         public override bool Holds(string version) => File.Exists(Path.Combine(packages, Package(version)));
@@ -3341,6 +3489,8 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
 
         public string Install { get; }
 
+        public override string AFile => Path.Combine(Install, "passenger");
+
         public string Staging { get; }
 
         public string Executable => Path.Combine(Install, "app", "Passenger");
@@ -3384,6 +3534,12 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             string sums = $"{Convert.ToHexStringLower(SHA256.HashData(archive))}  {Package(version)}\n"
                 + $"{Convert.ToHexStringLower(SHA256.HashData((byte[])[1, 2, 3]))}  Passenger-windows-x64.exe\n";
             return new Dictionary<string, byte[]> { [Package(version)] = archive, ["SHA256SUMS"] = Encoding.UTF8.GetBytes(sums) };
+        }
+
+        protected override (string From, string Older, string Newer) Folders(string version)
+        {
+            Update(version);
+            return (InstalledVersion!, Install, Path.Combine(folder, "releases", version, "passenger"));
         }
 
         /// <summary>A release of this version made ready where the updater makes it ready: unpacked beside the install, or
@@ -3832,8 +3988,15 @@ public static class VelopackPackages
             {
                 manifest.Write(Manifest(version, channel));
             }
-            using StreamWriter executable = new(zip.CreateEntry("lib/app/Passenger.exe").Open());
-            executable.Write($"Passenger {version}");
+            using (StreamWriter executable = new(zip.CreateEntry("lib/app/Passenger.exe").Open()))
+            {
+                executable.Write($"Passenger {version}");
+            }
+            // What most of a release is: a file no version changes.
+            byte[] same = new byte[20_000];
+            new Random(1).NextBytes(same);
+            using Stream library = zip.CreateEntry("lib/app/Library.dll").Open();
+            library.Write(same);
         }
         return bytes.ToArray();
     }

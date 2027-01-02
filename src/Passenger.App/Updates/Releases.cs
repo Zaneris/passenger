@@ -208,6 +208,9 @@ public static partial class Releases
             : null;
     }
 
+    /// <summary>This system and its own processor as a release's files for it are named, by its runtime (osx-arm64).</summary>
+    public static string ThisSystem => $"{(OperatingSystem.IsMacOS() ? "osx" : OperatingSystem.IsWindows() ? "win" : "linux")}-{(RuntimeInformation.OSArchitecture == Architecture.Arm64 ? "arm64" : "x64")}";
+
     /// <summary>The latest release's download for this system and its own processor (<see cref="ThisSystemsAsset"/>), else
     /// the latest release's page; a preview's copy is led to that preview's own.</summary>
     public static Uri ThisSystemsDownload => DownloadFor(Product.Version);

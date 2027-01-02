@@ -9,13 +9,30 @@ namespace Passenger.App.Updates;
 /// the background, checks it against the SHA-256 the release gives (and the app's signature on macOS), and installs it
 /// as Passenger ends, starting the new version when the person chose Restart to Update. Only a copy that Passenger's
 /// installer (Windows), disk image (macOS) or archive (Linux) put in place has one.</summary>
-public abstract class Updater
+public abstract partial class Updater
 {
     /// <summary>Where this copy is installed, for the log.</summary>
     public abstract string Installed { get; }
 
     /// <summary>The version made ready to install, or null.</summary>
     public string? Ready { get; protected set; }
+
+    /// <summary>How large what is being downloaded is, in bytes, as the release says; 0 before anything is.</summary>
+    public long Downloading { get; protected set; }
+
+    /// <summary>The version a patch failed to make here, which is downloaded whole from then on; kept across starts by who keeps
+    /// this copy's state, so a patch that fails once isn't tried at each start.</summary>
+    public string? Unpatched { get; set; }
+
+    /// <summary>The version whose installed files were found other than released, which no patch fits: this copy takes each
+    /// release whole until an update has put them right. Kept as <see cref="Unpatched"/> is.</summary>
+    public string? Altered { get; set; }
+
+    /// <summary>The version of this copy, which a patch is from.</summary>
+    protected virtual string Running => Product.Version;
+
+    /// <summary>The release's SHA256SUMS as read for the download under way, for every file of it.</summary>
+    private (Uri From, string Text)? sums;
 
     /// <summary>Why the last <see cref="Install"/> left the copy as it was, for the next start to say; null when it
     /// installed, or had nothing to install.</summary>
@@ -53,6 +70,8 @@ public abstract class Updater
     public async Task<UpdateOutcome> DownloadAsync(LatestRelease release, Action<int> progress, CancellationToken cancel)
     {
         Ready = null;
+        sums = null;
+        Downloading = 0;
         try
         {
             UpdateOutcome outcome = await PrepareAsync(release, progress, cancel).ConfigureAwait(false);
@@ -132,11 +151,12 @@ public abstract class Updater
     /// <summary>Downloads a release's package into <paramref name="folder"/>, checked against the SHA-256 the release's
     /// SHA256SUMS gives it: the file saved and that SHA-256. An <see cref="UpdateRefusedException"/> where the sums give
     /// none or the download's differs; the file is the caller's to remove then.</summary>
-    protected static async Task<(string Saved, string Sha256)> DownloadCheckedAsync(ReleasePackage package, string folder, Action<int> progress, CancellationToken cancel)
+    protected async Task<(string Saved, string Sha256)> DownloadCheckedAsync(ReleasePackage package, string folder, Action<int> progress, CancellationToken cancel)
     {
         string name = package.Download.Name;
         string expected = await SumAsync(package, cancel).ConfigureAwait(false);
         string saved = Path.Combine(folder, name);
+        Downloading = package.Download.Size;
         string actual = await Releases.DownloadAsync(package.Download, saved, progress, cancel).ConfigureAwait(false);
         if (actual != expected)
         {
@@ -148,9 +168,20 @@ public abstract class Updater
 
     /// <summary>The SHA-256 the release's SHA256SUMS gives its package for this system; an
     /// <see cref="UpdateRefusedException"/> where it gives none.</summary>
-    protected static async Task<string> SumAsync(ReleasePackage package, CancellationToken cancel) =>
-        ReleaseSums.Of(await Releases.ReadTextAsync(package.Sums, cancel).ConfigureAwait(false), package.Download.Name)
+    protected async Task<string> SumAsync(ReleasePackage package, CancellationToken cancel) =>
+        ReleaseSums.Of(await SumsAsync(package.Sums, cancel).ConfigureAwait(false), package.Download.Name)
             ?? throw new UpdateRefusedException(UpdatesWords.NoSum(Words.Verbatim(ReleaseSums.Name), Words.Verbatim(package.Download.Name)));
+
+    /// <summary>The release's SHA256SUMS, asked for once a download: what a patch is checked against is what the whole download
+    /// after it is.</summary>
+    protected async Task<string> SumsAsync(ReleaseFile file, CancellationToken cancel)
+    {
+        if (sums is not { } read || read.From != file.Url)
+        {
+            sums = read = (file.Url, await Releases.ReadTextAsync(file, cancel).ConfigureAwait(false));
+        }
+        return read.Text;
+    }
 
     /// <summary>The other Passenger processes whose executable is <paramref name="executable"/>, as the system names a
     /// process's executable, links resolved: the look of macOS and Linux.</summary>
