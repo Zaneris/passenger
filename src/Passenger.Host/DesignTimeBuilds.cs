@@ -525,7 +525,7 @@ internal static class DesignTimeBuilds
         BuildResult result = await done.Task.ConfigureAwait(false);
         nodes.Ended(result.Exception);
         string? ended = diagnostics.Ended(submission.SubmissionId) ?? (result.Exception is { } thrown ? $"MSBuild ended the build ({thrown.Message.TrimEnd('.')})" : null);
-        return (result.ProjectStateAfterBuild ?? instance, diagnostics.Take(submission.SubmissionId), ended);
+        return (result.ProjectStateAfterBuild ?? instance, diagnostics.Take(submission.SubmissionId, result.OverallResult == BuildResultCode.Failure), ended);
     }
 
     /// <summary>Why a design-time build that logged no error gave no compiler command line, as Problems says it under the
@@ -775,6 +775,9 @@ internal static class DesignTimeBuilds
         /// target it failed from the session's results.</summary>
         private readonly Dictionary<(int Node, int Project), (List<Logged> Errors, List<int> Takers)> builds = [];
 
+        /// <summary>The errors logged in each project's own file's builds, whichever build of the session ran them, by the project.</summary>
+        private readonly Dictionary<string, List<Logged>> ofProject = new(PathNames.Comparer);
+
         /// <summary>The name of each target running and the place of each task running, by its build's node, project context
         /// and target (and task) id, which name a task that fails; with each task's submission and its place in the order the
         /// tasks began, which say whose task writes to the host's console (<see cref="Writing"/>).</summary>
@@ -802,8 +805,27 @@ internal static class DesignTimeBuilds
         /// the target Prepare failed at Lib.csproj(9,5) without logging an error"); null where nothing did.</summary>
         public string? Ended(int submission) => ended.TryRemove(submission, out string? why) ? why : null;
 
-        public IReadOnlyList<BuildDiagnostic> Take(int submission)
+        /// <summary>What a submission's build logged. One that <paramref name="failed"/> without an error has those logged in its project by
+        /// another build of the session: where that ran a target before this one came to it, MSBuild fails this one and says nothing.</summary>
+        public IReadOnlyList<BuildDiagnostic> Take(int submission, bool failed)
         {
+            if (failed && bySubmission.TryGetValue(submission, out (string Project, List<BuildDiagnostic> Logged) silent))
+            {
+                Logged[] elsewhere;
+                lock (builds)
+                {
+                    elsewhere = ofProject.TryGetValue(silent.Project, out List<Logged>? logged) ? [.. logged] : [];
+                }
+                bool says;
+                lock (silent.Logged)
+                {
+                    says = silent.Logged.Any(d => d.Error);
+                }
+                foreach (Logged error in says ? [] : elsewhere)
+                {
+                    Add(submission, true, error);
+                }
+            }
             if (!bySubmission.TryRemove(submission, out (string Project, List<BuildDiagnostic> Logged) built))
             {
                 return [];
@@ -987,6 +1009,10 @@ internal static class DesignTimeBuilds
                 (List<Logged> Errors, List<int> Takers) build = BuildOf(context);
                 build.Errors.Add(error);
                 takers = [.. build.Takers];
+                if (error.Logger is { Length: > 0 } project)
+                {
+                    (ofProject.TryGetValue(project, out List<Logged>? logged) ? logged : ofProject[project] = []).Add(error);
+                }
             }
             foreach (int taker in takers)
             {
