@@ -131,7 +131,9 @@ public sealed partial class WinFormsUnloadableTests
                      inspected, inspected with { Trial = true, Making = $"Web48.{name}, Web48", ReadingResources = true }, form with { Trial = true, Localizing = [string.Empty, $"Web48.{name}"] },
                  })
         {
-            Assert.Equal(PreviewKinds.Frame, (await designer.AskAsync(more)).Kind);
+            FormDesignReply answered = await designer.AskAsync(more);
+            Assert.Equal(PreviewKinds.Frame, answered.Kind);
+            Assert.DoesNotContain(answered.Properties ?? [], p => p.Name == "Stands");
         }
         // What only a judge of the design asks may be refused, and is answered.
         await designer.AskAsync(inspected with { Written = true, Looks = true });

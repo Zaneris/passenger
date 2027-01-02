@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Windows.Forms;
 using Passenger.Core;
 
@@ -7,6 +8,8 @@ namespace Passenger.WinFormsDesigner;
 /// the properties it lacks.</summary>
 internal sealed class Absent : Control
 {
+    /// <summary>What it stands for, which is none of the control's properties.</summary>
+    [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Stop? Stands { get; set; }
 }
 
