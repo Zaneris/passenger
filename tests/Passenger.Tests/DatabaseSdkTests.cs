@@ -121,9 +121,12 @@ public sealed class DatabaseSdkTests
             });
             Flow.Step("the older format's project built by a solution is given no assembly of .NET Framework to miss", () =>
             {
-                string older = TestFolders.Write(folder, "Alone/Alone.slnx", "<Solution>\n  <Project Path=\"../Older/Older.sqlproj\" />\n</Solution>\n");
-                ChildResult whole = Ui.Await(Waiting.Apart(() => ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["build", older, "-t:Rebuild"], folder), limit: Restore.Limit)), "the build of a solution of it");
-                Assert.True(whole.Succeeded && !whole.Output.Contains("MSB3245", StringComparison.Ordinal), whole.Output);
+                string older = TestFolders.Write(folder, "Alone/Alone.slnx", "<Solution>\n  <Project Path=\"../Older/Older.sqlproj\">\n    <Build />\n  </Project>\n</Solution>\n");
+                string made = Path.Combine(folder, "Older", "bin", "Debug", "Older.dacpac");
+                File.Delete(made);
+                // MSBuild warns of a missing assembly only where somebody hears its ordinary messages, as a solution's worker nodes do.
+                ChildResult whole = Ui.Await(Waiting.Apart(() => ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["build", older, "-t:Rebuild", "-v:n"], folder), limit: Restore.Limit)), "the build of a solution of it");
+                Assert.True(whole.Succeeded && File.Exists(made) && !whole.Output.Contains("MSB3245", StringComparison.Ordinal), whole.Output);
             });
             Flow.Step("code for SQL Server and its own master database, which the SDK can't build, are said rather than left out", () =>
             {
