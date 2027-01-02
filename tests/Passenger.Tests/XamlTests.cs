@@ -2181,6 +2181,23 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         window.Close();
     }
 
+    /// <summary>Move, to another namespace, of the type a place of the file shown is in, as a person asks it.</summary>
+    internal static void MoveToNamespace(MainWindow window, string after, string space)
+    {
+        Ui.PlaceAfter(window.EditorArea.CodeEditor, after);
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Run(window, AppActions.Move);
+        Ui.WaitFor(() => window.Assist.Offered.Count == 2, () => $"Move to offer where to: [{string.Join("; ", window.Assist.Offered)}] ({window.Status})");
+        Ui.Press(window, "DOWN");
+        Ui.Press(window, "ENTER");
+        Passenger.App.CSharp.MoveTypeDialog dialog = RefactoringDialogsTests.Shown<Passenger.App.CSharp.MoveTypeDialog>(window, Passenger.App.CSharp.AssistWords.MoveToNamespace.Shown);
+        dialog.TargetBox.Focus();
+        dialog.TargetBox.SelectAll();
+        dialog.KeyTextInput(space);
+        RefactoringDialogsTests.Next(dialog);
+        Ui.Settle();
+    }
+
     /// <summary>Rename at the end of a piece of the active file, the new name typed into its box and Enter pressed.</summary>
     internal static void RenameInCode(MainWindow window, string after, string name)
     {

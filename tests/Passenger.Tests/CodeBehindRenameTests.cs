@@ -582,7 +582,7 @@ public sealed class CodeBehindRenameTests(CodeBehindRenameTests.Prepared prepare
         [.. Directory.GetFiles(folder, pattern).Select(Path.GetFileName).OfType<string>().Order(StringComparer.Ordinal)];
 
     /// <summary>The open files saved and the project built with the .NET command line, as a person would check it.</summary>
-    private static void Builds(MainWindow window, string folder, string after)
+    internal static void Builds(MainWindow window, string folder, string after)
     {
         window.EditorArea.SaveAll();
         ChildResult built = Ui.Await(Waiting.Apart(() => ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["build", folder, "--no-restore", "-nologo", "-v:q"]), limit: Restore.Limit.Scaled())),

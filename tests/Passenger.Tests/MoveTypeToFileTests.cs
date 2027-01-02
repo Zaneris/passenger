@@ -42,6 +42,30 @@ public sealed class MoveTypeToFileTests : IClassFixture<RestoredFolders>, IDispo
     {
         Flow.StepApart("a type the light bulb moves to its own file is in the Explorer and the project, and Undo puts it back", () => new MoveTypeToFileTests(folders), t => t.A_type_the_light_bulb_moves_to_its_own_file_is_in_the_explorer_and_the_project_and_undo_puts_it_back());
         Flow.StepApart("a type Move takes to another file is in the Explorer and the project, and Undo puts it back", () => new MoveTypeToFileTests(folders), t => t.A_type_move_takes_to_another_file_is_in_the_explorer_and_the_project_and_undo_puts_it_back());
+        Flow.StepApart("a type moved to a namespace from a file with other code at its top leaves the project building", () => new MoveTypeToFileTests(folders), t => t.A_type_moved_to_a_namespace_from_a_file_with_other_code_at_its_top_leaves_the_project_building());
+    }
+
+    /// <summary>A file's one type, in no namespace, beside top-level statements or a delegate, where a file-scoped namespace may not
+    /// follow: moved to a namespace it has a file of its own (#4111).</summary>
+    private void A_type_moved_to_a_namespace_from_a_file_with_other_code_at_its_top_leaves_the_project_building()
+    {
+        TestFolders.Write(folder, "Shop.csproj", TestProjects.Library("<OutputType>Exe</OutputType>"));
+        TestFolders.Write(folder, "Program.cs", "System.Console.WriteLine(new Forecast(21).Said());\n\npublic record Forecast(int Degrees)\n{\n    public string Said() => $\"{Degrees} degrees\";\n}\n");
+        TestFolders.Write(folder, "Asking.cs", "public delegate int Ask();\n\npublic class Asker\n{\n    public Ask Asks = () => new Forecast(3).Degrees;\n}\n");
+        MainWindow window = Ui.OpenFolder(folder, autosaves: false);
+        RefactoringDialogsTests.Answer(window);
+        foreach ((string file, string at, string type) in ((string, string, string)[])[("Program.cs", "record Fore", "Forecast"), ("Asking.cs", "class Ask", "Asker")])
+        {
+            window.OpenFile(Path.Combine(folder, file));
+            Ui.Settle();
+            Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State.English);
+            XamlTests.MoveToNamespace(window, at, "Weather");
+            string made = Path.Combine(folder, type + ".cs");
+            Assert.True(File.Exists(made) && File.ReadAllText(made).Contains("namespace Weather;", StringComparison.Ordinal),
+                $"{type} moved from {file} has no file of its own in its namespace ({window.Status}):\n{window.EditorArea.Active?.Text.Snapshot}");
+        }
+        CodeBehindRenameTests.Builds(window, folder, "Forecast and Asker moved to a namespace");
+        window.Close();
     }
 
     private void A_type_the_light_bulb_moves_to_its_own_file_is_in_the_explorer_and_the_project_and_undo_puts_it_back() =>

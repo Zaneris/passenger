@@ -321,7 +321,8 @@ internal static class TypeMoves
 
     /// <summary>A file holding a part of a type moved (marked <paramref name="moved"/>) put in the namespace: the namespace
     /// around it renamed where it holds that part alone, else the part given a namespace declaration of its own, or, in a
-    /// file-scoped namespace holding other types, taken to a file of its own first; null where that file cannot be made.</summary>
+    /// file-scoped namespace holding other types or beside other code at the file's top, taken to a file of its own first;
+    /// null where that file cannot be made.</summary>
     private static async Task<Solution?> RetargetedAsync(Solution solution, DocumentId id, SyntaxAnnotation moved, string type, string target, CancellationToken cancel)
     {
         Document file = solution.GetDocument(id)!;
@@ -331,7 +332,7 @@ internal static class TypeMoves
         {
             return solution.WithDocumentSyntaxRoot(file.Id, root.ReplaceNode(holder, holder.WithName(SyntaxFactory.ParseName(target).WithTriviaFrom(holder.Name))));
         }
-        if (placed.Parent is CompilationUnitSyntax && TopLevelTypes(root).Count() == 1)
+        if (placed.Parent is CompilationUnitSyntax && root.Members.Count == 1)
         {
             return solution.WithDocumentSyntaxRoot(file.Id, Wrapped(root, placed, target));
         }
@@ -345,7 +346,7 @@ internal static class TypeMoves
             NamespaceDeclarationSyntax left = without.Members.OfType<NamespaceDeclarationSyntax>().First(n => n.Name.ToString() == block.Name.ToString());
             return solution.WithDocumentSyntaxRoot(file.Id, without.InsertNodesAfter(left, [made]));
         }
-        // A file-scoped namespace holds one namespace only: the type goes to a file of its own, then to its namespace.
+        // A file-scoped namespace stands alone, before all a file holds: the type goes to a file of its own, then to its namespace.
         if (Interfaces.FileProblem(file, type + ".cs", type) is not null)
         {
             return null;
