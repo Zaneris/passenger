@@ -992,6 +992,12 @@ public sealed unsafe class WindowInputTests
         system.Asked.Clear();
         Told();
         Assert.Contains(system.Asked, asked => asked.EndsWith(" at 1", StringComparison.Ordinal));
+        const int Extended = -20, ToolWindow = 0x80;
+        const uint Reframed = 0x1 | 0x2 | 0x4 | 0x10 | 0x20;
+        WindowCalls.SetWindowLongPtrW(top, Extended, ToolWindow);
+        WindowCalls.SetWindowPos(top, 0, 0, 0, 0, 0, Reframed);
+        Told();
+        Assert.True(system.Windows[top] is { CanMinimize: false, CanMaximize: false, CanClose: true }, $"a tool window's frame is told of buttons it has none of on Windows: {system.Windows[top]}");
         Heard.CloseAsked(top);
         Assert.Equal("top command F060 | top close", string.Join(" | ", Told().Split(" | ").Take(2)));
         Assert.Contains("end", system.Asked);

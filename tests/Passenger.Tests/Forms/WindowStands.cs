@@ -92,9 +92,12 @@ internal static partial class WindowStands
             if (app.Hands is XHands server)
             {
                 Assert.Equal(title, server.Over(Owned));
+                // It is a tool window, whose frame has neither button on Windows.
+                Assert.Equal((true, false), (server.CanChange(title), server.CanChange(Owned)));
             }
-            if (app.Hands is MacHands)
+            if (app.Hands is MacHands mac)
             {
+                Assert.Equal((false, false), mac.CanPress(Owned));
                 await app.Hands.StateAsync(title, "Minimized");
                 await StoodAsync(app, title, "Minimized");
                 await FormsWindowsTests.UntilAsync(async () => (await app.Hands.WindowsAsync()).All(window => window.Title != Owned), "the owned form stays once its owner is small");

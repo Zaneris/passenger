@@ -77,7 +77,8 @@ internal static class Shown
     private static ShownWindow Of(Window window)
     {
         (Size least, Size most) = LimitsOf(window);
-        bool isKept = !window.IsVisible && Tray.Keeps(window);
+        // A tool window's frame has neither button on Windows, whatever its style says of them.
+        bool isKept = !window.IsVisible && Tray.Keeps(window), isTool = window.HasExtended(ExtendedStyle.ToolWindow);
         ShownWindow? before = Told.GetValueOrDefault(window.Handle);
         return new ShownWindow(window.Handle, (window.IsVisible && (before is { IsShown: true } || !Desk.IsEnding)) || isKept, PlaceOf(window), window.Text)
         {
@@ -86,8 +87,8 @@ internal static class Shown
             Owner = Told.TryGetValue(window.Owner, out ShownWindow? owner) && owner.IsShown ? window.Owner : 0,
             Frame = !window.Has(Style.Caption) ? ShownFrame.None : window.Has(Style.SizeFrame) ? ShownFrame.Sizable : ShownFrame.Fixed,
             State = isKept || window.Has(Style.Minimize) ? ShownState.Minimized : window.Has(Style.Maximize) ? ShownState.Maximized : ShownState.Normal,
-            IsQuiet = window.IsQuiet, IsTool = window.HasExtended(ExtendedStyle.ToolWindow), CanMinimize = window.Has(Style.MinimizeBox), CanMaximize = window.Has(Style.MaximizeBox), CanClose = window.Has(Style.SystemMenu),
-            IsListed = window.HasExtended(ExtendedStyle.AppWindow) || (window.Owner == 0 && !window.HasExtended(ExtendedStyle.ToolWindow)), IsTopmost = window.HasExtended(ExtendedStyle.Topmost), IsEnabled = window.IsEnabled,
+            IsQuiet = window.IsQuiet, IsTool = isTool, CanMinimize = window.Has(Style.MinimizeBox) && !isTool, CanMaximize = window.Has(Style.MaximizeBox) && !isTool, CanClose = window.Has(Style.SystemMenu),
+            IsListed = window.HasExtended(ExtendedStyle.AppWindow) || (window.Owner == 0 && !isTool), IsTopmost = window.HasExtended(ExtendedStyle.Topmost), IsEnabled = window.IsEnabled,
             Opacity = window.Opacity, IsSeenThrough = window.IsSeenThrough, Least = least, Most = most,
         };
     }

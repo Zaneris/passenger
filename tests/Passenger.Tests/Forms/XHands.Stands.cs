@@ -25,16 +25,21 @@ internal sealed unsafe partial class XHands
         return (least.Width, least.Height, most.Width, most.Height);
     }
 
-    /// <summary>Whether the window tells a desktop that it may be closed by its frame (the functions of _MOTIF_WM_HINTS).</summary>
-    public bool CanClose(string title)
+    /// <summary>Whether the window tells a desktop that it may be closed by its frame.</summary>
+    public bool CanClose(string title) => Can(title, 1 << 5);
+
+    /// <summary>Whether it tells it that it may be made small or large by it.</summary>
+    public bool CanChange(string title) => Can(title, (1 << 3) | (1 << 4));
+
+    /// <summary>Whether any of these is among the functions of its _MOTIF_WM_HINTS, all of which a window without them has.</summary>
+    private bool Can(string title, nint functions)
     {
         const int Longs = 5;
-        const nint Close = 1 << 5;
         nint type, count, left;
         int format;
         nint* all = null;
         XGetWindowProperty(server, Named(title), XInternAtom(server, "_MOTIF_WM_HINTS", 0), 0, Longs, 0, 0, &type, &format, &count, &left, &all);
-        bool can = all == null || count < Longs || (all[1] & Close) != 0;
+        bool can = all == null || count < Longs || (all[1] & functions) != 0;
         if (all != null)
         {
             XFree(all);
