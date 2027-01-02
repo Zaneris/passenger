@@ -660,6 +660,12 @@ public sealed class BranchesPanel : DockPanel
         List<BranchInfo> remoteBranches = [.. Branches.Where(b => b.Kind == RefKind.Remote && Keep(b))];
         foreach (IGrouping<string, BranchInfo> byRemote in remoteBranches.GroupBy(RemoteOf).OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase))
         {
+            if (byRemote.Key.Length == 0)
+            {
+                // Of no remote, as git svn names one with no prefix: by its whole name.
+                Fill(remote, [.. byRemote.Select(b => (b, b.Name))], 1);
+                continue;
+            }
             BranchNode node = Group(BranchNodeKind.Remote, byRemote.Key, $"remote/{byRemote.Key}", 1, true);
             Fill(node, [.. byRemote.Select(b => (b, b.Name[(byRemote.Key.Length + 1)..]))], 2);
             remote.Children.Add(node);

@@ -268,7 +268,7 @@ public static class CreateFromUsage
         };
         if (after is not null)
         {
-            edits.Add(new TextEdit(after.Span.End, 0, "\n\n" + inside + code));
+            edits.Add(new TextEdit(EndOf(after), 0, "\n\n" + inside + code));
         }
         else if (type.Members.Count > 0)
         {
@@ -289,6 +289,11 @@ public static class CreateFromUsage
         }
         return edits;
     }
+
+    /// <summary>Where a declaration ends with what its last line says of it: a comment after it there stays its own.</summary>
+    private static int EndOf(SyntaxNode declared) =>
+        declared.GetTrailingTrivia().LastOrDefault(t => t.IsKind(SyntaxKind.SingleLineCommentTrivia) || t.IsKind(SyntaxKind.MultiLineCommentTrivia)) is { RawKind: not 0 } comment
+            ? comment.Span.End : declared.Span.End;
 
     /// <summary>The full name a declared type has in metadata, as <see cref="ClrType.FullName"/> gives it: its namespaces,
     /// and the types it is nested in each before a <c>+</c>, each name with its arity and without an <c>@</c> that escapes it.</summary>
@@ -345,7 +350,7 @@ public static class CreateFromUsage
         }
         string lines = string.Concat(missing.Select(n => $"using {n};\n"));
         return unit.Usings.Count > 0
-            ? new TextEdit(unit.Usings[^1].Span.End, 0, "\n" + lines.TrimEnd('\n'))
+            ? new TextEdit(EndOf(unit.Usings[^1]), 0, "\n" + lines.TrimEnd('\n'))
             : new TextEdit(unit.SpanStart, 0, lines + "\n");
     }
 

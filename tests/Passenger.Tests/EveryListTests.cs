@@ -30,6 +30,8 @@ public sealed class EveryListTests : IDisposable
     {
         Flow.StepApart<EveryListTests>("the Commit window's files in the alphabet's order, several deleted, ignored and copied at once", t => t.What_several_files_chosen_in_the_Commit_window_are_asked_takes_them_all_or_says_why_not());
         Flow.StepApart<EveryListTests>("Expand All and Collapse All in the Commit window, Branches and Stashes", t => t.Expand_all_and_collapse_all_open_and_close_whole_trees());
+        Flow.StepApart<EveryListTests>("a tree with columns once its filter is cleared", t => t.Clearing_a_measured_trees_filter_closes_what_only_the_filter_opened());
+        Flow.StepApart<EveryListTests>("Expand All in the Hierarchy window stopped", t => t.Expand_all_in_the_hierarchy_ends_as_it_is_stopped_or_the_tree_closed());
         Flow.StepApart<EveryListTests>("Escape in Settings' search", t => t.Escape_empties_the_settings_search_and_then_closes_settings());
         Flow.StepApart<EveryListTests>("what a list with no rows says", t => t.A_list_that_could_not_be_read_or_is_still_read_never_says_there_is_nothing());
         Flow.StepApart<EveryListTests>("Remove All Breakpoints taken back by one Undo", t => t.Undo_sets_every_breakpoint_again_that_Remove_All_took());
@@ -101,6 +103,67 @@ public sealed class EveryListTests : IDisposable
         }
     }
 
+    private sealed record Part(string Name, params Part[] Parts);
+
+    private void Clearing_a_measured_trees_filter_closes_what_only_the_filter_opened()
+    {
+        MeasuredTree<Part> tree = new([new Passenger.App.Tables.TableColumn<Part>(Words.Verbatim("Name"), part => part.Name)], part => part.Parts);
+        tree.Show([new Part("App", new Part("Menus", new Part("Leaf"))), new Part("Core", new Part("Paths")), new Part("Text")]);
+        tree.Toggle(tree.Rows.Single(r => r.Node.Name == "Core"));
+        Assert.Equal(["App", "Core", "Paths", "Text"], Listed());
+        tree.Filter("leaf");
+        Assert.Equal(["App", "Menus", "Leaf"], Listed());
+        tree.Sort(0);
+        tree.Filter(string.Empty);
+        Assert.Equal(["App", "Core", "Paths", "Text"], Listed().Order(StringComparer.Ordinal));
+        // Closed and opened again by hand while the filter held it open, a row is the person's.
+        tree.Filter("leaf");
+        tree.Toggle(tree.Rows[0]);
+        tree.Toggle(tree.Rows[0]);
+        tree.Filter(string.Empty);
+        Assert.Equal(["App", "Core", "Menus", "Paths", "Text"], Listed().Order(StringComparer.Ordinal));
+
+        string[] Listed() => [.. tree.Rows.Select(r => r.Node.Name)];
+    }
+
+    private void Expand_all_in_the_hierarchy_ends_as_it_is_stopped_or_the_tree_closed()
+    {
+        string file = TestFolders.Write(folder, "Alpha.cs", "class Alpha { }\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            Passenger.Lsp.HierarchyItem item = new() { Name = "Alpha", Uri = Passenger.Lsp.DocumentUris.FromPath(file) };
+            int asked = 0, held = 0;
+            TaskCompletionSource answer = new();
+            // Each level three more, without end, as a method that calls itself has them.
+            HierarchyDirection way = new(ToolWindowWords.Callers, async _ =>
+            {
+                if (++asked == held)
+                {
+                    await answer.Task;
+                }
+                return [.. Enumerable.Range(0, 3).Select(_ => new HierarchyNode(item, file, new TextPosition(0, 6)))];
+            });
+            foreach ((string how, Action end) in ((string, Action)[])
+                [("Stop", () => Assert.True(window.Perform(AppActions.StopWork), $"Stop did not run: {window.Status}")), ("Collapse All", () => window.DockHost[ToolWindowIds.Hierarchy].CollapseAll!())])
+            {
+                (asked, held, answer) = (0, 10, new TaskCompletionSource());
+                HierarchyNode top = new(item, file, new TextPosition(0, 6));
+                Ui.Await(window.Hierarchy.ShowAsync(top.Name, top, way, way), "the hierarchy to show");
+                window.DockHost[ToolWindowIds.Hierarchy].ExpandAll!();
+                Assert.True(asked == held && window.Actions.Work.Of(HierarchyView.Opening) is { Stoppable: true }, $"Expand All asked for {asked} levels and waits for none that Stop could end");
+                end();
+                answer.SetResult();
+                Ui.WaitFor(() => window.Actions.Work.Of(HierarchyView.Opening) is null, $"Expand All to end with {how}");
+                Assert.True(asked == held, $"With {how} Expand All asked for {asked - held} more levels");
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     private void Expand_all_and_collapse_all_open_and_close_whole_trees()
     {
         TestFolders.Write(folder, "src/one/One.txt", "one\n");
@@ -109,6 +172,7 @@ public sealed class EveryListTests : IDisposable
         TestGit.Run(folder, "branch", "feature/a/login");
         TestGit.Run(folder, "branch", "feature/b/logout");
         TestGit.Run(folder, "tag", "v1");
+        TestGit.Run(folder, "update-ref", "refs/remotes/git-svn", "HEAD");
         TestFolders.Write(folder, "src/one/One.txt", "one, stashed\n");
         TestGit.Run(folder, "stash");
         TestFolders.Write(folder, "src/one/One.txt", "one, edited\n");
@@ -121,6 +185,8 @@ public sealed class EveryListTests : IDisposable
             Whole(ToolWindowIds.Commit, window.CommitView.GetVisualDescendants().OfType<TreeList>().First(l => l.IsEffectivelyVisible && l.ItemCount > 0));
             window.Perform(AppActions.ShowGit);
             Ui.Landed(() => window.GitBranches.Select("v1"), "the branches");
+            Assert.True(window.GitBranches.Select("git-svn") && window.GitBranches.Selected is { Title: "git-svn", Depth: 1 },
+                $"A remote's branch with no slash in its name is listed as '{window.GitBranches.Selected?.Title}', {window.GitBranches.Selected?.Depth} deep, not by its whole name under Remote");
             Whole(ToolWindowIds.Git, window.GitBranches.GetVisualDescendants().OfType<TreeList>().First());
             window.Perform(AppActions.ShowCommit);
             window.CommitView.ShowStashes(true);

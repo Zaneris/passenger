@@ -350,7 +350,9 @@ public partial class MainWindow
             if (named.Length > 0)
             {
                 items.Add(ToolWindows.ListMenus.Heading(VcsWords.RemoteHeading));
-                items.AddRange(named.Select(remote => ToolWindows.ListMenus.Sub(remote, () => Remote(remote))));
+                items.AddRange(named.Where(remote => remote.Length > 0).Select(remote => ToolWindows.ListMenus.Sub(remote, () => Remote(remote))));
+                // Of no remote, as git svn names one with no prefix.
+                items.AddRange(Of(string.Empty).Take(BranchesListed).Select(b => Item(b, b.Name)));
             }
             return items;
         }
@@ -379,11 +381,13 @@ public partial class MainWindow
             return items;
         }
 
+        private IEnumerable<BranchInfo> Of(string remote) => ordered.Where(b => b.Kind == RefKind.Remote && VcsController.RemoteOf(b, remotes) == remote);
+
         /// <summary>A remote's menu: its branches, favourites first, then those committed to last, with More Branches… for
         /// the rest; where none is fetched, words saying Fetch reads them.</summary>
         private List<Control> Remote(string remote)
         {
-            List<BranchInfo> its = [.. ordered.Where(b => b.Kind == RefKind.Remote && VcsController.RemoteOf(b, remotes) == remote)];
+            List<BranchInfo> its = [.. Of(remote)];
             List<Control> items = [.. its.Take(BranchesListed).Select(b => Item(b, b.Name[(remote.Length + 1)..]))];
             if (its.Count > BranchesListed)
             {

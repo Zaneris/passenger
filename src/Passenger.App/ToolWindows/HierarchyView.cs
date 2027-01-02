@@ -158,6 +158,12 @@ public sealed class HierarchyView : DockPanel
     /// <summary>How many levels below the top Expand All opens.</summary>
     private const int ExpandAllDepth = 5;
 
+    /// <summary>The id the window's work of opening every row is told under.</summary>
+    public const string Opening = "hierarchy.openAll";
+
+    /// <summary>Counts what ends an <see cref="ExpandAllAsync"/> under way: another, Collapse All, another tree.</summary>
+    private int expansions;
+
     private readonly TreeRows<HierarchyRow> rows = [];
     private readonly TreeList list;
     private readonly TextBlock title;
@@ -376,6 +382,7 @@ public sealed class HierarchyView : DockPanel
     /// <summary>Lets go of the hierarchy shown: the folder its symbols are in is left.</summary>
     public void LetGo()
     {
+        expansions++;
         Unplace();
         root = null;
         directions = null;
@@ -388,6 +395,7 @@ public sealed class HierarchyView : DockPanel
     /// <summary>Switches the tree's direction, opening it again from the top.</summary>
     public async Task ChooseAsync(bool first)
     {
+        expansions++;
         ways.Choice = first;
         if (root is null)
         {
@@ -464,15 +472,25 @@ public sealed class HierarchyView : DockPanel
     }
 
     /// <summary>Opens every row down to <see cref="ExpandAllDepth"/> levels below the top, asking for each level not yet
-    /// listed, a level at a time: a call hierarchy goes on without end where a method calls itself.</summary>
-    public async Task ExpandAllAsync()
+    /// listed, a level at a time: a call hierarchy goes on without end where a method calls itself. Stopped, or the tree
+    /// closed or another shown meanwhile, it asks for no more levels, those come staying open.</summary>
+    public async Task ExpandAllAsync(CancellationToken stop)
     {
+        int mine = ++expansions;
         object? chosen = list.SelectedItem;
         for (int depth = 0; depth < ExpandAllDepth; depth++)
         {
             foreach (HierarchyRow row in rows.Where(r => r.Depth == depth && r.Expands && !r.IsExpanded).ToList())
             {
+                if (stop.IsCancellationRequested)
+                {
+                    break;
+                }
                 await ExpandAsync(row);
+                if (mine != expansions)
+                {
+                    return;
+                }
             }
         }
         list.SelectedItem = chosen is HierarchyRow kept && rows.Contains(kept) ? kept : rows.FirstOrDefault();
@@ -481,6 +499,7 @@ public sealed class HierarchyView : DockPanel
     /// <summary>Closes every row below the top, so none opens again with its own rows open.</summary>
     public void CollapseAll()
     {
+        expansions++;
         if (rows.FirstOrDefault() is not { } top)
         {
             return;

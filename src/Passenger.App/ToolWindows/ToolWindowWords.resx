@@ -24,6 +24,10 @@
     <value>Calls of {symbol}</value>
     <comment>The Hierarchy window's heading over a symbol's call hierarchy; {symbol} is its name.</comment>
   </data>
+  <data name="OpeningHierarchy" xml:space="preserve">
+    <value>Opening the levels of the hierarchy…</value>
+    <comment>What the status bar says is under way while Expand All opens every row of the Hierarchy window, asking for each level; Stop Background Work ends it.</comment>
+  </data>
   <data name="HierarchyOf" xml:space="preserve">
     <value>Hierarchy of {symbol}</value>
     <comment>The Hierarchy window's heading over a type's hierarchy; {symbol} is the type's name.</comment>

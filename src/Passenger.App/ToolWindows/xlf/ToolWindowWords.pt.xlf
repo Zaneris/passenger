@@ -17,6 +17,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Chamadas de {symbol}</target>
         <note>The Hierarchy window's heading over a symbol's call hierarchy; {symbol} is its name.</note>
       </trans-unit>
+      <trans-unit id="OpeningHierarchy">
+        <source>Opening the levels of the hierarchy…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Abrindo os níveis da hierarquia…</target>
+        <note>What the status bar says is under way while Expand All opens every row of the Hierarchy window, asking for each level; Stop Background Work ends it.</note>
+      </trans-unit>
       <trans-unit id="HierarchyOf">
         <source>Hierarchy of {symbol}</source>
         <target state="translated" state-qualifier="leveraged-mt">Hierarquia de {symbol}</target>

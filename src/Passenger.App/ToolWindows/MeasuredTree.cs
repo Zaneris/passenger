@@ -47,6 +47,9 @@ public sealed class MeasuredRow<TNode> : Observable, ITreeRow
         get => expanded;
         internal set => Set(ref expanded, value);
     }
+
+    /// <summary>Whether the filter alone opened it, to show what it holds: closed again once the filter is cleared.</summary>
+    internal bool ByFilter { get; set; }
 }
 
 /// <summary>What a measured tree's rows show beside their columns (<see cref="MeasuredTree{TNode}"/>), each none where the
@@ -215,6 +218,7 @@ public sealed class MeasuredTree<TNode>
         if (row.IsExpanded || row.Expands)
         {
             row.IsExpanded = !row.IsExpanded;
+            row.ByFilter = false;
             Rows.Follow(row, () => TreeRows<MeasuredRow<TNode>>.Shown(row.Below, r => r.Below));
         }
     }
@@ -226,6 +230,7 @@ public sealed class MeasuredTree<TNode>
         while (left.TryPop(out MeasuredRow<TNode>? row))
         {
             row.IsExpanded = row.Expands;
+            row.ByFilter = false;
             foreach (MeasuredRow<TNode> under in row.Below)
             {
                 left.Push(under);
@@ -242,7 +247,7 @@ public sealed class MeasuredTree<TNode>
         bool keys = List.IsKeyboardFocusWithin;
         foreach (MeasuredRow<TNode> row in Every())
         {
-            row.IsExpanded = false;
+            row.IsExpanded = row.ByFilter = false;
         }
         Relist();
         if (holder is not null && List.SelectedItem is null)
@@ -319,6 +324,7 @@ public sealed class MeasuredTree<TNode>
             }
             MeasuredRow<TNode> row = new(this, node, depth, fits ? TypedWords.None : narrowing);
             row.IsExpanded = (!fits || open.Contains(node)) && row.Expands;
+            row.ByFilter = row.IsExpanded && !open.Contains(node);
             listed.Add(row);
         }
         return listed;
@@ -358,10 +364,11 @@ public sealed class MeasuredTree<TNode>
         return sorted.ThenBy(Name, Collation.Shown);
     }
 
-    /// <summary>The rows made again from the top for the words and the order, those open before open again, a lone one open.</summary>
+    /// <summary>The rows made again from the top for the words and the order, those open before open again, but what the filter
+    /// alone opened, a lone one open.</summary>
     private void ListAgain()
     {
-        foreach (MeasuredRow<TNode> row in Every())
+        foreach (MeasuredRow<TNode> row in Every().Where(row => !row.ByFilter))
         {
             if (row.IsExpanded)
             {
@@ -376,6 +383,7 @@ public sealed class MeasuredTree<TNode>
         top = Level(nodes, 0, words);
         if (top is [{ Expands: true } lone])
         {
+            lone.ByFilter |= !lone.IsExpanded && !words.IsEmpty;
             lone.IsExpanded = true;
         }
         Relist();

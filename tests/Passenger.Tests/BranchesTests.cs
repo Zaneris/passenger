@@ -236,6 +236,8 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
     {
         Git("push", "-q", "origin", "team/login:refs/heads/review");
         Git("tag", "shelved-2");
+        // As git svn names one with no prefix: of no remote, by its whole name.
+        Git("update-ref", "refs/remotes/git-svn", "main");
         MainWindow window = Open();
         ContextMenu menu = OpenBranchWidget(window);
         Assert.DoesNotContain("shelved-2", menu.Items.OfType<MenuItem>().Select(MenuChoice.NameOf));
@@ -245,7 +247,7 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
         Ui.Press(window, "ESCAPE");
         string[] listed = Said(menu);
         string[] branches = [.. listed.SkipWhile(i => i != "Local")];
-        Assert.True(branches.Length == 6 && branches[1] == "main [origin/main]" && branches[4..] is ["Remote", "origin"]
+        Assert.True(branches.Length == 7 && branches[1] == "main [origin/main]" && branches[4..] is ["Remote", "origin", "git-svn"]
             && branches[2..4].Order(StringComparer.Ordinal).SequenceEqual(["feature [origin/feature]", "team/login"]),
             $"The branch menu lists [{string.Join(", ", listed)}]");
 

@@ -36,7 +36,7 @@ public partial class MainWindow
                 hierarchyAsk = null;
                 hierarchy?.LetGo();
             }),
-            ExpandAll = () => IdeErrors.Observe(Hierarchy.ExpandAllAsync()),
+            ExpandAll = () => IdeErrors.Observe(ExpandHierarchyAsync()),
             CollapseAll = () => Hierarchy.CollapseAll(),
             Symbol = () => hierarchy?.Symbol,
         });
@@ -57,6 +57,19 @@ public partial class MainWindow
             Menus = [new MenuPlace("Navigate", 2, 11)],
             Words = ["Value Origin", "Value Destination", "Data Flow", "Track Value Source", "Incoming Calls", "Outgoing Calls"],
         });
+    }
+
+    /// <summary>Expand All in the Hierarchy window, which Stop Background Work ends: a much-called method's levels are thousands of
+    /// questions. Told under an id of its own, as the action's would grey Expand All in every other window.</summary>
+    private async Task ExpandHierarchyAsync()
+    {
+        using Working? expanding = actions!.Work.Begin(HierarchyView.Opening, ToolWindowWords.OpeningHierarchy);
+        if (expanding is null)
+        {
+            status.Text = actions.Work.Busy(HierarchyView.Opening);
+            return;
+        }
+        await Hierarchy.ExpandAllAsync(expanding.Stopping);
     }
 
     /// <summary>Inspect This: what the symbol at the caret offers to inspect, at the caret (where its value comes from and goes,

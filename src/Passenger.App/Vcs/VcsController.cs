@@ -1996,7 +1996,7 @@ public sealed class VcsController : IDisposable
         git is { } repository ? await repository.RecentBranchesAsync() : ([], []);
 
     /// <summary>The remote a remote's branch is of: the longest of <paramref name="remotes"/> its name begins with, else what
-    /// comes before its first slash.</summary>
+    /// comes before its first slash; empty for one with no slash, of no remote.</summary>
     public static string RemoteOf(BranchInfo branch, IReadOnlyList<string> remotes) =>
         remotes.Where(r => branch.Name.StartsWith(r + "/", StringComparison.Ordinal)).MaxBy(r => r.Length)
         ?? branch.Name[..Math.Max(0, branch.Name.IndexOf('/', StringComparison.Ordinal))];
