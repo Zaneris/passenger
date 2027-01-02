@@ -435,9 +435,10 @@ public sealed class OldFrameworkProjectsTests
     }
 
     /// <summary>A solution never restored, of an older project and one of the SDK's with a package, is restored by the C# language server twice, the second time
-    /// bringing nothing: no question waits for a load after it, as every project's builds stand, and never only until the server has been quiet.</summary>
+    /// bringing nothing: no question waits for a load after it, as every project's builds stand, and never only until the server has been quiet.
+    /// What only the first restore brings is not said to be missing before it.</summary>
     [AvaloniaFact]
-    public void A_restore_that_brought_nothing_is_waited_for_by_no_question()
+    public void A_first_restore_is_waited_for_no_longer_than_it_brings_something_and_nothing_is_said_to_be_wrong_before_it()
     {
         string folder = PathNames.Canonical(TestFolders.Create("old-twice-"));
         TestFolders.Write(folder, "Lib/Lib.csproj", Project("Lib", "Library", ["System"], "<Compile Include=\"Said.cs\" />"));
@@ -446,12 +447,19 @@ public sealed class OldFrameworkProjectsTests
             + $"  <ItemGroup>\n    <PackageReference Include=\"NUnit\" Version=\"{TestPackages.NUnit}\" />\n    <ProjectReference Include=\"../Lib/Lib.csproj\" />\n  </ItemGroup>\n</Project>\n");
         string program = TestFolders.Write(folder, "App/Program.cs", "internal static class Program\n{\n    private static void Main() => System.Console.Write(Lib.Said.Words);\n}\n");
         TestFolders.Write(folder, "Both.slnx", "<Solution>\n  <Project Path=\"App/App.csproj\" />\n  <Project Path=\"Lib/Lib.csproj\" />\n</Solution>\n");
-        MainWindow window = Ui.OpenFolder(folder, languageServer: true);
+        MainWindow window = new() { Width = 1200, Height = 800 };
+        List<string> said = [];
         try
         {
+            window.Show();
+            window.OpenFolder(folder);
+            Ui.PumpUntil(() => window.CSharpService is not null, "the C# language server to be asked for", Within(1));
+            window.CSharpService!.Said += (_, told) => said.Add(told.Text.English);
+            window.CSharpService.ProjectProblemsChanged += (_, _) => said.AddRange(window.CSharpService.ProjectProblems.Select(p => $"{p.Code} {p.Message}"));
             Ui.WaitFor(() => window.CSharpService is { IsReady: true } csharp && csharp.ReloadingWhat(null) is null && csharp.RestoreAwaited() is null && csharp.RestoresLetGo != default,
                 () => $"a restore's load to be waited for no longer: {Ui.Said(window)}", Within(3));
             Assert.Equal(0, window.CSharpService!.RestoresLetGo.Quiet);
+            Assert.True(said.Count == 0, $"A solution its first restore sets right was said to have problems until then: {string.Join("; ", said)}");
             string told = System.Text.Json.JsonSerializer.Serialize(Ui.Await(new Passenger.App.Mcp.PassengerTools(window).Diagnostics(program), "what is wrong with the program", Within(1)));
             Assert.False(told.Contains("CS0", StringComparison.Ordinal), $"The program was answered for as before its restore: {told}");
         }

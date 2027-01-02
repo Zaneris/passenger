@@ -254,11 +254,27 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
         if (restored || logged?.FirstOrDefault(d => d is { Error: true, PackageGone: true }) is not { } gone
             || !GlobalOptionService.GetOption(LanguageServerProjectSystemOptionsStorage.EnableAutomaticRestore))
         {
-            return Result(projectPath, infos, Logged(logged));
+            return Result(projectPath, infos, Logged(FirstRestored(projectPath, infos) ? [.. (logged ?? []).Where(d => d.Error)] : logged));
         }
         packagesGone[projectPath] = false;
         return Result(projectPath, [.. infos.Select(i => i with { ProjectAssetsFilePath = null })],
             [new DiagnosticLogItem(DiagnosticLogItemKind.Warning, ProjectDiagnostic.ToRestore + gone.Logged, projectPath)]);
+    }
+
+    /// <summary>The projects last loaded with no restore of theirs on disk.</summary>
+    private readonly ConcurrentDictionary<string, bool> unrestored = new(global::Roslyn.Utilities.PathUtilities.Comparer);
+
+    /// <summary>Whether a load is the one before the project's first restore, which the server begins as its batch ends: its warnings
+    /// are of what that restore brings (.NET Framework's reference assemblies), and the load after it makes again those that
+    /// still hold. A restore that failed says so itself.</summary>
+    private bool FirstRestored(string projectPath, ProjectFileInfo[] infos)
+    {
+        if (!infos.Any(i => i.ProjectAssetsFilePath is { Length: > 0 } assets && !File.Exists(assets)))
+        {
+            unrestored.TryRemove(projectPath, out _);
+            return false;
+        }
+        return unrestored.TryAdd(projectPath, true) && GlobalOptionService.GetOption(LanguageServerProjectSystemOptionsStorage.EnableAutomaticRestore);
     }
 
     /// <summary>What the builds logged, as the server's log items, each with its code and place (<see cref="ProjectDiagnostic.Logged"/>):
