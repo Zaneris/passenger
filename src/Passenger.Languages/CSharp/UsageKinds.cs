@@ -59,13 +59,29 @@ public static class UsageKinds
         return expression.Parent switch
         {
             InvocationExpressionSyntax invocation when invocation.Expression == expression => UsageKind.Invocation,
-            AssignmentExpressionSyntax assignment when assignment.Left == expression => UsageKind.Write,
+            _ when IsAssigned(expression) => UsageKind.Write,
             PrefixUnaryExpressionSyntax or PostfixUnaryExpressionSyntax
                 when expression.Parent.Kind() is SyntaxKind.PreIncrementExpression or SyntaxKind.PreDecrementExpression
                     or SyntaxKind.PostIncrementExpression or SyntaxKind.PostDecrementExpression => UsageKind.Write,
             ArgumentSyntax argument when argument.RefKindKeyword.Kind() is SyntaxKind.OutKeyword or SyntaxKind.RefKeyword => UsageKind.Write,
             _ when IsInType(expression) => UsageKind.Other,
             _ => UsageKind.Read,
+        };
+    }
+
+    /// <summary>Whether an expression is what an assignment writes: its left side, or a part of the tuple there, or of a
+    /// foreach's, that a value is taken apart into, however deep the tuple nests.</summary>
+    private static bool IsAssigned(ExpressionSyntax expression)
+    {
+        while (expression.Parent is ArgumentSyntax { Parent: TupleExpressionSyntax tuple })
+        {
+            expression = tuple;
+        }
+        return expression.Parent switch
+        {
+            AssignmentExpressionSyntax assignment => assignment.Left == expression,
+            ForEachVariableStatementSyntax loop => loop.Variable == expression,
+            _ => false,
         };
     }
 
