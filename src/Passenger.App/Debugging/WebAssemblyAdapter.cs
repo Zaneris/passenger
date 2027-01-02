@@ -48,6 +48,9 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
     /// <summary>Whether the page's .NET runtime has started since the page was last loaded, as the proxy says.</summary>
     private volatile bool runtimeReady;
 
+    /// <summary>The page's breakpoints, once its browser runs.</summary>
+    private PageBreakpoints? pageBreakpoints;
+
     /// <summary>The breakpoints the page has, by file, each as asked and with its hits so far.</summary>
     private readonly Dictionary<string, List<Placed>> placed = new(PathNames.Comparer);
     private int lastId;
@@ -233,6 +236,15 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
             throw new DapException(command, DebugSession.StoppedStarting);
         }
         run.Page.Events = HeardAsync;
+        PageBreakpoints page = new((method, parameters) => run.Page.SendAsync(method, parameters));
+        pageBreakpoints = page;
+        run.Page.Heard = (method, parameters) =>
+        {
+            if (IsPagesDocument(method, parameters))
+            {
+                page.DocumentCame();
+            }
+        };
         IdeErrors.Observe(BackgroundWork.Unheld(() => BrowserEndedAsync(run)));
         // First: the browser runs the proxy's script for each new document, which readies .NET's debugging, only once Page is on.
         await run.Page.SendAsync(CdpCommands.PageEnable);
@@ -313,7 +325,7 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
     private async Task<SetBreakpointsResponse> SetBreakpointsAsync(SetBreakpointsArguments arguments)
     {
         IReadOnlyList<DapSourceBreakpoint> asked = arguments.Breakpoints ?? [];
-        if (arguments.Source.Path is not { } path || browser is not { } run)
+        if (arguments.Source.Path is not { } path || pageBreakpoints is not { } page)
         {
             return new SetBreakpointsResponse([.. asked.Select(_ => new DapBreakpoint { Verified = false, Reason = BreakpointReasons.Failed, MessageWords = DebuggerWords.BrowserNotDebugged })]);
         }
@@ -338,7 +350,7 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
             }
             else if (kept is null)
             {
-                JsonElement set = await run.Page.SendAsync(CdpCommands.SetBreakpointByUrl, new BreakpointByUrl(
+                JsonElement set = await page.SetAsync(new BreakpointByUrl(
                     breakpoint.Line - 1, WebAssemblyValues.PatternOf(path, ignoreCase: !OperatingSystem.IsLinux()), breakpoint.Column is int column ? column - 1 : 0));
                 string browserId = JsonMembers.Text(set, "breakpointId") ?? throw new DapException(DapCommands.SetBreakpoints, DebuggerWords.BrowserGaveNoId);
                 kept = new Placed(++lastId, breakpoint, path, browserId)
@@ -352,7 +364,7 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
         }
         foreach (Placed left in gone)
         {
-            await run.Page.SendAsync(CdpCommands.RemoveBreakpoint, new { breakpointId = left.BrowserId });
+            await page.RemoveAsync(left.BrowserId);
         }
         placed[path] = now;
         return new SetBreakpointsResponse(said);
@@ -574,6 +586,10 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
         IdeErrors.Observe(Connection.DisposeAsync().AsTask());
     }
 
+    /// <summary>Whether an event says that the page's own document came, none of a frame in it.</summary>
+    private static bool IsPagesDocument(string method, JsonElement parameters) =>
+        method == CdpEvents.FrameNavigated && JsonMembers.Object(parameters, "frame") is { } frame && JsonMembers.Text(frame, "parentId") is null;
+
     /// <summary>An event of the page's, taken in turn with the session's requests.</summary>
     private Task HeardAsync(string method, JsonElement parameters)
     {
@@ -594,7 +610,7 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
             case CdpEvents.RuntimeReady:
                 runtimeReady = true;
                 break;
-            case CdpEvents.FrameNavigated when JsonMembers.Object(parameters, "frame") is { } frame && JsonMembers.Text(frame, "parentId") is null:
+            case CdpEvents.FrameNavigated when IsPagesDocument(method, parameters):
                 // The page's own document came again: its .NET code starts again with it.
                 runtimeReady = false;
                 break;

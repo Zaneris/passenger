@@ -1000,8 +1000,9 @@ public sealed partial class DebugController : IDisposable
     {
         if (tab.HotReload is { } reload && await reload.GoneOnAsync() is ({ } took, { } said) && !disposed && tab.HotReload == reload && tab.IsLive)
         {
-            SayInBrowser(tab, said);
+            // Said once its breakpoints are in the new code, as whoever reads it may load the page again at once.
             await RunInBrowserAsync(tab, took.Files);
+            SayInBrowser(tab, said);
         }
     }
 

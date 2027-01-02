@@ -313,6 +313,7 @@
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Debugging/WebAssemblyValues.cs" Link="App/WebAssemblyValues.cs" />
     <Compile Include="../../src/Passenger.App/Debugging/WebAssemblyModules.cs" Link="App/WebAssemblyModules.cs" />
+    <Compile Include="../../src/Passenger.App/Debugging/PageBreakpoints.cs" Link="App/PageBreakpoints.cs" />
     <Compile Include="../../src/Passenger.App/Debugging/OwnCode.cs" Link="App/OwnCode.cs" />
   </ItemGroup>
 

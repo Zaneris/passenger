@@ -43,6 +43,10 @@ public sealed class CdpConnection : IAsyncDisposable
     /// the next once the last is done.</summary>
     public Func<string, JsonElement, Task>? Events { get; set; }
 
+    /// <summary>Hears each event as it is read, ahead of those still waiting for <see cref="Events"/> and of any answer read after it: on the
+    /// reading thread, which it must not hold.</summary>
+    public Action<string, JsonElement>? Heard { get; set; }
+
     /// <summary>A conversation opened with the WebSocket at <paramref name="address"/>, reading from its first message.</summary>
     /// <param name="log">What went wrong in the conversation, a line at a time; called on any thread.</param>
     public static async Task<CdpConnection> ConnectAsync(Uri address, Action<string>? log, CancellationToken cancel)
@@ -215,7 +219,9 @@ public sealed class CdpConnection : IAsyncDisposable
         }
         if (JsonMembers.Text(root, "method") is { } method)
         {
-            inbox.Writer.TryWrite((method, JsonMembers.Object(root, "params")?.Clone() ?? default));
+            JsonElement parameters = JsonMembers.Object(root, "params")?.Clone() ?? default;
+            Heard?.Invoke(method, parameters);
+            inbox.Writer.TryWrite((method, parameters));
         }
     }
 
