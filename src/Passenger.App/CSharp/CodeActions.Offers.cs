@@ -732,6 +732,13 @@ internal sealed partial class CodeActions
 
         public void Begin(Func<CancellationToken, Task<Served>> ask) => Answer = AnsweredAsync(ask);
 
+        /// <summary>Done once all of the answer has come, or none will.</summary>
+        public async Task EndedAsync()
+        {
+            await Answer.Ended();
+            await whole!.Ended();
+        }
+
         private async Task<Served> AnsweredAsync(Func<CancellationToken, Task<Served>> ask)
         {
             try
@@ -779,6 +786,13 @@ internal sealed partial class CodeActions
     /// <summary>Whether any part of a question's answer is still to come, which the next to ask the same would share.</summary>
     public bool IsAsking => flights.Any(static f => f.Flying);
 
+    /// <summary>Lets go of a question once it is answered: kept until the next was asked, it would hold its file, closed since.</summary>
+    private async Task LandedAsync(Flight flight)
+    {
+        await flight.EndedAsync();
+        flights.Remove(flight);
+    }
+
     /// <summary>The server's answer to what <paramref name="asked"/> asks at its place, with the problems the file shows on
     /// the caret's line: the one already being worked out for the same question of the same text, else a new one.</summary>
     private Task<Served> ServedOnceAsync(LspDocument lsp, IServerDocument current, OffersAsked asked)
@@ -804,6 +818,7 @@ internal sealed partial class CodeActions
             // Its fault is each asker's own to hear, and no one's once all have stopped waiting.
             UnawaitedWork.Dismiss(flight.Answer);
             flights.Add(flight);
+            IdeErrors.Observe(LandedAsync(flight));
         }
         return flight.Join(!asked.Quietly, asked.Cancel);
     }

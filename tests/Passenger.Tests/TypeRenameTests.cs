@@ -179,6 +179,8 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
             MainWindow window = run.Open("Tally.cs");
             try
             {
+                Flow.Step("files closed after a rename are let go of and its Undo still puts them back", () =>
+                    run.Files_closed_after_a_rename_are_let_go_of_and_its_undo_still_puts_them_back(window, uses));
                 Flow.Step("Undo pressed while a rename writes its closed files waits for it and takes the whole rename back", () =>
                     run.Undo_pressed_while_a_rename_writes_its_closed_files_waits_for_it_and_takes_the_whole_rename_back(window, uses));
                 IReadOnlyList<string> four = run.TrimTally(window, uses, 4);
@@ -621,6 +623,47 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
             Ui.WaitFor(() => window.Status == "Renamed in 4 files", () => $"the rename to {name}; the status says '{window.Status}'");
             return GC.GetAllocatedBytesForCurrentThread() - start;
         }
+    }
+
+    /// <summary>Two open files a rename changed, their tabs closed: global Undo keeps their texts, not the files, which would stay whole in
+    /// memory with the command however many tabs are closed since (#4291); and its Undo, from the Solution view, puts every file back.</summary>
+    private void Files_closed_after_a_rename_are_let_go_of_and_its_undo_still_puts_them_back(MainWindow window, IReadOnlyList<string> uses)
+    {
+        string tally = Path.Combine(Folder, "Tally.cs");
+        Dictionary<string, string> before = uses.Append(tally).ToDictionary(p => p, File.ReadAllText);
+        Answer(window);
+        foreach (WeakReference<OpenDocument> closed in RenamedThenClosed(window, uses[0]))
+        {
+            Ui.Collected(closed, "a file a rename changed, closed since, to be let go: the rename global Undo keeps would hold it with its text, its undo steps and its marks");
+        }
+        Assert.Contains("Tally.More(", File.ReadAllText(uses[0]), StringComparison.Ordinal);
+
+        window.ExplorerView.Reveal(PathNames.Canonical(tally));
+        Ui.Settle();
+        Ui.ClickRow(window, window.ExplorerView.Tree.Rows.First(r => r.Path == PathNames.Canonical(tally)));
+        Ui.Run(window, EditorActions.Undo);
+        Ui.WaitFor(() => before.All(f => File.ReadAllText(f.Key) == f.Value), () => $"Undo of the rename to put every file back, those closed since too; the status says '{window.Status}'");
+        OpenIn(window, "Tally.cs");
+    }
+
+    /// <summary>Tally.cs's method renamed with a file that uses it open too, and both tabs closed: the files held only weakly here.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private WeakReference<OpenDocument>[] RenamedThenClosed(MainWindow window, string use)
+    {
+        OpenIn(window, Path.GetFileName(use));
+        OpenIn(window, "Tally.cs");
+        OpenRenameBox(window, "int Ma", "More");
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => Text(window).Contains("int More(int value)", StringComparison.Ordinal) && !window.EditorArea.Commands.IsMaking, () => $"the rename to be made; the status says '{window.Status}'");
+        WeakReference<OpenDocument>[] open = [.. window.EditorArea.Documents.Select(d => new WeakReference<OpenDocument>(d))];
+        Assert.Equal(2, open.Length);
+        while (window.EditorArea.Active is not null)
+        {
+            Ui.Run(window, AppActions.CloseTab);
+            Ui.Settle();
+        }
+        Assert.Empty(window.EditorArea.Documents);
+        return open;
     }
 
     /// <summary>Undo pressed in the open file as soon as a rename across closed files shows there, while those files are

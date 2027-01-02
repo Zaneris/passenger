@@ -43,7 +43,20 @@ public sealed class CommandHistory
     /// <summary>Whether the history let go of the command being put meanwhile, which it then does once that ends.</summary>
     private bool putDropped;
 
-    internal CommandHistory(EditorArea editors) => this.editors = editors;
+    internal CommandHistory(EditorArea editors)
+    {
+        this.editors = editors;
+        editors.Closed += (_, _) => LetGoOfClosed([.. done, .. undone, .. putting is var (put, _) ? [put] : Array.Empty<Command>()]);
+    }
+
+    /// <summary>Commands' texts let go of the files closed since, which are put by their paths from then on.</summary>
+    private void LetGoOfClosed(IEnumerable<Command> commands)
+    {
+        foreach (TextChange text in commands.SelectMany(c => c.Texts).Where(t => t.Document is not null && !IsOpen(t.Document)))
+        {
+            text.LetGo();
+        }
+    }
 
     /// <summary>Follows what a command changes from now until the recording is disposed: the open files' text, the files
     /// not open it is told it writes or makes (<see cref="Recording.Watch"/>, or with their texts <see cref="Recording.Wrote"/>)
@@ -770,6 +783,7 @@ public sealed class CommandHistory
     private void Keep(Command command)
     {
         Drop(undone);
+        LetGoOfClosed([command]);
         done.Add(command);
         if (done.Count > Limit)
         {
@@ -1176,9 +1190,15 @@ public sealed class CommandHistory
     /// texts before and after, and whether they differ.</summary>
     private sealed record ChangeMade(string Began, string At, TextSnapshot Before, TextSnapshot After, bool Changed);
 
-    /// <summary>One file's text changed by a command: the open file (null for one changed on disk) and the undo step its
-    /// change is there.</summary>
-    public sealed record TextChange(OpenDocument? Document, string Path, TextSnapshot Before, TextSnapshot After, object? Step);
+    /// <summary>One file's text changed by a command: the open file (null for one changed on disk, or closed since) and the
+    /// undo step its change is there.</summary>
+    public sealed record TextChange(OpenDocument? Document, string Path, TextSnapshot Before, TextSnapshot After, object? Step)
+    {
+        public OpenDocument? Document { get; private set; } = Document;
+
+        /// <summary>Lets go of its file once that is closed, which is never open again: it would stay whole in memory with the command.</summary>
+        internal void LetGo() => Document = null;
+    }
 
     /// <summary>A command being made: what it changes is followed until it is disposed, then kept when it is one of
     /// several files, a file not open or open for it alone, or a move.</summary>
