@@ -325,6 +325,34 @@ public static class ContainerTools
         return null;
     }
 
+    /// <summary>Lets every user read the tools and run what is run of them, which hold nothing of the person's: docker cp keeps the owner and
+    /// modes they have here, and a container's program may be its image's own user, who starts none that a umask of 077 made the person's alone.
+    /// One the person may not change (an install for every user) is left as it is.</summary>
+    private static void ForEveryUser(string folder)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+        foreach (string path in Directory.EnumerateFileSystemEntries(folder, "*", SearchOption.AllDirectories).Prepend(folder))
+        {
+            UnixFileMode mode = File.GetUnixFileMode(path);
+            UnixFileMode open = mode | UnixFileMode.GroupRead | UnixFileMode.OtherRead
+                | (mode.HasFlag(UnixFileMode.UserExecute) ? UnixFileMode.GroupExecute | UnixFileMode.OtherExecute : UnixFileMode.None);
+            try
+            {
+                if (open != mode)
+                {
+                    File.SetUnixFileMode(path, open);
+                }
+            }
+            catch (Exception refused) when (refused is UnauthorizedAccessException or IOException)
+            {
+                return;
+            }
+        }
+    }
+
     /// <summary>Copies the tools into a container (<see cref="Copied"/>), and gives where their executable is there, once
     /// they say they are this Passenger's version; refused, saying which they are, when they are another's.</summary>
     public static async Task<string> CopyIntoAsync(ContainerEngine engine, string container, string folder, CancellationToken cancel)
@@ -334,6 +362,7 @@ public static class ContainerTools
         {
             throw new ContainerToolsException(Mismatch(folder, known));
         }
+        ForEveryUser(folder);
         // docker cp makes the folder and keeps each file's mode, the executable's among them (Windows' CLI marks every file executable).
         ChildResult copied = await engine.RunAsync(["cp", Path.Combine(folder, "."), $"{container}:{Copied}"], TimeSpan.FromMinutes(2), cancel).ConfigureAwait(false);
         if (!copied.Succeeded)

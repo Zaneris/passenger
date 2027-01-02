@@ -21,7 +21,7 @@ namespace Passenger.Tests;
 /// where no Linux engine runs; the tools are published for the engine's processor where a dev build finds them, and what
 /// the runs make carries the run's labels.</summary>
 [Collection(ProcessAlone.Name)]
-public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Ready ready) : IClassFixture<ContainerRunDebuggingTests.Ready>
+public sealed partial class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Ready ready) : IClassFixture<ContainerRunDebuggingTests.Ready>
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(2) };
 
@@ -49,6 +49,7 @@ public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Ready 
     {
         StepApart("two services debugged at once stop in Main and in a request and the Containers windows Restart Stop and Remove go through the run", t => t.Two_services_debugged_at_once_stop_in_Main_and_in_a_request_and_the_Containers_windows_Restart_Stop_and_Remove_go_through_the_run());
         StepApart("a debugged service its restart policy starts again after each crash is attached to again and counted", t => t.A_debugged_service_its_restart_policy_starts_again_after_each_crash_is_attached_to_again_and_counted());
+        StepApart("a service whose image runs as its app user is held and debugged where a umask of 077 makes every file the persons alone", t => t.A_service_whose_image_runs_as_its_app_user_is_held_and_debugged_where_a_umask_of_077_makes_every_file_the_persons_alone());
         StepApart("a runs Compose part debugs its dotnet service to a breakpoint under the runs Debug and Stop takes it down", t => t.A_runs_Compose_part_debugs_its_dotnet_service_to_a_breakpoint_under_the_runs_Debug_and_Stop_takes_it_down());
         StepApart("a snapshot point in a services handler captures a request it answers without a stop its frame in the workspaces file", t => t.A_snapshot_point_in_a_services_handler_captures_a_request_it_answers_without_a_stop_its_frame_in_the_workspaces_file());
     }
@@ -328,6 +329,80 @@ public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Ready 
             window.Close();
         }
     }
+
+    /// <summary>Under a umask of 077 on Linux, whose engine keeps a mount's owners and modes, web's image says USER app, which
+    /// could read neither the build, the hold's folder nor its files: web runs as the person instead, is held at its start for a breakpoint
+    /// in Main, and is reached through tools cached under that umask. Those run in a container that stays its image's user too, where docker cp keeps
+    /// their owner and modes.</summary>
+    private void A_service_whose_image_runs_as_its_app_user_is_held_and_debugged_where_a_umask_of_077_makes_every_file_the_persons_alone()
+    {
+        Assert.SkipWhen(ready.WhyNot is not null, ready.WhyNot ?? string.Empty);
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+        (string folder, string project) = ready.Scratch.Take("dbgumask");
+        uint umask = Umask(0x3F);
+        try
+        {
+            string tools = TestFolders.Create("dbgumask-tools-");
+            foreach (string made in ContainerToolsSource.Default(Passenger.App.Updates.ReleaseFeed.Default).Local.Where(Directory.Exists).SelectMany(Directory.EnumerateDirectories))
+            {
+                WebLanguagesTests.CopyFolder(made, Path.Combine(tools, Path.GetFileName(made)));
+            }
+            PersonsAlone(tools);
+            PersonsAlone(folder);
+            ContainerToolsSource source = new([tools], Passenger.App.Updates.ReleaseFeed.Default, Path.Combine(tools, "cache"));
+            string deployed = Docker.Run(["run", "-d", "--label", Docker.RunLabel, "--user", "1654", "--entrypoint", "sleep", SupportedVersions.Images.Containers.DotnetAspnet, "600"]).Trim();
+            try
+            {
+                ContainerReach reach = Ui.Await(ContainerTools.ReachAsync(ContainerEngine.Shared, deployed, source, null, TestContext.Current.CancellationToken),
+                    "the tools to run in a container as its image's own user", TimeSpan.FromMinutes(2));
+                Assert.Equal(deployed, reach.Container);
+            }
+            finally
+            {
+                Docker.Run(["rm", "-f", deployed]);
+            }
+            MainWindow window = ContainerRunsTests.Open(folder, tools: source);
+            Assert.True(window.SelectConfiguration("Compose: compose.yaml"));
+            try
+            {
+                window.Debugger.Breakpoints.Toggle(Source(folder, "Web"), InMain);
+                Debugged(window, "the services to come up debugged");
+                DebugTab web = Tab(window, "web");
+                StoppedAt(window, web, Source(folder, "Web"), InMain, "web held at its start and stopped in Main");
+                string container = ContainerRunsTests.Container(project, "web");
+                string image = Docker.Run("inspect", "-f", "{{.Image}}", container).Trim();
+                string hold = Docker.Run("inspect", "-f", "{{range .Mounts}}{{if eq .Destination \"/passenger/hold\"}}{{.Source}}{{end}}{{end}}", container).Trim();
+                Assert.NotEqual(string.Empty, Docker.Run("image", "inspect", "-f", "{{.Config.User}}", image).Trim());
+                Assert.Equal(DotnetProcesses.UserAndGroup, Docker.Run("inspect", "-f", "{{.Config.User}}", container).Trim());
+                Assert.True(File.GetUnixFileMode(Path.Combine(hold, "web")) == (UnixFileMode.UserRead | UnixFileMode.UserWrite), $"The hold's file was made {File.GetUnixFileMode(Path.Combine(hold, "web"))}, so this shows nothing of the umask");
+                Resume(window, web);
+                Assert.Equal("web 1", Ui.Await(Get(ContainerRunsTests.Published(project, "web")), "web's answer", TimeSpan.FromMinutes(1)));
+            }
+            finally
+            {
+                Docker.Stopped(window, project, "Stop to take the services down");
+                window.Close();
+            }
+        }
+        finally
+        {
+            Umask(umask);
+        }
+
+        static void PersonsAlone(string top)
+        {
+            foreach (string path in Directory.EnumerateFileSystemEntries(top, "*", SearchOption.AllDirectories).Prepend(top))
+            {
+                File.SetUnixFileMode(path, File.GetUnixFileMode(path) & (UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute));
+            }
+        }
+    }
+
+    [System.Runtime.InteropServices.LibraryImport("libc", EntryPoint = "umask")]
+    private static partial uint Umask(uint mask);
 
     /// <summary>A run of several parts in the folder's passenger-runs.json, a Compose part bringing up web (and cache, which it
     /// depends on), then a command: Debug of the run debugs web as compose.yaml's own configuration's Debug does, in a Debug

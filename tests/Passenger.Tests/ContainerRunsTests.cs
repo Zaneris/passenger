@@ -1732,12 +1732,12 @@ public sealed class ContainerRunsTests(ContainerRunsTests.Ready ready) : IClassF
     /// since a container run, its debugging and its profiling ask it nothing; <paramref name="seen"/> as a person's window,
     /// which asks the person as it closes.</summary>
     internal static MainWindow Open(string folder, DotnetWords? devCertificates = null, bool agentsAllowed = true, bool languageServer = false, ContainerEngine? engine = null,
-        bool seen = false)
+        bool seen = false, ContainerToolsSource? tools = null)
     {
         MainWindow window = new()
         {
             Width = 1200, Height = 800, DevCertificates = devCertificates, AgentsAllowed = agentsAllowed, StartsLanguageServer = languageServer,
-            Engine = engine ?? ContainerEngine.Shared, Unseen = !seen && PassengerApp.ShowsNoWindow,
+            Engine = engine ?? ContainerEngine.Shared, Unseen = !seen && PassengerApp.ShowsNoWindow, ContainerToolsFrom = tools,
         };
         window.Show();
         window.OpenFolder(folder);
