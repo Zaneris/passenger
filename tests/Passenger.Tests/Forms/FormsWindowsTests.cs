@@ -66,6 +66,31 @@ public sealed class FormsWindowsTests
                 await app.SaysAsync("other click");
             });
         }
+        if (hands is UnseenHands early)
+        {
+            await Flow.StepAsync("a window moved as soon as it has come stays there, and the next one comes where the app puts it", async () =>
+            {
+                const int Across = 240, Down = 130;
+                async Task<SKRectI> BesideAsync()
+                {
+                    await app.AskAsync("beside");
+                    await app.SaysAsync("beside shown");
+                    return (await hands.WindowsAsync()).Single(window => window.Title == "Beside").Place;
+                }
+                async Task CloseAsync()
+                {
+                    await hands.CloseAsync("Beside");
+                    await UntilAsync(async () => (await hands.WindowsAsync()).All(window => window.Title != "Beside"), "the second form stays once it is closed");
+                }
+                SKRectI first = await BesideAsync(), moved = SKRectI.Create(first.Left + Across, first.Top + Down, first.Width, first.Height);
+                await early.PlaceAsync("Beside", moved.Left, moved.Top);
+                await Waiting.ForAsync(TimeSpan.FromSeconds(1.2), "the window comes to rest", TestContext.Current.CancellationToken);
+                Assert.Equal(moved, (await hands.WindowsAsync()).Single(window => window.Title == "Beside").Place);
+                await CloseAsync();
+                Assert.Equal(first, await BesideAsync());
+                await CloseAsync();
+            });
+        }
         await Flow.StepAsync("a control that draws itself hears each press, turn and move at its own points", async () =>
         {
             SKRectI surface = parts["surface"];

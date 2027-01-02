@@ -4042,3 +4042,6 @@ The one-off report-lane failures of the 0.3.0 PR's CI run 41847036147 (#1268):
 - `IdeErrorsTests`' `The_gates_IDE_errors_hold_as_one_flow` and `An_error_in_work_the_window_set_going_is_shown_and_logged_as_it_happens`, here
   on 2027-01-02, wherever they ran after `OldFrameworkProjectsTests` in one process: "The question went ••••••". **The tests' own**: one typed
   "wrong" as a certificate's password, which every log hides from then on, as it should. A test's password is no word another test reads.
+- `FormsWindowsTests`' `A_windows_forms_app_runs_in_windows_of_the_system` (unseen), its step "a window goes small, large and alone on the
+  screen…", once here on 2027-01-02 under load: the window came back 240,130 off. **The layer's fault**: a window moved in its first second
+  had its move taken for its frame, which every later window of the program was then put by. Farther off than a title bar's height is a move now.

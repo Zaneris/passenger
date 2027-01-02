@@ -415,7 +415,7 @@ internal sealed class WindowForm : ShownForm
             GoTo(now.Place);
             return;
         }
-        if (!isThere && (IsBeingFramed || isFirst) && frame != guessed)
+        if (!isThere && (IsBeingFramed || isFirst) && frame != guessed && IsFrame(frame))
         {
             (isFramed, inFrame) = (true, frame);
             GoTo(now.Place);
@@ -449,6 +449,14 @@ internal sealed class WindowForm : ShownForm
     private bool IsAwaited => (IsLarge(shell.WindowState) != (now.State == ShownState.Maximized) && Stopwatch.GetElapsedTime(stoodAt) < ToFrame) || (grewFrom is { } grew && Stopwatch.GetElapsedTime(grew.At) < ToGrow);
 
     private static bool IsLarge(WindowState state) => state is WindowState.Maximized or WindowState.FullScreen;
+
+    /// <summary>Whether a window so far from where it was asked to be may be so by its frame, of which there is a title bar's height at most. One farther off was moved, by the person or the
+    /// desktop: taken for a frame, every window of the program's would be put as far off from then on.</summary>
+    private bool IsFrame(PixelVector off)
+    {
+        const int Across = 32, Down = 96;
+        return off.X >= 0 && off.Y >= 0 && off.X <= Across * system.PlaceScale && off.Y <= Down * system.PlaceScale;
+    }
 
     private bool IsBeingFramed => !isFramed && now.State == ShownState.Normal && Stopwatch.GetElapsedTime(shownAt) < ToFrame;
 
