@@ -557,11 +557,11 @@ internal sealed partial class CSharpAssist
     private sealed record GodotFollowed(IReadOnlyList<(string Path, IReadOnlyList<LspTextEdit> Edits)> Files,
         IReadOnlyList<GodotRewritten> Binary, IReadOnlyList<(string Folder, IReadOnlyList<(string From, string To)> Paths)> Projects, IReadOnlyList<string> Left);
 
-    /// <summary>The edits the Godot projects' files take once files and folders of theirs have moved (already made, the .uid
-    /// and .import beside each moved file with them, <paramref name="companions"/>): every res:// path naming a moved file,
-    /// or a file inside a moved folder, written anew in each scene, resource, GDScript, shader's <c>#include</c>, .import
-    /// moved and project.godot and in each C# string, by file at its path now, in the server's places, each read as it
-    /// stands; and the binary scenes and resources rewritten (<see cref="GodotBinaryMoved"/>), and why any was left as it was.</summary>
+    /// <summary>The edits the Godot projects' files take once files and folders of theirs have moved (already made, the .uid and .import beside
+    /// each moved with them, <paramref name="companions"/>): every res:// path naming one, or a file inside a moved folder, written anew in each
+    /// scene, resource, GDScript, shader's <c>#include</c>, .import moved, project.godot and C# string
+    /// (<see cref="GodotCodePaths"/>; the server asked only of code from outside its projects' folders), by file at its path now, in the server's
+    /// places; and the binary scenes and resources rewritten (<see cref="GodotBinaryMoved"/>), and why any was left as it was.</summary>
     private async Task<GodotFollowed> GodotFollowedAsync(GodotSceneIndex index, IReadOnlyList<(string From, string To)> moved, IReadOnlyList<(string From, string To)> companions)
     {
         List<(string, IReadOnlyList<LspTextEdit>)> files = [];
@@ -599,12 +599,16 @@ internal sealed partial class CSharpAssist
                 .Select(res => (Path: scenes.FileOf(res), res)).Where(s => s.Path is not null).Select(s => (s.Path!, s.res))];
             List<(string, string)> back = [.. paths.Select(p => (p.To, p.From))];
             string Was(string res) => GodotScenes.Moved(back, res) ?? res;
+            // The game's own folder, and those of the projects built into it, which may stand beside or above it.
+            string[] coded = [folder, .. GodotBuilding(folder).Select(p => PathNames.Canonical(Path.GetDirectoryName(p)!)).Where(p => !PathNames.IsUnder(p, folder))];
+            HashSet<string> code = await BackgroundWork.Run(() => coded.SelectMany(from => FolderWalk.Files(from, built: true)).Where(f => PathNames.HasExtension(f, [".cs"])).ToHashSet(PathNames.Comparer));
             IReadOnlyList<(string Path, string Text, IReadOnlyList<TextEdit> Edits)> edited = await BackgroundWork.Run(() => (IReadOnlyList<(string, string, IReadOnlyList<TextEdit>)>)
                 [.. texts.Select(t => (t.Path, Text: open.Text(t.From))).Where(t => t.Text is not null)
                     .Select(t => (t.Path, t.Text!, GodotScenes.MovedEdits(GodotFile.Parse(t.Text!), paths, Was(GodotResPaths.Of(folder, t.Path) ?? GodotResPaths.Scheme)))).Where(t => t.Item3.Count > 0),
                 .. scripts.Select(s => (s.Path, s.Res, Text: open.Text(s.Path))).Where(s => s.Text is not null)
                     .Select(s => (s.Path, s.Text!, GodotFileKinds.IsScript(s.Res) ? GodotScenes.MovedScriptEdits(s.Text!, Was(s.Res), paths) : GodotScenes.MovedShaderEdits(s.Text!, Was(s.Res), paths)))
-                    .Where(s => s.Item3.Count > 0)]);
+                    .Where(s => s.Item3.Count > 0),
+                .. code.Select(c => (c, Text: open.Text(c))).Where(c => c.Text is not null).Select(c => (c.c, c.Text!, GodotCodePaths.MovedEdits(c.Text!, paths))).Where(c => c.Item3.Count > 0)]);
             foreach ((string path, string text, IReadOnlyList<TextEdit> edits) in edited)
             {
                 ServerLines lines = ServerLines.Of(TextSnapshot.From(text));
@@ -625,9 +629,9 @@ internal sealed partial class CSharpAssist
                 {
                     continue;
                 }
-                // A C# file moved itself is written where it went, which the server may not know yet.
+                // A C# file moved itself is written where it went, which the server may not know yet; those read above are written already.
                 string Now(string file) => PathNames.AfterMoves(file, moved);
-                files.AddRange(found.Uses.Where(u => GodotScenes.Moved(paths, u.Path) is not null).GroupBy(u => Now(u.File), PathNames.Comparer).Select(file => (file.Key,
+                files.AddRange(found.Uses.Where(u => GodotScenes.Moved(paths, u.Path) is not null && !code.Contains(Now(u.File))).GroupBy(u => Now(u.File), PathNames.Comparer).Select(file => (file.Key,
                     (IReadOnlyList<LspTextEdit>)[.. file.Select(u => new LspTextEdit(new LspRange(new LspPosition(u.At.Line, u.At.Character), new LspPosition(u.End.Line, u.End.Character)),
                         GodotScenes.Moved(paths, u.Path)!))])));
             }
