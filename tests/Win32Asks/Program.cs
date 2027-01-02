@@ -77,6 +77,7 @@ internal static class Program
         ["month-grids"] = MonthGrids.Ask,
         ["parts"] = Parts.Ask,
         ["small"] = Small.Ask,
+        ["nearest"] = Nearest.Ask,
         ["lists"] = Lists.Ask,
         ["combos"] = Combos.Ask,
         ["tips"] = Tips.Ask,

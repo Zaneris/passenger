@@ -10,6 +10,7 @@ public sealed class Win32ListAnswersTests
     [InlineData("month-grids")]
     [InlineData("parts")]
     [InlineData("small")]
+    [InlineData("nearest")]
     [InlineData("families")]
     [InlineData("lists")]
     [InlineData("views")]

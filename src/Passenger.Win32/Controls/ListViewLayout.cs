@@ -135,6 +135,23 @@ internal sealed class ListViewLayout
         return list.Kind == ListViewStyle.List ? SmallAt(((index / PerColumn) - list.PositionAcross) * Cell.Width, index % PerColumn * Cell.Height, Cell.Width) : Moved(places[index], Left, -list.Position);
     }
 
+    /// <summary>Where an item is said to stand: at its picture's corner, or where that would be; at its cell's for a small one.</summary>
+    public Point CornerOf(int index)
+    {
+        (Rect whole, Rect icon, _) = Of(index);
+        return list.Kind switch
+        {
+            ListViewStyle.LargeIcons => new Point(whole.Left + ((whole.Width - Box - picture.Width) / 2), whole.Top + LabelEdges),
+            ListViewStyle.Tiles => new Point(whole.Left + TileGap, whole.Top - 1),
+            ListViewStyle.Details or ListViewStyle.List => new Point(icon.Left, whole.Top),
+            ListViewStyle.SmallIcons when HasEdges => new Point(whole.Left - (picture.Width + Box == 0 ? LabelEdges : 0), whole.Top - LabelEdges),
+            _ => new Point(whole.Left, whole.Top),
+        };
+    }
+
+    /// <summary>Whether small pictures stand a little inside their cells.</summary>
+    private bool HasEdges => !(list.IsTurned || IsGrouped || HasCells);
+
     private static (Rect, Rect, Rect) Moved((Rect Whole, Rect Icon, Rect Label) at, int x, int y) => (at.Whole.Offset(x, y), at.Icon.Offset(x, y), at.Label.Offset(x, y));
 
     /// <summary>The places of the items that may show between two heights, and a row more on each side; those of a list across it all.</summary>
@@ -315,7 +332,7 @@ internal sealed class ListViewLayout
     {
         ListViewStyle.LargeIcons => LargeAt(index, x, y),
         ListViewStyle.Tiles => TileAt(x + (grouped || list.IsTurned ? TileGap : 0), y + (list.IsTurned ? 1 : TileGap)),
-        _ => list.IsTurned || IsGrouped || HasCells ? SmallAt(x, y, SmallWidth(index)) : SmallAt(x + (picture.Width + Box == 0 ? LabelEdges : 0), y + LabelEdges, SmallWidth(index)),
+        _ => !HasEdges ? SmallAt(x, y, SmallWidth(index)) : SmallAt(x + (picture.Width + Box == 0 ? LabelEdges : 0), y + LabelEdges, SmallWidth(index)),
     };
 
     private (int Most, int Page) StandInGroups()

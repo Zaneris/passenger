@@ -533,12 +533,55 @@ internal sealed unsafe partial class ListView : SystemControl
     /// <summary>The item after one by its data or its words (LVFINDINFO: how, the words, the data); none is told as -1.</summary>
     private nint Find(int after, nint asked)
     {
-        const uint ByData = 0x1, ByWords = 0x2, ByStart = 0x8;
+        const uint ByData = 0x1, ByWords = 0x2, ByStart = 0x8, NearestTo = 0x40;
         uint how = *(uint*)asked;
+        if ((how & NearestTo) != 0)
+        {
+            Towards* towards = (Towards*)asked;
+            return Nearest(towards->At, (int)towards->Way);
+        }
         nint data = ((nint*)asked)[2];
         string words = (how & (ByWords | ByStart)) != 0 ? TextAt(((char**)asked)[1]) : string.Empty;
         return IsAsked ? -1 : Items.FindIndex(Math.Min(after + 1, Items.Count), item => (how & ByData) != 0 ? item.Data == data
             : (how & ByStart) != 0 ? item.Cells[0].StartsWith(words, StringComparison.CurrentCultureIgnoreCase) : string.Equals(item.Cells[0], words, StringComparison.CurrentCultureIgnoreCase));
+    }
+
+    /// <summary>LVFINDINFO as it asks for the item nearest to a point, in the direction of a key.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Towards
+    {
+        public uint How;
+        public nint Words, Data;
+        public Point At;
+        public uint Way;
+    }
+
+    /// <summary>The item whose corner is nearest to a point and lies no further aside of it than on, in the direction of a key; nearest of all for a key of no direction. Home and End are the first and
+    /// the last, and so is one that stands alone. Only items in cells are found so.</summary>
+    private int Nearest(Point from, int key)
+    {
+        if (Kind is ListViewStyle.Details or ListViewStyle.List || Count == 0)
+        {
+            return -1;
+        }
+        if (Count == 1 || key is VirtualKey.Home or VirtualKey.End)
+        {
+            return key == VirtualKey.End ? Count - 1 : 0;
+        }
+        (int found, long least) = (-1, long.MaxValue);
+        ListViewLayout at = Layout;
+        for (int i = 0; i < Count; i++)
+        {
+            Rect whole = at.Of(i).Whole;
+            (long across, long down) = (whole.Left - from.X, whole.Top - from.Y);
+            bool isThere = key switch
+            {
+                VirtualKey.Left => -across >= Math.Abs(down), VirtualKey.Right => across >= Math.Abs(down), VirtualKey.Up => -down >= Math.Abs(across), VirtualKey.Down => down >= Math.Abs(across), _ => true,
+            };
+            long far = (across * across) + (down * down);
+            (found, least) = isThere && far < least ? (i, far) : (found, least);
+        }
+        return found;
     }
 
     /// <summary>A part of an item's place: its whole, its icon or its label (LVIR_).</summary>
@@ -552,8 +595,7 @@ internal sealed unsafe partial class ListView : SystemControl
 
     private nint Positioned(int index, Point* into)
     {
-        Rect at = Layout.Of(index).Whole;
-        *into = new Point(at.Left, at.Top);
+        *into = Layout.CornerOf(index);
         return 1;
     }
 
