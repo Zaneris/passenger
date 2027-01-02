@@ -2182,6 +2182,16 @@ Vuoi renderli scrivibili?</target>
         <target state="translated" state-qualifier="leveraged-mt">{name} rimosso da {folder}</target>
         <note>The status bar once a file left a solution folder.</note>
       </trans-unit>
+      <trans-unit id="BuildWithSolution">
+        <source>Build {name} with the Solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">Compila {name} con la soluzione</target>
+        <note>A fix, and the name Undo gives it: the solution's file is made to say that the project {name} is built when the solution is.</note>
+      </trans-unit>
+      <trans-unit id="BuiltWithSolution">
+        <source>{name} is now built with the solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ora viene compilato con la soluzione</target>
+        <note>The status bar once the solution's file says that the project {name} is built when the solution is.</note>
+      </trans-unit>
       <trans-unit id="RemoveItemCommand">
         <source>Remove Item {name}</source>
         <target state="translated" state-qualifier="leveraged-mt">Rimuovi elemento {name}</target>

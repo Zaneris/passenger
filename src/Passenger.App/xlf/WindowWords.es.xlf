@@ -2182,6 +2182,16 @@ Make them writable?</source>
         <target state="translated" state-qualifier="leveraged-mt">Se quitó {name} de {folder}</target>
         <note>The status bar once a file left a solution folder.</note>
       </trans-unit>
+      <trans-unit id="BuildWithSolution">
+        <source>Build {name} with the Solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">Compilar {name} con la solución</target>
+        <note>A fix, and the name Undo gives it: the solution's file is made to say that the project {name} is built when the solution is.</note>
+      </trans-unit>
+      <trans-unit id="BuiltWithSolution">
+        <source>{name} is now built with the solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ahora se compila con la solución</target>
+        <note>The status bar once the solution's file says that the project {name} is built when the solution is.</note>
+      </trans-unit>
       <trans-unit id="RemoveItemCommand">
         <source>Remove Item {name}</source>
         <target state="translated" state-qualifier="leveraged-mt">Quitar el elemento {name}</target>

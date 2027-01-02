@@ -322,6 +322,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{project} ਸੌਲਿਊਸ਼ਨ ਵਿੱਚ ਹੈ, ਪਰ ਇਸਦੀ ਫ਼ਾਈਲ {file} ਉੱਥੇ ਨਹੀਂ ਹੈ। Passenger ਇਸਨੂੰ ਛੱਡ ਦਿੰਦਾ ਹੈ ਅਤੇ ਬਾਕੀ ਨੂੰ ਬਿਲਡ ਕਰਦਾ ਹੈ</target>
         <note>A row of Problems, a warning; {project} is the project's name, {file} its file's path. The rest is the solution's other projects.</note>
       </trans-unit>
+      <trans-unit id="NotBuiltWithSolution">
+        <source>{project} isn''t built with the solution. MSBuild builds a project of its kind only where {solution} says so</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} ਹੱਲ ਨਾਲ ਬਿਲਡ ਨਹੀਂ ਹੁੰਦਾ। MSBuild ਇਸ ਕਿਸਮ ਦੇ ਪ੍ਰੋਜੈਕਟ ਨੂੰ ਤਾਂ ਹੀ ਬਿਲਡ ਕਰਦਾ ਹੈ ਜੇ {solution} ਅਜਿਹਾ ਕਹੇ</target>
+        <note>A row of Problems, a warning; {project} is the project's name, {solution} the solution's file name. Its kind is such as a database project.</note>
+      </trans-unit>
       <trans-unit id="SetupUnbuilt">
         <source>{project} is a setup project (.vdproj), which only an extension of Visual Studio's builds. Passenger passes over it and builds the rest</source>
         <target state="translated" state-qualifier="leveraged-mt">{project} ਇੱਕ ਸੈੱਟਅੱਪ ਪ੍ਰੋਜੈਕਟ (.vdproj) ਹੈ, ਜਿਸਨੂੰ ਸਿਰਫ਼ Visual Studio ਦੀ ਇੱਕ ਐਕਸਟੈਂਸ਼ਨ ਬਿਲਡ ਕਰਦੀ ਹੈ। Passenger ਇਸਨੂੰ ਛੱਡ ਕੇ ਬਾਕੀ ਨੂੰ ਬਿਲਡ ਕਰਦਾ ਹੈ</target>

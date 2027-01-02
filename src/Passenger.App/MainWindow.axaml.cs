@@ -372,7 +372,7 @@ public partial class MainWindow : IdeWindow
         assist.EditorFixes = (file, offset) => [.. Passenger.App.LiveTree.BindingErrors.Fixes(file, offset, buildRun.PlacedBindings),
             .. session.Web?.Checks.Fixes(file, offset) ?? [], .. assist.AspireFixes(file, offset), .. assist.ComposeReadFixes(file, offset), .. MigrationFixes(file, offset),
             .. assist.ConfigurationFixes(file, offset), .. assist.LocalizationFixes(file, offset), .. assist.LayerFixes(file, offset), .. ProjectLayerFixes(file, offset), .. assist.GodotFixes(file, offset, session.GodotMarks),
-            .. MobileFixes(file, offset), .. PackageFixes(file, offset), .. BlazorFixes(file, offset), .. ColourFixes(file, offset)];
+            .. MobileFixes(file, offset), .. PackageFixes(file, offset), .. PassedOverFixes(file, offset), .. BlazorFixes(file, offset), .. ColourFixes(file, offset)];
         assist.AskValue = AskValueAsync;
         assist.ConfirmFix = (title, text, yes) => Confirm(title.Shown, text.Shown, yes.Shown);
         // The session as each call finds it.

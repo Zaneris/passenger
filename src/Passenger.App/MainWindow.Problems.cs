@@ -231,7 +231,7 @@ public partial class MainWindow
             }),
             .. Projects.Select(p => (p.Path, Message: p.GodotLayoutProblem)).Where(p => p.Message is not null)
                 .Select(p => new Problem(ProblemSeverity.Warning, p.Message!, null, p.Path, new TextPosition(0, 0), Path.GetFileNameWithoutExtension(p.Path)) { Unplaced = true }),
-            .. UnsupportedFrameworkProblems(),
+            .. UnsupportedFrameworkProblems(), .. PassedOverProblems(),
             .. StaleAnalyzerProblems(), .. MissingNativeProblems(), .. PackagesFolderProblems()]);
     }
 
@@ -265,6 +265,16 @@ public partial class MainWindow
         static Problem Row(ProblemSeverity severity, Words said, ProjectModel project) =>
             new(severity, said.English, null, project.Path, new TextPosition(0, 0), project.Name) { Worded = said, Unplaced = true };
     }
+
+    /// <summary>Problems' Toolset rows of the projects the solution's build leaves out with nothing said of it, each at its entry, where
+    /// Show Fixes has the solution say that it is built (<see cref="PassedOverFixes"/>). One that doesn't build anyway says so itself.</summary>
+    private IEnumerable<Problem> PassedOverProblems() => Solution is not { } solution ? [] : solution.PassedOver
+        .Where(p => session.Projects.FirstOrDefault(listed => listed.Path == p.Project) is { Exists: true, DataToolsUnbuilt: null })
+        .Select(p =>
+        {
+            Words said = ProjectWords.NotBuiltWithSolution(project: Path.GetFileNameWithoutExtension(p.Project), solution: Path.GetFileName(solution.Path));
+            return new Problem(ProblemSeverity.Warning, said.English, null, solution.Path, p.At, Path.GetFileNameWithoutExtension(p.Project)) { Worded = said, Fixable = true };
+        });
 
     /// <summary>Turns solution-wide analysis on or off, as the status bar's glyph's menu does, and keeps the choice.</summary>
     public void ToggleSolutionAnalysis() => ApplySettings(settings with { SolutionWideAnalysis = !settings.SolutionWideAnalysis });

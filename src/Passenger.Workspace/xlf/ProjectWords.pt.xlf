@@ -322,6 +322,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{project} está na solução, mas o arquivo {file} dele não está lá. O Passenger o ignora e compila o restante</target>
         <note>A row of Problems, a warning; {project} is the project's name, {file} its file's path. The rest is the solution's other projects.</note>
       </trans-unit>
+      <trans-unit id="NotBuiltWithSolution">
+        <source>{project} isn''t built with the solution. MSBuild builds a project of its kind only where {solution} says so</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} não é compilado com a solução. O MSBuild só compila um projeto desse tipo quando {solution} diz isso</target>
+        <note>A row of Problems, a warning; {project} is the project's name, {solution} the solution's file name. Its kind is such as a database project.</note>
+      </trans-unit>
       <trans-unit id="SetupUnbuilt">
         <source>{project} is a setup project (.vdproj), which only an extension of Visual Studio's builds. Passenger passes over it and builds the rest</source>
         <target state="translated" state-qualifier="leveraged-mt">{project} é um projeto de instalação (.vdproj), que só uma extensão do Visual Studio compila. O Passenger o ignora e compila o restante</target>

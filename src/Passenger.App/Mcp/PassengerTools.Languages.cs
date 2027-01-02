@@ -282,9 +282,9 @@ public sealed partial class PassengerTools
     }
 
     /// <summary>A file opened whose fixes are Passenger's own alone, listed as Show Fixes and Refactorings lists them, its server running or
-    /// not: a GDScript, a Web Forms page, an MVC view; null for any other.</summary>
+    /// not: a GDScript, a Web Forms page, an MVC view, the open solution; null for any other.</summary>
     private async Task<OpenDocument?> FixedAloneAsync(string path, CancellationToken cancel) =>
-        Godot.GodotScriptTypes.IsScript(Resolve(path)) ? await DocumentAsync(path, cancel) : await PageAsync(path, cancel);
+        Godot.GodotScriptTypes.IsScript(Resolve(path)) || window.Solution is { } solution && PathNames.Same(solution.Path, Resolve(path)) ? await DocumentAsync(path, cancel) : await PageAsync(path, cancel);
 
     /// <summary>A Web Forms page or an MVC view opened, once the C# it is read with stands as it does on the disk; null for any other file.</summary>
     private async Task<OpenDocument?> PageAsync(string path, CancellationToken cancel)

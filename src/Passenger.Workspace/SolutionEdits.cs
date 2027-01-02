@@ -28,6 +28,9 @@ public static class SolutionEdits
     public static Words? AddProject(string solution, string? folder, string project) =>
         Edit(solution, file => file.AddProject(folder, project));
 
+    /// <summary>Has a .slnx say that a project it lists is built with it (<see cref="SlnxBuilds"/>).</summary>
+    public static Words? BuildProject(string solution, string project) => Edit(solution, file => file.BuildProject(project));
+
     public static Words? RemoveProject(string solution, string project) => Edit(solution, file => file.RemoveProject(project));
 
     /// <summary>Puts a project of the solution (a canonical path) in a solution filter's list of those it keeps, from the
@@ -221,6 +224,10 @@ public static class SolutionEdits
         public abstract Words? RemoveFolder(string folder);
         public abstract Words? AddProject(string? folder, string project);
         public abstract Words? RemoveProject(string project);
+
+        /// <summary>A .sln lists what is built with each project it is given, so there is nothing to say of one.</summary>
+        public virtual Words? BuildProject(string project) => null;
+
         public abstract Words? MoveProject(string? into, string project);
         public abstract Words? MoveFolder(string? into, string folder);
         public abstract Words? AddFile(string folder, string path);
@@ -773,9 +780,10 @@ public static class SolutionEdits
             XElement into = folder is null ? Solution : Element(folder);
             string path = XmlEntities.Encode(Relative(project).Replace('\\', '/'), '"');
             string inside = xml.IndentIn(into);
-            string added = mapped.Count == 0 ? $"<Project Path=\"{path}\" />"
-                : $"<Project Path=\"{path}\">{string.Concat(mapped.Select(m => $"{xml.NewLine}{inside}{xml.StepIn(into)}<Platform Solution=\"*|{XmlEntities.Encode(m.Solution, '"')}\" Project=\"{XmlEntities.Encode(m.Project, '"')}\" />"))}"
-                    + $"{xml.NewLine}{inside}</Project>";
+            string[] says = [.. mapped.Select(m => $"<Platform Solution=\"*|{XmlEntities.Encode(m.Solution, '"')}\" Project=\"{XmlEntities.Encode(m.Project, '"')}\" />"),
+                .. SlnxBuilds.HasToBeSaid(project) ? [SlnxBuilds.Said] : Array.Empty<string>()];
+            string added = says.Length == 0 ? $"<Project Path=\"{path}\" />"
+                : $"<Project Path=\"{path}\">{string.Concat(says.Select(s => $"{xml.NewLine}{inside}{xml.StepIn(into)}{s}"))}{xml.NewLine}{inside}</Project>";
             Put(into, added);
             return null;
         }
@@ -822,6 +830,19 @@ public static class SolutionEdits
                 return ProjectWords.NotInSolution(NameOf(project));
             }
             Remove(removed);
+            return null;
+        }
+
+        public override Words? BuildProject(string project)
+        {
+            if (Projects().FirstOrDefault(p => p.Path == project).Element is not { } built)
+            {
+                return ProjectWords.NotInSolution(NameOf(project));
+            }
+            if (!SlnxBuilds.SaysBuild(built))
+            {
+                xml.Append(built, SlnxBuilds.Said);
+            }
             return null;
         }
 

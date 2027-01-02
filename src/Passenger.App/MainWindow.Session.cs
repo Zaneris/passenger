@@ -593,6 +593,8 @@ public partial class MainWindow
             ListenForUnityEditors();
             // Each file's project, which Problems lists the solution's under, as the projects now are.
             ShowSolutionProblems();
+            // What the solution lists that isn't there, or isn't built, as it now says.
+            ShowProjectProblems();
         });
         next.ProjectsEvaluated += (_, evaluated) => WhileBound(next, () =>
         {

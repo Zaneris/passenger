@@ -1,6 +1,7 @@
 using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.Explorer;
+using Passenger.App.Mcp;
 using Passenger.App.Run;
 using Passenger.App.Workspace;
 using Passenger.Core;
@@ -127,6 +128,35 @@ public sealed class DatabaseSdkTests
                 // MSBuild warns of a missing assembly only where somebody hears its ordinary messages, as a solution's worker nodes do.
                 ChildResult whole = Ui.Await(Waiting.Apart(() => ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["build", older, "-t:Rebuild", "-v:n"], folder), limit: Restore.Limit)), "the build of a solution of it");
                 Assert.True(whole.Succeeded && File.Exists(made) && !whole.Output.Contains("MSB3245", StringComparison.Ordinal), whole.Output);
+            });
+            Flow.Step("a project added to a solution is built with it", () =>
+            {
+                string added = TestFolders.Write(folder, "Added/Added.sqlproj", $"""<Project Sdk="Microsoft.Build.Sql/{Version}" />""");
+                TestFolders.Write(folder, "Added/Place.sql", "CREATE TABLE [dbo].[Place] (\n    [Id] INT NOT NULL PRIMARY KEY\n);\n");
+                window.PickFiles = (_, _, _) => Task.FromResult<IReadOnlyList<string>>([added]);
+                Ui.Await(window.AddExistingProjectsAsync(null), "the project to be added to the solution", TimeSpan.FromMinutes(1));
+                Ui.WaitFor(() => window.Projects.Any(p => p.Name == "Added" && p.IsEvaluated), "the project added to be read", TimeSpan.FromMinutes(2));
+                BuildOutcome whole = Ui.Await(window.BuildAsync(), "the solution's build", TimeSpan.FromMinutes(4));
+                Assert.True(File.Exists(Path.Combine(folder, "Added", "bin", "Debug", "Added.dacpac")),
+                    $"The solution's build, which ended with \"{whole.Message.English}\", left the project just added out:\n{File.ReadAllText(Path.Combine(folder, "Shop.slnx"))}\n{string.Join('\n', whole.Output)}");
+            });
+            Flow.Step("one a solution already leaves out is said to be, at its entry, whose fix has it built", () =>
+            {
+                string solution = Path.Combine(folder, "Shop.slnx"), made = Path.Combine(folder, "Naming", "bin", "Debug", "Naming.dacpac");
+                Problem? Row(string project) => window.BottomPanel.Problems.ToolsetProblems.SingleOrDefault(p => p.Project == project && p.Path is { } at && PathNames.Same(at, PathNames.Canonical(solution)));
+                Assert.Null(Row("Added"));
+                Problem row = Row("Naming") ?? throw new InvalidOperationException("Nothing in Problems says that the solution's build leaves Naming out");
+                Assert.True(row is { Severity: ProblemSeverity.Warning, Fixable: true } && File.ReadAllLines(solution)[row.Position.Line].Contains("Naming.sqlproj", StringComparison.Ordinal), $"The row is not at Naming's entry: {row}");
+                PassengerTools agent = new(window);
+                string fix = WindowWords.BuildWithSolution("Naming").English;
+                IReadOnlyList<string> offered = Ui.Await(agent.CodeActions("Shop.slnx", row.Position.Line + 1, row.Position.Column + 1), "the fixes at the entry");
+                Assert.True(offered.Any(o => o.StartsWith(fix, StringComparison.Ordinal)), $"The entry's fixes are [{string.Join("; ", offered)}]");
+                Ui.Await(agent.ApplyCodeAction("Shop.slnx", row.Position.Line + 1, row.Position.Column + 1, fix), "the fix made");
+                Ui.WaitFor(() => Row("Naming") is null, "the row to go once the solution says that Naming is built");
+                Assert.NotNull(Row("Taking"));
+                File.Delete(made);
+                BuildOutcome whole = Ui.Await(window.BuildAsync(), "the solution's build", TimeSpan.FromMinutes(4));
+                Assert.True(whole.Succeeded && File.Exists(made), $"The solution's build left Naming out still: {whole.Message.English}\n{string.Join('\n', whole.Output)}");
             });
             Flow.Step("code for SQL Server and its own master database, which the SDK can't build, are said rather than left out", () =>
             {

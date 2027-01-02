@@ -113,6 +113,28 @@ public partial class MainWindow
         Explorer.RevealAdded(into, await AddEachAsync(picked, (solution, project) => SolutionEdits.AddProject(solution, into, project), Path.GetFileNameWithoutExtension, recording, projects: true));
     }
 
+    /// <summary>On the line of a .slnx that lists a project its build leaves out unsaid, the fix Show Fixes and Refactorings and an
+    /// agent's code_fixes find: the solution says that the project is built, one command of Undo.</summary>
+    private IReadOnlyList<CSharp.EditorFix> PassedOverFixes(Workspace.OpenDocument file, int offset)
+    {
+        if (Solution is not { PassedOver.Count: > 0 } solution || !PathNames.Same(solution.Path, file.Path))
+        {
+            return [];
+        }
+        int line = file.Text.Snapshot.GetPosition(offset).Line;
+        ProjectSession at = session;
+        return [.. solution.PassedOver.Where(p => p.At.Line == line).Select(p =>
+        {
+            string name = Path.GetFileNameWithoutExtension(p.Project);
+            return new CSharp.EditorFix(WindowWords.BuildWithSolution(name), ProjectWords.NotBuiltWithSolution(project: name, solution: Path.GetFileName(solution.Path)), new Text.TextRange(offset, 0), string.Empty)
+            {
+                Elsewhere = async (_, _) => at != session ? CSharp.RefactorOutcome.Refused(Refusals.SolutionClosed)
+                    : await EditSolutionAsync(written => SolutionEdits.BuildProject(written, p.Project), WindowWords.BuiltWithSolution(name), WindowWords.BuildWithSolution(name)) is { } refused
+                        ? CSharp.RefactorOutcome.Refused(refused) : new CSharp.RefactorOutcome(WindowWords.BuiltWithSolution(name), null, [new CSharp.RefactoredFile(solution.Path, CSharp.RefactoredChange.Changed, [])], []),
+            };
+        })];
+    }
+
     /// <summary>Add Existing Item: the files the person picks, listed in a solution folder, as one command Undo takes back
     /// whole.</summary>
     public async Task AddExistingItemsAsync(string into)

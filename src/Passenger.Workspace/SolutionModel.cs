@@ -19,6 +19,9 @@ public sealed record SolutionModel(string Path, string Name, IReadOnlyList<Solut
 
     public IEnumerable<ProjectModel> Projects => Entries.SelectMany(Flatten);
 
+    /// <summary>The projects it lists that its build leaves out without a word (<see cref="SlnxBuilds"/>).</summary>
+    public IReadOnlyList<PassedOver> PassedOver { get; init; } = [];
+
     /// <summary>The web sites of no project file it lists, wherever in its folders.</summary>
     public IEnumerable<WebSite> WebSites => Entries.SelectMany(SitesIn);
 
@@ -131,13 +134,16 @@ public sealed record SolutionModel(string Path, string Name, IReadOnlyList<Solut
     private static SolutionModel LoadSlnx(string path)
     {
         string root = System.IO.Path.GetDirectoryName(path)!;
-        XElement solution = SharedRead.Xml(path).Root!;
+        XElement solution = SharedRead.Xml(path, LoadOptions.SetLineInfo).Root!;
         List<SolutionEntry> entries = [];
         foreach (XElement element in solution.Elements())
         {
             AddSlnx(element, path, root, entries);
         }
-        return new SolutionModel(path, System.IO.Path.GetFileNameWithoutExtension(path), Placed(entries, "/"));
+        return new SolutionModel(path, System.IO.Path.GetFileNameWithoutExtension(path), Placed(entries, "/"))
+        {
+            PassedOver = [.. SlnxBuilds.PassedOver(solution).Select(p => new PassedOver(NamedPaths.Canonical(System.IO.Path.Combine(root, p.Path.Replace('\\', '/')), path), p.At))],
+        };
     }
 
     private static void AddSlnx(XElement first, string solution, string root, List<SolutionEntry> top)
@@ -1040,10 +1046,10 @@ public sealed record ProjectModel(
 /// writing it (Windows refuses a write while a reader shares none).</summary>
 internal static class SharedRead
 {
-    public static XDocument Xml(string path)
+    public static XDocument Xml(string path, LoadOptions options = LoadOptions.None)
     {
         using FileStream stream = Open(path);
-        return XDocument.Load(stream);
+        return XDocument.Load(stream, options);
     }
 
     public static System.Text.Json.JsonDocument Json(string path)

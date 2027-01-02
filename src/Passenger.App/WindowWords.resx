@@ -1750,6 +1750,14 @@ Make them writable?</value>
     <value>Removed {name} from {folder}</value>
     <comment>The status bar once a file left a solution folder.</comment>
   </data>
+  <data name="BuildWithSolution" xml:space="preserve">
+    <value>Build {name} with the Solution</value>
+    <comment>A fix, and the name Undo gives it: the solution's file is made to say that the project {name} is built when the solution is.</comment>
+  </data>
+  <data name="BuiltWithSolution" xml:space="preserve">
+    <value>{name} is now built with the solution</value>
+    <comment>The status bar once the solution's file says that the project {name} is built when the solution is.</comment>
+  </data>
   <data name="RemoveItemCommand" xml:space="preserve">
     <value>Remove Item {name}</value>
     <comment>The name Undo gives Remove on a file a solution folder lists.</comment>
