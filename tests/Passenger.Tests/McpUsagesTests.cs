@@ -1,6 +1,9 @@
+using Avalonia.Headless.XUnit;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using Passenger.App;
 using Passenger.App.Mcp;
+using Passenger.Core;
 
 namespace Passenger.Tests;
 
@@ -63,15 +66,7 @@ public sealed class McpUsagesTests : McpRig
     [Fact]
     public async Task What_reaches_code_is_told_in_one_answer_for_a_symbol_and_for_what_is_not_committed()
     {
-        string folder = TestFolders.Create("reach-");
-        TestFolders.Write(folder, "Shop/Shop.csproj", TestProjects.Library());
-        TestFolders.Write(folder, "Shop/Price.cs", Price);
-        TestFolders.Write(folder, "Checks/Checks.csproj", TestProjects.Library().With("  <ItemGroup>\n    <ProjectReference Include=\"../Shop/Shop.csproj\" />\n  </ItemGroup>\n"));
-        TestFolders.Write(folder, "Checks/SaleChecks.cs", Checks);
-        TestFolders.Write(folder, "Shop.slnx", "<Solution>\n  <Project Path=\"Checks/Checks.csproj\" />\n  <Project Path=\"Shop/Shop.csproj\" />\n</Solution>\n");
-        TestFolders.Write(folder, ".gitignore", "bin/\nobj/\n");
-        await Restore.RunAsync(Path.Combine(folder, "Shop.slnx"));
-        await TestGit.InitAsync(folder);
+        string folder = await ReachedFolderAsync();
         await using McpClient client = await Start(["--mcp", folder]);
         string price = Path.Combine("Shop", "Price.cs"), checks = Path.Combine("Checks", "SaleChecks.cs");
 
@@ -150,6 +145,54 @@ public sealed class McpUsagesTests : McpRig
         }
 
         static string[] Lines(CallToolResult found) => Text(found).Split('\n');
+    }
+
+    /// <summary>A shop and its checks, committed.</summary>
+    private static async Task<string> ReachedFolderAsync()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("reach-"));
+        TestFolders.Write(folder, "Shop/Shop.csproj", TestProjects.Library());
+        TestFolders.Write(folder, "Shop/Price.cs", Price);
+        TestFolders.Write(folder, "Checks/Checks.csproj", TestProjects.Library().With("  <ItemGroup>\n    <ProjectReference Include=\"../Shop/Shop.csproj\" />\n  </ItemGroup>\n"));
+        TestFolders.Write(folder, "Checks/SaleChecks.cs", Checks);
+        TestFolders.Write(folder, "Shop.slnx", "<Solution>\n  <Project Path=\"Checks/Checks.csproj\" />\n  <Project Path=\"Shop/Shop.csproj\" />\n</Solution>\n");
+        TestFolders.Write(folder, ".gitignore", "bin/\nobj/\n");
+        await Restore.RunAsync(Path.Combine(folder, "Shop.slnx"));
+        await TestGit.InitAsync(folder);
+        return folder;
+    }
+
+    /// <summary>A member a person is editing, not saved: what is changed is what its editor holds, where the file on the disk is as
+    /// the last commit has it, and an edit taken back is no change (#4299).</summary>
+    [AvaloniaFact]
+    public void A_change_that_no_save_has_written_yet_is_told_of_with_the_tests_that_reach_it()
+    {
+        string folder = Ui.Await(Waiting.Apart(ReachedFolderAsync), "the shop made and restored", Restore.Limit + TestFolders.Spare);
+        string price = Path.Combine("Shop", "Price.cs"), full = Path.Combine(folder, price);
+        MainWindow window = Ui.OpenFolder(folder);
+        try
+        {
+            window.OpenFile(full);
+            Ui.Settle();
+            PassengerTools agent = new(window);
+            string[] Changed() => ((string)Ui.Await(agent.CodeUsages(changes: true), "an agent's look at what is changed", TimeSpan.FromMinutes(2))).Split('\n');
+            Assert.DoesNotContain(Changed(), line => line.Contains("Price.Rounded", StringComparison.Ordinal));
+            Passenger.Editor.CodeEditor editor = window.EditorArea.CodeEditor;
+            string was = editor.Document.Snapshot.ToString();
+            editor.ApplyEdits([new Passenger.Text.TextEdit(was.IndexOf("pence % 5", StringComparison.Ordinal) + "pence % ".Length, 1, "10")]);
+            Ui.Settle();
+            string[] changed = Changed();
+            Assert.True(window.EditorArea.Active!.IsModified && File.ReadAllText(full) == was, "The edit was saved, so this shows nothing of one that is not");
+            Assert.True(changed.Contains($"Price.Rounded(int) {price}:12") && changed.Any(line => line.StartsWith("SaleChecks.All_are_added ", StringComparison.Ordinal)),
+                $"A body changed in its editor alone is told as:\n{string.Join('\n', changed)}");
+            Ui.Run(window, Passenger.Editor.EditorActions.Undo);
+            Ui.Settle();
+            Assert.DoesNotContain(Changed(), line => line.Contains("Price.Rounded", StringComparison.Ordinal));
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>A test in a nested class, one a class inherits from a generic one that runs none itself, and one its class's

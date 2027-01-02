@@ -135,7 +135,7 @@ public sealed partial class PassengerTools
     });
 
     /// <summary>Tells of each file changed since the last commit in every repository the folder holds, a changed submodule's
-    /// own in its place, or in the one a path lies in; answers which projects lie in none of them, whose changes nobody
+    /// own in its place, or in the one a path lies in, an open file's changes that no save has written yet too; answers which projects lie in none of them, whose changes nobody
     /// told of, null for none.</summary>
     private async Task<string?> ChangedAsync(string? inside, Func<VcsController, FileChange, Task> told)
     {
@@ -156,12 +156,38 @@ public sealed partial class PassengerTools
             {
                 throw new InvalidOperationException(Session.Vcs.NoRepository.English);
             }
+            // Git reads the disk: an open file that only its editor has changed is told of by its own repository, a submodule's too.
+            List<(string Path, VcsController Of)> unsaved = [];
+            foreach (string path in Editors.Documents.Where(d => d is { IsModified: true, HoldsText: true } && (inside is null || PathNames.Within(d.Path, inside))).Select(d => d.Path).ToList())
+            {
+                FoundRepository its = await Session.RepositoryAtAsync(path);
+                lent.Add(its);
+                if (its.Vcs is not { Repository: { } root } own)
+                {
+                    continue;
+                }
+                VcsController? known = repositories.FirstOrDefault(r => PathNames.Same(r.Repository!.Root, root.Root));
+                if (known is null)
+                {
+                    repositories.Add(known = own);
+                }
+                unsaved.Add((path, known));
+            }
             // A submodule's own is added as its change is met.
             for (int at = 0; at < repositories.Count; at++)
             {
                 VcsController vcs = repositories[at];
                 await vcs.RefreshAsync();
-                foreach (FileChange change in vcs.Changes.ToList())
+                List<FileChange> changes = [.. vcs.Changes];
+                foreach ((string path, _) in unsaved.Where(u => u.Of == vcs && !changes.Any(c => PathNames.Same(c.Path, u.Path))).ToList())
+                {
+                    // One no commit has and git doesn't list is ignored, as it is once saved.
+                    if (await vcs.HeadTextAsync(path) is not null)
+                    {
+                        changes.Add(new FileChange(path, ChangeKind.Modified));
+                    }
+                }
+                foreach (FileChange change in changes)
                 {
                     if (vcs.Submodules.Contains(change.Path, PathNames.Comparer) && (inside is null || PathNames.Within(change.Path, inside) || PathNames.Within(inside, change.Path)))
                     {
