@@ -108,9 +108,9 @@ internal static class Shown
 
     /// <summary>The system has a window elsewhere or of another size: it goes there as one the program moves does, held to what it lets
     /// itself be, and drawn at once.</summary>
-    public static void Placed(Window window, Rect place)
+    public static void Placed(Window window, Rect place, ShownState? stood = null)
     {
-        if (!Told.TryGetValue(window.Handle, out ShownWindow? before) || window.Has(Style.Minimize) || Same(place, PlaceOf(window)))
+        if (!Told.TryGetValue(window.Handle, out ShownWindow? before) || window.Has(Style.Minimize) || (stood is { } then && then != before.State) || Same(place, PlaceOf(window)))
         {
             return;
         }

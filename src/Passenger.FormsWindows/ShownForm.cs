@@ -137,6 +137,9 @@ internal sealed class WindowForm : ShownForm
     /// <summary>Where it stood as macOS began to have it grow into full screen, and when that was, until it is there.</summary>
     private (Rect Place, long At)? grewFrom;
 
+    /// <summary>Where it stood large as the program had it be itself again, and when that was: a desktop that is slow to answer has it there still, which is no place of the program's.</summary>
+    private (Rect Place, long At)? leaves;
+
     /// <summary>How long it may be on its way there. macOS says nothing of a window that never gets there.</summary>
     private static readonly TimeSpan ToGrow = TimeSpan.FromSeconds(5);
 
@@ -222,7 +225,7 @@ internal sealed class WindowForm : ShownForm
                 if (changed.GetOldValue<WindowState>() == WindowState.Normal && from is { } place)
                 {
                     now = now with { Place = place };
-                    Heard.Placed(window.Handle, place);
+                    Heard.Placed(window.Handle, place, now.State);
                 }
                 grewFrom = null;
                 Heard.Stands(window.Handle, shell.WindowState switch { WindowState.Minimized => ShownState.Minimized, WindowState.Normal => ShownState.Normal, _ => ShownState.Maximized });
@@ -288,6 +291,7 @@ internal sealed class WindowForm : ShownForm
         {
             Begin();
         }
+        leaves = asked.State != ShownState.Normal ? null : before.State == ShownState.Maximized && shell.IsVisible ? (before.Place, Stopwatch.GetTimestamp()) : leaves;
         // Alone on the screen by the system's hand it is large to the program, which knows of nothing else, and whose next word is not to take it out of that.
         bool isAlone = shell.WindowState == WindowState.FullScreen && asked.Frame == before.Frame;
         shell.WindowState = asked.State switch { ShownState.Minimized => WindowState.Minimized, ShownState.Maximized => isAlone ? WindowState.FullScreen : Large, _ => WindowState.Normal };
@@ -375,13 +379,13 @@ internal sealed class WindowForm : ShownForm
             settling.Stop();
             return;
         }
-        if (IsAwaited)
+        Rect actual = Actual();
+        bool isThere = Same(actual, now.Place);
+        if (IsAwaited || (!isThere && leaves is { } left && Same(actual, left.Place) && Stopwatch.GetElapsedTime(left.At) < ToGrow))
         {
             Begin();
             return;
         }
-        Rect actual = Actual();
-        bool isThere = Same(actual, now.Place);
         bool isStill = Same(actual, seen) || ++looks >= MostLooks;
         seen = actual;
         if (!isThere && !isStill)
@@ -421,7 +425,7 @@ internal sealed class WindowForm : ShownForm
         {
             // Said where it is where the program put it too: what was said on the way may have reached the program after that.
             now = now with { Place = actual };
-            Heard.Placed(now.Handle, actual);
+            Heard.Placed(now.Handle, actual, now.State);
         }
     }
 
@@ -481,7 +485,7 @@ internal sealed class WindowForm : ShownForm
                 moving.Start();
             }
             now = now with { Place = place };
-            Heard.Placed(now.Handle, place);
+            Heard.Placed(now.Handle, place, now.State);
         }
     }
 

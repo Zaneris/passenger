@@ -6,7 +6,8 @@ namespace Passenger.Win32;
 internal static class Heard
 {
     /// <summary>The system placed or sized a window itself, or the person did through its frame.</summary>
-    public static void Placed(nint window, Rect place)
+    /// <param name="stood">How the program had it stand as that was seen: where it has asked for another since, the place is of then, and where it goes from there is told of again.</param>
+    public static void Placed(nint window, Rect place, ShownState? stood = null)
     {
         PlaceHeard heard = new(place);
         if (Desk.Of(window) is { } moved)
@@ -15,7 +16,7 @@ internal static class Heard
         }
         Tell(window, top =>
         {
-            Shown.Placed(top, place);
+            Shown.Placed(top, place, stood);
             Interlocked.CompareExchange(ref top.Heard, null, heard);
         });
     }
