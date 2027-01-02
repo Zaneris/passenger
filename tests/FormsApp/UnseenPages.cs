@@ -11,11 +11,11 @@ internal static class UnseenPages
         const int GivesUp = 30000, Stays = 2500;
         using Control nowhere = new();
         using Form form = new() { Text = "Later", ClientSize = new Size(300, 200) };
-        using WebBrowser page = new() { Parent = nowhere };
+        using WebBrowser page = new() { Parent = nowhere, Size = new Size(640, 480) };
         int there = 0;
         page.DocumentCompleted += (_, e) =>
         {
-            Program.Say($"there {++there}, reads {page.Document?.Body?.InnerText}");
+            Program.Say($"there {++there}, reads {page.Document?.Body?.InnerText}, as wide as its control {IsAsWide(page)}");
             if (way == Raises)
             {
                 Raise(page.Document!);
@@ -31,7 +31,7 @@ internal static class UnseenPages
                 form.Show();
                 After(Stays, () =>
                 {
-                    Program.Say($"on its form reads {page.Document?.Body?.InnerText}, there {there}");
+                    Program.Say($"on its form reads {page.Document?.Body?.InnerText}, there {there}, as wide as its control {IsAsWide(page)}");
                     Application.ExitThread();
                 });
             }
@@ -51,6 +51,13 @@ internal static class UnseenPages
         }
         Application.Run();
         Program.Say("ends");
+    }
+
+    /// <summary>Whether the page finds itself as wide as its control, but for a scroll bar: an app that makes a picture of a page measures it so.</summary>
+    private static bool IsAsWide(WebBrowser page)
+    {
+        const int Bar = 30;
+        return page.Document?.Body?.Parent?.ClientRectangle.Width is { } wide && wide <= page.Width && wide > page.Width - Bar;
     }
 
     /// <summary>Events an app raises itself: what its handler wrote is read in the next line, but where the page is busy for longer than anyone waits.</summary>

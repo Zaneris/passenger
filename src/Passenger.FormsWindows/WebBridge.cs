@@ -83,6 +83,23 @@ internal static unsafe partial class WebBridge
         }
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private record struct Allocation(int X, int Y, int Width, int Height);
+
+    /// <summary>Gives a page of GTK's its size, which it gets from its window alone, and none while that isn't shown; another's has the one of its control.</summary>
+    public static void Measure(IPlatformHandle handle, int width, int height)
+    {
+        if (handle is IGtkWebViewPlatformHandle gtk)
+        {
+            nint view = gtk.WebKitWebView;
+            OnGtk(() =>
+            {
+                Allocation all = new(0, 0, width, height);
+                gtk_widget_size_allocate(view, in all);
+            });
+        }
+    }
+
     public const int Back = -1, Forward = 1;
 
     /// <summary>Goes a page of GTK's back or forward, if it can; false for another's. Avalonia asks first whether it can (<see cref="StepsAsync"/>).</summary>
@@ -143,6 +160,9 @@ internal static unsafe partial class WebBridge
 
     [LibraryImport(Gtk)]
     private static partial void webkit_user_script_unref(nint script);
+
+    [LibraryImport("libgtk-3.so.0")]
+    private static partial void gtk_widget_size_allocate(nint widget, in Allocation all);
 
     [LibraryImport(Gtk)]
     private static partial void webkit_web_view_go_back(nint view);

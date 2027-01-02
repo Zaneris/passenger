@@ -158,8 +158,8 @@ public sealed class WebPageTests
         bool isMac = SkipWithoutView();
         string page = Path.Combine(PathNames.Canonical(TestFolders.Create("forms-web-")), "unseen.html");
         await File.WriteAllTextAsync(page, "<html><body>test</body></html>", TestContext.Current.CancellationToken);
-        await Cases.EachAsync<(string Name, string Way, string[] Says)>([("on its own thread", "own", ["there 1, reads test", "ends"]), ("from a thread of the pool", "pool", ["there 1, reads test", "ends"]),
-            ("on a form later", "later", ["there 1, reads test", "on its form reads changed, there 1", "ends"]),
+        await Cases.EachAsync<(string Name, string Way, string[] Says)>([("on its own thread", "own", ["there 1, reads test, as wide as its control True", "ends"]), ("from a thread of the pool", "pool", ["there 1, reads test, as wide as its control True", "ends"]),
+            ("on a form later", "later", ["there 1, reads test, as wide as its control True", "on its form reads changed, there 1, as wide as its control True", "ends"]),
             ("raising events itself", "raises", ["raised, heard a click", "called, heard a click", "raised below it, heard one of the document's", "busy, held for a while, heard 0", "heard late 1", "ends"])], async row =>
         {
             string[] arguments = ["unseen-page", page, row.Way];

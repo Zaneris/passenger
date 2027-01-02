@@ -60,6 +60,11 @@ internal abstract class PageView
 
     public abstract void Zoom(double factor);
 
+    /// <summary>Gives it its size where no window shows it, which a system may leave out then.</summary>
+    public virtual void Measures(double width, double height)
+    {
+    }
+
     public abstract Task<string?> AskAsync(string script);
 
     public abstract Task<string?> RunAsync(string script);
@@ -116,6 +121,21 @@ internal sealed class WebPage : ShownPage
             over?.Children.Remove(view.Control);
             over = there;
             over.Children.Add(view.Control);
+            Sizes(view.Control);
+        }
+    }
+
+    private bool IsUnseen => over is not null && Unseen.IsValueCreated && over == Unseen.Value;
+
+    /// <summary>Gives a page nobody sees its control's size, by which an app measures it: a window that never shows lays nothing out by itself.</summary>
+    private void Sizes(Avalonia.Controls.Control page)
+    {
+        if (IsUnseen)
+        {
+            page.IsVisible = true;
+            page.Measure(Avalonia.Size.Infinity);
+            page.Arrange(new Avalonia.Rect(page.DesiredSize));
+            view!.Measures(page.DesiredSize.Width, page.DesiredSize.Height);
         }
     }
 
@@ -149,6 +169,7 @@ internal sealed class WebPage : ShownPage
         (there.Control.Width, there.Control.Height, there.Control.IsVisible) = (place.Width, place.Height, isShown);
         there.Control.Clip = parts is null ? null : Outline(parts);
         there.Cut(parts);
+        Sizes(there.Control);
     });
 
     /// <summary>What shows, for the control the page is in: its ground would lie over what stands in front, and take the presses there.</summary>
@@ -242,6 +263,7 @@ internal sealed class SystemPage : PageView
         view.AdapterDestroyed += (_, _) => letsGo?.Invoke();
         view.AdapterCreated += (_, _) => Begin(begins, own);
         view.AdapterCreated += (_, _) => Zoom(zoom);
+        view.AdapterCreated += (_, _) => Measures(measured.Width, measured.Height);
         view.AdapterCreated += (_, _) => Cut();
         view.NavigationCompleted += (_, completed) => Unawaited.Observe(CompletedAsync(completed.Request, completed.IsSuccess));
         view.AdapterCreated += (_, _) => endsFailures = PageFailures.Hear(view.TryGetPlatformHandle(), to =>
@@ -406,6 +428,17 @@ internal sealed class SystemPage : PageView
     }
 
     private double zoom = 1;
+
+    private Avalonia.Size measured;
+
+    public override void Measures(double width, double height)
+    {
+        measured = new Avalonia.Size(width, height);
+        if (width > 0 && height > 0 && view.TryGetPlatformHandle() is { } handle)
+        {
+            WebBridge.Measure(handle, (int)width, (int)height);
+        }
+    }
 
     /// <summary>As with what a page begins with, for the web view once it is the system's.</summary>
     public override void Zoom(double factor)
