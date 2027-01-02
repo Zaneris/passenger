@@ -267,7 +267,7 @@ public static class ContainerConfigurations
     }
 
     /// <summary>A project's Dockerfile: the one its evaluated DockerfileFile names (from the project's folder), else
-    /// Dockerfile or Containerfile beside it; null for none.</summary>
+    /// the one beside it (<see cref="DockerfileBeside"/>); null for none.</summary>
     public static string? Dockerfile(ProjectModel project) => RemoteVolume.Near(project.Folder, () => DockerfileThere(project), null);
 
     private static string? DockerfileThere(ProjectModel project)
@@ -280,7 +280,58 @@ public static class ContainerConfigurations
                 return PathNames.Canonical(file);
             }
         }
-        return new[] { "Dockerfile", "Containerfile" }.Select(n => Path.Combine(project.Folder, n)).FirstOrDefault(File.Exists);
+        return DockerfileBeside(project.Path);
+    }
+
+    /// <summary>The Dockerfile beside a project that builds it: the one named after it, else Dockerfile or Containerfile, but not
+    /// where that builds another project of the folder; null for none.</summary>
+    public static string? DockerfileBeside(string project)
+    {
+        string named = NamedDockerfile(project), folder = Path.GetDirectoryName(project)!;
+        string? found = new[] { named, Path.Combine(folder, "Dockerfile"), Path.Combine(folder, "Containerfile") }.FirstOrDefault(File.Exists);
+        if (found is null || found == named || ProjectsBeside(project) is not { Count: > 0 } others)
+        {
+            return found;
+        }
+        string text = Text(found) ?? string.Empty;
+        return others.Any(other => Names(text, other)) && !Names(text, project) ? null : found;
+    }
+
+    /// <summary>Where the Dockerfile of a project that isn't alone in its folder is: named after the project.</summary>
+    public static string NamedDockerfile(string project) => Path.ChangeExtension(project, null) + ".Dockerfile";
+
+    /// <summary>The other projects in a project's folder.</summary>
+    public static IReadOnlyList<string> ProjectsBeside(string project)
+    {
+        try
+        {
+            return [.. Directory.EnumerateFiles(Path.GetDirectoryName(project)!).Where(file => WorkspaceModel.IsProject(file) && !PathNames.Same(file, project))];
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
+
+    /// <summary>Whether a Dockerfile names a project, by its file or the assembly it is built to.</summary>
+    private static bool Names(string dockerfile, string project)
+    {
+        return Holds(Path.GetFileName(project)) || Holds(Path.GetFileNameWithoutExtension(project) + ".dll");
+
+        // Whole: Web.csproj is none of MyWeb.csproj's.
+        bool Holds(string name)
+        {
+            for (int at = dockerfile.IndexOf(name, StringComparison.Ordinal); at >= 0; at = dockerfile.IndexOf(name, at + 1, StringComparison.Ordinal))
+            {
+                if ((at == 0 || !InName(dockerfile[at - 1])) && (at + name.Length == dockerfile.Length || !InName(dockerfile[at + name.Length])))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        static bool InName(char c) => char.IsAsciiLetterOrDigit(c) || c is '.' or '-' or '_';
     }
 
     /// <summary>Whether the .NET SDK makes the project's container and the project asks it to: EnableSdkContainerSupport

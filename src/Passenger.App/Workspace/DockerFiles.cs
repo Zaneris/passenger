@@ -17,11 +17,12 @@ public sealed record DockerProject(string Path, string Name, string Assembly, st
 {
     public string Folder => System.IO.Path.GetDirectoryName(Path)!;
 
-    /// <summary>Its Dockerfile, where Add > Docker Support writes it: beside the project.</summary>
-    public string Dockerfile => System.IO.Path.Combine(Folder, "Dockerfile");
+    /// <summary>Its Dockerfile, where Add > Docker Support writes it: beside the project, named after it where another project
+    /// lies there too, as each builds its own.</summary>
+    public string Dockerfile => ContainerConfigurations.ProjectsBeside(Path).Count > 0 ? ContainerConfigurations.NamedDockerfile(Path) : System.IO.Path.Combine(Folder, "Dockerfile");
 
-    /// <summary>The Dockerfile it has (Dockerfile or Containerfile beside it), or null.</summary>
-    public string? ExistingDockerfile => new[] { "Dockerfile", "Containerfile" }.Select(n => System.IO.Path.Combine(Folder, n)).FirstOrDefault(File.Exists);
+    /// <summary>The Dockerfile it has beside it (<see cref="ContainerConfigurations.DockerfileBeside"/>), or null.</summary>
+    public string? ExistingDockerfile => ContainerConfigurations.DockerfileBeside(Path);
 
     /// <summary>Its name as a compose service and an image's repository: lowercase letters, digits and dashes.</summary>
     public string Service => DockerFiles.ServiceName(Name);

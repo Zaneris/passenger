@@ -155,6 +155,8 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
             app.Reset();
             Flow.Step("add docker compose builds a projects own dockerfile from the folder it copies from on the ports it sets",
                 () => Add_docker_compose_builds_a_projects_own_dockerfile_from_the_folder_it_copies_from_on_the_ports_it_sets(window));
+            Flow.Step("two projects of one folder have a dockerfile each and each service runs its own program",
+                () => Two_projects_of_one_folder_have_a_dockerfile_each_and_each_service_runs_its_own_program(window));
             Flow.Step("add docker compose points each connection string at the service its value is for and keeps its database",
                 () => Add_docker_compose_points_each_connection_string_at_the_service_its_value_is_for_and_keeps_its_database(window));
             Flow.Step("add docker support gives a project that asp net core reaches through a reference or a package the aspnet image",
@@ -938,6 +940,35 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
         if (Docker.WhyNot is null)
         {
             Docker.Run("compose", "-f", Path.Combine(folder, "compose.yaml"), "config", "--quiet");
+        }
+    }
+
+    /// <summary>Two projects of one folder have a Dockerfile each, named after them, and each service runs the program it is named
+    /// after; a Dockerfile there that builds one of them is that one's alone, and stays as it is.</summary>
+    private static void Two_projects_of_one_folder_have_a_dockerfile_each_and_each_service_runs_its_own_program(MainWindow window)
+    {
+        const string Tool = "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <OutputType>Exe</OutputType>\n    <TargetFramework>net10.0</TargetFramework>\n  </PropertyGroup>\n</Project>\n";
+        string ofOne = $"FROM {SupportedVersions.Images.Containers.DotnetSdk} AS build\nCOPY [\"Jobs/One.csproj\", \"Jobs/\"]\nCOPY . .\nRUN dotnet publish Jobs/One.csproj -o /app\n\n"
+            + $"FROM {SupportedVersions.Images.Containers.DotnetRuntime}\nCOPY --from=build /app .\nENTRYPOINT [\"dotnet\", \"One.dll\"]\n";
+        string[] names = ["One", "BigOne"];
+        foreach (bool had in (bool[])[false, true])
+        {
+            string root = PathNames.Canonical(Fresh("docker-shared-",
+            [
+                ("Jobs.slnx", "<Solution>\n  <Project Path=\"Jobs/One.csproj\" />\n  <Project Path=\"Jobs/BigOne.csproj\" />\n</Solution>\n"),
+                ("Jobs/One.csproj", Tool), ("Jobs/BigOne.csproj", Tool), ("Jobs/Program.cs", "System.Console.WriteLine(1);\n"),
+                .. had ? [("Jobs/Dockerfile", ofOne)] : ((string, string)[])[],
+            ]));
+            SwitchProject(window, Path.Combine(root, "Jobs.slnx"), "Jobs to open");
+            AwaitEvaluated(window, 2);
+            Assert.Null(Ui.Await(window.AddDockerComposeAsync([.. names.Select(name => Path.Combine(root, "Jobs", $"{name}.csproj"))], []), "compose.yaml added"));
+            string[] built = [.. File.ReadAllLines(Path.Combine(root, "compose.yaml")).Where(line => line.TrimStart().StartsWith("dockerfile: ", StringComparison.Ordinal)).Select(line => line.Split(": ")[1])];
+            Assert.Equal([had ? "Jobs/Dockerfile" : "Jobs/One.Dockerfile", "Jobs/BigOne.Dockerfile"], built);
+            foreach ((string dockerfile, string name) in built.Zip(names))
+            {
+                Assert.Contains($"ENTRYPOINT [\"dotnet\", \"{name}.dll\"]", File.ReadAllText(Path.Combine(root, dockerfile)), StringComparison.Ordinal);
+            }
+            Assert.True(!had || File.ReadAllText(Path.Combine(root, "Jobs", "Dockerfile")) == ofOne, "The Dockerfile of the person's own was written over");
         }
     }
 
