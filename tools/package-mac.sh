@@ -293,6 +293,15 @@ for kind in [kind["CFBundleTypeName"] for kind in json.load(sys.stdin)["CFBundle
                  "src/Passenger.App/DesktopWords.resx and run just words")
 ' "$root/tools/mac/en.lproj/InfoPlist.strings"
 
+# AppKit gives a window the look of the macOS whose SDK the main program says it was built with. Ours is .NET's own, which
+# draws nothing and names an older one; the library that does, Avalonia's, names a newer, so the program says that (#4318).
+built_with() { vtool -arch "$machine" -show-build "$1" | awk -v what="$2" '$1 == what { print $2; exit }'; }
+look=$(built_with "$app/Contents/MacOS/libAvaloniaNative.dylib" sdk)
+[ "${look%%.*}" -ge 26 ] 2>/dev/null || fail "Avalonia's library was built with macOS ${look:-no}'s SDK, not 26's or newer"
+least=$(built_with "$app/Contents/MacOS/Passenger" minos)
+vtool -arch "$machine" -set-build-version macos "$least" "$look" -replace -output "$work/Passenger" "$app/Contents/MacOS/Passenger"
+cat "$work/Passenger" > "$app/Contents/MacOS/Passenger"
+
 # For the JIT and others' natives; no debugger entitlement (the adapter uses the runtime's pipes) nor get-task-allow.
 entitlements="$work/entitlements.plist"
 cat > "$entitlements" <<EOF
@@ -449,6 +458,7 @@ dotted_code "$shipped"
 if codesign -d --entitlements - --xml "$shipped" 2>/dev/null | grep -q get-task-allow; then
     fail "the app's entitlements carry get-task-allow"
 fi
+[ "$(built_with "$shipped/Contents/MacOS/Passenger" sdk)" = "$look" ] || fail "the app's program doesn't say it was built with macOS $look's SDK, so it has the look of an older macOS"
 plist="$shipped/Contents/Info.plist"
 said=$(plutil -extract CFBundleShortVersionString raw -o - "$plist")
 [ "$said" = "$version" ] || fail "the app's Info.plist says version $said, not $version"
