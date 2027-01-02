@@ -105,6 +105,11 @@ internal static class Program
             Com();
             return;
         }
+        if (arguments is ["unseen-page", { } unseen, { } way])
+        {
+            UnseenPages.Run(unseen, way);
+            return;
+        }
         if (arguments is [ShowsPages, { } shown])
         {
             WebShown.Run(shown);

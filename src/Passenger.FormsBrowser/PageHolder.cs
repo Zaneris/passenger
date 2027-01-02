@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -13,11 +14,14 @@ internal sealed unsafe class PageHolder
     /// <summary>A message of a program's own (WM_APP).</summary>
     private const uint Told = 0x8001;
 
-    private static readonly Dictionary<nint, PageHolder> All = [];
+    private static readonly ConcurrentDictionary<nint, PageHolder> All = [];
 
     private readonly Queue<Action> told = [];
 
-    private PageHolder(nint handle) => Handle = handle;
+    /// <summary>The thread that hears of it, where that isn't the window's own.</summary>
+    private readonly int? apart;
+
+    private PageHolder(nint handle, int? apart) => (Handle, this.apart) = (handle, apart);
 
     /// <summary>0 once it is gone.</summary>
     public nint Handle { get; private set; }
@@ -37,7 +41,7 @@ internal sealed unsafe class PageHolder
     public Action<string?>? Cut { get; set; }
 
     /// <summary>One in a window of the program's, with no page yet; null where the system makes no window.</summary>
-    public static PageHolder? Make(nint parent, Rect place)
+    public static PageHolder? Make(nint parent, Rect place, int? hears = null)
     {
         const string Name = "Shell Embedding";
         const uint Look = Style.Child | Style.ClipSiblings;
@@ -48,7 +52,7 @@ internal sealed unsafe class PageHolder
             WindowCalls.RegisterClassW(&described);
             made = WindowCalls.CreateWindowExW(0, name, null, Look, place.Left, place.Top, place.Width, place.Height, parent, 0, 0, 0);
         }
-        return made == 0 ? null : All[made] = new PageHolder(made);
+        return made == 0 ? null : All[made] = new PageHolder(made, hears == Environment.CurrentManagedThreadId ? null : hears);
     }
 
     /// <summary>Puts a page in the window. It may tell of itself on another thread before this comes back, so who hears it must have the window by then.</summary>
@@ -97,7 +101,7 @@ internal sealed unsafe class PageHolder
                     shown.Focused?.Invoke(message == Wm.SetFocus);
                     break;
                 case Wm.Destroy:
-                    All.Remove(window);
+                    All.TryRemove(window, out _);
                     shown.End();
                     break;
             }
@@ -221,6 +225,11 @@ internal sealed unsafe class PageHolder
     /// <summary>Leaves something for the thread of the window, to be done as it next takes a message.</summary>
     public void Later(Action does)
     {
+        if (apart is { } thread)
+        {
+            Desk.Queue(thread).Tell(does);
+            return;
+        }
         lock (told)
         {
             told.Enqueue(does);

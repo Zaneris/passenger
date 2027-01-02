@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Threading;
@@ -36,6 +37,9 @@ internal abstract class PageView
     }
 
     public abstract Control Control { get; }
+
+    /// <summary>Goes from one window to another with its page, which it would lose otherwise, until what this gives is let go of.</summary>
+    public virtual IDisposable? Moves() => null;
 
     /// <summary>Shows no more of it than these parts, from its corner; all of it for null.</summary>
     public abstract void Cut(Rect[]? parts);
@@ -72,6 +76,19 @@ internal sealed class WebPage : ShownPage
     private readonly Func<nint, Canvas?> home;
     private nint on;
 
+    /// <summary>Where the pages lie that the program has asked for with none of its windows shown for them, as one that prints a page or reads it does: a window nobody ever sees.</summary>
+    private static readonly Lazy<Canvas> Unseen = new(() =>
+    {
+        Canvas lies = new();
+        Avalonia.Controls.Window window = new() { Template = new FuncControlTemplate<Avalonia.Controls.Window>((_, _) => lies), ShowInTaskbar = false };
+        window.ApplyTemplate();
+        window.UpdateLayout();
+        return lies;
+    });
+
+    /// <summary>Whether something was asked of it, by which it is to be there though nothing shows it.</summary>
+    private bool isAsked;
+
     public WebPage(Func<nint, Canvas?> home, IPageHeard heard)
     {
         this.home = home;
@@ -89,13 +106,27 @@ internal sealed class WebPage : ShownPage
 
     /// <summary>Lies down on its window once that is there, and on another once its control is in that one: a program may well have a page before the form it goes in, and
     /// that before it is shown. On the windows' thread.</summary>
-    public void Lie()
+    public void Lie() => Lie(home(on));
+
+    private void Lie(Canvas? there)
     {
-        if (view is not null && home(on) is { } there && there != over)
+        if (view is not null && there is not null && there != over)
         {
+            using IDisposable? moves = over is null ? null : view.Moves();
             over?.Children.Remove(view.Control);
             over = there;
             over.Children.Add(view.Control);
+        }
+    }
+
+    /// <summary>What is asked of it before it lies anywhere has it lie unseen, once its form has had the time to show.</summary>
+    private void Asks()
+    {
+        const int FormComes = 250;
+        if (!isAsked && over is null)
+        {
+            isAsked = true;
+            DispatcherTimer.RunOnce(() => Lie(home(on) ?? over ?? Unseen.Value), TimeSpan.FromMilliseconds(FormComes));
         }
     }
 
@@ -128,9 +159,17 @@ internal sealed class WebPage : ShownPage
         return all;
     }
 
-    public override void Go(Uri address) => With(there => there.Go(address));
+    public override void Go(Uri address) => With(there =>
+    {
+        there.Go(address);
+        Asks();
+    });
 
-    public override void Show(string html) => With(there => there.Show(html));
+    public override void Show(string html) => With(there =>
+    {
+        there.Show(html);
+        Asks();
+    });
 
     public override void Begin(string? script, IReadOnlyList<string>? own = null) => With(there => there.Begin(script, own));
 
@@ -244,6 +283,8 @@ internal sealed class SystemPage : PageView
     private bool MayGo(Uri to, bool isNew, bool isFrame) => (!isNew && !isFrame && (IsOwn(to) || to == failed)) || heard.MayGo(to, isNew, isFrame);
 
     public override Control Control => view;
+
+    public override IDisposable Moves() => view.BeginReparenting();
 
     private Rect[]? shown;
 

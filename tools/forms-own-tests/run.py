@@ -292,18 +292,18 @@ def first_line(why):
     return " ".join(said.split())[:160].replace(" | ", " ")
 
 
-def write_base(path, every, failed, base, whole):
+def write_base(path, every, failed, base, whole, pages=False):
     """The base as this run was; a test that wasn't run keeps its line, and one that is new says what it said."""
     rows = {name: why for (name, why) in base.items() if name not in every}
     rows.update({name: base.get(name) or f"not looked into: {first_line(every[name]['why'])}" for name in failed})
-    write_rows(path, rows, every, failed, whole)
+    write_rows(path, rows, every, failed, whole, pages)
 
 
-def write_rows(path, rows, every, failed, whole):
-    """The base with these lines, and the count of this system where all of its tests were run."""
+def write_rows(path, rows, every, failed, whole, pages=False):
+    """The base with these lines, and the count of this system where all of its tests were run, or all of web pages, which are counted apart."""
     (count, systems, said) = (counted(path), by_system(path), head(path))
     if whole:
-        (count, systems[SYSTEM]) = (len(every), f"{len(failed)} of {len(every)}")
+        (count, systems[f"{SYSTEM}, of web pages" if pages else SYSTEM]) = (count if pages else len(every), f"{len(failed)} of {len(every)}")
     with open(path, "w", encoding="utf-8", newline="\n") as to:
         to.writelines(said)
         to.write(f"{COUNTED}{count}\n")
@@ -327,9 +327,9 @@ def main():
         sys.exit("forms-own-tests: --pages needs an X server on Linux, as Xvfb is one: a web view is a window")
     if WINDOWS and not asked.screen:
         sys.exit("forms-own-tests: on Windows these tests show their windows on this screen and use its clipboard, sound and printers: give --screen where nobody is, as in a VM. Without a screen 234 fail for that alone")
-    whole = not asked.classes and not asked.pages
+    whole = not asked.classes
     if asked.count and not whole:
-        sys.exit("forms-own-tests: --count is of a whole run, with no class named and no --pages")
+        sys.exit("forms-own-tests: --count is of a whole run, with no class named")
     (version, commit) = pinned(asked.forms)
     fetch(version, commit)
     if not asked.no_build:
@@ -374,7 +374,7 @@ def main():
     base = listed(path)
     print(f"Windows Forms {version}: {len(every)} tests in {len(classes)} classes, {counts['passed']} cases passed, {counts['failed']} failed in {len(failed)} tests, {counts['skipped']} skipped ({kept})")
     if asked.write:
-        write_base(path, every, failed, base, whole)
+        write_base(path, every, failed, base, whole, asked.pages)
         print(f"{path} is what failed now")
         return
     worse = [f"{name} | {first_line(every[name]['why'])}" for name in sorted(failed - base.keys())]
@@ -384,8 +384,8 @@ def main():
             print(f"{what}: {name}")
     print(f"{len(worse)} worse, {len(better)} better than the base")
     if asked.count:
-        write_rows(path, base, every, failed, whole)
-    fewer = whole and len(every) < counted(path)
+        write_rows(path, base, every, failed, whole, asked.pages)
+    fewer = whole and not asked.pages and len(every) < counted(path)
     if fewer:
         print(f"only {len(every)} tests were there, where the base counts {counted(path)}")
     sys.exit(1 if worse or better or fewer else 0)

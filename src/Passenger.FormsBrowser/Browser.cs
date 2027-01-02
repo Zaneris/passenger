@@ -22,7 +22,7 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
 
     private static readonly Uri BlankPage = new(Blank);
 
-    private readonly int thread = Environment.CurrentManagedThreadId;
+    private readonly int thread = Hearing.Now;
     private readonly Document document;
     private readonly PageScripts scripts;
     private readonly PageEvents heard;
@@ -129,7 +129,7 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
         }
         if (Window == 0)
         {
-            shows = PageHolder.Make((nint)parent.Value, At(place));
+            shows = PageHolder.Make((nint)parent.Value, At(place), thread);
             if (shows is null)
             {
                 return HRESULT.E_FAIL;

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using Passenger.Core;
+using Passenger.TestTables;
 using SkiaSharp;
 
 namespace Passenger.Tests.Forms;
@@ -149,11 +150,40 @@ public sealed class WebPageTests
         Assert.Contains($"'{Nothing}'", await app.SaysAsync("there file:"), StringComparison.Ordinal);
     }
 
-    /// <summary>An app with a page in a web view of the system's, WebKitGTK's on an X server or a runner Mac's.</summary>
-    private static async Task<FormsAppRun> InAViewAsync()
+    /// <summary>A page no window shows is there all the same, in a real web view: on the control's own thread, gone to from a thread of the pool, which takes no messages, and put on a form later, where it goes on as it
+    /// is and isn't loaded again (#4342).</summary>
+    [Fact]
+    public async Task A_page_that_no_window_shows_is_there_all_the_same()
+    {
+        bool isMac = SkipWithoutView();
+        string page = Path.Combine(PathNames.Canonical(TestFolders.Create("forms-web-")), "unseen.html");
+        await File.WriteAllTextAsync(page, "<html><body>test</body></html>", TestContext.Current.CancellationToken);
+        await Cases.EachAsync<(string Name, string Way, string[] Says)>([("on its own thread", "own", ["there 1, reads test", "ends"]), ("from a thread of the pool", "pool", ["there 1, reads test", "ends"]),
+            ("on a form later", "later", ["there 1, reads test", "on its form reads changed, there 1", "ends"])], async row =>
+        {
+            string[] arguments = ["unseen-page", page, row.Way];
+            await using FormsAppRun? app = isMac ? await FormsAppRun.OnScreenAsync(arguments) : await FormsAppRun.StartAsync(seen: true, arguments);
+            Assert.SkipWhen(app is null, "Xvfb is not installed, so no X server draws to memory here");
+            List<string> before = [];
+            foreach (string says in row.Says)
+            {
+                Assert.Equal(says, await app.SaysAsync(says, before));
+            }
+            Assert.DoesNotContain("given up", before);
+        }, row => row.Name);
+    }
+
+    private static bool SkipWithoutView()
     {
         bool isMac = OperatingSystem.IsMacOS() && TestRun.OnRunner;
         Assert.SkipUnless(isMac || (OperatingSystem.IsLinux() && NativeLibrary.TryLoad("libwebkit2gtk-4.1.so.0", out _)), "Needs a web view of the system's, on a runner's screen or an X server of the test's");
+        return isMac;
+    }
+
+    /// <summary>An app with a page in a web view of the system's, WebKitGTK's on an X server or a runner Mac's.</summary>
+    private static async Task<FormsAppRun> InAViewAsync()
+    {
+        bool isMac = SkipWithoutView();
         FormsAppRun? app = isMac ? await FormsAppRun.OnScreenAsync() : await FormsAppRun.StartAsync(seen: true);
         Assert.SkipWhen(app is null, "Xvfb is not installed, so no X server draws to memory here");
         await app.SaysAsync("there");
