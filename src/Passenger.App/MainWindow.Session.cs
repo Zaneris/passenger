@@ -400,7 +400,7 @@ public partial class MainWindow
         session = next;
         conventions.Folder = next.Folder;
         conventions.Lines = next.EditorConfigs;
-        signposts?.Bind(next.Vcs);
+        signposts?.Bind(next);
         // The tool windows follow what the folder holds, before anything of the session shows one.
         Dock.Serve();
         FolderHolds held = next.Holds;

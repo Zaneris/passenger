@@ -45,6 +45,19 @@ public sealed class RepositoryTabsTests : IDisposable
         view.Bind(inner);
         Ui.Settle();
 
+        Flow.Step("a file's signposts name its authors there, and a press says the commit, no log of the folder's own shown for it", () =>
+        {
+            window.OpenFile(Path.Combine(Inner, "Order.cs"));
+            Passenger.Editor.CodeEditor editor = window.EditorArea.CodeEditor;
+            int Authors() => editor.RowsAbove.Count == 0 ? -1 : editor.RowsAbove[0].Words.ToList().FindIndex(w => w.Text.Contains("Passenger Tests", StringComparison.Ordinal));
+            Ui.WaitFor(() => Authors() >= 0, () => $"the authors above inner's Order, not [{string.Join(", ", editor.RowsAbove.SelectMany(r => r.Words).Select(w => w.Text))}]");
+            Ui.Click(editor, editor.RowAbovePoint(0, 0, Authors()));
+            string commit = inner.BlameOf(window.EditorArea.Active!)![0].Short;
+            Ui.WaitFor(() => window.Status?.StartsWith(commit, StringComparison.Ordinal) == true, () => $"the commit {commit} said, where the status bar says {window.Status}");
+            window.EditorArea.CloseAll();
+            view.Bind(inner);
+            Ui.Settle();
+        });
         Flow.Step("a file is staged there, as one command of Undo", () =>
         {
             Change("Notes.txt", "two\n");

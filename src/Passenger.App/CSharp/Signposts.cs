@@ -58,7 +58,7 @@ internal sealed class Signposts
     /// <summary>The rest after C# files no editor holds were written on disk, after which the server takes them in before
     /// they are counted again (<see cref="Written"/>).</summary>
     private readonly Debounce writes;
-    private VcsController vcs;
+    private ProjectSession session;
     private readonly Dictionary<OpenDocument, Kept> kept = [];
     private AppSettings settings;
     private CancellationTokenSource? counting;
@@ -100,11 +100,11 @@ internal sealed class Signposts
     /// every count of it; null where they can.</summary>
     public Func<OpenDocument, Words?>? Uncountable { get; init; }
 
-    public Signposts(EditorArea editors, Func<CSharpService?> csharp, VcsController vcs, AppSettings settings)
+    public Signposts(EditorArea editors, Func<CSharpService?> csharp, ProjectSession session, AppSettings settings)
     {
         this.editors = editors;
         this.csharp = csharp;
-        this.vcs = vcs;
+        this.session = session;
         this.settings = settings;
         pause = new Debounce(TypingPauses.Signposts, ShowAsync);
         writes = new Debounce(TypingPauses.Signposts, TakeInWrittenAsync);
@@ -116,23 +116,23 @@ internal sealed class Signposts
             editor.ScrollChanged += (_, _) => Soon();
             editor.FoldsToggled += (_, _) => Soon();
         });
-        vcs.Blamed += OnBlamed;
+        session.Blamed += OnBlamed;
         foreach (OpenDocument document in editors.Documents)
         {
             Track(document);
         }
     }
 
-    /// <summary>Follows the Git of the window's session from now, the files it keeps blamed for their authors.</summary>
-    public void Bind(VcsController next)
+    /// <summary>Follows the window's session from now, each file by the Git of the repository it lies in, the files it keeps blamed for their authors.</summary>
+    public void Bind(ProjectSession next)
     {
         UiThread.Check();
-        vcs.Blamed -= OnBlamed;
-        vcs = next;
-        vcs.Blamed += OnBlamed;
+        session.Blamed -= OnBlamed;
+        session = next;
+        session.Blamed += OnBlamed;
         foreach (OpenDocument document in kept.Keys)
         {
-            vcs.WantBlame(document, IsOn && settings.SignpostAuthors);
+            session.GitOf(document).WantBlame(document, IsOn && settings.SignpostAuthors);
         }
     }
 
@@ -188,7 +188,7 @@ internal sealed class Signposts
         }
         foreach ((OpenDocument document, Kept known) in kept)
         {
-            vcs.WantBlame(document, IsOn && settings.SignpostAuthors);
+            session.GitOf(document).WantBlame(document, IsOn && settings.SignpostAuthors);
             known.LetGoOfRows();
             if (!settings.Signposts || !settings.SignpostComplexity)
             {
@@ -428,7 +428,7 @@ internal sealed class Signposts
         });
         kept[document] = known;
         document.Text.Changed += known.OnChanged;
-        vcs.WantBlame(document, IsOn && settings.SignpostAuthors);
+        session.GitOf(document).WantBlame(document, IsOn && settings.SignpostAuthors);
         Soon();
     }
 
@@ -440,7 +440,7 @@ internal sealed class Signposts
         {
             document.Text.Changed -= known.OnChanged;
             HideComplexity(document, known);
-            vcs.WantBlame(document, false);
+            session.GitOf(document).WantBlame(document, false);
         }
     }
 
@@ -729,7 +729,7 @@ internal sealed class Signposts
         {
             return;
         }
-        IReadOnlyList<BlameLine>? blame = settings.SignpostAuthors ? vcs.BlameOf(document) : null;
+        IReadOnlyList<BlameLine>? blame = settings.SignpostAuthors ? session.GitOf(document).BlameOf(document) : null;
         if (blame is null)
         {
             // The authors kept are read again from the next blame there is.

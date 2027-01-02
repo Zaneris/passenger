@@ -1118,8 +1118,11 @@ public partial class MainWindow
         {
             await ShowInLogAsync(lines[line]);
         }
-        status.Text = Clauses.Then(Words.Verbatim($"{lines[line].Short} {lines[line].Summary}"), Clauses.Beside(Words.Verbatim(lines[line].Author), Moments.Words(lines[line].Time, MomentParts.Long)));
+        SayCommit(lines[line]);
     }
+
+    private void SayCommit(BlameLine commit) =>
+        status.Text = Clauses.Then(Words.Verbatim($"{commit.Short} {commit.Summary}"), Clauses.Beside(Words.Verbatim(commit.Author), Moments.Words(commit.Time, MomentParts.Long)));
 
     /// <summary>The gutter menu of a line: its breakpoints to set, take away or edit (<see cref="BreakpointItems"/>), then
     /// annotations on or off.</summary>

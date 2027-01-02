@@ -297,6 +297,7 @@ public sealed class ProjectSession : IAsyncDisposable
         Vcs.ActivityOver = (name, files) => LocalHistory?.OverOwn(name.Shown, files);
         Vcs.LookFirst = paths => LookFirstAsync(Vcs, paths);
         Vcs.Changed += (_, _) => HeldBack.Follow(Vcs);
+        Vcs.Blamed += (_, document) => Blamed?.Invoke(this, document);
         Models.Changed += (_, changed) => OnEvaluated(changed);
         PackagesFolders = new PackagesFolderRestores(this, Passenger.App.State.StateStore.CacheIn(setup.StateFolder, "packagesConfig"));
         RestoreTurns restores = setup.HeadStart?.Restores ?? new();
@@ -2165,6 +2166,12 @@ public sealed class ProjectSession : IAsyncDisposable
     /// <summary>Which Git each open file follows, its change bars and blame, by the repository holding it.</summary>
     private readonly Dictionary<OpenDocument, VcsController> following = [];
 
+    /// <summary>The Git an open file follows, of the repository holding it.</summary>
+    public VcsController GitOf(OpenDocument document) => following.GetValueOrDefault(document) ?? Vcs;
+
+    /// <summary>Raised on the window's thread as a file's blame lands, whichever repository holds it.</summary>
+    public event EventHandler<OpenDocument>? Blamed;
+
     /// <summary>Which of the folder's files Git ignores, asked for many at once.</summary>
     public IgnoredFiles Ignored => ignored ??= new IgnoredFiles(Folder, async () =>
     {
@@ -2199,6 +2206,7 @@ public sealed class ProjectSession : IAsyncDisposable
             other.LookFirst = paths => LookFirstAsync(other, paths);
             other.Changed += (_, _) => HeldBack.Follow(other);
             other.HistoryChanged += (_, _) => Ignored.Forget();
+            other.Blamed += (_, document) => Blamed?.Invoke(this, document);
             others.Add(other);
             await other.OpenAsync(tree.Root);
         }
@@ -2213,8 +2221,10 @@ public sealed class ProjectSession : IAsyncDisposable
         {
             if (following.TryGetValue(document, out VcsController? was) && VcsFor(document.Path) is { } now && now != was)
             {
+                bool wanted = was.IsBlameWanted(document);
                 was.Detach(document);
                 now.Attach(document);
+                now.WantBlame(document, wanted);
                 following[document] = now;
             }
         }

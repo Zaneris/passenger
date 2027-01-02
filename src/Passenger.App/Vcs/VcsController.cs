@@ -1119,6 +1119,9 @@ public sealed class VcsController : IDisposable
     /// <summary>Raised on the window's thread as a file's blame lands.</summary>
     public event EventHandler<OpenDocument>? Blamed;
 
+    /// <summary>Whether a file's signposts want its authors (<see cref="WantBlame"/>).</summary>
+    public bool IsBlameWanted(OpenDocument document) => documents.GetValueOrDefault(document)?.Wanted == true;
+
     /// <summary>Has a file blamed and kept so while its signposts want its authors, or lets go of that.</summary>
     public void WantBlame(OpenDocument document, bool wanted)
     {

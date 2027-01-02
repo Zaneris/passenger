@@ -24,7 +24,7 @@ public partial class MainWindow
 
     private void AddSignposts()
     {
-        signposts = new Signposts(Editors, () => session.CSharp, session.Vcs, settings)
+        signposts = new Signposts(Editors, () => session.CSharp, session, settings)
         {
             UsedBeside = async document => await assist.Languages.IsUsedBesideServerAsync(document)
                 ? (lsp, offset, served) => assist.Languages.UsedBesideServerAsync(document, lsp, offset, served)
@@ -71,7 +71,7 @@ public partial class MainWindow
         {
             if (word.Commit is { IsCommitted: true } commit)
             {
-                await ShowInLogAsync(commit);
+                await ShowCommitAsync(editor, commit);
             }
             return;
         }
@@ -140,7 +140,7 @@ public partial class MainWindow
             }
             if (word is { Kind: SignpostKind.Authors, Commit: { } commit })
             {
-                items.Add(ToolWindows.ListMenus.Item(AssistWords.SignpostShowCommit, () => IdeErrors.Observe(ShowInLogAsync(commit)), commit.IsCommitted ? null : VcsWords.NotCommittedYet));
+                items.Add(ToolWindows.ListMenus.Item(AssistWords.SignpostShowCommit, () => IdeErrors.Observe(ShowCommitAsync(editor, commit)), commit.IsCommitted ? null : VcsWords.NotCommittedYet));
             }
             ActionContext context = actions!.Context();
             string[] about = word.Kind switch
@@ -166,6 +166,18 @@ public partial class MainWindow
         }
         items.Add(ToolWindows.ListMenus.Item(AssistWords.SignpostSettings, () => ShowSettings().Page = SettingsDialog.AnalysisPage));
         OpenInEditor(new ContextMenu { ItemsSource = items }, editor, atPointer: true);
+    }
+
+    /// <summary>The commit a signpost names: in the Git window's log, which is the folder's repository's, so one of a file of another's is
+    /// said alone.</summary>
+    private async Task ShowCommitAsync(CodeEditor editor, BlameLine commit)
+    {
+        if (Editors.Documents.FirstOrDefault(d => d.Text == editor.Document) is { } document && session.GitOf(document) != session.Vcs)
+        {
+            SayCommit(commit);
+            return;
+        }
+        await ShowInLogAsync(commit);
     }
 
     /// <summary>A commit chosen in the Git window's log.</summary>
