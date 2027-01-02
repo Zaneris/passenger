@@ -220,7 +220,7 @@ internal sealed class SystemPage : PageView
         if (OperatingSystem.IsLinux())
         {
             // Asked by WebKit itself: Avalonia's own events hold GTK's thread (PagePolicy).
-            view.AdapterCreated += (_, _) => PagePolicy.Hear(view.TryGetPlatformHandle(), MayGo, to => to == sent);
+            view.AdapterCreated += (_, _) => PagePolicy.Hear(view.TryGetPlatformHandle(), new PageAsker(MayGo).Ask, to => to == sent, missing => Win32.Failures.Of("where a web page goes", missing), PartAsked.Scheme);
             return;
         }
         view.AdapterCreated += (_, _) =>

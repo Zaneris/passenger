@@ -38,7 +38,7 @@ public sealed class HtmlPreview : DockPanel
     private readonly FollowedDocument followed;
 
     /// <summary>Whether this system shows no page (<see cref="WhyNone"/>), said in the page's place for good.</summary>
-    private readonly bool lacking;
+    private bool lacking;
 
     /// <summary>Whether the file shown is of a folder not trusted, its page withheld and that said in its place.</summary>
     private bool withheld;
@@ -49,6 +49,9 @@ public sealed class HtmlPreview : DockPanel
 
     /// <summary>The page last served, whose addresses name its folder's files.</summary>
     private ServedPage? serving;
+
+    /// <summary>Where the page may go, asked by GTK's thread too.</summary>
+    private readonly OwnPage own;
 
     /// <summary>The address the page was last given as its own, which its own load may navigate to.</summary>
     private Uri? loading;
@@ -68,6 +71,7 @@ public sealed class HtmlPreview : DockPanel
     internal HtmlPreview(EditorArea area)
     {
         this.area = area;
+        own = new OwnPage(to => UiThread.Post(() => KeptFrom(to)));
         // Alone in its editor's place it holds the keys, so the keymap's run from it.
         Focusable = true;
         typing = new Debounce(TypingPauses.Previews, GiveAsync);
@@ -169,7 +173,7 @@ public sealed class HtmlPreview : DockPanel
         }
         if (!WorkspaceTrust.Trusts(shown.Path))
         {
-            Withhold();
+            Withhold(Refusals.Untrusted);
             return;
         }
         if (withheld)
@@ -183,6 +187,7 @@ public sealed class HtmlPreview : DockPanel
         Given = page;
         Loads++;
         loading = at;
+        Owns();
         notServed.Clear();
         wentAway = null;
         Tell();
@@ -231,6 +236,7 @@ public sealed class HtmlPreview : DockPanel
             next.Refused += (_, file) => NotServed(next, file);
             pages.Serve(next);
             serving = next;
+            Owns();
             web.Navigate(next.Address);
         }
         else if (web.TryGetPlatformHandle() is not null)
@@ -324,10 +330,11 @@ public sealed class HtmlPreview : DockPanel
 
     /// <summary>The page of a file of a folder not trusted is given nothing, the web view taken away with any page it held
     /// (its scripts with it), and that said in its place; a give under way goes no further.</summary>
-    private void Withhold()
+    private void Withhold(Words why)
     {
         gives++;
         Given = null;
+        Owns();
         held = null;
         landing = false;
         place = null;
@@ -338,7 +345,7 @@ public sealed class HtmlPreview : DockPanel
         {
             Children.Remove(view);
         }
-        said.Say(Refusals.Untrusted);
+        said.Say(why);
         if (!withheld)
         {
             withheld = true;
@@ -359,20 +366,39 @@ public sealed class HtmlPreview : DockPanel
         view = new NativeWebView { Background = Avalonia.Media.Brushes.White };
         PageKeys.Follow(view, missing => IdeErrors.Write($"The HTML preview's keys go by the pointer, as a library of GTK's lacks a call: {missing.Message}"));
         view.EnvironmentRequested += (_, e) => Private(e);
-        view.NavigationStarted += OnNavigating;
         view.NavigationCompleted += OnLanded;
-        view.NewWindowRequested += (_, e) =>
+        if (OperatingSystem.IsLinux())
         {
-            e.Handled = true;
-            if (e.Request is { IsAbsoluteUri: true } to)
+            // Asked by WebKit itself: for Avalonia's own events GTK's thread waits for this one (PagePolicy).
+            view.AdapterCreated += (_, _) => own.Hear(view.TryGetPlatformHandle(), missing => UiThread.Post(() => Unheld(missing)));
+        }
+        else
+        {
+            view.NavigationStarted += OnNavigating;
+            view.NewWindowRequested += (_, e) =>
             {
-                KeptFrom(to);
-            }
-        };
+                e.Handled = true;
+                if (e.Request is { IsAbsoluteUri: true } to)
+                {
+                    KeptFrom(to);
+                }
+            };
+        }
         view.AdapterCreated += OnAdapter;
         view.AdapterDestroyed += OnAdapterGone;
         Children.Add(view);
         return view;
+    }
+
+    /// <summary>A WebKitGTK that can't be asked where its page goes shows none, as the page would be kept from nothing.</summary>
+    private void Unheld(Exception missing)
+    {
+        IdeErrors.Write($"The HTML preview shows no page, as WebKitGTK lacks a call that says where one goes: {missing.Message}");
+        if (!lacking)
+        {
+            lacking = true;
+            Withhold(EditorWords.NoWebKitGtk);
+        }
     }
 
     private void OnNavigating(object? sender, WebViewNavigationStartingEventArgs e)
@@ -385,19 +411,10 @@ public sealed class HtmlPreview : DockPanel
 
     /// <summary>Whether the web view's going to <paramref name="to"/> leaves the page, which it never does: the page's own
     /// load goes on, as does a jump within it; anywhere else the page is kept from, the banner saying where.</summary>
-    public bool Leaving(Uri to)
-    {
-        if (!to.IsAbsoluteUri || to.Scheme is "about" or "data" || loading is { } own && SamePage(to, own)
-            || Given is { } given && SamePage(to, given.Base) || serving is { } page && SamePage(to, page.Address))
-        {
-            return false;
-        }
-        KeptFrom(to);
-        return true;
-    }
+    public bool Leaving(Uri to) => own.Leaves(to);
 
-    private static bool SamePage(Uri to, Uri page) =>
-        to.IsFile == page.IsFile && string.Equals(to.GetLeftPart(UriPartial.Path), page.GetLeftPart(UriPartial.Path), StringComparison.Ordinal);
+    /// <summary>The page's own addresses as they stand: the one it was last given, its folder's, and the one it is served at.</summary>
+    private void Owns() => own.Is(loading, Given?.Base, serving?.Address);
 
     /// <summary>Where the page would have gone, by a link or by its own script, said over it and opened only when asked: a
     /// web page in the browser, a file of the served page's folder or of this machine in the editor, and a share's or a

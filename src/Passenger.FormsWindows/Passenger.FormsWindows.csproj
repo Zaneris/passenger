@@ -36,6 +36,7 @@
     <Compile Include="../Passenger.App/Xlib.cs" Link="Xlib.cs" />
     <Compile Include="../Passenger.App/GtkThread.cs" Link="GtkThread.cs" />
     <Compile Include="../Passenger.App/PageKeys.cs" Link="PageKeys.cs" />
+    <Compile Include="../Passenger.App/PagePolicy.cs" Link="PagePolicy.cs" />
     <Compile Include="../Passenger.App/AtSpi/AccessibilityBus.cs" Link="AtSpi/AccessibilityBus.cs" />
     <Compile Include="../Passenger.App/AtSpi/BusText.cs" Link="AtSpi/BusText.cs" />
     <Compile Include="../Passenger.Text/ReadingUnits.cs" Link="AtSpi/ReadingUnits.cs" />
