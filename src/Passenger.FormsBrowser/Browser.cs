@@ -356,6 +356,43 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
         return answer.IsCompletedSuccessfully ? answer.Result : null;
     }
 
+    /// <summary>Has the page do something and tells what happened in it before this comes back, as Internet Explorer calls who listens from within: the next line of the program may read what its handler did. No
+    /// message of the program's is taken meanwhile. A page that is busy for longer is waited for no more, and what happened is told once it answers.</summary>
+    public void Raise(string script, Action<string> tells)
+    {
+        TimeSpan most = TimeSpan.FromSeconds(2);
+        if (external.IsCalled)
+        {
+            if (external.Ask(script) is { } at)
+            {
+                tells(at);
+            }
+            return;
+        }
+        GiveLate();
+        if (Page?.AskAsync(script) is not { } answer)
+        {
+            return;
+        }
+        Desk.Mine.WaitFor(Task.WhenAny(answer, Task.Delay(most)));
+        if (answer.IsCompleted)
+        {
+            Told();
+        }
+        else
+        {
+            answer.GetAwaiter().OnCompleted(() => shows?.Later(Told));
+        }
+
+        void Told()
+        {
+            if (answer.IsCompletedSuccessfully && answer.Result is { } told)
+            {
+                tells(told);
+            }
+        }
+    }
+
     private const int Looks = 1;
     private bool isLooking;
 

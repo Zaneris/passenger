@@ -84,6 +84,23 @@ internal sealed class PageEvents(Browser browser, PageScripts scripts)
     /// <summary>What to ask the page now and then: what happened since the last time.</summary>
     public string Asked => $"(function(r){{var q=r.q||[];r.q=[];return q;}})({scripts.Registry})";
 
+    /// <summary>Raises an event by Internet Explorer's name for it, "on" before it, and has all who listen to what that does hear of it at once.</summary>
+    public void Fire(string target, string name) =>
+        Raise($"{target}.dispatchEvent(new Event({PageScripts.Written((name.StartsWith("on", StringComparison.OrdinalIgnoreCase) ? name[2..] : name).ToLowerInvariant())},{{bubbles:true,cancelable:true}}))");
+
+    /// <summary>Runs a statement of the page's that may have something happen in it, and tells that before it comes back.</summary>
+    public void Raise(string statement = "")
+    {
+        if (statement.Length > 0)
+        {
+            browser.Changed();
+        }
+        if (statement.Length > 0 || IsHeard)
+        {
+            browser.Raise($"(function(r){{try{{{statement};}}catch(e){{}}var q=r.q||[];r.q=[];return q;}})({scripts.Registry})", Tell);
+        }
+    }
+
     public void Tell(string told)
     {
         using JsonDocument read = JsonDocument.Parse(told);

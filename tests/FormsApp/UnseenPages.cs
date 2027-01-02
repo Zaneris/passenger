@@ -4,7 +4,7 @@ namespace FormsApp;
 /// changed in it.</summary>
 internal static class UnseenPages
 {
-    public const string Own = "own", Pool = "pool", Later = "later";
+    public const string Own = "own", Pool = "pool", Later = "later", Raises = "raises";
 
     public static void Run(string file, string way)
     {
@@ -16,7 +16,11 @@ internal static class UnseenPages
         page.DocumentCompleted += (_, e) =>
         {
             Program.Say($"there {++there}, reads {page.Document?.Body?.InnerText}");
-            if (way != Later)
+            if (way == Raises)
+            {
+                Raise(page.Document!);
+            }
+            else if (way != Later)
             {
                 Application.ExitThread();
             }
@@ -47,6 +51,34 @@ internal static class UnseenPages
         }
         Application.Run();
         Program.Say("ends");
+    }
+
+    /// <summary>Events an app raises itself: what its handler wrote is read in the next line, but where the page is busy for longer than anyone waits.</summary>
+    private static void Raise(HtmlDocument document)
+    {
+        const int Busy = 5000, Held = 4000;
+        string heard = "nothing";
+        HtmlElement element = document.CreateElement("button")!, slow = document.CreateElement("button")!;
+        document.Body!.AppendChild(element);
+        document.Body.AppendChild(slow);
+        element.Click += (_, _) => heard = "a click";
+        element.RaiseEvent("onclick");
+        Program.Say($"raised, heard {heard}");
+        heard = "nothing";
+        element.InvokeMember("click");
+        Program.Say($"called, heard {heard}");
+        heard = "nothing";
+        document.AttachEventHandler("onclick", (_, _) => heard = "one of the document's");
+        element.RaiseEvent("onclick");
+        Program.Say($"raised below it, heard {heard}");
+        slow.Id = "slow";
+        document.InvokeScript("eval", [$"document.getElementById('slow').addEventListener('click', function () {{ var from = Date.now(); while (Date.now() - from < {Busy}); }})"]);
+        int late = 0;
+        slow.Click += (_, _) => Program.Say($"heard late {++late}");
+        System.Diagnostics.Stopwatch takes = System.Diagnostics.Stopwatch.StartNew();
+        slow.RaiseEvent("onclick");
+        Program.Say($"busy, held {(takes.ElapsedMilliseconds < Held ? "for a while" : "for too long")}, heard {late}");
+        After(2 * Busy, Application.ExitThread);
     }
 
     private static void After(int milliseconds, Action does)

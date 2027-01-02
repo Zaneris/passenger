@@ -2,7 +2,7 @@
 # Windows fails 15 of its own where these were run with a screen (Windows-11.txt), 11 of them among these, where that is said.
 # tests: 16250
 # failed on Linux: 199 of 16250
-# failed on Linux, of web pages: 157 of 522
+# failed on Linux, of web pages: 125 of 522
 # failed on macOS: 199 of 16250
 System.Resources.Tests.ResXResourceReaderTests.ResXResourceReader_Deserialize_AxHost_FormatterDisabled_Throws | Windows fails it too where these were run: Assert.Throws() Failure: Exception type was not an exact match Expected: typeof(System.ArgumentException) Actual: typeof(System.IO.DirectoryNotFoundException) -
 System.Resources.Tests.ResXResourceReaderTests.ResXResourceReader_Deserialize_AxHost_FormatterEnabled_Throws | Windows fails it too where these were run: Assert.Throws() Failure: Exception type was not an exact match Expected: typeof(System.PlatformNotSupportedException) Actual: typeof(System.IO.DirectoryNotFound
@@ -130,9 +130,6 @@ System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_ActiveLinkColor_GetCus
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_ActiveLinkColor_Get_ReturnsExpected | web pages; not looked into: Assert.Equal() Failure: Values differ Expected: Color [A=255, R=0, G=0, B=255] Actual: Color [Empty]
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_ActiveLinkColor_Set_GetReturnsExpected | web pages; not looked into: System.NotImplementedException : The method or operation is not implemented.
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_All_GetEmpty_ReturnsExpected | web pages; not looked into: Assert.Equal() Failure: Values differ Expected: 4 Actual: 3
-System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_AttachEventHandler_AttachDetach_Success | web pages; not looked into: System.NotImplementedException : The method or operation is not implemented.
-System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_AttachEventHandler_EmptyEventName_ThrowsCOMException | web pages; not looked into: Assert.Throws() Failure: Exception type was not an exact match Expected: typeof(System.Runtime.InteropServices.COMException) Actual: typeof(System.NotImplemente
-System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_AttachEventHandler_InvokeClick_Success | web pages; not looked into: System.NotImplementedException : The method or operation is not implemented.
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_AttachEventHandler_NullEventName_ThrowsArgumentException | web pages; not looked into: System.NotImplementedException : The method or operation is not implemented.
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_BackColor_GetCustomValueOnBody_ReturnsExpected | web pages; not looked into: Assert.Equal() Failure: Values differ Expected: Color [A=255, R=255, G=255, B=255] Actual: Color [Empty]
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_BackColor_GetCustomValueSet_ReturnsExpected | web pages; not looked into: Assert.True() Failure Expected: True Actual: False
@@ -141,7 +138,6 @@ System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_BackColor_Set_GetRetur
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_Body_GetNoBody_ReturnsNull | web pages; not looked into: Assert.True() Failure Expected: True Actual: False
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_Body_GetWithoutBody_ReturnsExpected | web pages; not looked into: Assert.Null() Failure: Value is not null Expected: null Actual: \"\"
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_Charset_SetInvalid_ThrowsArgumentException | web pages; not looked into: Assert.Throws() Failure: No exception was thrown Expected: typeof(System.ArgumentException)
-System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_Click_InvokeEvent_Success | web pages; not looked into: Assert.True() Failure Expected: True Actual: False
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_ContextMenuShowing_InvokeEvent_Success | web pages; not looked into: Assert.True() Failure Expected: True Actual: False
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_Cookie_Set_GetReturnsExpected | web pages; not looked into: Assert.Equal() Failure: Strings differ Expected: null Actual: \"undefined\"
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_CreateElement_Invoke_ReturnsExpected | web pages; not looked into: System.NullReferenceException : Object reference not set to an instance of an object.
@@ -155,7 +151,6 @@ System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_Encoding_GetCustomValu
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_Encoding_Set_GetReturnsExpected | web pages; not looked into: Assert.Equal() Failure: Strings differ ↓ (pos 0) Expected: \"utf-8\" Actual: \"UTF-8\" ↑ (pos 0)
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_Equals_Invoke_ReturnsExpected | web pages; not looked into: Assert.False() Failure Expected: False Actual: True
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_ExecCommand_InvalidCommand_ThrowsCOMException | web pages; not looked into: Assert.Throws() Failure: No exception was thrown Expected: typeof(System.Runtime.InteropServices.COMException)
-System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_Focusing_InvokeEvent_Success | web pages; not looked into: Assert.True() Failure Expected: True Actual: False
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_ForeColor_GetCustomValueOnBody_ReturnsExpected | web pages; not looked into: Assert.Equal() Failure: Values differ Expected: Color [A=255, R=0, G=0, B=0] Actual: Color [Empty]
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_ForeColor_GetCustomValueSet_ReturnsExpected | web pages; not looked into: Assert.True() Failure Expected: True Actual: False
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_ForeColor_Get_ReturnsExpected | web pages; not looked into: Assert.Equal() Failure: Values differ Expected: Color [A=255, R=0, G=0, B=0] Actual: Color [Empty]
@@ -169,12 +164,6 @@ System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_LinkColor_GetCustomVal
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_LinkColor_GetCustomValueSet_ReturnsExpected | web pages; not looked into: Assert.True() Failure Expected: True Actual: False
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_LinkColor_Get_ReturnsExpected | web pages; not looked into: Assert.Equal() Failure: Values differ Expected: Color [A=255, R=0, G=0, B=255] Actual: Color [Empty]
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_LinkColor_Set_GetReturnsExpected | web pages; not looked into: System.NotImplementedException : The method or operation is not implemented.
-System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_LosingFocus_InvokeEvent_Success | web pages; not looked into: Assert.True() Failure Expected: True Actual: False
-System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_MouseDown_InvokeEvent_Success | web pages; not looked into: Assert.True() Failure Expected: True Actual: False
-System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_MouseLeave_InvokeEvent_Success | web pages; not looked into: Assert.True() Failure Expected: True Actual: False
-System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_MouseMove_InvokeEvent_Success | web pages; not looked into: Assert.True() Failure Expected: True Actual: False
-System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_MouseOver_InvokeEvent_Success | web pages; not looked into: Assert.True() Failure Expected: True Actual: False
-System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_MouseUp_InvokeEvent_Success | web pages; not looked into: Assert.True() Failure Expected: True Actual: False
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_OpenNew_Invoke_Success | web pages; not looked into: Assert.Equal() Failure: Strings differ ↓ (pos 0) Expected: \"about:blank\" Actual: \"fil…/"··· ↑ (pos 0)
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_OperatorEquals_Invoke_ReturnsExpected | web pages; not looked into: Assert.False() Failure Expected: False Actual: True
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_OperatorNotEquals_Invoke_ReturnsExpected | web pages; not looked into: Assert.True() Failure Expected: True Actual: False
@@ -191,23 +180,12 @@ System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_VisitedLinkColor_Get_R
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_VisitedLinkColor_Set_GetReturnsExpected | web pages; not looked into: System.NotImplementedException : The method or operation is not implemented.
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_Write_InvokeEmpty_Success | web pages; not looked into: Assert.Equal() Failure: Strings differ ↓ (pos 1) Expected: \"<P>Hi</P>\" Actual: \"<p>Hi</p>\" ↑ (pos 1)
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_Write_InvokeNotEmpty_Success | web pages; not looked into: Assert.Equal() Failure: Strings differ ↓ (pos 1) Expected: \"<P>Hi</P>\" Actual: \"<p>Hi</p>\" ↑ (pos 1)
-System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_AttachEventHandler_EmptyEventName_ThrowsCOMException | web pages; not looked into: Assert.Throws() Failure: No exception was thrown Expected: typeof(System.Runtime.InteropServices.COMException)
-System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_AttachEventHandler_InvokeForm_Success | web pages; not looked into: Assert.Equal() Failure: Values differ Expected: 1 Actual: 0
 System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_AttachEventHandler_InvokeNormalElement_Success | web pages; not looked into: Assert.Equal() Failure: Values differ Expected: 1 Actual: 0
-System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_AttachEventHandler_InvokeSelect_Success | web pages; not looked into: Assert.Equal() Failure: Values differ Expected: 1 Actual: 0
 System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_AttachEventHandler_NullEventName_ThrowsArgumentException | web pages; not looked into: System.NullReferenceException : Object reference not set to an instance of an object.
-System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_Click_InvokeEvent_Success | web pages; not looked into: Assert.Equal() Failure: Values differ Expected: 1 Actual: 0
 System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_DomElement_Get_ReturnsExpected | web pages; not looked into: Assert.True() Failure Expected: True Actual: False
-System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_DoubleClick_InvokeEvent_Success | web pages; not looked into: Assert.Equal() Failure: Values differ Expected: 1 Actual: 0
-System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_DragEnd_InvokeEvent_Success | web pages; not looked into: Assert.Equal() Failure: Values differ Expected: 1 Actual: 0
-System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_DragLeave_InvokeEvent_Success | web pages; not looked into: Assert.Equal() Failure: Values differ Expected: 1 Actual: 0
-System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_DragOver_InvokeEvent_Success | web pages; not looked into: Assert.Equal() Failure: Values differ Expected: 1 Actual: 0
-System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_Drag_InvokeEvent_Success | web pages; not looked into: Assert.Equal() Failure: Values differ Expected: 1 Actual: 0
 System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_Enabled_GetCustomValueOnAttribute_ReturnsExpected | web pages; not looked into: Assert.Equal() Failure: Values differ Expected: False Actual: True
-System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_Focusing_InvokeEvent_Success | web pages; not looked into: Assert.Equal() Failure: Values differ Expected: 1 Actual: 0
 System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_GetAttribute_NullAttributeName_ThrowsArgumentException | web pages; not looked into: Assert.Throws() Failure: No exception was thrown Expected: typeof(System.ArgumentException)
 System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_GetElementsByTagName_NullTagName_ThrowsArgumentException | web pages; not looked into: Assert.Throws() Failure: No exception was thrown Expected: typeof(System.ArgumentException)
-System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_GotFocus_InvokeEvent_Success | web pages; not looked into: Assert.Equal() Failure: Values differ Expected: 1 Actual: 0
 System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_Id_GetCustomValueSet_ReturnsExpected | web pages; not looked into: Assert.Equal() Failure: Strings differ Expected: null Actual: \"undefined\"
 System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_Id_GetWithoutId_ReturnsExpected | web pages; not looked into: Assert.Null() Failure: Value is not null Expected: null Actual: \"\"
 System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_Id_Set_GetReturnsExpected | web pages; not looked into: Assert.Equal() Failure: Strings differ Expected: null Actual: \"undefined\"
@@ -225,17 +203,7 @@ System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_InnerText_SetDocumentEle
 System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_InnerText_Set_GetReturnsExpected | web pages; not looked into: Assert.Equal() Failure: Strings differ Expected: null Actual: \"undefined\"
 System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_InsertAdjacentElement_InvalidOrient_ThrowsArgumentException | web pages; not looked into: Assert.Throws() Failure: No exception was thrown Expected: typeof(System.ArgumentException)
 System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_InvokeMember_MemberExists_ReturnsExpected | web pages; not looked into: Assert.Equal() Failure: Values differ Expected: Actual: value
-System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_KeyDown_InvokeEvent_Success | web pages; not looked into: Assert.Equal() Failure: Values differ Expected: 1 Actual: 0
-System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_KeyPress_InvokeEvent_Success | web pages; not looked into: Assert.Equal() Failure: Values differ Expected: 1 Actual: 0
-System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_KeyUp_InvokeEvent_Success | web pages; not looked into: Assert.Equal() Failure: Values differ Expected: 1 Actual: 0
-System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_LosingFocus_InvokeEvent_Success | web pages; not looked into: Assert.Equal() Failure: Values differ Expected: 1 Actual: 0
-System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_LostFocus_InvokeEvent_Success | web pages; not looked into: Assert.Equal() Failure: Values differ Expected: 1 Actual: 0
-System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_MouseDown_InvokeEvent_Success | web pages; not looked into: Assert.Equal() Failure: Values differ Expected: 1 Actual: 0
-System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_MouseEnter_InvokeEvent_Success | web pages; not looked into: Assert.Equal() Failure: Values differ Expected: 1 Actual: 0
-System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_MouseLeave_InvokeEvent_Success | web pages; not looked into: Assert.Equal() Failure: Values differ Expected: 1 Actual: 0
-System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_MouseMove_InvokeEvent_Success | web pages; not looked into: Assert.Equal() Failure: Values differ Expected: 1 Actual: 0
 System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_MouseOver_InvokeEvent_Success | web pages; not looked into: Assert.False() Failure Expected: False Actual: True
-System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_MouseUp_InvokeEvent_Success | web pages; not looked into: Assert.Equal() Failure: Values differ Expected: 1 Actual: 0
 System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_Name_GetCustomValueSet_ReturnsExpected | web pages; not looked into: Assert.Equal() Failure: Strings differ Expected: \"\" Actual: \"undefined\" ↑ (pos 0)
 System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_Name_Set_GetReturnsExpected | web pages; not looked into: Assert.Equal() Failure: Strings differ Expected: \"\" Actual: \"undefined\" ↑ (pos 0)
 System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_OuterHtml_GetCustomValueSet_ReturnsExpected | web pages; not looked into: Assert.Equal() Failure: Strings differ ↓ (pos 0) Expected: \"\\n<DIV id=id></DIV>\" Actual: \"<div id=\"id\">undefined</div>\" ↑ (pos 0)

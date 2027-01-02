@@ -151,7 +151,7 @@ public sealed class WebPageTests
     }
 
     /// <summary>A page no window shows is there all the same, in a real web view: on the control's own thread, gone to from a thread of the pool, which takes no messages, and put on a form later, where it goes on as it
-    /// is and isn't loaded again (#4342).</summary>
+    /// is and isn't loaded again (#4342). An event the app raises in it is heard before the call comes back, as in Internet Explorer.</summary>
     [Fact]
     public async Task A_page_that_no_window_shows_is_there_all_the_same()
     {
@@ -159,7 +159,8 @@ public sealed class WebPageTests
         string page = Path.Combine(PathNames.Canonical(TestFolders.Create("forms-web-")), "unseen.html");
         await File.WriteAllTextAsync(page, "<html><body>test</body></html>", TestContext.Current.CancellationToken);
         await Cases.EachAsync<(string Name, string Way, string[] Says)>([("on its own thread", "own", ["there 1, reads test", "ends"]), ("from a thread of the pool", "pool", ["there 1, reads test", "ends"]),
-            ("on a form later", "later", ["there 1, reads test", "on its form reads changed, there 1", "ends"])], async row =>
+            ("on a form later", "later", ["there 1, reads test", "on its form reads changed, there 1", "ends"]),
+            ("raising events itself", "raises", ["raised, heard a click", "called, heard a click", "raised below it, heard one of the document's", "busy, held for a while, heard 0", "heard late 1", "ends"])], async row =>
         {
             string[] arguments = ["unseen-page", page, row.Way];
             await using FormsAppRun? app = isMac ? await FormsAppRun.OnScreenAsync(arguments) : await FormsAppRun.StartAsync(seen: true, arguments);

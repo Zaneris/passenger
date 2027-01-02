@@ -19,6 +19,19 @@ internal sealed unsafe class Document(Browser browser, PageScripts asks, PageEve
 
     public HRESULT FindConnectionPoint(Guid* which, IConnectionPoint** point) => Listening.Give(events.Point(*which, "document"), point);
 
+    private readonly Attached attached = new(events, "document");
+
+    public override HRESULT attachEvent(BSTR name, IDispatch* told, VARIANT_BOOL* into) => attached.Add(name, told, into);
+
+    public override HRESULT detachEvent(BSTR name, IDispatch* told) => attached.Remove(told);
+
+    public override HRESULT fireEvent(BSTR name, VARIANT* about, VARIANT_BOOL* into)
+    {
+        events.Fire("document", name.ToString());
+        *into = true;
+        return HRESULT.S_OK;
+    }
+
     private string letters = "utf-8";
 
     private HRESULT Listed(IHTMLElementCollection** into, string expression)

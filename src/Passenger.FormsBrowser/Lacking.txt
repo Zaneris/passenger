@@ -2,11 +2,9 @@
 # The member as an app writes it, with " =" where only setting it is meant, | and Internet Explorer's own that it asks, by the class that would answer it
 # (WebBrowserFaceTests), the event Internet Explorer raises it by, which Browser.cs and PageEvents.cs don't, or an interface of its that no class here has.
 HtmlDocument.ActiveLinkColor | Document.IHTMLDocument2.alinkColor
-HtmlDocument.AttachEventHandler | Document.IHTMLDocument3.attachEvent
 HtmlDocument.BackColor | Document.IHTMLDocument2.bgColor
 HtmlDocument.ContextMenuShowing | event oncontextmenu
 HtmlDocument.DefaultEncoding | Document.IHTMLDocument2.defaultCharset
-HtmlDocument.DetachEventHandler | Document.IHTMLDocument3.detachEvent
 HtmlDocument.Domain = | Document.IHTMLDocument2.put_domain
 HtmlDocument.ForeColor | Document.IHTMLDocument2.fgColor
 HtmlDocument.LinkColor | Document.IHTMLDocument2.linkColor

@@ -11,7 +11,7 @@ namespace Passenger.FormsBrowser;
 /// <summary>An element of the page, as Windows Forms' HtmlElement holds it. One of a page that is gone says nothing any more.</summary>
 internal sealed unsafe class Element(Browser browser, PageScripts scripts, PageEvents events, int number) : ElementFaces, IConnectionPointContainer.Interface
 {
-    private readonly List<(HtmlToClrEventProxy Told, int Number)> attached = [];
+    private Attached? attached;
     private readonly int page = scripts.Page;
     private readonly Names names = new();
 
@@ -202,16 +202,20 @@ internal sealed unsafe class Element(Browser browser, PageScripts scripts, PageE
 
     public override HRESULT put_disabled(VARIANT_BOOL value) => Put("disabled", (bool)value);
 
-    public override HRESULT focus() => Do("focus()");
+    public override HRESULT focus() => Raised("focus()");
 
-    public override HRESULT blur() => Do("blur()");
+    public override HRESULT blur() => Raised("blur()");
+
+    private HRESULT Raised(string call)
+    {
+        events.Raise($"{Script}.{call}");
+        return HRESULT.S_OK;
+    }
 
     /// <summary>An event as Internet Explorer names it, with "on" before.</summary>
     public override HRESULT fireEvent(BSTR name, VARIANT* about, VARIANT_BOOL* into)
     {
-        string named = name.ToString();
-        named = named.StartsWith("on", StringComparison.OrdinalIgnoreCase) ? named[2..] : named;
-        scripts.Do($"{Script}.dispatchEvent(new Event({JsonSerializer.Serialize(named.ToLowerInvariant())},{{bubbles:true,cancelable:true}}))");
+        events.Fire(Script, name.ToString());
         *into = true;
         return HRESULT.S_OK;
     }
@@ -226,29 +230,9 @@ internal sealed unsafe class Element(Browser browser, PageScripts scripts, PageE
 
     public HRESULT FindConnectionPoint(Guid* which, IConnectionPoint** point) => Listening.Give(events.Point(*which, Script), point);
 
-    public override HRESULT attachEvent(BSTR name, IDispatch* told, VARIANT_BOOL* into)
-    {
-        *into = false;
-        if (ComHelpers.GetObjectForIUnknown(told) is HtmlToClrEventProxy proxy)
-        {
-            attached.Add((proxy, events.Attach(Script, name.ToString(), proxy.OnHtmlEvent)));
-            *into = true;
-        }
-        return HRESULT.S_OK;
-    }
+    public override HRESULT attachEvent(BSTR name, IDispatch* told, VARIANT_BOOL* into) => (attached ??= new Attached(events, Script)).Add(name, told, into);
 
-    public override HRESULT detachEvent(BSTR name, IDispatch* told)
-    {
-        if (ComHelpers.GetObjectForIUnknown(told) is HtmlToClrEventProxy proxy)
-        {
-            foreach ((HtmlToClrEventProxy each, int number) in attached.Where(each => each.Told == proxy).ToArray())
-            {
-                events.Stop(number);
-                attached.Remove((each, number));
-            }
-        }
-        return HRESULT.S_OK;
-    }
+    public override HRESULT detachEvent(BSTR name, IDispatch* told) => (attached ??= new Attached(events, Script)).Remove(told);
 
     // Any other member by its name, as InvokeMember has it.
 
@@ -266,6 +250,8 @@ internal sealed unsafe class Element(Browser browser, PageScripts scripts, PageE
         {
             PageScripts.Give(told, into);
         }
+        // A click it was asked for is heard of before the program goes on.
+        events.Raise();
         return HRESULT.S_OK;
     }
 }
