@@ -34,6 +34,11 @@ public sealed class PackagesFolderRestores(ProjectSession session, string scratc
         public void Dispose() => until = null;
     }
 
+    /// <summary>Done once the lists of the projects as first read were looked at, and what they lack brought or refused.</summary>
+    public Task FirstLook => firstLook.Task;
+
+    private readonly TaskCompletionSource firstLook = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     /// <summary>What the last restore that failed was to bring, so projects read again don't ask the feeds for ever.</summary>
     private string? failed;
 
@@ -67,6 +72,7 @@ public sealed class PackagesFolderRestores(ProjectSession session, string scratc
     private async Task<IReadOnlyList<PackagesFolderSaid>> BringAsync(Action<Words>? say)
     {
         await turn.WaitAsync();
+        bool any = session.Projects.Any(TakesList);
         try
         {
             return await BringNowAsync(say);
@@ -74,6 +80,10 @@ public sealed class PackagesFolderRestores(ProjectSession session, string scratc
         finally
         {
             turn.Release();
+            if (any)
+            {
+                firstLook.TrySetResult();
+            }
         }
     }
 

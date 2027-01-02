@@ -7,6 +7,29 @@ public sealed class RestoreTurns
 {
     private readonly SemaphoreSlim turn = new(1, 1);
     private int waiting;
+    private readonly CancellationTokenSource ending = new();
+
+    /// <summary>Canceled once the folder is let go of, for a restore nothing else waits for.</summary>
+    public CancellationToken Ended => ending.Token;
+
+    /// <summary>Whether the projects wait for the restore made before they are first built (<see cref="FirstRestore"/>).</summary>
+    public bool Opening
+    {
+        get => Volatile.Read(ref opening);
+        set
+        {
+            Volatile.Write(ref opening, value);
+            OpeningChanged?.Invoke();
+        }
+    }
+
+    private bool opening;
+
+    /// <summary><see cref="Opening"/> changed, on any thread.</summary>
+    public event Action? OpeningChanged;
+
+    /// <summary>The folder is let go of: a restore made for its opening ends.</summary>
+    public void End() => ending.Cancel();
 
     /// <summary>How many wait for the one restoring now.</summary>
     public int Waiting => Volatile.Read(ref waiting);

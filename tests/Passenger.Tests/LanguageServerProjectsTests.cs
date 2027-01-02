@@ -306,6 +306,7 @@ public sealed partial class LanguageServerProjectsTests : IClassFixture<Restored
     /// which the folder opened again loads as kept.</summary>
     private void A_project_whose_packages_arrive_during_its_first_build_is_built_again_as_the_server_hears_of_them(string? preRestored = null)
     {
+        using IDisposable leftToServer = Passenger.App.Workspace.FirstRestore.LeftToServer();
         string root = preRestored ?? PathNames.Canonical(TestFolders.Create("late-assets-"));
         try
         {

@@ -279,6 +279,7 @@ public sealed class WorkspaceTrustTests
             Assert.Equal(0, window.Session.Models.Evaluations);
             Assert.Equal(0, window.Session.DesignTimeBuilds.Builds);
             Assert.False(File.Exists(built), "A design-time build ran Directory.Build.targets' Exec in a folder not trusted");
+            Assert.Empty(Directory.EnumerateFiles(folder, "project.assets.json", SearchOption.AllDirectories));
             // Choose Build Configuration too: its projects, never evaluated here, offer none until the folder is trusted.
             foreach (string action in (string[])[AppActions.Build, AppActions.RunProgram, AppActions.Debug, AppActions.RunAllTests, AppActions.Profile,
                 AppActions.Push, AppActions.Fetch, AppActions.UpdateProject, AppActions.ChooseBuildConfiguration])

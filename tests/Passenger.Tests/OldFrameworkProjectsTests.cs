@@ -487,6 +487,7 @@ public sealed class OldFrameworkProjectsTests
             TestFolders.Write(folder, $"{part}/Part.cs", $"namespace {part}\n{{\n    public static class Part\n    {{\n    }}\n}}\n");
         }
         TestFolders.Write(folder, "Both.slnx", "<Solution>\n" + string.Concat(((string[])["Lib", .. parts, "App"]).Select(p => $"  <Project Path=\"{p}/{p}.csproj\" />\n")) + "</Solution>\n");
+        using IDisposable leftToServer = Passenger.App.Workspace.FirstRestore.LeftToServer();
         MainWindow window = new() { Width = 1200, Height = 800 };
         List<string> said = [];
         try

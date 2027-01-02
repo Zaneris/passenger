@@ -306,6 +306,7 @@ public sealed class BuildWaitsTests : BuildRunRig<BuildWaitsTests>
     /// left once the window closes.</summary>
     private void The_language_servers_msbuild_nodes_end_with_it_on_windows_too()
     {
+        using IDisposable leftToServer = Passenger.App.Workspace.FirstRestore.LeftToServer();
         Assert.SkipUnless(OperatingSystem.IsWindows(), "Elsewhere the server's process group holds its nodes, which A_build_goes_on_through_the_language_server_starting_again_while_it_runs checks");
         WriteTwoProjects();
         using OwnMSBuild msbuild = new();

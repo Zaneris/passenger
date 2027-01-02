@@ -171,7 +171,7 @@ public sealed class PackagesConfigTests
     }
 
     /// <summary>A library for .NET Framework, signed as <see cref="Key"/>.</summary>
-    private static byte[] Library(string name, string version, string code, params byte[][] references)
+    internal static byte[] Library(string name, string version, string code, params byte[][] references)
     {
         string framework = Assert.Single(Directory.EnumerateFiles(Path.Combine(TestRun.Packages, "microsoft.netframework.referenceassemblies.net48"), "mscorlib.dll", SearchOption.AllDirectories));
         using MemoryStream made = new();
@@ -183,7 +183,7 @@ public sealed class PackagesConfigTests
     }
 
     /// <summary>A folder whose projects restore from a feed in it alone, which holds .NET Framework 4.8's reference assemblies.</summary>
-    private static (string Folder, string Feed) Fed(string named)
+    internal static (string Folder, string Feed) Fed(string named)
     {
         string folder = PathNames.Canonical(TestFolders.Create(named)), feed = Path.Combine(folder, "feed");
         Directory.CreateDirectory(feed);
@@ -193,7 +193,7 @@ public sealed class PackagesConfigTests
         return (folder, feed);
     }
 
-    private static void Pack(string feed, string id, string version, byte[] library, string? needs = null, string? targets = null, string? analyzer = null)
+    internal static void Pack(string feed, string id, string version, byte[] library, string? needs = null, string? targets = null, string? analyzer = null)
     {
         using ZipArchive zip = ZipFile.Open(Path.Combine(feed, $"{id}.{version}.nupkg"), ZipArchiveMode.Create);
         using (StreamWriter spec = new(zip.CreateEntry($"{id}.nuspec").Open()))

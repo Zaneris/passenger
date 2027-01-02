@@ -577,6 +577,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Avvio di C#…</target>
         <note>The status bar while the C# language server starts.</note>
       </trans-unit>
+      <trans-unit id="RestoringFirst">
+        <source>Restoring packages before loading the projects…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ripristino dei pacchetti prima di caricare i progetti…</target>
+        <note>The status bar as a folder opens whose projects were never restored on this machine: their packages are restored before the C# language server loads them.</note>
+      </trans-unit>
       <trans-unit id="LoadingSolution">
         <source>Loading {solution}…</source>
         <target state="translated" state-qualifier="leveraged-mt">Caricamento di {solution}…</target>

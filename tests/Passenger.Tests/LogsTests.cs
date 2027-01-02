@@ -67,6 +67,7 @@ public sealed class LogsTests : IDisposable
     /// does not take the server's for a project of theirs with unresolved dependencies.</summary>
     private void The_status_bar_shows_a_projects_restore_but_never_the_language_servers_own_project_for_loose_files()
     {
+        using IDisposable leftToServer = Passenger.App.Workspace.FirstRestore.LeftToServer();
         Directory.CreateDirectory(Path.Combine(folder, "App"));
         Directory.CreateDirectory(Path.Combine(folder, "Scripts"));
         File.WriteAllText(Path.Combine(folder, "App", "App.csproj"),

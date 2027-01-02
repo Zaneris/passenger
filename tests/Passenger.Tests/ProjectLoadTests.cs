@@ -243,6 +243,7 @@ public sealed class ProjectLoadTests : IDisposable
     [AvaloniaFact]
     public void A_solution_with_a_project_whose_file_is_gone_is_restored_and_built_without_it_which_problems_says_once()
     {
+        using IDisposable leftToServer = Passenger.App.Workspace.FirstRestore.LeftToServer();
         string folder = PathNames.Canonical(TestFolders.Create("load-gone-"));
         TestFolders.Write(folder, "Lib/Lib.csproj", TestProjects.Library());
         TestFolders.Write(folder, "Lib/Said.cs", "namespace Lib;\n\npublic static class Said\n{\n    public const string Words = \"said\";\n}\n");
@@ -314,6 +315,7 @@ public sealed class ProjectLoadTests : IDisposable
 
     private static void LeftOutOf(string name)
     {
+        using IDisposable leftToServer = Passenger.App.Workspace.FirstRestore.LeftToServer();
         string folder = PathNames.Canonical(TestFolders.Create("load-left-"));
         string Using(string package, string version) => TestProjects.Library().With($"  <ItemGroup>\n    <PackageReference Include=\"{package}\" Version=\"{version}\" />\n    <ProjectReference Include=\"../Lib/Lib.csproj\" />\n  </ItemGroup>\n");
         TestFolders.Write(folder, "Lib/Lib.csproj", TestProjects.Library());

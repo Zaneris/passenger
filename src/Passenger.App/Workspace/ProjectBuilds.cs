@@ -67,6 +67,10 @@ public sealed class ProjectBuilds
     /// <summary>Whose turn it is to restore the folder's projects: a build's of the IDE's, a package change's or the server's.</summary>
     public RestoreTurns Restores { get; init; } = new();
 
+    /// <summary>Restores what was never restored of the projects to load, once, before the first of them is built; null where there is
+    /// nothing to do, or it is done.</summary>
+    public Func<IReadOnlyList<string>, CancellationToken, Task>? RestoresFirst { get; set; }
+
     /// <summary>The state's cache, where what restores the solution's projects is written (<see cref="SolutionRestores"/>).</summary>
     public string Cache { get; init; } = Path.GetTempPath();
 
@@ -289,6 +293,15 @@ public sealed class ProjectBuilds
         if (Volatile.Read(ref startHeld) is { } waits && all.Any(p => PathNames.IsUnder(p, waits.Folder)))
         {
             await waits.Until.Ended();
+        }
+        if (RestoresFirst is { } restoresFirst)
+        {
+            RestoresFirst = null;
+            await restoresFirst(all, ending.Token).Ended();
+            if (mine != generation)
+            {
+                return new FedProjects([], [], null);
+            }
         }
         HashSet<string> priority = new(first, StringComparer.Ordinal);
         List<string> rest = [.. all.Where(p => !priority.Contains(p))];

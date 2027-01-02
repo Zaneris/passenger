@@ -472,6 +472,10 @@
     <value>Starting C#…</value>
     <comment>The status bar while the C# language server starts.</comment>
   </data>
+  <data name="RestoringFirst" xml:space="preserve">
+    <value>Restoring packages before loading the projects…</value>
+    <comment>The status bar as a folder opens whose projects were never restored on this machine: their packages are restored before the C# language server loads them.</comment>
+  </data>
   <data name="LoadingSolution" xml:space="preserve">
     <value>Loading {solution}…</value>
     <comment>The status bar while the C# language server loads the folder's solution: {solution} is its file's name.</comment>

@@ -299,7 +299,8 @@ public sealed class ProjectSession : IAsyncDisposable
         Vcs.Changed += (_, _) => HeldBack.Follow(Vcs);
         Models.Changed += (_, changed) => OnEvaluated(changed);
         PackagesFolders = new PackagesFolderRestores(this, Passenger.App.State.StateStore.CacheIn(setup.StateFolder, "packagesConfig"));
-        RestoreTurns restores = new();
+        RestoreTurns restores = setup.HeadStart?.Restores ?? new();
+        restores.OpeningChanged += () => UiThread.Post(() => CSharp?.WaitsForRestore(restores.Opening));
         Packages = new FolderPackages(() => Projects, () => Solution?.Path is { } solution ? Path.GetDirectoryName(solution) : Folder, restores)
         {
             Work = setup.Work,
@@ -450,6 +451,8 @@ public sealed class ProjectSession : IAsyncDisposable
         session.Workspace = session.Models.Apply(opening);
         // Its projects' design-time builds as kept, or as begun ahead, which its language server loads: once it has the configuration they stand for.
         session.DesignTimeBuilds.Open(folder, kept?.ProjectBuilds, ahead?.Builds);
+        ahead?.PackagesBroughtBy(session.PackagesFolders.FirstLook);
+        session.DesignTimeBuilds.RestoresFirst = ahead is null ? session.RestoreFirstAsync : null;
         session.TakeFilter(session.Workspace);
         session.TimeSolutionView();
         session.Configurations.Configure(session.Projects);
@@ -2585,6 +2588,31 @@ public sealed class ProjectSession : IAsyncDisposable
         Evaluate();
     }
 
+    /// <summary>Restores what was never restored of the projects the language server is to load, before their first design-time builds
+    /// (<see cref="FirstRestore"/>), as an opening begun ahead has done.</summary>
+    private async Task RestoreFirstAsync(IReadOnlyList<string> projects, CancellationToken cancel)
+    {
+        if (!Trusted || Folder is not { } folder || Workspace is not { } opened)
+        {
+            return;
+        }
+        Dictionary<string, Host.EvaluatedProject?> known = opened.Projects.DistinctBy(p => p.Path, PathNames.Comparer).ToDictionary(p => p.Path, p => p.Evaluated, PathNames.Comparer);
+        if (!await BackgroundWork.Run(() => FirstRestore.MayLack(projects, known.GetValueOrDefault)))
+        {
+            return;
+        }
+        await EvaluatedAsync(cancel);
+        if (IsEnded || Workspace is not { } read)
+        {
+            return;
+        }
+        HashSet<string> loaded = new(projects, PathNames.Comparer);
+        Host.EvaluatedProject[] evaluated = [.. read.Projects.Where(p => loaded.Contains(p.Path)).Select(p => p.Evaluated).OfType<Host.EvaluatedProject>()];
+        Task brought = PackagesFolders.FirstLook;
+        await BackgroundWork.Run(() => new FirstRestore(read, folder, Passenger.App.State.StateStore.CacheIn(setup.StateFolder), DesignTimeBuilds.Restores, () => ProjectHosts.ForAsync(folder))
+            .MadeAsync(evaluated, brought, cancel));
+    }
+
     /// <summary>Whether the folder's projects are read as it opened on them (<see cref="EvaluatedAsync"/>).</summary>
     public bool IsEvaluated => WorkspaceRead.IsCompleted && opensOn.IsCompleted && Models.Idle.IsCompleted && !EvaluationsToBegin;
 
@@ -3428,6 +3456,7 @@ public sealed class ProjectSession : IAsyncDisposable
                 }
             };
             CSharp.Start(opening);
+            CSharp.WaitsForRestore(DesignTimeBuilds.Restores.Opening);
             foreach (FolderChanges held in unheardAhead?.Take() ?? [])
             {
                 CSharp.FilesChanged(held);
@@ -3512,6 +3541,7 @@ public sealed class ProjectSession : IAsyncDisposable
         worksOn?.Dispose();
         Models.Close();
         DesignTimeBuilds.Close();
+        DesignTimeBuilds.Restores.End();
         madeLanded.Stop();
         AotReadiness.End();
         FollowMade([]);

@@ -3658,6 +3658,16 @@ public sealed partial class CSharpService : IAsyncDisposable
         }
     }
 
+    /// <summary>The server waits to be given the projects while their packages are restored first (<see cref="FirstRestore"/>), or no longer.</summary>
+    public void WaitsForRestore(bool waits)
+    {
+        UiThread.Check();
+        if (session is null && (waits ? State == AssistWords.StartingCSharp : State == AssistWords.RestoringFirst))
+        {
+            SetState(waits ? AssistWords.RestoringFirst : AssistWords.StartingCSharp);
+        }
+    }
+
     /// <summary>Set at once, not posted: what asks the server as it starts again says why it cannot from <see cref="State"/>.</summary>
     private void SetState(Words state)
     {

@@ -31,6 +31,16 @@ public sealed class HeadStart
     /// <summary>The cache of the state this Passenger keeps, where what restores the solution's projects is written; a person's, only read, is left alone.</summary>
     private string cache = Path.GetTempPath();
 
+    /// <summary>Whose turn it is to restore the folder's projects, the session's too once it takes this up.</summary>
+    public RestoreTurns Restores { get; } = new();
+
+    /// <summary>The first look of the session that takes this up at what the packages.config lists lack, what they lack brought.</summary>
+    private readonly TaskCompletionSource<Task> packages = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>The session that takes this up brings the packages.config packages, done as <paramref name="brought"/> is, which the
+    /// first design-time builds wait for.</summary>
+    public void PackagesBroughtBy(Task brought) => packages.TrySetResult(brought);
+
     private Task<ProjectHost?> hosting = Task.FromResult<ProjectHost?>(null);
     private bool ended;
 
@@ -252,6 +262,13 @@ public sealed class HeadStart
             {
                 return new ProjectBuildCache();
             }
+            IReadOnlyDictionary<string, EvaluatedProject>? lastTime = (await kept).Evaluated?.Projects;
+            if (FirstRestore.MayLack(projects, path => lastTime?.GetValueOrDefault(path)))
+            {
+                IReadOnlyDictionary<string, EvaluatedProject> evaluated = (await Evaluations).Projects;
+                await new FirstRestore(read, Folder, this.cache, Restores, () => Task.FromResult(host))
+                    .MadeAsync([.. projects.Select(evaluated.GetValueOrDefault).OfType<EvaluatedProject>()], packages.Task.Unwrap(), Restores.Ended);
+            }
             buildsBegan = DateTime.UtcNow;
             // Kept with this SDK's MSBuild under the same solution and configuration, a build stands while nothing it read has changed.
             ProjectBuildCache? cache = (await kept).Built is { Sdk: { } sdk } before && PathNames.Same(sdk, host.Sdk) && before.Solution == read.Solution?.Path
@@ -276,7 +293,7 @@ public sealed class HeadStart
             });
             return new ProjectBuildCache { Sdk = host.Sdk, Solution = read.Solution?.Path, Configured = read.Build?.Chosen.Key, Projects = built };
         }
-        catch (Exception unbuilt) when (unbuilt is ProjectHostFailed or IOException or UnauthorizedAccessException)
+        catch (Exception unbuilt) when (unbuilt is ProjectHostFailed or IOException or UnauthorizedAccessException or OperationCanceledException)
         {
             // The session builds them itself as the server asks, and says what stops the host.
             return new ProjectBuildCache();
