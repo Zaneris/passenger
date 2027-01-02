@@ -544,6 +544,14 @@
     <value>{kind, select, error {Error} other {Warning}} while loading {project}: {message}{ends, select, sentence { } other {; }}Problems lists {count, plural, one {# more} other {# more}}</value>
     <comment>The status bar's word on a project's load problems: {project} is the project, {message} what MSBuild or NuGet said of the first, in its own words, {count} how many more Problems lists; {ends} is sentence where the message ends with a full stop.</comment>
   </data>
+  <data name="LoadingOf" xml:space="preserve">
+    <value>Loading projects: {loaded, number} of {count, number}…</value>
+    <comment>The status bar as a solution opens: how many of its projects ({count}) have loaded ({loaded}), which only goes up.</comment>
+  </data>
+  <data name="LoadingAgain" xml:space="preserve">
+    <value>Loading projects again with their packages…</value>
+    <comment>The status bar as a solution opens, once all its projects have loaded: those a restore brought packages for load once more.</comment>
+  </data>
   <data name="ServerWorking" xml:space="preserve">
     <value>Working</value>
     <comment>The status bar's word on work of the C# language server that names none.</comment>

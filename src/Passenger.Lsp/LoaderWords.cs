@@ -20,6 +20,8 @@ public sealed class LoaderWords(LoaderReady said)
 
     private readonly WordingFormat? failed = said.Restore is { } restore ? WordingFormat.Read(restore.Failed) : null;
 
+    private readonly WordingFormat? loading = said.Loading is { } words ? WordingFormat.Read(words) : null;
+
     /// <summary>The project a line of the log says loaded with no problem, as the server named it; null for any other line.</summary>
     public string? Loaded(string logged) => loaded?.Match(Unprefixed(logged), whole: true) is { } holes && holes.TryGetValue(0, out string? project) ? project : null;
 
@@ -41,6 +43,9 @@ public sealed class LoaderWords(LoaderReady said)
 
     /// <summary>Whether the server's work of this title is a restore.</summary>
     public bool IsRestore(string? title) => said.Restore is { } restore && title == restore.Title;
+
+    /// <summary>Whether the server's work of this title loads projects.</summary>
+    public bool IsLoad(string? title) => title is not null && loading?.Match(title.Trim(), whole: true) is not null;
 
     /// <summary>Whether what the server's work says it does now is a restore's stage, as its progress names each.</summary>
     public bool IsRestoreStage(string? doing) => doing is not null && stage?.Match(doing.Trim(), whole: true) is not null;

@@ -544,6 +544,7 @@ internal sealed class LoaderReadyHandler : ILspServiceRequestHandler<LoaderReady
     public Task<LoaderReady> HandleRequestAsync(LoaderReadyParams request, RequestContext context, CancellationToken cancellationToken) =>
         Task.FromResult(new LoaderReady(LanguageServerResources.Successfully_completed_load_of_0, LanguageServerResources.Completed_reload_of_0_projects_in_1)
         {
+            Loading = LanguageServerResources.Loading_0_projects,
             Restore = new RestoreWords(LanguageServerResources.Restore, LanguageServerResources.Restoring_0, LanguageServerResources.Running_dotnet_restore_on_0,
                 LanguageServerResources.Failed_to_run_restore_on_0, LanguageServerResources.Restore_complete),
         });

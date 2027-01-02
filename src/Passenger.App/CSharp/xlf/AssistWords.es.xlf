@@ -667,6 +667,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{kind, select, error {Error} other {Advertencia}} al cargar {project}: {message}{ends, select, sentence { } other {; }}Problemas muestra {count, plural, one {# más} other {# más}}</target>
         <note>The status bar's word on a project's load problems: {project} is the project, {message} what MSBuild or NuGet said of the first, in its own words, {count} how many more Problems lists; {ends} is sentence where the message ends with a full stop.</note>
       </trans-unit>
+      <trans-unit id="LoadingOf">
+        <source>Loading projects: {loaded, number} of {count, number}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Cargando proyectos: {loaded, number} de {count, number}…</target>
+        <note>The status bar as a solution opens: how many of its projects ({count}) have loaded ({loaded}), which only goes up.</note>
+      </trans-unit>
+      <trans-unit id="LoadingAgain">
+        <source>Loading projects again with their packages…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Cargando de nuevo los proyectos con sus paquetes…</target>
+        <note>The status bar as a solution opens, once all its projects have loaded: those a restore brought packages for load once more.</note>
+      </trans-unit>
       <trans-unit id="ServerWorking">
         <source>Working</source>
         <target state="translated" state-qualifier="leveraged-mt">Trabajando</target>

@@ -56,7 +56,7 @@ public sealed class LogsTests : IDisposable
         Assert.True(log.Any(line => line.Contains($"C# language server (process {server}) error: ", StringComparison.Ordinal) && line.Contains(Reason, StringComparison.Ordinal)),
             $"The IDE's log does not say why Bad.csproj did not load:\n{string.Join('\n', log.Where(line => line.Contains($"(process {server})", StringComparison.Ordinal)))}");
         Assert.Contains(log, line => line.Contains($"C# language server (process {server}) says: There were problems loading project Bad.csproj", StringComparison.Ordinal));
-        Assert.True(languageShown.Any(t => t.Contains("Loading 1 project(s)…", StringComparison.Ordinal)),
+        Assert.True(languageShown.Any(t => t.Contains(Passenger.App.CSharp.AssistWords.LoadingOf(loaded: 0, count: 1).Shown, StringComparison.Ordinal)),
             $"The status bar never showed the projects loading; it showed: {string.Join(" | ", languageShown.Distinct())}");
         Ui.WaitFor(() => window.FindControl<TextBlock>("LanguageText")!.Text == "C#", "the load's progress to leave the status bar");
         window.Close();

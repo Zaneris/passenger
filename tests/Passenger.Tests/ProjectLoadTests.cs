@@ -16,6 +16,7 @@ using Passenger.Editor;
 using Passenger.Packages;
 using Passenger.Text;
 using Passenger.Workspace;
+using AssistWords = Passenger.App.CSharp.AssistWords;
 
 namespace Passenger.Tests;
 
@@ -250,12 +251,13 @@ public sealed class ProjectLoadTests : IDisposable
         TestFolders.Write(folder, "App/App.csproj", TestProjects.Console().With("  <ItemGroup>\n    <ProjectReference Include=\"../Lib/Lib.csproj\" />\n  </ItemGroup>\n"));
         TestFolders.Write(folder, "App/Program.cs", "System.Console.Write(Lib.Said.Words);\n");
         string solution = TestFolders.Write(folder, "Shop.slnx", "<Solution>\n  <Project Path=\"App/App.csproj\" />\n  <Project Path=\"Lib/Lib.csproj\" />\n  <Project Path=\"Old/Old.csproj\" />\n</Solution>\n");
-        (MainWindow window, List<string> worked) = Working(folder);
+        (MainWindow window, List<Words> worked) = Working(folder);
         try
         {
             Ui.WaitFor(() => window.CSharpService is { IsReady: true } csharp && csharp.RestoreAwaited() is null && csharp.ReloadingWhat(null) is null, () => $"the solution to be restored: {Ui.Said(window)}", TimeSpan.FromMinutes(3));
             Assert.All((string[])["App", "Lib"], p => Assert.True(File.Exists(Path.Combine(folder, p, "obj", "project.assets.json")), $"{p} was not restored, as a project beside it is gone"));
             NamesTheSolution(worked, "Shop.slnx");
+            CountsUp(worked, 2);
             Problem said = Assert.Single(window.BottomPanel.Problems.ToolsetProblems);
             Assert.Equal((ProblemSeverity.Warning, solution), (said.Severity, said.Path));
             Assert.Equal(ProjectWords.FileGone(project: "Old", file: PathNames.Shown(Path.Combine(folder, "Old", "Old.csproj"), folder)), said.Worded);
@@ -289,10 +291,10 @@ public sealed class ProjectLoadTests : IDisposable
         ("a .sln", () => LeftOutOf("Shop.sln")), ("a .slnx", () => LeftOutOf("Shop.slnx")));
 
     /// <summary>A window on a folder, and what its status bar says of the language server's work from the server's start on.</summary>
-    private static (MainWindow Window, List<string> Worked) Working(string folder)
+    private static (MainWindow Window, List<Words> Worked) Working(string folder)
     {
         MainWindow window = new() { Width = 1200, Height = 800 };
-        List<string> worked = [];
+        List<Words> worked = [];
         window.Show();
         window.OpenFolder(folder);
         Ui.PumpUntil(() => window.CSharpService is not null, "the C# language server to be asked for", TimeSpan.FromMinutes(1));
@@ -300,17 +302,28 @@ public sealed class ProjectLoadTests : IDisposable
         {
             if (window.CSharpService?.Progress is { } working)
             {
-                worked.Add(working.English);
+                worked.Add(working);
             }
         };
         return (window, worked);
     }
 
     /// <summary>A restore by a file of Passenger's own is said to be the solution's, whose name is all that the person knows of it.</summary>
-    private static void NamesTheSolution(List<string> worked, string solution)
+    private static void NamesTheSolution(List<Words> said, string solution)
     {
+        string[] worked = [.. said.Select(w => w.English)];
         Assert.True(worked.Any(w => w.Contains(solution, StringComparison.Ordinal)), $"The restore never named {solution}: {string.Join("; ", worked.Distinct())}");
         Assert.DoesNotContain(worked, w => w.Contains(".proj", StringComparison.Ordinal) && !w.Contains(".csproj", StringComparison.Ordinal) || w.Contains(".slnf", StringComparison.Ordinal));
+    }
+
+    /// <summary>A solution's opening counts its projects once, whichever rounds the server loads them in: the number only goes up, and no
+    /// round's own count or percentage is said beside it.</summary>
+    private static void CountsUp(List<Words> said, int count)
+    {
+        int[] loaded = [.. said.Where(w => w.Key == nameof(AssistWords.LoadingOf)).Select(w => Enumerable.Range(0, count + 1).First(n => AssistWords.LoadingOf(loaded: n, count: count).Equals(w)))];
+        string each = string.Join("; ", said.Select(w => w.English).Distinct());
+        Assert.True(loaded.Length > 0 && loaded.Order().SequenceEqual(loaded), $"The count of projects loaded goes back and forth, or isn't of the solution's {count}: {each}");
+        Assert.True(said.All(w => w.Key != nameof(AssistWords.ServerWorkDone)), $"A round of loading is counted for itself: {each}");
     }
 
     private static void LeftOutOf(string name)
@@ -334,7 +347,7 @@ public sealed class ProjectLoadTests : IDisposable
             : "\r\nMicrosoft Visual Studio Solution File, Format Version 12.00\r\n" + string.Concat(projects.Select(p => $"Project(\"{Kind}\") = \"{p}\", \"{p}\\{p}.csproj\", \"{Id(p)}\"\r\nEndProject\r\n"))
                 + "Global\r\n\tGlobalSection(SolutionConfigurationPlatforms) = preSolution\r\n\t\tDebug|Any CPU = Debug|Any CPU\r\n\tEndGlobalSection\r\n\tGlobalSection(ProjectConfigurationPlatforms) = postSolution\r\n"
                 + string.Concat(projects.Select(p => $"\t\t{Id(p)}.Debug|Any CPU.ActiveCfg = Debug|Any CPU\r\n")) + $"\t\t{Id("Lib")}.Debug|Any CPU.Build.0 = Debug|Any CPU\r\n\tEndGlobalSection\r\nEndGlobal\r\n");
-        (MainWindow window, List<string> worked) = Working(folder);
+        (MainWindow window, List<Words> worked) = Working(folder);
         try
         {
             Ui.WaitFor(() => window.CSharpService is { IsReady: true } csharp && csharp.RestoreAwaited() is null && csharp.ReloadingWhat(null) is null
@@ -345,6 +358,7 @@ public sealed class ProjectLoadTests : IDisposable
             Assert.False(said.Shown.Contains(".proj", StringComparison.Ordinal), $"The row names a file of Passenger's own: {said.Shown}");
             Assert.True(File.Exists(Path.Combine(folder, "Checks", "obj", "project.assets.json")), "A project the solution doesn't build was not restored");
             NamesTheSolution(worked, name);
+            CountsUp(worked, projects.Length);
             Assert.True(Directory.Exists(Passenger.App.State.StateStore.CacheIn(window.StateFolder, "restored-together")), "What restores the projects left out is not in the state's cache, where it goes with the state");
             Passenger.App.Mcp.PassengerTools agent = new(window);
             foreach (string file in (string[])[check, held])

@@ -2927,6 +2927,10 @@ public sealed partial class CSharpService : IAsyncDisposable
             }
             shownWork = null;
             Progress = null;
+            if (works.Count == 0 && IsReady && !ReloadingRestored(null))
+            {
+                openedBy = from;
+            }
             StateChanged?.Invoke(this, EventArgs.Empty);
             return;
         }
@@ -2956,11 +2960,37 @@ public sealed partial class CSharpService : IAsyncDisposable
             return;
         }
         shownWork = progress.Token;
+        if (openedBy != from && from.LoaderWords?.IsLoad(work.Title) == true && session is { } opening)
+        {
+            Progress = Opening(opening);
+            StateChanged?.Invoke(this, EventArgs.Empty);
+            return;
+        }
         // The server's own title for its work, as it writes it.
         Words what = ((IsRestore(from, work.Title) && work.Said is { } restoring ? session?.Solution is { } whole ? RestoredTogether.Named(restoring, whole) : restoring : null) ?? work.Title ?? work.Said) is { } titled ? Words.Verbatim(titled.TrimEnd('.', '…')) : AssistWords.ServerWorking;
         Progress = progress.Percentage is { } percent ? AssistWords.ServerWorkDone(what, percent) : AssistWords.Waiting(what);
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>How far the opening of a folder is: how many of its projects have loaded, each counted once however many rounds the
+    /// server loads them in, so the number only goes up; then, where a restore brought some packages, that those load again.</summary>
+    private Words Opening(RoslynSession opening)
+    {
+        if (toOpen.Server != opening.Server)
+        {
+            HashSet<string> gone = new((ProjectsNow?.Invoke() ?? workspace?.Projects ?? []).Where(p => !p.Exists).Select(p => p.Path), PathNames.Comparer);
+            toOpen = (opening.Server, opening.Projects.Count(p => !gone.Contains(p)));
+        }
+        int loaded = reported.Server == opening.Server ? Math.Min(reported.Projects.Count, toOpen.Count) : 0;
+        return loaded == toOpen.Count && ReloadingRestored(null) ? AssistWords.LoadingAgain : AssistWords.LoadingOf(loaded: loaded, count: toOpen.Count);
+    }
+
+    /// <summary>How many projects a server was started with, without those a solution lists whose files are gone.</summary>
+    private (LanguageServer? Server, int Count) toOpen;
+
+    /// <summary>The server that has loaded all it was started with, its restore's projects again too: what it loads from then on is
+    /// said as its own work.</summary>
+    private LanguageServer? openedBy;
 
     /// <summary>Whether the server's work of a title is a restore, whose start names no project yet: by its loader's words, else
     /// the English resource.</summary>

@@ -178,11 +178,15 @@ public sealed record ProjectDiagnostic(
 
 /// <summary>A server's answer that it has Passenger's loader: the words its log says a project's load ended in when the load
 /// met no problem, with <c>{0}</c> where the project's path goes, and a batch of loads ended in, with <c>{0}</c> its count
-/// and <c>{1}</c> its time, each in its own language; and those of a restore it runs (<see cref="RestoreWords"/>).</summary>
+/// and <c>{1}</c> its time, each in its own language; those of a restore it runs (<see cref="RestoreWords"/>); and its title for a
+/// load's work, with <c>{0}</c> how many projects it was asked for.</summary>
 public sealed record LoaderReady([property: JsonPropertyName("loaded")] string Loaded, [property: JsonPropertyName("batch")] string? Batch = null)
 {
     [JsonPropertyName("restore")]
     public RestoreWords? Restore { get; init; }
+
+    [JsonPropertyName("loading")]
+    public string? Loading { get; init; }
 }
 
 /// <summary>The words a server's log and progress say a restore in, in its own language: its work's title; the stage each
