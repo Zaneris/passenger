@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The meter compare.py loads into a published Passenger as a startup hook. Compiled against the Avalonia of the app
+       given as App (its implementation assemblies), which both versions compared must share; never carried or shipped. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Meter</AssemblyName>
+    <Optimize>true</Optimize>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(App)/Avalonia.Base.dll" Private="false" />
+    <Reference Include="$(App)/Avalonia.Controls.dll" Private="false" />
+  </ItemGroup>
+</Project>
