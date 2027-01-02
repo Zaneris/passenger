@@ -223,7 +223,8 @@ public sealed class McpUnityTests : McpRig
             {
                 TestFolders.Write(UnityPackage.FolderIn(project), file, text);
             }
-            TestFolders.Write(project, "Assets/Scripts/Spinner.cs", "using UnityEngine;\n\npublic class Spinner : MonoBehaviour\n{\n    public float Speed = 1;\n}\n");
+            TestFolders.Write(project, "Assets/Scripts/Spinner.cs", "using UnityEngine;\n\npublic class Spinner : MonoBehaviour\n{\n    public float Speed = 1;\n    public Gears Turns = Gears.Low | Gears.High;\n}\n\n"
+                + "[System.Flags]\npublic enum Gears\n{\n    None = 0,\n    Low = 1,\n    High = 2,\n    Back = 4,\n}\n");
             TestFolders.Write(project, "Assets/Editor/EditKeep.cs", EditKeep + "\n");
             await using McpClient client = await Start(["--mcp", project], languageServer: false);
             await Until(() => UnityEditorStandIn.ListingOf(project, OwnState) is not null, "the agent's Passenger to list itself in its state for the Unity project's editors");
@@ -253,6 +254,12 @@ public sealed class McpUnityTests : McpRig
             JsonElement added = await Call(client, McpTools.EngineEdit, new() { ["action"] = "add", ["object"] = "Wheel", ["type"] = "Spinner" });
             Assert.Equal("Wheel", JsonMembers.Text(added, "object"));
             Assert.Equal("1", Speed(await Call(client, McpTools.EngineEdit, new() { ["action"] = "read", ["object"] = "Wheel" })));
+            // Two flags together are read as their number, which set again leaves them (#4130).
+            foreach ((int given, string wanted) in ((int, string)[])[(4, "\"Back\""), (3, "3")])
+            {
+                await Call(client, McpTools.EngineEdit, new() { ["action"] = "set", ["object"] = "Wheel", ["properties"] = new Dictionary<string, object?> { ["Spinner.Turns"] = given } });
+                Assert.Equal(wanted, Spinner(await Call(client, McpTools.EngineEdit, new() { ["action"] = "read", ["object"] = "Wheel" }), "Turns"));
+            }
             await Call(client, McpTools.EngineEdit, new() { ["action"] = "set", ["object"] = "Wheel", ["properties"] = new Dictionary<string, object?> { ["Spinner.Speed"] = 5 } });
             JsonElement set = await Call(client, McpTools.EngineEdit, new() { ["action"] = "read", ["object"] = "Wheel" });
             Assert.True(Speed(set) == "5" && JsonMembers.Bool(set, "unsaved") == true && !File.ReadAllText(scene).Contains("Wheel", StringComparison.Ordinal),
@@ -345,8 +352,11 @@ public sealed class McpUnityTests : McpRig
     }
 
     /// <summary>The Spinner's Speed as engine_edit read it of a GameObject.</summary>
-    private static string? Speed(JsonElement read) => JsonMembers.Items(read, "components").Where(c => JsonMembers.Text(c, "type") == "Spinner")
-        .SelectMany(c => JsonMembers.Items(c, "properties")).Where(p => JsonMembers.Text(p, "path") == "Speed")
+    private static string? Speed(JsonElement read) => Spinner(read, "Speed");
+
+    /// <summary>A property of the Spinner's as engine_edit read it of a GameObject.</summary>
+    private static string? Spinner(JsonElement read, string property) => JsonMembers.Items(read, "components").Where(c => JsonMembers.Text(c, "type") == "Spinner")
+        .SelectMany(c => JsonMembers.Items(c, "properties")).Where(p => JsonMembers.Text(p, "path") == property)
         .Select(p => JsonMembers.Value(p, "value")?.GetRawText()).FirstOrDefault();
 
     /// <summary>The folder Unity fetches the stand-in package into, under a project's Library/PackageCache.</summary>

@@ -39,7 +39,7 @@ public sealed partial class PassengerTools
         "one: played there, debugged here, the ui_ tools reaching it) and connect (object's signal to method on to); in Unity " +
         "save and add_component (type to object, with properties). Values: in Godot as a .tscn writes them (true, Vector2(4, 8), " +
         "res://icon.svg); in Unity by Component.path (Transform.m_LocalPosition, Type[1] for a second), as read gives them (3, [1, " +
-        "2, 3], an enum's name, a path for a reference, null).")]
+        "2, 3], an enum's name or its value's number, a path for a reference, null).")]
     public Task<EngineEditorAnswer> EngineEditor(string action, string? scene = null, string? @object = null, JsonElement? properties = null,
         string? type = null, string? to = null, int? index = null, string? signal = null, string? method = null, CancellationToken cancel = default) =>
         OnUi(cancel, () => window.EditsGodot(scene)

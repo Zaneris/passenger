@@ -721,7 +721,15 @@ namespace Passenger.Unity
                     property.intValue = character.Length == 1 ? character[0] : throw Misgiven(name, "one character");
                     break;
                 case SerializedPropertyType.Enum:
-                    property.enumValueIndex = EnumIndex(property, value);
+                    // A number is the value, as a read gives one that is no single name: flags set together (#4130).
+                    if (value is JsonValue named && named.TryGetValue(out string _))
+                    {
+                        property.enumValueIndex = EnumIndex(property, TextOf(value, name));
+                    }
+                    else
+                    {
+                        property.intValue = (int)Number(value, name);
+                    }
                     break;
                 case SerializedPropertyType.LayerMask:
                 case SerializedPropertyType.ArraySize:
@@ -792,17 +800,12 @@ namespace Passenger.Unity
             value is JsonArray numbers && (numbers.Count == length || numbers.Count == other) ? numbers.Select(n => (float)Number(n, name)).ToArray()
                 : throw Misgiven(name, $"{(other is null ? $"{length}" : $"{length} or {other}")} numbers, as [1, 2, 3]");
 
-        /// <summary>An enum's value by its name, as a read writes it or as the Inspector shows it, or by its place among them.</summary>
-        private static int EnumIndex(SerializedProperty property, JsonNode value)
+        /// <summary>The place among an enum's names of one, as a read writes it or as the Inspector shows it.</summary>
+        private static int EnumIndex(SerializedProperty property, string name)
         {
-            if (value is JsonValue given && given.TryGetValue(out string text))
-            {
-                int at = Array.FindIndex(property.enumNames, n => string.Equals(n, text, StringComparison.OrdinalIgnoreCase));
-                at = at >= 0 ? at : Array.FindIndex(property.enumDisplayNames, n => string.Equals(n, text, StringComparison.OrdinalIgnoreCase));
-                return at >= 0 ? at : throw Misgiven(property.propertyPath, $"one of {string.Join(", ", property.enumNames)}");
-            }
-            int index = (int)Number(value, property.propertyPath);
-            return index >= 0 && index < property.enumNames.Length ? index : throw Misgiven(property.propertyPath, $"one of {string.Join(", ", property.enumNames)}");
+            int at = Array.FindIndex(property.enumNames, n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase));
+            at = at >= 0 ? at : Array.FindIndex(property.enumDisplayNames, n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase));
+            return at >= 0 ? at : throw Misgiven(property.propertyPath, $"one of {string.Join(", ", property.enumNames)}, or the value as a number");
         }
 
         /// <summary>What a reference is set to: none for null, an asset by its path (a part of one as path#name), else a

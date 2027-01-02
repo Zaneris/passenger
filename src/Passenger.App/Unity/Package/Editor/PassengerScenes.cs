@@ -419,7 +419,9 @@ namespace Passenger.Unity
                     property.stringValue = value.GetValue<string>();
                     break;
                 case SerializedPropertyType.Enum:
-                    property.enumValueIndex = value.GetValue<int>();
+                    int chosen = value.GetValue<int>();
+                    property.enumValueIndex = chosen >= 0 && chosen < property.enumDisplayNames.Length ? chosen
+                        : throw new PassengerRefused($"{property.displayName} takes one of {string.Join(", ", property.enumDisplayNames)}");
                     break;
                 case SerializedPropertyType.Vector2:
                     property.vector2Value = new Vector2(Part(0), Part(1));
@@ -468,7 +470,7 @@ namespace Passenger.Unity
             new JsonObject { ["name"] = name, ["owner"] = owner, ["type"] = type, ["value"] = value };
 
         /// <summary>A serialized property's value as text: a short list of values Passenger sets by its items, any other list by
-        /// its length, an enum by its name, an object by its name and type, any other value as it writes itself.</summary>
+        /// its length, an enum by its name or, where it has none, its number, an object by its name and type, any other value as it writes itself.</summary>
         private static string Shown(SerializedProperty property)
         {
             if (property.isArray && property.propertyType != SerializedPropertyType.String)
@@ -481,7 +483,7 @@ namespace Passenger.Unity
             {
                 string[] names = property.enumDisplayNames;
                 int at = property.enumValueIndex;
-                return at >= 0 && at < names.Length ? names[at] : at.ToString(CultureInfo.InvariantCulture);
+                return at >= 0 && at < names.Length ? names[at] : property.intValue.ToString(CultureInfo.InvariantCulture);
             }
             if (property.propertyType == SerializedPropertyType.ObjectReference)
             {
