@@ -221,6 +221,29 @@ public static class CSharpParsing
         return DeepText.Read(text.Length, () => CodeBrackets.DeepAt(read, options));
     }
 
+    /// <summary>Where the ';' stand that end what a text holds, those in its strings, comments and brackets passed over.</summary>
+    public static IReadOnlyList<int> StatementEnds(string text) => DeepText.Read(text.Length, () =>
+    {
+        List<int> ends = [];
+        int depth = 0;
+        foreach (SyntaxToken token in SyntaxFactory.ParseTokens(text))
+        {
+            switch (token.Kind())
+            {
+                case SyntaxKind.OpenParenToken or SyntaxKind.OpenBracketToken or SyntaxKind.OpenBraceToken:
+                    depth++;
+                    break;
+                case SyntaxKind.CloseParenToken or SyntaxKind.CloseBracketToken or SyntaxKind.CloseBraceToken:
+                    depth--;
+                    break;
+                case SyntaxKind.SemicolonToken when depth <= 0:
+                    ends.Add(token.SpanStart);
+                    break;
+            }
+        }
+        return ends;
+    });
+
     /// <inheritdoc cref="CodeBrackets.Defining"/>
     public static CSharpParseOptions Defining(IEnumerable<string> symbols, string? languageVersion) => CodeBrackets.Defining(symbols, languageVersion);
 }

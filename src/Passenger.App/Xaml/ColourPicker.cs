@@ -41,7 +41,7 @@ public sealed class ColourPicker : Border, CSharp.IGivesWayInHeight, CSharp.IHea
     private bool typing;
     private bool shown;
 
-    /// <param name="alpha">Whether the colour's alpha is chosen too: without, it stays opaque and its bar is hidden.</param>
+    /// <param name="alpha">Whether the colour's alpha is chosen too: without, it stays as it was, whatever is typed, and its bar is hidden.</param>
     public ColourPicker(Argb start, Words? unchangeable = null, bool alpha = true)
     {
         chooses = unchangeable is null;
@@ -143,7 +143,7 @@ public sealed class ColourPicker : Border, CSharp.IGivesWayInHeight, CSharp.IHea
             return;
         }
         (h, s, v) = ToHsv(typed);
-        a = typed.A;
+        a = alpha.IsVisible ? typed.A : a;
         typing = true;
         Show();
         typing = false;

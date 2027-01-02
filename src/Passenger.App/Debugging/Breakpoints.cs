@@ -4,6 +4,7 @@ using Passenger.App.State;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Dap;
+using Passenger.Languages.CSharp;
 using Passenger.Text;
 
 namespace Passenger.App.Debugging;
@@ -119,48 +120,40 @@ public sealed record SnapshotPoint(string? Captures = null, int? Limit = null)
         return new SnapshotPoint(kept.Length == 0 ? null : string.Join('\n', kept), limit == BreakpointHits.CaptureLimit ? null : limit);
     }
 
-    /// <summary>Expressions written on one line, each ended by a ';' outside its strings and brackets.</summary>
-    public static IReadOnlyList<string> Split(string? text)
+    /// <summary>Expressions written on one line, each ended by a ';' outside its strings and brackets, as
+    /// <paramref name="inVisualBasic"/> or C# reads them.</summary>
+    public static IReadOnlyList<string> Split(string? text, bool inVisualBasic = false)
     {
-        List<string> parts = [];
         string written = text ?? string.Empty;
-        int depth = 0;
+        List<string> parts = [];
         int start = 0;
-        char? quote = null;
-        for (int at = 0; at < written.Length; at++)
+        foreach (int end in inVisualBasic ? VisualBasicEnds(written) : CSharpParsing.StatementEnds(written))
         {
-            char c = written[at];
-            if (quote is char open)
-            {
-                if (c == '\\')
-                {
-                    at++;
-                }
-                else if (c == open)
-                {
-                    quote = null;
-                }
-                continue;
-            }
-            switch (c)
-            {
-                case '"' or '\'':
-                    quote = c;
-                    break;
-                case '(' or '[' or '{':
-                    depth++;
-                    break;
-                case ')' or ']' or '}':
-                    depth--;
-                    break;
-                case ';' when depth <= 0:
-                    parts.Add(written[start..at]);
-                    start = at + 1;
-                    break;
-            }
+            parts.Add(written[start..end]);
+            start = end + 1;
         }
         parts.Add(written[start..]);
         return [.. parts.Select(p => p.Trim()).Where(p => p.Length > 0)];
+    }
+
+    /// <summary>Visual Basic's strings have no escapes: a quote in one is doubled, which ends it and begins it again.</summary>
+    private static IEnumerable<int> VisualBasicEnds(string text)
+    {
+        bool quoted = false;
+        int depth = 0;
+        for (int at = 0; at < text.Length; at++)
+        {
+            quoted ^= text[at] == '"';
+            if (quoted)
+            {
+                continue;
+            }
+            depth += text[at] is '(' or '{' ? 1 : text[at] is ')' or '}' ? -1 : 0;
+            if (text[at] == ';' && depth <= 0)
+            {
+                yield return at;
+            }
+        }
     }
 }
 

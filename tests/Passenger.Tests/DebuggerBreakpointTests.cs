@@ -537,6 +537,28 @@ public sealed class DebuggerBreakpointTests : DebuggerRig, IClassFixture<Debugge
         window.KeyTextInput("total * 10");
         Ui.Click(Button(popup, "Done"));
         Assert.Equal(["total * 10"], window.Debugger.Breakpoints.In(file).Single().Snapshot!.Expressions);
+        // A verbatim string's backslash ends nothing and hides no ';', and the popup left as it opened keeps both (#4137).
+        foreach (string? typed in (string?[])["@\"C:\\\"; total * 10", null, "total * 10"])
+        {
+            Ui.Run(window, AppActions.EditBreakpoint);
+            BreakpointPopup edited = Assert.IsType<BreakpointPopup>(window.Popup);
+            Ui.Settle();
+            if (typed is not null)
+            {
+                TextBox field = edited.GetVisualDescendants().OfType<TextBox>().Single(t => t.PlaceholderText == DebuggingWords.CapturesPlaceholder.Shown);
+                Ui.Click(field);
+                field.SelectAll();
+                window.KeyTextInput(typed);
+            }
+            Ui.Click(Button(edited, "Done"));
+            Assert.Equal(typed == "total * 10" ? [typed] : ["@\"C:\\\"", "total * 10"], window.Debugger.Breakpoints.In(file).Single().Snapshot!.Expressions);
+        }
+        foreach ((string written, bool inVisualBasic, string[] expressions) in ((string, bool, string[])[])
+            [("@\"a\"\"; b\\\"; c", false, ["@\"a\"\"; b\\\"", "c"]), ("\"a\\\"; b\"; c", false, ["\"a\\\"; b\"", "c"]), ("$\"{x};\"; ';'; F(() => { G(); })", false, ["$\"{x};\"", "';'", "F(() => { G(); })"]),
+                ("\"C:\\\"; c", true, ["\"C:\\\"", "c"]), ("\"a\"\"; b\"; c", true, ["\"a\"\"; b\"", "c"])])
+        {
+            Assert.Equal(expressions, SnapshotPoint.Split(written, inVisualBasic));
+        }
         // A limit given and then cleared is the default again.
         foreach ((string given, int? kept) in new (string, int?)[] { ("2", 2), (string.Empty, null) })
         {

@@ -141,6 +141,8 @@ public sealed class BreakpointProperties : UserControl
     /// <summary>Whether the breakpoint shown is on, as its row turned it, what is typed in the fields left as it is.</summary>
     public void ShowEnabled(Breakpoint breakpoint) => enabled.IsChecked = breakpoint.Enabled;
 
+    private static string Joined(SnapshotPoint snapshot) => string.Join("; ", snapshot.Expressions);
+
     /// <summary>A breakpoint's properties, Wait for offering every other line and method breakpoint of the store it may wait
     /// for.</summary>
     public void Show(Breakpoint breakpoint, BreakpointStore store)
@@ -152,7 +154,7 @@ public sealed class BreakpointProperties : UserControl
         suspend.IsChecked = breakpoint.Suspend;
         temporary.IsVisible = waitForRow.IsVisible = snapshot.IsVisible = breakpoint is CodeBreakpoint;
         snapshot.IsChecked = breakpoint is CodeBreakpoint { Snapshot: not null };
-        captures.Text = breakpoint is CodeBreakpoint { Snapshot: { } taking } ? string.Join("; ", taking.Expressions) : string.Empty;
+        captures.Text = breakpoint is CodeBreakpoint { Snapshot: { } taking } ? Joined(taking) : string.Empty;
         // A number typed in a field is written plain, as a person of any language types it.
         TypedText.Set(limit, breakpoint is CodeBreakpoint { Snapshot.Limit: int most } ? most.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty);
         CheckLimit();
@@ -220,7 +222,10 @@ public sealed class BreakpointProperties : UserControl
             store.Arrange(code, temporary.IsChecked == true, stands && (waited is null || BreakpointStore.CanWaitFor(code, waited)) ? waited : null);
             // A blank limit is the default; one it can't read keeps the limit it had.
             int? most = string.IsNullOrWhiteSpace(limit.Text) ? null : Limit() ?? code.Snapshot?.Limit;
-            store.Capture(code, snapshot.IsChecked == true ? SnapshotPoint.Of(SnapshotPoint.Split(captures.Text), most) : null);
+            // Left as it was shown, it keeps the expressions it was made of.
+            IReadOnlyList<string> also = code.Snapshot is { } taking && captures.Text == Joined(taking) ? taking.Expressions
+                : SnapshotPoint.Split(captures.Text, VisualBasicNames.IsFile((code as LineBreakpoint)?.Path ?? (code as MethodBreakpoint)?.Path));
+            store.Capture(code, snapshot.IsChecked == true ? SnapshotPoint.Of(also, most) : null);
         }
         if (breakpoint is ExceptionBreakpoint exception)
         {

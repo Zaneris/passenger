@@ -117,6 +117,25 @@ public sealed class GodotValueCellsTests
         Flow.Step(nameof(An_item_moved_up_sends_the_list_with_it_and_the_one_above_swapped), An_item_moved_up_sends_the_list_with_it_and_the_one_above_swapped);
         OpenWindows.CloseAll();
         Flow.Step(nameof(A_move_pressed_as_the_change_before_it_lands_moves_the_item_as_changed), A_move_pressed_as_the_change_before_it_lands_moves_the_item_as_changed);
+        OpenWindows.CloseAll();
+        Flow.Step(nameof(A_picker_without_alpha_takes_none_typed), A_picker_without_alpha_takes_none_typed);
+    }
+
+    /// <summary>A hex with an alpha, or Transparent, typed in the picker of a colour that takes none leaves the colour's alpha as it was;
+    /// one that takes it has it (#4137).</summary>
+    private void A_picker_without_alpha_takes_none_typed()
+    {
+        foreach ((bool alpha, string typed, byte was, byte kept) in ((bool, string, byte, byte)[])
+            [(false, "#80112233", 255, 255), (false, "#8123", 255, 255), (false, "Transparent", 255, 255), (false, "#112233", 64, 64), (true, "#80112233", 255, 128)])
+        {
+            Passenger.App.Xaml.ColourPicker picker = new(new Passenger.Xaml.Features.Argb(was, 200, 40, 40), alpha: alpha);
+            Window window = new() { Width = 500, Height = 500, Content = picker };
+            window.Show();
+            Ui.Settle();
+            Hold(picker.GetVisualDescendants().OfType<TextBox>().Single(), typed);
+            Assert.True(picker.Colour.A == kept && picker.Colour.R != 200, $"{typed} typed in a picker {(alpha ? "with" : "without")} alpha over one of {was} gave {picker.Colour}, not an alpha of {kept}");
+            window.Close();
+        }
     }
 
     /// <summary>An item's arrow clicked, or Move Line Up pressed in its field, as the change before lands: the rows show what
