@@ -212,6 +212,10 @@
     <value>error: {why}</value>
     <comment>A value that could not be read, as its row shows it: {why} the compiler's errors, the debugger's refusal or what the program threw.</comment>
   </data>
+  <data name="ReadAsCSharp" xml:space="preserve">
+    <value>{why} (an expression is read as C#, in Visual Basic''s code too)</value>
+    <comment>Why an expression is not evaluated where the program stands in Visual Basic code: {why} the C# compiler's errors.</comment>
+  </data>
   <data name="NotEvaluated" xml:space="preserve">
     <value>Not evaluated: the program went on</value>
     <comment>Why a value was not read: the program went on before its evaluation ran or ended.</comment>

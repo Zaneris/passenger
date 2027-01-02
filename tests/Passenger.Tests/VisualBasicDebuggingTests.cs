@@ -63,6 +63,8 @@ public sealed class VisualBasicDebuggingTests
             Assert.EndsWith("Till.AddLine(amount As Integer, note As String)", FrameRow.WholeNameOf(debug.Frames[0]).Shown, StringComparison.Ordinal);
             string Row(string name) => debug.Tree.Rows.First(r => r.Name == name) is var row ? $"{row.NameShown}: {row.TypeLabel}{row.Shown}" : string.Empty;
             Assert.Equal(["Me: {Till}", "amount: {Integer} 3", "note: {String} Nothing", "known: {Boolean} False"], new[] { "this", "amount", "note", "known" }.Select(Row));
+            // What isn't C# says that it is read as that, which nothing in the code shown tells.
+            Assert.EndsWith(DebuggerWords.ReadAsCSharp(Words.Verbatim("|")).English.Split('|')[1], Asked(window, "amount AndAlso known"), StringComparison.Ordinal);
             PinnedValues pins = window.Debugger.Breakpoints.Pins;
             pins.Pin(file, DebuggerRig.LineIn(file, "Dim take As Action"), "known");
             pins.Pin(file, DebuggerRig.LineIn(file, "Return Not known"), "known");

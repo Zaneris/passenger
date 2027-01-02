@@ -256,6 +256,10 @@
     <value>This build event is written for Windows, so the project builds only there</value>
     <comment>Something to look at in a project being converted, at the line of its pre-build or post-build event.</comment>
   </data>
+  <data name="LeftLanguage" xml:space="preserve">
+    <value>It isn''t a C# project, and Passenger upgrades those alone. It builds here as it is</value>
+    <comment>Why a project in Visual Basic or F# isn't converted or moved to a newer .NET.</comment>
+  </data>
   <data name="LeftWeb" xml:space="preserve">
     <value>It''s a web project for IIS, which .NET''s SDK has no format for</value>
     <comment>Why a project isn't converted.</comment>

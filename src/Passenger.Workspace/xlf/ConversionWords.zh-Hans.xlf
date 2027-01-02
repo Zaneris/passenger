@@ -307,6 +307,11 @@
         <target state="translated" state-qualifier="leveraged-mt">此生成事件是为 Windows 编写的，因此项目只能在 Windows 上生成</target>
         <note>Something to look at in a project being converted, at the line of its pre-build or post-build event.</note>
       </trans-unit>
+      <trans-unit id="LeftLanguage">
+        <source>It isn''t a C# project, and Passenger upgrades those alone. It builds here as it is</source>
+        <target state="translated" state-qualifier="leveraged-mt">它不是 C# 项目，而 Passenger 只升级 C# 项目。它在这里按原样生成</target>
+        <note>Why a project in Visual Basic or F# isn't converted or moved to a newer .NET.</note>
+      </trans-unit>
       <trans-unit id="LeftWeb">
         <source>It''s a web project for IIS, which .NET''s SDK has no format for</source>
         <target state="translated" state-qualifier="leveraged-mt">这是用于 IIS 的 Web 项目，.NET SDK 没有对应的格式</target>

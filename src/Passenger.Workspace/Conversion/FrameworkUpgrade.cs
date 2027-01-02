@@ -80,6 +80,11 @@ public sealed class FrameworkUpgrade(bool olderAlone = false) : ISolutionStep
                 plans[project.Path] = ProjectPlan.LeftWhole(project.Path, ConversionWords.LeftGone(PathNames.Shown(project.Path, null)));
                 continue;
             }
+            if (plan is null && !WorkspaceModel.IsCSharpProject(project.Path) && project.TargetFrameworks.Any(FrameworkNames.IsNetFramework) && !choices.LeftOut.Contains(project.Path))
+            {
+                plans[project.Path] = ProjectPlan.LeftWhole(project.Path, ConversionWords.LeftLanguage);
+                continue;
+            }
             string? text = plan?.Writes.FirstOrDefault(w => PathNames.Same(w.Path, project.Path))?.After ?? (plan is null ? look.Read(project.Path) : null);
             if (text is not null && !choices.LeftOut.Contains(project.Path) && IsMovable(project, text))
             {

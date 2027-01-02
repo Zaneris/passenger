@@ -261,6 +261,32 @@ public sealed class UpgradeFrameworkTests
         }
     }
 
+    /// <summary>A Visual Basic library, which the upgrade leaves as it is, is listed saying so, and the C# program that uses it says that it stays for it.</summary>
+    [AvaloniaFact]
+    public void A_project_in_visual_basic_is_said_to_stay_as_it_is()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("upgrade-basic-"));
+        TestFolders.Write(folder, "Core/Core.vbproj", Project("Library", "Core", "v4.8", 1, Item("Reference", "System") + Item("Compile", "Said.vb")).Replace("CSharp.targets", "VisualBasic.targets", StringComparison.Ordinal));
+        TestFolders.Write(folder, "Core/Said.vb", "Public Module Said\n    Public Const Words As String = \"said\"\nEnd Module\n");
+        string app = TestFolders.Write(folder, "App/App.csproj", Project("Exe", "App", "v4.8", 2, Item("Reference", "System") + Item("Compile", "Program.cs") + Item("ProjectReference", @"..\Core\Core.vbproj", ("Project", Guid(1)), ("Name", "Core"))));
+        TestFolders.Write(folder, "App/Program.cs", "internal static class Program\n{\n    private static void Main()\n    {\n        System.Console.Write(Core.Said.Words);\n    }\n}\n");
+        TestFolders.Write(folder, "Both.slnx", "<Solution>\n  <Project Path=\"App/App.csproj\" />\n  <Project Path=\"Core/Core.vbproj\" />\n</Solution>\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            Ui.WaitFor(() => window.Session.Projects is { Count: 2 } read && read.All(p => p.IsEvaluated), "the two projects to be evaluated");
+            SolutionStepDialog dialog = Opened(window, null);
+            Assert.Equal(ConversionWords.LeftLanguage, dialog.Plans.Single(p => p.Name == "Core").Left);
+            ProjectPlan plan = dialog.Plans.Single(p => PathNames.Same(p.Project, app));
+            Assert.Contains(ConversionWords.ModernStays(from: ModernProject.Left("net48"), why: ConversionWords.ModernUses("Core")), plan.Notes.Select(n => n.What));
+            dialog.Close();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     /// <summary>A program that uses a COM component converts with it, and moves on to .NET for Windows, built by Passenger and saying the same on
     /// Windows each time; elsewhere its files are written alike and its build says what it needs.</summary>
     [AvaloniaFact]

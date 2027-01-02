@@ -307,6 +307,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Cet événement de génération est écrit pour Windows, le projet ne se génère donc que là</target>
         <note>Something to look at in a project being converted, at the line of its pre-build or post-build event.</note>
       </trans-unit>
+      <trans-unit id="LeftLanguage">
+        <source>It isn''t a C# project, and Passenger upgrades those alone. It builds here as it is</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ce n’est pas un projet C#, et Passenger ne met à niveau que ceux-là. Il est généré ici tel quel</target>
+        <note>Why a project in Visual Basic or F# isn't converted or moved to a newer .NET.</note>
+      </trans-unit>
       <trans-unit id="LeftWeb">
         <source>It''s a web project for IIS, which .NET''s SDK has no format for</source>
         <target state="translated" state-qualifier="leveraged-mt">C’est un projet web pour IIS, pour lequel le SDK .NET n’a pas de format</target>

@@ -307,6 +307,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Bu derleme olayı Windows için yazılmış, bu yüzden proje yalnızca orada derlenir</target>
         <note>Something to look at in a project being converted, at the line of its pre-build or post-build event.</note>
       </trans-unit>
+      <trans-unit id="LeftLanguage">
+        <source>It isn''t a C# project, and Passenger upgrades those alone. It builds here as it is</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bu bir C# projesi değil ve Passenger yalnızca onları yükseltir. Burada olduğu gibi derlenir</target>
+        <note>Why a project in Visual Basic or F# isn't converted or moved to a newer .NET.</note>
+      </trans-unit>
       <trans-unit id="LeftWeb">
         <source>It''s a web project for IIS, which .NET''s SDK has no format for</source>
         <target state="translated" state-qualifier="leveraged-mt">Bu, .NET SDK’da biçimi olmayan bir IIS web projesi</target>

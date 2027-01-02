@@ -192,6 +192,10 @@ internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
                 errorMessage = diagnostics.AsEnumerable().Select(LeftOut).FirstOrDefault(said => said is not null) ?? Passenger.Core.Words.Verbatim(string.Join("; ", diagnostics.AsEnumerable()
                     .Where(d => d.Severity == DiagnosticSeverity.Error)
                     .Select(d => d.GetMessage())));
+                if (context.RootValue is null && IsVisualBasic(frame))
+                {
+                    errorMessage = DebuggerWords.ReadAsCSharp(errorMessage);
+                }
                 errors = [.. diagnostics.AsEnumerable().Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.Id)];
                 evaluationContext.GetErrorMessageAndMissingAssemblyIdentities(diagnostics, DebuggerDiagnosticFormatter.Instance, preferredUICulture: null,
                     EvaluationContextBase.SystemLinqIdentity, out _, out ImmutableArray<AssemblyIdentity> missing);
@@ -511,6 +515,13 @@ internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
         {
             diagnostics.Free();
         }
+    }
+
+    /// <summary>Whether a frame's code is Visual Basic's, whose expressions are C#'s here all the same.</summary>
+    private bool IsVisualBasic(ICorDebugILFrame frame)
+    {
+        ModuleMetadataReader read = debugger.GetModuleInfoForModule(frame.Function.Module).MetadataReader;
+        return read.DebugOf(frame.Function.Token, read.VersionOf(frame) ?? 1)?.Reader is { } pdb && ModuleMetadataReader.IsVisualBasic(pdb);
     }
 
     /// <summary>The compilation an evaluation binds in, over the program's metadata, with the module it stands in and its id.</summary>

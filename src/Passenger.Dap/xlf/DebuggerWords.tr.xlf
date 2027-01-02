@@ -252,6 +252,11 @@
         <target state="translated" state-qualifier="leveraged-mt">hata: {why}</target>
         <note>A value that could not be read, as its row shows it: {why} the compiler's errors, the debugger's refusal or what the program threw.</note>
       </trans-unit>
+      <trans-unit id="ReadAsCSharp">
+        <source>{why} (an expression is read as C#, in Visual Basic''s code too)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{why} (ifade, Visual Basic kodunda da C# olarak okunur)</target>
+        <note>Why an expression is not evaluated where the program stands in Visual Basic code: {why} the C# compiler's errors.</note>
+      </trans-unit>
       <trans-unit id="NotEvaluated">
         <source>Not evaluated: the program went on</source>
         <target state="translated" state-qualifier="leveraged-mt">Değerlendirilmedi: program devam etti</target>
