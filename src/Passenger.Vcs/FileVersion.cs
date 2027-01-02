@@ -16,6 +16,12 @@ public sealed record FileVersion(FileText? Stored)
     public static FileVersion Read(byte[] bytes, Encoding? encoding, string path) =>
         new(FileText.FromBytes(bytes, encoding, () => EditorConfig.For(path).Charset));
 
+    /// <summary>A version Local History kept of a file, read as it was written: UTF-8 before the encoding the file has
+    /// <paramref name="now"/> in its editor, which a Convert since may have changed; of a file in no editor, or one in UTF-8, else
+    /// as <see cref="FileText.FromBytes"/> reads the file at <paramref name="path"/>.</summary>
+    public static FileVersion Kept(byte[] bytes, FileEncoding? now, string path) =>
+        new(FileText.FromBytes(bytes, null, () => now is { IsUnicode: false } ? now : EditorConfig.For(path).Charset));
+
     /// <summary>A revision's bytes (<see cref="StoredBytes"/>) read so: a binary file's, whose bytes were never kept, as
     /// binary.</summary>
     public static FileVersion Read(StoredBytes stored, Encoding? encoding, string path) =>

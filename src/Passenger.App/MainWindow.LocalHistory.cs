@@ -205,7 +205,8 @@ public partial class MainWindow
         DiffContent waiting = DiffContent.Waiting(VcsWords.VersionAndYours(name, then), DiffKey(file.Then ?? "none", path, path), path, again);
         return await ReadDiffAsync(waiting, follows: false, async show =>
         {
-            string before = await BackgroundWork.Run(() => file.Then is { } hash && history.Content(hash) is { } bytes ? FileText.FromBytes(bytes)?.Text ?? string.Empty : string.Empty);
+            FileEncoding? now = Editors.EncodingOf(path);
+            string before = await BackgroundWork.Run(() => file.Then is { } hash && history.Content(hash) is { } bytes ? FileVersion.Kept(bytes, now, path).Text ?? string.Empty : string.Empty);
             (OpenDocument? open, IDisposable? lent) = WorkingFile(path);
             using IDisposable? lending = lent;
             TextDocument mine = open?.Text ?? new TextDocument(EditorArea.ReadText(path) ?? string.Empty);
@@ -428,7 +429,7 @@ public partial class MainWindow
             Words? unkept = made ? null : kept?.Hold([path], throughLinks: true);
             FileText.Restore(path, bytes);
             wrote(path);
-            FileText? after = FileText.FromBytes(bytes, null, () => EditorConfig.For(path).Charset);
+            FileText? after = FileVersion.Kept(bytes, null, path).Stored;
             return new Restored(path, before is null ? null : TextSnapshot.From(before.Text), after is null ? null : TextSnapshot.From(after.Text), made, null)
             {
                 Bytes = !made && (before is null || (kept is not null && unkept is null)),

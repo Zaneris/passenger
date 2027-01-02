@@ -117,6 +117,7 @@ public sealed class LocalHistoryTests : IDisposable
             scope.Step("an old versions diff shows what changed since beside the open file", t => t.An_old_versions_diff_shows_what_changed_since_beside_the_open_file(scope));
             scope.Step("revert puts a version back as one undoable step and a diffs arrow puts back one change", t => t.Revert_puts_a_version_back_as_one_undoable_step_and_a_diffs_arrow_puts_back_one_change(scope));
             scope.Step("revert across a conversion brings back the versions text in its own encoding", t => t.Revert_across_a_conversion_brings_back_the_versions_text_in_its_own_encoding(scope));
+            scope.Step("a version of a file read in an encoding chosen for it is read in it too", t => t.A_version_of_a_file_read_in_an_encoding_chosen_for_it_is_read_in_it_too(scope));
             scope.Step("revert of a file open as its bytes to a version from when it was text writes that version", t => t.Revert_of_a_file_open_as_its_bytes_to_a_version_from_when_it_was_text_writes_that_version(scope));
             scope.Step("put label puts a label among the versions that shows the file as it was then", t => t.Put_label_puts_a_label_among_the_versions_that_shows_the_file_as_it_was_then(scope));
             scope.Step("a revert of a text makes no row again and one bringing back a file only its own", t => t.A_revert_of_a_text_makes_no_row_again_and_one_bringing_back_a_file_only_its_own(scope));
@@ -283,6 +284,47 @@ public sealed class LocalHistoryTests : IDisposable
         Assert.Equal(Cafe, Text(window));
         Assert.Equal(System.Text.Encoding.Latin1.GetBytes(Cafe), File.ReadAllBytes(path));
         Assert.Equal("ISO-8859-1", FilePropertiesTests.Shown(window, "EncodingText"));
+    }
+
+    /// <summary>A file in Windows-1251, which nothing says, reloaded as such: its history shows only what changed, in its letters,
+    /// finds a word of them, and puts one change back by them; in another encoding chosen with its history open, its versions
+    /// read in that (#4195).</summary>
+    private void A_version_of_a_file_read_in_an_encoding_chosen_for_it_is_read_in_it_too(SharedScope scope)
+    {
+        const string Was = "class Greeting\n{\n    // Привет\n\n    int count;\n}\n";
+        FileEncoding cyrillic = new("windows-1251", 1251);
+        string path = Write("Greeting.cs", string.Empty);
+        File.WriteAllBytes(path, cyrillic.Encoding.GetBytes(Was));
+        MainWindow window = OpenOrSwitch(scope, "Greeting.cs");
+        Passenger.App.Workspace.OpenDocument shown = window.EditorArea.Active!;
+        shown.ReloadIn(cyrillic);
+        Assert.Equal(Was, Text(window));
+        Save(window, 2, 7, "Мир. ");
+        Save(window, 4, 4, "public ");
+
+        HistoryTab history = ShowFromFileMenu(window, "Show History");
+        Ui.Landed(() => history.Rows.Count == 2, "the two saves");
+        history.Select(history.Rows[^1]);
+        Ui.Landed(() => history.Diff?.Left.Document.Snapshot.ToString() == Was, () => $"the version before the first save in its letters, not:\n{history.Diff?.Left.Document.Snapshot}");
+        Assert.Equal([new DiffHunk(2, 1, 2, 1), new DiffHunk(4, 1, 4, 1)], history.Diff!.Hunks);
+
+        history.FilterText = "Мир";
+        Ui.Landed(() => history.Rows.Count == 1, () => $"the one version that holds the word searched for, not {history.Rows.Count}");
+        history.FilterText = string.Empty;
+        Ui.Landed(() => history.Rows.Count == 2, "both rows again");
+        history.Select(history.Rows[^1]);
+        Ui.Landed(() => history.Diff?.Left.Document.Snapshot.ToString() == Was, "the version before the first save again");
+        history.Diff!.Revert(history.Diff.Hunks[0]);
+        Ui.Settle();
+        string back = Was.Replace("    int", "    public int", StringComparison.Ordinal);
+        Assert.Equal(back, Text(window));
+        shown.Save();
+        Assert.Equal(cyrillic.Encoding.GetBytes(back), File.ReadAllBytes(path));
+
+        FileEncoding latin = new("ISO-8859-1", 28591);
+        shown.ReloadIn(latin);
+        string misread = latin.Encoding.GetString(cyrillic.Encoding.GetBytes(Was));
+        Ui.Landed(() => history.Diff?.Left.Document.Snapshot.ToString() == misread, () => $"the version read as the file reads since, not:\n{history.Diff?.Left.Document.Snapshot}");
     }
 
     /// <summary>A binary file's tab holds its bytes drawn as signs, none of the file's text: a revert to a version from

@@ -53,7 +53,7 @@ public sealed class HistoryTab : DockPanel
     private readonly ChangedFileList? fileList;
     private readonly Button revert;
     private readonly Button? revertSelection;
-    private readonly ConcurrentDictionary<string, string> texts = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<(string Hash, FileEncoding? Now, string Path), string> texts = [];
 
     /// <summary>The lines between two versions counted, by their hashes; null where either is not text.</summary>
     private readonly ConcurrentDictionary<(string? Then, string? Now), LinesChanged?> lines = [];
@@ -65,6 +65,9 @@ public sealed class HistoryTab : DockPanel
     private IReadOnlyList<HistoryDifference> files = [];
     private (string Path, OpenDocument Document, IDisposable Hold)? borrowed;
     private (long Set, string Path, string? Version)? shownDiff;
+
+    /// <summary>The document beside a version, whose encoding chosen anew has the version read again.</summary>
+    private OpenDocument? beside;
     private int loads;
 
     /// <summary>The newest event of the history read, which the moves since are read from.</summary>
@@ -244,6 +247,7 @@ public sealed class HistoryTab : DockPanel
         store.Changed -= onStoreChanged;
         host.Editors.Closed -= OnFileClosed;
         diffHost.Content = null;
+        Beside(null);
         Forget();
     }
 
@@ -331,10 +335,12 @@ public sealed class HistoryTab : DockPanel
     {
         int filter = ++filtering;
         string text = FilterText.Trim();
+        FileEncoding? now = host.Editors.EncodingOf(Path);
+        string path = Path;
         IReadOnlyList<HistoryRow> from = all;
         IReadOnlyList<HistoryRow> kept = text.Length == 0 ? from
             : IsFolder ? [.. from.Where(r => r.Files.Any(f => TypedWords.Of(text).Fit(System.IO.Path.GetFileName(f))))]
-            : await BackgroundWork.Run(() => (IReadOnlyList<HistoryRow>)[.. from.Where(r => r.Version is { } version && TextOf(version).Contains(text, StringComparison.OrdinalIgnoreCase))]);
+            : await BackgroundWork.Run(() => (IReadOnlyList<HistoryRow>)[.. from.Where(r => r.Version is { } version && TextOf(version, now, path).Contains(text, StringComparison.OrdinalIgnoreCase))]);
         if (filter != filtering || closed)
         {
             return;
@@ -417,7 +423,8 @@ public sealed class HistoryTab : DockPanel
             return;
         }
         int show = ++shows;
-        string before = version is null ? string.Empty : await BackgroundWork.Run(() => TextOf(version));
+        FileEncoding? now = host.Editors.EncodingOf(path);
+        string before = version is null ? string.Empty : await BackgroundWork.Run(() => TextOf(version, now, path));
         if (show != shows || closed)
         {
             return;
@@ -454,6 +461,7 @@ public sealed class HistoryTab : DockPanel
         host.Wire(view, document);
         diffHost.Content = view;
         shownDiff = (set, path, version);
+        Beside(document);
         if (lent is { } taken)
         {
             Forget();
@@ -465,9 +473,33 @@ public sealed class HistoryTab : DockPanel
         }
     }
 
+    private void Beside(OpenDocument? document)
+    {
+        beside?.PropertyChanged -= EncodingChosen;
+        beside = document;
+        beside?.PropertyChanged += EncodingChosen;
+    }
+
+    /// <summary>The file reloaded or converted in another encoding: its versions are searched and shown as it reads now.</summary>
+    private void EncodingChosen(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(OpenDocument.EncodingName) && !closed)
+        {
+            shownDiff = null;
+            IdeErrors.Observe(AgainAsync());
+        }
+
+        async Task AgainAsync()
+        {
+            await FilterAsync();
+            await ShowAsync();
+        }
+    }
+
     private void ShowNothing(Words why)
     {
         shows++;
+        Beside(null);
         shownDiff = null;
         diffPlaceholder.Say(why);
         diffHost.Content = diffPlaceholder;
@@ -495,9 +527,9 @@ public sealed class HistoryTab : DockPanel
         }
     }
 
-    /// <summary>A version's text, read once.</summary>
-    private string TextOf(string hash) =>
-        texts.GetOrAdd(hash, h => store.Content(h) is { } bytes ? FileText.FromBytes(bytes)?.Text ?? string.Empty : string.Empty);
+    /// <summary>A version's text, read once for the encoding its file has now.</summary>
+    private string TextOf(string hash, FileEncoding? now, string path) =>
+        texts.GetOrAdd((hash, now, path), of => store.Content(of.Hash) is { } bytes ? FileVersion.Kept(bytes, of.Now, of.Path).Text ?? string.Empty : string.Empty);
 
     /// <summary>A save's or label's row: its title (a label's strong, after its tag, the IDE's own muted beside the
     /// person's), and when it was at the right.</summary>
@@ -536,6 +568,7 @@ public sealed class HistoryTab : DockPanel
         {
             return;
         }
+        Dictionary<string, FileEncoding?> read = listed.DistinctBy(f => f.Path).ToDictionary(f => f.Path, f => host.Editors.EncodingOf(f.Path));
         await BackgroundWork.Run(() =>
         {
             foreach (HistoryDifference file in listed)
@@ -544,7 +577,7 @@ public sealed class HistoryTab : DockPanel
                 {
                     return;
                 }
-                lines.GetOrAdd((file.Then, file.Now), Between);
+                lines.GetOrAdd((file.Then, file.Now), of => Text(of.Then, file.Path) is { } then && Text(of.Now, file.Path) is { } now ? LinesChanged.Between(then, now) : null);
             }
         });
         if (listed == files && !closed)
@@ -553,8 +586,6 @@ public sealed class HistoryTab : DockPanel
         }
 
         // Read past the texts a shown diff keeps, so a folder of thousands holds none of them.
-        LinesChanged? Between((string? Then, string? Now) of) => Text(of.Then) is { } then && Text(of.Now) is { } now ? LinesChanged.Between(then, now) : null;
-
-        string? Text(string? hash) => hash is null ? string.Empty : store.Content(hash) is { } bytes ? FileText.FromBytes(bytes)?.Text : null;
+        string? Text(string? hash, string path) => hash is null ? string.Empty : store.Content(hash) is { } bytes ? FileVersion.Kept(bytes, read[path], path).Text : null;
     }
 }

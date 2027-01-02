@@ -1381,8 +1381,7 @@ public sealed class OpenDocument : Observable
 
     private void Take(byte[] bytes, bool write, bool isThere = false)
     {
-        FileEncoding now = FileEncoding.Of(Encoding, HasBom);
-        if (FileText.FromBytes(bytes, null, () => now.IsUnicode ? Conventions.Charset : now) is not { } version)
+        if (Passenger.Vcs.FileVersion.Kept(bytes, FileEncoding.Of(Encoding, HasBom), Path).Stored is not { } version)
         {
             // Bytes are no text to take: an empty one in their place would be written over them.
             return;

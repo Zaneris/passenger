@@ -574,7 +574,7 @@ public sealed partial class PassengerTools
         byte[] bytes = await BackgroundWork.Run(() => history.Content(version), cancel)
             ?? throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"What {Relative(full)} held before change set {chosen} is no longer kept"));
         LocalHistoryInfo before = new(Relative(full), [Row(row)]) { Exists = true };
-        string[] lines = (FileText.FromBytes(bytes)?.Text ?? string.Empty).Split('\n');
+        string[] lines = (global::Passenger.Vcs.FileVersion.Kept(bytes, Editors.EncodingOf(full), full).Text ?? string.Empty).Split('\n');
         int first = (from ?? 1) - 1;
         if (first < 0 || first >= lines.Length)
         {
