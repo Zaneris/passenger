@@ -71,6 +71,8 @@ public sealed class DebuggerBreakpointTests : DebuggerRig, IClassFixture<Debugge
             Flow.Step("a stop in a file another program changed is at its code or says it was built from another text", () => A_stop_in_a_file_another_program_changed_is_at_its_code_or_says_it_was_built_from_another_text(casesWindow));
             ResetWindow(casesWindow);
             Flow.Step("a stop is shown while the text its file was built from is looked for and goes with its lines once found", () => A_stop_is_shown_while_the_text_its_file_was_built_from_is_looked_for_and_goes_with_its_lines_once_found(casesWindow));
+            ResetWindow(casesWindow);
+            Flow.Step("a stop at the exception ASP.NET Core throws by itself as it takes an edit says whose it is", () => A_stop_at_the_exception_ASP_NET_Core_throws_by_itself_as_it_takes_an_edit_says_whose_it_is(casesWindow));
         }
         finally
         {
@@ -195,6 +197,21 @@ public sealed class DebuggerBreakpointTests : DebuggerRig, IClassFixture<Debugge
             window.Debugger.KeptText = kept;
             File.WriteAllText(unseen, before);
         }
+    }
+
+    /// <summary>A program whose renderer has ASP.NET Core's names throws as that does where a page ends as an edit is applied: the stop's
+    /// console says once that it isn't the person's, with the restart that takes it a click away.</summary>
+    private void A_stop_at_the_exception_ASP_NET_Core_throws_by_itself_as_it_takes_an_edit_says_whose_it_is(MainWindow window)
+    {
+        SelectCase(window, "renderer-race", "RendererRace.cs");
+        StartDebugging(window);
+        string said = DebuggingWords.HotReloadSaid(DebuggingWords.RendererRace(DebuggingWords.RestartLink)).Shown;
+        string Console() => window.BottomPanel.Debug.Console.Document.Snapshot.ToString();
+        WaitDebugging(window, () => window.Debugger.Session is { State: DebugState.Paused, StopReason: StopReasons.Exception } && Console().Contains(said, StringComparison.Ordinal),
+            "the stop to say whose exception it is");
+        Assert.Equal(Console().IndexOf(said, StringComparison.Ordinal), Console().LastIndexOf(said, StringComparison.Ordinal));
+        Ui.Run(window, AppActions.Stop);
+        Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
     }
 
     /// <summary>A breakpoint reached on a thread the program named, not its main one: the status bar names the thread with

@@ -2313,6 +2313,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{files} : appliqué sur le serveur ; le navigateur recevra la modification dès qu’une page y démarrera son code</target>
         <note>What Hot Reload came to for Blazor components whose code runs in the browser too, where no open page has started that code yet: {files} their files' names. The next page to start it runs the edits.</note>
       </trans-unit>
+      <trans-unit id="RendererRace">
+        <source>This exception is ASP.NET Core's own, not your code's (dotnet/aspnetcore#71412): it comes now and then as an edit is applied, and ends the app until {restart}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Cette exception vient d’ASP.NET Core, pas de votre code (dotnet/aspnetcore#71412) : elle survient parfois lorsqu’une modification est appliquée, et arrête l’application jusqu’au {restart}</target>
+        <note>What Hot Reload says where the debugger stopped at an exception that ASP.NET Core throws by itself when it takes an edit as a page it drew has just ended, and nothing catches; dotnet/aspnetcore#71412 is the report of it there. {restart} the word Restart (RestartLink), a link that restarts the program.</note>
+      </trans-unit>
       <trans-unit id="RestartLink">
         <source>Restart</source>
         <target state="translated" state-qualifier="leveraged-mt">redémarrage</target>

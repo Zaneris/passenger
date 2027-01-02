@@ -4132,6 +4132,13 @@ public sealed partial class DebugController : IDisposable
             }
             if (info is not null && TabOf(session) is { } stopped)
             {
+                if (HotReloadRace.Is(info) && stopped.RaceTold != session.Stops)
+                {
+                    stopped.RaceTold = session.Stops;
+                    Words race = DebuggingWords.HotReloadSaid(DebuggingWords.RendererRace(DebuggingWords.RestartLink));
+                    stopped.Console.Say(race, error: true);
+                    stopped.Console.LinkSaid(race, DebuggingWords.RestartLink, new RestartLink());
+                }
                 ExceptionRead?.Invoke(this, new ThrownStop(stopped, info));
             }
         }

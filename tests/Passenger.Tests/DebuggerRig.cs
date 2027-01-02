@@ -594,6 +594,7 @@ public abstract class DebuggerRig : IAsyncLifetime
                     case "hover": CaseHover.Runner.Run(); break;
                     case "held-start": CaseHeldStart.Runner.Run(); break;
                     case "changed": CaseChanged.Runner.Run(); break;
+                    case "renderer-race": Microsoft.AspNetCore.Components.RenderTree.Renderer.Run(); break;
                     case "bad-ex-cond":
                         for (int turn = 1; turn <= 2; turn++)
                         {
@@ -836,6 +837,35 @@ public abstract class DebuggerRig : IAsyncLifetime
                     {
                         Console.WriteLine("other ran");
                     }
+                }
+
+                """);
+            WriteCase("RendererRace.cs", """
+                namespace Microsoft.AspNetCore.Components.RenderTree;
+
+                [System.Diagnostics.DebuggerNonUserCode]
+                public class Renderer
+                {
+                    public static void Run()
+                    {
+                        new Renderer().RenderRootComponentsOnHotReload();
+                        Console.ReadLine();
+                    }
+
+                    private async void RenderRootComponentsOnHotReload()
+                    {
+                        await Task.Yield();
+                        await InvokeAsync(() => GetRequiredComponentState(0));
+                    }
+
+                    private static Task InvokeAsync(Action work)
+                    {
+                        work();
+                        return Task.CompletedTask;
+                    }
+
+                    private void GetRequiredComponentState(int componentId) =>
+                        throw new ArgumentException($"The renderer does not have a component with ID {componentId}.");
                 }
 
                 """);

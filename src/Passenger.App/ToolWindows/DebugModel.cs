@@ -48,6 +48,9 @@ public sealed class DebugTab(string name, OutputView console) : Observable, IHot
 
     /// <summary>Which of its session's stops the debugger last told the window of (<see cref="DebugSession.Stops"/>).</summary>
     internal int StopTold { get; set; }
+
+    /// <summary>The last of its session's stops whose exception was said to be ASP.NET Core's own (<see cref="Debugging.HotReloadRace"/>).</summary>
+    internal int RaceTold { get; set; }
     internal void OnProgramOutput(OutputEvent output) => ProgramOutput?.Invoke(this, output);
     internal void OnStateChanged()
     {
