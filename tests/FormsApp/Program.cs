@@ -40,6 +40,11 @@ internal static class Program
             }
             return;
         }
+        if (arguments is ["times"])
+        {
+            Times.Run();
+            return;
+        }
         if (arguments is ["activex", { } which, { } how])
         {
             ActiveX.Run(which, how);

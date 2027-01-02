@@ -83,6 +83,7 @@ internal static class Program
         ["cell-places"] = CellPlaces.Ask,
         ["group-folds"] = GroupFolds.Ask,
         ["group-hands"] = GroupFolds.AskByHand,
+        ["time-patterns"] = TimePatterns.Ask,
         ["lists"] = Lists.Ask,
         ["combos"] = Combos.Ask,
         ["tips"] = Tips.Ask,

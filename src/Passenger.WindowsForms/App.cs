@@ -59,6 +59,7 @@ public static class App
     internal static int Run(Func<int> program)
     {
         MakeFolders();
+        EnglishTimes.Begin();
         StartLayer();
         Watch();
         Stand();
@@ -93,6 +94,7 @@ public static class App
     {
         AppContext.SetData(WindowsData, AppContext.GetData(WindowsData) ?? string.Empty);
         MakeFolders();
+        EnglishTimes.Begin();
         StartLayer();
         Watch();
     }
