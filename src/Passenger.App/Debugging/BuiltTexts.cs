@@ -196,6 +196,9 @@ public sealed class BuiltTexts(BuiltLines lines, EditorArea editors, Func<int> s
     public static bool Matches(IReadOnlyList<DapChecksum> recorded, byte[] bytes) =>
         recorded.Any(sum => sum.Checksum == Convert.ToHexString(sum.Algorithm == "SHA256" ? SHA256.HashData(bytes) : SHA1.HashData(bytes)));
 
+    /// <summary>What the disk has of a file, where that is the text one of the hashes is recorded of; null where it isn't. A worker's.</summary>
+    public static byte[]? OnDisk(string path, IReadOnlyList<DapChecksum> recorded) => Read(path) is { } disk && Matches(recorded, disk.Bytes) ? disk.Bytes : null;
+
     /// <summary>Carries a file's lines to its text as it is now: the editor's, else the disk's.</summary>
     private bool Carried(string path, byte[] disk)
     {

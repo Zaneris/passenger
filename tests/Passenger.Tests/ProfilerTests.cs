@@ -546,15 +546,38 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Fixtures>, IDisp
         Ui.DoubleClick(mine, new Point(40, (row * ListRow.Height) - mine.ScrollOffset.Y + (ListRow.Height / 2)));
         Ui.WaitFor(() => window.EditorArea.Active?.Path is { } open && PathNames.Same(open, program) && window.EditorArea.CodeEditor.CaretPosition.Line == spinning,
             () => $"the line's double click to open it, where line {window.EditorArea.CodeEditor.CaretPosition.Line + 1} of {window.EditorArea.Active?.Path} is ({window.Status})");
-        Passenger.App.Profiling.TimedLines? times = window.EditorArea.Active!.Times;
         OwnLine shown = view.OwnLines[row];
-        Assert.Equal((double)shown.Spot.Total / view.Snapshot!.Samples, times?.At(spinning)?.Share);
+        double share = (double)shown.Spot.Total / view.Snapshot!.Samples;
+        Ui.WaitFor(() => window.EditorArea.Active!.Times?.At(spinning)?.Share == share, () => $"the line's share of {share} beside it, not {window.EditorArea.Active!.Times?.At(spinning)?.Share}");
         window.DockHost.Hide(ToolWindowIds.Profiler);
         Ui.Settle();
         Assert.Null(window.EditorArea.Active!.Times);
         window.DockHost.Show(ToolWindowIds.Profiler);
         Ui.Settle();
-        Assert.NotNull(window.EditorArea.Active!.Times);
+        Ui.WaitFor(() => window.EditorArea.Active!.Times is not null, "the shares to stand beside the lines again");
+
+        // Edited while the window is away, each share goes with its code (#4018), the file closed and opened again too.
+        window.DockHost.Hide(ToolWindowIds.Profiler);
+        string before = File.ReadAllText(program);
+        try
+        {
+            window.EditorArea.CodeEditor.GoTo(new Passenger.Text.TextPosition(0, 0));
+            window.EditorArea.CodeEditor.Focus();
+            Ui.Press(window, "ENTER");
+            Ui.Press(window, "ENTER");
+            window.DockHost.Show(ToolWindowIds.Profiler);
+            Ui.WaitFor(() => window.EditorArea.Active!.Times?.At(spinning + 2)?.Share == share, "the share to stand by its code, two lines further down");
+            Assert.Null(window.EditorArea.Active!.Times!.At(0));
+            Assert.True(window.Perform(AppActions.Save), $"Save could not run: {window.Status}");
+            Assert.True(window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, window.EditorArea.Active!), "The file's tab did not close");
+            window.OpenFile(program);
+            Ui.WaitFor(() => window.EditorArea.Active?.Times?.At(spinning + 2)?.Share == share, "the share to stand by its code in the file opened again");
+        }
+        finally
+        {
+            File.WriteAllText(program, before);
+            Ui.Settle();
+        }
     }
 
     /// <summary>The Async page of a run whose request awaits a slow call through two async methods: a run begun with Profile

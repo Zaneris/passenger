@@ -2106,7 +2106,7 @@ public sealed class ProjectSession : IAsyncDisposable
 
     /// <summary>A file's text as it was by the hashes a program's symbols record of it: Local History's, else the one a commit checked
     /// out lately holds; null where neither has it.</summary>
-    private async Task<byte[]?> KeptTextAsync(string path, IReadOnlyList<Dap.DapChecksum> recorded) =>
+    public async Task<byte[]?> KeptTextAsync(string path, IReadOnlyList<Dap.DapChecksum> recorded) =>
         LocalHistory is { } history && await BackgroundWork.Run(() => recorded.Where(sum => sum.Algorithm == "SHA256").Select(sum => history.ContentHashed(sum.Checksum)).FirstOrDefault(bytes => bytes is not null)) is { } seen ? seen
             : VcsFor(path).Repository is { } git ? await git.LatelyAsync(path, bytes => Debugging.BuiltTexts.Matches(recorded, bytes)) : null;
 

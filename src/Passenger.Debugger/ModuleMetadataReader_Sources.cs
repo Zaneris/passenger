@@ -8,9 +8,6 @@ namespace Passenger.Debugger;
 /// Source Link maps it to, and the hash of its text. Read from the symbols as they were loaded, each once.</summary>
 public partial class ModuleMetadataReader
 {
-    private static readonly Guid Sha256Kind = new("8829D00F-11B8-4213-878B-770E8597AC16");
-    private static readonly Guid Sha1Kind = new("FF1816EC-AA5E-4D10-87F7-6F4963833460");
-
     /// <summary>The symbols' documents by name and their Source Link map, read once for the symbols they were read from.</summary>
     private (MetadataReader Reader, Dictionary<string, DocumentHandle> Documents, Dictionary<string, string> SourceLink)? _sources;
 
@@ -68,13 +65,6 @@ public partial class ModuleMetadataReader
         {
             return null;
         }
-        Document read = reader.GetDocument(handle);
-        if (read.Hash.IsNil || read.HashAlgorithm.IsNil)
-        {
-            return null;
-        }
-        Guid algorithm = reader.GetGuid(read.HashAlgorithm);
-        string? named = algorithm == Sha256Kind ? "SHA256" : algorithm == Sha1Kind ? "SHA1" : null;
-        return named is null ? null : (named, Convert.ToHexString(reader.GetBlobBytes(read.Hash)));
+        return PortablePdbs.ChecksumOf(reader, handle);
     }
 }

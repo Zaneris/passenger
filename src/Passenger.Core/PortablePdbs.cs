@@ -15,6 +15,9 @@ public static class PortablePdbs
     /// <summary>The kind of custom debug information that holds a document's embedded text.</summary>
     private static readonly Guid EmbeddedSource = new("0E8A571B-6926-466E-B4AD-8AB04611F5FE");
 
+    private static readonly Guid Sha256Kind = new("8829D00F-11B8-4213-878B-770E8597AC16");
+    private static readonly Guid Sha1Kind = new("FF1816EC-AA5E-4D10-87F7-6F4963833460");
+
     /// <summary>The most a document's embedded text unpacks to, 64 MB: as large as the editor opens a file as text
     /// (<c>OpenDocument.LargestText</c>). A PDB from a package or a symbol server saying more is read as embedding none.</summary>
     public const int MostEmbedded = 64 * 1024 * 1024;
@@ -75,6 +78,20 @@ public static class PortablePdbs
         }
         using StreamReader text = new(new MemoryStream(bytes), Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
         return text.ReadToEnd();
+    }
+
+    /// <summary>The hash of a document's text a PDB records, by the debug protocol's name of its algorithm and in hex; null for one it
+    /// records none of, or of an algorithm the protocol does not name.</summary>
+    public static (string Algorithm, string Hash)? ChecksumOf(MetadataReader reader, DocumentHandle document)
+    {
+        Document read = reader.GetDocument(document);
+        if (read.Hash.IsNil || read.HashAlgorithm.IsNil)
+        {
+            return null;
+        }
+        Guid algorithm = reader.GetGuid(read.HashAlgorithm);
+        string? named = algorithm == Sha256Kind ? "SHA256" : algorithm == Sha1Kind ? "SHA1" : null;
+        return named is null ? null : (named, Convert.ToHexString(reader.GetBlobBytes(read.Hash)));
     }
 
     /// <summary>Whether a PDB's reader embeds a text of one of its documents, read or not.</summary>

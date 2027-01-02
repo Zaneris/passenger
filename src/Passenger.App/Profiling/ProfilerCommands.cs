@@ -5,9 +5,11 @@ using Passenger.App.Docking;
 using Passenger.App.Editors;
 using Passenger.App.LiveTree;
 using Passenger.App.Run;
+using Passenger.App.Testing;
 using Passenger.App.ToolWindows;
 using Passenger.App.Workspace;
 using Passenger.Core;
+using Passenger.Dap;
 using Passenger.Profiler;
 using Passenger.Text;
 
@@ -1335,6 +1337,7 @@ public sealed class ProfilerCommands
     private void Show(Snapshot snapshot, string name, IReadOnlyDictionary<MethodCode, MethodLines> own, bool released = false, bool beside = false)
     {
         showings++;
+        builtFiles.Clear();
         Func<string, TextSnapshot?> texts = CSharp.ServerPlaces.Texts(parts.Editors);
         View.FramesPage.LineOf = control => AppPlaces.LineOf(control, texts);
         View.Show(snapshot, name, released, own, beside);
@@ -1394,12 +1397,53 @@ public sealed class ProfilerCommands
             return;
         }
         // Lines of methods told apart alone: a container's say where each method begins, not where its time went.
-        Lsp.ServerLines? compiled = CSharp.ServerPlaces.Compiled(document.Path, document.Text.Snapshot);
-        List<LineTime> times = [.. view.OwnLines.Where(l => l.Exact && PathNames.Same(l.File, document.Path))
-            .GroupBy(l => compiled is null ? l.Line : compiled.EditorLineOf(l.Line - 1) + 1)
-            .Select(l => new LineTime(l.Key, Math.Min(1, (double)l.Max(of => of.Spot.Total) / snapshot.Samples)))
+        List<OwnLine> here = [.. view.OwnLines.Where(l => l is { Exact: true, Checksum: not null } && PathNames.Same(l.File, document.Path))];
+        if (here.Count == 0 || As(document.Path, here[0].Checksum!.Value) is not { } built)
+        {
+            document.Times = null;
+            return;
+        }
+        int[] moved = TestReachState.Moved(built.Lines, TestReachState.LinesOf(document.Text.Snapshot.ToString()));
+        List<LineTime> times = [.. here.GroupBy(l => built.Compiled is null ? l.Line : built.Compiled.EditorLineOf(l.Line - 1) + 1)
+            .Where(l => l.Key <= moved.Length && moved[l.Key - 1] > 0)
+            .Select(l => new LineTime(moved[l.Key - 1], Math.Min(1, (double)l.Max(of => of.Spot.Total) / snapshot.Samples)))
             .Where(l => l.Share >= LeastShare).OrderBy(l => l.Line)];
         document.Times = times.Count == 0 ? null : new TimedLines(document.Text, times);
+    }
+
+    /// <summary>A file as a recorded program was built from it: a hash of each of its lines, and its compiler's count of them where that is
+    /// not the editor's.</summary>
+    private sealed record BuiltFile(uint[] Lines, Lsp.ServerLines? Compiled);
+
+    /// <summary>The files of the recording shown as they were built, by the hash their symbols record; null for one being looked for, or
+    /// whose text then is nowhere to be had, no line of which can be placed.</summary>
+    private readonly Dictionary<(string Path, string Hash), BuiltFile?> builtFiles = [];
+
+    private BuiltFile? As(string path, (string Algorithm, string Hash) recorded)
+    {
+        if (!builtFiles.TryGetValue((path, recorded.Hash), out BuiltFile? file))
+        {
+            builtFiles[(path, recorded.Hash)] = null;
+            IdeErrors.Observe(FindBuiltAsync(path, recorded));
+        }
+        return file;
+    }
+
+    /// <summary>Finds a file's text as it was built, the disk's, else one the folder keeps, and marks the open file by it.</summary>
+    private async Task FindBuiltAsync(string path, (string Algorithm, string Hash) recorded)
+    {
+        DapChecksum[] hashes = [new(recorded.Algorithm, recorded.Hash)];
+        byte[]? text = await BackgroundWork.Run(() => BuiltTexts.OnDisk(path, hashes)) ?? await Session.KeptTextAsync(path, hashes);
+        if (text is null)
+        {
+            return;
+        }
+        builtFiles[(path, recorded.Hash)] = await BackgroundWork.Run(() => FileText.FromBytes(text) is { IsBinary: false } read
+            ? new BuiltFile(TestReachState.LinesOf(read.Text), CSharp.ServerPlaces.Compiled(path, TextSnapshot.From(read.Text))) : null);
+        foreach (OpenDocument document in parts.Editors.Documents.Where(d => PathNames.Same(d.Path, path)))
+        {
+            MarkTimes(document);
+        }
     }
 
     /// <summary>The least share said beside a line: less is written as none.</summary>

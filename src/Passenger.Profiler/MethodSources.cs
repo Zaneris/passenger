@@ -10,6 +10,9 @@ namespace Passenger.Profiler;
 /// stretch begins; no stretches where only its first line is known.</summary>
 public sealed record MethodLines(string File, int[] Offsets, int[] Lines)
 {
+    /// <summary>The hash its PDB records of the file's text as it was built (<see cref="PortablePdbs.ChecksumOf"/>); null for none.</summary>
+    public (string Algorithm, string Hash)? Checksum { get; init; }
+
     /// <summary>The line the method's code begins at.</summary>
     public int First => Lines[0];
 
@@ -73,7 +76,7 @@ public sealed class MethodSources : IDisposable
                     lines.Add(point.StartLine);
                 }
             }
-            return lines.Count == 0 ? null : new MethodLines(reader.GetString(reader.GetDocument(document).Name), [.. offsets], [.. lines]);
+            return lines.Count == 0 ? null : new MethodLines(reader.GetString(reader.GetDocument(document).Name), [.. offsets], [.. lines]) { Checksum = PortablePdbs.ChecksumOf(reader, document) };
         }
         catch (BadImageFormatException)
         {

@@ -152,6 +152,9 @@ public sealed record OwnLine(HotSpot Spot, string File, int Line)
 {
     /// <summary>Whether its method's lines are told apart (<see cref="MethodLines.Exact"/>), else the line its method begins at.</summary>
     public required bool Exact { get; init; }
+
+    /// <summary>The hash of its file's text as it was built, whose lines its line counts (<see cref="MethodLines.Checksum"/>); null for none.</summary>
+    public (string Algorithm, string Hash)? Checksum { get; init; }
 }
 
 /// <summary>A managed method by its module's file and metadata token, with the build of the module the trace ran, as its
@@ -616,7 +619,7 @@ public sealed partial class Snapshot
             }
         }
         return [.. lines.Select(l => (Frame: frames[l.Key.Method], l.Key.Line, l.Value.Self, l.Value.Total))
-            .Select(l => new OwnLine(new HotSpot(l.Frame.Method, l.Frame.Module, l.Self, l.Total) { Code = l.Frame.Code, Called = l.Frame.Called }, own[l.Frame.Code!.Value].File, l.Line) { Exact = own[l.Frame.Code!.Value].Exact })
+            .Select(l => new OwnLine(new HotSpot(l.Frame.Method, l.Frame.Module, l.Self, l.Total) { Code = l.Frame.Code, Called = l.Frame.Called }, own[l.Frame.Code!.Value].File, l.Line) { Exact = own[l.Frame.Code!.Value].Exact, Checksum = own[l.Frame.Code!.Value].Checksum })
             .OrderByDescending(l => l.Spot.Self).ThenByDescending(l => l.Spot.Total).ThenBy(l => l.File, StringComparer.Ordinal).ThenBy(l => l.Line)];
     }
 
