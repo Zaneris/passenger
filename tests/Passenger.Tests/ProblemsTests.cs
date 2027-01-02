@@ -1504,6 +1504,27 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         Assert.True(problems.Rows.Where(r => r.Expands).All(r => r.IsExpanded) && Lists("Bad.cs") && Lists("Caller.cs") && Lists("Helper.cs"),
             $"Expand All left the Solution tab listing: {Listed()}");
         Ui.Run(window, EditorActions.Undo);
+
+        // Another file of a listed one's name: each is told apart on screen, the row that stood there before too.
+        string beside = project.PathOf(Path.Combine("More", "Bad.cs"));
+        Directory.CreateDirectory(Path.GetDirectoryName(beside)!);
+        try
+        {
+            File.WriteAllText(beside, "class Beside\n{\n    int one = \"one\";\n}\n");
+            ProblemRow[] Alike() => [.. problems.Rows.Where(r => r.Group is { File: true } group && Path.GetFileName(group.Key) == "Bad.cs")];
+            Ui.WaitFor(() => Alike().Length == 2, () => $"the second Bad.cs's error listed beside the first's: {Listed()}", TimeSpan.FromMinutes(1));
+            Ui.Settle();
+            foreach (ProblemRow row in Alike())
+            {
+                string[] shown = [.. Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(Ui.Row(list, row)).OfType<Avalonia.Controls.TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? string.Empty)];
+                Assert.True(row.Label != "Bad.cs" && shown.Contains(row.Label), $"The row of {row.Group!.Key}, named '{row.Label}', shows [{string.Join(", ", shown)}]");
+            }
+        }
+        finally
+        {
+            File.Delete(beside);
+        }
+        Ui.WaitFor(() => !problems.Rows.Any(r => r.Group?.Key == beside), () => $"the second Bad.cs to leave the list: {Listed()}", TimeSpan.FromMinutes(1));
     }
 
     /// <summary>Run Inspection by Name, from its keys, lists the analyzers' rules to find one by its id, runs it over the solution

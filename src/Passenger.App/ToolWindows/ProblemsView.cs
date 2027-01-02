@@ -182,12 +182,13 @@ public sealed class ProblemsView : DockPanel
                 e.Handled = true;
             }
         };
-        ProblemRow? drawn = null;
+        (ProblemRow Row, Words Said)? drawn = null;
         return panel.Showing<ProblemRow>(row =>
         {
-            if (row != drawn)
+            // Its words change too where it stays: a file's name, as another of that name comes beside it.
+            if ((row, row.Said) != drawn)
             {
-                drawn = row;
+                drawn = (row, row.Said);
                 Draw(row);
             }
             ShownWords.Set(detail, TextBlock.TextProperty, row.Problem?.Code is { Length: > 0 } code ? Words.Verbatim($"{row.Detail}  {code}") : row.DetailSaid);
