@@ -34,7 +34,7 @@ public sealed class ComparedBuildsTests
         Directory.CreateDirectory(into);
         try
         {
-            System.Diagnostics.ProcessStartInfo start = ChildProcesses.Command("bash", [Path.Combine(root, "tools", "compare", "run.sh"), root, into]);
+            System.Diagnostics.ProcessStartInfo start = ChildProcesses.Command(OperatingSystem.IsWindows() ? "python" : "python3", ["-I", Path.Combine(root, "tools", "compare", "prepare.py"), root, into]);
             ChildResult ran = await ChildProcesses.RunAsync(start, limit: TimeSpan.FromMinutes(51));
             await File.WriteAllTextAsync(Path.Combine(into, "script.txt"), ran.Output + ran.Error, CancellationToken.None);
         }

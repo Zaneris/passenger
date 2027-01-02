@@ -1,12 +1,15 @@
 # compare.py --build LABEL,COMMIT,FOLDER --build LABEL,COMMIT,FOLDER --repo NAME,COMMIT,FOLDER,SOLUTION,TYPEIN,SCROLL,LIBRARY --into FOLDER
 #            [--do window,build] [--runs N] [--minutes M] [--meter Meter.dll] [--note WORDS]
-# Two published Passengers compared on one Linux machine, taken in turns (A B, then B A, …), each on its own copy of a repository and with a state
+# Two published Passengers compared on one machine, Linux or Windows (systems.py), taken in turns (A B, then B A, …), each on its own copy of a repository and with a state
 # folder of its own: never the person's. Every single value is a row of rows.csv; nothing is left out, a run that failed is a row that says so.
-#   window: in a real window on a display of its own (Xvfb), a repository never opened (not restored, not built), then the same opened again:
+#   window: in a real window on Linux on a display of its own (Xvfb), a repository never opened (not restored, not built), then the same opened again:
 #           what Meter.cs measures inside the app, and the memory the app and its language server hold once quiet.
 #   build:  the solution built through Passenger and by dotnet build in a shell, unchanged and with a line added to a library, the first build of each
 #           (no MSBuild node there yet) apart from those after it.
-import argparse, csv, glob, json, os, platform, re, shutil, signal, subprocess, sys, time
+import argparse, csv, json, os, re, shutil, stat, subprocess, sys, time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import systems
 
 read = argparse.ArgumentParser()
 read.add_argument("--build", action="append", required=True)
@@ -17,18 +20,18 @@ read.add_argument("--runs", type=int, default=2)
 read.add_argument("--minutes", type=float, default=48)
 read.add_argument("--meter")
 read.add_argument("--note", default="")
+read.add_argument("--work", default="/tmp/compared")
 given = read.parse_args()
 began = time.time()
 into = os.path.abspath(given.into)
 os.makedirs(into, exist_ok=True)
 builds = [dict(zip(("label", "commit", "folder"), b.split(","))) for b in given.build]
 repo = dict(zip(("name", "commit", "folder", "solution", "typein", "scroll", "library"), given.repo.split(",")))
-if len(builds) != 2 or platform.system() != "Linux":
-    sys.exit("two builds are compared, on Linux (the memory is read from /proc, the window drawn on Xvfb)")
-TICK = os.sysconf("SC_CLK_TCK")
-CPU = re.search(r"model name\s*:\s*(.*)", open("/proc/cpuinfo").read())
-MACHINE = f"{CPU.group(1).strip() if CPU else platform.machine()}, {os.cpu_count()} processors, {os.sysconf('SC_PAGE_SIZE') * os.sysconf('SC_PHYS_PAGES') // 2**30} GB"
-SYSTEM = next((l.split("=", 1)[1].strip().strip('"') for l in open("/etc/os-release") if l.startswith("PRETTY_NAME=")), platform.platform())
+if len(builds) != 2:
+    sys.exit("two builds are compared")
+here = systems.here()
+WORK = os.path.normpath(given.work)
+WINDOWS = os.name == "nt"
 FIELDS = ["time", "what", "value", "unit", "version", "commit", "repository", "repository commit", "run", "order", "machine", "system", "load", "note"]
 new = not os.path.exists(os.path.join(into, "rows.csv"))
 table = open(os.path.join(into, "rows.csv"), "a", newline="", buffering=1)
@@ -46,8 +49,8 @@ def say(*words):
 
 def row(build, run, order, what, value, unit, note=""):
     rows.writerow({"time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "what": what, "value": value, "unit": unit, "version": build["label"], "commit": build["commit"],
-                   "repository": repo["name"], "repository commit": repo["commit"], "run": run, "order": order, "machine": MACHINE, "system": SYSTEM,
-                   "load": f"{os.getloadavg()[0]:.2f}", "note": "; ".join(n for n in (given.note, note) if n)})
+                   "repository": repo["name"], "repository commit": repo["commit"], "run": run, "order": order, "machine": here.machine, "system": here.system,
+                   "load": here.load(), "note": "; ".join(n for n in (given.note, note) if n)})
     say(build["label"], f"run {run}", what, value, unit, note)
 
 
@@ -62,38 +65,21 @@ def environment(state):
 
 
 def family(pid):
-    """A process and every one below it, by /proc: id to (parent, processor seconds)."""
-    all_ = {}
-    for path in glob.glob("/proc/[0-9]*/stat"):
-        try:
-            text = open(path).read()
-            parts = text.rsplit(")", 1)[1].split()
-            all_[int(text.split(" ", 1)[0])] = (int(parts[1]), (int(parts[11]) + int(parts[12])) / TICK)
-        except (OSError, IndexError):
-            pass
-    kept, grew = {pid} if pid in all_ else set(), True
+    """A process and every one below it: id to (parent, processor seconds, start)."""
+    found = here.processes()
+    kept, grew = {pid} if pid in found else set(), True
     while grew:
-        more = {p for p, (parent, _) in all_.items() if parent in kept and p not in kept}
+        more = {p for p, (parent, _, _) in found.items() if parent in kept and p not in kept}
         kept |= more
         grew = bool(more)
-    return {p: all_[p] for p in kept}
-
-
-def held(pid):
-    """What a process holds (its share of what it shares, swapped out too) and the most it held at once, in MB."""
-    try:
-        text = open(f"/proc/{pid}/smaps_rollup").read()
-        most = int(re.search(r"VmHWM:\s+(\d+)", open(f"/proc/{pid}/status").read()).group(1))
-        return sum(int(v) for v in re.findall(r"^(?:Pss|SwapPss):\s+(\d+) kB", text, re.M)) / 1024, most / 1024
-    except (OSError, AttributeError):
-        return 0, 0
+    return {p: found[p] for p in kept}
 
 
 def quiet(pid, limit):
     """Waits until the family used under 5 % of one processor for 20 s on end; whether it did."""
     until, since, used = time.time() + limit, time.time(), None
     while time.time() < until:
-        now = sum(t for _, t in family(pid).values())
+        now = sum(t for _, t, _ in family(pid).values())
         if used is None or now - used > 0.1:
             since = time.time()
         used = now
@@ -103,8 +89,8 @@ def quiet(pid, limit):
     return False
 
 
-def end(process):
-    """Ends what this script started, by its own ids."""
+def end(process, since):
+    """Ends what this script started, by its own ids, and then what those left running."""
     mine = list(family(process.pid))
     process.terminate()
     try:
@@ -112,27 +98,28 @@ def end(process):
     except subprocess.TimeoutExpired:
         pass
     for pid in mine:
-        try:
-            os.kill(pid, signal.SIGKILL)
-        except OSError:
-            pass
+        here.kill(pid)
     process.wait()
+    here.end_left(WORK, since)
 
 
-def end_left():
-    """Ends what outlived its starter, MSBuild's nodes and the compiler's server: those whose own environment names a state folder only this script gives."""
-    for path in glob.glob("/proc/[0-9]*/environ"):
+def cleared(folder):
+    """A folder gone, Git's read-only files too; one Windows still holds is left behind, as each run's is another."""
+    def writable(remove, path, _):
         try:
-            if b"PASSENGER_SETTINGS=/tmp/compared/" in open(path, "rb").read():
-                os.kill(int(path.split("/")[2]), signal.SIGKILL)
+            os.chmod(path, stat.S_IWRITE)
+            remove(path)
         except OSError:
             pass
+    shutil.rmtree(folder, onerror=writable)
 
 
 def fresh(build):
     """A copy of the repository for one build: clean, as its commit has it, never restored or built."""
-    folder = f"/tmp/compared/{build['label']}/{repo['name']}"
-    shutil.rmtree(folder, ignore_errors=True)
+    fresh.made = getattr(fresh, "made", 0) + 1
+    for old in [o for o in os.listdir(WORK) if o.startswith("turn-")]:
+        cleared(os.path.join(WORK, old))
+    folder = os.path.join(WORK, f"turn-{fresh.made}", repo["name"])
     os.makedirs(os.path.dirname(folder), exist_ok=True)
     subprocess.run(["git", "clone", "-q", "--no-hardlinks", repo["folder"], folder], check=True)
     subprocess.run(["git", "-C", folder, "checkout", "-q", "--detach", repo["commit"]], check=True)
@@ -141,8 +128,7 @@ def fresh(build):
 
 def state(build, folder):
     """A state folder of its own, in which the copy is trusted, as a person answers once, and no update is looked for."""
-    kept = f"/tmp/compared/{build['label']}/state"
-    shutil.rmtree(kept, ignore_errors=True)
+    kept = os.path.join(os.path.dirname(folder), "state")
     os.makedirs(kept, mode=0o700)
     json.dump({"trusted": [folder]}, open(kept + "/trust.json", "w"))
     json.dump({"checkForUpdates": False}, open(kept + "/settings.json", "w"))
@@ -166,8 +152,9 @@ def window(build, run, order, folder, kept, name, do):
     typein = os.path.join(folder, repo["typein"])
     line = body(typein)
     env = environment(kept)
-    env.update(DISPLAY=":77", DOTNET_STARTUP_HOOKS=os.path.abspath(given.meter), METER_OUT=out, METER_DO=do, METER_SCROLL=os.path.join(folder, repo["scroll"]), METER_LINE=str(line))
-    app = subprocess.Popen([os.path.join(build["folder"], "Passenger"), folder, "--file", typein, "--caret", f"{line}:1"], env=env, cwd="/tmp",
+    env.update(**({} if WINDOWS else {"DISPLAY": ":77"}), DOTNET_STARTUP_HOOKS=os.path.abspath(given.meter), METER_OUT=out, METER_DO=do, METER_SCROLL=os.path.join(folder, repo["scroll"]), METER_LINE=str(line))
+    since = time.time()
+    app = subprocess.Popen([os.path.join(build["folder"], "Passenger.exe" if WINDOWS else "Passenger"), folder, "--file", typein, "--caret", f"{line}:1"], env=env, cwd=WORK,
                            stdin=subprocess.DEVNULL, stdout=open(out + ".app.txt", "w"), stderr=subprocess.STDOUT)
     seen, rested, stop = 0, False, time.time() + min(20 * 60, max(60, left()))
     try:
@@ -181,7 +168,7 @@ def window(build, run, order, folder, kept, name, do):
                 if got["what"] == "rest":
                     rested = True
                     calm = quiet(app.pid, 480)
-                    row(build, run, order, f"{name}, open: everything quiet", round((time.time() - started(app.pid)) * 1000 - 20000), "ms", "" if calm else "not quiet within 8 minutes")
+                    row(build, run, order, f"{name}, open: everything quiet", round((time.time() - here.processes()[app.pid][2]) * 1000 - 20000), "ms", "" if calm else "not quiet within 8 minutes")
                     memory(build, run, order, name, app.pid)
                     open(out + ".go", "w").close()
                     continue
@@ -194,36 +181,28 @@ def window(build, run, order, folder, kept, name, do):
             time.sleep(0.25)
         row(build, run, order, f"{name}, failed: time was up" + ("" if rested else " before it was open"), 0, "")
     finally:
-        end(app)
-        end_left()
-
-
-def started(pid):
-    boot = float(re.search(r"^btime (\d+)", open("/proc/stat").read(), re.M).group(1))
-    return boot + int(open(f"/proc/{pid}/stat").read().rsplit(")", 1)[1].split()[19]) / TICK
+        end(app, since)
 
 
 def memory(build, run, order, name, pid):
-    total = 0
-    for process in family(pid):
-        try:
-            line = open(f"/proc/{process}/cmdline", "rb").read().replace(b"\0", b" ").decode(errors="replace")
-        except OSError:
-            continue
-        now, most = held(process)
+    total, of = 0, family(pid)
+    lines = here.lines(of)
+    for process in of:
+        now, most = here.held(process)
         total += now
+        line = lines.get(process, "")
         which = "Passenger" if process == pid else "the C# language server" if "LanguageServer" in line and "roslyn" in line.lower() else None
         if which:
-            row(build, run, order, f"{name}, memory once quiet: {which}", round(now, 1), "MB")
-            row(build, run, order, f"{name}, most memory until quiet: {which}", round(most, 1), "MB")
-    row(build, run, order, f"{name}, memory once quiet: everything it started and itself", round(total, 1), "MB")
+            row(build, run, order, f"{name}, memory once quiet: {which}", round(now, 1), "MB", here.MEMORY)
+            row(build, run, order, f"{name}, most memory until quiet: {which}", round(most, 1), "MB", here.MEMORY)
+    row(build, run, order, f"{name}, memory once quiet: everything it started and itself", round(total, 1), "MB", here.MEMORY)
 
 
 class Agent:
     """Passenger with no window, asked to build as an agent asks it: the way its own Build command takes."""
 
     def __init__(self, build, folder, kept):
-        self.n, self.app = 0, subprocess.Popen([os.path.join(build["folder"], "Passenger"), "--mcp", folder], env=environment(kept), cwd="/tmp", text=True,
+        self.n, self.since, self.app = 0, time.time(), subprocess.Popen([os.path.join(build["folder"], "Passenger.exe" if WINDOWS else "Passenger"), "--mcp", folder], env=environment(kept), cwd=WORK, text=True,
                                                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=open(os.path.join(into, build["label"] + "-agent.txt"), "a"))
         self.ask("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "compare", "version": "1"}})
         self.app.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
@@ -252,7 +231,7 @@ class Agent:
 
 def built_by_shell(folder):
     at = time.time()
-    done = subprocess.run(["dotnet", "build", repo["solution"], "-v", "quiet", "-nologo"], cwd=folder, env=environment("/tmp/compared/none"), capture_output=True, text=True)
+    done = subprocess.run(["dotnet", "build", repo["solution"], "-v", "quiet", "-nologo"], cwd=folder, env=environment(os.path.join(WORK, "shell")), capture_output=True, text=True)
     return time.time() - at, done.returncode == 0, done.stdout[-300:]
 
 
@@ -279,13 +258,13 @@ def building(build, run, order):
         row(build, run, order, "build in Passenger: the folder's very first, restoring", round(took, 2), "s", "" if well else "failed: " + said)
         quiet(agent.app.pid, 240)
     finally:
-        end(agent.app)
-        end_left()
+        end(agent.app, agent.since)
     for session in range(2):
         for who in ("in Passenger", "in a shell") if (run + session) % 2 else ("in a shell", "in Passenger"):
             change = ("unchanged", "a library edited")[session]
             if left() < 120:
                 return
+            since = time.time()
             agent = Agent(build, folder, kept) if who == "in Passenger" else None
             try:
                 if agent:
@@ -302,14 +281,14 @@ def building(build, run, order):
                     row(build, run, order, f"build {who}, {change}: {which}", round(took, 2), "s", "" if well else "failed: " + said)
             finally:
                 if agent:
-                    end(agent.app)
-                end_left()
+                    end(agent.app, since)
+                here.end_left(WORK, since)
 
 
-say("machine", MACHINE, "system", SYSTEM, "builds", json.dumps(builds), "repository", json.dumps(repo))
+say("machine", here.machine, "system", here.system, "builds", json.dumps(builds), "repository", json.dumps(repo))
 screen = None
 do = given.do.split(",")
-if "window" in do:
+if "window" in do and not WINDOWS:
     screen = subprocess.Popen(["Xvfb", ":77", "-screen", "0", "1600x1000x24"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(2)
 try:
