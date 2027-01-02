@@ -238,6 +238,10 @@ public sealed class DiffStrip : Control, ICustomHitTest
         return left + ((right - left) * ((3 * at * at) - (2 * at * at * at)));
     }
 
+    /// <summary>What one of the strip's buttons says it does to the change it stands beside, its keys left out; null for any other
+    /// button.</summary>
+    public Words? SaidBy(Button button) => buttons.FirstOrDefault(each => each.Button == button)?.Said;
+
     /// <summary>A button beside each icon in view, the buttons made once and taken again by whichever change stands where
     /// each goes.</summary>
     private void Place()
@@ -327,6 +331,9 @@ public sealed class DiffStrip : Control, ICustomHitTest
         /// <summary>What it is drawn as (<see cref="BandGlyph"/>).</summary>
         public int Mark { get; private set; }
 
+        /// <summary>What it does to that change.</summary>
+        public Words? Said { get; private set; }
+
         /// <summary>Where it stands in the strip.</summary>
         public Rect At { get; private set; }
 
@@ -341,6 +348,7 @@ public sealed class DiffStrip : Control, ICustomHitTest
                 Ignore = ignore;
                 Mark = mark;
                 (Words words, Words? keys) = tip(shown, ignore);
+                Said = words;
                 if (action is not null)
                 {
                     ActionTips.Set(Button, action, words);

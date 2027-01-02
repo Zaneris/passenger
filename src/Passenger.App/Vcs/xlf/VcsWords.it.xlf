@@ -2602,11 +2602,6 @@
         <target state="translated" state-qualifier="leveraged-mt">feature/login</target>
         <note>New Worktree's branch name box's example.</note>
       </trans-unit>
-      <trans-unit id="DiffSettingsTip">
-        <source>Settings</source>
-        <target state="translated" state-qualifier="leveraged-mt">Impostazioni</target>
-        <note>A diff's settings button's tip: Highlighting Differences and the rest.</note>
-      </trans-unit>
       <trans-unit id="GitIndexOf">
         <source>Git's index of {files}</source>
         <target state="translated" state-qualifier="leveraged-mt">L’indice di Git di {files}</target>

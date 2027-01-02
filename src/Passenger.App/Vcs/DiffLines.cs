@@ -140,7 +140,7 @@ public static class DiffLines
 
     /// <summary>A diff's or a merge's Settings button, the action's own (<see cref="AppActions.DiffSettings"/>), which opens
     /// its menu under it.</summary>
-    public static Button SettingsButton(Action show) => ToolButtons.Of(AppActions.DiffSettings, IconKeys.Settings, VcsWords.DiffSettingsTip, _ => show());
+    public static Button SettingsButton(Action show) => ToolButtons.Of(AppActions.DiffSettings, IconKeys.Settings, ActionTitles.DiffSettings, _ => show());
 
     /// <summary>A Settings button's menu of <paramref name="items"/>, opening under the button's right end.</summary>
     public static ContextMenu SettingsMenu(IEnumerable<Control> items) => new() { ItemsSource = items.ToArray(), Placement = PlacementMode.BottomEdgeAlignedRight };

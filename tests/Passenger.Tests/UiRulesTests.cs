@@ -2462,14 +2462,22 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     ];
 
     /// <summary>Every button that runs one of the window's actions (a link, in its words) names in its tip the keys the keymap in
-    /// force gives that action (<see cref="ActionTips"/>), and every tool window's Hide its own or none: under every keymap
-    /// Settings offers, each chosen in turn. Each names its action by the registry's title, as Find Action or the menu where the
-    /// window stands does (<see cref="IdeAction.TitleWhere"/>, its ellipsis left out), or, one that starts, ends or holds a
-    /// program, as <see cref="Passenger.App.Run.ProgramButton"/> has it say, never words of its own.</summary>
-    private static void Every_action_buttons_tip_names_the_keys_the_keymap_in_force_gives_its_action(MainWindow window)
+    /// force gives that action, under every keymap Settings offers, and every tool window's Hide its own or none. Each names its
+    /// action by the registry's title, as Find Action or the menu where the window stands does, never in words of its own but
+    /// those of a program's (<see cref="Passenger.App.Run.ProgramButton"/>) and of a diff's change (<see cref="Passenger.App.Vcs.DiffStrip.SaidBy"/>).
+    /// Local History and the editors show a diff each, as the buttons of one are met only while one shows.</summary>
+    private void Every_action_buttons_tip_names_the_keys_the_keymap_in_force_gives_its_action(MainWindow window)
     {
+        string notes = project.PathOf("Tips.txt"), other = project.PathOf("Tips.md");
+        File.WriteAllText(other, "one\nthree\n");
         try
         {
+            Ui.WrittenElsewhere(window, notes, "one\n");
+            Ui.WrittenElsewhere(window, notes, "one\ntwo\n");
+            Passenger.App.Vcs.IDiffHost compared = Ui.Await(window.CompareFilesAsync(other, notes), "two files compared");
+            Assert.IsNotType<Passenger.App.Vcs.DiffWindow>(compared);
+            Passenger.App.History.HistoryTab history = window.ShowLocalHistory(notes) ?? throw new Xunit.Sdk.XunitException($"No history was shown: {window.Status}");
+            Ui.WaitFor(() => history.Diff is { Hunks.Count: > 0 }, () => $"Local History to show what changed in {notes}: {history.Rows.Count} rows, '{history.Placeholder}'");
             List<string> ownWords = [];
             List<string> unnamed = [];
             foreach (Passenger.Editor.KeymapPreset preset in SettingsDialog.KeymapChoices)
@@ -2509,7 +2517,8 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                                     $"Under {preset}'s keymap, {tool.Title}'s button for {action} says \"{said}\", never the {keys} that runs it");
                             }
                             // Passed over: a tab (its page's words), a tool window's own Close, a layout's toggle in force (what a press turns).
-                            if (preset == SettingsDialog.KeymapChoices[0] && window.Actions[action] is { } named && said.Length > 0 && button.Name != AppActions.CloseToolWindow
+                            Words? ofChange = button.FindAncestorOfType<Passenger.App.Vcs.DiffStrip>()?.SaidBy(button);
+                            if (preset == SettingsDialog.KeymapChoices[0] && (ofChange is null || !said.StartsWith(ofChange.Shown, StringComparison.Ordinal)) && window.Actions[action] is { } named && said.Length > 0 && button.Name != AppActions.CloseToolWindow
                                 && button is not Avalonia.Controls.Primitives.ToggleButton { IsChecked: true }
                                 && named.TitleWhere(window.Actions.Context()).Shown.TrimEnd('…') is string title && !said.StartsWith(title, StringComparison.Ordinal)
                                 && !said.StartsWith(named.Title.Shown.TrimEnd('…'), StringComparison.Ordinal)
@@ -2525,6 +2534,11 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                         }
                     }
                 }
+                foreach (string inDiff in (string[])[AppActions.DiffSettings, AppActions.RollbackLines])
+                {
+                    int met = seen.Count(button => ActionTips.ActionOf(button) == inDiff);
+                    Assert.True(met >= 2, $"{met} buttons for {inDiff} were met under {preset}'s keymap, where Local History and the editors show a diff each");
+                }
                 Assert.True(hides >= 4, $"Only {hides} tool windows' Hide buttons were found under {preset}'s keymap");
                 Button run = Named<Button>(window, "RunButton");
                 Assert.True(seen.Contains(run) && ToolTip.GetTip(run) is string runTip && runTip.Contains($"({KeysOf(AppActions.RunProgram)})", StringComparison.Ordinal),
@@ -2537,6 +2551,8 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         }
         finally
         {
+            File.Delete(notes);
+            File.Delete(other);
             window.ApplySettings(new AppSettings());
         }
     }

@@ -2092,10 +2092,6 @@
     <value>feature/login</value>
     <comment>New Worktree's branch name box's example.</comment>
   </data>
-  <data name="DiffSettingsTip" xml:space="preserve">
-    <value>Settings</value>
-    <comment>A diff's settings button's tip: Highlighting Differences and the rest.</comment>
-  </data>
   <data name="GitIndexOf" xml:space="preserve">
     <value>Git's index of {files}</value>
     <comment>What else a command changes besides files, as the question before its Undo names it: Git's index entries of the files it moved.</comment>

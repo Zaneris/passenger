@@ -28,6 +28,13 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   - Outside the code: 7 (the runner, GitHub, xunit, Rosetta).
   - Unlabelled: 7.
 
+## 2027-01-02
+
+- `UiRulesTests`' `The_report_action_tips_buttons_fields_and_Settings_hold`, its step "Every action buttons tip…", at a landing on the
+  Mac: a diff's Settings and a change's Roll back in Local History named in words of their own. **The IDE's**, and the test met it by
+  chance: it looks at the tool windows as they stand, and Local History has a diff only where something had just changed a file of the
+  folder. It makes a change and a comparison itself now, so it fails every time on the old words.
+
 ## 2026-12-31
 
 - `DatabaseTests`' step "in manual commit a COMMIT among a file's statements…", once on the Mac beside other agents' runs: expected
