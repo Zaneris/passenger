@@ -120,13 +120,16 @@ public partial class MainWindow
 
     private static string ClassicKey(ProjectModel project) => HiddenBanner.Key(HiddenBanner.Classic, project.Path);
 
-    /// <summary>What the banner is about: the projects of the classic format, else those for a .NET no longer supported.</summary>
-    private List<ProjectModel> ToMoveOn() => Classic.ToList() is { Count: > 0 } classic ? classic : [.. Unsupported];
+    /// <summary>What the banner is about: the projects of the classic format, else those for a .NET no longer supported, but those the
+    /// question of Windows Forms speaks for.</summary>
+    private List<ProjectModel> ToMoveOn() => Older(project => !FormsSpeaksFor(project));
+
+    private List<ProjectModel> Older(Func<ProjectModel, bool> among) => Classic.Where(among).ToList() is { Count: > 0 } classic ? classic : [.. Unsupported.Where(among)];
 
     private void ShowClassicBanner()
     {
         List<ProjectModel> projects = ToMoveOn();
-        ClassicBanner.Say(FormsSpeaks || projects.All(p => BannerHidden(ClassicKey(p))) ? null
+        ClassicBanner.Say(projects.All(p => BannerHidden(ClassicKey(p))) ? null
             : projects[0].IsClassic ? StepWords.ClassicBanner(count: projects.Count, project: projects[0].Name)
             : StepWords.UnsupportedBanner(count: projects.Count, project: projects[0].Name, release: ModernProject.Left(projects[0].TargetFrameworks[0])));
     }

@@ -34,6 +34,18 @@ public sealed class FormsQuestionTests : ProjectWindowsFolders
             Ui.WaitFor(() => Heard().Contains(later, StringComparison.Ordinal), () => $"the question told: {Heard()}");
             Assert.Contains(asked + " " + later, Heard(), StringComparison.Ordinal);
         }));
+        Flow.Step("a project of an older .NET beside the app is offered too, but what the question says itself", () =>
+        {
+            string solution = Path.Combine(alpha, "Shop.slnx"), alone = File.ReadAllText(solution);
+            File.WriteAllText(solution, alone.Replace("</Solution>", "<Project Path=\"Rules/Rules.csproj\" /></Solution>", StringComparison.Ordinal));
+            TestFolders.Write(alpha, "Rules/Rules.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net8.0</TargetFramework>\n  </PropertyGroup>\n</Project>\n");
+            string older = StepWords.UnsupportedBanner(count: 1, project: "Rules", release: ModernProject.Left("net8.0")).Shown;
+            Opened((window, bar) => Assert.Equal((asked, older), (bar.Said, window.FindControl<Banner>("ClassicBanner")!.Said)));
+            File.WriteAllText(project, written.Replace(FormsPackage.Framework, "net8.0-windows", StringComparison.Ordinal));
+            Opened((window, bar) => Assert.Equal((StepWords.FormsBannerOlder(count: 1, project: "Till").Shown, older), (bar.Said, window.FindControl<Banner>("ClassicBanner")!.Said)));
+            File.WriteAllText(project, written);
+            File.WriteAllText(solution, alone);
+        });
         Flow.Step("the look writes nothing and leaves the question, which an agent's input doesn't answer", () => Opened((window, bar) =>
         {
             Ui.WaitFor(() => bar.Said == asked, () => $"the question over the app: {bar.Said}");

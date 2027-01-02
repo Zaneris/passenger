@@ -34,20 +34,23 @@ public partial class MainWindow
         FormsBanner.Link(StepWords.FormsLater, () => AnswerForms(() => PutOffBanner(FormsKey, FormsReminder)));
         FormsBanner.Link(StepWords.FormsNo, () => AnswerForms(() =>
         {
-            HideBanner(FormsKey);
             // What the same words said of the older format or .NET is answered with them.
-            if (formsApps.Any(IsForOlder))
-            {
-                ToMoveOn().ForEach(project => HideBanner(ClassicKey(project)));
-            }
+            List<ProjectModel> spoken = Older(FormsSpeaksFor);
+            HideBanner(FormsKey);
+            spoken.ForEach(project => HideBanner(ClassicKey(project)));
         }));
     }
 
     /// <summary>What the answer is kept by: the solution, or the folder opened without one.</summary>
     private string FormsKey => HiddenBanner.Key(HiddenBanner.FormsAnywhere, Solution?.Path ?? Folder ?? string.Empty);
 
-    /// <summary>Whether the question, asked or put off, speaks for the projects of an older .NET too, whose own banner then waits.</summary>
+    /// <summary>Whether the question stands, asked or put off.</summary>
     private bool FormsSpeaks => formsApps.Count > 0 && !BannerHidden(FormsKey);
+
+    /// <summary>Whether the question speaks for a project of an older .NET too, so its own banner waits: every one where an app is for
+    /// .NET Framework, as the upgrade that comes first then takes the whole solution, else the apps and what uses them.</summary>
+    private bool FormsSpeaksFor(ProjectModel older) => FormsSpeaks && (formsApps.Any(IsForNetFramework)
+        || older.WithReferenced(session.Projects).Any(each => formsApps.Any(app => IsForOlder(app) && PathNames.Same(app.Path, each.Path))));
 
     private static bool IsForOlder(ProjectModel app) => !app.TargetFrameworks.Any(FormsPackage.Serves);
 
