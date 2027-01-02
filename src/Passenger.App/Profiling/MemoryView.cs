@@ -738,7 +738,8 @@ public sealed class MemoryView : DockPanel
 
     private void OpenDelta(Kind kind)
     {
-        if (Current is ComparisonPage { Comparison: var comparison } && ChosenIn<TypeDelta>(deltas) is { } type)
+        // Of types alone there are no objects to open, as its buttons and the line over it say.
+        if (Current is ComparisonPage { Comparison: { Unfollowed: null } comparison } && ChosenIn<TypeDelta>(deltas) is { } type)
         {
             IdeErrors.Observe(OpenSetAsync(kind switch
             {
@@ -763,7 +764,7 @@ public sealed class MemoryView : DockPanel
     {
         List<Page> from = [.. trail];
         int load = Begin(ProfilingWords.BuildingPathsToRoots);
-        (SetPage? page, string? gone) = await BackgroundWork.Run(() =>
+        (SetPage? page, Words? gone) = await BackgroundWork.Run(() =>
         {
             ObjectSet set;
             try
@@ -772,9 +773,9 @@ public sealed class MemoryView : DockPanel
             }
             catch (InvalidOperationException letGo)
             {
-                return (null, letGo.Message);
+                return (null, RefusedException.Of(letGo));
             }
-            return ((SetPage?)new SetPage(set, set.ShortestPathsToRoots(), set.KeyRetentionPaths(), tab), (string?)null);
+            return ((SetPage?)new SetPage(set, set.ShortestPathsToRoots(), set.KeyRetentionPaths(), tab), (Words?)null);
         });
         if (load != loading)
         {
@@ -783,7 +784,7 @@ public sealed class MemoryView : DockPanel
         Go(page is null ? from : [.. from, page]);
         if (gone is not null)
         {
-            ShownWords.Set(summary, TextBlock.TextProperty, Words.Verbatim(gone));
+            ShownWords.Set(summary, TextBlock.TextProperty, gone);
         }
     }
 

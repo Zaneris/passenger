@@ -678,6 +678,16 @@ public sealed class MemorySnapshotsTests : IClassFixture<MemorySnapshotsTests.Fi
         Focus(memory.TypesGrid, memory.TypeRows[0]);
         Ui.Press(window, "enter");
         Ui.WaitFor(() => memory.Summary == Gone, () => $"the oldest's objects to be said let go, not '{memory.Summary}'");
+        // In the language in force, as all the window says (#3991).
+        UiLanguage.Put(UiLanguage.Of("de", Passenger.App.Settings.LanguageSetting.Carried)!);
+        try
+        {
+            Ui.WaitFor(() => memory.Summary != Gone && memory.Summary == first.Gone!.Shown, () => $"why the objects don't open to be said in German, not '{memory.Summary}'");
+        }
+        finally
+        {
+            UiLanguage.Put(UiLanguage.English);
+        }
         Assert.Null(memory.Set);
 
         Focus(memory.SnapshotList, memory.SnapshotRows[2]);

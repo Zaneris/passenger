@@ -704,6 +704,12 @@ public sealed class NetFrameworkTests
             Assert.Equal(ProfilerWords.MovesUntold.Shown, compared.Unfollowed?.Shown);
             Assert.All((Words[])[ProfilingWords.OpenNewObjects, ProfilingWords.OpenDeadObjects, ProfilingWords.OpenSurvivedObjects], title =>
                 Assert.False(memory.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, title.Shown)).IsEffectivelyEnabled, $"{title} is offered, though no object is followed"));
+            // Nor does a row's Enter open any, which would put the reason in the summary's place (#3991).
+            string? summed = memory.Summary;
+            memory.DeltasGrid.Focus();
+            Ui.Press(window, "ENTER");
+            Ui.Settle();
+            Assert.Equal((summed, compared), (memory.Summary, memory.Comparison));
             Assert.All(Enumerable.Range(3, 5).Select(column => memory.DeltasGrid.Table!.Cell(0, column)), cell => Assert.DoesNotContain(cell, char.IsAsciiDigit));
             Ui.Hold(TimeSpan.FromMilliseconds(500), "the program being sampled after its memory was taken");
             Ui.TypeToRun(window, "end");
