@@ -559,7 +559,7 @@ internal sealed partial class CSharpAssist
 
     /// <summary>The edits the Godot projects' files take once files and folders of theirs have moved (already made, the .uid and .import beside
     /// each moved with them, <paramref name="companions"/>): every res:// path naming one, or a file inside a moved folder, written anew in each
-    /// scene, resource, GDScript, shader's <c>#include</c>, .import moved, project.godot and C# string
+    /// scene, resource, GDScript, shader's <c>#include</c>, .import moved, project.godot, export_presets.cfg and C# string
     /// (<see cref="GodotCodePaths"/>; the server asked only of code from outside its projects' folders), by file at its path now, in the server's
     /// places; and the binary scenes and resources rewritten (<see cref="GodotBinaryMoved"/>), and why any was left as it was.</summary>
     private async Task<GodotFollowed> GodotFollowedAsync(GodotSceneIndex index, IReadOnlyList<(string From, string To)> moved, IReadOnlyList<(string From, string To)> companions)
@@ -599,6 +599,7 @@ internal sealed partial class CSharpAssist
                 .Select(res => (Path: scenes.FileOf(res), res)).Where(s => s.Path is not null).Select(s => (s.Path!, s.res))];
             List<(string, string)> back = [.. paths.Select(p => (p.To, p.From))];
             string Was(string res) => GodotScenes.Moved(back, res) ?? res;
+            string presets = Path.Combine(folder, GodotExports.FileName);
             // The game's own folder, and those of the projects built into it, which may stand beside or above it.
             string[] coded = [folder, .. GodotBuilding(folder).Select(p => PathNames.Canonical(Path.GetDirectoryName(p)!)).Where(p => !PathNames.IsUnder(p, folder))];
             HashSet<string> code = await BackgroundWork.Run(() => coded.SelectMany(from => FolderWalk.Files(from, built: true)).Where(f => PathNames.HasExtension(f, [".cs"])).ToHashSet(PathNames.Comparer));
@@ -608,7 +609,9 @@ internal sealed partial class CSharpAssist
                 .. scripts.Select(s => (s.Path, s.Res, Text: open.Text(s.Path))).Where(s => s.Text is not null)
                     .Select(s => (s.Path, s.Text!, GodotFileKinds.IsScript(s.Res) ? GodotScenes.MovedScriptEdits(s.Text!, Was(s.Res), paths) : GodotScenes.MovedShaderEdits(s.Text!, Was(s.Res), paths)))
                     .Where(s => s.Item3.Count > 0),
-                .. code.Select(c => (c, Text: open.Text(c))).Where(c => c.Text is not null).Select(c => (c.c, c.Text!, GodotCodePaths.MovedEdits(c.Text!, paths))).Where(c => c.Item3.Count > 0)]);
+                .. code.Select(c => (c, Text: open.Text(c))).Where(c => c.Text is not null).Select(c => (c.c, c.Text!, GodotCodePaths.MovedEdits(c.Text!, paths))).Where(c => c.Item3.Count > 0),
+                .. open.Text(presets) is { } exported && GodotExports.MovedEdits(exported, paths) is { Count: > 0 } followed ? [(presets, exported, followed)]
+                    : Array.Empty<(string, string, IReadOnlyList<TextEdit>)>()]);
             foreach ((string path, string text, IReadOnlyList<TextEdit> edits) in edited)
             {
                 ServerLines lines = ServerLines.Of(TextSnapshot.From(text));

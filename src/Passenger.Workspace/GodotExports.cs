@@ -1,5 +1,6 @@
 using System.Globalization;
 using Passenger.Core;
+using Passenger.Text;
 
 namespace Passenger.Workspace;
 
@@ -42,6 +43,51 @@ public static class GodotExports
 
     /// <summary>The files every install takes beside a platform's: the version, and the text server's data a Godot exports with.</summary>
     private static readonly string[] Always = [VersionFile, "icudt_godot.dat"];
+
+    /// <summary>A preset's filters, each a list of names and patterns of files from the project's folder.</summary>
+    private static readonly string[] Filters = ["include_filter", "exclude_filter", "encryption_include_filters", "encryption_exclude_filters"];
+
+    /// <summary>The edits an export_presets.cfg takes as files and folders move (<see cref="GodotScenes.Moved"/>): each string naming one by
+    /// its res:// path (a file chosen to export, an icon, a file's own way of export), and each of a filter's that names one, or what
+    /// is in a folder moved (#4257).</summary>
+    public static IReadOnlyList<TextEdit> MovedEdits(string text, IReadOnlyList<(string From, string To)> moves)
+    {
+        List<TextEdit> edits = [];
+        for (int open = text.IndexOf('"', StringComparison.Ordinal); open >= 0;)
+        {
+            int close = open + 1;
+            while (close < text.Length && text[close] != '"')
+            {
+                close += text[close] == '\\' ? 2 : 1;
+            }
+            if (close >= text.Length)
+            {
+                break;
+            }
+            string written = text[(open + 1)..close];
+            int line = text.LastIndexOf('\n', open) + 1;
+            if (GodotScenes.Moved(moves, written) is { } now)
+            {
+                edits.Add(new TextEdit(open + 1, written.Length, now));
+            }
+            else if (Filters.Contains(text[line..open].TrimEnd().TrimEnd('=').Trim()))
+            {
+                int at = open + 1;
+                foreach (string part in written.Split(','))
+                {
+                    string named = part.Trim();
+                    bool rooted = named.StartsWith(GodotResPaths.Scheme, StringComparison.Ordinal);
+                    if (named.Length > 0 && GodotScenes.Moved(moves, rooted ? named : GodotResPaths.Scheme + named) is { } went)
+                    {
+                        edits.Add(new TextEdit(at + part.IndexOf(named, StringComparison.Ordinal), named.Length, rooted ? went : went[GodotResPaths.Scheme.Length..]));
+                    }
+                    at += part.Length + 1;
+                }
+            }
+            open = text.IndexOf('"', close + 1);
+        }
+        return edits;
+    }
 
     /// <summary>The presets of an export_presets.cfg's text in the order it writes them; one with no name or platform passed over.</summary>
     public static IReadOnlyList<GodotPreset> Read(string text)

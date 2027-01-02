@@ -545,6 +545,32 @@ public class GodotScenesTests
         }
     }
 
+    /// <summary>A file and a folder moved, every place a preset names them: a list, a dictionary's key, an option, and a filter's names and
+    /// patterns, rooted or not; a name that only begins alike, a path out of the project and a string's escaped quote left (#4257).</summary>
+    [Fact]
+    public void Moved_files_and_folders_are_followed_by_the_export_presets_that_name_them()
+    {
+        const string presets = """
+            [preset.0]
+            name="A \"res://icon.png\" build"
+            export_files=PackedStringArray("res://icon.png", "res://icon.png2", "res://art/a.tres")
+            include_filter="art/*.json,res://icon.png , icon.png2"
+            exclude_filter="*.art/x"
+            export_path="art/game.exe"
+            customized_files={
+            "res://art/b.png": "strip"
+            }
+
+            [preset.0.options]
+            application/icon="res://icon.png"
+
+            """;
+        IReadOnlyList<(string, string)> moves = [("res://icon.png", "res://art2/icon.png"), ("res://art/", "res://paint/")];
+        Assert.Equal(presets.Replace("PackedStringArray(\"res://icon.png\"", "PackedStringArray(\"res://art2/icon.png\"", StringComparison.Ordinal).Replace("res://art/", "res://paint/", StringComparison.Ordinal)
+            .Replace("\"art/*.json,res://icon.png ,", "\"paint/*.json,res://art2/icon.png ,", StringComparison.Ordinal).Replace("application/icon=\"res://icon.png\"", "application/icon=\"res://art2/icon.png\"", StringComparison.Ordinal),
+            Apply(presets, GodotExports.MovedEdits(presets, moves)));
+    }
+
     /// <summary>A scene of a chain of nodes, instancing the next scene at its last.</summary>
     private static GodotFile Chained(int scene, int deep)
     {
