@@ -1,0 +1,114 @@
+# An installed Passenger updating itself by a patch, for real, on each system (#4345): two versions of this commit packaged
+# by the release's own scripts, unsigned and ad hoc, the older installed as a person installs it, the newer served by the
+# machine itself (tools/try-update.py). It reads no secret, reaches no release page and publishes nothing. Started by hand
+# alone: from Actions once it is on main, before that by pushing the branch try-update. It ends green whatever it finds: its
+# verdict is each job's summary, and the logs are its artifacts.
+name: Try an update
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [try-update]
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  AVALONIA_TELEMETRY_OPTOUT: 1
+  OLDER: 1.0.90
+  NEWER: 1.0.91
+
+jobs:
+  update:
+    name: Update (${{ matrix.rid }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: osx-arm64
+            os: macos-latest
+          - rid: win-x64
+            os: windows-latest
+          - rid: linux-x64
+            os: ubuntu-26.04
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 150
+    defaults:
+      run:
+        shell: bash
+    env:
+      RID: ${{ matrix.rid }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # package-mac.sh counts the commits for the bundle's version.
+          fetch-depth: 0
+
+      # .NET 10 runs vpk.
+      - name: .NET
+        uses: ./.github/actions/dotnet
+        with:
+          beside: 10.0.x
+
+      - name: Rust for the recorder
+        run: tools/recorder-rust.sh "$RID"
+
+      - name: What a window on Linux needs
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends file libx11-6 libice6 libsm6 libfontconfig1 xvfb openbox wmctrl
+
+      # The version is the one thing the two differ in, as the scripts take it from Directory.Build.props where no tag names it.
+      - name: Package both versions
+        continue-on-error: true
+        id: packages
+        run: |
+          for version in "$OLDER" "$NEWER"; do
+            sed -i.bak "s:<Version>.*</Version>:<Version>$version</Version>:" Directory.Build.props
+            case $RID in
+              osx-*) tools/package-mac.sh "$RID" ;;
+              win-*) tools/package-win.sh "$RID" ;;
+              linux-*) tools/package-linux.sh "$RID" ;;
+            esac
+            mkdir -p "artifacts/tried/$version"
+            mv artifacts/package/* "artifacts/tried/$version/"
+          done
+          dotnet build tools/Passenger.ReleasePatches -c Release -v quiet
+
+      - name: Update it
+        if: steps.packages.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python=python3; [ "$RUNNER_OS" != Windows ] || python=python
+          set -- "$python" -I tools/try-update.py "$RID" "$OLDER" "artifacts/tried/$OLDER" "$NEWER" "artifacts/tried/$NEWER" \
+            artifacts/bin/Passenger.ReleasePatches/release/Passenger.ReleasePatches.dll artifacts/test-results
+          if [ "$RUNNER_OS" = Linux ]; then
+            Xvfb :90 -screen 0 1400x900x24 > /dev/null 2>&1 &
+            export DISPLAY=:90
+            sleep 2
+            openbox > /dev/null 2>&1 &
+          fi
+          "$@"
+
+      - name: The verdict
+        if: ${{ !cancelled() }}
+        run: |
+          if [ -f artifacts/test-results/verdict.md ]; then
+            cat artifacts/test-results/verdict.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "## $RID: it could not be tried: see the log of the step before" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          rm -rf artifacts/test-results/work
+
+      - name: Keep the logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: update-${{ matrix.rid }}
+          path: artifacts/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
