@@ -2553,6 +2553,34 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
         Ui.WaitFor(() => File.ReadAllText(file).Contains("Count.Text = \"Add\";", StringComparison.Ordinal), () => $"the typed Text to be written, where the status bar says {window.Status}");
         Assert.Equal(before.Replace("Count.Text = \"Count\";", "Count.Text = \"Add\";", StringComparison.Ordinal), File.ReadAllText(file));
         Ui.WaitFor(() => properties.Rows.Any(r => r.Property is { Name: "Text", Text: "Add" }), "the properties to show Count's new Text");
+
+        // Half typed, it stays in its box as the code changes from elsewhere and the form is read again, and is written whole.
+        properties.Choose("Text");
+        Keyed(rows, properties.Chosen!);
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => properties.Typing is { IsFocused: true }, "Enter to open Text's value to type again");
+        TextBox typing = properties.Typing!;
+        window.KeyTextInput("Mo");
+        string added = File.ReadAllText(file);
+        File.WriteAllText(file, added.Replace("Count.Text = \"Add\";", "Count.Text = \"Add\";\n        Count.TabStop = false;", StringComparison.Ordinal));
+        Ui.WaitFor(() => pane.Design.Properties.Any(p => p is { Name: "TabStop", Set: true }), () => $"the form to be read again with Count's TabStop set, where the status bar says {window.Status}");
+        void Stands(string after)
+        {
+            Ui.Settle();
+            string now = File.ReadAllText(file);
+            Assert.True(properties.Typing == typing && typing is { IsFocused: true, Text: "Mo" } && !now.Contains("\"Mo\"", StringComparison.Ordinal),
+                $"{after}, Text being typed is {(properties.Typing is null ? "closed" : $"open, saying '{properties.Typing.Text}' {(properties.Typing.IsFocused ? "with" : "without")} the keys")}, its box saying '{typing.Text}', "
+                    + $"and the code says {now.Split('\n').FirstOrDefault(l => l.Contains("Count.Text", StringComparison.Ordinal))?.Trim()}; the status bar says {window.Status}");
+        }
+        Stands("As the form was read again");
+        properties.List.ShowsDefaults = false;
+        Stands("As the rows at their defaults went");
+        properties.List.ShowsDefaults = true;
+        window.KeyTextInput("re");
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => File.ReadAllText(file).Contains("Count.Text = \"More\";", StringComparison.Ordinal), () => $"the Text typed across the reading to be written whole, where the status bar says {window.Status}");
+        File.WriteAllText(file, added);
+        Ui.WaitFor(() => properties.Rows.Any(r => r.Property is { Name: "Text", Text: "Add" }), "the properties to show Count's Text as it was");
         properties.Choose("Text");
         Ui.ChooseFromMenu(rows, "Reset");
         Ui.WaitFor(() => !File.ReadAllText(file).Contains("Count.Text", StringComparison.Ordinal), () => $"Reset to take Count's Text line out, where the status bar says {window.Status}");

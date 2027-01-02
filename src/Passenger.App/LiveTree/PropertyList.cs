@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.App.ToolWindows;
@@ -73,6 +74,10 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
     private IReadOnlyList<T> all = [];
     private Func<T, T, bool> alike = (_, _) => false;
     private Words? said;
+
+    /// <summary>Whether the row open stands only as it is open: the rows handed in since have another, or none, of its name, or what
+    /// is filtered by leaves it out.</summary>
+    private bool outstays;
 
     /// <summary>Whether the list says whose properties it shows, over them.</summary>
     private readonly bool titled;
@@ -223,6 +228,19 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
 
     public double WordsLeast => placeholder.IsVisible ? placeholder.Least : 0;
 
+    /// <summary>The name of the row open to be typed in, null for none: whatever is shown meanwhile, that row stays the one it is,
+    /// its field never taken from under what is typed (#4334).</summary>
+    public Func<string?> Open { get; init; } = () => null;
+
+    /// <summary>A row let go of shows as the rows handed in have it, or goes where they have none of its name.</summary>
+    public void LetGo()
+    {
+        if (outstays && Open() is null)
+        {
+            Narrow();
+        }
+    }
+
     /// <summary>The row chosen, or null.</summary>
     public T? Chosen() => List.SelectedItem as T;
 
@@ -231,7 +249,7 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
 
     /// <summary>The rows to show, narrowed by the filter and the Defaults toggle. Where the same properties stay in the same order
     /// their rows are kept, only a row <paramref name="same"/> finds changed handed its new value, so a read again never takes an
-    /// editor from under a press; the chosen row stays chosen. True where the rows were kept so.</summary>
+    /// editor from under a press; the chosen row stays chosen, and the one open (<see cref="Open"/>) open. True where the rows were kept so.</summary>
     /// <param name="instead">What the list says in place of rows (nothing chosen, why none show), or null.</param>
     public bool Show(IReadOnlyList<T> rows, Func<T, T, bool> same, Words? instead = null)
     {
@@ -254,19 +272,31 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
     {
         string typed = filter.Text?.Trim() ?? string.Empty;
         bool all = ShowsDefaults;
+        T? open = Open() is { } name ? Rows.FirstOrDefault(r => nameOf(r) == name) : null;
+        outstays = false;
         List<T> shown = [];
         int? matched = null;
         foreach (T row in typed.Length == 0 ? this.all : Ranked(typed))
         {
             // The parts of a value whose own name matches show with it.
             matched = matched < depthOf(row) ? matched : TypedWords.Of(typed).Fit(shownOf(row)) ? depthOf(row) : null;
-            if (matched is not null && (all || !atDefault(row)))
+            bool passes = matched is not null && (all || !atDefault(row));
+            if (passes || open is not null && nameOf(row) == nameOf(open))
             {
                 shown.Add(row);
+                outstays |= !passes;
             }
+        }
+        int at = open is null ? -1 : shown.FindIndex(row => nameOf(row) == nameOf(open));
+        outstays |= open is not null && (at < 0 || !alike(open, shown[at]));
+        if (open is not null && at < 0)
+        {
+            at = Math.Min(Rows.IndexOf(open), shown.Count);
+            shown.Insert(at, open);
         }
         Columns.Fit(shown.Select(row => (shownOf(row), before(row))), Widens is null ? null : shown.Where(Widens).Select(row => (shownOf(row), before(row))));
         string? chosen = Chosen() is { } was ? nameOf(was) : null;
+        Control? field = open is null ? null : List.ContainerFromItem(open);
         bool kept = shown.Count == Rows.Count && shown.Select(nameOf).SequenceEqual(Rows.Select(nameOf), StringComparer.Ordinal);
         bool lost = false;
         if (kept)
@@ -274,7 +304,7 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
             object? held = List.IsKeyboardFocusWithin ? (TopLevel.GetTopLevel(List)?.FocusManager?.GetFocusedElement() as Control)?.DataContext : null;
             for (int i = 0; i < shown.Count; i++)
             {
-                if (!ReferenceEquals(shown[i], Rows[i]) && !alike(Rows[i], shown[i]))
+                if (i != at && !ReferenceEquals(shown[i], Rows[i]) && !alike(Rows[i], shown[i]))
                 {
                     lost |= ReferenceEquals(held, Rows[i]);
                     Rows[i] = shown[i];
@@ -283,22 +313,42 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
         }
         else
         {
-            Rows.Clear();
-            foreach (T row in shown)
+            if (open is null)
             {
-                Rows.Add(row);
+                Rows.Clear();
+            }
+            for (int i = Rows.Count - 1; i >= 0; i--)
+            {
+                if (!ReferenceEquals(Rows[i], open))
+                {
+                    Rows.RemoveAt(i);
+                }
+            }
+            for (int i = 0; i < shown.Count; i++)
+            {
+                if (i != at)
+                {
+                    Rows.Insert(i, shown[i]);
+                }
             }
         }
         if (chosen is not null && (Chosen() is not { } now || nameOf(now) != chosen) && Rows.FirstOrDefault(r => nameOf(r) == chosen) is { } again)
         {
             List.SelectedItem = again;
         }
+        if (field is not null)
+        {
+            // Far from where it stood, its row is kept by the list's panel only as the list's tab stop, which the rows gone took with them.
+            KeyboardNavigation.SetTabOnceActiveElement(List, field);
+        }
         if (lost)
         {
             // Handed its new value, the row the keys were in is another: it has them still, so the next key goes on from there.
             ListKeys.Hold(List);
         }
-        placeholder.Say(said ?? (Rows.Count == 0 && this.all.Count > 0 ? SharedWords.NothingMatches : null));
+        // Words in the rows' place would take the field from under what is typed: they wait until it is let go of.
+        outstays |= open is not null && said is not null;
+        placeholder.Say(open is not null ? null : said ?? (Rows.Count == 0 && this.all.Count > 0 ? SharedWords.NothingMatches : null));
         placeholder.IsVisible = placeholder.Text is { Length: > 0 };
         List.IsVisible = !placeholder.IsVisible;
         return kept;

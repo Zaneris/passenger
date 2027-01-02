@@ -52,12 +52,17 @@ public sealed class XamlValues : Panel
     private ListedElement? target;
     private (int Offset, int Line) at;
     private Words? whyNot;
+    private Words? under;
+    private bool typesRead;
 
     /// <summary>The properties of the element listed, in the order they are.</summary>
     private IReadOnlyList<string> order = [];
 
     /// <summary>The value refused last, of the element listed: its text stays in its row until it is changed or let go of.</summary>
     private (string Property, string Text, Words Why)? refused;
+
+    /// <summary>What became of a value typed for a property the element has no more, said under the rows until another is.</summary>
+    private Words? lost;
 
     /// <summary>The changes asked for, each begun once the one before has been written.</summary>
     private Task<Words?> writing = Task.FromResult<Words?>(null);
@@ -78,11 +83,12 @@ public sealed class XamlValues : Panel
             WhyNotReset = WhyNotEdited(value) ?? (value.IsSet ? null : Refusals.PropertyAtDefault),
         }, steady: "HorizontalAlignment")
         {
+            Open = () => typed?.Name,
             // From one element to the next the window stays as wide as it is, but for a longer name the page itself writes.
             Widens = v => v.IsSet,
             ShowsDefaults = true,
         };
-        typed = new TypedRow<XamlValue, ListedElement>(list.List, v => v.Property, () => target, () => Refreshed?.Invoke(), TypedAsync) { LetGo = () => refused = null };
+        typed = new TypedRow<XamlValue, ListedElement>(list.List, v => v.Property, () => target, Refresh, TypedAsync) { LetGo = () => refused = null };
         list.Below(below);
         ReusedRows.Use(list.List, Row);
         // Beside the element's name, ahead of what fills its line.
@@ -137,8 +143,8 @@ public sealed class XamlValues : Panel
         bool same = of is var (document, name) ? target?.Is(document, name, at.Offset) == true : target is null;
         if (!same)
         {
-            typed.Leave();
-            refused = null;
+            typed.Lose();
+            (refused, lost) = (null, null);
             if (target is { } left)
             {
                 IdeErrors.Observe(LetGoAsync(left));
@@ -153,18 +159,29 @@ public sealed class XamlValues : Panel
         place[ShownWords.ContentProperty] = written?.Shown is { } shown ? Words.Verbatim(shown) : null;
         place[ShownWords.TipProperty] = written is null ? null : LiveTreeWords.GoTo(written.Whole);
         list.Title(element is null ? null : Words.Verbatim(element));
-        below[ShownWords.TextProperty] = why ?? note;
-        below.IsVisible = element is not null && (why ?? note) is not null;
+        under = why ?? note;
         values = same ? Standing(values) : values;
         order = [.. values.Select(v => v.Property)];
-        if (list.Show(values, (was, now) => was.Alike(now) || was.Property == typed.Name, element is not null && values.Count == 0 ? XamlWords.SetsNothing : null))
-        {
-            Refreshed?.Invoke();
-        }
-        else
-        {
-            typed.Lose();
-        }
+        // Read, its type says of every property it has; until then only what the page sets is listed, which a property left out may still be.
+        typesRead = values.Any(v => v.Known is { Type.Length: > 0 });
+        list.Show(values, (was, now) => was.Alike(now), element is not null && values.Count == 0 ? XamlWords.SetsNothing : null);
+        SayBelow();
+        Refreshed?.Invoke();
+    }
+
+    /// <summary>What the list says under its rows: what became of what was typed, else what its element's page or reading asks for.</summary>
+    private void SayBelow()
+    {
+        Words? said = lost ?? under;
+        below[ShownWords.TextProperty] = said;
+        below.IsVisible = target is not null && said is not null;
+    }
+
+    /// <summary>Every row shows its value again, one let go of as it is by now.</summary>
+    private void Refresh()
+    {
+        list.LetGo();
+        Refreshed?.Invoke();
     }
 
     /// <summary>An element listed no more has its place let go of once what was typed or chosen for it is written.</summary>
@@ -269,6 +286,14 @@ public sealed class XamlValues : Panel
     /// <summary>A value typed written: refused, it stays in its row, whose field opens on it again where the keys still are.</summary>
     private async Task<bool> TypedAsync(ListedElement whose, XamlValue value, string text, bool entered)
     {
+        if (whose == target && typesRead && !order.Contains(value.Property))
+        {
+            lost = XamlWords.NotWritten(text: Words.Verbatim(text), why: XamlDiagnosticWords.CannotResolveProperty(property: value.Property, type: whose.Name));
+            SayBelow();
+            return false;
+        }
+        lost = null;
+        SayBelow();
         // A value the element doesn't set, entered as it stood, sets nothing.
         if (!value.IsSet && text == value.Value && refused?.Property != value.Property || await WriteAsync(whose, value.Property, text) is null)
         {

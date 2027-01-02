@@ -224,6 +224,10 @@
     <value>The element is no longer in the XAML, so nothing was written</value>
     <comment>In the Properties window, under a value typed for a XAML element that was taken out of its file, or renamed, before the value was written.</comment>
   </data>
+  <data name="NotWritten" xml:space="preserve">
+    <value>"{text}" was not written: {why}</value>
+    <comment>In the Properties window, under the values of a XAML element: what became of a value typed for a property the element has no more, as its type changed meanwhile. {text} is what was typed; {why} a sentence such as "Cannot resolve property 'Width' on Button".</comment>
+  </data>
   <data name="SetsNothing" xml:space="preserve">
     <value>Its XAML sets nothing itself</value>
     <comment>In the Properties window: a XAML element whose XAML sets no value of its own.</comment>

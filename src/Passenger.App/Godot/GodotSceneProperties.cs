@@ -44,6 +44,7 @@ public sealed class GodotSceneProperties : Panel, IGodotTuner
             WhyNotReset = row.Set ? null : GodotWording.SceneSetsNothing,
         })
         {
+            Open = () => typing,
             // A scene's node is designed: every property it can be given shows until the person hides the defaults.
             ShowsDefaults = true,
         };
@@ -69,6 +70,14 @@ public sealed class GodotSceneProperties : Panel, IGodotTuner
             typing = row.Property.Name;
             Refreshed?.Invoke();
         }
+    }
+
+    /// <summary>No value is typed any more: its row shows what the scene says of it now.</summary>
+    private void StopTyping()
+    {
+        typing = null;
+        properties.LetGo();
+        Refreshed?.Invoke();
     }
 
     /// <summary>Chooses a property's row, scrolled into view.</summary>
@@ -109,8 +118,7 @@ public sealed class GodotSceneProperties : Panel, IGodotTuner
 
     private async Task TypedAsync(string property, string written)
     {
-        typing = null;
-        Refreshed?.Invoke();
+        StopTyping();
         if (Shown is not { } values)
         {
             return;
@@ -203,8 +211,7 @@ public sealed class GodotSceneProperties : Panel, IGodotTuner
             }
             else
             {
-                typing = null;
-                Refreshed?.Invoke();
+                StopTyping();
             }
             ListKeys.Hold(list);
         };

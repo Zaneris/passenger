@@ -267,6 +267,11 @@
         <target state="translated" state-qualifier="leveraged-mt">L'élément n'est plus dans le XAML, rien n'a donc été écrit</target>
         <note>In the Properties window, under a value typed for a XAML element that was taken out of its file, or renamed, before the value was written.</note>
       </trans-unit>
+      <trans-unit id="NotWritten">
+        <source>"{text}" was not written: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">« {text} » n’a pas été écrit : {why}</target>
+        <note>In the Properties window, under the values of a XAML element: what became of a value typed for a property the element has no more, as its type changed meanwhile. {text} is what was typed; {why} a sentence such as "Cannot resolve property 'Width' on Button".</note>
+      </trans-unit>
       <trans-unit id="SetsNothing">
         <source>Its XAML sets nothing itself</source>
         <target state="translated" state-qualifier="leveraged-mt">Son XAML ne définit rien lui-même</target>

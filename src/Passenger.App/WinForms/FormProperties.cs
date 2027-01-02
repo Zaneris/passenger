@@ -108,7 +108,7 @@ public sealed class FormProperties : DockPanel
     {
         this.showPopup = showPopup;
         this.closePopup = closePopup;
-        typed = new TypedRow<FormPropertyRow, Designed>(list, r => r.Name, () => Shown is { Inspected: not null } design ? new Designed(design, design.InspectedTogether) : null, () => Refreshed?.Invoke(),
+        typed = new TypedRow<FormPropertyRow, Designed>(list, r => r.Name, () => Shown is { Inspected: not null } design ? new Designed(design, design.InspectedTogether) : null, Refresh,
             async (to, row, text, entered) => Typed is { } write && await write(new FormTyped(to.Design, to.Components, row, text, entered)))
         {
             // A handler's or a component's name taken out and nothing typed for it names none.
@@ -117,10 +117,15 @@ public sealed class FormProperties : DockPanel
         kinds.Add(PropertiesKey, FormWords.Properties);
         kinds.Add(EventsKey, FormWords.Events);
         kinds.Choice = PropertiesKey;
-        kinds.Chosen += (_, _) => Fill();
+        kinds.Chosen += (_, _) =>
+        {
+            typed.Lose();
+            Fill();
+        };
         properties = new PropertyList<FormPropertyRow>(list, r => r.Name, r => r.Property is { Set: false } || r.Event is { Handler: null, Differs: false },
             r => ListRow.Indent(r.Depth).Left + RowExpander.Column, Acts, shownOf: r => r.Shown, depthOf: r => r.Depth, steady: "AutoCompleteCustomSource")
         {
+            Open = () => typed?.Name,
             // A form is designed: every property it can be given shows until the person hides the defaults.
             ShowsDefaults = true,
         };
@@ -263,6 +268,13 @@ public sealed class FormProperties : DockPanel
         }
     }
 
+    /// <summary>Every row shows its value again, one let go of as it is by now.</summary>
+    private void Refresh()
+    {
+        properties.LetGo();
+        Refreshed?.Invoke();
+    }
+
     /// <summary>The row last chosen chosen again, where it stood, once another component's rows are listed; the list scrolled as
     /// it was where they hold none of its name, or it was out of sight. Laid out before a place is read and once it is set, or the
     /// next component, chosen at once, would take over a place the rows hadn't come to yet.</summary>
@@ -291,7 +303,7 @@ public sealed class FormProperties : DockPanel
     {
         if (design != Shown)
         {
-            typed.Leave();
+            typed.Lose();
         }
         if (Shown is { } before)
         {
@@ -413,7 +425,7 @@ public sealed class FormProperties : DockPanel
         // Another component chosen by no press, as an agent or the outline chooses one, leaves the row typed in too.
         if (typed.For is { } written && !written.Listed(Shown))
         {
-            typed.Leave();
+            typed.Lose();
         }
         FormDesign? design = Shown;
         DesignedBox? box = design?.Inspected is { } field ? design.Components.FirstOrDefault(c => c.Field == field) : null;
@@ -450,13 +462,13 @@ public sealed class FormProperties : DockPanel
             : design.Inspected is null ? (design.Running ? Refusals.NoComponentChosen : FormWords.DesignSaysWhy)
             : now.Count == 0 ? (design.Running ? FormWords.ReadingProperties : FormWords.DesignSaysWhy) : null;
         // A row whose value is being typed keeps its box, and what is typed in it, until Enter or Escape.
-        if (properties.Show(now, (shown, made) => shown.Alike(made) || shown.Name == typed.Name, instead))
+        bool kept = properties.Show(now, (shown, made) => shown.Alike(made), instead);
+        if (kept || typed.Name is not null)
         {
             Refreshed?.Invoke();
         }
         else
         {
-            typed.Lose();
             ChooseAgain();
         }
         if (ahead is var (whom, begun, back) && !reading)
@@ -500,11 +512,6 @@ public sealed class FormProperties : DockPanel
         Waits = true;
         list.IsHitTestVisible = false;
         slow.Restart();
-        if (typed.Name is not null)
-        {
-            // Opened, and the next component chosen before it had the keys.
-            typed.Stop();
-        }
     }
 
     /// <summary>A row: its chevron where its value has parts, its name (bold where the code sets it), its value's words or

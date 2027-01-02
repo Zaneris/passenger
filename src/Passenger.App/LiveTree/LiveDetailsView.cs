@@ -77,7 +77,10 @@ public sealed class LiveDetailsView : DockPanel, Docking.IWantsHeight
             GoToSource = value.Place is { } place ? () => GoToRequested?.Invoke(this, place) : null,
             Edit = value.Place is null ? () => EditChosen(value) : null,
             Break = new PropertyBreak(Watched?.Invoke(value) == true, () => BreakRequested?.Invoke(this, value), WhyNotBreak?.Invoke()),
-        }, titled: false);
+        }, titled: false)
+        {
+            Open = () => editing,
+        };
         columns = listed.Columns;
         ReusedRows.Use(properties, PropertyRow);
         styles = new StackPanel { Margin = new Thickness(ListRow.TextStart, Gaps.Tight, ListRow.TextStart, Gaps.Wide), Spacing = Gaps.Wide };
@@ -296,6 +299,8 @@ public sealed class LiveDetailsView : DockPanel, Docking.IWantsHeight
             Details = details;
             return;
         }
+        // Read again as the app moves another value of it, the element is the one a value is typed for still.
+        bool another = Details is null || details is null || Details.Id != details.Id;
         Details = details;
         // The first line stays while an element is shown, so the filter on it keeps the keys as the element is read again.
         foreach (Control line in heading.Children.Where(c => c != titleLine || details is null).ToList())
@@ -320,7 +325,7 @@ public sealed class LiveDetailsView : DockPanel, Docking.IWantsHeight
             return;
         }
         pages.IsVisible = true;
-        editing = null;
+        editing = another ? null : editing;
         foreach (LiveTreePage page in tabs.Keys)
         {
             tabs[page].IsVisible = !PropertiesAlone || page == LiveTreePage.Properties;
@@ -460,6 +465,7 @@ public sealed class LiveDetailsView : DockPanel, Docking.IWantsHeight
                 ValueSet?.Invoke(this, new PropertySet(value, editor.Text ?? string.Empty));
             }
             Show(value);
+            listed.LetGo();
             ListKeys.Hold(properties);
         };
         editor.LostFocus += (_, _) =>
@@ -469,6 +475,8 @@ public sealed class LiveDetailsView : DockPanel, Docking.IWantsHeight
                 editing = null;
                 Editing = null;
                 Show(value);
+                // Once the keys have gone where they go: the row may leave the list with them.
+                UiThread.Post(listed.LetGo);
             }
         };
         PropertiesRefreshed += () =>

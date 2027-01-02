@@ -26,14 +26,17 @@ public sealed class TypedRow<TRow, TFor>(ListBox list, Func<TRow, string> nameOf
     /// <summary>What was typed elsewhere for the row being opened, which its field begins with; null once it has.</summary>
     private string? begun;
 
+    /// <summary>What the rows were of as the row was opened, whose field may not have taken the keys yet.</summary>
+    private TFor? opened;
+
     /// <summary>Gives the keys back where the typing began; null for the list.</summary>
     private Action? back;
 
     /// <summary>The name of the row whose value is typed; null while none is.</summary>
     public string? Name { get; private set; }
 
-    /// <summary>What the value typed is of; null while none is.</summary>
-    public TFor? For => held?.For;
+    /// <summary>What the row open is of; null while none is.</summary>
+    public TFor? For => Name is null ? null : held?.For ?? opened;
 
     /// <summary>Whether a row left with nothing typed in it is written so; every one is unless said.</summary>
     public Func<TRow, bool> TakesNothing { get; init; } = _ => true;
@@ -49,7 +52,7 @@ public sealed class TypedRow<TRow, TFor>(ListBox list, Func<TRow, string> nameOf
         {
             Leave();
         }
-        (Name, begun, this.back) = (nameOf(row), typed, back);
+        (Name, begun, this.back, opened) = (nameOf(row), typed, back, whose());
         refresh();
     }
 
@@ -135,7 +138,7 @@ public sealed class TypedRow<TRow, TFor>(ListBox list, Func<TRow, string> nameOf
         refresh();
     }
 
-    /// <summary>The rows were made anew under the field: what is typed is written, not lost with it, and no row is open.</summary>
+    /// <summary>The rows are of something else from now on: what is typed is written to what it was typed for, and no row is open.</summary>
     public void Lose()
     {
         Leave();

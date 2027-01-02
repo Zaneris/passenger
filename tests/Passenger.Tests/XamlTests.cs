@@ -3033,6 +3033,9 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Assert.Equal(sized, Text());
         Ui.Press(window, "Escape");
 
+        A_value_typed_stays_in_its_box_whatever_the_rows_round_it_do(window, values);
+        Assert.Equal(sized, Text());
+
         Avalonia.Controls.ComboBox enabled = values.RowOf("IsEnabled")!.GetVisualDescendants().OfType<Avalonia.Controls.ComboBox>().Single(c => c.IsVisible);
         enabled.Focus();
         enabled.SelectedItem = "False";
@@ -3048,6 +3051,81 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         window.ApplySettings(window.Settings with { XamlWorkspace = false });
         Assert.True(window.Perform(AppActions.XamlPreview) && window.PreviewOf(window.EditorArea.Active!) is null, "XAML Preview stayed on");
         Ui.Settle();
+    }
+
+    /// <summary>A value being typed for an element stays in its box, with its caret and the keys, as the element's other rows come and
+    /// go (the Defaults toggle, its types read again with a property more) and as the page comes to set its property no more, and
+    /// nothing of it is written until it is entered (#4334). Where its types have no such property any more, the half of it typed is
+    /// not written as the row is left, and the window says so. The page is left as it was.</summary>
+    private static void A_value_typed_stays_in_its_box_whatever_the_rows_round_it_do(MainWindow window, Passenger.App.Xaml.XamlValues values)
+    {
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        string Text() => editor.Document.Snapshot.ToString();
+        string page = Text();
+        Avalonia.Controls.TextBox Open(string property)
+        {
+            values.List.List.SelectedItem = values.Rows.First(r => r.Property == property);
+            values.RowOf(property);
+            Passenger.App.ListKeys.Hold(values.List.List);
+            Ui.Press(window, "Enter");
+            Ui.WaitFor(() => values.RowOf(property)?.Box is { IsVisible: true, IsKeyboardFocusWithin: true }, () => $"{property}'s value to be typed over in its row");
+            return values.RowOf(property)!.Box;
+        }
+        void Stands(Avalonia.Controls.TextBox box, string typed, string written, string after)
+        {
+            Ui.Settle();
+            Assert.True(box is { IsEffectivelyVisible: true, IsKeyboardFocusWithin: true } && box.Text == typed && box.CaretIndex == typed.Length,
+                $"{after}, the value being typed {(box.IsEffectivelyVisible ? "stayed open" : "was closed")}, {(box.IsKeyboardFocusWithin ? "with" : "without")} the keys, saying '{box.Text}' with the caret at {box.CaretIndex}, not '{typed}'");
+            Assert.True(Text() == written, $"{after}, what was typed so far went into the page:\n{Text()}");
+        }
+
+        values.List.ShowsDefaults = false;
+        Avalonia.Controls.TextBox box = Open("Height");
+        window.KeyTextInput("5");
+        int listed = values.Rows.Count;
+        values.List.ShowsDefaults = true;
+        Assert.True(values.Rows.Count > listed, "Defaults brought no rows");
+        Stands(box, "5", page, "As the other properties' rows came");
+        values.List.ShowsDefaults = false;
+        string without = page.Replace(" Height=\"40\"", string.Empty, StringComparison.Ordinal);
+        Replace(editor, " Height=\"40\"", string.Empty);
+        Ui.WaitFor(() => values.Shown.Values.All(v => v.Property != "Height"), "the Properties window to read that the page sets no height");
+        window.KeyTextInput("5");
+        Stands(box, "55", without, "As the page set no height any more");
+        Ui.Press(window, "Enter");
+        Ui.WaitFor(() => Text().Contains(" Height=\"55\"", StringComparison.Ordinal), () => $"the height entered whole in the page, which is now:\n{Text()}");
+        values.List.ShowsDefaults = true;
+        Ui.WaitFor(() => values.Rows.Any(r => r is { Property: "Height", IsSet: true, Value: "55" }), "the height's row to say what was entered");
+
+        // Its box just opened, nothing typed: the same, and what is typed next is the value.
+        box = Open("Height");
+        values.List.ShowsDefaults = false;
+        Ui.Settle();
+        Assert.True(box is { IsEffectivelyVisible: true, IsKeyboardFocusWithin: true, Text: "55" }, "A box just opened was closed as the rows round it went");
+        window.KeyTextInput("6");
+        Assert.Equal("6", box.Text);
+        Ui.Press(window, "Escape");
+        values.List.ShowsDefaults = true;
+
+        // The element's types read again without the property: half a value is not written for it, and the window says so.
+        box = Open("MinHeight");
+        window.KeyTextInput("1");
+        string entered = Text();
+        Passenger.App.Xaml.ListedElement target = values.Target!;
+        IReadOnlyList<Passenger.App.Xaml.XamlValue> left = [.. values.Rows.Where(r => r.Property != "MinHeight")];
+        values.Show(values.Shown.Element, left, (target.Document, target.Name), (target.Place.Offset, 1));
+        Stands(box, "1", entered, "As the element's type had no MinHeight any more");
+        values.List.List.SelectedItem = values.Rows[0];
+        Passenger.App.ListKeys.Hold(values.List.List);
+        Ui.Settle();
+        Assert.True(Text() == entered && values.Rows.All(r => r.Property != "MinHeight"), $"Half a value of a property the element has no more went into the page, or its row stayed:\n{Text()}");
+        string why = Passenger.Xaml.Features.XamlDiagnosticWords.CannotResolveProperty(property: "MinHeight", type: target.Name).Shown;
+        Assert.Contains(values.GetVisualDescendants().OfType<WrappingWords>(), w => w.IsEffectivelyVisible && w.Text == Passenger.App.Xaml.XamlWords.NotWritten(text: Words.Verbatim("1"), why: Words.Verbatim(why)).Shown);
+
+        editor.Focus();
+        Ui.Press(window, Ui.Command("Z"));
+        Ui.Press(window, Ui.Command("Z"));
+        Ui.WaitFor(() => Text() == page && values.Rows.Any(r => r is { Property: "Height", IsSet: true, Value: "40" }), () => $"Undo to put the height back, where the page is now:\n{Text()}");
     }
 
     /// <summary>The bar's themes and its zoom (#3634): it starts in the app's own theme, here the system's, and a choice draws the
