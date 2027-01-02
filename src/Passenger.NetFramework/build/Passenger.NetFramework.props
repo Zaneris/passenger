@@ -20,5 +20,7 @@
     <PassengerStudioVersion>$(VisualStudioVersion)</PassengerStudioVersion>
     <MSBuildExtensionsPath>$(MSBuildThisFileDirectory)extensions</MSBuildExtensionsPath>
     <VisualStudioVersion>0</VisualStudioVersion>
+    <!-- System.Core, which .NET's SDK adds to every project of .NET Framework and warns of where it isn't there: no SQL uses it. -->
+    <AddAdditionalExplicitAssemblyReferences>false</AddAdditionalExplicitAssemblyReferences>
   </PropertyGroup>
 </Project>

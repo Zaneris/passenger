@@ -119,6 +119,12 @@ public sealed class DatabaseSdkTests
                     Assert.True(Part("Older", part) == Part("Naming", part), $"The older format's .dacpac holds another {part} than the SDK's:\n{Part("Older", part)}\n\n{Part("Naming", part)}");
                 }
             });
+            Flow.Step("the older format's project built by a solution is given no assembly of .NET Framework to miss", () =>
+            {
+                string older = TestFolders.Write(folder, "Alone/Alone.slnx", "<Solution>\n  <Project Path=\"../Older/Older.sqlproj\" />\n</Solution>\n");
+                ChildResult whole = Ui.Await(Waiting.Apart(() => ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["build", older, "-t:Rebuild"], folder), limit: Restore.Limit)), "the build of a solution of it");
+                Assert.True(whole.Succeeded && !whole.Output.Contains("MSB3245", StringComparison.Ordinal), whole.Output);
+            });
             Flow.Step("code for SQL Server and its own master database, which the SDK can't build, are said rather than left out", () =>
             {
                 Assert.Equal(["PNF0018"], Built(window, "Coded").Problems.Select(p => p.Code));
