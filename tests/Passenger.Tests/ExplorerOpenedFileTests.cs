@@ -46,6 +46,7 @@ public sealed class ExplorerOpenedFileTests : IDisposable
     {
         Flow.StepApart<ExplorerOpenedFileTests>("Select opened file chooses the file shown again by its key with the keys and by its button leaving them", t => t.Select_opened_file_chooses_the_file_shown_again_by_its_key_with_the_keys_and_by_its_button_leaving_them());
         Flow.StepApart<ExplorerOpenedFileTests>("with always select opened file off the explorer keeps its row and turned on it chooses the file shown", t => t.With_always_select_opened_file_off_the_explorer_keeps_its_row_and_turned_on_it_chooses_the_file_shown());
+        Flow.StepApart<ExplorerOpenedFileTests>("a file the solution view leaves out opens no project again that was closed, and one it comes to show is chosen then", t => t.A_file_the_solution_view_leaves_out_opens_no_project_again_that_was_closed_and_one_it_comes_to_show_is_chosen_then());
         Flow.StepApart<ExplorerOpenedFileTests>("with open files with single click a plain click opens a file keeping the keys and no other click does", t => t.With_open_files_with_single_click_a_plain_click_opens_a_file_keeping_the_keys_and_no_other_click_does());
         Flow.StepApart<ExplorerOpenedFileTests>("a file with an error waves its name and every row holding it until the error is gone", t => t.A_file_with_an_error_waves_its_name_and_every_row_holding_it_until_the_error_is_gone());
         Flow.StepApart<ExplorerOpenedFileTests>("a double click on a project's row opens its project file and with the setting off expands it", t => t.A_double_click_on_a_projects_row_opens_its_project_file_and_with_the_setting_off_expands_it());
@@ -168,6 +169,40 @@ public sealed class ExplorerOpenedFileTests : IDisposable
         {
             window.ApplySettings(window.Settings with { AlwaysSelectOpenedFile = true });
             window.Close();
+        }
+    }
+
+    /// <summary>A file of a project's obj, which its rows leave out, opens none of them, and Shop.App closed after it stays
+    /// closed as Shop.Core is evaluated again; a file its project comes to hold by that is chosen as its row comes (#4127).</summary>
+    private void A_file_the_solution_view_leaves_out_opens_no_project_again_that_was_closed_and_one_it_comes_to_show_is_chosen_then()
+    {
+        string made = PathNames.Canonical(TestFolders.Write(folder, "Shop.App/obj/made.txt", "made\n"));
+        string app = At("Shop.App/Shop.App.csproj");
+        MainWindow window = Open();
+        ExplorerTree tree = window.ExplorerView.Tree;
+        ExplorerNode App() => tree.Rows.First(r => r.Kind == NodeKind.Project && r.Path == app);
+        Ui.Settle();
+        window.OpenFile(made);
+        Ui.Settle();
+        tree.Collapse(App());
+        Links("One.cs");
+        Assert.False(App().IsExpanded, "Shop.App, closed after a file of its obj was opened, opened again as Shop.Core was evaluated");
+
+        string two = PathNames.Canonical(TestFolders.Write(folder, "Shared/Two.cs", "class Two { }\n"));
+        window.OpenFile(two);
+        Ui.Settle();
+        Assert.NotEqual(two, Chosen(window));
+        Links("Two.cs");
+        Ui.WaitFor(() => Chosen(window) == two, () => $"Two.cs chosen once Shop.Core shows it, where the Explorer is on {Chosen(window)}");
+        window.Close();
+
+        void Links(string name)
+        {
+            string linked = PathNames.Canonical(TestFolders.Write(folder, $"Shared/{name}", $"class {Path.GetFileNameWithoutExtension(name)} {{ }}\n"));
+            TestFolders.Write(folder, "Shop.Core/Shop.Core.csproj", TestProjects.Library().Replace("</Project>",
+                $"  <ItemGroup>\n    <Compile Include=\"../Shared/{name}\" Link=\"{name}\" />\n  </ItemGroup>\n</Project>", StringComparison.Ordinal));
+            Ui.WaitFor(() => window.ProjectOf(At("Shop.Core/Catalog/Product.cs"))?.HeldItems.Any(i => PathNames.Same(i.Path, linked)) == true, $"Shop.Core evaluated with {name}, which it links");
+            Ui.Settle();
         }
     }
 

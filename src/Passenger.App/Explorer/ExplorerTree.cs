@@ -752,8 +752,17 @@ public sealed class ExplorerTree
 
     /// <summary>Opens every node down to <paramref name="path"/> and returns its row, so a file can be shown where it
     /// lives: in its folder, or in the solution, in the project it belongs to (<see cref="ProjectModel.Owning"/>), the
-    /// nearest of those whose folders hold it rather than the first listed.</summary>
-    public ExplorerNode? Reveal(string path) => Find(PathNames.Canonical(path), Expand);
+    /// nearest of those whose folders hold it rather than the first listed. Opens none where the view does not show it.</summary>
+    public ExplorerNode? Reveal(string path)
+    {
+        List<ExplorerNode> above = [];
+        ExplorerNode? found = Find(PathNames.Canonical(path), above.Add);
+        if (found is not null)
+        {
+            above.ForEach(Expand);
+        }
+        return found;
+    }
 
     /// <summary>A file's node where the view shows it, as <see cref="Reveal"/> finds it, by its canonical path
     /// (<see cref="PathNames.Canonical"/>), each node above it handed to <paramref name="through"/> before its children
