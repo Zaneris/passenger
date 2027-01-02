@@ -672,6 +672,13 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
     public async Task<Roslyn.Extension.RazorViewNamesFound?> RazorViewNamesAsync(Roslyn.Extension.RazorViewNamesAsked asked, CancellationToken cancel = default) =>
         Server.ExtensionProblem is null ? await ExtensionAsync<Roslyn.Extension.RazorViewNamesFound>(Roslyn.Extension.Handlers.RazorViewNames, asked, cancel).ConfigureAwait(false) : null;
 
+    /// <summary>Where a Razor file's hints of these ids are about what is written in it (Passenger's extension's
+    /// <see cref="Roslyn.Extension.RazorFindings"/>); null where that can't be said.</summary>
+    public async Task<IReadOnlyList<Roslyn.Extension.RazorFinding>?> RazorFindingsAsync(string path, IReadOnlyList<string> codes, CancellationToken cancel = default) =>
+        Server.ExtensionProblem is null
+            ? (await ExtensionAsync<Roslyn.Extension.RazorFindingsFound>(Roslyn.Extension.Handlers.RazorFindings, new Roslyn.Extension.RazorFindingsAsked(path, codes), cancel).ConfigureAwait(false)).Written
+            : null;
+
     /// <summary>The fixes of the problems on the line of a place in code within markup (Passenger's extension's
     /// <see cref="Roslyn.Extension.XamlCodeFixes"/>); null when the server has no extension to ask.</summary>
     public async Task<Roslyn.Extension.XamlCodeFixesFound?> XamlCodeFixesAsync(string path, string text, Roslyn.Extension.XamlCode code, int at, CancellationToken cancel = default) =>
@@ -1833,6 +1840,14 @@ public sealed class LspDocument : IDisposable
                 turn?.Release();
             }
         }
+        if (IsRazor && session is RoslynSession razor && all.Any(IsHintOfCSharp))
+        {
+            string[] codes = [.. all.Where(IsHintOfCSharp).Select(d => d.Code!).Distinct()];
+            if (await Read(razor.RazorFindingsAsync(DocumentUris.ToPath(Uri), codes, cancel)) is { } written)
+            {
+                all.RemoveAll(d => IsHintOfCSharp(d) && !written.Any(w => w.Code == d.Code && d.Range.Start == new LspPosition(w.At.Line, w.At.Character)));
+            }
+        }
         if (IsRazor && Server.HtmlServer is not null && part != DiagnosticPull.ProjectWide)
         {
             // Razor makes the file's HTML as a question needs it: a fold's, the cheapest, has the HTML server's copy current.
@@ -1851,6 +1866,11 @@ public sealed class LspDocument : IDisposable
         }
         return (distinct, version);
     }
+
+    /// <summary>Whether a Razor file's diagnostic is a hint, or fades what it is at, and of its C#, not of Razor's own (RZ…): what
+    /// may be about the C# Razor made alone. An error or a warning is the build's too, and said wherever it is placed.</summary>
+    private static bool IsHintOfCSharp(Diagnostic found) => found.Code is { Length: > 0 } code && !code.StartsWith("RZ", StringComparison.Ordinal)
+        && (found.Severity is DiagnosticSeverity.Information or DiagnosticSeverity.Hint || found.Tags?.Contains(DiagnosticTag.Unnecessary) == true);
 
     /// <summary>An offset as an LSP position: the server's line (<see cref="ServerLines"/>), and a column in UTF-16
     /// units, which is what the editor's columns already are.</summary>

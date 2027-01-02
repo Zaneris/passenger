@@ -7,8 +7,9 @@
     <!-- The server's: the extension runs in its process, on whichever runtime runs it. -->
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>Passenger.Roslyn.Extension</RootNamespace>
-    <!-- Roslyn marks its extension message handlers experimental. -->
-    <NoWarn>$(NoWarn);RSEXPERIMENTAL008</NoWarn>
+    <!-- Roslyn marks its extension message handlers experimental, and what a generator gives its host alone (004: Razor's reading
+         of each file, RazorFindings). -->
+    <NoWarn>$(NoWarn);RSEXPERIMENTAL008;RSEXPERIMENTAL004</NoWarn>
     <!-- PathNames asks Windows for a file's own name into a buffer it fixes. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
@@ -104,8 +105,8 @@
          compiler's other internals share names with the server's. -->
     <Publicize Include="Microsoft.CodeAnalysis" IncludeCompilerGeneratedMembers="false"
                MemberPattern="^Microsoft\.CodeAnalysis\.(Diagnostics\.(SeverityFilter|AnalyzerDriver|AnalyzerDriver\+CompilationData|AnalyzerManager|AnalysisScope|AsyncQueue`1|CompilationEvent|CachingSemanticModelProvider|Telemetry\.AnalyzerActionCounts)(\..*)?|SemanticModelProvider|Compilation\.(CreateAnalyzerDriver|WithEventQueue|WithSemanticModelProvider))$" />
-    <!-- The nodes of Razor's syntax tree, and nothing else of its compiler's, whose own copies of .NET's types would stand beside .NET's. -->
-    <Publicize Include="Microsoft.CodeAnalysis.Razor.Compiler" IncludeCompilerGeneratedMembers="false" MemberPattern="^Microsoft\.AspNetCore\.(Razor\.Language|Mvc\.Razor\.Extensions)\." />
+    <!-- The nodes of Razor's syntax tree and what its generator read of each file, and nothing else of its compiler's, whose own copies of .NET's types would stand beside .NET's. -->
+    <Publicize Include="Microsoft.CodeAnalysis.Razor.Compiler" IncludeCompilerGeneratedMembers="false" MemberPattern="^Microsoft\.(AspNetCore\.(Razor\.Language|Mvc\.Razor\.Extensions)\.|NET\.Sdk\.Razor\.SourceGenerators\.RazorGeneratorResult)" />
   </ItemGroup>
 
   <Import Project="../Publicize.targets" />

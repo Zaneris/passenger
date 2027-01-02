@@ -89,6 +89,7 @@ public static class Handlers
     public const string XamlCodeFixes = "Passenger.Roslyn.Extension.XamlCodeFixes";
     public const string RazorViewCode = "Passenger.Roslyn.Extension.RazorViewCode";
     public const string RazorViewNames = "Passenger.Roslyn.Extension.RazorViewNames";
+    public const string RazorFindings = "Passenger.Roslyn.Extension.RazorFindings";
     public const string ActionNames = "Passenger.Roslyn.Extension.ActionNames";
     public const string BoundNames = "Passenger.Roslyn.Extension.BoundNames";
     public const string BoundChecks = "Passenger.Roslyn.Extension.BoundChecks";
@@ -134,7 +135,7 @@ public static class Handlers
         DescribeHierarchy, PullMembersUp, PushMembersDown, InterfacesLacking, DocumentTexts, DocumentsWritten, MadeEdits, MadePlaces, ServerWordings, EnglishWords, ReferencesRead, ReferencedFiles, GeneratorsRun, AspireProjectDeclaration, AspireCodeHelp, AspireReferenceFix, AspireRunResources,
         AspireRename, AspireParameters, AspireNames, AspireRenameReads, ConnectionReads, WebRoutes, JsonEndpoints, RouteBody, LocalizedReads, SymbolsNamed, SymbolAt, LibrarySymbolAt, LibraryDeclaredHere, LibraryUsages, LibraryHold, LibrarySourceHold, LibraryDeclaration, ParameterAliases, TidyUsings, SymbolContainers, WrittenPlaces,
         ComponentClass, ComponentsCode, GeneratedTexts, GeneratedNamed, GeneratedListed, PartialHalf, GeneratedParts, GeneratedDocuments, JsInteropCalls, BlazorComponent, ComponentTakes, ComponentsMoved, CodeToBehind, BehindToCode, GodotCode, GodotNames, GodotPaths, GodotKindStrings, GodotNameStrings, GodotFix, ToolkitRenames, GeneratedMembers,
-        RazorOutlines, RazorSignposts,
+        RazorOutlines, RazorSignposts, RazorFindings,
         XamlCodeFixes, RazorViewCode, RazorViewNames, ActionNames, BoundNames, BoundChecks, TwinModel, MauiExpressionCompletion, MauiExpressionSymbol, MauiXamlChecks, MauiExpressionUses, MauiExpressionHover, XamlCodeCompletion, XamlCodeSymbol, XamlCodeChecks, XamlCodeHover, XamlCodeUses,
         XamlCodeRename, XamlCodeSignatures,
         CompletionCall, RenameSuggestions, StepBindings, EditorConfigKeys, EditorConfigValues, Signposts, CodeClones, ExtractClones, Dependencies, DependencyAt, ClassDiagram, LayerChecks,
@@ -717,6 +718,19 @@ public sealed record XamlCode(
     [JsonPropertyName("isWhole")]
     public bool IsWhole { get; init; }
 }
+
+/// <summary>A Razor file, and the ids of hints its C# was given (<see cref="Handlers.RazorFindings"/>).</summary>
+public sealed record RazorFindingsAsked(
+    [property: JsonPropertyName("path")] string Path,
+    [property: JsonPropertyName("codes")] IReadOnlyList<string> Codes);
+
+/// <summary>The hints of those ids that are about what is written in the file, each where that begins; null for a file of no
+/// project's, of which that can't be said.</summary>
+public sealed record RazorFindingsFound([property: JsonPropertyName("written")] IReadOnlyList<RazorFinding>? Written);
+
+public sealed record RazorFinding(
+    [property: JsonPropertyName("code")] string Code,
+    [property: JsonPropertyName("at")] Place At);
 
 /// <summary>A .NET Framework view's text, whose C# is asked for: what its class derives from (<paramref name="Base"/>, a full name), of the
 /// model where that <paramref name="TakesModel"/>, the namespaces its configuration gives it, and where the caret is, for completion.</summary>

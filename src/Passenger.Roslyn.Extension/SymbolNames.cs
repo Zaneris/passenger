@@ -349,6 +349,14 @@ internal static class SymbolNames
         ? generated.Project.AdditionalDocuments.FirstOrDefault(d => RazorFiles.Is(d.FilePath) && MadeOf(generated.Project, d.FilePath!) == made)?.FilePath
         : null;
 
+    /// <summary>The files Razor's generator made of a Razor file: its markup's, and its declarations' where it writes them apart.</summary>
+    public static async Task<IReadOnlyList<SourceGeneratedDocument>> MadeOfAsync(AdditionalDocument razor, CancellationToken cancel) =>
+        razor.FilePath is { } file && MadeOf(razor.Project, file) is { } made
+            ? [.. (await razor.Project.GetSourceGeneratedDocumentsAsync(cancel).ConfigureAwait(false)).Where(generated => MadeOf(generated) == made)] : [];
+
+    /// <summary>Whether a file of Razor's generator is the one of a component's declarations.</summary>
+    public static bool IsDeclarations(SourceGeneratedDocument generated) => generated.HintName.EndsWith(Generated[1], StringComparison.OrdinalIgnoreCase);
+
     /// <summary>What a file of Razor's generator was made from, as its hint name writes it (then <see cref="Generated"/>): the
     /// Razor file's path in its project with every character but a letter or digit an underscore; null for any other
     /// generated file.</summary>

@@ -725,6 +725,53 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         }
     }
 
+    /// <summary>With analyzers told to read generated code as a person's, a component's hints are those about what is written in it:
+    /// its own needless suppression, cast and value, and the one using neither half of its C# needs; never the directives and suppressions
+    /// Razor writes of its own, nor a using only its markup, its code or a component's tag needs (#4354).</summary>
+    [AvaloniaFact]
+    public void Hints_about_the_csharp_made_of_a_component_stay_out_of_it_where_generated_code_is_analysed()
+    {
+        string folder = TestFolders.Create("razor-hints-");
+        TestFolders.Write(folder, "Shop.csproj", "<Project Sdk=\"Microsoft.NET.Sdk.Web\">\n  <PropertyGroup>\n    <TargetFramework>net11.0</TargetFramework>\n    <Nullable>enable</Nullable>\n"
+            + "    <ImplicitUsings>enable</ImplicitUsings>\n  </PropertyGroup>\n</Project>\n");
+        TestFolders.Write(folder, "Program.cs", "WebApplication.CreateBuilder(args).Build().Run();\n");
+        TestFolders.Write(folder, ".globalconfig", "is_global = true\ngenerated_code = false\n");
+        TestFolders.Write(folder, "Parts/Basket.razor", "<p>Basket</p>\n");
+        string[] lines =
+        [
+            "@using System.Globalization", "@using System.Text.Json", "@using Microsoft.AspNetCore.Components.Web", "@using Shop.Parts", "@inject NavigationManager Navigation", "",
+            "<button @onclick=\"Add\">@JsonSerializer.Serialize(count)</button>", "<p>@Navigation.Uri</p>", "<Basket />", "",
+            "@code {", "    private int count;", "", "    private void Add(MouseEventArgs args)", "    {",
+            "#pragma warning disable CS0168", "        string said = (string)\"a\";", "#pragma warning restore CS0168", "        count += said.Length;", "    }", "}", "",
+        ];
+        TestFolders.Write(folder, "Asked.razor", string.Join('\n', lines));
+        string[] block = ["<p>Spare</p>", "@{", "    int spare = 3;", "}", ""];
+        TestFolders.Write(folder, "Spare.razor", string.Join('\n', block));
+        MainWindow window = Ui.OpenFolder(folder);
+        try
+        {
+            Passenger.App.Mcp.PassengerTools agent = new(window);
+            string answer = string.Empty;
+            (string Code, string Line)[] Said(string file, string[] written)
+            {
+                answer = System.Text.Json.JsonSerializer.Serialize(Ui.Await(agent.Diagnostics(file), $"{file}'s problems", TimeSpan.FromMinutes(2)), System.Text.Json.JsonSerializerOptions.Web);
+                return [.. System.Text.Json.JsonDocument.Parse(answer).RootElement.EnumerateArray().Select(p => (p.GetProperty("code").GetString()!, written[p.GetProperty("line").GetInt32() - 1].Trim()))];
+            }
+            (string Code, string Line)[] said = Said("Asked.razor", lines);
+            Assert.Contains(("IDE0004", "string said = (string)\"a\";"), said);
+            Assert.Contains(("IDE0079", "#pragma warning disable CS0168"), said);
+            Assert.Contains(("IDE0005", "@using System.Globalization"), said);
+            Assert.True(said.All(p => p.Code != "IDE0005" || p.Line == lines[0]) && said.All(p => p.Code != "IDE0079" || p.Line.StartsWith("#pragma", StringComparison.Ordinal))
+                && said.All(p => p.Code != "IDE0241"), $"A component whose generated code is analysed is told of what Razor wrote, or of a using it needs: {answer}");
+            said = Said("Spare.razor", block);
+            Assert.True(said.Any(p => p.Code == "IDE0059") && said.All(p => p.Line == block[2].Trim()), $"A component with a value nothing reads in a block of its markup is told: {answer}");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     private void Open(MainWindow window, string file)
     {
         Assert.Null(window.OpenFile(app.PathOf(file)));
