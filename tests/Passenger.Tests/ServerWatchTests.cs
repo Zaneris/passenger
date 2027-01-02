@@ -219,11 +219,25 @@ public sealed class ServerWatchTests : IClassFixture<ServerWatchTests.Project>
         Ui.PumpUntil(() => Enumerable.Range(0, Moved).All(i => window.FileIndex.Files.Contains(Path.Combine("Leaving", $"Leaving{i}.cs"))), "every source written in Go to File");
 
         using Told gone = new(watched, name => name.StartsWith("Leaving", StringComparison.Ordinal), gone: true);
-        Directory.Move(project.PathOf("Leaving"), Path.Combine(TestFolders.Create("elsewhere-"), "Leaving"));
+        string elsewhere = Path.Combine(TestFolders.Create("elsewhere-"), "Leaving");
+        Ui.PumpUntil(() => IsMoved(project.PathOf("Leaving"), elsewhere), "the folder to be let go of by who reads its sources, just written, as Windows moves it only then");
         bool heardGone = Ui.Pumped(() => gone.Count == Moved, TimeSpan.FromSeconds(60));
         Assert.True(heardGone, $"Of the {Moved} sources in a folder moved out of the project, the language server was told {gone.Count} went: {WatchLog(window)}");
         Ui.PumpUntil(() => !window.FileIndex.Files.Any(f => f.StartsWith("Leaving", StringComparison.Ordinal)), "every source moved out gone from Go to File");
         window.Close();
+    }
+
+    private static bool IsMoved(string from, string to)
+    {
+        try
+        {
+            Directory.Move(from, to);
+            return true;
+        }
+        catch (Exception held) when (held is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     /// <summary>A folder outside the project watched for the server, its watcher started again with its first walk held, as a

@@ -3108,6 +3108,10 @@ The one-off report-lane failures of the 0.3.0 PR's CI run 41847036147 (#1268):
   loop to start took only the line just above the cursor for the loop's command, so a complaint there held it to its
   90 s. **The test** looks for the command in every line above the cursor.
 
+- `ServerWatchTests`' `Folders_moved_and_files_written_before_the_servers_watches_or_its_start_reach_it_as_they_stand`, step
+  2, on GitHub's Windows (run 53255573003): "Access to the path '…\\Leaving' is denied". **The test.** It moved a folder as
+  soon as its fifty sources were written and told of, while the language server may still read one, and Windows moves no
+  folder with a file open in it. By reading, not caught in the act. It tries again now until the folder is let go of.
 - `ServerWatchTests`' `A_thousand_files_deleted_side_by_side_in_obj_each_reach_the_server_as_gone`, the Mac in three
   processes beside FolderWatchTests, ProblemsTests and LanguageServerProjectsTests under 20 burners, 1 round in 10
   (#617): "Of the 1000 sources deleted side by side in obj, the language server was told 827 went". A watcher's record
