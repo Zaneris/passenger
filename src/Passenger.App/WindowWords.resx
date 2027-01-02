@@ -584,6 +584,38 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
     <value>Trusted, Passenger builds, runs, tests and debugs its code as you work, and starts the tools its files name; {trustParent} trusts every folder in {parent} too.</value>
     <comment>The question a folder opened untrusted asks: what Trust lets run, in a sentence, its What runs listing all of it, and what Trust Parent Folder ({trustParent}, its button's words) trusts; {parent} is the folder it is in.</comment>
   </data>
+  <data name="RunsOnBuild" xml:space="preserve">
+    <value>the build</value>
+    <comment>One of what {running} lists in Refusals.UntrustedWhileRunning, the subject of its sentence: the build of the projects.</comment>
+  </data>
+  <data name="RunsOnProgram" xml:space="preserve">
+    <value>the program</value>
+    <comment>One of what {running} lists in Refusals.UntrustedWhileRunning, the subject of its sentence: the program started with Run.</comment>
+  </data>
+  <data name="RunsOnDebugged" xml:space="preserve">
+    <value>the debugged program</value>
+    <comment>One of what {running} lists in Refusals.UntrustedWhileRunning, the subject of its sentence: the program being debugged.</comment>
+  </data>
+  <data name="RunsOnProfiled" xml:space="preserve">
+    <value>the profiled program</value>
+    <comment>One of what {running} lists in Refusals.UntrustedWhileRunning, the subject of its sentence: the program being profiled.</comment>
+  </data>
+  <data name="RunsOnTests" xml:space="preserve">
+    <value>the test run</value>
+    <comment>One of what {running} lists in Refusals.UntrustedWhileRunning, the subject of its sentence: the run of the tests.</comment>
+  </data>
+  <data name="RunsOnAspire" xml:space="preserve">
+    <value>the Aspire application</value>
+    <comment>One of what {running} lists in Refusals.UntrustedWhileRunning, the subject of its sentence: the Aspire AppHost with its resources.</comment>
+  </data>
+  <data name="RunsOnContainers" xml:space="preserve">
+    <value>the container run</value>
+    <comment>One of what {running} lists in Refusals.UntrustedWhileRunning, the subject of its sentence: a run of the folder's containers.</comment>
+  </data>
+  <data name="RunsOnGame" xml:space="preserve">
+    <value>the game</value>
+    <comment>One of what {running} lists in Refusals.UntrustedWhileRunning, the subject of its sentence: a Godot game.</comment>
+  </data>
   <data name="WhatRuns" xml:space="preserve">
     <value>What runs</value>
     <comment>The link in the question a folder opened untrusted asks that shows and hides the list of what trusting the folder runs.</comment>

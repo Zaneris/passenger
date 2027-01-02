@@ -62,7 +62,7 @@ public static partial class Refusals
     public static Words AddressesOf(IReadOnlyList<LinkAway> links) => FewNames.Of([.. links.Select(link => link.Address)]);
 
     /// <summary>What the banner over a folder no longer trusted says while what the person started there runs on.</summary>
-    public static Words UntrustedRunsOn(IReadOnlyList<string> running) => UntrustedWhileRunning(Plural.Listed(Words.Names(running)), running.Count);
+    public static Words UntrustedRunsOn(IReadOnlyList<Words> running) => UntrustedWhileRunning(Plural.Listed(running), running.Count);
 
     /// <summary>A branch checked out in another working tree of the repository, which git checks out in one at a time and
     /// deletes only once none has it.</summary>

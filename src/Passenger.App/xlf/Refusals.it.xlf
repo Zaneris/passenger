@@ -2604,7 +2604,7 @@ I database indicati dai suoi file</target>
       </trans-unit>
       <trans-unit id="UntrustedWhileRunning">
         <source>The folder is no longer trusted: {running} {count, plural, one {runs on until it ends} other {run on until they end}} or this window closes</source>
-        <target state="translated" state-qualifier="leveraged-mt">La cartella non è più attendibile: {running} {count, plural, one {continua a essere eseguito finché non termina} other {continuano a essere eseguiti finché non terminano}} o questa finestra non si chiude</target>
+        <target state="translated" state-qualifier="leveraged-mt">La cartella non è più attendibile: {running} {count, plural, one {resta in esecuzione finché non termina} other {restano in esecuzione finché non terminano}} o questa finestra non si chiude</target>
         <note>The banner over a folder no longer trusted while what the person started there runs on; {running} lists those programs, {count} counts them.</note>
       </trans-unit>
       <trans-unit id="CheckedOutInWorktree">

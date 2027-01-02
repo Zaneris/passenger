@@ -2604,7 +2604,7 @@ dotnet format
       </trans-unit>
       <trans-unit id="UntrustedWhileRunning">
         <source>The folder is no longer trusted: {running} {count, plural, one {runs on until it ends} other {run on until they end}} or this window closes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Доверие к папке отозвано. {count, plural, =1 {Программа {running} продолжит} one {Программы {running} продолжат} few {Программы {running} продолжат} many {Программы {running} продолжат} other {Программы {running} продолжат}} работу до завершения или закрытия этого окна</target>
+        <target state="translated" state-qualifier="leveraged-mt">Доверие к папке отозвано. До своего завершения или закрытия этого окна {count, plural, =1 {продолжит} one {продолжат} few {продолжат} many {продолжат} other {продолжат}} работу: {running}</target>
         <note>The banner over a folder no longer trusted while what the person started there runs on; {running} lists those programs, {count} counts them.</note>
       </trans-unit>
       <trans-unit id="CheckedOutInWorktree">

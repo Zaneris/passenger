@@ -723,6 +723,46 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
         <target state="translated">Wenn du dem Ordner vertraust, erstellt und testet Passenger den Code, führt ihn aus und debuggt ihn, während du arbeitest, und startet die Tools, die in den Dateien des Ordners stehen. Mit „{trustParent}“ vertraust du auch jedem anderen Ordner in {parent}.</target>
         <note>The question a folder opened untrusted asks: what Trust lets run, in a sentence, its What runs listing all of it, and what Trust Parent Folder ({trustParent}, its button's words) trusts; {parent} is the folder it is in.</note>
       </trans-unit>
+      <trans-unit id="RunsOnBuild">
+        <source>the build</source>
+        <target state="translated" state-qualifier="leveraged-mt">der Build</target>
+        <note>One of what {running} lists in Refusals.UntrustedWhileRunning, the subject of its sentence: the build of the projects.</note>
+      </trans-unit>
+      <trans-unit id="RunsOnProgram">
+        <source>the program</source>
+        <target state="translated" state-qualifier="leveraged-mt">das Programm</target>
+        <note>One of what {running} lists in Refusals.UntrustedWhileRunning, the subject of its sentence: the program started with Run.</note>
+      </trans-unit>
+      <trans-unit id="RunsOnDebugged">
+        <source>the debugged program</source>
+        <target state="translated" state-qualifier="leveraged-mt">das Programm im Debugger</target>
+        <note>One of what {running} lists in Refusals.UntrustedWhileRunning, the subject of its sentence: the program being debugged.</note>
+      </trans-unit>
+      <trans-unit id="RunsOnProfiled">
+        <source>the profiled program</source>
+        <target state="translated" state-qualifier="leveraged-mt">das Programm im Profiler</target>
+        <note>One of what {running} lists in Refusals.UntrustedWhileRunning, the subject of its sentence: the program being profiled.</note>
+      </trans-unit>
+      <trans-unit id="RunsOnTests">
+        <source>the test run</source>
+        <target state="translated" state-qualifier="leveraged-mt">der Testlauf</target>
+        <note>One of what {running} lists in Refusals.UntrustedWhileRunning, the subject of its sentence: the run of the tests.</note>
+      </trans-unit>
+      <trans-unit id="RunsOnAspire">
+        <source>the Aspire application</source>
+        <target state="translated" state-qualifier="leveraged-mt">die Aspire-Anwendung</target>
+        <note>One of what {running} lists in Refusals.UntrustedWhileRunning, the subject of its sentence: the Aspire AppHost with its resources.</note>
+      </trans-unit>
+      <trans-unit id="RunsOnContainers">
+        <source>the container run</source>
+        <target state="translated" state-qualifier="leveraged-mt">der Containerlauf</target>
+        <note>One of what {running} lists in Refusals.UntrustedWhileRunning, the subject of its sentence: a run of the folder's containers.</note>
+      </trans-unit>
+      <trans-unit id="RunsOnGame">
+        <source>the game</source>
+        <target state="translated" state-qualifier="leveraged-mt">das Spiel</target>
+        <note>One of what {running} lists in Refusals.UntrustedWhileRunning, the subject of its sentence: a Godot game.</note>
+      </trans-unit>
       <trans-unit id="WhatRuns">
         <source>What runs</source>
         <target state="translated">Was ausgeführt wird</target>

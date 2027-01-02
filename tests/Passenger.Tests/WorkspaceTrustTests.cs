@@ -1012,7 +1012,20 @@ public sealed class WorkspaceTrustTests
             Assert.Null(window.Session.CSharp);
             Assert.Equal(Refusals.Untrusted.Shown, window.Actions.WhyNot(AppActions.Build, window.Actions.Context())?.Shown);
             Assert.True(window.Runner.IsRunning, "Taking the trust back ended the program the person started");
-            Assert.Equal(Refusals.UntrustedRunsOn(["the program"]).Shown, window.TrustSaid);
+            Assert.Equal(Refusals.UntrustedRunsOn([WindowWords.RunsOnProgram]).Shown, window.TrustSaid);
+            // It names what runs on in the person's language, once that changes too (#4138).
+            UiLanguage.Put(UiLanguage.Of("de", LanguageSetting.Carried)!);
+            try
+            {
+                Ui.Settle();
+                Assert.Contains(WindowWords.RunsOnProgram.Shown, window.TrustSaid, StringComparison.Ordinal);
+                Assert.DoesNotContain(WindowWords.RunsOnProgram.English, window.TrustSaid, StringComparison.Ordinal);
+            }
+            finally
+            {
+                UiLanguage.Put(UiLanguage.English);
+                Ui.Settle();
+            }
             // A Rerun would start the program again: the Run window's greys, as the action does.
             Assert.Equal(Refusals.Untrusted.Shown, window.BottomPanel.Run.RerunRefused?.Shown);
             Assert.Equal(Refusals.Untrusted.Shown, window.Actions.WhyNot(AppActions.Rerun, window.Actions.Context())?.Shown);

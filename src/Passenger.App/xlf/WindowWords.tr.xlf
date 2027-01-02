@@ -723,6 +723,46 @@ Durdur, Passenger’ın başlattığı her şeyi kapattığı gibi onları {leav
         <target state="translated" state-qualifier="leveraged-mt">Güvenildiğinde Passenger siz çalışırken kodunu derler, çalıştırır, test eder ve hata ayıklar; dosyalarının adlandırdığı araçları başlatır. {trustParent}, {parent} içindeki her klasöre de güvenir.</target>
         <note>The question a folder opened untrusted asks: what Trust lets run, in a sentence, its What runs listing all of it, and what Trust Parent Folder ({trustParent}, its button's words) trusts; {parent} is the folder it is in.</note>
       </trans-unit>
+      <trans-unit id="RunsOnBuild">
+        <source>the build</source>
+        <target state="translated" state-qualifier="leveraged-mt">derleme</target>
+        <note>One of what {running} lists in Refusals.UntrustedWhileRunning, the subject of its sentence: the build of the projects.</note>
+      </trans-unit>
+      <trans-unit id="RunsOnProgram">
+        <source>the program</source>
+        <target state="translated" state-qualifier="leveraged-mt">program</target>
+        <note>One of what {running} lists in Refusals.UntrustedWhileRunning, the subject of its sentence: the program started with Run.</note>
+      </trans-unit>
+      <trans-unit id="RunsOnDebugged">
+        <source>the debugged program</source>
+        <target state="translated" state-qualifier="leveraged-mt">hata ayıklanan program</target>
+        <note>One of what {running} lists in Refusals.UntrustedWhileRunning, the subject of its sentence: the program being debugged.</note>
+      </trans-unit>
+      <trans-unit id="RunsOnProfiled">
+        <source>the profiled program</source>
+        <target state="translated" state-qualifier="leveraged-mt">profili çıkarılan program</target>
+        <note>One of what {running} lists in Refusals.UntrustedWhileRunning, the subject of its sentence: the program being profiled.</note>
+      </trans-unit>
+      <trans-unit id="RunsOnTests">
+        <source>the test run</source>
+        <target state="translated" state-qualifier="leveraged-mt">test çalıştırması</target>
+        <note>One of what {running} lists in Refusals.UntrustedWhileRunning, the subject of its sentence: the run of the tests.</note>
+      </trans-unit>
+      <trans-unit id="RunsOnAspire">
+        <source>the Aspire application</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire uygulaması</target>
+        <note>One of what {running} lists in Refusals.UntrustedWhileRunning, the subject of its sentence: the Aspire AppHost with its resources.</note>
+      </trans-unit>
+      <trans-unit id="RunsOnContainers">
+        <source>the container run</source>
+        <target state="translated" state-qualifier="leveraged-mt">kapsayıcı çalıştırması</target>
+        <note>One of what {running} lists in Refusals.UntrustedWhileRunning, the subject of its sentence: a run of the folder's containers.</note>
+      </trans-unit>
+      <trans-unit id="RunsOnGame">
+        <source>the game</source>
+        <target state="translated" state-qualifier="leveraged-mt">oyun</target>
+        <note>One of what {running} lists in Refusals.UntrustedWhileRunning, the subject of its sentence: a Godot game.</note>
+      </trans-unit>
       <trans-unit id="WhatRuns">
         <source>What runs</source>
         <target state="translated" state-qualifier="leveraged-mt">Neler çalışır</target>

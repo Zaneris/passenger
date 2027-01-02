@@ -744,42 +744,42 @@ public sealed class ProjectSession : IAsyncDisposable
         TrustChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>What of the folder's code the person started still runs, each as a sentence names it: the build, the
-    /// program, the debugged program, the profiled program, the tests, the Aspire application, the containers, the game.</summary>
-    public IReadOnlyList<string> StillRunning()
+    /// <summary>What of the folder's code the person started still runs, each as a sentence names it
+    /// (<see cref="Refusals.UntrustedRunsOn"/>).</summary>
+    public IReadOnlyList<Words> StillRunning()
     {
-        List<string> running = [];
+        List<Words> running = [];
         if (Builder.IsRunning)
         {
-            running.Add("the build");
+            running.Add(WindowWords.RunsOnBuild);
         }
         if (RunProgram.IsRunning)
         {
-            running.Add("the program");
+            running.Add(WindowWords.RunsOnProgram);
         }
         if (Debug.IsDebugging)
         {
-            running.Add("the debugged program");
+            running.Add(WindowWords.RunsOnDebugged);
         }
         if (Profiled is not null)
         {
-            running.Add("the profiled program");
+            running.Add(WindowWords.RunsOnProfiled);
         }
         if (Tests.IsBusy)
         {
-            running.Add("the tests");
+            running.Add(WindowWords.RunsOnTests);
         }
         if (Aspire.IsRunning)
         {
-            running.Add("the Aspire application");
+            running.Add(WindowWords.RunsOnAspire);
         }
         if (ContainerRun is { IsStopped: false })
         {
-            running.Add("the containers");
+            running.Add(WindowWords.RunsOnContainers);
         }
         if (games.Count > 0)
         {
-            running.Add("the game");
+            running.Add(WindowWords.RunsOnGame);
         }
         return running;
     }
