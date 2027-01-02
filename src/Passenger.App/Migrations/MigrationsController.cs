@@ -1836,6 +1836,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             else
             {
                 start = setting.Tool.Command(arguments, setting.Folder);
+                setting.Workspace?.GiveSolution(start);
                 if (setting.Workspace?.BuildPropertiesOf(setting.Startup.Path).GetValueOrDefault(MSBuildNames.Platform) is { } platform)
                 {
                     // dotnet ef takes no platform; MSBuild, which it asks where the build is, takes one from the environment.

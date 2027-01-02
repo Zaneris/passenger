@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Passenger.App.Editors;
 using Passenger.App.History;
@@ -53,6 +54,14 @@ public sealed partial class FolderPackages
         this.root = root;
         manager = new PackageManager(restores);
         manager.Line += (_, line) => Line?.Invoke(this, line);
+    }
+
+    /// <summary>Gives the commands that change packages the open solution's properties, as its projects are read with them
+    /// (<see cref="EvaluationProperties"/>).</summary>
+    public Action<ProcessStartInfo>? GiveSolution
+    {
+        get => manager.GiveSolution;
+        set => manager.GiveSolution = value;
     }
 
     /// <summary>A line a package change's command printed, for the NuGet window's log.</summary>

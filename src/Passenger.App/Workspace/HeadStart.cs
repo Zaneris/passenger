@@ -411,7 +411,8 @@ public sealed class HeadStart
     /// and answers in their place: none when the host could not build them, and the server builds its projects itself.</summary>
     private sealed class Feed(HeadStart head) : IProjectFeed
     {
-        public IReadOnlyDictionary<string, string>? Restored => head.Choice is { IsCompletedSuccessfully: true } chosen ? BuildChoice.Restored(chosen.Result) : null;
+        public IReadOnlyDictionary<string, string>? Restored => head is { Choice: { IsCompletedSuccessfully: true } chosen, Read: { IsCompletedSuccessfully: true } read }
+            ? (read.Result with { Build = chosen.Result }).RestoredWith : null;
 
         public async Task<IReadOnlyList<string>> LeftOutAsync() => await head.hosting is not { } host ? []
             : await ProjectBuilds.LeftOutAsync(() => Task.FromResult(host), await head.Read, await head.Choice);

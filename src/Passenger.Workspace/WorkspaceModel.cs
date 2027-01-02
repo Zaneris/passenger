@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using Passenger.Core;
@@ -75,6 +76,20 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
         [MSBuildNames.SolutionFileName] = Path.GetFileName(solution.Path),
         [MSBuildNames.SolutionExt] = Path.GetExtension(solution.Path),
     };
+
+    /// <summary>The properties a restore of a project, or of the solution, takes, for one given them by its environment: the build
+    /// configuration's (<see cref="BuildChoice.Restored"/>) and the solution's (<see cref="SolutionProperties"/>).</summary>
+    public IReadOnlyDictionary<string, string> RestoredWith => new Dictionary<string, string>(BuildChoice.Restored(Build).Concat(SolutionProperties), StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>A dotnet command that takes no property of its own (add package, ef), or restores what another names, given the
+    /// solution's by its environment, which MSBuild reads as properties.</summary>
+    public void GiveSolution(ProcessStartInfo start)
+    {
+        foreach ((string name, string value) in SolutionProperties)
+        {
+            start.Environment[name] = value;
+        }
+    }
 
     /// <summary>Every global property a build of a project alone is given, as <see cref="BuildArgumentsFor"/> gives them, for what asks
     /// what such a build reads: the solution's (<see cref="SolutionProperties"/>), then its own.</summary>

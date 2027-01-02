@@ -134,6 +134,14 @@ public class BuildConfigurationsTests
         Assert.Equal(given, inSolution.GivenAlone(Game).Select(p => $"{p.Key}={p.Value}"));
         Assert.All((string[])[Solution, "/work", "/state/without-gone/1/Work.slnf"], t => Assert.Empty(inSolution.BuildArgumentsFor(t)));
         Assert.Empty(inSolution.BuiltWith(Game));
+
+        // A restore has them by its environment, and so has a command that takes no property.
+        Assert.Equal(given, inSolution.RestoredWith.Select(p => $"{p.Key}={p.Value}"));
+        Assert.Equal("Release", (inSolution with { Build = chosen.Build }).RestoredWith["Configuration"]);
+        System.Diagnostics.ProcessStartInfo start = new("dotnet");
+        inSolution.GiveSolution(start);
+        Assert.All(inSolution.SolutionProperties, p => Assert.Equal(p.Value, start.Environment[p.Key]));
+        Assert.Empty(plain.RestoredWith);
     }
 
     /// <summary>What Hot Reload checks a program's build by: the configuration and platform each workspace builds a project

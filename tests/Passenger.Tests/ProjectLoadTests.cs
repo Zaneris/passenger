@@ -292,7 +292,9 @@ public sealed class ProjectLoadTests : IDisposable
         string Using(string package, string version) => TestProjects.Library().With($"  <ItemGroup>\n    <PackageReference Include=\"{package}\" Version=\"{version}\" />\n    <ProjectReference Include=\"../Lib/Lib.csproj\" />\n  </ItemGroup>\n");
         TestFolders.Write(folder, "Lib/Lib.csproj", TestProjects.Library());
         TestFolders.Write(folder, "Lib/Said.cs", "namespace Lib;\n\npublic static class Said\n{\n    public const string Words = \"said\";\n}\n");
-        TestFolders.Write(folder, "Checks/Checks.csproj", Using("NUnit", TestPackages.NUnit));
+        // Its version is in a file of the solution's folder, named as the projects of a solution name one.
+        TestFolders.Write(folder, "Versions.props", $"<Project>\n  <PropertyGroup>\n    <ChecksWith>{TestPackages.NUnit}</ChecksWith>\n  </PropertyGroup>\n</Project>\n");
+        TestFolders.Write(folder, "Checks/Checks.csproj", Using("NUnit", "$(ChecksWith)").Replace("<PropertyGroup>", "<Import Project=\"$(SolutionDir)Versions.props\" Condition=\"Exists('$(SolutionDir)Versions.props')\" />\n  <PropertyGroup>", StringComparison.Ordinal));
         string check = TestFolders.Write(folder, "Checks/Check.cs", "namespace Checks;\n\n[NUnit.Framework.TestFixture]\npublic class Check\n{\n    public string Words => Lib.Said.Words;\n}\n");
         string broken = TestFolders.Write(folder, "Broken/Broken.csproj", Using("Passenger.NoSuchPackage", "1.0.0"));
         string held = TestFolders.Write(folder, "Broken/Held.cs", "namespace Broken;\n\npublic class Held\n{\n    public string Words => Lib.Said.Words;\n}\n");
@@ -312,6 +314,7 @@ public sealed class ProjectLoadTests : IDisposable
             Problem said = Assert.Single(window.BottomPanel.Problems.ToolsetProblems);
             // NU1101 where a source was asked for it, NU1100 where the machine has none.
             Assert.True(said is { Severity: ProblemSeverity.Error, Code: "NU1100" or "NU1101" } && said.Path == broken, $"What can't be restored is not said at its project: {said}");
+            Assert.False(said.Shown.Contains(".proj", StringComparison.Ordinal), $"The row names a file of Passenger's own: {said.Shown}");
             Assert.True(File.Exists(Path.Combine(folder, "Checks", "obj", "project.assets.json")), "A project the solution doesn't build was not restored");
             Passenger.App.Mcp.PassengerTools agent = new(window);
             foreach (string file in (string[])[check, held])

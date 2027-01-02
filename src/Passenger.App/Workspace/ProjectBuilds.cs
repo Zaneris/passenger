@@ -42,7 +42,7 @@ public sealed class ProjectBuilds
     /// one MSBuild takes given none: under another, none stands.</summary>
     private string? builtConfigured;
 
-    /// <summary>The global properties the server's restores are given (<see cref="BuildChoice.Restored"/>), as of the
+    /// <summary>The global properties the server's restores are given (<see cref="WorkspaceModel.RestoredWith"/>), as of the
     /// configuration chosen when its projects were last asked for or the choice last changed; read on any thread.</summary>
     private IReadOnlyDictionary<string, string>? restored;
     private int generation;
@@ -168,7 +168,7 @@ public sealed class ProjectBuilds
         sdk = value.Sdk;
         builtUnder = value.Solution;
         builtConfigured = workspace()?.Build?.Chosen.Key;
-        Volatile.Write(ref restored, BuildChoice.Restored(workspace()?.Build));
+        Volatile.Write(ref restored, workspace()?.RestoredWith ?? BuildChoice.Restored(null));
         if (value.Configured != builtConfigured)
         {
             // Made under another build configuration (begun ahead of the window, or kept before a choice): none stands.
@@ -271,7 +271,7 @@ public sealed class ProjectBuilds
         UiThread.Check();
         known.Clear();
         builtConfigured = workspace()?.Build?.Chosen.Key;
-        Volatile.Write(ref restored, BuildChoice.Restored(workspace()?.Build));
+        Volatile.Write(ref restored, workspace()?.RestoredWith ?? BuildChoice.Restored(null));
         MadeChanged?.Invoke();
     }
 
@@ -300,7 +300,7 @@ public sealed class ProjectBuilds
         }
         string? under = Under();
         string? configured = workspace()?.Build?.Chosen.Key;
-        Volatile.Write(ref restored, BuildChoice.Restored(workspace()?.Build));
+        Volatile.Write(ref restored, workspace()?.RestoredWith ?? BuildChoice.Restored(null));
         if (sdk is null || !PathNames.Same(sdk, host) || under != builtUnder || configured != builtConfigured)
         {
             // Built with another SDK's MSBuild, or under another solution's properties or configuration: none of it stands.

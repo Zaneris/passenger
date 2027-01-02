@@ -121,6 +121,9 @@ public sealed class PackageManager(RestoreTurns restores)
 
     private bool stopped;
 
+    /// <summary>Gives a command the open solution's properties (<see cref="WorkspaceModel.GiveSolution"/>); null for none.</summary>
+    public Action<ProcessStartInfo>? GiveSolution { get; set; }
+
     /// <summary>A line the command printed, for the NuGet window's log; raised on the UI thread in the order heard, each
     /// before the command's run returns.</summary>
     public event EventHandler<Words>? Line;
@@ -269,6 +272,7 @@ public sealed class PackageManager(RestoreTurns restores)
             }
             start.RedirectStandardOutput = true;
             start.RedirectStandardError = true;
+            GiveSolution?.Invoke(start);
             if (together is not null)
             {
                 start.Environment[MSBuildNames.RestoreGraphProjectInput] = string.Join(';', together.Select(PropertySwitch.Escaped));

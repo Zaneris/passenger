@@ -170,6 +170,7 @@ public partial class MainWindow
     private void BindPackages(ProjectSession next)
     {
         next.Packages.EvaluationProperties = project => Passenger.App.Workspace.ProjectModels.Properties(next.Workspace, project);
+        next.Packages.GiveSolution = start => next.Workspace?.GiveSolution(start);
         next.Packages.Changed += (_, outcome) =>
         {
             if (session != next)
