@@ -436,7 +436,7 @@ public partial class MainWindow
             // The files nested under it go with it too (Form1.resx with Form1.cs), those that are parts of the type once.
             moves.AddRange(WithDependents(path, name).Where(d => !moves.Any(m => PathNames.Same(m.From, d.From))));
             List<string> dropped = [];
-            using CommandHistory.Recording recording = Editors.Commands.Record(WindowWords.RenameCommand(type.Name, renamed));
+            using CommandHistory.Recording recording = Editors.Commands.RecordWrites(WindowWords.RenameCommand(type.Name, renamed));
             TypeRename.Applied? applied = null;
             await FollowingAsync([.. moves.SelectMany(m => new[] { m.From, m.To }), .. WorkspaceEdits.Paths(made)], recording,
                 () => applied = TypeRename.Apply(Editors, made, moves, asked, dropped, recording,
@@ -513,7 +513,7 @@ public partial class MainWindow
             ? await LetGoAsync([path], WindowWords.WaitingToRename(Path.GetFileName(path)))
             : null;
         CSharp.ComponentsPlan? components = await assist.Languages.CSharp.ComponentsMovingAsync(moves);
-        using CommandHistory.Recording recording = Editors.Commands.Record(WindowWords.RenameCommand(Path.GetFileName(path), name));
+        using CommandHistory.Recording recording = Editors.Commands.RecordWrites(WindowWords.RenameCommand(Path.GetFileName(path), name));
         string? unmoved = null;
         Words? failed = Following([.. moves.SelectMany(m => new[] { m.From, m.To })], () =>
         {

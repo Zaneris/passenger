@@ -1315,7 +1315,7 @@ public sealed class CommandHistory
             string began = Began(path);
             if (editors.Documents.FirstOrDefault(d => d.Path == path) is { HoldsText: true } document)
             {
-                if (ownWrites && writing.TryAdd(document, (path, document.Text.NextUndo, document.Text.Snapshot, document.Text.UndoPlace)))
+                if (ownWrites && writing.TryAdd(document, (began, document.Text.NextUndo, document.Text.Snapshot, document.Text.UndoPlace)))
                 {
                     document.TookDisk += OnTookDisk;
                 }

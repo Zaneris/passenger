@@ -953,7 +953,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         Words? stays = null)
     {
         List<string> dropped = [];
-        using CommandHistory.Recording recording = context.Editors.Commands.Record(AssistWords.RenameCommand(Words.Verbatim(old), Words.Verbatim(name)));
+        using CommandHistory.Recording recording = context.Editors.Commands.RecordWrites(AssistWords.RenameCommand(Words.Verbatim(old), Words.Verbatim(name)));
         TypeRename.Applied applied;
         List<string> left = [];
         Words? enginesUnfollowed;
@@ -1552,7 +1552,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         TypeRename.Applied applied;
         List<string> left = [];
         Words? unfollowed;
-        using CommandHistory.Recording recording = context.Editors.Commands.Record(title);
+        using CommandHistory.Recording recording = context.Editors.Commands.RecordWrites(title);
         try
         {
             (applied, Words? unlisted) = await AppliedAsync(edit, moves, asked, dropped, recording);
