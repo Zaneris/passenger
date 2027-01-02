@@ -2202,6 +2202,12 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   - "the page's component to stop in the browser", the page's console full of "TypeError: Failed to fetch" (run 53232969880):
     **not known.** So reads a page whose browser's network service ended (#1732, below), but such a page is loaded again and
     the console says so, which it didn't here. The failure names what the browser said from now on.
+- `NetFrameworkTests`' `On_windows_a_profiled_net_framework_program_is_never_left_held`, twice on GitHub's Windows runner at its
+  step of a Windows Forms app: "1 samples", none of them in the app's own handler. **The test's app.** The sampler's first look
+  at a program loads what it reads by, 190 to 260 ms in the runs that passed, and after each look it leaves the program alone
+  four times as long as it held it. In those two runs the program was held for a fifth of its time by one look alone, so about
+  a second, and the app, which closed four seconds by the clock after it began, had ended by the next. It closes now once it
+  has done its work two hundred times.
 - `BlazorBrowserDebuggingTests`' `A_Blazor_Web_App_an_AppHost_starts_debugged_has_its_WebAssembly_component_stop_in_the_browser`,
   CI 43716463750 (macOS shard 1 of the report lane): "Waited 360 s for the service's page component to stop in the
   browser", both sessions running, the WebAssembly tab's console showing the page's every download of its .NET code

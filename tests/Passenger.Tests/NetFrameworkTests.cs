@@ -797,7 +797,8 @@ public sealed class NetFrameworkTests
 
             internal sealed class Busy : Form
             {
-                private readonly DateTime until = DateTime.UtcNow.AddSeconds(4);
+                // It ends by what it has done, not by the clock, which goes on while it is held.
+                private int works = 200;
 
                 protected override void OnLoad(EventArgs e)
                 {
@@ -812,7 +813,7 @@ public sealed class NetFrameworkTests
                     for (DateTime now = DateTime.UtcNow, ends = now.AddMilliseconds(30); now < ends; now = DateTime.UtcNow)
                     {
                     }
-                    if (DateTime.UtcNow > until)
+                    if (--works == 0)
                     {
                         Close();
                     }
