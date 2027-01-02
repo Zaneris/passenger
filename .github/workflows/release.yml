@@ -2,7 +2,8 @@
 # Run workflow, or `gh workflow run Release --ref vX.Y.Z -f dry_run=false`; pushing the tag alone runs nothing): the
 # gate's tests (unless Skip the tests is ticked), then each system's package, its portable build, DuckDB's engine, the container tools and the debugger's
 # 32-bit host at the tag's version, each build checked to say that version, published as the tag's GitHub release with
-# SHA256SUMS, the version's notes, Velopack's feed for each Windows channel and the release's own file, by which every
+# SHA256SUMS, the version's notes, Velopack's feed for each Windows channel, each system's list of files and its patches
+# from earlier releases (docs/updates.md), and the release's own file, by which every
 # Passenger finds the latest release, then told to Homebrew, WinGet and the AUR. A preview carries the same files and is
 # marked a pre-release, which releases/latest passes over and no package manager is told of. The files' names never
 # change, since the site's download links, an installed Passenger and a package manager's manifest take them by name. Signed only when the
@@ -23,6 +24,10 @@ on:
         description: Skip the tests (package and publish what the tag holds untested by this run)
         type: boolean
         default: false
+      patches_from:
+        description: Dry run only - also make patches from these versions, spaces between, to measure them (1.0.0-preview.3 0.5.14)
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -522,12 +527,77 @@ jobs:
           compression-level: 0
           retention-days: 1
 
+  # Each system's list of its files and its patches from earlier releases, so an update downloads what changed
+  # (tools/release-patches.py, docs/updates.md). The release goes out without them where this fails, in green, which the
+  # assets' summary says first: an update then downloads the whole. A Mac's signatures lie in attributes, so a Mac makes its.
+  patches:
+    name: Patches (${{ matrix.rid }})
+    needs: [version, package]
+    if: ${{ !cancelled() && needs.version.result == 'success' && needs.package.result == 'success' }}
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: osx-arm64
+            os: macos-latest
+          - rid: osx-x64
+            os: macos-latest
+          - rid: win-x64
+            os: ubuntu-26.04
+          - rid: win-arm64
+            os: ubuntu-26.04
+          - rid: linux-x64
+            os: ubuntu-26.04
+          - rid: linux-arm64
+            os: ubuntu-26.04
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: .NET
+        uses: ./.github/actions/dotnet
+
+      - name: Download the package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package-${{ matrix.rid }}
+          path: release/package
+
+      - name: List its files and make its patches
+        # Ahead of the job's own limit: past this the step fails, as anything else of it may, where GitHub cancels a job past its.
+        timeout-minutes: 35
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RID: ${{ matrix.rid }}
+          VERSION: ${{ needs.version.outputs.version }}
+          ALSO_FROM: ${{ needs.version.outputs.publish != 'true' && inputs.patches_from || '' }}
+        run: |
+          dotnet build tools/Passenger.ReleasePatches -c Release -v quiet -nologo -p:RestoreLockedMode=true
+          # Split at its spaces into versions, each of which the script checks to be one.
+          read -r -a also <<< "$ALSO_FROM"
+          python3 -I tools/release-patches.py "$RID" "$VERSION" release/package release/patches \
+            artifacts/bin/Passenger.ReleasePatches/release/Passenger.ReleasePatches.dll "${also[@]}"
+          ls -l release/patches
+
+      - name: Upload the release's files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-patches-${{ matrix.rid }}
+          path: release/patches/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
   # Everything the release carries, in one place: checked by name, so a renamed package never replaces one the site
   # links to, with SHA256SUMS over it and the notes. A dry run keeps it as the run's artifact. Its output, sums, is each
   # file's SHA-256 by its name as a JSON object, from which a package manager's manifest is made.
   assets:
     name: Assets
-    needs: [version, package, container-tools]
+    needs: [version, package, container-tools, patches]
     outputs:
       sums: ${{ steps.sums.outputs.sums }}
     # Its own word on what it needs, as a skipped Test would otherwise skip it too.
@@ -555,6 +625,22 @@ jobs:
           pattern: package-*
           path: release/assets
           merge-multiple: true
+
+      # What a release lacks of its patches, which holds up nothing: said first in the run's summary.
+      - name: The patches it carries
+        working-directory: release/assets
+        run: |
+          lacking=""
+          for rid in osx-arm64 osx-x64 win-x64 win-arm64 linux-x64 linux-arm64; do
+            [ -f "Passenger-files-$rid.json" ] || lacking="$lacking $rid"
+          done
+          made=$(find . -name 'Passenger-patch-*' | wc -l)
+          if [ -n "$lacking" ]; then
+            echo "::warning title=No patches::This release has neither a list of files nor patches for$lacking: updates download the whole there"
+            echo "**No patches for$lacking: making them failed, and updates download the whole there.** Patches carried: $made." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Every system has its list of files. Patches carried: $made." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Check the release's files
         working-directory: release/assets
@@ -585,7 +671,10 @@ jobs:
           PassengerIDE-$VERSION-win-x64-full.nupkg
           releases.win-arm64.json
           releases.win-x64.json"
-          found=$(find . -mindepth 1 -maxdepth 1 | sed 's:^\./::' | LC_ALL=C sort)
+          # Besides them each system's list of files and its patches, from as many releases as there are.
+          system='(osx|win|linux)-(x64|arm64)'
+          found=$(find . -mindepth 1 -maxdepth 1 | sed 's:^\./::' | LC_ALL=C sort \
+            | grep -Ev "^Passenger-(files-$system\.json|patch-$system-from-[0-9]+\.[0-9]+\.[0-9]+(-preview\.[0-9]+)?)\$")
           expected=$(echo "$expected" | sed 's/^ *//' | LC_ALL=C sort)
           if [ "$found" != "$expected" ]; then
             echo "::error title=Wrong files::The release would carry other files than its fixed names"

@@ -9,21 +9,24 @@ whatever it is but where it could not try at all.
 """
 import hashlib
 import http.server
+import importlib.util
 import json
 import os
 import pathlib
 import shutil
 import subprocess
 import sys
-import tarfile
 import threading
 import time
 import traceback
-import zipfile
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+_spec = importlib.util.spec_from_file_location("release_patches", ROOT / "tools" / "release-patches.py")
+release_patches = importlib.util.module_from_spec(_spec)
+sys.modules[_spec.name] = release_patches
+_spec.loader.exec_module(release_patches)
 MAC, WINDOWS = sys.platform == "darwin", sys.platform == "win32"
 RELEASES = "/Zaneris/passenger/releases"
 # Velopack's own files in a package, which an install has elsewhere or not at all.
@@ -68,22 +71,8 @@ class Trial:
     def unpacked(self, folder, version):
         """A version's package unpacked, as a patch is made between two: the app, the passenger folder, the package."""
         to = self.work / f"release-{version}"
-        if MAC:
-            mount = self.work / f"image-{version}"
-            mount.mkdir()
-            run("hdiutil", "attach", "-nobrowse", "-readonly", "-mountpoint", mount, folder / self.package)
-            try:
-                run("ditto", mount / "Passenger.app", to / "Passenger.app")
-            finally:
-                run("hdiutil", "detach", mount)
-            return to / "Passenger.app"
-        if WINDOWS:
-            with zipfile.ZipFile(folder / self.system / "velopack" / f"PassengerIDE-{version}-{self.system}-full.nupkg") as package:
-                package.extractall(to)
-            return to
-        with tarfile.open(folder / self.package) as archive:
-            archive.extractall(to, filter="tar")
-        return to / "passenger"
+        name = pathlib.Path(self.system, "velopack", f"PassengerIDE-{version}-{self.system}-full.nupkg") if WINDOWS else self.package
+        return release_patches.unpacked(folder / name, to)
 
     def tool(self, *arguments):
         return run("dotnet", self.patches, *arguments)

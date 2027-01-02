@@ -465,7 +465,8 @@ public sealed partial class ToolsRulesTests
 
     /// <summary>What the release workflow takes for a release's version (tools/release-common.sh), the release's own file and a
     /// release's notes alike: numbers alone, or a preview's label numbered from 1, whose notes are in English alone and whose
-    /// file names a preview's security release where a stable one's never does; any other label no Passenger would find.</summary>
+    /// file names a preview's security release where a stable one's never does; any other label no Passenger would find. A
+    /// release has patches from the earlier ones people update from, none from before the first that takes one (#4345).</summary>
     [Fact]
     public async Task A_release_is_a_stable_one_or_a_numbered_preview_and_any_other_label_is_refused()
     {
@@ -494,6 +495,22 @@ public sealed partial class ToolsRulesTests
             }
         }
         Assert.True(wrong.Count == 0, string.Join('\n', wrong));
+
+        const string Choice = """
+            import importlib.util, sys
+            spec = importlib.util.spec_from_file_location("release_patches", sys.argv[1])
+            tool = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(tool)
+            print(" ".join(tool.earlier(sys.argv[2], sys.argv[3:])))
+            """;
+        string[] published = ["0.9.0", "1.0.0-preview.3", "1.0.0-preview.4", "1.0.0-preview.10", "1.0.0-preview.9", "1.0.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.5", "1.1.0-preview.1", "0.9.1"];
+        foreach ((string version, string from) in ((string, string)[])
+            [("0.9.2", ""), ("1.0.0-preview.4", ""), ("1.0.0-preview.9", "1.0.0-preview.4"), ("1.0.0", "1.0.0-preview.10 1.0.0-preview.9"), ("1.0.1", "1.0.0"),
+                ("1.0.6", "1.0.5 1.0.4 1.0.3 1.0.2 1.0.1"), ("1.1.0-preview.2", "1.0.5 1.1.0-preview.1"), ("1.1.0", "1.0.5 1.0.4 1.0.3 1.0.2 1.0.1 1.1.0-preview.1")])
+        {
+            ChildResult chose = await Ran("python3", ["-I", "-B", "-c", Choice, Path.Combine(tools, "release-patches.py"), version, .. published]);
+            Assert.True(chose.Succeeded && chose.Output.Trim() == from, $"{version} gets patches from '{chose.Output.Trim()}', not '{from}': {chose.Error}");
+        }
 
         async Task<ChildResult> Ran(string program, string[] arguments) => await ChildProcesses.RunAsync(ChildProcesses.Command(program, arguments, top),
             limit: TimeSpan.FromMinutes(1).Scaled(), cancel: TestContext.Current.CancellationToken);

@@ -28,8 +28,13 @@ For each system (`osx-arm64`, `osx-x64`, `win-x64`, `win-arm64`, `linux-x64`, `l
 Both are named in the release's `SHA256SUMS`, like every other file, the whole package too. On Windows its SHA-256 also stands
 in Velopack's own feed, `releases.win-x64.json`: unless the two agree, there is no update.
 
-There is always one patch straight from your version, never a chain of several. If a release has none from yours, you get
-the whole.
+There is always one patch straight from your version, never a chain of several. A stable release has one from each of
+the last five stable releases, a preview from the last stable one, and both from the last two previews since then. The
+first version that can take a patch is 1.0.0-preview.4. A patch of more than half the whole isn't published. If a release
+has none from your version, you get the whole.
+
+The release's workflow makes them (`tools/release-patches.py`) from the packages just built and the earlier ones as they
+were published, and makes the release out of each patch once, as your Passenger would, before it is published.
 
 ## What happens, step by step
 
