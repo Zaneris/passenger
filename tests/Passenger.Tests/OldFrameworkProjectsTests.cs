@@ -467,7 +467,7 @@ public sealed class OldFrameworkProjectsTests
 
     /// <summary>A solution never restored, of an older project and one of the SDK's with a package, is restored by the C# language server twice, the second time
     /// bringing nothing: no question waits for a load after it, as every project's builds stand, and never only until the server has been quiet.
-    /// What only the first restore brings is not said to be missing before it.</summary>
+    /// What only the first restore brings is not said to be missing before it, a project that loads twice until then included.</summary>
     [AvaloniaFact]
     public void A_first_restore_is_waited_for_no_longer_than_it_brings_something_and_nothing_is_said_to_be_wrong_before_it()
     {
@@ -477,7 +477,16 @@ public sealed class OldFrameworkProjectsTests
         TestFolders.Write(folder, "App/App.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <OutputType>Exe</OutputType>\n    <TargetFramework>net48</TargetFramework>\n  </PropertyGroup>\n"
             + $"  <ItemGroup>\n    <PackageReference Include=\"NUnit\" Version=\"{TestPackages.NUnit}\" />\n    <ProjectReference Include=\"../Lib/Lib.csproj\" />\n  </ItemGroup>\n</Project>\n");
         string program = TestFolders.Write(folder, "App/Program.cs", "internal static class Program\n{\n    private static void Main() => System.Console.Write(Lib.Said.Words);\n}\n");
-        TestFolders.Write(folder, "Both.slnx", "<Solution>\n  <Project Path=\"App/App.csproj\" />\n  <Project Path=\"Lib/Lib.csproj\" />\n</Solution>\n");
+        // Each lists its package in a packages.config, as whose packages come it is loaded again, before the server restores any.
+        string[] parts = [.. Enumerable.Range(1, 6).Select(i => $"Part{i}")];
+        foreach (string part in parts)
+        {
+            TestFolders.Write(folder, $"{part}/{part}.csproj", Project(part, "Library", ["System"], "<Compile Include=\"Part.cs\" />", "<None Include=\"packages.config\" />", "<ProjectReference Include=\"..\\Lib\\Lib.csproj\" />",
+                $"<Reference Include=\"nunit.framework\"><HintPath>..\\packages\\NUnit.{TestPackages.NUnitFour}\\lib\\net462\\nunit.framework.dll</HintPath></Reference>"));
+            TestFolders.Write(folder, $"{part}/packages.config", $"<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<packages>\n  <package id=\"NUnit\" version=\"{TestPackages.NUnitFour}\" targetFramework=\"net48\" />\n</packages>\n");
+            TestFolders.Write(folder, $"{part}/Part.cs", $"namespace {part}\n{{\n    public static class Part\n    {{\n    }}\n}}\n");
+        }
+        TestFolders.Write(folder, "Both.slnx", "<Solution>\n" + string.Concat(((string[])["Lib", .. parts, "App"]).Select(p => $"  <Project Path=\"{p}/{p}.csproj\" />\n")) + "</Solution>\n");
         MainWindow window = new() { Width = 1200, Height = 800 };
         List<string> said = [];
         try

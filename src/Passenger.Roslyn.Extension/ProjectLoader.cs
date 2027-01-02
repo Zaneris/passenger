@@ -188,6 +188,10 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
     private async ValueTask<ImmutableArray<string>> PathsToRestoreAsync(ImmutableArray<string> projectsThatNeedRestore, HashSet<string> leftOut, string? standIn, CancellationToken cancellationToken)
     {
         RestoreEnvironment.Give(Volatile.Read(ref restoredWith));
+        foreach (string project in projectsThatNeedRestore.Where(unrestored.ContainsKey))
+        {
+            unrestored[project] = true;
+        }
         foreach (string project in projectsThatNeedRestore.Where(packagesGone.ContainsKey))
         {
             packagesGone[project] = true;
@@ -267,12 +271,12 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
             [new DiagnosticLogItem(DiagnosticLogItemKind.Warning, ProjectDiagnostic.ToRestore + gone.Logged, projectPath)]);
     }
 
-    /// <summary>The projects last loaded with no restore of theirs on disk.</summary>
+    /// <summary>The projects last loaded with no restore of theirs on disk, each with whether one was asked for since.</summary>
     private readonly ConcurrentDictionary<string, bool> unrestored = new(global::Roslyn.Utilities.PathUtilities.Comparer);
 
-    /// <summary>Whether a load is the one before the project's first restore, which the server begins as its batch ends: its warnings
-    /// are of what that restore brings (.NET Framework's reference assemblies), and the load after it makes again those that
-    /// still hold. A restore that failed says so itself.</summary>
+    /// <summary>Whether a load comes before the project's first restore, which the server asks for once its batches have loaded, one
+    /// that loads it again among them: its warnings are of what that restore brings (.NET Framework's reference assemblies), and the
+    /// load after it makes again those that still hold. A restore that failed says so itself.</summary>
     private bool FirstRestored(string projectPath, ProjectFileInfo[] infos)
     {
         if (!infos.Any(i => i.ProjectAssetsFilePath is { Length: > 0 } assets && !File.Exists(assets)))
@@ -280,7 +284,7 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
             unrestored.TryRemove(projectPath, out _);
             return false;
         }
-        return unrestored.TryAdd(projectPath, true) && GlobalOptionService.GetOption(LanguageServerProjectSystemOptionsStorage.EnableAutomaticRestore);
+        return !unrestored.GetOrAdd(projectPath, false) && GlobalOptionService.GetOption(LanguageServerProjectSystemOptionsStorage.EnableAutomaticRestore);
     }
 
     /// <summary>What the builds logged, as the server's log items, each with its code and place (<see cref="ProjectDiagnostic.Logged"/>):
