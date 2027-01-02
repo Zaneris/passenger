@@ -140,5 +140,14 @@ public static class ConfigurationEdit
         }
     }
 
+    /// <summary>An edit's starting scene of a Godot game mapped in place.</summary>
+    public static void MapScene(JsonObject edit, Func<string, string> now)
+    {
+        if (edit["godotScene"] is JsonValue value && value.TryGetValue(out string? scene))
+        {
+            edit["godotScene"] = now(scene);
+        }
+    }
+
     private static JsonObject Node(RunConfiguration configuration) => (JsonObject)JsonSerializer.SerializeToNode(configuration, StateFile.Options)!;
 }

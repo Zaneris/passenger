@@ -622,7 +622,7 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
     };
 
     /// <summary>Has the person's own configurations, and their changes to generated ones, name the files and folders moved
-    /// where they are now, a working folder too, the one of the name <paramref name="only"/> alone where given: the names of
+    /// where they are now, a working folder and a Godot game's starting scene too, the one of the name <paramref name="only"/> alone where given: the names of
     /// those that changed, for the command that moved them to take back.</summary>
     public IReadOnlyList<string> Follow(IReadOnlyList<(string From, string To)> moves, string? only = null)
     {
@@ -632,8 +632,10 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
         foreach ((string name, JsonObject edit) in edits.Where(e => Asked(e.Key)).ToList())
         {
             JsonObject mapped = ConfigurationEdit.Mapped(edit, Now);
-            string? at = All.FirstOrDefault(c => c.Generated && string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase)) is { } made ? WorksFrom(made) : null;
+            RunConfiguration? made = All.FirstOrDefault(c => c.Generated && string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));
+            string? at = made is null ? null : WorksFrom(made);
             ConfigurationEdit.MapWorkingFolder(mapped, typed => WorkingFolder(typed, at));
+            ConfigurationEdit.MapScene(mapped, scene => made is null ? scene : Scene(scene, made.Project));
             if (!JsonNode.DeepEquals(edit, mapped))
             {
                 edits[name] = mapped;
@@ -654,7 +656,11 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
 
         RunConfiguration Followed(RunConfiguration was)
         {
-            RunConfiguration after = WithPaths(was, Now) with { WorkingDirectory = WorkingFolder(was.WorkingDirectory, WorksFrom(was)) };
+            RunConfiguration after = WithPaths(was, Now) with
+            {
+                WorkingDirectory = WorkingFolder(was.WorkingDirectory, WorksFrom(was)),
+                GodotScene = was.GodotScene is { } starts ? Scene(starts, was.Project) : null,
+            };
             if (ConfigurationEdit.Same(was, after))
             {
                 return was;
@@ -662,6 +668,13 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
             followed.Add(was.Name);
             return after;
         }
+
+        // A scene by its res:// path in the game of the project, which may have moved with it.
+        string Scene(string starts, string project) => GameOf(project) is { } game && GodotResPaths.FileOf(game, starts) is { } file && GodotResPaths.Of(Now(game), Now(file)) is { } res ? res : starts;
+
+        // A game of GDScript alone is no project of the folder's: its project.godot stands for it.
+        string? GameOf(string project) => Path.GetFileName(project) == GodotProject.FileName ? Path.GetDirectoryName(project)
+            : projects.FirstOrDefault(p => PathNames.Same(p.Path, project) || PathNames.Same(p.Path, Now(project)))?.NamedGodotFolder;
 
         // As it was typed where that still names it: from a folder that moved with it, or neither did. One with a variable stays.
         string WorkingFolder(string typed, string? from)
