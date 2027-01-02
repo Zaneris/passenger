@@ -427,6 +427,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{held}। Passenger {count, plural, one {वह फ़ाइल} other {वे फ़ाइलें}} अभी लिखता है। इसके बाद Unity में सहेजने पर यह बदलाव मिट जाता है, और वहाँ {count, plural, one {फ़ाइल} other {फ़ाइलें}} फिर से लोड करने पर जो सहेजा नहीं गया वह खो जाता है।</target>
         <note>The question before Passenger writes files the Unity Editor holds unsaved; {held} says which.</note>
       </trans-unit>
+      <trans-unit id="TakingInSaved">
+        <source>The Unity Editor on {project} takes in what was saved, before it plays</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} पर Unity एडिटर Play मोड में जाने से पहले सहेजे गए बदलाव लेता है</target>
+        <note>What Play and Debug in Unity Editor do first, as their work says it: Unity imports the files saved and compiles the code among them; {project} the Unity project's name.</note>
+      </trans-unit>
+      <trans-unit id="NotPlayed">
+        <source>The Unity Editor on {project} could not compile its code ({count, plural, one {# error} other {# errors}}), so it doesn't play: {error}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} पर Unity एडिटर अपना कोड कंपाइल नहीं कर सका ({count, plural, one {# त्रुटि} other {# त्रुटियाँ}}), इसलिए वह Play मोड में नहीं जाता: {error}</target>
+        <note>Why Play or Debug in Unity Editor didn't play: {project} the Unity project's name, {count} how many compile errors, {error} the first, as file(line,column): message.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -41,6 +41,10 @@ public partial class MainWindow
         {
             return LaunchWords.PlaysInPersonsEditor(chosen.Name);
         }
+        if (await Editors.SaveAllLandedAsync(null, cancel) is { } unsaved)
+        {
+            return unsaved;
+        }
         string? scene;
         if (chosen.GodotScene == RunConfiguration.CurrentScene)
         {

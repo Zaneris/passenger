@@ -467,9 +467,27 @@ public sealed class GodotAddonTests : IDisposable
             Ui.WaitFor(() => window.Session.Games.Count == 0 && said.Any(l => l.Contains("TEST: play ended", StringComparison.Ordinal)),
                 () => $"Stop to end the play in the editor ({Games(window)}; Godot said: {Said()})", TimeSpan.FromMinutes(1));
 
+            // What was just typed is saved before the editor plays, with no build to save it (#4259).
             File.Delete(Ready);
             said.Clear();
             CodeEditor code = window.EditorArea.CodeEditor;
+            string main = Path.Combine(folder, "Main.cs");
+            string written = File.ReadAllText(main);
+            code.GoTo(new TextPosition(0, 0));
+            code.Focus();
+            window.KeyTextInput("// typed");
+            Ui.Press(window, "ENTER");
+            window.SetConfigurations([.. window.Session.Configurations.All.Select(c => c.GodotInEditor ? c with { BuildBeforeLaunch = false } : c)], "Spinner in Godot's editor");
+            Ui.Launched(window, window.RunAsync(), "the play in Godot's editor of what was typed", TimeSpan.FromMinutes(1));
+            Assert.Equal("// typed\n" + written, File.ReadAllText(main).ReplaceLineEndings("\n"));
+            Ui.WaitFor(() => File.Exists(Ready), () => $"the editor to play the game again ({Games(window)}; {window.Status}; Godot said: {Said()})", TimeSpan.FromMinutes(2));
+            Ui.Run(window, AppActions.Stop);
+            Ui.WaitFor(() => window.Session.Games.Count == 0 && said.Any(l => l.Contains("TEST: play ended", StringComparison.Ordinal)),
+                () => $"Stop to end that play too ({Games(window)}; Godot said: {Said()})", TimeSpan.FromMinutes(1));
+            InEditor(window);
+
+            File.Delete(Ready);
+            said.Clear();
             int line = Line(code, "int answer = 6 * 7;");
             code.GoTo(new TextPosition(line, 13));
             Ui.Run(window, AppActions.ToggleBreakpoint);

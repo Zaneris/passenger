@@ -342,6 +342,86 @@ public sealed class UnityEditorLinkTests
         Ui.Press(window, "ENTER");
     }
 
+    /// <summary>Play in the Unity Editor of what was just typed (#4259): it's saved and the editor asked to take it in first; where it doesn't
+    /// compile, nothing is played and the error is said; once it does, the editor plays as it links again with the code loaded, and
+    /// nothing typed since, at once.</summary>
+    [AvaloniaFact]
+    public void Play_in_the_Unity_Editor_saves_what_was_typed_and_waits_for_it_to_compile()
+    {
+        string project = PathNames.Canonical(TestFolders.Create("unity-play-"));
+        string mover = TestFolders.Write(project, Path.Combine("Assets", "Scripts", "Mover.cs"), "using UnityEngine;\n\npublic class Mover : MonoBehaviour\n{\n}\n");
+        Directory.CreateDirectory(Path.Combine(project, UnityProject.Packages));
+        TestFolders.Write(project, UnityProject.VersionFile, $"m_EditorVersion: {SupportedVersions.Unity.Tested}\n");
+        MainWindow window = new() { Width = 1200, Height = 800, StateFolder = TestFolders.Create("unity-play-state-"), Autosaves = false, StartsLanguageServer = false };
+        window.Show();
+        window.KeepLayout();
+        window.OpenFolder(project);
+        Ui.Settle();
+        UnityEditorStandIn? editor = null;
+        try
+        {
+            Ui.WaitFor(() => UnityEditorStandIn.ListingOf(project) is not null, () => $"the window to list itself for the Unity project's editors: {Ui.Said(window)}");
+            editor = Linked();
+            window.OpenFile(mover);
+            Ui.Settle();
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "MonoBehaviour\n{");
+            window.EditorArea.CodeEditor.Focus();
+            window.KeyTextInput("int speed");
+
+            string on = File.ReadAllText(mover);
+            bool savedBefore = false;
+            editor.Results["refresh"] = () =>
+            {
+                savedBefore = File.ReadAllText(mover) != on;
+                return new JsonObject { ["compiling"] = true, ["playing"] = false };
+            };
+            editor.Told["refresh"] = _ => [("compiled", new JsonObject
+            {
+                ["errors"] = new JsonArray(new JsonObject { ["file"] = "Assets/Scripts/Mover.cs", ["line"] = 4, ["column"] = 11, ["message"] = "CS1002: ; expected" }),
+            })];
+            Play();
+            string failed = UnityWording.NotPlayed(Path.GetFileName(project), 1, "Assets/Scripts/Mover.cs(4,11): CS1002: ; expected").Shown;
+            Ui.WaitFor(() => Ui.Said(window).Contains(failed, StringComparison.Ordinal), () => $"Play to say the code doesn't compile; the editor heard {string.Join(", ", editor.Asked)}: {Ui.Said(window)}");
+            Assert.True(savedBefore && !editor.Asked.Contains("play"), $"What was typed was {(savedBefore ? "saved" : "not saved")} as the editor was asked to take it in, which heard {string.Join(", ", editor.Asked)}");
+
+            window.EditorArea.CodeEditor.Focus();
+            window.KeyTextInput(";");
+            editor.Told["refresh"] = _ => [("compiled", new JsonObject { ["errors"] = new JsonArray() })];
+            int refreshed = editor.Asked.Count(asked => asked == "refresh");
+            Play();
+            UnityEditorStandIn before = editor;
+            Ui.PumpUntil(() => before.Asked.Count(asked => asked == "refresh") > refreshed, "the editor to be asked again to take in what is saved");
+            Assert.False(before.Asked.Contains("play"), "The editor was played before it loaded the code it compiled");
+            // Its code loaded again, the package links anew.
+            before.Dispose();
+            editor = Linked();
+            Ui.WaitFor(() => editor.Asked.Contains("play"), () => $"the editor to play once it loaded the code; it heard {string.Join(", ", editor.Asked)}: {Ui.Said(window)}");
+            Assert.False(editor.Asked.Contains("refresh"), "The editor that had just loaded the code was asked to take it in again before it played");
+
+            // Nothing typed since: the editor is asked to take in what is there, and plays without a wait for a compilation that won't come.
+            editor.Results["refresh"] = () => new JsonObject { ["compiling"] = false, ["playing"] = false };
+            int plays = editor.Asked.Count(asked => asked == "play");
+            Play();
+            Ui.WaitFor(() => editor.Asked.Count(asked => asked == "play") > plays, () => $"the editor to play again; it heard {string.Join(", ", editor.Asked)}: {Ui.Said(window)}");
+            Assert.Equal(["refresh", "play"], editor.Asked.TakeLast(2));
+        }
+        finally
+        {
+            editor?.Dispose();
+            window.Close();
+        }
+
+        // The play before it says what it came to a moment before its work ends.
+        void Play() => Ui.WaitFor(() => window.Actions.Run(AppActions.UnityPlay) is null, () => $"Play in Unity Editor to start ({Ui.Said(window)})");
+
+        UnityEditorStandIn Linked()
+        {
+            UnityEditorStandIn made = Ui.Await(Waiting.Apart(() => UnityEditorStandIn.ConnectAsync(UnityEditorStandIn.ListingOf(project)!.Value, project)), "the Unity Editor's package to link");
+            Ui.PumpUntil(() => window.UnityEditorsLinked > 0, "the Unity Editor to be taken");
+            return made;
+        }
+    }
+
     /// <summary>A scene as the package answers it, flat: the scene, its Mover, and another GameObject beside it.</summary>
     private static JsonObject Scene(string other) => new()
     {

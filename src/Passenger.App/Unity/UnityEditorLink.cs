@@ -105,6 +105,13 @@ internal sealed class UnityEditorPeer(TcpClient client, Stream stream, EditorLin
     /// <summary>Whether Unity compiled the project's code as the editor last loaded it for release.</summary>
     public bool CompiledForRelease => Optimization == "Release";
 
+    /// <summary>When it last had the project's code as it was on disk (a <see cref="System.Diagnostics.Stopwatch"/>'s timestamp): as it
+    /// linked, its code just loaded, and each time it found nothing to compile.</summary>
+    public long LoadedAt { get; set; } = System.Diagnostics.Stopwatch.GetTimestamp();
+
+    /// <summary>The errors its last compilation ended with, none where it compiled.</summary>
+    public IReadOnlyList<string> CompileErrors { get; private set; } = [];
+
     /// <summary>The scenes and prefab it holds changes of that aren't saved, by their paths under the project, as it last said.</summary>
     public IReadOnlyList<string> Unsaved { get; set; } = [];
 
@@ -119,7 +126,8 @@ internal sealed class UnityEditorPeer(TcpClient client, Stream stream, EditorLin
     {
         TaskCompletionSource<IReadOnlyList<string>> ended = compiled;
         compiled = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        ended.TrySetResult([.. JsonMembers.Items(told, "errors").Select(e =>
-            string.Create(CultureInfo.InvariantCulture, $"{JsonMembers.Text(e, "file")}({JsonMembers.Number(e, "line") ?? 0},{JsonMembers.Number(e, "column") ?? 0}): {JsonMembers.Text(e, "message")}"))]);
+        CompileErrors = [.. JsonMembers.Items(told, "errors").Select(e =>
+            string.Create(CultureInfo.InvariantCulture, $"{JsonMembers.Text(e, "file")}({JsonMembers.Number(e, "line") ?? 0},{JsonMembers.Number(e, "column") ?? 0}): {JsonMembers.Text(e, "message")}"))];
+        ended.TrySetResult(CompileErrors);
     }
 }

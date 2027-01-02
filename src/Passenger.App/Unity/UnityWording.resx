@@ -352,4 +352,12 @@
     <value>{held}. Passenger writes {count, plural, one {that file} other {those files}} now. Saving in Unity afterwards writes over this change, and loading {count, plural, one {the file} other {the files}} there again loses what is unsaved.</value>
     <comment>The question before Passenger writes files the Unity Editor holds unsaved; {held} says which.</comment>
   </data>
+  <data name="TakingInSaved" xml:space="preserve">
+    <value>The Unity Editor on {project} takes in what was saved, before it plays</value>
+    <comment>What Play and Debug in Unity Editor do first, as their work says it: Unity imports the files saved and compiles the code among them; {project} the Unity project's name.</comment>
+  </data>
+  <data name="NotPlayed" xml:space="preserve">
+    <value>The Unity Editor on {project} could not compile its code ({count, plural, one {# error} other {# errors}}), so it doesn't play: {error}</value>
+    <comment>Why Play or Debug in Unity Editor didn't play: {project} the Unity project's name, {count} how many compile errors, {error} the first, as file(line,column): message.</comment>
+  </data>
 </root>

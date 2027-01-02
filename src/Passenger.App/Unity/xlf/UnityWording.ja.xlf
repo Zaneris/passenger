@@ -427,6 +427,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{held}。Passenger は今{count, plural, other {それらのファイル}}を書き込みます。その後 Unity で保存するとこの変更は上書きされ、Unity でファイルを読み込み直すと未保存の内容は失われます。</target>
         <note>The question before Passenger writes files the Unity Editor holds unsaved; {held} says which.</note>
       </trans-unit>
+      <trans-unit id="TakingInSaved">
+        <source>The Unity Editor on {project} takes in what was saved, before it plays</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} の Unity Editor は再生の前に、保存された内容を取り込みます</target>
+        <note>What Play and Debug in Unity Editor do first, as their work says it: Unity imports the files saved and compiles the code among them; {project} the Unity project's name.</note>
+      </trans-unit>
+      <trans-unit id="NotPlayed">
+        <source>The Unity Editor on {project} could not compile its code ({count, plural, one {# error} other {# errors}}), so it doesn't play: {error}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} の Unity Editor はコードをコンパイルできなかったため ({count, plural, other {エラー # 件}})、再生モードに入りません: {error}</target>
+        <note>Why Play or Debug in Unity Editor didn't play: {project} the Unity project's name, {count} how many compile errors, {error} the first, as file(line,column): message.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

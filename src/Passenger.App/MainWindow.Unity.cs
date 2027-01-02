@@ -20,6 +20,9 @@ public partial class MainWindow
 {
     private void AddUnity()
     {
+        Action<string, byte[]?, byte[]?> wrote = (path, _, _) => WroteForUnity(path);
+        Text.FileText.Wrote += wrote;
+        Closed += (_, _) => Text.FileText.Wrote -= wrote;
         Add(A.UnityPlay, ActionTitles.UnityPlay, ActionGroups.Unity, _ => IdeErrors.Observe(ToUnityEditorAsync(A.UnityPlay, UnityMessageType.Play)), NoUnityEditor,
             ("Tools", 2, 0));
         Add(A.UnityDebug, ActionTitles.UnityDebug, ActionGroups.Unity, _ => IdeErrors.Observe(ToUnityEditorAsync(A.UnityDebug, UnityMessageType.Play, debug: true)),
@@ -151,6 +154,11 @@ public partial class MainWindow
     private async Task<Words?> ToUnityEditorAsync(Working held, string project, UnityMessageType message, bool debug)
     {
         string name = Path.GetFileName(project);
+        bool plays = message == UnityMessageType.Play;
+        if (plays && await Editors.SaveAllLandedAsync(held, held.Stopping) is { } unsaved)
+        {
+            return Told(unsaved);
+        }
         // Passenger's package linked here first, else the Visual Studio Editor package's messenger, found by the editor's process.
         UnityEditorPeer? linked = session.UnityEditors.Editors.FirstOrDefault(e => PathNames.Same(e.Project, project));
         DotnetProcess? editor = null;
@@ -168,6 +176,14 @@ public partial class MainWindow
             return Told(Refusals.NoUnityEditorOn(name));
         }
         using UnityMessenger? messenger = found;
+        if (plays && linked is not null)
+        {
+            (linked, Words? unplayed) = await SavedInUnityAsync(linked, held);
+            if (unplayed is not null)
+            {
+                return Told(unplayed);
+            }
+        }
         if (debug)
         {
             (linked, Words? undebugged) = await DebugUnityEditorAsync(project, editor!, linked, held.Say, held.Stopping);
@@ -198,6 +214,11 @@ public partial class MainWindow
         }
         else
         {
+            if (plays)
+            {
+                // It tells nothing back, so what it compiles can't be waited for.
+                await messenger!.SendAsync(new UnityMessage(UnityMessageType.Refresh), CancellationToken.None);
+            }
             await messenger!.SendAsync(new UnityMessage(message), CancellationToken.None);
             if (message == UnityMessageType.Play)
             {

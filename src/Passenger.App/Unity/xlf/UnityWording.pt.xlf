@@ -427,6 +427,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{held}. O Passenger grava {count, plural, one {esse arquivo} other {esses arquivos}} agora. Salvar depois no Unity grava por cima desta alteração, e recarregar {count, plural, one {o arquivo} other {os arquivos}} lá descarta o que não foi salvo.</target>
         <note>The question before Passenger writes files the Unity Editor holds unsaved; {held} says which.</note>
       </trans-unit>
+      <trans-unit id="TakingInSaved">
+        <source>The Unity Editor on {project} takes in what was saved, before it plays</source>
+        <target state="translated" state-qualifier="leveraged-mt">O editor do Unity em {project} incorpora o que foi salvo antes de entrar no modo Play</target>
+        <note>What Play and Debug in Unity Editor do first, as their work says it: Unity imports the files saved and compiles the code among them; {project} the Unity project's name.</note>
+      </trans-unit>
+      <trans-unit id="NotPlayed">
+        <source>The Unity Editor on {project} could not compile its code ({count, plural, one {# error} other {# errors}}), so it doesn't play: {error}</source>
+        <target state="translated" state-qualifier="leveraged-mt">O editor do Unity em {project} não conseguiu compilar o código dele ({count, plural, one {# erro} many {# de erros} other {# erros}}), então não entra no modo Play: {error}</target>
+        <note>Why Play or Debug in Unity Editor didn't play: {project} the Unity project's name, {count} how many compile errors, {error} the first, as file(line,column): message.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>
