@@ -557,7 +557,7 @@ public sealed class ProjectEvaluationTests : IDisposable
     /// some 4 KB a project.</summary>
     private const int EachOtherProjectLost = 2048;
 
-    /// <summary>What a solution's window spent as one project's evaluation landed (the least of three rounds), the most restores
+    /// <summary>What a solution's window spent as one project's evaluation landed (the middle of nine rounds), the most restores
     /// Migrations asked of a round, and what an import written that no project reads cost (the least of three).</summary>
     private sealed record Costs(long Landing, int Restores, long ReadAgain, long Lost);
 
@@ -588,7 +588,7 @@ public sealed class ProjectEvaluationTests : IDisposable
         """;
 
     /// <summary>What the window's thread allocates as one project's evaluation lands, once the solution's are all in, in a window
-    /// keeping its state: the least of three rounds, each the project's file written again and its round held until the window
+    /// keeping its state: the middle of nine rounds, each the project's file written again and its round held until the window
     /// has run all else; then as an import no project reads is written, and as the watcher loses changes, the least of three
     /// each, each until the window is quiet. Each measure begins collected, so no collection's end counts in it.</summary>
     private Costs CostsIn(string at, int count)
@@ -597,9 +597,9 @@ public sealed class ProjectEvaluationTests : IDisposable
         Passenger.App.Workspace.ProjectModels models = window.Session.Models;
         Ui.WaitFor(() => models is { IsComplete: true } && models.Evaluations >= count, $"the {count} projects evaluated", TimeSpan.FromMinutes(3));
         string edited = PathNames.Canonical(Path.Combine(at, "P1", "P1.csproj"));
-        long least = long.MaxValue;
+        List<long> landings = [];
         int restores = 0;
-        for (int round = 1; round <= 3; round++)
+        for (int round = 1; round <= 9; round++)
         {
             Ui.Settle();
             int asked = window.Session.EfProjects.RestoresAsked;
@@ -616,13 +616,18 @@ public sealed class ProjectEvaluationTests : IDisposable
             Ui.PumpUntil(() => drained, "the window's work before P1's evaluation run");
             release.SetResult();
             Assert.True(Waiting.Until(() => models.Landing, TimeSpan.FromSeconds(60)), "P1's evaluation never came back to land once let go");
+            long after = 0;
+            Avalonia.Threading.DispatcherFrame landed = new();
+            // Runs once the landing and what it posted have, ending the one frame they ran in: a waiting loop's turns, more on a slow machine, would count.
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                after = GC.GetAllocatedBytesForCurrentThread();
+                landed.Continue = false;
+            }, Avalonia.Threading.DispatcherPriority.Background);
             Collected();
             long before = GC.GetAllocatedBytesForCurrentThread();
-            long after = 0;
-            // Posted below input after the landing, it runs once the landing and what it posted above it have.
-            Avalonia.Threading.Dispatcher.UIThread.Post(() => after = GC.GetAllocatedBytesForCurrentThread(), Avalonia.Threading.DispatcherPriority.Background);
-            Ui.PumpUntil(() => after != 0, "P1's evaluation landed");
-            least = Math.Min(least, after - before);
+            Avalonia.Threading.Dispatcher.UIThread.PushFrame(landed);
+            landings.Add(after - before);
             Ui.Settle();
             restores = Math.Max(restores, window.Session.EfProjects.RestoresAsked - asked);
         }
@@ -651,7 +656,7 @@ public sealed class ProjectEvaluationTests : IDisposable
             lost = Math.Min(lost, GC.GetAllocatedBytesForCurrentThread() - before);
         }
         window.Close();
-        return new Costs(least, restores, readAgain, lost);
+        return new Costs(landings.Order().ElementAt(landings.Count / 2), restores, readAgain, lost);
     }
 
     /// <summary>Everything let go collected, so no collection under way ends inside a measure and counts its unused room.</summary>
