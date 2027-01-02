@@ -10,6 +10,8 @@ public static class RestoredTogether
 {
     private const string Folder = "restored-together";
 
+    private const string Name = "projects.proj";
+
     /// <summary>What a restore of these projects of a solution is given: the project itself where it is one, else a file that restores
     /// them as one graph, written below <paramref name="folder"/> by <paramref name="write"/> where it isn't there as it has to be.</summary>
     public static string PathOf(string solution, IReadOnlyList<string> projects, string folder, Action<string, string> write)
@@ -21,7 +23,7 @@ public static class RestoredTogether
         string text = new XElement("Project",
             new XElement("PropertyGroup", new XElement("RestoreGraphProjectInput", string.Join(';', projects.Select(Escaped)))),
             new XElement("Import", new XAttribute("Project", "$(MSBuildToolsPath)/NuGet.targets"))).ToString();
-        string beside = Path.Combine(folder, Folder, FileNames.Hash(solution, 16)), path = Path.Combine(beside, "projects.proj");
+        string beside = Path.Combine(folder, Folder, FileNames.Hash(solution, 16)), path = Path.Combine(beside, Name);
         Directory.CreateDirectory(beside);
         GlobalJsonBeside.Bring(Path.GetDirectoryName(solution)!, beside, write);
         if (!File.Exists(path) || File.ReadAllText(path) != text)
@@ -48,6 +50,11 @@ public static class RestoredTogether
         }
         return escaped.ToString();
     }
+
+    /// <summary>What a program says of a restore that it names by file alone, with the <paramref name="solution"/> in place of such a file
+    /// or of a filter that stands for it (<see cref="GoneProjects"/>), as nobody else knows either.</summary>
+    public static string Named(string said, string solution) =>
+        said.Replace(Name, Path.GetFileName(solution), StringComparison.Ordinal).Replace(GoneProjects.NameOf(solution), Path.GetFileName(solution), StringComparison.Ordinal);
 
     /// <summary>Whether a path is such a file's, which stands for the projects in it wherever a program names it.</summary>
     public static bool IsOne(string path) => Path.GetExtension(path) == ".proj" && Path.GetFileName(Path.GetDirectoryName(Path.GetDirectoryName(path))) == Folder;

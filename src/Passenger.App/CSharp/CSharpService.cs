@@ -2957,7 +2957,7 @@ public sealed partial class CSharpService : IAsyncDisposable
         }
         shownWork = progress.Token;
         // The server's own title for its work, as it writes it.
-        Words what = ((IsRestore(from, work.Title) ? work.Said : null) ?? work.Title ?? work.Said) is { } titled ? Words.Verbatim(titled.TrimEnd('.', '…')) : AssistWords.ServerWorking;
+        Words what = ((IsRestore(from, work.Title) && work.Said is { } restoring ? session?.Solution is { } whole ? RestoredTogether.Named(restoring, whole) : restoring : null) ?? work.Title ?? work.Said) is { } titled ? Words.Verbatim(titled.TrimEnd('.', '…')) : AssistWords.ServerWorking;
         Progress = progress.Percentage is { } percent ? AssistWords.ServerWorkDone(what, percent) : AssistWords.Waiting(what);
         StateChanged?.Invoke(this, EventArgs.Empty);
     }

@@ -22,7 +22,7 @@ public static partial class GoneProjects
     {
         try
         {
-            string root = Path.GetDirectoryName(solution)!, filter = Path.Combine(folder, Folder, FileNames.Hash(solution, 16), Path.GetFileNameWithoutExtension(solution) + ".slnf");
+            string root = Path.GetDirectoryName(solution)!, filter = Path.Combine(folder, Folder, FileNames.Hash(solution, 16), NameOf(solution));
             IReadOnlyList<string> all = Written(solution, Read(solution));
             string[] there = [.. all.Where(written => !IsGone(written, root))];
             // A name that isn't UTF-8 reads as no file's, here as in MSBuild.
@@ -48,6 +48,9 @@ public static partial class GoneProjects
             return null;
         }
     }
+
+    /// <summary>The name such a filter of a solution has.</summary>
+    internal static string NameOf(string solution) => Path.GetFileNameWithoutExtension(solution) + ".slnf";
 
     /// <summary>Whether a path is such a filter's, which stands for its solution wherever a program names it.</summary>
     public static bool IsFilter(string path) => Path.GetExtension(path) == ".slnf" && Path.GetFileName(Path.GetDirectoryName(Path.GetDirectoryName(path))) == Folder;
