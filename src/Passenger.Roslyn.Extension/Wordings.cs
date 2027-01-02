@@ -562,6 +562,9 @@ public static class Wordings
         Of($"Applying this edit requires restarting the application: its calls in {assembly} could not be made to work off Windows",
             nameof(OffWindowsNeedsRestart), Text("assembly", assembly));
 
+    public static Wording RoslynFailedAtEdit =>
+        Of($"Applying this edit requires restarting the application: Roslyn failed as it compared it with the running code", nameof(RoslynFailedAtEdit));
+
     // JsonFixes, EndpointJson and AotFixes: what a change offered in code that is to run trimmed or as native AOT is called.
 
     public static Wording SourceGeneratedJson(string context) => Of($"Use source-generated JSON through {context}", nameof(SourceGeneratedJson), Text("context", context));

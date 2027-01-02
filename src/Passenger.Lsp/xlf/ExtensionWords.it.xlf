@@ -947,6 +947,11 @@
         <target state="translated" state-qualifier="leveraged-mt">L’applicazione di questa modifica richiede il riavvio dell’applicazione: le sue chiamate in {assembly} non sono state adattate per funzionare fuori da Windows</target>
         <note>Why Hot Reload cannot apply an edit to a Windows Forms app run on macOS or Linux: its build has some calls go elsewhere, and the edit's calls could not be; {assembly} is the edited assembly's file.</note>
       </trans-unit>
+      <trans-unit id="RoslynFailedAtEdit">
+        <source>Applying this edit requires restarting the application: Roslyn failed as it compared it with the running code</source>
+        <target state="translated" state-qualifier="leveraged-mt">L’applicazione di questa modifica richiede il riavvio dell’applicazione: Roslyn non è riuscito a confrontarla con il codice in esecuzione</target>
+        <note>Why Hot Reload cannot apply an edit: the C# compiler, Roslyn, met an error of its own as it worked out what the edit changes.</note>
+      </trans-unit>
       <trans-unit id="SourceGeneratedJson">
         <source>Use source-generated JSON through {context}</source>
         <target state="translated" state-qualifier="leveraged-mt">Usa il JSON del generatore di origine tramite {context}</target>

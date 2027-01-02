@@ -112,6 +112,11 @@ public sealed class HotReloadTests : IClassFixture<HotReloadTests.Projects>
                 ResetWindow(window);
                 An_edit_applied_while_paused_runs_from_the_next_call_and_a_step_after_an_edit_goes_through_the_edited_code(window);
             });
+            Flow.Step("an edit that does not compile is said before what Roslyn makes of another beside it and never with a stack trace", () =>
+            {
+                ResetWindow(window);
+                An_edit_that_does_not_compile_is_said_before_what_Roslyn_makes_of_another_beside_it_and_never_with_a_stack_trace(window);
+            });
             Flow.Step("a step whose stepper cannot be made again in the new code stops where its thread stands saying why", () =>
             {
                 ResetWindow(window);
@@ -773,6 +778,27 @@ public sealed class HotReloadTests : IClassFixture<HotReloadTests.Projects>
         {
             Environment.SetEnvironmentVariable(Passenger.Dap.AdapterEnvironment.EngineLogVariable, kept);
         }
+    }
+
+    /// <summary>White space alone changed in the program's top-level code, which Roslyn fails at with an exception of its own while a
+    /// class's name is run into its keyword in the file beside it: what doesn't compile is said first, and nothing said has a
+    /// stack trace in it (#4349).</summary>
+    private void An_edit_that_does_not_compile_is_said_before_what_Roslyn_makes_of_another_beside_it_and_never_with_a_stack_trace(MainWindow window)
+    {
+        window.OpenFile(ProgramPath);
+        window.EditorArea.CodeEditor.GoTo(new TextPosition(3, 4));
+        Ui.Run(window, AppActions.ToggleBreakpoint);
+        Ui.Run(window, AppActions.Debug);
+        Paused(window, "the program to stop at the sleep");
+
+        Replace(window, "int i =", "int i=");
+        window.OpenFile(GreeterPath);
+        Replace(window, "static class Greeter", "static classGreeter");
+        HotReloadOutcome outcome = Ui.Await(window.Debugger.ApplyChangesAsync(), "Hot Reload's answer to the two edits", TimeSpan.FromMinutes(1));
+        Assert.Equal(HotReloadResult.Errors, outcome.Result);
+        Assert.Equal(GreeterPath, outcome.Problems[0].Path);
+        string[] said = [outcome.Said.English, .. outcome.Problems.Select(p => p.Message)];
+        Assert.DoesNotContain(said, words => words.Contains('\n') || words.Contains("Exception", StringComparison.Ordinal));
     }
 
     /// <summary>Lines added above the greeting's method and above its call, applied while paused: the calls recorded before the update

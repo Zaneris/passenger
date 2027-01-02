@@ -173,7 +173,8 @@ internal static class HotReload
                 ImmutableDictionary<ProjectId, RunningProjectOptions>.Empty, NoTrackedSpans, cancel).ConfigureAwait(false);
         }
 
-        List<HotReloadProblem> problems = [.. results.GetAllDiagnostics().Select(d => Problem(d, results.Solution))];
+        // What a person can mend comes before what failed inside Roslyn, which code that doesn't compile can bring about.
+        List<HotReloadProblem> problems = [.. results.GetAllDiagnostics().Select(d => Problem(d, results.Solution)).OrderBy(p => p.Detail is not null)];
         IReadOnlyList<string> changed = await ChangedAsync(session.Committed, results.Solution ?? solution, scope, cancel).ConfigureAwait(false);
         if (results.ModuleUpdates.Status == ModuleUpdateStatus.None)
         {
@@ -440,9 +441,11 @@ internal static class HotReload
         FileLinePositionSpan place = diagnostic.Location.GetMappedLineSpan();
         bool placed = diagnostic.Location != Location.None && place.IsValid && !string.IsNullOrEmpty(place.Path);
         string? project = diagnostic.Location.SourceTree is { } tree && solution?.GetDocument(tree) is { } document ? document.Project.Name : null;
+        string message = diagnostic.GetMessage(CultureInfo.InvariantCulture);
+        Wording? failed = failures.Contains(diagnostic.Id) ? Wordings.RoslynFailedAtEdit : null;
         return new HotReloadProblem(
             diagnostic.Id,
-            diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture),
+            failed?.English ?? message,
             diagnostic.Severity == DiagnosticSeverity.Error,
             EditAndContinueDiagnosticDescriptors.IsEncDiagnostic(diagnostic.Id),
             placed ? place.Path : null,
@@ -450,8 +453,14 @@ internal static class HotReload
             placed ? place.StartLinePosition.Character : 0,
             placed ? place.EndLinePosition.Line : 0,
             placed ? place.EndLinePosition.Character : 0,
-            project);
+            project,
+            failed,
+            failed is null ? null : message);
     }
+
+    /// <summary>The ids under which Roslyn tells of an exception of its own met in an edit, its stack in the message (#4349).</summary>
+    private static readonly HashSet<string> failures =
+        [.. new[] { RudeEditKind.InternalError, RudeEditKind.MemberBodyInternalError }.Select(kind => EditAndContinueDiagnosticDescriptors.GetDescriptor(kind).Id)];
 
     private static HotReloadModuleUpdate Update(ManagedHotReloadUpdate update, byte[] il, IReadOnlyList<HotReloadFirstChange> firstChanges) => new(
         update.Module,

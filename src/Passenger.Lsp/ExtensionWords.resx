@@ -768,6 +768,10 @@
     <value>Applying this edit requires restarting the application: its calls in {assembly} could not be made to work off Windows</value>
     <comment>Why Hot Reload cannot apply an edit to a Windows Forms app run on macOS or Linux: its build has some calls go elsewhere, and the edit's calls could not be; {assembly} is the edited assembly's file.</comment>
   </data>
+  <data name="RoslynFailedAtEdit" xml:space="preserve">
+    <value>Applying this edit requires restarting the application: Roslyn failed as it compared it with the running code</value>
+    <comment>Why Hot Reload cannot apply an edit: the C# compiler, Roslyn, met an error of its own as it worked out what the edit changes.</comment>
+  </data>
   <data name="SourceGeneratedJson" xml:space="preserve">
     <value>Use source-generated JSON through {context}</value>
     <comment>A change offered in Show Fixes for a call that reads or writes JSON in an app for native AOT; source-generated as .NET's documentation says it, {context} the class it goes through, as code names it.</comment>

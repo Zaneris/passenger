@@ -435,6 +435,10 @@ public sealed class HotReload
         }
         Func<string, TextSnapshot?> texts = ServerPlaces.Texts(editors);
         List<Problem> problems = [.. emitted.Problems.Select(p => ToProblem(p, texts))];
+        foreach (string detail in emitted.Problems.Select(p => p.Detail).OfType<string>())
+        {
+            IdeLog.Write(IdeLog.Debugger, $"Hot Reload: {detail}");
+        }
         switch (emitted.Status)
         {
             case "none":

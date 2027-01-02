@@ -133,7 +133,8 @@ public sealed record HotReloadModuleUpdate(
 
 /// <summary>An edit the update could not take, or a warning about one: Roslyn's id (ENC0020 for a rude edit, CS1002 for a
 /// compile error) and words, whether it stops the update, whether restarting the program would take it, and its place
-/// (lines and columns from zero; no path for one of the whole project); Passenger's own words keyed (<see cref="Worded"/>).</summary>
+/// (lines and columns from zero; no path for one of the whole project); Passenger's own words keyed (<see cref="Worded"/>),
+/// and what is the log's alone (<see cref="Detail"/>): an exception of Roslyn's with its stack.</summary>
 public sealed record HotReloadProblem(
     [property: JsonPropertyName("id")] string Id,
     [property: JsonPropertyName("message")] string Message,
@@ -145,7 +146,8 @@ public sealed record HotReloadProblem(
     [property: JsonPropertyName("endLine")] int EndLine,
     [property: JsonPropertyName("endColumn")] int EndColumn,
     [property: JsonPropertyName("project")] string? Project,
-    [property: JsonPropertyName("wording")] Wording? Worded = null);
+    [property: JsonPropertyName("wording")] Wording? Worded = null,
+    [property: JsonPropertyName("detail")] string? Detail = null);
 
 /// <summary>What the edits come to: "none" (nothing to apply), "ready" (updates to apply, then commit or discard) or
 /// "blocked" (problems stop it; nothing is pending), the updates, the problems, the documents whose edits make them, and
