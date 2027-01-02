@@ -131,6 +131,7 @@ public sealed partial class BuildRunController
         {
             // The one recording of a service of either kind, held or running, which sets what Stop reads first.
             refused = parts.ProfileService is { } profile ? await profile(run, service, program, asItRuns, stop) : LaunchWords.ProfilerUnavailable;
+            run.HoldTaken(service);
         }
         else
         {
@@ -148,7 +149,13 @@ public sealed partial class BuildRunController
             if (refused is null)
             {
                 DebugTab? tab = purpose == RunStart.HotReload ? null : session.Debug.Tabs.LastOrDefault(t => t.Name == name && t.IsLive);
-                run.Attached(service, program, tab, tab?.Session ?? session.Debug.Running.LastOrDefault(r => r.Name == name)?.Session);
+                DebugSession? debugged = tab?.Session ?? session.Debug.Running.LastOrDefault(r => r.Name == name)?.Session;
+                run.Attached(service, program, tab, debugged);
+                if (run is ContainerRun containers)
+                {
+                    containers.FollowStarts(started => IdeErrors.Observe(AttachAgainAsync(containers, started)));
+                    IdeErrors.Observe(LookOnceEndedAsync(containers, debugged));
+                }
                 // A Blazor Web App an AppHost starts debugged has its WebAssembly half debugged beside it, as a local one does.
                 if (tab is not null && service is Aspire.AspireResourceRun { Plan: { InBrowser.Count: > 0 } plan })
                 {
@@ -157,6 +164,63 @@ public sealed partial class BuildRunController
             }
         }
         return refused is null ? null : program.Caveat is { } caveat ? LaunchWords.WithCaveat(refused, caveat) : refused;
+    }
+
+    private static async Task LookOnceEndedAsync(ContainerRun run, DebugSession? debugged)
+    {
+        await DebugEnded(debugged);
+        run.LookSoon();
+    }
+
+    /// <summary>Attaches again to a service its engine started again by itself, as a restart of Passenger's does: one no debugger
+    /// reaches goes on unheld, saying why in the run's console.</summary>
+    private async Task AttachAgainAsync(ContainerRun run, IRunService service)
+    {
+        UiThread.Check();
+        if (session.IsEnded || run.IsStopped)
+        {
+            return;
+        }
+        using IDisposable held = BackgroundWork.Scope();
+        // One that ends at every start is said at its first, then as its count doubles: the console is the service's own.
+        int times = run.CountStart(service);
+        bool says = System.Numerics.BitOperations.IsPow2(times);
+        if (says)
+        {
+            run.Say(service, times == 1 ? LaunchWords.AttachingAfterEngineRestart : LaunchWords.AttachedAfterEngineRestarts(times), error: false);
+        }
+        // Its session ended with its program; one the end is yet to reach gives way.
+        await EndSessionsAsync(run, [service]);
+        List<Words> notes = [];
+        Words? refused;
+        try
+        {
+            refused = await AttachAsync(run, service, Task.CompletedTask, notes, CancellationToken.None, run.HeldFor(service) ?? RunStart.Debug);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        if (refused is null)
+        {
+            foreach (Words note in says ? notes : [])
+            {
+                run.Say(service, note, error: false);
+            }
+            return;
+        }
+        run.Say(service, refused, error: true);
+        if (run.Plan.Holds?.Holds(service.Name) == true)
+        {
+            run.Plan.Holds.LetGo(service.Name);
+            return;
+        }
+        // Held .NET's own way, it would wait for good: made again unheld.
+        await run.HoldAsync(service, null, CancellationToken.None);
+        if (await run.RestartAsync([service], CancellationToken.None, LaunchWords.RestartUnattached) is { } failed)
+        {
+            run.Say(service, failed, error: true);
+        }
     }
 
     /// <summary>A debugged service's code in the browser debugged beside its tab, at the page its run serves: the address its

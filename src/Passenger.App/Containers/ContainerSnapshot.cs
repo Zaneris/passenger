@@ -17,11 +17,17 @@ public sealed record ContainerPort(string HostPort, string Inside, string Protoc
         {
             return null;
         }
-        string host = endpoint is not null && Uri.TryCreate(endpoint, UriKind.Absolute, out Uri? engine) && engine.Scheme is "tcp" or "ssh" or "http" or "https"
-            && engine.HostNameType is UriHostNameType.Dns or UriHostNameType.IPv4 or UriHostNameType.IPv6 && engine.Host.Length > 0
-            ? engine.Host : "localhost";
+        string host = HostOf(endpoint) ?? "localhost";
         return Uri.TryCreate(string.Create(CultureInfo.InvariantCulture, $"http://{host}:{port}/"), UriKind.Absolute, out Uri? link) ? link : null;
     }
+
+    /// <summary>Whether the engine at an endpoint is this machine's: one reached through a socket or a pipe here.</summary>
+    public static bool IsHere(string? endpoint) => endpoint is not null && HostOf(endpoint) is null;
+
+    private static string? HostOf(string? endpoint) =>
+        endpoint is not null && Uri.TryCreate(endpoint, UriKind.Absolute, out Uri? engine) && engine.Scheme is "tcp" or "ssh" or "http" or "https"
+            && engine.HostNameType is UriHostNameType.Dns or UriHostNameType.IPv4 or UriHostNameType.IPv6 && engine.Host.Length > 0
+            ? engine.Host : null;
 
     public override string ToString() => $"{HostPort}→{Inside}{(Protocol == "tcp" ? string.Empty : $"/{Protocol}")}";
 

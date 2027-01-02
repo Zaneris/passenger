@@ -320,6 +320,11 @@ public abstract class ServiceRun : Telemetry.ITelemetryRun
     {
     }
 
+    /// <summary>Told once what a service was held at its start for has come and won't again (the profiler's recording).</summary>
+    public virtual void HoldTaken(IRunService service)
+    {
+    }
+
     /// <summary>Says a line of the IDE's about a service (what a Hot Reload apply to it came to) where its output is shown.</summary>
     public abstract void Say(IRunService service, Words line, bool error);
 

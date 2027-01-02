@@ -11,8 +11,9 @@
   `SharedProjects.AddTo` (`ExistingItems`). A run Detach let go of is the folder's, left to the person only through
   `ContainerLabels.LeaveToPersonAsync`. A container publish is judged by the SDK's "Pushed image" line;
   vulnerabilities only when asked. A Compose service is said to run no .NET beforehand only by `ComposeDotnet`, where
-  its files leave no doubt. A container made held waits at every start of its own, so one is started only through its run
-  (`ContainerRun.StartsByRun`). The toolbars of the windows listing a run's services (`IRunWindow`) grey through
+  its files leave no doubt. A service is held at its start by
+  `ContainerStartHolds` (the startup hook's `KeptHold`, which ends by itself), .NET's own hold, which waits for good, only
+  where the hook can't serve it; a held one is started only through its run (`ContainerRun.StartsByRun`). The toolbars of the windows listing a run's services (`IRunWindow`) grey through
   `MainWindow.GreyToolbar`.
 - **Aspire and Docker.** A real AppHost's `--operation publish` without the CLI's backchannel runs every step, deploy
   included: never in a probe or a test; the CLI keeps running AppHosts in `$HOME/.aspire/cli/bch` whatever ASPIRE_HOME

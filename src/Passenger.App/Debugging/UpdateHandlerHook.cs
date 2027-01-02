@@ -188,7 +188,7 @@ public sealed class UpdateHandlerHook : IDisposable
     };
 
     /// <summary>Whether the hook loads in a program on <paramref name="framework"/>: one on .NET 8 or later, the hook carried.</summary>
-    private static bool Loads(string framework) => FrameworkNames.Major(framework) is >= 8 && File.Exists(HookPath);
+    public static bool Loads(string framework) => FrameworkNames.Major(framework) is >= 8 && File.Exists(HookPath);
 
     /// <summary>A hook listening on a socket of its own (in Passenger's socket folder, else at <paramref name="at"/>) for a
     /// program on <paramref name="framework"/>, and the variables that load it there; null on a .NET older than the hook's

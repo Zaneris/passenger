@@ -3,12 +3,12 @@ using Passenger.Core;
 using Passenger.UpdateHandlers;
 
 /// <summary>Run before the program's Main, as DOTNET_STARTUP_HOOKS names this assembly, only in a program Passenger debugs
-/// with Hot Reload or records (there with no socket): it first makes the entry each thread starts through where a debugger
+/// with Hot Reload or records (there with no socket), or holds at its start in a container (<see cref="KeptHold"/>): it first makes the entry each thread starts through where a debugger
 /// can trace it (<see cref="ThreadStartEntry"/>), takes itself and its variables out of what the program's children inherit,
 /// connects to Passenger's socket (saying its token, where it has one), starts a thread of its own to read it and answer,
 /// and returns once that thread is about to wait in its first read. A stop between updates then finds the thread in the
 /// system's receive, partway through nothing an evaluation there could need; the program's handlers run for the first time
-/// at the first update, as under the runtime's own agent. It never waits on Passenger, and a socket that cannot be reached
+/// at the first update, as under the runtime's own agent. But for that hold it never waits on Passenger, and a socket that cannot be reached
 /// leaves the program as it would run without the hook.</summary>
 internal static class StartupHook
 {
@@ -31,6 +31,12 @@ internal static class StartupHook
         OwnEnvironment.Set(Wire.SocketVariable, null);
         OwnEnvironment.Set(Wire.TokenVariable, null);
         StartupHooks.TakeOut(typeof(StartupHook).Assembly.Location);
+        string? hold = Environment.GetEnvironmentVariable(KeptHold.Variable);
+        OwnEnvironment.Set(KeptHold.Variable, null);
+        if (hold is { Length: > 0 })
+        {
+            KeptHold.Wait(hold, Console.Error.WriteLine);
+        }
         if (socket is not { Length: > 0 } || Connection.Open(socket) is not { } connection)
         {
             return;

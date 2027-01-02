@@ -72,6 +72,12 @@ public sealed record ContainerPlan(string Name, string Folder, string ProjectNam
     /// building no image again.</summary>
     public Func<CancellationToken, Task> WriteOverrideAgain { get; init; } = _ => Task.CompletedTask;
 
+    /// <summary>The services held at their start by Passenger's hook; null for a plan that writes no override.</summary>
+    public ContainerStartHolds? Holds { get; init; }
+
+    /// <summary>The services its files have the engine start again by itself (<see cref="ComposeService.RestartedByEngine"/>).</summary>
+    public IReadOnlyList<string> RestartedByEngine { get; init; } = [];
+
     /// <summary>The host ports Passenger chose for the published ports the files leave to the engine; null where it chooses
     /// none, Compose being too old to put a service's ports in place of its files'.</summary>
     public ChosenPorts? Ports { get; init; }
@@ -320,6 +326,7 @@ public static class ContainerPlans
         ChosenPorts? pinned = pin ? new ChosenPorts(model.Services) : null;
         (IReadOnlyList<DotnetService> Now, IReadOnlyCollection<string> Held, IReadOnlyCollection<string> Modifiable, DevelopmentCertificate.Exported? Certificate,
             Dictionary<string, IReadOnlyDictionary<string, string>> Images)? last = null;
+        ContainerStartHolds holds = new(Path.Combine(state, $"{file}.hold"), mode, engineState);
         async Task WriteOverride(IReadOnlyList<DotnetService> now, IReadOnlyCollection<string> held, IReadOnlyCollection<string> modifiable, DevelopmentCertificate.Exported? certificate,
             CancellationToken stop)
         {
@@ -332,7 +339,7 @@ public static class ContainerPlans
                 return;
             }
             Dictionary<string, IReadOnlyDictionary<string, string>> images = await ImageEnvironmentsAsync(engine, compose, runsIn, holding, projectName, mode, stop);
-            if (holding.Any(s => HeldStart.DebuggerOff(Started(s, images)) is not null))
+            if (holding.Any(s => HeldStart.DebuggerOff(Started(s, images)) is not null || images.GetValueOrDefault(s.Name)?.ContainsKey(RuntimeVariables.StartupHooks) == true))
             {
                 last = (now, held, modifiable, certificate, images);
                 await WriteAgain(stop);
@@ -344,7 +351,7 @@ public static class ContainerPlans
             if (last is { } was)
             {
                 WriteJson(overrideFile, await OverrideAsync(model, projectName, was.Now, mode, labels, projects, state, pinned, was.Held, was.Modifiable, was.Certificate,
-                    engineState, owner, telemetry, was.Images, stop, loaded ?? []), overriding: true);
+                    engineState, owner, telemetry, was.Images, stop, loaded ?? [], holds), overriding: true);
             }
         }
         if (mode == ContainerMode.Images || dotnet.Count == 0)
@@ -364,6 +371,8 @@ public static class ContainerPlans
             configuration.LaunchBrowser && configuration.BrowserUrl.Length > 0 ? configuration.BrowserUrl : null, launchService, launchPort, all)
         {
             Writer = WriteOverride,
+            Holds = holds,
+            RestartedByEngine = [.. model.Services.Where(s => s.RestartedByEngine).Select(s => s.Name)],
             WriteOverrideAgain = WriteAgain,
             Ports = pinned,
             Publish = publish,
@@ -549,7 +558,8 @@ public static class ContainerPlans
     public static async Task<JsonObject> OverrideAsync(ComposeModel model, string project, IReadOnlyList<DotnetService> dotnet, ContainerMode mode, IReadOnlyList<string> labels,
         IReadOnlyList<ProjectModel> projects, string state, ChosenPorts? pinned, IReadOnlyCollection<string> held,
         IReadOnlyCollection<string> modifiable, DevelopmentCertificate.Exported? certificate, EngineState engine, string? owner, ContainerTelemetry? telemetry,
-        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> images, CancellationToken cancel, IReadOnlyList<(string Project, string File)>? loaded = null)
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> images, CancellationToken cancel, IReadOnlyList<(string Project, string File)>? loaded = null,
+        ContainerStartHolds? holds = null)
     {
         JsonObject services = [];
         HashSet<string> heard = new(StringComparer.Ordinal);
@@ -627,6 +637,14 @@ public static class ContainerPlans
                     {
                         environment[name] = value;
                     }
+                    if (holds?.Hold(built, Started(service, images), environment, volumes) == true)
+                    {
+                        environment.Remove(RuntimeVariables.DefaultDiagnosticPortSuspend);
+                    }
+                }
+                else
+                {
+                    holds?.LetGo(service.Name);
                 }
                 if (Serves(service) && certificate is { } exported)
                 {
@@ -1234,10 +1252,15 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
         try
         {
             found = await ThereAsync(dotnet, up, stop);
+            reached[service.Name] = found is null ? string.Empty : $"{found.Reach.Container}\n{found.Started}";
         }
         catch (Exception failed) when (failed is ContainerToolsException or ContainerCommandException or FileNotFoundException or TimeoutException or JsonException)
         {
             throw new ServiceUnreachedException(RefusedException.Of(failed), failed);
+        }
+        finally
+        {
+            toReach.Remove(service.Name);
         }
         if (found is not { } there)
         {
@@ -1325,6 +1348,130 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
         }
     }
 
+    /// <summary>The container of each service last reached for the debugger or the profiler, and when it had started, by service.</summary>
+    private readonly Dictionary<string, string> reached = new(StringComparer.Ordinal);
+
+    /// <summary>The services this run's own restart started, which it is yet to reach.</summary>
+    private readonly HashSet<string> toReach = new(StringComparer.Ordinal);
+
+    private Action<IRunService>? startedAgain;
+
+    /// <summary>What ends the looks under way for the services attached to; the default before the first.</summary>
+    private CancellationToken looksUntil;
+
+    /// <summary>The start of each service's container last taken up as its engine's own, by service.</summary>
+    private readonly Dictionary<string, string> takenAgain = new(StringComparer.Ordinal);
+
+    /// <summary>Brings the next look at the containers forward (<see cref="LookSoon"/>).</summary>
+    private TaskCompletionSource sooner = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>How often each service's container was started by its engine alone since this run last started it.</summary>
+    private readonly Dictionary<string, int> engineStarts = new(StringComparer.Ordinal);
+
+    /// <summary>Counts a start of a service's container by its engine alone: which it is since this run last started it, from one.</summary>
+    public int CountStart(IRunService service) => engineStarts[service.Name] = engineStarts.GetValueOrDefault(service.Name) + 1;
+
+    /// <summary>Tells <paramref name="started"/>, on the UI thread, of each service held at its start or attached to as it ran whose
+    /// container its engine started by itself (its <c>restart:</c> policy, a <c>docker restart</c>), which waits there or runs
+    /// on with no debugger (#4348). Told from the containers' own state, looked at from the first attach until the run ends or is
+    /// let go of: an event may come before the engine's are followed, and a session outlive its program.</summary>
+    public void FollowStarts(Action<IRunService> started)
+    {
+        startedAgain = started;
+        LookSoon();
+        if (looksUntil != ending.Token)
+        {
+            looksUntil = ending.Token;
+            IdeErrors.Observe(LookForStartsAsync(ending.Token));
+        }
+    }
+
+    /// <summary>Has the containers looked at now, and a few times soon after: one was attached to, its session ended, or the engine says
+    /// one started.</summary>
+    public void LookSoon()
+    {
+        UiThread.Check();
+        sooner.TrySetResult();
+    }
+
+    /// <summary>The waits between looks after one brought forward, in seconds, the last for as long as nothing happens: each look is one
+    /// <c>docker inspect</c> of every service attached to.</summary>
+    private static readonly int[] Looks = [1, 2, 4, 8, 16, 30];
+
+    private async Task LookForStartsAsync(CancellationToken over)
+    {
+        using IDisposable following = engine.Follow(told =>
+        {
+            // The engine's events followed anew: what it did meanwhile wasn't heard.
+            if (told is { Type: ContainerEngine.EngineEvent, Action: "started" }
+                || told is { Type: "container", Action: "start" } && told.Attributes.GetValueOrDefault(ComposeLabels.Project) == Plan.ProjectName)
+            {
+                UiThread.Post(LookSoon);
+            }
+        });
+        try
+        {
+            for (int look = 0; ; look++)
+            {
+                await Task.WhenAny(sooner.Task, Task.Delay(TimeSpan.FromSeconds(Looks[Math.Min(look, Looks.Length - 1)]), over));
+                over.ThrowIfCancellationRequested();
+                if (sooner.Task.IsCompleted)
+                {
+                    sooner = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                    look = -1;
+                }
+                await Task.WhenAll([UpsEnded, .. restarts]).WaitAsync(over);
+                await LookAsync(over);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The run ended, or was let go of.
+        }
+    }
+
+    /// <summary>Looks whether the container of any service attached to runs by another start than the one attached to.</summary>
+    private async Task LookAsync(CancellationToken over)
+    {
+        string[] containers = [.. reached.Where(r => r.Value.Length > 0 && Attaches(r.Key)).Select(r => r.Value.Split('\n')[0])];
+        if (containers.Length == 0)
+        {
+            return;
+        }
+        ChildResult asked;
+        try
+        {
+            asked = await BackgroundWork.Run(() => engine.RunAsync(["inspect", "-f", "{{.Id}} {{.State.Running}} {{json .State.StartedAt}}", .. containers], ContainerEngine.AskLimit, over));
+        }
+        catch (Exception unread) when (unread is TimeoutException or FileNotFoundException or System.ComponentModel.Win32Exception)
+        {
+            // The next look asks again.
+            return;
+        }
+        // One of them gone fails the command, which still answers for the rest.
+        foreach (string line in asked.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            // A start of this run's own is attached to by what made it, now or already.
+            if (line.Split(' ', 3) is [{ } id, "true", { } at] && at.Trim('"') is { } start
+                && reached.FirstOrDefault(r => r.Value.Split('\n') is [{ Length: > 0 } was, { } when] && id.StartsWith(was, StringComparison.Ordinal) && when != start).Key is { } name
+                && Attaches(name) && takenAgain.GetValueOrDefault(name) != start && ServiceNamed(name) is { } service)
+            {
+                takenAgain[name] = start;
+                startedAgain?.Invoke(service);
+            }
+        }
+
+        bool Attaches(string name) => !over.IsCancellationRequested && !IsStopped && restarts.Count == 0 && !IsComingUp && !toReach.Contains(name)
+            && ServiceNamed(name) is { } service && (HeldFor(service) is not null || AttachedRunning.Contains(KeyOf(service)));
+    }
+
+    /// <summary>The services .NET's own hold holds at their start whose files have the engine start them again by itself: it would
+    /// leave them waiting with nobody there.</summary>
+    public IReadOnlyList<string> WaitWhenRestarted => [.. madeHeld.Where(s => Plan.Holds?.Holds(s) != true && Plan.RestartedByEngine.Contains(s)).Order(StringComparer.Ordinal)];
+
+    /// <summary>A service's hold, once what it was held for has come and is not to come again (the profiler).</summary>
+    public override void HoldTaken(IRunService service) => Plan.Holds?.LetGo(service.Name);
+
     /// <summary>The service's program in its container as the tools list it once its runtime has loaded: held at its start
     /// for the debugger (or, its debugger turned off, saying why), by its assembly; given up on after a minute.</summary>
     internal static async Task<DotnetProcess> HeldProgramAsync(ContainerReach reach, DotnetService service, CancellationToken stop)
@@ -1354,6 +1501,7 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
     public async Task<Words?> UpAsync(CancellationToken cancel, Func<Task, CancellationToken, Task<Words?>>? alongside = null)
     {
         Stamp();
+        Plan.Holds?.Keep(ending.Token);
         List<string> words = [.. Plan.Compose, "up", "--detach", "--wait"];
         if (Plan.Mode == ContainerMode.Images)
         {
@@ -1638,9 +1786,11 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
         List<string> made = [.. services.Select(s => s.Name).Where(s => Plan.Mode == ContainerMode.Images || unmade.Contains(s)
             || madeHeld.Contains(s) != (HeldFor(s) is not null || heldOnce.Contains(s)))];
         List<string> kept = [.. services.Select(s => s.Name).Except(made)];
-        if (made.Count > 0)
+        // One whose hold was taken back since is held again in the container it has.
+        if (made.Count > 0 || kept.Any(s => HeldFor(s) is not null && Plan.Holds?.Holds(s) != true))
         {
             await WriteOverrideAsync(cancel);
+            Plan.Holds?.Keep(ending.Token);
         }
         // Stop of the run ends its restart too, whoever asked for it.
         using CancellationTokenSource restartEnding = CancellationTokenSource.CreateLinkedTokenSource(cancel, ending.Token);
@@ -1678,6 +1828,11 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
                     {
                         madeHeld.Remove(service);
                     }
+                    if (forProfiler || HeldFor(service) is not null || AttachedRunning.Contains(service))
+                    {
+                        toReach.Add(service);
+                    }
+                    engineStarts.Remove(service);
                     unmade.Remove(service);
                     succeeded.Add(service);
                 }

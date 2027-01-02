@@ -17,6 +17,8 @@
     <Compile Include="../Passenger.Core/RuntimeVariables.cs" Link="RuntimeVariables.cs" />
     <Compile Include="../Passenger.Core/StartupHooks.cs" Link="StartupHooks.cs" />
     <Compile Include="../Passenger.Core/OwnEnvironment.cs" Link="OwnEnvironment.cs" />
+    <!-- The hold of a program in a container until Passenger has come, as Passenger writes it. -->
+    <Compile Include="../Passenger.Core/KeptHold.cs" Link="KeptHold.cs" />
     <!-- A socket's path checked against what a Unix socket's address holds, as Passenger checks the paths it makes. -->
     <Compile Include="../Passenger.Core/SocketFolders.Limit.cs" Link="SocketFolders.Limit.cs" />
     <!-- A wait's limit on the clock that stops while the machine sleeps, as Passenger's own waits keep one. -->

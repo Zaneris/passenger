@@ -109,6 +109,7 @@ public static class InContainer
             {
                 // Recorded either way: a runtime not held at its start may refuse what it never waits for, and runs.
                 _ = await HeldStart.LetGoAsync(processId).ConfigureAwait(false);
+                KeptHold.LetGo(processId);
             }
             await said.WriteLineAsync(Recording).ConfigureAwait(false);
             await said.FlushAsync().ConfigureAwait(false);

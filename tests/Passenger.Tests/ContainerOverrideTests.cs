@@ -32,7 +32,41 @@ public sealed class ContainerOverrideTests : IDisposable
         await Flow.StepApartAsync("a service whose ASPNETCORE ENVIRONMENT is Staging runs in Staging whatever DOTNET ENVIRONMENT says", () => new ContainerOverrideTests(), t => t.A_service_whose_ASPNETCORE_ENVIRONMENT_is_Staging_runs_in_Staging_whatever_DOTNET_ENVIRONMENT_says());
         await Flow.StepApartAsync("an image built as deployed takes its projects build configuration where its dockerfile asks for one", () => new ContainerOverrideTests(), t => t.An_image_built_as_deployed_takes_its_projects_build_configuration_where_its_dockerfile_asks_for_one());
         await Flow.StepApartAsync("a service whose appsettings name its own collector is left to it and its own service name is kept", () => new ContainerOverrideTests(), t => t.A_service_whose_appsettings_name_its_own_collector_is_left_to_it_and_its_own_service_name_is_kept());
+        await Flow.StepApartAsync("a service held at its start is held by the hook only where the hook can serve it", () => new ContainerOverrideTests(), t => t.A_service_held_at_its_start_is_held_by_the_hook_only_where_the_hook_can_serve_it());
         Flow.StepApart<ContainerOverrideTests>("a runs dashboard is read where the engine is this machines and refused where it is another machines", t => t.A_runs_dashboard_is_read_where_the_engine_is_this_machines_and_refused_where_it_is_another_machines());
+    }
+
+    /// <summary>A service held at its start, from a build here that calls startup hooks on Docker here, is held by Passenger's
+    /// hook, the person's own hooks after it, its file there while the hold is kept and gone once it ends; one whose build calls
+    /// none, or doesn't say, on another engine, or run as deployed, is held .NET's own way (#4348).</summary>
+    private async Task A_service_held_at_its_start_is_held_by_the_hook_only_where_the_hook_can_serve_it()
+    {
+        const string Calls = "{ \"runtimeOptions\": { \"tfm\": \"net10.0\" } }";
+        const string CallsNone = "{ \"runtimeOptions\": { \"tfm\": \"net10.0\", \"configProperties\": { \"System.StartupHookProvider.IsSupported\": false } } }";
+        EngineState docker = Engine(podman: false, rootless: false);
+        foreach ((string name, string? config, EngineState engine, ContainerMode mode, bool hooked) in ((string, string?, EngineState, ContainerMode, bool)[])[
+            ("a build that calls startup hooks", Calls, docker, ContainerMode.Fast, true),
+            ("a build that calls none", CallsNone, docker, ContainerMode.Fast, false),
+            ("a build that doesn't say", null, docker, ContainerMode.Fast, false),
+            ("Podman", Calls, Engine(podman: true, rootless: false), ContainerMode.Fast, false),
+            ("another machine's engine", Calls, docker with { Endpoint = "ssh://build.passenger-test.invalid" }, ContainerMode.Fast, false),
+            ("a service run as deployed", Calls, docker, ContainerMode.Images, false)])
+        {
+            string built = $"Web/bin/Debug/{TestProjects.Framework}/Web.runtimeconfig.json";
+            TestFolders.Write(folder, built, config ?? string.Empty);
+            string held = Path.Combine(folder, "hold");
+            ContainerStartHolds holds = new(held, mode, engine);
+            JsonObject web = await WebAsync(engine, Owner, mode, new Dictionary<string, string> { [RuntimeVariables.StartupHooks] = "/app/Theirs.dll" }, holds: holds);
+            JsonObject environment = (JsonObject)web["environment"]!;
+            string? hooks = environment[RuntimeVariables.StartupHooks]?.GetValue<string>();
+            Assert.True(hooked == holds.Holds("web") && hooked == (environment[RuntimeVariables.DefaultDiagnosticPortSuspend] is null)
+                && hooked == (hooks?.EndsWith("Passenger.UpdateHandlers.dll:/app/Theirs.dll", StringComparison.Ordinal) == true) && hooked == File.Exists(Path.Combine(held, "web")),
+                $"With {name} web was to be held by {(hooked ? "the hook" : ".NET's own hold")}: {web.ToJsonString()}");
+            using CancellationTokenSource over = new();
+            holds.Keep(over.Token);
+            await over.CancelAsync();
+            Assert.True(await Waiting.UntilAsync(() => !File.Exists(Path.Combine(held, "web")), TimeSpan.FromMinutes(1)), $"With {name} web's hold outlived its run");
+        }
     }
 
     /// <summary>On a rootless engine, Docker or Podman, a service runs as the container's root, which is the person on the
@@ -156,7 +190,7 @@ public sealed class ContainerOverrideTests : IDisposable
 
     /// <summary>The override's entry for a .NET service web of a Web project, built from the folder, given the environment.</summary>
     private async Task<JsonObject> WebAsync(EngineState engine, string? owner, ContainerMode mode, IReadOnlyDictionary<string, string> environment, string? secretsId = null,
-        ContainerTelemetry? telemetry = null)
+        ContainerTelemetry? telemetry = null, ContainerStartHolds? holds = null)
     {
         string project = TestFolders.Write(folder, "Web/Web.csproj", TestProjects.Web(secretsId is null ? [] : [$"<UserSecretsId>{secretsId}</UserSecretsId>"]));
         TestFolders.Write(folder, "Web/Dockerfile", $"FROM {SupportedVersions.Images.Containers.DotnetAspnet} AS base\nUSER $APP_UID\nWORKDIR /app\n");
@@ -171,7 +205,7 @@ public sealed class ContainerOverrideTests : IDisposable
         DotnetService web = new("web", project, "Web", Path.Combine(folder, "Web", "bin", "Debug", TestProjects.Framework), ServiceStart.Run, "base", ContainerPaths.None);
         ProjectModel loaded = new(project, "Web", null, [TestProjects.Framework], [], [], Exists: true);
         JsonObject written = await ContainerPlans.OverrideAsync(model, "shop", [web], mode, [], [loaded], Directory.CreateDirectory(Path.Combine(folder, "state")).FullName,
-            null, [], [], null, engine, owner, telemetry, new Dictionary<string, IReadOnlyDictionary<string, string>>(), TestContext.Current.CancellationToken);
+            null, holds is null ? [] : ["web"], [], null, engine, owner, telemetry, new Dictionary<string, IReadOnlyDictionary<string, string>>(), TestContext.Current.CancellationToken, holds: holds);
         return (JsonObject)written["services"]!["web"]!;
     }
 

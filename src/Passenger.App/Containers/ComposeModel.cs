@@ -22,6 +22,10 @@ public sealed record ComposeService(string Name, string? Context, string? Docker
     /// <summary>The labels its files give its containers, by name.</summary>
     public IReadOnlyDictionary<string, string> Labels { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
 
+    /// <summary>Whether its files have the engine start its container again once it ends (<c>restart:</c>, or a deploy's
+    /// <c>restart_policy</c>, which Compose takes as one).</summary>
+    public bool RestartedByEngine { get; init; }
+
     /// <summary>The Dockerfile's full path, for a service built from a folder here (not a repository, not an inline one).</summary>
     public string? DockerfilePath => Context is { } context && Directory.Exists(context) ? Path.GetFullPath(Path.Combine(context, Dockerfile ?? "Dockerfile")) : null;
 }
@@ -88,6 +92,8 @@ public sealed record ComposeModel(string Name, IReadOnlyList<ComposeService> Ser
                 {
                     Networks = joined,
                     Labels = Map(value, "labels"),
+                    RestartedByEngine = JsonMembers.Scalar(value, "restart") is { Length: > 0 } policy ? policy != "no"
+                        : JsonMembers.Object(JsonMembers.Object(value, "deploy"), "restart_policy") is { } deployed && JsonMembers.Scalar(deployed, "condition") is not "none",
                 });
             }
         }

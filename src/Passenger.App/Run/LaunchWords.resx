@@ -948,6 +948,18 @@
     <value>Detached from {service} of {run}: the debugger let go of it alone, and the run goes on as it was</value>
     <comment>Detach of one debugged service of a container run.</comment>
   </data>
+  <data name="AttachingAfterEngineRestart" xml:space="preserve">
+    <value>Its container was started again: attaching to it again</value>
+    <comment>Said of a debugged service of a container run, its name before it, whose container the engine (Docker) started again by itself.</comment>
+  </data>
+  <data name="AttachedAfterEngineRestarts" xml:space="preserve">
+    <value>Its container was started again {count, plural, one {# time} other {# times}}, attached to each time</value>
+    <comment>Said of a debugged service of a container run, its name before it, whose container the engine (Docker) keeps starting again, as its count doubles (2, 4, 8).</comment>
+  </data>
+  <data name="WaitsWhenRestarted" xml:space="preserve">
+    <value>Should {engine} start {services} again by itself, {count, plural, one {it waits} other {they wait}} at startup for a debugger: Restart in the Containers window has {count, plural, one {it} other {them}} run without one</value>
+    <comment>Said as a container run is let go of by Detach, of its services held for the debugger whose files have the engine ({engine}: Docker, Podman) start them again; Restart as the menu has it.</comment>
+  </data>
   <data name="DetachedRun" xml:space="preserve">
     <value>Detached from {name}: its containers run on until the Containers window stops them or the folder closes</value>
     <comment>Detach of a container run whole.</comment>

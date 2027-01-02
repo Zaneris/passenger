@@ -1172,6 +1172,21 @@
         <target state="translated" state-qualifier="leveraged-mt">Scollegato da {service} di {run}: il debugger ha rilasciato solo quello, e l’esecuzione continua com’era</target>
         <note>Detach of one debugged service of a container run.</note>
       </trans-unit>
+      <trans-unit id="AttachingAfterEngineRestart">
+        <source>Its container was started again: attaching to it again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Il suo contenitore è stato riavviato: nuova connessione in corso</target>
+        <note>Said of a debugged service of a container run, its name before it, whose container the engine (Docker) started again by itself.</note>
+      </trans-unit>
+      <trans-unit id="AttachedAfterEngineRestarts">
+        <source>Its container was started again {count, plural, one {# time} other {# times}}, attached to each time</source>
+        <target state="translated" state-qualifier="leveraged-mt">Il suo contenitore è stato riavviato {count, plural, one {# volta} many {# di volte} other {# volte}}, con una nuova connessione ogni volta</target>
+        <note>Said of a debugged service of a container run, its name before it, whose container the engine (Docker) keeps starting again, as its count doubles (2, 4, 8).</note>
+      </trans-unit>
+      <trans-unit id="WaitsWhenRestarted">
+        <source>Should {engine} start {services} again by itself, {count, plural, one {it waits} other {they wait}} at startup for a debugger: Restart in the Containers window has {count, plural, one {it} other {them}} run without one</source>
+        <target state="translated" state-qualifier="leveraged-mt">Se {engine} riavvia {services} da solo, {count, plural, one {il servizio attende} other {i servizi attendono}} un debugger all'avvio: Riavvia nella finestra Container {count, plural, one {lo} other {li}} esegue senza</target>
+        <note>Said as a container run is let go of by Detach, of its services held for the debugger whose files have the engine ({engine}: Docker, Podman) start them again; Restart as the menu has it.</note>
+      </trans-unit>
       <trans-unit id="DetachedRun">
         <source>Detached from {name}: its containers run on until the Containers window stops them or the folder closes</source>
         <target state="translated" state-qualifier="leveraged-mt">Scollegato da {name}: i suoi container restano in esecuzione finché la finestra Container non li arresta o la cartella non viene chiusa</target>

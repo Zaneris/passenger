@@ -619,9 +619,15 @@ public sealed partial class BuildRunController
         {
             await session.Debug.DetachAsync(run.SessionName(each));
         }
+        Words? waits = run.WaitWhenRestarted is { Count: > 0 } waiting
+            ? LaunchWords.WaitsWhenRestarted(engine: (await run.Engine.StateAsync()).EngineName, services: Plural.Listed(Words.Names(waiting)), count: waiting.Count) : null;
         run.LetGo();
         session.RunsLetGo.Add(run);
         parts.Views.Run.Say(LetGoSaid(run.Name));
+        if (waits is not null)
+        {
+            parts.Views.Run.Say(waits);
+        }
         // Its log's end is said as the run's (RunLogEnded): what Detach did.
         session.Runner.Stop();
         RunningChanged?.Invoke(this, EventArgs.Empty);

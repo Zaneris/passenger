@@ -1172,6 +1172,21 @@
         <target state="translated" state-qualifier="leveraged-mt">{run} ਦੀ {service} ਤੋਂ ਡਿਟੈਚ ਹੋਇਆ: ਡੀਬੱਗਰ ਨੇ ਸਿਰਫ਼ ਇਸ ਨੂੰ ਛੱਡਿਆ, ਅਤੇ ਰਨ ਪਹਿਲਾਂ ਵਾਂਗ ਚੱਲਦਾ ਰਹਿੰਦਾ ਹੈ</target>
         <note>Detach of one debugged service of a container run.</note>
       </trans-unit>
+      <trans-unit id="AttachingAfterEngineRestart">
+        <source>Its container was started again: attaching to it again</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਦਾ ਕੰਟੇਨਰ ਮੁੜ ਸ਼ੁਰੂ ਹੋਇਆ: ਇਸ ਨਾਲ ਮੁੜ ਅਟੈਚ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ</target>
+        <note>Said of a debugged service of a container run, its name before it, whose container the engine (Docker) started again by itself.</note>
+      </trans-unit>
+      <trans-unit id="AttachedAfterEngineRestarts">
+        <source>Its container was started again {count, plural, one {# time} other {# times}}, attached to each time</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਦਾ ਕੰਟੇਨਰ {count, plural, one {# ਵਾਰ} other {# ਵਾਰ}} ਮੁੜ ਸ਼ੁਰੂ ਹੋਇਆ, ਅਤੇ ਹਰ ਵਾਰ ਇਸ ਨਾਲ ਅਟੈਚ ਕੀਤਾ ਗਿਆ</target>
+        <note>Said of a debugged service of a container run, its name before it, whose container the engine (Docker) keeps starting again, as its count doubles (2, 4, 8).</note>
+      </trans-unit>
+      <trans-unit id="WaitsWhenRestarted">
+        <source>Should {engine} start {services} again by itself, {count, plural, one {it waits} other {they wait}} at startup for a debugger: Restart in the Containers window has {count, plural, one {it} other {them}} run without one</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਜੇ {engine} {services} ਨੂੰ ਆਪਣੇ ਆਪ ਮੁੜ ਸ਼ੁਰੂ ਕਰੇ, ਤਾਂ {count, plural, one {ਇਹ ਸ਼ੁਰੂ ਵਿੱਚ ਡੀਬੱਗਰ ਦੀ ਉਡੀਕ ਕਰੇਗਾ} other {ਇਹ ਸ਼ੁਰੂ ਵਿੱਚ ਡੀਬੱਗਰ ਦੀ ਉਡੀਕ ਕਰਨਗੇ}}: ਕੰਟੇਨਰ ਵਿੰਡੋ ਵਿੱਚ ਮੁੜ-ਚਾਲੂ ਕਰੋ {count, plural, one {ਇਸ ਨੂੰ} other {ਇਹਨਾਂ ਨੂੰ}} ਡੀਬੱਗਰ ਤੋਂ ਬਿਨਾਂ ਚਲਾਉਂਦਾ ਹੈ</target>
+        <note>Said as a container run is let go of by Detach, of its services held for the debugger whose files have the engine ({engine}: Docker, Podman) start them again; Restart as the menu has it.</note>
+      </trans-unit>
       <trans-unit id="DetachedRun">
         <source>Detached from {name}: its containers run on until the Containers window stops them or the folder closes</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} ਤੋਂ ਡਿਟੈਚ ਹੋਇਆ: ਇਸ ਦੇ ਕੰਟੇਨਰ ਉਦੋਂ ਤੱਕ ਚੱਲਦੇ ਰਹਿੰਦੇ ਹਨ ਜਦੋਂ ਤੱਕ ਕੰਟੇਨਰ ਵਿੰਡੋ ਉਨ੍ਹਾਂ ਨੂੰ ਰੋਕ ਨਾ ਦੇਵੇ ਜਾਂ ਫੋਲਡਰ ਬੰਦ ਨਾ ਹੋਵੇ</target>

@@ -34,6 +34,7 @@ public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Ready 
             string said = Message.Text;
             return said;
         });
+        app.MapGet("/end", () => Environment.Exit(3));
         app.Run();
 
         """;
@@ -47,6 +48,7 @@ public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Ready 
     public void Container_services_are_debugged_at_once_with_snapshot_points_and_multi_part_compose_runs()
     {
         StepApart("two services debugged at once stop in Main and in a request and the Containers windows Restart Stop and Remove go through the run", t => t.Two_services_debugged_at_once_stop_in_Main_and_in_a_request_and_the_Containers_windows_Restart_Stop_and_Remove_go_through_the_run());
+        StepApart("a debugged service its restart policy starts again after each crash is attached to again and counted", t => t.A_debugged_service_its_restart_policy_starts_again_after_each_crash_is_attached_to_again_and_counted());
         StepApart("a runs Compose part debugs its dotnet service to a breakpoint under the runs Debug and Stop takes it down", t => t.A_runs_Compose_part_debugs_its_dotnet_service_to_a_breakpoint_under_the_runs_Debug_and_Stop_takes_it_down());
         StepApart("a snapshot point in a services handler captures a request it answers without a stop its frame in the workspaces file", t => t.A_snapshot_point_in_a_services_handler_captures_a_request_it_answers_without_a_stop_its_frame_in_the_workspaces_file());
     }
@@ -189,6 +191,15 @@ public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Ready 
                 window.Debugger.Breakpoints.Toggle(Source(folder, app), InMain);
                 window.Debugger.Breakpoints.Toggle(Source(folder, app), InRequest);
             }
+            // The engine starts api again by itself: it is attached to again, as a restart of the run's would, and answers.
+            DebugSession apiBefore = api.Session!;
+            Docker.Run("restart", "--time", "1", ContainerRunsTests.Container(project, "api"));
+            Ui.WaitFor(() => Tab(window, "api").Session is { State: DebugState.Running } again && again != apiBefore,
+                () => $"api, started again by the engine, to run under the debugger again ({window.Status}; {ContainerRunsTests.Run(window)})", TimeSpan.FromMinutes(2));
+            Assert.Equal("api 1", Ui.Await(Get(ContainerRunsTests.Published(project, "api")), "api's answer once its engine started it again", TimeSpan.FromMinutes(1)));
+            Assert.True(web.IsLive, "The engine's restart of api ended web's session");
+            api = Tab(window, "api");
+
             ContainersView view = ContainerServicesTests.Shown(window);
             string cacheStarted = ContainerRunsTests.Started(project, "cache");
             DebugSession webBefore = web.Session!;
@@ -249,6 +260,73 @@ public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Ready 
         Assert.True(Ui.Pumped(() => window.Debugger.Tabs.Any(t => t.Name == "api" && t.IsLive && t.Session is { State: DebugState.Running }), TimeSpan.FromMinutes(1)),
             $"api, started again by Start of {started}, waits at its start with no debugger: {window.Status}\n{ContainerRunsTests.Run(window)}");
         Assert.Equal("api 1", Ui.Await(Get(ContainerRunsTests.Published(project, "api")), $"api's answer after Start of {started}", TimeSpan.FromMinutes(1)));
+    }
+
+    /// <summary>A debugged service with <c>restart: on-failure</c> that ends with an error, twice: each time its engine starts it again,
+    /// it is attached to again and answers; the console says so the first time, then how often (#4348). The second time neither
+    /// the engine's events nor the debugger's <c>docker exec</c>, which stays as it was, tell of it: the run sees the start in the
+    /// container's state, and ends the session whose program has gone.</summary>
+    private void A_debugged_service_its_restart_policy_starts_again_after_each_crash_is_attached_to_again_and_counted()
+    {
+        Assert.SkipWhen(ready.WhyNot is not null, ready.WhyNot ?? string.Empty);
+        (string folder, string project) = ready.Scratch.Take("dbgpolicy");
+        string compose = File.ReadAllText(Path.Combine(folder, "compose.yaml"));
+        TestFolders.Write(folder, "compose.yaml", compose.Replace("  api:\n", "  api:\n    restart: on-failure\n", StringComparison.Ordinal));
+        string programs = TestFolders.Create("dbgpolicy-engine-");
+        string deaf = Path.Combine(programs, "deaf");
+        // A shell's script is no program on Windows, where the second start is heard as the first.
+        ContainerEngine? engine = OperatingSystem.IsWindows() ? null : new ContainerEngine(cli: StandInProgram.Write(Path.Combine(programs, "docker"), $"""
+            #!/bin/sh
+            case "$*" in
+              events*) '{ContainerEngine.Shared.Cli}' "$@" | while IFS= read -r line; do [ -e '{deaf}' ] || printf '%s\n' "$line"; done ;;
+              exec*{Passenger.Dap.AdapterFlags.Interpreter}*) '{ContainerEngine.Shared.Cli}' "$@"; while [ -e '{deaf}' ]; do sleep 1; done ;;
+              *) exec '{ContainerEngine.Shared.Cli}' "$@" ;;
+            esac
+
+            """));
+        MainWindow window = ContainerRunsTests.Open(folder, engine: engine);
+        Assert.True(window.SelectConfiguration("Compose: compose.yaml"));
+        try
+        {
+            Debugged(window, "the services to come up debugged");
+            DebugSession? before = Tab(window, "api").Session;
+            // Up before it listens, its port takes a request and drops it, which would pass for the crash asked for.
+            Assert.Equal("api 1", Ui.Await(Get(ContainerRunsTests.Published(project, "api")), "api's answer before it is ended", TimeSpan.FromMinutes(1)));
+            foreach (int crash in (int[])[1, 2])
+            {
+                if (crash == 2)
+                {
+                    File.WriteAllText(deaf, string.Empty);
+                }
+                int port = ContainerRunsTests.Published(project, "api");
+                Task ended = Waiting.Apart(async () =>
+                {
+                    try
+                    {
+                        await Http.GetAsync(new Uri($"http://localhost:{port}/end"));
+                    }
+                    catch (HttpRequestException)
+                    {
+                        // It ended before it answered.
+                    }
+                });
+                Ui.WaitFor(() => window.Debugger.Tabs.Any(t => t is { Name: "api", IsLive: true, Session: { State: DebugState.Running } now } && now != before),
+                    () => $"api to run under the debugger again after crash {crash} ({window.Status}; {ContainerRunsTests.Run(window)})", TimeSpan.FromMinutes(2));
+                Ui.Await(ended, $"the request that ended api, crash {crash}");
+                Assert.True(before!.State == DebugState.Ended, $"The session of the program that crash {crash} ended is still {before.State}");
+                before = window.Debugger.Tabs.Single(t => t is { Name: "api", IsLive: true }).Session;
+                Assert.Equal("api 1", Ui.Await(Get(ContainerRunsTests.Published(project, "api")), $"api's answer after crash {crash}", TimeSpan.FromMinutes(1)));
+            }
+            string said = ContainerRunsTests.Run(window);
+            Assert.Equal(2, said.Split(LaunchWords.AttachingAfterEngineRestart.English).Length);
+            Assert.Equal(2, said.Split(LaunchWords.AttachedAfterEngineRestarts(2).English).Length);
+        }
+        finally
+        {
+            File.Delete(deaf);
+            Docker.Stopped(window, project, "Stop to take the services down");
+            window.Close();
+        }
     }
 
     /// <summary>A run of several parts in the folder's passenger-runs.json, a Compose part bringing up web (and cache, which it
@@ -763,12 +841,14 @@ public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Ready 
     /// <summary>Images as deployed, of builds made here naming the images' own paths (/src, where each Dockerfile copies the
     /// context), so only the path map puts web's stop in the workspace's file, with no SDK image needed; api is a Release
     /// build, which is said, and a third service of api's image with its runtime's diagnostics off runs on undebugged, saying
-    /// why.</summary>
+    /// why. Detach says which service would wait should its engine start it again (#4348).</summary>
     private void In_images_mode_a_service_stops_through_the_path_map_a_Release_build_is_said_and_one_with_diagnostics_off_runs_on_saying_why()
     {
         Assert.SkipWhen(ready.WhyNot is not null, ready.WhyNot ?? string.Empty);
         (string folder, string project) = ready.Scratch.Take("dbgimages");
         BuildImages(folder, [("Web", "Debug"), ("Api", "Release")], mapPaths: true);
+        string compose = File.ReadAllText(Path.Combine(folder, "compose.yaml"));
+        TestFolders.Write(folder, "compose.yaml", compose.Replace("  web:\n", "  web:\n    restart: unless-stopped\n", StringComparison.Ordinal));
         File.AppendAllText(Path.Combine(folder, "compose.yaml"), "  quiet:\n    build: { context: ., dockerfile: Api/Dockerfile }\n"
             + "    environment: { DOTNET_EnableDiagnostics: \"0\" }\n");
         MainWindow window = ContainerRunsTests.Open(folder);
@@ -793,12 +873,27 @@ public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Ready 
             Assert.Equal("\"web 1\"", Evaluate(web.Session!, "Message.Text"));
             Resume(window, web);
             Assert.Equal("web 1", Ui.Await(answer, "web's answer", TimeSpan.FromMinutes(1)));
+
+            // Held by .NET's own hold, as its image has it, web alone would wait should its engine start it again: Detach says so.
+            window.ShowToolWindow(ToolWindowIds.Run);
+            // A service's debug tab chosen, Detach lets go of it alone; with none left, of the run whole.
+            while (window.Debugger.Tabs.Count(t => t.IsLive) is > 0 and int live)
+            {
+                Assert.True(window.Perform(AppActions.Detach), $"Detach did not run on a service: {window.Status}");
+                Ui.WaitFor(() => window.Debugger.Tabs.Count(t => t.IsLive) < live, "a service's session to be let go of");
+            }
+            Assert.True(!window.IsRunning || window.Perform(AppActions.Detach), $"Detach did not run on the run: {window.Status}");
+            Ui.WaitFor(() => !window.IsRunning, "the run to be let go of whole");
+            Assert.Contains(LaunchWords.WaitsWhenRestarted(engine: "Docker", services: Plural.Listed(Words.Names(["web"])), count: 1).English, ContainerRunsTests.Run(window), StringComparison.Ordinal);
         }
-        finally
+        catch
         {
             Docker.Stopped(window, project, "Stop to take the services down");
             window.Close();
+            throw;
         }
+        window.Close();
+        Docker.TakenDown(project, "the window's close to take down the containers of the run let go of");
     }
 
     /// <summary>A service whose runtime's debugger is turned off, its diagnostic port left on (which would take a hold, with no

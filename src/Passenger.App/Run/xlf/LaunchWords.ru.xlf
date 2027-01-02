@@ -1172,6 +1172,21 @@
         <target state="translated" state-qualifier="leveraged-mt">Отладчик отключён только от {service} из {run}, запуск продолжается как прежде</target>
         <note>Detach of one debugged service of a container run.</note>
       </trans-unit>
+      <trans-unit id="AttachingAfterEngineRestart">
+        <source>Its container was started again: attaching to it again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Его контейнер запущен снова: выполняется повторное присоединение</target>
+        <note>Said of a debugged service of a container run, its name before it, whose container the engine (Docker) started again by itself.</note>
+      </trans-unit>
+      <trans-unit id="AttachedAfterEngineRestarts">
+        <source>Its container was started again {count, plural, one {# time} other {# times}}, attached to each time</source>
+        <target state="translated" state-qualifier="leveraged-mt">Его контейнер запущен снова {count, plural, one {# раз} few {# раза} many {# раз} other {# раза}}, присоединение выполнено каждый раз</target>
+        <note>Said of a debugged service of a container run, its name before it, whose container the engine (Docker) keeps starting again, as its count doubles (2, 4, 8).</note>
+      </trans-unit>
+      <trans-unit id="WaitsWhenRestarted">
+        <source>Should {engine} start {services} again by itself, {count, plural, one {it waits} other {they wait}} at startup for a debugger: Restart in the Containers window has {count, plural, one {it} other {them}} run without one</source>
+        <target state="translated" state-qualifier="leveraged-mt">Если {engine} сам снова запустит {services}, {count, plural, one {сервис будет} few {сервисы будут} many {сервисы будут} other {сервисы будут}} ждать отладчик при запуске: «Перезапустить» в окне «Контейнеры» запускает {count, plural, one {его} few {их} many {их} other {их}} без отладчика</target>
+        <note>Said as a container run is let go of by Detach, of its services held for the debugger whose files have the engine ({engine}: Docker, Podman) start them again; Restart as the menu has it.</note>
+      </trans-unit>
       <trans-unit id="DetachedRun">
         <source>Detached from {name}: its containers run on until the Containers window stops them or the folder closes</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger отключён от {name}: контейнеры продолжат работать, пока вы не остановите их в окне «Контейнеры» или не закроете папку</target>

@@ -239,6 +239,9 @@ public sealed class ContainerServicesTests(ContainerServicesTests.Ready ready) :
             Docker.Stopped(window, project, "Stop to take every container down");
             throw;
         }
+        // Its engine starting it again, with nobody there, leaves it waiting for none (#4348).
+        Docker.Run("restart", "--time", "1", ContainerRunsTests.Container(project, "internal-api"));
+        Assert.Equal("api 1", Answered(Request(project, "internal-api"), project, "internal-api"));
         // Made held for the debugger and let go of since, it runs unheld once stopped and started again (#4251).
         ContainersView listed = Shown(window);
         Act(window, listed, project, "internal-api", AppActions.ContainerStop);
