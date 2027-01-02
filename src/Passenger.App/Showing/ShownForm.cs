@@ -33,7 +33,7 @@ internal sealed class ShownForm : IShownView
 
     /// <summary>The form changed as its designer changes it, each change made on the form as the one before left it, all of them
     /// written at once by <paramref name="write"/> (null once written, else why not); then drawn. Where one is refused none is
-    /// written, and why is thrown. What was added is told in <paramref name="said"/>.</summary>
+    /// written, and why is thrown. What was added, and what of a change was not made, is told in <paramref name="said"/>.</summary>
     [VerbatimWords(ShownViews.AgentsWords)]
     public async Task<ShownPicture> ChangeAsync(IReadOnlyList<FormChange> changes, Func<IReadOnlyList<XamlFileChange>, Task<Words?>> write, List<string> said, CancellationToken cancel)
     {
@@ -75,48 +75,48 @@ internal sealed class ShownForm : IShownView
         IReadOnlyList<string> controls = [.. change.Controls.Select(Standing)];
         if (change.Add is { } kind)
         {
-            string made = await AddAsync(kind, change.To is { } into ? Standing(into) : string.Empty, change.Name, cancel);
+            string made = await AddAsync(kind, change.To is { } into ? Standing(into) : string.Empty, change.Name, said, cancel);
             said.Add($"Added {made}, a {kind}");
             controls = [made];
         }
         foreach ((string property, string? text) in change.Set)
         {
-            await MakeAsync(new DesignEdit(text is null ? DesignEditKinds.Reset : DesignEditKinds.Set) { Components = controls, Member = property, Text = text }, cancel);
+            await MakeAsync(new DesignEdit(text is null ? DesignEditKinds.Reset : DesignEditKinds.Set) { Components = controls, Member = property, Text = text }, said, cancel);
         }
         if (change is { Add: null, To: { } holder })
         {
-            await MakeAsync(new DesignEdit(DesignEditKinds.Move) { Components = controls, Parent = Standing(holder) }, cancel);
+            await MakeAsync(new DesignEdit(DesignEditKinds.Move) { Components = controls, Parent = Standing(holder) }, said, cancel);
         }
         if (change.At is var (x, y))
         {
-            await MakeAsync(Pair("Location", x, y), cancel);
+            await MakeAsync(Pair("Location", x, y), said, cancel);
         }
         if (change.Size is var (width, height))
         {
-            await MakeAsync(Pair(controls is [""] ? "ClientSize" : "Size", width, height), cancel);
+            await MakeAsync(Pair(controls is [""] ? "ClientSize" : "Size", width, height), said, cancel);
         }
         if (change.Move is var (across, down))
         {
             await MakeAsync(new DesignEdit(DesignEditKinds.Arrange)
             {
                 Components = controls, Each = [.. controls.Select(c => new DesignEdit(DesignEditKinds.Move) { Components = [c], X = across, Y = down })],
-            }, cancel);
+            }, said, cancel);
         }
         if (change.Arrange is { } how)
         {
-            await MakeAsync(new DesignEdit(DesignEditKinds.Arrange) { Components = controls, How = how }, cancel);
+            await MakeAsync(new DesignEdit(DesignEditKinds.Arrange) { Components = controls, How = how }, said, cancel);
         }
         if (change.Front is { } front)
         {
-            await MakeAsync(new DesignEdit(front ? DesignEditKinds.Front : DesignEditKinds.Back) { Components = controls }, cancel);
+            await MakeAsync(new DesignEdit(front ? DesignEditKinds.Front : DesignEditKinds.Back) { Components = controls }, said, cancel);
         }
         foreach ((string raised, string? handler) in change.On)
         {
-            await MakeAsync(new DesignEdit(handler is null ? DesignEditKinds.Unhook : DesignEditKinds.Hook) { Components = controls, Member = raised, Text = handler is { Length: > 0 } ? handler : null }, cancel);
+            await MakeAsync(new DesignEdit(handler is null ? DesignEditKinds.Unhook : DesignEditKinds.Hook) { Components = controls, Member = raised, Text = handler is { Length: > 0 } ? handler : null }, said, cancel);
         }
         if (change.Remove)
         {
-            await MakeAsync(new DesignEdit(DesignEditKinds.Delete) { Components = controls }, cancel);
+            await MakeAsync(new DesignEdit(DesignEditKinds.Delete) { Components = controls }, said, cancel);
         }
 
         DesignEdit Pair(string member, int first, int second) => new(DesignEditKinds.Set)
@@ -126,7 +126,7 @@ internal sealed class ShownForm : IShownView
     }
 
     /// <summary>A control of a Toolbox kind, or an item of a strip's or a menu's own kind, added, called as asked where it is; its field.</summary>
-    private async Task<string> AddAsync(string kind, string into, string? called, CancellationToken cancel)
+    private async Task<string> AddAsync(string kind, string into, string? called, List<string> said, CancellationToken cancel)
     {
         DesignItems? items = design.Components.FirstOrDefault(c => c.Field == into)?.Items;
         DesignEdit adding = design.Toolbox.FirstOrDefault(e => string.Equals(ShortOf(e.Type), kind, StringComparison.OrdinalIgnoreCase) || string.Equals(e.Type.Split(',')[0], kind, StringComparison.Ordinal)) is { } entry
@@ -134,22 +134,34 @@ internal sealed class ShownForm : IShownView
             : items is not null && string.Equals(ShortOf(items.Usual), kind, StringComparison.OrdinalIgnoreCase)
                 ? new DesignEdit(DesignEditKinds.AddItem) { Components = [into], Member = items.Collection, Type = items.Usual, Called = called }
                 : throw NoKind(kind);
-        return await MakeAsync(adding, cancel) ?? throw new RefusedException(Refusals.DesignChangeUnwritten);
+        return await MakeAsync(adding, said, cancel) ?? throw new RefusedException(Refusals.DesignChangeUnwritten);
 
         static string ShortOf(string type) => type.Split(',')[0].Split('.', '+')[^1];
     }
 
-    /// <summary>An edit made on the draft and drawn, for the next to be worked out from; the component it says to choose.</summary>
-    private async Task<string?> MakeAsync(DesignEdit edit, CancellationToken cancel)
+    /// <summary>An edit made on the draft and drawn, for the next to be worked out from; the component it says to choose. What of it
+    /// the form's settings decide, and so was not made, and that it changes nothing is told in <paramref name="said"/>.</summary>
+    [VerbatimWords(ShownViews.AgentsWords)]
+    private async Task<string?> MakeAsync(DesignEdit edit, List<string> said, CancellationToken cancel)
     {
+        bool changed = false;
         DesignEdited done = await design.EditAsync(edit, FormWords.TheForm, (_, changes) =>
         {
-            draft.Take(changes);
+            changed |= draft.Take(changes);
             return Task.FromResult<Words?>(null);
         });
         if (done.Refused is { } why && why != Refusals.DesignChangesNothing)
         {
             throw new RefusedException(why);
+        }
+        if (!changed)
+        {
+            // As it stood already, or as what it asks doesn't reach it: the others are made all the same.
+            said.Add($"Changed nothing: {(edit.Components is [] or [""] ? "the form" : string.Join(", ", edit.Components))}, {edit.Member ?? edit.How?.ToString() ?? edit.Kind}");
+        }
+        if (done.Noted is { } noted)
+        {
+            said.Add($"Not made: {noted.English}");
         }
         await StandAsync(cancel);
         return done.Chosen;

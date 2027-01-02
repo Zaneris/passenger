@@ -40,14 +40,18 @@ internal sealed class DraftTexts(Func<string, TextSnapshot?> texts)
         return first;
     }
 
-    /// <summary>Takes a change's edits of each file; none is ever refused, as nobody else changes a draft.</summary>
-    public void Take(IReadOnlyList<XamlFileChange> changes)
+    /// <summary>Takes a change's edits of each file, and whether any is another text for it; none is ever refused, as nobody else changes a draft.</summary>
+    public bool Take(IReadOnlyList<XamlFileChange> changes)
     {
+        bool changed = false;
         foreach (XamlFileChange change in changes)
         {
             string now = Of(change.Path)?.ToString() ?? string.Empty;
-            drafted[change.Path] = TextSnapshot.From(change.Made ?? TextEdit.Applied(now, change.Edits?.Invoke(now) ?? []));
+            string taken = change.Made ?? TextEdit.Applied(now, change.Edits?.Invoke(now) ?? []);
+            changed |= taken != now;
+            drafted[change.Path] = TextSnapshot.From(taken);
         }
+        return changed;
     }
 
     /// <summary>What the draft comes to, a change a file, each made only where the file still has the text the draft began from: one changed

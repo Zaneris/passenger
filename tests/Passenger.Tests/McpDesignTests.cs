@@ -201,6 +201,14 @@ public sealed class McpDesignTests : McpRig
         Assert.True(covered.Split('\n').Any(line => line.StartsWith("- ", StringComparison.Ordinal) && line.Contains("Over", StringComparison.Ordinal) && line.Contains("PayButton", StringComparison.Ordinal)),
             $"A panel over a button is told as: {covered}");
 
+        // Docked, its width is its dock's: the height is made, and that the width isn't is said, with the setting it follows.
+        CallToolResult docked = await Changed("""[{"control": "PayButton", "set": {"Dock": "Top"}, "size": [90, 50]}]""");
+        string half = Passenger.App.Refusals.FollowsSetting(property: Passenger.Core.Words.Verbatim("PayButton.Width"), setting: Passenger.Core.Words.Verbatim("PayButton.Dock")).English;
+        Assert.True(docked.IsError != true && Text(docked).Contains(half, StringComparison.Ordinal) && Regex.IsMatch(Text(docked), @"\bPayButton Button [^\n]*x50\b"),
+            $"A docked button given a size is told as: {Text(docked)}");
+        string twice = Text(await Changed("""[{"control": "PayButton", "set": {"Text": "Twice"}}, {"control": "PayButton", "set": {"Text": "Twice"}}]"""));
+        Assert.Single(twice.Split('\n'), line => line.Contains("PayButton, Text", StringComparison.Ordinal));
+
         string Files() => string.Join("\n", ((string[])[code, designer, resx]).Where(File.Exists).Select(File.ReadAllText));
 
         Task<CallToolResult> Changed(string changes) => Result(client, McpTools.UiDesign, new() { ["path"] = Path.GetFileName(code), ["changes"] = JsonNode.Parse(changes) });
