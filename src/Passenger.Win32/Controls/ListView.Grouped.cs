@@ -12,6 +12,11 @@ internal unsafe partial class ListView
     private void KeyInGroups(int key, bool shift, bool control)
     {
         ListViewLayout at = Layout;
+        if (headed >= 0 && Kind != ListViewStyle.Details && key is VirtualKey.Left or VirtualKey.Right && Groups.ElementAtOrDefault(headed) is { } folds)
+        {
+            Fold(folds, key == VirtualKey.Left);
+            return;
+        }
         bool isHeaded = headed >= 0, isNew = !isHeaded && !Holds(focused);
         Way to = NextInGroups(at, key);
         if (to.Heading is { } block)
@@ -45,10 +50,16 @@ internal unsafe partial class ListView
     {
         int here = Holds(focused) ? focused : 0, place = at.PlaceOf(here), row = at.RowOf(place);
         int heading = Holds(focused) ? -1 : at.BlockOf(headed), block = heading >= 0 ? heading : at.BlockAt(place);
+        if (at.Rows == 0 && key is VirtualKey.End or VirtualKey.PageUp or VirtualKey.PageDown)
+        {
+            return default;
+        }
         switch (key)
         {
+            case VirtualKey.Home when at.Rows == 0:
+                return new Way(null, 0);
             case VirtualKey.Home:
-                return heading >= 0 ? new Way(null, 0) : new Way(at.At(0), null);
+                return heading >= 0 || at.Blocks(0).IsFolded ? new Way(null, 0) : new Way(at.At(0), null);
             case VirtualKey.End:
                 return new Way(FirstOf(at.Rows - 1), null);
             case VirtualKey.Left or VirtualKey.Right when heading < 0:
@@ -56,17 +67,17 @@ internal unsafe partial class ListView
                 (int from, int to) = at.InRow(row);
                 return beside >= from && beside < to ? new Way(at.At(beside), null) : default;
             case VirtualKey.Down when heading >= 0:
-                return new Way(at.At(at.Blocks(block).From), null);
+                return !at.Blocks(block).IsFolded ? new Way(at.At(at.Blocks(block).From), null) : block + 1 < at.BlockCount ? new Way(null, block + 1) : default;
             case VirtualKey.Down:
                 return row + 1 < at.Rows && at.InRow(row + 1).From < at.Blocks(block).To ? new Way(Beside(at, here, row + 1), null) : block + 1 < at.BlockCount ? new Way(null, block + 1) : default;
             case VirtualKey.Up when heading >= 0:
-                return block > 0 ? new Way(FirstOf(at.RowOf(at.Blocks(block).From) - 1), null) : default;
+                return block == 0 ? default : at.Blocks(block - 1).IsFolded ? new Way(null, block - 1) : new Way(FirstOf(at.RowOf(at.Blocks(block - 1).To - 1)), null);
             case VirtualKey.Up:
                 return row > 0 && at.InRow(row - 1).From >= at.Blocks(block).From ? new Way(Beside(at, here, row - 1), null) : new Way(null, block);
             case VirtualKey.PageUp when heading == 0:
                 return default;
             case VirtualKey.PageUp or VirtualKey.PageDown:
-                int top = heading >= 0 ? at.Blocks(block).Top : at.TopOf(row), wanted = top + ((key == VirtualKey.PageUp ? -1 : 1) * (Client.Height - at.Header));
+                int top = heading >= 0 ? at.Blocks(block).Head.Top : at.TopOf(row), wanted = top + ((key == VirtualKey.PageUp ? -1 : 1) * (Client.Height - at.Header));
                 if (wanted < at.TopOf(0))
                 {
                     return new Way(null, 0);
@@ -83,7 +94,7 @@ internal unsafe partial class ListView
     /// Where one may be chosen it is the first.</summary>
     private void ChooseHeaded(ListViewLayout at, int block, bool shift, bool control)
     {
-        (int group, int from, int to, int top, int high) = at.Blocks(block);
+        (int group, int from, int to, Rect head, _, _, _, _) = at.Blocks(block);
         int first = at.At(from);
         if (shift)
         {
@@ -106,8 +117,8 @@ internal unsafe partial class ListView
             Set(focused, 0, Focused);
         }
         headed = group;
-        int shown = top - at.Header;
-        shownDown = shown < shownDown ? shown : Math.Max(shownDown, shown + high - (Client.Height - at.Header));
+        int shown = head.Top - at.Header;
+        shownDown = shown < shownDown ? shown : Math.Max(shownDown, shown + head.Height - (Client.Height - at.Header));
         Moved();
     }
 }

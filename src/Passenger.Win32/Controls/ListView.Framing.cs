@@ -125,31 +125,4 @@ internal sealed unsafe partial class ListView
             SystemCalls.DrawFocusRect(context.Handle, &area);
         }
     }
-
-    /// <summary>Chooses a group, in the order it is seen, once the button is let go of on its heading: alone, or with Shift all from where choosing began to its end. The keys are at no
-    /// item after that.</summary>
-    private void ChooseGroup(int[] group, bool shift)
-    {
-        if (group.Length == 0)
-        {
-            return;
-        }
-        if (shift)
-        {
-            ChooseTo(group[^1], adds: false);
-        }
-        else
-        {
-            Let();
-            foreach (int index in group.Where(index => Holds(index)))
-            {
-                Set(index, Selected, Selected);
-            }
-            anchor = group[0];
-        }
-        if (Holds(focused))
-        {
-            Set(focused, 0, Focused);
-        }
-    }
 }

@@ -55,6 +55,9 @@ internal sealed unsafe partial class ListView : SystemControl
 
         public (int Room, Rect Size)? Broken { get; set; }
 
+        /// <summary>Whether it was drawn as a tile, by which the places of its cells are known.</summary>
+        public bool IsDrawn { get; set; }
+
         /// <summary>Its words or their font are others: how large they are is looked at again.</summary>
         public void Measure() => (Wide, Broken) = (null, null);
     }
@@ -125,8 +128,8 @@ internal sealed unsafe partial class ListView : SystemControl
         ColumnsMeasure = counts && width > 0 ? width : ColumnsMeasure;
     }
 
-    /// <summary>Its groups' headings by their numbers, in their order, and whether its items stand in them.</summary>
-    public List<(int Id, string Heading)> Groups { get; } = [];
+    /// <summary>Its groups in their order, and whether its items stand in them.</summary>
+    public List<Group> Groups { get; } = [];
 
     public bool IsGrouped { get; private set; }
 
@@ -411,12 +414,14 @@ internal sealed unsafe partial class ListView : SystemControl
         Wm.Notify when ((Notice*)l)->What == ToolTips.AsksWords => TellOf(),
         Wm.Notify => 0,
         Wm.Size => Sized(),
-        >= Lvm.InsertGroup and <= Lvm.HasGroup or Lvm.IsGroupViewEnabled or Lvm.GetGroupRect => AnswerGroups(message, w, l),
+        >= Lvm.InsertGroup and <= Lvm.HasGroup or Lvm.IsGroupViewEnabled or Lvm.GetGroupRect or Lvm.GetGroupState => AnswerGroups(message, w, l),
         Lvm.GetColumn or Lvm.SetColumnOrder or Lvm.GetColumnOrder or Lvm.InsertColumn or Lvm.SetColumn or Lvm.DeleteColumn or Lvm.GetColumnWidth or Lvm.SetColumnWidth or Lvm.GetStringWidth => AnswerColumns(message, w, l),
         Lvm.GetItemCount => Count,
         Lvm.SetItemCount when IsAsked => Recount((int)w),
         Lvm.GetNextItem => Next((int)w, (uint)l),
+        Lvm.GetItemRect or Lvm.GetSubItemRect when Holds(w) && IsHidden((int)w) => 0,
         Lvm.GetItemRect when Holds(w) => Place(Layout.Of((int)w), (Rect*)l, ((Rect*)l)->Left, Kind == ListViewStyle.SmallIcons ? Layout.Box : 0),
+        Lvm.GetSubItemRect when Holds(w) && ((Rect*)l)->Top > 0 && Kind is not (ListViewStyle.Details or ListViewStyle.Tiles) => 0,
         Lvm.GetSubItemRect when Holds(w) => Place(Layout.CellOf((int)w, ((Rect*)l)->Top), (Rect*)l, ((Rect*)l)->Left),
         Lvm.GetItemPosition when Holds(w) => Positioned((int)w, (Point*)l),
         Lvm.GetTopIndex => Kind == ListViewStyle.Details && !Layout.IsGrouped ? shownDown : Kind == ListViewStyle.List ? shownAcross * Layout.PerColumn : 0,
@@ -424,7 +429,7 @@ internal sealed unsafe partial class ListView : SystemControl
         Lvm.FindItem => Find((int)w, l),
         Lvm.GetSelectedCount => IsAsked ? askedChosen.Count : chosenCount,
         Lvm.GetItemState => Holds(w) ? (nint)(StateOf((int)w) & (uint)l) : 0,
-        Lvm.HitTest or Lvm.SubItemHitTest => Under((int*)l, cells: message == Lvm.SubItemHitTest),
+        Lvm.HitTest or Lvm.SubItemHitTest => Under((int*)l, cells: message == Lvm.SubItemHitTest, groups: w == -1),
         Lvm.EnsureVisible => Showed((int)w),
         Lvm.Scroll => Scrolled((int)w, (int)l),
         Lvm.SetIconSpacing => Space(l),
@@ -601,7 +606,7 @@ internal sealed unsafe partial class ListView : SystemControl
 
     private nint? AnswerItems(uint message, nint w, nint l)
     {
-        const int LargePictures = 0, StatePictures = 2;
+        const int LargePictures = 0, StatePictures = 2, HeadingPicturesKind = 3;
         Given* given = (Given*)l;
         switch (message)
         {
@@ -694,6 +699,11 @@ internal sealed unsafe partial class ListView : SystemControl
             case Lvm.GetImageList:
                 return w switch { LargePictures => large, StatePictures => states, 1 => small, _ => 0 };
             case Lvm.SetImageList:
+                if (w == HeadingPicturesKind)
+                {
+                    (nint last, headingPictures) = (headingPictures, l);
+                    return Done(last);
+                }
                 nint before = w switch { LargePictures => large, StatePictures => states, _ => small };
                 (large, small, states) = w switch { LargePictures => (l, small, states), StatePictures => (large, small, l), _ => (large, l, states) };
                 return Done(before);
@@ -817,56 +827,6 @@ internal sealed unsafe partial class ListView : SystemControl
                 return 1;
             default:
                 return 0;
-        }
-    }
-
-    /// <summary>LVGROUP: its size, its mask, its heading, and further on its number.</summary>
-    private nint? AnswerGroups(uint message, nint w, nint l)
-    {
-        const int HeadingAt = 8, NumberAt = 36;
-        const uint HasHeading = 1;
-        switch (message)
-        {
-            case Lvm.InsertGroup or Lvm.SetGroupInfo:
-                int id = message == Lvm.InsertGroup ? *(int*)(l + NumberAt) : (int)w;
-                int at = Groups.FindIndex(group => group.Id == id);
-                string heading = (*(uint*)(l + sizeof(int)) & HasHeading) != 0 ? TextAt(*(char**)(l + HeadingAt)) : at >= 0 ? Groups[at].Heading : string.Empty;
-                if (message == Lvm.SetGroupInfo)
-                {
-                    if (at >= 0)
-                    {
-                        Groups[at] = (id, heading);
-                    }
-                    return Done(at >= 0 ? id : -1);
-                }
-                int place = (int)w < 0 || w > Groups.Count ? Groups.Count : (int)w;
-                Groups.Insert(place, (id, heading));
-                return Done(place);
-            case Lvm.RemoveGroup:
-                return Done(Groups.RemoveAll(group => group.Id == (int)w) > 0 ? w : -1);
-            case Lvm.RemoveAllGroups:
-                Groups.Clear();
-                return Done(0);
-            case Lvm.EnableGroupView:
-                bool changes = IsGrouped != (w != 0);
-                IsGrouped = w != 0;
-                return Done(changes ? 1 : 0);
-            case Lvm.HasGroup:
-                return Groups.Any(group => group.Id == (int)w) ? 1 : 0;
-            case Lvm.IsGroupViewEnabled:
-                return IsGrouped ? 1 : 0;
-            case Lvm.GetGroupRect:
-                // Which part of it stands where the top of the answer comes; the heading alone is known here.
-                const int OfHeading = 1;
-                Rect* asks = (Rect*)l;
-                if (asks->Top != OfHeading || Layout.HeadingOf(Groups.FindIndex(group => group.Id == (int)w)) is not { } stands)
-                {
-                    return 0;
-                }
-                *asks = stands;
-                return 1;
-            default:
-                return null;
         }
     }
 }

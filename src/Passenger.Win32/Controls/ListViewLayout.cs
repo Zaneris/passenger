@@ -6,8 +6,8 @@ internal sealed class ListViewLayout
 {
     /// <summary>What an item in columns leaves round its text, and a heading; the room between icons, a tile's width beside its
     /// picture and a check box's; and what a group's heading takes.</summary>
-    private const int RowEdges = 4, HeaderEdges = 4, LeastHeader = 24, CellInset = 4, IconRoom = 43, IconEdge = 4, LabelEdges = 2, TileEdge = 6, TileGap = 2, Pitch = 96, Letters = 16, ListEdges = 8, TileBeside = 4, HeadingEdges = 6,
-        GroupGap = 3, GroupsBelow = 24;
+    private const int RowEdges = 4, HeaderEdges = 4, LeastHeader = 24, CellInset = 4, IconRoom = 43, IconEdge = 4, LabelEdges = 2, TileEdge = 6, TileGap = 2, Pitch = 96, Letters = 16, ListEdges = 8, TileBeside = 4, HeadingEdges = 6, HeadingLine = 15,
+        GroupGap = 3, GroupsBelow = 24, PictureEdges = 4;
 
     /// <summary>The room of a check box before an item's picture.</summary>
     public const int CheckRoom = 16, CheckSize = 13;
@@ -23,7 +23,13 @@ internal sealed class ListViewLayout
     /// <summary>The rows they stand in there from the top down: how far down each is, and the first item in it, by its place among them.</summary>
     private readonly List<(int Top, int First)> rows = [];
 
-    private readonly List<(string Text, Rect Place, int Group, int From, int To)> headings = [];
+    private readonly List<Block> blocks = [];
+
+    /// <summary>A group that has items: its place among all groups, those of its items counted as they are seen, its heading, where it would end open (Bottom), where what lies under its items begins (Foot) and the next group (Ends).</summary>
+    public readonly record struct Block(int Group, int From, int To, Rect Head, int Bottom, int Foot, int Ends, bool IsFolded)
+    {
+        public Block Scrolled(int by) => this with { Head = Head.Offset(0, -by), Bottom = Bottom - by, Foot = Foot - by, Ends = Ends - by };
+    }
     private readonly Size picture;
 
     /// <summary>The items as a person sees them, and the place of each in that; none where that is their own order.</summary>
@@ -49,6 +55,7 @@ internal sealed class ListViewLayout
         };
         Header = list.HasHeader ? Math.Max(LeastHeader, line + HeaderEdges) : 0;
         IsGrouped = list.IsGrouped && list.Groups.Count > 0 && list.Kind != ListViewStyle.List;
+        Seen = list.Count;
         places = new (Rect, Rect, Rect)[HasRows || HasCells || list.Kind == ListViewStyle.List ? 0 : list.Count];
         Down = Stand();
         Across = list.Kind switch
@@ -84,24 +91,26 @@ internal sealed class ListViewLayout
 
     public (int Most, int Page) Across { get; }
 
-    /// <summary>Each group's heading and where it stands.</summary>
-    public IEnumerable<(string Text, Rect Place)> Headings => headings.Select(each => (each.Text, each.Place.Offset(0, -list.Position)));
+    /// <summary>The groups whose heading or footer shows, where they stand now.</summary>
+    public IEnumerable<Block> BlocksInSight => blocks.Select(each => each.Scrolled(list.Position)).Where(each => each.Ends > Header && each.Head.Top < Room.Height);
+
+    /// <summary>The group whose heading a point is on.</summary>
+    public Block? HeadedBy(Point at) => at.Y < Header || blocks.FindIndex(each => each.Scrolled(list.Position).Head.Holds(at)) is not (>= 0 and int block) ? null : blocks[block].Scrolled(list.Position);
 
     /// <summary>The items of the group whose heading a point is on; none where it is on none.</summary>
-    public int[] Headed(Point at) => at.Y < Header ? [] : [.. headings.Where(each => each.Place.Offset(0, -list.Position).Holds(at)).SelectMany(each => Enumerable.Range(each.From, each.To - each.From)).Select(At)];
+    public int[] Headed(Point at) => HeadedBy(at) is { } block ? [.. Enumerable.Range(block.From, block.To - block.From).Select(At)] : [];
 
-    /// <summary>Where a group's heading stands, by the group's place among them; none for one with no items.</summary>
-    public Rect? HeadingOf(int group) => headings.FindIndex(each => each.Group == group) is >= 0 and int at ? headings[at].Place.Offset(0, -list.Position) : null;
+    /// <summary>A group as it stands now, by its place among them; none for one with no items.</summary>
+    public Block? BlockIn(int group) => BlockOf(group) is >= 0 and int block ? blocks[block].Scrolled(list.Position) : null;
 
-    /// <summary>The groups that have items, in the order they are seen: how many, each with its place among all groups, the places of its items, where its heading begins and how high that is; the one an item's
-    /// place is in, and the one of a group, -1 for none.</summary>
-    public int BlockCount => headings.Count;
+    /// <summary>The groups that have items, in the order they are seen: how many, each as it lies while nothing is scrolled, the one a place is in, and the one of a group, -1 for none.</summary>
+    public int BlockCount => blocks.Count;
 
-    public (int Group, int From, int To, int Top, int High) Blocks(int block) => (headings[block].Group, headings[block].From, headings[block].To, headings[block].Place.Top, headings[block].Place.Height);
+    public Block Blocks(int block) => blocks[block];
 
-    public int BlockAt(int place) => headings.FindIndex(each => place < each.To);
+    public int BlockAt(int place) => blocks.FindIndex(each => place >= each.From && place < each.To);
 
-    public int BlockOf(int group) => headings.FindIndex(each => each.Group == group);
+    public int BlockOf(int group) => blocks.FindIndex(each => each.Group == group);
 
     /// <summary>Whether its items stand under their groups' headings.</summary>
     public bool IsGrouped { get; }
@@ -117,6 +126,9 @@ internal sealed class ListViewLayout
 
     /// <summary>How many it stands, and which it stands at a place, counted as a person sees them.</summary>
     public int Count => list.Count;
+
+    /// <summary>How many of them show, those of folded groups counted after all others.</summary>
+    public int Seen { get; private set; }
 
     public int At(int place) => order is null ? place : order[place];
 
@@ -172,7 +184,7 @@ internal sealed class ListViewLayout
             return (Math.Min(Count, first * PerRow), Math.Min(Count, last * PerRow));
         }
         int from = Math.Max(0, RowBefore(top + list.Position) - 1), to = RowBefore(bottom + list.Position) + 1;
-        return rows.Count == 0 ? (0, 0) : (rows[from].First, to < rows.Count ? rows[to].First : Count);
+        return rows.Count == 0 ? (0, 0) : (rows[from].First, to < rows.Count ? rows[to].First : Seen);
     }
 
     /// <summary>The places of the items that an area may touch, those the list is scrolled past too.</summary>
@@ -239,7 +251,7 @@ internal sealed class ListViewLayout
         return low - 1;
     }
 
-    public (int From, int To) InRow(int row) => (rows[row].First, row + 1 < rows.Count ? rows[row + 1].First : Count);
+    public (int From, int To) InRow(int row) => (rows[row].First, row + 1 < rows.Count ? rows[row + 1].First : Seen);
 
     /// <summary>The row nearest to a height, as it lies while nothing is scrolled.</summary>
     public int Nearest(int top)
@@ -250,7 +262,7 @@ internal sealed class ListViewLayout
 
     public int TopOf(int row) => rows[row].Top;
 
-    /// <summary>How wide a tile's words may be in a font so high: as Windows has it at four sizes, and between them in proportion.</summary>
+    /// <summary>How wide a tile's words may be in a font so high: as Windows has it at four sizes, between them in proportion and no wider than at the largest.</summary>
     private static int TileWords(int line)
     {
         ReadOnlySpan<(int Line, int Width)> measured = [(13, 158), (15, 218), (21, 278), (24, 318)];
@@ -260,7 +272,7 @@ internal sealed class ListViewLayout
             next++;
         }
         ((int from, int narrow), (int to, int wide)) = (measured[next - 1], measured[next]);
-        return Math.Max(narrow / 2, narrow + ((line - from) * (wide - narrow) / (to - from)));
+        return Math.Clamp(narrow + ((line - from) * (wide - narrow) / (to - from)), narrow / 2, measured[^1].Width);
     }
 
     /// <summary>How many items stand side by side, and how many under one another, where they fill it in cells.</summary>
@@ -302,7 +314,7 @@ internal sealed class ListViewLayout
     private int StandInCells(int from, int to, int top)
     {
         // Tiles under a heading stand two pixels in and close to it.
-        bool grouped = list.Kind == ListViewStyle.Tiles && headings.Count > 0;
+        bool grouped = list.Kind == ListViewStyle.Tiles && IsGrouped;
         (int column, int y) = (0, top - (grouped ? 1 : 0));
         for (int place = from; place < to; place++)
         {
@@ -342,42 +354,60 @@ internal sealed class ListViewLayout
         {
             known.TryAdd(list.Groups[i].Id, i);
         }
-        // Those of no group stand last.
+        // Those of no group stand last, and after them those that don't show.
+        bool[] folded = [.. list.Groups.Select(group => group.IsFolded), false];
         int[] groupOf = [.. Enumerable.Range(0, list.Count).Select(index => known.GetValueOrDefault(list.At(index).Group, list.Groups.Count))];
-        order = [.. Enumerable.Range(0, list.Count).OrderBy(index => groupOf[index])];
+        order = [.. Enumerable.Range(0, list.Count).OrderBy(index => folded[groupOf[index]]).ThenBy(index => groupOf[index])];
         placeOf = new int[order.Length];
         for (int place = 0; place < order.Length; place++)
         {
             placeOf[order[place]] = place;
         }
-        int y = Header;
+        Dictionary<int, (int From, int To)> held = [];
         for (int from = 0, to; from < order.Length; from = to)
         {
             int group = groupOf[order[from]];
             for (to = from + 1; to < order.Length && groupOf[order[to]] == group; to++)
             {
             }
-            int under = y + list.Shown.Height + HeadingEdges;
-            headings.Add((group < list.Groups.Count ? list.Groups[group].Heading : string.Empty, new Rect(0, y, Room.Width, under), group, from, to));
-            y = under;
-            if (list.Kind == ListViewStyle.Details)
+            held[group] = (from, to);
+        }
+        Seen = held.Where(each => !folded[each.Key]).Select(each => each.Value.To).DefaultIfEmpty().Max();
+        int y = Header;
+        foreach ((int group, (int from, int to)) in held.OrderBy(each => each.Key))
+        {
+            ListView.Group? of = group < list.Groups.Count ? list.Groups[group] : null;
+            int pictured = of is not null && list.HeadingPictures is { } pictures && pictures.Holds(of.Picture) ? pictures.Height + PictureEdges : 0;
+            // Each of its lines has the same height in any font.
+            int foot = of is { Footer.Length: > 0 } ? HeadingLine : 0, lines = of is { Subtitle.Length: > 0 } ? 2 : 1, stood = rows.Count;
+            int under = y + Math.Max((lines * HeadingLine) + HeadingEdges, pictured), ends = (list.Kind == ListViewStyle.Details ? StandInRows(from, to, under) : StandInCells(from, to, under)) + GroupGap + foot;
+            blocks.Add(new Block(group, from, to, new Rect(0, y, Room.Width, under), ends, folded[group] ? under : ends - foot - GroupGap, folded[group] ? under + foot : ends, folded[group]));
+            y = ends;
+            if (folded[group])
             {
+                // How far it would go is told of it still.
+                y = under + foot;
+                rows.RemoveRange(stood, rows.Count - stood);
                 for (int place = from; place < to; place++)
                 {
-                    // Rows in groups stand a pixel apart.
-                    places[order[place]] = RowAt(order[place], y);
-                    rows.Add((y, place));
-                    y += Cell.Height + 1;
-                    list.Steps++;
+                    places[order[place]] = default;
                 }
             }
-            else
-            {
-                y = StandInCells(from, to, y);
-            }
-            y += GroupGap;
         }
         return (y + GroupsBelow - Header, Room.Height - Header);
+    }
+
+    /// <summary>Stands items in rows one under another, a pixel apart as rows in groups are; where the next would begin.</summary>
+    private int StandInRows(int from, int to, int y)
+    {
+        for (int place = from; place < to; place++)
+        {
+            places[order![place]] = RowAt(order[place], y);
+            rows.Add((y, place));
+            y += Cell.Height + 1;
+            list.Steps++;
+        }
+        return y;
     }
 
     private (Rect, Rect, Rect) RowAt(int index, int y)
@@ -509,10 +539,33 @@ internal sealed class ListViewLayout
         {
             return (whole, icon, label);
         }
+        if (list.Kind == ListViewStyle.Tiles)
+        {
+            return InTile(index, cell, label);
+        }
         // One there is no column for has no room, at the list's own edge.
         (int left, int wide) = cell < list.Columns.Count ? (list.LeftOf(cell), list.Columns[cell].Width) : (0, 0);
         Rect at = new(left, whole.Top, left + wide, whole.Bottom);
-        return (at, new Rect(at.Left, at.Top, at.Left + (list.HasCellPictures ? picture.Width : 0), at.Bottom), at);
+        return (cell < list.Columns.Count ? at : default, new Rect(at.Left, at.Top, at.Left + (list.HasCellPictures ? picture.Width : 0), at.Bottom), at);
+    }
+
+    /// <summary>A cell under a tile's name, as wide as its words. As on Windows it has a place only once it was drawn, and none where there is no room for it: its parts are then a point
+    /// at the corner of the words, or nowhere for one that isn't the tile's.</summary>
+    private (Rect Whole, Rect Icon, Rect Label) InTile(int index, int cell, Rect label)
+    {
+        const int MostOfName = 2;
+        ListView.Item item = list.At(index);
+        int line = list.Shown.Height;
+        bool isOne = cell < Math.Min(item.Cells.Count, list.Columns.Count);
+        Rect none = (item.IsDrawn ? (label.Height / line) - MostOfName < cell : isOne) ? new Rect(label.Left, label.Top, label.Left, label.Top) : default;
+        (int down, int name, int under) = LinesOf(index);
+        if (!item.IsDrawn || !isOne || cell > under)
+        {
+            return (default, none, none);
+        }
+        int top = label.Top + down + ((name + cell - 1) * line);
+        Rect at = new(label.Left, top, Math.Min(label.Right, label.Left + list.Shown.Width(item.Cells[cell], kerned: true)), top + line);
+        return (at, at, at);
     }
 
     /// <summary>The width a column needs for its cells, and for its heading where asked, which has the last one fill what the others leave.</summary>

@@ -79,6 +79,9 @@ internal static class Program
         ["small"] = Small.Ask,
         ["nearest"] = Nearest.Ask,
         ["theme-edges"] = ThemeEdges.Ask,
+        ["cell-places"] = CellPlaces.Ask,
+        ["group-folds"] = GroupFolds.Ask,
+        ["group-hands"] = GroupFolds.AskByHand,
         ["lists"] = Lists.Ask,
         ["combos"] = Combos.Ask,
         ["tips"] = Tips.Ask,
@@ -208,6 +211,11 @@ internal static class Program
             {
                 Application.SetColorMode(only == "common" ? SystemColorMode.Classic : SystemColorMode.Dark);
                 Common.Picture(args[1], dark: only == "dark-common");
+            }
+            if (only is "groups" or "dark-groups")
+            {
+                Application.SetColorMode(only == "groups" ? SystemColorMode.Classic : SystemColorMode.Dark);
+                GroupFolds.Pictures(args[1], only == "groups" ? string.Empty : "dark-");
             }
             if (only is "dark-keys" or "dark-combo-open")
             {

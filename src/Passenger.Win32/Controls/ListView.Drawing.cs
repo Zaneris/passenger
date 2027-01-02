@@ -26,9 +26,9 @@ internal sealed unsafe partial class ListView
         }
         int saved = context.Save();
         context.ClipTo(new Rect(0, at.Header, Client.Width, Client.Height));
-        foreach ((string heading, Rect place) in at.Headings)
+        foreach (ListViewLayout.Block block in at.BlocksInSight)
         {
-            DrawHeading(context, heading, place);
+            DrawGroup(context, Groups.ElementAtOrDefault(block.Group), block);
         }
         if (Window.HasDarkTheme && Kind == ListViewStyle.Details)
         {
@@ -98,16 +98,6 @@ internal sealed unsafe partial class ListView
     });
 
     private static uint StandsAs(int format) => (format & 3) switch { 1 => TextFormat.Right, 2 => TextFormat.Center, _ => 0 };
-
-    private void DrawHeading(DeviceContext context, string heading, Rect at)
-    {
-        const int Left = 12, Beside = 4;
-        Rect words = new(Left, at.Top, at.Right, at.Bottom - 2);
-        (SKColor ink, uint line) = Window.HasDarkTheme ? (new SKColor(DarkParts.GroupInk), DarkParts.GroupLine) : (GroupColor, 0xFFB2C1E0);
-        Write(context, heading, words, TextFormat.SingleLine | TextFormat.VerticalCenter | TextFormat.NoPrefix | TextFormat.EndEllipsis, ink);
-        int x = Left + Face.Width(heading, kerned: true) + Beside;
-        context.Draw(canvas => Shapes.Box(canvas, new SKRect(x, at.Top + (words.Height / 2), at.Right - Left, at.Top + (words.Height / 2) + 1), line));
-    }
 
     /// <summary>Draws an item as its holder has its colors and font, or not where its holder drew it.</summary>
     private void DrawItem(DeviceContext context, int index, bool tells)
@@ -236,6 +226,7 @@ internal sealed unsafe partial class ListView
                 break;
             case ListViewStyle.Tiles:
                 (int down, int name, int under) = Layout.LinesOf(index);
+                item.IsDrawn = true;
                 Rect line = new(at.Left, at.Top + down, at.Right - ListViewLayout.TileEnd, at.Top + down + (name * face.Height));
                 new Lines(face, item.Cells[0], line, (name > 1 ? TextFormat.WordBreak | TextFormat.EditControl : TextFormat.SingleLine) | TextFormat.NoPrefix | TextFormat.EndEllipsis | ReadsAs).Draw(context);
                 context.State.TextColor = shines is null && !Window.HasDarkTheme ? SecondLine : context.State.TextColor;

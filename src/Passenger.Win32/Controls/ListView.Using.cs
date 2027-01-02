@@ -11,7 +11,7 @@ internal sealed unsafe partial class ListView
         Pressed = -2, PressedTwice = -3, Entered = -4, PressedRight = -5, GotKeys = -7, LostKeys = -8;
 
     /// <summary>The timer after which a label pressed again is written in, by the number Windows Forms knows it by.</summary>
-    private const int WritesTimer = 42;
+    private const int WritesTimer = 42, HeadingTimer = 44;
 
     /// <summary>How long letters typed one after another are looked for together, in milliseconds.</summary>
     private const int Together = 1000;
@@ -333,7 +333,7 @@ internal sealed unsafe partial class ListView
         {
             Rect whole = at.Of(index).Whole;
             // Up at the very first row the heading over it comes in sight with it.
-            int above = at.IsGrouped && at.RowOf(at.PlaceOf(index)) == 0 ? at.Blocks(0).High : 0;
+            int above = at.IsGrouped && at.RowOf(at.PlaceOf(index)) == 0 ? at.Blocks(0).Head.Height : 0;
             shownDown += whole.Top < at.Header + above ? whole.Top - above - at.Header : Math.Max(0, whole.Bottom - Client.Height);
         }
         Moved();
@@ -414,6 +414,11 @@ internal sealed unsafe partial class ListView
                 return 0;
             case Wm.Timer when w == FrameTimer:
                 ReachOn();
+                return 0;
+            case Wm.Timer when w == HeadingTimer:
+                Desk.Mine.Stop(Window.Handle, HeadingTimer);
+                pressed?.Invoke();
+                pressed = null;
                 return 0;
             case Wm.Timer when w == WritesTimer:
                 Desk.Mine.Stop(Window.Handle, WritesTimer);
@@ -622,8 +627,13 @@ internal sealed unsafe partial class ListView
     }
 
     /// <summary>LVHITTESTINFO: the point, what is there, the item, and its cell where that is asked for.</summary>
-    private nint Under(int* given, bool cells)
+    private nint Under(int* given, bool cells, bool groups)
     {
+        if (groups && Layout.IsGrouped && UnderGroup(new Point(given[0], given[1])) is (var sign, var number))
+        {
+            (given[2], given[3]) = (unchecked((int)sign), number);
+            return number;
+        }
         // Beside a name in a column of names Windows tells the item too, on no part of it.
         (int item, int part, int cell) = Hits(new Point(given[0], given[1]), cells || Kind == ListViewStyle.List);
         (given[2], given[3]) = (part, item);
@@ -642,7 +652,13 @@ internal sealed unsafe partial class ListView
     private void PressTwice(Point at)
     {
         Desk.Mine.Stop(Window.Handle, WritesTimer);
+        Desk.Mine.Stop(Window.Handle, HeadingTimer);
+        pressed = null;
         (int item, int part, int cell) = Hits(at);
+        if (item < 0 && Layout.HeadedBy(at) is { } headedBy && Groups.ElementAtOrDefault(headedBy.Group) is { } folds)
+        {
+            Fold(folds, !folds.IsFolded);
+        }
         Tell(PressedTwice, item, cell, at);
         if (Holds(item) && part == OnCheck)
         {
@@ -697,7 +713,10 @@ internal sealed unsafe partial class ListView
             ChooseAlone(item);
         }
         Tell(right ? PressedRight : Pressed, item, cell, at);
-        ChooseGroup(right ? [] : group, shift);
+        if (!right && item < 0 && Layout.HeadedBy(at) is { } on && Groups.ElementAtOrDefault(on.Group) is { } named)
+        {
+            PressHeading(named, on.Head, at, group, shift);
+        }
         if (right)
         {
             Desk.Send(Window, Wm.ContextMenu, Window.Handle, WindowKeeper.Pair(KeysNow.At.X, KeysNow.At.Y));
