@@ -13,6 +13,7 @@ public sealed class Win32ListAnswersTests
     [InlineData("nearest")]
     [InlineData("placed")]
     [InlineData("cell-places")]
+    [InlineData("combo-heights")]
     [InlineData("group-folds")]
     [InlineData("group-hands")]
     [InlineData("families")]

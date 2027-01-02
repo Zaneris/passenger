@@ -480,3 +480,12 @@ theme-edges | the fonts of Taskbar. | the same, the taskbar's
 theme-edges | the fonts of Window.CaptionSizingTemplate | a window's frame is the system's own here, and those parts of it are none
 theme-edges | the fonts of Window.Dialog | the same
 theme-edges | the fonts of Window.SmallCaptionSizingTemplate | the same
+combo-heights | simple, Segoe UI 8.25: a field of | the list of a box whose list always stands open is cut to whole rows at other moments once its field was given a height
+combo-heights | simple, Segoe UI 8.25: rows of 30 | the same
+combo-heights | simple, Segoe UI 8.25: in a larger font | the same
+combo-heights | simple, Segoe UI 9: a field of | the same
+combo-heights | simple, Segoe UI 11: a field of | the same
+combo-heights | simple, Segoe UI 11: rows of 30 | the same
+combo-heights | simple, Segoe UI 11: in a larger font | the same
+combo-heights | simple, Segoe UI 14: a field of | the same
+combo-heights | simple, Segoe UI 14: rows of 30 | the same

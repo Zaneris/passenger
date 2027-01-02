@@ -30,7 +30,7 @@ internal sealed unsafe partial class ComboBox(Window window) : SystemControl(win
     private nint edit;
     private nint list;
 
-    /// <summary>The height its holder gives its field (CB_SETITEMHEIGHT); none while its font does.</summary>
+    /// <summary>The height its holder gives its field (CB_SETITEMHEIGHT); none while its font does, as it does again once the box gets another size.</summary>
     private int? asked;
 
     private uint Kind => Window.Style & ComboStyle.KindMask;
@@ -61,9 +61,13 @@ internal sealed unsafe partial class ComboBox(Window window) : SystemControl(win
     /// <summary>Asks for its size again, as its field's height changed.</summary>
     private void Resize() => WindowKeeper.Put(Window, 0, Window.Bounds, Place.NoMove | Place.NoZOrder | Place.NoActivate);
 
+    /// <summary>The size they were laid out for last.</summary>
+    private (int Width, int Height) laid;
+
     /// <summary>Its edit box in its field, and its list under it.</summary>
     private void LayOut()
     {
+        laid = (Client.Width, Client.Height);
         if (Desk.Of(edit) is { } text)
         {
             WindowKeeper.Put(text, 0, WordsOf(new Rect(0, 0, Client.Width, FieldHeight)), Place.NoZOrder | Place.NoActivate);
@@ -175,11 +179,21 @@ internal sealed unsafe partial class ComboBox(Window window) : SystemControl(win
             case Wm.NcCalcSize:
                 return 0;
             case Wm.WindowPosChanging when (((Placing*)l)->Flags & Place.NoSize) == 0 && !IsSimple:
+                Placing* placed = (Placing*)l;
+                if (!IsOwnerDrawn && (placed->Width, placed->Height) != (Window.Bounds.Width, Window.Bounds.Height))
+                {
+                    asked = null;
+                }
                 // What its holder asks is the height of its list dropped: its own is its field's.
-                ((Placing*)l)->Height = FieldHeight;
+                placed->Height = FieldHeight;
                 return 0;
             case Wm.Size:
-                LayOut();
+                // Told of the size it has, as once more when it is made, it leaves its edit box where its holder may have put it since.
+                if (laid != (Client.Width, Client.Height))
+                {
+                    asked = IsSimple && !IsOwnerDrawn ? null : asked;
+                    LayOut();
+                }
                 Repaint();
                 return 0;
             case Cb.AddString:
@@ -221,7 +235,7 @@ internal sealed unsafe partial class ComboBox(Window window) : SystemControl(win
             case Cb.SetItemHeight:
                 if ((int)w == -1)
                 {
-                    asked = (int)l;
+                    asked = IsSimple && !IsOwnerDrawn ? Math.Max((int)l, Face.ComboHeight(onlyChosen: false) - OwnerEdges) : (int)l;
                     Resize();
                     LayOut();
                 }
@@ -232,7 +246,7 @@ internal sealed unsafe partial class ComboBox(Window window) : SystemControl(win
                 }
                 return 0;
             case Cb.GetItemHeight:
-                return (int)w == -1 ? asked ?? Face.Height : rowHeight;
+                return (int)w == -1 ? FieldHeight - OwnerEdges : rowHeight;
             case Cb.GetDroppedWidth:
                 return Math.Max(droppedWidth, Window.Bounds.Width);
             case Cb.SetDroppedWidth:

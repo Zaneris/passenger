@@ -1,9 +1,9 @@
 # The tests that fail today, each with why: see run.py, which writes this with --write.
 # Windows fails 15 of its own where these were run with a screen (Windows-11.txt), 11 of them among these, where that is said.
 # tests: 16250
-# failed on Linux: 199 of 16250
+# failed on Linux: 191 of 16250
 # failed on Linux, of web pages: 23 of 522
-# failed on macOS: 199 of 16250
+# failed on macOS: 191 of 16250
 System.Resources.Tests.ResXResourceReaderTests.ResXResourceReader_Deserialize_AxHost_FormatterDisabled_Throws | Windows fails it too where these were run: Assert.Throws() Failure: Exception type was not an exact match Expected: typeof(System.ArgumentException) Actual: typeof(System.IO.DirectoryNotFoundException) -
 System.Resources.Tests.ResXResourceReaderTests.ResXResourceReader_Deserialize_AxHost_FormatterEnabled_Throws | Windows fails it too where these were run: Assert.Throws() Failure: Exception type was not an exact match Expected: typeof(System.PlatformNotSupportedException) Actual: typeof(System.IO.DirectoryNotFound
 System.Windows.Forms.Tests.AccessibleObjects.AccessibleObjectTests.AccessibleObject_IAccessibleGet_accRole_InvokeDefaultSelfNotAClientObject_ReturnsExpected | what a screen reader is told; not looked into: Assert.Equal() Failure: Values differ Expected: 9 Actual: null
@@ -73,14 +73,6 @@ System.Windows.Forms.Tests.ClipboardTests.OleGetClipboard_ProxyBehavior | an app
 System.Windows.Forms.Tests.ClipboardTests.SetImage_InvokeEnhancedMetafile_GetReturnsExpected | the clipboard and data objects; not looked into: System.NotImplementedException : Not implemented.
 System.Windows.Forms.Tests.ClipboardTests.SetImage_InvokeMetafile_GetReturnsExpected | the clipboard and data objects; not looked into: System.NotImplementedException : Not implemented.
 System.Windows.Forms.Tests.ClipboardTests.SetImage_NotSta_ThrowsThreadStateException | the clipboard and data objects; not looked into: System.NotImplementedException : Not implemented.
-System.Windows.Forms.Tests.ComboBoxTests.ComboBox_ModernDropDown_PropertyOrderConverges | the rest; not looked into: Assert.Equal() Failure: Values differ Expected: 3 Actual: 9
-System.Windows.Forms.Tests.ComboBoxTests.ComboBox_ModernDropDown_RepeatedApplyPerformsNoNativeWrites | the rest; not looked into: Assert.Equal() Failure: Values differ Expected: 2 Actual: 3
-System.Windows.Forms.Tests.ComboBoxTests.ComboBox_ModernPadding_UpdatesHeightAndEditBounds | the rest; not looked into: Assert.True() Failure Expected: True Actual: False
-System.Windows.Forms.Tests.ComboBoxTests.ComboBox_ModernVisualStyles_DropDownStyleChange_PreservesHeight | the rest; not looked into: Assert.Equal() Failure: Values differ Expected: 26 Actual: 24
-System.Windows.Forms.Tests.ComboBoxTests.ComboBox_ModernVisualStyles_HandleRecreationImmediatelyReappliesLayout | the rest; not looked into: Assert.True() Failure Expected: True Actual: False
-System.Windows.Forms.Tests.ComboBoxTests.ComboBox_ModernVisualStyles_ModeChangeRemeasuresAutoSizeRow | the rest; not looked into: Assert.Equal() Failure: Values differ Expected: 38 Actual: 36
-System.Windows.Forms.Tests.ComboBoxTests.ComboBox_ModernVisualStyles_PreferredHeightMatchesTextBox | the rest; not looked into: Assert.Equal() Failure: Values differ Expected: 30 Actual: 28
-System.Windows.Forms.Tests.ComboBoxTests.ComboBox_Select_Item_By_Key | the rest; not looked into: Assert.Equal() Failure: Values differ Expected: 9 Actual: 0
 System.Windows.Forms.Tests.ComboBox_ComboBoxUiaTextProviderTests.ComboBoxUiaTextProvider_GetFormattingRectangle_ReturnsCorrectValue | what a screen reader is told; not looked into: Assert.Equal() Failure: Values differ Expected: {X=0,Y=0,Width=80,Height=16} Actual: {X=0,Y=0,Width=-1,Height=17}
 System.Windows.Forms.Tests.ComponentModel.Com2Interop.COM2FontConverterTests.COM2FontConverter_ConvertManagedToNative | COM and ActiveX, which .NET has on Windows alone; not looked into: System.NotImplementedException : The method or operation is not implemented.
 System.Windows.Forms.Tests.ComponentModel.Com2Interop.COM2FontConverterTests.COM2FontConverter_ConvertNativeToManaged | COM and ActiveX, which .NET has on Windows alone; not looked into: System.NotImplementedException : The method or operation is not implemented.

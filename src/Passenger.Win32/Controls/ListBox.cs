@@ -75,7 +75,9 @@ internal sealed unsafe partial class ListBox(Window window) : SystemControl(wind
     /// <summary>The height whole rows come to, where its style lets it cut none.</summary>
     private int Whole(int asked)
     {
-        int edges = Window.Bounds.Height - Window.Client.Height;
+        // By its style where it has no height yet, and no room for its edges.
+        Rect around = Frames.Around(Window.Style, Window.ExtendedStyle);
+        int edges = Math.Max(around.Top + around.Bottom, Window.Bounds.Height - Window.Client.Height);
         bool cuts = (Window.Style & (ListStyle.NotWholeRows | ListStyle.OwnerDrawnVariable)) != 0;
         return cuts || asked <= edges + height ? asked : edges + ((asked - edges) / height * height);
     }

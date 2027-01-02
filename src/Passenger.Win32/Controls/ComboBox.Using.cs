@@ -364,7 +364,10 @@ internal sealed unsafe partial class ComboBox
             case Wm.GetDialogCode:
                 const int WantsArrows = 0x1, WantsCharacters = 0x80;
                 return WantsArrows | WantsCharacters;
-            case Wm.KeyDown or Wm.SystemKeyDown or Wm.Char when edit == 0:
+            case Wm.Char when edit != 0:
+                return null;
+            // A program may send the box itself the arrows that go to its field otherwise.
+            case Wm.KeyDown or Wm.SystemKeyDown or Wm.Char:
                 return TakeKey(message, (int)w) ? 0 : null;
             case Wm.LeftButtonDown or Wm.LeftButtonDoubleClick when !IsSimple && (edit == 0 || IsOnArrow((short)l)):
                 Open();
