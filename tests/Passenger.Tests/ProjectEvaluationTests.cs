@@ -406,20 +406,31 @@ public sealed class ProjectEvaluationTests : IDisposable
             Write($"{name}/{name}.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n</Project>\n");
             Write($"{name}/{name}Code.cs", $"class {name}Code\n{{\n}}\n");
         }
-        MainWindow window = new() { Width = 1200, Height = 800 };
-        window.Show();
-        window.OpenFolder(Path.Combine(folder, "Shop.slnx"));
-        window.OpenFile(Path.Combine(folder, "App", "Program.cs"));
-        // The order the server took them in, as its log says it finished (or failed) each: unrestored, they load with errors.
-        string[] projects = ["App", "Core", "Reports", "Admin"];
-        string log = string.Empty;
-        Ui.PumpUntil(() => window.CSharpService?.Session is { } session && (log = Ui.Shared(session.Server.LogPath)) is var read
-            && projects.All(p => read.Contains(Path.Combine(p, p + ".csproj"), StringComparison.Ordinal)), "the language server's log to tell of the solution's four projects");
-        int At(string project) => log.IndexOf(Path.Combine(project, project + ".csproj"), StringComparison.Ordinal) is >= 0 and var at ? at
-            : throw new InvalidOperationException($"The language server's log says nothing of {project}:\n{log}");
-        Assert.True(Math.Max(At("App"), At("Core")) < Math.Min(At("Reports"), At("Admin")),
-            $"The language server took up another project before the file shown's, and the one it references:\n{log}");
-        window.Close();
+        // Never restored, the file opened in the folder's own turn; then restored, the file opened once the server has asked for the projects.
+        Opened(Path.Combine("App", "Program.cs"), ["App", "Core"], ["Reports", "Admin"], null);
+        TaskCompletionSource asked = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Passenger.App.Workspace.ProjectBuilds.HoldStart(folder, asked.Task);
+        Opened(Path.Combine("Reports", "ReportsCode.cs"), ["Reports"], ["App", "Core", "Admin"], asked);
+
+        void Opened(string file, string[] first, string[] rest, TaskCompletionSource? held)
+        {
+            MainWindow window = new() { Width = 1200, Height = 800 };
+            window.Show();
+            window.OpenFolder(Path.Combine(folder, "Shop.slnx"));
+            if (held is not null)
+            {
+                Ui.PumpUntil(() => window.CSharpService?.Session is not null || window.Session.Models.Idle.IsCompleted, "the projects to be evaluated");
+            }
+            window.OpenFile(Path.Combine(folder, file));
+            held?.SetResult();
+            // The order the server took them in, as its log says it finished (or failed) each.
+            string log = string.Empty;
+            Ui.PumpUntil(() => window.CSharpService?.Session is { } session && (log = Ui.Shared(session.Server.LogPath)) is var read
+                && first.Concat(rest).All(p => read.Contains(Path.Combine(p, p + ".csproj"), StringComparison.Ordinal)), "the language server's log to tell of the solution's four projects");
+            int At(string project) => log.IndexOf(Path.Combine(project, project + ".csproj"), StringComparison.Ordinal);
+            Assert.True(first.Max(At) < rest.Min(At), $"The language server took up another project before that of {file}, and those it references:\n{log}");
+            window.Close();
+        }
     }
 
     /// <summary>A run whose window closed as it began working out what App runs, the SDK App's folder picks still being

@@ -77,6 +77,9 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
         [MSBuildNames.SolutionExt] = Path.GetExtension(solution.Path),
     };
 
+    /// <summary>The folder whose NuGet configuration the restores of these projects take: the solution's, else the one open.</summary>
+    public string RestoreRoot => Solution?.Path is { } file ? Path.GetDirectoryName(file)! : Folder;
+
     /// <summary>The properties a restore of a project, or of the solution, takes, for one given them by its environment: the build
     /// configuration's (<see cref="BuildChoice.Restored"/>) and the solution's (<see cref="SolutionProperties"/>).</summary>
     public IReadOnlyDictionary<string, string> RestoredWith => new Dictionary<string, string>(BuildChoice.Restored(Build).Concat(SolutionProperties), StringComparer.OrdinalIgnoreCase);

@@ -53,9 +53,11 @@ public interface IProjectFeed
 /// <summary>The projects a feed gives a server as it starts, and when the earliest of the builds among them began reading
 /// what it read (the project file, its imports, a restore's assets), a build kept from before counting from when its
 /// inputs were found as they were; null with none among them. <see cref="Inputs"/>: the files each project's builds
-/// among them read, as they read them, by the project.</summary>
+/// among them read, as they read them, by the project. <see cref="Rest"/>: the projects that wait for something still, a
+/// restore, given once it is done; null where there are none. <see cref="Shown"/>: what <see cref="First"/> would be now, asked as
+/// they are sent, as the file shown may have come since.</summary>
 public sealed record FedProjects(IReadOnlyList<ProjectToOpen> First, IReadOnlyList<ProjectToOpen> Later, DateTime? Read,
-    IReadOnlyDictionary<string, IReadOnlyList<InputRead>>? Inputs = null);
+    IReadOnlyDictionary<string, IReadOnlyList<InputRead>>? Inputs = null, Func<Task<FedProjects>>? Rest = null, Func<Task<IReadOnlyList<string>>>? Shown = null);
 
 /// <summary>A project's design-time builds as a feed gives them, and the files they read that have changed since, by their
 /// canonical paths: a restore that landed as they were made. <see cref="Inputs"/>: the files they read, as they read them.</summary>

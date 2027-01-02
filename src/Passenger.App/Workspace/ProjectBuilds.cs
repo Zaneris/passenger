@@ -9,6 +9,7 @@ using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Host;
 using Passenger.Lsp;
+using Passenger.Packages;
 using Passenger.Roslyn.Extension;
 using Passenger.Workspace;
 
@@ -69,7 +70,7 @@ public sealed class ProjectBuilds
 
     /// <summary>Restores what was never restored of the projects to load, once, before the first of them is built; null where there is
     /// nothing to do, or it is done.</summary>
-    public Func<IReadOnlyList<string>, CancellationToken, Task>? RestoresFirst { get; set; }
+    public Func<IReadOnlyList<string>, CancellationToken, Task<BegunRestore>>? RestoresFirst { get; set; }
 
     /// <summary>The state's cache, where what restores the solution's projects is written (<see cref="SolutionRestores"/>).</summary>
     public string Cache { get; init; } = Path.GetTempPath();
@@ -294,17 +295,22 @@ public sealed class ProjectBuilds
         {
             await waits.Until.Ended();
         }
+        BegunRestore begun = BegunRestore.Nothing;
         if (RestoresFirst is { } restoresFirst)
         {
             RestoresFirst = null;
-            await restoresFirst(all, ending.Token).Ended();
+            Task<BegunRestore> asked = restoresFirst(all, ending.Token);
+            await asked.Ended();
+            begun = asked.IsCompletedSuccessfully ? await asked : BegunRestore.Nothing;
+            if (begun.Ready.Count == 0)
+            {
+                await begun.Made;
+            }
             if (mine != generation)
             {
                 return new FedProjects([], [], null);
             }
         }
-        HashSet<string> priority = new(first, StringComparer.Ordinal);
-        List<string> rest = [.. all.Where(p => !priority.Contains(p))];
         string? host = await HostSdkAsync();
         if (mine != generation)
         {
@@ -326,6 +332,32 @@ public sealed class ProjectBuilds
             builtUnder = under;
             builtConfigured = configured;
         }
+        if (begun.Ready.Count == 0)
+        {
+            return await GivenAsync(mine, first, all);
+        }
+        HashSet<string> ready = new(begun.Ready, PathNames.Comparer);
+        FedProjects now = await GivenAsync(mine, first.All(ready.Contains) ? first : [], [.. all.Where(ready.Contains)]);
+        return now with { Rest = () => UiThread.InvokeAsync(RestAsync) };
+
+        async Task<FedProjects> RestAsync()
+        {
+            await begun.Made;
+            if (mine != generation)
+            {
+                return new FedProjects([], [], null);
+            }
+            (IReadOnlyList<string> shown, IReadOnlyList<string> every) = await projects();
+            return await GivenAsync(mine, [.. shown.Where(p => !ready.Contains(p))], [.. every.Where(p => !ready.Contains(p))]);
+        }
+    }
+
+    /// <summary>Projects as the server is given them, those to come <paramref name="first"/> apart: each with its builds where they stand,
+    /// the rest built from now on.</summary>
+    private async Task<FedProjects> GivenAsync(int mine, IReadOnlyList<string> first, IReadOnlyList<string> all)
+    {
+        HashSet<string> priority = new(first, StringComparer.Ordinal);
+        List<string> rest = [.. all.Where(p => !priority.Contains(p))];
         WorkspaceModel? givenBy = workspace();
         Dictionary<string, KeptBuild> held = new(known.Where(k => k.Value.Given == GivenOf(givenBy, k.Key)), StringComparer.Ordinal);
         DateTime looked = DateTime.UtcNow;
@@ -360,7 +392,8 @@ public sealed class ProjectBuilds
             IdeErrors.Write($"C# language server loads {string.Join(", ", first.Select(Path.GetFileNameWithoutExtension))} first, for the file shown ({Numbers.Said(first.Count(standing.ContainsKey))} of them as built before)");
         }
         return new FedProjects([.. first.Select(Open)], [.. rest.Select(Open)], standing.Count > 0 ? looked : null,
-            standing.Keys.ToDictionary(p => p, p => (IReadOnlyList<InputRead>)AsRead(held[p].Inputs), StringComparer.Ordinal));
+            standing.Keys.ToDictionary(p => p, p => (IReadOnlyList<InputRead>)AsRead(held[p].Inputs), StringComparer.Ordinal),
+            Shown: () => UiThread.InvokeAsync(async () => (await projects()).First));
 
         ProjectToOpen Open(string path) => standing.GetValueOrDefault(path) ?? new(path, null);
     }
@@ -890,7 +923,7 @@ public sealed class ProjectBuilds
         {
             (string? folder, WorkspaceModel? open) = await UiThread.InvokeAsync(() => (builds.folder, builds.workspace())).ConfigureAwait(false);
             return folder is null || open is null ? new RestoreTurn(null, [], null)
-                : await SolutionRestores.TurnAsync(due, () => ProjectHosts.ForAsync(folder), open, open.Build, builds.Cache).ConfigureAwait(false);
+                : await SolutionRestores.TurnAsync(due, () => ProjectHosts.ForAsync(folder), open, open.Build, builds.Cache).ConfigureAwait(false) with { Away = await FeedReach.AnyAwayAsync(open.RestoreRoot, CancellationToken.None).ConfigureAwait(false) };
         }
     }
 }

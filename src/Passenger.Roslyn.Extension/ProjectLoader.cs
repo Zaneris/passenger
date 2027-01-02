@@ -170,7 +170,7 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
         UnawaitedWork.Dismiss(TellEndedAsync(batch, restore));
         HashSet<string> leftOut = new(turn.LeftOut, global::Roslyn.Utilities.PathUtilities.Comparer);
         ImmutableArray<string> apart = [.. projectsThatNeedRestore.Where(leftOut.Contains)];
-        ImmutableArray<string> paths = await PathsToRestoreAsync(projectsThatNeedRestore, leftOut, turn.Solution, cancellationToken).ConfigureAwait(false);
+        ImmutableArray<string> paths = await PathsToRestoreAsync(projectsThatNeedRestore, leftOut, turn, cancellationToken).ConfigureAwait(false);
         return apart.Length == 0 ? paths : turn.Together is { } together ? [.. paths, together] : [.. paths, .. apart];
     }
 
@@ -183,11 +183,11 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
         await client.SendNotificationAsync(ProjectMethods.RestoreEnded, restore, CancellationToken.None).ConfigureAwait(false);
     }
 
-    /// <summary>What restores the projects but those <paramref name="leftOut"/> of the solution's build, <paramref name="standIn"/> in the
-    /// solution's place where there is one.</summary>
-    private async ValueTask<ImmutableArray<string>> PathsToRestoreAsync(ImmutableArray<string> projectsThatNeedRestore, HashSet<string> leftOut, string? standIn, CancellationToken cancellationToken)
+    /// <summary>What restores the projects but those <paramref name="leftOut"/> of the solution's build, the turn's own
+    /// (<see cref="RestoreTurn.Solution"/>) in the solution's place where there is one.</summary>
+    private async ValueTask<ImmutableArray<string>> PathsToRestoreAsync(ImmutableArray<string> projectsThatNeedRestore, HashSet<string> leftOut, RestoreTurn turn, CancellationToken cancellationToken)
     {
-        RestoreEnvironment.Give(Volatile.Read(ref restoredWith));
+        RestoreEnvironment.Give(Volatile.Read(ref restoredWith), turn.Away);
         foreach (string project in projectsThatNeedRestore.Where(unrestored.ContainsKey))
         {
             unrestored[project] = true;
@@ -216,7 +216,7 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
         }
         ImmutableArray<string> outside = [.. projectsThatNeedRestore.Where(p => !inSolution.Contains(p))];
         return outside.Length == projectsThatNeedRestore.Length ? projectsThatNeedRestore
-            : [standIn ?? solution, .. outside];
+            : [turn.Solution ?? solution, .. outside];
     }
 
     /// <summary>Whether a solution lists a web site of no project file, by which .NET's own MSBuild refuses the solution whole (MSB4249).</summary>

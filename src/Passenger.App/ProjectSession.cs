@@ -2600,27 +2600,28 @@ public sealed class ProjectSession : IAsyncDisposable
 
     /// <summary>Restores what was never restored of the projects the language server is to load, before their first design-time builds
     /// (<see cref="FirstRestore"/>), as an opening begun ahead has done.</summary>
-    private async Task RestoreFirstAsync(IReadOnlyList<string> projects, CancellationToken cancel)
+    private async Task<BegunRestore> RestoreFirstAsync(IReadOnlyList<string> projects, CancellationToken cancel)
     {
         if (!Trusted || Folder is not { } folder || Workspace is not { } opened)
         {
-            return;
+            return BegunRestore.Nothing;
         }
         Dictionary<string, Host.EvaluatedProject?> known = opened.Projects.DistinctBy(p => p.Path, PathNames.Comparer).ToDictionary(p => p.Path, p => p.Evaluated, PathNames.Comparer);
         if (!await BackgroundWork.Run(() => FirstRestore.MayLack(projects, known.GetValueOrDefault)))
         {
-            return;
+            return BegunRestore.Nothing;
         }
         await EvaluatedAsync(cancel);
         if (IsEnded || Workspace is not { } read)
         {
-            return;
+            return BegunRestore.Nothing;
         }
         HashSet<string> loaded = new(projects, PathNames.Comparer);
         Host.EvaluatedProject[] evaluated = [.. read.Projects.Where(p => loaded.Contains(p.Path)).Select(p => p.Evaluated).OfType<Host.EvaluatedProject>()];
         Task brought = PackagesFolders.FirstLook;
-        await BackgroundWork.Run(() => new FirstRestore(read, folder, Passenger.App.State.StateStore.CacheIn(setup.StateFolder), DesignTimeBuilds.Restores, () => ProjectHosts.ForAsync(folder))
-            .MadeAsync(evaluated, brought, cancel));
+        FirstRestore first = new(read, folder, Passenger.App.State.StateStore.CacheIn(setup.StateFolder), DesignTimeBuilds.Restores, () => ProjectHosts.ForAsync(folder));
+        IReadOnlyList<string> ready = await BackgroundWork.Run(() => first.Ready(evaluated));
+        return ready.Count == evaluated.Length ? BegunRestore.Nothing : new BegunRestore(ready, BackgroundWork.Run(() => first.MadeAsync(evaluated, brought, cancel)).Ended());
     }
 
     /// <summary>Whether the folder's projects are read as it opened on them (<see cref="EvaluatedAsync"/>).</summary>
@@ -2724,19 +2725,22 @@ public sealed class ProjectSession : IAsyncDisposable
     private async Task<IReadOnlyList<string>> ActiveProjectsAsync()
     {
         Deadline until = Deadline.In(TimeSpan.FromSeconds(5));
-        while ((!Models.Followed || !Models.Idle.IsCompleted) && !until.Passed && ActiveProjects(evaluated: true) is null)
+        while ((!Models.Followed || !Models.Idle.IsCompleted) && !until.Passed && ActiveProjects(out string? lacking) is null)
         {
             if (Models.Followed && !Models.Idle.IsCompleted)
             {
+                // Only the one not evaluated yet is waited for: looked for anew at each landing, a large solution's would cost the square of its projects.
                 TaskCompletionSource progressed = new(TaskCreationOptions.RunContinuationsAsynchronously);
-                EventHandler<EvaluatedProjects> arrived = (_, _) => progressed.TrySetResult();
+                EventHandler<EvaluatedProjects> arrived = (_, landed) =>
+                {
+                    if (landed.Projects.Any(p => p.Path == lacking))
+                    {
+                        progressed.TrySetResult();
+                    }
+                };
                 ProjectsEvaluated += arrived;
                 try
                 {
-                    if (ActiveProjects(evaluated: true) is not null || Models.Idle.IsCompleted)
-                    {
-                        break;
-                    }
                     await WaitUpToAsync(Task.WhenAny(progressed.Task, Models.Idle), until.Left);
                 }
                 finally
@@ -2753,7 +2757,7 @@ public sealed class ProjectSession : IAsyncDisposable
                 await Task.Delay(TimeSpan.FromMilliseconds(10));
             }
         }
-        return ActiveProjects() ?? [];
+        return ActiveProjects(out _, evaluated: false) ?? [];
     }
 
     /// <summary>Awaits <paramref name="task"/> up to <paramref name="limit"/>, returning quietly if time runs out.</summary>
@@ -2775,9 +2779,11 @@ public sealed class ProjectSession : IAsyncDisposable
 
     /// <summary>The project of the file shown and every project it references, through their references, as MSBuild
     /// evaluated them, those unloaded left out: what the language server opens before the rest. None when that is every
-    /// project, or nothing is shown; null, asked for <paramref name="evaluated"/> ones only, while one is not evaluated yet.</summary>
-    private IReadOnlyList<string>? ActiveProjects(bool evaluated = false)
+    /// project, or nothing is shown; null, asked for <paramref name="evaluated"/> ones only, while one is not evaluated yet
+    /// (<paramref name="lacking"/>).</summary>
+    private IReadOnlyList<string>? ActiveProjects(out string? lacking, bool evaluated = true)
     {
+        lacking = null;
         IReadOnlyList<ProjectModel> loaded = Projects;
         if (setup.Editors.Active?.FilePath is not { } shown || ProjectModel.Owning(loaded, shown) is not { } owner)
         {
@@ -2795,6 +2801,7 @@ public sealed class ProjectSession : IAsyncDisposable
             }
             if (evaluated && project.Evaluated is null)
             {
+                lacking = path;
                 return null;
             }
             found.Add(path);

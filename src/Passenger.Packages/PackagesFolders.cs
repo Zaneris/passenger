@@ -199,6 +199,7 @@ public static partial class PackagesFolders
         new XElement("PropertyGroup",
             new XElement("TargetFramework", "net48"),
             new XElement("AutomaticallyUseReferenceAssemblyPackages", "false"),
+            new XElement("NuGetAudit", "false"),
             new XElement("DisableImplicitLibraryPacksFolder", "true"),
             new XElement("RestoreRootConfigDirectory", PropertySwitch.Escaped(root))),
         new XElement("ItemGroup", packages.GroupBy(p => p.Id, StringComparer.OrdinalIgnoreCase).Select(each =>

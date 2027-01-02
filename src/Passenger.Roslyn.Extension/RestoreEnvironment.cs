@@ -11,9 +11,14 @@ internal static class RestoreEnvironment
     /// <summary>The variables given here last, by name.</summary>
     private static readonly HashSet<string> Given = new(StringComparer.Ordinal);
 
-    /// <summary>Gives these properties from now on, taking away those given before that these leave out.</summary>
-    public static void Give(IReadOnlyDictionary<string, string> properties)
+    /// <summary>Gives these properties from now on, taking away those given before that these leave out; where a feed is
+    /// <paramref name="away"/>, what a restore takes then too.</summary>
+    public static void Give(IReadOnlyDictionary<string, string> properties, bool away)
     {
+        if (away)
+        {
+            properties = new Dictionary<string, string>(properties.Concat(RestoreTurn.Unreached));
+        }
         lock (Gate)
         {
             foreach (string gone in Given.Where(name => !properties.ContainsKey(name)).ToList())

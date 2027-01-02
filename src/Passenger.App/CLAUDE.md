@@ -127,7 +127,8 @@ What the window, its actions, its state and its words keep to.
   to their host, by URL, never name (`FeedCredentialHosts`), a feed only a folder names waits for its trust
   (`FeedSource.WaitsFor`), the Windows account only through
   `FeedClient.SignInAsync`, sign-ins and refusals through `FeedSignIns`; a nuget.config read only past
-  `NuGetSettings.RefuseTooDeep`; packages.config's only through `PackagesFolderRestores`; what a package brings in vulnerable `BroughtVulnerabilities` (`TransitiveFix.Of`,
+  `NuGetSettings.RefuseTooDeep`; whether a feed can be reached `FeedReach`, what a restore takes while one can't
+  `RestoreTurn.Unreached`; packages.config's only through `PackagesFolderRestores`; what a package brings in vulnerable `BroughtVulnerabilities` (`TransitiveFix.Of`,
   `NuGetView.WithBrought`); a central version goes only where `PackageNamings` finds nothing below that
   names it, solution or not (`FolderPackages.UnreferencedAsync`, #3769); a package with no native library for a system only through `RestoredVersions.WithoutNative`, silent wherever it isn't
   sure (`NativeLibraries`, `MissingNatives`; measured over every restore here, #3757), as a false warning costs more

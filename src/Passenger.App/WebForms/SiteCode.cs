@@ -401,7 +401,9 @@ internal sealed class SiteCode(Func<IReadOnlyList<WebSite>> sites, Func<string, 
             FedProjects? fed = await own.ConfigureAwait(false);
             // Named alone, so that each is asked for as it is loaded: a part read again by then would be loaded as it was, over its own reload.
             string[] parts = [.. Volatile.Read(ref code.made).Keys];
-            return parts.Length == 0 || fed is null ? fed : fed with { Later = [.. fed.Later, .. parts.Select(p => new ProjectToOpen(p, null))] };
+            return parts.Length == 0 || fed is null ? fed : fed.Rest is { } rest ? fed with { Rest = async () => WithParts(await rest().ConfigureAwait(false)) } : WithParts(fed);
+
+            FedProjects WithParts(FedProjects last) => last with { Later = [.. last.Later, .. parts.Select(p => new ProjectToOpen(p, null))] };
         }
 
         public Task<FedProject> InfoAsync(string path, CancellationToken cancel) => !MadeProjects.Is(path) ? projects.InfoAsync(path, cancel)

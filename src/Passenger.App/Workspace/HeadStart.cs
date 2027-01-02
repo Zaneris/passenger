@@ -5,6 +5,7 @@ using Passenger.App.CSharp;
 using Passenger.Core;
 using Passenger.Host;
 using Passenger.Lsp;
+using Passenger.Packages;
 using Passenger.Roslyn.Extension;
 using Passenger.Workspace;
 
@@ -253,6 +254,10 @@ public sealed class HeadStart
         }
     }
 
+    /// <summary>The builds of the projects that wait for nothing of a first restore (<see cref="FirstRestore.Ready"/>), there before the others';
+    /// null where all are made together.</summary>
+    private readonly TaskCompletionSource<ProjectBuildCache?> ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     private async Task<ProjectBuildCache> BuildAsync()
     {
         try
@@ -263,40 +268,69 @@ public sealed class HeadStart
                 return new ProjectBuildCache();
             }
             IReadOnlyDictionary<string, EvaluatedProject>? lastTime = (await kept).Evaluated?.Projects;
+            Dictionary<string, KeptBuild> early = new(StringComparer.Ordinal);
             if (FirstRestore.MayLack(projects, path => lastTime?.GetValueOrDefault(path)))
             {
                 IReadOnlyDictionary<string, EvaluatedProject> evaluated = (await Evaluations).Projects;
-                await new FirstRestore(read, Folder, this.cache, Restores, () => Task.FromResult(host))
-                    .MadeAsync([.. projects.Select(evaluated.GetValueOrDefault).OfType<EvaluatedProject>()], packages.Task.Unwrap(), Restores.Ended);
-            }
-            buildsBegan = DateTime.UtcNow;
-            // Kept with this SDK's MSBuild under the same solution and configuration, a build stands while nothing it read has changed.
-            ProjectBuildCache? cache = (await kept).Built is { Sdk: { } sdk } before && PathNames.Same(sdk, host.Sdk) && before.Solution == read.Solution?.Path
-                && before.Configured == read.Build?.Chosen.Key ? before : null;
-            Func<string, bool> there = KeptBuild.PackagesThere();
-            // A build stands only for what it was given, as the solution maps the project and what it references now.
-            Dictionary<string, KeptBuild> built = await TakenOrMadeAsync(host, projects, cache?.Projects,
-                (path, standing) => standing.Given == ProjectBuilds.GivenOf(read, path) && standing.Stands(there), "built", " at design time", async (stale, made) =>
-            {
-                BuildDone done = await host.BuildAsync(stale, ProjectBuilds.Properties(ProjectModels.Properties(read)), project =>
+                EvaluatedProject[] known = [.. projects.Select(evaluated.GetValueOrDefault).OfType<EvaluatedProject>()];
+                FirstRestore first = new(read, Folder, this.cache, Restores, () => Task.FromResult(host));
+                IReadOnlyList<string> waitless = first.Ready(known);
+                Task made = first.MadeAsync(known, packages.Task.Unwrap(), Restores.Ended);
+                IdeErrors.Observe(made);
+                if (waitless.Count > 0 && waitless.Count < projects.Count)
                 {
-                    if ((project.Problem ?? project.Diagnostics?.FirstOrDefault(d => d.Error)?.Message) is { } why)
+                    buildsBegan = DateTime.UtcNow;
+                    early = await MakeAsync([.. waitless]);
+                    ready.TrySetResult(CacheOf(early));
+                }
+                await made;
+            }
+            if (early.Count == 0)
+            {
+                buildsBegan = DateTime.UtcNow;
+            }
+            foreach ((string path, KeptBuild build) in await MakeAsync([.. projects.Where(p => !early.ContainsKey(p))]))
+            {
+                early[path] = build;
+            }
+            return CacheOf(early);
+
+            ProjectBuildCache CacheOf(Dictionary<string, KeptBuild> builds) =>
+                new() { Sdk = host.Sdk, Solution = read.Solution?.Path, Configured = read.Build?.Chosen.Key, Projects = new Dictionary<string, KeptBuild>(builds, StringComparer.Ordinal) };
+
+            async Task<Dictionary<string, KeptBuild>> MakeAsync(List<string> some)
+            {
+                // Kept with this SDK's MSBuild under the same solution and configuration, a build stands while nothing it read has changed.
+                ProjectBuildCache? cache = (await kept).Built is { Sdk: { } sdk } before && PathNames.Same(sdk, host.Sdk) && before.Solution == read.Solution?.Path
+                    && before.Configured == read.Build?.Chosen.Key ? before : null;
+                Func<string, bool> there = KeptBuild.PackagesThere();
+                // A build stands only for what it was given, as the solution maps the project and what it references now.
+                return await TakenOrMadeAsync(host, some, cache?.Projects,
+                    (path, standing) => standing.Given == ProjectBuilds.GivenOf(read, path) && standing.Stands(there), "built", " at design time", async (stale, made) =>
+                {
+                    BuildDone done = await host.BuildAsync(stale, ProjectBuilds.Properties(ProjectModels.Properties(read)), project =>
                     {
-                        failedBuilds.Enqueue((project.Path, why));
-                    }
-                    if (project.Problem is null)
-                    {
-                        made(project.Path, KeptBuild.Of(project, ProjectBuilds.GivenOf(read, project.Path)));
-                    }
-                }, each: ProjectModels.Built(read));
-                return (done.Built, done.Seconds);
-            });
-            return new ProjectBuildCache { Sdk = host.Sdk, Solution = read.Solution?.Path, Configured = read.Build?.Chosen.Key, Projects = built };
+                        if ((project.Problem ?? project.Diagnostics?.FirstOrDefault(d => d.Error)?.Message) is { } why)
+                        {
+                            failedBuilds.Enqueue((project.Path, why));
+                        }
+                        if (project.Problem is null)
+                        {
+                            made(project.Path, KeptBuild.Of(project, ProjectBuilds.GivenOf(read, project.Path)));
+                        }
+                    }, each: ProjectModels.Built(read));
+                    return (done.Built, done.Seconds);
+                });
+            }
         }
         catch (Exception unbuilt) when (unbuilt is ProjectHostFailed or IOException or UnauthorizedAccessException or OperationCanceledException)
         {
             // The session builds them itself as the server asks, and says what stops the host.
             return new ProjectBuildCache();
+        }
+        finally
+        {
+            ready.TrySetResult(null);
         }
     }
 
@@ -437,21 +471,30 @@ public sealed class HeadStart
             ? (read.Result with { Build = chosen.Result }).RestoredWith : null;
 
         public async Task<RestoreTurn> RestoredByAsync(IReadOnlyList<string> due) => await head.hosting is not { } host ? new RestoreTurn(null, [], null)
-            : await SolutionRestores.TurnAsync(due, () => Task.FromResult(host), await head.Read, await head.Choice, head.cache);
+            : await SolutionRestores.TurnAsync(due, () => Task.FromResult(host), await head.Read, await head.Choice, head.cache) with { Away = await FeedReach.AnyAwayAsync((await head.Read).RestoreRoot, head.stop.Token) };
 
         public async Task<FedProjects?> ProjectsAsync(CancellationToken cancel)
         {
-            ProjectBuildCache builds = await head.Builds;
             WorkspaceModel read = await head.Read;
-            if (builds.Sdk is null)
+            if (await head.ready.Task is { } ahead)
             {
-                return null;
+                return Given(Loaded(read).Where(ahead.Projects.ContainsKey), ahead) with
+                {
+                    Rest = async () => Given(Loaded(read).Where(path => !ahead.Projects.ContainsKey(path)), await head.Builds),
+                };
             }
-            // A build whose inputs changed since it read them (a restore that landed as it ran) is asked for, and made again.
+            ProjectBuildCache builds = await head.Builds;
+            return builds.Sdk is null ? null : Given(Loaded(read), builds);
+        }
+
+        /// <summary>Projects with their builds; one whose inputs changed since its build read them (a restore that landed as it ran) is asked for,
+        /// and made again.</summary>
+        private FedProjects Given(IEnumerable<string> paths, ProjectBuildCache builds)
+        {
             List<ProjectToOpen> projects = [];
             Dictionary<string, IReadOnlyList<InputRead>> inputs = new(StringComparer.Ordinal);
             Func<string, bool> there = KeptBuild.PackagesThere();
-            foreach (string path in Loaded(read))
+            foreach (string path in paths)
             {
                 if (builds.Projects.TryGetValue(path, out KeptBuild? kept) && kept.Stands(there))
                 {
@@ -468,7 +511,9 @@ public sealed class HeadStart
 
         public async Task<FedProject> InfoAsync(string path, CancellationToken cancel)
         {
-            if ((await head.Builds).Projects.TryGetValue(path, out KeptBuild? kept) && kept.Stands())
+            // One that waits for nothing of the first restore never waits for the builds after it either.
+            ProjectBuildCache builds = await head.ready.Task is { } ahead && ahead.Projects.ContainsKey(path) ? ahead : await head.Builds;
+            if (builds.Projects.TryGetValue(path, out KeptBuild? kept) && kept.Stands())
             {
                 return new FedProject(new ProjectInfoResult(kept.Read(), null, ProjectBuilds.Said(kept.Diagnostics)), [], ProjectBuilds.AsRead(kept.Inputs));
             }

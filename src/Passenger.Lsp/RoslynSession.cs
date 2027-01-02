@@ -50,9 +50,14 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
             // The server says so after each open it was sent: the projects opened first, the rest, and each reload meanwhile.
             lock (counting)
             {
-                if (++completed < opens)
+                completed++;
+                foreach ((int loads, TaskCompletionSource ended) in awaited.Where(a => a.Loads <= completed).ToList())
                 {
-                    firstLoaded.TrySetResult();
+                    awaited.Remove((loads, ended));
+                    ended.TrySetResult();
+                }
+                if (completed < opens)
+                {
                     return;
                 }
                 IsLoaded = true;
@@ -86,17 +91,66 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
     private int completed;
     private readonly Lock counting = new();
 
+    /// <summary>Whether loads of the start are still to be sent, the projects sent so far, and those asked to load again before they were.</summary>
+    private bool starting;
+    private readonly HashSet<string> sent = new(StringComparer.Ordinal);
+    private readonly HashSet<string> again = new(StringComparer.Ordinal);
+
+    /// <summary>The start's loads are sent: what was asked again meanwhile and came in none of them (a program found since) loads now.</summary>
+    private void Started()
+    {
+        string[] left;
+        lock (counting)
+        {
+            starting = false;
+            left = [.. again];
+            again.Clear();
+        }
+        Reload(left);
+    }
+
     /// <summary>The start's opens: the projects opened first and the rest.</summary>
     private void Expect(int starting)
     {
         lock (counting)
         {
-            opens = starting;
+            // A reload may have been sent already, and counted.
+            opens += starting - 1;
         }
     }
 
-    /// <summary>Done once the projects opened first have loaded, after which the rest are opened.</summary>
-    private readonly TaskCompletionSource firstLoaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    /// <summary>What waits for the server to have said that so many loads ended.</summary>
+    private readonly List<(int Loads, TaskCompletionSource Ended)> awaited = [];
+
+    /// <summary>Once every load sent so far has ended, a reload's among them, as only then the next isn't taken into one batch with it:
+    /// true, or false where the server is gone. <paramref name="least"/>: how many were
+    /// sent at least, where the loads asked aren't counted (the server's own opens).</summary>
+    private async Task<bool> AllLoadedAsync(int least = 0)
+    {
+        TaskCompletionSource ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        lock (counting)
+        {
+            int sent = Math.Max(least, LoadsAsked);
+            if (completed >= sent)
+            {
+                return true;
+            }
+            awaited.Add((sent, ended));
+        }
+        try
+        {
+            await ended.Task.WaitAsync(TimeSpan.FromMinutes(5), ending.Token).ConfigureAwait(false);
+        }
+        catch (TimeoutException)
+        {
+            // Never said: the next are opened anyway, the server taking them in turn.
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        return true;
+    }
 
     /// <summary>Cancelled as the session is disposed or its server ends by itself, which ends the wait for the projects
     /// opened first: its clock would keep the session, its server and what feeds the server (a window's) until it ran out.</summary>
@@ -169,25 +223,20 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
             {
                 session.Heard(loader!);
                 server.Feed = feed;
+                session.starting = true;
                 session.Fed = true;
                 server.WatchedFiles.HasLoader = true;
                 server.WatchedFiles.ReadFrom(fed.Read);
-                foreach (ProjectToOpen project in fed.First.Concat(fed.Later))
+                if (fed.First.Count == 0 && fed.Shown is not null)
                 {
-                    if (project.Infos is { } infos)
-                    {
-                        server.WatchedFiles.Given(infos, fed.Inputs?.GetValueOrDefault(project.Path) ?? []);
-                    }
-                }
-                (IReadOnlyList<ProjectToOpen> before, IReadOnlyList<ProjectToOpen> rest) = (fed.First, fed.Later);
-                if (before.Count > 0)
-                {
-                    session.Expect(2);
-                    await session.LoadAsync(before).ConfigureAwait(false);
-                    Core.UnawaitedWork.Observe(session.OpenRestAsync(() => session.LoadAsync(rest)));
+                    session.Expect(fed.Rest is null ? 1 : 2);
+                    Core.UnawaitedWork.Observe(session.LoadOrderedAsync(fed));
                     return session;
                 }
-                await session.LoadAsync(rest).ConfigureAwait(false);
+                List<IReadOnlyList<ProjectToOpen>> loads = session.Taken(fed);
+                session.Expect(loads.Count + (fed.Rest is null ? 0 : 1));
+                await session.LoadAsync(loads[0]).ConfigureAwait(false);
+                Core.UnawaitedWork.Observe(session.LoadInTurnAsync(loads[1..], fed.Rest?.Invoke()));
                 return session;
             }
             IReadOnlyList<string> ahead = first is null ? [] : await first().ConfigureAwait(false);
@@ -233,15 +282,7 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
     /// nothing more.</summary>
     private async Task OpenRestAsync(Func<Task> open)
     {
-        try
-        {
-            await firstLoaded.Task.WaitAsync(TimeSpan.FromMinutes(5), ending.Token).ConfigureAwait(false);
-        }
-        catch (TimeoutException)
-        {
-            // Never said: the rest are opened anyway, the server taking them in turn.
-        }
-        catch (OperationCanceledException)
+        if (!await AllLoadedAsync(least: 1).ConfigureAwait(false))
         {
             return;
         }
@@ -252,6 +293,86 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
         catch (LanguageServerFailed)
         {
             // Gone: a server started again opens everything afresh.
+        }
+    }
+
+    /// <summary>What a feed gave, those of the file shown now first where none was shown as it was asked.</summary>
+    private static async Task<FedProjects> OrderedAsync(FedProjects fed)
+    {
+        if (fed.First.Count > 0 || fed.Shown is not { } shown)
+        {
+            return fed;
+        }
+        HashSet<string> now = new(await shown().ConfigureAwait(false), StringComparer.Ordinal);
+        return fed with { First = [.. fed.Later.Where(p => now.Contains(p.Path))], Later = [.. fed.Later.Where(p => !now.Contains(p.Path))] };
+    }
+
+    /// <summary>What a feed gave, in the loads it is sent in: what is to come first, then the others; one of none where it gave none,
+    /// as the server says that one ended too. Their files are kept as the builds read them before the server watches any.</summary>
+    private List<IReadOnlyList<ProjectToOpen>> Taken(FedProjects fed)
+    {
+        foreach (ProjectToOpen project in fed.First.Concat(fed.Later))
+        {
+            if (project.Infos is { } infos)
+            {
+                Server.WatchedFiles.Given(infos, fed.Inputs?.GetValueOrDefault(project.Path) ?? []);
+            }
+        }
+        return fed.First.Count == 0 ? [fed.Later] : fed.Later.Count == 0 ? [fed.First] : [fed.First, fed.Later];
+    }
+
+    /// <summary>Loads what a feed gave once it is known which of it the file shown needs, beside the start, which never waits for that:
+    /// only the window's thread can say it.</summary>
+    private async Task LoadOrderedAsync(FedProjects fed)
+    {
+        Task<FedProjects>? rest = fed.Rest?.Invoke();
+        List<IReadOnlyList<ProjectToOpen>> loads = Taken(await OrderedAsync(fed).ConfigureAwait(false));
+        lock (counting)
+        {
+            opens += loads.Count - 1;
+        }
+        await LoadInTurnAsync(loads, rest).ConfigureAwait(false);
+    }
+
+    /// <summary>Loads each once all before it have: sent at once, the server would take them in one batch
+    /// in an order of its own. Then what waited for something (<see cref="FedProjects.Rest"/>).</summary>
+    private async Task LoadInTurnAsync(List<IReadOnlyList<ProjectToOpen>> loads, Task<FedProjects>? rest)
+    {
+        try
+        {
+            foreach (IReadOnlyList<ProjectToOpen> load in loads)
+            {
+                if (!await AllLoadedAsync().ConfigureAwait(false))
+                {
+                    return;
+                }
+                await LoadAsync(load).ConfigureAwait(false);
+            }
+            if (rest is null)
+            {
+                return;
+            }
+            List<IReadOnlyList<ProjectToOpen>> last = Taken(await OrderedAsync(await rest.ConfigureAwait(false)).ConfigureAwait(false));
+            lock (counting)
+            {
+                opens += last.Count - 1;
+            }
+            foreach (IReadOnlyList<ProjectToOpen> load in last)
+            {
+                if (!await AllLoadedAsync().ConfigureAwait(false))
+                {
+                    return;
+                }
+                await LoadAsync(load).ConfigureAwait(false);
+            }
+        }
+        catch (LanguageServerFailed)
+        {
+            // Gone: a server started again opens everything afresh.
+        }
+        finally
+        {
+            Started();
         }
     }
 
@@ -272,6 +393,12 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
     /// <summary>Has the server load projects, those given their builds loading from then on (<see cref="Loading"/>).</summary>
     private Task LoadAsync(IReadOnlyList<ProjectToOpen> projects)
     {
+        lock (counting)
+        {
+            sent.UnionWith(projects.Select(p => p.Path));
+            // Asked again since it was given: what was given of it may be of before.
+            projects = [.. projects.Select(p => again.Remove(p.Path) ? new ProjectToOpen(p.Path, null) : p)];
+        }
         foreach (ProjectToOpen project in projects)
         {
             if (project.Infos is { } infos)
@@ -295,8 +422,9 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
 
     /// <summary>Has a server fed by the client load projects again, from the design-time builds it asks for: their files
     /// or what they import changed, which the server watches only in part. One sent while the server loads is waited for
-    /// too, before <see cref="IsLoaded"/>. How many loads the server was sent by then, this one among them (<see
-    /// cref="LoadsAsked"/>); none where it was sent none.</summary>
+    /// too, before <see cref="IsLoaded"/>; one whose turn in the start's loads is still to come keeps it, as sent beside the
+    /// first load the server would take both in one batch, in an order of its own. How many loads the server was sent by
+    /// then, this one among them (<see cref="LoadsAsked"/>); none where it was sent none.</summary>
     public int Reload(IReadOnlyList<string> projects)
     {
         if (!Fed || projects.Count == 0)
@@ -305,6 +433,15 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
         }
         lock (counting)
         {
+            if (starting)
+            {
+                again.UnionWith(projects.Where(p => !sent.Contains(p)));
+                projects = [.. projects.Where(sent.Contains)];
+                if (projects.Count == 0)
+                {
+                    return LoadsAsked + 1;
+                }
+            }
             if (!IsLoaded)
             {
                 opens++;

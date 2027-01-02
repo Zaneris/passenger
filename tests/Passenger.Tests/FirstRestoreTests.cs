@@ -7,6 +7,7 @@ using Passenger.App.Run;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Packages;
 
 namespace Passenger.Tests;
 
@@ -222,6 +223,68 @@ public sealed class FirstRestoreTests
     }
 
     [AvaloniaFact]
+    public void Projects_restored_already_are_built_while_another_is_restored_and_each_once()
+    {
+        foreach (bool ahead in (bool[])[false, true])
+        {
+            (string folder, string check) = Written(NUnit);
+            ChildResult restored = Ui.Await(Waiting.Apart(() => ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["restore", Path.Combine("App", "App.csproj")], folder))), "App and Lib to be restored", TimeSpan.FromMinutes(2));
+            Assert.True(restored.Succeeded, restored.Output + restored.Error);
+            LaunchOptions launch = LaunchOptions.Parse([folder]);
+            MainWindow window = new() { Width = 1200, Height = 800, HeadStart = ahead ? HeadStart.Begin(launch, languageServer: true) : null };
+            window.Show();
+            if (ahead)
+            {
+                window.Start(launch);
+            }
+            else
+            {
+                window.OpenFolder(folder);
+            }
+            try
+            {
+                Ready(window);
+                Assert.DoesNotContain("CS0", Wrong(window, check), StringComparison.Ordinal);
+                Assert.DoesNotContain("CS0", Wrong(window, Path.Combine(folder, "App", "Program.cs")), StringComparison.Ordinal);
+                if (!ahead)
+                {
+                    Once(window, 3);
+                }
+                // Where it all came in one load, the two that lacked nothing had waited for the third's restore.
+                string log = Ui.Shared(window.CSharpService!.Session!.Server.LogPath);
+                int At(string project) => log.IndexOf(Path.Combine(folder, project, project + ".csproj"), StringComparison.Ordinal) is >= 0 and var at ? at : int.MaxValue;
+                Assert.True(Math.Max(At("App"), At("Lib")) < At("Checks"), $"Begun ahead: {ahead}. What was restored already waited for another project's restore:\n{log}");
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+    }
+
+    [Fact]
+    public async Task A_feed_is_away_where_nothing_takes_a_connection_and_there_where_something_does()
+    {
+        using TcpListener there = new(IPAddress.Loopback, 0);
+        there.Start();
+        using TcpListener gone = new(IPAddress.Loopback, 0);
+        gone.Start();
+        int silent = ((IPEndPoint)there.LocalEndpoint).Port, refusing = ((IPEndPoint)gone.LocalEndpoint).Port;
+        gone.Stop();
+        Assert.False(await AwayAsync(silent), "A feed that takes a connection was called away, though it says nothing yet");
+        Assert.True(await AwayAsync(refusing), "A feed that refuses every connection was not found away");
+        Assert.True(await AwayAsync(silent, refusing), "One of two feeds refuses every connection, and none was found away");
+
+        async Task<bool> AwayAsync(params int[] ports)
+        {
+            string root = PathNames.Canonical(TestFolders.Create("feed-reach-"));
+            File.WriteAllText(Path.Combine(root, "nuget.config"), "<configuration>\n  <packageSources>\n    <clear />\n"
+                + string.Concat(ports.Select(port => $"    <add key=\"at{port}\" value=\"http://127.0.0.1:{port}/v3/index.json\" allowInsecureConnections=\"true\" />\n")) + "  </packageSources>\n</configuration>\n");
+            return await FeedReach.AnyAwayAsync(root, TestContext.Current.CancellationToken);
+        }
+    }
+
+    [AvaloniaFact]
     public void With_no_network_the_projects_open_without_waiting_for_what_cannot_come()
     {
         // A port nobody listens at refuses at once, as every feed does with no network.
@@ -235,10 +298,13 @@ public sealed class FirstRestoreTests
         try
         {
             Ui.PumpUntil(() => window.Session.DesignTimeBuilds.Builds > 0, "the first projects to be built", TimeSpan.FromMinutes(1));
-            Assert.True(window.Session.DesignTimeBuilds.Restores.IsTaken, "The projects waited for NuGet to give up on a feed that can't be reached");
+            Assert.False(window.Session.DesignTimeBuilds.Restores.IsTaken, "NuGet goes on trying a feed that can't be reached, and the language server's restore waits for it only to try all over again");
             Ui.WaitFor(() => window.BottomPanel.Problems.ToolsetProblems.Any(p => p.Code == "NU1301"), () => $"the feed that can't be reached to be said: {Ui.Said(window)}", TimeSpan.FromMinutes(2));
             Ready(window);
             Assert.Single(window.BottomPanel.Problems.ToolsetProblems, p => p.Severity == ProblemSeverity.Error);
+            // What NuGet was told is beside the project: with the vulnerabilities to look for too, it asks the feed six times over though every package is there.
+            string told = File.ReadAllText(Path.Combine(folder, "Lib", "obj", "Lib.csproj.nuget.dgspec.json"));
+            Assert.Equal("false", System.Text.Json.Nodes.JsonNode.Parse(told)!["projects"]!.AsObject().Single().Value!["restore"]!["restoreAuditProperties"]?["enableAudit"]?.GetValue<string>());
         }
         finally
         {
