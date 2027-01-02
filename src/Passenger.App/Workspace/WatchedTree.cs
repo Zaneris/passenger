@@ -1476,6 +1476,11 @@ public abstract class WatchedTree : IDisposable
             Lose();
             return;
         }
+        // A burst that left no folder to list again is no news: a build or a restore makes thousands.
+        if (listing.Count == 0)
+        {
+            return;
+        }
         IdeErrors.Write($"{Shown} listed {Plural.Of(listing.Count, "folder")} again after a burst of changes at risk of some lost unsaid: "
             + $"{Plural.Of(found.Found, "change")} found, {Numbers.Said(found.Unheard)} at a path neither heard nor found in its last moments ({Plural.Of(heard.Count, "path")})");
     }

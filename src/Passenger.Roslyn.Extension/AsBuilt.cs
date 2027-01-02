@@ -23,15 +23,19 @@ internal static class AsBuilt
     /// <summary>What a build would report under no file filter: hidden diagnostics and messages left out.</summary>
     private const SeverityFilter BuildFilter = SeverityFilter.Hidden | SeverityFilter.Info;
 
-    /// <summary>Each project's errors and warnings, by the analyzers asked for, worked out once as the server holds it.</summary>
+    /// <summary>Each project's analyses, by the part asked for, worked out once as the server holds it.</summary>
     private static readonly ConditionalWeakTable<Project, Analyses> Kept = new();
 
-    /// <summary>Each project's last two analyses done, by the analyzers asked for, kept for its workspace with a checksum of
+    /// <summary>What of a project's analysis is asked for: the build's, by its analyzers, or what is reported into a file from elsewhere
+    /// in the project (<see cref="ReportedElsewhere"/>), which each file asked about shares as well.</summary>
+    internal readonly record struct Part(AnalyzerFilter Filter, bool Elsewhere = false);
+
+    /// <summary>Each project's last two analyses done, by the part asked for, kept for its workspace with a checksum of
     /// what each was worked out from (<see cref="InputsOfAsync"/>). The server's refresh after each load and generators' run
     /// has every pull ask again, over a solution whose projects are new objects; a project made of what it was, or of what it
     /// was before that (a branch checked out and back, a restore after a clean), is taken as done, so a solution loaded again
     /// as it stood is not analysed whole again, one project at a time, minutes on a large one (#3173).</summary>
-    private static readonly SolutionKept<(ProjectId Project, AnalyzerFilter Filter), Pair> Done =
+    private static readonly SolutionKept<(ProjectId Project, Part Part), Pair> Done =
         new(static (solution, key) => solution.ContainsProject(key.Project));
 
     /// <summary>A project's latest analysis and the one before, each with the checksum of what it was worked out from.</summary>
@@ -62,32 +66,32 @@ internal static class AsBuilt
     /// <summary>A project's own source of solution-wide analysis: what its analysis reports in no document.</summary>
     public static IDiagnosticSource ForProject(Project project, AnalyzerFilter filter) => new ProjectSource(project, filter);
 
-    /// <summary>The project's errors and warnings as a build reports them, by document, those in none under null: as done
-    /// before where the project is made of what it was (<see cref="Done"/>).</summary>
-    internal static async Task<Analysis> AnalyseAsync(Project project, AnalyzerFilter filter, CancellationToken cancel)
+    /// <summary>What a part of the project's analysis reports, by document, what lies in none apart: as done before where the
+    /// project is made of what it was (<see cref="Done"/>), which opening a file of it, as it stands, leaves it.</summary>
+    internal static async Task<Analysis> AnalyseAsync(Project project, Part part, CancellationToken cancel)
     {
         Checksum inputs = await InputsOfAsync(project, cancel).ConfigureAwait(false);
-        ConcurrentDictionary<(ProjectId, AnalyzerFilter), Pair> done = DoneUnder(project.Solution);
-        done.TryGetValue((project.Id, filter), out Pair? kept);
+        ConcurrentDictionary<(ProjectId, Part), Pair> done = DoneUnder(project.Solution);
+        done.TryGetValue((project.Id, part), out Pair? kept);
         if (kept?.Latest is { } latest && latest.Inputs == inputs)
         {
             return latest.Found;
         }
         if (kept?.Before is { } before && before.Inputs == inputs)
         {
-            done[(project.Id, filter)] = new Pair(before, kept.Latest);
+            done[(project.Id, part)] = new Pair(before, kept.Latest);
             return before.Found;
         }
-        Analysis found = await Kept.GetValue(project, static _ => new Analyses()).Of(project, filter).GetValueAsync(cancel).ConfigureAwait(false);
-        done[(project.Id, filter)] = new Pair((inputs, found), kept?.Latest);
+        Analysis found = await Kept.GetValue(project, static _ => new Analyses()).Of(project, part).GetValueAsync(cancel).ConfigureAwait(false);
+        done[(project.Id, part)] = new Pair((inputs, found), kept?.Latest);
         return found;
     }
 
     /// <summary>The analyses done in the solution's workspace, let go of where its fallback options or own analyzers are no
     /// longer those they were worked out under.</summary>
-    private static ConcurrentDictionary<(ProjectId, AnalyzerFilter), Pair> DoneUnder(Solution solution)
+    private static ConcurrentDictionary<(ProjectId, Part), Pair> DoneUnder(Solution solution)
     {
-        ConcurrentDictionary<(ProjectId, AnalyzerFilter), Pair> done = Done.Of(solution);
+        ConcurrentDictionary<(ProjectId, Part), Pair> done = Done.Of(solution);
         Under under = Analysed.GetValue(solution.Workspace, static _ => new Under());
         lock (under)
         {
@@ -133,18 +137,19 @@ internal static class AsBuilt
     /// <summary>A project's analysis: its errors and warnings by document, those in no document apart.</summary>
     internal sealed record Analysis(ImmutableDictionary<DocumentId, ImmutableArray<DiagnosticData>> InDocuments, ImmutableArray<DiagnosticData> InNone);
 
-    /// <summary>A project's analyses, one for each filter of analyzers asked for.</summary>
+    /// <summary>A project's analyses, one for each part asked for.</summary>
     private sealed class Analyses
     {
-        private readonly Dictionary<AnalyzerFilter, AsyncLazy<Analysis>> byFilter = [];
+        private readonly Dictionary<Part, AsyncLazy<Analysis>> byPart = [];
 
-        public AsyncLazy<Analysis> Of(Project project, AnalyzerFilter filter)
+        public AsyncLazy<Analysis> Of(Project project, Part part)
         {
-            lock (byFilter)
+            lock (byPart)
             {
-                if (!byFilter.TryGetValue(filter, out AsyncLazy<Analysis>? lazy))
+                if (!byPart.TryGetValue(part, out AsyncLazy<Analysis>? lazy))
                 {
-                    byFilter[filter] = lazy = AsyncLazy.Create(static (state, cancel) => ComputeAsync(state.project, state.filter, cancel), (project, filter));
+                    byPart[part] = lazy = AsyncLazy.Create(static (state, cancel) => state.part.Elsewhere ? ReportedElsewhere.AnalyseAsync(state.project, cancel)
+                        : ComputeAsync(state.project, state.part.Filter, cancel), (project, part));
                 }
                 return lazy;
             }
@@ -303,7 +308,7 @@ internal static class AsBuilt
             {
                 return [];
             }
-            Analysis analysis = await AnalyseAsync(Document.Project, filter, cancellationToken).ConfigureAwait(false);
+            Analysis analysis = await AnalyseAsync(Document.Project, new Part(filter), cancellationToken).ConfigureAwait(false);
             return analysis.InDocuments.TryGetValue(Document.Id, out ImmutableArray<DiagnosticData> found) ? found : [];
         }
     }
@@ -312,6 +317,6 @@ internal static class AsBuilt
     private sealed class ProjectSource(Project project, AnalyzerFilter filter) : AbstractProjectDiagnosticSource(project)
     {
         public override async Task<ImmutableArray<DiagnosticData>> GetDiagnosticsAsync(RequestContext context, CancellationToken cancellationToken) =>
-            (await AnalyseAsync(Project, filter, cancellationToken).ConfigureAwait(false)).InNone;
+            (await AnalyseAsync(Project, new Part(filter), cancellationToken).ConfigureAwait(false)).InNone;
     }
 }

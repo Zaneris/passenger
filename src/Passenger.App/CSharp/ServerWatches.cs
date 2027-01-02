@@ -448,11 +448,20 @@ public sealed class ServerWatches : IDisposable
             if (started.Count > 0 || stopped.Count > 0)
             {
                 IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"C# language server (process {server.ProcessId}): {Plural.Of(Watching.Count, "folder")} watched for it beside the folder's watcher")
-                    + (started.Count > 0 ? $"; from now on {string.Join(", ", started.Select(w => w.Top))}" : string.Empty)
-                    + (stopped.Count > 0 ? $"; no longer {string.Join(", ", stopped.Select(w => w.Top))}" : string.Empty));
+                    + (started.Count > 0 ? $"; from now on {Few(started)}" : string.Empty)
+                    + (stopped.Count > 0 ? $"; no longer {Few(stopped)}" : string.Empty));
             }
         }
     }
+
+    /// <summary>The first folders of a batch for the log, and how many more: a large solution's packages come hundreds at a time.</summary>
+    private static string Few(List<Watched> trees) => string.Join(", ", trees.Take(MostShown).Select(w => w.Top))
+        + (trees.Count > MostShown ? $" and {Numbers.Said(trees.Count - MostShown)} more" : string.Empty);
+
+    private const int MostShown = 5;
+
+    /// <summary>How long a folder's first walk takes before the log says so of one watched alone.</summary>
+    private static readonly TimeSpan SlowWalk = TimeSpan.FromSeconds(1);
 
     /// <summary>Stops a watcher no longer needed once those started over or under its folder have walked them, since where
     /// each folder is watched on its own a folder is watched only as the walk reaches it; held as background work until it
@@ -698,8 +707,13 @@ public sealed class ServerWatches : IDisposable
                     return;
                 }
                 (int folders, int entries) = RecordSize;
-                IdeErrors.Write($"{Shown} records {Plural.Of(folders, "folder")} and {Plural.Of(entries, "entry", "entries")} "
-                    + $"{Durations.Said(System.Diagnostics.Stopwatch.GetElapsedTime(began))} after it started{(apart ? ", apart from the IDE's quiet" : string.Empty)}");
+                TimeSpan took = System.Diagnostics.Stopwatch.GetElapsedTime(began);
+                // A package's one folder, of hundreds begun at once, is said only where its walk was slow.
+                if (recursive || took > SlowWalk)
+                {
+                    IdeErrors.Write($"{Shown} records {Plural.Of(folders, "folder")} and {Plural.Of(entries, "entry", "entries")} "
+                        + $"{Durations.Said(took)} after it started{(apart ? ", apart from the IDE's quiet" : string.Empty)}");
+                }
                 // Told whether or not a registration matches them yet: one the server's load sends later takes those kept for it.
                 owner.InTurn(async () =>
                 {
