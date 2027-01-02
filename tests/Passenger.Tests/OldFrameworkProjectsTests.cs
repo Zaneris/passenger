@@ -434,6 +434,33 @@ public sealed class OldFrameworkProjectsTests
         }
     }
 
+    /// <summary>A solution never restored, of an older project and one of the SDK's with a package, is restored by the C# language server twice, the second time
+    /// bringing nothing: no question waits for a load after it, as every project's builds stand, and never only until the server has been quiet.</summary>
+    [AvaloniaFact]
+    public void A_restore_that_brought_nothing_is_waited_for_by_no_question()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("old-twice-"));
+        TestFolders.Write(folder, "Lib/Lib.csproj", Project("Lib", "Library", ["System"], "<Compile Include=\"Said.cs\" />"));
+        TestFolders.Write(folder, "Lib/Said.cs", "namespace Lib\n{\n    public static class Said\n    {\n        public const string Words = \"said\";\n    }\n}\n");
+        TestFolders.Write(folder, "App/App.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <OutputType>Exe</OutputType>\n    <TargetFramework>net48</TargetFramework>\n  </PropertyGroup>\n"
+            + $"  <ItemGroup>\n    <PackageReference Include=\"NUnit\" Version=\"{TestPackages.NUnit}\" />\n    <ProjectReference Include=\"../Lib/Lib.csproj\" />\n  </ItemGroup>\n</Project>\n");
+        string program = TestFolders.Write(folder, "App/Program.cs", "internal static class Program\n{\n    private static void Main() => System.Console.Write(Lib.Said.Words);\n}\n");
+        TestFolders.Write(folder, "Both.slnx", "<Solution>\n  <Project Path=\"App/App.csproj\" />\n  <Project Path=\"Lib/Lib.csproj\" />\n</Solution>\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: true);
+        try
+        {
+            Ui.WaitFor(() => window.CSharpService is { IsReady: true } csharp && csharp.ReloadingWhat(null) is null && csharp.RestoreAwaited() is null && csharp.RestoresLetGo != default,
+                () => $"a restore's load to be waited for no longer: {Ui.Said(window)}", Within(3));
+            Assert.Equal(0, window.CSharpService!.RestoresLetGo.Quiet);
+            string told = System.Text.Json.JsonSerializer.Serialize(Ui.Await(new Passenger.App.Mcp.PassengerTools(window).Diagnostics(program), "what is wrong with the program", Within(1)));
+            Assert.False(told.Contains("CS0", StringComparison.Ordinal), $"The program was answered for as before its restore: {told}");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     /// <summary>A WPF page that uses a control of a project not built yet is marked with nothing, as its code knows the control by
     /// its name; once a build made the control, the page's code is the markup compiler's own, with nothing asked of the person.</summary>
     [AvaloniaFact]

@@ -582,6 +582,23 @@ public sealed class ProjectBuilds
         });
     }
 
+    /// <summary>The projects' design-time builds as they are now, and, asked later, whether each is still the last made of its
+    /// project and stands, looked at off the window's thread; never so where one isn't known.</summary>
+    public Func<Task<bool>> Standing(IReadOnlyList<string> projects)
+    {
+        UiThread.Check();
+        List<(string Project, KeptBuild? Build)> then = [.. projects.Select(p => (p, known.GetValueOrDefault(p)))];
+        return async () =>
+        {
+            UiThread.Check();
+            return then.All(t => t.Build is not null && !waiting.ContainsKey(t.Project) && ReferenceEquals(known.GetValueOrDefault(t.Project), t.Build)) && await BackgroundWork.Run(() =>
+            {
+                Func<string, bool> there = KeptBuild.PackagesThere();
+                return then.All(t => t.Build!.Stands(there));
+            });
+        };
+    }
+
     /// <summary>Ends the host building the folder's round once the folder of a project in it is seen to go (deleted from
     /// outside the IDE): MSBuild in the host never ends a build whose working folder was deleted under it, and every
     /// window's design-time builds wait behind it. Each round it held is asked of a host started anew.</summary>

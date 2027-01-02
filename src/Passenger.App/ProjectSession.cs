@@ -3353,6 +3353,7 @@ public sealed class ProjectSession : IAsyncDisposable
                 UnloadedNow = () => [.. Workspace?.Projects.Where(p => Unloaded.Contains(p.Path)) ?? []],
                 Frameworks = Frameworks,
                 Feed = SiteCode.Feed(DesignTimeBuilds.Feed),
+                BuildsStand = DesignTimeBuilds.Standing,
                 // Razor's HTML is the HTML server's to answer.
                 HtmlServer = Web is { } web ? web.HtmlAsync : null,
                 AspireRoleOf = AspireFiles.RoleOf,

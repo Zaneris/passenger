@@ -184,6 +184,10 @@ public sealed partial class CSharpService : IAsyncDisposable
     /// its projects from these rather than building them itself.</summary>
     public IProjectFeed? Feed { get; set; }
 
+    /// <summary>Asked as a solution's restore begins, tells once it has ended whether the design-time builds of the projects named
+    /// are those there were then and still stand: a restore that left each project as it was has none to load again.</summary>
+    public Func<IReadOnlyList<string>, Func<Task<bool>>>? BuildsStand { get; set; }
+
     /// <summary>The HTML language server, which Razor's questions about a Razor file's HTML go to (the folder's web
     /// languages'); null for Passenger's own few answers.</summary>
     public Func<CancellationToken, Task<LanguageServer?>>? HtmlServer { get; set; }
@@ -499,9 +503,28 @@ public sealed partial class CSharpService : IAsyncDisposable
             reloadingRestored = false;
         }
         restoredToLoad.Clear();
+        RestoresLetGo = RestoresLetGo with { Quiet = RestoresLetGo.Quiet + 1 };
         IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"C# language server (process {session?.Server.ProcessId}) had loaded none of {string.Join(", ", restored)} again ")
             + Durations.Said(LoadsQuiet) + " after its restore, which left what their builds read as it was: agents' questions no longer wait for them");
     }
+
+    /// <summary>How often a load after a restore was no longer waited for: at once, every design-time build standing (<see
+    /// cref="BuildsStand"/>), or only once the server had said nothing for <see cref="LoadsQuiet"/>.</summary>
+    public (int Standing, int Quiet) RestoresLetGo { get; private set; }
+
+    /// <summary>A solution's restore ended: where it left every project's builds as they stood, no load comes of it.</summary>
+    private async Task LetGoWhereNothingMovedAsync((int Projects, Func<Task<bool>> Stand) before)
+    {
+        int held = reported.Projects.Count;
+        if (await before.Stand() && before == beforeRestore && held == before.Projects && reloadingRestored && !restoredLoaded)
+        {
+            reloadingRestored = false;
+            RestoresLetGo = RestoresLetGo with { Standing = RestoresLetGo.Standing + 1 };
+        }
+    }
+
+    /// <summary>The projects held as the last restore began, how many and whether their builds stand as they did then.</summary>
+    private (int Projects, Func<Task<bool>> Stand)? beforeRestore;
 
     /// <summary>The files the server's builds wrote that it held otherwise than the disk as the generators' wait last looked
     /// (<see cref="WaitForGenerators"/>).</summary>
@@ -1801,6 +1824,7 @@ public sealed partial class CSharpService : IAsyncDisposable
         IsStopped = false;
         Unavailable = null;
         reloadingRestored = restoreFailed = restoringTheirs = restoredLoaded = toRestoreLoaded = false;
+        beforeRestore = null;
         toRestore.Clear();
         restoring.Clear();
         restoredNone.Clear();
@@ -2719,6 +2743,7 @@ public sealed partial class CSharpService : IAsyncDisposable
                 if (!restoringTheirs)
                 {
                     restoreFailedFor.Clear();
+                    beforeRestore = reported.Projects.Count > 0 && BuildsStand?.Invoke([.. reported.Projects]) is { } stand ? (reported.Projects.Count, stand) : null;
                 }
                 restoringTheirs = true;
                 // The restore's work is under way among these: once each has ended, so has it, whatever its log says.
@@ -2804,6 +2829,10 @@ public sealed partial class CSharpService : IAsyncDisposable
             if (WorkspaceModel.IsSolution(restored))
             {
                 reloadingRestored = true;
+                if (beforeRestore is { } before)
+                {
+                    IdeErrors.Observe(LetGoWhereNothingMovedAsync(before));
+                }
             }
             else if (!restoreFailedFor.Contains(restored))
             {
