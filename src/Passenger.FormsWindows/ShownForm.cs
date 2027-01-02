@@ -265,8 +265,13 @@ internal sealed class WindowForm : ShownForm
         // A desktop makes no window large, nor a large one itself again, that isn't to be sized.
         bool isLarge = asked.State == ShownState.Maximized || before.State == ShownState.Maximized;
         shell.CanResize = isLarge || IsSized;
-        (shell.CanMinimize, shell.CanMaximize) = (asked.CanMinimize, isLarge || (asked.CanMaximize && asked.Frame == ShownFrame.Sizable));
+        // Without a control box a frame has none of its buttons, whatever else the form says.
+        (shell.CanMinimize, shell.CanMaximize) = (asked.CanMinimize && asked.CanClose, isLarge || (asked.CanMaximize && asked.CanClose && asked.Frame == ShownFrame.Sizable));
         X11Properties.SetNetWmWindowType(shell, asked.Frame != ShownFrame.None && !asked.CanMinimize && !asked.CanMaximize ? X11NetWmWindowType.Dialog : X11NetWmWindowType.Normal);
+        if (asked.Frame != ShownFrame.None)
+        {
+            CloseButton.Give(shell, before.CanClose, asked.CanClose);
+        }
         (shell.ShowInTaskbar, shell.Topmost) = (asked.IsListed, asked.IsTopmost);
         MacFront.Give(shell.TryGetPlatformHandle(), asked.IsEnabled);
         Limit(asked.Least, asked.Most);

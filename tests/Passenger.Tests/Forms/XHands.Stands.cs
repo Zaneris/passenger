@@ -25,6 +25,23 @@ internal sealed unsafe partial class XHands
         return (least.Width, least.Height, most.Width, most.Height);
     }
 
+    /// <summary>Whether the window tells a desktop that it may be closed by its frame (the functions of _MOTIF_WM_HINTS).</summary>
+    public bool CanClose(string title)
+    {
+        const int Longs = 5;
+        const nint Close = 1 << 5;
+        nint type, count, left;
+        int format;
+        nint* all = null;
+        XGetWindowProperty(server, Named(title), XInternAtom(server, "_MOTIF_WM_HINTS", 0), 0, Longs, 0, 0, &type, &format, &count, &left, &all);
+        bool can = all == null || count < Longs || (all[1] & Close) != 0;
+        if (all != null)
+        {
+            XFree(all);
+        }
+        return can;
+    }
+
     /// <summary>The title of the window it says it stands over (WM_TRANSIENT_FOR); null for none of the program's.</summary>
     public string? Over(string title)
     {

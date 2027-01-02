@@ -62,6 +62,10 @@ internal static class Stands
                 held.Shown += (_, _) => Program.Say($"stands fixed {Told(Inside(held))}");
                 held.Show();
                 break;
+            case "box-off" or "box-on":
+                held!.ControlBox = asked[1] == "box-on";
+                Program.Say($"stands with a control box {held.ControlBox}");
+                break;
             case "owned":
                 held = new() { Text = "Owned", FormBorderStyle = FormBorderStyle.SizableToolWindow, StartPosition = FormStartPosition.Manual, Location = new Point(620, 160), ClientSize = new Size(260, 120) };
                 held.Shown += (_, _) => Program.Say($"stands owned {Told(Inside(held))}");

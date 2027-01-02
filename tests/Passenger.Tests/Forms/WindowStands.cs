@@ -190,6 +190,13 @@ internal static partial class WindowStands
                 await hands.SizeAsync(Fixed, one.Width + 100, one.Height + 80);
                 Assert.Equal(one.Size, (await hands.WindowsAsync()).Single(window => window.Title == Fixed).Place.Size);
             }
+            Func<bool>? closes = hands switch { MacHands ofMac => () => ofMac.CanClose(Fixed), XHands ofX => () => ofX.CanClose(Fixed), _ => null };
+            foreach (bool box in closes is null ? [] : (bool[])[false, true])
+            {
+                await app.AskAsync($"stands box-{(box ? "on" : "off")}");
+                await app.SaysAsync("stands with a control box ");
+                await FormsWindowsTests.UntilAsync(() => Task.FromResult(closes!() == box), $"a form {(box ? "with" : "without")} a control box has a window whose frame {(box ? "doesn't close" : "closes")} it");
+            }
             await LetGoAsync(app, Fixed);
             if (hands is MacHands)
             {

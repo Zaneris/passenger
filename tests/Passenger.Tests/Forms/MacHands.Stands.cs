@@ -10,9 +10,12 @@ internal sealed partial class MacHands
     {
         nint window = Named(title);
         return (Can(Of(window, Minimizes)), Can(Green(window)));
-
-        static bool Can(nint button) => button != 0 && Of(button, "AXEnabled") is not 0 and nint enabled && CFBooleanGetValue(enabled) != 0;
     }
+
+    /// <summary>Whether a press on the window's red button does anything.</summary>
+    public bool CanClose(string title) => Can(Of(Named(title), "AXCloseButton"));
+
+    private static bool Can(nint button) => button != 0 && Of(button, "AXEnabled") is not 0 and nint enabled && CFBooleanGetValue(enabled) != 0;
 
     /// <summary>The green button, which has a window alone on the screen, or with Option held makes it large among the others.</summary>
     private static nint Green(nint window) => Of(window, "AXFullScreenButton") is not 0 and nint button ? button : Of(window, "AXZoomButton");
