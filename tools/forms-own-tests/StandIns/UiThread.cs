@@ -15,7 +15,6 @@ internal static class UiThread
         {
             try
             {
-                Apart.Enter();
                 WindowsFormsSynchronizationContext.AutoInstall = false;
                 using WindowsFormsSynchronizationContext context = new();
                 SynchronizationContext.SetSynchronizationContext(context);

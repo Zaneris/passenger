@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Windows Forms' own unit tests (dotnet/winforms, MIT) run over Passenger's layer, or over Windows itself on Windows:
-`just forms-own-tests [--forms 11|10] [--processes N] [--pages] [--write | --count] [CLASS...]`, by hand alone (ToolsRulesTests).
+`just forms-own-tests [--forms 11|10] [--processes N] [--pages | --screen] [--write | --count] [CLASS...]`, by hand alone (ToolsRulesTests).
 
 Their sources are fetched at the commit of each of our two versions of Windows Forms and never edited, nor is a build file of theirs
-read. They run several processes at once, in a home of the run's own with no window system, printer or sound, on Windows on a window
-station of its own; a test that ends its process is named, and the rest run again without it. What failed is held to the base of today,
+read. They run several processes at once, in a home of the run's own with no window system, printer or sound, on Windows in the
+session it is started in (--screen); a test that ends its process is named, and the rest run again without it. What failed is held to the base of today,
 Differs-VERSION.txt over the layer and Windows-VERSION.txt on Windows, a test a line with why: what got worse or better fails the run, as
 do fewer tests than the base counts. --write makes the run the base, keeping each reason; --count writes only how many failed on this
 system. The tests of web pages are run by --pages alone, on an X server; each other class left out is in FormsOwnTests.csproj, with why.
@@ -103,7 +103,7 @@ def command(version, pages=False):
     """What runs the tests here: the program itself on Windows, elsewhere the host with the layer below it."""
     program = os.path.join(OUT, "build", version, "bin", "FormsOwnTests", "release", "System.Windows.Forms.Tests")
     if WINDOWS:
-        return [program + ".exe", "--apart"]
+        return [program + ".exe"]
     host = os.path.join(ROOT, "artifacts", "bin", "Passenger.FormsHost", "debug", "passenger-forms.dll")
     # By exec alone: the command line's own first start would make a certificate in the person's keychain.
     shown = ["--windows", os.path.join(ROOT, "artifacts", "bin", "Passenger.FormsWindows", "debug", "Passenger.FormsWindows.dll")] if pages else []
@@ -316,6 +316,7 @@ def main():
     asked.add_argument("--forms", choices=sorted(PINS), default="11")
     asked.add_argument("--processes", type=int, default=4)
     asked.add_argument("--no-build", action="store_true")
+    asked.add_argument("--screen", action="store_true", help="on Windows, where nothing runs without it: the windows come up on this screen, and the clipboard, the sound and the printers are this session's")
     asked.add_argument("--pages", action="store_true", help="the tests of web pages alone, on the X server DISPLAY names")
     writes = asked.add_mutually_exclusive_group()
     writes.add_argument("--write", action="store_true", help="make what fails now the base")
@@ -324,6 +325,8 @@ def main():
     asked = asked.parse_args()
     if asked.pages and not (sys.platform == "linux" and os.environ.get("DISPLAY")):
         sys.exit("forms-own-tests: --pages needs an X server on Linux, as Xvfb is one: a web view is a window")
+    if WINDOWS and not asked.screen:
+        sys.exit("forms-own-tests: on Windows these tests show their windows on this screen and use its clipboard, sound and printers: give --screen where nobody is, as in a VM. Without a screen 234 fail for that alone")
     whole = not asked.classes and not asked.pages
     if asked.count and not whole:
         sys.exit("forms-own-tests: --count is of a whole run, with no class named and no --pages")

@@ -15,11 +15,6 @@ namespace Passenger.FormsOwnTests
                 answer = answer is Task<int> counted ? counted.GetAwaiter().GetResult() : answer is Task task ? Done(task) : answer;
                 return answer is int code ? code : Microsoft.DotNet.RemoteExecutor.RemoteExecutor.SuccessExitCode;
             }
-            if (args is [Apart.Asked, .. string[] rest])
-            {
-                Apart.Begin();
-                args = rest;
-            }
             if (args is ["--declared"])
             {
                 foreach (string test in Declared())
