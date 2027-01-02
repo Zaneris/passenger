@@ -21,7 +21,7 @@ keeping a window out of pictures of the screen: GetWindowDisplayAffinity SetWind
 a screen's modes and a person's desktop: EnumDisplaySettingsW CloseDesktop CloseWindowStation OpenInputDesktop
 another program's or thread's input: AttachThreadInput WaitForInputIdle
 readers of the screen: UiaGetReservedNotSupportedValue
-ActiveX controls and COM: CoGetClassObject CreateILockBytesOnHGlobal CreateOleAdviseHolder GetErrorInfo GetHGlobalFromILockBytes LoadTypeLib OleCreatePropertyFrame OleCreatePropertyFrameIndirect ReadClassStg SafeArrayGetRecordInfo StgCreateDocfileOnILockBytes StgOpenStorageOnILockBytes VarFormat
+ActiveX controls and COM: CreateOleAdviseHolder GetErrorInfo GetHGlobalFromILockBytes LoadTypeLib OleCreatePropertyFrame OleCreatePropertyFrameIndirect ReadClassStg SafeArrayGetRecordInfo StgCreateDocfileOnILockBytes StgOpenStorageOnILockBytes VarFormat
 starting another program: CreateProcess FindExecutableW ShellExecuteW
 a system's folders and disks: GetDiskFreeSpaceEx GetShortPathNameW SHGetKnownFolderPath SHGetSpecialFolderLocation
 power and sleep: GetSystemPowerStatus PowerClearRequest PowerCreateRequest PowerSetRequest SetSuspendState

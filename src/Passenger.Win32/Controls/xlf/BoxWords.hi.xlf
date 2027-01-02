@@ -122,6 +122,11 @@
         <target state="translated" state-qualifier="leveraged-mt">“{name}” को ट्रैश में नहीं डाला जा सका, इसलिए वह अपनी जगह पर ही है।</target>
         <note>Said where a file could not be put in the Trash, the reason below it. {name} is its name.</note>
       </trans-unit>
+      <trans-unit id="NoActiveX">
+        <source>{name} is an ActiveX control, and those run on Windows alone.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} एक ActiveX कंट्रोल है, और ये केवल Windows पर चलते हैं।</target>
+        <note>Said in the place of an ActiveX control in a form, off Windows. {name} is the class the program has for it, as AxWindowsMediaPlayer.</note>
+      </trans-unit>
       <trans-unit id="NoWebView">
         <source>This page can’t be shown here, as {name} is missing on this system.</source>
         <target state="translated" state-qualifier="leveraged-mt">यह पेज यहाँ नहीं दिखाया जा सकता, क्योंकि इस सिस्टम पर {name} नहीं है।</target>

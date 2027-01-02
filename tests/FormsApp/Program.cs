@@ -40,6 +40,11 @@ internal static class Program
             }
             return;
         }
+        if (arguments is ["activex", { } which, { } how])
+        {
+            ActiveX.Run(which, how);
+            return;
+        }
         if (arguments is [TypesAway])
         {
             ByHand.TypesAway();

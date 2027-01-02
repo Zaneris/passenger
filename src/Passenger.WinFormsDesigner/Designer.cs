@@ -49,6 +49,19 @@ internal sealed class Designer(Assembly? project) : IDisposable
         StandardOutput.Log.WriteLine($"The design failed as it was drawn: {failure}");
     }
 
+    /// <summary>What a control's own thread, or a finalizer, throws and nobody takes ends a program: this one goes on without it, where .NET lets it (10 and later). Asked by name, as the designer runs on each
+    /// .NET a project does.</summary>
+    public static void TakeUnheard()
+    {
+        Thread own = Thread.CurrentThread;
+        Func<Exception, bool> takes = failed =>
+        {
+            StandardOutput.Log.WriteLine($"A control of the design failed on a thread of its own: {failed}");
+            return Thread.CurrentThread != own;
+        };
+        Type.GetType("System.Runtime.ExceptionServices.ExceptionHandling")?.GetMethod("SetUnhandledExceptionHandler", [typeof(Func<Exception, bool>)])?.Invoke(null, [takes]);
+    }
+
     /// <summary>The class a blank form the Toolbox's kinds are made on is drawn as.</summary>
     private const string Blank = "Blank";
 
@@ -867,10 +880,23 @@ internal sealed class Designer(Assembly? project) : IDisposable
     private void Close()
     {
         ran = null;
-        holder?.Dispose();
+        LetGo(holder);
         holder = null;
-        surface?.Dispose();
+        LetGo(surface);
         surface = null;
+    }
+
+    /// <summary>Lets go of what was drawn before. A control that throws at that has been drawn all the same, and its form is gone: it is said in the log, and the next is drawn.</summary>
+    private void LetGo(IDisposable? drawn)
+    {
+        try
+        {
+            drawn?.Dispose();
+        }
+        catch (Exception failed)
+        {
+            Threw(failed);
+        }
     }
 
     public void Dispose() => Close();

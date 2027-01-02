@@ -320,7 +320,7 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
 
     /// <summary>A control whose code needs a library that is not there, one that fails as its window is made, one that fails as
     /// its form shows it, which stops the form too, and two that fail as they are painted, one of them in a control of its own
-    /// making: each a box in its place saying why, the label beside them drawn and another form still opened, a
+    /// making, and an ActiveX control that is not registered: each a box in its place saying why, the label beside them drawn and another form still opened, a
     /// property only the control's type has passed over unsaid, and a move of one written. A .NET Framework menu, which today's
     /// Windows Forms keeps by name alone, is said once, not at each line that names it.</summary>
     private void A_control_its_own_code_stops_says_why_in_its_place_and_the_rest_of_the_form_is_drawn_and_edited()
@@ -387,6 +387,24 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
             {
                 protected override void OnHandleCreated(EventArgs e) => throw new InvalidOperationException("No sound card");
             }
+            // As aximp writes one: of a control that is on no system, and of the web browser's class, which is.
+            public class Player : AxHost
+            {
+                public Player() : base("3f1c9b52-7a44-4e0e-9c1b-5d2a8e6f7b10") { }
+            }
+            public class Page : AxHost
+            {
+                public Page() : base("8856f961-340a-11d0-a96b-00c04fd705a2") { }
+            }
+            public class Leaver : Control
+            {
+                protected override void Dispose(bool disposing) => throw new InvalidOperationException("It won't go");
+            }
+            public class Worker : Control
+            {
+                public Worker() => new System.Threading.Thread(() => throw new InvalidOperationException("No work")).Start();
+                ~Worker() => throw new InvalidOperationException("No end");
+            }
             public class Viewer : Control
             {
                 protected override void OnVisibleChanged(EventArgs e) => throw new InvalidOperationException("No viewer");
@@ -421,11 +439,11 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
             $"            this.{field}.Location = new System.Drawing.Point(12, {y});\n            this.{field}.Name = \"{field}\";\n            this.{field}.Size = new System.Drawing.Size(200, 40);\n{more}";
         File.WriteAllText(file, "namespace FormsTreeApp\n{\n    partial class Stopped\n    {\n        private void InitializeComponent()\n        {\n"
             + "            this.grid1 = new FormsTreeApp.AcmeGrid();\n            this.meter1 = new FormsTreeApp.Meter();\n            this.viewer1 = new FormsTreeApp.Viewer();\n            this.gauge1 = new FormsTreeApp.Gauge();\n            this.dial1 = new FormsTreeApp.Dial();\n"
-            + "            this.talker1 = new FormsTreeApp.Talker();\n            this.label1 = new System.Windows.Forms.Label();\n            this.mainMenu1 = new System.Windows.Forms.MainMenu();\n            this.SuspendLayout();\n"
-            + Placed("grid1", 12, "            this.grid1.Columns = 4;\n") + Placed("meter1", 60) + Placed("viewer1", 108) + Placed("label1", 156, "            this.label1.Text = \"Drawn\";\n") + Placed("talker1", 204) + Placed("gauge1", 252) + Placed("dial1", 300)
-            + "            this.ClientSize = new System.Drawing.Size(224, 354);\n            this.Controls.Add(this.dial1);\n            this.Controls.Add(this.gauge1);\n            this.Controls.Add(this.talker1);\n            this.Controls.Add(this.label1);\n            this.Controls.Add(this.viewer1);\n"
+            + "            this.talker1 = new FormsTreeApp.Talker();\n            this.player1 = new FormsTreeApp.Player();\n            this.page1 = new FormsTreeApp.Page();\n            this.leaver1 = new FormsTreeApp.Leaver();\n            this.worker1 = new FormsTreeApp.Worker();\n            ((System.ComponentModel.ISupportInitialize)(this.player1)).BeginInit();\n            ((System.ComponentModel.ISupportInitialize)(this.page1)).BeginInit();\n            this.label1 = new System.Windows.Forms.Label();\n            this.mainMenu1 = new System.Windows.Forms.MainMenu();\n            this.SuspendLayout();\n"
+            + Placed("grid1", 12, "            this.grid1.Columns = 4;\n") + Placed("meter1", 60) + Placed("viewer1", 108) + Placed("label1", 156, "            this.label1.Text = \"Drawn\";\n") + Placed("talker1", 204) + Placed("gauge1", 252) + Placed("dial1", 300) + Placed("player1", 350) + Placed("page1", 400) + Placed("leaver1", 450) + Placed("worker1", 500)
+            + "            this.ClientSize = new System.Drawing.Size(224, 554);\n            this.Controls.Add(this.dial1);\n            this.Controls.Add(this.player1);\n            this.Controls.Add(this.page1);\n            this.Controls.Add(this.leaver1);\n            this.Controls.Add(this.worker1);\n            ((System.ComponentModel.ISupportInitialize)(this.player1)).EndInit();\n            ((System.ComponentModel.ISupportInitialize)(this.page1)).EndInit();\n            this.Controls.Add(this.gauge1);\n            this.Controls.Add(this.talker1);\n            this.Controls.Add(this.label1);\n            this.Controls.Add(this.viewer1);\n"
             + "            this.Controls.Add(this.meter1);\n            this.Controls.Add(this.grid1);\n            this.Menu = this.mainMenu1;\n            this.Name = \"Stopped\";\n"
-            + "            this.ResumeLayout(false);\n        }\n\n        private FormsTreeApp.AcmeGrid grid1;\n        private FormsTreeApp.Meter meter1;\n        private FormsTreeApp.Viewer viewer1;\n        private FormsTreeApp.Gauge gauge1;\n        private FormsTreeApp.Dial dial1;\n        private FormsTreeApp.Talker talker1;\n"
+            + "            this.ResumeLayout(false);\n        }\n\n        private FormsTreeApp.AcmeGrid grid1;\n        private FormsTreeApp.Meter meter1;\n        private FormsTreeApp.Viewer viewer1;\n        private FormsTreeApp.Gauge gauge1;\n        private FormsTreeApp.Dial dial1;\n        private FormsTreeApp.Player player1;\n        private FormsTreeApp.Page page1;\n        private FormsTreeApp.Leaver leaver1;\n        private FormsTreeApp.Worker worker1;\n        private FormsTreeApp.Talker talker1;\n"
             + "        private System.Windows.Forms.Label label1;\n        private System.Windows.Forms.MainMenu mainMenu1;\n    }\n}\n");
         Built(app.Folder);
         MainWindow window = app.Open(app.PathOf("Stopped.cs"), languageServer: false);
@@ -435,14 +453,16 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
             () => window.EditorArea.ActiveGroup.Side is FormDesignPane { Design: { } waited } ? $"the form of stopped controls to be drawn from its build, not \"{waited.Status}\" from {waited.DrawnFrom ?? "no build"}, its controls [{string.Join(" | ", waited.Components.Select(c => $"{c.Field} {c.Stopped?.English}"))}]" : "the form's design to show",
             TimeSpan.FromMinutes(2));
         FormDesignPane pane = (FormDesignPane)window.EditorArea.ActiveGroup.Side!;
-        Assert.Equal(FormWords.LiveNeitherDrawn(controls: 5, statements: 1).English, pane.Design.Status.English);
+        Assert.Equal(FormWords.LiveNeitherDrawn(controls: 6, statements: 1).English, pane.Design.Status.English);
         Assert.Equal([DesignerSays.NeedsLibrary("AcmeGrid", "acmegrid64.dll").English, DesignerSays.Failed("Meter", "No sound card").English, DesignerSays.Failed("Viewer", "No viewer").English,
-            DesignerSays.Failed("Gauge", "No gauge").English, DesignerSays.Failed("Dial", "No needle").English],
+            DesignerSays.Failed("Gauge", "No gauge").English, DesignerSays.Failed("Dial", "No needle").English, DesignerSays.NeedsComponent("Player").English],
             pane.Design.Components.Where(c => c.Stopped is not null).OrderBy(c => c.Y).Select(c => c.Stopped!.English));
         Assert.Equal(pane.Design.Components.Where(c => c.Stopped is not null).Select(c => c.Stopped!.English).Order(), pane.StoppedShown.Order());
         int menu = Array.FindIndex(File.ReadAllLines(file), l => l.Contains("new System.Windows.Forms.MainMenu()", StringComparison.Ordinal)) + 1;
         Assert.Equal([FormWords.AtLine(Numbers.Words(menu), DesignerSays.Gone("MainMenu", "MenuStrip").Said).English], pane.Design.Notes.Select(n => n.English));
         Assert.True(Component(pane, "talker1") is { Stopped: null, Width: 200 }, $"The control that fills the console is drawn as {Component(pane, "talker1")}");
+        Assert.All(new[] { "leaver1", "worker1" }, field => Assert.True(Component(pane, field) is { Stopped: null, Width: 200 }, $"{field} is drawn as {Component(pane, field)}"));
+        Assert.True(Component(pane, "page1") is { Stopped: null, Width: 300, Height: 150 }, $"The web browser's class, which is never smaller than that, is drawn as {Component(pane, "page1")}");
         Assert.True(Component(pane, "label1") is { Stopped: null, Width: 200, Height: 40 }, $"The label beside the stopped controls is drawn as {Component(pane, "label1")}");
         DesignedBox grid = Component(pane, "grid1");
         Assert.True(grid is { Type: "AcmeGrid", Width: 200, Height: 40 }, $"The stopped grid's place is {grid}");

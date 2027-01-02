@@ -56,6 +56,7 @@ public static class Program
         Thread reading = new(() => requests.Read(input)) { IsBackground = true, Name = "Passenger designer requests" };
         reading.Start();
         using Designer designer = new(project);
+        Designer.TakeUnheard();
         Application.ThreadException += (_, failed) => designer.Threw(failed.Exception);
         while (requests.Next() is { } request)
         {

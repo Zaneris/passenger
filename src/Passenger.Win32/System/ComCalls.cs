@@ -118,13 +118,39 @@ internal static unsafe class ComCalls
         }
         if (*which == Browser && Answers.BrowserMade?.Invoke() is { } browser and not 0)
         {
-            int got = Marshal.QueryInterface(browser, in *face, out *made);
-            Marshal.Release(browser);
-            return got;
+            return Given(browser, face, made);
+        }
+        if (Answers.StandInMade is { } stands && HostedControls.WantStandIn())
+        {
+            return Given(stands(*which), face, made);
         }
         Failures.Tell($"no class {*which} is registered");
         *made = 0;
         return Results.NotRegistered;
+    }
+
+    private static int Given(nint held, Guid* face, nint* made)
+    {
+        int got = Marshal.QueryInterface(held, in *face, out *made);
+        Marshal.Release(held);
+        return got;
+    }
+
+    /// <summary>No class is registered with a maker of its own: a control that has a licence is asked for by it first, and then as any other.</summary>
+    [Same]
+    public static int CoGetClassObject(Guid* which, uint context, void* server, Guid* face, nint* made)
+    {
+        *made = 0;
+        return Results.NotRegistered;
+    }
+
+    /// <summary>A form that kept an ActiveX control's state in a storage is told that there is no room for one, and goes on without.</summary>
+    [Same]
+    public static int CreateILockBytesOnHGlobal(nint memory, int frees, nint* made)
+    {
+        const int NoRoom = unchecked((int)0x8007000E);
+        *made = 0;
+        return NoRoom;
     }
 
     /// <summary>A picture of an icon (PICTDESC: its size, its kind and its handle), or an empty one for a stream to fill.</summary>

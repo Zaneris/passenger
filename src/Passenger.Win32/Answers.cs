@@ -89,6 +89,9 @@ public static unsafe class Answers
     /// <summary>Makes a web browser as Windows Forms holds Internet Explorer's, to be let go of as any of COM's objects; null where the host has none.</summary>
     public static Func<nint>? BrowserMade { get; set; }
 
+    /// <summary>Makes what stands in a form for an ActiveX control that isn't there, by the control's class; null where the host has none.</summary>
+    public static Func<Guid, nint>? StandInMade { get; set; }
+
     /// <summary>What a command starts that the program would have run at login, as Windows writes one: a program that is here and its arguments; null where it names none.</summary>
     public static Func<string, (string Program, string[] Arguments)?> AtLogin { get; set; } = _ => null;
 

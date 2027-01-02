@@ -13,4 +13,7 @@ public static unsafe class Browsers
 {
     /// <summary>A browser as one of COM's objects, which the caller lets go of.</summary>
     public static nint Make() => (nint)ComHelpers.GetComPointer<IUnknown>(new Browser());
+
+    /// <summary>What stands in a form for an ActiveX control that isn't there, by its class.</summary>
+    public static nint StandIn(Guid which) => (nint)ComHelpers.GetComPointer<IUnknown>(new Absent(which));
 }

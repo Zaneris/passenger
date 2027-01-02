@@ -75,6 +75,7 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
 
     public override HRESULT SetClientSite(IOleClientSite* site)
     {
+        HeldBy(site);
         this.site = site == null ? null : ComHelpers.GetObjectForIUnknown((IUnknown*)site) as Mshtml.IDocHostUIHandler;
         return HRESULT.S_OK;
     }
@@ -128,7 +129,7 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
         }
         if (Window == 0)
         {
-            shows = PageHolder.Make((nint)parent.Value, place->right - place->left, place->bottom - place->top);
+            shows = PageHolder.Make((nint)parent.Value, At(place));
             if (shows is null)
             {
                 return HRESULT.E_FAIL;
@@ -136,6 +137,7 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
             (shows.Ticks, shows.Ends) = (Look, external.Dispose);
             shows.Open(this);
         }
+        Stands();
         WindowCalls.ShowWindow(Window, command: 5);
         return HRESULT.S_OK;
     }
@@ -146,31 +148,39 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
         return Window == 0 ? HRESULT.E_FAIL : HRESULT.S_OK;
     }
 
-    /// <summary>The place is the control's in its form; the page's window is all of the control's own.</summary>
+    /// <summary>The place is the control's in its form; the page's window is all of the control's own, and under AxHost it is the control's.</summary>
+    private Rect At(RECT* place) => new Rect(place->left, place->top, place->right, place->bottom) is var whole && Host is null ? whole.Offset(-whole.Left, -whole.Top) : whole;
+
     public override HRESULT SetObjectRects(RECT* place, RECT* within)
     {
         const uint KeepsOrder = 0x14;
-        WindowCalls.SetWindowPos(Window, 0, 0, 0, place->right - place->left, place->bottom - place->top, KeepsOrder);
+        Rect at = At(place);
+        WindowCalls.SetWindowPos(Window, 0, at.Left, at.Top, at.Width, at.Height, KeepsOrder);
         return HRESULT.S_OK;
     }
 
-    public override HRESULT SetExtent(DVASPECT aspect, SIZE* size) => HRESULT.S_OK;
+    public override HRESULT SetExtent(DVASPECT aspect, SIZE* size) => Host is null ? HRESULT.S_OK : Sized(size);
 
+    /// <summary>Under AxHost it is 300 by 150 until it is given a size, as Windows' own is, by which a form that has less room for it makes that much.</summary>
     public override HRESULT GetExtent(DVASPECT aspect, SIZE* size)
     {
-        // In hundredths of a millimeter.
-        const int ToAnInch = 2540, Units = 96;
+        const int Across = 300, Down = 150;
+        if (Host is not null)
+        {
+            return Measured(size, Across, Down);
+        }
         Rect whole = Desk.Of(Window)?.Bounds ?? default;
-        (size->cx, size->cy) = (whole.Width * ToAnInch / Units, whole.Height * ToAnInch / Units);
-        return HRESULT.S_OK;
+        return Measured(size, whole.Width, whole.Height);
     }
 
-    public override HRESULT InPlaceDeactivate() => HRESULT.S_OK;
+    /// <summary>Under AxHost the window goes with the place, and another is made for the next.</summary>
+    public override HRESULT InPlaceDeactivate() => Leaves() ? Close(0) : HRESULT.S_OK;
 
     public override HRESULT UIDeactivate() => HRESULT.S_OK;
 
     public override HRESULT Close(uint how)
     {
+        Leaves();
         shows?.Close();
         return HRESULT.S_OK;
     }

@@ -87,6 +87,7 @@ public static class Layer
         Unanswered.Follow(Telling.Say);
         Answers.AtLogin = command => ProgramPlan.OfCommand(Environment.ExpandEnvironmentVariables(command), ProgramPlaces.Here);
         Answers.BrowserMade = () => (nint)Browser(own, "Browsers").GetMethod("Make", [])!.Invoke(null, null)!;
+        Answers.StandInMade = which => (nint)Browser(own, "Browsers").GetMethod("StandIn", [typeof(Guid)])!.Invoke(null, [which])!;
         AppContext.SetData("Passenger.WebPages", (Func<object>)(() => Activator.CreateInstance(Browser(own, "WebViews"))!));
         Answers.Said = words => Telling.Say($"passenger-forms: {words}");
         AppContext.SetData(WindowsForms.App.TellsData, (Action<string>)Answers.Tell);

@@ -122,6 +122,11 @@
         <target state="translated" state-qualifier="leveraged-mt">No se pudo mover «{name}» a la papelera, así que se queda donde está.</target>
         <note>Said where a file could not be put in the Trash, the reason below it. {name} is its name.</note>
       </trans-unit>
+      <trans-unit id="NoActiveX">
+        <source>{name} is an ActiveX control, and those run on Windows alone.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} es un control ActiveX, y estos solo funcionan en Windows.</target>
+        <note>Said in the place of an ActiveX control in a form, off Windows. {name} is the class the program has for it, as AxWindowsMediaPlayer.</note>
+      </trans-unit>
       <trans-unit id="NoWebView">
         <source>This page can’t be shown here, as {name} is missing on this system.</source>
         <target state="translated" state-qualifier="leveraged-mt">Esta página no se puede mostrar aquí, ya que falta {name} en este sistema.</target>

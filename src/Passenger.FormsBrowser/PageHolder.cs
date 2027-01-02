@@ -30,8 +30,11 @@ internal sealed unsafe class PageHolder
 
     public Action? Ends { get; set; }
 
+    /// <summary>Hears of the words in the page's place as they are painted where there is no room for all of them, and null where there is.</summary>
+    public Action<string?>? Cut { get; set; }
+
     /// <summary>One in a window of the program's, with no page yet; null where the system makes no window.</summary>
-    public static PageHolder? Make(nint parent, int width, int height)
+    public static PageHolder? Make(nint parent, Rect place)
     {
         const string Name = "Shell Embedding";
         const uint Look = Style.Child | Style.ClipSiblings;
@@ -40,7 +43,7 @@ internal sealed unsafe class PageHolder
         {
             ClassDescribed described = new() { Procedure = (nint)(delegate* unmanaged<nint, uint, nint, nint, nint>)&Heard, ClassName = name };
             WindowCalls.RegisterClassW(&described);
-            made = WindowCalls.CreateWindowExW(0, name, null, Look, 0, 0, width, height, parent, 0, 0, 0);
+            made = WindowCalls.CreateWindowExW(0, name, null, Look, place.Left, place.Top, place.Width, place.Height, parent, 0, 0, 0);
         }
         return made == 0 ? null : All[made] = new PageHolder(made);
     }
@@ -123,8 +126,18 @@ internal sealed unsafe class PageHolder
     public void Lack(string what)
     {
         Failures.Tell($"a web page can't be shown, as {what} is missing on this system");
-        lacking = BoxWords.With(BoxWords.NoWebView, what);
         LetGo();
+        Say(BoxWords.With(BoxWords.NoWebView, what));
+    }
+
+    /// <summary>Has the window say something in place of a page, to who reads the screen as well.</summary>
+    public void Say(string words)
+    {
+        lacking = words;
+        fixed (char* text = words)
+        {
+            WindowCalls.SetWindowTextW(Handle, text);
+        }
         PaintCalls.InvalidateRect(Handle, null, 1);
     }
 
@@ -144,6 +157,7 @@ internal sealed unsafe class PageHolder
             fixed (char* text = words)
             {
                 TextCalls.DrawTextW(context, text, words.Length, &area, Lines | Measured);
+                Cut?.Invoke(area.Height > whole.Height || area.Right > whole.Right ? words : null);
                 int top = Math.Max(0, (whole.Height - area.Height) / 2);
                 area = new Rect(Beside, top, whole.Right - Beside, whole.Bottom);
                 TextCalls.DrawTextW(context, text, words.Length, &area, Centered | Lines);

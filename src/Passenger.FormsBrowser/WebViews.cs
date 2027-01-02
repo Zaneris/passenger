@@ -42,7 +42,7 @@ internal sealed class WebView : IWebPage, IPageHeard
     {
         this.heard = heard;
         gate = new PageGate(thread);
-        shows = PageHolder.Make(parent, 0, 0) ?? throw new InvalidOperationException("no window could be made for the page");
+        shows = PageHolder.Make(parent, default) ?? throw new InvalidOperationException("no window could be made for the page");
         (shows.Focused, shows.Ends) = (heard.Focused, Forget);
         shows.Open(this);
     }
