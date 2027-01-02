@@ -15,6 +15,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="../Passenger.Core/AssemblyCache.cs" Link="AssemblyCache.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- The SDK adds it by itself only where the machine has no reference assemblies of its own: named here on every one, or
          the locked restore fails where it has (NU1004). -->
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" PrivateAssets="all" />

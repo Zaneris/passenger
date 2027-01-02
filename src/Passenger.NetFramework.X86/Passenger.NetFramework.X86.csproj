@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <Compile Include="../Passenger.NetFramework/*.cs" />
+    <Compile Include="../Passenger.Core/AssemblyCache.cs" Link="AssemblyCache.cs" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" PrivateAssets="all" />
     <Reference Include="Microsoft.Build.Framework" />
     <Reference Include="Microsoft.Build.Tasks.v4.0" />

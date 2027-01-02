@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
+using Passenger.Core;
 
 namespace Passenger.NetFramework;
 
@@ -118,12 +119,6 @@ internal static class InstalledLibraries
         Regex.Match(key, @"^v(\d+)\.(\d+)") is { Success: true } number ? new Version(int.Parse(number.Groups[1].Value), int.Parse(number.Groups[2].Value)) : null;
 
     /// <summary>A library's files in the assembly cache, those for a program of this one's bits or any.</summary>
-    private static IEnumerable<string> Cached(string name)
-    {
-        string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-        string own = Environment.Is64BitProcess ? "GAC_64" : "GAC_32";
-        return ((string[])[@"Microsoft.NET\assembly\GAC_MSIL", $@"Microsoft.NET\assembly\{own}", @"assembly\GAC_MSIL", $@"assembly\{own}", @"assembly\GAC"])
-            .Select(kind => Path.Combine(windows, kind, name)).Where(Directory.Exists)
-            .SelectMany(Directory.GetDirectories).Select(version => Path.Combine(version, name + ".dll"));
-    }
+    private static IEnumerable<string> Cached(string name) =>
+        new AssemblyCache(Environment.GetFolderPath(Environment.SpecialFolder.Windows), Environment.Is64BitProcess ? "64" : "32").FilesOf(name).Select(f => f.File);
 }

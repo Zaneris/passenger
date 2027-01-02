@@ -6,11 +6,12 @@ namespace Passenger.Core;
 
 /// <summary>Where a project's own dependencies are, for a previewer of Passenger's own started on no .deps.json of the
 /// project's: beside its assembly in its build's folder, else where its .deps.json says each package's assembly lies under one
-/// of the package folders its restore resolves into (a library's build copies none of its packages).</summary>
-public sealed class ProjectDependencies(string folder, IReadOnlyDictionary<string, string> packaged)
+/// of the package folders its restore resolves into (a library's build copies none of its packages); for a .NET Framework project, else in the machine's assembly cache, whose libraries
+/// a build copies none of either.</summary>
+public sealed class ProjectDependencies(string folder, IReadOnlyDictionary<string, string> packaged, Func<AssemblyName, string?>? cached = null)
 {
-    /// <summary>The dependencies of the assembly at a path, its .deps.json read against the package folders given.</summary>
-    public static ProjectDependencies Of(string assembly, IReadOnlyList<string> packageFolders)
+    /// <summary>The dependencies of the assembly at a path, its .deps.json read against the package folders given, and the assembly cache asked where one is given.</summary>
+    public static ProjectDependencies Of(string assembly, IReadOnlyList<string> packageFolders, Func<AssemblyName, string?>? cached = null)
     {
         string folder = Path.GetDirectoryName(assembly)!;
         Dictionary<string, string> packaged = new(StringComparer.OrdinalIgnoreCase);
@@ -27,7 +28,7 @@ public sealed class ProjectDependencies(string folder, IReadOnlyDictionary<strin
                 StandardOutput.Log.WriteLine($"The project's dependencies ({deps}) did not read: {error.Message}");
             }
         }
-        return new ProjectDependencies(folder, packaged);
+        return new ProjectDependencies(folder, packaged, cached);
     }
 
     /// <summary>Has each assembly this process has none of taken from the project's.</summary>
@@ -41,7 +42,7 @@ public sealed class ProjectDependencies(string folder, IReadOnlyDictionary<strin
             return null;
         }
         string beside = Path.Combine(folder, simple + ".dll");
-        return File.Exists(beside) ? beside : packaged.GetValueOrDefault(simple);
+        return File.Exists(beside) ? beside : packaged.GetValueOrDefault(simple) ?? cached?.Invoke(name);
     }
 
     private static void Read(JsonElement root, IReadOnlyList<string> packageFolders, Dictionary<string, string> packaged)

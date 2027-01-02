@@ -39,6 +39,7 @@
     <Compile Include="../Passenger.Core/PreviewRequests.cs" Link="PreviewRequests.cs" />
     <!-- The project's switches and its packages' assemblies, taken up by the designer itself where no .NET host did. -->
     <Compile Include="../Passenger.Core/ProjectDependencies.cs" Link="ProjectDependencies.cs" />
+    <Compile Include="../Passenger.Core/AssemblyCache.cs" Link="AssemblyCache.cs" />
     <Compile Include="../Passenger.Core/RuntimeConfig.cs" Link="RuntimeConfig.cs" />
     <Compile Include="../Passenger.Core/FrameworkNames.cs" Link="FrameworkNames.cs" />
     <Compile Include="../Passenger.Core/JsonMembers.cs" Link="JsonMembers.cs" />

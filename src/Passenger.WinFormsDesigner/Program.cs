@@ -3,6 +3,7 @@ using System.ComponentModel.Design;
 using System.Drawing;
 using System.IO;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Windows.Forms;
 using Passenger.Core;
@@ -40,8 +41,8 @@ public static class Program
                     AppContext.SetData(property, value);
                 }
             }
-            // A .NET Framework build names its dependencies in no file: they lie beside it.
-            ProjectDependencies.Of(path, options.Packages).Use();
+            // A .NET Framework build names its dependencies in no file: they lie beside it, or on Windows in the machine's assembly cache.
+            ProjectDependencies.Of(path, options.Packages, OperatingSystem.IsWindows() && OwnForms.IsFrameworks ? new AssemblyCache(Environment.GetFolderPath(Environment.SpecialFolder.Windows), Bits).Find : null).Use();
             project = PreviewWire.Project(path, PreviewWire.ByName);
             if (project is null)
             {
@@ -70,6 +71,9 @@ public static class Program
         }
         return 0;
     }
+
+    /// <summary>Whose libraries of the assembly cache a process of this kind loads, besides those for any.</summary>
+    private static string Bits => RuntimeInformation.ProcessArchitecture switch { Architecture.X86 => "32", Architecture.Arm64 => "Arm64", _ => "64" };
 }
 
 /// <summary>What the designer is started with: the project's assembly, none where it has no build; the Windows Forms it is
