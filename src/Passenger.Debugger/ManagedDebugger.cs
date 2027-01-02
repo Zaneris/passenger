@@ -2258,6 +2258,7 @@ public partial class ManagedDebugger
         _leftRunning.Clear();
         _deferredEvents.Clear();
         _behindStep.Clear();
+        _hitAtStepEnd = null;
         _mainThreadId = null;
         _initialThreadId = null;
         _exceptionStates.Clear();

@@ -507,11 +507,12 @@ public partial class ManagedDebugger
         ICorDebugThread corThread = breakpointCorDebugManagedCallbackEventArgs.Thread;
         // The stepping thread leaving at an await, handed over only with its step's end, is the async step's wherever that end is.
         bool leavesAtAwait = breakpoint is ICorDebugFunctionBreakpoint leaving && _asyncStepper?.IsYield(leaving) is true;
-        if (!leavesAtAwait && _stepper is { IsActive: false } && Stepping is (int stepping, _))
+        if (!leavesAtAwait && _stepper is { IsActive: false } completed && Stepping is (int stepping, _))
         {
             if (stepping == corThread.Id)
             {
-                // The step is complete and its StepComplete queued behind this, at the same place: the step's stop stands for both.
+                // The step is complete and its StepComplete queued behind this, at the same place: one stop, the hit tried with it.
+                _hitAtStepEnd = (completed, breakpointCorDebugManagedCallbackEventArgs);
                 Continue(clearVariables: true);
                 return;
             }
@@ -594,10 +595,7 @@ public partial class ManagedDebugger
         }
 
         BreakpointManager.BreakpointBinding? hit = managedBreakpoint.Bindings.Find(binding => binding.CorBreakpoint == functionBreakpoint);
-        long came = _hitCame.TryGetValue(breakpointCorDebugManagedCallbackEventArgs, out StrongBox<long>? held) ? held.Value : System.Diagnostics.Stopwatch.GetTimestamp();
-        if (!await HitStopsAsync(corThread, managedBreakpoint, DebuggerWords.TheBreakpoint, () => hit?.Source is { } where
-            ? BreakpointHits.Reached(managedBreakpoint.IsFunctionBreakpoint ? where.DocumentPath : managedBreakpoint.FilePath, where.StartLine)
-            : BreakpointHits.Reached(managedBreakpoint.FilePath, managedBreakpoint.Line), came))
+        if (!await HitStopsAsync(breakpointCorDebugManagedCallbackEventArgs, managedBreakpoint, hit))
         {
             Continue(clearVariables: true);
             TellTaken();
@@ -745,6 +743,12 @@ public partial class ManagedDebugger
         {
             // A step that had completed when a stop (another thread's, a pause) ended it: its end, queued behind, stops nothing.
             _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The end of a step on thread {corThread.Id} that a stop ended meanwhile is let go"));
+            if (TakeHitAtEndOf(stepCompleteEventArgs.Stepper) is { } left)
+            {
+                // Kept for that step's stop, which is not to come: a hit as any other.
+                await HandleBreakpoint(sender, left);
+                return;
+            }
             Continue(clearVariables: false);
             return;
         }
@@ -824,6 +828,11 @@ public partial class ManagedDebugger
         if (_unboxed is not null)
         {
             await BoxUnboxed(corThread);
+            ilFrame = StoppedFrame(corThread) as ICorDebugILFrame ?? ilFrame;
+        }
+        if (TakeHitAtEndOf(stepper) is { } met)
+        {
+            await TakeHitWithStep(met);
             ilFrame = StoppedFrame(corThread) as ICorDebugILFrame ?? ilFrame;
         }
         if (EvalStatus.Abandoned.ContainsKey(corThread.Id))
@@ -911,6 +920,44 @@ public partial class ManagedDebugger
             _stepper = null;
         }
         EndReturnGuard();
+    }
+
+    /// <summary>A breakpoint the runtime handed over where a step had just completed on the same thread, by the step's stepper,
+    /// its StepComplete queued behind it: what the breakpoint does at a hit is done as that comes, since an evaluation
+    /// before it would take the step's end for one of its own.</summary>
+    private (ICorDebugStepper Stepper, BreakpointCorDebugManagedCallbackEventArgs Hit)? _hitAtStepEnd;
+
+    /// <summary>The hit kept for the end of this stepper's step (<see cref="_hitAtStepEnd"/>), taken once.</summary>
+    private BreakpointCorDebugManagedCallbackEventArgs? TakeHitAtEndOf(ICorDebugStepper stepper)
+    {
+        if (_hitAtStepEnd is not var (ended, hit) || ended != stepper)
+        {
+            return null;
+        }
+        _hitAtStepEnd = null;
+        return hit;
+    }
+
+    /// <summary>A breakpoint's hit where a step ended: counted, its message written, its snapshot taken and told, those waiting
+    /// for it let go, as at any hit (#4347). Whether it would stop is nothing to ask: the step's stop stands for both.</summary>
+    private async Task TakeHitWithStep(BreakpointCorDebugManagedCallbackEventArgs met)
+    {
+        if (met.Breakpoint is not ICorDebugFunctionBreakpoint function || _breakpointManager.FindByCorBreakpoint(function) is not { } breakpoint)
+        {
+            return;
+        }
+        await HitStopsAsync(met, breakpoint, breakpoint.Bindings.Find(binding => binding.CorBreakpoint == function));
+        TellTaken();
+    }
+
+    /// <summary>A located breakpoint's hit tried (<see cref="HitStopsAsync(ICorDebugThread, IHitBreakpoint, Words, Func{string}, long?)"/>),
+    /// said where it is bound, its program held since the event came.</summary>
+    private Task<bool> HitStopsAsync(BreakpointCorDebugManagedCallbackEventArgs met, BreakpointManager.BreakpointInfo breakpoint, BreakpointManager.BreakpointBinding? binding)
+    {
+        long came = _hitCame.TryGetValue(met, out StrongBox<long>? held) ? held.Value : System.Diagnostics.Stopwatch.GetTimestamp();
+        return HitStopsAsync(met.Thread, breakpoint, DebuggerWords.TheBreakpoint, () => binding?.Source is { } where
+            ? BreakpointHits.Reached(breakpoint.IsFunctionBreakpoint ? where.DocumentPath : breakpoint.FilePath, where.StartLine)
+            : BreakpointHits.Reached(breakpoint.FilePath, breakpoint.Line), came);
     }
 
     /// <summary>Another thread's breakpoint the runtime handed over just as a step completed, the step's StepComplete queued

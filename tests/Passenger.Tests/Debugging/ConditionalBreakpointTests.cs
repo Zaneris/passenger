@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Passenger.Core;
 using Passenger.Dap;
 using Passenger.Tests.Debugging.Helpers;
 
@@ -82,6 +83,102 @@ public class ConditionalBreakpointTests(ITestOutputHelper testOutputHelper)
         ("a snapshot point captures its hits frames and values within its limit and never stops", t => t.A_snapshot_point_captures_its_hits_frames_and_values_within_its_limit_and_never_stops()),
         ("a recording keeps each calls arguments and each returns value and shows either as a past stop", t => t.A_recording_keeps_each_calls_arguments_and_each_returns_value_and_shows_either_as_a_past_stop()),
         ("the code ahead an early return skips is read as code that won't run", t => t.The_code_ahead_an_early_return_skips_is_read_as_code_that_wont_run()));
+
+    /// <summary>Four turns of a loop, a breakpoint on each turn's middle line, which the first two turns step onto and the
+    /// rest run onto.</summary>
+    private const string Turns = """
+        using System;
+
+        static class Turns
+        {
+            static void Main()
+            {
+                int total = 0;
+                for (int i = 1; i <= 4; i++)
+                {
+                    total += 1;
+                    total += i;
+                    total += 100;
+                }
+                Console.WriteLine(total);
+            }
+        }
+
+        """;
+
+    /// <summary>A breakpoint on the line a step ends on does what it does where the program runs onto it, once, and the step's
+    /// stop is the only one: a tracepoint logs before that stop, a snapshot point captures, a hit counts, a temporary one goes,
+    /// one waiting for it is let go, and a plain one doesn't stop again as the program goes on (#4347).</summary>
+    [Fact]
+    public Task A_breakpoint_on_the_line_a_step_ends_on_takes_its_hit_there() => Cases.EachAsync(
+        new (string Name, DapSourceBreakpoint[] Set, string[] First, string[] Second, string[] After)[]
+        {
+            ("a tracepoint", [new(Met, LogMessage: "i is {i}")], ["i is 1"], ["i is 2"], ["i is 3", "i is 4"]),
+            ("a snapshot point", [new(Met, Snapshot: true, Captures: "i")], ["took 1"], ["took 2"], ["took 3", "took 4"]),
+            ("a hit count", [new(Met, HitCondition: "==3")], [], [], [$"{Met} at 3"]),
+            ("a tracepoint whose condition holds once", [new(Met, Condition: "i == 2", LogMessage: "i is {i}")], [], ["i is 2"], []),
+            ("a temporary one", [new(Met, Key: 1, Temporary: true)], [EventReasons.Removed], [], []),
+            ("one waiting for it", [new(Met, Key: 1, LogMessage: "i is {i}"), new(Met + 1, WaitFor: 1)], ["i is 1"], ["i is 2"],
+                [$"{Met + 1} at 2", "i is 3", $"{Met + 1} at 3", "i is 4", $"{Met + 1} at 4"]),
+            ("a plain one", [new(Met)], [], [], [$"{Met} at 3", $"{Met} at 4"]),
+        },
+        async row =>
+        {
+            string folder = PathNames.Canonical(TestFolders.Create("step-hits-"));
+            try
+            {
+                string source = TestFolders.Write(folder, "Turns.cs", Turns);
+                RuntimePrograms.Make(RuntimePrograms.Installed[^1], "Turns", source);
+                await using DebugSession host = DebugSession.ForLaunch(testOutputHelper);
+                await host.InitializeAsync().LaunchAsync(Path.Combine(folder, "Turns.dll"), stopAtEntry: false, justMyCode: true).WaitForInitializedEvent();
+                await host.BreakpointsAsync(source, [new DapSourceBreakpoint(Met - 1, Key: 9, Temporary: true), .. row.Set]);
+                await host.ConfigurationDoneAsync();
+                StoppedEvent stop = await host.WaitForStoppedEvent();
+                Assert.Equal(Met - 1, stop.ReadStopInfo().line);
+
+                int thread = stop.ThreadId!.Value;
+                Assert.Equal(row.First, await StepToMet());
+                Assert.Equal(row.Second, await StepToMet());
+
+                List<string> after = [];
+                while (true)
+                {
+                    await host.ContinueAsync();
+                    (StoppedEvent? next, List<string> did) = await host.WaitForStopOrEndHearingBreakpoints();
+                    after.AddRange(did);
+                    if (next is null)
+                    {
+                        break;
+                    }
+                    after.Add($"{next.ReadStopInfo().line} at {(await host.EvaluateAsync((await host.TopFrameAsync(thread)).Id, "i")).Result}");
+                }
+                Assert.Equal(row.After, after);
+
+                // Each step's stop, and what the breakpoints did on the way to it.
+                async Task<List<string>> StepToMet()
+                {
+                    List<string> all = [];
+                    for (int step = 0; step < 10; step++)
+                    {
+                        await host.StepOverAsync(thread);
+                        (StoppedEvent? ended, List<string> did) = await host.WaitForStopOrEndHearingBreakpoints();
+                        all.AddRange(did);
+                        Assert.Equal(StopReasons.Step, ended?.Reason);
+                        if (ended!.ReadStopInfo().line == Met)
+                        {
+                            return all;
+                        }
+                    }
+                    throw new InvalidOperationException($"Ten steps never came to line {Met}");
+                }
+            }
+            finally
+            {
+                TestFolders.Delete(folder);
+            }
+        }, row => row.Name);
+
+    private static readonly int Met = Array.FindIndex(Turns.Split('\n'), line => line.Trim() == "total += i;") + 1;
 
     /// <summary>A stop at Exceptions.Test's first line, its argument None, reads the code ahead from that value alone: the
     /// early return is taken, so the try block's throw, its other branches and the catch block won't run, and it read on to

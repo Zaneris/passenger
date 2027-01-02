@@ -863,52 +863,54 @@ public sealed class GodotScriptAdapter : InProcessAdapter
         }
         if (stopped.IsError)
         {
-            if (errors is not { } watched || await HitStopsAsync(watched, stopped, DebuggerWords.TheBreakpointOnScriptErrors, () => BreakpointHits.ExceptionReached("GDScript error"), _ => { }))
+            if (errors is not { } watched || await TriedAsync(watched, DebuggerWords.TheBreakpointOnScriptErrors, () => BreakpointHits.ExceptionReached("GDScript error"), _ => { }))
             {
                 Stopped(StopReasons.Exception, stopped.Error, null);
+                return;
             }
+            await GoOnAsync(stopped);
             return;
         }
+        GodotScriptFrame? top = stack.FirstOrDefault();
+        AskedLine? hit = top is null ? null : wanted.GetValueOrDefault(top.File)?.FirstOrDefault(w => w.Request.Line == top.Line);
+        bool stops = top is null || hit is null || await TriedAsync(hit, DebuggerWords.TheBreakpoint, () => BreakpointHits.Reached(top.File, top.Line),
+            told => Told(told, game.PathOf(top.File) ?? top.File, top.Line));
         if (was != Going.None)
         {
+            // The game stops once for a step's end or a pause and the breakpoint on its line, whose hit is tried all the same (#4347).
             Stopped(was == Going.Stepping ? StopReasons.Step : StopReasons.Pause, null, null);
-            return;
         }
-        if (stack.FirstOrDefault() is not { } top || wanted.GetValueOrDefault(top.File)?.FirstOrDefault(w => w.Request.Line == top.Line) is not { } hit)
+        else if (stops)
         {
-            // GDScript's own breakpoint statement.
-            Stopped(StopReasons.Breakpoint, null, null);
-            return;
+            // With none of Passenger's there, GDScript's own breakpoint statement.
+            Stopped(StopReasons.Breakpoint, null, hit is null ? null : [hit.Id]);
         }
-        if (await HitStopsAsync(hit, stopped, DebuggerWords.TheBreakpoint, () => BreakpointHits.Reached(top.File, top.Line), told => Told(told, game.PathOf(top.File) ?? top.File, top.Line)))
+        else
         {
-            Stopped(StopReasons.Breakpoint, null, [hit.Id]);
+            await GoOnAsync(stopped);
         }
     }
 
     /// <summary>Whether a hit of a breakpoint stops the game, tried as every debugger tries one (<see cref="BreakpointHits.StopsAsync"/>),
-    /// its condition read as the game's own <c>if</c> reads it and its message read in the stop's frame. Where it does not,
-    /// the game goes on.</summary>
-    private async Task<bool> HitStopsAsync(IHitBreakpoint breakpoint, GodotBreak stopped, Words named, Func<string> reached, Action<IHitBreakpoint> told)
+    /// its condition read as the game's own <c>if</c> reads it and its message read in the stop's frame.</summary>
+    private Task<bool> TriedAsync(IHitBreakpoint breakpoint, Words named, Func<string> reached, Action<IHitBreakpoint> told) => BreakpointHits.StopsAsync(breakpoint, new HitReading
     {
-        if (await BreakpointHits.StopsAsync(breakpoint, new HitReading
-        {
-            Named = named,
-            Holds = HoldsAsync,
-            Logged = message => BreakpointHits.LoggedAsync(message, ShownAsync),
-            Reached = reached,
-            Say = Say,
-            SayLogged = SayLogged,
-            Told = told,
-            Session = Hits,
-            Removed = Removed,
-        }))
-        {
-            return true;
-        }
+        Named = named,
+        Holds = HoldsAsync,
+        Logged = message => BreakpointHits.LoggedAsync(message, ShownAsync),
+        Reached = reached,
+        Say = Say,
+        SayLogged = SayLogged,
+        Told = told,
+        Session = Hits,
+        Removed = Removed,
+    });
+
+    /// <summary>The game goes on from a stop that is not shown.</summary>
+    private Task GoOnAsync(GodotBreak stopped)
+    {
         Left();
-        await game.SendToAsync(GodotWords.Continue, stopped.Thread);
-        return false;
+        return game.SendToAsync(GodotWords.Continue, stopped.Thread);
     }
 
     /// <summary>Whether a condition holds in the stop's frame, as the game's own <c>if</c> reads its value, or why it could

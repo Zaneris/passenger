@@ -615,6 +615,35 @@ public sealed class DebugSession : IAsyncDisposable
         }
     }
 
+    /// <summary>The next stop, or null where the session ends first, with what breakpoints did meanwhile, in order: a message
+    /// logged as it says, a snapshot by its first expression, a breakpoint gone as <see cref="EventReasons.Removed"/>.</summary>
+    public async Task<(StoppedEvent? Stop, List<string> Did)> WaitForStopOrEndHearingBreakpoints()
+    {
+        using EventWait wait = new(this);
+        List<string> did = [];
+        while (true)
+        {
+            (string Name, JsonElement Body) next = await wait.NextAsync()
+                ?? throw new TimeoutException($"Neither a stop nor the session's end came in {EventLimit.TotalSeconds:0} s. {Heard()}");
+            switch (next.Name)
+            {
+                case DapEvents.Terminated:
+                    return (null, did);
+                case DapEvents.Stopped:
+                    return (next.Body.Deserialize<StoppedEvent>(DapConnection.Options)!, did);
+                case DapEvents.Output when next.Body.Deserialize<OutputEvent>(DapConnection.Options) is { Category: DapOutputCategories.Console } logged:
+                    did.Add(logged.Output.TrimEnd());
+                    break;
+                case DapEvents.Snapshot:
+                    did.Add($"took {next.Body.Deserialize<SnapshotEvent>(DapConnection.Options)!.Asked[0].Value}");
+                    break;
+                case DapEvents.Breakpoint when next.Body.Deserialize<BreakpointEvent>(DapConnection.Options)!.Reason == EventReasons.Removed:
+                    did.Add(EventReasons.Removed);
+                    break;
+            }
+        }
+    }
+
     /// <summary>What the program wrote to its standard output and how it ended (no exit code when none was told), read
     /// from the events to the session's end.</summary>
     public async Task<(string Output, int? ExitCode)> WaitForEnd()
