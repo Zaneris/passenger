@@ -1124,6 +1124,19 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Assert.DoesNotContain(missed, window.Tests.Summary.English, StringComparison.Ordinal);
         Words? none = Ui.Await(window.Tests.RunMatchingAsync(solution, m => m.FullName!.Contains(".Unmarked.", StringComparison.Ordinal), why => TestingWords.NoneOfTheseFoundWhy(why!)), "the run of what no runner finds", TimeSpan.FromMinutes(3));
         Assert.Contains(missed, none?.English, StringComparison.Ordinal);
+
+        // A test written while the tests run isn't in what was built, so no runner is said to have missed it (#4040).
+        window.OpenFile(Path.Combine(solution, "Named.NUnit", "NamedCases.cs"));
+        Ui.Settle();
+        Assert.True(window.Perform(AppActions.RunAllTests));
+        Ui.PumpUntil(() => window.Tests.Tree.Methods.Any(m => m.State == TestState.Running), "the tests to run", TimeSpan.FromMinutes(3));
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        string written = editor.Document.Snapshot.ToString();
+        editor.Document.Edit([new TextEdit(written.LastIndexOf('}'), 0, "    [Test]\n    public void Written_since() { }\n")], editor.Selections, editor.Selections);
+        Ui.PumpUntil(() => window.Tests.Tree.Methods.Any(m => m.Name == "Written_since"), "the test written to be listed");
+        Ui.WaitFor(() => !window.Tests.IsBusy, "the run of every test", TimeSpan.FromMinutes(3));
+        Assert.Contains(missed, window.Tests.Summary.English, StringComparison.Ordinal);
+        Assert.DoesNotContain(TestingWords.RunnerMissed(tests: 1, project: "Named.NUnit").English, window.Tests.Summary.English, StringComparison.Ordinal);
         window.Close();
     }
 

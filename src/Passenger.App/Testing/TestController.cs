@@ -915,7 +915,14 @@ public sealed class TestController : IAsyncDisposable
     /// <summary>The open files' texts as the tests' build read them, or as the run began where nothing was built, and when.</summary>
     private (Editors.OpenTexts Texts, DateTime At) read = (Editors.OpenTexts.None, DateTime.MinValue);
 
-    private void ReadNow() => read = (OpenTexts(), DateTime.UtcNow);
+    private void ReadNow()
+    {
+        read = (OpenTexts(), DateTime.UtcNow);
+        codeRead = code;
+    }
+
+    /// <summary>The tests each project's code declared as the last run began, which its build is made of.</summary>
+    private IReadOnlyDictionary<string, CodeTests> codeRead = new Dictionary<string, CodeTests>();
 
     /// <summary>The files a report names as they were measured: an open one's text as it was read, any other's the disk's where nothing wrote it
     /// since. A worker's.</summary>
@@ -1282,7 +1289,7 @@ public sealed class TestController : IAsyncDisposable
 
     /// <summary>The tests of these rows a project's code declares and its runner found in none of its assemblies, how many of
     /// each project, with what the runner said of it. Nothing of a project a target of which was not looked through, as they may
-    /// be that one's; of one whose run settings leave tests out; nor of an explicit test.</summary>
+    /// be that one's; of one whose run settings leave tests out; nor of an explicit test, or one written since the run began.</summary>
     private IEnumerable<Words> Undiscovered(IReadOnlyList<TestNode> rows)
     {
         ILookup<string, TestNode> declared = rows.SelectMany(Now).SelectMany(r => r.Kind == TestNodeKind.Row ? [r.Parent!] : r.Methods)
@@ -1297,7 +1304,8 @@ public sealed class TestController : IAsyncDisposable
                 continue;
             }
             HashSet<string> found = [.. Tree.Methods.Where(m => m.Items.Count > 0 && m.ProjectPath == its.Key).Select(m => m.FullName!)];
-            int missed = its.Select(m => m.FullName!).Distinct(StringComparer.Ordinal).Count(name => !found.Contains(name));
+            HashSet<string> written = [.. (codeRead.GetValueOrDefault(its.Key) ?? CodeTests.None).Tests.Select(t => t.Method)];
+            int missed = its.Select(m => m.FullName!).Distinct(StringComparer.Ordinal).Count(name => written.Contains(name) && !found.Contains(name));
             if (missed == 0)
             {
                 continue;
